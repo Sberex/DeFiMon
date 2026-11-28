@@ -1010,6 +1010,31 @@
       "blockNumber": "26514943",
       "note": "Accrued market loan assets supplied minus borrowed; excludes collateral TVL.",
       "borrowApr": 0.057673969004160004
+    },
+    {
+      "id": "ed233ee227fe5674adf94869306ef6c78118d150f4536cebe7c14b3827e8e124",
+      "type": "available-liquidity-increased",
+      "address": "0x5929d94eb4c41d91955154465a58a531ad4cf7b8",
+      "network": "ethereum",
+      "protocol": "morpho",
+      "positionId": "morpho-market-0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
+      "market": "0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
+      "marketAddress": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
+      "marketLabel": "sUSDai / USDC",
+      "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "symbol": "USDC",
+      "decimals": 6,
+      "previousLiquidity": "65203.147118",
+      "availableLiquidity": "65890.254106",
+      "liquidityChange": "687.106988",
+      "previousRaw": "65203147118",
+      "availableRaw": "65890254106",
+      "changeRaw": "687106988",
+      "previousCheckedAt": "2026-11-28T18:25:47.078Z",
+      "timestamp": "2026-11-28T18:31:23.302Z",
+      "blockNumber": "26515543",
+      "note": "Accrued market loan assets supplied minus borrowed; excludes collateral TVL.",
+      "borrowApr": 0.056715857357904
     }
   ]
 }
