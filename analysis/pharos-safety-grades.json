@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1795900678,
+  "asOfSec": 1795904241,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -72,7 +72,7 @@
     },
     {
       "id": "audm-macropod",
-      "grade": "C+",
+      "grade": "B",
       "score": 74,
       "ratingStatus": "rated"
     },
@@ -421,7 +421,7 @@
     {
       "id": "eurcv-societe-generale-forge",
       "grade": "B+",
-      "score": 78,
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
@@ -960,7 +960,7 @@
     },
     {
       "id": "nusd-nexus",
-      "grade": "C",
+      "grade": "F",
       "score": 19,
       "ratingStatus": "rated"
     },
@@ -2185,7 +2185,7 @@
     {
       "id": "zchf-frankencoin",
       "grade": "A-",
-      "score": 82,
+      "score": 84,
       "ratingStatus": "rated"
     },
     {
