@@ -225,11 +225,12 @@
     {
       "notificationId": "ed233ee227fe5674adf94869306ef6c78118d150f4536cebe7c14b3827e8e124",
       "kind": "liquidity",
-      "status": "sending",
+      "status": "sent",
       "attempts": 1,
       "lastAttemptAt": "2026-11-28T18:31:30.344Z",
-      "nextAttemptAt": "2026-11-28T18:36:30.344Z",
-      "owner": "5604dca8-07e0-4fe6-bf9e-34e1e968c16f"
+      "nextAttemptAt": null,
+      "messageId": 31,
+      "sentAt": "2026-11-28T18:31:34.179Z"
     }
   ]
 }
