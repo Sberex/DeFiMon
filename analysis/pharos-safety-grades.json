@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1795889949,
+  "asOfSec": 1795893501,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -355,7 +355,7 @@
     {
       "id": "dola-inverse-finance",
       "grade": "C",
-      "score": 57,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -415,13 +415,13 @@
     {
       "id": "eurc-circle",
       "grade": "B-",
-      "score": 65,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
       "id": "eurcv-societe-generale-forge",
       "grade": "B+",
-      "score": 77,
+      "score": 80,
       "ratingStatus": "rated"
     },
     {
@@ -961,7 +961,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 19,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1003,7 +1003,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A-",
-      "score": 82,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
@@ -1147,7 +1147,7 @@
     {
       "id": "sdola-inverse-finance",
       "grade": "C-",
-      "score": 52,
+      "score": 53,
       "ratingStatus": "rated"
     },
     {
@@ -1243,7 +1243,7 @@
     {
       "id": "sparkusdtbc-spark",
       "grade": "B-",
-      "score": 66,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -1309,7 +1309,7 @@
     {
       "id": "steakusdt-steakhouse",
       "grade": "B-",
-      "score": 66,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -2185,7 +2185,7 @@
     {
       "id": "zchf-frankencoin",
       "grade": "A-",
-      "score": 84,
+      "score": 82,
       "ratingStatus": "rated"
     },
     {
