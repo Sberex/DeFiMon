@@ -234,12 +234,14 @@ it('values Plasma sUSDai collateral from the Fluid ratio and a non-$1 USDT0 pric
   expect(result.message).toContain('estimated from Fluid');
 });
 
-it('does not derive collateral prices from smart-pool ratios, a zero oracle, or a missing debt price', async () => {
+it('does not infer individual smart-collateral prices or use a zero oracle or missing debt price', async () => {
   for (const options of [
     { missingEthPrice: true, zeroOracle: true },
     { missingEthPrice: true, missingDebtPrice: true },
     { missingEthPrice: true, types: [20000n] },
-    { missingEthPrice: true, types: [30000n] },
+    { missingEthPrice: true, types: [40000n] },
+    { missingEthPrice: true, missingDebtPrice: true, types: [30000n] },
+    { missingEthPrice: true, zeroOracle: true, types: [30000n] },
   ]) {
     const result = await readFluid(mock(options).client, wallet, 123n, 'plasma');
     expect(result.positions[0].suppliedUsd).toBeNull();
@@ -344,4 +346,37 @@ it('restores Ethereum reUSD/GHO vault valuation and monthly NPL using the vault 
   expect(total.nplUsd).toBeCloseTo(total.earnedUsd! - total.paidUsd!);
   expect(total.issues).toEqual([]);
   expect(annualizedNplApr(total.nplUsd, p.suppliedUsd! - p.debtUsd!)).toBeCloseTo(total.nplUsd! * 12 / (p.suppliedUsd! - p.debtUsd!));
+});
+
+it('values six-decimal PST against smart-debt shares using both underlying prices, including debt-free positions',async()=>{
+ const pst='0x22aE3D9a738471f405169Af055d31c687087d4c7';
+ for(const noDebt of [false,true]){
+  const f=mock({types:[30000n]}),read=f.client.readContract.bind(f.client);
+  f.client.readContract=(async(args:any)=>{
+   if(args.functionName==='positionByNftId'){const [p,v]=await read(args) as any;return [{...p,supply:1000000n*E6,borrow:noDebt?0n:200000n*E18},{...v,configs:{...v.configs,oraclePriceLiquidate:5n*10n**38n},constantVariables:{...v.constantVariables,supplyToken:{token0:pst,token1:ZERO}}}];}
+   if(args.functionName==='getAssetPrice')return args.args[0]===pst?0n:args.args[0]===USDC?101000000n:98000000n;
+   if(args.functionName==='symbol'&&args.address===pst)return 'PST';
+   return read(args);
+  }) as any;
+  f.client.simulateContract=(async()=>({result:{token0PerBorrowShare:2n*E6,token1PerBorrowShare:250000n}})) as any;
+  const result=await readFluid(f.client,wallet,123n),p=result.positions[0];
+  expect(p.assets[0]).toMatchObject({symbol:'PST',supplied:1000000,priceSource:'fluid-oracle'});
+  expect(p.assets[0].priceUsd).toBeCloseTo(1.1325);expect(p.suppliedUsd).toBeCloseTo(1132500);expect(p.debtUsd).toBeCloseTo(noDebt?0:453000);expect(p.suppliedUsd!-p.debtUsd!).toBeCloseTo(noDebt?1132500:679500);
+  expect(p.notes.join(' ')).toContain('USD value of one debt-pool share');expect(p.liquidationModel).toBe('oracle-ratio');
+  p.assets[0].intrinsicSupplyRate={apr:.0773,note:'Verified 30-day growth',source:{chain:'Ethereum',oracle:pst}};
+  expect(positionMonthlyInterest(p).earnedUsd).toBeCloseTo(1132500*.1073/12);
+ }
+});
+
+it('requires every positive debt-pool component price and never invents a PST valuation from a partial pool quote',async()=>{
+ for(const zeroReserves of [false,true]){
+  const f=mock({types:[30000n],missingEthPrice:true,zeroReserves}),read=f.client.readContract.bind(f.client);
+  f.client.readContract=(async(args:any)=>{
+   if(args.functionName==='positionByNftId'){const [p,v]=await read(args) as any;return [{...p,borrow:0n},v];}
+   if(args.functionName==='getAssetPrice'&&args.args[0]===USDT)return 0n;
+   return read(args);
+  }) as any;
+  const p=(await readFluid(f.client,wallet,123n,'plasma')).positions[0];
+  expect(p.assets[0].supplied).toBeGreaterThan(0);expect(p.suppliedUsd).toBeNull();expect(p.debtUsd).toBe(0);expect(p.assets[0].priceSource).toBeUndefined();
+ }
 });

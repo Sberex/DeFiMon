@@ -140,20 +140,43 @@ export async function readFluid(client: ChainClient, wallet: Address, blockNumbe
       const oracle = vault.configs.oraclePriceLiquidate;
       const health = fluidHealth(position.supply, position.borrow, oracle, threshold);
       const notes = [`Balances include accrued interest and any completed liquidations at the displayed ${deployment.name} block.`, 'Health factor is an estimate from Fluid’s liquidation oracle and liquidation threshold, not the borrowing limit. Fluid liquidates in discrete price ticks, so execution can differ slightly.'];
-      // A T1 oracle ratio prices collateral in the configured loan token even
-      // when the wallet has repaid all debt. Valuation must not depend on borrowing.
+      // A single collateral token can be valued against either a loan token
+      // or a smart-debt pool share. Reference prices do not depend on wallet debt.
       const unpricedSupply = assets.find(a => a.collateral && a.supplied > 0 && a.priceUsd === null);
-      if (unpricedSupply && !vault.isSmartCol && !vault.isSmartDebt && oracle > 0n) {
+      if (unpricedSupply && !vault.isSmartCol && oracle > 0n) {
         try {
-          const [supplyToken, referenceToken] = await Promise.all([getToken(c.supplyToken.token0), getToken(c.borrowToken.token0)]);
-          if (referenceToken.priceUsd !== null && supplyToken.address.toLowerCase() !== referenceToken.address.toLowerCase()) {
-            const ratio = Number(oracle) / 1e27 * 10 ** (supplyToken.decimals - referenceToken.decimals);
-            const estimate = ratio * referenceToken.priceUsd;
+          const supplyToken = await getToken(c.supplyToken.token0);
+          let referencePrice: number | null = null, referenceDecimals = 18;
+          if (vault.isSmartDebt) {
+            const state = await getPool(c.borrow);
+            const perShare = [state.token0PerBorrowShare, state.token1PerBorrowShare];
+            const pair = [c.borrowToken.token0, c.borrowToken.token1];
+            // Resolver amounts are raw underlying tokens per 10^18 debt shares.
+            // Every positive component needs its own independently sourced USD price.
+            referencePrice = 0;
+            for (let i = 0; i < perShare.length; i++) {
+              if (perShare[i] < 0n) throw new Error('Invalid debt-pool conversion');
+              if (perShare[i] === 0n) continue;
+              const token = await getToken(pair[i]);
+              if (token.priceUsd === null || token.priceUsd <= 0) throw new Error('Debt-pool USD reference unavailable');
+              referencePrice += amount(perShare[i], token.decimals) * token.priceUsd;
+            }
+            if (!Number.isFinite(referencePrice) || referencePrice <= 0) throw new Error('Debt-pool USD reference unavailable');
+          } else {
+            const referenceToken = await getToken(c.borrowToken.token0);
+            referenceDecimals = referenceToken.decimals;
+            if (supplyToken.address.toLowerCase() !== referenceToken.address.toLowerCase()) referencePrice = referenceToken.priceUsd;
+          }
+          if (referencePrice !== null) {
+            const ratio = Number(oracle) / 1e27 * 10 ** (supplyToken.decimals - referenceDecimals);
+            const estimate = ratio * referencePrice;
             if (Number.isFinite(estimate) && estimate > 0) {
               unpricedSupply.priceUsd = estimate;
               unpricedSupply.priceSource = 'fluid-oracle';
-              notes.push('The collateral USD price is estimated from Fluid’s liquidation oracle ratio multiplied by the configured loan token’s independently sourced USD price, including when your borrowing balance is zero. Supplied and net values include this protocol-based estimate; it is not a market-sale quote.');
-              warnings.add('Some collateral dollar values are estimated from Fluid’s liquidation oracle and a loan-token USD price. Supplied and net values include these estimates.');
+              notes.push(vault.isSmartDebt
+                ? 'The collateral USD price is estimated from Fluid’s liquidation oracle ratio and the USD value of one debt-pool share, using the resolver’s current underlying-token composition and independent USD prices for every positive component. This works even with zero wallet borrowing. Supplied and net values include this protocol-based estimate; it is not a market-sale quote.'
+                : 'The collateral USD price is estimated from Fluid’s liquidation oracle ratio multiplied by the configured loan token’s independently sourced USD price, including when your borrowing balance is zero. Supplied and net values include this protocol-based estimate; it is not a market-sale quote.');
+              warnings.add('Some collateral dollar values are estimated from Fluid’s liquidation oracle and independently priced debt tokens or debt-pool shares. Supplied and net values include these estimates.');
             }
           }
         } catch { /* An unavailable reference price must not discard a readable supply balance. */ }
