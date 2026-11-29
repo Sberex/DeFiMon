@@ -2084,6 +2084,8 @@ test('Cookbook counts configured cross-chain collateral once, expands used netwo
   const assets = cookbook.getByRole('region', { name: 'Cookbook supplied assets', exact: true });
   await expect(assets.locator('tbody > tr > td:first-child > strong')).toHaveText(['Higher yield', 'sUSDai (NR)', 'Plain']);
   await expect(assets.locator('tbody > tr > td:last-child')).toHaveText(['15.00%', '8.20%', '0%']);
+  await expect(assets.getByRole('columnheader', { name: 'Number of positions', exact: true })).toBeVisible();
+  await expect(assets.locator('tbody > tr > td:nth-child(3)')).toHaveText(['1', '3', '1']);
   const count = cookbook.getByRole('region', { name: 'Cookbook summary' }).locator('.summary').filter({ hasText: 'Number of collateral assets' }).locator('strong');
   await expect(count).toHaveText('3');
   const row = assets.locator('tbody > tr').filter({ has: page.locator('td:first-child > strong', { hasText: 'sUSDai' }) });
@@ -2106,6 +2108,7 @@ test('Cookbook counts configured cross-chain collateral once, expands used netwo
   await expect(count).toHaveText('3');
   await expect(row.locator('td').nth(1)).toHaveText('Ethereum');
   await expect(extra.locator('summary')).toHaveText('Additional networks (1)');
+  await expect(row.locator('td').nth(2)).toHaveText('2');
 });
 
 test('shows Ethereum Horizon alongside the Aave main market with its own balances, health, link and recommendations', async ({ page }) => {

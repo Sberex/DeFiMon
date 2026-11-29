@@ -125,9 +125,17 @@ it('groups configured cross-chain contracts, preserves network rates and sorts i
   expect(rows.map(x => x.intrinsicApr)).toEqual([.20, .09, .08, .03, 0, -.01, null]);
   const grouped = rows.find(x => x.address === susdai.ethereum)!;
   expect(grouped.chain).toBe('Ethereum');
+  expect(grouped.positionCount).toBe(3);
   expect(grouped.additionalNetworks.map(x => [x.chain, x.intrinsicApr])).toEqual([['Arbitrum', .079], ['Plasma', .081]]);
   const stable = rows.find(x => x.id === 'configured:USDC')!;
   expect(stable.chain).toBe('Arbitrum'); expect(stable.additionalNetworks[0].address).toBe(usdc.ethereum);
   expect(rows.filter(x => x.address === unknown)).toHaveLength(2);
+  const anotherPosition = structuredClone(entries[0]); anotherPosition.position.id = 'second-market';
+  anotherPosition.position.assets.push(structuredClone(anotherPosition.position.assets[0]));
+  const anotherWallet = structuredClone(entries[0]); anotherWallet.address = '0x4444444444444444444444444444444444444444';
+  const withMore = cookbookSuppliedAssets([...entries, anotherPosition, anotherWallet, anotherPosition]);
+  expect(withMore.find(x => x.id === grouped.id)?.positionCount).toBe(5);
+  expect(withMore.find(x => x.id === stable.id)?.positionCount).toBe(2);
+
   expect(cookbookSuppliedAssets(entries.filter(x => x.chain !== 'Ethereum')).find(x => x.id === grouped.id)?.additionalNetworks).toHaveLength(1);
 });

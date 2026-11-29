@@ -120,8 +120,17 @@ export function cookbookPositions(file: CookbookFile) {
 export function cookbookSuppliedAssets(entries: ReturnType<typeof cookbookPositions>) {
   type NetworkAsset = { address: string; symbol: string; chain: ChainName; intrinsicApr: number | null; snapshotAt: string };
   const assets = new Map<string, NetworkAsset>();
+  const positions = new Map<string, Set<string>>();
+  const groupKey = (chain: ChainName, address: string) => {
+    const contract = `${chain}:${address.toLowerCase()}`, configured = configuredAssetGroups.get(contract);
+    return configured === undefined ? `contract:${contract}` : `configured:${configured}`;
+  };
   for (const entry of entries) for (const asset of entry.position.assets) {
     if (!finite(asset.supplied) || asset.supplied <= 0 || typeof asset.address !== 'string' || !asset.address) continue;
+    const group = groupKey(entry.chain, asset.address);
+    const seen = positions.get(group) ?? new Set<string>();
+    seen.add(JSON.stringify([entry.address.toLowerCase(), entry.chain, entry.protocolId, entry.position.id.toLowerCase()]));
+    positions.set(group, seen);
     const key = `${entry.chain}:${asset.address.toLowerCase()}`;
     const previous = assets.get(key);
     if (previous && Date.parse(previous.snapshotAt) >= Date.parse(entry.snapshotAt)) continue;
@@ -132,12 +141,11 @@ export function cookbookSuppliedAssets(entries: ReturnType<typeof cookbookPositi
   }
   const groups = new Map<string, NetworkAsset[]>();
   for (const asset of assets.values()) {
-    const contract = `${asset.chain}:${asset.address}`, configured = configuredAssetGroups.get(contract);
-    const key = configured === undefined ? `contract:${contract}` : `configured:${configured}`;
+    const key = groupKey(asset.chain, asset.address);
     groups.set(key, [...(groups.get(key) ?? []), asset]);
   }
   return [...groups].map(([id, networks]) => {
     networks.sort((a, b) => Date.parse(b.snapshotAt) - Date.parse(a.snapshotAt) || a.chain.localeCompare(b.chain));
-    return { ...networks[0], id, additionalNetworks: networks.slice(1) };
+    return { ...networks[0], id, positionCount: positions.get(id)?.size ?? 0, additionalNetworks: networks.slice(1) };
   }).sort((a, b) => a.intrinsicApr === null && b.intrinsicApr !== null ? 1 : b.intrinsicApr === null && a.intrinsicApr !== null ? -1 : (b.intrinsicApr ?? 0) - (a.intrinsicApr ?? 0) || a.symbol.localeCompare(b.symbol) || a.id.localeCompare(b.id));
 }

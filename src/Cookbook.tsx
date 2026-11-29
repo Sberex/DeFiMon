@@ -56,10 +56,10 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
     </section>
     {result && <section className="cookbook-assets" aria-label="Cookbook supplied assets">
       <h3>Supplied assets</h3>
-      <p>Sorted by intrinsic APR from each asset’s latest saved snapshot, including Pendle PT Implied APY. Configured cross-network matches count once; expand additional networks to see their saved rates. Assets without intrinsic yield show 0%.</p>
-      {suppliedAssets.length ? <div className="table-wrap"><table><thead><tr><th>Asset</th><th>Network</th><th>Intrinsic APR ↓</th></tr></thead><tbody>{suppliedAssets.map(asset => <tr key={asset.id}>
+      <p>Sorted by intrinsic APR from each asset’s latest saved snapshot, including Pendle PT Implied APY. Configured cross-network matches count once; expand additional networks to see their saved rates. Number of positions counts Cookbook positions supplying each asset across all matched networks. Assets without intrinsic yield show 0%.</p>
+      {suppliedAssets.length ? <div className="table-wrap"><table><thead><tr><th>Asset</th><th>Network</th><th>Number of positions</th><th>Intrinsic APR ↓</th></tr></thead><tbody>{suppliedAssets.map(asset => <tr key={asset.id}>
         <td><strong><AssetName symbol={asset.symbol} address={asset.address} chain={asset.chain} /></strong><small>{tokenLink(asset)}</small>{asset.additionalNetworks.length > 0 && <details className="cookbook-asset-networks"><summary>Additional networks ({asset.additionalNetworks.length})</summary><ul>{asset.additionalNetworks.map(network => <li key={`${network.chain}:${network.address}`}><strong>{network.chain}</strong><span>{tokenLink(network)}</span><span title={`Snapshot: ${network.snapshotAt}`}>{intrinsicApr(network.intrinsicApr)}</span></li>)}</ul></details>}</td>
-        <td>{asset.chain}</td><td title={`Snapshot: ${asset.snapshotAt}`}><strong>{intrinsicApr(asset.intrinsicApr)}</strong></td>
+        <td>{asset.chain}</td><td>{asset.positionCount.toLocaleString('en-US')}</td><td title={`Snapshot: ${asset.snapshotAt}`}><strong>{intrinsicApr(asset.intrinsicApr)}</strong></td>
       </tr>)}</tbody></table></div> : <p>No supplied assets in the saved positions.</p>}
     </section>}
     <p className="recommendations-intro">Snapshots of lending positions from analysed wallets. APR is monthly NPL × 12 ÷ net value, including the verified intrinsic yield and matched rewards shown in the snapshot. Rates, balances and risk can change after the snapshot.</p>
