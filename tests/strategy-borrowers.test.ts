@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createStrategyBorrowerService } from '../server/strategy-borrowers';
+import { createStrategyBorrowerService, borrowerIndexFailure } from '../server/strategy-borrowers';
 import { rankBorrowers, borrowerLogs, indexStrategyBorrowers } from '../server/strategy-borrower-index';
 import { snapshot } from './fixtures/cookbook';
 import { emptyCookbook, updateCookbook, cookbookPositions } from '../src/cookbook';
@@ -60,4 +60,10 @@ it('uses native Aave reserve IDs with gaps, handles absent stable debt tokens an
  const client={getChainId:async()=>1,getBlockNumber:async()=>100n,getBlock:async()=>({timestamp:1000n}),getBytecode:async()=> '0x1234',getLogs:async()=>users.map(u=>({args:{onBehalfOf:u}})),readContract,multicall:async({contracts}:any)=>Promise.all(contracts.map(async(c:any)=>({status:'success',result:await readContract(c)})))};
  const result=await indexStrategyBorrowers({...market,protocol:'Aave v3',market:pool,modelledMode:{id:3,label:'Stablecoins',ltv:.9,lltv:.95}},()=>{},new AbortController().signal,client as any);
  expect(result.candidates.map(c=>c.address)).toEqual([users[2],users[0]]);
+});
+
+it('reports the failed indexing stage without exposing RPC URLs or credentials',()=>{
+ const message=borrowerIndexFailure(Error('HTTP 429 https://private.example/secret-token'),'Reading the Fluid registry and vault');
+ expect(message).toContain('Reading the Fluid registry and vault');expect(message).toContain('request limit');expect(message).not.toContain('private.example');expect(message).not.toContain('secret-token');
+ expect(borrowerIndexFailure(Error('Wrong borrower network'),'Verifying Plasma RPC network')).toContain('wrong chain');
 });

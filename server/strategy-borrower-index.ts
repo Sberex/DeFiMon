@@ -46,10 +46,15 @@ export async function borrowerLogs(client:ChainClient,address:Address,event:any,
  }
  return logs;
 }
-export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:string)=>void,signal:AbortSignal,client=makeClient(m.network,process.env[`${m.network.toUpperCase()}_ARCHIVE_RPC_URL`],signal)):Promise<BorrowerIndex>{
+export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:string)=>void,signal:AbortSignal,client=makeClient(m.network,process.env[`${m.network.toUpperCase()}_ARCHIVE_RPC_URL`],signal,{retryCount:2})):Promise<BorrowerIndex>{
  if(!m.borrowAsset)throw Error('This market has no borrowing asset');
+ progress(`Verifying ${networks[m.network].name} RPC network`);
  if(await client.getChainId()!==networks[m.network].id)throw Error('Wrong borrower network');
- const block=await client.getBlockNumber(),header=await client.getBlock({blockNumber:block}),checkedAt=new Date(Number(header.timestamp)*1000).toISOString(),decimals=Number(await client.readContract({...call(m.borrowAsset.address,'decimals'),blockNumber:block} as any));
+ progress('Reading the snapshot block');
+ const block=await client.getBlockNumber(),header=await client.getBlock({blockNumber:block}),checkedAt=new Date(Number(header.timestamp)*1000).toISOString();
+ progress('Reading borrowing-token precision');
+ const decimals=Number(await client.readContract({...call(m.borrowAsset.address,'decimals'),blockNumber:block} as any));
+ if(!Number.isInteger(decimals)||decimals<0||decimals>36)throw Error('Unsupported borrowing-token precision');
  const finish=(candidates:BorrowerCandidate[])=>{const ranked=rankBorrowers(candidates);if(ranked.length>50000)throw Error('Borrower index exceeds the supported size');return {block,checkedAt,decimals,candidates:ranked};};
  const market=addr(m.market),read=(address:string,fn:string,args:any[]=[])=>client.readContract({...call(address,fn,args),blockNumber:block} as any) as Promise<any>;
  if(['Morpho','Lista DAO'].includes(m.protocol)||m.protocol==='Spark'&&/^0x[\da-f]{64}$/i.test(m.market)){
@@ -74,6 +79,7 @@ export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:strin
   // Fluid's factory NFT IDs are monotonically minted. Current packed token
   // configurations identify the vault, so no archive/log indexer is needed.
   const resolver=networks[m.network].fluid.vault;
+  progress('Reading the Fluid registry and vault');
   const [countRaw,vault]=await Promise.all([read(resolver,'totalPositions'),client.readContract({address:resolver,abi:fluidMarketAbi,functionName:'getVaultEntireData',args:[market],blockNumber:block})]);
   const count=Number(countRaw);if(!Number.isSafeInteger(count)||count>200000)throw Error('Fluid position registry is too large');
   const ids:string[]=[];

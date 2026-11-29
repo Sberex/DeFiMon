@@ -18,6 +18,7 @@ export function makeClient(
   network: NetworkId = 'ethereum',
   overrideUrl?: string,
   signal?: AbortSignal,
+  options: { retryCount?: number } = {},
 ) {
   const config = networks[network];
   const url =
@@ -51,7 +52,7 @@ export function makeClient(
                 : mainnet,
     transport: http(url, {
       timeout: 15_000,
-      retryCount: 0,
+      retryCount: options.retryCount ?? 0,
       ...(signal ? { fetchOptions: { signal } } : {}),
     }),
     batch: { multicall: true },

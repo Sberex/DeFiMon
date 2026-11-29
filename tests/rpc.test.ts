@@ -45,3 +45,8 @@ it('uses Binance Smart Chain mainnet and BNB with its own public or configured p
   vi.stubEnv('BSC_RPC_URL', 'https://bsc.example');
   expect(makeClient('bsc').transport.url).toBe('https://bsc.example');
 });
+
+it('allows bounded retries for long-running borrower discovery without changing other readers',()=>{
+ expect(makeClient('plasma').transport.retryCount).toBe(0);
+ expect(makeClient('plasma',undefined,undefined,{retryCount:2}).transport.retryCount).toBe(2);
+});

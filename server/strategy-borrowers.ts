@@ -29,7 +29,7 @@ import type { CookbookStore } from './cookbook-store.js';
 import { indexStrategyBorrowers } from './strategy-borrower-index.js';
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
 export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:BorrowerCandidate,index:BorrowerIndex,signal:AbortSignal):Promise<Portfolio>{
- const client=makeClient(m.network,process.env[`${m.network.toUpperCase()}_ARCHIVE_RPC_URL`],signal),account=candidate.account as Address,block=index.block,id=borrowerProtocolId(m.protocol,m.network);if(!id)throw Error('Unknown protocol');
+ const client=makeClient(m.network,process.env[`${m.network.toUpperCase()}_ARCHIVE_RPC_URL`],signal,{retryCount:2}),account=candidate.account as Address,block=index.block,id=borrowerProtocolId(m.protocol,m.network);if(!id)throw Error('Unknown protocol');
  let protocol;
  if(id==='morpho'||id==='spark'&&/^0x[\da-f]{64}$/i.test(m.market))protocol=await readMorpho(client,account,block,undefined,m.network);
  else if(id==='lista')protocol=await readLista(client,account,block,m.network);
@@ -47,6 +47,11 @@ export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:Borrow
  const rewards=await readMerklRewards(candidate.address as Address).catch(()=>unavailableMerkl(candidate.address as Address));
  return applyMerklApr(snapshot,rewards).portfolio;
 }
+export function borrowerIndexFailure(error:unknown,stage:string){
+ // Classify provider errors without returning URLs, credentials or raw payloads.
+ const detail=error instanceof Error?String(error):'',reason=/wrong borrower network/i.test(detail)?'The configured RPC returned the wrong chain.':/429|rate.limit|too many requests/i.test(detail)?'The RPC request limit was reached. Retry shortly.':/timeout|timed out|abort/i.test(detail)?'The RPC request timed out. Retry shortly.':/archive|missing trie|pruned|historical state/i.test(detail)?'The RPC cannot read this snapshot block. Configure an archive-capable RPC for this chain.':/401|403|unauthoriz|forbidden/i.test(detail)?'The RPC refused access. Check the server RPC credentials.':'The RPC or contract read failed. Retry, or check this chain’s RPC connection.';
+ return `A complete borrower ranking could not be verified (${stage}). ${reason} No partial ranking is presented as the largest positions.`;
+}
 interface Job { id:string; marketId:string; market:DiscoveryMarket; progress:string; expires:number; controller:AbortController; index?:BorrowerIndex; error?:string; pages:Map<number,{value?:StrategyBorrowerPage;error?:string}> }
 export function createStrategyBorrowerService(options:{index?:typeof indexStrategyBorrowers;analyse?:typeof analyseStrategyBorrower;now?:()=>number;cookbook?:CookbookStore}={}){
  const index=options.index??indexStrategyBorrowers,analyse=options.analyse??analyseStrategyBorrower,now=options.now??Date.now,markets=new Map<string,{market:DiscoveryMarket;until:number}>(),jobs=new Map<string,Job>();
@@ -59,7 +64,7 @@ export function createStrategyBorrowerService(options:{index?:typeof indexStrate
    if(jobs.size>=20)throw Error('Borrower sessions are busy. Retry after existing sessions expire.');
    job={id:randomUUID(),marketId,market:registered.market,progress:'Finding all active borrowers and ranking borrowed balances…',expires:now()+1800000,controller:new AbortController(),pages:new Map()};jobs.set(job.id,job);const current=job;
    const timeout=setTimeout(()=>current.controller.abort(),900000);timeout.unref();
-   void index(current.market,s=>{current.progress=s;},current.controller.signal).then(result=>{current.index=result;}).catch(()=>{current.error='A complete borrower ranking could not be verified. Check the protocol RPC/indexer connection, then retry. No partial ranking is presented as the largest positions.';}).finally(()=>clearTimeout(timeout));
+   void index(current.market,s=>{current.progress=s;},current.controller.signal).then(result=>{current.index=result;}).catch(error=>{current.error=borrowerIndexFailure(error,current.progress);}).finally(()=>clearTimeout(timeout));
   }
   job.expires=now()+1800000;if(job.error)throw Error(job.error);
   if(!job.index)return{status:'loading',jobId:job.id,marketId,progress:job.progress};
