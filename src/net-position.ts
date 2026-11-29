@@ -21,6 +21,7 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 export function netPositionSummary(portfolio: Portfolio, pendleBases: Map<string, PendleBaseAsset> = new Map()) {
   const assets = new Map<string, NetPositionAsset>();
   let incomplete = portfolio.networks?.some(n => n.status === 'error') ?? false;
+  let netLbsUsd = 0, netLbsIncomplete = incomplete;
   const get = (chain: ChainName, address: string, symbol: string) => {
     const contract = address === 'native' && chain === 'Arc' ? config.USDC.arc : address.toLowerCase();
     const key = `${chain}:${contract.toLowerCase()}`, base = pendleBases.get(key);
@@ -30,9 +31,27 @@ export function netPositionSummary(portfolio: Portfolio, pendleBases: Map<string
     return assets.get(key)!;
   };
   for (const protocol of portfolio.protocols) {
-    if (protocol.status !== 'ok' || protocol.balanceDiscoveryComplete === false) incomplete = true;
+    if (protocol.status !== 'ok' || protocol.balanceDiscoveryComplete === false) { incomplete = true; netLbsIncomplete = true; }
     for (const position of protocol.positions) {
-      if (position.assets.length === 0 && ((position.suppliedUsd ?? 0) > 0 || (position.debtUsd ?? 0) > 0)) incomplete = true;
+      const chain = protocol.chain ?? networkNames[portfolioNetwork(portfolio.chain)];
+      const collateral = position.assets.filter(a => a.collateral && (a.collateralSupplied ?? a.supplied) > 0);
+      const classified = collateral.map(a => get(chain, a.address, a.symbol));
+      const hasOtherCollateral = classified.some(a => !a.classificationUnavailable && a.category === 'Other');
+      if (collateral.length && !hasOtherCollateral && classified.some(a => a.classificationUnavailable)) netLbsIncomplete = true;
+      const lbsEligible = collateral.length > 0 && classified.every(a => !a.classificationUnavailable && a.category !== 'Other');
+      if (lbsEligible) for (const asset of position.assets) {
+        if (!(asset.supplied > 0 || asset.borrowed > 0)) continue;
+        const identity = get(chain, asset.address, asset.symbol);
+        if (identity.classificationUnavailable) { netLbsIncomplete = true; continue; }
+        if (identity.category === 'Other') continue;
+        for (const side of ['supplied', 'borrowed'] as const) {
+          if (asset[side] === 0) continue;
+          const value = finite(asset[side]) && finite(asset.priceUsd) ? asset[side] * asset.priceUsd : null;
+          if (value !== null && finite(value)) netLbsUsd += (side === 'supplied' ? 1 : -1) * value;
+          else netLbsIncomplete = true;
+        }
+      }
+      if (position.assets.length === 0 && ((position.suppliedUsd ?? 0) > 0 || (position.debtUsd ?? 0) > 0)) { incomplete = true; netLbsIncomplete = true; }
       for (const asset of position.assets) {
         if (!(asset.supplied > 0 || asset.borrowed > 0)) continue;
         const row = get(protocol.chain ?? networkNames[portfolioNetwork(portfolio.chain)], asset.address, asset.symbol);
@@ -60,5 +79,5 @@ export function netPositionSummary(portfolio: Portfolio, pendleBases: Map<string
   if (rows.some(r => r.classificationUnavailable && (r.suppliedUsd > 0 || r.borrowedUsd > 0 || r.walletUsd > 0 || r.unpricedSupplied + r.unpricedBorrowed + r.unpricedWallet > 0))) incomplete = true;
   const buckets = (['Stablecoin', 'Savings stablecoin', 'Other'] as const).map(category => ({ category, suppliedUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.suppliedUsd, 0), borrowedUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.borrowedUsd, 0), walletUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.walletUsd, 0) }));
   const contribution = (row: {category: TokenCategory; suppliedUsd: number; borrowedUsd: number; walletUsd: number}) => (row.category === 'Other' ? -1 : 1) * (row.suppliedUsd - row.borrowedUsd + row.walletUsd);
-  return { rows: rows.map(r => ({...r, contributionUsd: r.classificationUnavailable ? null : contribution(r)})), buckets, stablecoinLeverageUsd: buckets.filter(b => b.category !== 'Other').reduce((s, b) => s + b.suppliedUsd - b.borrowedUsd + b.walletUsd, 0), netUsd: buckets.reduce((s, b) => s + contribution(b), 0), incomplete };
+  return { netLbsUsd, netLbsIncomplete, rows: rows.map(r => ({...r, contributionUsd: r.classificationUnavailable ? null : contribution(r)})), buckets, stablecoinLeverageUsd: buckets.filter(b => b.category !== 'Other').reduce((s, b) => s + b.suppliedUsd - b.borrowedUsd + b.walletUsd, 0), netUsd: buckets.reduce((s, b) => s + contribution(b), 0), incomplete };
 }

@@ -44,3 +44,18 @@ it('adds wallet savings and subtracts wallet Other only from net position; marks
  const s=netPositionSummary(p);expect(s.netUsd).toBe(700);expect(s.stablecoinLeverageUsd).toBe(770);expect(s.rows.find(r=>r.address===other)?.contributionUsd).toBe(-70);
  p.wallets![0].tokens[1].valueUsd=null;expect(netPositionSummary(p).incomplete).toBe(true);expect(netPositionSummary(p).stablecoinLeverageUsd).toBe(700);
 });
+
+it('counts only positions with entirely stable collateral, excluding wallets, mixed collateral and pure deposits',()=>{
+ const p=fixture(),mixed=p.protocols[0].positions[0];
+ const stablePosition={...structuredClone(mixed),id:'stable-only',assets:[asset(savings,200,0),asset(stable,0,80),{...asset(other,40,0),collateral:false}]};
+ const deposit={...structuredClone(mixed),id:'deposit',assets:[{...asset(stable,500,0),collateral:false}]};
+ p.protocols[0].positions.push(stablePosition,deposit);const s=netPositionSummary(p);expect(s.netLbsUsd).toBe(120);expect(s.netLbsIncomplete).toBe(false);
+ stablePosition.assets[2].collateral=true;expect(netPositionSummary(p).netLbsUsd).toBe(0);
+});
+it('uses Pendle base classification for LBS collateral and keeps unknown classifications and prices partial',()=>{
+ const p=fixture(),pt='0x7f47c3e6b2c00fc4eb4d5ae50d0ab0ab6888eb4d';p.protocols[0].positions[0].assets=[{...asset(pt,300,0),symbol:'PT-USD3-17DEC2026'},asset(stable,0,80)];
+ expect(netPositionSummary(p).netLbsIncomplete).toBe(true);expect(netPositionSummary(p).netLbsUsd).toBe(0);
+ const bases=new Map([['Ethereum:'+pt,{chainId:1,address:'0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc',symbol:'USD3'}]]);
+ expect(netPositionSummary(p,bases)).toMatchObject({netLbsUsd:220,netLbsIncomplete:false});
+ p.protocols[0].positions[0].assets[1].priceUsd=null as any;expect(netPositionSummary(p,bases)).toMatchObject({netLbsUsd:300,netLbsIncomplete:true});
+});
