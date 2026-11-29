@@ -1,5 +1,5 @@
 import config from '../config/token-matches.json';
-import type { NetworkId, TokenCategory } from './types';
+import type { IntrinsicRate, NetworkId, TokenCategory } from './types';
 import type { MarketAlternative, MarketSearch } from './market-comparison';
 import { networkOrder } from './networks';
 export interface DiscoveryQuery {
@@ -11,6 +11,7 @@ export interface DiscoveryAsset {
   name: string;
   category: TokenCategory;
   intrinsicApr?: number | null;
+  intrinsicRate?: IntrinsicRate;
 }
 export interface BorrowingMode {
   id: number;

@@ -277,3 +277,9 @@ it('reads zero-timestamp on-chain NAV only with explicit computed metadata and a
     else expect(quote.apr).toBeNull();
   }
 });
+
+it('timestamps verified quotes once and preserves that verification time for cached readers',async()=>{
+ const f=fixture();let now=Date.now();const service=createSavingsRateService({clientFor:()=>f.client,registry:f.registry,sources:{reUSD:f.source},now:()=>now});
+ const first=await service.quote('reUSD',{network:'ethereum'});expect(first.verifiedAt).toBe(new Date(now).toISOString());
+ now+=60000;expect((await service.quote('reUSD',{network:'base'})).verifiedAt).toBe(first.verifiedAt);
+});

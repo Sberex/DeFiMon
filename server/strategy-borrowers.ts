@@ -1,9 +1,11 @@
+import { savingsGroup } from './savings-rates.js';
+import { configuredTokenRegistry } from './token-registry.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { formatUnits, type Address } from 'viem';
 import type { DiscoveryMarket } from '../src/market-discovery.js';
 import type { BorrowerIndex, BorrowerCandidate, StrategyBorrower, StrategyBorrowerPage, StrategyBorrowerLoading } from '../src/strategy-borrowers.js';
 import { borrowerProtocolId } from '../src/strategy-borrowers.js';
-import type { Portfolio, Position } from '../src/types.js';
+import type { IntrinsicRate, Portfolio, Position } from '../src/types.js';
 import { networkNames } from '../src/networks.js';
 import { annualizedNplApr, positionMonthlyInterest } from '../src/monthly-interest.js';
 import { COOKBOOK_MIN_APR } from '../src/cookbook.js';
@@ -28,6 +30,16 @@ import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import type { CookbookStore } from './cookbook-store.js';
 import { indexStrategyBorrowers } from './strategy-borrower-index.js';
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
+/** A server-verified search quote may be shared with cards for five minutes. */
+export function strategyIntrinsicQuotes(m:DiscoveryMarket,now=Date.now()):ReadonlyMap<string,IntrinsicRate>{
+ const group=savingsGroup(m.network,m.supplyAsset.address),quote=m.supplyAsset.intrinsicRate;
+ if(!group||!quote||quote.apr===null||!Number.isFinite(quote.apr)||!quote.verifiedAt)return new Map();
+ const age=now-Date.parse(quote.verifiedAt);
+ if(!Number.isFinite(age)||age<0||age>300000)return new Map();
+ const sources=configuredTokenRegistry[group]?.intrinsicOracles??[];
+ if(!sources.some(source=>same(source.address,quote.source.oracle)&&networkNames[source.network]===quote.source.chain))return new Map();
+ return new Map([[group,quote]]);
+}
 export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:BorrowerCandidate,index:BorrowerIndex,signal:AbortSignal):Promise<Portfolio>{
  const client=makeClient(m.network,process.env[`${m.network.toUpperCase()}_ARCHIVE_RPC_URL`],signal,{retryCount:2}),account=candidate.account as Address,block=index.block,id=borrowerProtocolId(m.protocol,m.network);if(!id)throw Error('Unknown protocol');
  let protocol;
@@ -42,7 +54,7 @@ export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:Borrow
  const positions=protocol.positions.filter(p=>candidate.positionId?same(p.id,candidate.positionId):same(p.marketAddress??'',m.market)||same(p.id,m.market)||p.id.toLowerCase().endsWith(m.market.toLowerCase()));
  if(positions.length!==1||!positions[0].assets.some(a=>a.borrowed>0&&same(a.address,m.borrowAsset!.address))||!positions[0].assets.some(a=>a.supplied>0&&a.collateral&&same(a.address,m.supplyAsset.address)))throw Error('The ranked position could not be verified in the selected market.');
  protocol={...protocol,id,name:m.protocol,chain:networkNames[m.network],balanceDiscoveryComplete:false,status:'partial' as const,positions};
- const intrinsic=await applyIntrinsicRates([protocol],m.network),pt=await applyPtCollateralRates(intrinsic,client,m.network,block),lido=await applyLidoRates(pt,m.network),enriched=await applySlisBnbRates(lido,m.network);
+ const intrinsic=await applyIntrinsicRates([protocol],m.network,undefined,undefined,strategyIntrinsicQuotes(m)),pt=await applyPtCollateralRates(intrinsic,client,m.network,block),lido=await applyLidoRates(pt,m.network),enriched=await applySlisBnbRates(lido,m.network);
  const snapshot:Portfolio={address:candidate.address,chain:networkNames[m.network],blockNumber:String(block),updatedAt:new Date().toISOString(),protocols:enriched,wallets:[]};
  const rewards=await readMerklRewards(candidate.address as Address).catch(()=>unavailableMerkl(candidate.address as Address));
  return applyMerklApr(snapshot,rewards).portfolio;

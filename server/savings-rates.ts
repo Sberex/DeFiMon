@@ -67,8 +67,8 @@ function unavailable(group: string, network: NetworkId, address = '', reason = '
   return { apr: null, estimated: true, note: `${group} is marked Savings stablecoin. Its current and 30-day-old on-chain rate could not both be verified. ${reason} Intrinsic earnings are unknown, not zero.`, source: { chain: networkNames[network], oracle: address, kind: 'unavailable', label: `${group} rate history unavailable` } };
 }
 export function createSavingsRateService(options: { clientFor?: (network: NetworkId) => ChainClient; archiveFallbackFor?: (network: NetworkId) => ChainClient | undefined; registry?: TokenRegistry; sources?: Record<string, SavingsSource>; now?: () => number } = {}) {
-  const clientFor = options.clientFor ?? ((network: NetworkId) => makeClient(network, process.env[`${network.toUpperCase()}_ARCHIVE_RPC_URL`])), registry = options.registry ?? configuredTokenRegistry, sources = options.sources, now = options.now ?? Date.now;
-  const archiveFallbackFor = options.archiveFallbackFor ?? (options.clientFor ? () => undefined : (network: NetworkId) => network === 'ethereum' && !process.env.ETHEREUM_ARCHIVE_RPC_URL ? makeClient(network, ETHEREUM_SAVINGS_ARCHIVE_FALLBACK) : undefined);
+  const clientFor = options.clientFor ?? ((network: NetworkId) => makeClient(network, process.env[`${network.toUpperCase()}_ARCHIVE_RPC_URL`], undefined, { retryCount: 2 })), registry = options.registry ?? configuredTokenRegistry, sources = options.sources, now = options.now ?? Date.now;
+  const archiveFallbackFor = options.archiveFallbackFor ?? (options.clientFor ? () => undefined : (network: NetworkId) => network === 'ethereum' && !process.env.ETHEREUM_ARCHIVE_RPC_URL ? makeClient(network, ETHEREUM_SAVINGS_ARCHIVE_FALLBACK, undefined, { retryCount: 2 }) : undefined);
   const snapshots = new Map<string, { expires: number; promise: Promise<Snapshot> }>();
   const quotes = new Map<string, { expires: number; promise: Promise<IntrinsicRate> }>();
   async function snapshot(network: NetworkId, fallback = false) {
@@ -196,7 +196,7 @@ export function createSavingsRateService(options: { clientFor?: (network: Networ
     if (quotes.size >= 256) quotes.delete(quotes.keys().next().value!);
     const entry = { expires: now() + 300000, promise: Promise.resolve().then(() => load(group, context)) };
     quotes.set(group, entry);
-    entry.promise = entry.promise.then(result => { entry.expires = now() + (result.apr === null ? 60000 : 300000); return result; });
+    entry.promise = entry.promise.then(result => { entry.expires = now() + (result.apr === null ? 60000 : 300000); return result.apr !== null ? { ...result, verifiedAt: new Date(now()).toISOString() } : result; });
     return entry.promise;
   }
   return { quote };

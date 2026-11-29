@@ -24,16 +24,17 @@ export function createSusdaiRateCache(load: () => Promise<IntrinsicRate>, now = 
     return entry.promise;
   };
 }
-export const getSusdaiIntrinsicRate = createSusdaiRateCache(async () => {
+// Use the same canonical cache as discovery and other savings assets.
+export const getSusdaiIntrinsicRate = async () => {
   const group = savingsGroup('ethereum', SUSDAI);
   return group ? savingsRateService.quote(group, { network: 'ethereum' }) : unavailable();
-});
+};
 export async function intrinsicTokenRate(network: NetworkId, address: string, context: { protocol?: string; position?: string } = {}, load = getSusdaiIntrinsicRate, loadSavings = savingsRateService.quote): Promise<IntrinsicRate | undefined> {
   const group = savingsGroup(network, address);
   if (!group) return undefined;
   return address.toLowerCase() === SUSDAI ? load().catch(unavailable) : loadSavings(group, { ...context, network, address }).catch((): IntrinsicRate => ({ apr: null, estimated: true, note: `${group} intrinsic rate history is unavailable. Earnings are unknown, not zero.`, source: { chain: networkNames[network], oracle: '', kind: 'unavailable', label: `${group} rate history unavailable` } }));
 }
-export async function applyIntrinsicRates(protocols: ProtocolResult[], network: NetworkId, load = getSusdaiIntrinsicRate, loadSavings = savingsRateService.quote): Promise<ProtocolResult[]> {
+export async function applyIntrinsicRates(protocols: ProtocolResult[], network: NetworkId, load = getSusdaiIntrinsicRate, loadSavings = savingsRateService.quote, verifiedQuotes: ReadonlyMap<string, IntrinsicRate> = new Map()): Promise<ProtocolResult[]> {
   const jobs = new Map<string, { protocol: string; position: string; address: string }>();
   for (const p of protocols) for (const position of p.positions) for (const a of position.assets) {
     if (a.supplied <= 0) continue;
@@ -43,7 +44,7 @@ export async function applyIntrinsicRates(protocols: ProtocolResult[], network: 
   if (!jobs.size) return protocols;
   const quotes = new Map<string, IntrinsicRate>();
   await Promise.all([...jobs].map(async ([group, context]) => {
-    const quote = await intrinsicTokenRate(network, context.address, context, load, loadSavings);
+    const quote = verifiedQuotes.get(group) ?? await intrinsicTokenRate(network, context.address, context, load, loadSavings);
     quotes.set(group, quote!);
   }));
   return protocols.map(p => ({ ...p, positions: p.positions.map(position => ({ ...position, assets: position.assets.map(a => {

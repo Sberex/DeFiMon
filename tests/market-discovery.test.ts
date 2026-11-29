@@ -126,6 +126,7 @@ function fixture(
       apr: 0.08,
       estimated: true,
       note: 'Verified',
+      verifiedAt: '2026-11-29T18:00:00.000Z',
       source: { chain: 'Ethereum', oracle: other },
     }),
     pt: async (p) => p,
@@ -139,7 +140,7 @@ it('keeps actual wildcard token identities, native liquidity and configured type
   expect(queries.some((q) => q.n === 'ethereum')).toBe(true);
   const m = r.markets.find((m) => m.network === 'ethereum')!;
   expect(m).toMatchObject({
-    supplyAsset: { address: susdai, category: 'Savings stablecoin' },
+    supplyAsset: { address: susdai, category: 'Savings stablecoin', intrinsicRate: { apr: .08, verifiedAt: '2026-11-29T18:00:00.000Z', source: { oracle: other } } },
     borrowAsset: { address: usdc, category: 'Stablecoin' },
     totalSupplyApr: 0.09,
     liquidityUsd: 100,

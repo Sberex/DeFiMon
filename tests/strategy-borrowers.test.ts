@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createStrategyBorrowerService, borrowerIndexFailure } from '../server/strategy-borrowers';
+import { createStrategyBorrowerService, borrowerIndexFailure, strategyIntrinsicQuotes } from '../server/strategy-borrowers';
 import { rankBorrowers, borrowerLogs, indexStrategyBorrowers } from '../server/strategy-borrower-index';
 import { snapshot } from './fixtures/cookbook';
 import { emptyCookbook, updateCookbook, cookbookPositions } from '../src/cookbook';
@@ -66,4 +66,20 @@ it('reports the failed indexing stage without exposing RPC URLs or credentials',
  const message=borrowerIndexFailure(Error('HTTP 429 https://private.example/secret-token'),'Reading the Fluid registry and vault');
  expect(message).toContain('Reading the Fluid registry and vault');expect(message).toContain('request limit');expect(message).not.toContain('private.example');expect(message).not.toContain('secret-token');
  expect(borrowerIndexFailure(Error('Wrong borrower network'),'Verifying Plasma RPC network')).toContain('wrong chain');
+});
+
+it('shares a fresh verified discovery quote with borrower NPL and never copies expired or unrelated oracle data',async()=>{
+ const {SUSDAI,SUSDAI_FEED,applyIntrinsicRates}=await import('../server/intrinsic-rates');
+ const {positionMonthlyInterest}=await import('../src/monthly-interest');
+ const now=Date.parse('2026-11-29T18:12:00.000Z'),quote={apr:.0798,verifiedAt:new Date(now-60000).toISOString(),note:'Verified 30-day oracle growth',source:{chain:'Ethereum' as const,oracle:SUSDAI_FEED,windowDays:30}};
+ const selected={...market,supplyAsset:{...market.supplyAsset,intrinsicRate:quote}},protocol=snapshot(.3).protocols[0];protocol.positions[0].assets[0].address=SUSDAI;
+ const unavailable=vi.fn(async()=>{throw Error('temporary private-provider failure')});
+ const result=await applyIntrinsicRates([protocol],'ethereum',unavailable,undefined,strategyIntrinsicQuotes(selected,now));
+ expect(unavailable).not.toHaveBeenCalled();expect(result[0].positions[0].assets[0].intrinsicSupplyRate).toEqual(quote);
+ expect(positionMonthlyInterest(result[0].positions[0]).nplUsd).toBeCloseTo(1000*(.18+.0798)/12-500*.06/12);
+ expect(strategyIntrinsicQuotes({...selected,network:'plasma'},now).size).toBe(1);
+ for(const modified of [{...quote,verifiedAt:new Date(now-300001).toISOString()},{...quote,verifiedAt:new Date(now+1).toISOString()},{...quote,source:{...quote.source,oracle:'0x'+'9'.repeat(40)}},{...quote,verifiedAt:undefined}]){
+  expect(strategyIntrinsicQuotes({...selected,supplyAsset:{...selected.supplyAsset,intrinsicRate:modified}},now).size).toBe(0);
+ }
+ const stale=await applyIntrinsicRates([protocol],'ethereum',unavailable,undefined,strategyIntrinsicQuotes(selected,now+300001));expect(stale[0].positions[0].assets[0].intrinsicSupplyRate?.apr).toBeNull();expect(positionMonthlyInterest(stale[0].positions[0]).nplUsd).toBeNull();
 });

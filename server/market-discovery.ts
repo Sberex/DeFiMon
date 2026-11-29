@@ -485,7 +485,7 @@ export function createMarketDiscovery(
                 ...(row.protocol === 'Aave Horizon'
                   ? { url: 'https://app.aave.com/?marketName=proto_horizon_v3' }
                   : {}),
-                supplyAsset: { ...supplyAsset, intrinsicApr: extra },
+                supplyAsset: { ...supplyAsset, intrinsicApr: extra, ...(quote ? { intrinsicRate: quote } : {}) },
                 borrowAsset,
                 ...(row.requiredTokens
                   ? {

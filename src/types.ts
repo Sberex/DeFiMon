@@ -28,6 +28,8 @@ export interface InterestRate {
   pendlePt?: { network: NetworkId; marketAddress: string | null; expiry: number | null; updatedAt: string | null };
 }
 export interface IntrinsicRate extends InterestRate {
+  /** Time the server verified this quote; distinct from oracle observation time. */
+  verifiedAt?: string;
   source: { chain: ChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
 }
 export interface Asset {
