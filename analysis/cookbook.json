@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-11-29T15:44:35.063Z",
+  "updatedAt": "2026-11-29T15:44:35.548Z",
   "wallets": [
     {
       "address": "0x55fa9aac40af97faab697cc74d4da452abf0272c",
@@ -2088,6 +2088,119 @@
                   "threshold": 0.9775466697882472,
                   "unit": "debt pool share per collateral pool share"
                 }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "address": "0xcea76d901a3c16e7fcbc6beb57044fbee46973e0",
+      "scopes": [
+        {
+          "protocolId": "morpho",
+          "protocolName": "Morpho",
+          "chain": "Ethereum",
+          "checkedAt": "2026-11-29T15:44:35.548Z",
+          "blockNumber": "26521891",
+          "complete": false,
+          "positions": [
+            {
+              "snapshotAt": "2026-11-29T15:44:35.548Z",
+              "blockNumber": "26521891",
+              "apr": 0.17001396109462774,
+              "netValueUsd": 1201.4596210606478,
+              "monthlyNplUsd": 17.022075772647597,
+              "verification": "verified",
+              "position": {
+                "collateralOracleChecks": [
+                  {
+                    "asset": "sUSDai",
+                    "oracle": "0x3f0035fF378883A94cED8EBF89216E9FB131D246",
+                    "status": "ok"
+                  }
+                ],
+                "morphoMarket": {
+                  "loanAsset": {
+                    "address": "0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a",
+                    "symbol": "AUSD"
+                  },
+                  "collateralAsset": {
+                    "address": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
+                    "symbol": "sUSDai"
+                  },
+                  "supplyOnly": false
+                },
+                "id": "morpho-market-0x69ab0544d77efb9b4fa8acc4f9cbfc18ddb1334acd9f46e5b10b893039b239b1",
+                "label": "Morpho · sUSDai / AUSD · 0x69ab0544…",
+                "suppliedUsd": 6019.565458094115,
+                "debtUsd": 4818.105837033467,
+                "healthFactor": 1.077930145338522,
+                "risk": "high",
+                "assets": [
+                  {
+                    "supplyRate": {
+                      "apr": 0.0513523817074319,
+                      "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
+                    },
+                    "borrowRate": {
+                      "apr": 0.057350293024031995,
+                      "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
+                    },
+                    "symbol": "AUSD",
+                    "address": "0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a",
+                    "supplied": 0,
+                    "borrowed": 4821.403853,
+                    "priceUsd": 0.9993159635518851,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null
+                  },
+                  {
+                    "supplyRate": {
+                      "apr": 0,
+                      "note": "Morpho collateral is not lent out and earns no protocol interest. Intrinsic token yield is separate."
+                    },
+                    "symbol": "sUSDai",
+                    "address": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
+                    "supplied": 5351.830366770508,
+                    "borrowed": 0,
+                    "priceUsd": 1.1247676113707885,
+                    "collateral": true,
+                    "liquidationThreshold": 0.86,
+                    "liquidationPriceUsd": 1.0468285173048297,
+                    "intrinsicSupplyRate": {
+                      "apr": 0.07983710687957195,
+                      "estimated": true,
+                      "note": "Past-month intrinsic APR estimate: (end sUSDai/USDai raw exchange-rate oracle rate ÷ start rate − 1) × 365 ÷ 30 (oracle observations 30.01 days apart). Simple annualization, not compounded APY or the issuer’s current advertised APY. Excludes lending interest and incentives; bridged-token market prices may differ.",
+                      "source": {
+                        "chain": "Ethereum",
+                        "oracle": "0x0fBE44B96320EBD455FF9CCE0781fA9A83Ddee7a",
+                        "kind": "chainlink",
+                        "label": "sUSDai/USDai raw exchange-rate oracle",
+                        "windowDays": 30,
+                        "blockNumber": "26521871",
+                        "startRound": "18446744073709551749",
+                        "endRound": "18446744073709551779",
+                        "startTimestamp": 1793336291,
+                        "endTimestamp": 1795928987,
+                        "startRate": 1.121819091204487,
+                        "endRate": 1.1291804164661885
+                      }
+                    }
+                  }
+                ],
+                "liquidationQuote": {
+                  "current": 1.1291804164661885,
+                  "threshold": 1.0475450763180745,
+                  "unit": "AUSD per sUSDai"
+                },
+                "notes": [
+                  "Each Morpho market has separate collateral and debt. Loan-token lending deposits do not protect a borrowing position, even in this same market.",
+                  "Interest is simulated to the displayed Ethereum block without sending a transaction. Supply rounds down and debt rounds up using Morpho’s virtual assets and shares.",
+                  "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
+                  "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
+                ]
               }
             }
           ]
