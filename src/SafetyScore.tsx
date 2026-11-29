@@ -28,7 +28,7 @@ export function SafetyScoreProvider({ children }: { children: ReactNode }) {
         setState({ pendleBases: bases.current, feed: result.feed, source: result.source, busy: false, error: '', resolve: (chain, address) => metadata.tokenSafety(chain, address, result.feed, bases.current) });
       } catch {
         expires.current = Date.now() + 60000;
-        setState({ ...initial, pendleBases: bases.current, error: 'Pharos grades could not be checked. Assets are temporarily grouped as Not Rated; this does not mean Pharos has left them unrated.', resolve: (chain, address) => metadata.tokenSafety(chain, address, null, bases.current) });
+        setState({ ...initial, pendleBases: bases.current, error: 'Pharos grades could not be checked. Assets are temporarily grouped as Not graded; this does not mean Pharos has left them ungraded.', resolve: (chain, address) => metadata.tokenSafety(chain, address, null, bases.current) });
       }
     })().catch(() => { expires.current = Date.now() + 60000; setState({ ...initial, error: 'Pharos asset metadata could not be loaded.' }); }).finally(() => { pending.current = null; });
     return pending.current;
@@ -70,7 +70,7 @@ export function AssetName({ symbol, address, chain, category }: { symbol: string
   const eligible = result || resolve && pendle || resolve && category && category !== 'Other';
   if (!eligible) return <>{symbol}</>;
   const grade = result?.grade ?? 'NR';
-  const description = error ? 'Pharos grade unavailable' : pendle && !result ? 'Pendle underlying asset could not be verified; Pharos grade unavailable' : grade === 'NR' ? 'Pharos: Not Rated' : `Pharos Safety Score: ${grade}${result?.score != null ? `, ${result.score}/100` : ''}`;
+  const description = error ? 'Pharos grade unavailable' : pendle && !result ? 'Pendle underlying asset could not be verified; Pharos grade unavailable' : grade === 'NR' ? 'Pharos: Not graded' : `Pharos Safety Score: ${grade}${result?.score != null ? `, ${result.score}/100` : ''}`;
   const inheritance = result?.inheritedFrom ? ` · inherited from ${result.inheritedFrom}` : '';
   return <>{symbol} <span className="asset-safety-inline" title={description + inheritance}>({grade})</span></>;
 }
