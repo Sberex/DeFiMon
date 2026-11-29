@@ -77,6 +77,11 @@
       ]
     },
     {
+      "address": "0x79881b20a4199f7f140c1893a0667730eee88347",
+      "lastCheckedAt": "2026-11-29T15:51:20.339Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0xb47c72be8a2968dec42d3b9d8c6f464224605bfd",
       "lastCheckedAt": "2026-11-29T10:56:50.107Z",
       "manualLiquidationPrices": []
