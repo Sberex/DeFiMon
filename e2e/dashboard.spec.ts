@@ -2582,3 +2582,16 @@ test('Savings stablecoin rate failures stay unavailable, preserve source links a
  });
  await page.goto('/');await page.getByRole('button',{name:'Savings stablecoins',exact:true}).click();const section=page.getByRole('region',{name:'Savings stablecoins',exact:true}),row=section.locator('[data-asset-id="sUSDai"]');await expect(row).toContainText('Unavailable');await expect(row.locator('td').nth(3).getByRole('link')).toHaveAttribute('href',/etherscan.io\/address\/0x/);await expect(section.getByRole('button',{name:'Refresh APRs',exact:true})).toBeEnabled();fail=false;await section.getByRole('button',{name:'Refresh APRs',exact:true}).click();await expect(row).toContainText('≈ 8.00%');
 });
+
+test('Net Position appears below Alerts and applies the six-term USD formula using configured contracts',async({page})=>{
+ const fixture=structuredClone(example);fixture.updatedAt=new Date().toISOString();
+ const asset=(address:string,symbol:string,supplied:number,borrowed:number)=>({address,symbol,supplied,borrowed,priceUsd:1,collateral:true,liquidationThreshold:.8,liquidationPriceUsd:null});
+ fixture.protocols=[{id:'aave-v3',name:'Aave v3',chain:'Ethereum',status:'ok',coverage:'',positions:[{id:'net-test',label:'Test market',suppliedUsd:350,debtUsd:110,healthFactor:2,risk:'lower',notes:[],assets:[asset('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48','USDC',100,80),asset('0x0b2b2b2076d95dda7817e785989fe353fe955ef9','sUSDai',200,20),asset('0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2','WETH',50,10)]}]}];
+ fixture.wallets=[{chain:'Ethereum',status:'ok',coverage:'',pricedValueUsd:500,unpricedCount:0,tokens:[{address:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',symbol:'USDC',balance:500,priceUsd:1,valueUsd:500}]}];
+ await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));await page.goto('/');
+ const nav=page.getByRole('group',{name:'Wallet Overview subsections',exact:true});await expect(nav.getByRole('button').nth(0)).toHaveAccessibleName('Alerts');await expect(nav.getByRole('button').nth(1)).toHaveAccessibleName('Net Position');
+ await nav.getByRole('button',{name:'Net Position',exact:true}).click();const section=page.getByRole('region',{name:'Net Position',exact:true});await expect(section).toContainText('Check a wallet address');
+ await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ await expect(section.locator('.net-position-total strong')).toHaveText('$160.00');const table=section.getByRole('table',{name:'All assets and classifications',exact:true});await expect(table.locator('tbody tr')).toHaveCount(3);await expect(table).toContainText('Savings stablecoin');await expect(table).toContainText('$500.00');await expect(table).toContainText('-$40.00');
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
