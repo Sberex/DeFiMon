@@ -251,6 +251,15 @@
       "nextAttemptAt": null,
       "messageId": 33,
       "sentAt": "2026-11-28T21:28:24.609Z"
+    },
+    {
+      "notificationId": "f78d8e6912b77f8eb97830c324662cc72cd89fbd29e1bf9e42b1e878782c9b58",
+      "kind": "liquidity",
+      "status": "sending",
+      "attempts": 1,
+      "lastAttemptAt": "2026-11-29T03:01:37.166Z",
+      "nextAttemptAt": "2026-11-29T03:06:37.166Z",
+      "owner": "64a9900e-fb1b-4e58-81a1-5eac436b72db"
     }
   ]
 }
