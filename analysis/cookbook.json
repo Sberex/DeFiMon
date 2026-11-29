@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-11-29T19:55:40.898Z",
+  "updatedAt": "2026-11-29T19:56:18.544Z",
   "wallets": [
     {
       "address": "0x0c30a81525b5b91bab9062084c43fa410bc3ab00",
@@ -913,8 +913,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-11-29T19:55:40.898Z",
-          "blockNumber": "26523141",
+          "checkedAt": "2026-11-29T19:56:18.544Z",
+          "blockNumber": "26523144",
           "complete": false,
           "positions": []
         },
@@ -922,16 +922,16 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-11-29T19:55:40.898Z",
-          "blockNumber": "26523141",
+          "checkedAt": "2026-11-29T19:56:18.544Z",
+          "blockNumber": "26523144",
           "complete": true,
           "positions": [
             {
-              "snapshotAt": "2026-11-29T19:55:40.898Z",
-              "blockNumber": "26523141",
-              "apr": 0.18184644578077583,
-              "netValueUsd": 186850.87119397102,
-              "monthlyNplUsd": 2831.5139014720985,
+              "snapshotAt": "2026-11-29T19:56:18.544Z",
+              "blockNumber": "26523144",
+              "apr": 0.18184655725260876,
+              "netValueUsd": 186850.81572504016,
+              "monthlyNplUsd": 2831.5147966200134,
               "verification": "verified",
               "position": {
                 "collateralOracleChecks": [
@@ -955,23 +955,23 @@
                 "id": "morpho-market-0x69ab0544d77efb9b4fa8acc4f9cbfc18ddb1334acd9f46e5b10b893039b239b1",
                 "label": "Morpho · sUSDai / AUSD · 0x69ab0544…",
                 "suppliedUsd": 1034223.7073142767,
-                "debtUsd": 847372.8361203057,
-                "healthFactor": 1.053132174670532,
+                "debtUsd": 847372.8915892366,
+                "healthFactor": 1.0531321057326224,
                 "risk": "high",
                 "assets": [
                   {
                     "supplyRate": {
-                      "apr": 0.05134638025813284,
+                      "apr": 0.05134636589768017,
                       "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
                     },
                     "borrowRate": {
-                      "apr": 0.057343426375392,
+                      "apr": 0.057343409945136,
                       "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
                     },
                     "symbol": "AUSD",
                     "address": "0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a",
                     "supplied": 0,
-                    "borrowed": 848122.443104,
+                    "borrowed": 848122.498622,
                     "priceUsd": 0.9991161571188344,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -989,7 +989,7 @@
                     "priceUsd": 1.1244362563650356,
                     "collateral": true,
                     "liquidationThreshold": 0.86,
-                    "liquidationPriceUsd": 1.071263821889939,
+                    "liquidationPriceUsd": 1.0712638920147486,
                     "intrinsicSupplyRate": {
                       "apr": 0.07983710687957195,
                       "estimated": true,
@@ -1000,7 +1000,7 @@
                         "kind": "chainlink",
                         "label": "sUSDai/USDai raw exchange-rate oracle",
                         "windowDays": 30,
-                        "blockNumber": "26523132",
+                        "blockNumber": "26523145",
                         "startRound": "18446744073709551749",
                         "endRound": "18446744073709551779",
                         "startTimestamp": 1793336291,
@@ -1008,13 +1008,13 @@
                         "startRate": 1.121819091204487,
                         "endRate": 1.1291804164661885
                       },
-                      "verifiedAt": "2026-11-29T19:53:26.933Z"
+                      "verifiedAt": "2026-11-29T19:56:16.306Z"
                     }
                   }
                 ],
                 "liquidationQuote": {
                   "current": 1.1291804164661885,
-                  "threshold": 1.0722114883810487,
+                  "threshold": 1.0722115585678924,
                   "unit": "AUSD per sUSDai"
                 },
                 "notes": [
@@ -1026,11 +1026,11 @@
               }
             },
             {
-              "snapshotAt": "2026-11-29T19:55:40.898Z",
-              "blockNumber": "26523141",
-              "apr": 0.2350077270692754,
-              "netValueUsd": 108035.84897063405,
-              "monthlyNplUsd": 2115.7716090490185,
+              "snapshotAt": "2026-11-29T19:56:18.544Z",
+              "blockNumber": "26523144",
+              "apr": 0.2350077665139292,
+              "netValueUsd": 108035.82760489668,
+              "monthlyNplUsd": 2115.7715457425556,
               "verification": "verified",
               "position": {
                 "collateralOracleChecks": [
@@ -1054,23 +1054,23 @@
                 "id": "morpho-market-0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
                 "label": "Morpho · sUSDai / USDC · 0xa88715ad…",
                 "suppliedUsd": 552448.6883285384,
-                "debtUsd": 444412.8393579044,
-                "healthFactor": 1.0734610960493438,
+                "debtUsd": 444412.86072364176,
+                "healthFactor": 1.0734610444412784,
                 "risk": "high",
                 "assets": [
                   {
                     "supplyRate": {
-                      "apr": 0.03789645215661376,
+                      "apr": 0.037896452055361865,
                       "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
                     },
                     "borrowRate": {
-                      "apr": 0.042115447641024005,
+                      "apr": 0.042115447325664,
                       "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
                     },
                     "symbol": "USDC",
                     "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
                     "supplied": 0,
-                    "borrowed": 444459.901239,
+                    "borrowed": 444459.922607,
                     "priceUsd": 0.99989411445,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -1088,7 +1088,7 @@
                     "priceUsd": 1.1244362563650356,
                     "collateral": true,
                     "liquidationThreshold": 0.86,
-                    "liquidationPriceUsd": 1.0517948500698704,
+                    "liquidationPriceUsd": 1.0517949006363048,
                     "intrinsicSupplyRate": {
                       "apr": 0.07983710687957195,
                       "estimated": true,
@@ -1099,7 +1099,7 @@
                         "kind": "chainlink",
                         "label": "sUSDai/USDai raw exchange-rate oracle",
                         "windowDays": 30,
-                        "blockNumber": "26523132",
+                        "blockNumber": "26523145",
                         "startRound": "18446744073709551749",
                         "endRound": "18446744073709551779",
                         "startTimestamp": 1793336291,
@@ -1107,13 +1107,13 @@
                         "startRate": 1.121819091204487,
                         "endRate": 1.1291804164661885
                       },
-                      "verifiedAt": "2026-11-29T19:53:26.933Z"
+                      "verifiedAt": "2026-11-29T19:56:16.306Z"
                     }
                   }
                 ],
                 "liquidationQuote": {
                   "current": 1.1291804164661885,
-                  "threshold": 1.0519062317397665,
+                  "threshold": 1.0519062823115557,
                   "unit": "USDC per sUSDai"
                 },
                 "notes": [
