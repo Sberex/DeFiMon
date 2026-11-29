@@ -24,3 +24,17 @@ it('classifies native Arc USDC through its configured contract and excludes dupl
  const p=fixture();p.protocols=[];p.wallets=[{chain:'Arc',status:'ok',coverage:'',pricedValueUsd:10,unpricedCount:0,tokens:[{address:'native',symbol:'USDC',balance:10,valueUsd:10,priceUsd:1},{address:'0x3600000000000000000000000000000000000000',symbol:'USDC',balance:10,valueUsd:10,priceUsd:1},{address:other,symbol:'receipt',balance:100,valueUsd:100,priceUsd:1,excludedReason:'Already in lending balances'}]}];
  const s=netPositionSummary(p);expect(s.netUsd).toBe(0);expect(s.rows).toHaveLength(1);expect(s.rows[0]).toMatchObject({category:'Stablecoin',walletUsd:10});
 });
+
+it('inherits PT and YT classification from the exact base token, not USDC accounting or symbol names',()=>{
+ const p=fixture(),pt='0x7f47c3e6b2c00fc4eb4d5ae50d0ab0ab6888eb4d',rept='0xecfafdc7741323a945a163ed068b5a3c43483957',yt='0x5cffcc9ddef0fdcf395e2ea24ca5ed5a12032706';
+ p.wallets=[];p.protocols[0].positions[0].assets=[{...asset(pt,100,0),symbol:'PT-USD3-17DEC2026'},{...asset(rept,200,0),symbol:'PT-reUSD-10DEC2026'},{...asset(yt,0,20),symbol:'YT-USD3'}];
+ const bases=new Map([['Ethereum:'+pt,{chainId:1,address:'0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc',symbol:'USD3'}],['Ethereum:'+rept,{chainId:1,address:'0x5086bf358635b81d8c47c66d1c8b9e567db70c72',symbol:'reUSD'}],['Ethereum:'+yt,{chainId:1,address:'0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc',symbol:'USD3'}]]);
+ const result=netPositionSummary(p,bases);expect(result.netUsd).toBe(280);expect(result.stablecoinLeverageUsd).toBe(280);
+ expect(result.rows.every(r=>r.category==='Savings stablecoin')).toBe(true);expect(result.rows.find(r=>r.address===rept)).toMatchObject({group:'reUSD',inheritedFrom:'reUSD'});
+ expect(netPositionSummary(p).rows.every(r=>r.classificationUnavailable)).toBe(true);expect(netPositionSummary(p).netUsd).toBe(0);expect(netPositionSummary(p).incomplete).toBe(true);
+ const wrongChain=new Map([['Base:'+pt,bases.get('Ethereum:'+pt)!]]);expect(netPositionSummary(p,wrongChain).rows[0].classificationUnavailable).toBe(true);
+});
+it('calculates USD stablecoin leverage independently of Other supplies and borrowings',()=>{
+ const p=fixture(),initial=netPositionSummary(p);expect(initial.stablecoinLeverageUsd).toBe(200);expect(initial.netUsd).toBe(160);
+ p.protocols[0].positions[0].assets[2].borrowed=100;const changed=netPositionSummary(p);expect(changed.stablecoinLeverageUsd).toBe(200);expect(changed.netUsd).toBe(250);
+});

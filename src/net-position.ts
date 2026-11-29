@@ -1,24 +1,32 @@
 import config from '../config/token-matches.json' with { type: 'json' };
+import evmChains from '../config/evm-chains.json' with { type: 'json' };
+import type { PendleBaseAsset } from './pendle-safety';
 import { networkNames, portfolioNetwork } from './networks';
 import type { ChainName, Portfolio, TokenCategory } from './types';
 interface Identity { group: string; category: TokenCategory }
-const identities = new Map<string, Identity>();
+const identities = new Map<string, Identity>(), chainIdentities = new Map<string, Identity>();
 for (const [group, entry] of Object.entries(config)) for (const [network, chain] of Object.entries(networkNames)) {
   const value = (entry as Record<string, unknown>)[network];
   if (typeof value === 'string' && /^0x[\da-f]{40}$/i.test(value)) identities.set(`${chain}:${value.toLowerCase()}`, { group, category: entry._category === 'Stablecoin' || entry._category === 'Savings stablecoin' ? entry._category : 'Other' });
 }
+for (const [group, entry] of Object.entries(config)) for (const [network, chain] of Object.entries(evmChains)) {
+  const address = (entry as Record<string, unknown>)[network];
+  if (typeof address === 'string' && /^0x[\da-f]{40}$/i.test(address)) chainIdentities.set(`${chain.chainId}:${address.toLowerCase()}`, { group, category: entry._category === 'Stablecoin' || entry._category === 'Savings stablecoin' ? entry._category : 'Other' });
+}
 export interface NetPositionAsset {
-  key: string; chain: ChainName; address: string; symbol: string; group?: string; category: TokenCategory;
+  key: string; chain: ChainName; address: string; symbol: string; group?: string; category: TokenCategory; inheritedFrom?: string; classificationUnavailable?: boolean;
   suppliedUsd: number; borrowedUsd: number; walletUsd: number; unpricedSupplied: number; unpricedBorrowed: number; unpricedWallet: number; locations: string[];
 }
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
-export function netPositionSummary(portfolio: Portfolio) {
+export function netPositionSummary(portfolio: Portfolio, pendleBases: Map<string, PendleBaseAsset> = new Map()) {
   const assets = new Map<string, NetPositionAsset>();
   let incomplete = portfolio.networks?.some(n => n.status === 'error') ?? false;
   const get = (chain: ChainName, address: string, symbol: string) => {
     const contract = address === 'native' && chain === 'Arc' ? config.USDC.arc : address.toLowerCase();
-    const key = `${chain}:${contract.toLowerCase()}`, identity = identities.get(key);
-    if (!assets.has(key)) assets.set(key, { key, chain, address: contract, symbol, group: identity?.group, category: identity?.category ?? 'Other', suppliedUsd: 0, borrowedUsd: 0, walletUsd: 0, unpricedSupplied: 0, unpricedBorrowed: 0, unpricedWallet: 0, locations: [] });
+    const key = `${chain}:${contract.toLowerCase()}`, base = pendleBases.get(key);
+    const identity = base ? chainIdentities.get(`${base.chainId}:${base.address.toLowerCase()}`) : identities.get(key);
+    const classificationUnavailable = !base && /^(?:PT|YT)(?:[-\s]|$)/i.test(symbol);
+    if (!assets.has(key)) assets.set(key, { key, chain, address: contract, symbol, group: identity?.group, category: identity?.category ?? 'Other', inheritedFrom: base?.symbol, classificationUnavailable, suppliedUsd: 0, borrowedUsd: 0, walletUsd: 0, unpricedSupplied: 0, unpricedBorrowed: 0, unpricedWallet: 0, locations: [] });
     return assets.get(key)!;
   };
   for (const protocol of portfolio.protocols) {
@@ -48,7 +56,8 @@ export function netPositionSummary(portfolio: Portfolio) {
     }
   }
   const rows = [...assets.values()].sort((a, b) => a.symbol.localeCompare(b.symbol) || a.chain.localeCompare(b.chain) || a.address.localeCompare(b.address));
-  const buckets = (['Stablecoin', 'Savings stablecoin', 'Other'] as const).map(category => ({ category, suppliedUsd: rows.filter(r => r.category === category).reduce((s, r) => s + r.suppliedUsd, 0), borrowedUsd: rows.filter(r => r.category === category).reduce((s, r) => s + r.borrowedUsd, 0) }));
+  if (rows.some(r => r.classificationUnavailable && (r.suppliedUsd > 0 || r.borrowedUsd > 0 || r.unpricedSupplied + r.unpricedBorrowed > 0))) incomplete = true;
+  const buckets = (['Stablecoin', 'Savings stablecoin', 'Other'] as const).map(category => ({ category, suppliedUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.suppliedUsd, 0), borrowedUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.borrowedUsd, 0) }));
   const contribution = (row: {category: TokenCategory; suppliedUsd: number; borrowedUsd: number}) => (row.category === 'Other' ? -1 : 1) * (row.suppliedUsd - row.borrowedUsd);
-  return { rows: rows.map(r => ({...r, contributionUsd: contribution(r)})), buckets, netUsd: buckets.reduce((s, b) => s + contribution(b), 0), incomplete };
+  return { rows: rows.map(r => ({...r, contributionUsd: r.classificationUnavailable ? null : contribution(r)})), buckets, stablecoinLeverageUsd: buckets.filter(b => b.category !== 'Other').reduce((s, b) => s + b.suppliedUsd - b.borrowedUsd, 0), netUsd: buckets.reduce((s, b) => s + contribution(b), 0), incomplete };
 }
