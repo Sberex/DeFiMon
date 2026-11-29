@@ -47,17 +47,18 @@ export function netPositionSummary(portfolio: Portfolio, pendleBases: Map<string
     }
   }
   for (const wallet of portfolio.wallets ?? []) {
+    if (wallet.status !== 'ok' || wallet.unpricedCount > 0 || wallet.interestDiscoveryComplete === false) incomplete = true;
     const seen = new Set<string>();
     for (const token of wallet.tokens) {
       if (token.excludedReason || token.balance === 0 || token.valueUsd === 0 && token.balance == null) continue;
       const row = get(wallet.chain, token.address, token.symbol);
       if (seen.has(row.key)) continue; seen.add(row.key);
-      if (finite(token.valueUsd)) row.walletUsd += token.valueUsd; else row.unpricedWallet++;
+      if (finite(token.valueUsd)) row.walletUsd += token.valueUsd; else { row.unpricedWallet++; incomplete = true; }
     }
   }
   const rows = [...assets.values()].sort((a, b) => a.symbol.localeCompare(b.symbol) || a.chain.localeCompare(b.chain) || a.address.localeCompare(b.address));
-  if (rows.some(r => r.classificationUnavailable && (r.suppliedUsd > 0 || r.borrowedUsd > 0 || r.unpricedSupplied + r.unpricedBorrowed > 0))) incomplete = true;
-  const buckets = (['Stablecoin', 'Savings stablecoin', 'Other'] as const).map(category => ({ category, suppliedUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.suppliedUsd, 0), borrowedUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.borrowedUsd, 0) }));
-  const contribution = (row: {category: TokenCategory; suppliedUsd: number; borrowedUsd: number}) => (row.category === 'Other' ? -1 : 1) * (row.suppliedUsd - row.borrowedUsd);
-  return { rows: rows.map(r => ({...r, contributionUsd: r.classificationUnavailable ? null : contribution(r)})), buckets, stablecoinLeverageUsd: buckets.filter(b => b.category !== 'Other').reduce((s, b) => s + b.suppliedUsd - b.borrowedUsd, 0), netUsd: buckets.reduce((s, b) => s + contribution(b), 0), incomplete };
+  if (rows.some(r => r.classificationUnavailable && (r.suppliedUsd > 0 || r.borrowedUsd > 0 || r.walletUsd > 0 || r.unpricedSupplied + r.unpricedBorrowed + r.unpricedWallet > 0))) incomplete = true;
+  const buckets = (['Stablecoin', 'Savings stablecoin', 'Other'] as const).map(category => ({ category, suppliedUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.suppliedUsd, 0), borrowedUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.borrowedUsd, 0), walletUsd: rows.filter(r => !r.classificationUnavailable && r.category === category).reduce((s, r) => s + r.walletUsd, 0) }));
+  const contribution = (row: {category: TokenCategory; suppliedUsd: number; borrowedUsd: number; walletUsd: number}) => (row.category === 'Other' ? -1 : 1) * (row.suppliedUsd - row.borrowedUsd + row.walletUsd);
+  return { rows: rows.map(r => ({...r, contributionUsd: r.classificationUnavailable ? null : contribution(r)})), buckets, stablecoinLeverageUsd: buckets.filter(b => b.category !== 'Other').reduce((s, b) => s + b.suppliedUsd - b.borrowedUsd + b.walletUsd, 0), netUsd: buckets.reduce((s, b) => s + contribution(b), 0), incomplete };
 }
