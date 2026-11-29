@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1795965497,
+  "asOfSec": 1795969030,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -25,7 +25,7 @@
     {
       "id": "alusd-alchemix",
       "grade": "F",
-      "score": 36,
+      "score": 31,
       "ratingStatus": "rated"
     },
     {
@@ -259,7 +259,7 @@
     {
       "id": "chfm-mento",
       "grade": "C",
-      "score": 57,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -277,7 +277,7 @@
     {
       "id": "copm-mento",
       "grade": "C",
-      "score": 56,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -313,7 +313,7 @@
     {
       "id": "cusd-celo",
       "grade": "C+",
-      "score": 64,
+      "score": 50,
       "ratingStatus": "rated"
     },
     {
@@ -367,7 +367,7 @@
     {
       "id": "dusd-dialectic",
       "grade": "C-",
-      "score": 51,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -414,13 +414,13 @@
     },
     {
       "id": "eurc-circle",
-      "grade": "B-",
+      "grade": "A",
       "score": 83,
       "ratingStatus": "rated"
     },
     {
       "id": "eurcv-societe-generale-forge",
-      "grade": "B+",
+      "grade": "A-",
       "score": 80,
       "ratingStatus": "rated"
     },
@@ -577,7 +577,7 @@
     {
       "id": "gbpm-mento",
       "grade": "C+",
-      "score": 61,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -601,7 +601,7 @@
     {
       "id": "ghsm-mento",
       "grade": "C",
-      "score": 56,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -619,7 +619,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -691,7 +691,7 @@
     {
       "id": "hyperusdca-hyperithm",
       "grade": "C-",
-      "score": 53,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -2095,7 +2095,7 @@
     {
       "id": "xofm-mento",
       "grade": "C",
-      "score": 56,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
