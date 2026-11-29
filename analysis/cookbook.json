@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-11-29T19:46:23.785Z",
+  "updatedAt": "2026-11-29T19:53:28.931Z",
   "wallets": [
     {
       "address": "0x0c30a81525b5b91bab9062084c43fa410bc3ab00",
@@ -3448,6 +3448,119 @@
                   "threshold": 1.1009009559481295,
                   "unit": "USDT0 per sUSDai"
                 }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "address": "0xa631a3ad3e715bd15191fb135cdd0b9e1263dc35",
+      "scopes": [
+        {
+          "protocolId": "morpho",
+          "protocolName": "Morpho",
+          "chain": "Ethereum",
+          "checkedAt": "2026-11-29T19:53:28.931Z",
+          "blockNumber": "26523131",
+          "complete": true,
+          "positions": [
+            {
+              "snapshotAt": "2026-11-29T19:53:28.931Z",
+              "blockNumber": "26523131",
+              "apr": 0.23745088234221687,
+              "netValueUsd": 257242.05080803484,
+              "monthlyNplUsd": 5090.195994990771,
+              "verification": "verified",
+              "position": {
+                "collateralOracleChecks": [
+                  {
+                    "asset": "strUSD",
+                    "oracle": "0x1506c98cE61aC63c8438B710C054a51c5dD9A6A4",
+                    "status": "ok"
+                  }
+                ],
+                "morphoMarket": {
+                  "loanAsset": {
+                    "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                    "symbol": "USDC"
+                  },
+                  "collateralAsset": {
+                    "address": "0x280839980a7eD0D7717F64125fE241012E5F5815",
+                    "symbol": "strUSD"
+                  },
+                  "supplyOnly": false
+                },
+                "id": "morpho-market-0x975c6e8b71073a82216ae464bc44f67d71988450d2542d635d88bc78fca344b1",
+                "label": "Morpho · strUSD / USDC · 0x975c6e8b…",
+                "suppliedUsd": 1270659.576467514,
+                "debtUsd": 1013417.5256594792,
+                "healthFactor": 1.0820803768012772,
+                "risk": "high",
+                "assets": [
+                  {
+                    "supplyRate": {
+                      "apr": 0.04556152055224173,
+                      "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
+                    },
+                    "borrowRate": {
+                      "apr": 0.061360706118672,
+                      "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
+                    },
+                    "symbol": "USDC",
+                    "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                    "supplied": 0,
+                    "borrowed": 1013499.499526,
+                    "priceUsd": 0.9999191179999999,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null
+                  },
+                  {
+                    "supplyRate": {
+                      "apr": 0,
+                      "note": "Morpho collateral is not lent out and earns no protocol interest. Intrinsic token yield is separate."
+                    },
+                    "symbol": "strUSD",
+                    "address": "0x280839980a7eD0D7717F64125fE241012E5F5815",
+                    "supplied": 1222104.0182971028,
+                    "borrowed": 0,
+                    "priceUsd": 1.0397311173545352,
+                    "collateral": true,
+                    "liquidationThreshold": 0.86,
+                    "liquidationPriceUsd": 0.9642325481746292,
+                    "intrinsicSupplyRate": {
+                      "apr": 0.09700974925957578,
+                      "estimated": true,
+                      "note": "Past-month strUSD intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses RedStone strUSD_FUNDAMENTAL intrinsic NAV/exchange-rate oracle; market prices, lending interest and incentives are separate. Past growth is not a promised future return. RedStone AggregatorV3-compatible feed. Historical observations use archive block reads; multi-feed getRoundData does not preserve attributable month-old rounds. Quote units are the provider-published fundamental value per token, excluding external lending interest and incentives.",
+                      "source": {
+                        "chain": "Ethereum",
+                        "oracle": "0x7fdA577c085330E69df3179A2A5867751A9D0cAA",
+                        "kind": "chainlink",
+                        "label": "RedStone strUSD_FUNDAMENTAL intrinsic NAV/exchange-rate oracle",
+                        "blockNumber": "26523132",
+                        "startBlockNumber": "26307790",
+                        "startTimestamp": 1793390003,
+                        "endTimestamp": 1795982003,
+                        "startRate": 1.0350598,
+                        "endRate": 1.04331275,
+                        "windowDays": 30
+                      },
+                      "verifiedAt": "2026-11-29T19:53:27.107Z"
+                    }
+                  }
+                ],
+                "liquidationQuote": {
+                  "current": 1.04346151630838,
+                  "threshold": 0.9643105435400119,
+                  "unit": "USDC per strUSD"
+                },
+                "notes": [
+                  "Each Morpho market has separate collateral and debt. Loan-token lending deposits do not protect a borrowing position, even in this same market.",
+                  "Interest is simulated to the displayed Ethereum block without sending a transaction. Supply rounds down and debt rounds up using Morpho’s virtual assets and shares.",
+                  "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
+                  "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
+                ]
               }
             }
           ]
