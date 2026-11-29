@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-11-29T17:57:24.562Z",
+  "updatedAt": "2026-11-29T18:12:36.618Z",
   "wallets": [
     {
       "address": "0x0c30a81525b5b91bab9062084c43fa410bc3ab00",
@@ -912,8 +912,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-11-29T10:58:05.194Z",
-          "blockNumber": "26520460",
+          "checkedAt": "2026-11-29T18:12:36.618Z",
+          "blockNumber": "26522628",
           "complete": false,
           "positions": []
         },
