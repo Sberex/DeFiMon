@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1795943897,
+  "asOfSec": 1795947467,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -73,7 +73,7 @@
     {
       "id": "audm-macropod",
       "grade": "B+",
-      "score": 75,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -156,7 +156,7 @@
     },
     {
       "id": "brlm-mento",
-      "grade": "C",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -258,7 +258,7 @@
     },
     {
       "id": "chfm-mento",
-      "grade": "C",
+      "grade": "C-",
       "score": 53,
       "ratingStatus": "rated"
     },
@@ -289,7 +289,7 @@
     {
       "id": "crvusd-curve",
       "grade": "C+",
-      "score": 63,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -414,14 +414,14 @@
     },
     {
       "id": "eurc-circle",
-      "grade": "A",
+      "grade": "B-",
       "score": 65,
       "ratingStatus": "rated"
     },
     {
       "id": "eurcv-societe-generale-forge",
-      "grade": "A-",
-      "score": 78,
+      "grade": "B+",
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
@@ -1021,7 +1021,7 @@
     {
       "id": "pmusd-precious-metals",
       "grade": "F",
-      "score": 0,
+      "score": 10,
       "ratingStatus": "rated"
     },
     {
@@ -1117,7 +1117,7 @@
     {
       "id": "scrvusd-curve",
       "grade": "C",
-      "score": 58,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1243,7 +1243,7 @@
     {
       "id": "sparkusdtbc-spark",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1309,7 +1309,7 @@
     {
       "id": "steakusdt-steakhouse",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1417,7 +1417,7 @@
     {
       "id": "susdx-axis",
       "grade": "D",
-      "score": 44,
+      "score": 43,
       "ratingStatus": "rated"
     },
     {
@@ -1861,7 +1861,7 @@
     {
       "id": "usdx-axis",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -2185,7 +2185,7 @@
     {
       "id": "zchf-frankencoin",
       "grade": "A-",
-      "score": 82,
+      "score": 84,
       "ratingStatus": "rated"
     },
     {
