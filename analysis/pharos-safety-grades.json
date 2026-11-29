@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1795907868,
+  "asOfSec": 1795911444,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -72,7 +72,7 @@
     },
     {
       "id": "audm-macropod",
-      "grade": "B",
+      "grade": "C+",
       "score": 62,
       "ratingStatus": "rated"
     },
@@ -211,7 +211,7 @@
     {
       "id": "cadm-mento",
       "grade": "C",
-      "score": 57,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -259,7 +259,7 @@
     {
       "id": "chfm-mento",
       "grade": "D",
-      "score": 47,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -301,7 +301,7 @@
     {
       "id": "ctusd-citrea",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -313,13 +313,13 @@
     {
       "id": "cusd-celo",
       "grade": "C-",
-      "score": 50,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
       "id": "cusdo-openeden",
       "grade": "D",
-      "score": 41,
+      "score": 42,
       "ratingStatus": "rated"
     },
     {
@@ -415,13 +415,13 @@
     {
       "id": "eurc-circle",
       "grade": "B-",
-      "score": 65,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
       "id": "eurcv-societe-generale-forge",
       "grade": "B+",
-      "score": 77,
+      "score": 80,
       "ratingStatus": "rated"
     },
     {
@@ -577,7 +577,7 @@
     {
       "id": "gbpm-mento",
       "grade": "D",
-      "score": 47,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -769,7 +769,7 @@
     {
       "id": "jpym-mento",
       "grade": "D",
-      "score": 47,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -805,7 +805,7 @@
     {
       "id": "kesm-mento",
       "grade": "C+",
-      "score": 63,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -859,7 +859,7 @@
     {
       "id": "m-m0",
       "grade": "C-",
-      "score": 52,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -871,7 +871,7 @@
     {
       "id": "mantrausd-mantra",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -919,7 +919,7 @@
     {
       "id": "musd-metamask",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -960,14 +960,14 @@
     },
     {
       "id": "nusd-nexus",
-      "grade": "F",
+      "grade": "C",
       "score": 58,
       "ratingStatus": "rated"
     },
     {
       "id": "nxusd-nereus",
       "grade": "C-",
-      "score": 52,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1363,7 +1363,7 @@
     {
       "id": "susdai-usd-ai",
       "grade": "D",
-      "score": 47,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1681,19 +1681,19 @@
     {
       "id": "usdhl-felix",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
       "id": "usdk-kast",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
       "id": "usdm-mega",
       "grade": "C-",
-      "score": 51,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -1717,13 +1717,13 @@
     {
       "id": "usdnr-nerona",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
       "id": "usdo-openeden",
       "grade": "D",
-      "score": 46,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -1747,7 +1747,7 @@
     {
       "id": "usdplus-streamflow",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -1771,7 +1771,7 @@
     {
       "id": "usdr-rise",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -1795,7 +1795,7 @@
     {
       "id": "usdsc-startale",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -2011,7 +2011,7 @@
     {
       "id": "wm-m0",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -2089,7 +2089,7 @@
     {
       "id": "xo-exodus",
       "grade": "D",
-      "score": 42,
+      "score": 41,
       "ratingStatus": "rated"
     },
     {
