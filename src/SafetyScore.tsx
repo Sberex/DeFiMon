@@ -72,5 +72,5 @@ export function AssetName({ symbol, address, chain, category }: { symbol: string
   const grade = result?.grade ?? 'NR';
   const description = error ? 'Pharos grade unavailable' : pendle && !result ? 'Pendle underlying asset could not be verified; Pharos grade unavailable' : grade === 'NR' ? 'Pharos: Not graded' : `Pharos Safety Score: ${grade}${result?.score != null ? `, ${result.score}/100` : ''}`;
   const inheritance = result?.inheritedFrom ? ` · inherited from ${result.inheritedFrom}` : '';
-  return <>{symbol} <span className="asset-safety-inline" title={description + inheritance}>({grade})</span></>;
+  return <>{symbol} <span className="asset-safety-inline" title={description + inheritance}>({grade === 'NR' ? 'NG' : grade})</span></>;
 }

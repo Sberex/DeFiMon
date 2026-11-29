@@ -1525,7 +1525,7 @@ test('shows Pendle wallet holdings, accounting-asset prices, APYs, TVL and exact
   await expect(section.getByText('Not applicable · expired', { exact: true }).first()).toBeHidden();
   await section.locator('.pendle-inactive > summary').click();
   await expect(section.locator('.pendle-collapsed-networks .protocol-heading h2')).toHaveText(['Pendle · Ethereum', 'Pendle · Plasma', 'Pendle · Arbitrum', 'Pendle · Base', 'Pendle · Binance Smart Chain']);
-  const position = section.locator('.pendle-position').filter({ has: page.getByRole('heading', { name: 'PT reUSD (USDC) (NR) ↗' }) });
+  const position = section.locator('.pendle-position').filter({ has: page.getByRole('heading', { name: 'PT reUSD (USDC) (NG) ↗' }) });
   await expect(position.getByText('99 USDC', { exact: true })).toBeVisible();
   await expect(position.getByText('0.99 USDC', { exact: true })).toBeVisible();
   await expect(position.getByText('12.00%', { exact: true })).toBeVisible(); await expect(position.getByText('7.00%', { exact: true })).toBeVisible();
@@ -1548,7 +1548,7 @@ test('shows sUSDat PT and YT market metrics including zero underlying APY', asyn
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   for (const kind of ['PT', 'YT']) {
-    const position = page.getByRole('region', { name: 'Pendle positions' }).locator('.pendle-position').filter({ has: page.getByRole('heading', { name: `${kind} sUSDat (USDat) (NR) ↗` }) });
+    const position = page.getByRole('region', { name: 'Pendle positions' }).locator('.pendle-position').filter({ has: page.getByRole('heading', { name: `${kind} sUSDat (USDat) (NG) ↗` }) });
     await expect(position.getByText('14.16%', { exact: true })).toBeVisible();
     await expect(position.getByText('0.00%', { exact: true })).toBeVisible();
     await expect(position.getByText('$1,409,156.50', { exact: true })).toBeVisible();
@@ -1631,7 +1631,7 @@ test('groups wallet income tokens first, weights category APR and includes walle
   const section = page.getByRole('region', { name: 'Interest bearing tokens', exact: true });
   await expect(page.locator('.wallet-category>h3')).toHaveText(['Interest bearing tokens', 'Other tokens']);
   await expect(section.locator('.wallet-category-stats strong')).toHaveText(['$6,000.00', '≈ 5.40%', '≈ $27.00 / month']);
-  await expect(section.locator('.wallet-network').first().locator('tbody td:first-child strong')).toHaveText(['reUSD (NR)', 'sUSDai (NR)', 'wstETH']);
+  await expect(section.locator('.wallet-network').first().locator('tbody td:first-child strong')).toHaveText(['reUSD (NG)', 'sUSDai (NG)', 'wstETH']);
   await expect(page.getByRole('region', { name: 'Other tokens', exact: true }).locator('tbody td:first-child strong')).toHaveText(['ETH']);
   await expect(page.locator('.summary.primary strong')).toHaveText('$7,000.00');
   await expect(page.locator('.total-npl strong')).toHaveText('≈ $27.00');
@@ -1735,7 +1735,7 @@ test('collapses tokens below one cent in both wallet categories without changing
   await page.route('**/api/rewards/*', route => route.fulfill({ status: 503, json: {} }));
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const interest = page.getByRole('region', { name: 'Interest bearing tokens', exact: true }), other = page.getByRole('region', { name: 'Other tokens', exact: true });
-  await expect(interest.locator('.wallet-network > .position tbody td:first-child strong')).toHaveText(['YIELD_BIG (NR)', 'YIELD_CENT (NR)']);
+  await expect(interest.locator('.wallet-network > .position tbody td:first-child strong')).toHaveText(['YIELD_BIG (NG)', 'YIELD_CENT (NG)']);
   await expect(other.locator('.wallet-network > .position tbody td:first-child strong')).toHaveText(['OTHER_BIG', 'OTHER_CENT']);
   await expect(interest.locator('.wallet-category-stats strong').first()).toHaveText('$100.02');
   await expect(page.locator('.summary.primary strong')).toHaveText('$101.03');
@@ -1747,7 +1747,7 @@ test('collapses tokens below one cent in both wallet categories without changing
     await expect(collapsed.locator(':scope > summary')).toHaveText('Tokens below $0.01 (2)');
     await expect(collapsed.getByText(tiny, { exact: true })).toBeHidden();
     await collapsed.locator(':scope > summary').click();
-    await expect(collapsed.locator('tbody td:first-child strong')).toHaveText(section === interest ? [`${tiny} (NR)`, `${zero} (NR)`] : [tiny, zero]);
+    await expect(collapsed.locator('tbody td:first-child strong')).toHaveText(section === interest ? [`${tiny} (NG)`, `${zero} (NG)`] : [tiny, zero]);
   }
   await expect(page.locator('.summary.primary strong')).toHaveText('$101.03');
   await expect(page.locator('.total-npl > strong')).toHaveText('≈ $1.01');
@@ -2082,7 +2082,7 @@ test('Cookbook counts configured cross-chain collateral once, expands used netwo
   await page.goto('/'); await page.getByRole('button', { name: 'Cookbook', exact: true }).click();
   const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true });
   const assets = cookbook.getByRole('region', { name: 'Cookbook supplied assets', exact: true });
-  await expect(assets.locator('tbody > tr > td:first-child > strong')).toHaveText(['Higher yield', 'sUSDai (NR)', 'Plain']);
+  await expect(assets.locator('tbody > tr > td:first-child > strong')).toHaveText(['Higher yield', 'sUSDai (NG)', 'Plain']);
   await expect(assets.locator('tbody > tr > td:last-child')).toHaveText(['15.00%', '8.20%', '0%']);
   await expect(assets.getByRole('columnheader', { name: 'Number of positions', exact: true })).toBeVisible();
   await expect(assets.locator('tbody > tr > td:nth-child(3)')).toHaveText(['1', '3', '1']);
@@ -2535,7 +2535,7 @@ test('stablecoin and savings asset names share Pharos grades across wallet, posi
  const fixture=structuredClone(example);fixture.updatedAt=new Date().toISOString();fixture.protocols=[{id:'aave-v3',name:'Aave v3',status:'ok',chain:'Ethereum',coverage:'',positions:[{id:'inline-grade-test',label:'Test lending pair',suppliedUsd:100,debtUsd:20,healthFactor:2,risk:'lower',notes:[],assets:[{address:susdai,symbol:'sUSDai',supplied:100,borrowed:0,priceUsd:1,collateral:true,liquidationThreshold:.8,liquidationPriceUsd:null},{address:usdc,symbol:'USDC',supplied:0,borrowed:20,priceUsd:1,collateral:false,liquidationThreshold:null,liquidationPriceUsd:null}]}]}];fixture.wallets=[{chain:'Ethereum',status:'ok',coverage:'',pricedValueUsd:40,unpricedCount:0,tokens:[{address:susdai,symbol:'sUSDai',category:'Savings stablecoin',balance:10,priceUsd:1,valueUsd:10},{address:usdc,symbol:'USDC',category:'Stablecoin',balance:10,priceUsd:1,valueUsd:10},{address:gho,symbol:'GHO',category:'Stablecoin',balance:10,priceUsd:1,valueUsd:10},{address:'0x1111111111111111111111111111111111111111',symbol:'sUSDai',category:'Other',balance:10,priceUsd:1,valueUsd:10}]}];
  await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));await page.route('**/api/safety-grades',route=>{calls++;return route.fulfill({json:{schemaVersion:1,asOfSec:Math.floor(Date.now()/1000),publicationStatus:'current',methodologyVersion:'10.57',grades:[{id:'susdai-usd-ai',grade,score:47,ratingStatus:'rated'},{id:'usdc-circle',grade:'A+',score:87,ratingStatus:'rated'}]}})});
  await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
- const interest=page.getByRole('region',{name:'Interest bearing tokens',exact:true}),other=page.getByRole('region',{name:'Other tokens',exact:true});await expect(interest.locator('tbody tr').first().locator('td').first()).toContainText('sUSDai (D)');await expect(other).toContainText('USDC (A+)');await expect(other).toContainText('GHO (NR)');
+ const interest=page.getByRole('region',{name:'Interest bearing tokens',exact:true}),other=page.getByRole('region',{name:'Other tokens',exact:true});await expect(interest.locator('tbody tr').first().locator('td').first()).toContainText('sUSDai (D)');await expect(other).toContainText('USDC (A+)');await expect(other).toContainText('GHO (NG)');
  const unknown=other.locator('tbody tr').filter({hasText:'sUSDai'});await expect(unknown.locator('strong').first()).toHaveText('sUSDai');
  const position=page.locator('.position').filter({has:page.getByRole('heading',{name:'Test lending pair'})});await expect(position.locator('tbody')).toContainText('sUSDai (D)');await expect(position.locator('tbody')).toContainText('USDC (A+)');expect(calls).toBe(1);
  await page.getByRole('button',{name:'Risk Assessment',exact:true}).click();const risk=page.getByRole('region',{name:'Assets by Safety Score',exact:true});await risk.locator('[data-grade="D"] summary').click();await expect(risk.locator('[data-grade="D"]')).toContainText('sUSDai (D)');expect(calls).toBe(1);
@@ -2572,8 +2572,8 @@ test('Savings stablecoins lists every configured asset without a wallet and link
  const ids=()=>section.locator('tbody > tr').evaluateAll(rows=>rows.map(row=>row.getAttribute('data-asset-id'))), first=()=>section.locator('tbody > tr').first();
  await section.getByRole('button',{name:'Name',exact:true}).click();await expect(section.getByRole('columnheader',{name:'Name',exact:true})).toHaveAttribute('aria-sort','descending');expect(await ids()).toEqual(savingsCatalogAssets.map(a=>a.id).reverse());
  await section.getByRole('button',{name:'Name',exact:true}).click();expect(await ids()).toEqual(savingsCatalogAssets.map(a=>a.id));
- await section.getByRole('button',{name:'Safety Score',exact:true}).click();await expect(first().locator('td').nth(1)).toContainText('C-');await expect(section.getByRole('columnheader',{name:'Safety Score',exact:true})).toHaveAttribute('aria-sort','descending');await expect(section.locator('tbody > tr').last().locator('td').nth(1)).toContainText('NR');
- await section.getByRole('button',{name:'Safety Score',exact:true}).click();await expect(first().locator('td').nth(1)).toContainText('D');await expect(section.getByRole('columnheader',{name:'Safety Score',exact:true})).toHaveAttribute('aria-sort','ascending');await expect(section.locator('tbody > tr').last().locator('td').nth(1)).toContainText('NR');
+ await section.getByRole('button',{name:'Safety Score',exact:true}).click();await expect(first().locator('td').nth(1)).toContainText('C-');await expect(section.getByRole('columnheader',{name:'Safety Score',exact:true})).toHaveAttribute('aria-sort','descending');await expect(section.locator('tbody > tr').last().locator('td').nth(1)).toContainText('NG');
+ await section.getByRole('button',{name:'Safety Score',exact:true}).click();await expect(first().locator('td').nth(1)).toContainText('D');await expect(section.getByRole('columnheader',{name:'Safety Score',exact:true})).toHaveAttribute('aria-sort','ascending');await expect(section.locator('tbody > tr').last().locator('td').nth(1)).toContainText('NG');
  await section.getByRole('button',{name:'Intrinsic APR',exact:true}).click();await expect(first()).toHaveAttribute('data-asset-id','sUSDai');await expect(section.getByRole('columnheader',{name:'Intrinsic APR',exact:true})).toHaveAttribute('aria-sort','descending');await expect(section.locator('tbody > tr').last()).toContainText('Unavailable');
  await section.getByRole('button',{name:'Intrinsic APR',exact:true}).click();await expect(first()).toHaveAttribute('data-asset-id','sUSDat');await expect(section.getByRole('columnheader',{name:'Intrinsic APR',exact:true})).toHaveAttribute('aria-sort','ascending');await expect(section.locator('tbody > tr').last()).toContainText('Unavailable');
  await section.getByLabel('Filter assets').fill('sUSDai');await expect(section.locator('tbody > tr')).toHaveCount(1);await section.getByLabel('Filter assets').fill('');await expect(section.locator('tbody > tr')).toHaveCount(savingsCatalogAssets.length);await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
