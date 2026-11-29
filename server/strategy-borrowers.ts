@@ -1,0 +1,86 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { formatUnits, type Address } from 'viem';
+import type { DiscoveryMarket } from '../src/market-discovery.js';
+import type { BorrowerIndex, BorrowerCandidate, StrategyBorrower, StrategyBorrowerPage, StrategyBorrowerLoading } from '../src/strategy-borrowers.js';
+import { borrowerProtocolId } from '../src/strategy-borrowers.js';
+import type { Portfolio, Position } from '../src/types.js';
+import { networkNames } from '../src/networks.js';
+import { annualizedNplApr, positionMonthlyInterest } from '../src/monthly-interest.js';
+import { COOKBOOK_MIN_APR } from '../src/cookbook.js';
+import { isBadDebtPosition } from '../src/risk-assessment.js';
+import { makeClient } from './rpc.js';
+import { readMorpho } from './adapters/morpho.js';
+import { readFluid } from './adapters/fluid.js';
+import { readAave } from './adapters/aave.js';
+import { readAaveV4 } from './adapters/aave-v4.js';
+import { readCompound } from './adapters/compound.js';
+import { readEuler } from './adapters/euler.js';
+import { readLista } from './adapters/lista.js';
+import { readCurveLlamalend } from './adapters/curve-llamalend.js';
+import { AAVE_HORIZON } from './deployments/aave-horizon.js';
+import { SPARK_LEND } from './deployments/spark.js';
+import { applyIntrinsicRates } from './intrinsic-rates.js';
+import { applyPtCollateralRates } from './pendle-collateral.js';
+import { applyLidoRates } from './lido-rates.js';
+import { applySlisBnbRates } from './slisbnb-rates.js';
+import { applyMerklApr } from '../src/merkl-rates.js';
+import { readMerklRewards, unavailableMerkl } from './merkl.js';
+import type { CookbookStore } from './cookbook-store.js';
+import { indexStrategyBorrowers } from './strategy-borrower-index.js';
+const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
+export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:BorrowerCandidate,index:BorrowerIndex,signal:AbortSignal):Promise<Portfolio>{
+ const client=makeClient(m.network,process.env[`${m.network.toUpperCase()}_ARCHIVE_RPC_URL`],signal),account=candidate.account as Address,block=index.block,id=borrowerProtocolId(m.protocol,m.network);if(!id)throw Error('Unknown protocol');
+ let protocol;
+ if(id==='morpho'||id==='spark'&&/^0x[\da-f]{64}$/i.test(m.market))protocol=await readMorpho(client,account,block,undefined,m.network);
+ else if(id==='lista')protocol=await readLista(client,account,block,m.network);
+ else if(id==='fluid')protocol=await readFluid(client,account,block,m.network);
+ else if(id==='euler')protocol=await readEuler(client,account,block,m.network);
+ else if(id==='compound')protocol=await readCompound(client,account,block,m.network);
+ else if(id==='curve-llamalend')protocol=await readCurveLlamalend(client,account,block,m.network);
+ else if(id==='aave-v4')protocol=await readAaveV4(client,account,block,{spokes:[{address:m.market as Address,label:m.label}],tokenizations:[]});
+ else protocol=await readAave(client,account,block,m.network,m.protocol==='Aave Horizon'?AAVE_HORIZON:m.protocol==='Spark'?{...SPARK_LEND,id:'spark',name:'SparkLend',label:'SparkLend',legacyEMode:true}:undefined);
+ const positions=protocol.positions.filter(p=>candidate.positionId?same(p.id,candidate.positionId):same(p.marketAddress??'',m.market)||same(p.id,m.market)||p.id.toLowerCase().endsWith(m.market.toLowerCase()));
+ if(positions.length!==1||!positions[0].assets.some(a=>a.borrowed>0&&same(a.address,m.borrowAsset!.address))||!positions[0].assets.some(a=>a.supplied>0&&a.collateral&&same(a.address,m.supplyAsset.address)))throw Error('The ranked position could not be verified in the selected market.');
+ protocol={...protocol,id,name:m.protocol,chain:networkNames[m.network],balanceDiscoveryComplete:false,status:'partial' as const,positions};
+ const intrinsic=await applyIntrinsicRates([protocol],m.network),pt=await applyPtCollateralRates(intrinsic,client,m.network,block),lido=await applyLidoRates(pt,m.network),enriched=await applySlisBnbRates(lido,m.network);
+ const snapshot:Portfolio={address:candidate.address,chain:networkNames[m.network],blockNumber:String(block),updatedAt:new Date().toISOString(),protocols:enriched,wallets:[]};
+ const rewards=await readMerklRewards(candidate.address as Address).catch(()=>unavailableMerkl(candidate.address as Address));
+ return applyMerklApr(snapshot,rewards).portfolio;
+}
+interface Job { id:string; marketId:string; market:DiscoveryMarket; progress:string; expires:number; controller:AbortController; index?:BorrowerIndex; error?:string; pages:Map<number,{value?:StrategyBorrowerPage;error?:string}> }
+export function createStrategyBorrowerService(options:{index?:typeof indexStrategyBorrowers;analyse?:typeof analyseStrategyBorrower;now?:()=>number;cookbook?:CookbookStore}={}){
+ const index=options.index??indexStrategyBorrowers,analyse=options.analyse??analyseStrategyBorrower,now=options.now??Date.now,markets=new Map<string,{market:DiscoveryMarket;until:number}>(),jobs=new Map<string,Job>();
+ function sweep(){for(const [key,j]of jobs)if(j.expires<now()){j.controller.abort();jobs.delete(key);}for(const[key,m]of markets)if(m.until<now())markets.delete(key);}
+ function register(m:DiscoveryMarket){sweep();const key=createHash('sha256').update(JSON.stringify([m.network,m.protocol,m.market.toLowerCase(),m.route,m.supplyAsset.address,m.borrowAsset?.address,m.modelledMode?.id])).digest('hex');markets.set(key,{market:structuredClone(m),until:now()+1800000});if(markets.size>2000)markets.delete(markets.keys().next().value!);return key;}
+ function poll(marketId:string,offset:number,jobId?:string):StrategyBorrowerLoading|StrategyBorrowerPage{
+  sweep();const registered=markets.get(marketId);if(!registered)throw Error('This search snapshot expired. Search again before loading borrowers.');
+  let job=jobId?jobs.get(jobId):undefined;if(jobId&&(!job||job.marketId!==marketId))throw Error('The borrower session expired. Search again.');
+  if(!job){if(offset!==0)throw Error('Start loading from the first page.');if([...jobs.values()].filter(j=>!j.index&&!j.error).length>=2)throw Error('Borrower discovery is busy. Retry shortly.');
+   if(jobs.size>=20)throw Error('Borrower sessions are busy. Retry after existing sessions expire.');
+   job={id:randomUUID(),marketId,market:registered.market,progress:'Finding all active borrowers and ranking borrowed balances…',expires:now()+1800000,controller:new AbortController(),pages:new Map()};jobs.set(job.id,job);const current=job;
+   const timeout=setTimeout(()=>current.controller.abort(),900000);timeout.unref();
+   void index(current.market,s=>{current.progress=s;},current.controller.signal).then(result=>{current.index=result;}).catch(()=>{current.error='A complete borrower ranking could not be verified. Check the protocol RPC/indexer connection, then retry. No partial ranking is presented as the largest positions.';}).finally(()=>clearTimeout(timeout));
+  }
+  job.expires=now()+1800000;if(job.error)throw Error(job.error);
+  if(!job.index)return{status:'loading',jobId:job.id,marketId,progress:job.progress};
+  if(offset>job.index.candidates.length||offset!==0&&![...job.pages.values()].some(p=>p.value?.nextOffset===offset))throw Error('Load borrower pages in order.');
+  if(!job.pages.has(offset)&&[...jobs.values()].flatMap(j=>[...j.pages.values()]).filter(p=>!p.value&&!p.error).length>=4)throw Error('Position analyses are busy. Retry shortly.');
+  let page=job.pages.get(offset);
+  if(!page){page={};job.pages.set(offset,page);const current=job,record=page;void(async()=>{
+   const idx=current.index!,entries:StrategyBorrower[]=[],snapshots:Portfolio[]=[];
+   for(const [i,c]of idx.candidates.slice(offset,offset+5).entries()){
+    current.progress=`Analysing positions ${offset+1}–${Math.min(offset+5,idx.candidates.length)}: ${i+1} / ${Math.min(5,idx.candidates.length-offset)}`;
+    const base={rank:offset+i+1,address:c.address,account:c.account,borrowedAmount:formatUnits(c.rawBorrowed,idx.decimals)};
+    try{const snapshot=await analyse(current.market,c,idx,current.controller.signal),position=snapshot.protocols[0].positions[0];entries.push({...base,position,snapshot});snapshots.push(snapshot);}catch{entries.push({...base,error:'This ranked position could not be fully analysed. Its balances and APR have not been guessed.'});}
+   }
+   let qualifying=0,synced=false,message:string|undefined;
+   for(const p of snapshots){const protocol=p.protocols[0],position=protocol.positions[0],npl=positionMonthlyInterest(position).nplUsd,net=position.suppliedUsd!==null&&position.debtUsd!==null?position.suppliedUsd-position.debtUsd:null,apr=annualizedNplApr(npl,net);if(net!==null&&net>0&&apr!==null&&apr>COOKBOOK_MIN_APR+1e-12&&!isBadDebtPosition(protocol.id,position))qualifying++;}
+   if(options.cookbook){try{const grouped=new Map<string,Portfolio>();for(const p of snapshots){const key=p.address.toLowerCase(),old=grouped.get(key);if(old)old.protocols[0].positions.push(...p.protocols[0].positions);else grouped.set(key,structuredClone(p));}for(const p of grouped.values())await options.cookbook.record(p,{positionOnly:true});const persistence=(await options.cookbook.read()).persistence;synced=persistence.synced&&persistence.mode==='github';message=persistence.message;}catch{message='Positions were analysed, but Cookbook persistence could not be confirmed. Existing saved positions were retained.';}}
+   else message='Cookbook persistence is not configured on this server.';
+   record.value={status:'ready',jobId:current.id,marketId,blockNumber:String(idx.block),checkedAt:idx.checkedAt,entries,nextOffset:offset+entries.length,hasMore:offset+entries.length<idx.candidates.length,total:idx.candidates.length,cookbook:{qualifying,synced,message}};
+  })().catch(()=>{record.error='This borrower page could not be loaded. Retry this page.';});}
+  if(page.error){job.pages.delete(offset);throw Error(page.error);}
+  return page.value??{status:'loading',jobId:job.id,marketId,progress:job.progress};
+ }
+ return{register,poll};
+}

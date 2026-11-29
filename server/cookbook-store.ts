@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Portfolio } from '../src/types.js';
 import { emptyCookbook, mergeCookbooks, parseCookbook, updateCookbook, type CookbookFile, type CookbookResponse } from '../src/cookbook.js';
-export interface CookbookStore { read(): Promise<CookbookResponse>; record(portfolio: Portfolio): Promise<void> }
+export interface CookbookStore { read(): Promise<CookbookResponse>; record(portfolio: Portfolio, options?: { positionOnly?: boolean }): Promise<void> }
 export const defaultCookbookPath = fileURLToPath(new URL('../analysis/cookbook.json', import.meta.url));
 export function createCookbookStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number } = {}): CookbookStore {
   const path = options.path ?? defaultCookbookPath, token = options.token ?? (() => process.env.COOKBOOK_GITHUB_TOKEN);
@@ -56,7 +56,7 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
       return { data: structuredClone(current!), persistence: { mode: token() ? 'github' : 'local', synced: !pending,
         message: !token() ? 'Automatic saving to GitHub is not configured. New snapshots are saved locally and can be lost when the server restarts.' : pending ? 'New snapshots are saved locally, but GitHub sync failed. The next wallet check will retry.' : warning } };
     }),
-    record: portfolio => serial(async () => {
+    record: (portfolio, options) => serial(async () => {
       await load();
       let initialRemote: Awaited<ReturnType<typeof remote>> | undefined;
       try {
@@ -65,7 +65,7 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
           current = mergeCookbooks(initialRemote.data, current!);
         }
       } catch { warning = 'GitHub Cookbook could not be fetched. Updates are saved locally.'; }
-      const next = updateCookbook(current!, portfolio);
+      const next = updateCookbook(current!, portfolio, options);
       if (JSON.stringify(next) === JSON.stringify(current!) && !pending) return;
       await save(next); pending = true;
       if (!token()) return;

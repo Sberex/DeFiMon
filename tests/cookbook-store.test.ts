@@ -80,3 +80,12 @@ it('reads an immutable Git blob when Contents omits data for a JSON file above 1
   expect(cookbookPositions((await store.read()).data)).toHaveLength(1);
   expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('/git/blobs/fixed-blob-version'), expect.anything());
 });
+
+it('persists later borrower batches at the same block without deleting unrelated wallet positions',async()=>{
+ const first=snapshot(.3,'2026-11-29T12:00:00.000Z'),g=github(updateCookbook(emptyCookbook(),first)),store=createCookbookStore({path:await path(),token:()=> 'test-cookbook-token',fetcher:g.fetcher});
+ const second=snapshot(.3,'2026-11-29T12:01:00.000Z');second.protocols[0].positions[0].id='second-loan';
+ await store.record(second,{positionOnly:true});
+ const third=snapshot(.4,'2026-11-29T12:02:00.000Z');third.protocols[0].positions[0].id='third-loan';
+ await store.record(third,{positionOnly:true});
+ const rows=cookbookPositions(g.read());expect(rows.map(r=>r.position.id).sort()).toEqual(['loan','second-loan','third-loan']);expect(rows.every(r=>r.verification==='verified')).toBe(true);expect((await store.read()).persistence.synced).toBe(true);
+});

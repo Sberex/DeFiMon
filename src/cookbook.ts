@@ -58,7 +58,7 @@ export function parseCookbook(value: unknown): CookbookFile {
   return structuredClone(f);
 }
 /** Replace only the scopes actually checked; unread data never proves a position disappeared. */
-export function updateCookbook(file: CookbookFile, portfolio: Portfolio): CookbookFile {
+export function updateCookbook(file: CookbookFile, portfolio: Portfolio, options: { positionOnly?: boolean } = {}): CookbookFile {
   if (!address(portfolio.address)) throw new Error('Invalid snapshot wallet');
   const result = { ...structuredClone(file), minimumApr: COOKBOOK_MIN_APR }, walletAddress = portfolio.address.toLowerCase();
   let wallet = result.wallets.find(w => w.address.toLowerCase() === walletAddress);
@@ -71,8 +71,8 @@ export function updateCookbook(file: CookbookFile, portfolio: Portfolio): Cookbo
     const key = `${chain}:${protocol.id}`, previous = next.get(key);
     const blockNumber = snapshot?.blockNumber ?? portfolio.blockNumber;
     if (previous && newer(previous, { checkedAt, blockNumber })) continue;
-    const complete = protocol.status === 'ok' && protocol.balanceDiscoveryComplete !== false || protocol.balanceDiscoveryComplete === true;
-    const positions = new Map((previous?.positions ?? []).map(p => [p.position.id.toLowerCase(), { ...p, blockNumber: p.blockNumber ?? previous?.blockNumber ?? null, verification: 'unavailable' as const } as CookbookPosition]));
+    const complete = !options.positionOnly && (protocol.status === 'ok' && protocol.balanceDiscoveryComplete !== false || protocol.balanceDiscoveryComplete === true);
+    const positions = new Map((previous?.positions ?? []).map(p => [p.position.id.toLowerCase(), { ...p, blockNumber: p.blockNumber ?? previous?.blockNumber ?? null, verification: options.positionOnly ? p.verification : 'unavailable' as const } as CookbookPosition]));
     const seen = new Set<string>();
     for (const position of protocol.positions) {
       const id = position.id.toLowerCase(); seen.add(id);

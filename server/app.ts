@@ -1,3 +1,4 @@
+import { createStrategyBorrowerService } from './strategy-borrowers.js';
 import { readSavingsCatalogRate } from './savings-catalog.js';
 import { configuredTokenRegistry } from './token-registry.js';
 import { pendleCatalog } from './pendle.js';
@@ -23,7 +24,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook })) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -88,7 +89,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const strategy = req.path === '/api/leveraged-strategies';
     let query;try { if(Object.keys(req.query).length)throw Error();query=parseDiscoveryQuery(req.body);if(strategy)validateStrategyQuery(query); }
     catch {res.status(400).json({error:strategy ? 'Choose a Savings stablecoin with a configured intrinsic oracle for Supply asset and a Stablecoin for Borrow asset, or Any asset.' : 'Choose a configured Supply asset and Borrow asset, or Any asset.'});return;}
-    const respond = (result: Awaited<ReturnType<typeof discoverMarkets>>) => res.json(strategy ? strategyDiscovery(result) : discoveryModeResult(result));
+    const respond = (result: Awaited<ReturnType<typeof discoverMarkets>>) => { const view = strategy ? strategyDiscovery(result) : discoveryModeResult(result); res.json(strategy ? {...view, markets: view.markets.map(m => ({...m, borrowerMarketId: borrowers.register(m)}))} : view); };
     for(const [key,entry] of discoveryCache)if(entry.until<Date.now())discoveryCache.delete(key);
     const key=JSON.stringify(query),cached=discoveryCache.get(key);
     if(cached&&cached.until>Date.now()){try{respond(await cached.value);}catch{res.status(503).json({error:'Market discovery is unavailable. Please retry.'});}return;}
@@ -100,6 +101,13 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try{const result=await entry.value;entry.until=Date.now()+60000;respond(result);}
     catch{discoveryCache.delete(key);res.status(503).json({error:'Market discovery is unavailable. Please retry.'});}
     finally{activeMarkets--;}
+  });
+  app.post('/api/strategy-borrowers', express.json({limit:'2kb'}), (req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    const {marketId,offset=0,jobId}=req.body??{};
+    if(Object.keys(req.query).length||!req.body||Object.keys(req.body).some(k=>!['marketId','offset','jobId'].includes(k))||typeof marketId!=='string'||!/^[a-f0-9]{64}$/.test(marketId)||!Number.isSafeInteger(offset)||offset<0||offset>50000||jobId!==undefined&&(typeof jobId!=='string'||!/^[a-f0-9-]{36}$/.test(jobId))){res.status(400).json({error:'Choose a market from a current strategy search and a valid borrower page.'});return;}
+    try{const page=borrowers.poll(marketId,offset,jobId);res.status(page.status==='loading'?202:200).json(page);}
+    catch(error){res.status(503).json({error:error instanceof Error?error.message:'Borrower analysis is unavailable.'});}
   });
   app.post('/api/recommendations', express.json({ limit: '96kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

@@ -1,3 +1,4 @@
+import { BorrowerLoadButton, BorrowerResults, borrowerKey, useStrategyBorrowers, type BorrowerPositionRenderer } from './StrategyBorrowers';
 import { AssetName } from './SafetyScore';
 import {
   strategySupplyChoices,
@@ -186,7 +187,8 @@ function AssetCell({
     </>
   );
 }
-function DiscoverySearch({ strategy = false }: { strategy?: boolean }) {
+function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: boolean; renderPosition?: BorrowerPositionRenderer }) {
+  const borrowers = useStrategyBorrowers();
   const [supply, setSupply] = useState<string | null | undefined>(null),
     [borrow, setBorrow] = useState<string | null | undefined>(null),
     [result, setResult] = useState<DiscoveryResult | null>(null),
@@ -207,6 +209,7 @@ function DiscoverySearch({ strategy = false }: { strategy?: boolean }) {
     setError('');
     setResult(null);
     setVisibleCounts({});
+    borrowers.reset();
     try {
       const response = await fetch(
         apiUrl(
@@ -302,9 +305,7 @@ function DiscoverySearch({ strategy = false }: { strategy?: boolean }) {
               {markets
                 .slice(0, visibleCounts[prefix + network] ?? 50)
                 .map((market, index) => (
-                  <tr
-                    key={`${market.protocol}:${market.market}:${market.route ?? ''}:${index}`}
-                  >
+                  <React.Fragment key={`${market.protocol}:${market.market}:${market.route ?? ''}:${index}`}><tr>
                     <td>
                       <a href={market.url} target="_blank" rel="noreferrer">
                         {market.protocol} · <AssetName symbol={market.supplyAsset.name} address={market.supplyAsset.address} chain={networkNames[network]} category={market.supplyAsset.category} />
@@ -319,6 +320,7 @@ function DiscoverySearch({ strategy = false }: { strategy?: boolean }) {
                             : ' · Standard')}{' '}
                         ↗
                       </a>
+                      {strategy && <BorrowerLoadButton market={market} state={borrowers.states[borrowerKey(market)]} load={() => void borrowers.load(market)} />}
                       <details>
                         <summary>Market details</summary>
                         <p>{market.label}</p>
@@ -488,7 +490,7 @@ function DiscoverySearch({ strategy = false }: { strategy?: boolean }) {
                         </small>
                       </td>
                     )}
-                  </tr>
+                  </tr>{strategy && borrowers.states[borrowerKey(market)]?.page && <tr className="strategy-borrower-row"><td colSpan={8}><BorrowerResults market={market} state={borrowers.states[borrowerKey(market)]} renderPosition={renderPosition} /></td></tr>}</React.Fragment>
                 ))}
             </tbody>
           </table>
@@ -660,11 +662,11 @@ function DiscoverySearch({ strategy = false }: { strategy?: boolean }) {
   );
 }
 
-export function MarketDiscovery() {
+export function MarketDiscovery({renderPosition}: {renderPosition?: BorrowerPositionRenderer}) {
   return (
     <>
       <DiscoverySearch />
-      <DiscoverySearch strategy />
+      <DiscoverySearch strategy renderPosition={renderPosition} />
     </>
   );
 }

@@ -1,0 +1,115 @@
+import { parseAbi, parseAbiItem, type Address } from 'viem';
+import type { DiscoveryMarket } from '../src/market-discovery.js';
+import type { BorrowerCandidate, BorrowerIndex } from '../src/strategy-borrowers.js';
+import type { ChainClient } from './rpc.js';
+import { makeClient } from './rpc.js';
+import { networks } from './networks.js';
+import { createMorphoQuery } from './morpho-api.js';
+import { accruedMorphoMarket } from './morpho-rates.js';
+import { morphoCoreAbi } from './abis/morpho.js';
+import { fluidMarketAbi } from './abis/fluid-markets.js';
+import { vaultResolverAbi } from './abis/fluid.js';
+import { eulerDeployments } from './deployments/euler.js';
+import { aaveV4SpokeAbi } from './abis/aave-v4.js';
+import { AAVE_HORIZON } from './deployments/aave-horizon.js';
+import { SPARK_LEND } from './deployments/spark.js';
+import { listaDeployments } from './deployments/lista.js';
+const abi=parseAbi(['function getReserveData(address asset) view returns (((uint256 data) configuration, uint128 liquidityIndex, uint128 currentLiquidityRate, uint128 variableBorrowIndex, uint128 currentVariableBorrowRate, uint128 currentStableBorrowRate, uint40 lastUpdateTimestamp, uint16 id, address aTokenAddress, address stableDebtTokenAddress, address variableDebtTokenAddress, address interestRateStrategyAddress, uint128 accruedToTreasury, uint128 unbacked, uint128 isolationModeTotalDebt))','function totalPositions() view returns(uint256)','function getTokenConfig(uint256) view returns(uint256)','function decimals() view returns(uint8)','function balanceOf(address) view returns(uint256)','function borrowBalanceOf(address) view returns(uint256)','function collateralBalanceOf(address,address) view returns(uint128)','function debtOf(address) view returns(uint256)','function getAccountOwner(address) view returns(address)','function getCollaterals(address) view returns(address[])','function getPoolDataProvider() view returns(address)','function getReserveTokensAddresses(address) view returns(address,address,address)','function getReservesList() view returns(address[])','function getUserConfiguration(address) view returns((uint256 data))','function getUserEMode(address) view returns(uint256)','function n_loans() view returns(uint256)','function loans(uint256) view returns(address)','function debt(address) view returns(uint256)']);
+const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
+const addr=(a:string)=>a as Address;
+export const rankBorrowers=(rows:BorrowerCandidate[])=>rows.filter(r=>r.rawBorrowed>0n).sort((a,b)=>a.rawBorrowed===b.rawBorrowed?(a.positionId??a.account).localeCompare(b.positionId??b.account):a.rawBorrowed>b.rawBorrowed?-1:1);
+async function batch(client:ChainClient,contracts:any[],block:bigint){
+ const chunks:any[][]=[];
+ for(let start=0;start<contracts.length;start+=200){
+  chunks.push(...await Promise.all(Array.from({length:Math.ceil(Math.min(200,contracts.length-start)/50)},async(_,part)=>{
+   const selected=contracts.slice(start+part*50,start+part*50+50),data=await client.multicall({contracts:selected,blockNumber:block});
+   if(data.length!==selected.length)throw Error('Incomplete borrower response');
+   return Promise.all(data.map(async(row,j)=>{if(row.status==='success')return row.result;for(let attempt=0;attempt<2;attempt++){try{return await client.readContract({...selected[j],blockNumber:block});}catch{}}throw Error('A borrower balance could not be verified. No incomplete ranking is shown.');}));
+  })));
+ }
+ return chunks.flat();
+}
+const call=(address:string,functionName:string,args:any[]=[])=>({address:addr(address),abi,functionName,args});
+async function deploymentBlock(client:ChainClient,address:Address,block:bigint){
+ if(!await client.getBytecode({address,blockNumber:block}))throw Error('Market contract unavailable');
+ let lo=0n,hi=block;
+ while(lo<hi){const mid=(lo+hi)/2n,code=await client.getBytecode({address,blockNumber:mid});if(code&&code!=='0x')hi=mid;else lo=mid+1n;}
+ return lo;
+}
+/** Exhaustive event discovery. Provider failures never become a truncated top-five list. */
+export async function borrowerLogs(client:ChainClient,address:Address,event:any,block:bigint,args:any,progress:(s:string)=>void,signal:AbortSignal){
+ const start=await deploymentBlock(client,address,block),queue=[{fromBlock:start,toBlock:block}],logs:any[]=[];let requests=0,done=0n;
+ while(queue.length){if(signal.aborted||++requests>4096)throw Error('Full borrower indexing reached its limit. Retry with an RPC provider supporting larger historical log ranges.');
+  const range=queue.pop()!;
+  try{const result=await client.getLogs({address,event,args,...range,strict:true} as any);logs.push(...result);done+=range.toBlock-range.fromBlock+1n;progress(`Indexing market history: ${Number(done*100n/(block-start+1n))}%`);if(logs.length>100000)throw Error('Borrower index is too large');}
+  catch(error){if(signal.aborted||logs.length>100000)throw error;if(range.toBlock-range.fromBlock<256n)throw error;const mid=(range.fromBlock+range.toBlock)/2n;queue.push({fromBlock:mid+1n,toBlock:range.toBlock},{fromBlock:range.fromBlock,toBlock:mid});}
+ }
+ return logs;
+}
+export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:string)=>void,signal:AbortSignal,client=makeClient(m.network,process.env[`${m.network.toUpperCase()}_ARCHIVE_RPC_URL`],signal)):Promise<BorrowerIndex>{
+ if(!m.borrowAsset)throw Error('This market has no borrowing asset');
+ if(await client.getChainId()!==networks[m.network].id)throw Error('Wrong borrower network');
+ const block=await client.getBlockNumber(),header=await client.getBlock({blockNumber:block}),checkedAt=new Date(Number(header.timestamp)*1000).toISOString(),decimals=Number(await client.readContract({...call(m.borrowAsset.address,'decimals'),blockNumber:block} as any));
+ const finish=(candidates:BorrowerCandidate[])=>{const ranked=rankBorrowers(candidates);if(ranked.length>50000)throw Error('Borrower index exceeds the supported size');return {block,checkedAt,decimals,candidates:ranked};};
+ const market=addr(m.market),read=(address:string,fn:string,args:any[]=[])=>client.readContract({...call(address,fn,args),blockNumber:block} as any) as Promise<any>;
+ if(['Morpho','Lista DAO'].includes(m.protocol)||m.protocol==='Spark'&&/^0x[\da-f]{64}$/i.test(m.market)){
+  const core=m.protocol==='Lista DAO'?listaDeployments[m.network]?.core:networks[m.network].morphoBlue;if(!core)throw Error('Missing market deployment');
+  const {params,state}=await accruedMorphoMarket(client,core,m.market as `0x${string}`,block);
+  if(!same(params.loanToken,m.borrowAsset.address)||!same(params.collateralToken,m.supplyAsset.address))throw Error('Market token mismatch');
+  let users:string[]=[];
+  if(m.protocol!=='Lista DAO')try{const query=createMorphoQuery(fetch,m.network,new Set());let skip=0,total=-1;
+   do{const data:any=await query(`query {marketPositions(first:1000,skip:${skip},where:{chainId_in:[1],marketUniqueKey_in:["${m.market}"],borrowShares_gte:1}){items{user{address chain{id}} market{uniqueKey:marketId} } pageInfo{count countTotal skip}}}`,{});const page=data.marketPositions;if(!Array.isArray(page?.items)||page.pageInfo.skip!==skip||page.pageInfo.count!==page.items.length||!Number.isSafeInteger(page.pageInfo.countTotal)||total!==-1&&total!==page.pageInfo.countTotal)throw Error();total=page.pageInfo.countTotal;
+    for(const row of page.items){if(row.user.chain.id!==networks[m.network].id||!same(row.market.uniqueKey,m.market)||!/^0x[\da-f]{40}$/i.test(row.user.address))throw Error();users.push(row.user.address);}skip+=page.items.length;if(!page.items.length&&skip<total||users.length>50000)throw Error();
+   }while(skip<total);
+  }catch{users=[];}
+  const positions=async(addresses:string[])=>batch(client,addresses.map(user=>({address:core,abi:morphoCoreAbi,functionName:'position',args:[m.market,user]})),block);
+  let unique=[...new Set(users.map(a=>a.toLowerCase()))],states=await positions(unique);
+  if(states.reduce((s:bigint,r:any)=>s+r.borrowShares,0n)!==state.totalBorrowShares){
+   const logs=await borrowerLogs(client,core,parseAbiItem('event Borrow(bytes32 indexed id,address caller,address indexed onBehalf,uint256 assets,uint256 shares)'),block,{id:m.market},progress,signal);unique=[...new Set(logs.map(l=>String(l.args.onBehalf).toLowerCase()))];states=await positions(unique);
+   if(states.reduce((s:bigint,r:any)=>s+r.borrowShares,0n)!==state.totalBorrowShares)throw Error('Borrower index is incomplete at this block.');
+  }
+  return finish(unique.map((user,i)=>({address:user,account:user,rawBorrowed:(states[i].borrowShares*(state.totalBorrowAssets+1n)+state.totalBorrowShares+999999n)/(state.totalBorrowShares+1000000n),positionId:`${m.protocol==='Lista DAO'?'lista':'morpho'}-market-${m.market}`})));
+ }
+ if(m.protocol==='Fluid'){
+  // Fluid's factory NFT IDs are monotonically minted. Current packed token
+  // configurations identify the vault, so no archive/log indexer is needed.
+  const resolver=networks[m.network].fluid.vault;
+  const [countRaw,vault]=await Promise.all([read(resolver,'totalPositions'),client.readContract({address:resolver,abi:fluidMarketAbi,functionName:'getVaultEntireData',args:[market],blockNumber:block})]);
+  const count=Number(countRaw);if(!Number.isSafeInteger(count)||count>200000)throw Error('Fluid position registry is too large');
+  const ids:string[]=[];
+  for(let start=1;start<=count;start+=200){if(signal.aborted)throw Error('Fluid indexing timed out');progress(`Scanning Fluid NFT registry: ${start} / ${count}`);const slice=Array.from({length:Math.min(200,count-start+1)},(_,i)=>start+i),configs=await batch(client,slice.map(id=>call(resolver,'getTokenConfig',[BigInt(id)])),block);configs.forEach((config,i)=>{if(((config>>192n)&0xffffffffn)===vault.constantVariables.vaultId)ids.push(String(slice[i]));});}
+  const rows:any[]=[];
+  for(let i=0;i<ids.length;i+=10){progress(`Reading Fluid positions: ${i} / ${ids.length}`);rows.push(...await batch(client,ids.slice(i,i+10).map(id=>({address:resolver,abi:vaultResolverAbi,functionName:'positionByNftId',args:[BigInt(id)]})),block));}
+  return finish(rows.flatMap((r,i)=>!same(r[1].vault,market)?[]:[{address:r[0].owner,account:r[0].owner,rawBorrowed:r[0].borrow,positionId:`fluid-nft-${ids[i]}`} ]));
+ }
+ if(m.protocol==='Curve LlamaLend'){
+  const n=Number(await read(market,'n_loans'));if(!Number.isSafeInteger(n)||n>50000)throw Error('Curve loan index is too large');
+  const users:string[]=await batch(client,Array.from({length:n},(_,i)=>call(market,'loans',[BigInt(i)])),block),debts=await batch(client,users.map(user=>call(market,'debt',[user])),block);
+  return finish(users.map((user,i)=>({address:user,account:user,rawBorrowed:debts[i],positionId:`curve-loan-${market}`})));
+ }
+ let event:any,eventArgs:any,accountField='user',debtCalls:(user:string)=>any[],accept:(user:string,values:any[])=>boolean=()=>true,debtAmount:(values:any[])=>bigint=v=>v[0];
+ if(['Aave v3','Aave Horizon','Spark'].includes(m.protocol)){
+  const provider=m.protocol==='Aave Horizon'?AAVE_HORIZON.provider:m.protocol==='Spark'?SPARK_LEND.provider:networks[m.network].aaveProvider;
+  const data=await read(provider,'getPoolDataProvider'),debtTokens=await read(data,'getReserveTokensAddresses',[m.borrowAsset.address]),colTokens=await read(data,'getReserveTokensAddresses',[m.supplyAsset.address]),reserve=await read(market,'getReserveData',[m.supplyAsset.address]),index=Number(reserve.id);if(!Number.isInteger(index)||index<0||index>=128)throw Error('Collateral reserve not found');
+  event=parseAbiItem('event Borrow(address indexed reserve,address user,address indexed onBehalfOf,uint256 amount,uint8 interestRateMode,uint256 borrowRate,uint16 indexed referralCode)');eventArgs={reserve:m.borrowAsset.address};accountField='onBehalfOf';
+  const hasStable=!/^0x0{40}$/i.test(debtTokens[1]),shift=hasStable?1:0;
+  debtCalls=user=>[...(hasStable?[call(debtTokens[1],'balanceOf',[user])]:[]),call(debtTokens[2],'balanceOf',[user]),call(colTokens[0],'balanceOf',[user]),call(market,'getUserConfiguration',[user]),call(market,'getUserEMode',[user])];
+  debtAmount=v=>hasStable?v[0]+v[1]:v[0];
+  accept=(_,v)=>v[1+shift]>0n&&((v[2+shift].data>>BigInt(index*2+1))&1n)===1n&&BigInt(v[3+shift])===BigInt(m.modelledMode?.id??m.borrowingMode?.id??0);
+ }else if(m.protocol==='Compound'){
+  event=parseAbiItem('event Withdraw(address indexed src,address indexed to,uint256 amount)');accountField='src';debtCalls=user=>[call(market,'borrowBalanceOf',[user]),call(market,'collateralBalanceOf',[user,m.supplyAsset.address])];accept=(_,v)=>v[1]>0n;
+ }else if(m.protocol==='Euler'){
+  if(!m.collateralVault)throw Error('Missing Euler collateral vault');const evc=eulerDeployments[m.network]!.evc;
+  event=parseAbiItem('event Borrow(address indexed account,uint256 assets)');accountField='account';debtCalls=user=>[call(market,'debtOf',[user]),call(m.collateralVault!.address,'balanceOf',[user]),call(evc,'getCollaterals',[user]),call(evc,'getAccountOwner',[user])];accept=(_,v)=>v[1]>0n&&v[2].some((a:string)=>same(a,m.collateralVault!.address));
+ }else if(m.protocol==='Aave v4'){
+  const route=m.route?.split(':');if(!route||route.length!==2)throw Error('Missing Aave v4 route');const [sh,si]=route[0].split('/'),[bh,bi]=route[1].split('/');
+  const sr=await client.readContract({address:market,abi:aaveV4SpokeAbi,functionName:'getReserveId',args:[addr(sh),BigInt(si)],blockNumber:block}),br=await client.readContract({address:market,abi:aaveV4SpokeAbi,functionName:'getReserveId',args:[addr(bh),BigInt(bi)],blockNumber:block});
+  event=parseAbiItem('event Borrow(uint256 indexed reserveId,address indexed caller,address indexed user,uint256 drawnShares,uint256 drawnAmount)');eventArgs={reserveId:br};
+  debtCalls=user=>[{address:market,abi:aaveV4SpokeAbi,functionName:'getUserTotalDebt',args:[br,user]},{address:market,abi:aaveV4SpokeAbi,functionName:'getUserSuppliedAssets',args:[sr,user]},{address:market,abi:aaveV4SpokeAbi,functionName:'getUserReserveStatus',args:[sr,user]}];accept=(_,v)=>v[1]>0n&&v[2][0];
+ }else throw Error('This protocol has no verified market borrower index.');
+ const logs=await borrowerLogs(client,market,event,block,eventArgs,progress,signal),users=[...new Set(logs.map(l=>String(l.args[accountField]).toLowerCase()))],out:BorrowerCandidate[]=[];
+ for(let i=0;i<users.length;i+=20){if(signal.aborted)throw Error('Borrower indexing timed out');progress(`Reading borrower balances: ${i} / ${users.length}`);const chunk=users.slice(i,i+20),width=debtCalls(chunk[0]).length,values=await batch(client,chunk.flatMap(debtCalls),block);
+  chunk.forEach((user,j)=>{const v=values.slice(j*width,(j+1)*width);if(!accept(user,v))return;const rawBorrowed=debtAmount(v);const owner=m.protocol==='Euler'&&v[3]&&!/^0x0{40}$/i.test(v[3])?v[3]:user;out.push({address:owner,account:user,rawBorrowed, ...(m.protocol==='Euler'?{positionId:`euler-${user}-${market}`}:{})});});
+ }
+ return finish(out);
+}

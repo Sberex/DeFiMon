@@ -2610,3 +2610,25 @@ test('Net Position inherits Pendle base classifications and displays separate US
  for(const name of ['PT-reUSD-10DEC2026','PT-USD3-17DEC2026']){const row=section.getByRole('table',{name:'All assets and classifications',exact:true}).locator('tbody tr').filter({hasText:name});await expect(row).toContainText('Savings stablecoin');await expect(row).toContainText('Base token:');}
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('strategy markets load five ranked borrower cards per click, append the next batch and report Cookbook persistence',async({page})=>{
+ const {strategyMarket}=await import('../tests/fixtures/strategies');const {snapshot}=await import('../tests/fixtures/cookbook');
+ const id='a'.repeat(64),jobId='11111111-1111-4111-8111-111111111111',requests:any[]=[];let pending=true,failNext=true;
+ await page.route('**/api/leveraged-strategies',route=>route.fulfill({json:{query:{supply:null,borrow:null},checkedAt:new Date().toISOString(),coverage:[],messages:[],markets:[strategyMarket({borrowerMarketId:id}),strategyMarket({market:'0x'+'2'.repeat(64),borrowerMarketId:'b'.repeat(64)})]}}));
+ await page.route('**/api/strategy-borrowers',route=>{
+  const body=route.request().postDataJSON();requests.push(body);expect(body.marketId).toBe(id);
+  if(pending){pending=false;return route.fulfill({status:202,json:{status:'loading',marketId:id,jobId,progress:'Ranking on-chain debt…'}})}
+  if(body.offset===5&&failNext){failNext=false;return route.fulfill({status:503,json:{error:'Temporary page connection failure'}})}
+  const count=body.offset===0?5:2,entries=Array.from({length:count},(_,i)=>{const rank=body.offset+i+1,address='0x'+rank.toString(16).padStart(40,'0'),p=snapshot(.3,new Date().toISOString(),address);p.protocols[0].positions[0].id=`rank-${rank}`;p.protocols[0].positions[0].label=`Borrower loan ${rank}`;return{rank,address,account:address,borrowedAmount:String(10000-rank*100),position:p.protocols[0].positions[0],snapshot:p}});
+  return route.fulfill({json:{status:'ready',marketId:id,jobId,entries,nextOffset:body.offset+count,hasMore:body.offset===0,total:7,blockNumber:'123',checkedAt:new Date().toISOString(),cookbook:{qualifying:count,synced:true}}});
+ });
+ await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();const s=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true});await s.getByRole('button',{name:'Search',exact:true}).click();await expect(s.getByRole('button',{name:'Load 5 positions',exact:true})).toHaveCount(2);
+ expect(await s.locator('.borrower-load').first().evaluate(el=>!!(el.compareDocumentPosition(el.parentElement!.querySelector('details')!)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+ await s.getByRole('button',{name:'Load 5 positions',exact:true}).first().click();await expect(s.getByText('Ranking on-chain debt…',{exact:true})).toBeVisible();await expect(s.locator('.strategy-borrower')).toHaveCount(5);await expect(s.getByRole('heading',{name:'Borrower loan 1',exact:true})).toBeVisible();await expect(s).toContainText('Cookbook JSON synced to GitHub.');
+ await s.getByRole('button',{name:'Load 5 positions',exact:true}).first().click();await expect(s.getByRole('alert')).toHaveText('Temporary page connection failure');await expect(s.locator('.strategy-borrower')).toHaveCount(5);
+ await s.getByRole('button',{name:'Load 5 positions',exact:true}).first().click();await expect(s.locator('.strategy-borrower')).toHaveCount(7);await expect(s.getByRole('button',{name:'All positions loaded',exact:true})).toBeDisabled();await expect(s.getByRole('heading',{name:'Borrower loan 7',exact:true})).toBeVisible();expect(requests.filter(r=>r.offset===5).every(r=>r.jobId===jobId)).toBe(true);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.setViewportSize({width:1440,height:1000});
+ const results=s.locator('.strategy-borrower-results');await results.locator(':scope > summary').click();await expect(s.getByRole('heading',{name:'Borrower loan 7',exact:true})).toBeHidden();
+ await s.getByRole('button',{name:'Search',exact:true}).click();await expect(s.locator('.strategy-borrower')).toHaveCount(0);await expect(s.getByRole('button',{name:'Load 5 positions',exact:true})).toHaveCount(2);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

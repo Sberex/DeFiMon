@@ -19,6 +19,7 @@ export interface BorrowingMode {
   lltv: number;
 }
 export interface DiscoveryMarket extends MarketAlternative {
+  borrowerMarketId?: string;
   borrowingModes?: BorrowingMode[];
   borrowingMode?: BorrowingMode;
   modelledHealthFactor?: number;
