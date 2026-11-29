@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1795961830,
+  "asOfSec": 1795965497,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -25,19 +25,19 @@
     {
       "id": "alusd-alchemix",
       "grade": "F",
-      "score": 31,
+      "score": 36,
       "ratingStatus": "rated"
     },
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 17,
+      "score": 16,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 7,
+      "score": 6,
       "ratingStatus": "rated"
     },
     {
@@ -415,13 +415,13 @@
     {
       "id": "eurc-circle",
       "grade": "B-",
-      "score": 65,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
       "id": "eurcv-societe-generale-forge",
       "grade": "B+",
-      "score": 77,
+      "score": 80,
       "ratingStatus": "rated"
     },
     {
@@ -2100,7 +2100,7 @@
     },
     {
       "id": "xsgd-straitsx",
-      "grade": "B+",
+      "grade": "B-",
       "score": 65,
       "ratingStatus": "rated"
     },
