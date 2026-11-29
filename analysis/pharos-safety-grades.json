@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1795936685,
+  "asOfSec": 1795940228,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -25,7 +25,7 @@
     {
       "id": "alusd-alchemix",
       "grade": "F",
-      "score": 31,
+      "score": 36,
       "ratingStatus": "rated"
     },
     {
@@ -72,7 +72,7 @@
     },
     {
       "id": "audm-macropod",
-      "grade": "C+",
+      "grade": "B+",
       "score": 75,
       "ratingStatus": "rated"
     },
@@ -103,7 +103,7 @@
     {
       "id": "avusd-avant",
       "grade": "C-",
-      "score": 51,
+      "score": 53,
       "ratingStatus": "rated"
     },
     {
@@ -157,7 +157,7 @@
     {
       "id": "brlm-mento",
       "grade": "C",
-      "score": 56,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -259,7 +259,7 @@
     {
       "id": "chfm-mento",
       "grade": "C",
-      "score": 57,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -456,7 +456,7 @@
     },
     {
       "id": "eurs-stasis",
-      "grade": "C-",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     },
@@ -619,7 +619,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -757,7 +757,7 @@
     {
       "id": "jpyc-jpyc",
       "grade": "C+",
-      "score": 62,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -1093,13 +1093,13 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
       "id": "savusd-avant",
       "grade": "D",
-      "score": 41,
+      "score": 43,
       "ratingStatus": "rated"
     },
     {
@@ -1417,7 +1417,7 @@
     {
       "id": "susdx-axis",
       "grade": "D",
-      "score": 43,
+      "score": 44,
       "ratingStatus": "rated"
     },
     {
@@ -1861,7 +1861,7 @@
     {
       "id": "usdx-axis",
       "grade": "D",
-      "score": 48,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
