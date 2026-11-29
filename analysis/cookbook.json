@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-11-29T15:43:42.146Z",
+  "updatedAt": "2026-11-29T15:43:42.938Z",
   "wallets": [
     {
       "address": "0x55fa9aac40af97faab697cc74d4da452abf0272c",
@@ -1210,6 +1210,119 @@
                   "threshold": 1.1012337786531778,
                   "unit": "GHO per sUSDai"
                 }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "address": "0x7b06b1e8f0fa0c58cec528faade6d11d558c946f",
+      "scopes": [
+        {
+          "protocolId": "morpho",
+          "protocolName": "Morpho",
+          "chain": "Ethereum",
+          "checkedAt": "2026-11-29T15:43:42.938Z",
+          "blockNumber": "26521887",
+          "complete": false,
+          "positions": [
+            {
+              "snapshotAt": "2026-11-29T15:43:42.938Z",
+              "blockNumber": "26521887",
+              "apr": 0.17504960302791348,
+              "netValueUsd": 2905.4100618544817,
+              "monthlyNplUsd": 42.382573163411045,
+              "verification": "verified",
+              "position": {
+                "collateralOracleChecks": [
+                  {
+                    "asset": "sUSDai",
+                    "oracle": "0xCFDCb2d171e0540644c3Bf9B136764469C9173E7",
+                    "status": "ok"
+                  }
+                ],
+                "morphoMarket": {
+                  "loanAsset": {
+                    "address": "0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29",
+                    "symbol": "frxUSD"
+                  },
+                  "collateralAsset": {
+                    "address": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
+                    "symbol": "sUSDai"
+                  },
+                  "supplyOnly": false
+                },
+                "id": "morpho-market-0xc4f56ec8f0e89af93a7146eadb9f4330c522aa19c5d2053b0685db1f68e87550",
+                "label": "Morpho · sUSDai / frxUSD · 0xc4f56ec8…",
+                "suppliedUsd": 12486.366604156425,
+                "debtUsd": 9580.956542301943,
+                "healthFactor": 1.1254120164251764,
+                "risk": "watch",
+                "assets": [
+                  {
+                    "supplyRate": {
+                      "apr": 0.04536801834696437,
+                      "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
+                    },
+                    "borrowRate": {
+                      "apr": 0.050964066583200004,
+                      "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
+                    },
+                    "symbol": "frxUSD",
+                    "address": "0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29",
+                    "supplied": 0,
+                    "borrowed": 9579.073831573596,
+                    "priceUsd": 1.0001965441295735,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null
+                  },
+                  {
+                    "supplyRate": {
+                      "apr": 0,
+                      "note": "Morpho collateral is not lent out and earns no protocol interest. Intrinsic token yield is separate."
+                    },
+                    "symbol": "sUSDai",
+                    "address": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
+                    "supplied": 11101.285703754316,
+                    "borrowed": 0,
+                    "priceUsd": 1.1247676113707885,
+                    "collateral": true,
+                    "liquidationThreshold": 0.86,
+                    "liquidationPriceUsd": 1.0035456648452832,
+                    "intrinsicSupplyRate": {
+                      "apr": 0.07983710687957195,
+                      "estimated": true,
+                      "note": "Past-month intrinsic APR estimate: (end sUSDai/USDai raw exchange-rate oracle rate ÷ start rate − 1) × 365 ÷ 30 (oracle observations 30.01 days apart). Simple annualization, not compounded APY or the issuer’s current advertised APY. Excludes lending interest and incentives; bridged-token market prices may differ.",
+                      "source": {
+                        "chain": "Ethereum",
+                        "oracle": "0x0fBE44B96320EBD455FF9CCE0781fA9A83Ddee7a",
+                        "kind": "chainlink",
+                        "label": "sUSDai/USDai raw exchange-rate oracle",
+                        "windowDays": 30,
+                        "blockNumber": "26521871",
+                        "startRound": "18446744073709551749",
+                        "endRound": "18446744073709551779",
+                        "startTimestamp": 1793336291,
+                        "endTimestamp": 1795928987,
+                        "startRate": 1.121819091204487,
+                        "endRate": 1.1291804164661885
+                      }
+                    }
+                  }
+                ],
+                "liquidationQuote": {
+                  "current": 1.1291804164661885,
+                  "threshold": 1.0033484625950435,
+                  "unit": "frxUSD per sUSDai"
+                },
+                "notes": [
+                  "Each Morpho market has separate collateral and debt. Loan-token lending deposits do not protect a borrowing position, even in this same market.",
+                  "Interest is simulated to the displayed Ethereum block without sending a transaction. Supply rounds down and debt rounds up using Morpho’s virtual assets and shares.",
+                  "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
+                  "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
+                ]
               }
             }
           ]
