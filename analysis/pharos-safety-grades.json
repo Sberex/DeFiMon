@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796045103,
+  "asOfSec": 1796048233,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -193,7 +193,7 @@
     {
       "id": "busd0-usual",
       "grade": "D",
-      "score": 43,
+      "score": 42,
       "ratingStatus": "rated"
     },
     {
@@ -529,7 +529,7 @@
     {
       "id": "frxusd-frax",
       "grade": "C",
-      "score": 59,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -943,7 +943,7 @@
     {
       "id": "myrc-blox",
       "grade": "B+",
-      "score": 76,
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
@@ -1075,7 +1075,7 @@
     {
       "id": "rlusd-ripple",
       "grade": "A",
-      "score": 83,
+      "score": 84,
       "ratingStatus": "rated"
     },
     {
@@ -1195,7 +1195,7 @@
     {
       "id": "sfrxusd-frax",
       "grade": "C-",
-      "score": 54,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1243,7 +1243,7 @@
     {
       "id": "sparkusdtbc-spark",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1309,7 +1309,7 @@
     {
       "id": "steakusdt-steakhouse",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1549,7 +1549,7 @@
     {
       "id": "usd0-usual",
       "grade": "C-",
-      "score": 53,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1807,7 +1807,7 @@
     {
       "id": "usdso-somnia",
       "grade": "C",
-      "score": 56,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1903,7 +1903,7 @@
     {
       "id": "ussd-sonic-labs",
       "grade": "C",
-      "score": 56,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -2059,7 +2059,7 @@
     {
       "id": "xaut-tether",
       "grade": "A-",
-      "score": 72,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
