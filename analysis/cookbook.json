@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-11-30T16:02:04.790Z",
+  "updatedAt": "2026-11-30T16:04:24.589Z",
   "wallets": [
     {
       "address": "0x0c30a81525b5b91bab9062084c43fa410bc3ab00",
@@ -1248,16 +1248,16 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Arbitrum",
-          "checkedAt": "2026-11-30T16:02:00.457Z",
-          "blockNumber": "528890539",
+          "checkedAt": "2026-11-30T16:04:21.539Z",
+          "blockNumber": "528891115",
           "complete": false,
           "positions": [
             {
-              "snapshotAt": "2026-11-30T16:02:00.457Z",
-              "blockNumber": "528890539",
-              "apr": 0.22299226389435972,
-              "netValueUsd": 21839.78761608267,
-              "monthlyNplUsd": 405.841973623523,
+              "snapshotAt": "2026-11-30T16:04:21.539Z",
+              "blockNumber": "528891115",
+              "apr": 0.22299260021574183,
+              "netValueUsd": 21839.742606765183,
+              "monthlyNplUsd": 405.84174932709095,
               "verification": "verified",
               "position": {
                 "marketAddress": "0x1B4EC865915872AEc7A30423fdA2584C9fa894C5",
@@ -1265,8 +1265,8 @@
                 "id": "fluid-nft-13655",
                 "label": "Vault 65 · sUSDai / USDC · NFT 13655",
                 "suppliedUsd": 181145.08148969305,
-                "debtUsd": 159305.29387361038,
-                "healthFactor": 1.0233845302722262,
+                "debtUsd": 159305.33888292787,
+                "healthFactor": 1.0233842411303835,
                 "risk": "high",
                 "assets": [
                   {
@@ -1277,7 +1277,7 @@
                     "priceUsd": 1.1293639408681204,
                     "collateral": true,
                     "liquidationThreshold": 0.9,
-                    "liquidationPriceUsd": 1.1035577609988914,
+                    "liquidationPriceUsd": 1.1035580727925578,
                     "supplyRate": {
                       "apr": 0,
                       "note": "Current Fluid vault APR after the vault’s rate magnifier/fee adjustment."
@@ -1308,7 +1308,7 @@
                     "symbol": "USDC",
                     "address": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
                     "supplied": 0,
-                    "borrowed": 159318.327706,
+                    "borrowed": 159318.372719,
                     "priceUsd": 0.99991819,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -1327,17 +1327,17 @@
                 ],
                 "liquidationQuote": {
                   "current": 1.129456341691434,
-                  "threshold": 1.1036480504458983,
+                  "threshold": 1.1036483622650746,
                   "unit": "USDC per sUSDai"
                 }
               }
             },
             {
-              "snapshotAt": "2026-11-30T16:02:00.457Z",
-              "blockNumber": "528890539",
-              "apr": 0.26792590583237313,
-              "netValueUsd": 10536.16014080307,
-              "monthlyNplUsd": 235.24252080996717,
+              "snapshotAt": "2026-11-30T16:04:21.539Z",
+              "blockNumber": "528891115",
+              "apr": 0.267926301112984,
+              "netValueUsd": 10536.140709031068,
+              "monthlyNplUsd": 235.24243401471887,
               "verification": "verified",
               "position": {
                 "marketAddress": "0x7503b58Bb29937e7E2980f70D3FD021B7ebeA6d0",
@@ -1345,8 +1345,8 @@
                 "id": "fluid-nft-13356",
                 "label": "Vault 92 · sUSDai / GHO · NFT 13356",
                 "suppliedUsd": 87271.32807407448,
-                "debtUsd": 76735.16793327141,
-                "healthFactor": 1.0235749446064777,
+                "debtUsd": 76735.18736504341,
+                "healthFactor": 1.023574685404987,
                 "risk": "high",
                 "assets": [
                   {
@@ -1357,7 +1357,7 @@
                     "priceUsd": 1.129456341691435,
                     "collateral": true,
                     "liquidationThreshold": 0.9,
-                    "liquidationPriceUsd": 1.103442740214459,
+                    "liquidationPriceUsd": 1.103443019641068,
                     "supplyRate": {
                       "apr": 0,
                       "note": "Current Fluid vault APR after the vault’s rate magnifier/fee adjustment."
@@ -1388,7 +1388,7 @@
                     "symbol": "GHO",
                     "address": "0x7dfF72693f6A4149b17e7C6314655f6A9F7c8B33",
                     "supplied": 0,
-                    "borrowed": 76735.16793327141,
+                    "borrowed": 76735.18736504341,
                     "priceUsd": 1,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -1407,7 +1407,7 @@
                 ],
                 "liquidationQuote": {
                   "current": 1.129456341691435,
-                  "threshold": 1.103442740214459,
+                  "threshold": 1.103443019641068,
                   "unit": "GHO per sUSDai"
                 }
               }
@@ -1418,8 +1418,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-11-30T16:02:04.790Z",
-          "blockNumber": "26529155",
+          "checkedAt": "2026-11-30T16:04:24.589Z",
+          "blockNumber": "26529167",
           "complete": true,
           "positions": []
         },
@@ -1427,16 +1427,16 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-11-30T16:02:04.790Z",
-          "blockNumber": "26529155",
+          "checkedAt": "2026-11-30T16:04:24.589Z",
+          "blockNumber": "26529167",
           "complete": true,
           "positions": [
             {
-              "snapshotAt": "2026-11-30T16:02:04.790Z",
-              "blockNumber": "26529155",
-              "apr": 0.18123167456606074,
-              "netValueUsd": 36249.51230252124,
-              "monthlyNplUsd": 547.4633180657453,
+              "snapshotAt": "2026-11-30T16:04:24.589Z",
+              "blockNumber": "26529167",
+              "apr": 0.18122496694669157,
+              "netValueUsd": 36249.46923075867,
+              "monthlyNplUsd": 547.442405264946,
               "verification": "verified",
               "position": {
                 "collateralOracleChecks": [
@@ -1460,23 +1460,23 @@
                 "id": "morpho-market-0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
                 "label": "Morpho · sUSDai / USDC · 0xa88715ad…",
                 "suppliedUsd": 201347.92926552938,
-                "debtUsd": 165098.41696300815,
-                "healthFactor": 1.0525825920985274,
+                "debtUsd": 165098.46003477072,
+                "healthFactor": 1.0525823174951938,
                 "risk": "high",
                 "assets": [
                   {
                     "supplyRate": {
-                      "apr": 0.052067462815608014,
+                      "apr": 0.05206883568289804,
                       "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
                     },
                     "borrowRate": {
-                      "apr": 0.057133363628736,
+                      "apr": 0.057134868747408,
                       "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
                     },
                     "symbol": "USDC",
                     "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
                     "supplied": 0,
-                    "borrowed": 165129.991799,
+                    "borrowed": 165130.034879,
                     "priceUsd": 0.999808788,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -1494,7 +1494,7 @@
                     "priceUsd": 1.1251400945715708,
                     "collateral": true,
                     "liquidationThreshold": 0.86,
-                    "liquidationPriceUsd": 1.0727632601228714,
+                    "liquidationPriceUsd": 1.072763539991118,
                     "intrinsicSupplyRate": {
                       "apr": 0.07947530310362484,
                       "estimated": true,
@@ -1519,7 +1519,7 @@
                 ],
                 "liquidationQuote": {
                   "current": 1.1293878855650932,
-                  "threshold": 1.0729684245612687,
+                  "threshold": 1.0729687044830396,
                   "unit": "USDC per sUSDai"
                 },
                 "notes": [
@@ -1536,16 +1536,16 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-11-30T16:02:00.916Z",
-          "blockNumber": "39078857",
+          "checkedAt": "2026-11-30T16:04:21.217Z",
+          "blockNumber": "39079006",
           "complete": false,
           "positions": [
             {
-              "snapshotAt": "2026-11-30T16:02:00.916Z",
-              "blockNumber": "39078857",
-              "apr": 0.29851568288217345,
-              "netValueUsd": 10161.689595753895,
-              "monthlyNplUsd": 252.78530907609593,
+              "snapshotAt": "2026-11-30T16:04:21.217Z",
+              "blockNumber": "39079006",
+              "apr": 0.2985161021174612,
+              "netValueUsd": 10161.672508454576,
+              "monthlyNplUsd": 252.78523901816874,
               "verification": "verified",
               "position": {
                 "marketAddress": "0xA9FF23CfF9439c418DA08CE7954a92E46311761e",
@@ -1553,8 +1553,8 @@
                 "id": "fluid-nft-2981",
                 "label": "Vault 36 · sUSDai / USDT0 · NFT 2981",
                 "suppliedUsd": 83681.03110745504,
-                "debtUsd": 73519.34151170115,
-                "healthFactor": 1.0243961173771252,
+                "debtUsd": 73519.35859900046,
+                "healthFactor": 1.0243958792879548,
                 "risk": "high",
                 "assets": [
                   {
@@ -1565,7 +1565,7 @@
                     "priceUsd": 1.1279352352146783,
                     "collateral": true,
                     "liquidationThreshold": 0.9,
-                    "liquidationPriceUsd": 1.1010733212291512,
+                    "liquidationPriceUsd": 1.1010735771396236,
                     "supplyRate": {
                       "apr": 0,
                       "note": "Current Fluid vault APR after the vault’s rate magnifier/fee adjustment."
@@ -1596,7 +1596,7 @@
                     "symbol": "USDT0",
                     "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
                     "supplied": 0,
-                    "borrowed": 73608.407685,
+                    "borrowed": 73608.424793,
                     "priceUsd": 0.99879,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -1615,7 +1615,7 @@
                 ],
                 "liquidationQuote": {
                   "current": 1.129301690259893,
-                  "threshold": 1.10240723398227,
+                  "threshold": 1.102407490202769,
                   "unit": "USDT0 per sUSDai"
                 }
               }
