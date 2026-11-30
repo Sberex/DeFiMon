@@ -48,12 +48,12 @@ it('uses Binance Smart Chain mainnet and BNB with its own public or configured p
 });
 
 it('recovers borrower requests after temporary RPC failures while keeping ordinary readers fail-fast',async()=>{
- let attempts=0;
+ let attempts=0, chainResult='0x2611';
  const server=createServer(async(req,res)=>{
   let body='';for await(const chunk of req)body+=chunk;
   const rpc=JSON.parse(body);attempts++;res.setHeader('Content-Type','application/json');
   if(attempts<=2){res.statusCode=503;res.end(JSON.stringify({error:'temporary upstream failure'}));return;}
-  res.end(JSON.stringify({jsonrpc:'2.0',id:rpc.id,result:'0x2611'}));
+  res.end(JSON.stringify({jsonrpc:'2.0',id:rpc.id,result:chainResult}));
  });
  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
@@ -61,5 +61,7 @@ it('recovers borrower requests after temporary RPC failures while keeping ordina
   await expect(makeClient('plasma',url).getChainId()).rejects.toThrow();expect(attempts).toBe(1);
   attempts=0;
   await expect(makeClient('plasma',url,undefined,{retryCount:2}).getChainId()).resolves.toBe(9745);expect(attempts).toBe(3);
+  attempts=0;chainResult='0x8f';
+  await expect(makeClient('monad',url).getChainId()).resolves.toBe(143);expect(attempts).toBe(3);
  }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
 },10000);

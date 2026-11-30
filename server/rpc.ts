@@ -41,7 +41,7 @@ export function makeClient(
     chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad }[network],
     transport: http(url, {
       timeout: 15_000,
-      retryCount: options.retryCount ?? 0,
+      retryCount: options.retryCount ?? (network === 'monad' ? 2 : 0),
       ...(signal ? { fetchOptions: { signal } } : {}),
     }),
     batch: { multicall: true },
