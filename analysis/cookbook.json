@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-11-30T19:32:02.796Z",
+  "updatedAt": "2026-11-30T19:32:03.987Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -5171,6 +5171,119 @@
           "blockNumber": "38417300",
           "complete": false,
           "positions": []
+        }
+      ]
+    },
+    {
+      "address": "0xe29300c00618dd16c9d332f899b71f4362be6b1d",
+      "scopes": [
+        {
+          "protocolId": "morpho",
+          "protocolName": "Morpho",
+          "chain": "Ethereum",
+          "checkedAt": "2026-11-30T19:32:03.987Z",
+          "blockNumber": "26530206",
+          "complete": false,
+          "positions": [
+            {
+              "snapshotAt": "2026-11-30T19:32:03.987Z",
+              "blockNumber": "26530206",
+              "apr": 0.25565015073480735,
+              "netValueUsd": 70578.82254998479,
+              "monthlyNplUsd": 1503.6238852990696,
+              "verification": "verified",
+              "position": {
+                "collateralOracleChecks": [
+                  {
+                    "asset": "reUSD",
+                    "oracle": "0xA66a4F03Fd8031973f8C7718904ce32385f54E70",
+                    "status": "ok"
+                  }
+                ],
+                "morphoMarket": {
+                  "loanAsset": {
+                    "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+                    "symbol": "USDT"
+                  },
+                  "collateralAsset": {
+                    "address": "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72",
+                    "symbol": "reUSD"
+                  },
+                  "supplyOnly": false
+                },
+                "id": "morpho-market-0x9105a5447f3eecdf768f04da12d580a878106e2e6b234312db2ee0f304539e35",
+                "label": "Morpho · reUSD / USDT · 0x9105a544…",
+                "suppliedUsd": 671451.5742172083,
+                "debtUsd": 600872.7516672235,
+                "healthFactor": 1.0222004652628247,
+                "risk": "high",
+                "assets": [
+                  {
+                    "supplyRate": {
+                      "apr": 0.04223644991786759,
+                      "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
+                    },
+                    "borrowRate": {
+                      "apr": 0.047282226189551996,
+                      "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
+                    },
+                    "symbol": "USDT",
+                    "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+                    "supplied": 0,
+                    "borrowed": 601546.483729,
+                    "priceUsd": 0.99888,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null
+                  },
+                  {
+                    "supplyRate": {
+                      "apr": 0,
+                      "note": "Morpho collateral is not lent out and earns no protocol interest. Intrinsic token yield is separate."
+                    },
+                    "symbol": "reUSD",
+                    "address": "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72",
+                    "supplied": 601730.6576381708,
+                    "borrowed": 0,
+                    "priceUsd": 1.115867316537762,
+                    "collateral": true,
+                    "liquidationThreshold": 0.915,
+                    "liquidationPriceUsd": 1.0913379990547614,
+                    "intrinsicSupplyRate": {
+                      "apr": 0.06918456931643074,
+                      "estimated": true,
+                      "note": "Past-month reUSD intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses reUSD/USD exchange-rate oracle; market prices, lending interest and incentives are separate. Past growth is not a promised future return.",
+                      "source": {
+                        "chain": "Ethereum",
+                        "oracle": "0x72B5760cFBE437DD01409f44055fDfB8f8121B46",
+                        "kind": "chainlink",
+                        "label": "reUSD/USD exchange-rate oracle",
+                        "blockNumber": "26530198",
+                        "startBlockNumber": "26314846",
+                        "startTimestamp": 1793475023,
+                        "endTimestamp": 1796067023,
+                        "startRate": 1.1105022820239174,
+                        "endRate": 1.1168170454847453,
+                        "windowDays": 30
+                      },
+                      "verifiedAt": "2026-11-30T19:30:37.418Z"
+                    }
+                  }
+                ],
+                "liquidationQuote": {
+                  "current": 1.1168170454847453,
+                  "threshold": 1.0925616681230592,
+                  "unit": "USDT per reUSD"
+                },
+                "notes": [
+                  "Each Morpho market has separate collateral and debt. Loan-token lending deposits do not protect a borrowing position, even in this same market.",
+                  "Interest is simulated to the displayed Ethereum block without sending a transaction. Supply rounds down and debt rounds up using Morpho’s virtual assets and shares.",
+                  "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
+                  "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
+                ]
+              }
+            }
+          ]
         }
       ]
     },
