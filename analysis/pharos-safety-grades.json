@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796008695,
+  "asOfSec": 1796012236,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -157,7 +157,7 @@
     {
       "id": "brlm-mento",
       "grade": "C",
-      "score": 56,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -211,7 +211,7 @@
     {
       "id": "cadm-mento",
       "grade": "C",
-      "score": 56,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -235,7 +235,7 @@
     {
       "id": "ceur-celo",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -517,7 +517,7 @@
     {
       "id": "frax-frax",
       "grade": "D",
-      "score": 47,
+      "score": 46,
       "ratingStatus": "rated"
     },
     {
@@ -769,7 +769,7 @@
     {
       "id": "jpym-mento",
       "grade": "C+",
-      "score": 60,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -1189,7 +1189,7 @@
     {
       "id": "sfrax-frax",
       "grade": "D",
-      "score": 42,
+      "score": 41,
       "ratingStatus": "rated"
     },
     {
@@ -1416,7 +1416,7 @@
     },
     {
       "id": "susdx-axis",
-      "grade": "D",
+      "grade": "F",
       "score": 39,
       "ratingStatus": "rated"
     },
@@ -1645,7 +1645,7 @@
     {
       "id": "usdfr-forest-road",
       "grade": "C",
-      "score": 58,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1806,7 +1806,7 @@
     },
     {
       "id": "usdso-somnia",
-      "grade": "C-",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -1885,7 +1885,7 @@
     {
       "id": "usdz-anzen",
       "grade": "F",
-      "score": 38,
+      "score": 39,
       "ratingStatus": "rated"
     },
     {
@@ -1902,7 +1902,7 @@
     },
     {
       "id": "ussd-sonic-labs",
-      "grade": "C-",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -2161,7 +2161,7 @@
     {
       "id": "zarm-mento",
       "grade": "C",
-      "score": 56,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
