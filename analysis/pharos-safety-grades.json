@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796026701,
+  "asOfSec": 1796030301,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -25,7 +25,7 @@
     {
       "id": "alusd-alchemix",
       "grade": "F",
-      "score": 31,
+      "score": 36,
       "ratingStatus": "rated"
     },
     {
@@ -78,7 +78,7 @@
     },
     {
       "id": "audm-mento",
-      "grade": "C",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -493,7 +493,7 @@
     {
       "id": "fdusd-first-digital",
       "grade": "C+",
-      "score": 64,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -600,7 +600,7 @@
     },
     {
       "id": "ghsm-mento",
-      "grade": "C+",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -619,7 +619,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -684,13 +684,13 @@
     },
     {
       "id": "honey-berachain",
-      "grade": "C-",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     },
     {
       "id": "hyperusdca-hyperithm",
-      "grade": "C-",
+      "grade": "C+",
       "score": 61,
       "ratingStatus": "rated"
     },
@@ -768,7 +768,7 @@
     },
     {
       "id": "jpym-mento",
-      "grade": "C",
+      "grade": "C+",
       "score": 60,
       "ratingStatus": "rated"
     },
@@ -804,7 +804,7 @@
     },
     {
       "id": "kesm-mento",
-      "grade": "C",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -865,7 +865,7 @@
     {
       "id": "mai-qidao",
       "grade": "D",
-      "score": 45,
+      "score": 16,
       "ratingStatus": "rated"
     },
     {
@@ -961,7 +961,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 19,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1075,7 +1075,7 @@
     {
       "id": "rlusd-ripple",
       "grade": "A",
-      "score": 84,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
@@ -1645,7 +1645,7 @@
     {
       "id": "usdfr-forest-road",
       "grade": "C",
-      "score": 59,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1693,7 +1693,7 @@
     {
       "id": "usdm-mega",
       "grade": "D",
-      "score": 47,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1806,7 +1806,7 @@
     },
     {
       "id": "usdso-somnia",
-      "grade": "C",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -1902,7 +1902,7 @@
     },
     {
       "id": "ussd-sonic-labs",
-      "grade": "C",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
