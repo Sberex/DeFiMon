@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796066315,
+  "asOfSec": 1796069900,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -73,7 +73,7 @@
     {
       "id": "audm-macropod",
       "grade": "B",
-      "score": 73,
+      "score": 75,
       "ratingStatus": "rated"
     },
     {
@@ -427,7 +427,7 @@
     {
       "id": "eure-monerium",
       "grade": "C",
-      "score": 59,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -469,7 +469,7 @@
     {
       "id": "eusd-electronic-usd",
       "grade": "B-",
-      "score": 67,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
@@ -535,7 +535,7 @@
     {
       "id": "ftusd-flying-tulip",
       "grade": "C+",
-      "score": 63,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -619,7 +619,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -685,7 +685,7 @@
     {
       "id": "honey-berachain",
       "grade": "C-",
-      "score": 54,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -763,7 +763,7 @@
     {
       "id": "jpydf-deltaforesight",
       "grade": "B-",
-      "score": 68,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -985,7 +985,7 @@
     {
       "id": "ousd-open-standard",
       "grade": "C+",
-      "score": 63,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1261,7 +1261,7 @@
     {
       "id": "srusde-strata",
       "grade": "D",
-      "score": 47,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -1345,7 +1345,7 @@
     {
       "id": "suiusde-sui",
       "grade": "D",
-      "score": 45,
+      "score": 46,
       "ratingStatus": "rated"
     },
     {
@@ -1393,7 +1393,7 @@
     {
       "id": "susde-ethena",
       "grade": "C-",
-      "score": 52,
+      "score": 53,
       "ratingStatus": "rated"
     },
     {
@@ -1597,7 +1597,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
@@ -1621,7 +1621,7 @@
     {
       "id": "usde-ethena",
       "grade": "C",
-      "score": 57,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1645,7 +1645,7 @@
     {
       "id": "usdfr-forest-road",
       "grade": "C",
-      "score": 58,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1825,7 +1825,7 @@
     {
       "id": "usdtb-ethena",
       "grade": "C-",
-      "score": 54,
+      "score": 75,
       "ratingStatus": "rated"
     },
     {
