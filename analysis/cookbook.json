@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-11-30T14:49:28.459Z",
+  "updatedAt": "2026-11-30T14:50:04.266Z",
   "wallets": [
     {
       "address": "0x0c30a81525b5b91bab9062084c43fa410bc3ab00",
@@ -5335,8 +5335,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Monad",
-          "checkedAt": "2026-11-30T14:49:28.459Z",
-          "blockNumber": "126748042",
+          "checkedAt": "2026-11-30T14:50:04.266Z",
+          "blockNumber": "126748163",
           "complete": true,
           "positions": [
             {
