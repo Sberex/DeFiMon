@@ -2643,3 +2643,27 @@ test('Monad appears in wallet lookup, native/token balances, protocol links and 
  await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();await expect(page.getByRole('heading',{name:'Aave v3 · Monad',exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Other tokens',exact:true})).toContainText('MON');await expect(page.locator('a[href="https://monadscan.com/address/0x69a5F9AD4f96ebf0a0C792dD42a01cC5C0102fef"]').first()).toBeVisible();
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('includes verified Aave v4 USDe net-lending rewards in supply APR and NPL only while the health-factor condition holds', async ({ page }) => {
+  const { v4LendingFixture } = await import('../tests/fixtures/merkl-v4-lending');
+  const { parseMerklOpportunity, resolveMerklRules } = await import('../server/merkl-apr');
+  const { raw, campaign, p } = v4LendingFixture();
+  const r = aprRewards(); r.opportunities = [resolveMerklRules(parseMerklOpportunity(raw)!, campaign, p.address as `0x${string}`)];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: p }));
+  await page.route('**/api/rewards/*', route => route.fulfill({ json: r }));
+  await page.goto('/');
+  await page.getByLabel('Wallet address', { exact: true }).fill(p.address);
+  await page.getByRole('button', { name: 'Check wallet' }).click();
+  const protocol = page.locator('article.aave-v4');
+  const supply = protocol.locator('tbody tr').first().locator('td').nth(2);
+  await expect(supply.locator('.asset-rate')).toContainText('≈ 5.25%');
+  await expect(supply.getByText('Merkl: +5.25%', { exact: true })).toBeVisible();
+  await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ -$1.24 / month');
+  await supply.getByText('Merkl reward details', { exact: true }).click();
+  await expect(supply).toContainText('maximum health-factor conditions were checked');
+  p.protocols[0].positions[0].healthFactor = 2.01;
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(supply.locator('.asset-rate')).toContainText('0.00%');
+  await expect(supply.getByText('Merkl: +5.25%', { exact: true })).toHaveCount(0);
+  await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ -$44.99 / month');
+});

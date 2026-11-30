@@ -11,6 +11,7 @@ function address(value: unknown): string {
 function array(value: unknown, limit = 100): unknown[] { if (!Array.isArray(value) || value.length > limit) throw new Error('Invalid campaign list'); return value; }
 function id(value: unknown): string { if (typeof value !== 'string' || !/^\d{1,5}$/.test(value) || Number(value) > 65535) throw new Error('Invalid asset ID'); return String(Number(value)); }
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const isV4Lending = (op: MerklOpportunity) => op.protocol === 'aave' && op.type === 'AAVE_V4_HUB_NET_LENDING' && op.action === 'LEND';
 export function parseMerklOpportunity(value: unknown): MerklOpportunity | null {
   const o = object(object(value).opportunity);
   if (!Number.isSafeInteger(o.chainId)) throw new Error('Invalid opportunity chain');
@@ -42,8 +43,9 @@ export function resolveMerklRules(opportunity: MerklOpportunity, value: unknown,
       const reward = object(campaign.rewardToken);
       if (reward.type !== 'TOKEN' || reward.isTest === true) throw new Error('Non-token incentives cannot be included as earned interest.');
       const p = object(campaign.params);
-      if ((campaign.subType !== undefined && campaign.subType !== null && campaign.subType !== 0) || (opportunity.type === 'AAVE_V4_HUB_NET_BORROWING' && object(p.computeScoreParameters).computeMethod !== 'genericTimeWeighted') || (p.computeScoreParameters !== undefined && object(p.computeScoreParameters).computeMethod !== 'genericTimeWeighted')) throw new Error('The campaign uses an unsupported score or subtype.');
-      for (const key of ['hooks', 'forwarders', 'forwardingList']) if (p[key] !== undefined && array(p[key]).length) throw new Error('Custom hooks or forwarded-account eligibility is not supported.');
+      const lending = isV4Lending(opportunity);
+      if ((campaign.subType !== undefined && campaign.subType !== null && campaign.subType !== 0) || ((opportunity.type === 'AAVE_V4_HUB_NET_BORROWING' || lending) && object(p.computeScoreParameters).computeMethod !== 'genericTimeWeighted') || (p.computeScoreParameters !== undefined && object(p.computeScoreParameters).computeMethod !== 'genericTimeWeighted')) throw new Error('The campaign uses an unsupported score or subtype.');
+      for (const key of [...(lending ? [] : ['hooks']), 'forwarders', 'forwardingList']) if (p[key] !== undefined && array(p[key]).length) throw new Error('Custom hooks or forwarded-account eligibility is not supported.');
       const blacklist = p.blacklist === undefined ? [] : array(p.blacklist).map(address);
       const whitelist = p.whitelist === undefined ? [] : array(p.whitelist).map(address);
       if (blacklist.some(a => same(a, wallet)) || (whitelist.length && !whitelist.some(a => same(a, wallet)))) throw new Error('This wallet is excluded by the current campaign rules.');
@@ -52,11 +54,18 @@ export function resolveMerklRules(opportunity: MerklOpportunity, value: unknown,
         const h = object(value), assets = array(h.assets).map(value => { const a = object(value); return { id: id(a.assetId), token: address(a.underlyingToken) }; });
         if (new Set(assets.map(a => a.id)).size !== assets.length) throw new Error('Duplicate asset IDs');
         const selected = (value: unknown) => array(value).map(value => { const key = id(value); const asset = assets.find(a => a.id === key); if (!asset) throw new Error('Missing hub asset identity'); return asset; }).sort((a, b) => Number(a.id) - Number(b.id));
-        return { address: address(h.hubAddress), borrowAssets: selected(h.borrowAssetIds), supplyAssets: selected(h.supplyAssetIds) };
+        return { address: address(h.hubAddress), borrowAssets: selected(h.borrowAssetIds), supplyAssets: selected(lending ? h.lendingAssetIds : h.supplyAssetIds) };
       }).sort((a, b) => a.address.toLowerCase().localeCompare(b.address.toLowerCase()));
       if (!hubs.length || hubs.some(h => !h.borrowAssets.length) || new Set(hubs.map(h => h.address.toLowerCase())).size !== hubs.length) throw new Error('Incomplete hub rules');
       if (hubs.some(h => h.borrowAssets.some(a => !opportunity.tokens.some(t => same(t, a.token))))) throw new Error('Borrow token mismatch');
-      const current = { kind: 'aave-v4-net-borrow' as const, hubs };
+      if (lending && (opportunity.tokens.length !== 1 || hubs.some(h => !h.supplyAssets.length || [...h.borrowAssets, ...h.supplyAssets].some(a => !same(a.token, opportunity.tokens[0]))))) throw new Error('Lending token mismatch');
+      const healthFactorHooks = lending ? array(p.hooks, 4).map(value => {
+        const hook = object(value), maximum = typeof hook.healthFactorThreshold === 'string' ? Number(hook.healthFactorThreshold) : NaN;
+        // Merkl HEALTH_FACTOR (17), AAVE (1): debt is required and HF <= threshold.
+        if (hook.hookType !== 17 || hook.protocol !== 1 || hook.chainId !== opportunity.chainId || !Number.isFinite(maximum) || maximum <= 0 || maximum > 1000) throw new Error('Unsupported Aave lending eligibility hook');
+        return { spoke: address(hook.targetBytesLike), maximum };
+      }).sort((a, b) => a.spoke.toLowerCase().localeCompare(b.spoke.toLowerCase())) : [];
+      const current = lending ? { kind: 'aave-v4-net-lend' as const, hubs, healthFactorHooks } : { kind: 'aave-v4-net-borrow' as const, hubs };
       if (rules && JSON.stringify(rules) !== JSON.stringify(current)) throw new Error('Active campaigns have different eligibility rules.');
       rules = current;
     }
@@ -82,7 +91,7 @@ export async function readMerklApr(wallet: Address, fetcher: typeof fetch = fetc
         if (seen.has(op.id)) { const previous = opportunities.find(o => o.id === op.id)!; previous.status = 'unsupported'; previous.rules = undefined; previous.reason = 'Duplicate opportunity identity could not be verified.'; throw new Error('Duplicate opportunity'); } seen.add(op.id); opportunities.push(op);
       } catch { incomplete = true; }
     }
-    const needsRules = opportunities.filter(o => o.reason !== 'This opportunity is not live.' && o.reason !== 'Duplicate opportunity identity could not be verified.' && (o.rules?.kind === 'fluid-vault' || (o.protocol === 'aave' && o.type === 'AAVE_V4_HUB_NET_BORROWING' && o.action === 'BORROW')));
+    const needsRules = opportunities.filter(o => o.reason !== 'This opportunity is not live.' && o.reason !== 'Duplicate opportunity identity could not be verified.' && (o.rules?.kind === 'fluid-vault' || isV4Lending(o) || (o.protocol === 'aave' && o.type === 'AAVE_V4_HUB_NET_BORROWING' && o.action === 'BORROW')));
     for (let start = 0; start < Math.min(needsRules.length, 12); start += 3) {
       await Promise.all(needsRules.slice(start, start + 3).map(async op => {
         try { Object.assign(op, resolveMerklRules(op, await json(`/opportunities/${encodeURIComponent(op.id)}?campaigns=true`), wallet)); }

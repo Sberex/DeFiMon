@@ -25,20 +25,28 @@ function fluid(protocol: ProtocolResult, op: MerklOpportunity): Set<Position> {
   for (const p of candidates) for (const a of sideAssets(p, op.action === 'LEND' ? 'LEND' : 'BORROW')) add(a, op.action === 'LEND' ? 'LEND' : 'BORROW', op, op.apr, 'Applies only to this vault and this lending side. The same APR on each pool leg allocates one side-wide reward budget across its USD value; it does not duplicate the pool reward.');
   return new Set(candidates);
 }
-function aaveNetBorrow(protocol: ProtocolResult, op: MerklOpportunity): Set<Position> {
-  if (op.rules?.kind !== 'aave-v4-net-borrow' || protocol.id !== 'aave-v4') return new Set();
-  if (protocol.status !== 'ok') throw new Error('Aave v4 coverage is incomplete; offsetting supplies may be missing.');
+function aaveNetRates(protocol: ProtocolResult, op: MerklOpportunity): Set<Position> {
+  if (!op.rules || op.rules.kind === 'fluid-vault' || protocol.id !== 'aave-v4') return new Set();
+  if (protocol.status !== 'ok') throw new Error('Aave v4 coverage is incomplete; offsetting balances may be missing.');
   const rules = op.rules;
-  const eligible: { position: Position; asset: Asset; borrowed: number }[] = [];
+  const lending = rules.kind === 'aave-v4-net-lend';
+  if (lending) for (const hook of rules.healthFactorHooks) {
+    const targets = protocol.positions.filter(p => p.marketAddress && same(p.marketAddress, hook.spoke));
+    if (targets.length !== 1) throw new Error('The Aave lending campaign’s required Spoke health factor could not be verified.');
+    const target = targets[0];
+    if (target.healthFactor === null || !Number.isFinite(target.healthFactor) || target.healthFactor <= 0 || target.debtUsd === null || !Number.isFinite(target.debtUsd)) throw new Error('The Aave lending campaign’s required Spoke health factor could not be verified.');
+    if (target.debtUsd <= 0 || !target.assets.some(a => a.borrowed > 0) || target.healthFactor > hook.maximum) return new Set();
+  }
+  const eligible: { position: Position; asset: Asset; quantity: number }[] = [];
   let borrowUsd = 0, suppliedUsd = 0;
   for (const position of protocol.positions) for (const asset of position.assets) {
     const relevantToken = rules.hubs.some(h => [...h.borrowAssets, ...h.supplyAssets].some(t => same(t.token, asset.address)));
     if (!relevantToken) continue;
-    if (!asset.v4Reserves?.length) throw new Error('Aave hub/reserve balances needed for net-borrowing eligibility are missing.');
+    if (!asset.v4Reserves?.length) throw new Error('Aave hub/reserve balances needed for net-position eligibility are missing.');
     if (asset.v4Reserves.some(r => !Number.isFinite(r.supplied) || !Number.isFinite(r.borrowed) || r.supplied < 0 || r.borrowed < 0)) throw new Error('Aave reserve balances are invalid.');
     const sumSupply = asset.v4Reserves.reduce((s, r) => s + r.supplied, 0), sumBorrow = asset.v4Reserves.reduce((s, r) => s + r.borrowed, 0);
     if (Math.abs(sumSupply - asset.supplied) > Math.max(1e-9, asset.supplied * 1e-9) || Math.abs(sumBorrow - asset.borrowed) > Math.max(1e-9, asset.borrowed * 1e-9)) throw new Error('Aave reserve exposures do not reconcile with balances.');
-    let matchedDebt = 0;
+    let matchedDebt = 0, matchedSupply = 0;
     for (const reserve of asset.v4Reserves) {
       const hub = rules.hubs.find(h => same(h.address, reserve.hub)); if (!hub) continue;
       const borrowing = hub.borrowAssets.some(a => a.id === reserve.assetId && same(a.token, asset.address));
@@ -46,15 +54,22 @@ function aaveNetBorrow(protocol: ProtocolResult, op: MerklOpportunity): Set<Posi
       if ((borrowing && reserve.borrowed > 0) || (supplying && reserve.supplied > 0)) {
         if (asset.priceUsd === null || !Number.isFinite(asset.priceUsd) || asset.priceUsd <= 0) throw new Error('A qualifying Aave supply or borrowing USD price is unavailable.');
         if (borrowing) { borrowUsd += reserve.borrowed * asset.priceUsd; matchedDebt += reserve.borrowed; }
-        if (supplying) suppliedUsd += reserve.supplied * asset.priceUsd;
+        if (supplying) { suppliedUsd += reserve.supplied * asset.priceUsd; matchedSupply += reserve.supplied; }
       }
     }
-    if (matchedDebt > 0) eligible.push({ position, asset, borrowed: matchedDebt });
+    const quantity = lending ? matchedSupply : matchedDebt;
+    if (quantity > 0) eligible.push({ position, asset, quantity });
   }
-  if (!borrowUsd) return new Set();
-  const factor = Math.max(0, borrowUsd - suppliedUsd) / borrowUsd;
-  if (!Number.isFinite(factor) || factor > 1) throw new Error('Aave net-borrowing valuation is unavailable.');
-  for (const entry of eligible) add(entry.asset, 'BORROW', op, op.apr * factor * entry.borrowed / entry.asset.borrowed, `Headline ${(op.apr * 100).toFixed(2)}% applies to net borrowing after eligible stablecoin supplies across the listed hubs. Estimated eligible share: ${(factor * 100).toFixed(2)}%. Allocated proportionally across matching debt; current balances approximate the campaign’s time-weighted score.`);
+  const grossUsd = lending ? suppliedUsd : borrowUsd, offsetUsd = lending ? borrowUsd : suppliedUsd;
+  if (!grossUsd) return new Set();
+  const factor = Math.max(0, grossUsd - offsetUsd) / grossUsd;
+  if (!Number.isFinite(factor) || factor > 1) throw new Error('Aave net-reward valuation is unavailable.');
+  for (const entry of eligible) {
+    const note = lending
+      ? `Headline ${(op.apr * 100).toFixed(2)}% applies to net supply after borrowing the same configured token across the listed hubs. Estimated eligible share: ${(factor * 100).toFixed(2)}%. ${rules.kind === 'aave-v4-net-lend' && rules.healthFactorHooks.length ? 'Required Spoke borrowing and maximum health-factor conditions were checked. ' : ''}Allocated across matching supplies; current balances approximate the campaign’s time-weighted score.`
+      : `Headline ${(op.apr * 100).toFixed(2)}% applies to net borrowing after eligible stablecoin supplies across the listed hubs. Estimated eligible share: ${(factor * 100).toFixed(2)}%. Allocated proportionally across matching debt; current balances approximate the campaign’s time-weighted score.`;
+    add(entry.asset, lending ? 'LEND' : 'BORROW', op, op.apr * factor * entry.quantity / (lending ? entry.asset.supplied : entry.asset.borrowed), note);
+  }
   return new Set(eligible.map(e => e.position));
 }
 export function applyMerklApr(portfolio: Portfolio, rewards: MerklRewards | null): MerklMatchResult {
@@ -77,7 +92,7 @@ export function applyMerklApr(portfolio: Portfolio, rewards: MerklRewards | null
     try {
       const matched = new Set<Position>();
       for (const protocol of protocols) {
-        const rows = opportunity.rules.kind === 'fluid-vault' ? fluid(protocol, opportunity) : aaveNetBorrow(protocol, opportunity);
+        const rows = opportunity.rules.kind === 'fluid-vault' ? fluid(protocol, opportunity) : aaveNetRates(protocol, opportunity);
         rows.forEach(p => matched.add(p));
       }
       if (matched.size) matches.push({ id: opportunity.id, positions: matched.size });
