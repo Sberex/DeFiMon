@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-11-30T14:48:52.180Z",
+  "updatedAt": "2026-11-30T14:49:28.459Z",
   "wallets": [
     {
       "address": "0x0c30a81525b5b91bab9062084c43fa410bc3ab00",
@@ -5335,8 +5335,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Monad",
-          "checkedAt": "2026-11-30T14:48:52.180Z",
-          "blockNumber": "126747907",
+          "checkedAt": "2026-11-30T14:49:28.459Z",
+          "blockNumber": "126748042",
           "complete": true,
           "positions": [
             {
@@ -5345,7 +5345,7 @@
               "apr": 3.886252159496546,
               "netValueUsd": 8.106107409593385,
               "monthlyNplUsd": 2.6251981188036035,
-              "verification": "verified",
+              "verification": "unavailable",
               "position": {
                 "collateralOracleChecks": [
                   {
@@ -5443,7 +5443,7 @@
               "apr": 0.45580813159292,
               "netValueUsd": 4.610957070400454,
               "monthlyNplUsd": 0.1751426439261996,
-              "verification": "verified",
+              "verification": "unavailable",
               "position": {
                 "collateralOracleChecks": [
                   {
