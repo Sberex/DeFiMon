@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796001491,
+  "asOfSec": 1796005030,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -66,13 +66,13 @@
     },
     {
       "id": "audf-forte",
-      "grade": "D",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
     {
       "id": "audm-macropod",
-      "grade": "B",
+      "grade": "B+",
       "score": 75,
       "ratingStatus": "rated"
     },
@@ -156,7 +156,7 @@
     },
     {
       "id": "brlm-mento",
-      "grade": "C+",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -205,7 +205,7 @@
     {
       "id": "cadd-cad-digital",
       "grade": "A-",
-      "score": 80,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
@@ -234,7 +234,7 @@
     },
     {
       "id": "ceur-celo",
-      "grade": "C-",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -258,7 +258,7 @@
     },
     {
       "id": "chfm-mento",
-      "grade": "D",
+      "grade": "C+",
       "score": 60,
       "ratingStatus": "rated"
     },
@@ -276,7 +276,7 @@
     },
     {
       "id": "copm-mento",
-      "grade": "C",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -312,7 +312,7 @@
     },
     {
       "id": "cusd-celo",
-      "grade": "C-",
+      "grade": "C+",
       "score": 63,
       "ratingStatus": "rated"
     },
@@ -517,7 +517,7 @@
     {
       "id": "frax-frax",
       "grade": "D",
-      "score": 47,
+      "score": 46,
       "ratingStatus": "rated"
     },
     {
@@ -576,7 +576,7 @@
     },
     {
       "id": "gbpm-mento",
-      "grade": "D",
+      "grade": "C+",
       "score": 60,
       "ratingStatus": "rated"
     },
@@ -636,7 +636,7 @@
     },
     {
       "id": "gtusdtp-gauntlet",
-      "grade": "C+",
+      "grade": "C-",
       "score": 51,
       "ratingStatus": "rated"
     },
@@ -690,7 +690,7 @@
     },
     {
       "id": "hyperusdca-hyperithm",
-      "grade": "C+",
+      "grade": "C-",
       "score": 53,
       "ratingStatus": "rated"
     },
@@ -768,7 +768,7 @@
     },
     {
       "id": "jpym-mento",
-      "grade": "D",
+      "grade": "C+",
       "score": 60,
       "ratingStatus": "rated"
     },
@@ -924,7 +924,7 @@
     },
     {
       "id": "mxnb-juno",
-      "grade": "C",
+      "grade": "C+",
       "score": 63,
       "ratingStatus": "rated"
     },
@@ -1080,7 +1080,7 @@
     },
     {
       "id": "rusd-reservoir",
-      "grade": "C+",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -1189,7 +1189,7 @@
     {
       "id": "sfrax-frax",
       "grade": "D",
-      "score": 42,
+      "score": 41,
       "ratingStatus": "rated"
     },
     {
@@ -1243,7 +1243,7 @@
     {
       "id": "sparkusdtbc-spark",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1254,7 +1254,7 @@
     },
     {
       "id": "srusd-reservoir",
-      "grade": "C",
+      "grade": "D",
       "score": 49,
       "ratingStatus": "rated"
     },
@@ -1309,7 +1309,7 @@
     {
       "id": "steakusdt-steakhouse",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1423,7 +1423,7 @@
     {
       "id": "susn-noon",
       "grade": "C-",
-      "score": 54,
+      "score": 53,
       "ratingStatus": "rated"
     },
     {
@@ -2028,7 +2028,7 @@
     },
     {
       "id": "wsrusd-reservoir",
-      "grade": "C",
+      "grade": "D",
       "score": 49,
       "ratingStatus": "rated"
     },
