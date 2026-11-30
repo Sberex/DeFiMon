@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796041134,
+  "asOfSec": 1796045103,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -234,7 +234,7 @@
     },
     {
       "id": "ceur-celo",
-      "grade": "C-",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -354,7 +354,7 @@
     },
     {
       "id": "dola-inverse-finance",
-      "grade": "C",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -366,7 +366,7 @@
     },
     {
       "id": "dusd-dialectic",
-      "grade": "C-",
+      "grade": "D",
       "score": 47,
       "ratingStatus": "rated"
     },
@@ -600,7 +600,7 @@
     },
     {
       "id": "ghsm-mento",
-      "grade": "C",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -619,7 +619,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -1033,7 +1033,7 @@
     {
       "id": "pusd-polymarket",
       "grade": "B+",
-      "score": 77,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
@@ -1146,7 +1146,7 @@
     },
     {
       "id": "sdola-inverse-finance",
-      "grade": "C-",
+      "grade": "D",
       "score": 49,
       "ratingStatus": "rated"
     },
@@ -1446,7 +1446,7 @@
     },
     {
       "id": "syrupusdc-maple",
-      "grade": "C",
+      "grade": "C-",
       "score": 51,
       "ratingStatus": "rated"
     },
@@ -1458,7 +1458,7 @@
     },
     {
       "id": "syrupusdt-maple",
-      "grade": "C",
+      "grade": "C-",
       "score": 52,
       "ratingStatus": "rated"
     },
@@ -1806,7 +1806,7 @@
     },
     {
       "id": "usdso-somnia",
-      "grade": "C-",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -1902,7 +1902,7 @@
     },
     {
       "id": "ussd-sonic-labs",
-      "grade": "C-",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -2059,7 +2059,7 @@
     {
       "id": "xaut-tether",
       "grade": "A-",
-      "score": 81,
+      "score": 72,
       "ratingStatus": "rated"
     },
     {
