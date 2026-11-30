@@ -21,6 +21,21 @@ interface NetworkConfig {
 // Fluid: Instadapp/fluid-contracts-public@404d73f/deployments/{mainnet,plasma,arbitrum,base,bnb}.
 // Selected Plasma, Arbitrum and Base resolver ABIs match the pinned Ethereum ABIs in abis/fluid.ts.
 export const networks: Record<NetworkId, NetworkConfig> = {
+  monad: {
+    id: 143,
+    name: 'Monad',
+    rpcVariable: 'MONAD_RPC_URL',
+    defaultRpc: 'https://rpc.monad.xyz',
+    nativeSymbol: 'MON',
+    // morpho-org/sdks@c9d13f2, packages/morpho-ts/src/addresses.ts.
+    wrappedNative: '0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A',
+    morphoBlue: '0xD5D960E8C380B724a48AC59E2DfF1b2CB4a1eAee',
+    // bgd-labs/aave-address-book@6383163, src/AaveV3Monad.sol.
+    aaveProvider: '0x34793Fb9935F7bB5E5aE920fb963F39063E7A615',
+    protocolIds: ['aave-v3', 'morpho', 'euler'],
+    compoundMarkets: [],
+    fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
+  },
   arc: {
     id: 5042,
     name: 'Arc',

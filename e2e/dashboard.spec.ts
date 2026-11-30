@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { combinedExample, example } from '../src/example';
 import { portfolio as aprPortfolio, rewards as aprRewards } from '../tests/fixtures/merkl-apr';
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/pendle-safety-assets/*', route => { const chain = new URL(route.request().url()).pathname.split('/').at(-1)!; return route.fulfill({ json: { chainId: ({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56} as Record<string,number>)[chain], markets: [] } }); });
+  await page.route('**/api/pendle-safety-assets/*', route => { const chain = new URL(route.request().url()).pathname.split('/').at(-1)!; return route.fulfill({ json: { chainId: ({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143} as Record<string,number>)[chain], markets: [] } }); });
   await page.route('**/analysis/pharos-safety-grades.json*', route => route.fulfill({ status: 503, json: { error: 'Snapshot unavailable in this fixture' }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.route('**/api/safety-grades', route => route.fulfill({ json: { schemaVersion: 1, asOfSec: Math.floor(Date.now() / 1000), publicationStatus: 'current', methodologyVersion: '10.57', grades: [{ id: 'usdc-circle', grade: 'A+', score: 91, ratingStatus: 'rated' }] } }));
   await page.route('**/analysis/utilization-alert-state.json*', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
@@ -2633,5 +2633,13 @@ test('strategy markets load five ranked borrower cards per click, append the nex
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.setViewportSize({width:1440,height:1000});
  const results=s.locator('.strategy-borrower-results');await results.locator(':scope > summary').click();await expect(s.getByRole('heading',{name:'Borrower loan 7',exact:true})).toBeHidden();
  await s.getByRole('button',{name:'Search',exact:true}).click();await expect(s.locator('.strategy-borrower')).toHaveCount(0);await expect(s.getByRole('button',{name:'Load 5 positions',exact:true})).toHaveCount(2);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('Monad appears in wallet lookup, native/token balances, protocol links and network selection',async({page})=>{
+ const fixture=structuredClone(example);fixture.chain='Monad';fixture.protocols=[fixture.protocols.find(p=>p.id==='aave-v3')!];fixture.protocols[0].chain='Monad';fixture.protocols[0].positions[0].marketAddress='0x69a5F9AD4f96ebf0a0C792dD42a01cC5C0102fef';
+ fixture.wallets=[{chain:'Monad',status:'ok',tokens:[{address:'native',symbol:'MON',category:'Other',balance:10,priceUsd:.04,valueUsd:.4}],pricedValueUsd:.4,unpricedCount:0,coverage:'Monad balances'}];
+ await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));await page.goto('/');await expect(page.locator('header .network')).toContainText('Monad');await page.getByText('Add another token',{exact:true}).click();await expect(page.getByLabel('Token network').locator('option[value="monad"]')).toHaveText('Monad');
+ await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();await expect(page.getByRole('heading',{name:'Aave v3 · Monad',exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Other tokens',exact:true})).toContainText('MON');await expect(page.locator('a[href="https://monadscan.com/address/0x69a5F9AD4f96ebf0a0C792dD42a01cC5C0102fef"]').first()).toBeVisible();
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

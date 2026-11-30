@@ -43,8 +43,8 @@ it('isolates unavailable sources and networks while retaining verified alternati
   const clientFor = (network: string) => ({ getChainId: async () => network === 'ethereum' ? 1 : network === 'plasma' ? 9745 : 42161, getBlockNumber: async () => 100n } as unknown as ChainClient);
   const sources = Object.fromEntries(['aave-v3', 'aave-v4', 'compound', 'fluid', 'morpho', 'euler', 'spark', 'lista', 'curve-llamalend'].map(id => [id, { name: id, read: async () => { if (id === 'morpho') throw new Error('private-provider-key'); return []; } }]));
   const result = await searchMarkets([{ id: 'loan', network: 'ethereum', supplied: supply, borrowed: borrow }], clientFor, sources);
-  expect(result.coverage).toHaveLength(16);
-  expect(result.coverage.filter(c => c.status === 'error')).toHaveLength(2);
+  expect(result.coverage).toHaveLength(20);
+  expect(result.coverage.filter(c => c.status === 'error')).toHaveLength(5);
   expect(JSON.stringify(result)).not.toContain('private-provider-key');
 });
 

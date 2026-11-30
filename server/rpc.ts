@@ -1,5 +1,5 @@
 import { createPublicClient, defineChain, http } from 'viem';
-import { arbitrum, mainnet, plasma, base, bsc } from 'viem/chains';
+import { arbitrum, mainnet, plasma, base, bsc, monad } from 'viem/chains';
 import type { NetworkId } from '../src/types.js';
 import { networks } from './networks.js';
 export const arcChain = defineChain({
@@ -38,18 +38,7 @@ export function makeClient(
     throw new Error(`${config.rpcVariable} must use HTTPS.`);
   }
   return createPublicClient({
-    chain:
-      network === 'arc'
-        ? arcChain
-        : network === 'bsc'
-          ? bsc
-          : network === 'base'
-            ? base
-            : network === 'arbitrum'
-              ? arbitrum
-              : network === 'plasma'
-                ? plasma
-                : mainnet,
+    chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad }[network],
     transport: http(url, {
       timeout: 15_000,
       retryCount: options.retryCount ?? 0,

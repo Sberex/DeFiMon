@@ -526,7 +526,7 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
             ? 'Leveraged Borrowing Strategy Search'
             : 'Market Discovery'}
         </h2>
-        <span>Ethereum · Plasma · Arbitrum · Base · Binance Smart Chain · Arc</span>
+        <span>Ethereum · Plasma · Arbitrum · Base · Binance Smart Chain · Arc · Monad</span>
       </div>
       <p className="recommendations-intro">
         {strategy ? (

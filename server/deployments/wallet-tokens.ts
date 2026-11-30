@@ -7,6 +7,22 @@ import type { NetworkId } from '../../src/types.js';
 // Plus AaveV3Ethereum/Plasma/Arbitrum address books and Fluid Plasma/Arbitrum vault underlyings @404d73f.
 export const walletTokenCatalog: Record<NetworkId, { address: Address; symbol: string }[]> = {
   arc: [],
+  // AaveV3Monad.sol @6383163 and Morpho SDK @c9d13f2. Metadata is re-read on chain.
+  monad: [
+    { address: '0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A', symbol: 'WMON' },
+    { address: '0xe7cd86e13AC4309349F30B3435a9d337750fC82D', symbol: 'USDT0' },
+    { address: '0x754704Bc059F8C67012fEd69BC8A327a5aafb603', symbol: 'USDC' },
+    { address: '0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34', symbol: 'USDe' },
+    { address: '0xacA92E438df0B2401fF60dA7E4337B687a2435DA', symbol: 'mUSD' },
+    { address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a', symbol: 'AUSD' },
+    { address: '0xEE8c0E9f1BFFb4Eb878d8f15f368A02a35481242', symbol: 'WETH' },
+    { address: '0xd18B7EC58Cdf4876f6AFebd3Ed1730e4Ce10414b', symbol: 'cbBTC' },
+    { address: '0x10Aeaf63194db8d453d4D85a06E5eFE1dd0b5417', symbol: 'wstETH' },
+    { address: '0xA3D68b74bF0528fdD07263c60d6488749044914b', symbol: 'weETH' },
+    { address: '0xaB6e5a0C3799d020c790D34F7B2C02639e238AF7', symbol: 'syrupUSDC' },
+    { address: '0x211Cc4DD073734dA055fbF44a2b4667d5E5fE5d2', symbol: 'sUSDe' },
+    { address: '0xfc421aD3C883Bf9E7C4f42dE845C4e4405799e73', symbol: 'GHO' },
+  ],
   // AaveV3BNB.sol @266429e. Token decimals/symbols are verified on chain.
   bsc: [
   {

@@ -1,4 +1,8 @@
 {
+  "WMON": {
+    "_category": "Other",
+    "monad": "0x3bd359c1119da7da1d913d1c4d2b7c461115433a"
+  },
   "USDT": {
     "ethereum": "0xdac17f958d2ee523a2206206994597c13d831ec7",
     "plasma": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
@@ -222,6 +226,7 @@
     "arc": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9"
   },
   "wstETH": {
+    "monad": "0x10aeaf63194db8d453d4d85a06e5efe1dd0b5417",
     "ethereum": "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
     "arbitrum": "0x5979D7b546E38E414F7E9822514be443A4800529",
     "_category": "Other"
@@ -232,6 +237,7 @@
     "_category": "Other"
   },
   "cbBTC": {
+    "monad": "0xd18b7ec58cdf4876f6afebd3ed1730e4ce10414b",
     "ethereum": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
     "arbitrum": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
     "_category": "Other"

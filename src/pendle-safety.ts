@@ -2,7 +2,7 @@ import type { NetworkId } from './types';
 export interface PendleBaseAsset { chainId: number; address: string; symbol: string }
 export interface PendleSafetyMarket { address: string; chainId: number; pt: string; yt: string; base: PendleBaseAsset }
 export type PendleSafetyMap = Map<string, PendleBaseAsset>;
-export const pendleChainIds: Record<NetworkId, number> = { ethereum: 1, plasma: 9745, arbitrum: 42161, base: 8453, bsc: 56, arc: 5042 };
+export const pendleChainIds: Record<NetworkId, number> = { ethereum: 1, plasma: 9745, arbitrum: 42161, base: 8453, bsc: 56, arc: 5042, monad: 143 };
 const address = (v: unknown): v is string => typeof v === 'string' && /^0x[\da-f]{40}$/i.test(v) && !/^0x(?:0{40}|e{40})$/i.test(v);
 export function pendleSafetyMarket(value: unknown, chainId: number): PendleSafetyMarket | null {
   const m = value as Record<string, any>;
