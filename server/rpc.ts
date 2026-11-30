@@ -2,6 +2,7 @@ import { createPublicClient, defineChain, http } from 'viem';
 import { arbitrum, mainnet, plasma, base, bsc, monad } from 'viem/chains';
 import type { NetworkId } from '../src/types.js';
 import { networks } from './networks.js';
+import { withRpcSlot } from './rpc-limit.js';
 export const arcChain = defineChain({
   id: 5042,
   name: 'Arc',
@@ -37,13 +38,20 @@ export function makeClient(
   ) {
     throw new Error(`${config.rpcVariable} must use HTTPS.`);
   }
+  const transport = http(url, {
+    timeout: 15_000,
+    retryCount: options.retryCount ?? 2,
+    ...(signal ? { fetchOptions: { signal } } : {}),
+  });
+  const limitedTransport: typeof transport = parameters => {
+    const inner = transport(parameters);
+    const request: typeof inner.request = (args, requestOptions) =>
+      withRpcSlot(url, () => inner.request(args, requestOptions), requestOptions?.signal ?? signal);
+    return { ...inner, request };
+  };
   return createPublicClient({
     chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad }[network],
-    transport: http(url, {
-      timeout: 15_000,
-      retryCount: options.retryCount ?? (network === 'monad' ? 2 : 0),
-      ...(signal ? { fetchOptions: { signal } } : {}),
-    }),
+    transport: limitedTransport,
     batch: { multicall: true },
   });
 }

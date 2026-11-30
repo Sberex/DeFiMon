@@ -65,6 +65,8 @@ npm run dev
 
 Copy `.env.example` only when `.env` does not already exist. Set `ETHEREUM_RPC_URL` in `.env` to an Ethereum mainnet HTTPS provider. The example public provider has no API key and may throttle requests. A dedicated provider is preferable for regular use. Keep provider credentials on the server; never use a wallet key or seed phrase.
 
+RPC readers retry transient failures up to twice and share a limit of four in-flight requests per provider URL across protocol readers and clients. Queued requests do not consume their HTTP timeout and cancelled requests leave the queue. Pendle catalog discovery also retries temporary network errors, HTTP 429 and common gateway/server failures, with bounded backoff. Failed or invalid discovery remains explicitly incomplete; retries never convert unknown holdings or rates into zero. For recurring Ethereum or Arbitrum warnings, check the dedicated `ETHEREUM_RPC_URL` / `ARBITRUM_RPC_URL` provider's quota and Render logs, and ensure outbound access to `api-v2.pendle.finance`.
+
 The local Vite server uses port 5173 and forwards `/api` to port 3001. For a built version:
 
 ```sh

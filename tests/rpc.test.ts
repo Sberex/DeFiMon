@@ -47,7 +47,7 @@ it('uses Binance Smart Chain mainnet and BNB with its own public or configured p
   expect(makeClient('bsc').transport.url).toBe('https://bsc.example');
 });
 
-it('recovers borrower requests after temporary RPC failures while keeping ordinary readers fail-fast',async()=>{
+it('retries transient RPC failures by default and respects an explicit fail-fast override',async()=>{
  let attempts=0, chainResult='0x2611';
  const server=createServer(async(req,res)=>{
   let body='';for await(const chunk of req)body+=chunk;
@@ -58,10 +58,28 @@ it('recovers borrower requests after temporary RPC failures while keeping ordina
  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
   const port=(server.address() as {port:number}).port,url=`http://127.0.0.1:${port}`;
-  await expect(makeClient('plasma',url).getChainId()).rejects.toThrow();expect(attempts).toBe(1);
+  await expect(makeClient('plasma',url,undefined,{retryCount:0}).getChainId()).rejects.toThrow();expect(attempts).toBe(1);
   attempts=0;
-  await expect(makeClient('plasma',url,undefined,{retryCount:2}).getChainId()).resolves.toBe(9745);expect(attempts).toBe(3);
+  await expect(makeClient('plasma',url).getChainId()).resolves.toBe(9745);expect(attempts).toBe(3);
   attempts=0;chainResult='0x8f';
   await expect(makeClient('monad',url).getChainId()).resolves.toBe(143);expect(attempts).toBe(3);
  }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
 },10000);
+
+it('shares the RPC concurrency budget across clients using the same provider', async () => {
+  let active = 0, peak = 0, calls = 0;
+  const server = createServer(async (req, res) => {
+    let body = ''; for await (const chunk of req) body += chunk;
+    const rpc = JSON.parse(body); active++; calls++; peak = Math.max(peak, active);
+    await new Promise(resolve => setTimeout(resolve, 25));
+    active--; res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ jsonrpc: '2.0', id: rpc.id, result: '0x1' }));
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const clients = [makeClient('ethereum', url), makeClient('ethereum', url)];
+    const results = await Promise.all(Array.from({ length: 12 }, (_, i) => clients[i % 2].request({ method: 'eth_getBalance', params: [`0x${(i + 1).toString(16).padStart(40, '0')}`, '0x1'] })));
+    expect(results).toEqual(Array(12).fill('0x1')); expect(calls).toBe(12); expect(peak).toBe(4);
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
+});

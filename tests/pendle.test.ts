@@ -136,3 +136,25 @@ it('rejects refreshed metrics with different identities, stale/future timestamps
   expect(result.tokens.every(t => t.pendle?.oraclePrice !== null)).toBe(true);
   expect(JSON.stringify(result)).not.toContain('secret-key');
 });
+
+it('retries transient Pendle catalog failures on the same page before caching a verified catalog', async () => {
+  const fetcher = vi.fn()
+    .mockRejectedValueOnce(new TypeError('temporary network failure'))
+    .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '2' } }))
+    .mockResolvedValue(new Response(JSON.stringify({ total: 1, results: [market()] })));
+  const wait = vi.fn(async (_ms: number) => {});
+  const catalog = createPendleCatalog(fetcher, Date.now, wait);
+  expect(await catalog('ethereum')).toHaveLength(1); await catalog('ethereum');
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(new Set(fetcher.mock.calls.map(call => call[0])).size).toBe(1);
+  expect(wait.mock.calls).toEqual([[500], [2000]]);
+});
+
+it.each([400, 503])('does not cache exhausted or permanent Pendle catalog errors (%s)', async status => {
+  const fetcher = vi.fn(async () => new Response('', { status }));
+  const catalog = createPendleCatalog(fetcher, Date.now, async () => {});
+  await expect(catalog('ethereum')).rejects.toThrow('Pendle catalog unavailable');
+  expect(fetcher).toHaveBeenCalledTimes(status === 400 ? 1 : 3);
+  await expect(catalog('ethereum')).rejects.toThrow('Pendle catalog unavailable');
+  expect(fetcher).toHaveBeenCalledTimes(status === 400 ? 2 : 6);
+});

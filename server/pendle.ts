@@ -51,14 +51,34 @@ export async function ensurePendleMarketMetrics(market: PendleMarket, network: N
 export function unavailablePendle(network: NetworkId, block?: bigint): PendleRead {
   return { tokens: [], coverage: { status: 'error', coverage: PENDLE_COVERAGE, balanceDiscoveryComplete: false, marketCount: 0, blockNumber: block === undefined ? null : String(block), message: `Pendle token discovery is unavailable on ${networks[network].name}. Check api-v2.pendle.finance and this network’s provider. PT/YT holdings have not been fully checked.` } };
 }
-export function createPendleCatalog(fetcher: typeof fetch = fetch, now = Date.now) {
+export function createPendleCatalog(fetcher: typeof fetch = fetch, now = Date.now, wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))) {
   const cache = new Map<NetworkId, { expires: number; promise: Promise<PendleMarket[]> }>();
+  async function fetchPage(url: string): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      let response: Response;
+      try {
+        response = await fetcher(url, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; DeFiMon/0.1)' }, signal: AbortSignal.timeout(15000) });
+      } catch {
+        if (attempt >= 2) throw new Error('Pendle catalog unavailable');
+        await wait(500 * 2 ** attempt);
+        continue;
+      }
+      if (response.ok) return response;
+      const transient = response.status === 429 || [500, 502, 503, 504].includes(response.status);
+      const retryAfter = response.headers.get('Retry-After');
+      const seconds = retryAfter === null ? NaN : Number(retryAfter);
+      const delay = Number.isFinite(seconds) ? seconds * 1000 : retryAfter ? Date.parse(retryAfter) - now() : NaN;
+      await response.body?.cancel();
+      // Bound the retry budget. A longer rate-limit response remains unknown.
+      if (!transient || attempt >= 2 || delay > 5000) throw new Error('Pendle catalog unavailable');
+      await wait(Math.max(500 * 2 ** attempt, Number.isFinite(delay) ? delay : 0));
+    }
+  }
   async function load(network: NetworkId) {
     const markets: PendleMarket[] = [], seen = new Set<string>();
     let total = 0;
     for (let skip = 0; skip < 4000; skip += 100) {
-      const response = await fetcher(`https://api-v2.pendle.finance/core/v1/${networks[network].id}/markets?limit=100&skip=${skip}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; DeFiMon/0.1)' }, signal: AbortSignal.timeout(15000) });
-      if (!response.ok) throw new Error('Pendle catalog unavailable');
+      const response = await fetchPage(`https://api-v2.pendle.finance/core/v1/${networks[network].id}/markets?limit=100&skip=${skip}`);
       const data = await response.json() as { total?: number; results?: PendleMarket[] };
       if (!Number.isInteger(data.total) || data.total! < 0 || data.total! > 4000 || !Array.isArray(data.results) || data.results.length > 100) throw new Error('Invalid Pendle catalog');
       if (skip === 0) total = data.total!;
