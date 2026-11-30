@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796015823,
+  "asOfSec": 1796019431,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -78,7 +78,7 @@
     },
     {
       "id": "audm-mento",
-      "grade": "C+",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -156,7 +156,7 @@
     },
     {
       "id": "brlm-mento",
-      "grade": "C",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -234,7 +234,7 @@
     },
     {
       "id": "ceur-celo",
-      "grade": "C+",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -517,7 +517,7 @@
     {
       "id": "frax-frax",
       "grade": "D",
-      "score": 47,
+      "score": 46,
       "ratingStatus": "rated"
     },
     {
@@ -619,7 +619,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -684,7 +684,7 @@
     },
     {
       "id": "honey-berachain",
-      "grade": "C",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -768,7 +768,7 @@
     },
     {
       "id": "jpym-mento",
-      "grade": "C+",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     },
@@ -804,7 +804,7 @@
     },
     {
       "id": "kesm-mento",
-      "grade": "C+",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -1080,7 +1080,7 @@
     },
     {
       "id": "rusd-reservoir",
-      "grade": "C-",
+      "grade": "C+",
       "score": 62,
       "ratingStatus": "rated"
     },
@@ -1189,7 +1189,7 @@
     {
       "id": "sfrax-frax",
       "grade": "D",
-      "score": 42,
+      "score": 41,
       "ratingStatus": "rated"
     },
     {
@@ -1254,7 +1254,7 @@
     },
     {
       "id": "srusd-reservoir",
-      "grade": "D",
+      "grade": "C",
       "score": 57,
       "ratingStatus": "rated"
     },
@@ -1416,7 +1416,7 @@
     },
     {
       "id": "susdx-axis",
-      "grade": "F",
+      "grade": "D",
       "score": 40,
       "ratingStatus": "rated"
     },
@@ -2028,7 +2028,7 @@
     },
     {
       "id": "wsrusd-reservoir",
-      "grade": "D",
+      "grade": "C",
       "score": 57,
       "ratingStatus": "rated"
     },
