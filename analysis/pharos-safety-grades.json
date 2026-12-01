@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796080745,
+  "asOfSec": 1796084279,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -72,7 +72,7 @@
     },
     {
       "id": "audm-macropod",
-      "grade": "B+",
+      "grade": "B",
       "score": 73,
       "ratingStatus": "rated"
     },
@@ -961,13 +961,13 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 19,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
       "id": "nxusd-nereus",
       "grade": "C-",
-      "score": 51,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -985,7 +985,7 @@
     {
       "id": "ousd-open-standard",
       "grade": "C+",
-      "score": 60,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -1003,7 +1003,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A-",
-      "score": 81,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
@@ -1021,7 +1021,7 @@
     {
       "id": "pmusd-precious-metals",
       "grade": "F",
-      "score": 10,
+      "score": 0,
       "ratingStatus": "rated"
     },
     {
@@ -1033,7 +1033,7 @@
     {
       "id": "pusd-polymarket",
       "grade": "B+",
-      "score": 76,
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
@@ -1165,13 +1165,13 @@
     {
       "id": "senpyusdmwin-sentora",
       "grade": "C+",
-      "score": 61,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
       "id": "senpyusdprimev2-sentora",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -1243,7 +1243,7 @@
     {
       "id": "sparkusdtbc-spark",
       "grade": "B-",
-      "score": 66,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -1309,7 +1309,7 @@
     {
       "id": "steakusdt-steakhouse",
       "grade": "B-",
-      "score": 66,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -1651,7 +1651,7 @@
     {
       "id": "usdg-paxos",
       "grade": "A+",
-      "score": 90,
+      "score": 91,
       "ratingStatus": "rated"
     },
     {
@@ -2101,7 +2101,7 @@
     {
       "id": "xsgd-straitsx",
       "grade": "A-",
-      "score": 80,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
