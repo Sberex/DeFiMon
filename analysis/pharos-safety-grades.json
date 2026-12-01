@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796120227,
+  "asOfSec": 1796123835,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -961,7 +961,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 19,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1033,7 +1033,7 @@
     {
       "id": "pusd-polymarket",
       "grade": "B+",
-      "score": 77,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
@@ -1177,7 +1177,7 @@
     {
       "id": "senpyusdpst-sentora",
       "grade": "C+",
-      "score": 61,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
