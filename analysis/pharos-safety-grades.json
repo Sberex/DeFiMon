@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796159887,
+  "asOfSec": 1796163496,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -498,7 +498,7 @@
     },
     {
       "id": "feusd-felix",
-      "grade": "B",
+      "grade": "C",
       "score": 58,
       "ratingStatus": "rated"
     },
@@ -684,13 +684,13 @@
     },
     {
       "id": "honey-berachain",
-      "grade": "C",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
     {
       "id": "hyperusdca-hyperithm",
-      "grade": "C+",
+      "grade": "C-",
       "score": 53,
       "ratingStatus": "rated"
     },
@@ -702,7 +702,7 @@
     },
     {
       "id": "idrt-rupiah-token",
-      "grade": "C",
+      "grade": "C+",
       "score": 60,
       "ratingStatus": "rated"
     },
@@ -961,7 +961,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 58,
+      "score": 19,
       "ratingStatus": "rated"
     },
     {
@@ -1080,7 +1080,7 @@
     },
     {
       "id": "rusd-reservoir",
-      "grade": "C+",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -1177,7 +1177,7 @@
     {
       "id": "senpyusdpst-sentora",
       "grade": "C+",
-      "score": 60,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -1254,7 +1254,7 @@
     },
     {
       "id": "srusd-reservoir",
-      "grade": "C",
+      "grade": "D",
       "score": 49,
       "ratingStatus": "rated"
     },
@@ -2028,7 +2028,7 @@
     },
     {
       "id": "wsrusd-reservoir",
-      "grade": "C-",
+      "grade": "D",
       "score": 49,
       "ratingStatus": "rated"
     },
