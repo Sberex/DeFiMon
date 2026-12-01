@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796127489,
+  "asOfSec": 1796131038,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -31,13 +31,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 16,
+      "score": 27,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 6,
+      "score": 17,
       "ratingStatus": "rated"
     },
     {
@@ -684,7 +684,7 @@
     },
     {
       "id": "honey-berachain",
-      "grade": "C-",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     },
@@ -1339,7 +1339,7 @@
     {
       "id": "stusds-sky",
       "grade": "C+",
-      "score": 63,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -1734,7 +1734,7 @@
     },
     {
       "id": "usdp-parallel",
-      "grade": "C+",
+      "grade": "C",
       "score": 58,
       "ratingStatus": "rated"
     },
