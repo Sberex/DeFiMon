@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796084279,
+  "asOfSec": 1796087898,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -31,13 +31,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 16,
+      "score": 27,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 6,
+      "score": 17,
       "ratingStatus": "rated"
     },
     {
@@ -637,7 +637,7 @@
     {
       "id": "gtusdtp-gauntlet",
       "grade": "C+",
-      "score": 63,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -691,7 +691,7 @@
     {
       "id": "hyperusdca-hyperithm",
       "grade": "C-",
-      "score": 53,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -1002,7 +1002,7 @@
     },
     {
       "id": "paxg-paxos",
-      "grade": "A-",
+      "grade": "A",
       "score": 83,
       "ratingStatus": "rated"
     },
@@ -1177,7 +1177,7 @@
     {
       "id": "senpyusdpst-sentora",
       "grade": "C+",
-      "score": 61,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1243,7 +1243,7 @@
     {
       "id": "sparkusdtbc-spark",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1309,7 +1309,7 @@
     {
       "id": "steakusdt-steakhouse",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -2100,8 +2100,8 @@
     },
     {
       "id": "xsgd-straitsx",
-      "grade": "A-",
-      "score": 76,
+      "grade": "B+",
+      "score": 75,
       "ratingStatus": "rated"
     },
     {
