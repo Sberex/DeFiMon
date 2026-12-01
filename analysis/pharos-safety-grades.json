@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796109495,
+  "asOfSec": 1796113109,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -493,7 +493,7 @@
     {
       "id": "fdusd-first-digital",
       "grade": "C+",
-      "score": 64,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -924,7 +924,7 @@
     },
     {
       "id": "mxnb-juno",
-      "grade": "C+",
+      "grade": "C",
       "score": 58,
       "ratingStatus": "rated"
     },
@@ -1021,7 +1021,7 @@
     {
       "id": "pmusd-precious-metals",
       "grade": "F",
-      "score": 0,
+      "score": 10,
       "ratingStatus": "rated"
     },
     {
