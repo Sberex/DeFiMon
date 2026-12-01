@@ -495,11 +495,12 @@
     {
       "notificationId": "96dc18195825e4fbbc787db0fca8b0a7af5375e4fc14d1163164e077fc5d49c2",
       "kind": "liquidity",
-      "status": "sending",
+      "status": "sent",
       "attempts": 1,
       "lastAttemptAt": "2026-12-01T11:31:31.435Z",
-      "nextAttemptAt": "2026-12-01T11:36:31.435Z",
-      "owner": "d7839ec6-1db5-4d30-9766-4cd87cbb16ad"
+      "nextAttemptAt": null,
+      "messageId": 58,
+      "sentAt": "2026-12-01T11:31:36.080Z"
     }
   ]
 }
