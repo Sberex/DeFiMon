@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-01T13:44:19.966Z",
+  "updatedAt": "2026-12-01T13:44:20.367Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -1996,16 +1996,16 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-01T12:59:16.068Z",
-          "blockNumber": "39154295",
+          "checkedAt": "2026-12-01T13:44:20.367Z",
+          "blockNumber": "39157010",
           "complete": false,
           "positions": [
             {
-              "snapshotAt": "2026-12-01T12:59:16.068Z",
-              "blockNumber": "39154295",
-              "apr": 0.36374830043496215,
-              "netValueUsd": 18387.858497556183,
-              "monthlyNplUsd": 557.3793564270532,
+              "snapshotAt": "2026-12-01T13:44:20.367Z",
+              "blockNumber": "39157010",
+              "apr": 0.3637564098937299,
+              "netValueUsd": 18387.397775705,
+              "monthlyNplUsd": 557.3778168482005,
               "verification": "verified",
               "position": {
                 "marketAddress": "0xA9FF23CfF9439c418DA08CE7954a92E46311761e",
@@ -2013,8 +2013,8 @@
                 "id": "fluid-nft-2981",
                 "label": "Vault 36 · sUSDai / USDT0 · NFT 2981",
                 "suppliedUsd": 151842.38285260822,
-                "debtUsd": 133454.52435505204,
-                "healthFactor": 1.0240053323615486,
+                "debtUsd": 133454.98507690322,
+                "healthFactor": 1.0240017972247226,
                 "risk": "high",
                 "assets": [
                   {
@@ -2025,7 +2025,7 @@
                     "priceUsd": 1.128142392864585,
                     "collateral": true,
                     "liquidationThreshold": 0.9,
-                    "liquidationPriceUsd": 1.1016958185782852,
+                    "liquidationPriceUsd": 1.1016996219363164,
                     "supplyRate": {
                       "apr": 0,
                       "note": "Current Fluid vault APR after the vault’s rate magnifier/fee adjustment."
@@ -2041,7 +2041,7 @@
                         "kind": "chainlink",
                         "label": "sUSDai/USDai raw exchange-rate oracle",
                         "windowDays": 30,
-                        "blockNumber": "26535416",
+                        "blockNumber": "26535637",
                         "startRound": "18446744073709551751",
                         "endRound": "18446744073709551781",
                         "startTimestamp": 1793509139,
@@ -2049,14 +2049,14 @@
                         "startRate": 1.1222488564313042,
                         "endRate": 1.129562838261996
                       },
-                      "verifiedAt": "2026-12-01T12:59:13.279Z"
+                      "verifiedAt": "2026-12-01T13:43:50.142Z"
                     }
                   },
                   {
                     "symbol": "USDT0",
                     "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
                     "supplied": 0,
-                    "borrowed": 133616.199957,
+                    "borrowed": 133616.661237,
                     "priceUsd": 0.99879,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -2075,7 +2075,7 @@
                 ],
                 "liquidationQuote": {
                   "current": 1.129509098874223,
-                  "threshold": 1.1030304854656987,
+                  "threshold": 1.1030342934313684,
                   "unit": "USDT0 per sUSDai"
                 }
               }
