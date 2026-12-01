@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796123835,
+  "asOfSec": 1796127489,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -115,7 +115,7 @@
     {
       "id": "bbqusdc-steakhouse",
       "grade": "C+",
-      "score": 60,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -685,7 +685,7 @@
     {
       "id": "honey-berachain",
       "grade": "C-",
-      "score": 54,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -967,7 +967,7 @@
     {
       "id": "nxusd-nereus",
       "grade": "C-",
-      "score": 52,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1177,7 +1177,7 @@
     {
       "id": "senpyusdpst-sentora",
       "grade": "C+",
-      "score": 60,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -1243,7 +1243,7 @@
     {
       "id": "sparkusdtbc-spark",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1261,7 +1261,7 @@
     {
       "id": "srusde-strata",
       "grade": "D",
-      "score": 47,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -1285,7 +1285,7 @@
     {
       "id": "steakeurcv-steakhouse",
       "grade": "B-",
-      "score": 65,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1309,7 +1309,7 @@
     {
       "id": "steakusdt-steakhouse",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1393,7 +1393,7 @@
     {
       "id": "susde-ethena",
       "grade": "C-",
-      "score": 52,
+      "score": 53,
       "ratingStatus": "rated"
     },
     {
@@ -1447,7 +1447,7 @@
     {
       "id": "syrupusdc-maple",
       "grade": "C-",
-      "score": 51,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1621,7 +1621,7 @@
     {
       "id": "usde-ethena",
       "grade": "C",
-      "score": 57,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1735,7 +1735,7 @@
     {
       "id": "usdp-parallel",
       "grade": "C+",
-      "score": 61,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
