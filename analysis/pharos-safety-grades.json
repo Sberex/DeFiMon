@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796091504,
+  "asOfSec": 1796095023,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -25,19 +25,19 @@
     {
       "id": "alusd-alchemix",
       "grade": "F",
-      "score": 31,
+      "score": 36,
       "ratingStatus": "rated"
     },
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 27,
+      "score": 16,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 17,
+      "score": 6,
       "ratingStatus": "rated"
     },
     {
@@ -259,7 +259,7 @@
     {
       "id": "chfm-mento",
       "grade": "C+",
-      "score": 61,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -313,7 +313,7 @@
     {
       "id": "cusd-celo",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -355,7 +355,7 @@
     {
       "id": "dola-inverse-finance",
       "grade": "C-",
-      "score": 53,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -577,7 +577,7 @@
     {
       "id": "gbpm-mento",
       "grade": "C+",
-      "score": 61,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -769,7 +769,7 @@
     {
       "id": "jpym-mento",
       "grade": "C+",
-      "score": 61,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1147,7 +1147,7 @@
     {
       "id": "sdola-inverse-finance",
       "grade": "D",
-      "score": 48,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -1417,7 +1417,7 @@
     {
       "id": "susdx-axis",
       "grade": "D",
-      "score": 44,
+      "score": 43,
       "ratingStatus": "rated"
     },
     {
@@ -1861,7 +1861,7 @@
     {
       "id": "usdx-axis",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
