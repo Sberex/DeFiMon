@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "lastRunAt": "2026-12-01T16:55:52.485Z",
+  "lastRunAt": "2026-12-01T17:01:35.353Z",
   "lastRunEvent": "external_scheduler",
   "lastScheduledRunAt": "2026-12-01T11:15:17.645Z",
-  "lastExternalRunAt": "2026-12-01T16:55:52.485Z",
+  "lastExternalRunAt": "2026-12-01T17:01:35.353Z",
   "watches": [
     {
       "watch": {
@@ -13,21 +13,21 @@
         "positionId": "morpho-market-0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
         "ruleUpdatedAt": "2026-11-27T05:23:43.010Z"
       },
-      "checkedAt": "2026-12-01T16:55:51.022Z",
+      "checkedAt": "2026-12-01T17:01:34.665Z",
       "status": "ok",
       "baselines": [
         {
           "market": "0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
           "marketAddress": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
-          "label": "Unknown collateral / USDC",
+          "label": "sUSDai / USDC",
           "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
           "symbol": "USDC",
           "decimals": 6,
           "rawAmount": "50133846981",
           "note": "Accrued market loan assets supplied minus borrowed; excludes collateral TVL.",
-          "borrowApr": 0.058010731825104,
-          "checkedAt": "2026-12-01T16:55:51.022Z",
-          "blockNumber": "26536596"
+          "borrowApr": 0.058014380981808,
+          "checkedAt": "2026-12-01T17:01:34.665Z",
+          "blockNumber": "26536624"
         }
       ]
     }
