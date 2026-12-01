@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796113109,
+  "asOfSec": 1796116731,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -73,7 +73,7 @@
     {
       "id": "audm-macropod",
       "grade": "B",
-      "score": 74,
+      "score": 75,
       "ratingStatus": "rated"
     },
     {
@@ -205,7 +205,7 @@
     {
       "id": "cadd-cad-digital",
       "grade": "A-",
-      "score": 82,
+      "score": 80,
       "ratingStatus": "rated"
     },
     {
@@ -492,7 +492,7 @@
     },
     {
       "id": "fdusd-first-digital",
-      "grade": "C+",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     },
@@ -685,7 +685,7 @@
     {
       "id": "honey-berachain",
       "grade": "C",
-      "score": 55,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -925,7 +925,7 @@
     {
       "id": "mxnb-juno",
       "grade": "C",
-      "score": 58,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -943,7 +943,7 @@
     {
       "id": "myrc-blox",
       "grade": "B+",
-      "score": 76,
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
@@ -1177,7 +1177,7 @@
     {
       "id": "senpyusdpst-sentora",
       "grade": "C+",
-      "score": 61,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1261,7 +1261,7 @@
     {
       "id": "srusde-strata",
       "grade": "D",
-      "score": 48,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -1393,7 +1393,7 @@
     {
       "id": "susde-ethena",
       "grade": "C-",
-      "score": 53,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1621,7 +1621,7 @@
     {
       "id": "usde-ethena",
       "grade": "C",
-      "score": 58,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
