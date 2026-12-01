@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796102286,
+  "asOfSec": 1796105834,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -289,7 +289,7 @@
     {
       "id": "crvusd-curve",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -619,7 +619,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -763,7 +763,7 @@
     {
       "id": "jpydf-deltaforesight",
       "grade": "B-",
-      "score": 67,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
@@ -961,7 +961,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 57,
+      "score": 19,
       "ratingStatus": "rated"
     },
     {
@@ -1117,7 +1117,7 @@
     {
       "id": "scrvusd-curve",
       "grade": "C",
-      "score": 58,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1741,7 +1741,7 @@
     {
       "id": "usdp-paxos",
       "grade": "B+",
-      "score": 78,
+      "score": 75,
       "ratingStatus": "rated"
     },
     {
