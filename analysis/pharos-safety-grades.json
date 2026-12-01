@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796152704,
+  "asOfSec": 1796156387,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -115,7 +115,7 @@
     {
       "id": "bbqusdc-steakhouse",
       "grade": "C+",
-      "score": 60,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -499,7 +499,7 @@
     {
       "id": "feusd-felix",
       "grade": "B",
-      "score": 70,
+      "score": 69,
       "ratingStatus": "rated"
     },
     {
@@ -517,7 +517,7 @@
     {
       "id": "frax-frax",
       "grade": "D",
-      "score": 46,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -619,7 +619,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "B-",
-      "score": 65,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -961,7 +961,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 57,
+      "score": 19,
       "ratingStatus": "rated"
     },
     {
@@ -985,7 +985,7 @@
     {
       "id": "ousd-open-standard",
       "grade": "C+",
-      "score": 63,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1003,7 +1003,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A-",
-      "score": 82,
+      "score": 84,
       "ratingStatus": "rated"
     },
     {
@@ -1189,7 +1189,7 @@
     {
       "id": "sfrax-frax",
       "grade": "D",
-      "score": 41,
+      "score": 42,
       "ratingStatus": "rated"
     },
     {
@@ -1411,7 +1411,7 @@
     {
       "id": "susdt-spark",
       "grade": "B",
-      "score": 70,
+      "score": 69,
       "ratingStatus": "rated"
     },
     {
@@ -1453,7 +1453,7 @@
     {
       "id": "syrupusdg-maple",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -1561,7 +1561,7 @@
     {
       "id": "usd3-3jane",
       "grade": "C-",
-      "score": 54,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -1885,7 +1885,7 @@
     {
       "id": "usdz-anzen",
       "grade": "F",
-      "score": 39,
+      "score": 37,
       "ratingStatus": "rated"
     },
     {
