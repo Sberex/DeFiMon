@@ -1,36 +1,10 @@
 {
   "version": 1,
-  "lastRunAt": "2026-12-02T06:15:54.007Z",
+  "lastRunAt": "2026-12-02T06:20:50.082Z",
   "lastRunEvent": "external_scheduler",
   "lastScheduledRunAt": "2026-12-01T11:15:17.645Z",
-  "lastExternalRunAt": "2026-12-02T06:15:54.007Z",
+  "lastExternalRunAt": "2026-12-02T06:20:50.082Z",
   "watches": [
-    {
-      "watch": {
-        "address": "0x5929d94eb4c41d91955154465a58a531ad4cf7b8",
-        "network": "ethereum",
-        "protocol": "morpho",
-        "positionId": "morpho-market-0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
-        "ruleUpdatedAt": "2026-11-27T05:23:43.010Z"
-      },
-      "checkedAt": "2026-12-02T06:15:53.352Z",
-      "status": "ok",
-      "baselines": [
-        {
-          "market": "0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
-          "marketAddress": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
-          "label": "sUSDai / USDC",
-          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-          "symbol": "USDC",
-          "decimals": 6,
-          "rawAmount": "46074165210",
-          "note": "Accrued market loan assets supplied minus borrowed; excludes collateral TVL.",
-          "borrowApr": 0.06403061035656,
-          "checkedAt": "2026-12-02T06:15:53.352Z",
-          "blockNumber": "26540574"
-        }
-      ]
-    },
     {
       "watch": {
         "address": "0x5929d94eb4c41d91955154465a58a531ad4cf7b8",
@@ -39,8 +13,9 @@
         "positionId": "morpho-market-0xc4f56ec8f0e89af93a7146eadb9f4330c522aa19c5d2053b0685db1f68e87550",
         "ruleUpdatedAt": "2026-12-02T06:15:55.578Z"
       },
-      "checkedAt": "2026-12-02T06:15:54.007Z",
-      "status": "pending",
+      "checkedAt": "2026-12-02T06:20:49.347Z",
+      "status": "error",
+      "message": "Market liquidity could not be verified. The last successful reading is retained.",
       "baselines": []
     }
   ]
