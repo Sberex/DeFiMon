@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796174273,
+  "asOfSec": 1796177893,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -498,7 +498,7 @@
     },
     {
       "id": "feusd-felix",
-      "grade": "C",
+      "grade": "B",
       "score": 70,
       "ratingStatus": "rated"
     },
@@ -702,7 +702,7 @@
     },
     {
       "id": "idrt-rupiah-token",
-      "grade": "C+",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -1003,7 +1003,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A",
-      "score": 82,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
@@ -1080,7 +1080,7 @@
     },
     {
       "id": "rusd-reservoir",
-      "grade": "C-",
+      "grade": "C+",
       "score": 62,
       "ratingStatus": "rated"
     },
@@ -1254,7 +1254,7 @@
     },
     {
       "id": "srusd-reservoir",
-      "grade": "D",
+      "grade": "C",
       "score": 57,
       "ratingStatus": "rated"
     },
@@ -1284,7 +1284,7 @@
     },
     {
       "id": "steakeurcv-steakhouse",
-      "grade": "B-",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     },
@@ -1734,7 +1734,7 @@
     },
     {
       "id": "usdp-parallel",
-      "grade": "C+",
+      "grade": "C",
       "score": 58,
       "ratingStatus": "rated"
     },
@@ -1891,7 +1891,7 @@
     {
       "id": "usg-tangent",
       "grade": "C+",
-      "score": 64,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -2028,7 +2028,7 @@
     },
     {
       "id": "wsrusd-reservoir",
-      "grade": "D",
+      "grade": "C-",
       "score": 52,
       "ratingStatus": "rated"
     },
