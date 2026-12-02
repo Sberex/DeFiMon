@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796192296,
+  "asOfSec": 1796195863,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -451,7 +451,7 @@
     {
       "id": "eurq-quantoz",
       "grade": "C+",
-      "score": 52,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1243,7 +1243,7 @@
     {
       "id": "sparkusdtbc-spark",
       "grade": "B-",
-      "score": 66,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -1309,7 +1309,7 @@
     {
       "id": "steakusdt-steakhouse",
       "grade": "B-",
-      "score": 66,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -1332,7 +1332,7 @@
     },
     {
       "id": "stusd-stoneyield",
-      "grade": "D",
+      "grade": "F",
       "score": 18,
       "ratingStatus": "rated"
     },
@@ -1561,7 +1561,7 @@
     {
       "id": "usd3-3jane",
       "grade": "C-",
-      "score": 54,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
