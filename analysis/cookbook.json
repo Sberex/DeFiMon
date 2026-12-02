@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-02T20:10:40.042Z",
+  "updatedAt": "2026-12-02T20:19:51.487Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -3261,25 +3261,25 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-02T20:06:54.026Z",
-          "blockNumber": "26544719",
+          "checkedAt": "2026-12-02T20:19:51.487Z",
+          "blockNumber": "26544783",
           "complete": true,
           "positions": [
             {
-              "snapshotAt": "2026-12-02T20:06:54.026Z",
-              "blockNumber": "26544719",
-              "apr": 0.2162206190230908,
-              "netValueUsd": 96031.32920621522,
-              "monthlyNplUsd": 1730.3294538815062,
+              "snapshotAt": "2026-12-02T20:19:51.487Z",
+              "blockNumber": "26544783",
+              "apr": 0.21621643275025237,
+              "netValueUsd": 96030.13889365643,
+              "monthlyNplUsd": 1730.274505674805,
               "verification": "verified",
               "position": {
                 "marketAddress": "0xba1B3D55D249692b669A164024A838309B7508AF",
                 "liquidationModel": "linear",
                 "id": "aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF",
                 "label": "Aave v4 · ETHENA ECOSYSTEM",
-                "suppliedUsd": 1228513.269581466,
-                "debtUsd": 1132481.9403752508,
-                "healthFactor": 1.008861421959795,
+                "suppliedUsd": 1228513.2700518921,
+                "debtUsd": 1132483.1311582357,
+                "healthFactor": 1.0088603615488396,
                 "risk": "high",
                 "assets": [
                   {
@@ -3287,12 +3287,12 @@
                       {
                         "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
                         "assetId": "3",
-                        "supplied": 1230005.3644890203,
+                        "supplied": 1230005.3649600178,
                         "borrowed": 0
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.000015725045306901144,
+                      "apr": 0.000015725072106139794,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
@@ -3301,13 +3301,13 @@
                     },
                     "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
                     "symbol": "USDe",
-                    "supplied": 1230005.3644890203,
+                    "supplied": 1230005.3649600178,
                     "borrowed": 0,
                     "priceUsd": 0.99878692,
                     "collateral": true,
                     "liquidationThreshold": 0.93,
-                    "liquidationPriceUsd": 0.9900139883035427,
-                    "collateralSupplied": 1230005.3644890203,
+                    "liquidationPriceUsd": 0.9900150289051156,
+                    "collateralSupplied": 1230005.3649600178,
                     "lltvNote": "Effective liquidation factor weighted by supplied balances across this token’s reserves; excludes disabled collateral.",
                     "merklSupplyRate": {
                       "apr": 0.0525,
@@ -3330,43 +3330,43 @@
                         "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
                         "assetId": "4",
                         "supplied": 0,
-                        "borrowed": 769471.987838
+                        "borrowed": 769472.734711
                       },
                       {
                         "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
                         "assetId": "5",
                         "supplied": 0,
-                        "borrowed": 294093.603363
+                        "borrowed": 294093.987555
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.04334266869438912,
+                      "apr": 0.04334600403315042,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
-                      "apr": 0.04366986209035691,
+                      "apr": 0.04367043945588109,
                       "note": "Balance-weighted current APR across this asset’s reserves or lending/collateral components.",
                       "estimated": true
                     },
                     "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
                     "symbol": "USDC",
                     "supplied": 0,
-                    "borrowed": 1063565.591201,
+                    "borrowed": 1063566.722266,
                     "priceUsd": 0.99983074,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
                     "collateralSupplied": 0,
                     "merklBorrowRate": {
-                      "apr": 0.004839041523164682,
+                      "apr": 0.004839042698625083,
                       "estimated": true,
                       "note": "Estimated Merkl incentives, paid separately from protocol interest. Headline rates, eligibility, caps and future earnings can change.",
                       "components": [
                         {
                           "id": "13158230964923482281",
                           "name": "Borrow USDC on Aave V4",
-                          "listedApr": 0.017499999998566215,
-                          "appliedApr": 0.004839041523164682,
+                          "listedApr": 0.017499999998875866,
+                          "appliedApr": 0.004839042698625083,
                           "note": "Headline 1.75% applies to net borrowing after eligible stablecoin supplies across the listed hubs. Estimated eligible share: 100.00%. Allocated proportionally across matching debt; current balances approximate the campaign’s time-weighted score."
                         }
                       ]
@@ -3378,22 +3378,22 @@
                         "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
                         "assetId": "6",
                         "supplied": 0,
-                        "borrowed": 69180.289513
+                        "borrowed": 69180.349496
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.020686302702654483,
+                      "apr": 0.02068631591393723,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
-                      "apr": 0.0356050158744968,
+                      "apr": 0.03560502567823343,
                       "note": "Current effective borrowing APR on total debt, including the wallet’s stored risk-premium shares.",
                       "estimated": true
                     },
                     "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
                     "symbol": "USDT",
                     "supplied": 0,
-                    "borrowed": 69180.289513,
+                    "borrowed": 69180.349496,
                     "priceUsd": 0.99878692,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -3406,6 +3406,109 @@
                   "Balances include accrued interest. Debt includes both ordinary borrowing and the additional risk-premium charge.",
                   "Health is read directly from Aave v4. Liquidation prices use the wallet’s stored collateral settings and assume other prices and balances stay fixed.",
                   "Amounts are combined when the same token appears in more than one reserve. Disabled collateral is excluded from the effective collateral factor."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "protocolId": "morpho",
+          "protocolName": "Morpho",
+          "chain": "Ethereum",
+          "checkedAt": "2026-12-02T20:19:51.487Z",
+          "blockNumber": "26544783",
+          "complete": true,
+          "positions": [
+            {
+              "snapshotAt": "2026-12-02T20:19:51.487Z",
+              "blockNumber": "26544783",
+              "apr": 0.16723576827559997,
+              "netValueUsd": 38514.96455264237,
+              "monthlyNplUsd": 536.7566405890539,
+              "verification": "verified",
+              "position": {
+                "collateralOracleChecks": [
+                  {
+                    "asset": "USDe",
+                    "oracle": "0x5AC5FE8A8a5e29EB4046D8D7979Ee6762BeEC8d7",
+                    "status": "ok"
+                  }
+                ],
+                "morphoMarket": {
+                  "loanAsset": {
+                    "address": "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8",
+                    "symbol": "PYUSD"
+                  },
+                  "collateralAsset": {
+                    "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+                    "symbol": "USDe"
+                  },
+                  "supplyOnly": false
+                },
+                "id": "morpho-market-0xaf2e077047775d7cac1f270bba9cb4c6286114b5000d4d647a1b577c7e28d41b",
+                "label": "Morpho · USDe / PYUSD · 0xaf2e0770…",
+                "suppliedUsd": 403743.9298577851,
+                "debtUsd": 365228.96530514274,
+                "healthFactor": 1.0109594760585627,
+                "risk": "high",
+                "assets": [
+                  {
+                    "supplyRate": {
+                      "apr": 0.031643303421984875,
+                      "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
+                    },
+                    "borrowRate": {
+                      "apr": 0.034873348477536,
+                      "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
+                    },
+                    "symbol": "PYUSD",
+                    "address": "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8",
+                    "supplied": 0,
+                    "borrowed": 365448.435363,
+                    "priceUsd": 0.99939945,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null
+                  },
+                  {
+                    "supplyRate": {
+                      "apr": 0,
+                      "note": "Morpho collateral is not lent out and earns no protocol interest. Intrinsic token yield is separate."
+                    },
+                    "symbol": "USDe",
+                    "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+                    "supplied": 403825.09466356155,
+                    "borrowed": 0,
+                    "priceUsd": 0.9997990099999999,
+                    "collateral": true,
+                    "liquidationThreshold": 0.915,
+                    "liquidationPriceUsd": 0.988441145451481,
+                    "merklSupplyRate": {
+                      "apr": 0.0475,
+                      "estimated": true,
+                      "note": "Estimated Merkl incentives, paid separately from protocol interest. Headline rates, eligibility, caps and future earnings can change.",
+                      "components": [
+                        {
+                          "id": "3421223714494547515",
+                          "name": "Deposit USDe as collateral on USDe/PYUSD 91.5%",
+                          "listedApr": 0.0475,
+                          "appliedApr": 0.0475,
+                          "note": "Verified collateral incentive for the full Morpho market ID, underlying contracts and native LLTV. Applies only to pledged collateral; loan-token deposits and vault shares are excluded. Rewards are paid separately and current balances approximate the campaign’s time-weighted score."
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "liquidationQuote": {
+                  "current": 0.9998744171037262,
+                  "threshold": 0.989035110487084,
+                  "unit": "PYUSD per USDe"
+                },
+                "notes": [
+                  "Each Morpho market has separate collateral and debt. Loan-token lending deposits do not protect a borrowing position, even in this same market.",
+                  "Interest is simulated to the displayed Ethereum block without sending a transaction. Supply rounds down and debt rounds up using Morpho’s virtual assets and shares.",
+                  "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
+                  "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
                 ]
               }
             }
