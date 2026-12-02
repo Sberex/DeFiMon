@@ -1,0 +1,31 @@
+import {expect,it,vi} from 'vitest';
+import {v4LendingFixture} from './fixtures/merkl-v4-lending';
+import {rewards} from './fixtures/merkl-apr';
+import {parseMerklOpportunity,resolveMerklRules} from '../server/merkl-apr';
+import {strategyMarket} from './fixtures/strategies';
+const state=vi.hoisted(()=>({protocol:null as any,rewards:null as any}));
+vi.mock('../server/rpc',()=>({makeClient:()=>({})}));
+vi.mock('../server/adapters/aave-v4',()=>({readAaveV4:vi.fn(async()=>structuredClone(state.protocol))}));
+vi.mock('../server/intrinsic-rates',()=>({applyIntrinsicRates:async(p:any)=>p}));
+vi.mock('../server/pendle-collateral',()=>({applyPtCollateralRates:async(p:any)=>p}));
+vi.mock('../server/lido-rates',()=>({applyLidoRates:async(p:any)=>p}));
+vi.mock('../server/slisbnb-rates',()=>({applySlisBnbRates:async(p:any)=>p}));
+vi.mock('../server/merkl',()=>({readMerklRewards:async()=>state.rewards,unavailableMerkl:()=>null}));
+import {analyseStrategyBorrower} from '../server/strategy-borrowers';
+import {readAaveV4} from '../server/adapters/aave-v4';
+it('verifies all Aave v4 exposures before matching rewards, then returns only the ranked position',async()=>{
+ const f=v4LendingFixture(),position=f.p.protocols[0].positions[0];
+ state.protocol=f.p.protocols[0];state.rewards=rewards();
+ state.rewards.opportunities=[resolveMerklRules(parseMerklOpportunity(f.raw)!,f.campaign,f.p.address as `0x${string}`)];
+ // A separate tokenized deposit/Spoke borrows USDe, reducing net supply by 25%.
+ const other=structuredClone(position);other.id='another-spoke';other.marketAddress=f.raw.opportunity.tokens[0].address;
+ other.assets=[{...position.assets[0],supplied:0,borrowed:2500,v4Reserves:[{...position.assets[0].v4Reserves![0],supplied:0,borrowed:2500}]}];
+ state.protocol.positions.push(other);
+ const market=strategyMarket({protocol:'Aave v4',market:position.marketAddress!,supplyAsset:{address:position.assets[0].address,name:'USDe',category:'Stablecoin',intrinsicApr:0},borrowAsset:{address:position.assets[1].address,name:'USDT',category:'Stablecoin'}});
+ const index={block:123n,checkedAt:new Date().toISOString(),decimals:6,candidates:[]};
+ const result=await analyseStrategyBorrower(market,{address:f.p.address,account:f.p.address,rawBorrowed:9000000000n},index,new AbortController().signal);
+ expect(readAaveV4).toHaveBeenCalledWith(expect.anything(),f.p.address,123n);
+ expect(result.protocols[0].positions).toHaveLength(1);
+ expect(result.protocols[0].positions[0].assets[0].merklSupplyRate?.apr).toBeCloseTo(.0525*.75);
+ expect(result.protocols[0]).toMatchObject({status:'partial',balanceDiscoveryComplete:false});
+});

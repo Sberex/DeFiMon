@@ -49,15 +49,20 @@ export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:Borrow
  else if(id==='euler')protocol=await readEuler(client,account,block,m.network);
  else if(id==='compound')protocol=await readCompound(client,account,block,m.network);
  else if(id==='curve-llamalend')protocol=await readCurveLlamalend(client,account,block,m.network);
- else if(id==='aave-v4')protocol=await readAaveV4(client,account,block,{spokes:[{address:m.market as Address,label:m.label}],tokenizations:[]});
+ else if(id==='aave-v4')protocol=await readAaveV4(client,account,block);
  else protocol=await readAave(client,account,block,m.network,m.protocol==='Aave Horizon'?AAVE_HORIZON:m.protocol==='Spark'?{...SPARK_LEND,id:'spark',name:'SparkLend',label:'SparkLend',legacyEMode:true}:undefined);
  const positions=protocol.positions.filter(p=>candidate.positionId?same(p.id,candidate.positionId):same(p.marketAddress??'',m.market)||same(p.id,m.market)||p.id.toLowerCase().endsWith(m.market.toLowerCase()));
  if(positions.length!==1||!positions[0].assets.some(a=>a.borrowed>0&&same(a.address,m.borrowAsset!.address))||!positions[0].assets.some(a=>a.supplied>0&&a.collateral&&same(a.address,m.supplyAsset.address)))throw Error('The ranked position could not be verified in the selected market.');
- protocol={...protocol,id,name:m.protocol,chain:networkNames[m.network],balanceDiscoveryComplete:false,status:'partial' as const,positions};
+ // Net Merkl eligibility needs every Aave v4 Spoke and tokenized deposit.
+ // Retain that verified coverage until rewards are matched, then return only
+ // the selected ranked position to the card and Cookbook.
+ protocol=id==='aave-v4'?{...protocol,id,name:m.protocol,chain:networkNames[m.network]}:{...protocol,id,name:m.protocol,chain:networkNames[m.network],balanceDiscoveryComplete:false,status:'partial' as const,positions};
  const intrinsic=await applyIntrinsicRates([protocol],m.network,undefined,undefined,strategyIntrinsicQuotes(m)),pt=await applyPtCollateralRates(intrinsic,client,m.network,block),lido=await applyLidoRates(pt,m.network),enriched=await applySlisBnbRates(lido,m.network);
  const snapshot:Portfolio={address:candidate.address,chain:networkNames[m.network],blockNumber:String(block),updatedAt:new Date().toISOString(),protocols:enriched,wallets:[]};
  const rewards=await readMerklRewards(candidate.address as Address).catch(()=>unavailableMerkl(candidate.address as Address));
- return applyMerklApr(snapshot,rewards).portfolio;
+ const adjusted=applyMerklApr(snapshot,rewards).portfolio;
+ if(id==='aave-v4')adjusted.protocols=adjusted.protocols.map(p=>({...p,status:'partial' as const,balanceDiscoveryComplete:false,positions:p.positions.filter(row=>positions.some(selected=>same(selected.id,row.id)))}));
+ return adjusted;
 }
 export function borrowerIndexFailure(error:unknown,stage:string){
  // Classify provider errors without returning URLs, credentials or raw payloads.

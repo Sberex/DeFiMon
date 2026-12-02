@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { createStrategyBorrowerService, borrowerIndexFailure, strategyIntrinsicQuotes } from '../server/strategy-borrowers';
-import { rankBorrowers, borrowerLogs, indexStrategyBorrowers } from '../server/strategy-borrower-index';
+import { rankBorrowers, borrowerLogs, indexStrategyBorrowers, v4BorrowerHints } from '../server/strategy-borrower-index';
 import { snapshot } from './fixtures/cookbook';
 import { emptyCookbook, updateCookbook, cookbookPositions } from '../src/cookbook';
 import type { DiscoveryMarket } from '../src/market-discovery';
@@ -82,4 +82,53 @@ it('shares a fresh verified discovery quote with borrower NPL and never copies e
   expect(strategyIntrinsicQuotes({...selected,supplyAsset:{...selected.supplyAsset,intrinsicRate:modified}},now).size).toBe(0);
  }
  const stale=await applyIntrinsicRates([protocol],'ethereum',unavailable,undefined,strategyIntrinsicQuotes(selected,now+300001));expect(stale[0].positions[0].assets[0].intrinsicSupplyRate?.apr).toBeNull();expect(positionMonthlyInterest(stale[0].positions[0]).nplUsd).toBeNull();
+});
+
+it('ranks Aave v4 USDe/USDT borrowers using verified reserve precision when ERC-20 metadata is unavailable', async()=>{
+ const spoke='0xba1B3D55D249692b669A164024A838309B7508AF',hub='0x06002e9c4412CB7814a791eA3666D905871E536A';
+ const usde='0x4c9edd5852cd905f086c759e8383e09bff1e68b3',usdt='0xdac17f958d2ee523a2206206994597c13d831ec7';
+ const users=candidates.slice(0,3).map(c=>c.address);
+ const readContract=vi.fn(async(c:any):Promise<any>=>{
+  expect(c.blockNumber).toBe(100n);
+  if(c.functionName==='decimals')throw Error('ERC20 metadata unavailable');
+  if(c.functionName==='getSpokeDrawnShares')return 3n;
+  if(c.functionName==='getSpokePremiumData')return [0n,0n];
+  if(c.functionName==='getUserPosition')return {drawnShares:1n,premiumShares:0n,premiumOffsetRay:0n};
+  if(c.functionName==='getReserveId')return c.args[1]===3n?7n:12n; // IDs are not Hub asset IDs.
+  if(c.functionName==='getReserve')return c.args[0]===7n?{hub,assetId:3,underlying:usde,decimals:18}:{hub,assetId:6,underlying:usdt,decimals:6};
+  if(c.functionName==='getUserTotalDebt'){expect(c.args[0]).toBe(12n);return c.args[1]===users[0]?100000001n:c.args[1]===users[1]?100000002n:999999999n;}
+  if(c.functionName==='getUserSuppliedAssets'){expect(c.args[0]).toBe(7n);return 100n;}
+  if(c.functionName==='getUserReserveStatus')return[c.args[1]!==users[2],false];
+  throw Error('Unexpected call');
+ });
+ const getBytecode=vi.fn(async()=>{throw Error('Archive state unavailable');});
+ const client={getChainId:async()=>1,getBlockNumber:async()=>100n,getBlock:async()=>({timestamp:1000n}),getBytecode,getLogs:async(c:any)=>{expect(c.args).toEqual({reserveId:12n});return users.map(user=>({args:{user}}));},readContract,multicall:async({contracts}:any)=>Promise.all(contracts.map(async(c:any)=>({status:'success',result:await readContract({...c,blockNumber:100n})})))};
+ const hintsRows=users.map(user=>({address:spoke,blockNumber:'0x64',topics:['0xef18174796a5d2f91d51dc5e907a4d7867bbd6e800f6225168e0453d581d0dcd',`0x${12n.toString(16).padStart(64,'0')}`,`0x${user.slice(2).padStart(64,'0')}`,`0x${user.slice(2).padStart(64,'0')}`],data:`0x${'0'.repeat(63)}1${'0'.repeat(63)}1`}));
+ const hintsFetcher=(async()=>new Response(JSON.stringify({status:'1',result:hintsRows}))) as typeof fetch;
+
+ const m={...market,protocol:'Aave v4',market:spoke,route:`${hub.toLowerCase()}/3:${hub.toLowerCase()}/6`,supplyAsset:{address:usde,name:'USDe',category:'Stablecoin' as const,intrinsicApr:0},borrowAsset:{address:usdt,name:'USDT',category:'Stablecoin' as const}};
+ const result=await indexStrategyBorrowers(m,()=>{},new AbortController().signal,client as any,client as any,hintsFetcher);
+ expect(result.decimals).toBe(6);expect(result.candidates.map(c=>c.address)).toEqual([users[1],users[0]]);
+ expect(readContract.mock.calls.some(([c])=>c.functionName==='decimals')).toBe(false);expect(getBytecode).not.toHaveBeenCalled();
+ const partialFetcher=(async()=>new Response(JSON.stringify({status:'1',result:hintsRows.slice(0,2)}))) as typeof fetch;
+ const recovered=await indexStrategyBorrowers(m,()=>{},new AbortController().signal,client as any,client as any,partialFetcher);
+ expect(recovered.candidates).toEqual(result.candidates); // RPC history fills the incomplete hints before ranking.
+ for(const patch of [{address:usde},{blockNumber:'0x65'},{topics:[]},{data:'0x'}]){
+  const invalid=(async()=>new Response(JSON.stringify({status:'1',result:[{...hintsRows[0],...patch}]}))) as typeof fetch;
+  await expect(v4BorrowerHints(spoke,12n,100n,new AbortController().signal,invalid)).rejects.toThrow();
+ }
+
+ const original=readContract.getMockImplementation()!;
+ for(const patch of [{underlying:usde},{hub:usde},{assetId:9},{decimals:37}]){
+  readContract.mockImplementation(async(c:any)=>c.functionName==='getReserve'&&c.args[0]===12n?{...(await original(c) as Record<string,unknown>),...patch}:original(c));
+  await expect(indexStrategyBorrowers(m,()=>{},new AbortController().signal,client as any,client as any,hintsFetcher)).rejects.toThrow();
+ }
+ readContract.mockImplementation(async(c:any)=>c.functionName==='getSpokeDrawnShares'?4n:original(c));
+ await expect(indexStrategyBorrowers(m,()=>{},new AbortController().signal,client as any,client as any,hintsFetcher)).rejects.toThrow('shares do not reconcile');
+});
+
+it('does not split and amplify a rate-limited history request',async()=>{
+ const getLogs=vi.fn(async()=>{throw Error('429 request rate limit');});
+ await expect(borrowerLogs({getLogs} as any,candidates[0].address as any,{},100000n,undefined,()=>{},new AbortController().signal,0n)).rejects.toThrow('rate limit');
+ expect(getLogs).toHaveBeenCalledTimes(1);
 });
