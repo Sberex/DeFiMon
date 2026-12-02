@@ -1,3 +1,4 @@
+import {isMorphoCollateral,parseMorphoCollateralRules,verifyMorphoCollateralRules} from './morpho-merkl-rules.js';
 import {isV3Opportunity,parseAaveV3Rules,verifyAaveV3Rules} from './aave-merkl-rules.js';
 import {makeClient,type ChainClient} from './rpc.js';
 import type {NetworkId} from '../src/types.js';
@@ -46,14 +47,15 @@ export function resolveMerklRules(opportunity: MerklOpportunity, value: unknown,
       const reward = object(campaign.rewardToken);
       if (reward.type !== 'TOKEN' || reward.isTest === true) throw new Error('Non-token incentives cannot be included as earned interest.');
       const p = object(campaign.params);
-      const lending = isV4Lending(opportunity),v3 = isV3Opportunity(opportunity);
-      if(v3&&(campaign.isPrivate!==false||campaign.hasOverrides!==false))throw new Error('Campaign identity or private eligibility cannot be verified.');
-      if ((campaign.subType !== undefined && campaign.subType !== null && campaign.subType !== 0) || ((opportunity.type === 'AAVE_V4_HUB_NET_BORROWING' || lending || v3) && object(p.computeScoreParameters).computeMethod !== 'genericTimeWeighted') || (p.computeScoreParameters !== undefined && object(p.computeScoreParameters).computeMethod !== 'genericTimeWeighted')) throw new Error('The campaign uses an unsupported score or subtype.');
+      const lending = isV4Lending(opportunity),v3 = isV3Opportunity(opportunity),morpho=isMorphoCollateral(opportunity);
+      if((v3||morpho)&&(campaign.isPrivate!==false||campaign.hasOverrides!==false))throw new Error('Campaign identity or private eligibility cannot be verified.');
+      if ((campaign.subType !== undefined && campaign.subType !== null && campaign.subType !== 0) || ((opportunity.type === 'AAVE_V4_HUB_NET_BORROWING' || lending || v3 || morpho) && object(p.computeScoreParameters).computeMethod !== 'genericTimeWeighted') || (p.computeScoreParameters !== undefined && object(p.computeScoreParameters).computeMethod !== 'genericTimeWeighted')) throw new Error('The campaign uses an unsupported score or subtype.');
       for (const key of [...(lending || v3 ? [] : ['hooks']), 'forwarders', 'forwardingList']) if (p[key] !== undefined && array(p[key]).length) throw new Error('Custom hooks or forwarded-account eligibility is not supported.');
       const blacklist = p.blacklist === undefined ? [] : array(p.blacklist).map(address);
       const whitelist = p.whitelist === undefined ? [] : array(p.whitelist).map(address);
       if (blacklist.some(a => same(a, wallet)) || (whitelist.length && !whitelist.some(a => same(a, wallet)))) throw new Error('This wallet is excluded by the current campaign rules.');
       if (opportunity.rules?.kind === 'fluid-vault') { rules = opportunity.rules; continue; }
+      if(morpho){const current=parseMorphoCollateralRules(opportunity,p);if(rules&&JSON.stringify(rules)!==JSON.stringify(current))throw Error('Active campaigns have different eligibility rules.');rules=current;continue;}
       if(v3){const current=parseAaveV3Rules(opportunity,p);if(rules&&JSON.stringify(rules)!==JSON.stringify(current))throw Error('Active campaigns have different eligibility rules.');rules=current;continue;}
       const hubs = array(p.hubs, 32).map(value => {
         const h = object(value), assets = array(h.assets).map(value => { const a = object(value); return { id: id(a.assetId), token: address(a.underlyingToken) }; });
@@ -96,11 +98,11 @@ export async function readMerklApr(wallet: Address, fetcher: typeof fetch = fetc
         if (seen.has(op.id)) { const previous = opportunities.find(o => o.id === op.id)!; previous.status = 'unsupported'; previous.rules = undefined; previous.reason = 'Duplicate opportunity identity could not be verified.'; throw new Error('Duplicate opportunity'); } seen.add(op.id); opportunities.push(op);
       } catch { incomplete = true; }
     }
-    const needsRules = opportunities.filter(o => o.reason !== 'This opportunity is not live.' && o.reason !== 'Duplicate opportunity identity could not be verified.' && (o.rules?.kind === 'fluid-vault' || isV3Opportunity(o) || isV4Lending(o) || (o.protocol === 'aave' && o.type === 'AAVE_V4_HUB_NET_BORROWING' && o.action === 'BORROW')));
+    const needsRules = opportunities.filter(o => o.reason !== 'This opportunity is not live.' && o.reason !== 'Duplicate opportunity identity could not be verified.' && (o.rules?.kind === 'fluid-vault' || isMorphoCollateral(o) || isV3Opportunity(o) || isV4Lending(o) || (o.protocol === 'aave' && o.type === 'AAVE_V4_HUB_NET_BORROWING' && o.action === 'BORROW')));
     for (let start = 0; start < Math.min(needsRules.length, 12); start += 3) {
       await Promise.all(needsRules.slice(start, start + 3).map(async op => {
-        try { Object.assign(op, resolveMerklRules(op, await json(`/opportunities/${encodeURIComponent(op.id)}?campaigns=true`), wallet)); if(op.status==='ready'&&op.rules?.kind==='aave-v3'){const network=(Object.entries(networks) as [NetworkId,typeof networks[NetworkId]][]).find(([,n])=>n.id===op.chainId)![0];op.rules=await verifyAaveV3Rules(op.rules,rpcClient(network),op.chainId);} }
-        catch { op.status='unsupported';op.rules=undefined;op.reason = 'The current campaign rules or native Aave receipt identities could not be verified.'; }
+        try { Object.assign(op, resolveMerklRules(op, await json(`/opportunities/${encodeURIComponent(op.id)}?campaigns=true`), wallet)); if(op.status==='ready'&&op.rules?.kind==='aave-v3'){const network=(Object.entries(networks) as [NetworkId,typeof networks[NetworkId]][]).find(([,n])=>n.id===op.chainId)![0];op.rules=await verifyAaveV3Rules(op.rules,rpcClient(network),op.chainId);} else if(op.status==='ready'&&op.rules?.kind==='morpho-collateral'){const entry=(Object.entries(networks) as [NetworkId,typeof networks[NetworkId]][]).find(([,n])=>n.id===op.chainId)!;if(!entry[1].morphoBlue)throw Error('Missing Morpho deployment');op.rules=await verifyMorphoCollateralRules(op.rules,rpcClient(entry[0]),op.chainId,entry[1].morphoBlue);} }
+        catch { op.status='unsupported';op.rules=undefined;op.reason = 'The current campaign rules or native protocol identities could not be verified.'; }
       }));
     }
     needsRules.slice(12).forEach(op => { op.reason = 'Campaign rule lookup limit reached. This opportunity was not applied.'; });

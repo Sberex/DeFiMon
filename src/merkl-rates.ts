@@ -25,6 +25,24 @@ function fluid(protocol: ProtocolResult, op: MerklOpportunity): Set<Position> {
   for (const p of candidates) for (const a of sideAssets(p, op.action === 'LEND' ? 'LEND' : 'BORROW')) add(a, op.action === 'LEND' ? 'LEND' : 'BORROW', op, op.apr, 'Applies only to this vault and this lending side. The same APR on each pool leg allocates one side-wide reward budget across its USD value; it does not duplicate the pool reward.');
   return new Set(candidates);
 }
+function morphoCollateral(protocol:ProtocolResult,op:MerklOpportunity):Set<Position>{
+ if(op.rules?.kind!=='morpho-collateral'||protocol.id!=='morpho')return new Set();
+ const rules=op.rules;if(!rules.core)throw Error('Native Morpho campaign identity has not been verified.');
+ const matched=new Set<Position>();
+ for(const p of protocol.positions){
+  if(p.id.toLowerCase()!==`morpho-market-${rules.market}`)continue;
+  if(!p.morphoMarket||p.morphoMarket.supplyOnly||!p.morphoMarket.collateralAsset||!same(p.morphoMarket.collateralAsset.address,rules.collateral)||!same(p.morphoMarket.loanAsset.address,rules.loan))continue;
+  const assets=p.assets.filter(a=>a.collateral&&same(a.address,rules.collateral));
+  if(assets.length!==1)continue;
+  const asset=assets[0],quantity=asset.collateralSupplied??asset.supplied;
+  if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(asset.supplied)||asset.supplied<=0||quantity>asset.supplied||!Number.isFinite(asset.liquidationThreshold)||asset.liquidationThreshold===null||Math.abs(asset.liquidationThreshold-Number(rules.lltv)/1e18)>1e-12)continue;
+  // MORPHOCOLLATERAL is labelled BORROW by Merkl, but pays on collateral.
+  // Unrelated curator/owner vault discovery does not invalidate this checked market.
+  add(asset,'LEND',op,op.apr*quantity/asset.supplied,'Verified collateral incentive for the full Morpho market ID, underlying contracts and native LLTV. Applies only to pledged collateral; loan-token deposits and vault shares are excluded. Rewards are paid separately and current balances approximate the campaign’s time-weighted score.');
+  matched.add(p);
+ }
+ return matched;
+}
 function aaveV3Rates(protocol:ProtocolResult,op:MerklOpportunity):Set<Position>{
  if(op.rules?.kind!=='aave-v3'||!['aave-v3','aave-horizon'].includes(protocol.id))return new Set();
  const rules=op.rules;
@@ -66,7 +84,7 @@ function aaveV3Rates(protocol:ProtocolResult,op:MerklOpportunity):Set<Position>{
  return new Set([p]);
 }
 function aaveNetRates(protocol: ProtocolResult, op: MerklOpportunity): Set<Position> {
-  if (!op.rules || op.rules.kind === 'fluid-vault' || op.rules.kind === 'aave-v3' || protocol.id !== 'aave-v4') return new Set();
+  if (!op.rules || op.rules.kind === 'fluid-vault' || op.rules.kind === 'aave-v3' || op.rules.kind === 'morpho-collateral' || protocol.id !== 'aave-v4') return new Set();
   if (protocol.status !== 'ok') throw new Error('Aave v4 coverage is incomplete; offsetting balances may be missing.');
   const rules = op.rules;
   const lending = rules.kind === 'aave-v4-net-lend';
@@ -126,13 +144,13 @@ export function applyMerklApr(portfolio: Portfolio, rewards: MerklRewards | null
     if (opportunity.status !== 'ready' || !opportunity.rules) { unapplied.push({ id: opportunity.id, name: opportunity.name, reason: opportunity.reason ?? 'Campaign rules could not be verified.' }); continue; }
     const protocols = result.protocols.filter(p => {
       const chain = p.chain ?? (portfolio.chain in chainIds ? portfolio.chain as keyof typeof chainIds : undefined);
-      return chain && chainIds[chain] === opportunity.chainId && ['ok', 'partial'].includes(p.status) && ((p.id === 'fluid' && opportunity.protocol === 'fluid') || (['aave-v4','aave-v3','aave-horizon'].includes(p.id) && opportunity.protocol === 'aave'));
+      return chain && chainIds[chain] === opportunity.chainId && ['ok', 'partial'].includes(p.status) && ((p.id==='morpho'&&opportunity.protocol==='morpho') || (p.id === 'fluid' && opportunity.protocol === 'fluid') || (['aave-v4','aave-v3','aave-horizon'].includes(p.id) && opportunity.protocol === 'aave'));
     });
     const previous = structuredClone(result.protocols);
     try {
       const matched = new Set<Position>();
       for (const protocol of protocols) {
-        const rows = opportunity.rules.kind === 'fluid-vault' ? fluid(protocol, opportunity) : opportunity.rules.kind === 'aave-v3' ? aaveV3Rates(protocol,opportunity) : aaveNetRates(protocol, opportunity);
+        const rows = opportunity.rules.kind === 'morpho-collateral' ? morphoCollateral(protocol,opportunity) : opportunity.rules.kind === 'fluid-vault' ? fluid(protocol, opportunity) : opportunity.rules.kind === 'aave-v3' ? aaveV3Rates(protocol,opportunity) : aaveNetRates(protocol, opportunity);
         rows.forEach(p => matched.add(p));
       }
       if (matched.size) matches.push({ id: opportunity.id, positions: matched.size });

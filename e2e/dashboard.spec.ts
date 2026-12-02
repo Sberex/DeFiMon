@@ -2704,3 +2704,20 @@ test('Plasma USDe positions include both eligible supply incentives and net USDT
  await expect(rows.last().getByText('Merkl rebate: −0.83%',{exact:true})).toBeVisible();
  await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ -$24.41 / month');
 });
+
+test('Morpho USDe collateral incentives increase supply income and NPL without rebating PYUSD debt',async({page})=>{
+ const {morphoCollateralFixture}=await import('../tests/fixtures/merkl-morpho-collateral');const f=morphoCollateralFixture();
+ const {readMerklApr}=await import('../server/merkl-apr');
+ const rewards={address:f.p.address,status:'ok',updatedAt:new Date().toISOString(),networks:[],...await readMerklApr(f.p.address as `0x${string}`,f.fetcher,()=>f.client)};
+ await page.route('**/api/portfolio/*',r=>r.fulfill({json:f.p}));await page.route('**/api/rewards/*',r=>r.fulfill({json:rewards}));
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(f.p.address);await page.getByRole('button',{name:'Check wallet'}).click();
+ const protocol=page.locator('article.morpho'),rows=protocol.locator('tbody tr');
+ await expect(rows.first().locator('td').nth(2).locator('.asset-rate')).toContainText('≈ 4.75%');
+ await expect(rows.first().getByText('Merkl: +4.75%',{exact:true})).toBeVisible();
+ await expect(rows.last().locator('td').nth(4).locator('.asset-rate')).toContainText('3.49%');
+ await expect(rows.last().getByText(/Merkl rebate/)).toHaveCount(0);
+ await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ $13.41 / month');
+ await expect(protocol.locator('.position-net-apr strong')).toHaveText('≈ 16.09%');
+ const opportunity=page.getByRole('table',{name:'Merkl APR opportunities and position matching'}).locator('tbody tr');
+ await expect(opportunity.locator('td').nth(2)).toHaveText('Collateral');await expect(opportunity).toContainText('Applied to 1 position');
+});

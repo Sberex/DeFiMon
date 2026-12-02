@@ -40,7 +40,7 @@ interface Program {
   side: 'supply' | 'borrow';
   kind: 'aave-net' | 'fluid' | 'aave-v4' | 'aave-v3-supply';
   v3?:MerklV3Rules;
-  v4?: Exclude<MerklOpportunity['rules'], { kind: 'fluid-vault' } | {kind:'aave-v3'} | undefined>;
+  v4?: Extract<NonNullable<MerklOpportunity['rules']>, {kind:'aave-v4-net-borrow'|'aave-v4-net-lend'}>;
   target: string;
   offsets: string[];
   tokens: { wrapper: string; underlying: string }[];
@@ -80,7 +80,7 @@ export function parseMarketMerklProgram(
     }
     const op: MerklOpportunity = { id:o.id, type:o.type, chainId:chain, protocol:'aave', identifier:o.identifier, name:o.name, tokens:list(o.tokens).map(t => { if(t.chainId !== chain || t.type !== 'TOKEN' || t.isTest === true) throw Error('Invalid token'); return addr(t.address); }), action:lending?'LEND':'BORROW', apr:o.apr/100, status:'unsupported' };
     const resolved = resolveMerklRules(op, o, '0x1111111111111111111111111111111111111111', now);
-    if (resolved.status !== 'ready' || !resolved.rules || (resolved.rules.kind === 'fluid-vault' || resolved.rules.kind === 'aave-v3')) throw Error('Unverified Aave v4 campaign');
+    if (resolved.status !== 'ready' || !resolved.rules || (resolved.rules.kind !== 'aave-v4-net-borrow' && resolved.rules.kind !== 'aave-v4-net-lend')) throw Error('Unverified Aave v4 campaign');
     return { id:op.id, name:op.name, chain, apr:op.apr, side:lending?'supply':'borrow', kind:'aave-v4', v4:resolved.rules, target:'', offsets:[], tokens:[], url:`https://app.merkl.xyz/opportunities/${o.id}`, end:Math.min(...list(o.campaigns).filter(c=>Number(c.startTimestamp)<=now && Number(c.endTimestamp)>now).map(c=>Number(c.endTimestamp))) };
   }
   if(protocol==='aave'&&o.type==='AAVE_SUPPLY'){
