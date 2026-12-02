@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796249828,
+  "asOfSec": 1796253494,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -25,7 +25,7 @@
     {
       "id": "alusd-alchemix",
       "grade": "F",
-      "score": 31,
+      "score": 36,
       "ratingStatus": "rated"
     },
     {
@@ -265,7 +265,7 @@
     {
       "id": "chfm-mento",
       "grade": "C+",
-      "score": 61,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -319,7 +319,7 @@
     {
       "id": "cusd-celo",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 60,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -583,7 +583,7 @@
     {
       "id": "gbpm-mento",
       "grade": "C+",
-      "score": 61,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -775,7 +775,7 @@
     {
       "id": "jpym-mento",
       "grade": "C+",
-      "score": 61,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -883,7 +883,7 @@
     {
       "id": "meusd-mezo",
       "grade": "C-",
-      "score": 51,
+      "score": 53,
       "ratingStatus": "rated"
     },
     {
@@ -1099,7 +1099,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 57,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1339,7 +1339,7 @@
     {
       "id": "stusd-stoneyield",
       "grade": "F",
-      "score": 18,
+      "score": 45,
       "ratingStatus": "rated"
     },
     {
@@ -1405,7 +1405,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 49,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1531,13 +1531,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 71,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1639,7 +1639,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 54,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1945,7 +1945,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2065,7 +2065,7 @@
     {
       "id": "xaut-tether",
       "grade": "A-",
-      "score": 81,
+      "score": 80,
       "ratingStatus": "rated"
     },
     {
