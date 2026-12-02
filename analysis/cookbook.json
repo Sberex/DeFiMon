@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-02T20:32:24.239Z",
+  "updatedAt": "2026-12-02T20:36:50.358Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -1438,10 +1438,183 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-02T20:32:15.511Z",
-          "blockNumber": "26544846",
+          "checkedAt": "2026-12-02T20:36:50.358Z",
+          "blockNumber": "26544868",
           "complete": false,
-          "positions": []
+          "positions": [
+            {
+              "snapshotAt": "2026-12-02T20:36:50.358Z",
+              "blockNumber": "26544868",
+              "apr": 0.15329952761691698,
+              "netValueUsd": 1314160.7146118619,
+              "monthlyNplUsd": 16788.351396892373,
+              "verification": "verified",
+              "position": {
+                "marketAddress": "0xba1B3D55D249692b669A164024A838309B7508AF",
+                "liquidationModel": "linear",
+                "id": "aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF",
+                "label": "Aave v4 · ETHENA ECOSYSTEM",
+                "suppliedUsd": 12474650.478731377,
+                "debtUsd": 11160489.764119515,
+                "healthFactor": 1.0395085870261942,
+                "risk": "high",
+                "assets": [
+                  {
+                    "v4Reserves": [
+                      {
+                        "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
+                        "assetId": "3",
+                        "supplied": 12489801.607265119,
+                        "borrowed": 0
+                      }
+                    ],
+                    "supplyRate": {
+                      "apr": 0.000015725108117616703,
+                      "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
+                    },
+                    "borrowRate": {
+                      "apr": null,
+                      "note": "Current interest rate could not be read. This is unknown, not zero."
+                    },
+                    "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+                    "symbol": "USDe",
+                    "supplied": 12489801.607265119,
+                    "borrowed": 0,
+                    "priceUsd": 0.99878692,
+                    "collateral": true,
+                    "liquidationThreshold": 0.93,
+                    "liquidationPriceUsd": 0.9608260407519191,
+                    "collateralSupplied": 12489801.607265119,
+                    "lltvNote": "Effective liquidation factor weighted by supplied balances across this token’s reserves; excludes disabled collateral.",
+                    "merklSupplyRate": {
+                      "apr": 0.05249999999999999,
+                      "estimated": true,
+                      "note": "Estimated Merkl incentives, paid separately from protocol interest. Headline rates, eligibility, caps and future earnings can change.",
+                      "components": [
+                        {
+                          "id": "5823100896258797331",
+                          "name": "Lend USDe on Aave V4 (looping required)",
+                          "listedApr": 0.0525,
+                          "appliedApr": 0.05249999999999999,
+                          "note": "Headline 5.25% applies to net supply after borrowing the same configured token across the listed hubs. Estimated eligible share: 100.00%. Required Spoke borrowing and maximum health-factor conditions were checked. Allocated across matching supplies; current balances approximate the campaign’s time-weighted score."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "v4Reserves": [
+                      {
+                        "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
+                        "assetId": "6",
+                        "supplied": 0,
+                        "borrowed": 979866.984916
+                      },
+                      {
+                        "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+                        "assetId": "4",
+                        "supplied": 0,
+                        "borrowed": 3003663.194887
+                      }
+                    ],
+                    "supplyRate": {
+                      "apr": 0.030264290282739865,
+                      "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
+                    },
+                    "borrowRate": {
+                      "apr": 0.03999576158892021,
+                      "note": "Balance-weighted current APR across this asset’s reserves or lending/collateral components.",
+                      "estimated": true
+                    },
+                    "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+                    "symbol": "USDT",
+                    "supplied": 0,
+                    "borrowed": 3983530.1798030003,
+                    "priceUsd": 0.99878692,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null,
+                    "collateralSupplied": 0
+                  },
+                  {
+                    "v4Reserves": [
+                      {
+                        "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+                        "assetId": "5",
+                        "supplied": 0,
+                        "borrowed": 1511128.819127
+                      }
+                    ],
+                    "supplyRate": {
+                      "apr": 0.04326622272532969,
+                      "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
+                    },
+                    "borrowRate": {
+                      "apr": 0.05359392138197185,
+                      "note": "Current effective borrowing APR on total debt, including the wallet’s stored risk-premium shares.",
+                      "estimated": true
+                    },
+                    "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                    "symbol": "USDC",
+                    "supplied": 0,
+                    "borrowed": 1511128.819127,
+                    "priceUsd": 0.99983074,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null,
+                    "collateralSupplied": 0,
+                    "merklBorrowRate": {
+                      "apr": 0.01750000000077463,
+                      "estimated": true,
+                      "note": "Estimated Merkl incentives, paid separately from protocol interest. Headline rates, eligibility, caps and future earnings can change.",
+                      "components": [
+                        {
+                          "id": "13158230964923482281",
+                          "name": "Borrow USDC on Aave V4",
+                          "listedApr": 0.01750000000077463,
+                          "appliedApr": 0.01750000000077463,
+                          "note": "Headline 1.75% applies to net borrowing after eligible stablecoin supplies across the listed hubs. Estimated eligible share: 100.00%. Allocated proportionally across matching debt; current balances approximate the campaign’s time-weighted score."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "v4Reserves": [
+                      {
+                        "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+                        "assetId": "9",
+                        "supplied": 0,
+                        "borrowed": 5672293.219570491
+                      }
+                    ],
+                    "supplyRate": {
+                      "apr": 0.028736669801946547,
+                      "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
+                    },
+                    "borrowRate": {
+                      "apr": 0.042319546544060976,
+                      "note": "Current effective borrowing APR on total debt, including the wallet’s stored risk-premium shares.",
+                      "estimated": true
+                    },
+                    "address": "0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29",
+                    "symbol": "frxUSD",
+                    "supplied": 0,
+                    "borrowed": 5672293.219570491,
+                    "priceUsd": 0.99975771,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null,
+                    "collateralSupplied": 0
+                  }
+                ],
+                "notes": [
+                  "This market has its own collateral and debt. Assets in another Aave v4 market do not protect this borrowing position.",
+                  "Balances include accrued interest. Debt includes both ordinary borrowing and the additional risk-premium charge.",
+                  "Health is read directly from Aave v4. Liquidation prices use the wallet’s stored collateral settings and assume other prices and balances stay fixed.",
+                  "Amounts are combined when the same token appears in more than one reserve. Disabled collateral is excluded from the effective collateral factor."
+                ]
+              }
+            }
+          ]
         },
         {
           "protocolId": "aave-v3",
