@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796195863,
+  "asOfSec": 1796199501,
   "publicationStatus": "current",
-  "methodologyVersion": "10.59",
+  "methodologyVersion": "10.60",
   "grades": [
     {
       "id": "a7a5-old-vector",
@@ -97,7 +97,7 @@
     {
       "id": "autousd-auto-finance",
       "grade": "B",
-      "score": 70,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
@@ -349,7 +349,7 @@
     {
       "id": "doc-money-on-chain",
       "grade": "B-",
-      "score": 67,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
@@ -697,7 +697,7 @@
     {
       "id": "hyusd-hylo",
       "grade": "C+",
-      "score": 62,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -961,7 +961,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 57,
+      "score": 19,
       "ratingStatus": "rated"
     },
     {
@@ -1003,7 +1003,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A",
-      "score": 83,
+      "score": 80,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1177,7 +1177,7 @@
     {
       "id": "senpyusdpst-sentora",
       "grade": "C+",
-      "score": 60,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -1560,7 +1560,7 @@
     },
     {
       "id": "usd3-3jane",
-      "grade": "C-",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     },
@@ -1735,7 +1735,7 @@
     {
       "id": "usdp-parallel",
       "grade": "C+",
-      "score": 61,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
