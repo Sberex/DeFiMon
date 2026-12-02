@@ -555,11 +555,12 @@
     {
       "notificationId": "585e040634cf2cb3782c03eb632a45b48a15a829796aa3df5d959c019aa3120b",
       "kind": "liquidity",
-      "status": "sending",
+      "status": "sent",
       "attempts": 1,
       "lastAttemptAt": "2026-12-02T05:55:50.304Z",
-      "nextAttemptAt": "2026-12-02T06:00:50.304Z",
-      "owner": "53dc5cd2-e1a7-43f0-8b0e-c50c29b7b863"
+      "nextAttemptAt": null,
+      "messageId": 64,
+      "sentAt": "2026-12-02T05:55:53.697Z"
     }
   ]
 }
