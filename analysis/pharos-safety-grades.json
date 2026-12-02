@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796199501,
+  "asOfSec": 1796203072,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -55,7 +55,7 @@
     {
       "id": "asusdf-astherus",
       "grade": "F",
-      "score": 38,
+      "score": 45,
       "ratingStatus": "rated"
     },
     {
@@ -696,7 +696,7 @@
     },
     {
       "id": "hyusd-hylo",
-      "grade": "C+",
+      "grade": "C",
       "score": 58,
       "ratingStatus": "rated"
     },
@@ -961,7 +961,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 19,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1002,8 +1002,8 @@
     },
     {
       "id": "paxg-paxos",
-      "grade": "A",
-      "score": 80,
+      "grade": "A-",
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 58,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1423,7 +1423,7 @@
     {
       "id": "susn-noon",
       "grade": "C-",
-      "score": 54,
+      "score": 53,
       "ratingStatus": "rated"
     },
     {
@@ -1627,7 +1627,7 @@
     {
       "id": "usdf-astherus",
       "grade": "D",
-      "score": 43,
+      "score": 50,
       "ratingStatus": "rated"
     },
     {
@@ -1734,7 +1734,7 @@
     },
     {
       "id": "usdp-parallel",
-      "grade": "C+",
+      "grade": "B-",
       "score": 66,
       "ratingStatus": "rated"
     },
@@ -2197,7 +2197,7 @@
     {
       "id": "zys-zephyr-protocol",
       "grade": "C-",
-      "score": 53,
+      "score": 51,
       "ratingStatus": "rated"
     }
   ]
