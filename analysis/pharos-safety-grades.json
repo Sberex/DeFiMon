@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796185094,
+  "asOfSec": 1796188668,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -1003,7 +1003,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A",
-      "score": 83,
+      "score": 84,
       "ratingStatus": "rated"
     },
     {
@@ -1284,7 +1284,7 @@
     },
     {
       "id": "steakeurcv-steakhouse",
-      "grade": "C",
+      "grade": "B-",
       "score": 66,
       "ratingStatus": "rated"
     },
@@ -1734,7 +1734,7 @@
     },
     {
       "id": "usdp-parallel",
-      "grade": "C",
+      "grade": "C+",
       "score": 61,
       "ratingStatus": "rated"
     },
