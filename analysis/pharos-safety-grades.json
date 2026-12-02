@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796188668,
+  "asOfSec": 1796192296,
   "publicationStatus": "current",
   "methodologyVersion": "10.59",
   "grades": [
@@ -451,7 +451,7 @@
     {
       "id": "eurq-quantoz",
       "grade": "C+",
-      "score": 60,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1003,7 +1003,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A",
-      "score": 84,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
@@ -1333,7 +1333,7 @@
     {
       "id": "stusd-stoneyield",
       "grade": "D",
-      "score": 45,
+      "score": 18,
       "ratingStatus": "rated"
     },
     {
@@ -1597,7 +1597,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 87,
+      "score": 88,
       "ratingStatus": "rated"
     },
     {
