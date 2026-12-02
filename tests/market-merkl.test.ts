@@ -224,3 +224,15 @@ it('discovers USDe Aave v4 net-lending rewards for USDT and frxUSD pairs using v
   const bad={readContract:async()=>['0x1111111111111111111111111111111111111111',18]} as unknown as ChainClient;
   expect((await apply([m],bad,'ethereum',123n)).markets[0].merklSupplyApr).toBeUndefined();
 });
+
+it('includes the verified Plasma USDe supply incentive in potential strategies and rejects excluded USDe borrowing',async()=>{
+ const {plasmaMerklFixture,plasmaTokens:t,plasmaPool}=await import('./fixtures/merkl-v3-plasma');const f=plasmaMerklFixture();
+ const program={...f.supplyDetail,aprRecord:{timestamp:String(Date.now()/1000)}};
+ const fetcher=(async(url:unknown)=>new Response(JSON.stringify(String(url).includes('/opportunities?')?[program]:program))) as typeof fetch;
+ const apply=createMarketMerkl({fetcher});
+ const m=strategyMarket({network:'plasma',protocol:'Aave v3',market:plasmaPool,supplyAsset:{address:t.usde,name:'USDe',category:'Stablecoin',intrinsicApr:0},borrowAsset:{address:t.usdt,name:'USDT0',category:'Stablecoin'},supplyApr:.005,totalSupplyApr:.005,borrowApr:.04,lltv:.93});
+ const result=await apply([m,{...m,borrowAsset:m.supplyAsset},{...m,borrowAsset:null}],f.client,'plasma',123n);
+ expect(result.markets[0].totalSupplyApr).toBeCloseTo(.0525);expect(result.markets[0].merklPrograms?.[0]).toMatchObject({maximumHealthFactor:2,side:'supply',apr:.0475});
+ expect(result.markets[1].merklSupplyApr).toBeUndefined();expect(result.markets[2].merklSupplyApr).toBeUndefined();
+ const {leveragedMarkets}=await import('../src/leveraged-strategies');expect(leveragedMarkets(result.markets)).toHaveLength(1);
+});

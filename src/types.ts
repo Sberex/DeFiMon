@@ -41,6 +41,8 @@ export interface Asset {
   lltv?: number; lltvNote?: string;
   priceSource?: 'fluid-oracle' | 'euler-oracle';
   supplyRate?: InterestRate; borrowRate?: InterestRate; intrinsicSupplyRate?: IntrinsicRate;
+  /** Native Aave v3 variable debt; receipt-based incentives exclude stable-rate debt. */
+  aaveVariableBorrowed?: number;
   merklSupplyRate?: MerklAprQuote; merklBorrowRate?: MerklAprQuote;
   v4Reserves?: { hub: string; assetId: string; supplied: number; borrowed: number }[];
 }
@@ -94,6 +96,7 @@ export interface MerklOpportunity {
   id: string; chainId: number; protocol: string; type: string; action: 'LEND' | 'BORROW' | 'OTHER';
   name: string; identifier: string; tokens: string[]; apr: number;
   status: 'ready' | 'unsupported'; reason?: string;
-  rules?: { kind: 'fluid-vault'; vault: string } | { kind: 'aave-v4-net-borrow'; hubs: MerklV4Hub[] } | { kind: 'aave-v4-net-lend'; hubs: MerklV4Hub[]; healthFactorHooks: { spoke: string; maximum: number }[] };
+  rules?: MerklV3Rules | { kind: 'fluid-vault'; vault: string } | { kind: 'aave-v4-net-borrow'; hubs: MerklV4Hub[] } | { kind: 'aave-v4-net-lend'; hubs: MerklV4Hub[]; healthFactorHooks: { spoke: string; maximum: number }[] };
 }
+export interface MerklV3Rules { kind:'aave-v3'; side:'LEND'|'BORROW'; net:boolean; target:{wrapper:string;underlying:string}; offsets:{wrapper:string;underlying:string}[]; excludedBorrowings:{wrapper:string;underlying:string}[]; pool?:string; requiredPool?:string; maximumHealthFactor?:number }
 export interface MerklV4Hub { address: string; borrowAssets: { id: string; token: string }[]; supplyAssets: { id: string; token: string }[] }

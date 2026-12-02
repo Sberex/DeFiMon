@@ -25,8 +25,48 @@ function fluid(protocol: ProtocolResult, op: MerklOpportunity): Set<Position> {
   for (const p of candidates) for (const a of sideAssets(p, op.action === 'LEND' ? 'LEND' : 'BORROW')) add(a, op.action === 'LEND' ? 'LEND' : 'BORROW', op, op.apr, 'Applies only to this vault and this lending side. The same APR on each pool leg allocates one side-wide reward budget across its USD value; it does not duplicate the pool reward.');
   return new Set(candidates);
 }
+function aaveV3Rates(protocol:ProtocolResult,op:MerklOpportunity):Set<Position>{
+ if(op.rules?.kind!=='aave-v3'||!['aave-v3','aave-horizon'].includes(protocol.id))return new Set();
+ const rules=op.rules;
+ if(!rules.pool)throw Error('Native Aave receipt identities are unavailable.');
+ if(protocol.status!=='ok'||protocol.balanceDiscoveryComplete===false)throw Error('Aave pool coverage is incomplete; reward eligibility cannot be verified.');
+ const positions=protocol.positions.filter(p=>p.marketAddress&&same(p.marketAddress,rules.pool!));
+ if(!positions.length)return new Set();
+ if(positions.length!==1)throw Error('Ambiguous Aave pool positions.');
+ const p=positions[0];
+ for(const a of p.assets)if(!Number.isFinite(a.supplied)||!Number.isFinite(a.borrowed)||a.supplied<0||a.borrowed<0)throw Error('Aave reward balances are unavailable.');
+ if(rules.maximumHealthFactor!==undefined){
+  if(p.debtUsd===null||!Number.isFinite(p.debtUsd))throw Error('Aave campaign borrowing balance is unavailable.');
+  if(p.debtUsd<=0||!p.assets.some(a=>a.borrowed>0))return new Set();
+  if(p.healthFactor===null||!Number.isFinite(p.healthFactor)||p.healthFactor<=0)throw Error('Aave campaign health factor is unavailable.');
+  if(p.healthFactor>rules.maximumHealthFactor)return new Set();
+ }
+ const variableDebt=(a:Asset)=>{
+  if(a.borrowed===0)return 0;
+  const value=a.aaveVariableBorrowed;
+  if(value===undefined||!Number.isFinite(value)||value<0||value>a.borrowed+Math.max(1e-9,a.borrowed*1e-9))throw Error('Native Aave variable debt is unavailable for receipt-based rewards.');
+  return Math.min(value,a.borrowed);
+ };
+ if(p.assets.some(a=>rules.excludedBorrowings.some(t=>same(t.underlying,a.address))&&variableDebt(a)>0))return new Set();
+ const asset=p.assets.find(a=>same(a.address,rules.target.underlying));
+ if(!asset)return new Set();
+ const amount=rules.side==='LEND'?asset.supplied:variableDebt(asset);if(amount<=0)return new Set();
+ let factor=1;
+ if(rules.net){
+  if(asset.priceUsd===null||!Number.isFinite(asset.priceUsd)||asset.priceUsd<=0)throw Error('Aave reward USD valuation is unavailable.');
+  const gross=amount*asset.priceUsd;let offset=0;
+  for(const a of p.assets)if(rules.offsets.some(t=>same(t.underlying,a.address))){
+   const quantity=rules.side==='LEND'?variableDebt(a):a.supplied;
+   if(quantity>0){if(a.priceUsd===null||!Number.isFinite(a.priceUsd)||a.priceUsd<=0)throw Error('Aave reward offset valuation is unavailable.');offset+=quantity*a.priceUsd;}
+  }
+  factor=Math.max(0,gross-offset)/gross;
+ }
+ if(!Number.isFinite(factor)||factor<0||factor>1)throw Error('Aave net reward valuation is unavailable.');
+ add(asset,rules.side,op,op.apr*factor*(rules.side==='BORROW'?amount/asset.borrowed:1),`Verified Aave pool and native receipt contracts. ${rules.net?`Net ${rules.side==='BORROW'?'borrowing':'lending'} eligible share: ${(factor*100).toFixed(2)}%. Offsetting balances in this pool reduce rewards.`:'Supply incentive paid separately from protocol interest.'}${rules.maximumHealthFactor===undefined?'':` Requires borrowing and health factor at or below ${rules.maximumHealthFactor}.`}${rules.excludedBorrowings.length?' Excluded borrowing-token conditions were checked.':''} Current balances approximate time-weighted eligibility.`);
+ return new Set([p]);
+}
 function aaveNetRates(protocol: ProtocolResult, op: MerklOpportunity): Set<Position> {
-  if (!op.rules || op.rules.kind === 'fluid-vault' || protocol.id !== 'aave-v4') return new Set();
+  if (!op.rules || op.rules.kind === 'fluid-vault' || op.rules.kind === 'aave-v3' || protocol.id !== 'aave-v4') return new Set();
   if (protocol.status !== 'ok') throw new Error('Aave v4 coverage is incomplete; offsetting balances may be missing.');
   const rules = op.rules;
   const lending = rules.kind === 'aave-v4-net-lend';
@@ -86,13 +126,13 @@ export function applyMerklApr(portfolio: Portfolio, rewards: MerklRewards | null
     if (opportunity.status !== 'ready' || !opportunity.rules) { unapplied.push({ id: opportunity.id, name: opportunity.name, reason: opportunity.reason ?? 'Campaign rules could not be verified.' }); continue; }
     const protocols = result.protocols.filter(p => {
       const chain = p.chain ?? (portfolio.chain in chainIds ? portfolio.chain as keyof typeof chainIds : undefined);
-      return chain && chainIds[chain] === opportunity.chainId && ['ok', 'partial'].includes(p.status) && ((p.id === 'fluid' && opportunity.protocol === 'fluid') || (p.id === 'aave-v4' && opportunity.protocol === 'aave'));
+      return chain && chainIds[chain] === opportunity.chainId && ['ok', 'partial'].includes(p.status) && ((p.id === 'fluid' && opportunity.protocol === 'fluid') || (['aave-v4','aave-v3','aave-horizon'].includes(p.id) && opportunity.protocol === 'aave'));
     });
     const previous = structuredClone(result.protocols);
     try {
       const matched = new Set<Position>();
       for (const protocol of protocols) {
-        const rows = opportunity.rules.kind === 'fluid-vault' ? fluid(protocol, opportunity) : aaveNetRates(protocol, opportunity);
+        const rows = opportunity.rules.kind === 'fluid-vault' ? fluid(protocol, opportunity) : opportunity.rules.kind === 'aave-v3' ? aaveV3Rates(protocol,opportunity) : aaveNetRates(protocol, opportunity);
         rows.forEach(p => matched.add(p));
       }
       if (matched.size) matches.push({ id: opportunity.id, positions: matched.size });

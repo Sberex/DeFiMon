@@ -2686,3 +2686,21 @@ test('Leveraged search accepts USDe Stablecoin collateral and ranks Merkl-funded
  await expect(rows.first().locator('td').nth(2)).toContainText('5.25%');
  await expect(rows.first().locator('td').nth(4)).toContainText('3.56%');
 });
+
+test('Plasma USDe positions include both eligible supply incentives and net USDT0 borrowing rebates',async({page})=>{
+ const {plasmaMerklFixture}=await import('../tests/fixtures/merkl-v3-plasma');
+ const {readMerklApr}=await import('../server/merkl-apr');const f=plasmaMerklFixture();
+ const rewards={address:f.p.address,status:'ok',networks:[],updatedAt:new Date().toISOString(),...await readMerklApr(f.p.address as `0x${string}`,f.fetcher,()=>f.client)};
+ await page.route('**/api/portfolio/*',route=>route.fulfill({json:f.p}));await page.route('**/api/rewards/*',route=>route.fulfill({json:rewards}));
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(f.p.address);await page.getByRole('button',{name:'Check wallet'}).click();
+ const protocol=page.locator('article.aave-v3'),rows=protocol.locator('tbody tr');
+ await expect(rows.first().locator('td').nth(2).locator('.asset-rate')).toContainText('≈ 5.25%');
+ await expect(rows.first().getByText('Merkl: +4.75%',{exact:true})).toBeVisible();
+ await expect(rows.last().locator('td').nth(4).locator('.asset-rate')).toContainText('≈ 3.81%');
+ await expect(rows.last().getByText('Merkl rebate: −0.83%',{exact:true})).toBeVisible();
+ await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ $15.18 / month');
+ f.p.protocols[0].positions[0].healthFactor=2.01;await page.getByRole('button',{name:'Refresh',exact:true}).click();
+ await expect(rows.first().getByText('Merkl: +4.75%',{exact:true})).toHaveCount(0);
+ await expect(rows.last().getByText('Merkl rebate: −0.83%',{exact:true})).toBeVisible();
+ await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ -$24.41 / month');
+});

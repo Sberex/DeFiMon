@@ -1,10 +1,11 @@
+import {verifyAaveV3Rules} from './aave-merkl-rules.js';
 import { parseAbi, type Address } from 'viem';
 import type {
   DiscoveryMarket,
   DiscoveryResult,
 } from '../src/market-discovery.js';
 import { resolveMerklRules } from './merkl-apr.js';
-import type { MerklOpportunity, NetworkId } from '../src/types.js';
+import type { MerklOpportunity, MerklV3Rules, NetworkId } from '../src/types.js';
 import { networks } from './networks.js';
 import type { ChainClient } from './rpc.js';
 type Obj = Record<string, any>;
@@ -37,8 +38,9 @@ interface Program {
   end: number;
   chain: number;
   side: 'supply' | 'borrow';
-  kind: 'aave-net' | 'fluid' | 'aave-v4';
-  v4?: Exclude<MerklOpportunity['rules'], { kind: 'fluid-vault' } | undefined>;
+  kind: 'aave-net' | 'fluid' | 'aave-v4' | 'aave-v3-supply';
+  v3?:MerklV3Rules;
+  v4?: Exclude<MerklOpportunity['rules'], { kind: 'fluid-vault' } | {kind:'aave-v3'} | undefined>;
   target: string;
   offsets: string[];
   tokens: { wrapper: string; underlying: string }[];
@@ -78,8 +80,16 @@ export function parseMarketMerklProgram(
     }
     const op: MerklOpportunity = { id:o.id, type:o.type, chainId:chain, protocol:'aave', identifier:o.identifier, name:o.name, tokens:list(o.tokens).map(t => { if(t.chainId !== chain || t.type !== 'TOKEN' || t.isTest === true) throw Error('Invalid token'); return addr(t.address); }), action:lending?'LEND':'BORROW', apr:o.apr/100, status:'unsupported' };
     const resolved = resolveMerklRules(op, o, '0x1111111111111111111111111111111111111111', now);
-    if (resolved.status !== 'ready' || !resolved.rules || resolved.rules.kind === 'fluid-vault') throw Error('Unverified Aave v4 campaign');
+    if (resolved.status !== 'ready' || !resolved.rules || (resolved.rules.kind === 'fluid-vault' || resolved.rules.kind === 'aave-v3')) throw Error('Unverified Aave v4 campaign');
     return { id:op.id, name:op.name, chain, apr:op.apr, side:lending?'supply':'borrow', kind:'aave-v4', v4:resolved.rules, target:'', offsets:[], tokens:[], url:`https://app.merkl.xyz/opportunities/${o.id}`, end:Math.min(...list(o.campaigns).filter(c=>Number(c.startTimestamp)<=now && Number(c.endTimestamp)>now).map(c=>Number(c.endTimestamp))) };
+  }
+  if(protocol==='aave'&&o.type==='AAVE_SUPPLY'){
+    const active=list(o.campaigns).filter(c=>Number(c.startTimestamp)<=now&&Number(c.endTimestamp)>now);
+    for(const c of active)for(const key of ['whitelist','blacklist','forwarders','forwardingList'])if(c.params?.[key]!==undefined&&list(c.params[key]).length)throw Error('Wallet-specific eligibility');
+    const op:MerklOpportunity={id:o.id,type:o.type,action:o.action,chainId:chain,protocol:'aave',identifier:o.identifier,name:o.name,tokens:list(o.tokens).map(t=>{if(t.chainId!==chain||t.type!=='TOKEN'||t.isTest===true)throw Error('Invalid token');return addr(t.address);}),apr:o.apr/100,status:'unsupported'};
+    const resolved=resolveMerklRules(op,o,'0x1111111111111111111111111111111111111111',now);
+    if(resolved.status!=='ready'||resolved.rules?.kind!=='aave-v3')throw Error('Unverified Aave supply rules');
+    return {id:op.id,name:op.name,chain,apr:op.apr,side:'supply',kind:'aave-v3-supply',v3:resolved.rules,target:'',offsets:[],tokens:[],url:`https://app.merkl.xyz/opportunities/${o.id}`,end:Math.min(...active.map(c=>Number(c.endTimestamp)))};
   }
   const borrow =
     o.type === 'AAVE_NET_BORROWING' || o.type === 'FLUIDVAULT_BORROW';
@@ -275,6 +285,7 @@ export function createMarketMerkl(
         (o) =>
           counts.get(o.id) === 1 &&
           [
+            'AAVE_SUPPLY',
             'AAVE_V4_HUB_NET_LENDING',
             'AAVE_V4_HUB_NET_BORROWING',
             'AAVE_NET_BORROWING',
@@ -391,6 +402,7 @@ export function createMarketMerkl(
           .filter((p) => p.end > now() / 1000)
           .map(async (p) => {
             if (p.kind === 'fluid') return p;
+            if(p.kind==='aave-v3-supply'){try{return {...p,v3:await verifyAaveV3Rules(p.v3!,client,networks[network].id,block)};}catch{incomplete=true;return null;}}
             if (p.kind === 'aave-v4') {
               try {
                 for (const hub of p.v4!.hubs) for (const asset of [...hub.supplyAssets,...hub.borrowAssets])
@@ -440,7 +452,12 @@ export function createMarketMerkl(
           if (!p) continue;
           let note: string;
           let maximumHealthFactor: number | undefined;
-          if (p.kind === 'aave-v4') {
+          if(p.kind==='aave-v3-supply'){
+            const rules=p.v3!;
+            if(!['Aave v3','Aave Horizon'].includes(m.protocol)||rules.pool!==m.market.toLowerCase()||rules.target.underlying!==supplied||rules.excludedBorrowings.some(t=>t.underlying===borrowed)||rules.maximumHealthFactor!==undefined&&!borrowed)continue;
+            maximumHealthFactor=rules.maximumHealthFactor;
+            note=`Verified Aave supply incentive for this pool and underlying asset.${maximumHealthFactor===undefined?'':` Requires borrowing and health factor at or below ${maximumHealthFactor}.`} Borrowing an excluded underlying disqualifies the position; other wallet positions and campaign time-weighting can affect eligibility.`;
+          } else if (p.kind === 'aave-v4') {
             if (m.protocol !== 'Aave v4' || !borrowed) continue;
             const route = m.route?.match(/^(0x[\da-f]{40})\/(\d+):(0x[\da-f]{40})\/(\d+)$/i);
             if (!route) continue;
