@@ -323,7 +323,7 @@ it('uses full controller and vault addresses in market links', async () => {
   const links = positionLinks(p.id, 'Ethereum', p.positions[0]);
   expect(links).toHaveLength(2);
   expect(links[0].address).toBe(vault);
-  expect(links[0].url).toContain(`/markets/${controller}/vault`);
+  expect(links[0].url).toBe(`https://www.curve.finance/lend/ethereum/markets/${controller}/vault`);
 });
 it('verifies ownership for liquidity and utilization alerts at the pinned block', async () => {
   const { client } = fixture(1, { loan: true });

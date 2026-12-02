@@ -63,7 +63,7 @@ export const curveMarketUrl = (
   controller: string,
   vault = false,
 ) =>
-  `https://www.curve.finance/llamalend/${network}/markets/${controller}${vault ? '/vault' : ''}`;
+  `https://www.curve.finance/lend/${network}/markets/${controller}${vault ? '/vault' : ''}`;
 export function createCurveReader(
   client: ChainClient,
   network: NetworkId,

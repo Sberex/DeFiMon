@@ -9,7 +9,7 @@ export function positionLinks(protocol: string, chain: ChainName, position: Posi
   if (protocol === 'curve-llamalend') {
     const controller = position.id.match(/^curve-(?:loan|vault)-(0x[0-9a-f]{40})$/i)?.[1];
     if (!controller || !contract(position.marketAddress)) return [];
-    const url = `https://www.curve.finance/llamalend/${network}/markets/${controller}`;
+    const url = `https://www.curve.finance/lend/${network}/markets/${controller}`;
     return position.depositOnly ? [{ label: 'Vault contract', address: position.marketAddress, url: `${url}/vault` }, { label: 'Market controller', address: controller, url }] : [{ label: 'Market controller', address: controller, url }];
   }
   if (protocol === 'lista') {

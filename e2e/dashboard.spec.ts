@@ -2268,11 +2268,11 @@ test('shows Curve loans and vault deposits with native rates, links and cheaper 
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
   await page.route('**/api/recommendations', route => {
     const targets = route.request().postDataJSON().targets;
-    return route.fulfill({ json: { checkedAt: new Date().toISOString(), coverage: [{ protocol: 'Curve LlamaLend', network: 'base', status: 'unsupported', message: 'No verified deployment.' }], alternatives: targets.filter((t: any) => t.borrowed).map((t: any) => ({ targetId: t.id, protocol: 'Curve LlamaLend', network: 'arbitrum', market: '0x3333333333333333333333333333333333333333', label: 'Curve cheaper WETH / USDC', supplyApr: 0, borrowApr: .03, lltv: null, block: '100', url: 'https://www.curve.finance/llamalend/arbitrum/markets/0x3333333333333333333333333333333333333333', liquidity: { amount: 50000, symbol: 'USDC', token: loan.address, note: 'Native controller liquidity' }, note: 'LLAMMA bands, no fixed LLTV.' })) } });
+    return route.fulfill({ json: { checkedAt: new Date().toISOString(), coverage: [{ protocol: 'Curve LlamaLend', network: 'base', status: 'unsupported', message: 'No verified deployment.' }], alternatives: targets.filter((t: any) => t.borrowed).map((t: any) => ({ targetId: t.id, protocol: 'Curve LlamaLend', network: 'arbitrum', market: '0x3333333333333333333333333333333333333333', label: 'Curve cheaper WETH / USDC', supplyApr: 0, borrowApr: .03, lltv: null, block: '100', url: 'https://www.curve.finance/lend/arbitrum/markets/0x3333333333333333333333333333333333333333', liquidity: { amount: 50000, symbol: 'USDC', token: loan.address, note: 'Native controller liquidity' }, note: 'LLAMMA bands, no fixed LLTV.' })) } });
   });
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const protocol = page.locator('.protocol.curve-llamalend'); await expect(protocol.getByRole('heading', { name: 'Curve LlamaLend · Ethereum' })).toBeVisible();
-  await expect(protocol.getByRole('link', { name: vault, exact: true })).toHaveAttribute('href', `https://www.curve.finance/llamalend/ethereum/markets/${controller}/vault`);
+  await expect(protocol.getByRole('link', { name: vault, exact: true })).toHaveAttribute('href', `https://www.curve.finance/lend/ethereum/markets/${controller}/vault`);
   await expect(protocol.locator('.vault-stats strong').nth(1)).toHaveText('≈ 12.00%');
   await expect(page.locator('.total-npl > strong')).toHaveText('≈ -$40.00');
   await page.getByRole('button', { name: 'Recommendations', exact: true }).click();
