@@ -83,6 +83,24 @@ describe('Aave v4 lending positions', () => {
     expect(result.positions.map(p => p.healthFactor)).toEqual([1.6, 1.6]);
     expect(result.positions[0].id).not.toBe(result.positions[1].id);
   });
+  it('recovers failed batched position and token reads individually at the same snapshot block', async () => {
+    const m = fixture(), original = m.client.readContract;
+    const retries: { functionName: string; blockNumber?: bigint; batch?: boolean }[] = [];
+    const failedFunctions = new Set(['getUserPosition', 'symbol']);
+    const client = { ...m.client, readContract: async (args: any) => {
+      if (failedFunctions.has(args.functionName)) {
+        retries.push(args);
+        if (args.batch !== false) throw Error('Multicall row unavailable');
+      }
+      return original(args);
+    } } as unknown as ChainClient;
+    const result = await readAaveV4(client, wallet, 123n, onlyMarket);
+    expect(result.status).toBe('ok');
+    expect(result.positions[0]).toMatchObject({ suppliedUsd: 30000, debtUsd: 15000.5 });
+    expect(result.positions[0].assets).toHaveLength(2);
+    expect(retries.filter(args => args.batch === false)).toHaveLength(4);
+    expect(retries.every(args => args.blockNumber === 123n)).toBe(true);
+  });
   it('isolates a failed market and retains successful balances without leaking provider details', async () => {
     const result = await readAaveV4(fixture({ failSecondMarket: true }).client, wallet, 123n, { spokes: [M1, M2], tokenizations: [] });
     expect(result.status).toBe('partial'); expect(result.positions).toHaveLength(2);

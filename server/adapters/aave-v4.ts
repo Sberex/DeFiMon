@@ -50,6 +50,18 @@ export function mergeV4Assets(assets: Asset[]): Asset[] {
 }
 
 export async function readAaveV4(client: ChainClient, wallet: Address, blockNumber: bigint, deployment: Deployment = deployed): Promise<ProtocolResult> {
+  // A provider can fail an individual Multicall row even after transport retries.
+  // Retry that read directly, preserving the verified snapshot block and args.
+  const batchedRead = client.readContract;
+  const readWithRetry = (async (parameters: Parameters<ChainClient['readContract']>[0]) => {
+    try { return await batchedRead(parameters); }
+    catch {
+      // readContract forwards call options, including the Multicall override.
+      const directParameters = { ...parameters, batch: false };
+      return batchedRead(directParameters);
+    }
+  }) as ChainClient['readContract'];
+  client = { ...client, readContract: readWithRetry };
   const warnings = new Set<string>();
   let verifiedChecks = 0;
   const rateCache = new Map<string, ReturnType<typeof readV4HubRates>>();
