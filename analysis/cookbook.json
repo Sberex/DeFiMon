@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-02T18:44:06.910Z",
+  "updatedAt": "2026-12-02T19:02:54.911Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -1784,6 +1784,111 @@
                   "Balances include accrued interest. Debt includes both ordinary borrowing and the additional risk-premium charge.",
                   "Health is read directly from Aave v4. Liquidation prices use the wallet’s stored collateral settings and assume other prices and balances stay fixed.",
                   "Amounts are combined when the same token appears in more than one reserve. Disabled collateral is excluded from the effective collateral factor."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "protocolId": "aave-v3",
+          "protocolName": "Aave v3",
+          "chain": "Plasma",
+          "checkedAt": "2026-12-02T19:02:54.911Z",
+          "blockNumber": "39262504",
+          "complete": true,
+          "positions": [
+            {
+              "snapshotAt": "2026-12-02T19:02:54.911Z",
+              "blockNumber": "39262504",
+              "apr": 0.21988591000123178,
+              "netValueUsd": 849364.8827160038,
+              "monthlyNplUsd": 15563.614179924833,
+              "verification": "verified",
+              "position": {
+                "collateralValueUsd": 10725243.10118279,
+                "liquidationModel": "unavailable",
+                "marketAddress": "0x925a2A7214Ed92428B5b1B090F80b25700095e12",
+                "id": "aave-main",
+                "label": "Plasma main market",
+                "suppliedUsd": 10725243.101182794,
+                "debtUsd": 9875878.21846679,
+                "healthFactor": 1.00998370610209,
+                "risk": "high",
+                "assets": [
+                  {
+                    "lltv": 0.78,
+                    "lltvNote": "Effective LLTV uses verified efficiency-mode category membership.",
+                    "supplyRate": {
+                      "apr": 0.04084987956328222,
+                      "note": "Current Aave v3 liquidity APR, without compounding or reward-token incentives."
+                    },
+                    "borrowRate": {
+                      "apr": 0.046368024124753285,
+                      "note": "Current Aave v3 borrowing APR; stable and variable debt are weighted by this wallet’s balances. Excludes reward-token incentives."
+                    },
+                    "symbol": "USDT0",
+                    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+                    "supplied": 0,
+                    "borrowed": 9886840.351575,
+                    "aaveVariableBorrowed": 9886840.351575,
+                    "priceUsd": 0.99889124,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null,
+                    "merklBorrowRate": {
+                      "apr": 0.00830172048376129,
+                      "estimated": true,
+                      "note": "Estimated Merkl incentives, paid separately from protocol interest. Headline rates, eligibility, caps and future earnings can change.",
+                      "components": [
+                        {
+                          "id": "699654958170586655",
+                          "name": "Borrow USDT0 on Aave",
+                          "listedApr": 0.00830172048376129,
+                          "appliedApr": 0.00830172048376129,
+                          "note": "Verified Aave pool and native receipt contracts. Net borrowing eligible share: 100.00%. Offsetting balances in this pool reduce rewards. Current balances approximate time-weighted eligibility."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "lltv": 0.93,
+                    "lltvNote": "Effective LLTV uses verified efficiency-mode category membership.",
+                    "supplyRate": {
+                      "apr": 0.004965155692616265,
+                      "note": "Current Aave v3 liquidity APR, without compounding or reward-token incentives."
+                    },
+                    "borrowRate": {
+                      "apr": null,
+                      "note": "Current interest rate could not be read. This is unknown, not zero."
+                    },
+                    "symbol": "USDe",
+                    "address": "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34",
+                    "supplied": 10737148.021423027,
+                    "borrowed": 0,
+                    "aaveVariableBorrowed": 0,
+                    "priceUsd": 0.99889124,
+                    "collateral": true,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null,
+                    "merklSupplyRate": {
+                      "apr": 0.0475,
+                      "estimated": true,
+                      "note": "Estimated Merkl incentives, paid separately from protocol interest. Headline rates, eligibility, caps and future earnings can change.",
+                      "components": [
+                        {
+                          "id": "8495869860536674397",
+                          "name": "Lend USDe on Aave (looping required)",
+                          "listedApr": 0.0475,
+                          "appliedApr": 0.0475,
+                          "note": "Verified Aave pool and native receipt contracts. Supply incentive paid separately from protocol interest. Requires borrowing and health factor at or below 2. Excluded borrowing-token conditions were checked. Current balances approximate time-weighted eligibility."
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "notes": [
+                  "Prices come from Aave v3’s own oracle. Each liquidation price assumes other prices and balances stay fixed.",
+                  "Efficiency mode is enabled. Health factor is read directly; per-asset liquidation price estimates are unavailable for this mode."
                 ]
               }
             }
