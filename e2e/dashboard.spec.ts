@@ -2371,8 +2371,8 @@ test('Leveraged Borrowing Strategy Search restricts token choices, models HF 1.0
   expect(await ordinary.evaluate(el => (el.compareDocumentPosition(document.querySelector('[aria-label="Leveraged Borrowing Strategy Search"]')!) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)).toBe(true);
   const supply = strategy.getByRole('combobox',{name:'Supply asset',exact:true});
   const borrow = strategy.getByRole('combobox',{name:'Borrow asset',exact:true});
-  await supply.fill('USDC'); await expect(strategy.getByRole('option',{name:'USDC Stablecoin',exact:true})).toHaveCount(0);
-  await expect(strategy.getByRole('button',{name:'Search',exact:true})).toBeDisabled();
+  await supply.fill('USDC'); await expect(strategy.getByRole('option',{name:'USDC Stablecoin',exact:true})).toHaveCount(1);
+  await expect(strategy.getByRole('button',{name:'Search',exact:true})).toBeEnabled();
   await supply.fill('sUsDa'); await strategy.getByRole('option',{name:'sUSDai Savings stablecoin',exact:true}).click();
   await borrow.fill('sUSDai'); await expect(strategy.getByRole('option',{name:'sUSDai Savings stablecoin',exact:true})).toHaveCount(0);
   await borrow.fill('USDC'); await strategy.getByRole('option',{name:'USDC Stablecoin',exact:true}).click();
@@ -2666,4 +2666,23 @@ test('includes verified Aave v4 USDe net-lending rewards in supply APR and NPL o
   await expect(supply.locator('.asset-rate')).toContainText('0.00%');
   await expect(supply.getByText('Merkl: +5.25%', { exact: true })).toHaveCount(0);
   await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ -$44.99 / month');
+});
+
+test('Leveraged search accepts USDe Stablecoin collateral and ranks Merkl-funded USDT and frxUSD strategies', async ({page})=>{
+ const {strategyMarket}=await import('../tests/fixtures/strategies');
+ const usde={address:'0x4c9edd5852cd905f086c759e8383e09bff1e68b3',name:'USDe',category:'Stablecoin' as const,intrinsicApr:0};
+ const markets=[strategyMarket({protocol:'Aave v4',market:'0xba1b3d55d249692b669a164024a838309b7508af',supplyAsset:usde,borrowAsset:{address:'0xdac17f958d2ee523a2206206994597c13d831ec7',name:'USDT',category:'Stablecoin'},supplyApr:.0000153,totalSupplyApr:.0525153,borrowApr:.0356,lltv:.93,merklSupplyApr:.0525,merklPrograms:[{id:'5823100896258797331',name:'Lend USDe on Aave V4',side:'supply',apr:.0525,url:'https://app.merkl.xyz/opportunities/5823100896258797331',note:'Requires health factor at or below 2.',endAt:'2026-12-10T00:00:00Z',maximumHealthFactor:2}]})];
+ markets.push({...markets[0],borrowAsset:{address:'0xcacd6fd266af91b8aed52accc382b4e165586e29',name:'frxUSD',category:'Stablecoin'},borrowApr:.0423});
+ await page.route('**/api/leveraged-strategies',route=>{expect(route.request().postDataJSON()).toEqual({supply:'USDe',borrow:null});return route.fulfill({json:{query:{supply:'USDe',borrow:null},checkedAt:new Date().toISOString(),coverage:[],messages:[],markets}})});
+ await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();
+ const section=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true});
+ await section.getByRole('combobox',{name:'Supply asset',exact:true}).fill('USD');
+ await section.getByRole('option',{name:'USDe Stablecoin',exact:true}).click();
+ await section.getByRole('button',{name:'Search',exact:true}).click();
+ await expect(section.getByRole('heading',{name:'2 markets found',exact:true})).toBeVisible();
+ const rows=section.locator('tbody tr');await expect(rows).toHaveCount(2);
+ await expect(rows.first().locator('td').last()).toContainText('22.73%');
+ await expect(rows.last().locator('td').last()).toContainText('15.81%');
+ await expect(rows.first().locator('td').nth(2)).toContainText('5.25%');
+ await expect(rows.first().locator('td').nth(4)).toContainText('3.56%');
 });

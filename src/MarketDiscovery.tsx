@@ -355,7 +355,7 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
                           <p>{market.supplyRateNote}</p>
                         </details>
                       )}
-                      {market.supplyAsset.intrinsicApr !== 0 && (
+                      {(market.supplyAsset.intrinsicApr !== 0 || !!market.merklSupplyApr) && (
                         <small>
                           Protocol: {percent(market.supplyApr)}
                           <br />
@@ -531,8 +531,8 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
       <p className="recommendations-intro">
         {strategy ? (
           <>
-            Find Savings stablecoin collateral with verified intrinsic APR above
-            Stablecoin borrow APR. Target health factor: 1.02 or higher.
+            Find Stablecoin or Savings stablecoin collateral with verified total
+            supply APR above effective Stablecoin borrow APR. Target health factor: 1.02 or higher.
             Verified eligible Aave eMode is selected when it improves APR. Debt
             / collateral = min(LLTV / 1.02, maximum entry LTV); APR = (Supply
             APR − Borrow APR × debt ratio) / (1 − debt ratio). Supply APR

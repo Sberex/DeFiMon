@@ -40,6 +40,7 @@ export interface DiscoveryMarket extends MarketAlternative {
     url: string;
     note: string;
     endAt: string;
+    maximumHealthFactor?: number;
   }[];
   modelledApr?: number;
   modelledDebtRatio?: number;

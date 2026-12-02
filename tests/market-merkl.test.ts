@@ -202,3 +202,25 @@ it('counts Aave net lending only when the displayed borrowing does not offset th
   expect(r.markets[0].totalSupplyApr).toBeGreaterThan(0.0497);
   expect(r.markets[1].merklPrograms).toBeUndefined();
 });
+
+it('discovers USDe Aave v4 net-lending rewards for USDT and frxUSD pairs using verified Hub assets and the campaign Spoke', async () => {
+  const {v4LendingFixture,ethenaHub,ethenaSpoke,usde}=await import('./fixtures/merkl-v4-lending');
+  const f=v4LendingFixture(),timestamp=Date.now();
+  const program={...f.raw.opportunity,...f.campaign,aprRecord:{timestamp:String(timestamp/1000)}};
+  const fetcher=(async (url:unknown)=>new Response(JSON.stringify(String(url).includes('/opportunities?')?[program]:program))) as typeof fetch;
+  const c={readContract:vi.fn(async()=>[usde,18])} as unknown as ChainClient;
+  const apply=createMarketMerkl({fetcher,now:()=>timestamp});
+  const m=strategyMarket({protocol:'Aave v4',market:ethenaSpoke,route:`${ethenaHub.toLowerCase()}/3:${ethenaHub.toLowerCase()}/6`,supplyAsset:{address:usde,name:'USDe',category:'Stablecoin',intrinsicApr:0},borrowAsset:{address:'0xdAC17F958D2ee523a2206206994597C13D831ec7',name:'USDT',category:'Stablecoin'},supplyApr:.0000153,totalSupplyApr:.0000153,borrowApr:.0356,lltv:.93});
+  const frx={...m,route:`${ethenaHub.toLowerCase()}/3:0xcca852bc40e560adc3b1cc58ca5b55638ce826c9/9`,borrowApr:.0423,borrowAsset:{address:'0xcacd6fd266af91b8aed52accc382b4e165586e29',name:'frxUSD',category:'Stablecoin' as const}};
+  const result=await apply([m,frx,{...m,market:usde},{...m,route:`${ethenaHub.toLowerCase()}/4:${ethenaHub.toLowerCase()}/6`},{...m,borrowAsset:m.supplyAsset,route:`${ethenaHub.toLowerCase()}/3:${ethenaHub.toLowerCase()}/3`}],c,'ethereum',123n);
+  expect(result.markets.slice(0,2).map(m=>m.totalSupplyApr)).toEqual([.0525153,.0525153]);
+  expect(result.markets[0].merklPrograms?.[0]).toMatchObject({side:'supply',apr:.0525,maximumHealthFactor:2});
+  expect(result.markets.slice(2).every(m=>!m.merklSupplyApr)).toBe(true);
+  const {leveragedMarkets}=await import('../src/leveraged-strategies');
+  const strategies=leveragedMarkets(result.markets);expect(strategies).toHaveLength(2);
+  expect(strategies[0].modelledApr).toBeGreaterThan(strategies[1].modelledApr);
+  const restricted=structuredClone(program);restricted.campaigns[0].params.whitelist=['0x1111111111111111111111111111111111111111'];
+  expect(()=>parseMarketMerklProgram(restricted,1,timestamp/1000)).toThrow();
+  const bad={readContract:async()=>['0x1111111111111111111111111111111111111111',18]} as unknown as ChainClient;
+  expect((await apply([m],bad,'ethereum',123n)).markets[0].merklSupplyApr).toBeUndefined();
+});

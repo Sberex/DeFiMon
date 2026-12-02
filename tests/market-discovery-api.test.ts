@@ -94,7 +94,7 @@ it('validates leveraged searches and shares cached reader work while filtering s
   const { strategyMarket } = await import('./fixtures/strategies');
   const strategyPost = (body: unknown) => fetch(`${base}/api/leveraged-strategies`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const before = load.mock.calls.length;
-  for (const body of [{ supply: 'USDC', borrow: null }, { supply: 'sUSDai', borrow: 'sUSDai' }, { supply: null, borrow: null, healthFactor: 2 }]) expect((await strategyPost(body)).status).toBe(400);
+  for (const body of [{ supply: 'WETH', borrow: null }, { supply: 'sUSDai', borrow: 'sUSDai' }, { supply: null, borrow: null, healthFactor: 2 }]) expect((await strategyPost(body)).status).toBe(400);
   expect(load.mock.calls.length).toBe(before);
   const query = { supply: 'sUSDai', borrow: null };
   load.mockResolvedValueOnce({ query, checkedAt: '2026-11-27T00:00:00Z', markets: [strategyMarket(), strategyMarket({ borrowApr: .1 })], coverage: [], messages: [] });

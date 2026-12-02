@@ -10,7 +10,7 @@ import config from '../config/token-matches.json';
 import { strategyMarket } from './fixtures/strategies';
 it('restricts configurable token choices and wildcard queries by category and oracle availability', () => {
   expect(strategySupplyChoices.some((t) => t.id === 'sUSDai')).toBe(true);
-  expect(strategySupplyChoices.some((t) => t.id === 'USDC')).toBe(false);
+  expect(strategySupplyChoices.some((t) => t.id === 'USDC')).toBe(true);
   expect(strategyBorrowChoices.some((t) => t.id === 'USDC')).toBe(true);
   expect(strategyBorrowChoices.some((t) => t.id === 'sUSDai')).toBe(false);
   const missing = Object.entries(config).find(
@@ -24,7 +24,6 @@ it('restricts configurable token choices and wildcard queries by category and or
     borrow: null,
   });
   for (const query of [
-    { supply: 'USDC', borrow: null },
     { supply: null, borrow: 'sUSDai' },
     { supply: missing![0], borrow: 'USDC' },
   ])
@@ -42,15 +41,10 @@ it('models net equity APR at HF 1.02, including intrinsic and protocol yield wit
   ).toBeCloseTo(0.35875, 12);
   expect(market.modelledApr).toBeUndefined();
 });
-it('requires verified intrinsic advantage, fixed LLTV and a config-address-matched simple borrowing pair', () => {
+it('requires verified total supply advantage, fixed LLTV and a config-address-matched simple borrowing pair', () => {
   const m = strategyMarket();
   for (const patch of [
     { supplyAsset: { ...m.supplyAsset, intrinsicApr: null } },
-    { supplyAsset: { ...m.supplyAsset, intrinsicApr: 0.04 } },
-    {
-      supplyAsset: { ...m.supplyAsset, intrinsicApr: 0.03 },
-      totalSupplyApr: 0.5,
-    },
     { supplyAsset: { ...m.supplyAsset, address: '0x' + 'a'.repeat(40) } },
     { borrowAsset: { ...m.borrowAsset!, address: '0x' + 'b'.repeat(40) } },
     { borrowAsset: null },
@@ -58,6 +52,7 @@ it('requires verified intrinsic advantage, fixed LLTV and a config-address-match
     { borrowApr: NaN },
     { borrowApr: -0.01 },
     { totalSupplyApr: null },
+    { totalSupplyApr: .04 },
     { lltv: null },
     { lltv: 0 },
     { lltv: 1.01 },
@@ -113,4 +108,13 @@ it('uses verified Merkl-adjusted rates in qualification and permits incentive-dr
   expect(leveragedMarkets([market])[0].modelledApr).toBeCloseTo((.08-.03*.86/1.02)/(1-.86/1.02),12);
   expect(leveragedMarkets([strategyMarket({ protocolBorrowApr: .03, merklBorrowApr: .04, borrowApr: -.01 })])).toHaveLength(1);
   expect(leveragedMarkets([strategyMarket({ protocolBorrowApr: .03, merklBorrowApr: .04, borrowApr: -.5 })])).toHaveLength(0);
+});
+
+it('includes configured Stablecoin collateral with protocol and Merkl yield and applies campaign HF limits', () => {
+  const market = strategyMarket({ supplyAsset:{address:'0x4c9edd5852cd905f086c759e8383e09bff1e68b3',name:'USDe',category:'Stablecoin',intrinsicApr:0}, supplyApr:.0000153,totalSupplyApr:.0525153,borrowApr:.0356,lltv:.93,merklSupplyApr:.0525 });
+  expect(validateStrategyQuery({supply:'USDe',borrow:'USDT'})).toEqual({supply:'USDe',borrow:'USDT'});
+  const result=leveragedMarkets([market]); expect(result).toHaveLength(1);
+  expect(result[0].modelledApr).toBeCloseTo((.0525153-.0356*(.93/1.02))/(1-.93/1.02));
+  expect(leveragedMarkets([{...market,totalSupplyApr:.0000153}])).toEqual([]);
+  expect(leveragedMarkets([{...market,merklPrograms:[{id:'campaign',name:'Conditional',side:'supply',apr:.0525,url:'https://app.merkl.xyz/',note:'HF constraint',endAt:'2026-12-10T00:00:00Z',maximumHealthFactor:1.01}]}])).toEqual([]);
 });

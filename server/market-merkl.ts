@@ -3,7 +3,8 @@ import type {
   DiscoveryMarket,
   DiscoveryResult,
 } from '../src/market-discovery.js';
-import type { NetworkId } from '../src/types.js';
+import { resolveMerklRules } from './merkl-apr.js';
+import type { MerklOpportunity, NetworkId } from '../src/types.js';
 import { networks } from './networks.js';
 import type { ChainClient } from './rpc.js';
 type Obj = Record<string, any>;
@@ -36,7 +37,8 @@ interface Program {
   end: number;
   chain: number;
   side: 'supply' | 'borrow';
-  kind: 'aave-net' | 'fluid';
+  kind: 'aave-net' | 'fluid' | 'aave-v4';
+  v4?: Exclude<MerklOpportunity['rules'], { kind: 'fluid-vault' } | undefined>;
   target: string;
   offsets: string[];
   tokens: { wrapper: string; underlying: string }[];
@@ -63,6 +65,22 @@ export function parseMarketMerklProgram(
   const record = Number(obj(o.aprRecord).timestamp);
   if (!Number.isFinite(record) || record > now + 300 || now - record > 172800)
     throw Error('Stale Merkl APR');
+  if (protocol === 'aave' && ['AAVE_V4_HUB_NET_LENDING', 'AAVE_V4_HUB_NET_BORROWING'].includes(o.type)) {
+    const lending = o.type === 'AAVE_V4_HUB_NET_LENDING';
+    if (o.action !== (lending ? 'LEND' : 'BORROW')) throw Error('Invalid campaign side');
+    // Discovery has no wallet identity, so restricted or forwarded campaigns
+    // cannot be assumed eligible for a potential position.
+    for (const c of list(o.campaigns).filter(c => Number(c.startTimestamp) <= now && Number(c.endTimestamp) > now)) {
+      for (const key of ['whitelist', 'blacklist', 'forwarders', 'forwardingList'])
+        if (c.params?.[key] !== undefined && list(c.params[key]).length) throw Error('Wallet-specific eligibility');
+      const allowed = ['hubs','hooks','duration','blacklist','whitelist','forwarders','forwardingList','forwardingEnabled','symbolRewardToken','decimalsRewardToken','computeScoreParameters','distributionMethodParameters'];
+      if (Object.keys(obj(c.params)).some(k => !allowed.includes(k))) throw Error('Unsupported campaign condition');
+    }
+    const op: MerklOpportunity = { id:o.id, type:o.type, chainId:chain, protocol:'aave', identifier:o.identifier, name:o.name, tokens:list(o.tokens).map(t => { if(t.chainId !== chain || t.type !== 'TOKEN' || t.isTest === true) throw Error('Invalid token'); return addr(t.address); }), action:lending?'LEND':'BORROW', apr:o.apr/100, status:'unsupported' };
+    const resolved = resolveMerklRules(op, o, '0x1111111111111111111111111111111111111111', now);
+    if (resolved.status !== 'ready' || !resolved.rules || resolved.rules.kind === 'fluid-vault') throw Error('Unverified Aave v4 campaign');
+    return { id:op.id, name:op.name, chain, apr:op.apr, side:lending?'supply':'borrow', kind:'aave-v4', v4:resolved.rules, target:'', offsets:[], tokens:[], url:`https://app.merkl.xyz/opportunities/${o.id}`, end:Math.min(...list(o.campaigns).filter(c=>Number(c.startTimestamp)<=now && Number(c.endTimestamp)>now).map(c=>Number(c.endTimestamp))) };
+  }
   const borrow =
     o.type === 'AAVE_NET_BORROWING' || o.type === 'FLUIDVAULT_BORROW';
   const fluid =
@@ -257,6 +275,8 @@ export function createMarketMerkl(
         (o) =>
           counts.get(o.id) === 1 &&
           [
+            'AAVE_V4_HUB_NET_LENDING',
+            'AAVE_V4_HUB_NET_BORROWING',
             'AAVE_NET_BORROWING',
             'AAVE_NET_LENDING',
             'FLUIDVAULT_BORROW',
@@ -360,11 +380,24 @@ export function createMarketMerkl(
           );
         return wrappers.get(wrapper)!;
       }
+      const hubAssets = new Map<string, Promise<string>>();
+      function verifyHub(hub: string, id: string) {
+        const key = `${hub}:${id}`;
+        if (!hubAssets.has(key)) hubAssets.set(key, client.readContract({ address:hub as Address, abi:parseAbi(['function getAssetUnderlyingAndDecimals(uint256) view returns(address,uint8)']), functionName:'getAssetUnderlyingAndDecimals', args:[BigInt(id)], blockNumber:block }).then(value=>addr(value[0])));
+        return hubAssets.get(key)!;
+      }
       const verified = await Promise.all(
         programs
           .filter((p) => p.end > now() / 1000)
           .map(async (p) => {
             if (p.kind === 'fluid') return p;
+            if (p.kind === 'aave-v4') {
+              try {
+                for (const hub of p.v4!.hubs) for (const asset of [...hub.supplyAssets,...hub.borrowAssets])
+                  if (await verifyHub(hub.address, asset.id) !== addr(asset.token)) throw Error('Hub token mismatch');
+                return p;
+              } catch { incomplete = true; return null; }
+            }
             try {
               for (const token of p.tokens) {
                 const native = await verify(token.wrapper);
@@ -406,7 +439,22 @@ export function createMarketMerkl(
         for (const p of verified) {
           if (!p) continue;
           let note: string;
-          if (p.kind === 'fluid') {
+          let maximumHealthFactor: number | undefined;
+          if (p.kind === 'aave-v4') {
+            if (m.protocol !== 'Aave v4' || !borrowed) continue;
+            const route = m.route?.match(/^(0x[\da-f]{40})\/(\d+):(0x[\da-f]{40})\/(\d+)$/i);
+            if (!route) continue;
+            const rules = p.v4!;
+            const matches = (hub:string, id:string, token:string, side:'supplyAssets'|'borrowAssets') => rules.hubs.some(h=>addr(h.address)===hub.toLowerCase() && h[side].some(a=>a.id===id && addr(a.token)===token));
+            const supplyMatch = matches(route[1],route[2],supplied,'supplyAssets');
+            const borrowMatch = matches(route[3],route[4],borrowed,'borrowAssets');
+            if (p.side === 'supply' ? !supplyMatch || borrowMatch : !borrowMatch || supplyMatch) continue;
+            if (rules.kind === 'aave-v4-net-lend' && rules.healthFactorHooks.length) {
+              if (rules.healthFactorHooks.some(h=>addr(h.spoke)!==m.market.toLowerCase())) continue;
+              maximumHealthFactor = Math.min(...rules.healthFactorHooks.map(h=>h.maximum));
+            }
+            note = `Aave v4 net-${p.side === 'supply' ? 'lending' : 'borrowing'} incentive for these exact Hub assets. Assumes only this pair; other qualifying supplies or debts can reduce rewards.${maximumHealthFactor === undefined ? '' : ` Requires borrowing in this Spoke with health factor at or below ${maximumHealthFactor}.`} Campaign time-weighting and eligibility apply.`;
+          } else if (p.kind === 'fluid') {
             if (
               m.protocol !== 'Fluid' ||
               m.market.toLowerCase() !== p.target ||
@@ -452,6 +500,7 @@ export function createMarketMerkl(
             url: p.url,
             note,
             endAt: new Date(p.end * 1000).toISOString(),
+            ...(maximumHealthFactor === undefined ? {} : { maximumHealthFactor }),
           });
         }
         if (!applied.length) return m;
