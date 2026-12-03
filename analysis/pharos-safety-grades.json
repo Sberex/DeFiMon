@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796285869,
+  "asOfSec": 1796289488,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -61,7 +61,7 @@
     {
       "id": "asusdf-astherus",
       "grade": "F",
-      "score": 45,
+      "score": 38,
       "ratingStatus": "rated"
     },
     {
@@ -199,7 +199,7 @@
     {
       "id": "busd0-usual",
       "grade": "D",
-      "score": 43,
+      "score": 42,
       "ratingStatus": "rated"
     },
     {
@@ -295,7 +295,7 @@
     {
       "id": "crvusd-curve",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -403,7 +403,7 @@
     {
       "id": "ethenausdc-steakhouse",
       "grade": "C+",
-      "score": 62,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -517,7 +517,7 @@
     {
       "id": "fliteusd-fluid",
       "grade": "C+",
-      "score": 61,
+      "score": 50,
       "ratingStatus": "rated"
     },
     {
@@ -949,7 +949,7 @@
     {
       "id": "myrc-blox",
       "grade": "B+",
-      "score": 75,
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
@@ -966,7 +966,7 @@
     },
     {
       "id": "nusd-nexus",
-      "grade": "F",
+      "grade": "C",
       "score": 57,
       "ratingStatus": "rated"
     },
@@ -1123,7 +1123,7 @@
     {
       "id": "scrvusd-curve",
       "grade": "C",
-      "score": 59,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1405,7 +1405,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 54,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -1530,7 +1530,7 @@
     },
     {
       "id": "tusd-trueusd",
-      "grade": "B",
+      "grade": "C+",
       "score": 60,
       "ratingStatus": "rated"
     },
@@ -1555,7 +1555,7 @@
     {
       "id": "usd0-usual",
       "grade": "C-",
-      "score": 53,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1633,13 +1633,13 @@
     {
       "id": "usdf-astherus",
       "grade": "D",
-      "score": 50,
+      "score": 43,
       "ratingStatus": "rated"
     },
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 59,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1945,7 +1945,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 52,
+      "score": 45,
       "ratingStatus": "rated"
     },
     {
