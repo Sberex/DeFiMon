@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796318310,
+  "asOfSec": 1796321899,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -37,13 +37,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 23,
+      "score": 25,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 13,
+      "score": 15,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -421,7 +421,7 @@
     {
       "id": "eurc-circle",
       "grade": "A",
-      "score": 83,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
@@ -504,7 +504,7 @@
     },
     {
       "id": "feusd-felix",
-      "grade": "C",
+      "grade": "B-",
       "score": 69,
       "ratingStatus": "rated"
     },
@@ -522,7 +522,7 @@
     },
     {
       "id": "frax-frax",
-      "grade": "D",
+      "grade": "C-",
       "score": 50,
       "ratingStatus": "rated"
     },
@@ -691,12 +691,12 @@
     {
       "id": "honey-berachain",
       "grade": "C-",
-      "score": 55,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
       "id": "hyperusdca-hyperithm",
-      "grade": "C-",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -919,7 +919,7 @@
     {
       "id": "msusd-metronome",
       "grade": "F",
-      "score": 10,
+      "score": 0,
       "ratingStatus": "rated"
     },
     {
@@ -966,7 +966,7 @@
     },
     {
       "id": "nusd-nexus",
-      "grade": "C",
+      "grade": "F",
       "score": 19,
       "ratingStatus": "rated"
     },
@@ -1086,7 +1086,7 @@
     },
     {
       "id": "rusd-reservoir",
-      "grade": "C-",
+      "grade": "C+",
       "score": 62,
       "ratingStatus": "rated"
     },
@@ -1099,7 +1099,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1260,14 +1260,14 @@
     },
     {
       "id": "srusd-reservoir",
-      "grade": "D",
+      "grade": "C",
       "score": 57,
       "ratingStatus": "rated"
     },
     {
       "id": "srusde-strata",
       "grade": "D",
-      "score": 48,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -1399,7 +1399,7 @@
     {
       "id": "susde-ethena",
       "grade": "C-",
-      "score": 53,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1531,13 +1531,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 51,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1567,7 +1567,7 @@
     {
       "id": "usd3-3jane",
       "grade": "C-",
-      "score": 54,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -1627,7 +1627,7 @@
     {
       "id": "usde-ethena",
       "grade": "C",
-      "score": 58,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1740,7 +1740,7 @@
     },
     {
       "id": "usdp-parallel",
-      "grade": "B-",
+      "grade": "C",
       "score": 58,
       "ratingStatus": "rated"
     },
@@ -1812,7 +1812,7 @@
     },
     {
       "id": "usdso-somnia",
-      "grade": "C",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -1837,7 +1837,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1908,7 +1908,7 @@
     },
     {
       "id": "ussd-sonic-labs",
-      "grade": "C",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -2034,7 +2034,7 @@
     },
     {
       "id": "wsrusd-reservoir",
-      "grade": "D",
+      "grade": "C-",
       "score": 52,
       "ratingStatus": "rated"
     },
@@ -2065,7 +2065,7 @@
     {
       "id": "xaut-tether",
       "grade": "A-",
-      "score": 82,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
