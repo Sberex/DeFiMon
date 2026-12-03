@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-03T15:30:08.032Z",
+  "updatedAt": "2026-12-03T15:30:08.812Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -10,25 +10,25 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-02T20:36:52.516Z",
-          "blockNumber": "26544868",
+          "checkedAt": "2026-12-03T15:30:08.812Z",
+          "blockNumber": "26550517",
           "complete": false,
           "positions": [
             {
-              "snapshotAt": "2026-12-02T20:36:52.516Z",
-              "blockNumber": "26544868",
-              "apr": 0.220076621327684,
-              "netValueUsd": 76580.630638942,
-              "monthlyNplUsd": 1404.4672041801396,
+              "snapshotAt": "2026-12-03T15:30:08.812Z",
+              "blockNumber": "26550517",
+              "apr": 0.2172185839094441,
+              "netValueUsd": 76416.72075089905,
+              "monthlyNplUsd": 1383.2609890428103,
               "verification": "verified",
               "position": {
                 "marketAddress": "0xba1B3D55D249692b669A164024A838309B7508AF",
                 "liquidationModel": "linear",
                 "id": "aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF",
                 "label": "Aave v4 · ETHENA ECOSYSTEM",
-                "suppliedUsd": 935210.3738334705,
-                "debtUsd": 858629.7431945285,
-                "healthFactor": 1.0129460976150704,
+                "suppliedUsd": 934809.7242306623,
+                "debtUsd": 858393.0034797633,
+                "healthFactor": 1.012791390435665,
                 "risk": "high",
                 "assets": [
                   {
@@ -36,12 +36,12 @@
                       {
                         "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
                         "assetId": "3",
-                        "supplied": 936346.2367263185,
+                        "supplied": 936346.2684572006,
                         "borrowed": 0
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.000015725108117616703,
+                      "apr": 0.000015666905378839163,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
@@ -50,13 +50,13 @@
                     },
                     "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
                     "symbol": "USDe",
-                    "supplied": 936346.2367263185,
+                    "supplied": 936346.2684572006,
                     "borrowed": 0,
-                    "priceUsd": 0.99878692,
+                    "priceUsd": 0.998359,
                     "collateral": true,
                     "liquidationThreshold": 0.93,
-                    "liquidationPriceUsd": 0.9860217857115918,
-                    "collateralSupplied": 936346.2367263185,
+                    "liquidationPriceUsd": 0.9857498883067553,
+                    "collateralSupplied": 936346.2684572006,
                     "lltvNote": "Effective liquidation factor weighted by supplied balances across this token’s reserves; excludes disabled collateral.",
                     "merklSupplyRate": {
                       "apr": 0.0525,
@@ -79,23 +79,23 @@
                         "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
                         "assetId": "6",
                         "supplied": 0,
-                        "borrowed": 607956.540874
+                        "borrowed": 608003.890782
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.020686333666586693,
+                      "apr": 0.021633322419432523,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
-                      "apr": 0.03560503885255576,
+                      "apr": 0.03641069097449226,
                       "note": "Current effective borrowing APR on total debt, including the wallet’s stored risk-premium shares.",
                       "estimated": true
                     },
                     "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
                     "symbol": "USDT",
                     "supplied": 0,
-                    "borrowed": 607956.540874,
-                    "priceUsd": 0.99878692,
+                    "borrowed": 608003.890782,
+                    "priceUsd": 0.998359,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
@@ -107,23 +107,23 @@
                         "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
                         "assetId": "9",
                         "supplied": 0,
-                        "borrowed": 251471.63130293525
+                        "borrowed": 251494.54459228393
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.028736669801946547,
+                      "apr": 0.02741817406347707,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
-                      "apr": 0.04231954654406098,
+                      "apr": 0.04133673169244761,
                       "note": "Current effective borrowing APR on total debt, including the wallet’s stored risk-premium shares.",
                       "estimated": true
                     },
                     "address": "0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29",
                     "symbol": "frxUSD",
                     "supplied": 0,
-                    "borrowed": 251471.63130293525,
-                    "priceUsd": 0.99975771,
+                    "borrowed": 251494.54459228393,
+                    "priceUsd": 0.99957177,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
