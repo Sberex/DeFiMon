@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796278683,
+  "asOfSec": 1796282324,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -295,7 +295,7 @@
     {
       "id": "crvusd-curve",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -373,13 +373,13 @@
     {
       "id": "dusd-dialectic",
       "grade": "D",
-      "score": 47,
+      "score": 46,
       "ratingStatus": "rated"
     },
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -739,7 +739,7 @@
     {
       "id": "iusd-infinifi",
       "grade": "C",
-      "score": 57,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -919,7 +919,7 @@
     {
       "id": "msusd-metronome",
       "grade": "F",
-      "score": 10,
+      "score": 0,
       "ratingStatus": "rated"
     },
     {
@@ -1123,7 +1123,7 @@
     {
       "id": "scrvusd-curve",
       "grade": "C",
-      "score": 59,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1219,7 +1219,7 @@
     {
       "id": "siusd-infinifi",
       "grade": "D",
-      "score": 47,
+      "score": 46,
       "ratingStatus": "rated"
     },
     {
@@ -1429,7 +1429,7 @@
     {
       "id": "susn-noon",
       "grade": "C-",
-      "score": 53,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1494,7 +1494,7 @@
     },
     {
       "id": "tgbp-tokenised",
-      "grade": "C+",
+      "grade": "C",
       "score": 57,
       "ratingStatus": "rated"
     },
@@ -1530,7 +1530,7 @@
     },
     {
       "id": "tusd-trueusd",
-      "grade": "C+",
+      "grade": "B",
       "score": 71,
       "ratingStatus": "rated"
     },
@@ -1561,13 +1561,13 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 68,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
       "id": "usd3-3jane",
       "grade": "C-",
-      "score": 55,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
