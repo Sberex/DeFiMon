@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796329094,
+  "asOfSec": 1796332688,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -37,13 +37,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 15,
+      "score": 16,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 5,
+      "score": 6,
       "ratingStatus": "rated"
     },
     {
@@ -295,7 +295,7 @@
     {
       "id": "crvusd-curve",
       "grade": "C+",
-      "score": 64,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -697,7 +697,7 @@
     {
       "id": "hyperusdca-hyperithm",
       "grade": "C",
-      "score": 59,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -853,7 +853,7 @@
     {
       "id": "lusd-liquity",
       "grade": "A",
-      "score": 84,
+      "score": 82,
       "ratingStatus": "rated"
     },
     {
@@ -967,7 +967,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 57,
+      "score": 19,
       "ratingStatus": "rated"
     },
     {
@@ -1075,7 +1075,7 @@
     {
       "id": "reusd-resupply",
       "grade": "C-",
-      "score": 50,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -1087,7 +1087,7 @@
     {
       "id": "rusd-reservoir",
       "grade": "C+",
-      "score": 62,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1099,7 +1099,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1123,7 +1123,7 @@
     {
       "id": "scrvusd-curve",
       "grade": "C",
-      "score": 59,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1255,13 +1255,13 @@
     {
       "id": "sreusd-resupply",
       "grade": "D",
-      "score": 45,
+      "score": 44,
       "ratingStatus": "rated"
     },
     {
       "id": "srusd-reservoir",
       "grade": "C",
-      "score": 57,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -1531,18 +1531,18 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 51,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
       "id": "usat-tether",
-      "grade": "B+",
+      "grade": "A",
       "score": 84,
       "ratingStatus": "rated"
     },
@@ -1567,7 +1567,7 @@
     {
       "id": "usd3-3jane",
       "grade": "C",
-      "score": 55,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1741,7 +1741,7 @@
     {
       "id": "usdp-parallel",
       "grade": "C",
-      "score": 58,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1807,7 +1807,7 @@
     {
       "id": "usdsm-stable-mint",
       "grade": "C",
-      "score": 55,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1837,7 +1837,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -2035,7 +2035,7 @@
     {
       "id": "wsrusd-reservoir",
       "grade": "C-",
-      "score": 52,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -2065,7 +2065,7 @@
     {
       "id": "xaut-tether",
       "grade": "A-",
-      "score": 82,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
@@ -2191,7 +2191,7 @@
     {
       "id": "zchf-frankencoin",
       "grade": "A",
-      "score": 84,
+      "score": 82,
       "ratingStatus": "rated"
     },
     {
