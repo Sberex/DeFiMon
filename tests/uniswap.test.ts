@@ -418,3 +418,73 @@ it("bounds and expires remembered NFT identities, isolated by chain and wallet",
   expect(cache.get("ethereum", "wallet0")).toEqual([]);
   expect(cache.get("ethereum", "wallet200")).toEqual([200n]);
 });
+
+it("recovers v4 ownership from RPC transfer history when NFT APIs miss the wallet", async () => {
+  const f = fixture();
+  f.discover.mockResolvedValue({
+    v2: [],
+    v4: [],
+    v2Complete: true,
+    v4Complete: false,
+  });
+  const request = vi.fn(async () => ({
+    transfers: [
+      {
+        category: "erc721",
+        to: wallet,
+        rawContract: { address: d.v4Manager },
+        blockNum: "0x70",
+        erc721TokenId: "0x63",
+      },
+    ],
+  }));
+  f.client.request = request as any;
+  const result = await readUniswap(f.client, wallet, 123n, "ethereum", f);
+  expect(result[2].status).toBe("ok");
+  expect(result[2].positions[0].id).toBe("99");
+  expect(result[2].positions[0].netValueUsd).toBeGreaterThan(0);
+  expect(request).toHaveBeenCalledWith(
+    expect.objectContaining({
+      method: "alchemy_getAssetTransfers",
+      params: [
+        expect.objectContaining({
+          toBlock: "0x7b",
+          toAddress: wallet,
+          contractAddresses: [d.v4Manager],
+        }),
+      ],
+    }),
+  );
+});
+
+it("rejects foreign or future NFT transfer records and does not fabricate empty holdings", async () => {
+  for (const override of [
+    { to: a },
+    { rawContract: { address: a } },
+    { blockNum: "0x80" },
+  ]) {
+    const f = fixture();
+    f.discover.mockResolvedValue({
+      v2: [],
+      v4: [],
+      v2Complete: true,
+      v4Complete: false,
+    });
+    f.client.request = vi.fn(async () => ({
+      transfers: [
+        {
+          category: "erc721",
+          to: wallet,
+          rawContract: { address: d.v4Manager },
+          blockNum: "0x70",
+          erc721TokenId: "0x63",
+          ...override,
+        },
+      ],
+    })) as any;
+    const result = await readUniswap(f.client, wallet, 123n, "ethereum", f);
+    expect(result[2].positions).toEqual([]);
+    expect(result[2].status).toBe("error");
+    expect(result[2].message).toContain("verified 0 of 1");
+  }
+});
