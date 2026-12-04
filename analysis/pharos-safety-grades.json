@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796408279,
+  "asOfSec": 1796411839,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -37,13 +37,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 14,
+      "score": 12,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 4,
+      "score": 2,
       "ratingStatus": "rated"
     },
     {
@@ -181,7 +181,7 @@
     {
       "id": "btcusd-btcfi",
       "grade": "D",
-      "score": 17,
+      "score": 45,
       "ratingStatus": "rated"
     },
     {
@@ -211,7 +211,7 @@
     {
       "id": "cadd-cad-digital",
       "grade": "A-",
-      "score": 80,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
@@ -540,7 +540,7 @@
     },
     {
       "id": "ftusd-flying-tulip",
-      "grade": "C-",
+      "grade": "C+",
       "score": 62,
       "ratingStatus": "rated"
     },
@@ -1099,7 +1099,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1111,7 +1111,7 @@
     {
       "id": "sbc-brale",
       "grade": "C",
-      "score": 59,
+      "score": 70,
       "ratingStatus": "rated"
     },
     {
@@ -1405,7 +1405,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 54,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -1561,7 +1561,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 59,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
@@ -1639,7 +1639,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 59,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1837,7 +1837,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 54,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -1945,7 +1945,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 52,
+      "score": 45,
       "ratingStatus": "rated"
     },
     {
@@ -2065,7 +2065,7 @@
     {
       "id": "xaut-tether",
       "grade": "A-",
-      "score": 81,
+      "score": 82,
       "ratingStatus": "rated"
     },
     {
