@@ -113,7 +113,7 @@ export function UniswapView({ results = [] }: { results?: UniswapResult[] }) {
                       {p.tokenId
                         ? `#${p.tokenId}`
                         : `${p.id.slice(0, 8)}…${p.id.slice(-6)}`}{" "}
-                      ↗
+                      <svg className="arrow-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                     </a>
                     <small>
                       {p.version === 2
