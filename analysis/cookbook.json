@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-04T08:39:11.528Z",
+  "updatedAt": "2026-12-04T08:44:14.061Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -2686,25 +2686,25 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-04T08:05:01.909Z",
-          "blockNumber": "26555475",
+          "checkedAt": "2026-12-04T08:44:14.061Z",
+          "blockNumber": "26555669",
           "complete": true,
           "positions": [
             {
-              "snapshotAt": "2026-12-04T08:05:01.909Z",
-              "blockNumber": "26555475",
-              "apr": 0.15308079109351538,
-              "netValueUsd": 9893.425179937927,
-              "monthlyNplUsd": 126.20777943078355,
+              "snapshotAt": "2026-12-04T08:44:14.061Z",
+              "blockNumber": "26555669",
+              "apr": 0.1530823073526671,
+              "netValueUsd": 9893.259317826443,
+              "monthlyNplUsd": 126.2069136342621,
               "verification": "verified",
               "position": {
                 "marketAddress": "0xba1B3D55D249692b669A164024A838309B7508AF",
                 "liquidationModel": "linear",
                 "id": "aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF",
                 "label": "Aave v4 · ETHENA ECOSYSTEM",
-                "suppliedUsd": 71211.34388853531,
-                "debtUsd": 61317.91870859738,
-                "healthFactor": 1.0800521480689496,
+                "suppliedUsd": 71211.34397162238,
+                "debtUsd": 61318.08465379594,
+                "healthFactor": 1.080049226382824,
                 "risk": "high",
                 "assets": [
                   {
@@ -2712,12 +2712,12 @@
                       {
                         "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
                         "assetId": "3",
-                        "supplied": 71328.39378273278,
+                        "supplied": 71328.39386595642,
                         "borrowed": 0
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.000015668628502481416,
+                      "apr": 0.0000156329826332382,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
@@ -2726,13 +2726,13 @@
                     },
                     "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
                     "symbol": "USDe",
-                    "supplied": 71328.39378273278,
+                    "supplied": 71328.39386595642,
                     "borrowed": 0,
                     "priceUsd": 0.998359,
                     "collateral": true,
                     "liquidationThreshold": 0.9300000000000002,
-                    "liquidationPriceUsd": 0.9243618484394381,
-                    "collateralSupplied": 71328.39378273278,
+                    "liquidationPriceUsd": 0.9243643489691563,
+                    "collateralSupplied": 71328.39386595642,
                     "lltvNote": "Effective liquidation factor weighted by supplied balances across this token’s reserves; excludes disabled collateral.",
                     "merklSupplyRate": {
                       "apr": 0.0525,
@@ -2755,22 +2755,22 @@
                         "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
                         "assetId": "6",
                         "supplied": 0,
-                        "borrowed": 61418.706807
+                        "borrowed": 61418.873025
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.021490116842992388,
+                      "apr": 0.021490158267460417,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
-                      "apr": 0.036289848577980795,
+                      "apr": 0.036289878477869034,
                       "note": "Current effective borrowing APR on total debt, including the wallet’s stored risk-premium shares.",
                       "estimated": true
                     },
                     "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
                     "symbol": "USDT",
                     "supplied": 0,
-                    "borrowed": 61418.706807,
+                    "borrowed": 61418.873025,
                     "priceUsd": 0.998359,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -2792,16 +2792,16 @@
           "protocolId": "curve-llamalend",
           "protocolName": "Curve LlamaLend",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-04T08:05:01.909Z",
-          "blockNumber": "26555475",
+          "checkedAt": "2026-12-04T08:44:14.061Z",
+          "blockNumber": "26555669",
           "complete": true,
           "positions": [
             {
-              "snapshotAt": "2026-12-04T08:05:01.909Z",
-              "blockNumber": "26555475",
-              "apr": 0.20952168630655044,
-              "netValueUsd": 10732.463756396697,
-              "monthlyNplUsd": 187.39032537201422,
+              "snapshotAt": "2026-12-04T08:44:14.061Z",
+              "blockNumber": "26555669",
+              "apr": 0.20967231241702905,
+              "netValueUsd": 10721.737691846007,
+              "monthlyNplUsd": 187.33762791484764,
               "verification": "verified",
               "position": {
                 "id": "curve-loan-0x3de37c38739dfb83b7a902842bf5393040f7bf50",
@@ -2813,7 +2813,7 @@
                     "symbol": "sfrxUSD",
                     "supplied": 63700.60338894743,
                     "borrowed": 0,
-                    "priceUsd": 1.2238809173189247,
+                    "priceUsd": 1.223714446256361,
                     "collateral": true,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
@@ -2822,7 +2822,7 @@
                       "note": "Pledged Curve collateral earns no lending-vault interest. Verified intrinsic token yield is added separately."
                     },
                     "intrinsicSupplyRate": {
-                      "apr": 0.049784210089370375,
+                      "apr": 0.04978290817868246,
                       "estimated": true,
                       "note": "Past-month SFRXUSD intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses sfrxUSD/frxUSD canonical ERC-4626 redemption rate; market prices, lending interest and incentives are separate. Past growth is not a promised future return. frxUSD per whole sfrxUSD share, read from the same canonical vault at current and 30-day-old blocks. Underlying identity and both share/asset decimals are verified. This is share-rate growth, not an assumed USD peg; protocol interest and rewards are separate.",
                       "source": {
@@ -2830,22 +2830,22 @@
                         "oracle": "0xcf62f905562626cfcdd2261162a51fd02fc9c5b6",
                         "kind": "erc4626",
                         "label": "sfrxUSD/frxUSD canonical ERC-4626 redemption rate",
-                        "blockNumber": "26555477",
-                        "startBlockNumber": "26340136",
-                        "startTimestamp": 1793779487,
-                        "endTimestamp": 1796371487,
-                        "startRate": 1.2187752688023872,
-                        "endRate": 1.2237623179010548,
+                        "blockNumber": "26555671",
+                        "startBlockNumber": "26340330",
+                        "startTimestamp": 1793781839,
+                        "endTimestamp": 1796373839,
+                        "startRate": 1.2187797470135777,
+                        "endRate": 1.2237666840192447,
                         "windowDays": 30
                       },
-                      "verifiedAt": "2026-12-04T08:04:55.899Z"
+                      "verifiedAt": "2026-12-04T08:44:09.562Z"
                     }
                   },
                   {
                     "address": "0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
                     "symbol": "crvUSD",
                     "supplied": 0,
-                    "borrowed": 67786.76414104078,
+                    "borrowed": 67786.88690772427,
                     "priceUsd": 0.991779,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -2860,14 +2860,14 @@
                     }
                   }
                 ],
-                "suppliedUsd": 77961.95290943398,
-                "debtUsd": 67229.48915303728,
-                "collateralValueUsd": 77961.95290943398,
+                "suppliedUsd": 77951.34860230188,
+                "debtUsd": 67229.61091045587,
+                "collateralValueUsd": 77951.34860230188,
                 "healthFactor": null,
                 "risk": "watch",
                 "liquidationModel": "unavailable",
                 "notes": [
-                  "Curve health: 12.20%. Curve health is not an Aave health factor; a fixed LLTV or independent single liquidation price is not assumed.",
+                  "Curve health: 12.23%. Curve health is not an Aave health factor; a fixed LLTV or independent single liquidation price is not assumed.",
                   "10 LLAMMA bands. No converted borrowed-token collateral is currently held in LLAMMA.",
                   "Collateral intrinsic yield is counted separately; lending-vault APR is never applied to pledged collateral. Trading fees, soft-liquidation losses and external rewards are not projected as interest."
                 ]
@@ -2879,8 +2879,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-04T08:05:01.909Z",
-          "blockNumber": "26555475",
+          "checkedAt": "2026-12-04T08:44:14.061Z",
+          "blockNumber": "26555669",
           "complete": false,
           "positions": [
             {
@@ -2987,8 +2987,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Monad",
-          "checkedAt": "2026-12-04T08:04:47.770Z",
-          "blockNumber": "127811874",
+          "checkedAt": "2026-12-04T08:44:03.046Z",
+          "blockNumber": "127819661",
           "complete": false,
           "positions": [
             {
