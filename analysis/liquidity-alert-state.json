@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "lastRunAt": "2026-12-04T04:40:54.751Z",
+  "lastRunAt": "2026-12-04T04:45:56.424Z",
   "lastRunEvent": "external_scheduler",
   "lastScheduledRunAt": "2026-12-03T11:19:01.971Z",
-  "lastExternalRunAt": "2026-12-04T04:40:54.751Z",
+  "lastExternalRunAt": "2026-12-04T04:45:56.424Z",
   "watches": [
     {
       "watch": {
@@ -13,7 +13,7 @@
         "positionId": "morpho-market-0xc4f56ec8f0e89af93a7146eadb9f4330c522aa19c5d2053b0685db1f68e87550",
         "ruleUpdatedAt": "2026-12-02T06:15:55.578Z"
       },
-      "checkedAt": "2026-12-04T04:40:54.163Z",
+      "checkedAt": "2026-12-04T04:45:55.839Z",
       "status": "ok",
       "baselines": [
         {
@@ -25,9 +25,9 @@
           "decimals": 18,
           "rawAmount": "10621712291327545794142",
           "note": "Accrued market loan assets supplied minus borrowed; excludes collateral TVL.",
-          "borrowApr": 0.034442513137872,
-          "checkedAt": "2026-12-04T04:40:54.163Z",
-          "blockNumber": "26554465"
+          "borrowApr": 0.034437065640768004,
+          "checkedAt": "2026-12-04T04:45:55.839Z",
+          "blockNumber": "26554490"
         }
       ]
     }
