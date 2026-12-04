@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "lastRunAt": "2026-12-04T22:50:56.996Z",
+  "lastRunAt": "2026-12-04T22:55:47.079Z",
   "lastRunEvent": "external_scheduler",
   "lastScheduledRunAt": "2026-12-04T16:06:28.262Z",
-  "lastExternalRunAt": "2026-12-04T22:50:56.996Z",
+  "lastExternalRunAt": "2026-12-04T22:55:47.079Z",
   "watches": [
     {
       "watch": {
@@ -13,7 +13,7 @@
         "positionId": "morpho-market-0xc4f56ec8f0e89af93a7146eadb9f4330c522aa19c5d2053b0685db1f68e87550",
         "ruleUpdatedAt": "2026-12-02T06:15:55.578Z"
       },
-      "checkedAt": "2026-12-04T22:50:56.087Z",
+      "checkedAt": "2026-12-04T22:55:46.172Z",
       "status": "error",
       "message": "Market liquidity could not be verified. The last successful reading is retained.",
       "baselines": [
