@@ -98,3 +98,9 @@ it('never lets successful management queries cover up failed personal holdings d
   expect(result.successfulFamilies).toBe(5);
   expect(result.holdingsComplete).toBe(false);
 });
+
+it('uses the Address scalar and chain-only factory metadata for current V2 role lookups', async () => {
+  const {associatedVaultQuery}=await import('../server/morpho-associated-vaults');
+  for(const role of ['curator','owner'] as const){const q=associatedVaultQuery(2,role);expect(q).toContain('$wallet: Address!');expect(q).toContain('factory { chain { id } }');expect(q).toContain('price { usd }');expect(q).not.toContain('timestamp');}
+  expect(associatedVaultQuery(1,'owner')).toContain('$wallet: String!');
+});

@@ -1,3 +1,4 @@
+import { morphoVaultFactory } from './morpho-factories.js';
 import { getAddress, isAddress, type Address } from 'viem';
 import type { NetworkId } from '../src/types.js';
 import { networks } from './networks.js';
@@ -21,9 +22,9 @@ export function associatedVaultQuery(version: 1 | 2, role: Role): string {
   const def = definitions.find(d => d.version === version && d.role === role);
   if (!def) throw new Error('Unsupported role query');
   const roles = version === 1 ? 'creatorAddress state { curator owner }' : 'curator { address } owner { address }';
-  return `query AssociatedVaultsV${version}${role}($wallet: String!, $first: Int!, $skip: Int!) {
+  return `query AssociatedVaultsV${version}${role}($wallet: ${version === 2 ? 'Address' : 'String'}!, $first: Int!, $skip: Int!) {
  ${def.field}(first: $first, skip: $skip, where: {chainId_in: [1], ${def.filter}: [$wallet]}) {
-  items { address name chain { id } factory { address } asset { address symbol decimals price { usd timestamp } } ${roles} }
+  items { address name chain { id } factory { ${version === 2 ? 'chain { id }' : 'address'} } asset { address symbol decimals price { usd } } ${roles} }
   pageInfo { count countTotal skip limit }
  }
 }`;
@@ -42,7 +43,7 @@ function parseVault(value: unknown, wallet: Address, chainId: number, version: 1
     if (v.owner && matches(object(v.owner).address, wallet)) roles.push('owner');
   }
   if (!roles.includes(requested)) throw new Error('Vault does not match requested role');
-  return { address: address(v.address), name: v.name, version, factory: address(object(v.factory).address), asset: parseMorphoToken(v.asset), roles };
+  return { address: address(v.address), name: v.name, version, factory: morphoVaultFactory(v.factory, version, chainId), asset: parseMorphoToken(v.asset), roles };
 }
 export async function fetchMorphoAssociatedVaults(wallet: Address, fetcher: typeof fetch = fetch, network: NetworkId = 'ethereum') {
   if (network === 'plasma') throw new Error('Morpho API does not support Plasma.');

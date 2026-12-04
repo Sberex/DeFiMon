@@ -1,3 +1,4 @@
+import { morphoVaultFactory } from './morpho-factories.js';
 import { parseAbi, isAddress, type Address, type Hex } from 'viem';
 import { createMorphoQuery } from './morpho-api.js';
 import { createMorphoRates } from './morpho-rates.js';
@@ -49,9 +50,9 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
       return [option(marketPair(target,entry.params.loanToken), 'Morpho', network, block, row.uniqueKey, `Blue lending market ${row.uniqueKey.slice(0, 10)}…`, entry.apr, null, null, 'Direct lending into one isolated market, not a diversified vault. Rate excludes reward-token incentives.')];
     }, warn);
     const vaultResults = target.borrowed ? [] : await Promise.allSettled(([1, 2] as const).map(async version => {
-      const vaults = await pages(version === 1 ? 'vaults' : 'vaultV2s', `assetAddress_in:${supplyList}`, 'address name asset{address} factory{address}');
+      const vaults = await pages(version === 1 ? 'vaults' : 'vaultV2s', `assetAddress_in:${supplyList}`, `address name asset{address} factory{${version===2?'chain{id}':'address'}}`);
       return (await limited(vaults, async row => {
-        const address = row.address, asset = object(row.asset).address, factory = object(row.factory).address;
+        const address = row.address, asset = object(row.asset).address, factory = morphoVaultFactory(row.factory,version,networks[network].id);
         if (typeof address !== 'string' || !isAddress(address, { strict: false }) || typeof factory !== 'string' || !isAddress(factory, { strict: false }) || typeof asset !== 'string' || !matchesSupply(target, asset.toLowerCase())) throw new Error('Invalid vault');
         const registered = await client.readContract({ address: factory as Address, abi: morphoFactoryAbi, functionName: version === 1 ? 'isMetaMorpho' : 'isVaultV2', args: [address as Address], blockNumber: block });
         if (!registered) throw new Error('Unregistered vault');

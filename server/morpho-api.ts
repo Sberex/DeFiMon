@@ -4,7 +4,7 @@ import { networks } from './networks.js';
 export const MORPHO_API = 'https://api.morpho.org/graphql';
 type Obj = Record<string, unknown>;
 function object(value: unknown): Obj { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid Morpho response'); return value as Obj; }
-const currentPriceFields = 'price { usd timestamp }';
+const currentPriceFields = 'price { usd }';
 export function createMorphoQuery(fetcher: typeof fetch, network: NetworkId, warnings: Set<string>) {
   const chainId = networks[network].id;
   async function query(document: string, variables: Record<string, unknown>): Promise<Obj> {

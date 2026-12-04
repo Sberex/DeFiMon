@@ -1,9 +1,10 @@
+import { morphoVaultFactory } from './morpho-factories.js';
 import { toMorphoFailure, type MorphoFailure } from './morpho-errors.js';
 import type { NetworkId } from '../src/types.js';
 import { networks } from './networks.js';
 import { getAddress, isAddress, type Address, type Hex } from 'viem';
 // Deployment/reference schema: morpho-org/sdks@56f1ed62827a7aab39d979c0143d1fbf970c37ca.
-// Current Asset.price { usd timestamp } and userByAddress confirmed by public API
+// Current Asset.price { usd } and userByAddress confirmed by public API
 // introspection supplied from the user's local diagnostic (2026-11-13).
 export { MORPHO_API } from './morpho-api.js';
 import { createMorphoQuery } from './morpho-api.js';
@@ -12,7 +13,7 @@ export interface MorphoToken { address: Address; symbol: string; decimals: numbe
 export interface MorphoMarketRef { id: Hex; loan: MorphoToken; collateral: MorphoToken | null }
 export interface MorphoVaultRef { address: Address; name: string; asset: MorphoToken; factory: Address; version: 1 | 2; roles?: ('creator' | 'curator' | 'owner')[] }
 export interface MorphoDiscovery { markets: MorphoMarketRef[]; vaults: MorphoVaultRef[]; warnings: string[]; successfulFamilies: number; holdingsComplete?: boolean; failures?: MorphoFailure[] }
-const currentPriceFields = 'price { usd timestamp }';
+const currentPriceFields = 'price { usd }';
 const tokenFields = `address symbol decimals ${currentPriceFields}`;
 const userFields = 'address chain { id }';
 export const MORPHO_MARKETS_QUERY = `query WalletMarkets($wallet: String!, $first: Int!, $skip: Int!) {
@@ -29,7 +30,7 @@ export const MORPHO_VAULTS_QUERY = `query WalletVaults($wallet: String!, $first:
 }`;
 export const MORPHO_V2_QUERY = `query WalletVaultsV2($wallet: String!) {
  userByAddress(address: $wallet, chainId: 1) {
-  ${userFields} vaultV2Positions { user { ${userFields} } vault { address name chain { id } factory { address } asset { ${tokenFields} } } }
+  ${userFields} vaultV2Positions { user { ${userFields} } vault { address name chain { id } factory { chain { id } } asset { ${tokenFields} } } }
  }
 }`;
 type Obj = Record<string, unknown>;
@@ -63,7 +64,7 @@ function marketRow(value: unknown, wallet: Address, chainId: number, morphoBlue:
 function vaultRow(value: unknown, wallet: Address, version: 1 | 2, chainId: number): MorphoVaultRef {
   const row = object(value); user(row.user, wallet, chainId); const v = object(row.vault);
   if (object(v.chain).id !== chainId || typeof v.name !== 'string' || v.name.length > 256) throw new Error('Invalid Morpho vault');
-  return { address: address(v.address), name: v.name, asset: token(v.asset), factory: address(object(v.factory).address), version };
+  return { address: address(v.address), name: v.name, asset: token(v.asset), factory: morphoVaultFactory(v.factory, version, chainId), version };
 }
 function pageInfo(value: unknown, items: unknown[], skip: number) {
   const p = object(value);

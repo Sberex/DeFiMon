@@ -13,7 +13,7 @@ export async function inspectMorphoPriceSchema(fetcher: typeof fetch = fetch) {
     try {
       response = await fetcher(MORPHO_API, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: `query PriceSchema($name: String!) { __type(name: $name) { fields { ${fields} } } }`, variables: { name } }),
+        body: JSON.stringify({ query: `query PriceSchema($name: String!) { __type(name: $name) { fields(includeDeprecated: true) { ${fields} } } }`, variables: { name } }),
         signal: AbortSignal.timeout(15000),
       });
     } catch (error) { throw morphoNetworkError(error); }

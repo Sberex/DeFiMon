@@ -131,7 +131,7 @@ it('uses the introspected current price and user query across all families witho
     // These are the exact field rejections reported by the user's live endpoint.
     if (/\busers\(/.test(query)) return new Response(JSON.stringify({ errors: [{ message: 'Cannot query field "users" on type "Query".' }] }), { status: 400 });
     if (/\bdecimals priceUsd\s*[}]/.test(query)) return new Response(JSON.stringify({ errors: [{ message: 'Cannot query field "priceUsd" on type "Asset".' }] }), { status: 400 });
-    expect(query).toContain('price { usd timestamp }');
+    expect(query).toContain('price { usd }');
     const field = query.includes('query WalletMarkets(') ? 'marketPositions' : query.includes('query WalletVaults(') ? 'vaultPositions' : 'userByAddress';
     return new Response(JSON.stringify({ data: { [field]: field === 'marketPositions' ? page([market()]) : field === 'vaultPositions' ? page([{ user, vault }]) : { ...user, vaultV2Positions: [{ user, vault }] } } }));
   }) as typeof fetch;
@@ -146,7 +146,7 @@ it('retains references with unknown USD values when current and legacy price fie
   const fetcher = (async (_url, init) => {
     calls++;
     const { query } = JSON.parse(String(init?.body));
-    const unsupported = query.includes('price { usd timestamp }') ? 'price' : query.includes('priceUsd: oraclePriceUsd') ? 'oraclePriceUsd' : query.includes('decimals priceUsd') ? 'priceUsd' : null;
+    const unsupported = query.includes('price { usd }') ? 'price' : query.includes('priceUsd: oraclePriceUsd') ? 'oraclePriceUsd' : query.includes('decimals priceUsd') ? 'priceUsd' : null;
     if (unsupported) return new Response(JSON.stringify({ errors: [{ message: `Cannot query field "${unsupported}" on type "Asset".` }] }), { status: 400 });
     const field = query.includes('query WalletMarkets(') ? 'marketPositions' : query.includes('query WalletVaults(') ? 'vaultPositions' : 'userByAddress';
     const row = market();
@@ -184,7 +184,7 @@ it('still supports documented older scalar USD fields after an explicit current-
   for (const scalar of ['priceUsd', 'oraclePriceUsd']) {
     const fetcher = (async (_url, init) => {
       const { query } = JSON.parse(String(init?.body));
-      const unsupported = query.includes('price { usd timestamp }') ? 'price' : scalar === 'oraclePriceUsd' && !query.includes('priceUsd: oraclePriceUsd') ? 'priceUsd' : null;
+      const unsupported = query.includes('price { usd }') ? 'price' : scalar === 'oraclePriceUsd' && !query.includes('priceUsd: oraclePriceUsd') ? 'priceUsd' : null;
       if (unsupported) return new Response(JSON.stringify({ errors: [{ message: `Cannot query field "${unsupported}" on type "Asset".` }] }), { status: 400 });
       const field = query.includes('query WalletMarkets(') ? 'marketPositions' : query.includes('query WalletVaults(') ? 'vaultPositions' : 'userByAddress';
       const row = market();
@@ -217,4 +217,23 @@ it('filters all Morpho lookup families to Arbitrum and rejects an Ethereum core 
   wrongCore = true;
   const invalid = await fetchMorphoDiscovery(wallet, fetcher, 'arbitrum');
   expect(invalid.markets).toHaveLength(0); expect(invalid.warnings.join(' ')).toContain('could not be verified');
+});
+
+it('queries the current USD-price and V2 factory schema, retaining native factory verification', async () => {
+  const {morphoV2Factories}=await import('../server/morpho-factories');
+  const {fetcher,requests}=fake(field=>({data:{[field]:field==='marketPositions'?page([market()]):field==='vaultPositions'?page([]):{...user,vaultV2Positions:[{user,vault:{...vault,factory:{chain:{id:1}}}}]}}}));
+  const result=await fetchMorphoDiscovery(wallet,fetcher);
+  expect(result.successfulFamilies).toBe(3);expect(result.warnings).toEqual([]);
+  expect(result.vaults[0].factory).toBe(morphoV2Factories[1]);
+  expect(requests.every(r=>!r.query.includes('usd timestamp'))).toBe(true);
+  expect(requests.find(r=>r.field==='userByAddress')?.query).toContain('factory { chain { id } }');
+});
+
+it('resolves chain-only V2 factory metadata only for pinned deployments and matching chains', async () => {
+  const {morphoVaultFactory,morphoV2Factories}=await import('../server/morpho-factories');
+  for(const id of [1,42161,8453,5042,143])expect(morphoVaultFactory({chain:{id}},2,id)).toBe(morphoV2Factories[id]);
+  expect(()=>morphoVaultFactory({chain:{id:8453}},2,1)).toThrow('Wrong factory chain');
+  expect(()=>morphoVaultFactory({chain:{id:1}},1,1)).toThrow('Unverified');
+  expect(()=>morphoVaultFactory({chain:{id:999}},2,999)).toThrow('Unverified');
+  expect(()=>morphoVaultFactory(null,2,1)).toThrow();
 });

@@ -21,3 +21,11 @@ it('does not expose raw upstream errors or credentials when introspection fails'
   try { await inspectMorphoPriceSchema(fetcher); } catch (error) { failure = toMorphoFailure('price schema', error); }
   expect(failure).toEqual({ family: 'price schema', code: 'response' });
 });
+
+it('includes deprecated fields when inspecting the public compatibility schema', async () => {
+  const fetcher=(async(_url,init)=>{
+    const {query}=JSON.parse(String(init?.body));expect(query).toContain('fields(includeDeprecated: true)');
+    return new Response(JSON.stringify({data:{__type:{fields:[]}}}));
+  }) as typeof fetch;
+  expect(await inspectMorphoPriceSchema(fetcher)).toEqual({priceField:null,availablePriceFields:[]});
+});
