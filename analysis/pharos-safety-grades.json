@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796361434,
+  "asOfSec": 1796365088,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -295,7 +295,7 @@
     {
       "id": "crvusd-curve",
       "grade": "C+",
-      "score": 62,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -1081,7 +1081,7 @@
     {
       "id": "rlusd-ripple",
       "grade": "A",
-      "score": 84,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
@@ -1098,7 +1098,7 @@
     },
     {
       "id": "satusd-river",
-      "grade": "C-",
+      "grade": "C",
       "score": 57,
       "ratingStatus": "rated"
     },
@@ -1123,7 +1123,7 @@
     {
       "id": "scrvusd-curve",
       "grade": "C",
-      "score": 57,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1536,7 +1536,7 @@
     },
     {
       "id": "u-united-stables",
-      "grade": "C-",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -1560,13 +1560,13 @@
     },
     {
       "id": "usd1-world-liberty-financial",
-      "grade": "C",
+      "grade": "B-",
       "score": 68,
       "ratingStatus": "rated"
     },
     {
       "id": "usd3-3jane",
-      "grade": "C-",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -1837,7 +1837,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
