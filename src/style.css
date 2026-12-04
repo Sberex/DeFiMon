@@ -123,3 +123,18 @@ main{max-width:1600px}.dashboard-layout{display:grid;grid-template-columns:210px
 .net-position-summary{margin:24px 0 34px}.net-position-summary .summary{min-width:0;min-height:220px}.net-position-summary .summary>strong{overflow-wrap:anywhere}.net-position-summary .summary>small{line-height:1.5;max-width:none}@media(max-width:560px){.net-position-summary .summary{min-height:180px}}
 
 .borrower-load{margin:12px 0}.borrower-load button{white-space:nowrap;padding:8px 12px}.borrower-load [role=alert]{color:#923f32;font-size:12px;max-width:280px}.strategy-borrower-results{padding:18px;background:#f7f8f3;border:1px solid var(--border);border-radius:10px;min-width:0!important;max-width:none!important}.strategy-borrower-results>summary{font-weight:650;cursor:pointer}.strategy-borrower-results>p,.strategy-borrower>p{font-size:12px;line-height:1.6;overflow-wrap:anywhere}.strategy-borrower{margin:18px 0;background:white;border:1px solid var(--border);border-radius:12px;overflow:hidden}.strategy-borrower>p{padding:0 18px}.strategy-borrower .position{border-top:1px solid var(--border)}.discovery-chain .strategy-borrower-results details{max-width:none}.strategy-borrower-row>td{max-width:0}.strategy-borrower .position td{white-space:normal}
+
+/* Wallet liquidity positions */
+.uniswap-section { margin-top: 2rem; }
+.uniswap-section > .protocol { margin-top: 1.25rem; }
+.uniswap .protocol-logo, .tile-logo.uniswap { background: #fce7f3; color: #be185d; }
+.uniswap-heading-value { display: flex; align-items: flex-end; flex-direction: column; gap: .65rem; }
+.uniswap-table { min-width: 800px; }
+.uniswap-table td { vertical-align: top; }
+.uniswap-table td:first-child { max-width: 240px; }
+.uniswap-table details p { overflow-wrap: anywhere; }
+.uniswap-token-amounts { display: grid; gap: .85rem; }
+.uniswap-token-amounts small { display: block; }
+.uniswap-inactive { margin: 1.25rem 0; }
+.uniswap-inactive > .protocol { margin-top: 1rem; }
+@media (max-width: 600px) { .uniswap-heading-value { align-items: flex-start; } .uniswap .protocol-heading { flex-wrap: wrap; gap: 1rem; } }

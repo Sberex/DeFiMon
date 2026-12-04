@@ -1,3 +1,4 @@
+vi.mock('../server/uniswap/reader', () => ({ readUniswap: vi.fn(async () => []), unavailableUniswap: () => [] }));
 import { beforeEach, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => ({ chainId: 1 }));
 const readers = vi.hoisted(() => ({ curve: vi.fn(), aave: vi.fn(), aaveV4: vi.fn(), morpho: vi.fn(), compound: vi.fn(), fluid: vi.fn(), euler: vi.fn(), spark: vi.fn(), lista: vi.fn() }));

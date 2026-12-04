@@ -64,3 +64,14 @@ it('preserves separate network wallet values and forwards added token contracts 
   }, watched);
   expect(result.wallets?.map(w => [w.chain, w.pricedValueUsd])).toEqual([['Ethereum', 100], ['Plasma', 2], ['Arbitrum', 100], ['Base', 100], ['Binance Smart Chain', 100], ['Arc', 100], ['Monad', 100]]);
 });
+
+it('preserves per-chain liquidity coverage when combining portfolio snapshots', async () => {
+  const { unavailableUniswap } = await import('../server/uniswap/reader');
+  const result = await getCombinedPortfolio(wallet, async (_address, network) => {
+    const data = snapshot(network);
+    data.uniswap = unavailableUniswap(network).map(row => ({ ...row, blockNumber: data.blockNumber, status: 'ok' }));
+    return data;
+  });
+  expect(result.uniswap?.filter(r => r.version === 3).map(r => r.chain)).toEqual(['Ethereum', 'Arbitrum', 'Base', 'Binance Smart Chain', 'Arc', 'Monad']);
+  expect(result.uniswap?.every(r => r.status === 'ok')).toBe(true);
+});

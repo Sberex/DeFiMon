@@ -2721,3 +2721,24 @@ test('Morpho USDe collateral incentives increase supply income and NPL without r
  const opportunity=page.getByRole('table',{name:'Merkl APR opportunities and position matching'}).locator('tbody tr');
  await expect(opportunity.locator('td').nth(2)).toHaveText('Collateral');await expect(opportunity).toContainText('Applied to 1 position');
 });
+
+test('Uniswap liquidity and unclaimed fees appear before Pendle and count once in wallet Net value', async ({ page }) => {
+  const fixture = structuredClone(example);
+  fixture.protocols = [];
+  fixture.wallets = [{ chain: 'Ethereum', status: 'ok', tokens: [], pricedValueUsd: 1000, unpricedCount: 0, coverage: 'Test wallet', pendle: { status: 'ok', coverage: 'No PT held', marketCount: 0, blockNumber: '123' } }];
+  const token0 = { address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', symbol: 'USDC', decimals: 6, balance: 100, fees: 20, priceUsd: 1, valueUsd: 100, feesUsd: 20 };
+  const token1 = { address: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', symbol: 'WETH', decimals: 18, balance: 0, fees: 0, priceUsd: 2000, valueUsd: 0, feesUsd: 0 };
+  fixture.uniswap = [{ network: 'ethereum', chain: 'Ethereum', version: 3, status: 'ok', blockNumber: '123', receiptTokens: [], coverage: 'Direct positions only', positions: [{ id: '5271414', tokenId: '5271414', version: 3, pool: token0.address, manager: token1.address, liquidity: '100000', tokens: [token0, token1], liquidityUsd: 100, feesUsd: 20, netValueUsd: 120, feeTier: 3000, inRange: false, url: 'https://app.uniswap.org/positions/v3/ethereum/5271414', notes: [] }] }];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  const section = page.getByRole('region', { name: 'Uniswap positions', exact: true });
+  await expect(section).toBeVisible();
+  await expect(section.getByRole('link', { name: '#5271414' })).toHaveAttribute('href', 'https://app.uniswap.org/positions/v3/ethereum/5271414');
+  await expect(section.getByRole('columnheader', { name: 'Rewards · unclaimed fees' })).toBeVisible();
+  await expect(section).toContainText('Unclaimed fees: $20.00');
+  await expect(page.locator('.summary.primary strong')).toHaveText('$1,120.00');
+  await expect(page.locator('.summary-grid .summary').nth(1).locator('strong')).toHaveText('—');
+  expect(await page.evaluate(() => !!(document.querySelector('.uniswap-section')!.compareDocumentPosition(document.querySelector('.pendle-section')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

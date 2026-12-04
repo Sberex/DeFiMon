@@ -128,3 +128,10 @@ it('excludes Horizon receipt and debt accounting tokens from Ethereum wallet tot
   expect(result.tokens.find(t => t.address === eul)).toMatchObject({ valueUsd: null, excludedReason: expect.stringContaining('accounting token') });
   expect(result.pricedValueUsd).toBeCloseTo(6004.9);
 });
+
+it('excludes a verified Uniswap LP token already valued as underlying liquidity', async () => {
+  const f = fixture();
+  const result = await readWallet(f.client, wallet, 123n, 'ethereum', [], [], [...catalog], f.prices, [eul]);
+  expect(result.tokens.find(t => t.address === eul)).toMatchObject({ valueUsd: null, excludedReason: expect.stringContaining('receipt') });
+  expect(result.pricedValueUsd).toBeCloseTo(6004.9);
+});

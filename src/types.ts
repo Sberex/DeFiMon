@@ -69,6 +69,7 @@ export interface ProtocolResult {
   chain?: ChainName;
 }
 export interface Portfolio {
+  uniswap?: import('./uniswap').UniswapResult[];
   walletHistory?: import('./wallet-history').WalletHistoryResponse;
   address: string; chain: ChainName | 'Ethereum + Plasma' | 'Ethereum + Plasma + Arbitrum' | 'Ethereum + Plasma + Arbitrum + Base' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad'; blockNumber: string | null; updatedAt: string;
   protocols: ProtocolResult[];

@@ -1,3 +1,5 @@
+import { readUniswap, unavailableUniswap } from './uniswap/reader.js';
+import type { UniswapResult } from '../src/uniswap.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
 import { readCurveLlamalend } from './adapters/curve-llamalend.js';
 import { CURVE_NAME, curveCoverage } from './deployments/curve-llamalend.js';
@@ -147,11 +149,12 @@ export async function getPortfolio(
         failure,
       ),
   };
-  const [protocolResults, pendle] = await Promise.all([
+  const [protocolResults, pendle, uniswap] = await Promise.all([
     Promise.all(deployment.protocolIds.map((id) => readers[id]())),
     network === 'arc'
       ? Promise.resolve(null)
       : readPendle(client, address, blockNumber, network),
+    readUniswap(client, address, blockNumber, network).catch(() => unavailableUniswap(network)),
   ]);
   const intrinsicProtocols = await applyIntrinsicRates(
     deduplicateSparkPositions(protocolResults),
@@ -174,8 +177,10 @@ export async function getPortfolio(
     network,
     protocols,
     extraTokens[network],
+    undefined, undefined, uniswap.flatMap(r => r.receiptTokens),
   ).catch(() => unavailableWallet(network));
   return {
+    uniswap,
     wallets: [
       await applyWalletInterest(
         pendle ? mergePendleWallet(walletBalances, pendle) : walletBalances,
@@ -210,6 +215,7 @@ export async function getCombinedPortfolio(
   const snapshots: NonNullable<Portfolio['networks']> = [];
   const protocols: ProtocolResult[] = [];
   const wallets: WalletBalances[] = [];
+  const uniswap: UniswapResult[] = [];
   const readers = [
     ['aave-v3', 'Aave v3'],
     ['aave-v4', 'Aave v4'],
@@ -225,6 +231,7 @@ export async function getCombinedPortfolio(
     const network = networkIds[i];
     const chain = networks[network].name;
     if (result.status === 'fulfilled') {
+      uniswap.push(...(result.value.uniswap ?? []));
       wallets.push(...(result.value.wallets ?? []));
       snapshots.push({
         chain,
@@ -236,6 +243,7 @@ export async function getCombinedPortfolio(
         ...result.value.protocols.map((protocol) => ({ ...protocol, chain })),
       );
     } else {
+      uniswap.push(...unavailableUniswap(network));
       wallets.push(
         network === 'arc'
           ? unavailableWallet(network)
@@ -279,6 +287,7 @@ export async function getCombinedPortfolio(
     blockNumber: null,
     updatedAt: new Date().toISOString(),
     networks: snapshots,
+    ...(uniswap.length ? {uniswap} : {}),
     protocols,
     wallets,
   };

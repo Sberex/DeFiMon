@@ -68,6 +68,7 @@ export async function readWallet(
       : []),
   ],
   priceReader = walletPrices,
+  excludedLiquidityTokens: string[] = [],
 ): Promise<WalletBalances> {
   const config = networks[network];
   const addresses = [
@@ -132,9 +133,10 @@ export async function readWallet(
         : Promise.resolve(null),
     ]);
   const excluded = new Set<string>(
-    [...sparkVaults[network], ...(listaLegacyVaults[network] ?? [])].map((v) =>
-      v.address.toLowerCase(),
-    ),
+    [
+      ...excludedLiquidityTokens.map(address => address.toLowerCase()),
+      ...[...sparkVaults[network], ...(listaLegacyVaults[network] ?? [])].map(v => v.address.toLowerCase()),
+    ],
   );
   protocols
     .flatMap((p) => p.positions)

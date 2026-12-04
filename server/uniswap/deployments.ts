@@ -1,0 +1,67 @@
+import type { Address } from "viem";
+import type { NetworkId } from "../../src/types.js";
+// Official Uniswap sdk-core addresses.ts @ 74827a8ad193277ffe42a31635fd77a53f48ae71.
+export interface UniswapDeployment {
+  factory: Address;
+  v3Factory: Address;
+  v3Manager: Address;
+  v4Manager: Address;
+  poolManager: Address;
+  stateView: Address;
+  indexer?: string;
+}
+export const uniswapDeployments: Partial<Record<NetworkId, UniswapDeployment>> =
+  {
+    ethereum: {
+      factory: "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f",
+      v3Factory: "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+      v3Manager: "0xC36442b4a4522E871399CD717aBDD847Ab11FE88",
+      v4Manager: "0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e",
+      poolManager: "0x000000000004444c5dc75cB358380D2e3dE08A90",
+      stateView: "0x7ffe42c4a5deea5b0fec41c94c136cf115597227",
+      indexer: "https://eth.blockscout.com",
+    },
+    arbitrum: {
+      factory: "0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9",
+      v3Factory: "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+      v3Manager: "0xC36442b4a4522E871399CD717aBDD847Ab11FE88",
+      v4Manager: "0xd88f38f930b7952f2db2432cb002e7abbf3dd869",
+      poolManager: "0x360e68faccca8ca495c1b759fd9eee466db9fb32",
+      stateView: "0x76fd297e2d437cd7f76d50f01afe6160f86e9990",
+      indexer: "https://arbitrum.blockscout.com",
+    },
+    base: {
+      factory: "0x8909dc15e40173ff4699343b6eb8132c65e18ec6",
+      v3Factory: "0x33128a8fC17869897dcE68Ed026d694621f6FDfD",
+      v3Manager: "0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1",
+      v4Manager: "0x7c5f5a4bbd8fd63184577525326123b519429bdc",
+      poolManager: "0x498581ff718922c3f8e6a244956af099b2652b2b",
+      stateView: "0xa3c0c9b65bad0b08107aa264b0f3db444b867a71",
+      indexer: "https://base.blockscout.com",
+    },
+    bsc: {
+      factory: "0x8909dc15e40173ff4699343b6eb8132c65e18ec6",
+      v3Factory: "0xdB1d10011AD0Ff90774D0C6Bb92e5C5c8b4461F7",
+      v3Manager: "0x7b8A01B39D58278b5DE7e48c8449c9f4F5170613",
+      v4Manager: "0x7a4a5c919ae2541aed11041a1aeee68f1287f95b",
+      poolManager: "0x28e2ea090877bf75740558f6bfb36a5ffee9e9df",
+      stateView: "0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4",
+    },
+    monad: {
+      factory: "0x182a927119d56008d921126764bf884221b10f59",
+      v3Factory: "0x204faca1764b154221e35c0d20abb3c525710498",
+      v3Manager: "0x7197e214c0b767cfb76fb734ab638e2c192f4e53",
+      v4Manager: "0x5b7ec4a94ff9bedb700fb82ab09d5846972f4016",
+      poolManager: "0x188d586ddcf52439676ca21a244753fa19f9ea8e",
+      stateView: "0x77395f3b2e73ae90843717371294fa97cc419d64",
+      indexer: "https://monad.blockscout.com",
+    },
+    arc: {
+      factory: "0x89e5db8b5aa49aa85ac63f691524311aeb649eba",
+      v3Factory: "0xf0db7b58379503491d857db50ac9ece64c653918",
+      v3Manager: "0x39654a85a4c05127f5fd6ed22caec077a0fb1377",
+      v4Manager: "0x6049c9a0e26405c0985f9e3685c87d0ae917f82b",
+      poolManager: "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+      stateView: "0xf3334192d15450cdd385c8b70e03f9a6bd9e673b",
+    },
+  };
