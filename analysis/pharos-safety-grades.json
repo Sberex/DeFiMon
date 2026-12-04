@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796354299,
+  "asOfSec": 1796357877,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 59,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -420,7 +420,7 @@
     },
     {
       "id": "eurc-circle",
-      "grade": "A-",
+      "grade": "A",
       "score": 83,
       "ratingStatus": "rated"
     },
@@ -625,7 +625,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -949,7 +949,7 @@
     {
       "id": "myrc-blox",
       "grade": "B+",
-      "score": 75,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
@@ -967,7 +967,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 57,
+      "score": 19,
       "ratingStatus": "rated"
     },
     {
@@ -1405,7 +1405,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 49,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1417,7 +1417,7 @@
     {
       "id": "susdt-spark",
       "grade": "B-",
-      "score": 68,
+      "score": 69,
       "ratingStatus": "rated"
     },
     {
@@ -1531,7 +1531,7 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 71,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1639,7 +1639,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 54,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1945,7 +1945,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
