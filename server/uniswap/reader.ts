@@ -1,4 +1,4 @@
-import { v4TransferCandidates } from "./transfers.js";
+import { v4TransferCandidates, v4ExplorerCandidates } from "./transfers.js";
 import { uniswapNftHints } from "./nft-hints.js";
 import {
   encodeAbiParameters,
@@ -91,6 +91,7 @@ export async function readUniswap(
   options: {
     discover?: typeof discoverUniswap;
     prices?: typeof walletPrices;
+    publicTransfers?: typeof v4ExplorerCandidates;
   } = {},
 ): Promise<UniswapResult[]> {
   const d = uniswapDeployments[network];
@@ -539,6 +540,18 @@ export async function readUniswap(
         }
       }
 
+      if (BigInt(verified.size) !== v4Count) {
+        try {
+          for await (const candidates of (
+            options.publicTransfers ?? v4ExplorerCandidates
+          )(network, wallet, d.v4Manager, block)) {
+            await limited(candidates, readCandidate);
+            if (BigInt(verified.size) === v4Count) break;
+          }
+        } catch {
+          /* Public history is independent of the primary NFT and RPC history APIs. */
+        }
+      }
       if (BigInt(verified.size) === v4Count)
         uniswapNftHints.remember(network, wallet, [...verified]);
       else

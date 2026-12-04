@@ -149,7 +149,15 @@ function fixture(
             ],
       ),
   );
-  return { client, discover, prices, blocks, readContract };
+  return {
+    client,
+    discover,
+    prices,
+    blocks,
+    readContract,
+    publicTransfers:
+      async function* () {} as typeof import("../server/uniswap/transfers").v4ExplorerCandidates,
+  };
 }
 it("reads all three versions at one block, verifies identities, separates principal/fees and values them once", async () => {
   const f = fixture(),
@@ -486,5 +494,76 @@ it("rejects foreign or future NFT transfer records and does not fabricate empty 
     expect(result[2].positions).toEqual([]);
     expect(result[2].status).toBe("error");
     expect(result[2].message).toContain("verified 0 of 1");
+  }
+});
+
+it("recovers through public Transfer history when ordinary RPC has no enhanced NFT API", async () => {
+  const f = fixture();
+  f.discover.mockResolvedValue({
+    v2: [],
+    v4: [],
+    v2Complete: true,
+    v4Complete: false,
+  });
+  f.publicTransfers = async function* (network, account, manager, block) {
+    expect(network).toBe("ethereum");
+    expect(account).toBe(wallet);
+    expect(manager).toBe(d.v4Manager);
+    expect(block).toBe(123n);
+    yield [99n];
+  };
+  const result = await readUniswap(f.client, wallet, 123n, "ethereum", f);
+  expect(result[2].status).toBe("ok");
+  expect(result[2].positions[0].id).toBe("99");
+});
+
+it("verifies public NFT log identity, recipient and block instead of trusting an explorer result", async () => {
+  const { v4ExplorerCandidates } = await import("../server/uniswap/transfers");
+  const log = {
+    address: d.v4Manager,
+    blockNumber: "0x70",
+    data: "0x",
+    topics: [
+      "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+      "0x" + "0".repeat(64),
+      "0x" + wallet.slice(2).padStart(64, "0"),
+      "0x" + 99n.toString(16).padStart(64, "0"),
+    ],
+  };
+  const fetcher = vi.fn(
+    async () => new Response(JSON.stringify({ status: "1", result: [log] })),
+  );
+  const ids = [];
+  for await (const page of v4ExplorerCandidates(
+    "ethereum",
+    wallet,
+    d.v4Manager,
+    123n,
+    fetcher as any,
+  ))
+    ids.push(...page);
+  expect(ids).toEqual([99n]);
+  for (const bad of [
+    { ...log, blockNumber: "0x80" },
+    { ...log, address: a },
+    {
+      ...log,
+      topics: [...log.topics.slice(0, 2), "0x" + "0".repeat(64), log.topics[3]],
+    },
+  ]) {
+    const read = async () => {
+      for await (const _page of v4ExplorerCandidates(
+        "ethereum",
+        wallet,
+        d.v4Manager,
+        123n,
+        async () =>
+          new Response(JSON.stringify({ status: "1", result: [bad] })),
+      )) {
+      }
+    };
+    await expect(read()).rejects.toThrow(
+      "Unverified public NFT transfer identity",
+    );
   }
 });
