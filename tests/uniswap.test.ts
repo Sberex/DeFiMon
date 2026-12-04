@@ -292,3 +292,129 @@ it("rejects a look-alike LP pair that is not registered by the official factory"
   expect(result[0].receiptTokens).toEqual([]);
   expect(result[0].status).toBe("error");
 });
+
+it("falls back to the independent NFT index when Alchemy returns a stale empty list", async () => {
+  const { createNftHintCache } = await import("../server/uniswap/nft-hints");
+  const fetcher = vi.fn(async (input: any, init?: any) => {
+    const u = new URL(input);
+    if (init?.method === "POST")
+      return new Response(JSON.stringify({ result: { tokenBalances: [] } }));
+    if (u.hostname.includes("alchemy"))
+      return new Response(JSON.stringify({ ownedNfts: [] }));
+    return new Response(
+      JSON.stringify({
+        items: [{ token: { address_hash: d.v4Manager }, id: "99" }],
+        next_page_params: null,
+      }),
+    );
+  });
+  const hints = await discoverUniswap(
+    wallet,
+    "ethereum",
+    true,
+    fetcher as any,
+    "https://eth-mainnet.g.alchemy.com/v2/test-key",
+    1n,
+    createNftHintCache(),
+  );
+  expect(hints.v4).toEqual([99n]);
+  expect(hints.v4Complete).toBe(true);
+  expect(
+    fetcher.mock.calls.some(([url]) =>
+      String(url).includes("eth.blockscout.com"),
+    ),
+  ).toBe(true);
+});
+
+it("retries temporary NFT index failures and reuses only identities after an index outage", async () => {
+  const { createNftHintCache } = await import("../server/uniswap/nft-hints");
+  const cache = createNftHintCache();
+  cache.remember("ethereum", wallet, [99n]);
+  let nftCalls = 0;
+  const fetcher = vi.fn(async (input: any) => {
+    const u = new URL(input);
+    if (u.pathname.endsWith("/tokens"))
+      return new Response(
+        JSON.stringify({ items: [], next_page_params: null }),
+      );
+    if (++nftCalls === 1) return new Response("", { status: 503 });
+    return new Response(
+      JSON.stringify({
+        items: [{ token: { address_hash: d.v4Manager }, id: "100" }],
+        next_page_params: null,
+      }),
+    );
+  });
+  const recovered = await discoverUniswap(
+    wallet,
+    "ethereum",
+    true,
+    fetcher as any,
+    undefined,
+    2n,
+    cache,
+  );
+  expect(nftCalls).toBe(2);
+  expect(recovered.v4).toEqual([100n, 99n]);
+  expect(recovered.v4Complete).toBe(false);
+  const failed = await discoverUniswap(
+    wallet,
+    "ethereum",
+    true,
+    async () => {
+      throw Error("index unavailable");
+    },
+    undefined,
+    1n,
+    cache,
+  );
+  expect(failed.v4).toEqual([99n]);
+  expect(failed.v4Complete).toBe(false);
+});
+
+it("re-verifies remembered NFT ownership and balances at every new snapshot", async () => {
+  const { uniswapNftHints } = await import("../server/uniswap/nft-hints");
+  const f = fixture();
+  await readUniswap(f.client, wallet, 123n, "ethereum", f);
+  expect(uniswapNftHints.get("ethereum", wallet)).toEqual([99n]);
+  const hints = await discoverUniswap(
+    wallet,
+    "ethereum",
+    true,
+    async () => {
+      throw Error("outage");
+    },
+    undefined,
+    1n,
+  );
+  const changed = fixture({ badOwner: true });
+  changed.discover.mockResolvedValue(hints);
+  const result = await readUniswap(
+    changed.client,
+    wallet,
+    124n,
+    "ethereum",
+    changed,
+  );
+  expect(result[2].positions).toEqual([]);
+  expect(result[2].status).toBe("error");
+  expect(changed.blocks.every((b) => b === 124n)).toBe(true);
+});
+
+it("bounds and expires remembered NFT identities, isolated by chain and wallet", async () => {
+  const { createNftHintCache } = await import("../server/uniswap/nft-hints");
+  let now = 0;
+  const cache = createNftHintCache(() => now);
+  cache.remember("ethereum", wallet, [99n]);
+  expect(cache.get("base", wallet)).toEqual([]);
+  expect(cache.get("ethereum", wallet.toUpperCase())).toEqual([99n]);
+  const copy = cache.get("ethereum", wallet);
+  copy.push(100n);
+  expect(cache.get("ethereum", wallet)).toEqual([99n]);
+  now = 3600001;
+  expect(cache.get("ethereum", wallet)).toEqual([]);
+  for (let i = 0; i < 201; i++)
+    cache.remember("ethereum", "wallet" + i, [BigInt(i)]);
+  expect(cache.get("ethereum", "wallet0")).toEqual([]);
+  expect(cache.get("ethereum", "wallet200")).toEqual([200n]);
+});

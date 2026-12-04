@@ -1,3 +1,4 @@
+import { uniswapNftHints } from "./nft-hints.js";
 import { isAddress, type Address } from "viem";
 import type { NetworkId } from "../../src/types.js";
 import { networks } from "../networks.js";
@@ -11,15 +12,27 @@ export interface UniswapHints {
 const address = (value: unknown): value is Address =>
   typeof value === "string" && isAddress(value, { strict: false });
 async function json(url: URL, fetcher: typeof fetch) {
-  const r = await fetcher(url, {
-    signal: AbortSignal.timeout(12000),
-    headers: { Accept: "application/json" },
-    redirect: "error",
-  });
-  if (!r.ok) throw Error("Uniswap ownership index unavailable");
-  const text = await r.text();
-  if (text.length > 4000000) throw Error("Ownership response too large");
-  return JSON.parse(text);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let r: Response;
+    try {
+      r = await fetcher(url, {
+        signal: AbortSignal.timeout(12000),
+        headers: { Accept: "application/json" },
+        redirect: "error",
+      });
+    } catch (error) {
+      if (attempt === 0) continue;
+      throw error;
+    }
+    if (!r.ok) {
+      if (attempt === 0 && (r.status === 429 || r.status >= 500)) continue;
+      throw Error("Uniswap ownership index unavailable");
+    }
+    const text = await r.text();
+    if (text.length > 4000000) throw Error("Ownership response too large");
+    return JSON.parse(text);
+  }
+  throw Error("Uniswap ownership index unavailable");
 }
 /** Indexers provide candidates only; adapters verify factory, owner and balances at the snapshot block. */
 export async function discoverUniswap(
@@ -28,6 +41,8 @@ export async function discoverUniswap(
   needV4: boolean,
   fetcher: typeof fetch = fetch,
   rpcUrl = process.env[networks[network].rpcVariable],
+  expectedV4Count?: bigint,
+  hintCache = uniswapNftHints,
 ): Promise<UniswapHints> {
   const deployment = uniswapDeployments[network];
   const result: UniswapHints = {
@@ -122,9 +137,12 @@ export async function discoverUniswap(
     })(),
     (async () => {
       if (!needV4) return;
+      const complete = (ids: Set<bigint>) =>
+        expectedV4Count === undefined || BigInt(ids.size) === expectedV4Count;
       if (alchemy) {
         try {
           let pageKey: string | undefined;
+          const freshIds = new Set<bigint>();
           for (let page = 0; page < 20; page++) {
             const u = new URL(alchemy);
             u.pathname =
@@ -147,10 +165,14 @@ export async function discoverUniswap(
               )
                 throw Error();
               nfts.add(BigInt(row.tokenId));
+              freshIds.add(BigInt(row.tokenId));
             }
             if (!data.pageKey) {
-              result.v4Complete = true;
-              return;
+              if (complete(freshIds)) {
+                result.v4Complete = true;
+                return;
+              }
+              break; // A successful HTTP response can still be stale; try the independent index.
             }
             if (typeof data.pageKey !== "string" || data.pageKey === pageKey)
               throw Error();
@@ -163,6 +185,7 @@ export async function discoverUniswap(
       if (!deployment.indexer) return;
       try {
         let params: Record<string, string> = { type: "ERC-721" };
+        const freshIds = new Set<bigint>();
         for (let page = 0; page < 20; page++) {
           const u = new URL(
             `/api/v2/addresses/${wallet}/nft`,
@@ -177,11 +200,13 @@ export async function discoverUniswap(
             if (
               row.token.address_hash.toLowerCase() ===
               deployment.v4Manager.toLowerCase()
-            )
+            ) {
               nfts.add(BigInt(row.id));
+              freshIds.add(BigInt(row.id));
+            }
           }
           if (!data.next_page_params) {
-            result.v4Complete = true;
+            result.v4Complete = complete(freshIds);
             return;
           }
           params = { ...data.next_page_params, type: "ERC-721" };
@@ -192,6 +217,10 @@ export async function discoverUniswap(
     })(),
   ]);
   result.v2 = [...lp];
-  result.v4 = [...nfts];
+  // Fresh IDs go first if the adapter's per-wallet limit is reached. Remembered
+  // IDs never carry cached ownership, liquidity, prices or fees.
+  result.v4 = needV4
+    ? [...new Set([...nfts, ...hintCache.get(network, wallet)])]
+    : [];
   return result;
 }

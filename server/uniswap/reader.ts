@@ -1,3 +1,4 @@
+import { uniswapNftHints } from "./nft-hints.js";
 import {
   encodeAbiParameters,
   parseAbiParameters,
@@ -231,6 +232,9 @@ export async function readUniswap(
     wallet,
     network,
     v4Count !== 0n,
+    undefined,
+    undefined,
+    v4Count,
   ).catch(() => ({ v2: [], v4: [], v2Complete: false, v4Complete: false }));
   await Promise.all([
     (async () => {
@@ -424,16 +428,19 @@ export async function readUniswap(
     })(),
     (async () => {
       if (v4Count === undefined) return;
-      if (v4Count === 0n) return;
+      if (v4Count === 0n) {
+        uniswapNftHints.remember(network, wallet, []);
+        return;
+      }
       if (!same(await call(d.v4Manager, v4Abi, "poolManager"), d.poolManager))
         throw Error("Invalid v4 pool manager");
       const ids = [...new Set(hints.v4.map(String))].slice(0, 500).map(BigInt);
-      let verified = 0;
+      const verified = new Set<bigint>();
       await limited(ids, async (id) => {
         try {
           if (!same(await call(d.v4Manager, nftAbi, "ownerOf", [id]), wallet))
             return;
-          verified++;
+          verified.add(id);
           const [key, info] = await call(
             d.v4Manager,
             v4Abi,
@@ -511,7 +518,9 @@ export async function readUniswap(
           );
         }
       });
-      if (BigInt(verified) !== v4Count)
+      if (BigInt(verified.size) === v4Count)
+        uniswapNftHints.remember(network, wallet, [...verified]);
+      else
         fail(
           4,
           "The NFT ownership index did not reconcile with the on-chain wallet balance. Additional v4 positions may be missing.",

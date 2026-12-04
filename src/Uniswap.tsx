@@ -47,7 +47,8 @@ export function UniswapView({ results = [] }: { results?: UniswapResult[] }) {
           a.version - b.version ||
           networkOrder.indexOf(a.network) - networkOrder.indexOf(b.network),
       ),
-    other = results.filter((r) => !r.positions.length);
+    failed = results.filter((r) => !r.positions.length && r.status !== "ok"),
+    other = results.filter((r) => !r.positions.length && r.status === "ok");
   const card = (r: UniswapResult) => (
     <article
       className={`protocol uniswap uniswap-v${r.version}`}
@@ -113,7 +114,22 @@ export function UniswapView({ results = [] }: { results?: UniswapResult[] }) {
                       {p.tokenId
                         ? `#${p.tokenId}`
                         : `${p.id.slice(0, 8)}…${p.id.slice(-6)}`}{" "}
-                      <svg className="arrow-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      <svg
+                        className="arrow-icon"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M4 12 12 4M4 4h8v8"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     </a>
                     <small>
                       {p.version === 2
@@ -203,6 +219,22 @@ export function UniswapView({ results = [] }: { results?: UniswapResult[] }) {
         Net value. Accrued fees are balances, not monthly income or a forecast
         APR. View each position on Uniswap to manage liquidity.
       </p>
+      {failed.map((r) => (
+        <div
+          className="notice uniswap-failed-check"
+          role="status"
+          key={`${r.network}:${r.version}`}
+        >
+          <strong>
+            Uniswap v{r.version} · {r.chain}: positions could not be checked
+          </strong>
+          <p>
+            {r.message ??
+              "This check is incomplete; positions and their value are unknown."}
+          </p>
+          <p>These holdings are excluded from Net value. Refresh to retry.</p>
+        </div>
+      ))}
       {active.map(card)}
       {other.length > 0 && (
         <details className="uniswap-inactive">

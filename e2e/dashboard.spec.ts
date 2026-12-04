@@ -2742,3 +2742,16 @@ test('Uniswap liquidity and unclaimed fees appear before Pendle and count once i
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('Uniswap v4 failures stay visible instead of hiding under other checks', async ({ page }) => {
+  const fixture=structuredClone(example);
+  fixture.uniswap=[{network:'ethereum',chain:'Ethereum',version:4,status:'error',positions:[],receiptTokens:[],blockNumber:'123',coverage:'Direct holdings',message:'The NFT ownership index did not reconcile with the on-chain wallet balance. Additional v4 positions may be missing.'},{network:'base',chain:'Base',version:4,status:'ok',positions:[],receiptTokens:[],blockNumber:'456',coverage:'Direct holdings'}];
+  await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));
+  await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet'}).click();
+  const section=page.getByRole('region',{name:'Uniswap positions',exact:true});
+  await expect(section.getByText('Uniswap v4 · Ethereum: positions could not be checked',{exact:true})).toBeVisible();
+  await expect(section.locator('.uniswap-failed-check')).toContainText('NFT ownership index did not reconcile');
+  await expect(section.locator('.uniswap-failed-check')).toContainText('excluded from Net value');
+  await expect(section.getByText('Other Uniswap checks (1)',{exact:true})).toBeVisible();
+  await expect(section.locator('.uniswap-inactive')).not.toContainText('Ethereum');
+});
