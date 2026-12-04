@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796397491,
+  "asOfSec": 1796401061,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -25,7 +25,7 @@
     {
       "id": "alusd-alchemix",
       "grade": "F",
-      "score": 36,
+      "score": 31,
       "ratingStatus": "rated"
     },
     {
@@ -55,7 +55,7 @@
     {
       "id": "armusdcs-wintermute",
       "grade": "C+",
-      "score": 61,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -403,7 +403,7 @@
     {
       "id": "ethenausdc-steakhouse",
       "grade": "C+",
-      "score": 61,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -456,13 +456,13 @@
     },
     {
       "id": "eurq-quantoz",
-      "grade": "C-",
+      "grade": "C",
       "score": 57,
       "ratingStatus": "rated"
     },
     {
       "id": "eurs-stasis",
-      "grade": "D",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     },
@@ -540,7 +540,7 @@
     },
     {
       "id": "ftusd-flying-tulip",
-      "grade": "C+",
+      "grade": "C-",
       "score": 52,
       "ratingStatus": "rated"
     },
@@ -829,7 +829,7 @@
     {
       "id": "kpkusdcyield-kpk",
       "grade": "C+",
-      "score": 61,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -949,7 +949,7 @@
     {
       "id": "myrc-blox",
       "grade": "B+",
-      "score": 76,
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
@@ -991,7 +991,7 @@
     {
       "id": "ousd-open-standard",
       "grade": "C+",
-      "score": 60,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -1231,7 +1231,7 @@
     {
       "id": "skymoneyusdtsavings-sky",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -1291,7 +1291,7 @@
     {
       "id": "steakeurcv-steakhouse",
       "grade": "B-",
-      "score": 65,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1309,7 +1309,7 @@
     {
       "id": "steakusdg-steakhouse",
       "grade": "C+",
-      "score": 61,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -1405,7 +1405,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 54,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -1417,13 +1417,13 @@
     {
       "id": "susdt-spark",
       "grade": "B-",
-      "score": 69,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
       "id": "susdx-axis",
       "grade": "D",
-      "score": 44,
+      "score": 42,
       "ratingStatus": "rated"
     },
     {
@@ -1639,7 +1639,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 59,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1837,7 +1837,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 54,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -1867,7 +1867,7 @@
     {
       "id": "usdx-axis",
       "grade": "D",
-      "score": 49,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -1945,7 +1945,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 52,
+      "score": 45,
       "ratingStatus": "rated"
     },
     {
@@ -2106,7 +2106,7 @@
     },
     {
       "id": "xsgd-straitsx",
-      "grade": "B",
+      "grade": "B-",
       "score": 65,
       "ratingStatus": "rated"
     },
