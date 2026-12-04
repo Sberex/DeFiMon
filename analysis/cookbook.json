@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-04T08:05:01.909Z",
+  "updatedAt": "2026-12-04T08:32:47.543Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -2356,8 +2356,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Arbitrum",
-          "checkedAt": "2026-12-04T06:56:41.232Z",
-          "blockNumber": "530026048",
+          "checkedAt": "2026-12-04T08:32:44.941Z",
+          "blockNumber": "530048407",
           "complete": true,
           "positions": []
         },
@@ -2365,8 +2365,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-04T06:56:43.391Z",
-          "blockNumber": "26555139",
+          "checkedAt": "2026-12-04T08:32:47.543Z",
+          "blockNumber": "26555612",
           "complete": true,
           "positions": []
         },
@@ -2374,8 +2374,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-04T06:56:43.391Z",
-          "blockNumber": "26555139",
+          "checkedAt": "2026-12-04T08:32:47.543Z",
+          "blockNumber": "26555612",
           "complete": false,
           "positions": [
             {
@@ -2483,8 +2483,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-04T06:56:40.333Z",
-          "blockNumber": "39391713",
+          "checkedAt": "2026-12-04T08:32:44.864Z",
+          "blockNumber": "39397471",
           "complete": true,
           "positions": []
         }
