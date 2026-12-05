@@ -1665,6 +1665,23 @@ test('shows verified partial wallet income and receipt APR without counting rece
   await expect(page.locator('.total-npl strong')).toHaveText('≈ $50.00');
 });
 
+test('identifies Pendle discovery separately and clears the warning after a successful refresh', async ({ page }) => {
+  const fixture = structuredClone(example); fixture.protocols = [];
+  fixture.wallets = [{ chain: 'Ethereum', status: 'partial', pricedValueUsd: 1000, unpricedCount: 0, coverage: 'Wallet', interestDiscoveryComplete: true,
+    pendle: { status: 'error', balanceDiscoveryComplete: false, marketCount: 0, blockNumber: '123', coverage: '', message: 'Pendle catalog refresh failed; PT/YT holdings are unknown.' },
+    tokens: [{ address: '0x1111111111111111111111111111111111111111', symbol: 'sUSDai', category: 'Savings stablecoin', balance: 1000, priceUsd: 1, valueUsd: 1000, intrinsicSupplyRate: { apr: .12, note: 'Verified', source: { chain: 'Ethereum', oracle: '' } } }] }];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  const issues = page.getByRole('region', { name: 'Missing interest data' });
+  await expect(issues).toContainText('Pendle catalog refresh failed');
+  await expect(issues).not.toContainText('Interest-bearing token discovery or receipt checks');
+  await expect(page.getByRole('region', { name: 'Interest bearing tokens', exact: true }).locator('.wallet-category-stats strong').last()).toHaveText('≈ $10.00 / month');
+  fixture.wallets[0].status = 'ok'; fixture.wallets[0].pendle!.status = 'ok'; fixture.wallets[0].pendle!.balanceDiscoveryComplete = true; delete fixture.wallets[0].pendle!.message;
+  await page.getByRole('button', { name: /Refresh/ }).click();
+  await expect(issues).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Interest bearing tokens', exact: true }).locator('.wallet-category-stats')).not.toContainText('partial');
+});
+
 test('shows unknown wallet yield instead of inventing a zero APR or a complete address NPL', async ({ page }) => {
   const fixture = structuredClone(example); fixture.protocols = [];
   fixture.wallets = [{ chain: 'Ethereum', status: 'ok', pricedValueUsd: 1000, unpricedCount: 0, coverage: 'Wallet', interestDiscoveryComplete: true, tokens: [{ address: '0x1111111111111111111111111111111111111111', symbol: 'sUSDai', category: 'Savings stablecoin', balance: 1000, priceUsd: 1, valueUsd: 1000 }] }];

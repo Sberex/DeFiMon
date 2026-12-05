@@ -35,6 +35,18 @@ it('keeps unverified discovery unknown while unrelated Other-token prices do not
   w.interestDiscoveryComplete = false; expect(totalMonthlyInterest([], [w]).nplUsd).toBeNull(); expect(walletInterestIssues([w])[0].reason).toContain('discovery');
   expect(walletCategoryInterest([{ ...w, status: 'error', tokens: [] }]).earnedUsd).toBeNull();
 });
+it('keeps Pendle discovery separate from successful savings receipt checks and identifies the actual failing source', async () => {
+  const w = wallet([{ ...token('sUSDai', 1000, .12), address: saving }]);
+  w.pendle = { status: 'error', marketCount: 0, blockNumber: '123', coverage: '', balanceDiscoveryComplete: false, message: 'Pendle catalog refresh failed; PT/YT holdings are unknown.' };
+  const result = await applyWalletInterest(w, 'ethereum', [], async () => quote(.12));
+  expect(result.interestDiscoveryComplete).toBe(true);
+  expect(walletInterestIssues([result])).toEqual([{ protocol: 'Wallet tokens', chain: 'Ethereum', position: 'Interest bearing tokens', reason: w.pendle.message }]);
+  expect(walletCategoryInterest([result]).earnedUsd).toBeNull();
+  result.pendle!.balanceDiscoveryComplete = true;
+  expect(walletInterestIssues([result])).toEqual([]);
+  result.interestDiscoveryComplete = false; result.interestDiscoveryIssues = ['Aave receipt-token list failed after retry.'];
+  expect(walletInterestIssues([result])[0].reason).toBe('Aave receipt-token list failed after retry.');
+});
 it('loads only wallet intrinsic yield, reuses lending source quotes, and never copies lending interest into wallet income', async () => {
   const w = wallet([{ ...token('sUSDai', 2000), address: saving }]);
   const load = vi.fn(async () => quote(.08));

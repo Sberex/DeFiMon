@@ -30,7 +30,12 @@ export function walletInterestIssues(wallets: WalletBalances[]) {
   return wallets.flatMap(wallet => {
     const context = { protocol: 'Wallet tokens', chain: wallet.chain, position: 'Interest bearing tokens' };
     const issues: (typeof context & { asset?: string; reason: string })[] = [];
-    if (wallet.status === 'error' || wallet.interestDiscoveryComplete === false || wallet.pendle?.balanceDiscoveryComplete === false) issues.push({ ...context, reason: 'Interest-bearing token discovery or receipt checks could not be completed. Additional wallet income is unknown.' });
+    if (wallet.status === 'error') issues.push({ ...context, reason: 'Wallet balance discovery is unavailable. Check this chain’s RPC connection; wallet income is unknown.' });
+    else if (wallet.interestDiscoveryComplete === false) {
+      const reasons = wallet.interestDiscoveryIssues?.length ? wallet.interestDiscoveryIssues : ['Savings-token balance discovery or receipt classification is incomplete. Check this chain’s RPC connection.'];
+      for (const reason of new Set(reasons)) issues.push({ ...context, reason });
+    }
+    if (wallet.pendle?.balanceDiscoveryComplete === false) issues.push({ ...context, reason: wallet.pendle.message ?? 'Pendle PT/YT discovery is incomplete. Check the Pendle catalog and this chain’s RPC connection; additional PT income is unknown.' });
     for (const token of wallet.tokens.filter(t => interestBearingToken(t) && !t.excludedReason && t.balance !== 0)) {
       const reasons: string[] = [];
       if (!finite(token.balance) || token.balance < 0) reasons.push('balance unavailable');

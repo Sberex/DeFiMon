@@ -71,6 +71,12 @@ export async function readWallet(
   excludedLiquidityTokens: string[] = [],
 ): Promise<WalletBalances> {
   const config = networks[network];
+  // Protocol reads already retry failed multicalls. Wallet discovery needs the
+  // same recovery at this pinned block before declaring yield holdings unknown.
+  const retryRead = async <T>(read: () => Promise<T>): Promise<T> => {
+    try { return await read(); } catch { return read(); }
+  };
+  const readContract: ChainClient['readContract'] = args => retryRead(() => client.readContract(args));
   const addresses = [
     ...new Map(
       [
@@ -88,27 +94,34 @@ export async function readWallet(
   );
   const [native, balances, aTokens, fTokens, aavePool] =
     await Promise.allSettled([
-      client.getBalance({ address: wallet, blockNumber }),
-      client.multicall({
-        contracts: addresses.map((t) => ({
-          address: t.address,
-          abi: tokenAbi,
-          functionName: 'balanceOf' as const,
-          args: [wallet] as const,
-        })),
-        blockNumber,
-        allowFailure: true,
-        batchSize: 8192,
-      }),
+      retryRead(() => client.getBalance({ address: wallet, blockNumber })),
+      (async () => {
+        const contracts = addresses.map((t) => ({
+          address: t.address, abi: tokenAbi, functionName: 'balanceOf' as const, args: [wallet] as const,
+        }));
+        const read = (selected = contracts, batchSize = 8192) => client.multicall({ contracts: selected, blockNumber, allowFailure: true, batchSize });
+        let retried = false;
+        let results: Awaited<ReturnType<typeof read>>;
+        try { results = await read(); } catch { retried = true; results = await read(contracts, 2048); }
+        if (results.length !== contracts.length) throw new Error('Incomplete wallet balances');
+        const missing = results.flatMap((result, index) => result.status === 'success' ? [] : [index]);
+        if (missing.length && !retried) {
+          try {
+            const recovered = await read(missing.map(i => contracts[i]), 2048);
+            if (recovered.length === missing.length) recovered.forEach((result, i) => { if (result.status === 'success') results[missing[i]] = result; });
+          } catch { /* Preserve successful reads; unresolved balances remain unknown. */ }
+        }
+        return results;
+      })(),
       (async () => {
         if (!config.protocolIds.includes('aave-v3')) return [];
-        const data = await client.readContract({
+        const data = await readContract({
           address: config.aaveProvider,
           abi: providerAbi,
           functionName: 'getPoolDataProvider',
           blockNumber,
         });
-        return client.readContract({
+        return readContract({
           address: data,
           abi: dataAbi,
           functionName: 'getAllATokens',
@@ -116,7 +129,7 @@ export async function readWallet(
         });
       })(),
       config.protocolIds.includes('fluid')
-        ? client.readContract({
+        ? readContract({
             address: config.fluid.lending,
             abi: lendingAbi,
             functionName: 'getAllFTokens',
@@ -124,7 +137,7 @@ export async function readWallet(
           })
         : Promise.resolve([]),
       config.protocolIds.includes('aave-v3')
-        ? client.readContract({
+        ? readContract({
             address: config.aaveProvider,
             abi: providerAbi,
             functionName: 'getPool',
@@ -172,10 +185,13 @@ export async function readWallet(
     priceAddress: Address;
   })[] = [];
   const warnings = new Set<string>();
+  const interestDiscoveryIssues = new Set<string>();
   let interestDiscoveryComplete = true;
   const interestCandidate = (address: string) =>
-    configuredTokenCategory(network, address) === 'Savings stablecoin' ||
-    address.toLowerCase() === LIDO_WSTETH[network];
+    !excluded.has(address.toLowerCase()) && (
+      configuredTokenCategory(network, address) === 'Savings stablecoin' ||
+      address.toLowerCase() === LIDO_WSTETH[network]
+    );
   let omitted = 0;
   let failed = native.status === 'rejected' ? 1 : 0;
   const nativeBalance =
@@ -199,8 +215,10 @@ export async function readWallet(
     balances.status !== 'fulfilled' ||
     balances.value.length !== addresses.length
   ) {
-    if (addresses.some((t) => interestCandidate(t.address)))
+    if (addresses.some((t) => interestCandidate(t.address))) {
       interestDiscoveryComplete = false;
+      interestDiscoveryIssues.add('Savings-token balance discovery failed after retry. Check this chain’s RPC connection.');
+    }
     failed += addresses.length;
     omitted += addresses.length;
     warnings.add(
@@ -209,8 +227,10 @@ export async function readWallet(
   } else {
     const held = balances.value.flatMap((result, i) => {
       if (result.status !== 'success') {
-        if (interestCandidate(addresses[i].address))
+        if (interestCandidate(addresses[i].address)) {
           interestDiscoveryComplete = false;
+          interestDiscoveryIssues.add(`${addresses[i].symbol} (${addresses[i].address}): balance read failed after retry.`);
+        }
         failed++;
         omitted++;
         return [];
@@ -224,13 +244,13 @@ export async function readWallet(
         held.slice(start, start + 4).map(async (token) => {
           try {
             const [symbol, decimals] = await Promise.all([
-              client.readContract({
+              readContract({
                 address: token.address,
                 abi: tokenAbi,
                 functionName: 'symbol',
                 blockNumber,
               }),
-              client.readContract({
+              readContract({
                 address: token.address,
                 abi: tokenAbi,
                 functionName: 'decimals',
@@ -252,8 +272,11 @@ export async function readWallet(
               !excluded.has(token.address.toLowerCase()) &&
               !receiptsVerified &&
               interestCandidate(token.address)
-            )
+            ) {
               interestDiscoveryComplete = false;
+              const failedChecks = [aTokens.status === 'rejected' ? 'Aave receipt-token list' : '', fTokens.status === 'rejected' ? 'Fluid receipt-token list' : '', aavePool.status === 'rejected' ? 'Aave pool identity' : ''].filter(Boolean);
+              interestDiscoveryIssues.add(`Receipt classification failed after retry: ${failedChecks.join(', ')}.`);
+            }
             if (
               !excludedReason &&
               aavePool.status === 'fulfilled' &&
@@ -284,7 +307,7 @@ export async function readWallet(
             if (!excludedReason && protocols.some((p) => p.id === 'euler')) {
               try {
                 if (
-                  await client.readContract({
+                  await readContract({
                     address: eulerDeployments[network]!.eVaultFactory,
                     abi: eulerFactoryAbi,
                     functionName: 'isProxy',
@@ -295,8 +318,10 @@ export async function readWallet(
                   excludedReason =
                     'Euler vault receipt token: its underlying value belongs in the protocol section.';
               } catch {
-                if (interestCandidate(token.address))
+                if (interestCandidate(token.address)) {
                   interestDiscoveryComplete = false;
+                  interestDiscoveryIssues.add(`${token.symbol} (${token.address}): Euler factory receipt classification failed after retry.`);
+                }
                 excludedReason =
                   'Excluded because Euler receipt-token classification is unavailable.';
                 warnings.add(
@@ -308,7 +333,7 @@ export async function readWallet(
             if (!excludedReason && lista) {
               try {
                 if (
-                  await client.readContract({
+                  await readContract({
                     address: lista.factory,
                     abi: morphoFactoryAbi,
                     functionName: 'isMoolahVault',
@@ -319,8 +344,10 @@ export async function readWallet(
                   excludedReason =
                     'Lista Earn receipt token: its underlying value belongs in the protocol section.';
               } catch {
-                if (interestCandidate(token.address))
+                if (interestCandidate(token.address)) {
                   interestDiscoveryComplete = false;
+                  interestDiscoveryIssues.add(`${token.symbol} (${token.address}): Lista factory receipt classification failed after retry.`);
+                }
                 excludedReason =
                   'Excluded because Lista receipt-token classification is unavailable.';
                 warnings.add(
@@ -340,8 +367,10 @@ export async function readWallet(
               excludedReason,
             });
           } catch {
-            if (interestCandidate(token.address))
+            if (interestCandidate(token.address)) {
               interestDiscoveryComplete = false;
+              interestDiscoveryIssues.add(`${token.symbol} (${token.address}): held-token symbol or decimals could not be verified after retry.`);
+            }
             failed++;
             rows.push({
               address: token.address,
@@ -413,6 +442,7 @@ export async function readWallet(
     );
   return {
     interestDiscoveryComplete,
+    interestDiscoveryIssues: interestDiscoveryIssues.size ? [...interestDiscoveryIssues] : undefined,
     chain: config.name,
     status: warnings.size ? 'partial' : 'ok',
     tokens,

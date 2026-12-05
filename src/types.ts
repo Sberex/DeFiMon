@@ -20,7 +20,7 @@ export interface PendleCoverage {
 }
 export interface WalletBalances {
   chain: ChainName; status: 'ok' | 'partial' | 'error'; tokens: WalletToken[];
-  pricedValueUsd: number | null; unpricedCount: number; coverage: string; message?: string; pendle?: PendleCoverage; interestDiscoveryComplete?: boolean;
+  pricedValueUsd: number | null; unpricedCount: number; coverage: string; message?: string; pendle?: PendleCoverage; interestDiscoveryComplete?: boolean; interestDiscoveryIssues?: string[];
 }
 export type Risk = 'no-debt' | 'lower' | 'watch' | 'high' | 'liquidatable' | 'unknown';
 export interface InterestRate {

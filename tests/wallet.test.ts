@@ -2,11 +2,13 @@ import { expect, it, vi } from 'vitest';
 import type { ChainClient } from '../server/rpc';
 import { readWallet } from '../server/wallet';
 import { networks } from '../server/networks';
+import { configuredTokenRegistry } from '../server/token-registry';
 const wallet = '0x1111111111111111111111111111111111111111';
 const usdc = '0x2222222222222222222222222222222222222222';
 const eul = '0x3333333333333333333333333333333333333333';
 const receipt = '0x4444444444444444444444444444444444444444';
 const catalog = [{ address: usdc, symbol: 'USDC' }, { address: eul, symbol: 'EUL' }, { address: receipt, symbol: 'aUSDC' }] as const;
+const savings = configuredTokenRegistry.sUSDai.addresses.ethereum! as `0x${string}`;
 function fixture(options: { noPrice?: boolean; failBalance?: boolean; failReceiptCheck?: boolean; failNative?: boolean } = {}) {
   const blocks: bigint[] = [];
   const client = {
@@ -55,6 +57,55 @@ it('keeps a native balance when token reads fail, with unknown additional holdin
   const result = await readWallet(f.client, wallet, 123n, 'ethereum', [], [], [...catalog], f.prices);
   expect(result.status).toBe('partial'); expect(result.pricedValueUsd).toBe(6000);
   expect(result.unpricedCount).toBe(3); expect(JSON.stringify(result)).not.toContain('private');
+});
+it('retries only failed balances with smaller batches at the same block and clears recovered income warnings', async () => {
+  const f = fixture(), original = f.client.multicall;
+  const calls: any[] = [];
+  f.client.multicall = (async (args: any) => {
+    calls.push(args);
+    const rows = await original(args);
+    return calls.length === 1 ? rows.map((r: any, i: number) => i === 1 ? { status: 'failure', error: Error('private-rpc') } : r) : rows;
+  }) as typeof original;
+  const result = await readWallet(f.client, wallet, 123n, 'ethereum', [], [], [{ address: usdc, symbol: 'USDC' }, { address: savings, symbol: 'sUSDai' }], f.prices);
+  expect(calls.map(c => [c.contracts.length, c.batchSize, c.blockNumber])).toEqual([[2, 8192, 123n], [1, 2048, 123n]]);
+  expect(calls[1].contracts[0].address).toBe(savings);
+  expect(result.interestDiscoveryComplete).toBe(true);
+  expect(result.interestDiscoveryIssues).toBeUndefined();
+  expect(result.tokens.some(t => t.address === savings && t.balance === 3)).toBe(true);
+});
+it('recovers a thrown balance batch and transient receipt and held-token metadata failures', async () => {
+  const f = fixture(), multicall = f.client.multicall, read = f.client.readContract;
+  let batches = 0; const seen = new Set<string>();
+  f.client.multicall = (async (args: any) => { if (++batches === 1) throw Error('private-rpc'); expect(args.batchSize).toBe(2048); return multicall(args); }) as typeof multicall;
+  f.client.readContract = (async (args: any) => {
+    const key = args.functionName;
+    if (['getAllATokens', 'getAllFTokens', 'getPool', 'symbol', 'decimals'].includes(key) && !seen.has(key)) { seen.add(key); throw Error('transient'); }
+    return read(args);
+  }) as typeof read;
+  const result = await readWallet(f.client, wallet, 123n, 'ethereum', [], [], [{ address: savings, symbol: 'sUSDai' }], f.prices);
+  expect(batches).toBe(2); expect(result.interestDiscoveryComplete).toBe(true); expect(result.interestDiscoveryIssues).toBeUndefined();
+  expect(result.tokens.find(t => t.address === savings)?.excludedReason).toBeUndefined();
+  expect(f.blocks.every(b => b === 123n)).toBe(true);
+});
+it('retains unresolved balance and receipt failures with precise safe diagnostics after bounded retries', async () => {
+  const f = fixture({ failBalance: true }), multi = vi.fn(f.client.multicall); f.client.multicall = multi as typeof f.client.multicall;
+  const result = await readWallet(f.client, wallet, 123n, 'ethereum', [], [], [{ address: savings, symbol: 'sUSDai' }], f.prices);
+  expect(multi).toHaveBeenCalledTimes(2); expect(result.interestDiscoveryComplete).toBe(false);
+  expect(result.interestDiscoveryIssues).toEqual([`sUSDai (${savings}): balance read failed after retry.`]);
+  expect(JSON.stringify(result)).not.toContain('private');
+  const g = fixture({ failReceiptCheck: true });
+  const receiptFailure = await readWallet(g.client, wallet, 123n, 'ethereum', [], [], [{ address: savings, symbol: 'sUSDai' }], g.prices);
+  expect(receiptFailure.interestDiscoveryComplete).toBe(false);
+  expect(receiptFailure.interestDiscoveryIssues).toEqual(['Receipt classification failed after retry: Aave receipt-token list.']);
+  expect(receiptFailure.tokens.find(t => t.address === savings)?.valueUsd).toBeNull();
+});
+it('does not mark wallet income incomplete for a failed savings receipt already counted in lending', async () => {
+  const f = fixture({ failBalance: true });
+  const protocol = { id: 'morpho', name: 'Morpho', status: 'ok', coverage: '', positions: [{ id: 'morpho-vault-test', receiptTokens: [savings] }] } as any;
+  const result = await readWallet(f.client, wallet, 123n, 'ethereum', [protocol], [], [{ address: savings, symbol: 'sUSDai' }], f.prices);
+  expect(result.status).toBe('partial');
+  expect(result.interestDiscoveryComplete).toBe(true);
+  expect(result.interestDiscoveryIssues).toBeUndefined();
 });
 it('excludes ERC20 values when receipt classification fails instead of risking double-counted deposits', async () => {
   const f = fixture({ failReceiptCheck: true });
