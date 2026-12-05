@@ -70,8 +70,17 @@ export function UniswapView({ results = [] }: { results?: UniswapResult[] }) {
             </p>
           </div>
         </div>
-        <div className="uniswap-heading-value">
-          <strong>
+        <span className={`status ${r.status}`}>
+          {r.status === "ok"
+            ? "Checked"
+            : r.status === "partial"
+              ? "Partially checked"
+              : "Unavailable"}
+        </span>
+      </div>
+      <section className="protocol-interest uniswap-summary" aria-label={`Uniswap v${r.version} ${r.chain} summary`}>
+        <div className="protocol-interest-totals">
+          <p className="protocol-net-value">
             Net value:{" "}
             {r.status === "error" && !r.positions.length
               ? "Unavailable"
@@ -80,16 +89,10 @@ export function UniswapView({ results = [] }: { results?: UniswapResult[] }) {
                     ? null
                     : uniswapTotals([r]).valueUsd,
                 )}
-          </strong>
-          <span className={`status ${r.status}`}>
-            {r.status === "ok"
-              ? "Checked"
-              : r.status === "partial"
-                ? "Partially checked"
-                : "Unavailable"}
-          </span>
+          </p>
         </div>
-      </div>
+        <small>Liquidity balances + unclaimed pool fees.{uniswapTotals([r]).partial && ' Coverage is partial; unchecked values are excluded.'}</small>
+      </section>
       {r.message && <p className="notice protocol-warning">{r.message}</p>}
       {r.positions.length > 0 ? (
         <div className="table-wrap">

@@ -128,7 +128,6 @@ main{max-width:1600px}.dashboard-layout{display:grid;grid-template-columns:210px
 .uniswap-section { margin-top: 2rem; }
 .uniswap-section > .protocol { margin-top: 1.25rem; }
 .uniswap .protocol-logo, .tile-logo.uniswap { background: #fce7f3; color: #be185d; }
-.uniswap-heading-value { display: flex; align-items: flex-end; flex-direction: column; gap: .65rem; }
 .uniswap-table { min-width: 800px; }
 .uniswap-table td { vertical-align: top; }
 .uniswap-table td:first-child { max-width: 240px; }
@@ -137,4 +136,4 @@ main{max-width:1600px}.dashboard-layout{display:grid;grid-template-columns:210px
 .uniswap-token-amounts small { display: block; }
 .uniswap-inactive { margin: 1.25rem 0; }
 .uniswap-inactive > .protocol { margin-top: 1rem; }
-@media (max-width: 600px) { .uniswap-heading-value { align-items: flex-start; } .uniswap .protocol-heading { flex-wrap: wrap; gap: 1rem; } }
+@media (max-width: 600px) { .uniswap .protocol-heading { flex-wrap: wrap; gap: 1rem; } }
