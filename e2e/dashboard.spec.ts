@@ -1643,6 +1643,28 @@ test('groups wallet income tokens first, weights category APR and includes walle
   await page.screenshot({ path: '/tmp/defimon-wallet-income-mobile.png', fullPage: true });
 });
 
+test('shows verified partial wallet income and receipt APR without counting receipt value or earnings twice', async ({ page }) => {
+  const fixture = structuredClone(example); fixture.protocols = [];
+  const source = { chain: 'Ethereum' as const, oracle: '0xbeef088055857739c12cd3765f20b7679def0f51', kind: 'erc4626' as const, label: 'Canonical rate' };
+  fixture.wallets = [{ chain: 'Ethereum', status: 'partial', pricedValueUsd: 7000, unpricedCount: 1, coverage: 'Wallet', interestDiscoveryComplete: false, message: 'PT/YT discovery incomplete.', tokens: [
+    { address: '0x1111111111111111111111111111111111111111', symbol: 'PST', category: 'Savings stablecoin', balance: 4000, priceUsd: 1, valueUsd: 4000, intrinsicSupplyRate: { apr: .12, note: 'Verified rate', source } },
+    { address: '0x2222222222222222222222222222222222222222', symbol: 'PRIME', category: 'Savings stablecoin', balance: 2000, priceUsd: 1, valueUsd: 2000, intrinsicSupplyRate: { apr: .06, note: 'Verified rate', source } },
+    { address: '0x3333333333333333333333333333333333333333', symbol: 'Unknown', category: 'Savings stablecoin', balance: 1000, priceUsd: 1, valueUsd: 1000 },
+    { address: source.oracle, symbol: 'steakUSDC', category: 'Savings stablecoin', balance: 5000, priceUsd: null, valueUsd: null, excludedReason: 'Lending receipt token: counted in Morpho.', intrinsicSupplyRate: { apr: .0394, note: 'Verified historical share rate', source } },
+  ] }];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  const section = page.getByRole('region', { name: 'Interest bearing tokens', exact: true });
+  await expect(section.locator('.wallet-category-stats strong')).toHaveText(['$7,000.00', '≈ 8.57%', '≈ $50.00 / month']);
+  await expect(section.locator('.wallet-category-stats')).toContainText('Category APR · partial');
+  await expect(section.locator('.wallet-network-income')).toContainText('Monthly interest earned · partial: ≈ $50.00 / month');
+  await expect(section.locator('.status')).toHaveText('Partially checked');
+  const receipt = section.locator('tbody tr').filter({ hasText: 'steakUSDC' });
+  await expect(receipt).toContainText('3.94%'); await expect(receipt).toContainText('Excluded from wallet income');
+  await expect(page.locator('.summary.primary strong')).toHaveText('$7,000.00');
+  await expect(page.locator('.total-npl strong')).toHaveText('≈ $50.00');
+});
+
 test('shows unknown wallet yield instead of inventing a zero APR or a complete address NPL', async ({ page }) => {
   const fixture = structuredClone(example); fixture.protocols = [];
   fixture.wallets = [{ chain: 'Ethereum', status: 'ok', pricedValueUsd: 1000, unpricedCount: 0, coverage: 'Wallet', interestDiscoveryComplete: true, tokens: [{ address: '0x1111111111111111111111111111111111111111', symbol: 'sUSDai', category: 'Savings stablecoin', balance: 1000, priceUsd: 1, valueUsd: 1000 }] }];

@@ -18,7 +18,13 @@ export function walletCategoryInterest(wallets: WalletBalances[]) {
   const valueUsd = complete && values.every((v): v is number => finite(v) && v >= 0) ? values.reduce((sum, value) => sum + value, 0) : null;
   const knownValueUsd = values.filter((v): v is number => finite(v) && v >= 0).reduce((s, v) => s + v, 0);
   const apr = finite(earnedUsd) && finite(valueUsd) && valueUsd > 0 ? earnedUsd * 12 / valueUsd : null;
-  return { earnedUsd: finite(earnedUsd) ? earnedUsd : null, valueUsd: finite(valueUsd) ? valueUsd : null, knownValueUsd, apr: finite(apr) ? apr : null };
+  // Keep strict totals for portfolio calculations; the category may separately
+  // display verified income without turning missing observations into zero.
+  const knownAmounts = amounts.filter(finite);
+  const knownEarnedUsd = knownAmounts.length ? knownAmounts.reduce((sum, value) => sum + value, 0) : earnedUsd;
+  const knownApr = finite(knownEarnedUsd) && knownValueUsd > 0 ? knownEarnedUsd * 12 / knownValueUsd : null;
+  return { earnedUsd: finite(earnedUsd) ? earnedUsd : null, valueUsd: finite(valueUsd) ? valueUsd : null, knownValueUsd, apr: finite(apr) ? apr : null,
+    knownEarnedUsd: finite(knownEarnedUsd) ? knownEarnedUsd : null, knownApr: finite(knownApr) ? knownApr : null, partial: earnedUsd === null || valueUsd === null };
 }
 export function walletInterestIssues(wallets: WalletBalances[]) {
   return wallets.flatMap(wallet => {

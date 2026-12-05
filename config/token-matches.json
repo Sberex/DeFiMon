@@ -10137,8 +10137,8 @@
         "address": "0xbeef088055857739c12cd3765f20b7679def0f51",
         "token": "0xbeef088055857739c12cd3765f20b7679def0f51",
         "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-        "label": "steakUSDC on-chain assets per share (Pharos)",
-        "note": "Canonical vault exchange rate; protocol lending interest and reward incentives are separate. The 30-day change can be negative.",
+        "label": "steakUSDC canonical ERC-4626 USDC-per-share rate",
+        "note": "Read convertToAssets(10^shareDecimals) from this canonical Morpho V2 vault at current and 30-day-old blocks; verify asset() is Ethereum USDC and normalize by USDC decimals. This is USDC per share, not a USD price feed or an assumed USDC peg. Annualize the 30-day share-rate change without compounding. For direct holdings already counted in Morpho, show the rate for reference and exclude wallet value and income to avoid double-counting. The historical rate can differ from the current protocol supply APR and can be negative.",
         "evidence": "https://github.com/TokenBrice/pharos-watch/blob/4afc418ff8ebe59259ba72fc2341dc76fc0adce1/shared/data/stablecoins/coins/steakusdc-steakhouse.json"
       }
     ]

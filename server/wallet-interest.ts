@@ -8,7 +8,9 @@ export async function applyWalletInterest(wallet: WalletBalances, network: Netwo
   const tokens = await Promise.all(wallet.tokens.map(async token => {
     if (!eligible(token)) return token;
     const t: WalletToken = { ...token, interestBearing: true };
-    if (t.excludedReason || t.balance === 0) return t;
+    // A configured savings receipt may show its own verified rate for reference.
+    // Its value and income remain excluded here and counted by its protocol.
+    if (t.balance === 0 || (t.excludedReason && configuredTokenCategory(network, t.address) !== 'Savings stablecoin')) return t;
     if (t.pendle?.kind === 'PT') {
       const p = t.pendle;
       t.intrinsicSupplyRate = { apr: p.matured === true ? 0 : p.impliedApy, estimated: true, note: 'Pendle PT Implied APY is used directly as APR for this wallet income estimate, as for PT collateral. Monthly earnings = wallet USD value × this rate ÷ 12. This estimates PT value growth toward expiry; it is not a token interest payment. Expired PT has zero future accretion APR.', source: { chain: networkNames[network], oracle: p.oracleAddress, kind: 'pendle', label: 'Pendle PT Implied APY used as APR', url: `https://app.pendle.finance/trade/markets/${p.marketAddress}/swap?view=pt&chain=${network}`, blockNumber: p.blockNumber } };

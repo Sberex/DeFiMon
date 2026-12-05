@@ -61,12 +61,27 @@ it('uses wallet PT Implied APY and verified expiry, without assigning YT a fixed
   details.matured = true; details.impliedApy = null;
   expect((await applyWalletInterest(w, 'ethereum', [], vi.fn())).tokens[0].intrinsicSupplyRate?.apr).toBe(0);
 });
-it('keeps excluded receipt shares out of source lookups and reports unavailable intrinsic yields explicitly', async () => {
-  const w = wallet([{ ...token('sUSDai', 1000), address: saving, excludedReason: 'Already counted in protocol' }]); const load = vi.fn();
-  await applyWalletInterest(w, 'ethereum', [], load); expect(load).not.toHaveBeenCalled();
+it('shows configured savings receipt rates for reference without duplicating their income', async () => {
+  const w = wallet([{ ...token('steakUSDC', 1000), address: configuredTokenRegistry.steakUSDC.addresses.ethereum!, excludedReason: 'Already counted in protocol' }]); const load = vi.fn(async () => quote(.0394));
+  const receipt = await applyWalletInterest(w, 'ethereum', [], load);
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(receipt.tokens[0].intrinsicSupplyRate?.apr).toBe(.0394);
+  expect(walletTokenInterest(receipt.tokens[0]).earnedUsd).toBe(0);
+  expect(walletCategoryInterest([receipt])).toMatchObject({ earnedUsd: 0, knownValueUsd: 0 });
   delete w.tokens[0].excludedReason;
   const r = await applyWalletInterest(w, 'ethereum', [], async () => { throw new Error('secret'); });
   expect(r.tokens[0].intrinsicSupplyRate?.apr).toBeNull(); expect(r.status).toBe('partial'); expect(totalMonthlyInterest([], [r]).nplUsd).toBeNull(); expect(JSON.stringify(r)).not.toContain('secret');
+});
+
+it('exposes partial known earnings and APR while keeping strict totals unknown', () => {
+  const w = wallet([token('PST', 4000, .12), token('PRIME', 2000, .06), token('Unknown', 1000), { ...token('Receipt', 5000, .5), excludedReason: 'In Morpho' }]);
+  w.interestDiscoveryComplete = false; w.status = 'partial';
+  expect(walletCategoryInterest([w])).toMatchObject({ earnedUsd: null, apr: null, partial: true, knownEarnedUsd: 50, knownValueUsd: 7000 });
+  expect(walletCategoryInterest([w]).knownApr).toBeCloseTo(600 / 7000);
+  expect(totalMonthlyInterest([], [w]).nplUsd).toBeNull();
+  expect(walletCategoryInterest([wallet([token('Missing', 1000)])]).knownEarnedUsd).toBeNull();
+  expect(walletCategoryInterest([{ ...w, tokens: [] }]).knownEarnedUsd).toBeNull();
+  expect(walletCategoryInterest([wallet([token('ZeroRate', 1000, 0), token('Negative', 1000, -.12)])])).toMatchObject({ knownEarnedUsd: -10, knownApr: -.06, partial: false });
 });
 
 it('marks incomplete savings-balance discovery without blocking income for unrelated failed Other-token reads', async () => {
