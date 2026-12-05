@@ -51,15 +51,20 @@ export async function ensurePendleMarketMetrics(market: PendleMarket, network: N
 export function unavailablePendle(network: NetworkId, block?: bigint): PendleRead {
   return { tokens: [], coverage: { status: 'error', coverage: PENDLE_COVERAGE, balanceDiscoveryComplete: false, marketCount: 0, blockNumber: block === undefined ? null : String(block), message: `Pendle token discovery is unavailable on ${networks[network].name}. Check api-v2.pendle.finance and this network’s provider. PT/YT holdings have not been fully checked.` } };
 }
+class PendleCatalogFetchError extends Error {
+  constructor(readonly transient:boolean){super('Pendle catalog unavailable');}
+}
+const catalogFallbacks=new WeakMap<PendleMarket[],true>();
 export function createPendleCatalog(fetcher: typeof fetch = fetch, now = Date.now, wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))) {
   const cache = new Map<NetworkId, { expires: number; promise: Promise<PendleMarket[]> }>();
+  const verified = new Map<NetworkId,{markets:PendleMarket[];loadedAt:number}>();
   async function fetchPage(url: string): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       let response: Response;
       try {
         response = await fetcher(url, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; DeFiMon/0.1)' }, signal: AbortSignal.timeout(15000) });
       } catch {
-        if (attempt >= 2) throw new Error('Pendle catalog unavailable');
+        if (attempt >= 2) throw new PendleCatalogFetchError(true);
         await wait(500 * 2 ** attempt);
         continue;
       }
@@ -70,7 +75,7 @@ export function createPendleCatalog(fetcher: typeof fetch = fetch, now = Date.no
       const delay = Number.isFinite(seconds) ? seconds * 1000 : retryAfter ? Date.parse(retryAfter) - now() : NaN;
       await response.body?.cancel();
       // Bound the retry budget. A longer rate-limit response remains unknown.
-      if (!transient || attempt >= 2 || delay > 5000) throw new Error('Pendle catalog unavailable');
+      if (!transient || attempt >= 2 || delay > 5000) throw new PendleCatalogFetchError(transient);
       await wait(Math.max(500 * 2 ** attempt, Number.isFinite(delay) ? delay : 0));
     }
   }
@@ -94,34 +99,59 @@ export function createPendleCatalog(fetcher: typeof fetch = fetch, now = Date.no
   }
   return async (network: NetworkId) => {
     const entry = cache.get(network); if (entry && entry.expires > now()) return entry.promise;
-    const next = { expires: now() + 300000, promise: load(network) }; cache.set(network, next);
-    next.promise.catch(() => { if (cache.get(network) === next) cache.delete(network); });
+    const next = { expires: Number.POSITIVE_INFINITY, promise: Promise.resolve().then(()=>load(network)).then(markets=>{
+      verified.set(network,{markets,loadedAt:now()});next.expires=now()+300000;return markets;
+    }).catch(error=>{
+      const last=verified.get(network);
+      if(error instanceof PendleCatalogFetchError&&error.transient&&last&&last.markets.length&&now()-last.loadedAt<=3600000){
+        const references=[...last.markets];catalogFallbacks.set(references,true);
+        next.expires=now()+30000;return references;
+      }
+      if(cache.get(network)===next)cache.delete(network);throw error;
+    }) }; cache.set(network, next);
     return next.promise;
   };
 }
 export const pendleCatalog = createPendleCatalog();
 export async function readPendle(client: ChainClient, wallet: Address, blockNumber: bigint, network: NetworkId, catalog = pendleCatalog, refresh = pendleMarketRefresh): Promise<PendleRead> {
+  let marketCount=0;
+  let stage:'catalog'|'balances'='catalog';
   try {
     const markets = await catalog(network);
+    marketCount=markets.length;stage='balances';
+    const fallback=catalogFallbacks.has(markets);
     const selected = new Map<string, { token: ApiToken; market: PendleMarket; kind: 'PT' | 'YT' }>();
     for (const market of markets) for (const kind of ['PT', 'YT'] as const) {
       const token = kind === 'PT' ? market.pt : market.yt, key = token.address.toLowerCase(), old = selected.get(key);
       if (!old || (num(market.liquidity?.usd) ?? 0) > (num(old.market.liquidity?.usd) ?? 0)) selected.set(key, { token, market, kind });
     }
     const entries = [...selected.values()], warnings = new Set<string>();
-    if (!entries.length) return { tokens: [], coverage: { status: 'ok', coverage: PENDLE_COVERAGE, balanceDiscoveryComplete: true, marketCount: 0, blockNumber: String(blockNumber) } };
-    const [balances, block] = await Promise.all([
-      client.multicall({ contracts: entries.map(e => ({ address: e.token.address, abi, functionName: 'balanceOf' as const, args: [wallet] as const })), blockNumber, allowFailure: true, batchSize: 8192 }),
-      client.getBlock({ blockNumber }),
-    ]);
+    if(fallback)warnings.add('The Pendle catalog refresh is temporarily unavailable. Previously verified market references are being checked against current on-chain balances. New-market holdings may be missing; no cached token balances are used.');
+    if (!entries.length) return { tokens: [], coverage: { status: fallback?'partial':'ok', coverage: PENDLE_COVERAGE, balanceDiscoveryComplete: !fallback, marketCount: 0, blockNumber: String(blockNumber) } };
+    const contracts=entries.map(e => ({ address: e.token.address, abi, functionName: 'balanceOf' as const, args: [wallet] as const }));
+    const balanceRead=(batchSize:number,selected=contracts)=>client.multicall({contracts:selected,blockNumber,allowFailure:true,batchSize});
+    let retried=false;
+    let balances:Awaited<ReturnType<typeof balanceRead>>;
+    try{balances=await balanceRead(8192);}catch{retried=true;balances=await balanceRead(2048);}
     if (balances.length !== entries.length) throw new Error('Incomplete token balances');
-    const timestamp = Number(block.timestamp), tokens: WalletToken[] = [];
+    const missing=balances.flatMap((r,i)=>r.status==='success'?[]:[i]);
+    if(missing.length&&!retried){
+      try{const recovered=await balanceRead(2048,missing.map(i=>contracts[i]));
+        if(recovered.length===missing.length)recovered.forEach((r,j)=>{if(r.status==='success')balances[missing[j]]=r;});
+      }catch{/* Retain every successfully read balance; unresolved rows stay unknown. */}
+    }
+    const tokens: WalletToken[] = [];
     // Small worker pool bounds held-market RPCs without dropping any held token.
     const held = entries.flatMap((entry, i) => {
       const b = balances[i];
       if (b.status !== 'success') { warnings.add('Some PT/YT balances could not be checked. Those holdings are unknown.'); return []; }
       return b.result > 0n ? [{ ...entry, raw: b.result }] : [];
     });
+    let timestamp=Number.NaN;
+    if(held.length){
+      try{timestamp=Number((await client.getBlock({blockNumber})).timestamp);if(!Number.isSafeInteger(timestamp)||timestamp<=0)throw Error('Invalid snapshot timestamp');}
+      catch{timestamp=Number.NaN;warnings.add('The snapshot timestamp could not be read. PT/YT balances are retained, but price freshness and maturity-dependent metrics are unknown.');}
+    }
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(4, held.length) }, async () => {
       while (next < held.length) {
@@ -143,7 +173,7 @@ export async function readPendle(client: ChainClient, wallet: Address, blockNumb
             oraclePrice = num(Number(formatUnits(quote, 18)));
           } catch { notes.push('Current oracle price is unavailable; token value is unknown, not zero.'); }
         } catch { warnings.add('Some held PT/YT token identities, units or expiry could not be verified on chain. Their values are unknown.'); notes.push('Contract identity, token units or expiry could not be verified. No API-only balance or price is substituted.'); }
-        const matured = expiry === null ? null : expiry <= timestamp;
+        const matured = expiry === null || !Number.isFinite(timestamp) ? null : expiry <= timestamp;
         const currentData = fresh(market.dataUpdatedAt, timestamp);
         const quoteUsd = fresh(market.accountingAsset.priceUpdatedAt, timestamp) ? positive(market.accountingAsset.price?.usd) : null;
         const priceUsd = oraclePrice === 0 ? 0 : oraclePrice !== null && quoteUsd !== null ? num(oraclePrice * quoteUsd) : null;
@@ -158,8 +188,14 @@ export async function readPendle(client: ChainClient, wallet: Address, blockNumb
       }
     }));
     tokens.sort((a, b) => a.address.localeCompare(b.address));
-    return { tokens, coverage: { status: warnings.size ? 'partial' : 'ok', coverage: PENDLE_COVERAGE, message: warnings.size ? [...warnings].join(' ') : undefined, balanceDiscoveryComplete: balances.every(b => b.status === 'success'), marketCount: markets.length, blockNumber: String(blockNumber) } };
-  } catch { return unavailablePendle(network, blockNumber); }
+    return { tokens, coverage: { status: warnings.size ? 'partial' : 'ok', coverage: PENDLE_COVERAGE, message: warnings.size ? [...warnings].join(' ') : undefined, balanceDiscoveryComplete: !fallback && balances.every(b => b.status === 'success'), marketCount: markets.length, blockNumber: String(blockNumber) } };
+  } catch {
+    const result=unavailablePendle(network,blockNumber);result.coverage.marketCount=marketCount;
+    result.coverage.message=stage==='catalog'
+      ? `Pendle's market catalog could not be loaded from api-v2.pendle.finance on ${networks[network].name}. PT/YT holdings have not been fully checked.`
+      : `Pendle's catalog loaded ${marketCount} markets on ${networks[network].name}, but token balances could not be verified through this network's RPC provider. PT/YT holdings are unknown; refresh to retry.`;
+    return result;
+  }
 }
 /** Pendle is wallet-held token value, separate from lending balances and NPL. */
 export function mergePendleWallet(wallet: WalletBalances, pendle: PendleRead): WalletBalances {

@@ -158,3 +158,68 @@ it.each([400, 503])('does not cache exhausted or permanent Pendle catalog errors
   await expect(catalog('ethereum')).rejects.toThrow('Pendle catalog unavailable');
   expect(fetcher).toHaveBeenCalledTimes(status === 400 ? 2 : 6);
 });
+
+it('retains verified catalog references during a transient refresh outage, rechecking native balances and marking discovery partial', async () => {
+  let clock=now*1000,failed=false;
+  const m=market(),fetcher=vi.fn(async()=>failed?new Response('',{status:503}):new Response(JSON.stringify({total:1,results:[m]})));
+  const catalog=createPendleCatalog(fetcher as any,()=>clock,async()=>{});
+  await catalog('ethereum');clock+=300001;failed=true;
+  const c=client(m).c;c.multicall=(async()=>[{status:'success',result:9000000n},{status:'success',result:0n}]) as any;
+  const result=await readPendle(c,wallet,blockNumber,'ethereum',catalog);
+  expect(result.coverage).toMatchObject({status:'partial',marketCount:1,balanceDiscoveryComplete:false});
+  expect(result.coverage.message).toContain('Previously verified market references');expect(result.tokens[0].balance).toBe(9);
+  failed=false;clock+=30001;
+  expect((await readPendle(c,wallet,blockNumber,'ethereum',catalog)).coverage).toMatchObject({status:'ok',balanceDiscoveryComplete:true});
+});
+
+it('expires fallback references without extending their age through repeated failed refreshes', async () => {
+  let clock=0,failed=false;
+  const catalog=createPendleCatalog((async()=>failed?new Response('',{status:503}):new Response(JSON.stringify({total:1,results:[market()]}))) as any,()=>clock,async()=>{});
+  await catalog('ethereum');clock=300001;failed=true;expect(await catalog('ethereum')).toHaveLength(1);
+  clock=3600001;await expect(catalog('ethereum')).rejects.toThrow('Pendle catalog unavailable');
+  await expect(catalog('arbitrum')).rejects.toThrow('Pendle catalog unavailable');
+});
+
+it('does not mask invalid catalog identities with a cached catalog', async () => {
+  let clock=0,invalid=false;
+  const bad=market();bad.pt.address=address(0);
+  const catalog=createPendleCatalog((async()=>new Response(JSON.stringify({total:1,results:[invalid?bad:market()]}))) as any,()=>clock,async()=>{});
+  await catalog('ethereum');clock=300001;invalid=true;await expect(catalog('ethereum')).rejects.toThrow('Unverified Pendle market identity');
+});
+
+it('retries a failed balance batch with smaller chunks at the same snapshot block', async () => {
+  const m=market(),f=client(m),original=f.c.multicall,calls:any[]=[];
+  f.c.multicall=(async(args:any)=>{calls.push(args);if(calls.length===1)throw Error('temporary private RPC');return original(args);}) as any;
+  const result=await readPendle(f.c,wallet,blockNumber,'ethereum',async()=>[m]);
+  expect(result.coverage.status).toBe('ok');expect(result.tokens).toHaveLength(2);
+  expect(calls.map(c=>c.batchSize)).toEqual([8192,2048]);expect(calls.every(c=>c.blockNumber===blockNumber)).toBe(true);
+});
+
+it('retries only failed PT/YT balance rows and retains the successful rows', async () => {
+  const m=market(),f=client(m,{failedBalance:true}),original=f.c.multicall;
+  f.c.multicall=(async(args:any)=>{if(args.contracts.length===1){expect(args.contracts[0].address).toBe(m.yt.address);expect(args.blockNumber).toBe(blockNumber);return[{status:'success',result:3000000n}];}return original(args);}) as any;
+  const result=await readPendle(f.c,wallet,blockNumber,'ethereum',async()=>[m]);
+  expect(result.coverage.status).toBe('ok');expect(result.tokens.find(t=>t.pendle?.kind==='PT')?.balance).toBe(1.234567);expect(result.tokens.find(t=>t.pendle?.kind==='YT')?.balance).toBe(3);
+});
+
+it('preserves loaded market counts and distinguishes RPC failure from catalog failure', async () => {
+  const m=market(),f=client(m);f.c.multicall=vi.fn(async()=>{throw Error('private endpoint secret')}) as any;
+  const rpc=await readPendle(f.c,wallet,blockNumber,'ethereum',async()=>[m]);
+  expect(rpc.coverage).toMatchObject({status:'error',marketCount:1,balanceDiscoveryComplete:false});expect(rpc.coverage.message).toContain('RPC provider');
+  const api=await readPendle(f.c,wallet,blockNumber,'ethereum',async()=>{throw Error('private response')});expect(api.coverage.message).toContain('market catalog');
+  expect(JSON.stringify([api,rpc])).not.toContain('private');
+});
+
+it('retains token quantities when the block timestamp is unavailable, without assuming USD freshness or maturity', async () => {
+  const m=market(),f=client(m);f.c.getBlock=vi.fn(async()=>{throw Error('timestamp unavailable')}) as any;
+  const result=await readPendle(f.c,wallet,blockNumber,'ethereum',async()=>[m]);
+  expect(result.coverage.status).toBe('partial');expect(result.coverage.balanceDiscoveryComplete).toBe(true);
+  expect(result.tokens[0].balance).toBe(1.234567);expect(result.tokens[0].pendle?.oraclePrice).toBe(.99);
+  expect(result.tokens[0].pendle?.matured).toBeNull();expect(result.tokens[0].valueUsd).toBeNull();expect(result.coverage.message).toContain('snapshot timestamp');
+});
+
+it('verifies an empty PT/YT wallet without requiring an unrelated timestamp read', async () => {
+  const m=market(),f=client(m);f.c.multicall=(async()=>[{status:'success',result:0n},{status:'success',result:0n}]) as any;const timestamp=vi.fn(async()=>{throw Error('timestamp unavailable')});f.c.getBlock=timestamp as any;
+  const result=await readPendle(f.c,wallet,blockNumber,'ethereum',async()=>[m]);
+  expect(result.coverage).toMatchObject({status:'ok',marketCount:1,balanceDiscoveryComplete:true});expect(result.tokens).toEqual([]);expect(timestamp).not.toHaveBeenCalled();
+});
