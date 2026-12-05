@@ -139,3 +139,28 @@ main{max-width:1600px}.dashboard-layout{display:grid;grid-template-columns:210px
 .uniswap-inactive { margin: 1.25rem 0; }
 .uniswap-inactive > .protocol { margin-top: 1rem; }
 @media (max-width: 600px) { .uniswap .protocol-heading { flex-wrap: wrap; gap: 1rem; } }
+
+/* Keep long explanations and contract addresses within their table columns. */
+.table-wrap { max-width: 100%; min-width: 0; }
+.table-wrap > table { white-space: normal; }
+.table-wrap > table th,
+.table-wrap > table td { white-space: normal; overflow-wrap: anywhere; }
+.table-wrap > table td small { max-width: 26ch; line-height: 1.5; }
+.table-wrap > table details { min-width: 0; max-width: 100%; }
+.table-wrap > table details p { width: auto; max-width: 100%; overflow-wrap: anywhere; }
+.table-wrap > table input { max-width: 100%; min-width: 0; }
+@media (min-width: 900px) {
+  .table-wrap > table { table-layout: fixed; min-width: 0; }
+  .table-wrap > table th,
+  .table-wrap > table td { padding-left: 10px; padding-right: 10px; }
+  .table-wrap > table .uniswap-fee-apr { min-width: 0; }
+  .table-wrap > table .borrower-load button { white-space: normal; max-width: 100%; }
+}
+@media (max-width: 899px) {
+  /* Retain legible amounts on small screens; scrolling stays inside the card. */
+  .table-wrap > table { min-width: 640px; }
+}
+.table-wrap .liquidation-input { min-width: 0; }
+.table-wrap .supply-components,
+.table-wrap .monthly-asset-interest,
+.table-wrap .calculated-price { min-width: 0; }
