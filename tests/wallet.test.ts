@@ -186,3 +186,11 @@ it('excludes a verified Uniswap LP token already valued as underlying liquidity'
   expect(result.tokens.find(t => t.address === eul)).toMatchObject({ valueUsd: null, excludedReason: expect.stringContaining('receipt') });
   expect(result.pricedValueUsd).toBeCloseTo(6004.9);
 });
+
+it('excludes canonical Sky savings receipts from wallet value even if their protocol read failed', async () => {
+  const { SKY_SAVINGS } = await import('../server/deployments/sky');
+  const f = fixture();
+  const result = await readWallet(f.client, wallet, 123n, 'ethereum', [], [], SKY_SAVINGS.map(v => ({ address:v.address, symbol:v.label })), f.prices);
+  for (const vault of SKY_SAVINGS) expect(result.tokens.find(t => t.address.toLowerCase() === vault.address.toLowerCase())?.excludedReason).toBeTruthy();
+  expect(result.pricedValueUsd).toBe(6000); // Only native ETH, with no duplicate savings-share value.
+});

@@ -1,3 +1,4 @@
+import { skyReceiptTokens } from './deployments/sky.js';
 import { listaDeployments, listaLegacyVaults } from './deployments/lista.js';
 import { morphoFactoryAbi } from './abis/morpho.js';
 import { SPARK_LEND, sparkVaults } from './deployments/spark.js';
@@ -148,6 +149,7 @@ export async function readWallet(
   const excluded = new Set<string>(
     [
       ...excludedLiquidityTokens.map(address => address.toLowerCase()),
+      ...skyReceiptTokens(network).map(address => address.toLowerCase()),
       ...[...sparkVaults[network], ...(listaLegacyVaults[network] ?? [])].map(v => v.address.toLowerCase()),
     ],
   );

@@ -21,7 +21,7 @@ import {
   type Target,
   type Reader,
 } from './market-readers.js';
-import { networks } from './networks.js';
+import { networks, marketProtocolIds } from './networks.js';
 import { AAVE_HORIZON } from './deployments/aave-horizon.js';
 import {
   CURVE_FACTORIES,
@@ -149,7 +149,7 @@ export function createMarketDiscovery(
               client.getBlockNumber(),
             ]);
           if (chain !== networks[network].id) throw Error('Wrong network');
-          const jobs = networks[network].protocolIds
+          const jobs = marketProtocolIds(network)
             .map((id) => sources[id])
             .filter(Boolean);
           if (network === 'ethereum' && !options.sources)
@@ -524,7 +524,7 @@ export function createMarketDiscovery(
           messages.push(...rewarded.messages);
           return rewarded.markets;
         } catch {
-          for (const id of networks[network].protocolIds)
+          for (const id of marketProtocolIds(network))
             coverage.push({
               protocol: sources[id]?.name ?? id,
               network,

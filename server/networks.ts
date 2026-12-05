@@ -125,6 +125,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       'fluid',
       'euler',
       'spark',
+      'sky',
       'lista',
       'curve-llamalend',
     ],
@@ -213,3 +214,6 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     ],
   },
 };
+
+// Sky earn products are deposits, not supply/borrow pair markets.
+export const marketProtocolIds = (network: NetworkId) => networks[network].protocolIds.filter(id => id !== 'sky');

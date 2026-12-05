@@ -2827,3 +2827,19 @@ test('Uniswap v4 failures stay visible instead of hiding under other checks', as
   await expect(section.getByText('Other Uniswap checks (1)',{exact:true})).toBeVisible();
   await expect(section.locator('.uniswap-inactive')).not.toContainText('Ethereum');
 });
+
+test('Sky savings appear as deposits with income and receipt value counted once', async ({page}) => {
+  const fixture = structuredClone(example);
+  const usds = '0xdc035d45d973e3ec169d2276ddab16f1e407384f', susds = '0xa3931d71877c0e7a3148cb7eb4463524fec27fbd';
+  fixture.protocols = [{id:'sky',name:'Sky',chain:'Ethereum',status:'ok',coverage:'Sky Savings and USDS rewards · Ethereum',balanceDiscoveryComplete:true,positions:[{id:`sky-${susds}`,label:'Sky Savings · sUSDS',marketAddress:susds,receiptTokens:[susds],depositOnly:true,suppliedUsd:200,debtUsd:0,healthFactor:null,risk:'no-debt',assets:[{address:usds,symbol:'USDS',supplied:200,borrowed:0,priceUsd:1,collateral:false,liquidationThreshold:null,liquidationPriceUsd:null,supplyRate:{apr:.0375,note:'Current Sky SSR, annualized without compounding.'}}],notes:['Sky receipt shares are excluded from wallet totals.']}]}];
+  fixture.wallets=[{chain:'Ethereum',status:'ok',pricedValueUsd:50,unpricedCount:0,coverage:'Wallet tokens',tokens:[{address:usds,symbol:'USDS',balance:50,priceUsd:1,valueUsd:50},{address:susds,symbol:'sUSDS',balance:175,priceUsd:null,valueUsd:null,excludedReason:'Receipt shares represented in Sky.'}]}];
+  await page.route('**/api/portfolio/*',r=>r.fulfill({json:fixture}));
+  await page.goto('/'); await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet'}).click();
+  const card=page.locator('article.sky');await expect(card.getByRole('heading',{name:'Sky · Ethereum'})).toBeVisible();
+  await expect(card.getByText('Checked',{exact:true})).toBeVisible();await expect(card.getByRole('cell',{name:/3.75%/})).toBeVisible();
+  await expect(card.locator('a[href="https://app.sky.money/earn"]').first()).toBeVisible();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$250.00');
+  await expect(page.getByRole('region',{name:'Total monthly NPL'})).toContainText('≈ $0.63');
+  await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('$250.00');
+  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

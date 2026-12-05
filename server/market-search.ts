@@ -6,7 +6,7 @@ import type { ComparisonTarget, MarketSearch } from '../src/market-comparison.js
 import { networkOrder } from '../src/networks.js';
 import type { NetworkId } from '../src/types.js';
 import { resolveTokenMatches } from './token-discovery.js';
-import { networks } from './networks.js';
+import { networks, marketProtocolIds } from './networks.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import { expandTargets, readAaveMarkets, readCompoundMarkets, type Reader } from './market-readers.js';
 import { readEulerMarkets } from './market-euler.js';
@@ -31,7 +31,7 @@ export async function searchMarkets(targets: ComparisonTarget[], clientFor: (net
       const client = clientFor(network);
       const [chain, block] = await Promise.all([client.getChainId(), client.getBlockNumber()]);
       if (chain !== networks[network].id) throw new Error('Wrong network');
-      await Promise.all(networks[network].protocolIds.map(async id => {
+      await Promise.all(marketProtocolIds(network).map(async id => {
         const source = sources[id] ?? { name: id, read: async () => { throw new Error('Reader unavailable'); } }; const warnings = new Set<string>();
         try {
           const rows = await source.read(client, network, block, expanded, message => warnings.add(message));
@@ -40,7 +40,7 @@ export async function searchMarkets(targets: ComparisonTarget[], clientFor: (net
         } catch { coverage.push({ protocol: source.name, network, status: 'error', message: 'Market search could not reach or verify this source. More alternatives may exist.' }); }
       }));
     } catch {
-      networks[network].protocolIds.forEach(id => coverage.push({ protocol: sources[id]?.name ?? id, network, status: 'error', message: 'Network provider unavailable. These markets were not searched.' }));
+      marketProtocolIds(network).forEach(id => coverage.push({ protocol: sources[id]?.name ?? id, network, status: 'error', message: 'Network provider unavailable. These markets were not searched.' }));
     }
     return { coverage, alternatives };
   }));

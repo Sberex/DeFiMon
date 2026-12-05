@@ -1,3 +1,5 @@
+import { readSky } from './adapters/sky.js';
+import { SKY_COVERAGE } from './deployments/sky.js';
 import { readUniswap, unavailableUniswap } from './uniswap/reader.js';
 import type { UniswapResult } from '../src/uniswap.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
@@ -99,6 +101,7 @@ export async function getPortfolio(
         () => readAaveV3Markets(client, address, blockNumber, network),
         failure,
       ),
+    sky: () => isolateProtocol('sky', 'Sky', SKY_COVERAGE, () => readSky(client, address, blockNumber, network), failure),
     spark: () =>
       isolateProtocol(
         'spark',
@@ -224,6 +227,7 @@ export async function getCombinedPortfolio(
     ['fluid', 'Fluid'],
     ['euler', 'Euler'],
     ['spark', 'Spark'],
+    ['sky', 'Sky'],
     ['lista', 'Lista DAO'],
     ['curve-llamalend', CURVE_NAME],
   ];
