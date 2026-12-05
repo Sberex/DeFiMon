@@ -2797,7 +2797,7 @@ test('Uniswap Fee APR follows Net value, displays historical detail and keeps ze
   await expect(region.locator('.uniswap-fee-apr').nth(0)).toContainText('≈ 15.21%'); await expect(region.locator('.uniswap-fee-apr').nth(1)).toContainText('≈ 0.00%'); await expect(region.locator('.uniswap-fee-apr').nth(2)).toContainText('Unavailable');
   await region.locator('.uniswap-fee-apr').first().getByText('Fee APR details', { exact: true }).click();
   await expect(region.locator('.uniswap-fee-apr').first()).toContainText('Trading fees earned: $125.00');
-  await expect(region.locator('.uniswap-fee-apr').first().getByRole('link', { name: 'Fee APR methodology ↗' })).toHaveAttribute('href', 'https://chatgpt.com/share/6b1424ca-858c-83eb-bfec-fc84d8afa359');
+  await expect(region.locator('.uniswap-fee-apr').first().getByRole('link', { name: 'Fee APR methodology ↗' })).toHaveAttribute('href', 'https://github.com/Sberex/DeFiMon/blob/main/docs/uniswap-fee-apr-methodology.md');
   await expect(page.locator('.summary.primary strong')).toHaveText('$360.00');
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

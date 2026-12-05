@@ -8,7 +8,7 @@ export interface FeeAprQuote {
   method?: string;
 }
 export interface FeeAprResponse { status: 'queued' | 'running' | 'complete'; progress?: string; quote?: FeeAprQuote }
-export const FEE_APR_METHODOLOGY = 'https://chatgpt.com/share/6b1424ca-858c-83eb-bfec-fc84d8afa359';
+export const FEE_APR_METHODOLOGY = 'https://github.com/Sberex/DeFiMon/blob/main/docs/uniswap-fee-apr-methodology.md';
 export const YEAR_SECONDS = 365 * 86400;
 /** Exposure includes all deployed liquidity, including out-of-range capital. */
 export function tradingFeeApr(feesUsd: number, capitalUsdSeconds: number): number | null {
