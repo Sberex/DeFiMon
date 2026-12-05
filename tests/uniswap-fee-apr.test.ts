@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { encodeAbiParameters, encodeEventTopics, encodeFunctionData, encodeFunctionResult, keccak256, parseAbi, parseAbiParameters, toHex, zeroAddress } from 'viem';
 import { tradingFeeApr } from '../src/uniswap-fee-apr';
-import { calculateUniswapFeeApr, donationShare, pendingV2ProtocolSupply, receivableFeeChange } from '../server/uniswap/fee-apr';
+import { calculateUniswapFeeApr, capitalValuationTimestamps, donationShare, pendingV2ProtocolSupply, receivableFeeChange } from '../server/uniswap/fee-apr';
 import { FeeHistory, historicalPriceAt, historicalPrices, HistoryUnavailable } from '../server/uniswap/fee-history-data';
 import { createFeeAprService, parseFeeAprRequest } from '../server/uniswap/fee-apr-service';
 import { uniswapDeployments } from '../server/uniswap/deployments';
@@ -150,7 +150,7 @@ it('keeps v3 earnings unchanged when previously accrued fees are collected durin
   const mocked = prices(); try {
     const f = fixture(3), g = fixture(3, { collect: true });
     const a = await calculateUniswapFeeApr(f.request, undefined, f.history), b = await calculateUniswapFeeApr(g.request, undefined, g.history);
-    expect(a.feesUsd).toBe(300); expect(b.feesUsd).toBe(300); expect(b.apr).toBe(a.apr); expect(a.samples).toBeGreaterThanOrEqual(721);
+    expect(a.feesUsd).toBe(300); expect(b.feesUsd).toBe(300); expect(b.apr).toBe(a.apr); expect(a.samples).toBe(61);
   } finally { mocked.mockRestore(); }
 });
 it('refuses to attribute an acquired NFT’s prior-owner income to the current wallet', async () => {
@@ -199,4 +199,16 @@ it('reconciles trace-verified v4 fee realizations without using principal-bearin
     f.history.traceClient.getTransactionReceipt = (async () => ({ status: 'success', blockNumber: END, blockHash: toHex(2n, { size: 32 }) })) as any;
     await expect(calculateUniswapFeeApr(f.request, undefined, f.history)).rejects.toThrow('call-trace-capable');
   } finally { mocked.mockRestore(); }
+});
+
+it('uses the configured 12-hour capital grid and retains both boundaries for other periods', () => {
+  const end = 30 * DAY;
+  const grid = capitalValuationTimestamps(0, end);
+  expect(grid).toHaveLength(61);
+  expect(grid[1]).toBe(12 * 3600);
+  expect(grid.at(-1)).toBe(end);
+  const changed = capitalValuationTimestamps(0, end, 17);
+  expect(changed[1]).toBe(17 * 3600);
+  expect(changed.at(-1)).toBe(end);
+  expect(changed.at(-2)).toBeLessThan(end);
 });

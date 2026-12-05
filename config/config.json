@@ -1,5 +1,8 @@
 {
   "cookbook": {
     "minimumAprPercent": 14
+  },
+  "uniswap": {
+    "capitalValuationPeriodHours": 12
   }
 }

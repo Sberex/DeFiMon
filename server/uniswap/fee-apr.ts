@@ -1,5 +1,6 @@
 import { decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeAbiParameters, formatUnits, keccak256, parseAbi, parseAbiParameters, toEventSelector, toHex, zeroAddress, type Address, type Hex } from 'viem';
 import type { FeeAprQuote, FeeAprRequest } from '../../src/uniswap-fee-apr.js';
+import { uniswapCapitalValuationPeriodHours } from '../../src/app-config.js';
 import { tradingFeeApr } from '../../src/uniswap-fee-apr.js';
 import { networks } from '../networks.js';
 import { uniswapDeployments } from './deployments.js';
@@ -291,16 +292,16 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
     const value = Number(formatUnits(raw, decimals[j])) * historicalPriceAt(prices[j], timestamp);
     if (!Number.isFinite(value) || value < 0) throw new HistoryUnavailable('Historical income or capital exceeds supported valuation limits.'); return value;
   };
-  const targets = Array.from({ length: 721 }, (_, i) => Math.floor(start.timestamp + (end.timestamp - start.timestamp) * i / 720));
+  const targets = capitalValuationTimestamps(start.timestamp, end.timestamp);
   let located = 0;
-  progress('Locating hourly historical blocks');
-  const hours = await workers(targets, async t => { const b = await history.atTime(t, end); if (++located % 24 === 0) progress(`Historical block observations: ${located}/721`); return b; });
-  const grid = new Map(hours.map(b => [String(b.number), b])); grid.set(String(end.number), end);
+  progress(`Locating historical blocks every ${uniswapCapitalValuationPeriodHours} hours`);
+  const blocks = await workers(targets, async t => { const b = await history.atTime(t, end); if (++located % 24 === 0) progress(`Historical block observations: ${located}/${targets.length}`); return b; });
+  const grid = new Map(blocks.map(b => [String(b.number), b])); grid.set(String(end.number), end);
   const modifications = version === 2 ? events.filter(e => e.name === 'Transfer' && (same(e.args.from, wallet) || same(e.args.to, wallet))) : events.filter(e => version === 4 || e.name !== 'Collect');
   if (modifications.length > 4000) throw new HistoryUnavailable('Position modifications exceed the bounded historical snapshot limit.');
   for (const e of modifications) for (const n of [e.block - 1n, e.block]) if (n >= start.number) grid.set(String(n), await history.block(n));
   let completed = 0;
-  progress('Reading hourly deployed capital and fee accrual');
+  progress(`Reading deployed capital and fee accrual every ${uniswapCapitalValuationPeriodHours} hours`);
   const ordered = [...grid.values()].sort((a, b) => Number(a.number - b.number));
   const snapshots = await workers(ordered, async b => { const state = await snapshot(b); if (++completed % 24 === 0) progress(`Historical position observations: ${completed}/${ordered.length}`); return state; });
   let feesUsd = 0, exposure = 0, eventIndex = 0;
@@ -326,7 +327,7 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
     const before = snapshots[i - 1], after = snapshots[i];
     const capitalBefore = usd(before.amounts[0], 0, before.block.timestamp) + usd(before.amounts[1], 1, before.block.timestamp);
     const capitalAfter = usd(after.amounts[0], 0, after.block.timestamp) + usd(after.amounts[1], 1, after.block.timestamp);
-    // Hourly trapezoidal approximation, supplemented around every capital change.
+    // Configured-period trapezoidal approximation, supplemented around every capital change.
     exposure += (capitalBefore + capitalAfter) / 2 * (after.block.timestamp - before.block.timestamp);
     if (version !== 2) {
       const changed = before.liquidity !== after.liquidity || (before.checkpoint && after.checkpoint && before.checkpoint.some((v, j) => v !== after.checkpoint![j]));
@@ -350,5 +351,14 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
   return { apr, estimated: true, feesUsd, capitalUsdSeconds: exposure, averageCapitalUsd: exposure / observedSeconds, observedDays: observedSeconds / 86400,
     startTimestamp: start.timestamp, endTimestamp: end.timestamp, startBlock: String(start.number), endBlock: String(end.number), samples: snapshots.length,
     method: version === 2 ? 'v2_swap_share' : version === 3 ? 'v3_fee_growth_receivable_reconciliation' : 'v4_fee_growth_adjusted',
-    note: `Historical Fee APR = trading fees in USD × 365 × 86400 ÷ time-weighted deployed-capital exposure. Hourly USD prices and capital observations are estimated, with extra observations around liquidity changes. Includes out-of-range capital; excludes separately claimable fees from deployed capital. ${version === 2 ? 'V2 uses swap inputs and transaction-ordered LP ownership/supply; fee-on income uses the methodology’s approximate 0.25% effective LP fee, with pending protocol dilution included in capital.' : version === 3 ? 'V3 uses changes in accrued receivables plus collections minus released principal; flash fees and overpayments are excluded. This reconciles fee growth across liquidity changes without treating collected principal as fee income.' : 'V4 uses core fee-growth receivables plus trace-verified fee realizations, excluding event-time donations. Only verified standard pools without hooks are supported.'} Incentives, gas costs, token-price appreciation and future fee forecasts are excluded. ${observedSeconds < WINDOW_SECONDS - 60 ? 'The position is younger than 30 days; the actual shorter capital-exposure period is annualized.' : ''}`.trim() };
+    note: `Historical Fee APR = trading fees in USD × 365 × 86400 ÷ time-weighted deployed-capital exposure. Hourly USD prices and ${uniswapCapitalValuationPeriodHours}-hour capital observations are estimated, with extra observations around liquidity changes. Includes out-of-range capital; excludes separately claimable fees from deployed capital. ${version === 2 ? 'V2 uses swap inputs and transaction-ordered LP ownership/supply; fee-on income uses the methodology’s approximate 0.25% effective LP fee, with pending protocol dilution included in capital.' : version === 3 ? 'V3 uses changes in accrued receivables plus collections minus released principal; flash fees and overpayments are excluded. This reconciles fee growth across liquidity changes without treating collected principal as fee income.' : 'V4 uses core fee-growth receivables plus trace-verified fee realizations, excluding event-time donations. Only verified standard pools without hooks are supported.'} Incentives, gas costs, token-price appreciation and future fee forecasts are excluded. ${observedSeconds < WINDOW_SECONDS - 60 ? 'The position is younger than 30 days; the actual shorter capital-exposure period is annualized.' : ''}`.trim() };
+}
+
+/** Include both window boundaries even when the period does not divide the window. */
+export function capitalValuationTimestamps(start: number, end: number, hours = uniswapCapitalValuationPeriodHours): number[] {
+  if (!Number.isInteger(hours) || hours < 1 || hours > 720 || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new Error('Invalid capital valuation interval.');
+  const step = hours * 3600;
+  const targets = Array.from({ length: Math.ceil((end - start) / step) }, (_, i) => start + i * step);
+  targets.push(end);
+  return targets;
 }

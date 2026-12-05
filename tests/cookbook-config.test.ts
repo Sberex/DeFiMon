@@ -3,7 +3,7 @@ import { snapshot } from './fixtures/cookbook';
 
 async function withThreshold(percent: number) {
   vi.resetModules();
-  vi.doMock('../config/config.json', () => ({ default: { cookbook: { minimumAprPercent: percent } } }));
+  vi.doMock('../config/config.json', () => ({ default: { cookbook: { minimumAprPercent: percent }, uniswap: { capitalValuationPeriodHours: 12 } } }));
   return import('../src/cookbook');
 }
 afterEach(() => { vi.doUnmock('../config/config.json'); vi.resetModules(); });
@@ -35,4 +35,12 @@ it('validates the setting and supports zero without a hidden 14% fallback', asyn
   expect(zero.COOKBOOK_MIN_APR).toBe(0);
   expect(zero.cookbookPositions(zero.updateCookbook(zero.emptyCookbook(), snapshot(.01)))).toHaveLength(1);
   expect(() => zero.parseCookbook({ ...zero.emptyCookbook(), minimumApr: '14' })).toThrow();
+});
+
+it('validates the deployed-capital period in hours', async () => {
+  const { parseAppConfig } = await import('../src/app-config');
+  for (const hours of [undefined, null, 0, -1, 1.5, 721, Infinity, NaN, '12']) {
+    expect(() => parseAppConfig({ cookbook: { minimumAprPercent: 14 }, uniswap: { capitalValuationPeriodHours: hours } })).toThrow('uniswap.capitalValuationPeriodHours');
+  }
+  for (const hours of [1, 12, 17, 720]) expect(parseAppConfig({ cookbook: { minimumAprPercent: 14 }, uniswap: { capitalValuationPeriodHours: hours } }).uniswap.capitalValuationPeriodHours).toBe(hours);
 });
