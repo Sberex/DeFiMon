@@ -186,6 +186,20 @@ it("reads all three versions at one block, verifies identities, separates princi
     "https://app.uniswap.org/positions/v4/ethereum/99",
   );
 });
+it('recovers v2 holdings from the canonical factory when the ownership index is unavailable', async () => {
+  const f = fixture(), base = f.client.multicall;
+  f.discover = vi.fn(async () => ({ v2: [], v4: [99n], v2Complete: false, v4Complete: true }));
+  f.client.multicall = (async (args: any) => args.contracts[0]?.functionName === 'allPairsLength'
+    ? [{ status: 'success', result: 1n }]
+    : args.contracts[0]?.functionName === 'allPairs'
+      ? [{ status: 'success', result: pair }]
+      : base(args)) as typeof base;
+  const results = await readUniswap(f.client, wallet, 123n, 'ethereum', f);
+  expect(results[0]).toMatchObject({ status: 'ok', receiptTokens: [pair] });
+  expect(results[0].positions[0].netValueUsd).toBe(.005);
+  expect(results[0].coverage).toContain('all 1 canonical Uniswap v2 factory pairs');
+  expect(results[0].message).toBeUndefined();
+});
 it("keeps fees on a zero-liquidity v3 NFT and never counts an NFT owned by someone else", async () => {
   const f = fixture({ zeroV3: true }),
     r = await readUniswap(f.client, wallet, 123n, "ethereum", f);

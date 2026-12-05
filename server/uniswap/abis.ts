@@ -10,6 +10,8 @@ export const tokenAbi = parseAbi([
   "function balanceOf(address) view returns(uint256)",
 ]);
 export const v2Abi = parseAbi([
+  "function allPairsLength() view returns(uint256)",
+  "function allPairs(uint256) view returns(address)",
   "function factory() view returns(address)",
   "function token0() view returns(address)",
   "function token1() view returns(address)",

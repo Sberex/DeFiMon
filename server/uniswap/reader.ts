@@ -21,6 +21,7 @@ import { networks } from "../networks.js";
 import { walletPrices } from "../wallet-prices.js";
 import { uniswapDeployments } from "./deployments.js";
 import { discoverUniswap, type UniswapHints } from "./discovery.js";
+import { discoverV2FromFactory } from './v2-discovery.js';
 import { nftAbi, tokenAbi, v2Abi, v3Abi, v4Abi } from "./abis.js";
 import {
   liquidityAmounts,
@@ -240,14 +241,22 @@ export async function readUniswap(
   ).catch(() => ({ v2: [], v4: [], v2Complete: false, v4Complete: false }));
   await Promise.all([
     (async () => {
+      let candidates = hints.v2, complete = hints.v2Complete, discoveryMessage: string | undefined;
+      if (!complete) {
+        const fallback = await discoverV2FromFactory(client, wallet, block, network);
+        candidates = fallback.complete ? fallback.pairs : [...new Set([...candidates, ...fallback.pairs])];
+        complete = fallback.complete;
+        discoveryMessage = fallback.message;
+        if (fallback.complete) rows[0].coverage += ` Checked wallet balances across all ${fallback.total} canonical Uniswap v2 factory pairs at this block.`;
+      }
       // Factory verification rejects look-alike LP contracts and NFTs from forks.
       const factories: Address[] = [];
       for (
         let start = 0;
-        start < Math.min(hints.v2.length, 2000);
+        start < Math.min(candidates.length, 2000);
         start += 100
       ) {
-        const selected = hints.v2.slice(start, start + 100);
+        const selected = candidates.slice(start, start + 100);
         try {
           const checks = await client.multicall({
             contracts: selected.map((address) => ({
@@ -280,10 +289,10 @@ export async function readUniswap(
           );
         }
       }
-      if (hints.v2.length > 2000 || !hints.v2Complete)
+      if (candidates.length > 2000 || !complete)
         fail(
           2,
-          "LP token discovery is incomplete. Only factory-verified wallet balances found by the ownership index are shown.",
+          discoveryMessage ?? "LP token discovery is incomplete. Only factory-verified wallet balances found by the ownership index are shown.",
         );
       await limited(factories, async (pair) => {
         try {
