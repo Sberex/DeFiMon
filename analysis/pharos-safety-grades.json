@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796462263,
+  "asOfSec": 1796465874,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -456,7 +456,7 @@
     },
     {
       "id": "eurq-quantoz",
-      "grade": "C",
+      "grade": "C-",
       "score": 50,
       "ratingStatus": "rated"
     },
@@ -642,7 +642,7 @@
     },
     {
       "id": "gtusdtp-gauntlet",
-      "grade": "C-",
+      "grade": "C+",
       "score": 63,
       "ratingStatus": "rated"
     },
@@ -1008,7 +1008,7 @@
     },
     {
       "id": "paxg-paxos",
-      "grade": "A",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -1074,7 +1074,7 @@
     },
     {
       "id": "reusd-resupply",
-      "grade": "D",
+      "grade": "C-",
       "score": 50,
       "ratingStatus": "rated"
     },
@@ -1099,7 +1099,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1315,7 +1315,7 @@
     {
       "id": "steakusdt-steakhouse",
       "grade": "B-",
-      "score": 67,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1327,7 +1327,7 @@
     {
       "id": "strusd-tori",
       "grade": "D",
-      "score": 45,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -1452,7 +1452,7 @@
     },
     {
       "id": "syrupusdc-maple",
-      "grade": "C",
+      "grade": "C-",
       "score": 51,
       "ratingStatus": "rated"
     },
@@ -1519,7 +1519,7 @@
     {
       "id": "trusd-tori",
       "grade": "C-",
-      "score": 50,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1537,7 +1537,7 @@
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 51,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1561,7 +1561,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 59,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
@@ -1837,7 +1837,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 60,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -2034,7 +2034,7 @@
     },
     {
       "id": "wsrusd-reservoir",
-      "grade": "C",
+      "grade": "C-",
       "score": 52,
       "ratingStatus": "rated"
     },
@@ -2064,7 +2064,7 @@
     },
     {
       "id": "xaut-tether",
-      "grade": "A-",
+      "grade": "B-",
       "score": 65,
       "ratingStatus": "rated"
     },
