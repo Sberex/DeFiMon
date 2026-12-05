@@ -43,7 +43,7 @@ export class FeeHistory {
   private indexedAnchors = new Map<string, Promise<void>>();
   private nativeAnchors = new Map<string, Promise<void>>();
   constructor(readonly network: NetworkId, client?: ChainClient) {
-    const archive = process.env[`${network.toUpperCase()}_ARCHIVE_RPC_URL`] || (network === 'ethereum' ? 'https://eth.drpc.org' : undefined);
+    const archive = process.env[`${network.toUpperCase()}_ARCHIVE_RPC_URL`] || process.env[networks[network].rpcVariable] || (network === 'ethereum' ? 'https://eth.drpc.org' : undefined);
     this.real = !client;
     this.stateKey = archive || process.env[networks[network].rpcVariable] || networks[network].defaultRpc || network;
     this.blockKey = process.env[networks[network].rpcVariable] || networks[network].defaultRpc || network;
