@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-05T10:34:23.787Z",
+  "updatedAt": "2026-12-05T10:36:37.082Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -1903,8 +1903,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Arbitrum",
-          "checkedAt": "2026-12-05T10:30:46.726Z",
-          "blockNumber": "530414485",
+          "checkedAt": "2026-12-05T10:36:37.082Z",
+          "blockNumber": "530415937",
           "complete": false,
           "positions": []
         },
