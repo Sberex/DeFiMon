@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "lastRunAt": "2026-12-05T17:05:45.114Z",
+  "lastRunAt": "2026-12-05T17:10:57.097Z",
   "lastRunEvent": "external_scheduler",
   "lastScheduledRunAt": "2026-12-05T13:26:51.935Z",
-  "lastExternalRunAt": "2026-12-05T17:05:45.114Z",
+  "lastExternalRunAt": "2026-12-05T17:10:57.097Z",
   "watches": [
     {
       "watch": {
@@ -13,21 +13,21 @@
         "positionId": "morpho-market-0xc4f56ec8f0e89af93a7146eadb9f4330c522aa19c5d2053b0685db1f68e87550",
         "ruleUpdatedAt": "2026-12-02T06:15:55.578Z"
       },
-      "checkedAt": "2026-12-05T17:05:44.475Z",
+      "checkedAt": "2026-12-05T17:10:55.917Z",
       "status": "ok",
       "baselines": [
         {
           "market": "0xc4f56ec8f0e89af93a7146eadb9f4330c522aa19c5d2053b0685db1f68e87550",
           "marketAddress": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
-          "label": "sUSDai / frxUSD",
+          "label": "Unknown collateral / frxUSD",
           "token": "0xcacd6fd266af91b8aed52accc382b4e165586e29",
           "symbol": "frxUSD",
           "decimals": 18,
           "rawAmount": "10621712291327545794142",
           "note": "Accrued market loan assets supplied minus borrowed; excludes collateral TVL.",
-          "borrowApr": 0.03215709410904,
-          "checkedAt": "2026-12-05T17:05:44.475Z",
-          "blockNumber": "26565356"
+          "borrowApr": 0.032151881586672,
+          "checkedAt": "2026-12-05T17:10:55.917Z",
+          "blockNumber": "26565382"
         }
       ]
     }
