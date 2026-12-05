@@ -128,7 +128,9 @@ main{max-width:1600px}.dashboard-layout{display:grid;grid-template-columns:210px
 .uniswap-section { margin-top: 2rem; }
 .uniswap-section > .protocol { margin-top: 1.25rem; }
 .uniswap .protocol-logo, .tile-logo.uniswap { background: #fce7f3; color: #be185d; }
-.uniswap-table { min-width: 800px; }
+.uniswap-table { min-width: 960px; }
+.uniswap-fee-apr { min-width: 145px; max-width: 260px; }
+.uniswap-fee-apr details p { min-width: 0; }
 .uniswap-table td { vertical-align: top; }
 .uniswap-table td:first-child { max-width: 240px; }
 .uniswap-table details p { overflow-wrap: anywhere; }

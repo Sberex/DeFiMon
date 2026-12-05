@@ -20,6 +20,7 @@ export interface UniswapPosition {
   liquidityUsd: number | null;
   feesUsd: number | null;
   netValueUsd: number | null;
+  feeApr30d?: import('./uniswap-fee-apr').FeeAprQuote;
   feeTier: number;
   inRange: boolean | null;
   tickLower?: number;

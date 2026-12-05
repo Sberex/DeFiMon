@@ -1,3 +1,4 @@
+import { UniswapFeeApr } from './UniswapFeeApr';
 import type { UniswapResult, UniswapToken } from "./uniswap";
 import { uniswapTotals } from "./uniswap";
 import { AssetName } from "./SafetyScore";
@@ -38,7 +39,7 @@ function TokenAmounts({
     </div>
   );
 }
-export function UniswapView({ results = [] }: { results?: UniswapResult[] }) {
+export function UniswapView({ results = [], wallet }: { results?: UniswapResult[]; wallet?: string }) {
   if (!results.length) return null;
   const active = results
       .filter((r) => r.positions.length)
@@ -107,6 +108,7 @@ export function UniswapView({ results = [] }: { results?: UniswapResult[] }) {
                 <th>Balance</th>
                 <th>Rewards · unclaimed fees</th>
                 <th>Net value (USD)</th>
+                <th title="Trading fee income relative to deployed capital over the last 30 days, annualized">Fee APR</th>
               </tr>
             </thead>
             <tbody>
@@ -196,6 +198,7 @@ export function UniswapView({ results = [] }: { results?: UniswapResult[] }) {
                     <small>Liquidity: {money(p.liquidityUsd)}</small>
                     <small>Unclaimed fees: {money(p.feesUsd)}</small>
                   </td>
+                  <td><UniswapFeeApr position={p} result={r} wallet={wallet} /></td>
                 </tr>
               ))}
             </tbody>

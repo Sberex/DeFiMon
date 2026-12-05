@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { combinedExample, example } from '../src/example';
 import { portfolio as aprPortfolio, rewards as aprRewards } from '../tests/fixtures/merkl-apr';
 test.beforeEach(async ({ page }) => {
+  await page.route('**/api/uniswap/fee-apr?*', route => route.fulfill({ json: { status: 'complete', quote: { apr: null, estimated: true, note: 'Historical fee data unavailable in this fixture.' } } }));
   await page.route('**/api/pendle-safety-assets/*', route => { const chain = new URL(route.request().url()).pathname.split('/').at(-1)!; return route.fulfill({ json: { chainId: ({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143} as Record<string,number>)[chain], markets: [] } }); });
   await page.route('**/analysis/pharos-safety-grades.json*', route => route.fulfill({ status: 503, json: { error: 'Snapshot unavailable in this fixture' }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.route('**/api/safety-grades', route => route.fulfill({ json: { schemaVersion: 1, asOfSec: Math.floor(Date.now() / 1000), publicationStatus: 'current', methodologyVersion: '10.57', grades: [{ id: 'usdc-circle', grade: 'A+', score: 91, ratingStatus: 'rated' }] } }));
@@ -2780,6 +2781,38 @@ test('Uniswap liquidity and unclaimed fees appear before Pendle and count once i
   expect(await page.evaluate(() => !!(document.querySelector('.uniswap-section')!.compareDocumentPosition(document.querySelector('.pendle-section')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('Uniswap Fee APR follows Net value, displays historical detail and keeps zero distinct from unavailable', async ({ page }) => {
+  const fixture = structuredClone(example); fixture.protocols = []; fixture.wallets = [];
+  const token = { address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', symbol: 'USDC', decimals: 6, balance: 100, fees: 20, priceUsd: 1, valueUsd: 100, feesUsd: 20 };
+  fixture.uniswap = ([2, 3, 4] as const).map(version => ({ network: 'ethereum', chain: 'Ethereum', version, status: 'ok', blockNumber: '123', receiptTokens: [], coverage: 'Direct holdings', positions: [{ id: String(version), version, pool: token.address, manager: token.address, liquidity: '100', tokens: [token], liquidityUsd: 100, feesUsd: 20, netValueUsd: 120, feeTier: 3000, inRange: true, url: 'https://app.uniswap.org/', notes: [], feeApr30d: { apr: version === 2 ? .15208333333 : version === 3 ? 0 : null, estimated: true, note: version === 4 ? 'This hook requires a verified adapter.' : 'Historical trading fees divided by time-weighted deployed capital.', feesUsd: 125, averageCapitalUsd: 10000, observedDays: 30 } }] }));
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: fixture }));
+  await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  const region = page.getByRole('region', { name: 'Uniswap positions', exact: true });
+  for (const version of [2, 3, 4]) {
+    const card = region.locator(`.uniswap-v${version}`);
+    await expect(card.locator('thead th').nth(4)).toHaveText('Net value (USD)'); await expect(card.locator('thead th').nth(5)).toHaveText('Fee APR');
+  }
+  await expect(region.locator('.uniswap-fee-apr').nth(0)).toContainText('≈ 15.21%'); await expect(region.locator('.uniswap-fee-apr').nth(1)).toContainText('≈ 0.00%'); await expect(region.locator('.uniswap-fee-apr').nth(2)).toContainText('Unavailable');
+  await region.locator('.uniswap-fee-apr').first().getByText('Fee APR details', { exact: true }).click();
+  await expect(region.locator('.uniswap-fee-apr').first()).toContainText('Trading fees earned: $125.00');
+  await expect(region.locator('.uniswap-fee-apr').first().getByRole('link', { name: 'Fee APR methodology ↗' })).toHaveAttribute('href', 'https://chatgpt.com/share/6b1424ca-858c-83eb-bfec-fc84d8afa359');
+  await expect(page.locator('.summary.primary strong')).toHaveText('$360.00');
+  await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('Uniswap historical Fee APR loads asynchronously without blocking current position values', async ({ page }) => {
+  const fixture = structuredClone(example); fixture.protocols = []; fixture.wallets = [];
+  const token = { address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', symbol: 'USDC', decimals: 6, balance: 100, fees: 20, priceUsd: 1, valueUsd: 100, feesUsd: 20 };
+  fixture.uniswap = [{ network: 'ethereum', chain: 'Ethereum', version: 3, status: 'ok', blockNumber: '123', receiptTokens: [], coverage: 'Direct', positions: [{ id: '1', version: 3, pool: token.address, manager: token.address, liquidity: '100', tokens: [token], liquidityUsd: 100, feesUsd: 20, netValueUsd: 120, feeTier: 3000, inRange: true, url: 'https://app.uniswap.org/', notes: [] }] }];
+  let calls = 0;
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: fixture }));
+  await page.route('**/api/uniswap/fee-apr?*', r => r.fulfill({ status: ++calls === 1 ? 202 : 200, json: calls === 1 ? { status: 'running', progress: 'Historical observations: 24/721' } : { status: 'complete', quote: { apr: .365, estimated: true, note: 'Verified historical fee calculation.' } } }));
+  await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  const cell = page.locator('.uniswap-fee-apr');
+  await expect(cell).toContainText('Calculating…'); await expect(page.locator('.summary.primary strong')).toHaveText('$120.00');
+  await expect(cell).toContainText('≈ 36.50%', { timeout: 12000 }); await expect(page.locator('.summary.primary strong')).toHaveText('$120.00');
 });
 
 test('Uniswap v4 failures stay visible instead of hiding under other checks', async ({ page }) => {

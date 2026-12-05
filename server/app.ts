@@ -1,3 +1,4 @@
+import { parseFeeAprRequest, uniswapFeeAprService } from './uniswap/fee-apr-service.js';
 import { createStrategyBorrowerService } from './strategy-borrowers.js';
 import { readSavingsCatalogRate } from './savings-catalog.js';
 import { configuredTokenRegistry } from './token-registry.js';
@@ -29,6 +30,13 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use('/api', apiCors);
+  app.get('/api/uniswap/fee-apr', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const query = parseFeeAprRequest(req.query);
+    if (!query) { res.status(400).json({ error: 'Choose a verified Uniswap position, wallet, supported chain and analysis block.' }); return; }
+    try { const result = uniswapFeeAprService.read(query, req.query.retry === '1'); if (result.status !== 'complete') { res.status(202); res.setHeader('Retry-After', '5'); } res.json(result); }
+    catch { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Historical Fee APR calculations are busy. Retry shortly.' }); }
+  });
   let activeSavings = 0;
   app.get('/api/savings-stablecoins/:group', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
