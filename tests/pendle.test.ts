@@ -43,7 +43,7 @@ it('rejects incomplete pages and wrong-chain catalogs without caching failure as
   const fetcher = vi.fn(async () => new Response(JSON.stringify(invalid ? { total: 2, results: [market()] } : { total: 1, results: [market()] })));
   const catalog = createPendleCatalog(fetcher as any);
   await expect(catalog('ethereum')).rejects.toThrow('Incomplete'); invalid = false;
-  expect(await catalog('ethereum')).toHaveLength(1); expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(await catalog('ethereum')).toHaveLength(1); expect(fetcher).toHaveBeenCalledTimes(4);
   await expect(createPendleCatalog((async () => new Response(JSON.stringify({ total: 1, results: [market(42161)] }))) as any)('ethereum')).rejects.toThrow('identity');
 });
 it('accepts native ETH as the accounting unit without treating zero-address PT/YT contracts as valid', async () => {
@@ -154,9 +154,9 @@ it.each([400, 503])('does not cache exhausted or permanent Pendle catalog errors
   const fetcher = vi.fn(async () => new Response('', { status }));
   const catalog = createPendleCatalog(fetcher, Date.now, async () => {});
   await expect(catalog('ethereum')).rejects.toThrow('Pendle catalog unavailable');
-  expect(fetcher).toHaveBeenCalledTimes(status === 400 ? 1 : 3);
-  await expect(catalog('ethereum')).rejects.toThrow('Pendle catalog unavailable');
   expect(fetcher).toHaveBeenCalledTimes(status === 400 ? 2 : 6);
+  await expect(catalog('ethereum')).rejects.toThrow('Pendle catalog unavailable');
+  expect(fetcher).toHaveBeenCalledTimes(status === 400 ? 4 : 12);
 });
 
 it('retains verified catalog references during a transient refresh outage, rechecking native balances and marking discovery partial', async () => {

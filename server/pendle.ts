@@ -1,6 +1,7 @@
 import { formatUnits, isAddress, parseAbi, type Address } from 'viem';
 import type { NetworkId, PendleCoverage, PendleTokenInfo, WalletBalances, WalletToken } from '../src/types.js';
 import { networks } from './networks.js';
+import { loadPendleV2Catalog } from './pendle-catalog-v2.js';
 import type { ChainClient } from './rpc.js';
 // pendle-finance/pendle-core-v2-public@82e69f0b2279c85f250a87cb0fe16a2b432ebb72
 // deployments/{1,9745,42161,8453,56}-core.json: pyYtLpOracle. See IPPYLpOracle,
@@ -29,7 +30,7 @@ export function createPendleMarketRefresh(fetcher: typeof fetch = fetch, now = D
     if (previous && previous.expires > now()) return previous.promise;
     const promise = (async () => {
       try {
-        const response = await fetcher(`https://api-v2.pendle.finance/core/v1/${networks[network].id}/markets/${market}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; DeFiMon/0.1)' }, signal: AbortSignal.timeout(15000) });
+        const response = await fetcher(`https://api-v2.pendle.finance/core/v1/${networks[network].id}/markets/${market}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; DeFiMon/0.1)' }, signal: AbortSignal.timeout(120000) });
         return response.ok ? await response.json() as PendleMarket : null;
       } catch { return null; }
     })();
@@ -45,7 +46,7 @@ export async function ensurePendleMarketMetrics(market: PendleMarket, network: N
     const detail = await refresh(network, market.address);
     // Refresh metrics only after verifying the exact market and token identities.
     if (!detail || detail.chainId !== networks[network].id || !addr(detail.address) || !same(detail.address, market.address) || Date.parse(detail.expiry) !== Date.parse(market.expiry) || !(['pt', 'yt', 'sy', 'accountingAsset'] as const).every(key => detail[key] && typeof detail[key].address === 'string' && same(detail[key].address, market[key].address) && detail[key].chainId === market[key].chainId && detail[key].decimals === market[key].decimals) || !valid(detail)) return market;
-    return { ...market, impliedApy: detail.impliedApy, underlyingApy: detail.underlyingApy, liquidity: detail.liquidity, dataUpdatedAt: detail.dataUpdatedAt };
+    return { ...market, accountingAsset: detail.accountingAsset, impliedApy: detail.impliedApy, underlyingApy: detail.underlyingApy, liquidity: detail.liquidity, dataUpdatedAt: detail.dataUpdatedAt };
   } catch { return market; }
 }
 export function unavailablePendle(network: NetworkId, block?: bigint): PendleRead {
@@ -62,7 +63,7 @@ export function createPendleCatalog(fetcher: typeof fetch = fetch, now = Date.no
     for (let attempt = 0; ; attempt++) {
       let response: Response;
       try {
-        response = await fetcher(url, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; DeFiMon/0.1)' }, signal: AbortSignal.timeout(15000) });
+        response = await fetcher(url, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; DeFiMon/0.1)' }, signal: AbortSignal.timeout(120000) });
       } catch {
         if (attempt >= 2) throw new PendleCatalogFetchError(true);
         await wait(500 * 2 ** attempt);
@@ -99,7 +100,18 @@ export function createPendleCatalog(fetcher: typeof fetch = fetch, now = Date.no
   }
   return async (network: NetworkId) => {
     const entry = cache.get(network); if (entry && entry.expires > now()) return entry.promise;
-    const next = { expires: Number.POSITIVE_INFINITY, promise: Promise.resolve().then(()=>load(network)).then(markets=>{
+    const next = { expires: Number.POSITIVE_INFINITY, promise: Promise.resolve().then(async()=>{
+      try { return await load(network); }
+      catch (error) {
+        try { return await loadPendleV2Catalog(network, fetchPage); }
+        catch (alternate) {
+          // A fully validated alternate source can recover a legacy schema change.
+          // Invalid data from either source must never activate stale references.
+          if (!(error instanceof PendleCatalogFetchError) || !(alternate instanceof PendleCatalogFetchError)) throw new Error(error instanceof Error ? error.message : 'Invalid Pendle catalog');
+          throw error;
+        }
+      }
+    }).then(markets=>{
       verified.set(network,{markets,loadedAt:now()});next.expires=now()+300000;return markets;
     }).catch(error=>{
       const last=verified.get(network);
@@ -156,7 +168,7 @@ export async function readPendle(client: ChainClient, wallet: Address, blockNumb
     await Promise.all(Array.from({ length: Math.min(4, held.length) }, async () => {
       while (next < held.length) {
         const { token, market: listedMarket, kind, raw } = held[next++];
-        const market = Date.parse(listedMarket.expiry) / 1000 > timestamp ? await ensurePendleMarketMetrics(listedMarket, network, timestamp, 'wallet', refresh) : listedMarket;
+        const market = Date.parse(listedMarket.expiry) / 1000 > timestamp || !listedMarket.dataUpdatedAt ? await ensurePendleMarketMetrics(listedMarket, network, timestamp, 'wallet', refresh) : listedMarket;
         const notes = ['The oracle price uses Pendle’s current pool price at the displayed block. It is not time-averaged and can differ from the price received in a swap.'];
         let balance: number | null = null, oraclePrice: number | null = null, expiry: number | null = null;
         try {
