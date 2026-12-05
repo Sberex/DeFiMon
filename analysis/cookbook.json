@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-05T16:33:50.717Z",
+  "updatedAt": "2026-12-05T18:51:02.257Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -2392,8 +2392,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Arbitrum",
-          "checkedAt": "2026-12-05T13:20:34.558Z",
-          "blockNumber": "530455533",
+          "checkedAt": "2026-12-05T18:50:41.377Z",
+          "blockNumber": "530534926",
           "complete": true,
           "positions": []
         },
@@ -2401,8 +2401,8 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-05T13:20:55.758Z",
-          "blockNumber": "26564232",
+          "checkedAt": "2026-12-05T18:51:02.257Z",
+          "blockNumber": "26565877",
           "complete": true,
           "positions": []
         },
@@ -2410,8 +2410,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-05T13:20:55.758Z",
-          "blockNumber": "26564232",
+          "checkedAt": "2026-12-05T18:51:02.257Z",
+          "blockNumber": "26565877",
           "complete": true,
           "positions": []
         },
@@ -2419,16 +2419,16 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-05T13:20:55.758Z",
-          "blockNumber": "26564232",
+          "checkedAt": "2026-12-05T18:51:02.257Z",
+          "blockNumber": "26565877",
           "complete": true,
           "positions": [
             {
-              "snapshotAt": "2026-12-05T13:20:55.758Z",
-              "blockNumber": "26564232",
-              "apr": 0.24204728638784548,
-              "netValueUsd": 1384.9713577031735,
-              "monthlyNplUsd": 27.935713238078602,
+              "snapshotAt": "2026-12-05T18:51:02.257Z",
+              "blockNumber": "26565877",
+              "apr": 0.24377887162819248,
+              "netValueUsd": 1382.8648802237722,
+              "monthlyNplUsd": 28.092770009600564,
               "verification": "verified",
               "position": {
                 "collateralOracleChecks": [
@@ -2451,25 +2451,25 @@
                 },
                 "id": "morpho-market-0xc4f56ec8f0e89af93a7146eadb9f4330c522aa19c5d2053b0685db1f68e87550",
                 "label": "Morpho · sUSDai / frxUSD · 0xc4f56ec8…",
-                "suppliedUsd": 7586.930953032488,
-                "debtUsd": 6201.959595329315,
-                "healthFactor": 1.0530415525696517,
+                "suppliedUsd": 7584.223540658482,
+                "debtUsd": 6201.35866043471,
+                "healthFactor": 1.0530201923017928,
                 "risk": "high",
                 "assets": [
                   {
                     "supplyRate": {
-                      "apr": 0.019360905384634874,
+                      "apr": 0.019162800593082997,
                       "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
                     },
                     "borrowRate": {
-                      "apr": 0.032384273871168004,
+                      "apr": 0.032052649809888,
                       "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
                     },
                     "symbol": "frxUSD",
                     "address": "0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29",
                     "supplied": 0,
-                    "borrowed": 6202.520540438732,
-                    "priceUsd": 0.9999095617490084,
+                    "borrowed": 6202.6463571145305,
+                    "priceUsd": 0.9997923955992842,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null
@@ -2483,10 +2483,10 @@
                     "address": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
                     "supplied": 6718.37706291308,
                     "borrowed": 0,
-                    "priceUsd": 1.129280313085435,
+                    "priceUsd": 1.1288773270147436,
                     "collateral": true,
                     "liquidationThreshold": 0.86,
-                    "liquidationPriceUsd": 1.073411161247713,
+                    "liquidationPriceUsd": 1.0733071537621535,
                     "intrinsicSupplyRate": {
                       "apr": 0.07065762430798682,
                       "estimated": true,
@@ -2497,7 +2497,7 @@
                         "kind": "chainlink",
                         "label": "sUSDai/USDai raw exchange-rate oracle",
                         "windowDays": 30,
-                        "blockNumber": "26564234",
+                        "blockNumber": "26565879",
                         "startRound": "18446744073709551755",
                         "endRound": "18446744073709551785",
                         "startTimestamp": 1793854871,
@@ -2505,13 +2505,13 @@
                         "startRate": 1.123921643659135,
                         "endRate": 1.1304487915974322
                       },
-                      "verifiedAt": "2026-12-05T13:20:34.557Z"
+                      "verifiedAt": "2026-12-05T18:50:41.377Z"
                     }
                   }
                 ],
                 "liquidationQuote": {
                   "current": 1.130448791597432,
-                  "threshold": 1.073508247456038,
+                  "threshold": 1.073530023319295,
                   "unit": "frxUSD per sUSDai"
                 },
                 "notes": [
@@ -2528,8 +2528,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-05T13:20:34.557Z",
-          "blockNumber": "39501134",
+          "checkedAt": "2026-12-05T18:50:41.377Z",
+          "blockNumber": "39520940",
           "complete": true,
           "positions": []
         }
