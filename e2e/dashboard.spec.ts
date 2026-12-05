@@ -237,7 +237,7 @@ test('shows Fluid liquidation ratios and excludes unpriced positions from dollar
   await expect(card.getByText(/Current: 3,000 USDC per ETH/)).toBeVisible();
   await expect(card.getByText(/Threshold: 1,902.17 USDC per ETH/)).toBeVisible();
   await expect(page.getByText(/Dollar totals exclude 1 positions/)).toBeVisible();
-  await expect(page.getByText('$29,000.00', { exact: true })).toBeVisible(); // Entire unpriced position excluded, including its debt.
+  await expect(page.locator('.summary.primary strong')).toHaveText('$29,000.00'); // Entire unpriced position excluded, including its debt.
   await expect(card.getByText('$0.00', { exact: true })).toHaveCount(0);
 });
 
@@ -326,7 +326,7 @@ test('explains unavailable Morpho discovery and keeps other protocols visible wi
   await expect(card.getByText(/No positions found/)).toHaveCount(0);
   await expect(card.getByText('$0.00', { exact: true })).toHaveCount(0);
   await expect(page.locator('article.fluid').getByText('Checked', { exact: true })).toBeVisible();
-  await expect(page.getByText('$26,500.00', { exact: true })).toBeVisible();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$26,500.00');
 });
 
 test('shows all five networks sorted by net value, refreshes all, and fits on mobile', async ({ page }) => {
