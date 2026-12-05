@@ -80,6 +80,7 @@ it('exposes partial known earnings and APR while keeping strict totals unknown',
   expect(walletCategoryInterest([w]).knownApr).toBeCloseTo(600 / 7000);
   expect(totalMonthlyInterest([], [w]).nplUsd).toBeNull();
   expect(walletCategoryInterest([wallet([token('Missing', 1000)])]).knownEarnedUsd).toBeNull();
+  expect(walletCategoryInterest([wallet([token('Missing', 1000), { ...token('Empty', 0), balance: 0 }])]).knownEarnedUsd).toBeNull();
   expect(walletCategoryInterest([{ ...w, tokens: [] }]).knownEarnedUsd).toBeNull();
   expect(walletCategoryInterest([wallet([token('ZeroRate', 1000, 0), token('Negative', 1000, -.12)])])).toMatchObject({ knownEarnedUsd: -10, knownApr: -.06, partial: false });
 });

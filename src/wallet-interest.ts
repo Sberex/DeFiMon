@@ -20,7 +20,7 @@ export function walletCategoryInterest(wallets: WalletBalances[]) {
   const apr = finite(earnedUsd) && finite(valueUsd) && valueUsd > 0 ? earnedUsd * 12 / valueUsd : null;
   // Keep strict totals for portfolio calculations; the category may separately
   // display verified income without turning missing observations into zero.
-  const knownAmounts = amounts.filter(finite);
+  const knownAmounts = amounts.filter((value, index): value is number => finite(value) && tokens[index].balance !== 0);
   const knownEarnedUsd = knownAmounts.length ? knownAmounts.reduce((sum, value) => sum + value, 0) : earnedUsd;
   const knownApr = finite(knownEarnedUsd) && knownValueUsd > 0 ? knownEarnedUsd * 12 / knownValueUsd : null;
   return { earnedUsd: finite(earnedUsd) ? earnedUsd : null, valueUsd: finite(valueUsd) ? valueUsd : null, knownValueUsd, apr: finite(apr) ? apr : null,
