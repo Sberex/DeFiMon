@@ -54,6 +54,29 @@
       "alerts": [
         {
           "network": "ethereum",
+          "protocol": "aave-v4",
+          "positionId": "aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF",
+          "rules": {
+            "borrowAprAboveSupplyApr": true,
+            "newLiquidityAdded": false,
+            "liquidityWithdrawn": false,
+            "utilizationAbove": {
+              "enabled": false,
+              "thresholdPercent": null
+            },
+            "healthFactorBelow": {
+              "enabled": true,
+              "threshold": 1.01
+            },
+            "positionAprBelow": {
+              "enabled": false,
+              "thresholdPercent": null
+            }
+          },
+          "updatedAt": "2026-12-06T15:29:21.026Z"
+        },
+        {
+          "network": "ethereum",
           "protocol": "morpho",
           "positionId": "morpho-market-0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
           "rules": {
