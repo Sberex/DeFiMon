@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796523467,
+  "asOfSec": 1796527121,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -37,13 +37,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 24,
+      "score": 22,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 14,
+      "score": 12,
       "ratingStatus": "rated"
     },
     {
@@ -967,7 +967,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 19,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1009,7 +1009,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A",
-      "score": 85,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
@@ -1080,7 +1080,7 @@
     },
     {
       "id": "rlusd-ripple",
-      "grade": "A",
+      "grade": "A-",
       "score": 82,
       "ratingStatus": "rated"
     },
@@ -1099,7 +1099,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1537,7 +1537,7 @@
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 51,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1567,7 +1567,7 @@
     {
       "id": "usd3-3jane",
       "grade": "C-",
-      "score": 52,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1837,7 +1837,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 54,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -1945,7 +1945,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 52,
+      "score": 45,
       "ratingStatus": "rated"
     },
     {
