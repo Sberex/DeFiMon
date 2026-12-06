@@ -1987,7 +1987,7 @@ test('restores address NPL and APR with verified mHYPER growth and non-yield iUS
   await expect(section.getByText('iUSD', { exact: true })).toHaveCount(0);
 });
 
-test('restores saved collateral assumptions and saves only on Calculate across checks, edits and wallet changes', async ({ page }) => {
+for (const section of ['Wallet Overview', 'Alerts'] as const) test(`${section} restores saved collateral assumptions and saves only on Calculate across checks, edits and wallet changes`, async ({ page }) => {
   const fixture = structuredClone(example);
   const address = fixture.address.toLowerCase(), btc = '0x1111111111111111111111111111111111111111', usdt = '0x2222222222222222222222222222222222222222';
   const secondWallet = '0x3333333333333333333333333333333333333333';
@@ -2017,7 +2017,13 @@ test('restores saved collateral assumptions and saves only on Calculate across c
     return route.fulfill({ json: { wallet: entry, persistence: { mode: 'github', synced: true } } });
   });
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
-  const card = page.locator('article.aave-v3');
+  async function refresh() {
+    if (section === 'Alerts') await page.getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    if (section === 'Alerts') await page.getByRole('button', { name: 'Alerts', exact: true }).click();
+  }
+  if (section === 'Alerts') await page.getByRole('button', { name: 'Alerts', exact: true }).click();
+  const card = page.locator(section === 'Alerts' ? '#alerts-panel article.aave-v3' : '#wallet-overview-panel article.aave-v3');
   await expect(card.getByLabel('WBTC liquidation price (USD)')).toHaveValue('30000');
   await expect(card.getByLabel('USDT liquidation price (USD)')).toHaveValue('0.8');
   await expect(card.locator('.calculated-price strong')).toHaveText('$993.75'); expect(writes).toBe(0);
@@ -2028,7 +2034,7 @@ test('restores saved collateral assumptions and saves only on Calculate across c
   expect(writes).toBe(1); expect(entries[address].manualLiquidationPrices[0].pricesUsd[usdt]).toBe(0);
   await expect(card.locator('.calculated-price strong')).toHaveText('$2,343.75');
   debtUsd = 32000;
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refresh();
   await expect(card.getByLabel('USDT liquidation price (USD)')).toHaveValue('0');
   await expect(card.locator('.calculated-price strong')).toHaveText('$2,593.75'); expect(writes).toBe(1);
   await card.getByLabel('USDT liquidation price (USD)').fill('invalid'); await card.getByRole('button', { name: 'Calculate', exact: true }).click(); expect(writes).toBe(1);
@@ -2041,7 +2047,7 @@ test('restores saved collateral assumptions and saves only on Calculate across c
   await expect(card.getByLabel('WBTC liquidation price (USD)')).toHaveValue('');
   await expect(card.locator('.calculated-price strong')).toHaveText('—');
   entries[secondWallet] = { address: secondWallet, lastCheckedAt: '2026-11-21T12:00:00.000Z', manualLiquidationPrices: [{ network: 'ethereum', protocol: 'aave-v3', positionId: p.id, updatedAt: '2026-11-21T12:00:00.000Z', pricesUsd: { [btc]: 30000 } }] };
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refresh();
   await expect(card.getByLabel('WBTC liquidation price (USD)')).toHaveValue('30000');
   await expect(card.getByLabel('USDT liquidation price (USD)')).toHaveValue('');
   await expect(card.locator('.calculated-price strong')).toHaveText('—');
