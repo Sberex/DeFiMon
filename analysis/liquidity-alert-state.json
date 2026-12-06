@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "lastRunAt": "2026-12-06T06:55:47.259Z",
+  "lastRunAt": "2026-12-06T07:01:38.030Z",
   "lastRunEvent": "external_scheduler",
   "lastScheduledRunAt": "2026-12-06T02:29:23.244Z",
-  "lastExternalRunAt": "2026-12-06T06:55:47.259Z",
+  "lastExternalRunAt": "2026-12-06T07:01:38.030Z",
   "watches": [
     {
       "watch": {
@@ -13,7 +13,7 @@
         "positionId": "morpho-market-0xc4f56ec8f0e89af93a7146eadb9f4330c522aa19c5d2053b0685db1f68e87550",
         "ruleUpdatedAt": "2026-12-02T06:15:55.578Z"
       },
-      "checkedAt": "2026-12-06T06:55:46.840Z",
+      "checkedAt": "2026-12-06T07:01:37.874Z",
       "status": "inactive",
       "baselines": []
     }
