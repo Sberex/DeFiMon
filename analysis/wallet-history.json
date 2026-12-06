@@ -82,7 +82,7 @@
           "rules": {
             "borrowAprAboveSupplyApr": false,
             "newLiquidityAdded": false,
-            "liquidityWithdrawn": true,
+            "liquidityWithdrawn": false,
             "utilizationAbove": {
               "enabled": false,
               "thresholdPercent": 90
@@ -96,7 +96,7 @@
               "thresholdPercent": null
             }
           },
-          "updatedAt": "2026-12-02T06:15:55.578Z"
+          "updatedAt": "2026-12-06T10:36:14.559Z"
         }
       ]
     },
