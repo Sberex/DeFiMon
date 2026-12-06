@@ -1,21 +1,8 @@
 {
   "version": 1,
-  "lastRunAt": "2026-12-06T10:35:47.844Z",
+  "lastRunAt": "2026-12-06T10:40:53.819Z",
   "lastRunEvent": "external_scheduler",
   "lastScheduledRunAt": "2026-12-06T02:29:23.244Z",
-  "lastExternalRunAt": "2026-12-06T10:35:47.844Z",
-  "watches": [
-    {
-      "watch": {
-        "address": "0x5929d94eb4c41d91955154465a58a531ad4cf7b8",
-        "network": "ethereum",
-        "protocol": "morpho",
-        "positionId": "morpho-market-0xc4f56ec8f0e89af93a7146eadb9f4330c522aa19c5d2053b0685db1f68e87550",
-        "ruleUpdatedAt": "2026-12-02T06:15:55.578Z"
-      },
-      "checkedAt": "2026-12-06T10:35:47.551Z",
-      "status": "inactive",
-      "baselines": []
-    }
-  ]
+  "lastExternalRunAt": "2026-12-06T10:40:53.819Z",
+  "watches": []
 }
