@@ -10160,6 +10160,22 @@
       }
     ]
   },
+  "aHYPER": {
+    "_category": "Savings stablecoin",
+    "monad": "0x7cd231120a60f500887444a9baf5e1bd753a5e59",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0x7cd231120a60f500887444a9baf5e1bd753a5e59",
+        "token": "0x7cd231120a60f500887444a9baf5e1bd753a5e59",
+        "underlying": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
+        "label": "aHYPER Hyperithm Delta Neutral Vault USDC assets per share",
+        "note": "Uses the vault's convertToAssets for one full share at current and 30-day-old Monad blocks. The Morpho market oracle independently identifies this contract as BASE_VAULT. Share-rate changes represent reported vault NAV, not guaranteed yield or immediate redemption liquidity; lending interest and incentives are separate.",
+        "evidence": "https://monadscan.com/address/0x7Cd231120a60F500887444a9bAF5e1BD753A5e59#readProxyContract"
+      }
+    ]
+  },
   "hyperUSDCa": {
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/hyperusdca-hyperithm/",

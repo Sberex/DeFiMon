@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { createSavingsRateService, savingsApr, savingsSnapshot, savingsFailureReason, type SavingsSource } from '../server/savings-rates';
 import { applyIntrinsicRates } from '../server/intrinsic-rates';
-import { positionMonthlyInterest, supplyApr } from '../src/monthly-interest';
+import { annualizedNplApr, positionMonthlyInterest, supplyApr } from '../src/monthly-interest';
 import type { ChainClient } from '../server/rpc';
 import type { IntrinsicRate, ProtocolResult } from '../src/types';
 const END = 1000000n, NOW = 2000000000n, OLD = END - 216000n;
@@ -47,6 +47,54 @@ it('reads a verified ERC-4626 share rate in the same units at both blocks', asyn
   const f = fixture(); f.source = { ...f.source, kind: 'erc4626', address: token, underlying: usds, label: 'Savings redemption rate' };
   const quote = await createSavingsRateService({ clientFor: () => f.client, registry: f.registry, sources: { reUSD: f.source } }).quote('reUSD', { network: 'ethereum' });
   expect(quote.apr).toBeCloseTo(.02 * 365 / 30); expect(quote.source.kind).toBe('erc4626');
+});
+it('adds configured aHYPER USDC share-price growth to Monad Morpho collateral earnings and net APR', async () => {
+  const { configuredTokenRegistry } = await import('../server/token-registry');
+  const { savingsGroup } = await import('../server/savings-rates');
+  const entry = configuredTokenRegistry.aHYPER, source = entry.intrinsicOracles![0];
+  const share = '0x7Cd231120a60F500887444a9bAF5e1BD753A5e59';
+  const usdc = '0x754704Bc059F8C67012fEd69BC8A327a5aafb603';
+  expect(entry.category).toBe('Savings stablecoin');
+  expect(savingsGroup('monad', share)).toBe('aHYPER');
+  expect(savingsGroup('ethereum', share)).toBeUndefined();
+  expect(source).toMatchObject({ network: 'monad', kind: 'erc4626', address: share.toLowerCase(), token: share.toLowerCase(), underlying: usdc.toLowerCase() });
+  const reads: bigint[] = [];
+  const client = {
+    getChainId: async () => 143, getBlockNumber: async () => 2000000n,
+    getBlock: async ({ blockNumber }: any) => ({ timestamp: NOW - (2000000n - blockNumber) * 2n }),
+    readContract: async ({ address, functionName, args, blockNumber }: any) => {
+      reads.push(blockNumber);
+      if (functionName === 'decimals') return 6;
+      expect(address.toLowerCase()).toBe(share.toLowerCase());
+      if (functionName === 'asset') return usdc;
+      if (functionName === 'convertToAssets') {
+        expect(args).toEqual([1000000n]);
+        return blockNumber === 704000n ? 1089310n : 1098557n;
+      }
+      throw new Error('Unexpected aHYPER read');
+    },
+  } as unknown as ChainClient;
+  const service = createSavingsRateService({ clientFor: network => { expect(network).toBe('monad'); return client; } });
+  const quote = await service.quote('aHYPER', { network: 'monad' });
+  expect(quote.apr).toBeCloseTo(.1032811290327516, 12);
+  expect(quote.source).toMatchObject({ chain: 'Monad', kind: 'erc4626', startRate: 1.089310, endRate: 1.098557, windowDays: 30 });
+  expect(reads).toContain(704000n); expect(reads).toContain(2000000n);
+  const position = {
+    id: 'morpho-market-0x9e8441e7af65860feac831ebc117473e3033321abf528ebc8fbde1eeaaa3a626',
+    label: 'aHYPER / USDC', suppliedUsd: 1851283.1145267484, debtUsd: 1337195.555367035,
+    healthFactor: 1.0662, risk: 'high' as const, notes: [],
+    assets: [
+      { symbol: 'aHYPER', address: share, supplied: 1685889.145946, borrowed: 0, priceUsd: 1.0981048896236538, collateral: true, liquidationThreshold: .77, liquidationPriceUsd: null, supplyRate: { apr: 0, note: 'Unlent collateral' } },
+      { symbol: 'USDC', address: usdc, supplied: 0, borrowed: 1337491.0981, priceUsd: .999779032, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null, borrowRate: { apr: .091805733493632, note: 'Borrow APR' } },
+    ],
+  };
+  const result = await applyIntrinsicRates([{ id: 'morpho', name: 'Morpho', status: 'ok', coverage: '', positions: [position] }], 'monad', undefined, service.quote);
+  const updated = result[0].positions[0], monthly = positionMonthlyInterest(updated);
+  expect(supplyApr(updated.assets[0].supplyRate, updated.assets[0].intrinsicSupplyRate)).toBe(quote.apr);
+  expect(monthly.earnedUsd).toBeCloseTo(position.suppliedUsd * quote.apr! / 12);
+  expect(monthly.paidUsd).toBeCloseTo(position.debtUsd * .091805733493632 / 12);
+  expect(monthly.nplUsd).toBeGreaterThan(0);
+  expect(annualizedNplApr(monthly.nplUsd, position.suppliedUsd - position.debtUsd)).toBeGreaterThan(.13);
 });
 it('keeps missing archive state, stale feeds, changed units, wrong chains and zero prices unknown', async () => {
   for (const options of [{ failHistory: true }, { stale: true }, { changedUnit: true }, { chain: 42161 }, { end: 0n }]) {
