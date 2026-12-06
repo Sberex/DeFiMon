@@ -45,10 +45,10 @@
           "protocol": "aave-v4",
           "positionId": "aave-v4-0x94e7A5dCbE816e498b89aB752661904E2F56c485",
           "pricesUsd": {
-            "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf": 29000,
+            "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599": 21900,
             "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9": 49
           },
-          "updatedAt": "2026-12-04T14:44:53.430Z"
+          "updatedAt": "2026-12-06T10:37:30.256Z"
         }
       ],
       "alerts": [
