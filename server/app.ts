@@ -1,3 +1,4 @@
+import { readVaultActionSnapshot, quoteVaultAction, vaultActionIdentity, VaultActionError } from './morpho-vault-actions.js';
 import { parseFeeAprRequest, uniswapFeeAprService } from './uniswap/fee-apr-service.js';
 import { createStrategyBorrowerService } from './strategy-borrowers.js';
 import { readSavingsCatalogRate } from './savings-catalog.js';
@@ -30,6 +31,28 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use('/api', apiCors);
+  let activeVaultActions=0;
+  app.get('/api/morpho-vaults/:network/:vault', async(req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    let id;
+    try {if(Object.keys(req.query).some(k=>k!=='account'))throw Error();id=vaultActionIdentity(req.params.network,req.params.vault,req.query.account);}
+    catch {res.status(400).json({error:'Choose a supported Morpho network, vault and wallet.'});return;}
+    if(activeVaultActions>=8){res.status(429).json({error:'Vault reads are busy. Retry shortly.'});return;}
+    activeVaultActions++;
+    try{res.json(await readVaultActionSnapshot(id.network,id.vault,id.account));}
+    catch(error){res.status(503).json({error:error instanceof VaultActionError?error.message:'Vault state could not be verified. Check this network’s connection and retry.'});}
+    finally{activeVaultActions--;}
+  });
+  app.post('/api/morpho-vaults/:network/:vault/quote',express.json({limit:'4kb'}),async(req,res)=>{
+    res.setHeader('Cache-Control','no-store');let id;
+    try{if(Object.keys(req.query).length)throw Error();id=vaultActionIdentity(req.params.network,req.params.vault);}
+    catch{res.status(400).json({error:'Choose a supported Morpho vault.'});return;}
+    if(activeVaultActions>=8){res.status(429).json({error:'Vault quotes are busy. Retry shortly.'});return;}
+    activeVaultActions++;
+    try{res.json(await quoteVaultAction(id.network,id.vault,req.body));}
+    catch(error){res.status(error instanceof VaultActionError?400:503).json({error:error instanceof VaultActionError?error.message:'A current transaction quote could not be verified. Refresh balances and retry.'});}
+    finally{activeVaultActions--;}
+  });
   app.get('/api/uniswap/fee-apr', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const query = parseFeeAprRequest(req.query);

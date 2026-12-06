@@ -1,0 +1,68 @@
+import {test,expect} from '@playwright/test';
+import {encodeFunctionData,encodeFunctionResult,zeroAddress,type Address} from 'viem';
+import {vaultDeployments,vaultActionAbi,type VaultActionSnapshot,type VaultActionQuote} from '../src/morpho-vault-actions';
+const vault='0xF03F45AFB809412649Bfb879105517e39e28d406',account='0x5929D94eb4C41D91955154465a58a531Ad4CF7b8',asset='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',d=vaultDeployments.ethereum!;
+const start=Math.floor(Date.now()/1000);
+const base:VaultActionSnapshot={network:'ethereum',chainId:1,vault,version:1,factory:d.v1[0],bundle:d.bundle,name:'Sberex USDC',asset,symbol:'USDC',decimals:6,shareDecimals:18,owner:account,curator:account,block:'100',timestamp:start,account:zeroAddress,totalAssets:'100000000',totalSupply:String(100n*10n**18n),shares:String(10n*10n**18n),userAssets:'10000000',walletAssets:'100000000',maxDeposit:'1000000000',maxWithdraw:'10000000',depositAllowed:true,withdrawAllowed:true,apr:0,rateNote:'Current verified vault lending APR.'};
+async function setup(page:any,version:1|2=1){
+ const selectors=Object.fromEntries(['isMetaMorpho','isVaultV2','asset','decimals','allowance','approve','adaptersLength','liquidityAdapter'].map(fn=>{const args=fn==='isMetaMorpho'||fn==='isVaultV2'?[vault]:fn==='allowance'?[account,d.bundle]:fn==='approve'?[d.bundle,0n]:[];return [encodeFunctionData({abi:vaultActionAbi,functionName:fn as any,args:args as any}).slice(0,10),fn];}));
+ const results={isMetaMorpho:encodeFunctionResult({abi:vaultActionAbi,functionName:'isMetaMorpho',result:true}),isVaultV2:encodeFunctionResult({abi:vaultActionAbi,functionName:'isVaultV2',result:true}),asset:encodeFunctionResult({abi:vaultActionAbi,functionName:'asset',result:asset}),decimals:encodeFunctionResult({abi:vaultActionAbi,functionName:'decimals',result:6}),approve:encodeFunctionResult({abi:vaultActionAbi,functionName:'approve',result:true}),adaptersLength:encodeFunctionResult({abi:vaultActionAbi,functionName:'adaptersLength',result:0n}),liquidityAdapter:encodeFunctionResult({abi:vaultActionAbi,functionName:'liquidityAdapter',result:zeroAddress})};
+ await page.addInitScript(({selectors,results,account,bundle,vault,start}:any)=>{
+  const w=window as any;w.mockAllowance='0';w.sent=[];w.simulations=[];w.rejectSend=false;w.failSimulation=false;const listeners:any={};
+  w.ethereum={on:(name:string,fn:any)=>{listeners[name]=fn;},removeListener:()=>{},request:async({method,params}:any)=>{
+   if(method==='eth_requestAccounts'||method==='eth_accounts')return [account];if(method==='eth_chainId')return '0x1';if(method==='wallet_switchEthereumChain')return null;
+   if(method==='eth_blockNumber')return '0x64';
+   if(method==='eth_getBlockByNumber')return {number:'0x64',timestamp:'0x'+start.toString(16),hash:'0x'+'1'.repeat(64),transactions:[],gasLimit:'0x1c9c380',gasUsed:'0x0',baseFeePerGas:'0x1'};
+   if(method==='eth_getCode')return '0x6001';
+   if(method==='eth_call'){
+    if(params[0].to.toLowerCase()===bundle.toLowerCase()){w.simulations.push(params[0]);if(w.failSimulation)throw {code:3,message:'Vault reverted'};return '0x';}
+    const name=selectors[params[0].data.slice(0,10)];if(name==='decimals'&&params[0].to.toLowerCase()===vault.toLowerCase())return '0x'+(18).toString(16).padStart(64,'0');if(name==='allowance')return '0x'+BigInt(w.mockAllowance).toString(16).padStart(64,'0');return results[name];
+   }
+   if(method==='eth_sendTransaction'){
+    if(w.rejectSend)throw {code:4001,message:'User rejected'};
+    w.sent.push(params[0]);if(selectors[params[0].data.slice(0,10)]==='approve')w.mockAllowance=BigInt('0x'+params[0].data.slice(-64)).toString();
+    return '0x'+String(w.sent.length).padStart(64,'0');
+   }
+   if(method==='eth_getTransactionReceipt')return {transactionHash:params[0],transactionIndex:'0x0',blockHash:'0x'+'1'.repeat(64),blockNumber:'0x64',from:account,to:bundle,cumulativeGasUsed:'0x5208',gasUsed:'0x5208',effectiveGasPrice:'0x1',logs:[],logsBloom:'0x'+'0'.repeat(512),contractAddress:null,status:'0x1',type:'0x2'};
+   throw Error('Unexpected provider request '+method);
+  }};
+ },{selectors,results,account,bundle:d.bundle,vault,start});
+ const snapshot=(a:string|null)=>({...base,version,factory:version===1?d.v1[0]:d.v2,account:(a??zeroAddress) as Address,...(version===2?{maxDeposit:null,maxWithdraw:null}:{})});
+ await page.route('**/api/morpho-vaults/ethereum/**',async(r:any)=>{
+  const url=new URL(r.request().url());
+  if(url.pathname.endsWith('/quote')){
+   const input=r.request().postDataJSON(),shares=BigInt(input.amount)*10n**12n,limit=input.mode==='deposit'?(shares*10000n+10049n)/10050n:(shares*10050n+9999n)/10000n;
+   const q:VaultActionQuote={snapshot:snapshot(input.account),mode:input.mode,assets:input.amount,previewShares:String(shares),limitShares:String(limit),maxSharePriceE27:input.mode==='deposit'?'1005000000000000':'0',deadline:start+300,approvalToken:input.mode==='deposit'?asset:vault,approvalAmount:input.mode==='deposit'?input.amount:String(limit),allowance:await page.evaluate(()=>(window as any).mockAllowance),slippageBps:50};
+   await r.fulfill({json:q});return;
+  }
+  await r.fulfill({json:snapshot(url.searchParams.get('account'))});
+ });
+ await page.goto(`/?page=morpho-vault&network=ethereum&vault=${vault}`);
+ await expect(page.getByRole('heading',{name:'Sberex USDC',exact:true})).toBeVisible();
+}
+test('standalone vault page requires wallet consent, previews exact approvals and submits deposit only after a separate confirmation',async({page})=>{
+ await setup(page);expect(await page.evaluate(()=>(window as any).sent.length)).toBe(0);
+ await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
+ await expect(page.getByText('100 USDC',{exact:false}).first()).toBeVisible();
+ await page.getByLabel('Amount (USDC)',{exact:true}).fill('1');await page.getByRole('button',{name:'Review deposit',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Transaction review'})).toContainText('Minimum shares received');
+ await page.getByRole('button',{name:'Approve USDC',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Approval confirmed'})).toBeVisible();
+ expect(await page.evaluate(()=>(window as any).sent.length)).toBe(1);
+ await page.getByRole('button',{name:'Review deposit',exact:true}).click();await page.getByRole('button',{name:'Confirm deposit',exact:true}).click();
+ await expect(page.getByRole('status').filter({hasText:'Deposit confirmed'})).toBeVisible();
+ expect(await page.evaluate(()=>(window as any).sent.length)).toBe(2);expect(await page.evaluate(()=>(window as any).simulations.length)).toBe(1);
+ await page.evaluate(()=>window.scrollTo(0,0));await page.getByRole('main').screenshot({path:'/tmp/morpho-vault-page-desktop.png'});
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/morpho-vault-page-mobile.png',fullPage:true});
+});
+test('V2 zero maximum views do not block the form; withdrawal has a bounded share approval and cancellation remains recoverable',async({page})=>{
+ await setup(page,2);await expect(page.getByText(/Vault V2 reports zero/)).toBeVisible();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
+ await page.getByRole('tab',{name:'Withdraw',exact:true}).click();await page.getByLabel('Amount (USDC)',{exact:true}).fill('1');await page.getByRole('button',{name:'Review withdrawal',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Transaction review'})).toContainText('Maximum shares spent');
+ await page.evaluate(()=>{(window as any).rejectSend=true;});await page.getByRole('button',{name:'Approve vault shares',exact:true}).click();await expect(page.getByRole('alert')).toContainText('cancelled');expect(await page.evaluate(()=>(window as any).sent.length)).toBe(0);
+ await page.evaluate(()=>{(window as any).rejectSend=false;});await page.getByRole('button',{name:'Review withdrawal',exact:true}).click();await page.getByRole('button',{name:'Approve vault shares',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Approval confirmed'})).toBeVisible();
+ await page.getByRole('button',{name:'Review withdrawal',exact:true}).click();await page.evaluate(()=>{(window as any).failSimulation=true;});await page.getByRole('button',{name:'Confirm withdrawal',exact:true}).click();
+ await expect(page.getByRole('alert')).toContainText('simulation could not complete');expect(await page.evaluate(()=>(window as any).sent.length)).toBe(1);
+});
+test('malformed vault routes cannot create signing controls',async({page})=>{
+ await page.goto('/?page=morpho-vault&network=ethereum&vault=not-a-contract');await expect(page.getByRole('alert')).toContainText('Choose a supported');await expect(page.getByRole('button',{name:/Confirm deposit|Approve/})).toHaveCount(0);
+});

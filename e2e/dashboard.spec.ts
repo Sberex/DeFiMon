@@ -1013,6 +1013,9 @@ test('shows Morpho creator/curator/owner vaults with zero deposits without addin
   await expect(card.getByRole('region', { name: 'Morpho vault information', exact: true })).toHaveCount(3);
   await expect(card.getByText('Your roles: Creator (API record) · Curator', { exact: true })).toBeVisible();
   await expect(card.getByText('Your roles: Owner', { exact: true })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Deposit / Withdraw ↗', exact: true })).toHaveCount(2);
+  await expect(card.getByRole('link', { name: 'Deposit / Withdraw ↗', exact: true }).first()).toHaveAttribute('href', /page=morpho-vault.*network=ethereum.*vault=0x333333/);
+  await expect(card.getByRole('link', { name: 'Deposit / Withdraw ↗', exact: true }).last()).toHaveAttribute('href', /vault=0x444444/);
   await expect(card.getByText('Vault assets · all depositors: 1,000,000 USDC · $1,000,000.00', { exact: true })).toBeVisible();
   const empty = card.locator('.position').filter({ has: page.getByRole('heading', { name: 'Morpho vault V2 · Empty owned vault', exact: true }) });
   await expect(empty.locator('.position-stats strong').first()).toHaveText('$0.00');

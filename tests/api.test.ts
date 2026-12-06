@@ -76,3 +76,11 @@ it('rejects invalid, unsupported, zero, or excessive extra token contracts befor
   }
   expect(reads).toBe(before);
 });
+
+it('rejects malformed vault action routes and quote payloads before any RPC read', async () => {
+  for (const path of ['/api/morpho-vaults/bsc/0x1111111111111111111111111111111111111111','/api/morpho-vaults/ethereum/bad','/api/morpho-vaults/ethereum/0x1111111111111111111111111111111111111111?account=bad']) {
+    expect((await fetch(base+path)).status).toBe(400);
+  }
+  const response=await fetch(base+'/api/morpho-vaults/ethereum/0x1111111111111111111111111111111111111111/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:example.address,amount:'100',mode:'deposit',slippageBps:50,recipient:'0x2222222222222222222222222222222222222222'})});
+  expect(response.status).toBe(400);expect(JSON.stringify(await response.json())).not.toContain('RPC');
+});
