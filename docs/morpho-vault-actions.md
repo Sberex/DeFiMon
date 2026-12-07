@@ -32,6 +32,8 @@ Deposits use the audited [`vaultBundlesV1Deposit`](https://github.com/morpho-org
 
 The quote sets an upper bound on assets per share, scaled by 1e27. The minimum shares shown in the review are `ceil(assets × 1e27 / maxSharePriceE27)`. This bound is enforced atomically by the bundle. Slippage defaults to 0.50% and is limited to 0–1%.
 
+Deposit Max fills the exact underlying-token wallet balance, limited by a positive V1 deposit capacity when present. If V1 reports zero capacity, Max still fills the balance and the page explains that deposits are closed; Review is disabled. This does not override the contract's allocation limits or permissions. V2 has no advertised numeric maximum, so Max uses the wallet balance and quotes still check gates and execution. Max is unavailable while balances refresh.
+
 ## Withdrawals
 
 The input is an exact amount of the underlying asset to receive. The quote uses `previewWithdraw` and checks ownership and, for V1, available withdrawal capacity. It calculates an upper share bound from the preview and selected slippage, capped at the wallet's share balance.

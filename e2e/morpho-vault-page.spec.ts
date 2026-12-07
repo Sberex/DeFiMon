@@ -66,3 +66,23 @@ test('V2 zero maximum views do not block the form; withdrawal has a bounded shar
 test('malformed vault routes cannot create signing controls',async({page})=>{
  await page.goto('/?page=morpho-vault&network=ethereum&vault=not-a-contract');await expect(page.getByRole('alert')).toContainText('Choose a supported');await expect(page.getByRole('button',{name:/Confirm deposit|Approve/})).toHaveCount(0);
 });
+test('Max preserves the exact Base WETH wallet balance when deposits are closed and respects positive capacity and withdrawal limits',async({page})=>{
+ const baseVault='0x60f410c7D3783Dba1C5e840346A86adE8bAA086F',deployment=vaultDeployments.base!;
+ let snapshot:VaultActionSnapshot={...base,network:'base',chainId:8453,vault:baseVault,factory:deployment.v1[1],bundle:deployment.bundle,name:'Sberex WETH Core',asset:'0x4200000000000000000000000000000000000006',symbol:'WETH',decimals:18,shareDecimals:18,walletAssets:'100000000000006',shares:'123456789012345678',userAssets:'123456789012345678',maxDeposit:'0',maxWithdraw:'0',depositAllowed:false,withdrawAllowed:false};
+ let writes=0;
+ await page.addInitScript(({account}:any)=>{(window as any).sent=[];(window as any).ethereum={on:()=>{},removeListener:()=>{},request:async({method}:any)=>{if(method==='eth_requestAccounts'||method==='eth_accounts')return [account];if(method==='eth_chainId')return '0x2105';if(method==='eth_sendTransaction')(window as any).sent.push(method);throw Error('Unexpected wallet request');}};},{account});
+ await page.route('**/api/morpho-vaults/base/**',async r=>{if(r.request().method()!=='GET'){writes++;await r.fulfill({status:500,json:{error:'No quote expected'}});return;}const connected=new URL(r.request().url()).searchParams.has('account');await r.fulfill({json:{...snapshot,account:connected?account:zeroAddress}});});
+ await page.goto(`/?page=morpho-vault&network=base&vault=${baseVault}`);
+ await expect(page.getByRole('button',{name:'Max',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
+ const input=page.getByLabel('Amount (WETH)',{exact:true}),max=page.getByRole('button',{name:'Max',exact:true});
+ await expect(max).toBeEnabled();await max.click();await expect(input).toHaveValue('0.000100000000000006');
+ await expect(page.getByText(/deposit capacity of 0 WETH/)).toBeVisible();await expect(page.getByRole('button',{name:'Review deposit',exact:true})).toBeDisabled();
+ async function refresh(){await page.getByRole('button',{name:'Refresh balances',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Refreshing vault state'})).toHaveCount(0);}
+ snapshot={...snapshot,maxDeposit:'50000000000000',depositAllowed:true};await refresh();await max.click();await expect(input).toHaveValue('0.00005');await expect(page.getByRole('button',{name:'Review deposit',exact:true})).toBeEnabled();
+ snapshot={...snapshot,version:2,factory:deployment.v2,maxDeposit:null,maxWithdraw:null,withdrawAllowed:true};await refresh();await max.click();await expect(input).toHaveValue('0.000100000000000006');
+ await page.getByRole('tab',{name:'Withdraw',exact:true}).click();await max.click();await expect(input).toHaveValue('0.123456789012345678');
+ snapshot={...snapshot,version:1,factory:deployment.v1[1],maxWithdraw:'100000000000000000'};await refresh();await max.click();await expect(input).toHaveValue('0.1');
+ snapshot={...snapshot,maxWithdraw:'0',withdrawAllowed:false};await refresh();await max.click();await expect(input).toHaveValue('0');await expect(page.getByRole('button',{name:'Review withdrawal',exact:true})).toBeDisabled();
+ expect(writes).toBe(0);expect(await page.evaluate(()=>(window as any).sent)).toEqual([]);
+});
