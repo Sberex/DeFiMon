@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796602708,
+  "asOfSec": 1796606266,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -37,13 +37,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 25,
+      "score": 0,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 15,
+      "score": 0,
       "ratingStatus": "rated"
     },
     {
@@ -72,7 +72,7 @@
     },
     {
       "id": "audf-forte",
-      "grade": "C",
+      "grade": "C+",
       "score": 62,
       "ratingStatus": "rated"
     },
@@ -241,7 +241,7 @@
     {
       "id": "ceur-celo",
       "grade": "C-",
-      "score": 54,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -265,7 +265,7 @@
     {
       "id": "chfm-mento",
       "grade": "C-",
-      "score": 54,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 59,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -607,7 +607,7 @@
     {
       "id": "ghsm-mento",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -714,7 +714,7 @@
     },
     {
       "id": "idrx-idrx",
-      "grade": "C",
+      "grade": "C+",
       "score": 61,
       "ratingStatus": "rated"
     },
@@ -775,7 +775,7 @@
     {
       "id": "jpym-mento",
       "grade": "C",
-      "score": 55,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -793,7 +793,7 @@
     {
       "id": "jupusd-jupiter",
       "grade": "B",
-      "score": 71,
+      "score": 70,
       "ratingStatus": "rated"
     },
     {
@@ -853,7 +853,7 @@
     {
       "id": "lusd-liquity",
       "grade": "A",
-      "score": 83,
+      "score": 84,
       "ratingStatus": "rated"
     },
     {
@@ -1009,7 +1009,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A",
-      "score": 83,
+      "score": 82,
       "ratingStatus": "rated"
     },
     {
@@ -1039,7 +1039,7 @@
     {
       "id": "pusd-polymarket",
       "grade": "B+",
-      "score": 77,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
@@ -1423,7 +1423,7 @@
     {
       "id": "susdx-axis",
       "grade": "D",
-      "score": 44,
+      "score": 43,
       "ratingStatus": "rated"
     },
     {
@@ -1531,7 +1531,7 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 71,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1567,7 +1567,7 @@
     {
       "id": "usd3-3jane",
       "grade": "C-",
-      "score": 54,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -1603,7 +1603,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 87,
+      "score": 88,
       "ratingStatus": "rated"
     },
     {
@@ -1867,7 +1867,7 @@
     {
       "id": "usdx-axis",
       "grade": "D",
-      "score": 49,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -1945,7 +1945,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2203,7 +2203,7 @@
     {
       "id": "zys-zephyr-protocol",
       "grade": "C-",
-      "score": 51,
+      "score": 53,
       "ratingStatus": "rated"
     }
   ]
