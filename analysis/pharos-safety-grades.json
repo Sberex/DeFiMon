@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796609897,
+  "asOfSec": 1796613515,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -36,15 +36,15 @@
     },
     {
       "id": "apxusd-apyx",
-      "grade": "F",
-      "score": 0,
-      "ratingStatus": "rated"
+      "grade": "NR",
+      "score": null,
+      "ratingStatus": "pipeline-gap"
     },
     {
       "id": "apyusd-apyx",
-      "grade": "F",
-      "score": 0,
-      "ratingStatus": "rated"
+      "grade": "NR",
+      "score": null,
+      "ratingStatus": "pipeline-gap"
     },
     {
       "id": "arcusdc-galaxy",
@@ -211,7 +211,7 @@
     {
       "id": "cadd-cad-digital",
       "grade": "A-",
-      "score": 81,
+      "score": 80,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -523,7 +523,7 @@
     {
       "id": "frax-frax",
       "grade": "D",
-      "score": 47,
+      "score": 48,
       "ratingStatus": "rated"
     },
     {
@@ -883,7 +883,7 @@
     {
       "id": "meusd-mezo",
       "grade": "C-",
-      "score": 51,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -943,7 +943,7 @@
     {
       "id": "mxnt-tether",
       "grade": "C-",
-      "score": 50,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -967,7 +967,7 @@
     {
       "id": "nusd-nexus",
       "grade": "C",
-      "score": 58,
+      "score": 19,
       "ratingStatus": "rated"
     },
     {
@@ -1099,7 +1099,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 57,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1195,7 +1195,7 @@
     {
       "id": "sfrax-frax",
       "grade": "D",
-      "score": 42,
+      "score": 43,
       "ratingStatus": "rated"
     },
     {
@@ -1333,7 +1333,7 @@
     {
       "id": "stt-silvertimes",
       "grade": "C",
-      "score": 57,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1525,19 +1525,19 @@
     {
       "id": "tryb-bilira",
       "grade": "C",
-      "score": 55,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1561,7 +1561,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 68,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1591,7 +1591,7 @@
     {
       "id": "usdai-usd-ai",
       "grade": "B",
-      "score": 74,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -1603,7 +1603,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
@@ -1837,7 +1837,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1981,13 +1981,13 @@
     {
       "id": "wars-argentine-peso",
       "grade": "D",
-      "score": 48,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
       "id": "wbrl-ripio",
       "grade": "D",
-      "score": 48,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1999,7 +1999,7 @@
     {
       "id": "wcop-ripio",
       "grade": "D",
-      "score": 45,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -2023,7 +2023,7 @@
     {
       "id": "wmxn-ripio",
       "grade": "D",
-      "score": 45,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -2053,7 +2053,7 @@
     {
       "id": "xauh-herculis",
       "grade": "C",
-      "score": 57,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -2107,7 +2107,7 @@
     {
       "id": "xsgd-straitsx",
       "grade": "B+",
-      "score": 77,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
