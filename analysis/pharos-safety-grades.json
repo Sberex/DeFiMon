@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796671020,
+  "asOfSec": 1796674691,
   "publicationStatus": "current",
   "methodologyVersion": "10.61",
   "grades": [
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -505,7 +505,7 @@
     {
       "id": "feusd-felix",
       "grade": "B",
-      "score": 70,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -625,7 +625,7 @@
     {
       "id": "gpyusdse-galaxy",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -697,7 +697,7 @@
     {
       "id": "hyperusdca-hyperithm",
       "grade": "C+",
-      "score": 60,
+      "score": 53,
       "ratingStatus": "rated"
     },
     {
@@ -883,7 +883,7 @@
     {
       "id": "meusd-mezo",
       "grade": "C-",
-      "score": 51,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1339,7 +1339,7 @@
     {
       "id": "stusds-sky",
       "grade": "C+",
-      "score": 63,
+      "score": 65,
       "ratingStatus": "rated"
     },
     {
@@ -1387,7 +1387,7 @@
     {
       "id": "susdd-tron-dao-reserve",
       "grade": "C",
-      "score": 55,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1447,7 +1447,7 @@
     {
       "id": "syrupusdc-maple",
       "grade": "C-",
-      "score": 51,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1525,13 +1525,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1597,7 +1597,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
@@ -1615,7 +1615,7 @@
     {
       "id": "usdd-tron-dao-reserve",
       "grade": "C+",
-      "score": 60,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -1831,7 +1831,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -2029,7 +2029,7 @@
     {
       "id": "wsrusd-reservoir",
       "grade": "C-",
-      "score": 52,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -2059,7 +2059,7 @@
     {
       "id": "xaut-tether",
       "grade": "B",
-      "score": 73,
+      "score": 72,
       "ratingStatus": "rated"
     },
     {
