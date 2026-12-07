@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-07T16:46:55.637Z",
+  "updatedAt": "2026-12-07T17:03:41.103Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -5563,6 +5563,114 @@
                   "Balances, current rates and USD prices are pinned to the displayed Ethereum block. Monthly income assumes unchanged rates and prices; it is not a guaranteed return.",
                   "ERC-4626 shares are converted to their underlying asset amount once. Savings receipt tokens are excluded from wallet totals and wallet income.",
                   "Conversion is an accounting value, not a guarantee of immediate withdrawal liquidity or an execution quote."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "protocolId": "morpho",
+          "protocolName": "Morpho",
+          "chain": "Monad",
+          "checkedAt": "2026-12-07T17:03:41.103Z",
+          "blockNumber": "128777602",
+          "complete": true,
+          "positions": [
+            {
+              "snapshotAt": "2026-12-07T17:03:41.103Z",
+              "blockNumber": "128777602",
+              "apr": 0.143953482075423,
+              "netValueUsd": 514723.75494284276,
+              "monthlyNplUsd": 6174.689735913244,
+              "verification": "verified",
+              "position": {
+                "collateralOracleChecks": [
+                  {
+                    "asset": "aHYPER",
+                    "oracle": "0x4af4f38164cD7F28653A66aa2255B249a23cFBec",
+                    "status": "ok"
+                  }
+                ],
+                "morphoMarket": {
+                  "loanAsset": {
+                    "address": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+                    "symbol": "USDC"
+                  },
+                  "collateralAsset": {
+                    "address": "0x7Cd231120a60F500887444a9bAF5e1BD753A5e59",
+                    "symbol": "aHYPER"
+                  },
+                  "supplyOnly": false
+                },
+                "id": "morpho-market-0x9e8441e7af65860feac831ebc117473e3033321abf528ebc8fbde1eeaaa3a626",
+                "label": "Morpho · aHYPER / USDC · 0x9e8441e7…",
+                "suppliedUsd": 1852501.3711692945,
+                "debtUsd": 1337777.6162264517,
+                "healthFactor": 1.0662549513744979,
+                "risk": "high",
+                "assets": [
+                  {
+                    "supplyRate": {
+                      "apr": 0.07624980590359365,
+                      "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
+                    },
+                    "borrowRate": {
+                      "apr": 0.087020838875664,
+                      "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
+                    },
+                    "symbol": "USDC",
+                    "address": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+                    "supplied": 0,
+                    "borrowed": 1337924.952536,
+                    "priceUsd": 0.999889877,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null
+                  },
+                  {
+                    "supplyRate": {
+                      "apr": 0,
+                      "note": "Morpho collateral is not lent out and earns no protocol interest. Intrinsic token yield is separate."
+                    },
+                    "symbol": "aHYPER",
+                    "address": "0x7Cd231120a60F500887444a9bAF5e1BD753A5e59",
+                    "supplied": 1685889.145946,
+                    "borrowed": 0,
+                    "priceUsd": 1.0988275092843092,
+                    "collateral": true,
+                    "liquidationThreshold": 0.77,
+                    "liquidationPriceUsd": 1.0305384145479692,
+                    "intrinsicSupplyRate": {
+                      "apr": 0.1028397658371615,
+                      "estimated": true,
+                      "note": "Past-month aHYPER intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses aHYPER Hyperithm Delta Neutral Vault USDC assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Uses the vault's convertToAssets for one full share at current and 30-day-old Monad blocks. The Morpho market oracle independently identifies this contract as BASE_VAULT. Share-rate changes represent reported vault NAV, not guaranteed yield or immediate redemption liquidity; lending interest and incentives are separate.",
+                      "source": {
+                        "chain": "Monad",
+                        "oracle": "0x7cd231120a60f500887444a9baf5e1bd753a5e59",
+                        "kind": "erc4626",
+                        "label": "aHYPER Hyperithm Delta Neutral Vault USDC assets per share",
+                        "blockNumber": "128777808",
+                        "startBlockNumber": "120234193",
+                        "startTimestamp": 1794071017,
+                        "endTimestamp": 1796663017,
+                        "startRate": 1.089726,
+                        "endRate": 1.098937,
+                        "windowDays": 30
+                      },
+                      "verifiedAt": "2026-12-07T17:03:40.215Z"
+                    }
+                  }
+                ],
+                "liquidationQuote": {
+                  "current": 1.0989377054109999,
+                  "threshold": 1.0306519130285876,
+                  "unit": "USDC per aHYPER"
+                },
+                "notes": [
+                  "Each Morpho market has separate collateral and debt. Loan-token lending deposits do not protect a borrowing position, even in this same market.",
+                  "Interest is simulated to the displayed Monad block without sending a transaction. Supply rounds down and debt rounds up using Morpho’s virtual assets and shares.",
+                  "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
+                  "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
                 ]
               }
             }
