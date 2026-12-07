@@ -1,3 +1,4 @@
+import { MorphoVaultLink } from './MorphoVaultLink';
 import { BorrowerLoadButton, BorrowerResults, borrowerKey, useStrategyBorrowers, type BorrowerPositionRenderer } from './StrategyBorrowers';
 import { AssetName } from './SafetyScore';
 import {
@@ -320,6 +321,7 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
                             : ' · Standard')}{' '}
                         ↗
                       </a>
+                      {market.protocol === 'Morpho' && market.borrowApr === null && <MorphoVaultLink network={network} vault={market.market}/>}
                       {strategy && <BorrowerLoadButton market={market} state={borrowers.states[borrowerKey(market)]} load={() => void borrowers.load(market)} />}
                       <details>
                         <summary>Market details</summary>

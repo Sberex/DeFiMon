@@ -1,6 +1,6 @@
 # Morpho vault Deposit / Withdraw page
 
-Owned or curated Morpho V1/V1.1 and V2 vaults in Wallet Overview link to a standalone DeFiMon page:
+Every displayed Morpho V1/V1.1 and V2 vault on supported networks links to its standalone DeFiMon page, including depositor-only, creator-only, owned and curated vaults. Links appear in Wallet Overview, Alerts, Cookbook, Risk Assessment, Recommendations and discovered vault results:
 
 ```text
 /?page=morpho-vault&network=ethereum&vault=0xF03F45AFB809412649Bfb879105517e39e28d406
