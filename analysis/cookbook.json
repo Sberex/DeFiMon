@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-07T12:57:00.914Z",
+  "updatedAt": "2026-12-07T16:46:55.637Z",
   "wallets": [
     {
       "address": "0x03babeb24619902253fdb0d5675a816879115d98",
@@ -5572,8 +5572,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-06T09:20:25.448Z",
-          "blockNumber": "39573128",
+          "checkedAt": "2026-12-07T16:46:55.637Z",
+          "blockNumber": "39686341",
           "complete": false,
           "positions": []
         }
