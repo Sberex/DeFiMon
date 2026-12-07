@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796638667,
+  "asOfSec": 1796642284,
   "publicationStatus": "current",
   "methodologyVersion": "10.60",
   "grades": [
@@ -37,13 +37,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 22,
+      "score": 0,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 12,
+      "score": 0,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -421,7 +421,7 @@
     {
       "id": "eurc-circle",
       "grade": "A-",
-      "score": 80,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
@@ -433,7 +433,7 @@
     {
       "id": "eure-monerium",
       "grade": "C",
-      "score": 55,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -457,7 +457,7 @@
     {
       "id": "eurq-quantoz",
       "grade": "C",
-      "score": 58,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -853,7 +853,7 @@
     {
       "id": "lusd-liquity",
       "grade": "A",
-      "score": 84,
+      "score": 83,
       "ratingStatus": "rated"
     },
     {
@@ -1025,12 +1025,6 @@
       "ratingStatus": "rated"
     },
     {
-      "id": "pmusd-precious-metals",
-      "grade": "F",
-      "score": 10,
-      "ratingStatus": "rated"
-    },
-    {
       "id": "pusd-plume",
       "grade": "C",
       "score": 56,
@@ -1081,7 +1075,7 @@
     {
       "id": "rlusd-ripple",
       "grade": "A",
-      "score": 83,
+      "score": 84,
       "ratingStatus": "rated"
     },
     {
@@ -1099,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1531,13 +1525,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 51,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1561,7 +1555,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 59,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
@@ -1603,7 +1597,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
@@ -1651,7 +1645,7 @@
     {
       "id": "usdfr-forest-road",
       "grade": "C",
-      "score": 59,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1837,7 +1831,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -2065,7 +2059,7 @@
     {
       "id": "xaut-tether",
       "grade": "B",
-      "score": 73,
+      "score": 72,
       "ratingStatus": "rated"
     },
     {
