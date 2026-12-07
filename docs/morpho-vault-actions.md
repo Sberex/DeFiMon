@@ -21,6 +21,10 @@ No Morpho website listing flag is used as an on-chain deposit permission. Offici
 
 ## Deposits
 
+The header opens an accessible browser-wallet chooser instead of listing extension buttons inline. Detected EIP-6963 wallets appear once with their names, icons and Installed labels; legacy injected wallets remain supported. Account access is requested only after selecting a wallet. The dialog supports waiting, cancellation and retry; late responses to a closed connection request cannot reconnect the page.
+
+The connected account opens a menu for copying its address, viewing it on the chain explorer, switching wallets and disconnecting. Disconnect clears the local account, balances, entered amount and quote. It does not revoke token approvals or cancel submitted transactions; pending transaction links remain available. Extension site permissions are managed in the wallet itself. WalletConnect QR sessions are not enabled by this browser-wallet interface.
+
 1. Connect an injected EIP-1193 wallet (including EIP-6963 discovery) and switch to the vault network with wallet consent.
 2. Enter an amount in the verified underlying asset's decimal units. No native-token transfer or wrapping is requested.
 3. Review `previewDeposit`, asset identity, recipient, spender, share bound and five-minute deadline.

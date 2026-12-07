@@ -8,8 +8,9 @@ async function setup(page:any,version:1|2=1){
  const selectors=Object.fromEntries(['isMetaMorpho','isVaultV2','asset','decimals','allowance','approve','adaptersLength','liquidityAdapter'].map(fn=>{const args=fn==='isMetaMorpho'||fn==='isVaultV2'?[vault]:fn==='allowance'?[account,d.bundle]:fn==='approve'?[d.bundle,0n]:[];return [encodeFunctionData({abi:vaultActionAbi,functionName:fn as any,args:args as any}).slice(0,10),fn];}));
  const results={isMetaMorpho:encodeFunctionResult({abi:vaultActionAbi,functionName:'isMetaMorpho',result:true}),isVaultV2:encodeFunctionResult({abi:vaultActionAbi,functionName:'isVaultV2',result:true}),asset:encodeFunctionResult({abi:vaultActionAbi,functionName:'asset',result:asset}),decimals:encodeFunctionResult({abi:vaultActionAbi,functionName:'decimals',result:6}),approve:encodeFunctionResult({abi:vaultActionAbi,functionName:'approve',result:true}),adaptersLength:encodeFunctionResult({abi:vaultActionAbi,functionName:'adaptersLength',result:0n}),liquidityAdapter:encodeFunctionResult({abi:vaultActionAbi,functionName:'liquidityAdapter',result:zeroAddress})};
  await page.addInitScript(({selectors,results,account,bundle,vault,start}:any)=>{
-  const w=window as any;w.mockAllowance='0';w.sent=[];w.simulations=[];w.rejectSend=false;w.failSimulation=false;const listeners:any={};
-  w.ethereum={on:(name:string,fn:any)=>{listeners[name]=fn;},removeListener:()=>{},request:async({method,params}:any)=>{
+  const w=window as any;w.mockAllowance='0';w.sent=[];w.walletRequests=[];w.simulations=[];w.rejectSend=false;w.failSimulation=false;const listeners:any={};
+  w.emitWallet=(name:string,values:any)=>listeners[name]?.(values);w.ethereum={on:(name:string,fn:any)=>{listeners[name]=fn;},removeListener:()=>{},request:async({method,params}:any)=>{
+   w.walletRequests.push(method);
    if(method==='eth_requestAccounts'||method==='eth_accounts')return [account];if(method==='eth_chainId')return '0x1';if(method==='wallet_switchEthereumChain')return null;
    if(method==='eth_blockNumber')return '0x64';
    if(method==='eth_getBlockByNumber')return {number:'0x64',timestamp:'0x'+start.toString(16),hash:'0x'+'1'.repeat(64),transactions:[],gasLimit:'0x1c9c380',gasUsed:'0x0',baseFeePerGas:'0x1'};
@@ -42,7 +43,7 @@ async function setup(page:any,version:1|2=1){
 }
 test('standalone vault page requires wallet consent, previews exact approvals and submits deposit only after a separate confirmation',async({page})=>{
  await setup(page);expect(await page.evaluate(()=>(window as any).sent.length)).toBe(0);
- await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
+ await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:'Connect Browser wallet',exact:true}).click();
  await expect(page.getByText('100 USDC',{exact:false}).first()).toBeVisible();
  await page.getByLabel('Amount (USDC)',{exact:true}).fill('1');await page.getByRole('button',{name:'Review deposit',exact:true}).click();
  await expect(page.getByRole('region',{name:'Transaction review'})).toContainText('Minimum shares received');
@@ -55,7 +56,7 @@ test('standalone vault page requires wallet consent, previews exact approvals an
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'/tmp/morpho-vault-page-mobile.png',fullPage:true});
 });
 test('V2 zero maximum views do not block the form; withdrawal has a bounded share approval and cancellation remains recoverable',async({page})=>{
- await setup(page,2);await expect(page.getByText(/Vault V2 reports zero/)).toBeVisible();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
+ await setup(page,2);await expect(page.getByText(/Vault V2 reports zero/)).toBeVisible();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:'Connect Browser wallet',exact:true}).click();
  await page.getByRole('tab',{name:'Withdraw',exact:true}).click();await page.getByLabel('Amount (USDC)',{exact:true}).fill('1');await page.getByRole('button',{name:'Review withdrawal',exact:true}).click();
  await expect(page.getByRole('region',{name:'Transaction review'})).toContainText('Maximum shares spent');
  await page.evaluate(()=>{(window as any).rejectSend=true;});await page.getByRole('button',{name:'Approve vault shares',exact:true}).click();await expect(page.getByRole('alert')).toContainText('cancelled');expect(await page.evaluate(()=>(window as any).sent.length)).toBe(0);
@@ -74,7 +75,7 @@ test('Max preserves the exact Base WETH wallet balance when deposits are closed 
  await page.route('**/api/morpho-vaults/base/**',async r=>{if(r.request().method()!=='GET'){writes++;await r.fulfill({status:500,json:{error:'No quote expected'}});return;}const connected=new URL(r.request().url()).searchParams.has('account');await r.fulfill({json:{...snapshot,account:connected?account:zeroAddress}});});
  await page.goto(`/?page=morpho-vault&network=base&vault=${baseVault}`);
  await expect(page.getByRole('button',{name:'Max',exact:true})).toBeDisabled();
- await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
+ await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:'Connect Browser wallet',exact:true}).click();
  const input=page.getByLabel('Amount (WETH)',{exact:true}),max=page.getByRole('button',{name:'Max',exact:true});
  await expect(max).toBeEnabled();await max.click();await expect(input).toHaveValue('0.000100000000000006');
  await expect(page.getByText(/deposit capacity of 0 WETH/)).toBeVisible();await expect(page.getByRole('button',{name:'Review deposit',exact:true})).toBeDisabled();
@@ -85,4 +86,39 @@ test('Max preserves the exact Base WETH wallet balance when deposits are closed 
  snapshot={...snapshot,version:1,factory:deployment.v1[1],maxWithdraw:'100000000000000000'};await refresh();await max.click();await expect(input).toHaveValue('0.1');
  snapshot={...snapshot,maxWithdraw:'0',withdrawAllowed:false};await refresh();await max.click();await expect(input).toHaveValue('0');await expect(page.getByRole('button',{name:'Review withdrawal',exact:true})).toBeDisabled();
  expect(writes).toBe(0);expect(await page.evaluate(()=>(window as any).sent)).toEqual([]);
+});
+test('wallet chooser deduplicates installed providers, connects only after selection and disconnects without restoring stale account events',async({page})=>{
+ await setup(page);
+ await page.evaluate(()=>{const w=window as any,original=w.ethereum;w.providers={};for(const [uuid,name] of [['metamask','MetaMask'],['keplr','Keplr']]){const provider={...original};w.providers[uuid]=provider;for(let i=0;i<2;i++)window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{provider,info:{uuid,name,icon:'data:image/svg+xml;base64,PHN2Zy8+'}}}));}});
+ expect(await page.evaluate(()=>(window as any).walletRequests)).toEqual([]);
+ await expect(page.getByRole('button',{name:'Connect MetaMask',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Connect wallet',exact:true});
+ await expect(dialog).toBeVisible();await expect(dialog.locator('.vault-wallet-option')).toHaveCount(2);await expect(dialog.getByText('Installed',{exact:true})).toHaveCount(2);await expect(dialog.getByRole('button',{name:'Connect Browser wallet',exact:true})).toHaveCount(0);
+ await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();expect(await page.evaluate(()=>(window as any).walletRequests)).toEqual([]);
+ await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:'Connect MetaMask',exact:true}).click();
+ const accountButton=page.getByRole('button',{name:/Wallet account/});await expect(accountButton).toBeVisible();await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.getByLabel('Amount (USDC)',{exact:true}).fill('1');await page.getByRole('button',{name:'Review deposit',exact:true}).click();await expect(page.getByRole('region',{name:'Transaction review'})).toBeVisible();
+ await accountButton.click();const menu=page.getByRole('dialog',{name:'Your wallet',exact:true});await expect(menu).toContainText('MetaMask · Ethereum');await expect(menu.getByRole('link',{name:'View on explorer'})).toHaveAttribute('href',`https://etherscan.io/address/${account}`);
+ await page.setViewportSize({width:390,height:844});expect(await menu.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);await menu.screenshot({path:'/tmp/vault-wallet-account-mobile.png'});
+ await menu.getByRole('button',{name:'Disconnect wallet',exact:true}).click();await expect(page.getByRole('button',{name:'Connect wallet',exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Transaction review'})).toHaveCount(0);await expect(page.getByLabel('Amount (USDC)',{exact:true})).toHaveValue('');await expect(page.getByRole('button',{name:'Max',exact:true})).toBeDisabled();expect(await page.evaluate(()=>(window as any).sent)).toEqual([]);
+ // The fixture's original provider can still emit account events after local disconnect.
+ await page.evaluate(()=>{(window as any).emitWallet('accountsChanged',['0x5929D94eb4C41D91955154465a58a531Ad4CF7b8']);});await expect(page.getByRole('button',{name:/Wallet account/})).toHaveCount(0);
+ await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await expect(page.getByRole('dialog',{name:'Connect wallet',exact:true})).toBeVisible();await page.screenshot({path:'/tmp/vault-wallet-chooser-mobile.png',fullPage:true});
+});
+test('wallet connection can be retried after rejection and a closed pending request cannot reconnect the page',async({page})=>{
+ await setup(page);
+ await page.evaluate(()=>{const w=window as any,original=w.ethereum.request;w.rejectConnection=true;w.delayConnection=false;w.ethereum.request=async(args:any)=>{if(args.method==='eth_requestAccounts'){if(w.rejectConnection)throw {code:4001};if(w.delayConnection)return new Promise(resolve=>{w.finishConnection=()=>resolve(['0x5929D94eb4C41D91955154465a58a531Ad4CF7b8']);});}return original(args);};});
+ await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:'Connect Browser wallet',exact:true}).click();
+ await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Connection declined');await page.evaluate(()=>{(window as any).rejectConnection=false;});await page.getByRole('button',{name:'Try again',exact:true}).click();await expect(page.getByRole('button',{name:/Wallet account/})).toBeVisible();
+ await page.getByRole('button',{name:/Wallet account/}).click();await page.getByRole('button',{name:'Disconnect wallet',exact:true}).click();
+ await page.evaluate(()=>{(window as any).delayConnection=true;});await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:'Connect Browser wallet',exact:true}).click();
+ await expect(page.getByText('Continue in Browser wallet',{exact:true})).toBeVisible();await page.screenshot({path:'/tmp/vault-wallet-connecting-desktop.png',fullPage:true});await page.getByRole('button',{name:'Close wallet dialog',exact:true}).click();await page.evaluate(()=>{(window as any).finishConnection();});
+ await expect(page.getByRole('button',{name:'Connect wallet',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:/Wallet account/})).toHaveCount(0);await expect(page.getByRole('button',{name:'Max',exact:true})).toBeDisabled();
+});
+test('wallet chooser explains browser wallet setup when no extension is installed',async({page})=>{
+ await page.route('**/api/morpho-vaults/ethereum/**',r=>r.fulfill({json:base}));
+ await page.goto(`/?page=morpho-vault&network=ethereum&vault=${vault}`);await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Connect wallet',exact:true});await expect(dialog).toContainText('No browser wallet detected');await expect(dialog.getByRole('link',{name:'Get MetaMask'})).toHaveAttribute('href','https://metamask.io/download/');
+ await page.getByRole('button',{name:'Close wallet dialog',exact:true}).click();await expect(page.getByRole('button',{name:'Connect wallet',exact:true})).toBeFocused();
 });
