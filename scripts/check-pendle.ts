@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { isAddress } from 'viem';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
-import { readPendle } from '../server/pendle.js';
+import { readPendleHoldings as readPendle } from '../server/pendle-lp.js';
 import { makeClient } from '../server/rpc.js';
 import { isNetworkId } from '../src/networks.js';
 import { networks } from '../server/networks.js';

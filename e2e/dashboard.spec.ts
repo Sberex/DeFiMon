@@ -2852,3 +2852,15 @@ test('Sky savings appear as deposits with income and receipt value counted once'
   await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('$250.00');
   await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('displays Pendle LP reserves and claimable rewards, sorted by value and counted once in Wallet Net value',async({page})=>{
+ const fixture=structuredClone(example);fixture.address='0xB47c72BE8a2968Dec42D3b9d8c6f464224605bFD';fixture.chain='Monad';fixture.protocols=[];fixture.uniswap=[];
+ const lp=(n:number,symbol:string,value:number)=>({address:`0x${String(n).repeat(40)}`,symbol:`LP ${symbol}`,balance:1,priceUsd:value,valueUsd:value,category:'Other' as const,pendleLp:{marketAddress:`0x${String(n).repeat(40)}`,syAddress:'0x4444444444444444444444444444444444444444',blockNumber:'128775528',expiry:1799884800,matured:false,syBalance:50,assets:[{address:'0x5555555555555555555555555555555555555555',symbol,balance:50,valueUsd:60},{address:'0x6666666666666666666666666666666666666666',symbol:`PT-${symbol}-14JAN2027`,balance:25,valueUsd:value-61}],rewards:[{address:'0x5e49e1f85813f2b65858860a3fa231b4186f2e0e',symbol:'PENDLE',balance:2,valueUsd:1}],capitalValueUsd:value-1,rewardsValueUsd:1,valueComplete:true,notes:['Verified native market LP shares and simulated claimable rewards.']}});
+ fixture.wallets=[{chain:'Monad',status:'ok',coverage:'',pricedValueUsd:650,unpricedCount:0,interestDiscoveryComplete:true,tokens:[lp(1,'USDat',100),lp(2,'reUSD',300),lp(3,'sUSDat',250)],pendle:{status:'ok',coverage:'Native LP and PT/YT holdings included once.',marketCount:16,blockNumber:'128775528',balanceDiscoveryComplete:true,lpBalanceDiscoveryComplete:true}}];
+ await page.route('**/api/portfolio/*',r=>r.fulfill({json:fixture}));await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ const card=page.locator('.pendle-lp');await expect(card.getByRole('heading',{name:'Pendle liquidity pools · Monad',exact:true})).toBeVisible();await expect(card.locator('tbody tr')).toHaveCount(3);
+ await expect(card.locator('tbody tr').first()).toContainText('reUSD');await expect(card.locator('tbody tr').nth(1)).toContainText('sUSDat');await expect(card.locator('tbody tr').last()).toContainText('USDat');
+ await expect(card.locator('tbody tr').first()).toContainText('2 PENDLE');await expect(card.locator('.protocol-net-value')).toContainText('$650.00');await expect(page.locator('.summary.primary strong')).toHaveText('$650.00');
+ await expect(card.getByRole('link',{name:'Manage liquidity / claim',exact:false}).first()).toHaveAttribute('href',/\/pool\?chain=monad$/);await card.locator('details summary').first().click();await expect(card).toContainText('Verified native market LP shares');
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await card.screenshot({path:'/tmp/pendle-lp-mobile.png'});
+});

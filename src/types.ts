@@ -6,7 +6,14 @@ export interface WalletToken {
   address: string; symbol: string; balance: number | null; priceUsd: number | null; valueUsd: number | null;
   excludedReason?: string; category?: TokenCategory;
   pendle?: PendleTokenInfo;
+  pendleLp?: PendleLpInfo;
   intrinsicSupplyRate?: IntrinsicRate; interestBearing?: boolean;
+}
+export interface PendleLpAsset { address: string; symbol: string; balance: number | null; valueUsd: number | null }
+export interface PendleLpInfo {
+  marketAddress: string; syAddress: string; blockNumber: string; expiry: number | null; matured: boolean | null;
+  syBalance: number | null; assets: PendleLpAsset[]; rewards: PendleLpAsset[];
+  capitalValueUsd: number | null; rewardsValueUsd: number | null; valueComplete: boolean; notes: string[];
 }
 export interface PendleTokenInfo {
   kind: 'PT' | 'YT'; name: string; marketAddress: string; syAddress: string;
@@ -17,6 +24,7 @@ export interface PendleTokenInfo {
 }
 export interface PendleCoverage {
   status: 'ok' | 'partial' | 'error'; coverage: string; message?: string; marketCount: number; blockNumber: string | null; balanceDiscoveryComplete?: boolean;
+  lpBalanceDiscoveryComplete?: boolean;
 }
 export interface WalletBalances {
   chain: ChainName; status: 'ok' | 'partial' | 'error'; tokens: WalletToken[];

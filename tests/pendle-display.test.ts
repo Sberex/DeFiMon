@@ -25,3 +25,7 @@ it('collapses verified empty networks but retains failed or incomplete discovery
   expect(result.collapsed.map(g => g.wallet.chain)).toEqual(['Ethereum']);
   expect(result.active.map(g => g.wallet.chain)).toEqual(['Base', 'Arbitrum']);
 });
+it('keeps LP discovery failures visible even when direct PT/YT discovery verified an empty wallet',()=>{
+ const w=wallet([],'Monad');Object.assign(w.pendle!,{status:'partial',balanceDiscoveryComplete:true,lpBalanceDiscoveryComplete:false,message:'LP holdings are unknown'});
+ const groups=groupPendleHoldings([w]);expect(groups.active).toHaveLength(1);expect(groups.collapsed).toHaveLength(0);
+});

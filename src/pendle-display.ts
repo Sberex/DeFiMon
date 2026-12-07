@@ -9,8 +9,8 @@ export function groupPendleHoldings(wallets: WalletBalances[]) {
     const hidden = tokens.filter(t => t.pendle!.matured === true || t.valueUsd === 0 || t.balance === 0);
     const visible = tokens.filter(t => !hidden.includes(t));
     const coverage = wallet.pendle!;
-    const verifiedEmpty = !tokens.length && coverage.status !== 'error' && ((coverage.status === 'ok' && coverage.balanceDiscoveryComplete !== false) || coverage.balanceDiscoveryComplete === true);
-    const incomplete = coverage.status === 'error' || coverage.balanceDiscoveryComplete === false || (!tokens.length && !verifiedEmpty);
+    const verifiedEmpty = !tokens.length && coverage.status !== 'error' && coverage.lpBalanceDiscoveryComplete !== false && ((coverage.status === 'ok' && coverage.balanceDiscoveryComplete !== false) || coverage.balanceDiscoveryComplete === true);
+    const incomplete = coverage.status === 'error' || coverage.balanceDiscoveryComplete === false || coverage.lpBalanceDiscoveryComplete === false || (!tokens.length && !verifiedEmpty);
     if (visible.length || incomplete) active.push({ wallet, tokens: visible });
     if (hidden.length || verifiedEmpty) collapsed.push({ wallet, tokens: hidden });
   }

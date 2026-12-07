@@ -14,9 +14,9 @@ vi.mock('../server/adapters/aave-v4', () => ({ readAaveV4: readers.aaveV4, AAVE_
 vi.mock('../server/adapters/morpho', () => ({ readMorpho: readers.morpho, MORPHO_COVERAGE: 'Ethereum markets and vaults' }));
 vi.mock('../server/adapters/compound', () => ({ readCompound: readers.compound }));
 vi.mock('../server/adapters/fluid', () => ({ readFluid: readers.fluid, FLUID_COVERAGE: 'Fluid vaults and lending' }));
-vi.mock('../server/pendle', async importOriginal => { const actual = await importOriginal<typeof import('../server/pendle')>(); return { ...actual, readPendle: vi.fn(async () => ({ tokens: [], coverage: { status: 'ok', coverage: 'Pendle test', marketCount: 0, blockNumber: '456' } })) }; });
+vi.mock('../server/pendle-lp', () => ({ readPendleHoldings: vi.fn(async () => ({ tokens: [], coverage: { status: 'ok', coverage: 'Pendle test', marketCount: 0, blockNumber: '456' } })) }));
 import { getPortfolio } from '../server/portfolio';
-import { readPendle } from '../server/pendle';
+import { readPendleHoldings as readPendle } from '../server/pendle-lp';
 const wallet = '0x1111111111111111111111111111111111111111';
 beforeEach(() => {
   rpc.chainId = 1;
