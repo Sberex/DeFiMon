@@ -22,7 +22,9 @@ import { applyWalletInterest } from './wallet-interest.js';
 import { applySlisBnbRates } from './slisbnb-rates.js';
 import { applyLidoRates } from './lido-rates.js';
 import { applyPtCollateralRates } from './pendle-collateral.js';
-import { mergePendleWallet, unavailablePendle } from './pendle.js';
+import { pendleRegistry, registryTokenReferences, identifyPendleContract } from './pendle-registry.js';
+import { discoverPendleAssets } from './pendle-registry-discovery.js';
+import { mergePendleWallet, unavailablePendle, triggerPendleRegistryRefresh } from './pendle.js';
 import { readPendleHoldings as readPendle } from './pendle-lp.js';
 import { readWallet, unavailableWallet } from './wallet.js';
 import { networkOrder, combinedNetworkName } from '../src/networks.js';
@@ -65,6 +67,7 @@ export async function getPortfolio(
   network: NetworkId = 'ethereum',
   extraTokens: ExtraTokens = {},
 ): Promise<Portfolio> {
+  void triggerPendleRegistryRefresh().catch(() => {});
   const address = getAddress(wallet);
   const deployment = networks[network];
   const client = makeClient(network);
@@ -153,15 +156,20 @@ export async function getPortfolio(
         failure,
       ),
   };
-  const [protocolResults, pendle, uniswap] = await Promise.all([
+  const [protocolResults, initialPendle, uniswap] = await Promise.all([
     Promise.all(deployment.protocolIds.map((id) => readers[id]())),
     network === 'arc'
       ? Promise.resolve(null)
       : readPendle(client, address, blockNumber, network),
     readUniswap(client, address, blockNumber, network).catch(() => unavailableUniswap(network)),
   ]);
+  const protocolTokens = protocolResults.flatMap(p => p.positions.flatMap(p => p.assets.filter(a => a.supplied > 0 || a.borrowed > 0).map(a => a.address)));
+  let discovered = false;
+  if(network !== 'arc') try { discovered = await discoverPendleAssets(client,network,blockNumber,protocolTokens); } catch { /* Registry persistence does not discard wallet balances. */ }
+  let classifiedProtocols = protocolResults;
+  if(network !== 'arc')try{const file=await pendleRegistry.read();classifiedProtocols=protocolResults.map(p=>({...p,positions:p.positions.map(pos=>({...pos,assets:pos.assets.map(a=>{const ref=identifyPendleContract(file,deployment.id,a.address);return ref?{...a,pendleReference:ref}:a;})}))}));}catch{/* Keep ordinary protocol metadata. */}
   const intrinsicProtocols = await applyIntrinsicRates(
-    deduplicateSparkPositions(protocolResults),
+    deduplicateSparkPositions(classifiedProtocols),
     network,
   );
   const ptProtocols = await applyPtCollateralRates(
@@ -174,29 +182,33 @@ export async function getPortfolio(
     await applyLidoRates(ptProtocols, network),
     network,
   );
+  let registryTokens: string[] = [];
+  if(network !== 'arc') try {
+    const file = await pendleRegistry.read(), marketTokens = new Set(file.markets.filter(m => m.chainId === deployment.id).flatMap(m => [m.pt.address,m.yt.address]));
+    registryTokens = [...registryTokenReferences(file,deployment.id).values()].filter(r => r.kind === 'SY' || (r.kind !== 'LP' && !marketTokens.has(r.token.address))).map(r => r.token.address);
+  } catch { /* Existing catalogs remain usable. */ }
   const walletBalances = await readWallet(
     client,
     address,
     blockNumber,
     network,
     protocols,
-    extraTokens[network],
+    [...(extraTokens[network] ?? []), ...registryTokens],
     undefined, undefined, uniswap.flatMap(r => r.receiptTokens),
   ).catch(() => unavailableWallet(network));
+  if(network !== 'arc') try { discovered = await discoverPendleAssets(client,network,blockNumber,walletBalances.tokens.filter(t => (t.balance ?? 0) > 0).map(t => t.address)) || discovered; } catch { /* Keep verified wallet values. */ }
+  const pendle = discovered ? await readPendle(client,address,blockNumber,network).catch(() => initialPendle) : initialPendle;
+  let identify = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
+  if(network !== 'arc')try{const file=await pendleRegistry.read();identify=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
+  const walletResult = await applyWalletInterest(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,protocols);
   return {
     uniswap,
-    wallets: [
-      await applyWalletInterest(
-        pendle ? mergePendleWallet(walletBalances, pendle) : walletBalances,
-        network,
-        protocols,
-      ),
-    ],
+    wallets: [{...walletResult,tokens:walletResult.tokens.map(t=>({...t,...(identify(t.address)?{pendleReference:identify(t.address)}:{})}))}],
     address,
     chain: deployment.name,
     blockNumber: String(blockNumber),
     updatedAt: new Date().toISOString(),
-    protocols,
+    protocols: protocols.map(p=>({...p,positions:p.positions.map(pos=>({...pos,assets:pos.assets.map(a=>({...a,...(identify(a.address)?{pendleReference:identify(a.address)}:{})}))}))})),
   };
 }
 

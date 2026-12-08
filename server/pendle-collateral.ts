@@ -4,7 +4,7 @@ import type { ChainClient } from './rpc.js';
 import { ensurePendleMarketMetrics, pendleCatalog, type PendleMarket } from './pendle.js';
 const abi = parseAbi(['function readTokens() view returns(address,address,address)', 'function expiry() view returns(uint256)']);
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-const hint = (a: Asset) => /^PT(?:[-\s]|$)/i.test(a.symbol);
+const hint = (a: Asset) => a.pendleReference?.kind === 'PT' || /^PT(?:[-\s]|$)/i.test(a.symbol);
 /** Active PT collateral uses Implied APY; every supplied expired PT uses 0% per the user's rule. */
 export async function applyPtCollateralRates(protocols: ProtocolResult[], client: ChainClient, network: NetworkId, blockNumber: bigint, catalog = pendleCatalog, refresh?: (network: NetworkId, address: `0x${string}`) => Promise<PendleMarket | null>): Promise<ProtocolResult[]> {
   const assets = protocols.flatMap(p => p.positions.flatMap(p => p.assets)).filter(a => a.supplied > 0);

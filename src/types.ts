@@ -4,9 +4,11 @@ export type RateNetworkId = NetworkId | 'avalanche';
 export type RateChainName = ChainName | 'Avalanche';
 export type ChainName = 'Ethereum' | 'Plasma' | 'Arbitrum' | 'Base' | 'Binance Smart Chain' | 'Arc' | 'Monad';
 export type ExtraTokens = Partial<Record<NetworkId, string[]>>;
+export interface PendleContractReference { kind: 'PT' | 'YT' | 'SY' | 'LP'; chainId: number; ptAddress: string | null; ytAddress: string | null; syAddress: string; marketAddresses: string[]; expiry: string | null; relatedPairs: { ptAddress: string; ytAddress: string; expiry: string }[]; redemptionAssets?: string[] }
 export interface WalletToken {
   address: string; symbol: string; balance: number | null; priceUsd: number | null; valueUsd: number | null;
   excludedReason?: string; category?: TokenCategory;
+  pendleReference?: PendleContractReference;
   pendle?: PendleTokenInfo;
   pendleLp?: PendleLpInfo;
   intrinsicSupplyRate?: IntrinsicRate; interestBearing?: boolean;
@@ -43,6 +45,7 @@ export interface IntrinsicRate extends InterestRate {
   source: { chain: RateChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'avant-price-storage' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
 }
 export interface Asset {
+  pendleReference?: PendleContractReference;
   symbol: string; address: string; supplied: number; borrowed: number; priceUsd: number | null;
   collateral: boolean; liquidationThreshold: number | null; liquidationPriceUsd: number | null;
   /** Pledged amount when a row combines pledged collateral and ordinary deposits. */

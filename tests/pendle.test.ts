@@ -1,3 +1,4 @@
+vi.mock('../server/wallet-prices', () => ({ walletPrices: vi.fn(async () => new Map()) }));
 import { expect, it, vi } from 'vitest';
 import { createPendleCatalog, createPendleMarketRefresh, ensurePendleMarketMetrics, mergePendleWallet, readPendle, unavailablePendle, PENDLE_ORACLE, type PendleMarket } from '../server/pendle';
 import type { ChainClient } from '../server/rpc';

@@ -1,3 +1,6 @@
+vi.mock('../server/pendle-registry', async importOriginal => ({ ...await importOriginal<typeof import('../server/pendle-registry')>(), pendleRegistry: { read: async () => ({ markets: [], pairs: [], catalogs: [], lastRefreshAttemptAt: new Date().toISOString() }) } }));
+vi.mock('../server/pendle-registry-discovery', () => ({ discoverPendleAssets: vi.fn(async () => false) }));
+vi.mock('../server/pendle', async importOriginal => ({ ...await importOriginal<typeof import('../server/pendle')>(), triggerPendleRegistryRefresh: vi.fn(async () => {}) }));
 vi.mock('../server/uniswap/reader', () => ({ readUniswap: vi.fn(async () => []), unavailableUniswap: () => [] }));
 import { beforeEach, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => ({ chainId: 1 }));

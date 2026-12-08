@@ -35,3 +35,39 @@ export const pendleLpFactories:Partial<Record<NetworkId,readonly string[]>> = {
     "0xa3cb62a49b66eb2536cf6f3c7ac82293784888a3"
   ]
 };
+
+// Canonical PY factories at the same upstream deployment revision.
+export const pendlePyFactories: Partial<Record<NetworkId, readonly string[]>> = {
+  "ethereum": [
+    "0x70ee0a6db4f5a2dc4d9c0b57be97b9987e75bafd",
+    "0xdf3601014686674e53d1fa52f7602525483f9122",
+    "0x273b4bfa3bb30fe8f32c467b5f0046834557f072",
+    "0x35a338522a435d46f77be32c70e215b813d0e3ac",
+    "0x3e6eba46abc5ab18ed95f6667d8b2fd4020e4637"
+  ],
+  "plasma": [
+    "0xed0dc8c074255c277bc704d6b096167d7a6e4311",
+    "0xeaecf59c9da00dacb73c4aaebbba22cf5e5bfd93"
+  ],
+  "arbitrum": [
+    "0x28de02ac3c3f5ef427e55c321f73fdc7f192e8e4",
+    "0xeb38531db128eca928aea1b1ce9e5609b15ba146",
+    "0xc7f8f9f1dde1104664b6fc8f33e49b169c12f41e",
+    "0xff29e023910fb9bfc86729c1050af193a45a0c0c",
+    "0xba814bf6e27a6d6bae4a8ac65c8bc3d8e9b0aacf"
+  ],
+  "base": [
+    "0x963ddbb35c1ae44e2a159e3b5fb5177e0b32660d",
+    "0xddbfa21ecf024971486684e4e1600998adeabc88"
+  ],
+  "bsc": [
+    "0xa2530b4cfbf271e2b409a05c2ce520e4cb5fcc88",
+    "0x40ae6da2d92aa3dcb7f8d7a7209fd12bdfcb7c85",
+    "0xdb6380041441a94050199b4a46771d8d93553509",
+    "0xe006760020384a20774dea977c313ef5f51fe17d",
+    "0xd8c12d46dde7a04f782d417fae78516448cb2c5b"
+  ],
+  "monad": [
+    "0x4fe1b23ab695d99394ab78c16a5be358f31847f4"
+  ]
+};

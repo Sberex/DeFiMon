@@ -829,3 +829,7 @@ Run `npm run check:sky -- 0xWallet` to check all supported Sky products at one E
 ### Morpho vault Deposit / Withdraw
 
 Owned or curated Morpho vault cards now link to a [separate transaction page](docs/morpho-vault-actions.md). It supports verified V1/V1.1 and standard V2 vaults on supported Morpho networks, including unlisted vaults when their contracts permit deposits. The page reads the actual vault asset, connects only the wallet selected there, previews amounts and uses Morpho's audited VaultBundlesV1 with bounded approvals, deposit share-price protection, simulation and receipt tracking. The dashboard's wallet lookup stays read-only. See the linked document for verified addresses, V2 gates/adapter compatibility, withdrawal share limits and testing details.
+
+### Persistent Pendle identities
+
+Pendle discovery uses the identity-only [`analysis/pendle-assets.json`](analysis/pendle-assets.json) registry. Wallet Overview requests trigger a catalog refresh at most once per rolling 24 hours; newly factory-verified contracts encountered during analysis are added immediately. Persisted PT/YT/SY/LP relationships, expiry and verified redemption routes remain usable during Pendle API outages. Prices, APYs, TVL, liquidity and wallet balances are never stored in this registry. See [the schema, scheduling and persistence details](docs/pendle-assets-registry.md).

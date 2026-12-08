@@ -1,6 +1,9 @@
 import { formatUnits, isAddress, parseAbi, type Address } from 'viem';
 import type { NetworkId, PendleCoverage, PendleTokenInfo, WalletBalances, WalletToken } from '../src/types.js';
 import { networks } from './networks.js';
+import { walletPrices } from './wallet-prices.js';
+import { pendleRegistry } from './pendle-registry.js';
+import { createPersistentPendleCatalog } from './pendle-registry-catalog.js';
 import { loadPendleV2Catalog } from './pendle-catalog-v2.js';
 import type { ChainClient } from './rpc.js';
 // pendle-finance/pendle-core-v2-public@82e69f0b2279c85f250a87cb0fe16a2b432ebb72
@@ -40,7 +43,7 @@ export function createPendleMarketRefresh(fetcher: typeof fetch = fetch, now = D
 }
 const pendleMarketRefresh = createPendleMarketRefresh();
 export async function ensurePendleMarketMetrics(market: PendleMarket, network: NetworkId, timestamp: number, mode: 'wallet' | 'pt' = 'wallet', refresh = pendleMarketRefresh): Promise<PendleMarket> {
-  const valid = (m: PendleMarket) => fresh(m.dataUpdatedAt, timestamp) && num(m.impliedApy) !== null && m.impliedApy! > -1 && (mode === 'pt' || (num(m.underlyingApy) !== null && m.underlyingApy! >= -1 && num(m.liquidity?.usd) !== null && m.liquidity!.usd! >= 0));
+  const valid = (m: PendleMarket) => fresh(m.dataUpdatedAt, timestamp) && (Date.parse(m.expiry) / 1000 <= timestamp || num(m.impliedApy) !== null && m.impliedApy! > -1) && (mode === 'pt' || (num(m.underlyingApy) !== null && m.underlyingApy! >= -1 && num(m.liquidity?.usd) !== null && m.liquidity!.usd! >= 0));
   if (valid(market)) return market;
   try {
     const detail = await refresh(network, market.address);
@@ -124,8 +127,10 @@ export function createPendleCatalog(fetcher: typeof fetch = fetch, now = Date.no
     return next.promise;
   };
 }
-export const pendleCatalog = createPendleCatalog();
-export async function readPendle(client: ChainClient, wallet: Address, blockNumber: bigint, network: NetworkId, catalog = pendleCatalog, refresh = pendleMarketRefresh): Promise<PendleRead> {
+const persistentPendleCatalog = createPersistentPendleCatalog(createPendleCatalog(), pendleRegistry, markets => catalogFallbacks.set(markets,true));
+export const triggerPendleRegistryRefresh = persistentPendleCatalog.refresh;
+export const pendleCatalog = persistentPendleCatalog.catalog;
+export async function readPendle(client: ChainClient, wallet: Address, blockNumber: bigint, network: NetworkId, catalog = pendleCatalog, refresh = pendleMarketRefresh, prices = walletPrices): Promise<PendleRead> {
   let marketCount=0;
   let stage:'catalog'|'balances'='catalog';
   try {
@@ -164,6 +169,9 @@ export async function readPendle(client: ChainClient, wallet: Address, blockNumb
       try{timestamp=Number((await client.getBlock({blockNumber})).timestamp);if(!Number.isSafeInteger(timestamp)||timestamp<=0)throw Error('Invalid snapshot timestamp');}
       catch{timestamp=Number.NaN;warnings.add('The snapshot timestamp could not be read. PT/YT balances are retained, but price freshness and maturity-dependent metrics are unknown.');}
     }
+    let quotePrices = new Map<string, number>();
+    const quoteTokens = held.map(h => h.market.accountingAsset).filter(t => t.chainId === networks[network].id && !fresh(t.priceUpdatedAt,timestamp));
+    if(quoteTokens.length)try{quotePrices=await prices(client,network,blockNumber,quoteTokens);}catch{/* Current quote prices stay unknown. */}
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(4, held.length) }, async () => {
       while (next < held.length) {
@@ -187,7 +195,7 @@ export async function readPendle(client: ChainClient, wallet: Address, blockNumb
         } catch { warnings.add('Some held PT/YT token identities, units or expiry could not be verified on chain. Their values are unknown.'); notes.push('Contract identity, token units or expiry could not be verified. No API-only balance or price is substituted.'); }
         const matured = expiry === null || !Number.isFinite(timestamp) ? null : expiry <= timestamp;
         const currentData = fresh(market.dataUpdatedAt, timestamp);
-        const quoteUsd = fresh(market.accountingAsset.priceUpdatedAt, timestamp) ? positive(market.accountingAsset.price?.usd) : null;
+        const quoteUsd = (fresh(market.accountingAsset.priceUpdatedAt, timestamp) ? positive(market.accountingAsset.price?.usd) : null) ?? (market.accountingAsset.chainId === networks[network].id ? positive(quotePrices.get(market.accountingAsset.address.toLowerCase())) : null);
         const priceUsd = oraclePrice === 0 ? 0 : oraclePrice !== null && quoteUsd !== null ? num(oraclePrice * quoteUsd) : null;
         const quoteValue = balance !== null && oraclePrice !== null ? num(balance * oraclePrice) : null;
         const valueUsd = balance !== null && priceUsd !== null ? num(balance * priceUsd) : null;
