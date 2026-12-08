@@ -14,7 +14,7 @@ import { indexStrategyBorrowers } from '../server/strategy-borrower-index.js';
 import { getCombinedPortfolio } from '../server/portfolio.js';
 import { readMerklRewards, unavailableMerkl } from '../server/merkl.js';
 import { applyMerklApr } from '../src/merkl-rates.js';
-import { parseCookbook, updateCookbook, cookbookPositions, COOKBOOK_MIN_APR } from '../src/cookbook.js';
+import { parseCookbook, updateCookbook, cookbookPositions, COOKBOOK_MIN_APR, hasCookbookEligibleHealth } from '../src/cookbook.js';
 import { qualifiesForTestCases, testCasesMinimumPositions } from '../src/app-config.js';
 import { parseTestCases } from '../server/test-cases.js';
 import { annualizedNplApr, positionMonthlyInterest } from '../src/monthly-interest.js';
@@ -39,7 +39,7 @@ export function walletPositionSummary(portfolio: Portfolio) {
   return portfolio.protocols.flatMap(protocol => protocol.positions.map(position => {
     const net = position.suppliedUsd !== null && position.debtUsd !== null ? position.suppliedUsd - position.debtUsd : null;
     const monthly = positionMonthlyInterest(position), apr = annualizedNplApr(monthly.nplUsd, net);
-    return { protocol: protocol.id, chain: protocol.chain ?? networkNames[portfolioNetwork(portfolio.chain)], id: position.id, label: position.label, marketAddress: position.marketAddress, borrowing: position.assets.some(a => Number.isFinite(a.borrowed) && a.borrowed > 0), suppliedUsd: position.suppliedUsd, debtUsd: position.debtUsd, netValueUsd: net, monthlyNplUsd: monthly.nplUsd, apr, qualifies: net !== null && net > 0 && apr !== null && apr > .14 + 1e-12 && !isBadDebtPosition(protocol.id, position) };
+    return { protocol: protocol.id, chain: protocol.chain ?? networkNames[portfolioNetwork(portfolio.chain)], id: position.id, label: position.label, marketAddress: position.marketAddress, borrowing: position.assets.some(a => Number.isFinite(a.borrowed) && a.borrowed > 0), suppliedUsd: position.suppliedUsd, debtUsd: position.debtUsd, netValueUsd: net, monthlyNplUsd: monthly.nplUsd, apr, qualifies: net !== null && net > 0 && apr !== null && apr > COOKBOOK_MIN_APR + 1e-12 && hasCookbookEligibleHealth(position) && !isBadDebtPosition(protocol.id, position) };
   }));
 }
 async function json(path: string) { return JSON.parse(await readFile(path, 'utf8')); }

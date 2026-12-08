@@ -28,7 +28,7 @@ Cookbook eligibility uses the shared `positionMonthlyInterest` and `annualizedNp
 Position APR = known monthly net interest × 12 / positive net position value
 ```
 
-Only fully calculable position APRs strictly greater than 14% qualify. The shared Cookbook policy excludes bad-debt positions and retains unread previous snapshots rather than treating missing data as zero. Each saved position contains its actual asset rows, protocol, network and observation block.
+Only fully calculable position APRs strictly greater than 14% with a known finite Health Factor strictly greater than 1 qualify. The shared Cookbook policy excludes bad-debt positions and retains unread previous snapshots rather than treating missing data as zero. Each saved position contains its actual asset rows, protocol, network and observation block.
 
 Test-case eligibility requires at least `testCases.minimumPositions` distinct positions with positive borrowed balances. This setting lives in [`config/config.json`](../config/config.json) and defaults to 3. Several borrowed asset rows in one position still count as one position. Deposit-only and zero-balance curator listings do not count. Shared Spark/Morpho views of one holding are deduplicated; separate chains remain separate positions. Existing test-case addresses are retained without adding duplicates. Resuming a batch re-evaluates saved borrowing-position counts against the configured minimum without repeating completed wallet reads.
 

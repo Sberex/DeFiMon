@@ -28,3 +28,13 @@ it('uses Wallet Overview NPL/net-value APR and a strict greater-than-14-percent 
   const missing = portfolio(1); missing.protocols[0].positions[0].assets[0].priceUsd = null;
   expect(walletPositionSummary(missing)[0].apr).toBeNull(); expect(walletPositionSummary(missing)[0].qualifies).toBe(false);
 });
+
+it('excludes high-APR borrower-scan positions with unknown or at-most-one health', () => {
+  const p = portfolio(1);
+  for (const healthFactor of [null, 1, .9]) {
+    p.protocols[0].positions[0].healthFactor = healthFactor;
+    expect(walletPositionSummary(p)[0].qualifies).toBe(false);
+  }
+  p.protocols[0].positions[0].healthFactor = 1.01;
+  expect(walletPositionSummary(p)[0].qualifies).toBe(true);
+});

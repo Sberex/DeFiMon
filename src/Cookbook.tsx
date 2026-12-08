@@ -45,7 +45,7 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
   const intrinsicApr = (value: number | null) => value === null ? 'Unavailable' : value === 0 ? '0%' : `${(value * 100).toFixed(2)}%`;
   const tokenLink = (asset: { address: string; chain: keyof typeof explorers }) => /^0x[\da-f]{40}$/i.test(asset.address) ? <a href={`${explorers[asset.chain]}/token/${asset.address}`} target="_blank" rel="noreferrer" title={asset.address}>{asset.address.slice(0, 8)}…{asset.address.slice(-6)} <ExternalLinkIcon /></a> : asset.address;
   return <section className="cookbook" aria-label="Cookbook">
-    <div className="section-label"><h2>Cookbook</h2><span>Position APR &gt; {thresholdPercent}%</span></div>
+    <div className="section-label"><h2>Cookbook</h2><span>Position APR &gt; {thresholdPercent}% · Health Factor &gt; 1</span></div>
     <section className="summary-grid cookbook-summary" aria-label="Cookbook summary">
       <div className="summary"><span>Number of positions</span><strong>{result ? entries.length.toLocaleString('en-US') : '—'}</strong><small>Saved position snapshots</small></div>
       <div className="summary"><span>Number of collateral assets</span><strong>{result ? suppliedAssets.length.toLocaleString('en-US') : '—'}</strong><small>Unique assets across configured networks</small></div>
@@ -62,11 +62,11 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
         <td>{asset.chain}</td><td>{asset.positionCount.toLocaleString('en-US')}</td><td title={`Snapshot: ${asset.snapshotAt}`}><strong>{intrinsicApr(asset.intrinsicApr)}</strong></td>
       </tr>)}</tbody></table></div> : <p>No supplied assets in the saved positions.</p>}
     </section>}
-    <p className="recommendations-intro">Snapshots of lending positions from analysed wallets. APR is monthly NPL × 12 ÷ net value, including the verified intrinsic yield and matched rewards shown in the snapshot. Rates, balances and risk can change after the snapshot.</p>
+    <p className="recommendations-intro">Snapshots of lending positions from analysed wallets. APR is monthly NPL × 12 ÷ net value, including the verified intrinsic yield and matched rewards shown in the snapshot. Only positions with a known Health Factor strictly above 1 qualify. Rates, balances and risk can change after the snapshot.</p>
     <div className="cookbook-toolbar"><a href={source} target="_blank" rel="noreferrer">View source JSON <ExternalLinkIcon /></a><button type="button" className="secondary" disabled={loading} onClick={() => setRetry(n => n + 1)}>{loading ? 'Loading snapshots…' : 'Reload snapshots'}</button></div>
     {result?.persistence.message && <p className="notice cookbook-persistence" role="status">{result.persistence.message}</p>}
     {error && <p className="notice" role="alert">{error}</p>}
-    {!loading && !error && !entries.length && <p className="recommendations-empty">No saved positions currently meet the Cookbook threshold. Analyse a wallet to capture positions above {thresholdPercent}% APR.</p>}
+    {!loading && !error && !entries.length && <p className="recommendations-empty">No saved positions currently meet the Cookbook threshold. Analyse a wallet to capture positions above {thresholdPercent}% APR with Health Factor above 1.</p>}
     <div className="protocol-list">{entries.map(entry => <article className={`protocol cookbook-entry ${entry.protocolId}`} key={`${entry.address}:${entry.chain}:${entry.protocolId}:${entry.position.id}`}>
       <div className="cookbook-source"><div><strong>{entry.protocolName} · {entry.chain}</strong><p>Source wallet: <a className="cookbook-wallet" href={`${explorers[entry.chain]}/address/${entry.address}`} target="_blank" rel="noreferrer"><code>{entry.address}</code> <ExternalLinkIcon /></a></p><p>Snapshot: <time dateTime={entry.snapshotAt} title={entry.snapshotAt}>{new Date(entry.snapshotAt).toLocaleString(undefined, { timeZone: 'Europe/Kiev', timeZoneName: 'short' })}</time>{entry.blockNumber && ` · Block ${entry.blockNumber}`}</p></div><strong className="cookbook-apr">{(entry.apr * 100).toFixed(2)}% APR</strong></div>
       {entry.verification === 'unavailable' && <p className="notice">The latest check could not verify this position’s balances or APR. Showing its last verified snapshot above; it has not been confirmed as closed.</p>}

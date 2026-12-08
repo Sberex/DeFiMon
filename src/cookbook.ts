@@ -32,6 +32,12 @@ export interface CookbookResponse {
 }
 export const emptyCookbook = (): CookbookFile => ({ schemaVersion: 1, minimumApr: COOKBOOK_MIN_APR, updatedAt: null, wallets: [] });
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+export const hasCookbookEligibleHealth = (position: Position): boolean => finite(position.healthFactor) && position.healthFactor > 1;
+function filterCookbookHealth(file: CookbookFile): CookbookFile {
+  const result = structuredClone(file);
+  for (const wallet of result.wallets) for (const scope of wallet.scopes) scope.positions = scope.positions.filter(p => hasCookbookEligibleHealth(p.position));
+  return result;
+}
 const date = (s: unknown): s is string => typeof s === 'string' && Number.isFinite(Date.parse(s));
 const address = (s: unknown): s is string => typeof s === 'string' && /^0x[\da-f]{40}$/i.test(s) && !/^0x0{40}$/i.test(s);
 function newer(a: Pick<CookbookScope, 'checkedAt' | 'blockNumber'>, b: Pick<CookbookScope, 'checkedAt' | 'blockNumber'>) {
@@ -55,12 +61,12 @@ export function parseCookbook(value: unknown): CookbookFile {
       }
     }
   }
-  return structuredClone(f);
+  return filterCookbookHealth(f);
 }
 /** Replace only the scopes actually checked; unread data never proves a position disappeared. */
 export function updateCookbook(file: CookbookFile, portfolio: Portfolio, options: { positionOnly?: boolean } = {}): CookbookFile {
   if (!address(portfolio.address)) throw new Error('Invalid snapshot wallet');
-  const result = { ...structuredClone(file), minimumApr: COOKBOOK_MIN_APR }, walletAddress = portfolio.address.toLowerCase();
+  const result = { ...filterCookbookHealth(file), minimumApr: COOKBOOK_MIN_APR }, walletAddress = portfolio.address.toLowerCase();
   let wallet = result.wallets.find(w => w.address.toLowerCase() === walletAddress);
   const next = new Map((wallet?.scopes ?? []).map(s => [scopeKey(s), s]));
   for (const protocol of portfolio.protocols) {
@@ -76,7 +82,7 @@ export function updateCookbook(file: CookbookFile, portfolio: Portfolio, options
     const seen = new Set<string>();
     for (const position of protocol.positions) {
       const id = position.id.toLowerCase(); seen.add(id);
-      if (isBadDebtPosition(protocol.id, position)) { positions.delete(id); continue; }
+      if (!hasCookbookEligibleHealth(position) || isBadDebtPosition(protocol.id, position)) { positions.delete(id); continue; }
       const net = finite(position.suppliedUsd) && finite(position.debtUsd) ? position.suppliedUsd - position.debtUsd : null;
       const monthly = positionMonthlyInterest(position).nplUsd;
       const apr = annualizedNplApr(monthly, net);
@@ -110,10 +116,10 @@ export function mergeCookbooks(a: CookbookFile, b: CookbookFile): CookbookFile {
   }
   out.wallets.sort((x, y) => x.address.localeCompare(y.address));
   out.updatedAt = out.wallets.flatMap(w => w.scopes.map(s => s.checkedAt)).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null;
-  return out;
+  return filterCookbookHealth(out);
 }
 export function cookbookPositions(file: CookbookFile) {
-  return file.wallets.flatMap(w => w.scopes.flatMap(s => s.positions.filter(p => qualifies(p.apr)).map(p => ({ ...p, address: w.address, protocolId: s.protocolId, protocolName: s.protocolName, chain: s.chain, checkedAt: s.checkedAt, blockNumber: p.blockNumber ?? s.blockNumber })))).sort((a, b) => b.apr - a.apr || b.netValueUsd - a.netValueUsd);
+  return file.wallets.flatMap(w => w.scopes.flatMap(s => s.positions.filter(p => qualifies(p.apr) && hasCookbookEligibleHealth(p.position)).map(p => ({ ...p, address: w.address, protocolId: s.protocolId, protocolName: s.protocolName, chain: s.chain, checkedAt: s.checkedAt, blockNumber: p.blockNumber ?? s.blockNumber })))).sort((a, b) => b.apr - a.apr || b.netValueUsd - a.netValueUsd);
 }
 
 /** Configured cross-chain identities count once; unknown contracts stay separate. */

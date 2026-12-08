@@ -139,3 +139,27 @@ it('groups configured cross-chain contracts, preserves network rates and sorts i
 
   expect(cookbookSuppliedAssets(entries.filter(x => x.chain !== 'Ethereum')).find(x => x.id === grouped.id)?.additionalNetworks).toHaveLength(1);
 });
+
+it('requires a known finite Health Factor strictly above one for capture and removes newly ineligible holdings', () => {
+  const saved = updateCookbook(emptyCookbook(), snapshot());
+  for (const healthFactor of [null, undefined, NaN, Infinity, -Infinity, 0, .99, 1]) {
+    const current = snapshot(.8, '2026-11-20T13:00:00.000Z');
+    current.protocols[0].positions[0].healthFactor = healthFactor as number | null;
+    expect(cookbookPositions(updateCookbook(emptyCookbook(), current))).toEqual([]);
+    expect(cookbookPositions(updateCookbook(saved, current))).toEqual([]);
+  }
+  const healthy = snapshot(); healthy.protocols[0].positions[0].healthFactor = 1.000000000001;
+  expect(cookbookPositions(updateCookbook(emptyCookbook(), healthy))).toHaveLength(1);
+});
+it('filters legacy snapshots and merged scopes without mutating inputs or removing deletion records', () => {
+  const legacy = updateCookbook(emptyCookbook(), snapshot());
+  for (const healthFactor of [null, 1, .9]) {
+    const input = structuredClone(legacy); input.wallets[0].scopes[0].positions[0].position.healthFactor = healthFactor;
+    expect(cookbookPositions(input)).toEqual([]);
+    for (const result of [parseCookbook(input), mergeCookbooks(emptyCookbook(), input), mergeCookbooks(input, emptyCookbook())]) {
+      expect(result.wallets[0].scopes[0].positions).toEqual([]);
+      expect(result.wallets[0].scopes[0].checkedAt).toBe(input.wallets[0].scopes[0].checkedAt);
+    }
+    expect(input.wallets[0].scopes[0].positions).toHaveLength(1);
+  }
+});

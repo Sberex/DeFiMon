@@ -9,7 +9,7 @@ import { borrowerProtocolId } from '../src/strategy-borrowers.js';
 import type { IntrinsicRate, Portfolio, Position } from '../src/types.js';
 import { networkNames } from '../src/networks.js';
 import { annualizedNplApr, positionMonthlyInterest } from '../src/monthly-interest.js';
-import { COOKBOOK_MIN_APR } from '../src/cookbook.js';
+import { COOKBOOK_MIN_APR, hasCookbookEligibleHealth } from '../src/cookbook.js';
 import { isBadDebtPosition } from '../src/risk-assessment.js';
 import { makeClient } from './rpc.js';
 import { readMorpho } from './adapters/morpho.js';
@@ -97,7 +97,7 @@ export function createStrategyBorrowerService(options:{index?:typeof indexStrate
     try{const snapshot=await analyse(current.market,c,idx,current.controller.signal),position=snapshot.protocols[0].positions[0];entries.push({...base,position,snapshot});snapshots.push(snapshot);}catch{entries.push({...base,error:'This ranked position could not be fully analysed. Its balances and APR have not been guessed.'});}
    }
    let qualifying=0,synced=false,message:string|undefined;
-   for(const p of snapshots){const protocol=p.protocols[0],position=protocol.positions[0],npl=positionMonthlyInterest(position).nplUsd,net=position.suppliedUsd!==null&&position.debtUsd!==null?position.suppliedUsd-position.debtUsd:null,apr=annualizedNplApr(npl,net);if(net!==null&&net>0&&apr!==null&&apr>COOKBOOK_MIN_APR+1e-12&&!isBadDebtPosition(protocol.id,position))qualifying++;}
+   for(const p of snapshots){const protocol=p.protocols[0],position=protocol.positions[0],npl=positionMonthlyInterest(position).nplUsd,net=position.suppliedUsd!==null&&position.debtUsd!==null?position.suppliedUsd-position.debtUsd:null,apr=annualizedNplApr(npl,net);if(net!==null&&net>0&&apr!==null&&apr>COOKBOOK_MIN_APR+1e-12&&hasCookbookEligibleHealth(position)&&!isBadDebtPosition(protocol.id,position))qualifying++;}
    if(options.cookbook){try{const grouped=new Map<string,Portfolio>();for(const p of snapshots){const key=p.address.toLowerCase(),old=grouped.get(key);if(old)old.protocols[0].positions.push(...p.protocols[0].positions);else grouped.set(key,structuredClone(p));}for(const p of grouped.values())await options.cookbook.record(p,{positionOnly:true});const persistence=(await options.cookbook.read()).persistence;synced=persistence.synced&&persistence.mode==='github';message=persistence.message;}catch{message='Positions were analysed, but Cookbook persistence could not be confirmed. Existing saved positions were retained.';}}
    else message='Cookbook persistence is not configured on this server.';
    record.value={status:'ready',jobId:current.id,marketId,blockNumber:String(idx.block),checkedAt:idx.checkedAt,entries,nextOffset:offset+entries.length,hasMore:offset+entries.length<idx.candidates.length,total:idx.candidates.length,cookbook:{qualifying,synced,message}};
