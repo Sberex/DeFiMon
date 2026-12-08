@@ -11674,5 +11674,484 @@
     "ethereum": "0x2e8b7190ee84e7ac757ddff42ba14d4eae24b865",
     "avalanche": "0xda63630094aa23b7a49368b713d68dd98f547f98",
     "linea": "0x01c9abfebcdcb53e72bf017fc1d17f9db38f722a"
+  },
+  "aguaUSDCgc": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+        "token": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+        "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "label": "aguaUSDCgc canonical assets per share",
+        "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "evidence": "https://etherscan.io/address/0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f#readContract"
+      }
+    ]
+  },
+  "armUSDCp": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+        "token": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+        "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "label": "armUSDCp canonical assets per share",
+        "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "evidence": "https://etherscan.io/address/0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b#readContract"
+      }
+    ]
+  },
+  "armUSDTp": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+        "token": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+        "underlying": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "label": "armUSDTp canonical assets per share",
+        "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "evidence": "https://etherscan.io/address/0xbf29043164660c60a2a72cd15ffe2304e87b6838#readContract"
+      }
+    ]
+  },
+  "CARRY": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xf05f7ab9b05d9dcf99b8e9bbae8e5e4a3201d004",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x90a30ac2c59e7376fae7977cc14518593cbd1b8c",
+        "token": "0xf05f7ab9b05d9dcf99b8e9bbae8e5e4a3201d004",
+        "decimals": 8,
+        "description": "CARRY Price AggregatorV3 interface",
+        "label": "CARRY NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "evidence": "https://etherscan.io/address/0x90a30ac2c59e7376fae7977cc14518593cbd1b8c#readContract"
+      }
+    ]
+  },
+  "CarryTradeUSDTRYLeverage": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x2bf11d2e04bc40daa95c24b8b90ec4f5c57dd326",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0xc69731b51c6dbb2fb818d8db1f4116fb8a379288",
+        "token": "0x2bf11d2e04bc40daa95c24b8b90ec4f5c57dd326",
+        "decimals": 8,
+        "description": "carryTradeUSDTRYLeverage/USD",
+        "label": "CarryTradeUSDTRYLeverage NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "evidence": "https://etherscan.io/address/0xc69731b51c6dbb2fb818d8db1f4116fb8a379288#readContract"
+      }
+    ]
+  },
+  "cUSDOUSDC": {
+    "_category": "Other",
+    "ethereum": "0x90455bd11ce8a67c57d467e634dc142b8e4105aa"
+  },
+  "dCOMP": {
+    "_category": "Other",
+    "ethereum": "0x91d14789071e5e195ffc9f745348736677de3292"
+  },
+  "edgeUSDx": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+        "token": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+        "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "label": "edgeUSDx canonical assets per share",
+        "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "evidence": "https://etherscan.io/address/0x36bdaefd92579da58bfe207e16dafa39835bbcb3#readContract"
+      }
+    ]
+  },
+  "FXRP": {
+    "_category": "Other",
+    "ethereum": "0xce6170ea245dc8d1f275a710a062b70f125f0110"
+  },
+  "hETH": {
+    "_category": "Other",
+    "ethereum": "0x270b7748cdf8243bfe68face7230ef0fce695389"
+  },
+  "kBTC": {
+    "_category": "Other",
+    "ethereum": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98"
+  },
+  "LBTC": {
+    "_category": "Other",
+    "ethereum": "0x8236a87084f8b84306f72007f36f2618a5634494"
+  },
+  "LsETH": {
+    "_category": "Other",
+    "ethereum": "0x8c1bed5b9a0928467c9b1341da1d7bd5e10b6549"
+  },
+  "mHyperBTC": {
+    "_category": "Other",
+    "ethereum": "0xc8495eaff71d3a563b906295fcf2f685b1783085"
+  },
+  "nFXCF": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x066d10e240999aea6798b2e2ca0bdac2923cbdff",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0xa3b77ddb9c3e0f0c397625633fc202537f35017d",
+        "token": "0x066d10e240999aea6798b2e2ca0bdac2923cbdff",
+        "decimals": 8,
+        "description": "RedStone Price Feed for nFALCON_FUNDAMENTAL",
+        "label": "nFXCF NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "evidence": "https://etherscan.io/address/0xa3b77ddb9c3e0f0c397625633fc202537f35017d#readContract"
+      }
+    ]
+  },
+  "NGI+": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xf252c5bd43907a6cab079e990845a37a7c5730d9",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x7391452a90dda26892bc52fef3ef42f92f19fc61",
+        "token": "0xf252c5bd43907a6cab079e990845a37a7c5730d9",
+        "decimals": 8,
+        "description": "RedStone Price Feed for NGI+_FUNDAMENTAL",
+        "label": "NGI+ NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "evidence": "https://etherscan.io/address/0x7391452a90dda26892bc52fef3ef42f92f19fc61#readContract"
+      }
+    ]
+  },
+  "OETH": {
+    "_category": "Other",
+    "ethereum": "0x856c4efb76c1d1ae02e20ceb03a2a6a08b0b8dc3"
+  },
+  "PGNGI+": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x0e6fce64d9e32ebf5d7cf3f6ded501415eca374c",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x5c4dd346c6771ad3a4c39800987abdf7653a1d8c",
+        "token": "0x0e6fce64d9e32ebf5d7cf3f6ded501415eca374c",
+        "decimals": 8,
+        "description": "RedStone Price Feed for PGNGI+_FUNDAMENTAL",
+        "label": "PGNGI+ NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "evidence": "https://etherscan.io/address/0x5c4dd346c6771ad3a4c39800987abdf7653a1d8c#readContract"
+      }
+    ]
+  },
+  "pufETH": {
+    "_category": "Other",
+    "ethereum": "0xd9a442856c234a39a81a089c06451ebaa4306a72"
+  },
+  "rETH": {
+    "_category": "Other",
+    "ethereum": "0xae78736cd615f374d3085123a210448e74fc6393"
+  },
+  "ROY-ST-apyUSD": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xbd373c9d3d8976a4fecc504a93c768bbe8c3227c",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x7793f0d6d384af0fdba3f2b853584a8d5e32fbea",
+        "token": "0xbd373c9d3d8976a4fecc504a93c768bbe8c3227c",
+        "decimals": 18,
+        "description": "Returns the price of 1 share of Royco Senior Tranche apyUSD in its NAV units (USD, BTC, ETH, etc.)",
+        "label": "ROY-ST-apyUSD NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used. The Royco convertToAssets ABI returns an AssetClaims tuple; a generic uint256 ERC-4626 decoder would read underlying assets rather than the full NAV. The oracle extracts the NAV component.",
+        "evidence": "https://etherscan.io/address/0x7793f0d6d384af0fdba3f2b853584a8d5e32fbea#readContract",
+        "tokenGetter": "ROYCO_TRANCHE"
+      }
+    ]
+  },
+  "rswETH": {
+    "_category": "Other",
+    "ethereum": "0xfae103dc9cf190ed75350761e95403b7b8afa6c0"
+  },
+  "siUSD": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+        "token": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+        "underlying": "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c",
+        "label": "siUSD canonical assets per share",
+        "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "evidence": "https://etherscan.io/address/0xdbdc1ef57537e34680b898e1febd3d68c7389bcb#readContract"
+      }
+    ]
+  },
+  "sPOL": {
+    "_category": "Other",
+    "ethereum": "0x3b790d651e950497c7723d47b24e6f61534f7969"
+  },
+  "ssftUSD": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+        "token": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+        "underlying": "0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
+        "label": "ssftUSD canonical assets per share",
+        "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "evidence": "https://etherscan.io/address/0x232128844e5af56fd4b3f8bf97e08ab477282ab5#readContract"
+      }
+    ]
+  },
+  "stakedao-crvfrxUSD": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x728c3b9eb722f7afc17f0d26a80d625c53059086"
+  },
+  "stakedao-frxsUSDS": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x62923a64d7940be920fd5cdc27873ab8eec59f9f"
+  },
+  "stakedao-frxSVUSD": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x31855058e9bf9007844ff990cbe83e10206fd39d"
+  },
+  "stakedao-frxUsDOLA": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x12d706f0adff3be5d9fa119424a85388fecd6960"
+  },
+  "stakedao-sfrxUSD2": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xf028993841dfa9373e3028f78084062890a1b167"
+  },
+  "stakedao-USGfrxUSD": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xc298eca903aefc64c25632b7c42f26dd83022b51"
+  },
+  "stBRL": {
+    "_category": "Other",
+    "ethereum": "0xdab276f6e19ccc54ca5aaa2645a94087ca776a3f"
+  },
+  "StockMarketTRBasisTrade": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x827ce7e8e35861d9ac7fe002755767b695a5594a",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x1c7bec0281080c0a4f85e55151191af27ec69940",
+        "token": "0x827ce7e8e35861d9ac7fe002755767b695a5594a",
+        "decimals": 8,
+        "description": "stockMarketTRBasisTrade/USD",
+        "label": "StockMarketTRBasisTrade NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "evidence": "https://etherscan.io/address/0x1c7bec0281080c0a4f85e55151191af27ec69940#readContract"
+      }
+    ]
+  },
+  "sUSDfr": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
+        "token": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
+        "underlying": "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d",
+        "label": "sUSDfr canonical assets per share",
+        "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "evidence": "https://etherscan.io/address/0xaf559d1d59b33ca4b950ab2091372af8a773e234#readContract"
+      }
+    ]
+  },
+  "tBTC": {
+    "_category": "Other",
+    "ethereum": "0x18084fba666a33d37592fa2633fd49a74dd93a88"
+  },
+  "Ultra_BTC": {
+    "_category": "Other",
+    "ethereum": "0x472425cc95be779126afa4aa17980210d299914f"
+  },
+  "Ultra_USD": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x546329a16dcedc46e93f7b03a65f49a84700bca1",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0x546329a16dcedc46e93f7b03a65f49a84700bca1",
+        "token": "0x546329a16dcedc46e93f7b03a65f49a84700bca1",
+        "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "label": "Ultra_USD canonical assets per share",
+        "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "evidence": "https://etherscan.io/address/0x546329a16dcedc46e93f7b03a65f49a84700bca1#readContract"
+      }
+    ]
+  },
+  "USD3l": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xdf697c55f0d696ca9e3e624cd52d8186c6745904",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0xdf697c55f0d696ca9e3e624cd52d8186c6745904",
+        "token": "0xdf697c55f0d696ca9e3e624cd52d8186c6745904",
+        "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "vaultPath": [
+          "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"
+        ],
+        "label": "USD3l → USD3 → USDC canonical redemption path",
+        "note": "Composes the notification vault’s conversion to USD3 with USD3’s conversion to USDC in raw units at both blocks. Reading only the outer 1:1 conversion would miss USD3 yield.",
+        "evidence": "https://etherscan.io/address/0xdf697c55f0d696ca9e3e624cd52d8186c6745904#readContract"
+      }
+    ]
+  },
+  "USPC": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+        "token": "0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+        "underlying": "0xdc807c3a618b6b1248481783def7ed76700b9ec6",
+        "underlyingOracle": {
+          "address": "0x02ae69c812dd749c32afb4f1723f6833eef3d7a3",
+          "decimals": 18,
+          "description": "USPC NAV"
+        },
+        "label": "USPC vault redemption × iUSPC NAV",
+        "note": "Converts one USPC vault share to iUSPC, then multiplies by the independently observed iUSPC NAV at each block. Both the conversion and NAV are verified; neither a permanent 1:1 wrapper conversion nor a $1 peg is assumed.",
+        "evidence": "https://etherscan.io/address/0x02ae69c812dd749c32afb4f1723f6833eef3d7a3#readContract"
+      }
+    ]
+  },
+  "v-wmtUSDC": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xf65460b84c13eeb911303336ab0f9d63cc79839f",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0xe44dcf74ab26ec2e23c4f0922dcb9765379f0aae",
+        "token": "0xf65460b84c13eeb911303336ab0f9d63cc79839f",
+        "decimals": 36,
+        "description": "Wildcat Market Oracle Feed",
+        "label": "v-wmtUSDC NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "evidence": "https://etherscan.io/address/0xe44dcf74ab26ec2e23c4f0922dcb9765379f0aae#readContract"
+      }
+    ]
+  },
+  "v-wmtUSDT": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x82c3c0f95f2b7b6b1f0d2c9ba2334a2aff66d0c1",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0xa1838d2a4d2015d8d15c3e6688bd1626d00d01dd",
+        "token": "0x82c3c0f95f2b7b6b1f0d2c9ba2334a2aff66d0c1",
+        "decimals": 36,
+        "description": "Wildcat Market Oracle Feed",
+        "label": "v-wmtUSDT NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "evidence": "https://etherscan.io/address/0xa1838d2a4d2015d8d15c3e6688bd1626d00d01dd#readContract"
+      }
+    ]
+  },
+  "v-wmtWBTC": {
+    "_category": "Other",
+    "ethereum": "0x7d7f0fc27e53239e8e50de461d2a544917ab4366"
+  },
+  "weETH": {
+    "_category": "Other",
+    "ethereum": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee"
+  },
+  "WETH": {
+    "_category": "Other",
+    "ethereum": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+  },
+  "wFalconX": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x4614f7a56a3eb83b2ff9fa4b4b9575b28fb68644"
+  },
+  "wJAAA": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x86b495e4cb00ab18ad94bfd7920479cc79e8ebfe"
+  },
+  "wmGLO": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xb8d692e46d624b3c650282ed3011bf6d7b1db5e8"
+  },
+  "WOUSD": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+        "token": "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+        "underlying": "0x2a8e1e676ec238d8a992307b495b45b3feaa5e86",
+        "label": "WOUSD canonical assets per share",
+        "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "evidence": "https://etherscan.io/address/0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62#readContract"
+      }
+    ]
+  },
+  "wsBTCD": {
+    "_category": "Other",
+    "ethereum": "0x7548cddb59182bc536e79496ee9cc35b6d5627b8"
+  },
+  "wsBTCD#ethereum-ec1c5a04": {
+    "_category": "Other",
+    "ethereum": "0xec1c5a043a6eb6453ef29eddb0ea428eb5a4ce85"
+  },
+  "wstLINK": {
+    "_category": "Other",
+    "ethereum": "0x911d86c72155c33993d594b0ec7e6206b4c803da"
+  },
+  "wUSCC": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xf458ad24b1de7c653e8471efb0b87710b316b7d9",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0xaffd8f5578e8590665de561bde9e7badb99300d9",
+        "token": "0xf458ad24b1de7c653e8471efb0b87710b316b7d9",
+        "decimals": 6,
+        "description": "USCC NAV",
+        "label": "wUSCC NAV / redemption-value feed",
+        "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "evidence": "https://etherscan.io/address/0xaffd8f5578e8590665de561bde9e7badb99300d9#readContract"
+      }
+    ]
   }
 }

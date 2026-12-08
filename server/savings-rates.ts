@@ -5,6 +5,7 @@ import { networks } from './networks.js';
 import { configuredTokenRegistry, type TokenRegistry } from './token-registry.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import type { IntrinsicOracle } from './intrinsic-oracles.js';
+import { readVaultRedemption } from './erc4626-rate.js';
 import { readAvantPriceStorage } from './avant-rates.js';
 import { readOracleRoundRate } from './oracle-rounds.js';
 const DAY = 86400n, WINDOW = 30n * DAY;
@@ -13,7 +14,7 @@ const DAY = 86400n, WINDOW = 30n * DAY;
 export const ETHEREUM_SAVINGS_ARCHIVE_FALLBACK = 'https://eth.drpc.org';
 const historicalStateUnavailable = (error: unknown) => /archive|missing trie|historical state|state.*pruned/i.test(error instanceof Error ? String(error) : '');
 const zero = /^0x0{40}$/i;
-const chainlinkAbi = parseAbi(['function decimals() view returns(uint8)', 'function description() view returns(string)', 'function latestRoundData() view returns(uint80,int256,uint256,uint256,uint80)', 'function receiptToken() view returns(address)', 'function token() view returns(address)']);
+const chainlinkAbi = parseAbi(['function decimals() view returns(uint8)', 'function description() view returns(string)', 'function latestRoundData() view returns(uint80,int256,uint256,uint256,uint80)', 'function receiptToken() view returns(address)', 'function token() view returns(address)', 'function ROYCO_TRANCHE() view returns(address)']);
 const vaultAbi = parseAbi(['function asset() view returns(address)', 'function decimals() view returns(uint8)', 'function convertToAssets(uint256) view returns(uint256)']);
 const providerAbi = parseAbi(['function getPriceOracle() view returns(address)', 'function getSourceOfAsset(address) view returns(address)']);
 const morphoAbi = parseAbi(['function idToMarketParams(bytes32) view returns(address loanToken,address collateralToken,address oracle,address irm,uint256 lltv)', 'function BASE_FEED_1() view returns(address)', 'function BASE_FEED_2() view returns(address)', 'function BASE_VAULT() view returns(address)']);
@@ -92,7 +93,7 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
       const source = matches[sourceIndex];
       if (!source) throw new Error('No configured oracle remains');
       if (!rateNetworkOrder.includes(source.network) || !isAddress(source.address, { strict: false }) || zero.test(source.address) || !same(token.addresses[source.network] ?? '', source.token)) throw new Error('Savings source identity mismatch');
-      if (source.computed && (source.kind !== 'chainlink' || !source.tokenGetter || !['receiptToken', 'token'].includes(source.tokenGetter) || !source.description || source.decimals === undefined)) throw new Error('Unverified computed oracle');
+      if (source.computed && (source.kind !== 'chainlink' || !source.tokenGetter || !['receiptToken', 'token', 'ROYCO_TRANCHE'].includes(source.tokenGetter) || !source.description || source.decimals === undefined)) throw new Error('Unverified computed oracle');
       if (source.computedTimestamp !== undefined && (!source.computed || !['block','none'].includes(source.computedTimestamp))) throw new Error('Unverified computed oracle');
       if (source.kind !== 'chainlink' && source.kind !== 'erc4626' && source.kind !== 'avant-price-storage') throw new Error('Unknown savings adapter');
       if (source.kind === 'erc4626' && !same(source.address, source.token)) throw new Error('Redemption source is not the canonical token');
@@ -170,21 +171,8 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
         const [a, b] = await Promise.all([readAvantPriceStorage(s.client, source, s.start), readAvantPriceStorage(s.client, source, s.end)]);
         start = a; end = b; decimals = 18;
       } else {
-        const read = async (blockNumber: bigint) => {
-          const [underlying, shares] = await Promise.all([
-            s.client.readContract({ address: source!.address, abi: vaultAbi, functionName: 'asset', blockNumber }),
-            s.client.readContract({ address: source!.address, abi: vaultAbi, functionName: 'decimals', blockNumber }),
-          ]);
-          if (!source!.underlying || !same(underlying, source!.underlying) || shares > 36) throw new Error('Wrong savings vault underlying');
-          const [value, precision] = await Promise.all([
-            s.client.readContract({ address: source!.address, abi: vaultAbi, functionName: 'convertToAssets', args: [10n ** BigInt(shares)], blockNumber }),
-            s.client.readContract({ address: underlying, abi: vaultAbi, functionName: 'decimals', blockNumber }),
-          ]);
-          if (value <= 0n || precision > 36) throw new Error('Invalid share conversion');
-          return { value, decimals: precision, shares };
-        };
-        const [a, b] = await Promise.all([read(s.start.number), read(s.end.number)]);
-        if (a.decimals !== b.decimals || a.shares !== b.shares) throw new Error('Redemption unit changed');
+        const [a, b] = await Promise.all([readVaultRedemption(s.client, source, s.start.number), readVaultRedemption(s.client, source, s.end.number)]);
+        if (a.decimals !== b.decimals || a.shares !== b.shares || a.units !== b.units) throw new Error('Redemption unit changed');
         start = a.value; end = b.value; decimals = a.decimals;
       }
       const apr = savingsApr(start, end); if (apr === null) throw new Error('Invalid savings APR');

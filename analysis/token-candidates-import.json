@@ -1,0 +1,1996 @@
+{
+  "importedAt": "2026-12-08T15:54:48.290Z",
+  "sourceFile": "analysis/token-candidates.json",
+  "verifiedMetadataBlock": "26586500",
+  "identityRule": "Ethereum contract address, case-insensitive. Same-symbol different contracts remain distinct. Existing categories and other-chain deployments are preserved.",
+  "summary": {
+    "candidates": 53,
+    "added": 52,
+    "alreadyConfigured": 1,
+    "savingsStablecoins": 30,
+    "verified30DaySources": 21,
+    "unresolved30DaySources": 9
+  },
+  "assets": [
+    {
+      "name": "Agua Global Carry Vault",
+      "symbol": "aguaUSDCgc",
+      "address": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+      "group": "aguaUSDCgc",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Wintermute USDC Prime",
+      "symbol": "armUSDCp",
+      "address": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+      "group": "armUSDCp",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Wintermute USDT Prime",
+      "symbol": "armUSDTp",
+      "address": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+      "group": "armUSDTp",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Vault Street Carry",
+      "symbol": "CARRY",
+      "address": "0xf05f7ab9b05d9dcf99b8e9bbae8e5e4a3201d004",
+      "group": "CARRY",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Morini CarryTradeUSDTRYLeverage Vault",
+      "symbol": "CarryTradeUSDTRYLeverage",
+      "address": "0x2bf11d2e04bc40daa95c24b8b90ec4f5c57dd326",
+      "group": "CarryTradeUSDTRYLeverage",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "cUSDO/USDC",
+      "symbol": "cUSDOUSDC",
+      "address": "0x90455bd11ce8a67c57d467e634dc142b8e4105aa",
+      "group": "cUSDOUSDC",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "dCOMP",
+      "symbol": "dCOMP",
+      "address": "0x91d14789071e5e195ffc9f745348736677de3292",
+      "group": "dCOMP",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Edge DeFi Fund Credit Vault",
+      "symbol": "edgeUSDx",
+      "address": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+      "group": "edgeUSDx",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "FXRP",
+      "symbol": "FXRP",
+      "address": "0xce6170ea245dc8d1f275a710a062b70f125f0110",
+      "group": "FXRP",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Hinkal ETH",
+      "symbol": "hETH",
+      "address": "0x270b7748cdf8243bfe68face7230ef0fce695389",
+      "group": "hETH",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Kraken Wrapped Bitcoin",
+      "symbol": "kBTC",
+      "address": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+      "group": "kBTC",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Lombard Staked Bitcoin",
+      "symbol": "LBTC",
+      "address": "0x8236a87084f8b84306f72007f36f2618a5634494",
+      "group": "LBTC",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Liquid Staked ETH",
+      "symbol": "LsETH",
+      "address": "0x8c1bed5b9a0928467c9b1341da1d7bd5e10b6549",
+      "group": "LsETH",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Midas Hyperithm BTC",
+      "symbol": "mHyperBTC",
+      "address": "0xc8495eaff71d3a563b906295fcf2f685b1783085",
+      "group": "mHyperBTC",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Nest FalconX CLO",
+      "symbol": "nFXCF",
+      "address": "0x066d10e240999aea6798b2e2ca0bdac2923cbdff",
+      "group": "nFXCF",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "NGIPlus",
+      "symbol": "NGI+",
+      "address": "0xf252c5bd43907a6cab079e990845a37a7c5730d9",
+      "group": "NGI+",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Origin Ether",
+      "symbol": "OETH",
+      "address": "0x856c4efb76c1d1ae02e20ceb03a2a6a08b0b8dc3",
+      "group": "OETH",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "PGNGIPlus",
+      "symbol": "PGNGI+",
+      "address": "0x0e6fce64d9e32ebf5d7cf3f6ded501415eca374c",
+      "group": "PGNGI+",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "pufETH",
+      "symbol": "pufETH",
+      "address": "0xd9a442856c234a39a81a089c06451ebaa4306a72",
+      "group": "pufETH",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Rocket Pool ETH",
+      "symbol": "rETH",
+      "address": "0xae78736cd615f374d3085123a210448e74fc6393",
+      "group": "rETH",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Royco Senior Tranche apyUSD",
+      "symbol": "ROY-ST-apyUSD",
+      "address": "0xbd373c9d3d8976a4fecc504a93c768bbe8c3227c",
+      "group": "ROY-ST-apyUSD",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "rswETH",
+      "symbol": "rswETH",
+      "address": "0xfae103dc9cf190ed75350761e95403b7b8afa6c0",
+      "group": "rswETH",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Staked avETH",
+      "symbol": "savETH",
+      "address": "0xda06ee2dacf9245aa80072a4407debdea0d7e341",
+      "group": "savETH",
+      "status": "alreadyConfigured",
+      "category": "Other",
+      "requestedCategory": "Other"
+    },
+    {
+      "name": "Staked infiniFi USD",
+      "symbol": "siUSD",
+      "address": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+      "group": "siUSD",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Staked POL",
+      "symbol": "sPOL",
+      "address": "0x3b790d651e950497c7723d47b24e6f61534f7969",
+      "group": "sPOL",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Stable Staked Flying Tulip USD",
+      "symbol": "ssftUSD",
+      "address": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+      "group": "ssftUSD",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Stake DAO crvUSD/frxUSD",
+      "symbol": "stakedao-crvfrxUSD",
+      "address": "0x728c3b9eb722f7afc17f0d26a80d625c53059086",
+      "group": "stakedao-crvfrxUSD",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Stake DAO frxUSD/sUSDS",
+      "symbol": "stakedao-frxsUSDS",
+      "address": "0x62923a64d7940be920fd5cdc27873ab8eec59f9f",
+      "group": "stakedao-frxsUSDS",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Stake DAO frxUSD/sVUSD",
+      "symbol": "stakedao-frxSVUSD",
+      "address": "0x31855058e9bf9007844ff990cbe83e10206fd39d",
+      "group": "stakedao-frxSVUSD",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Stake DAO frxUSD/sDOLA",
+      "symbol": "stakedao-frxUsDOLA",
+      "address": "0x12d706f0adff3be5d9fa119424a85388fecd6960",
+      "group": "stakedao-frxUsDOLA",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Stake DAO sfrxUSD/frxUSD",
+      "symbol": "stakedao-sfrxUSD2",
+      "address": "0xf028993841dfa9373e3028f78084062890a1b167",
+      "group": "stakedao-sfrxUSD2",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Stake DAO USG/frxUSD",
+      "symbol": "stakedao-USGfrxUSD",
+      "address": "0xc298eca903aefc64c25632b7c42f26dd83022b51",
+      "group": "stakedao-USGfrxUSD",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Staked Tenbin Brazilian Real",
+      "symbol": "stBRL",
+      "address": "0xdab276f6e19ccc54ca5aaa2645a94087ca776a3f",
+      "group": "stBRL",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Morini StockMarketTRBasisTrade Vault",
+      "symbol": "StockMarketTRBasisTrade",
+      "address": "0x827ce7e8e35861d9ac7fe002755767b695a5594a",
+      "group": "StockMarketTRBasisTrade",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Staked Forest Road Dollar",
+      "symbol": "sUSDfr",
+      "address": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
+      "group": "sUSDfr",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "tBTC v2",
+      "symbol": "tBTC",
+      "address": "0x18084fba666a33d37592fa2633fd49a74dd93a88",
+      "group": "tBTC",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "UltraYield BTC",
+      "symbol": "Ultra_BTC",
+      "address": "0x472425cc95be779126afa4aa17980210d299914f",
+      "group": "Ultra_BTC",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "UltraYield USD",
+      "symbol": "Ultra_USD",
+      "address": "0x546329a16dcedc46e93f7b03a65f49a84700bca1",
+      "group": "Ultra_USD",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "USD3 Notification Vault",
+      "symbol": "USD3l",
+      "address": "0xdf697c55f0d696ca9e3e624cd52d8186c6745904",
+      "group": "USD3l",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "USPC Vault",
+      "symbol": "USPC",
+      "address": "0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+      "group": "USPC",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "wmtUSDC [4626 Vault Shares]",
+      "symbol": "v-wmtUSDC",
+      "address": "0xf65460b84c13eeb911303336ab0f9d63cc79839f",
+      "group": "v-wmtUSDC",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "wmtUSDT [4626 Vault Shares]",
+      "symbol": "v-wmtUSDT",
+      "address": "0x82c3c0f95f2b7b6b1f0d2c9ba2334a2aff66d0c1",
+      "group": "v-wmtUSDT",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "wmtWBTC [4626 Vault Shares]",
+      "symbol": "v-wmtWBTC",
+      "address": "0x7d7f0fc27e53239e8e50de461d2a544917ab4366",
+      "group": "v-wmtWBTC",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Wrapped eETH",
+      "symbol": "weETH",
+      "address": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee",
+      "group": "weETH",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Wrapped Ether",
+      "symbol": "WETH",
+      "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "group": "WETH",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Wrapped FalconX",
+      "symbol": "wFalconX",
+      "address": "0x4614f7a56a3eb83b2ff9fa4b4b9575b28fb68644",
+      "group": "wFalconX",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Wrapped JAAA",
+      "symbol": "wJAAA",
+      "address": "0x86b495e4cb00ab18ad94bfd7920479cc79e8ebfe",
+      "group": "wJAAA",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Wrapped mGLO",
+      "symbol": "wmGLO",
+      "address": "0xb8d692e46d624b3c650282ed3011bf6d7b1db5e8",
+      "group": "wmGLO",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Wrapped OUSD",
+      "symbol": "WOUSD",
+      "address": "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+      "group": "WOUSD",
+      "status": "added",
+      "category": "Savings stablecoin"
+    },
+    {
+      "name": "Wrapped sBTCD",
+      "symbol": "wsBTCD",
+      "address": "0x7548cddb59182bc536e79496ee9cc35b6d5627b8",
+      "group": "wsBTCD",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Wrapped sBTCD",
+      "symbol": "wsBTCD",
+      "address": "0xec1c5a043a6eb6453ef29eddb0ea428eb5a4ce85",
+      "group": "wsBTCD#ethereum-ec1c5a04",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Wrapped stLINK",
+      "symbol": "wstLINK",
+      "address": "0x911d86c72155c33993d594b0ec7e6206b4c803da",
+      "group": "wstLINK",
+      "status": "added",
+      "category": "Other"
+    },
+    {
+      "name": "Wrapped USCC",
+      "symbol": "wUSCC",
+      "address": "0xf458ad24b1de7c653e8471efb0b87710b316b7d9",
+      "group": "wUSCC",
+      "status": "added",
+      "category": "Savings stablecoin"
+    }
+  ],
+  "savingsRates": [
+    {
+      "group": "aguaUSDCgc",
+      "address": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+      "quote": {
+        "apr": 0.09541477836432267,
+        "estimated": true,
+        "note": "Past-month aguaUSDCgc intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses aguaUSDCgc canonical assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+          "kind": "erc4626",
+          "label": "aguaUSDCgc canonical assets per share",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.038852,
+          "endRate": 1.046999,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:45.210Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x167f1d100200e7b7348a82f81e556f4f6c0271d79532073e57630ad9781a9ec8",
+          "marketOracle": "0x47c1699bcef8944da8b6a687c0fc22dd49b143a3",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+              "explorerUrl": "https://etherscan.io/address/0xa98b4A70E17e55045CDE4972B95Bc2E8CEC22a0F#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "armUSDCp",
+      "address": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+      "quote": {
+        "apr": 0.035628686368609955,
+        "estimated": true,
+        "note": "Past-month armUSDCp intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses armUSDCp canonical assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+          "kind": "erc4626",
+          "label": "armUSDCp canonical assets per share",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.022065,
+          "endRate": 1.025058,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:45.421Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x32a5ec91d214a3888c1f4544b840d0863a093fb237051b1090c861fd2b8923f6",
+          "marketOracle": "0x604c0c17d9e7cb874af7f86084f6003e2306673b",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+              "explorerUrl": "https://etherscan.io/address/0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
+              "explorerUrl": "https://etherscan.io/address/0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_FEED_2": {
+              "address": "0xfdfd9c85ad200c506cf9e21f1fd8dd01932fbb23",
+              "explorerUrl": "https://etherscan.io/address/0xfdFD9C85aD200c506Cf9e21F1FD8dd01932FBB23#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_VAULT": {
+              "address": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+              "explorerUrl": "https://etherscan.io/address/0x5dc53a23AdC9f2Bed98de6F59F7F309a7c71FF2B#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "armUSDTp",
+      "address": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+      "quote": {
+        "apr": 0.031558742353221314,
+        "estimated": true,
+        "note": "Past-month armUSDTp intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses armUSDTp canonical assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+          "kind": "erc4626",
+          "label": "armUSDTp canonical assets per share",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.009303,
+          "endRate": 1.011921,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:45.681Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xb468f20a0d0543a2a397dbfbf1d26920a5a8e84fd08442a3cd1fed0cf3780285",
+          "marketOracle": "0xcada027371385dd5627a80f94b227b764d13e131",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x3e7d1eab13ad0104d2750b8863b489d65364e32d",
+              "explorerUrl": "https://etherscan.io/address/0x3E7d1eAB13ad0104d2750B8863b489D65364e32D#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
+              "explorerUrl": "https://etherscan.io/address/0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_FEED_2": {
+              "address": "0xfdfd9c85ad200c506cf9e21f1fd8dd01932fbb23",
+              "explorerUrl": "https://etherscan.io/address/0xfdFD9C85aD200c506Cf9e21F1FD8dd01932FBB23#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_VAULT": {
+              "address": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+              "explorerUrl": "https://etherscan.io/address/0xBf29043164660C60A2a72Cd15FFe2304e87B6838#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "CARRY",
+      "address": "0xf05f7ab9b05d9dcf99b8e9bbae8e5e4a3201d004",
+      "quote": {
+        "apr": 0.07052156363988166,
+        "estimated": true,
+        "note": "Past-month CARRY intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses CARRY NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0x90a30ac2c59e7376fae7977cc14518593cbd1b8c",
+          "kind": "chainlink",
+          "label": "CARRY NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.02413044,
+          "endRate": 1.0300666,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:45.761Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x6abf4d2e479c07c4689020704acb0a7c07c9dd8c50aadeec3ce155b6dfdc44a5",
+          "marketOracle": "0xc78bcc2911f4731e45e382bf055afb8c845792be",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x90a30ac2c59e7376fae7977cc14518593cbd1b8c",
+              "explorerUrl": "https://etherscan.io/address/0x90a30aC2C59E7376FaE7977cC14518593Cbd1B8C#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "CarryTradeUSDTRYLeverage",
+      "address": "0x2bf11d2e04bc40daa95c24b8b90ec4f5c57dd326",
+      "quote": {
+        "apr": 0.12163577533853895,
+        "estimated": true,
+        "note": "Past-month CarryTradeUSDTRYLeverage intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses CarryTradeUSDTRYLeverage NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xc69731b51c6dbb2fb818d8db1f4116fb8a379288",
+          "kind": "chainlink",
+          "label": "CarryTradeUSDTRYLeverage NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.16903682,
+          "endRate": 1.18072422,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:45.838Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xa5f6b409e74e34a0aa8b75642db4c954c533cf537ee48e04d4bae1888869bd3f",
+          "marketOracle": "0xb5eff91f3937fdf4250a680016ef2331b3930bab",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0xc69731b51c6dbb2fb818d8db1f4116fb8a379288",
+              "explorerUrl": "https://etherscan.io/address/0xc69731B51C6dBb2fb818D8DB1F4116FB8A379288#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "edgeUSDx",
+      "address": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+      "quote": {
+        "apr": 0.0800013337889914,
+        "estimated": true,
+        "note": "Past-month edgeUSDx intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses edgeUSDx canonical assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+          "kind": "erc4626",
+          "label": "edgeUSDx canonical assets per share",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.044643,
+          "endRate": 1.051512,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:45.937Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xe5d0934660512b15411ebcbb6d03ab8eb5ffd761c4e95c4e7d26632003b4fbf6",
+          "marketOracle": "0x6256c4f5376e1e75845515e4ad430192b000894a",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+              "explorerUrl": "https://etherscan.io/address/0x36bDAEFd92579DA58bFE207E16DafA39835bBCB3#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "nFXCF",
+      "address": "0x066d10e240999aea6798b2e2ca0bdac2923cbdff",
+      "quote": {
+        "apr": 0.07480027625875812,
+        "estimated": true,
+        "note": "Past-month nFXCF intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses nFXCF NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xa3b77ddb9c3e0f0c397625633fc202537f35017d",
+          "kind": "chainlink",
+          "label": "nFXCF NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.046362,
+          "endRate": 1.052795,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:46.097Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xbd2a3db5fd995fdb01721bd9e402b44cedd7d332e200fb09c1cd1efb3b70efa5",
+          "marketOracle": "0x3f79642a6fde8ea5de011bb1387cad8a54890f26",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0xa3b77ddb9c3e0f0c397625633fc202537f35017d",
+              "explorerUrl": "https://etherscan.io/address/0xa3b77dDB9c3e0F0C397625633Fc202537F35017d#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "NGI+",
+      "address": "0xf252c5bd43907a6cab079e990845a37a7c5730d9",
+      "quote": {
+        "apr": -0.006419550037314674,
+        "estimated": true,
+        "note": "Past-month NGI+ intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses NGI+ NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0x7391452a90dda26892bc52fef3ef42f92f19fc61",
+          "kind": "chainlink",
+          "label": "NGI+ NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1388.4618,
+          "endRate": 1387.7292,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:46.180Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x008bed852cd124791f0c8f4ca81893d6ad06e0eed39143ea4cfb874a88f70bec",
+          "marketOracle": "0xfd465cb96e21b6fbb3de242b638635d57ae0be1c",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x7391452a90dda26892bc52fef3ef42f92f19fc61",
+              "explorerUrl": "https://etherscan.io/address/0x7391452a90ddA26892Bc52FeF3eF42f92F19fC61#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+              "explorerUrl": "https://etherscan.io/address/0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "PGNGI+",
+      "address": "0x0e6fce64d9e32ebf5d7cf3f6ded501415eca374c",
+      "quote": {
+        "apr": -0.015916798791020717,
+        "estimated": true,
+        "note": "Past-month PGNGI+ intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses PGNGI+ NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0x5c4dd346c6771ad3a4c39800987abdf7653a1d8c",
+          "kind": "chainlink",
+          "label": "PGNGI+ NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1206.4392,
+          "endRate": 1204.8609,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:46.305Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xbcf05d1b8ce1e870ff430b0d6239ba23da6a996d85261e8c9576c8d136673fad",
+          "marketOracle": "0x02228c6b4d37fdf148a8031e9518025052d8d3b3",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x5c4dd346c6771ad3a4c39800987abdf7653a1d8c",
+              "explorerUrl": "https://etherscan.io/address/0x5C4DD346c6771aD3A4C39800987abdf7653A1d8C#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+              "explorerUrl": "https://etherscan.io/address/0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "ROY-ST-apyUSD",
+      "address": "0xbd373c9d3d8976a4fecc504a93c768bbe8c3227c",
+      "quote": {
+        "apr": 0.035943372352300454,
+        "estimated": true,
+        "note": "Past-month ROY-ST-apyUSD intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses ROY-ST-apyUSD NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used. The Royco convertToAssets ABI returns an AssetClaims tuple; a generic uint256 ERC-4626 decoder would read underlying assets rather than the full NAV. The oracle extracts the NAV component.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0x7793f0d6d384af0fdba3f2b853584a8d5e32fbea",
+          "kind": "chainlink",
+          "label": "ROY-ST-apyUSD NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.1847930243539757,
+          "endRate": 1.18829319888834,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:46.483Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x41b12bac98fdc74ffeb513771b0bd341a14733f57072f7236cf3730af06d7fa2",
+          "marketOracle": "0xfcc6676c57e70daa29478cc6633122d135cd5a6f",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x7793f0d6d384af0fdba3f2b853584a8d5e32fbea",
+              "explorerUrl": "https://etherscan.io/address/0x7793f0d6D384AF0FDbA3F2B853584A8d5e32FbeA#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        },
+        {
+          "morphoMarketId": "0xbec3a93801b559a8652552886481922e5676246b4e328788b2b53e13c21fd1c4",
+          "marketOracle": "0x6c0824b17ef83459fd3959eb76a16abd0f59df35",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x7793f0d6d384af0fdba3f2b853584a8d5e32fbea",
+              "explorerUrl": "https://etherscan.io/address/0x7793f0d6D384AF0FDbA3F2B853584A8d5e32FbeA#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x651b101f72f82630cf59c68e6ee4305afbd3b1f5",
+              "explorerUrl": "https://etherscan.io/address/0x651b101f72F82630cf59c68E6EE4305aFBd3B1F5#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "siUSD",
+      "address": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+      "quote": {
+        "apr": 0.060866748308725876,
+        "estimated": true,
+        "note": "Past-month siUSD intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses siUSD canonical assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+          "kind": "erc4626",
+          "label": "siUSD canonical assets per share",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.0994349394695857,
+          "endRate": 1.104935133694998,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:46.695Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xbbf7ce1b40d32d3e3048f5cf27eeaa6de8cb27b80194690aab191a63381d8c99",
+          "marketOracle": "0xd2cc46b9b2d761502ef933320ecf0268ec0dfa6d",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0xf81aa28a4f68124683afada81e8ebbf6e2867067",
+              "explorerUrl": "https://etherscan.io/address/0xF81Aa28A4F68124683AfadA81e8EBBf6e2867067#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0xc3866d726c204c0836e0677a31973c649888973d",
+              "explorerUrl": "https://etherscan.io/address/0xc3866d726C204C0836E0677A31973c649888973D#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+              "explorerUrl": "https://etherscan.io/address/0xDBDC1Ef57537E34680B898E1FEBD3D68c7389bCB#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        },
+        {
+          "morphoMarketId": "0x64d2f82e674b764d618b630297813cd34bdc42a0fa66f92efa2ac8b1efe4bbd5",
+          "marketOracle": "0xc7bb5f34d645f3849a3091ce4b6724631ee811af",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0xf81aa28a4f68124683afada81e8ebbf6e2867067",
+              "explorerUrl": "https://etherscan.io/address/0xF81Aa28A4F68124683AfadA81e8EBBf6e2867067#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0xc3866d726c204c0836e0677a31973c649888973d",
+              "explorerUrl": "https://etherscan.io/address/0xc3866d726C204C0836E0677A31973c649888973D#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+              "explorerUrl": "https://etherscan.io/address/0xDBDC1Ef57537E34680B898E1FEBD3D68c7389bCB#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "ssftUSD",
+      "address": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+      "quote": {
+        "apr": 0.07111288739390591,
+        "estimated": true,
+        "note": "Past-month ssftUSD intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses ssftUSD canonical assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+          "kind": "erc4626",
+          "label": "ssftUSD canonical assets per share",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.009599,
+          "endRate": 1.0155,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:46.885Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xfdf78c1ecec460f0d54bbf1b2475227e36eb25ee7692562f5d433df2bf80259d",
+          "marketOracle": "0x9c22bd82d82b6d71cc8c63254f6661532186d050",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0xa69f7a38b6c91a4bc2477f097dc8a1f16daadff8",
+              "explorerUrl": "https://etherscan.io/address/0xA69f7a38B6c91a4bc2477f097DC8a1F16DAADFf8#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x37be050e75c7f0a80f0e8abbfc2c4ff826728caa",
+              "explorerUrl": "https://etherscan.io/address/0x37be050e75C7F0a80F0E8abBFC2c4Ff826728cAa#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+              "explorerUrl": "https://etherscan.io/address/0x232128844e5aF56fD4B3f8BF97e08aB477282Ab5#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "stakedao-crvfrxUSD",
+      "address": "0x728c3b9eb722f7afc17f0d26a80d625c53059086",
+      "quote": null,
+      "reason": "The market oracle prices a separate Curve LP base asset, not this Stake DAO receipt. Receipt-to-LP conversion and separately claimable staking rewards are not verified by a canonical share-rate getter. A collateral/loan market-price change is not treated as intrinsic yield.",
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x35c92b233f962d894b5558063c926aa44fab0a5178a176211543a63039edd328",
+          "marketOracle": "0x9223b246e1b80beccd027bb7eb085087283c73a6",
+          "components": {}
+        }
+      ]
+    },
+    {
+      "group": "stakedao-frxsUSDS",
+      "address": "0x62923a64d7940be920fd5cdc27873ab8eec59f9f",
+      "quote": null,
+      "reason": "The market oracle prices a separate Curve LP base asset, not this Stake DAO receipt. Receipt-to-LP conversion and separately claimable staking rewards are not verified by a canonical share-rate getter. A collateral/loan market-price change is not treated as intrinsic yield.",
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x1f10c0899fdab5d90b11fd830d52c0c468ba8a7cde67deaa37bebbf512ac47ca",
+          "marketOracle": "0x9ed400f338d82f8095b3cf00fc92ef931dc1c185",
+          "components": {}
+        }
+      ]
+    },
+    {
+      "group": "stakedao-frxSVUSD",
+      "address": "0x31855058e9bf9007844ff990cbe83e10206fd39d",
+      "quote": null,
+      "reason": "The market oracle prices a separate Curve LP base asset, not this Stake DAO receipt. Receipt-to-LP conversion and separately claimable staking rewards are not verified by a canonical share-rate getter. A collateral/loan market-price change is not treated as intrinsic yield.",
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xeb94eb6befbca98a0a1268e96f9690db0fd2a8b43d41a54fbd2e0304cd1aaa56",
+          "marketOracle": "0xc7856a9f2514047a14aca4df0171a091d265f669",
+          "components": {}
+        }
+      ]
+    },
+    {
+      "group": "stakedao-frxUsDOLA",
+      "address": "0x12d706f0adff3be5d9fa119424a85388fecd6960",
+      "quote": null,
+      "reason": "The market oracle prices a separate Curve LP base asset, not this Stake DAO receipt. Receipt-to-LP conversion and separately claimable staking rewards are not verified by a canonical share-rate getter. A collateral/loan market-price change is not treated as intrinsic yield.",
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x4fbdeb7979204a25b8dec7e4ed65998d358d32debee19ae738202becc52ec4b8",
+          "marketOracle": "0x0c63a83a404ae7fa679a35f98c38c05a60aa820c",
+          "components": {}
+        }
+      ]
+    },
+    {
+      "group": "stakedao-sfrxUSD2",
+      "address": "0xf028993841dfa9373e3028f78084062890a1b167",
+      "quote": null,
+      "reason": "The market oracle prices a separate Curve LP base asset, not this Stake DAO receipt. Receipt-to-LP conversion and separately claimable staking rewards are not verified by a canonical share-rate getter. A collateral/loan market-price change is not treated as intrinsic yield.",
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xd87be7c34f317d0686f328633a2e7dd7578fbed60912eb17276699af5ff94487",
+          "marketOracle": "0xe6217a76b9434484200b2b19a498c14d90ebec7b",
+          "components": {}
+        }
+      ]
+    },
+    {
+      "group": "stakedao-USGfrxUSD",
+      "address": "0xc298eca903aefc64c25632b7c42f26dd83022b51",
+      "quote": null,
+      "reason": "The market oracle prices a separate Curve LP base asset, not this Stake DAO receipt. Receipt-to-LP conversion and separately claimable staking rewards are not verified by a canonical share-rate getter. A collateral/loan market-price change is not treated as intrinsic yield.",
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x532ca273e93bb52e0a50d8565dada7ec52c9fc44278405891240fddec75116c1",
+          "marketOracle": "0x63ea2d4272c6ceed87080407ac11a9e6ba3480b7",
+          "components": {}
+        }
+      ]
+    },
+    {
+      "group": "StockMarketTRBasisTrade",
+      "address": "0x827ce7e8e35861d9ac7fe002755767b695a5594a",
+      "quote": {
+        "apr": 0.023121060678616266,
+        "estimated": true,
+        "note": "Past-month StockMarketTRBasisTrade intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses StockMarketTRBasisTrade NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0x1c7bec0281080c0a4f85e55151191af27ec69940",
+          "kind": "chainlink",
+          "label": "StockMarketTRBasisTrade NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.05239996,
+          "endRate": 1.0543999,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:46.946Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x3c80fd8318295fff3b1540eb915abff4fce991e8c55af3a8e263e47118185fde",
+          "marketOracle": "0x03674062e686df26f527f982741bf77e3c0c3542",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x1c7bec0281080c0a4f85e55151191af27ec69940",
+              "explorerUrl": "https://etherscan.io/address/0x1c7bEc0281080C0A4f85e55151191aF27EC69940#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "sUSDfr",
+      "address": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
+      "quote": {
+        "apr": 0.15938820613990295,
+        "estimated": true,
+        "note": "Past-month sUSDfr intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses sUSDfr canonical assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
+          "kind": "erc4626",
+          "label": "sUSDfr canonical assets per share",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.0367477271539607,
+          "endRate": 1.0503295376019626,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:47.107Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xf25b12a81e96dfcc882038cd53ec32a6d74ac46186c867ade041d1cf34e2e897",
+          "marketOracle": "0xa60a8c2824a2696d9d3ff05870cfa3c01bf9c4eb",
+          "components": {}
+        }
+      ]
+    },
+    {
+      "group": "Ultra_USD",
+      "address": "0x546329a16dcedc46e93f7b03a65f49a84700bca1",
+      "quote": {
+        "apr": 0.07745667404129794,
+        "estimated": true,
+        "note": "Past-month Ultra_USD intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses Ultra_USD canonical assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0x546329a16dcedc46e93f7b03a65f49a84700bca1",
+          "kind": "erc4626",
+          "label": "Ultra_USD canonical assets per share",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.055872,
+          "endRate": 1.062594,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:47.261Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x3b47d7baa81e340c5b12fbde5acae5e5d9087be57afd648bb4a07034d9b4f0de",
+          "marketOracle": "0x9de4717c024e37a66ec2117b6c674734ea9a10b6",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x546329a16dcedc46e93f7b03a65f49a84700bca1",
+              "explorerUrl": "https://etherscan.io/address/0x546329A16DcEdC46e93F7b03A65F49A84700bca1#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "USD3l",
+      "address": "0xdf697c55f0d696ca9e3e624cd52d8186c6745904",
+      "quote": {
+        "apr": 0.06670377769512183,
+        "estimated": true,
+        "note": "Past-month USD3l intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses USD3l → USD3 → USDC canonical redemption path; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Composes the notification vault’s conversion to USD3 with USD3’s conversion to USDC in raw units at both blocks. Reading only the outer 1:1 conversion would miss USD3 yield.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xdf697c55f0d696ca9e3e624cd52d8186c6745904",
+          "kind": "erc4626",
+          "label": "USD3l → USD3 → USDC canonical redemption path",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.188326,
+          "endRate": 1.194841,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:47.599Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xed3aa18ac0d78ccc436b17927f22cdb8f6bdee7d4bb7f0d1260d9a64357a437d",
+          "marketOracle": "0x68b4c2b2b2e245ab54a3bd55dfd5a9d84f029c06",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
+              "explorerUrl": "https://etherscan.io/address/0x056B269Eb1f75477a8666ae8C7fE01b64dD55eCc#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "USPC",
+      "address": "0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+      "quote": {
+        "apr": 0.05637035792758955,
+        "estimated": true,
+        "note": "Past-month USPC intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses USPC vault redemption × iUSPC NAV; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Converts one USPC vault share to iUSPC, then multiplies by the independently observed iUSPC NAV at each block. Both the conversion and NAV are verified; neither a permanent 1:1 wrapper conversion nor a $1 peg is assumed.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+          "kind": "erc4626",
+          "label": "USPC vault redemption × iUSPC NAV",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.0348300868193552,
+          "endRate": 1.0396246409882521,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:47.853Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x2155de91b2bad8b8173657cfd6caea9015c8b78feec16acd97982b9ecc4cb153",
+          "marketOracle": "0xbd748da9b61841387aca7e00879edbd5012a4539",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x02ae69c812dd749c32afb4f1723f6833eef3d7a3",
+              "explorerUrl": "https://etherscan.io/address/0x02ae69C812DD749c32afb4F1723F6833EeF3d7a3#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+              "explorerUrl": "https://etherscan.io/address/0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+              "explorerUrl": "https://etherscan.io/address/0xbF4e3fbE8B60062A00C7a6B1D97d0d49c2971A19#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "v-wmtUSDC",
+      "address": "0xf65460b84c13eeb911303336ab0f9d63cc79839f",
+      "quote": {
+        "apr": 0.05711536956740197,
+        "estimated": true,
+        "note": "Past-month v-wmtUSDC intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses v-wmtUSDC NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xe44dcf74ab26ec2e23c4f0922dcb9765379f0aae",
+          "kind": "chainlink",
+          "label": "v-wmtUSDC NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.1840390309139652,
+          "endRate": 1.189597400242695,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:47.950Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x1d09bf979a167075f5608686642fd3cdb458de742a234175892fa03f23693f6b",
+          "marketOracle": "0x6969a0296d9fec77e794651469e362105d2307e8",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0xe44dcf74ab26ec2e23c4f0922dcb9765379f0aae",
+              "explorerUrl": "https://etherscan.io/address/0xe44DCF74Ab26eC2E23c4F0922DCB9765379F0Aae#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "v-wmtUSDT",
+      "address": "0x82c3c0f95f2b7b6b1f0d2c9ba2334a2aff66d0c1",
+      "quote": {
+        "apr": 0.044921395718935705,
+        "estimated": true,
+        "note": "Past-month v-wmtUSDT intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses v-wmtUSDT NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xa1838d2a4d2015d8d15c3e6688bd1626d00d01dd",
+          "kind": "chainlink",
+          "label": "v-wmtUSDT NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.18633999629268,
+          "endRate": 1.1907201646568442,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:48.046Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x9396095980b6a44e2b57d237af84611c488b1d716ef01b4168005a9eb187f2c3",
+          "marketOracle": "0x606a4dd63ba4418e707b214e1817db6f00c6ee26",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0xa1838d2a4d2015d8d15c3e6688bd1626d00d01dd",
+              "explorerUrl": "https://etherscan.io/address/0xA1838d2A4d2015D8D15c3e6688bD1626d00d01dd#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "wFalconX",
+      "address": "0x4614f7a56a3eb83b2ff9fa4b4b9575b28fb68644",
+      "quote": null,
+      "reason": "The direct feed prices underlying Idle tranche 0xc26a6fa2c37b38e549a4a1807543801db684f99c rather than the held wrapper. The wrapper has no verified canonical conversion getter; using the tranche feed as a wrapper APR would skip that conversion.",
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x2a0b893471c785a1f0fda00df7fca578b703eef7ae7186d2429c2824b5212467",
+          "marketOracle": "0x52ea2c12734b5bb61e1edf52bb0f01d9206493fc",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x50449b3d1f5931d568a1951ee506a9534e7f7dff",
+              "explorerUrl": "https://etherscan.io/address/0x50449B3D1f5931d568A1951Ee506A9534e7f7dFf#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "wJAAA",
+      "address": "0x86b495e4cb00ab18ad94bfd7920479cc79e8ebfe",
+      "quote": null,
+      "reason": "The Chronicle adapter requires an authorized caller (NotTolled), does not expose description(), and its NAV denomination and wrapper conversion have not both been verified. Public latestRoundData observations are unavailable.",
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xb55c0ebe12c4af149ce74ba4d83ca847c3be6787921b36b51a4d98bd105163e2",
+          "marketOracle": "0x2e4eb0647fd1f9029499d41153a7cccb1ab5d886",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x5a4beeb8854442d69267c9a0a3a17be60fdded04",
+              "explorerUrl": "https://etherscan.io/address/0x5A4BEEB8854442D69267C9a0a3A17BE60fDded04#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "wmGLO",
+      "address": "0xb8d692e46d624b3c650282ed3011bf6d7b1db5e8",
+      "quote": null,
+      "reason": "The mGLO/USD feed observations are stale under the three-day savings freshness check, and the wrapped-token conversion has not been verified. No fresh 30-day intrinsic rate is inferred.",
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x74078d0416c5876d8c5a7a7425fc322377b4c7f80dc4d66e492dd7012b1d60b7",
+          "marketOracle": "0xc00c46f6f6abd02940eb92b7b8f094aa7bd0cfcb",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x59313b6ae481e39b8e7710c8c26dc0ada3c532ca",
+              "explorerUrl": "https://etherscan.io/address/0x59313b6ae481e39B8E7710C8C26dC0ada3C532Ca#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "WOUSD",
+      "address": "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+      "quote": {
+        "apr": 0.05774429950088185,
+        "estimated": true,
+        "note": "Past-month WOUSD intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses WOUSD canonical assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+          "kind": "erc4626",
+          "label": "WOUSD canonical assets per share",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 1.3197267637632062,
+          "endRate": 1.3259903279417873,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:48.215Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0xad656d430bb3d8c1469bf45c8ad4ebae1b04be04757c69fa424eec78d7b3f4dc",
+          "marketOracle": "0x7c65985c35181d51ef7571fa40211b57659b7d80",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+              "explorerUrl": "https://etherscan.io/address/0xD2af830E8CBdFed6CC11Bab697bB25496ed6FA62#readContract",
+              "isZeroAddress": false
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "wUSCC",
+      "address": "0xf458ad24b1de7c653e8471efb0b87710b316b7d9",
+      "quote": {
+        "apr": 0.009852971232773807,
+        "estimated": true,
+        "note": "Past-month wUSCC intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses wUSCC NAV / redemption-value feed; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
+        "source": {
+          "chain": "Ethereum",
+          "oracle": "0xaffd8f5578e8590665de561bde9e7badb99300d9",
+          "kind": "chainlink",
+          "label": "wUSCC NAV / redemption-value feed",
+          "blockNumber": "26586500",
+          "startBlockNumber": "26371184",
+          "startTimestamp": 1794153275,
+          "endTimestamp": 1796745275,
+          "startRate": 11.820952,
+          "endRate": 11.830525,
+          "windowDays": 30
+        },
+        "verifiedAt": "2026-12-08T15:54:48.290Z"
+      },
+      "reason": null,
+      "oracleReferences": [
+        {
+          "morphoMarketId": "0x96905763efe6da2cee9553fa567ef4daa8c4d057ce8d2973c26d424d5a59eb8a",
+          "marketOracle": "0x68066d2891254f1f3285cac0bb16b65b28ee3cab",
+          "components": {
+            "BASE_FEED_1": {
+              "address": "0xaffd8f5578e8590665de561bde9e7badb99300d9",
+              "explorerUrl": "https://etherscan.io/address/0xAfFd8F5578E8590665de561bdE9E7BAdb99300d9#readContract",
+              "isZeroAddress": false
+            },
+            "BASE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_1": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_FEED_2": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "BASE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            },
+            "QUOTE_VAULT": {
+              "address": "0x0000000000000000000000000000000000000000",
+              "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+              "isZeroAddress": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
