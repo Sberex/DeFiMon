@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796689099,
+  "asOfSec": 1796692734,
   "publicationStatus": "current",
   "methodologyVersion": "10.61",
   "grades": [
@@ -505,7 +505,7 @@
     {
       "id": "feusd-felix",
       "grade": "C",
-      "score": 59,
+      "score": 70,
       "ratingStatus": "rated"
     },
     {
@@ -516,7 +516,7 @@
     },
     {
       "id": "fliteusd-fluid",
-      "grade": "C-",
+      "grade": "D",
       "score": 48,
       "ratingStatus": "rated"
     },
@@ -601,7 +601,7 @@
     {
       "id": "gho-aave",
       "grade": "B-",
-      "score": 69,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
@@ -697,7 +697,7 @@
     {
       "id": "hyperusdca-hyperithm",
       "grade": "C-",
-      "score": 53,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -1008,7 +1008,7 @@
     },
     {
       "id": "paxg-paxos",
-      "grade": "A-",
+      "grade": "A",
       "score": 84,
       "ratingStatus": "rated"
     },
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1201,7 +1201,7 @@
     {
       "id": "sgho-aave",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -1326,7 +1326,7 @@
     },
     {
       "id": "stt-silvertimes",
-      "grade": "C",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -1338,7 +1338,7 @@
     },
     {
       "id": "stusds-sky",
-      "grade": "B-",
+      "grade": "C+",
       "score": 63,
       "ratingStatus": "rated"
     },
@@ -1447,7 +1447,7 @@
     {
       "id": "syrupusdc-maple",
       "grade": "C-",
-      "score": 52,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1501,7 +1501,7 @@
     {
       "id": "thusd-theo",
       "grade": "C-",
-      "score": 50,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -1531,7 +1531,7 @@
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 51,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1831,7 +1831,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 54,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -1939,7 +1939,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 52,
+      "score": 45,
       "ratingStatus": "rated"
     },
     {
@@ -2058,8 +2058,8 @@
     },
     {
       "id": "xaut-tether",
-      "grade": "B",
-      "score": 81,
+      "grade": "A-",
+      "score": 82,
       "ratingStatus": "rated"
     },
     {
@@ -2166,7 +2166,7 @@
     },
     {
       "id": "zarp-zarp",
-      "grade": "C",
+      "grade": "C-",
       "score": 53,
       "ratingStatus": "rated"
     },
