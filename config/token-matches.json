@@ -11689,7 +11689,8 @@
         "note": "One whole share converted to the verified underlying at both 30-day observation blocks. Uses the share redemption rate rather than the Morpho collateral/loan ratio; lending interest and rewards are separate.",
         "evidence": "https://etherscan.io/address/0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f#readContract"
       }
-    ]
+    ],
+    "monad": "0x2abc42250154752273a4560e875c858623f83ecc"
   },
   "armUSDCp": {
     "_category": "Savings stablecoin",
@@ -11791,19 +11792,35 @@
   },
   "kBTC": {
     "_category": "Other",
-    "ethereum": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98"
+    "ethereum": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+    "unichain": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+    "optimism": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+    "ink": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98"
   },
   "LBTC": {
     "_category": "Other",
-    "ethereum": "0x8236a87084f8b84306f72007f36f2618a5634494"
+    "ethereum": "0x8236a87084f8b84306f72007f36f2618a5634494",
+    "katana": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+    "stable": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+    "etherlink": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+    "swellchain": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+    "bsc": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+    "tac": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+    "berachain": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+    "base": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+    "sonic": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+    "corn": "0xecac9c5f704e954931349da37f60e39f515c11c1"
   },
   "LsETH": {
     "_category": "Other",
-    "ethereum": "0x8c1bed5b9a0928467c9b1341da1d7bd5e10b6549"
+    "ethereum": "0x8c1bed5b9a0928467c9b1341da1d7bd5e10b6549",
+    "base": "0xb29749498954a3a821ec37bde86e386df3ce30b6"
   },
   "mHyperBTC": {
     "_category": "Other",
-    "ethereum": "0xc8495eaff71d3a563b906295fcf2f685b1783085"
+    "ethereum": "0xc8495eaff71d3a563b906295fcf2f685b1783085",
+    "rootstock": "0x7f71f02ae0945364f658860d67dbc10c86ca3a3c",
+    "monad": "0xf7cf282ec810fded974f99c0163e792f432892bc"
   },
   "nFXCF": {
     "_category": "Savings stablecoin",
@@ -11820,7 +11837,8 @@
         "note": "Exact direct collateral-side feed from the verified Morpho market, read at current and 30-day-old blocks with metadata and observation freshness checks. Measures historical NAV growth, preserves losses, and excludes protocol incentives. Loan-side feeds and collateral/loan ratio changes are not used.",
         "evidence": "https://etherscan.io/address/0xa3b77ddb9c3e0f0c397625633fc202537f35017d#readContract"
       }
-    ]
+    ],
+    "plume-network": "0x066d10e240999aea6798b2e2ca0bdac2923cbdff"
   },
   "NGI+": {
     "_category": "Savings stablecoin",
@@ -11862,11 +11880,18 @@
   },
   "pufETH": {
     "_category": "Other",
-    "ethereum": "0xd9a442856c234a39a81a089c06451ebaa4306a72"
+    "ethereum": "0xd9a442856c234a39a81a089c06451ebaa4306a72",
+    "soneium": "0x6c460b2c6d6719562d5da43e5152b375e79b9a8b"
   },
   "rETH": {
     "_category": "Other",
-    "ethereum": "0xae78736cd615f374d3085123a210448e74fc6393"
+    "ethereum": "0xae78736cd615f374d3085123a210448e74fc6393",
+    "arbitrum": "0xec70dcb4a1efa46b8f2d97c310c9c4790ba5ffa8",
+    "optimism": "0x9bcef72be871e61ed4fbbc7630889bee758eb81d",
+    "ronin": "0x29c46e6f2a67872ad6b1dc04e1591934a96af62e",
+    "base": "0xb6fe221fe9eef5aba221c348ba20a1bf5e73624c",
+    "unichain": "0x94cac393f3444cef63a651ffc18497e7e8bd036a",
+    "polygon": "0x0266f4f08d82372cf0fcbccc0ff74309089c74d1"
   },
   "ROY-ST-apyUSD": {
     "_category": "Savings stablecoin",
@@ -11888,7 +11913,12 @@
   },
   "rswETH": {
     "_category": "Other",
-    "ethereum": "0xfae103dc9cf190ed75350761e95403b7b8afa6c0"
+    "ethereum": "0xfae103dc9cf190ed75350761e95403b7b8afa6c0",
+    "berachain": "0x850cdf416668210ed0c36bfff5d21921c7ada3b8",
+    "zircuit": "0xd8b29106d4cebad087c30b10c0e41baa3a9ea703",
+    "scroll": "0x89f17ab70cafb1468d633056161573efefea0713",
+    "swellchain": "0x18d33689ae5d02649a859a1cf16c9f0563975258",
+    "arbitrum": "0xb1fe27b32ffb5ce54e272c096547f1e86c19e72f"
   },
   "siUSD": {
     "_category": "Savings stablecoin",
@@ -11908,7 +11938,8 @@
   },
   "sPOL": {
     "_category": "Other",
-    "ethereum": "0x3b790d651e950497c7723d47b24e6f61534f7969"
+    "ethereum": "0x3b790d651e950497c7723d47b24e6f61534f7969",
+    "polygon": "0xd1cd49a08aef3af93457aec17c786c2b7f48ecd7"
   },
   "ssftUSD": {
     "_category": "Savings stablecoin",
@@ -11989,7 +12020,12 @@
   },
   "tBTC": {
     "_category": "Other",
-    "ethereum": "0x18084fba666a33d37592fa2633fd49a74dd93a88"
+    "ethereum": "0x18084fba666a33d37592fa2633fd49a74dd93a88",
+    "polygon": "0x236aa50979d5f3de3bd1eeb40e81137f22ab794b",
+    "optimism": "0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40",
+    "base": "0x236aa50979d5f3de3bd1eeb40e81137f22ab794b",
+    "bob": "0xbba2ef945d523c4e2608c9e1214c2cc64d4fc2e2",
+    "arbitrum": "0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40"
   },
   "Ultra_BTC": {
     "_category": "Other",
@@ -12091,11 +12127,81 @@
   },
   "weETH": {
     "_category": "Other",
-    "ethereum": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee"
+    "ethereum": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee",
+    "sonic": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+    "plasma": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+    "scroll": "0x01f0a31698c4d065659b9bdc21b3610292a1c506",
+    "optimism": "0x5a7facb970d094b6c7ff1df0ea68d99e6e73cbff",
+    "zksync": "0xc1fa6e2e8667d9be0ca938a54c7e0285e9df924a",
+    "avalanche": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+    "monad": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+    "base": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+    "berachain": "0x7dcc39b4d1c53cb31e1abc0e358b43987fef80f7",
+    "morph-l2": "0x7dcc39b4d1c53cb31e1abc0e358b43987fef80f7",
+    "swellchain": "0xa6cb988942610f6731e664379d15ffcfbf282b44",
+    "blast": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+    "mode": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+    "ink": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+    "stable": "0x60a08269e5f3406d8fd7892567d53188c7f75009",
+    "linea": "0x1bf74c010e6320bab11e2e5a532b5ac15e0b8aa6",
+    "bsc": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+    "unichain": "0x7dcc39b4d1c53cb31e1abc0e358b43987fef80f7",
+    "arbitrum": "0x35751007a407ca6feffe80b3cb397736d2cf4dbe"
   },
   "WETH": {
     "_category": "Other",
-    "ethereum": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+    "ethereum": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+    "stable": "0x783129e4d7ba0af0c896c239e57c06df379aae8c",
+    "taiko": "0xa51894664a773981c6c112c43ce576f315d5b1b6",
+    "moonriver": "0x576fde3f61b7c97e381c94e7a03dbc2e08af1111",
+    "canto": "0x5fd55a1b9fc24967c4db09c513c3ba0dfa7ff687",
+    "arbitrum-nova": "0x722e8bdd2ce80a4422e880164f2079488e115365",
+    "zksync": "0x5aea5775959fbc2557cc8789bc1bf90a239d9a91",
+    "polygon-zkevm": "0x4f9a0e7fd2bf6067db6994cf12e4495df938e6e9",
+    "wemix-network": "0x765277eebeca2e31912c9946eae1021199b39c61",
+    "base": "0x4200000000000000000000000000000000000006",
+    "linea": "0xe5d7c2a44ffddf6b295a15c148167daaaf5cf34f",
+    "scroll": "0x5300000000000000000000000000000000000004",
+    "mantle": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead1111",
+    "blast": "0x4300000000000000000000000000000000000004",
+    "mode": "0x4200000000000000000000000000000000000006",
+    "x-layer": "0x5a77f1443d16ee5761d310e38b62f77f726bc71c",
+    "sei-v2": "0x160345fc359604fc6e70e3c5facbde5f7a9342d8",
+    "world-chain": "0x4200000000000000000000000000000000000006",
+    "sonic": "0x50c42deacd8fc9773493ed674b675be577f2634b",
+    "abstract": "0x3439153eb7af838ad19d56e1571fbd09333c2809",
+    "soneium": "0x4200000000000000000000000000000000000006",
+    "unichain": "0x4200000000000000000000000000000000000006",
+    "etherlink": "0xfc24f770f94edbca6d6f885e12d4317320bcb401",
+    "manta-pacific": "0x0dc808adce2099a9f62aa87d9670745aba741746",
+    "monad": "0xee8c0e9f1bffb4eb878d8f15f368a02a35481242",
+    "megaeth": "0x4200000000000000000000000000000000000006",
+    "robinhood": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+    "aurora": "0xc9bdeed33cd01541e1eed10f90519d2c06fe3feb",
+    "fantom": "0x74b23882a30290451a17c44f4f05243b6b58c76d",
+    "gnosis": "0x6a023ccd1ff6f2045c3309768ead9e68f978f6e1",
+    "polygon": "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
+    "arbitrum": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+    "avalanche": "0x49d5c2bdffac6ce2bfdb6640f4f80f226bc10bab",
+    "cronos": "0xe44fd7fcb2b1581822d0c862b68222998a0c299a",
+    "harmony-shard-0": "0x6983d1e6def3690c4d616b13597a09e6193ea013",
+    "boba": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0000",
+    "bsc": "0x4db5a66e937a9f4473fa95b1caf1d1e1d62e29ea",
+    "ronin": "0xc99a6a985ed2cac1ef41640596c5a5f9f4e19ef5",
+    "celo": "0x122013fd7df1c6f636a5bb8f03108e876548b455",
+    "moonbeam": "0xfa9343c3897324496a05fc75abed6bac29f8a40f",
+    "telos": "0xa0fb8cd450c8fd3a11901876cd5f17eb47c6bc50",
+    "metis-andromeda": "0x420000000000000000000000000000000000000a",
+    "hoo-smart-chain": "0xa1588dc914e236bb5ae4208ce3081246f7a00193",
+    "oasis": "0x3223f17957ba502cbe71401d55a0db26e5f7c68f",
+    "fuse": "0xa722c13135930332eb3d749b2f0906559d2c5b99",
+    "kucoin-community-chain": "0xf55af137a98607f7ed2efefa4cd2dfe70e4253b1",
+    "elastos": "0x802c3e839e4fdb10af583e3e759239ec7703501e",
+    "iotex": "0x0258866edaf84d6081df17660357ab20a07d0c80",
+    "kardiachain": "0x1540020a94aa8bc189aa97639da213a4ca49d9a7",
+    "meter": "0x79a61d3a28f8c8537a3df63092927cfa1150fb3c",
+    "optimism": "0x4200000000000000000000000000000000000006",
+    "conflux": "0xa47f43de2f9623acb395ca4905746496d2014d57"
   },
   "wFalconX": {
     "_category": "Savings stablecoin",
@@ -12135,7 +12241,8 @@
   },
   "wstLINK": {
     "_category": "Other",
-    "ethereum": "0x911d86c72155c33993d594b0ec7e6206b4c803da"
+    "ethereum": "0x911d86c72155c33993d594b0ec7e6206b4c803da",
+    "arbitrum": "0x3106e2e148525b3db36795b04691d444c24972fb"
   },
   "wUSCC": {
     "_category": "Savings stablecoin",

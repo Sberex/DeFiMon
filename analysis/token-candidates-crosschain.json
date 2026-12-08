@@ -1,0 +1,2567 @@
+{
+  "checkedAt": "2026-12-08T17:19:17.243Z",
+  "scope": "Only the 52 assets added by analysis/token-candidates-import.json. Listing identities require the exact original Ethereum contract; names and symbols only select CMC records for subsequent contract verification.",
+  "sources": {
+    "coinGeckoList": "https://api.coingecko.com/api/v3/coins/list?include_platform=true",
+    "coinGeckoPlatforms": "https://api.coingecko.com/api/v3/asset_platforms",
+    "coinMarketCapMap": "https://api.coinmarketcap.com/data-api/v3/map/all?listing_status=active",
+    "coinMarketCapDetail": "https://api.coinmarketcap.com/data-api/v3/cryptocurrency/detail?id={id}",
+    "independentChainRegistry": "https://chainid.network/chains.json",
+    "bobChainEvidence": "https://github.com/wevm/viem/blob/main/src/chains/definitions/bob.ts"
+  },
+  "summary": {
+    "assetsChecked": 52,
+    "coinGeckoListingsScanned": 20954,
+    "coinMarketCapCatalogEntriesScanned": 7764,
+    "coinMarketCapDetailsChecked": 10,
+    "assetsWithMatchedListing": 22,
+    "assetsExpanded": 14,
+    "addressesAdded": 107,
+    "networksAddedToAssets": 63,
+    "conflictsSkipped": 0,
+    "excludedPlatformRecords": 26
+  },
+  "coverage": [
+    {
+      "group": "aguaUSDCgc",
+      "ethereumAddress": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+      "coinGecko": [
+        {
+          "id": "agua-global-carry-vault",
+          "name": "Agua Global Carry Vault",
+          "url": "https://www.coingecko.com/en/coins/agua-global-carry-vault"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "armUSDCp",
+      "ethereumAddress": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+      "coinGecko": [
+        {
+          "id": "wintermute-usdc-prime",
+          "name": "Wintermute USDC Prime",
+          "url": "https://www.coingecko.com/en/coins/wintermute-usdc-prime"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "armUSDTp",
+      "ethereumAddress": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+      "coinGecko": [
+        {
+          "id": "wintermute-usdt-prime",
+          "name": "Wintermute USDT Prime",
+          "url": "https://www.coingecko.com/en/coins/wintermute-usdt-prime"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "CARRY",
+      "ethereumAddress": "0xf05f7ab9b05d9dcf99b8e9bbae8e5e4a3201d004",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "CarryTradeUSDTRYLeverage",
+      "ethereumAddress": "0x2bf11d2e04bc40daa95c24b8b90ec4f5c57dd326",
+      "coinGecko": [
+        {
+          "id": "carry-trade-usdtry-leverage",
+          "name": "Morini CarryTradeUSDTRYLeverage Vault",
+          "url": "https://www.coingecko.com/en/coins/carry-trade-usdtry-leverage"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "cUSDOUSDC",
+      "ethereumAddress": "0x90455bd11ce8a67c57d467e634dc142b8e4105aa",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "dCOMP",
+      "ethereumAddress": "0x91d14789071e5e195ffc9f745348736677de3292",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "edgeUSDx",
+      "ethereumAddress": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "FXRP",
+      "ethereumAddress": "0xce6170ea245dc8d1f275a710a062b70f125f0110",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "hETH",
+      "ethereumAddress": "0x270b7748cdf8243bfe68face7230ef0fce695389",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "kBTC",
+      "ethereumAddress": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+      "coinGecko": [
+        {
+          "id": "kraken-wrapped-btc",
+          "name": "Kraken Wrapped BTC",
+          "url": "https://www.coingecko.com/en/coins/kraken-wrapped-btc"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 33513,
+          "name": "Kraken Wrapped Bitcoin",
+          "url": "https://coinmarketcap.com/currencies/kraken-wrapped-bitcoin/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "LBTC",
+      "ethereumAddress": "0x8236a87084f8b84306f72007f36f2618a5634494",
+      "coinGecko": [
+        {
+          "id": "lombard-staked-btc",
+          "name": "Lombard BTC",
+          "url": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 33652,
+          "name": "Lombard BTC",
+          "url": "https://coinmarketcap.com/currencies/lombard-staked-btc/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "LsETH",
+      "ethereumAddress": "0x8c1bed5b9a0928467c9b1341da1d7bd5e10b6549",
+      "coinGecko": [
+        {
+          "id": "liquid-staked-ethereum",
+          "name": "Liquid Staked ETH",
+          "url": "https://www.coingecko.com/en/coins/liquid-staked-ethereum"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 23782,
+          "name": "Liquid Staked ETH",
+          "url": "https://coinmarketcap.com/currencies/liquid-staked-eth/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "mHyperBTC",
+      "ethereumAddress": "0xc8495eaff71d3a563b906295fcf2f685b1783085",
+      "coinGecko": [
+        {
+          "id": "midas-hyperithm-btc",
+          "name": "Midas Hyperithm BTC",
+          "url": "https://www.coingecko.com/en/coins/midas-hyperithm-btc"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "nFXCF",
+      "ethereumAddress": "0x066d10e240999aea6798b2e2ca0bdac2923cbdff",
+      "coinGecko": [
+        {
+          "id": "nest-falconx-clo",
+          "name": "Nest FalconX CLO",
+          "url": "https://www.coingecko.com/en/coins/nest-falconx-clo"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "NGI+",
+      "ethereumAddress": "0xf252c5bd43907a6cab079e990845a37a7c5730d9",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "OETH",
+      "ethereumAddress": "0x856c4efb76c1d1ae02e20ceb03a2a6a08b0b8dc3",
+      "coinGecko": [
+        {
+          "id": "origin-ether",
+          "name": "Origin Ether",
+          "url": "https://www.coingecko.com/en/coins/origin-ether"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 24277,
+          "name": "Origin Ether",
+          "url": "https://coinmarketcap.com/currencies/origin-ether/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "PGNGI+",
+      "ethereumAddress": "0x0e6fce64d9e32ebf5d7cf3f6ded501415eca374c",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "pufETH",
+      "ethereumAddress": "0xd9a442856c234a39a81a089c06451ebaa4306a72",
+      "coinGecko": [
+        {
+          "id": "pufeth",
+          "name": "pufETH",
+          "url": "https://www.coingecko.com/en/coins/pufeth"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 29325,
+          "name": "pufETH",
+          "url": "https://coinmarketcap.com/currencies/pufeth/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "rETH",
+      "ethereumAddress": "0xae78736cd615f374d3085123a210448e74fc6393",
+      "coinGecko": [
+        {
+          "id": "rocket-pool-eth",
+          "name": "Rocket Pool ETH",
+          "url": "https://www.coingecko.com/en/coins/rocket-pool-eth"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 15060,
+          "name": "Rocket Pool ETH",
+          "url": "https://coinmarketcap.com/currencies/rocket-pool-eth/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "ROY-ST-apyUSD",
+      "ethereumAddress": "0xbd373c9d3d8976a4fecc504a93c768bbe8c3227c",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "rswETH",
+      "ethereumAddress": "0xfae103dc9cf190ed75350761e95403b7b8afa6c0",
+      "coinGecko": [
+        {
+          "id": "restaked-swell-eth",
+          "name": "Restaked Swell ETH",
+          "url": "https://www.coingecko.com/en/coins/restaked-swell-eth"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 29974,
+          "name": "Restaked Swell Ethereum",
+          "url": "https://coinmarketcap.com/currencies/restaked-swell-ethereum/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "siUSD",
+      "ethereumAddress": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "sPOL",
+      "ethereumAddress": "0x3b790d651e950497c7723d47b24e6f61534f7969",
+      "coinGecko": [
+        {
+          "id": "spol",
+          "name": "sPOL",
+          "url": "https://www.coingecko.com/en/coins/spol"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "ssftUSD",
+      "ethereumAddress": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "stakedao-crvfrxUSD",
+      "ethereumAddress": "0x728c3b9eb722f7afc17f0d26a80d625c53059086",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "stakedao-frxsUSDS",
+      "ethereumAddress": "0x62923a64d7940be920fd5cdc27873ab8eec59f9f",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "stakedao-frxSVUSD",
+      "ethereumAddress": "0x31855058e9bf9007844ff990cbe83e10206fd39d",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "stakedao-frxUsDOLA",
+      "ethereumAddress": "0x12d706f0adff3be5d9fa119424a85388fecd6960",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "stakedao-sfrxUSD2",
+      "ethereumAddress": "0xf028993841dfa9373e3028f78084062890a1b167",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "stakedao-USGfrxUSD",
+      "ethereumAddress": "0xc298eca903aefc64c25632b7c42f26dd83022b51",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "stBRL",
+      "ethereumAddress": "0xdab276f6e19ccc54ca5aaa2645a94087ca776a3f",
+      "coinGecko": [
+        {
+          "id": "staked-tenbin-brazilian-real",
+          "name": "Staked Tenbin Brazilian Real",
+          "url": "https://www.coingecko.com/en/coins/staked-tenbin-brazilian-real"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "StockMarketTRBasisTrade",
+      "ethereumAddress": "0x827ce7e8e35861d9ac7fe002755767b695a5594a",
+      "coinGecko": [
+        {
+          "id": "morini-stock-market-tr-basis-trade-vault",
+          "name": "Morini StockMarketTRBasisTrade Vault",
+          "url": "https://www.coingecko.com/en/coins/morini-stock-market-tr-basis-trade-vault"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "sUSDfr",
+      "ethereumAddress": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
+      "coinGecko": [
+        {
+          "id": "staked-forest-road-usdfr",
+          "name": "Staked Forest Road USDfr",
+          "url": "https://www.coingecko.com/en/coins/staked-forest-road-usdfr"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "tBTC",
+      "ethereumAddress": "0x18084fba666a33d37592fa2633fd49a74dd93a88",
+      "coinGecko": [
+        {
+          "id": "tbtc",
+          "name": "tBTC",
+          "url": "https://www.coingecko.com/en/coins/tbtc"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 26133,
+          "name": "tBTC",
+          "url": "https://coinmarketcap.com/currencies/tbtc-token/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "Ultra_BTC",
+      "ethereumAddress": "0x472425cc95be779126afa4aa17980210d299914f",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "Ultra_USD",
+      "ethereumAddress": "0x546329a16dcedc46e93f7b03a65f49a84700bca1",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "USD3l",
+      "ethereumAddress": "0xdf697c55f0d696ca9e3e624cd52d8186c6745904",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "USPC",
+      "ethereumAddress": "0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "v-wmtUSDC",
+      "ethereumAddress": "0xf65460b84c13eeb911303336ab0f9d63cc79839f",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "v-wmtUSDT",
+      "ethereumAddress": "0x82c3c0f95f2b7b6b1f0d2c9ba2334a2aff66d0c1",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "v-wmtWBTC",
+      "ethereumAddress": "0x7d7f0fc27e53239e8e50de461d2a544917ab4366",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "weETH",
+      "ethereumAddress": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee",
+      "coinGecko": [
+        {
+          "id": "wrapped-eeth",
+          "name": "Wrapped eETH",
+          "url": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 28695,
+          "name": "Wrapped eETH",
+          "url": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "WETH",
+      "ethereumAddress": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "coinGecko": [
+        {
+          "id": "weth",
+          "name": "WETH",
+          "url": "https://www.coingecko.com/en/coins/weth"
+        }
+      ],
+      "coinMarketCap": [
+        {
+          "id": 2396,
+          "name": "WETH",
+          "url": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "wFalconX",
+      "ethereumAddress": "0x4614f7a56a3eb83b2ff9fa4b4b9575b28fb68644",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "wJAAA",
+      "ethereumAddress": "0x86b495e4cb00ab18ad94bfd7920479cc79e8ebfe",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "wmGLO",
+      "ethereumAddress": "0xb8d692e46d624b3c650282ed3011bf6d7b1db5e8",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "WOUSD",
+      "ethereumAddress": "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+      "coinGecko": [
+        {
+          "id": "wrapped-ousd",
+          "name": "Wrapped OUSD",
+          "url": "https://www.coingecko.com/en/coins/wrapped-ousd"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "wsBTCD",
+      "ethereumAddress": "0x7548cddb59182bc536e79496ee9cc35b6d5627b8",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "wsBTCD#ethereum-ec1c5a04",
+      "ethereumAddress": "0xec1c5a043a6eb6453ef29eddb0ea428eb5a4ce85",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    },
+    {
+      "group": "wstLINK",
+      "ethereumAddress": "0x911d86c72155c33993d594b0ec7e6206b4c803da",
+      "coinGecko": [
+        {
+          "id": "wrapped-staked-link",
+          "name": "Wrapped Staked LINK",
+          "url": "https://www.coingecko.com/en/coins/wrapped-staked-link"
+        }
+      ],
+      "coinMarketCap": [],
+      "result": "Exact Ethereum contract matched"
+    },
+    {
+      "group": "wUSCC",
+      "ethereumAddress": "0xf458ad24b1de7c653e8471efb0b87710b316b7d9",
+      "coinGecko": [],
+      "coinMarketCap": [],
+      "result": "No exact Ethereum-contract listing found in the public catalog checks"
+    }
+  ],
+  "additions": [
+    {
+      "group": "aguaUSDCgc",
+      "network": "monad",
+      "address": "0x2abc42250154752273a4560e875c858623f83ecc",
+      "sources": [
+        {
+          "group": "aguaUSDCgc",
+          "network": "monad",
+          "address": "0x2abc42250154752273a4560e875c858623f83ecc",
+          "provider": "CoinGecko",
+          "assetId": "agua-global-carry-vault",
+          "sourceUrl": "https://www.coingecko.com/en/coins/agua-global-carry-vault"
+        }
+      ]
+    },
+    {
+      "group": "kBTC",
+      "network": "unichain",
+      "address": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+      "sources": [
+        {
+          "group": "kBTC",
+          "network": "unichain",
+          "address": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+          "provider": "CoinGecko",
+          "assetId": "kraken-wrapped-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/kraken-wrapped-btc"
+        }
+      ]
+    },
+    {
+      "group": "kBTC",
+      "network": "optimism",
+      "address": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+      "sources": [
+        {
+          "group": "kBTC",
+          "network": "optimism",
+          "address": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+          "provider": "CoinGecko",
+          "assetId": "kraken-wrapped-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/kraken-wrapped-btc"
+        },
+        {
+          "group": "kBTC",
+          "network": "optimism",
+          "address": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+          "provider": "CoinMarketCap",
+          "assetId": "33513",
+          "sourceUrl": "https://coinmarketcap.com/currencies/kraken-wrapped-bitcoin/"
+        }
+      ]
+    },
+    {
+      "group": "kBTC",
+      "network": "ink",
+      "address": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+      "sources": [
+        {
+          "group": "kBTC",
+          "network": "ink",
+          "address": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
+          "provider": "CoinGecko",
+          "assetId": "kraken-wrapped-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/kraken-wrapped-btc"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "katana",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "katana",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "stable",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "stable",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "etherlink",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "etherlink",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "swellchain",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "swellchain",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "bsc",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "bsc",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        },
+        {
+          "group": "LBTC",
+          "network": "bsc",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinMarketCap",
+          "assetId": "33652",
+          "sourceUrl": "https://coinmarketcap.com/currencies/lombard-staked-btc/"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "tac",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "tac",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "berachain",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "berachain",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "base",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "base",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        },
+        {
+          "group": "LBTC",
+          "network": "base",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinMarketCap",
+          "assetId": "33652",
+          "sourceUrl": "https://coinmarketcap.com/currencies/lombard-staked-btc/"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "sonic",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "sonic",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        }
+      ]
+    },
+    {
+      "group": "LBTC",
+      "network": "corn",
+      "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+      "sources": [
+        {
+          "group": "LBTC",
+          "network": "corn",
+          "address": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+          "provider": "CoinGecko",
+          "assetId": "lombard-staked-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/lombard-staked-btc"
+        }
+      ]
+    },
+    {
+      "group": "LsETH",
+      "network": "base",
+      "address": "0xb29749498954a3a821ec37bde86e386df3ce30b6",
+      "sources": [
+        {
+          "group": "LsETH",
+          "network": "base",
+          "address": "0xb29749498954a3a821ec37bde86e386df3ce30b6",
+          "provider": "CoinGecko",
+          "assetId": "liquid-staked-ethereum",
+          "sourceUrl": "https://www.coingecko.com/en/coins/liquid-staked-ethereum"
+        },
+        {
+          "group": "LsETH",
+          "network": "base",
+          "address": "0xb29749498954a3a821ec37bde86e386df3ce30b6",
+          "provider": "CoinMarketCap",
+          "assetId": "23782",
+          "sourceUrl": "https://coinmarketcap.com/currencies/liquid-staked-eth/"
+        }
+      ]
+    },
+    {
+      "group": "mHyperBTC",
+      "network": "rootstock",
+      "address": "0x7f71f02ae0945364f658860d67dbc10c86ca3a3c",
+      "sources": [
+        {
+          "group": "mHyperBTC",
+          "network": "rootstock",
+          "address": "0x7f71f02ae0945364f658860d67dbc10c86ca3a3c",
+          "provider": "CoinGecko",
+          "assetId": "midas-hyperithm-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/midas-hyperithm-btc"
+        }
+      ]
+    },
+    {
+      "group": "mHyperBTC",
+      "network": "monad",
+      "address": "0xf7cf282ec810fded974f99c0163e792f432892bc",
+      "sources": [
+        {
+          "group": "mHyperBTC",
+          "network": "monad",
+          "address": "0xf7cf282ec810fded974f99c0163e792f432892bc",
+          "provider": "CoinGecko",
+          "assetId": "midas-hyperithm-btc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/midas-hyperithm-btc"
+        }
+      ]
+    },
+    {
+      "group": "nFXCF",
+      "network": "plume-network",
+      "address": "0x066d10e240999aea6798b2e2ca0bdac2923cbdff",
+      "sources": [
+        {
+          "group": "nFXCF",
+          "network": "plume-network",
+          "address": "0x066d10e240999aea6798b2e2ca0bdac2923cbdff",
+          "provider": "CoinGecko",
+          "assetId": "nest-falconx-clo",
+          "sourceUrl": "https://www.coingecko.com/en/coins/nest-falconx-clo"
+        }
+      ]
+    },
+    {
+      "group": "pufETH",
+      "network": "soneium",
+      "address": "0x6c460b2c6d6719562d5da43e5152b375e79b9a8b",
+      "sources": [
+        {
+          "group": "pufETH",
+          "network": "soneium",
+          "address": "0x6c460b2c6d6719562d5da43e5152b375e79b9a8b",
+          "provider": "CoinGecko",
+          "assetId": "pufeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/pufeth"
+        }
+      ]
+    },
+    {
+      "group": "rETH",
+      "network": "arbitrum",
+      "address": "0xec70dcb4a1efa46b8f2d97c310c9c4790ba5ffa8",
+      "sources": [
+        {
+          "group": "rETH",
+          "network": "arbitrum",
+          "address": "0xec70dcb4a1efa46b8f2d97c310c9c4790ba5ffa8",
+          "provider": "CoinGecko",
+          "assetId": "rocket-pool-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/rocket-pool-eth"
+        }
+      ]
+    },
+    {
+      "group": "rETH",
+      "network": "optimism",
+      "address": "0x9bcef72be871e61ed4fbbc7630889bee758eb81d",
+      "sources": [
+        {
+          "group": "rETH",
+          "network": "optimism",
+          "address": "0x9bcef72be871e61ed4fbbc7630889bee758eb81d",
+          "provider": "CoinGecko",
+          "assetId": "rocket-pool-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/rocket-pool-eth"
+        },
+        {
+          "group": "rETH",
+          "network": "optimism",
+          "address": "0x9bcef72be871e61ed4fbbc7630889bee758eb81d",
+          "provider": "CoinMarketCap",
+          "assetId": "15060",
+          "sourceUrl": "https://coinmarketcap.com/currencies/rocket-pool-eth/"
+        }
+      ]
+    },
+    {
+      "group": "rETH",
+      "network": "ronin",
+      "address": "0x29c46e6f2a67872ad6b1dc04e1591934a96af62e",
+      "sources": [
+        {
+          "group": "rETH",
+          "network": "ronin",
+          "address": "0x29c46e6f2a67872ad6b1dc04e1591934a96af62e",
+          "provider": "CoinGecko",
+          "assetId": "rocket-pool-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/rocket-pool-eth"
+        }
+      ]
+    },
+    {
+      "group": "rETH",
+      "network": "base",
+      "address": "0xb6fe221fe9eef5aba221c348ba20a1bf5e73624c",
+      "sources": [
+        {
+          "group": "rETH",
+          "network": "base",
+          "address": "0xb6fe221fe9eef5aba221c348ba20a1bf5e73624c",
+          "provider": "CoinGecko",
+          "assetId": "rocket-pool-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/rocket-pool-eth"
+        }
+      ]
+    },
+    {
+      "group": "rETH",
+      "network": "unichain",
+      "address": "0x94cac393f3444cef63a651ffc18497e7e8bd036a",
+      "sources": [
+        {
+          "group": "rETH",
+          "network": "unichain",
+          "address": "0x94cac393f3444cef63a651ffc18497e7e8bd036a",
+          "provider": "CoinGecko",
+          "assetId": "rocket-pool-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/rocket-pool-eth"
+        }
+      ]
+    },
+    {
+      "group": "rETH",
+      "network": "polygon",
+      "address": "0x0266f4f08d82372cf0fcbccc0ff74309089c74d1",
+      "sources": [
+        {
+          "group": "rETH",
+          "network": "polygon",
+          "address": "0x0266f4f08d82372cf0fcbccc0ff74309089c74d1",
+          "provider": "CoinGecko",
+          "assetId": "rocket-pool-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/rocket-pool-eth"
+        }
+      ]
+    },
+    {
+      "group": "rswETH",
+      "network": "berachain",
+      "address": "0x850cdf416668210ed0c36bfff5d21921c7ada3b8",
+      "sources": [
+        {
+          "group": "rswETH",
+          "network": "berachain",
+          "address": "0x850cdf416668210ed0c36bfff5d21921c7ada3b8",
+          "provider": "CoinGecko",
+          "assetId": "restaked-swell-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/restaked-swell-eth"
+        }
+      ]
+    },
+    {
+      "group": "rswETH",
+      "network": "zircuit",
+      "address": "0xd8b29106d4cebad087c30b10c0e41baa3a9ea703",
+      "sources": [
+        {
+          "group": "rswETH",
+          "network": "zircuit",
+          "address": "0xd8b29106d4cebad087c30b10c0e41baa3a9ea703",
+          "provider": "CoinGecko",
+          "assetId": "restaked-swell-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/restaked-swell-eth"
+        }
+      ]
+    },
+    {
+      "group": "rswETH",
+      "network": "scroll",
+      "address": "0x89f17ab70cafb1468d633056161573efefea0713",
+      "sources": [
+        {
+          "group": "rswETH",
+          "network": "scroll",
+          "address": "0x89f17ab70cafb1468d633056161573efefea0713",
+          "provider": "CoinGecko",
+          "assetId": "restaked-swell-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/restaked-swell-eth"
+        }
+      ]
+    },
+    {
+      "group": "rswETH",
+      "network": "swellchain",
+      "address": "0x18d33689ae5d02649a859a1cf16c9f0563975258",
+      "sources": [
+        {
+          "group": "rswETH",
+          "network": "swellchain",
+          "address": "0x18d33689ae5d02649a859a1cf16c9f0563975258",
+          "provider": "CoinGecko",
+          "assetId": "restaked-swell-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/restaked-swell-eth"
+        }
+      ]
+    },
+    {
+      "group": "rswETH",
+      "network": "arbitrum",
+      "address": "0xb1fe27b32ffb5ce54e272c096547f1e86c19e72f",
+      "sources": [
+        {
+          "group": "rswETH",
+          "network": "arbitrum",
+          "address": "0xb1fe27b32ffb5ce54e272c096547f1e86c19e72f",
+          "provider": "CoinGecko",
+          "assetId": "restaked-swell-eth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/restaked-swell-eth"
+        }
+      ]
+    },
+    {
+      "group": "sPOL",
+      "network": "polygon",
+      "address": "0xd1cd49a08aef3af93457aec17c786c2b7f48ecd7",
+      "sources": [
+        {
+          "group": "sPOL",
+          "network": "polygon",
+          "address": "0xd1cd49a08aef3af93457aec17c786c2b7f48ecd7",
+          "provider": "CoinGecko",
+          "assetId": "spol",
+          "sourceUrl": "https://www.coingecko.com/en/coins/spol"
+        }
+      ]
+    },
+    {
+      "group": "tBTC",
+      "network": "polygon",
+      "address": "0x236aa50979d5f3de3bd1eeb40e81137f22ab794b",
+      "sources": [
+        {
+          "group": "tBTC",
+          "network": "polygon",
+          "address": "0x236aa50979d5f3de3bd1eeb40e81137f22ab794b",
+          "provider": "CoinGecko",
+          "assetId": "tbtc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/tbtc"
+        },
+        {
+          "group": "tBTC",
+          "network": "polygon",
+          "address": "0x236aa50979d5f3de3bd1eeb40e81137f22ab794b",
+          "provider": "CoinMarketCap",
+          "assetId": "26133",
+          "sourceUrl": "https://coinmarketcap.com/currencies/tbtc-token/"
+        }
+      ]
+    },
+    {
+      "group": "tBTC",
+      "network": "optimism",
+      "address": "0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40",
+      "sources": [
+        {
+          "group": "tBTC",
+          "network": "optimism",
+          "address": "0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40",
+          "provider": "CoinGecko",
+          "assetId": "tbtc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/tbtc"
+        },
+        {
+          "group": "tBTC",
+          "network": "optimism",
+          "address": "0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40",
+          "provider": "CoinMarketCap",
+          "assetId": "26133",
+          "sourceUrl": "https://coinmarketcap.com/currencies/tbtc-token/"
+        }
+      ]
+    },
+    {
+      "group": "tBTC",
+      "network": "base",
+      "address": "0x236aa50979d5f3de3bd1eeb40e81137f22ab794b",
+      "sources": [
+        {
+          "group": "tBTC",
+          "network": "base",
+          "address": "0x236aa50979d5f3de3bd1eeb40e81137f22ab794b",
+          "provider": "CoinGecko",
+          "assetId": "tbtc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/tbtc"
+        },
+        {
+          "group": "tBTC",
+          "network": "base",
+          "address": "0x236aa50979d5f3de3bd1eeb40e81137f22ab794b",
+          "provider": "CoinMarketCap",
+          "assetId": "26133",
+          "sourceUrl": "https://coinmarketcap.com/currencies/tbtc-token/"
+        }
+      ]
+    },
+    {
+      "group": "tBTC",
+      "network": "bob",
+      "address": "0xbba2ef945d523c4e2608c9e1214c2cc64d4fc2e2",
+      "sources": [
+        {
+          "group": "tBTC",
+          "network": "bob",
+          "address": "0xbba2ef945d523c4e2608c9e1214c2cc64d4fc2e2",
+          "provider": "CoinGecko",
+          "assetId": "tbtc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/tbtc"
+        }
+      ]
+    },
+    {
+      "group": "tBTC",
+      "network": "arbitrum",
+      "address": "0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40",
+      "sources": [
+        {
+          "group": "tBTC",
+          "network": "arbitrum",
+          "address": "0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40",
+          "provider": "CoinGecko",
+          "assetId": "tbtc",
+          "sourceUrl": "https://www.coingecko.com/en/coins/tbtc"
+        },
+        {
+          "group": "tBTC",
+          "network": "arbitrum",
+          "address": "0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40",
+          "provider": "CoinMarketCap",
+          "assetId": "26133",
+          "sourceUrl": "https://coinmarketcap.com/currencies/tbtc-token/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "sonic",
+      "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "sonic",
+          "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "plasma",
+      "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "plasma",
+          "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "scroll",
+      "address": "0x01f0a31698c4d065659b9bdc21b3610292a1c506",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "scroll",
+          "address": "0x01f0a31698c4d065659b9bdc21b3610292a1c506",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        },
+        {
+          "group": "weETH",
+          "network": "scroll",
+          "address": "0x01f0a31698c4d065659b9bdc21b3610292a1c506",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "optimism",
+      "address": "0x5a7facb970d094b6c7ff1df0ea68d99e6e73cbff",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "optimism",
+          "address": "0x5a7facb970d094b6c7ff1df0ea68d99e6e73cbff",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        },
+        {
+          "group": "weETH",
+          "network": "optimism",
+          "address": "0x5a7facb970d094b6c7ff1df0ea68d99e6e73cbff",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "zksync",
+      "address": "0xc1fa6e2e8667d9be0ca938a54c7e0285e9df924a",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "zksync",
+          "address": "0xc1fa6e2e8667d9be0ca938a54c7e0285e9df924a",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        },
+        {
+          "group": "weETH",
+          "network": "zksync",
+          "address": "0xc1fa6e2e8667d9be0ca938a54c7e0285e9df924a",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "avalanche",
+      "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "avalanche",
+          "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "monad",
+      "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "monad",
+          "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "base",
+      "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "base",
+          "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        },
+        {
+          "group": "weETH",
+          "network": "base",
+          "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "berachain",
+      "address": "0x7dcc39b4d1c53cb31e1abc0e358b43987fef80f7",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "berachain",
+          "address": "0x7dcc39b4d1c53cb31e1abc0e358b43987fef80f7",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "morph-l2",
+      "address": "0x7dcc39b4d1c53cb31e1abc0e358b43987fef80f7",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "morph-l2",
+          "address": "0x7dcc39b4d1c53cb31e1abc0e358b43987fef80f7",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "swellchain",
+      "address": "0xa6cb988942610f6731e664379d15ffcfbf282b44",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "swellchain",
+          "address": "0xa6cb988942610f6731e664379d15ffcfbf282b44",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "blast",
+      "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "blast",
+          "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        },
+        {
+          "group": "weETH",
+          "network": "blast",
+          "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "mode",
+      "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "mode",
+          "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        },
+        {
+          "group": "weETH",
+          "network": "mode",
+          "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "ink",
+      "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "ink",
+          "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "stable",
+      "address": "0x60a08269e5f3406d8fd7892567d53188c7f75009",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "stable",
+          "address": "0x60a08269e5f3406d8fd7892567d53188c7f75009",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        },
+        {
+          "group": "weETH",
+          "network": "stable",
+          "address": "0x60a08269e5f3406d8fd7892567d53188c7f75009",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "linea",
+      "address": "0x1bf74c010e6320bab11e2e5a532b5ac15e0b8aa6",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "linea",
+          "address": "0x1bf74c010e6320bab11e2e5a532b5ac15e0b8aa6",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        },
+        {
+          "group": "weETH",
+          "network": "linea",
+          "address": "0x1bf74c010e6320bab11e2e5a532b5ac15e0b8aa6",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "bsc",
+      "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "bsc",
+          "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        },
+        {
+          "group": "weETH",
+          "network": "bsc",
+          "address": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "unichain",
+      "address": "0x7dcc39b4d1c53cb31e1abc0e358b43987fef80f7",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "unichain",
+          "address": "0x7dcc39b4d1c53cb31e1abc0e358b43987fef80f7",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-eeth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-eeth"
+        }
+      ]
+    },
+    {
+      "group": "weETH",
+      "network": "arbitrum",
+      "address": "0x35751007a407ca6feffe80b3cb397736d2cf4dbe",
+      "sources": [
+        {
+          "group": "weETH",
+          "network": "arbitrum",
+          "address": "0x35751007a407ca6feffe80b3cb397736d2cf4dbe",
+          "provider": "CoinMarketCap",
+          "assetId": "28695",
+          "sourceUrl": "https://coinmarketcap.com/currencies/wrapped-eeth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "stable",
+      "address": "0x783129e4d7ba0af0c896c239e57c06df379aae8c",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "stable",
+          "address": "0x783129e4d7ba0af0c896c239e57c06df379aae8c",
+          "provider": "CoinGecko",
+          "assetId": "weth",
+          "sourceUrl": "https://www.coingecko.com/en/coins/weth"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "taiko",
+      "address": "0xa51894664a773981c6c112c43ce576f315d5b1b6",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "taiko",
+          "address": "0xa51894664a773981c6c112c43ce576f315d5b1b6",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "moonriver",
+      "address": "0x576fde3f61b7c97e381c94e7a03dbc2e08af1111",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "moonriver",
+          "address": "0x576fde3f61b7c97e381c94e7a03dbc2e08af1111",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "canto",
+      "address": "0x5fd55a1b9fc24967c4db09c513c3ba0dfa7ff687",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "canto",
+          "address": "0x5fd55a1b9fc24967c4db09c513c3ba0dfa7ff687",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "arbitrum-nova",
+      "address": "0x722e8bdd2ce80a4422e880164f2079488e115365",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "arbitrum-nova",
+          "address": "0x722e8bdd2ce80a4422e880164f2079488e115365",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "zksync",
+      "address": "0x5aea5775959fbc2557cc8789bc1bf90a239d9a91",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "zksync",
+          "address": "0x5aea5775959fbc2557cc8789bc1bf90a239d9a91",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "polygon-zkevm",
+      "address": "0x4f9a0e7fd2bf6067db6994cf12e4495df938e6e9",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "polygon-zkevm",
+          "address": "0x4f9a0e7fd2bf6067db6994cf12e4495df938e6e9",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "wemix-network",
+      "address": "0x765277eebeca2e31912c9946eae1021199b39c61",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "wemix-network",
+          "address": "0x765277eebeca2e31912c9946eae1021199b39c61",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "base",
+      "address": "0x4200000000000000000000000000000000000006",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "base",
+          "address": "0x4200000000000000000000000000000000000006",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "linea",
+      "address": "0xe5d7c2a44ffddf6b295a15c148167daaaf5cf34f",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "linea",
+          "address": "0xe5d7c2a44ffddf6b295a15c148167daaaf5cf34f",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "scroll",
+      "address": "0x5300000000000000000000000000000000000004",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "scroll",
+          "address": "0x5300000000000000000000000000000000000004",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "mantle",
+      "address": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead1111",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "mantle",
+          "address": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead1111",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "blast",
+      "address": "0x4300000000000000000000000000000000000004",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "blast",
+          "address": "0x4300000000000000000000000000000000000004",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "mode",
+      "address": "0x4200000000000000000000000000000000000006",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "mode",
+          "address": "0x4200000000000000000000000000000000000006",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "x-layer",
+      "address": "0x5a77f1443d16ee5761d310e38b62f77f726bc71c",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "x-layer",
+          "address": "0x5a77f1443d16ee5761d310e38b62f77f726bc71c",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "sei-v2",
+      "address": "0x160345fc359604fc6e70e3c5facbde5f7a9342d8",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "sei-v2",
+          "address": "0x160345fc359604fc6e70e3c5facbde5f7a9342d8",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "world-chain",
+      "address": "0x4200000000000000000000000000000000000006",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "world-chain",
+          "address": "0x4200000000000000000000000000000000000006",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "sonic",
+      "address": "0x50c42deacd8fc9773493ed674b675be577f2634b",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "sonic",
+          "address": "0x50c42deacd8fc9773493ed674b675be577f2634b",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "abstract",
+      "address": "0x3439153eb7af838ad19d56e1571fbd09333c2809",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "abstract",
+          "address": "0x3439153eb7af838ad19d56e1571fbd09333c2809",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "soneium",
+      "address": "0x4200000000000000000000000000000000000006",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "soneium",
+          "address": "0x4200000000000000000000000000000000000006",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "unichain",
+      "address": "0x4200000000000000000000000000000000000006",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "unichain",
+          "address": "0x4200000000000000000000000000000000000006",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "etherlink",
+      "address": "0xfc24f770f94edbca6d6f885e12d4317320bcb401",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "etherlink",
+          "address": "0xfc24f770f94edbca6d6f885e12d4317320bcb401",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "manta-pacific",
+      "address": "0x0dc808adce2099a9f62aa87d9670745aba741746",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "manta-pacific",
+          "address": "0x0dc808adce2099a9f62aa87d9670745aba741746",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "monad",
+      "address": "0xee8c0e9f1bffb4eb878d8f15f368a02a35481242",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "monad",
+          "address": "0xee8c0e9f1bffb4eb878d8f15f368a02a35481242",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "megaeth",
+      "address": "0x4200000000000000000000000000000000000006",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "megaeth",
+          "address": "0x4200000000000000000000000000000000000006",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "robinhood",
+      "address": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "robinhood",
+          "address": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "aurora",
+      "address": "0xc9bdeed33cd01541e1eed10f90519d2c06fe3feb",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "aurora",
+          "address": "0xc9bdeed33cd01541e1eed10f90519d2c06fe3feb",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "fantom",
+      "address": "0x74b23882a30290451a17c44f4f05243b6b58c76d",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "fantom",
+          "address": "0x74b23882a30290451a17c44f4f05243b6b58c76d",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "gnosis",
+      "address": "0x6a023ccd1ff6f2045c3309768ead9e68f978f6e1",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "gnosis",
+          "address": "0x6a023ccd1ff6f2045c3309768ead9e68f978f6e1",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "polygon",
+      "address": "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "polygon",
+          "address": "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "arbitrum",
+      "address": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "arbitrum",
+          "address": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "avalanche",
+      "address": "0x49d5c2bdffac6ce2bfdb6640f4f80f226bc10bab",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "avalanche",
+          "address": "0x49d5c2bdffac6ce2bfdb6640f4f80f226bc10bab",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "cronos",
+      "address": "0xe44fd7fcb2b1581822d0c862b68222998a0c299a",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "cronos",
+          "address": "0xe44fd7fcb2b1581822d0c862b68222998a0c299a",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "harmony-shard-0",
+      "address": "0x6983d1e6def3690c4d616b13597a09e6193ea013",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "harmony-shard-0",
+          "address": "0x6983d1e6def3690c4d616b13597a09e6193ea013",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "boba",
+      "address": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0000",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "boba",
+          "address": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0000",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "bsc",
+      "address": "0x4db5a66e937a9f4473fa95b1caf1d1e1d62e29ea",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "bsc",
+          "address": "0x4db5a66e937a9f4473fa95b1caf1d1e1d62e29ea",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "ronin",
+      "address": "0xc99a6a985ed2cac1ef41640596c5a5f9f4e19ef5",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "ronin",
+          "address": "0xc99a6a985ed2cac1ef41640596c5a5f9f4e19ef5",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "celo",
+      "address": "0x122013fd7df1c6f636a5bb8f03108e876548b455",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "celo",
+          "address": "0x122013fd7df1c6f636a5bb8f03108e876548b455",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "moonbeam",
+      "address": "0xfa9343c3897324496a05fc75abed6bac29f8a40f",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "moonbeam",
+          "address": "0xfa9343c3897324496a05fc75abed6bac29f8a40f",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "telos",
+      "address": "0xa0fb8cd450c8fd3a11901876cd5f17eb47c6bc50",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "telos",
+          "address": "0xa0fb8cd450c8fd3a11901876cd5f17eb47c6bc50",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "metis-andromeda",
+      "address": "0x420000000000000000000000000000000000000a",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "metis-andromeda",
+          "address": "0x420000000000000000000000000000000000000a",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "hoo-smart-chain",
+      "address": "0xa1588dc914e236bb5ae4208ce3081246f7a00193",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "hoo-smart-chain",
+          "address": "0xa1588dc914e236bb5ae4208ce3081246f7a00193",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "oasis",
+      "address": "0x3223f17957ba502cbe71401d55a0db26e5f7c68f",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "oasis",
+          "address": "0x3223f17957ba502cbe71401d55a0db26e5f7c68f",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "fuse",
+      "address": "0xa722c13135930332eb3d749b2f0906559d2c5b99",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "fuse",
+          "address": "0xa722c13135930332eb3d749b2f0906559d2c5b99",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "kucoin-community-chain",
+      "address": "0xf55af137a98607f7ed2efefa4cd2dfe70e4253b1",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "kucoin-community-chain",
+          "address": "0xf55af137a98607f7ed2efefa4cd2dfe70e4253b1",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "elastos",
+      "address": "0x802c3e839e4fdb10af583e3e759239ec7703501e",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "elastos",
+          "address": "0x802c3e839e4fdb10af583e3e759239ec7703501e",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "iotex",
+      "address": "0x0258866edaf84d6081df17660357ab20a07d0c80",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "iotex",
+          "address": "0x0258866edaf84d6081df17660357ab20a07d0c80",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "kardiachain",
+      "address": "0x1540020a94aa8bc189aa97639da213a4ca49d9a7",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "kardiachain",
+          "address": "0x1540020a94aa8bc189aa97639da213a4ca49d9a7",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "meter",
+      "address": "0x79a61d3a28f8c8537a3df63092927cfa1150fb3c",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "meter",
+          "address": "0x79a61d3a28f8c8537a3df63092927cfa1150fb3c",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "optimism",
+      "address": "0x4200000000000000000000000000000000000006",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "optimism",
+          "address": "0x4200000000000000000000000000000000000006",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "WETH",
+      "network": "conflux",
+      "address": "0xa47f43de2f9623acb395ca4905746496d2014d57",
+      "sources": [
+        {
+          "group": "WETH",
+          "network": "conflux",
+          "address": "0xa47f43de2f9623acb395ca4905746496d2014d57",
+          "provider": "CoinMarketCap",
+          "assetId": "2396",
+          "sourceUrl": "https://coinmarketcap.com/currencies/weth/"
+        }
+      ]
+    },
+    {
+      "group": "wstLINK",
+      "network": "arbitrum",
+      "address": "0x3106e2e148525b3db36795b04691d444c24972fb",
+      "sources": [
+        {
+          "group": "wstLINK",
+          "network": "arbitrum",
+          "address": "0x3106e2e148525b3db36795b04691d444c24972fb",
+          "provider": "CoinGecko",
+          "assetId": "wrapped-staked-link",
+          "sourceUrl": "https://www.coingecko.com/en/coins/wrapped-staked-link"
+        }
+      ]
+    }
+  ],
+  "conflicts": [],
+  "alreadyConfigured": [],
+  "excluded": [
+    {
+      "group": "LBTC",
+      "provider": "CoinGecko",
+      "assetId": "lombard-staked-btc",
+      "platform": "solana",
+      "address": "LBTCgU4b3wsFKsPwBn1rRZDx5DoFutM6RPiEt1TPDsY",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "LBTC",
+      "provider": "CoinGecko",
+      "assetId": "lombard-staked-btc",
+      "platform": "sui",
+      "address": "0x3e8e9423d80e1774a7ca128fccd8bf5f1f7753be658c5e645929037f7c819040::lbtc::LBTC",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "LBTC",
+      "provider": "CoinGecko",
+      "assetId": "lombard-staked-btc",
+      "platform": "movement",
+      "address": "0x658f4ef6f76c8eeffdc06a30946f3f06723a7f9532e2413312b2a612183759c",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "LBTC",
+      "provider": "CoinGecko",
+      "assetId": "lombard-staked-btc",
+      "platform": "starknet",
+      "address": "0x036834A40984312F7f7de8D31e3f6305B325389eAEeA5B1c0664b2fB936461a4",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "LBTC",
+      "provider": "CoinMarketCap",
+      "assetId": "33652",
+      "platform": "Starknet",
+      "chainId": -1,
+      "address": "0x036834a40984312f7f7de8d31e3f6305b325389eaeea5b1c0664b2fb936461a4",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "tBTC",
+      "provider": "CoinGecko",
+      "assetId": "tbtc",
+      "platform": "hydration",
+      "address": "asset_registry%2F1000765",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "tBTC",
+      "provider": "CoinGecko",
+      "assetId": "tbtc",
+      "platform": "sui",
+      "address": "0x77045f1b9f811a7a8fb9ebd085b5b0c55c5cb0d1520ff55f7037f89b5da9f5f1::TBTC::TBTC",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "tBTC",
+      "provider": "CoinGecko",
+      "assetId": "tbtc",
+      "platform": "starknet",
+      "address": "0x04daa17763b286d1e59b97c283c0b8c949994c361e426a28f743c67bdfe9a32f",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "tBTC",
+      "provider": "CoinGecko",
+      "assetId": "tbtc",
+      "platform": "solana",
+      "address": "6DNSN2BJsaPFdFFc1zP37kkeNe4Usc1Sqkzr9C9vPWcU",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "tBTC",
+      "provider": "CoinMarketCap",
+      "assetId": "26133",
+      "platform": "Solana",
+      "chainId": -1,
+      "address": "6DNSN2BJsaPFdFFc1zP37kkeNe4Usc1Sqkzr9C9vPWcU",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "tBTC",
+      "provider": "CoinMarketCap",
+      "assetId": "26133",
+      "platform": "Starknet",
+      "chainId": -1,
+      "address": "0x04daa17763b286d1e59b97c283c0b8c949994c361e426a28f743c67bdfe9a32f",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "weETH",
+      "provider": "CoinGecko",
+      "assetId": "wrapped-eeth",
+      "platform": "initia",
+      "address": "0xb14774f27e0ccea61f68fd522d20058c285a68a1b45d9a581ff754b326e186cc",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "weETH",
+      "provider": "CoinGecko",
+      "assetId": "wrapped-eeth",
+      "platform": "hyperevm",
+      "address": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinGecko",
+      "assetId": "weth",
+      "platform": "tron",
+      "address": "THb4CqiFdwNHsWsQCs4JhzwjMWys4aqCbF",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinGecko",
+      "assetId": "weth",
+      "platform": "terra-2",
+      "address": "ibc/BC8A77AFBD872FDC32A348D3FB10CC09277C266CFE52081DE341C7EC6752E674",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "EthereumPoW",
+      "chainId": -1,
+      "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Aptos",
+      "chainId": -1,
+      "address": "0xf22bede237a07e121b56d91a491eb7bcdfd1f5907926a9e58338f964a01b17fa::asset::WETH",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Waves",
+      "chainId": -1,
+      "address": "AEvGpbS2BkKMtvpQAe2fdKVKg3yampiMvrNVLPXy25ML",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Osmosis",
+      "chainId": -1,
+      "address": "factory/osmo1k6c8jln7ejuqwtqmay3yvzrg3kueaczl96pk067ldg8u835w0yhsw27twm/alloyed/allETH",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Fuel Network",
+      "chainId": -1,
+      "address": "0xa38a5a8beeb08d95744bc7f58528073f4052b254def59eba20c99c202b5acaa3",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Robinhood Chain Testnet",
+      "chainId": 46630,
+      "address": "0x7943e237c7F95DA44E0301572D358911207852Fa",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Zilliqa",
+      "chainId": -1,
+      "address": "zil19j33tapjje2xzng7svslnsjjjgge930jx0w09v",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Solana",
+      "chainId": -1,
+      "address": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Terra Classic",
+      "chainId": -1,
+      "address": "terra14tl83xcwqjy0ken9peu4pjjuu755lrry2uy25r",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Near",
+      "chainId": -1,
+      "address": "c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2.factory.bridge.near",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    },
+    {
+      "group": "WETH",
+      "provider": "CoinMarketCap",
+      "assetId": "2396",
+      "platform": "Everscale",
+      "chainId": -1,
+      "address": "0:59b6b64ac6798aacf385ae9910008a525a84fc6dcf9f942ae81f8e8485fe160d",
+      "reason": "Not a verified nonzero EVM mainnet contract and chain ID; testnets excluded"
+    }
+  ],
+  "newNetworkDefinitions": {},
+  "notes": [
+    "Addresses are public provider metadata, not a claim of on-chain balance or redemption verification on every chain.",
+    "Existing categories, Ethereum addresses and intrinsic-rate source configuration are preserved.",
+    "Contracts already assigned to another configured group are not duplicated. Same-chain provider conflicts are skipped.",
+    "Networks recorded in token-matches need not be enabled for Wallet Overview protocol discovery.",
+    "Provider-supplied RPC URLs are ignored. Non-EVM addresses, testnets and unverifiable chain IDs are excluded."
+  ]
+}
