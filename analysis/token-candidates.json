@@ -1,0 +1,658 @@
+  "assets": [
+    {
+      "name": "Agua Global Carry Vault",
+      "_category": "Savings stablecoin",
+      "symbol": "aguaUSDCgc",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+      "decimals": 18,
+      "metadataSource": "On-chain ERC20 metadata",
+      "configMatch": "No matching Ethereum contract address in token-matches.json",
+      "markets": [
+        {
+          "morphoMarketId": "0x167f1d100200e7b7348a82f81e556f4f6c0271d79532073e57630ad9781a9ec8",
+          "marketUrl": "https://app.morpho.org/ethereum/market/0x167f1d100200e7b7348a82f81e556f4f6c0271d79532073e57630ad9781a9ec8",
+          "loanAsset": {
+            "name": "USDCoin",
+            "symbol": "USDC",
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "decimals": 6,
+            "usdPrice": 0.9998898697999999,
+            "priceSource": "Morpho API Asset.price.usd",
+            "priceCollectedAt": "2026-12-07T20:11:32.255Z"
+          },
+          "availableLiquidity": {
+            "rawAmount": "819000689059",
+            "amount": 819000.689059,
+            "usd": 818910.4923493137
+          },
+          "lltv": 0.915,
+          "priceOracle": {
+            "address": "0x47c1699bcef8944da8b6a687c0fc22dd49b143a3",
+            "explorerUrl": "https://etherscan.io/address/0x47c1699bcef8944da8b6a687c0fc22dd49b143a3#readContract",
+            "kind": "Morpho collateral/loan market oracle",
+            "status": "positive",
+            "priceRaw": "1046796040000000000000000",
+            "components": {
+              "BASE_FEED_1": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_1": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_VAULT": {
+                "address": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+                "explorerUrl": "https://etherscan.io/address/0xa98b4A70E17e55045CDE4972B95Bc2E8CEC22a0F#readContract",
+                "isZeroAddress": false
+              },
+              "QUOTE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              }
+            },
+            "quoteAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "scaleExponent": 24
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wintermute USDC Prime",
+      "_category": "Savings stablecoin",
+      "symbol": "armUSDCp",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+      "decimals": 18,
+      "metadataSource": "On-chain ERC20 metadata",
+      "configMatch": "No matching Ethereum contract address in token-matches.json",
+      "markets": [
+        {
+          "morphoMarketId": "0x32a5ec91d214a3888c1f4544b840d0863a093fb237051b1090c861fd2b8923f6",
+          "marketUrl": "https://app.morpho.org/ethereum/market/0x32a5ec91d214a3888c1f4544b840d0863a093fb237051b1090c861fd2b8923f6",
+          "loanAsset": {
+            "name": "Wrapped BTC",
+            "symbol": "WBTC",
+            "address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+            "decimals": 8,
+            "usdPrice": 47797.0030332,
+            "priceSource": "Morpho API Asset.price.usd",
+            "priceCollectedAt": "2026-12-07T20:11:31.242Z"
+          },
+          "availableLiquidity": {
+            "rawAmount": "178289789",
+            "amount": 1.78289789,
+            "usd": 85217.1758562159
+          },
+          "lltv": 0.77,
+          "priceOracle": {
+            "address": "0x604c0c17d9e7cb874af7f86084f6003e2306673b",
+            "explorerUrl": "https://etherscan.io/address/0x604c0c17d9e7cb874af7f86084f6003e2306673b#readContract",
+            "kind": "Morpho collateral/loan market oracle",
+            "status": "positive",
+            "priceRaw": "2142339367717620623245",
+            "components": {
+              "BASE_FEED_1": {
+                "address": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+                "explorerUrl": "https://etherscan.io/address/0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6#readContract",
+                "isZeroAddress": false
+              },
+              "BASE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_1": {
+                "address": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
+                "explorerUrl": "https://etherscan.io/address/0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c#readContract",
+                "isZeroAddress": false
+              },
+              "QUOTE_FEED_2": {
+                "address": "0xfdfd9c85ad200c506cf9e21f1fd8dd01932fbb23",
+                "explorerUrl": "https://etherscan.io/address/0xfdFD9C85aD200c506Cf9e21F1FD8dd01932FBB23#readContract",
+                "isZeroAddress": false
+              },
+              "BASE_VAULT": {
+                "address": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+                "explorerUrl": "https://etherscan.io/address/0x5dc53a23AdC9f2Bed98de6F59F7F309a7c71FF2B#readContract",
+                "isZeroAddress": false
+              },
+              "QUOTE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              }
+            },
+            "quoteAssetAddress": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+            "scaleExponent": 26
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wintermute USDT Prime",
+      "_category": "Savings stablecoin",
+      "symbol": "armUSDTp",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+      "decimals": 18,
+      "metadataSource": "On-chain ERC20 metadata",
+      "configMatch": "No matching Ethereum contract address in token-matches.json",
+      "markets": [
+        {
+          "morphoMarketId": "0xb468f20a0d0543a2a397dbfbf1d26920a5a8e84fd08442a3cd1fed0cf3780285",
+          "marketUrl": "https://app.morpho.org/ethereum/market/0xb468f20a0d0543a2a397dbfbf1d26920a5a8e84fd08442a3cd1fed0cf3780285",
+          "loanAsset": {
+            "name": "Wrapped BTC",
+            "symbol": "WBTC",
+            "address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+            "decimals": 8,
+            "usdPrice": 47797.0030332,
+            "priceSource": "Morpho API Asset.price.usd",
+            "priceCollectedAt": "2026-12-07T20:11:26.716Z"
+          },
+          "availableLiquidity": {
+            "rawAmount": "1658916326",
+            "amount": 16.58916326,
+            "usd": 792912.28665647
+          },
+          "lltv": 0.77,
+          "priceOracle": {
+            "address": "0xcada027371385dd5627a80f94b227b764d13e131",
+            "explorerUrl": "https://etherscan.io/address/0xcada027371385dd5627a80f94b227b764d13e131#readContract",
+            "kind": "Morpho collateral/loan market oracle",
+            "status": "positive",
+            "priceRaw": "2114017907769140157959",
+            "components": {
+              "BASE_FEED_1": {
+                "address": "0x3e7d1eab13ad0104d2750b8863b489d65364e32d",
+                "explorerUrl": "https://etherscan.io/address/0x3E7d1eAB13ad0104d2750B8863b489D65364e32D#readContract",
+                "isZeroAddress": false
+              },
+              "BASE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_1": {
+                "address": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c",
+                "explorerUrl": "https://etherscan.io/address/0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c#readContract",
+                "isZeroAddress": false
+              },
+              "QUOTE_FEED_2": {
+                "address": "0xfdfd9c85ad200c506cf9e21f1fd8dd01932fbb23",
+                "explorerUrl": "https://etherscan.io/address/0xfdFD9C85aD200c506Cf9e21F1FD8dd01932FBB23#readContract",
+                "isZeroAddress": false
+              },
+              "BASE_VAULT": {
+                "address": "0xbf29043164660c60a2a72cd15ffe2304e87b6838",
+                "explorerUrl": "https://etherscan.io/address/0xBf29043164660C60A2a72Cd15FFe2304e87B6838#readContract",
+                "isZeroAddress": false
+              },
+              "QUOTE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              }
+            },
+            "quoteAssetAddress": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+            "scaleExponent": 26
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vault Street Carry",
+      "_category": "Savings stablecoin",
+      "symbol": "CARRY",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0xf05f7ab9b05d9dcf99b8e9bbae8e5e4a3201d004",
+      "decimals": 6,
+      "metadataSource": "On-chain ERC20 metadata",
+      "configMatch": "No matching Ethereum contract address in token-matches.json",
+      "markets": [
+        {
+          "morphoMarketId": "0x6abf4d2e479c07c4689020704acb0a7c07c9dd8c50aadeec3ce155b6dfdc44a5",
+          "marketUrl": "https://app.morpho.org/ethereum/market/0x6abf4d2e479c07c4689020704acb0a7c07c9dd8c50aadeec3ce155b6dfdc44a5",
+          "loanAsset": {
+            "name": "USDCoin",
+            "symbol": "USDC",
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "decimals": 6,
+            "usdPrice": 0.9998898697999999,
+            "priceSource": "Morpho API Asset.price.usd",
+            "priceCollectedAt": "2026-12-07T20:11:29.346Z"
+          },
+          "availableLiquidity": {
+            "rawAmount": "208877080100",
+            "amount": 208877.0801,
+            "usd": 208854.07642539314
+          },
+          "lltv": 0.77,
+          "priceOracle": {
+            "address": "0xc78bcc2911f4731e45e382bf055afb8c845792be",
+            "explorerUrl": "https://etherscan.io/address/0xc78bcc2911f4731e45e382bf055afb8c845792be#readContract",
+            "kind": "Morpho collateral/loan market oracle",
+            "status": "positive",
+            "priceRaw": "1029881910000000000000000000000000000",
+            "components": {
+              "BASE_FEED_1": {
+                "address": "0x90a30ac2c59e7376fae7977cc14518593cbd1b8c",
+                "explorerUrl": "https://etherscan.io/address/0x90a30aC2C59E7376FaE7977cC14518593Cbd1B8C#readContract",
+                "isZeroAddress": false
+              },
+              "BASE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_1": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              }
+            },
+            "quoteAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "scaleExponent": 36
+          }
+        }
+      ]
+    },
+    {
+      "name": "Morini CarryTradeUSDTRYLeverage Vault",
+      "_category": "Savings stablecoin",
+      "symbol": "CarryTradeUSDTRYLeverage",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0x2bf11d2e04bc40daa95c24b8b90ec4f5c57dd326",
+      "decimals": 18,
+      "metadataSource": "On-chain ERC20 metadata",
+      "configMatch": "No matching Ethereum contract address in token-matches.json",
+      "markets": [
+        {
+          "morphoMarketId": "0xa5f6b409e74e34a0aa8b75642db4c954c533cf537ee48e04d4bae1888869bd3f",
+          "marketUrl": "https://app.morpho.org/ethereum/market/0xa5f6b409e74e34a0aa8b75642db4c954c533cf537ee48e04d4bae1888869bd3f",
+          "loanAsset": {
+            "name": "USDCoin",
+            "symbol": "USDC",
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "decimals": 6,
+            "usdPrice": 0.9998898697999999,
+            "priceSource": "Morpho API Asset.price.usd",
+            "priceCollectedAt": "2026-12-07T20:11:27.210Z"
+          },
+          "availableLiquidity": {
+            "rawAmount": "161813898819",
+            "amount": 161813.898819,
+            "usd": 161796.07822196026
+          },
+          "lltv": 0.625,
+          "priceOracle": {
+            "address": "0xb5eff91f3937fdf4250a680016ef2331b3930bab",
+            "explorerUrl": "https://etherscan.io/address/0xb5eff91f3937fdf4250a680016ef2331b3930bab#readContract",
+            "kind": "Morpho collateral/loan market oracle",
+            "status": "positive",
+            "priceRaw": "1177378890000000000000000",
+            "components": {
+              "BASE_FEED_1": {
+                "address": "0xc69731b51c6dbb2fb818d8db1f4116fb8a379288",
+                "explorerUrl": "https://etherscan.io/address/0xc69731B51C6dBb2fb818D8DB1F4116FB8A379288#readContract",
+                "isZeroAddress": false
+              },
+              "BASE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_1": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              }
+            },
+            "quoteAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "scaleExponent": 24
+          }
+        }
+      ]
+    },
+    {
+      "name": "cUSDO/USDC",
+      "_category": "Other",
+      "symbol": "cUSDOUSDC",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0x90455bd11ce8a67c57d467e634dc142b8e4105aa",
+      "decimals": 18,
+      "metadataSource": "On-chain ERC20 metadata",
+      "configMatch": "No matching Ethereum contract address in token-matches.json",
+      "markets": [
+        {
+          "morphoMarketId": "0x7aae9136d142aa7ec2a3ad155fb42489ed7ed93a74c589eb1643916ae19f0833",
+          "marketUrl": "https://app.morpho.org/ethereum/market/0x7aae9136d142aa7ec2a3ad155fb42489ed7ed93a74c589eb1643916ae19f0833",
+          "loanAsset": {
+            "name": "USDCoin",
+            "symbol": "USDC",
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "decimals": 6,
+            "usdPrice": 0.9998898697999999,
+            "priceSource": "Morpho API Asset.price.usd",
+            "priceCollectedAt": "2026-12-07T20:11:29.108Z"
+          },
+          "availableLiquidity": {
+            "rawAmount": "2743746026",
+            "amount": 2743.746026,
+            "usd": 2743.443856701407
+          },
+          "lltv": 0.915,
+          "priceOracle": {
+            "address": "0x04d1acfeb737e10fb5e849222be17aa8855c54e6",
+            "explorerUrl": "https://etherscan.io/address/0x04d1acfeb737e10fb5e849222be17aa8855c54e6#readContract",
+            "kind": "Morpho collateral/loan market oracle",
+            "status": "positive",
+            "priceRaw": "1000000000000000000000000",
+            "components": {
+              "BASE_FEED_1": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_1": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              }
+            },
+            "quoteAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "scaleExponent": 24
+          }
+        }
+      ]
+    },
+    {
+      "name": "dCOMP",
+      "_category": "Other",
+      "symbol": "dCOMP",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0x91d14789071e5e195ffc9f745348736677de3292",
+      "decimals": 18,
+      "metadataSource": "On-chain ERC20 metadata",
+      "configMatch": "No matching Ethereum contract address in token-matches.json",
+      "markets": [
+        {
+          "morphoMarketId": "0x24852d8d7464402ddcd717415e009d42bf7427d6a8893487f83c75ee0f4a0ea6",
+          "marketUrl": "https://app.morpho.org/ethereum/market/0x24852d8d7464402ddcd717415e009d42bf7427d6a8893487f83c75ee0f4a0ea6",
+          "loanAsset": {
+            "name": "USDCoin",
+            "symbol": "USDC",
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "decimals": 6,
+            "usdPrice": 0.9998898697999999,
+            "priceSource": "Morpho API Asset.price.usd",
+            "priceCollectedAt": "2026-12-07T20:11:31.730Z"
+          },
+          "availableLiquidity": {
+            "rawAmount": "3643257638971",
+            "amount": 3643257.638971,
+            "usd": 3642856.4062785683
+          },
+          "lltv": 0.625,
+          "priceOracle": {
+            "address": "0x0798de3ddb22c289a653c020863aaa7ef33c05d7",
+            "explorerUrl": "https://etherscan.io/address/0x0798de3ddb22c289a653c020863aaa7ef33c05d7#readContract",
+            "kind": "Morpho collateral/loan market oracle",
+            "status": "positive",
+            "priceRaw": "11881661175048883584413936",
+            "components": {
+              "BASE_FEED_1": {
+                "address": "0x62555e33b8bb02deab8062f42ecac151e7dcd958",
+                "explorerUrl": "https://etherscan.io/address/0x62555e33B8Bb02DeaB8062f42eCac151E7dCD958#readContract",
+                "isZeroAddress": false
+              },
+              "BASE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_1": {
+                "address": "0xe9ae06c316e5d986d81ad662a03a96d530cee686",
+                "explorerUrl": "https://etherscan.io/address/0xE9aE06C316E5D986d81Ad662A03a96D530Cee686#readContract",
+                "isZeroAddress": false
+              },
+              "QUOTE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              }
+            },
+            "quoteAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "scaleExponent": 24
+          }
+        }
+      ]
+    },
+    {
+      "name": "Edge DeFi Fund Credit Vault",
+      "_category": "Savings stablecoin",
+      "symbol": "edgeUSDx",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+      "decimals": 6,
+      "metadataSource": "On-chain ERC20 metadata",
+      "configMatch": "No matching Ethereum contract address in token-matches.json",
+      "markets": [
+        {
+          "morphoMarketId": "0xe5d0934660512b15411ebcbb6d03ab8eb5ffd761c4e95c4e7d26632003b4fbf6",
+          "marketUrl": "https://app.morpho.org/ethereum/market/0xe5d0934660512b15411ebcbb6d03ab8eb5ffd761c4e95c4e7d26632003b4fbf6",
+          "loanAsset": {
+            "name": "USDCoin",
+            "symbol": "USDC",
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "decimals": 6,
+            "usdPrice": 0.9998898697999999,
+            "priceSource": "Morpho API Asset.price.usd",
+            "priceCollectedAt": "2026-12-07T20:11:24.352Z"
+          },
+          "availableLiquidity": {
+            "rawAmount": "48166020397",
+            "amount": 48166.020397,
+            "usd": 48160.71586354047
+          },
+          "lltv": 0.915,
+          "priceOracle": {
+            "address": "0x6256c4f5376e1e75845515e4ad430192b000894a",
+            "explorerUrl": "https://etherscan.io/address/0x6256c4f5376e1e75845515e4ad430192b000894a#readContract",
+            "kind": "Morpho collateral/loan market oracle",
+            "status": "positive",
+            "priceRaw": "1051323511391035683000000000000000000",
+            "components": {
+              "BASE_FEED_1": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_1": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_VAULT": {
+                "address": "0x36bdaefd92579da58bfe207e16dafa39835bbcb3",
+                "explorerUrl": "https://etherscan.io/address/0x36bDAEFd92579DA58bFE207E16DafA39835bBCB3#readContract",
+                "isZeroAddress": false
+              },
+              "QUOTE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              }
+            },
+            "quoteAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "scaleExponent": 36
+          }
+        }
+      ]
+    },
+    {
+      "name": "FXRP",
+      "_category": "Other",
+      "symbol": "FXRP",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0xce6170ea245dc8d1f275a710a062b70f125f0110",
+      "decimals": 6,
+      "metadataSource": "On-chain ERC20 metadata",
+      "configMatch": "No matching Ethereum contract address in token-matches.json",
+      "markets": [
+        {
+          "morphoMarketId": "0x4fa31e3f8ba345227d44e1cf48559eea53a90dd5311dc006984c060f2f311d96",
+          "marketUrl": "https://app.morpho.org/ethereum/market/0x4fa31e3f8ba345227d44e1cf48559eea53a90dd5311dc006984c060f2f311d96",
+          "loanAsset": {
+            "name": "RLUSD",
+            "symbol": "RLUSD",
+            "address": "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+            "decimals": 18,
+            "usdPrice": 0.9999298529999998,
+            "priceSource": "Morpho API Asset.price.usd",
+            "priceCollectedAt": "2026-12-07T20:11:30.027Z"
+          },
+          "availableLiquidity": {
+            "rawAmount": "518783104301755916882065",
+            "amount": 518783.1043017559,
+            "usd": 518746.71322333836
+          },
+          "lltv": 0.77,
+          "priceOracle": {
+            "address": "0x5ac03061500e0c97862a466a38a7e87fac4ac39d",
+            "explorerUrl": "https://etherscan.io/address/0x5ac03061500e0c97862a466a38a7e87fac4ac39d#readContract",
+            "kind": "Morpho collateral/loan market oracle",
+            "status": "positive",
+            "priceRaw": "790071023257074352181640027570547032171404566979",
+            "components": {
+              "BASE_FEED_1": {
+                "address": "0x64775db2ac856843e1f900f6249687d6d803b22d",
+                "explorerUrl": "https://etherscan.io/address/0x64775db2ac856843E1f900f6249687d6D803B22d#readContract",
+                "isZeroAddress": false
+              },
+              "BASE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_FEED_1": {
+                "address": "0x26c46b7ad0012ca71f2298ada567dc9af14e7f2a",
+                "explorerUrl": "https://etherscan.io/address/0x26C46B7aD0012cA71F2298ada567dC9Af14E7f2A#readContract",
+                "isZeroAddress": false
+              },
+              "QUOTE_FEED_2": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "BASE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              },
+              "QUOTE_VAULT": {
+                "address": "0x0000000000000000000000000000000000000000",
+                "explorerUrl": "https://etherscan.io/address/0x0000000000000000000000000000000000000000#readContract",
+                "isZeroAddress": true
+              }
+            },
+            "quoteAssetAddress": "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+            "scaleExponent": 48
+          }
+        }
+      ]
+    },
