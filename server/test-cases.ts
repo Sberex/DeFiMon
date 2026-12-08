@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getAddress, isAddress } from 'viem';
+import { qualifiesForTestCases } from '../src/app-config.js';
 import type { Portfolio } from '../src/types.js';
 import { networkNames, portfolioNetwork } from '../src/networks.js';
 export interface TestCasesStore { record(portfolio: Portfolio): Promise<void> }
@@ -53,7 +54,7 @@ export function createTestCasesStore(options: { path?: string; token?: () => str
     return { addresses: parseTestCases(JSON.parse(Buffer.from(content.content, 'base64').toString('utf8'))), sha: body.sha };
   }
   return { record(portfolio) {
-    if (activeLendingPositionCount(portfolio) < 3) return Promise.resolve();
+    if (!qualifiesForTestCases(activeLendingPositionCount(portfolio))) return Promise.resolve();
     const run = queue.then(async () => {
       const address = getAddress(portfolio.address.toLowerCase());
       if (/^0x0{40}$/i.test(address)) throw new Error('Invalid test-case wallet');

@@ -3,7 +3,7 @@ import { snapshot } from './fixtures/cookbook';
 
 async function withThreshold(percent: number) {
   vi.resetModules();
-  vi.doMock('../config/config.json', () => ({ default: { cookbook: { minimumAprPercent: percent }, uniswap: { capitalValuationPeriodHours: 12 } } }));
+  vi.doMock('../config/config.json', () => ({ default: { cookbook: { minimumAprPercent: percent }, uniswap: { capitalValuationPeriodHours: 12 }, testCases: { minimumPositions: 3 } } }));
   return import('../src/cookbook');
 }
 afterEach(() => { vi.doUnmock('../config/config.json'); vi.resetModules(); });
@@ -40,7 +40,16 @@ it('validates the setting and supports zero without a hidden 14% fallback', asyn
 it('validates the deployed-capital period in hours', async () => {
   const { parseAppConfig } = await import('../src/app-config');
   for (const hours of [undefined, null, 0, -1, 1.5, 721, Infinity, NaN, '12']) {
-    expect(() => parseAppConfig({ cookbook: { minimumAprPercent: 14 }, uniswap: { capitalValuationPeriodHours: hours } })).toThrow('uniswap.capitalValuationPeriodHours');
+    expect(() => parseAppConfig({ cookbook: { minimumAprPercent: 14 }, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions: 3 } })).toThrow('uniswap.capitalValuationPeriodHours');
   }
-  for (const hours of [1, 12, 17, 720]) expect(parseAppConfig({ cookbook: { minimumAprPercent: 14 }, uniswap: { capitalValuationPeriodHours: hours } }).uniswap.capitalValuationPeriodHours).toBe(hours);
+  for (const hours of [1, 12, 17, 720]) expect(parseAppConfig({ cookbook: { minimumAprPercent: 14 }, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions: 3 } }).uniswap.capitalValuationPeriodHours).toBe(hours);
+});
+
+it('validates the minimum position count without accepting zero, fractions or string values', async () => {
+  const { parseAppConfig } = await import('../src/app-config');
+  const base = { cookbook: { minimumAprPercent: 14 }, uniswap: { capitalValuationPeriodHours: 12 } };
+  for (const minimumPositions of [undefined, null, 0, -1, 1.5, Infinity, NaN, '3', Number.MAX_SAFE_INTEGER + 1]) {
+    expect(() => parseAppConfig({ ...base, testCases: { minimumPositions } })).toThrow('testCases.minimumPositions');
+  }
+  for (const minimumPositions of [1, 3, 4]) expect(parseAppConfig({ ...base, testCases: { minimumPositions } }).testCases.minimumPositions).toBe(minimumPositions);
 });

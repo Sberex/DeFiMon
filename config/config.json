@@ -4,5 +4,8 @@
   },
   "uniswap": {
     "capitalValuationPeriodHours": 12
+  },
+  "testCases": {
+    "minimumPositions": 3
   }
 }

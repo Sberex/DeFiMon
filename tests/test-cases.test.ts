@@ -83,3 +83,19 @@ it('retains failed appends locally for retry without exposing credentials or ove
   await expect(corrupt.record(portfolio(3))).rejects.toThrow('not replaced');
   expect(await readFile(broken, 'utf8')).toBe('not-json');
 });
+
+it('uses a changed config minimum for eligibility and storage', async () => {
+  vi.resetModules();
+  vi.doMock('../config/config.json', () => ({ default: { cookbook: { minimumAprPercent: 14 }, uniswap: { capitalValuationPeriodHours: 12 }, testCases: { minimumPositions: 4 } } }));
+  try {
+    const { qualifiesForTestCases } = await import('../src/app-config');
+    const { createTestCasesStore: configuredStore } = await import('../server/test-cases');
+    expect(qualifiesForTestCases(3)).toBe(false);
+    expect(qualifiesForTestCases(4)).toBe(true);
+    const file = await path(), store = configuredStore({ path: file, token: () => undefined });
+    await store.record(portfolio(3));
+    await expect(readFile(file)).rejects.toMatchObject({ code: 'ENOENT' });
+    await store.record(portfolio(4));
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual([first]);
+  } finally { vi.doUnmock('../config/config.json'); vi.resetModules(); }
+});

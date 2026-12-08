@@ -15,6 +15,7 @@ import { getCombinedPortfolio } from '../server/portfolio.js';
 import { readMerklRewards, unavailableMerkl } from '../server/merkl.js';
 import { applyMerklApr } from '../src/merkl-rates.js';
 import { parseCookbook, updateCookbook, cookbookPositions, COOKBOOK_MIN_APR } from '../src/cookbook.js';
+import { qualifiesForTestCases, testCasesMinimumPositions } from '../src/app-config.js';
 import { parseTestCases } from '../server/test-cases.js';
 import { annualizedNplApr, positionMonthlyInterest } from '../src/monthly-interest.js';
 import { isBadDebtPosition } from '../src/risk-assessment.js';
@@ -52,7 +53,8 @@ async function run() {
   if (assets.length !== 21) throw Error('Expected the 21 candidate savings assets with configured verified sources');
   for (const asset of assets) if (!Object.values(configuredTokenRegistry).some(t => t.category === 'Savings stablecoin' && same(t.addresses.ethereum ?? '', asset.address) && t.intrinsicOracles?.length)) throw Error('Savings config identity changed');
   let report: any;
-  try { report = await json(REPORT); } catch { report = { schemaVersion: 1, startedAt: new Date().toISOString(), method: 'Complete current Morpho borrower ranking reconciled to native borrow shares. Top three per market; distinct wallets analysed with the same getCombinedPortfolio/readMerklRewards/applyMerklApr loaders and position APR functions used by Wallet Overview. Only actual borrowing positions count toward the >2 test-case condition.', thresholdApr: .14, topBorrowersPerMarket: 3, assets: assets.map((a: any) => ({ group: Object.entries(configuredTokenRegistry).find(([, t]) => same(t.addresses.ethereum ?? '', a.address))![0], ethereumAddress: a.address })), catalogs: [], markets: [], wallets: [] }; }
+  try { report = await json(REPORT); } catch { report = { schemaVersion: 1, startedAt: new Date().toISOString(), method: 'Complete current Morpho borrower ranking reconciled to native borrow shares. Top three per market; distinct wallets analysed with the same getCombinedPortfolio/readMerklRewards/applyMerklApr loaders and position APR functions used by Wallet Overview. Only actual borrowing positions count toward the configured test-case position minimum.', thresholdApr: .14, topBorrowersPerMarket: 3, assets: assets.map((a: any) => ({ group: Object.entries(configuredTokenRegistry).find(([, t]) => same(t.addresses.ethereum ?? '', a.address))![0], ethereumAddress: a.address })), catalogs: [], markets: [], wallets: [] }; }
+  report.testCaseMinimumPositions = testCasesMinimumPositions;
   if (!report.catalogsComplete) {
     report.markets = []; report.catalogs = [];
     for (const network of networkOrder) {
@@ -93,6 +95,17 @@ async function run() {
   }
   report.rankingComplete = report.markets.every((m: any) => m.status === 'ranked');
   report.distinctWallets = [...new Set<string>(report.markets.flatMap((m: any) => m.topBorrowers?.map((b: any) => b.address) ?? []))];
+  // Re-evaluate checkpointed counts when the policy changes, without repeating wallet reads.
+  if (!process.argv.includes('--rank-only')) {
+    const cases = parseTestCases(await json('analysis/test-cases.json')), originalLength = cases.length;
+    for (const wallet of report.wallets.filter((w: any) => w.status === 'analysed')) {
+      wallet.testCaseEligible = qualifiesForTestCases(wallet.borrowingPositions);
+      if (wallet.testCaseEligible && !cases.some(a => same(a, wallet.address))) {
+        cases.push(getAddress(wallet.address)); wallet.addedToTestCases = true;
+      }
+    }
+    if (cases.length !== originalLength) await save('analysis/test-cases.json', parseTestCases(cases));
+  }
   report.summary = { assets: 21, markets: report.markets.length, rankedMarkets: report.markets.filter((m: any) => m.status === 'ranked').length, borrowerSelections: report.markets.reduce((sum: number, m: any) => sum + (m.topBorrowers?.length ?? 0), 0), uniqueWallets: report.distinctWallets.length, analysedWallets: report.wallets.filter((w: any) => w.status === 'analysed').length, qualifyingPositions: report.wallets.reduce((sum: number, w: any) => sum + (w.qualifyingPositions ?? 0), 0), testCaseEligibleWallets: report.wallets.filter((w: any) => w.testCaseEligible).length, testCasesAdded: report.wallets.filter((w: any) => w.addedToTestCases).length };
   await save(REPORT, report); console.log('Ranking:', JSON.stringify(report.summary));
   if (process.argv.includes('--rank-only')) return;
@@ -112,9 +125,9 @@ async function run() {
       cookbook = updateCookbook(cookbook, portfolio); await save('analysis/cookbook.json', cookbook);
       const count = borrowingPositionCount(portfolio), cases = parseTestCases(await json('analysis/test-cases.json'));
       const alreadyTestCase = cases.some(a => same(a, address));
-      if (count > 2 && !alreadyTestCase) await save('analysis/test-cases.json', parseTestCases([...cases, getAddress(address)]));
+      if (qualifiesForTestCases(count) && !alreadyTestCase) await save('analysis/test-cases.json', parseTestCases([...cases, getAddress(address)]));
       const positions = walletPositionSummary(portfolio), qualifying = positions.filter(p => p.qualifies);
-      const entry = { address, status: 'analysed', checkedAt: portfolio.updatedAt, snapshotSha256: createHash('sha256').update(JSON.stringify(portfolio)).digest('hex'), networks: portfolio.networks, protocolCoverage: portfolio.protocols.map(p => ({ protocol: p.id, chain: p.chain, status: p.status, message: p.message, balanceDiscoveryComplete: p.balanceDiscoveryComplete })), borrowingPositions: count, testCaseEligible: count > 2, addedToTestCases: previous?.addedToTestCases || (count > 2 && !alreadyTestCase), qualifyingPositions: qualifying.length, positions };
+      const entry = { address, status: 'analysed', checkedAt: portfolio.updatedAt, snapshotSha256: createHash('sha256').update(JSON.stringify(portfolio)).digest('hex'), networks: portfolio.networks, protocolCoverage: portfolio.protocols.map(p => ({ protocol: p.id, chain: p.chain, status: p.status, message: p.message, balanceDiscoveryComplete: p.balanceDiscoveryComplete })), borrowingPositions: count, testCaseEligible: qualifiesForTestCases(count), addedToTestCases: previous?.addedToTestCases || (qualifiesForTestCases(count) && !alreadyTestCase), qualifyingPositions: qualifying.length, positions };
       report.wallets = [...report.wallets.filter((w: any) => w.address !== address), entry];
       report.summary.analysedWallets = report.wallets.filter((w: any) => w.status === 'analysed').length;
       report.summary.qualifyingPositions = report.wallets.reduce((sum: number, w: any) => sum + (w.qualifyingPositions ?? 0), 0);
