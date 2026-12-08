@@ -344,7 +344,7 @@
     },
     {
       "id": "avusd-avant",
-      "group": "AVUSD",
+      "group": "avUSD",
       "url": "https://pharos.watch/stablecoin/avusd-avant/",
       "categoryPreserved": "Stablecoin"
     },
@@ -5896,25 +5896,25 @@
     },
     {
       "id": "avusd-avant",
-      "group": "AVUSD",
+      "group": "avUSD",
       "network": "linea",
       "address": "0x37c44fc08e403efc0946c0623cb1164a52ce1576"
     },
     {
       "id": "avusd-avant",
-      "group": "AVUSD",
+      "group": "avUSD",
       "network": "berachain",
       "address": "0xbca138ded469f5063589bfdfdd4bc68eb1c3f252"
     },
     {
       "id": "avusd-avant",
-      "group": "AVUSD",
+      "group": "avUSD",
       "network": "base",
       "address": "0x3af90fda10fc6509df55e959548b1ed3bc3cfa00"
     },
     {
       "id": "avusd-avant",
-      "group": "AVUSD",
+      "group": "avUSD",
       "network": "monad",
       "address": "0x0d9d741fe423cd5419e4bcb6cb2ffa87afa93ba4"
     },

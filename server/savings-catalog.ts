@@ -1,8 +1,8 @@
 import { configuredTokenRegistry, type TokenRegistry } from './token-registry.js';
 import { savingsRateService } from './savings-rates.js';
-import type { IntrinsicRate, NetworkId } from '../src/types.js';
+import type { IntrinsicRate, RateNetworkId } from '../src/types.js';
 import type { SavingsCatalogRate } from '../src/savings-catalog.js';
-export function createSavingsCatalogReader(load: (group: string, context: { network: NetworkId }) => Promise<IntrinsicRate> = savingsRateService.quote, registry: TokenRegistry = configuredTokenRegistry, now = Date.now) {
+export function createSavingsCatalogReader(load: (group: string, context: { network: RateNetworkId }) => Promise<IntrinsicRate> = savingsRateService.quote, registry: TokenRegistry = configuredTokenRegistry, now = Date.now) {
   return async (group: string): Promise<SavingsCatalogRate> => {
     const token = Object.hasOwn(registry, group) ? registry[group] : undefined;
     if (!token || token.category !== 'Savings stablecoin') throw Error('Not a configured Savings stablecoin');

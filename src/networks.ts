@@ -7,3 +7,8 @@ export const isNetworkId = (value: unknown): value is NetworkId => networkOrder.
 export const portfolioNetwork = (chain: string) => networkOrder.find(network => networkNames[network] === chain) ?? 'ethereum';
 
 export const networkExplorers: Record<ChainName, string> = { Ethereum: 'https://etherscan.io', Plasma: 'https://plasmascan.to', Arbitrum: 'https://arbiscan.io', Base: 'https://basescan.org', 'Binance Smart Chain': 'https://bscscan.com', Arc: 'https://explorer.arc.io', Monad: 'https://monadscan.com' };
+
+// Rate-source chains need not be enabled for portfolio discovery.
+export const rateNetworkNames = { ...networkNames, avalanche: 'Avalanche' } as const;
+export const rateNetworkExplorers = { ...networkExplorers, Avalanche: 'https://snowtrace.io' };
+export const rateNetworkOrder = [...networkOrder, 'avalanche'] as const;

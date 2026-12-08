@@ -1,3 +1,4 @@
+import { rateNetworkNames } from '../src/networks.js';
 import { savingsGroup } from './savings-rates.js';
 import { configuredTokenRegistry } from './token-registry.js';
 import { createHash, randomUUID } from 'node:crypto';
@@ -37,7 +38,7 @@ export function strategyIntrinsicQuotes(m:DiscoveryMarket,now=Date.now()):Readon
  const age=now-Date.parse(quote.verifiedAt);
  if(!Number.isFinite(age)||age<0||age>300000)return new Map();
  const sources=configuredTokenRegistry[group]?.intrinsicOracles??[];
- if(!sources.some(source=>same(source.address,quote.source.oracle)&&networkNames[source.network]===quote.source.chain))return new Map();
+ if(!sources.some(source=>same(source.address,quote.source.oracle)&&rateNetworkNames[source.network]===quote.source.chain))return new Map();
  return new Map([[group,quote]]);
 }
 export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:BorrowerCandidate,index:BorrowerIndex,signal:AbortSignal):Promise<Portfolio>{

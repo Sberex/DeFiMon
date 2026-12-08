@@ -5470,16 +5470,6 @@
     "monad": "0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
     "Safety Score": "https://pharos.watch/stablecoin/usdat-saturn/"
   },
-  "AVUSD": {
-    "_category": "Stablecoin",
-    "avalanche": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
-    "ethereum": "0xf4c13d631450de6b12a19829e37c8e2826891dc4",
-    "Safety Score": "https://pharos.watch/stablecoin/avusd-avant/",
-    "linea": "0x37c44fc08e403efc0946c0623cb1164a52ce1576",
-    "berachain": "0xbca138ded469f5063589bfdfdd4bc68eb1c3f252",
-    "base": "0x3af90fda10fc6509df55e959548b1ed3bc3cfa00",
-    "monad": "0x0d9d741fe423cd5419e4bcb6cb2ffa87afa93ba4"
-  },
   "BABYCLAW": {
     "_category": "Other",
     "base": "0x583edb23e5149cdad7618ea02e298ada51b6bbd3"
@@ -10665,7 +10655,19 @@
     "megaeth": "0x68fe7f83ba331e32d9fa3def98a5538176635339",
     "sei-v2": "0xd84a49df125f6744018518117fe59a86d39eae75",
     "base": "0xa6ef20fe18cd529ca15a8a53a29d1832b1f848ff",
-    "arbitrum": "0xa322e23a357cb7c596a7a834102b9d6d5b15da3e"
+    "arbitrum": "0xa322e23a357cb7c596a7a834102b9d6d5b15da3e",
+    "_intrinsicOracles": [
+      {
+        "network": "avalanche",
+        "kind": "erc4626",
+        "address": "0x06d47f3fb376649c3a9dafe069b3d6e35572219e",
+        "token": "0x06d47f3fb376649c3a9dafe069b3d6e35572219e",
+        "underlying": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+        "label": "Avant savUSD canonical avUSD-per-share redemption rate",
+        "note": "Uses convertToAssets for one full savUSD share at current and 30-day-old Avalanche blocks. Bridged savUSD uses the canonical home-chain share rate. Measures simple annualized rate growth, not Avant’s forward-looking daily APY, a USD peg, bridge balances, lending interest or incentives.",
+        "evidence": "https://docs.avantprotocol.com/security/contract-addresses"
+      }
+    ]
   },
   "CASH": {
     "_category": "Stablecoin",
@@ -11603,5 +11605,74 @@
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdn-smardex/",
     "ethereum": "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2"
+  },
+  "avUSD": {
+    "_category": "Stablecoin",
+    "avalanche": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+    "ethereum": "0xf4c13d631450de6b12a19829e37c8e2826891dc4",
+    "Safety Score": "https://pharos.watch/stablecoin/avusd-avant/",
+    "linea": "0x37c44fc08e403efc0946c0623cb1164a52ce1576",
+    "berachain": "0xbca138ded469f5063589bfdfdd4bc68eb1c3f252",
+    "base": "0x3af90fda10fc6509df55e959548b1ed3bc3cfa00",
+    "monad": "0x0d9d741fe423cd5419e4bcb6cb2ffa87afa93ba4"
+  },
+  "avUSDx": {
+    "_category": "Savings stablecoin",
+    "avalanche": "0xdd1cdfa52e7d8474d434cd016fd346701db6b3b9",
+    "ethereum": "0xf424a63e4ac41b1fac5074ccc24c7e5048fca25d",
+    "linea": "0xc37d32b09b0bb0aa9b2a70372d7bc1216cb7d903",
+    "_intrinsicOracles": [
+      {
+        "network": "avalanche",
+        "kind": "avant-price-storage",
+        "address": "0x7b4e8103bddd5bca79513fda22892bee53ba9777",
+        "token": "0xdd1cdfa52e7d8474d434cd016fd346701db6b3b9",
+        "underlying": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+        "manager": "0x74d2df56bf72b191a2a759255403c373d20cd1ae",
+        "decimals": 18,
+        "maxAgeSeconds": 691200,
+        "label": "Avant avUSDx canonical PriceStorage avUSD-per-token rate",
+        "note": "Reads PriceStorage.lastPrice at current and 30-day-old Avalanche blocks; verifies the RequestsManagerV2 issue token, price-storage address, precision and allowed avUSD collateral at both blocks. Weekly observations must be no more than eight days old at either boundary. Bridged avUSDx uses this canonical rate. Simple annualization excludes compounding, lending incentives, fees and redemption cooldowns.",
+        "evidence": "https://docs.avantprotocol.com/security/contract-addresses"
+      }
+    ]
+  },
+  "avBTC": {
+    "_category": "Other",
+    "avalanche": "0xfd2c2a98009d0cbed715882036e43d26c4289053",
+    "ethereum": "0x84d797c33708e5bdbfdb73481530dcf8c03ec17e",
+    "linea": "0x2d4c0d9742cd0f11b3627f103a3ddd9c8ae341b6"
+  },
+  "savBTC": {
+    "_category": "Other",
+    "avalanche": "0x649342c6bff544d82df1b2ba3c93e0c22cdeba84",
+    "bsc": "0x19452d507b2738adb8942cd2b0d52bb519f1790a",
+    "ethereum": "0x92181c6f0fed1f1a30c0ec131f41577f81924bf5",
+    "linea": "0x45cf31af4d67899674b50ab14093b55006fff563"
+  },
+  "avBTCx": {
+    "_category": "Other",
+    "avalanche": "0xa7c10c510df4b1702e1f36451dd29d7c3edc760c",
+    "ethereum": "0x9bc15d6dcb23efbdcc235bf54159b6e8bad23dca",
+    "linea": "0x788002eba02a9301008f03bf59c4b233e2272eb7"
+  },
+  "avETH": {
+    "_category": "Other",
+    "ethereum": "0x9469470c9878bf3d6d0604831d9a3a366156f7ee",
+    "avalanche": "0x223767286be11d09ae778ff608687fe858d3a2b4",
+    "linea": "0x3449a9155afc1bab56a572fdfe22a3a2b803aac4"
+  },
+  "savETH": {
+    "_category": "Other",
+    "ethereum": "0xda06ee2dacf9245aa80072a4407debdea0d7e341",
+    "avalanche": "0x260c0c715a279f239cf44e2f73e964ab550738f3",
+    "linea": "0xa0fbf835fd24bd1aafd39a0d4b1779b5b8329770",
+    "arbitrum": "0x23e3df1196b3249c9b0a9476f990f105591872de"
+  },
+  "avETHx": {
+    "_category": "Other",
+    "ethereum": "0x2e8b7190ee84e7ac757ddff42ba14d4eae24b865",
+    "avalanche": "0xda63630094aa23b7a49368b713d68dd98f547f98",
+    "linea": "0x01c9abfebcdcb53e72bf017fc1d17f9db38f722a"
   }
 }

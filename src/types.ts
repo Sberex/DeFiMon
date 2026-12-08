@@ -1,5 +1,7 @@
 export type TokenCategory = 'Other' | 'Stablecoin' | 'Savings stablecoin';
 export type NetworkId = 'ethereum' | 'plasma' | 'arbitrum' | 'base' | 'bsc' | 'arc' | 'monad';
+export type RateNetworkId = NetworkId | 'avalanche';
+export type RateChainName = ChainName | 'Avalanche';
 export type ChainName = 'Ethereum' | 'Plasma' | 'Arbitrum' | 'Base' | 'Binance Smart Chain' | 'Arc' | 'Monad';
 export type ExtraTokens = Partial<Record<NetworkId, string[]>>;
 export interface WalletToken {
@@ -38,7 +40,7 @@ export interface InterestRate {
 export interface IntrinsicRate extends InterestRate {
   /** Time the server verified this quote; distinct from oracle observation time. */
   verifiedAt?: string;
-  source: { chain: ChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
+  source: { chain: RateChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'avant-price-storage' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
 }
 export interface Asset {
   symbol: string; address: string; supplied: number; borrowed: number; priceUsd: number | null;

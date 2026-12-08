@@ -1,10 +1,11 @@
 import { isAddress, parseAbi, type Address } from 'viem';
-import type { IntrinsicRate, NetworkId, ProtocolResult } from '../src/types.js';
-import { networkNames, networkOrder } from '../src/networks.js';
+import type { IntrinsicRate, NetworkId, RateNetworkId, ProtocolResult } from '../src/types.js';
+import { rateNetworkNames, rateNetworkOrder, isNetworkId } from '../src/networks.js';
 import { networks } from './networks.js';
 import { configuredTokenRegistry, type TokenRegistry } from './token-registry.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import type { IntrinsicOracle } from './intrinsic-oracles.js';
+import { readAvantPriceStorage } from './avant-rates.js';
 import { readOracleRoundRate } from './oracle-rounds.js';
 const DAY = 86400n, WINDOW = 30n * DAY;
 // Public Ethereum archive service; used only when no explicit archive RPC is set
@@ -18,7 +19,7 @@ const providerAbi = parseAbi(['function getPriceOracle() view returns(address)',
 const morphoAbi = parseAbi(['function idToMarketParams(bytes32) view returns(address loanToken,address collateralToken,address oracle,address irm,uint256 lltv)', 'function BASE_FEED_1() view returns(address)', 'function BASE_FEED_2() view returns(address)', 'function BASE_VAULT() view returns(address)']);
 export type SavingsSource = IntrinsicOracle;
 type Snapshot = { client: ChainClient; end: { number: bigint; timestamp: bigint }; start: { number: bigint; timestamp: bigint } };
-type Context = { network: NetworkId; protocol?: string; position?: string; address?: string };
+type Context = { network: RateNetworkId; protocol?: string; position?: string; address?: string };
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 export function savingsApr(start: bigint, end: bigint): number | null {
   if (start <= 0n || end <= 0n) return null;
@@ -26,8 +27,8 @@ export function savingsApr(start: bigint, end: bigint): number | null {
   return Number.isFinite(result) ? result : null;
 }
 /** Find the last actual block at or before the exact 30-day boundary. */
-export async function savingsSnapshot(client: ChainClient, network: NetworkId, now = Date.now): Promise<Snapshot> {
-  if (await client.getChainId() !== networks[network].id) throw new Error('Wrong savings source network');
+export async function savingsSnapshot(client: ChainClient, network: RateNetworkId, now = Date.now): Promise<Snapshot> {
+  if (await client.getChainId() !== (network === 'avalanche' ? 43114 : networks[network].id)) throw new Error('Wrong savings source network');
   const deadline = now() + 45000;
   const number = await client.getBlockNumber(), last = await client.getBlock({ blockNumber: number });
   const end = { number, timestamp: last.timestamp }, target = end.timestamp - WINDOW;
@@ -63,15 +64,15 @@ export function savingsFailureReason(error: unknown): string {
   if (/Invalid oracle observation|changed unit|unit changed|Wrong savings vault underlying/.test(message)) return 'The oracle observations failed the freshness or asset-identity checks.';
   return 'The provider could not supply verified current and 30-day-old observations. An archive-capable provider may be required.';
 }
-function unavailable(group: string, network: NetworkId, address = '', reason = ''): IntrinsicRate {
-  return { apr: null, estimated: true, note: `${group} is marked Savings stablecoin. Its current and 30-day-old on-chain rate could not both be verified. ${reason} Intrinsic earnings are unknown, not zero.`, source: { chain: networkNames[network], oracle: address, kind: 'unavailable', label: `${group} rate history unavailable` } };
+function unavailable(group: string, network: RateNetworkId, address = '', reason = ''): IntrinsicRate {
+  return { apr: null, estimated: true, note: `${group} is marked Savings stablecoin. Its current and 30-day-old on-chain rate could not both be verified. ${reason} Intrinsic earnings are unknown, not zero.`, source: { chain: rateNetworkNames[network], oracle: address, kind: 'unavailable', label: `${group} rate history unavailable` } };
 }
-export function createSavingsRateService(options: { clientFor?: (network: NetworkId) => ChainClient; archiveFallbackFor?: (network: NetworkId) => ChainClient | undefined; registry?: TokenRegistry; sources?: Record<string, SavingsSource>; now?: () => number } = {}) {
-  const clientFor = options.clientFor ?? ((network: NetworkId) => makeClient(network, process.env[`${network.toUpperCase()}_ARCHIVE_RPC_URL`], undefined, { retryCount: 2 })), registry = options.registry ?? configuredTokenRegistry, sources = options.sources, now = options.now ?? Date.now;
-  const archiveFallbackFor = options.archiveFallbackFor ?? (options.clientFor ? () => undefined : (network: NetworkId) => network === 'ethereum' && !process.env.ETHEREUM_ARCHIVE_RPC_URL ? makeClient(network, ETHEREUM_SAVINGS_ARCHIVE_FALLBACK, undefined, { retryCount: 2 }) : undefined);
+export function createSavingsRateService(options: { clientFor?: (network: RateNetworkId) => ChainClient; archiveFallbackFor?: (network: RateNetworkId) => ChainClient | undefined; registry?: TokenRegistry; sources?: Record<string, SavingsSource>; now?: () => number } = {}) {
+  const clientFor = options.clientFor ?? ((network: RateNetworkId) => makeClient(network, process.env[`${network.toUpperCase()}_ARCHIVE_RPC_URL`], undefined, { retryCount: 2 })), registry = options.registry ?? configuredTokenRegistry, sources = options.sources, now = options.now ?? Date.now;
+  const archiveFallbackFor = options.archiveFallbackFor ?? (options.clientFor ? () => undefined : (network: RateNetworkId) => network === 'ethereum' && !process.env.ETHEREUM_ARCHIVE_RPC_URL ? makeClient(network, ETHEREUM_SAVINGS_ARCHIVE_FALLBACK, undefined, { retryCount: 2 }) : undefined);
   const snapshots = new Map<string, { expires: number; promise: Promise<Snapshot> }>();
   const quotes = new Map<string, { expires: number; promise: Promise<IntrinsicRate> }>();
-  async function snapshot(network: NetworkId, fallback = false) {
+  async function snapshot(network: RateNetworkId, fallback = false) {
     const key = `${network}:${fallback ? 'archive-fallback' : 'configured'}`;
     const cached = snapshots.get(key); if (cached && cached.expires > now()) return cached.promise;
     const entry = { expires: now() + 300000, promise: savingsSnapshot(fallback ? archiveFallbackFor(network)! : clientFor(network), network, now) };
@@ -85,21 +86,22 @@ export function createSavingsRateService(options: { clientFor?: (network: Networ
     // Group names and tickers are editable labels, never asset identities.
     // A source belongs to this asset only when its exact chain/token pair is
     // present in the token-matches group resolved from the held contract.
-    const matches = sources ? Object.values(sources).filter(source => networkOrder.includes(source.network) && same(token.addresses[source.network] ?? '', source.token)) : token.intrinsicOracles ?? [];
+    const matches = sources ? Object.values(sources).filter(source => rateNetworkOrder.includes(source.network) && same(token.addresses[source.network] ?? '', source.token)) : token.intrinsicOracles ?? [];
     if (sources && matches.length > 1) throw new Error('Ambiguous configured savings-rate sources');
     if (matches.length) {
       const source = matches[sourceIndex];
       if (!source) throw new Error('No configured oracle remains');
-      if (!networkOrder.includes(source.network) || !isAddress(source.address, { strict: false }) || zero.test(source.address) || !same(token.addresses[source.network] ?? '', source.token)) throw new Error('Savings source identity mismatch');
+      if (!rateNetworkOrder.includes(source.network) || !isAddress(source.address, { strict: false }) || zero.test(source.address) || !same(token.addresses[source.network] ?? '', source.token)) throw new Error('Savings source identity mismatch');
       if (source.computed && (source.kind !== 'chainlink' || !source.tokenGetter || !['receiptToken', 'token'].includes(source.tokenGetter) || !source.description || source.decimals === undefined)) throw new Error('Unverified computed oracle');
       if (source.computedTimestamp !== undefined && (!source.computed || !['block','none'].includes(source.computedTimestamp))) throw new Error('Unverified computed oracle');
-      if (source.kind !== 'chainlink' && source.kind !== 'erc4626') throw new Error('Unknown savings adapter');
+      if (source.kind !== 'chainlink' && source.kind !== 'erc4626' && source.kind !== 'avant-price-storage') throw new Error('Unknown savings adapter');
       if (source.kind === 'erc4626' && !same(source.address, source.token)) throw new Error('Redemption source is not the canonical token');
       return source;
     }
     const network = token.addresses.ethereum ? 'ethereum' : context.network;
     const address = token.addresses[network] as Address | undefined;
     if (!address) throw new Error('No canonical token');
+    if (!isNetworkId(network)) throw new Error('No verified savings rate source');
     const { client, end } = await snapshot(network, fallback);
     // A canonical ERC-4626 share rate is intrinsic yield, independent of a USD peg.
     try {
@@ -115,7 +117,7 @@ export function createSavingsRateService(options: { clientFor?: (network: Networ
     } catch { /* Aave need not list this asset. */ }
     // A single direct base feed in an actually held Morpho market is attributable
     // to its exact collateral. Composite feeds/vaults are not guessed or flattened.
-    if (context.protocol === 'morpho' && context.position?.startsWith('morpho-market-')) {
+    if (isNetworkId(context.network) && context.protocol === 'morpho' && context.position?.startsWith('morpho-market-')) {
       const id = context.position.slice('morpho-market-'.length) as `0x${string}`;
       if (/^0x[0-9a-f]{64}$/i.test(id) && networks[context.network].morphoBlue) {
         const s = await snapshot(context.network, fallback);
@@ -164,6 +166,9 @@ export function createSavingsRateService(options: { clientFor?: (network: Networ
         const [a, b] = await Promise.all([read(s.start.number, s.start.timestamp), read(s.end.number, s.end.timestamp)]);
         if (a.decimals !== b.decimals || a.description !== b.description) throw new Error('Oracle changed unit or identity');
         start = a.value; end = b.value; decimals = a.decimals;
+      } else if (source.kind === 'avant-price-storage') {
+        const [a, b] = await Promise.all([readAvantPriceStorage(s.client, source, s.start), readAvantPriceStorage(s.client, source, s.end)]);
+        start = a; end = b; decimals = 18;
       } else {
         const read = async (blockNumber: bigint) => {
           const [underlying, shares] = await Promise.all([
@@ -183,7 +188,7 @@ export function createSavingsRateService(options: { clientFor?: (network: Networ
         start = a.value; end = b.value; decimals = a.decimals;
       }
       const apr = savingsApr(start, end); if (apr === null) throw new Error('Invalid savings APR');
-      return { apr, estimated: true, note: `Past-month ${group} intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses ${source.label}; market prices, lending interest and incentives are separate. Past growth is not a promised future return.${source.note ? ` ${source.note}` : ''}`, source: { chain: networkNames[source.network], oracle: source.address, kind: source.kind, label: source.label, blockNumber: String(s.end.number), startBlockNumber: String(s.start.number), startTimestamp: Number(s.start.timestamp), endTimestamp: Number(s.end.timestamp), startRate: Number(start) / 10 ** decimals, endRate: Number(end) / 10 ** decimals, windowDays: 30 } };
+      return { apr, estimated: true, note: `Past-month ${group} intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses ${source.label}; market prices, lending interest and incentives are separate. Past growth is not a promised future return.${source.note ? ` ${source.note}` : ''}`, source: { chain: rateNetworkNames[source.network], oracle: source.address, kind: source.kind, label: source.label, blockNumber: String(s.end.number), startBlockNumber: String(s.start.number), startTimestamp: Number(s.start.timestamp), endTimestamp: Number(s.end.timestamp), startRate: Number(start) / 10 ** decimals, endRate: Number(end) / 10 ** decimals, windowDays: 30 } };
     } catch (error) {
       const network = source?.network ?? context.network;
       if (!fallback && historicalStateUnavailable(error) && archiveFallbackFor(network)) return load(group, context, true, sourceIndex);

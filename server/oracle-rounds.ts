@@ -3,7 +3,7 @@ import type { IntrinsicRate } from '../src/types.js';
 import type { IntrinsicOracle } from './intrinsic-oracles.js';
 import type { ChainClient } from './rpc.js';
 import { networks } from './networks.js';
-import { networkNames } from '../src/networks.js';
+import { rateNetworkNames } from '../src/networks.js';
 const DAY = 86400n;
 const MASK = (1n << 64n) - 1n;
 const abi = parseAbi([
@@ -22,7 +22,7 @@ function valid(round: Round, timestamp: bigint, expected?: bigint) {
 /** Uses the feed's existing round records at one current Ethereum block; no wallet history is stored. */
 export async function readOracleRoundRate(client: ChainClient, blockNumber: bigint, config: IntrinsicOracle): Promise<IntrinsicRate> {
   const feed = config.address;
-  const source = { chain: networkNames[config.network], oracle: feed, kind: config.kind, label: config.label, windowDays: 30 };
+  const source = { chain: rateNetworkNames[config.network], oracle: feed, kind: config.kind, label: config.label, windowDays: 30 };
   const unavailable = (): IntrinsicRate => ({ apr: null, estimated: true, source, note: 'The configured past-month oracle rate could not be verified. Intrinsic earnings are unknown, not zero.' });
   try {
     const deadline = Date.now() + 30000;
@@ -32,7 +32,7 @@ export async function readOracleRoundRate(client: ChainClient, blockNumber: bigi
       client.readContract({ address: feed, abi, functionName: 'description', blockNumber }),
       client.readContract({ address: feed, abi, functionName: 'latestRoundData', blockNumber }),
     ]);
-    if (chain !== networks[config.network].id || decimals !== config.decimals || description !== config.description) throw new Error('Wrong feed identity');
+    if (chain !== (config.network === 'avalanche' ? 43114 : networks[config.network].id) || decimals !== config.decimals || description !== config.description) throw new Error('Wrong feed identity');
     valid(latest, block.timestamp);
     if (block.timestamp - latest[3] > 3n * DAY) throw new Error('Stale oracle');
     const target = block.timestamp - 30n * DAY;

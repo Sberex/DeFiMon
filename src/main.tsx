@@ -1,3 +1,4 @@
+import { rateNetworkExplorers } from './networks';
 import { MorphoVaultLink } from './MorphoVaultLink';
 import { UniswapView } from './Uniswap';
 import { NetworksBreakdown } from './NetworksBreakdown';
@@ -45,7 +46,7 @@ function RateView({ quote, active }: { quote?: InterestRate; active: boolean }) 
 }
 function IntrinsicRateDetails({ rate }: { rate: IntrinsicRate }) {
   const source = rate.source;
-  const explorer = networkExplorers[source.chain];
+  const explorer = rateNetworkExplorers[source.chain];
   return <details className="rate-details"><summary>Intrinsic yield details</summary><p>{rate.note}</p>{source.startTimestamp !== undefined && source.endTimestamp !== undefined && <p>{source.kind === 'lido' || source.kind === 'lista' ? 'Rate observations: ' : 'Oracle observations: '}{new Date(source.startTimestamp * 1000).toLocaleDateString()} – {new Date(source.endTimestamp * 1000).toLocaleDateString()}.</p>}{source.startRate !== undefined && source.endRate !== undefined && <p>On-chain rate: {quantity(source.startRate)} → {quantity(source.endRate)}.</p>}<p>Source: {source.chain} {source.label ?? 'sUSDai/USDai exchange-rate oracle'}{source.blockNumber && ` · block ${source.blockNumber}`}.</p>{source.kind === 'lido' ? <a href="https://lido.fi/" target="_blank" rel="noreferrer">View Lido staking APR ↗</a> : source.kind === 'lista' && source.url ? <a href={source.url} target="_blank" rel="noreferrer">View Lista slisBNB staking APR ↗</a> : source.kind === 'pendle' && source.url ? <a href={source.url} target="_blank" rel="noreferrer">View Pendle Implied APY ↗</a> : source.oracle && <a href={`${explorer}/address/${source.oracle}#readContract`} target="_blank" rel="noreferrer">{source.kind === 'erc4626' || source.kind === 'unavailable' ? 'View rate source' : 'View oracle'}</a>}</details>;
 }
 function SupplyRateView({ quote, intrinsic, merkl, active, intrinsicOnly = false }: { quote?: InterestRate; intrinsic?: IntrinsicRate; merkl?: MerklAprQuote; active: boolean; intrinsicOnly?: boolean }) {

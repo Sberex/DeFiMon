@@ -1,6 +1,6 @@
 import { createPublicClient, defineChain, http } from 'viem';
-import { arbitrum, mainnet, plasma, base, bsc, monad } from 'viem/chains';
-import type { NetworkId } from '../src/types.js';
+import { arbitrum, mainnet, plasma, base, bsc, monad, avalanche } from 'viem/chains';
+import type { RateNetworkId } from '../src/types.js';
 import { networks } from './networks.js';
 import { withRpcSlot } from './rpc-limit.js';
 export const arcChain = defineChain({
@@ -16,12 +16,12 @@ export const arcChain = defineChain({
   },
 });
 export function makeClient(
-  network: NetworkId = 'ethereum',
+  network: RateNetworkId = 'ethereum',
   overrideUrl?: string,
   signal?: AbortSignal,
   options: { retryCount?: number } = {},
 ) {
-  const config = networks[network];
+  const config = network === 'avalanche' ? { rpcVariable: 'AVALANCHE_RPC_URL', defaultRpc: 'https://api.avax.network/ext/bc/C/rpc', name: 'Avalanche' } : networks[network];
   const url =
     overrideUrl || process.env[config.rpcVariable] || config.defaultRpc;
   if (!url)
@@ -50,7 +50,7 @@ export function makeClient(
     return { ...inner, request };
   };
   return createPublicClient({
-    chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad }[network],
+    chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad, avalanche }[network],
     transport: limitedTransport,
     batch: { multicall: true },
   });
