@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796807909,
+  "asOfSec": 1796811548,
   "publicationStatus": "current",
   "methodologyVersion": "10.61",
   "grades": [
@@ -420,7 +420,7 @@
     },
     {
       "id": "eurc-circle",
-      "grade": "A",
+      "grade": "A-",
       "score": 81,
       "ratingStatus": "rated"
     },
@@ -966,7 +966,7 @@
     },
     {
       "id": "nusd-nexus",
-      "grade": "C",
+      "grade": "F",
       "score": 19,
       "ratingStatus": "rated"
     },
@@ -1399,7 +1399,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 49,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1525,7 +1525,7 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 71,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1633,7 +1633,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 54,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1939,7 +1939,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
