@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-09T08:56:51.499Z",
+  "updatedAt": "2026-12-09T09:29:27.785Z",
   "wallets": [
     {
       "address": "0x010b23b2f2a5f6bc4ce0c68a5f65c248c1129831",
@@ -4400,8 +4400,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Arbitrum",
-          "checkedAt": "2026-12-09T08:56:29.298Z",
-          "blockNumber": "531675259",
+          "checkedAt": "2026-12-09T09:29:10.584Z",
+          "blockNumber": "531682125",
           "complete": true,
           "positions": []
         },
@@ -4409,25 +4409,25 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-09T08:56:51.499Z",
-          "blockNumber": "26591574",
+          "checkedAt": "2026-12-09T09:29:27.785Z",
+          "blockNumber": "26591736",
           "complete": true,
           "positions": [
             {
-              "snapshotAt": "2026-12-09T08:56:51.499Z",
-              "blockNumber": "26591574",
-              "apr": 0.2221082915019156,
-              "netValueUsd": 5110.884581178092,
-              "monthlyNplUsd": 94.5974868657458,
+              "snapshotAt": "2026-12-09T09:29:27.785Z",
+              "blockNumber": "26591736",
+              "apr": 0.20362587536571342,
+              "netValueUsd": 9849.90747017489,
+              "monthlyNplUsd": 167.1413359071368,
               "verification": "verified",
               "position": {
                 "marketAddress": "0xba1B3D55D249692b669A164024A838309B7508AF",
                 "liquidationModel": "linear",
                 "id": "aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF",
                 "label": "Aave v4 · ETHENA ECOSYSTEM",
-                "suppliedUsd": 61137.65856354421,
-                "debtUsd": 56026.77398236612,
-                "healthFactor": 1.0148366293942181,
+                "suppliedUsd": 111172.5418758618,
+                "debtUsd": 101322.63440568691,
+                "healthFactor": 1.0204083673010826,
                 "risk": "high",
                 "assets": [
                   {
@@ -4435,12 +4435,12 @@
                       {
                         "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
                         "assetId": "3",
-                        "supplied": 61174.72861384234,
+                        "supplied": 111239.949948332,
                         "borrowed": 0
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.00001619109244654452,
+                      "apr": 0.000016159959978106484,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
@@ -4449,13 +4449,13 @@
                     },
                     "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
                     "symbol": "USDe",
-                    "supplied": 61174.72861384234,
+                    "supplied": 111239.949948332,
                     "borrowed": 0,
                     "priceUsd": 0.99939403,
                     "collateral": true,
                     "liquidationThreshold": 0.93,
-                    "liquidationPriceUsd": 0.9847831671158379,
-                    "collateralSupplied": 61174.72861384234,
+                    "liquidationPriceUsd": 0.9794059535628229,
+                    "collateralSupplied": 111239.949948332,
                     "lltvNote": "Effective liquidation factor weighted by supplied balances across this token’s reserves; excludes disabled collateral.",
                     "merklSupplyRate": {
                       "apr": 0.0525,
@@ -4478,22 +4478,22 @@
                         "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
                         "assetId": "4",
                         "supplied": 0,
-                        "borrowed": 56032.098153
+                        "borrowed": 101332.262998
                       }
                     ],
                     "supplyRate": {
-                      "apr": 0.022402555204727167,
+                      "apr": 0.023356679910467575,
                       "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
                     },
                     "borrowRate": {
-                      "apr": 0.03704562961821474,
+                      "apr": 0.03782628613911691,
                       "note": "Current effective borrowing APR on total debt, including the wallet’s stored risk-premium shares.",
                       "estimated": true
                     },
                     "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
                     "symbol": "USDC",
                     "supplied": 0,
-                    "borrowed": 56032.098153,
+                    "borrowed": 101332.262998,
                     "priceUsd": 0.99990498,
                     "collateral": false,
                     "liquidationThreshold": null,
@@ -4515,8 +4515,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-09T08:56:51.499Z",
-          "blockNumber": "26591574",
+          "checkedAt": "2026-12-09T09:29:27.785Z",
+          "blockNumber": "26591736",
           "complete": true,
           "positions": []
         },
@@ -4524,8 +4524,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-09T08:56:51.499Z",
-          "blockNumber": "26591574",
+          "checkedAt": "2026-12-09T09:29:27.785Z",
+          "blockNumber": "26591736",
           "complete": true,
           "positions": []
         },
@@ -4533,8 +4533,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-09T08:56:29.298Z",
-          "blockNumber": "39830881",
+          "checkedAt": "2026-12-09T09:29:10.584Z",
+          "blockNumber": "39832839",
           "complete": true,
           "positions": []
         }
