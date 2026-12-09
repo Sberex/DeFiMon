@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796825892,
+  "asOfSec": 1796829466,
   "publicationStatus": "current",
   "methodologyVersion": "10.61",
   "grades": [
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -931,7 +931,7 @@
     {
       "id": "mxnb-juno",
       "grade": "C+",
-      "score": 63,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -967,7 +967,7 @@
     {
       "id": "nusd-nexus",
       "grade": "F",
-      "score": 58,
+      "score": 19,
       "ratingStatus": "rated"
     },
     {
@@ -1009,7 +1009,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A-",
-      "score": 81,
+      "score": 66,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1525,13 +1525,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 51,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1555,7 +1555,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 68,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1597,7 +1597,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
@@ -1831,7 +1831,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -2059,7 +2059,7 @@
     {
       "id": "xaut-tether",
       "grade": "A-",
-      "score": 82,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
