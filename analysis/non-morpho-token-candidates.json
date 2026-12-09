@@ -1,1 +1,2257 @@
+    {
+      "name": "Coinbase Wrapped Staked ETH",
+      "symbol": "cbETH",
+      "_category": "Other",
+      "network": "ethereum",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0xbe9895146f7af43049ca1c1ae358b0541ea49704",
+      "decimals": 18,
+      "configMatch": null,
+      "pendleRegistryMatch": null,
+      "markets": [
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "USD Coin",
+            "symbol": "USDC",
+            "decimals": 6,
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "usdPrice": 1,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+              ],
+              "raw": "100000000",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 386613954.536525,
+            "symbol": "USDC",
+            "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "386613954536525",
+            "decimals": 6,
+            "usd": 386613954.536525
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Tether USD",
+            "symbol": "USDT",
+            "decimals": 6,
+            "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+            "usdPrice": 0.99954497,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+              ],
+              "raw": "99954497",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 236139192.213392,
+            "symbol": "USDT",
+            "token": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "236139192213392",
+            "decimals": 6,
+            "usd": 236031741.79675913
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Wrapped Ether",
+            "symbol": "WETH",
+            "decimals": 18,
+            "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+            "usdPrice": 1507.31570726,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+              ],
+              "raw": "150731570726",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 93836.84071323363,
+            "symbol": "WETH",
+            "token": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "93836840713233632033298",
+            "decimals": 18,
+            "usd": 141441743.9267117
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Dai Stablecoin",
+            "symbol": "DAI",
+            "decimals": 18,
+            "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+            "usdPrice": 0.99994392,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x6B175474E89094C44Da98b954EedeAC495271d0F"
+              ],
+              "raw": "99994392",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 28633163.120890588,
+            "symbol": "DAI",
+            "token": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "28633163120890587030544914",
+            "decimals": 18,
+            "usd": 28631557.37310277
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Gho Token",
+            "symbol": "GHO",
+            "decimals": 18,
+            "address": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+            "usdPrice": 1,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f"
+              ],
+              "raw": "100000000",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 24021403.862625964,
+            "symbol": "GHO",
+            "token": "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "24021403862625963181587153",
+            "decimals": 18,
+            "usd": 24021403.862625964
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Wrapped BTC",
+            "symbol": "WBTC",
+            "decimals": 8,
+            "address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+            "usdPrice": 50790.19481693,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599"
+              ],
+              "raw": "5079019481693",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 334.64328339,
+            "symbol": "WBTC",
+            "token": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "33464328339",
+            "decimals": 8,
+            "usd": 16996597.557555217
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Coinbase Wrapped BTC",
+            "symbol": "cbBTC",
+            "decimals": 8,
+            "address": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+            "usdPrice": 50782.06968579,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf"
+              ],
+              "raw": "5078206968579",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 152.86864093,
+            "symbol": "cbBTC",
+            "token": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "15286864093",
+            "decimals": 8,
+            "usd": 7762985.976479269
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Euro Coin",
+            "symbol": "EURC",
+            "decimals": 6,
+            "address": "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c",
+            "usdPrice": 1.08610824,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c"
+              ],
+              "raw": "108610824",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 5538603.784827,
+            "symbol": "EURC",
+            "token": "0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "5538603784827",
+            "decimals": 6,
+            "usd": 6015523.2087957915
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "USDe",
+            "symbol": "USDe",
+            "decimals": 18,
+            "address": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+            "usdPrice": 0.99954497,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3"
+              ],
+              "raw": "99954497",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 5602867.36041497,
+            "symbol": "USDe",
+            "token": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "5602867360414969793665521",
+            "decimals": 18,
+            "usd": 5600317.88767996
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "USDS Stablecoin",
+            "symbol": "USDS",
+            "decimals": 18,
+            "address": "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
+            "usdPrice": 0.99994733,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xdC035D45d973E3EC169d2276DDab16f1e407384F"
+              ],
+              "raw": "99994733",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 4285761.266120263,
+            "symbol": "USDS",
+            "token": "0xdC035D45d973E3EC169d2276DDab16f1e407384F",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "4285761266120263475889341",
+            "decimals": 18,
+            "usd": 4285535.5350743765
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "USDtb",
+            "symbol": "USDtb",
+            "decimals": 18,
+            "address": "0xc139190f447e929f090edeb554d95abb8b18ac1c",
+            "usdPrice": 1,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xC139190F447e929f090Edeb554D95AbB8b18aC1C"
+              ],
+              "raw": "100000000",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 3959266.257295432,
+            "symbol": "USDtb",
+            "token": "0xC139190F447e929f090Edeb554D95AbB8b18aC1C",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "3959266257295432121091655",
+            "decimals": 18,
+            "usd": 3959266.257295432
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "PayPal USD",
+            "symbol": "PYUSD",
+            "decimals": 6,
+            "address": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+            "usdPrice": 1.00014992,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8"
+              ],
+              "raw": "100014992",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 2231812.893731,
+            "symbol": "PYUSD",
+            "token": "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "2231812893731",
+            "decimals": 6,
+            "usd": 2232147.4871200277
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Circle Wrapped Bitcoin",
+            "symbol": "cirBTC",
+            "decimals": 8,
+            "address": "0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e",
+            "usdPrice": 50782.06968579,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+              ],
+              "raw": "5078206968579",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 19.9905991,
+            "symbol": "cirBTC",
+            "token": "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "1999059910",
+            "decimals": 8,
+            "usd": 1015163.9965568908
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "RLUSD",
+            "symbol": "RLUSD",
+            "decimals": 18,
+            "address": "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+            "usdPrice": 0.99993977,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD"
+              ],
+              "raw": "99993977",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 698106.7482200508,
+            "symbol": "RLUSD",
+            "token": "0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "698106748220050770003140",
+            "decimals": 18,
+            "usd": 698064.7012506055
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Global Dollar",
+            "symbol": "USDG",
+            "decimals": 6,
+            "address": "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+            "usdPrice": 1.00015185,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xe343167631d89B6Ffc58B88d6b7fB0228795491D"
+              ],
+              "raw": "100015185",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 566818.787744,
+            "symbol": "USDG",
+            "token": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "566818787744",
+            "decimals": 6,
+            "usd": 566904.8591769189
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.79,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0x889399C34461b25d70d43931e6cE9E40280E617B",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0xBe9895146f7AF43049ca1c1AE358B0541Ea49704"
+            ],
+            "raw": "172768282595",
+            "unit": "100000000",
+            "usd": 1727.68282595,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "ChainLink Token",
+            "symbol": "LINK",
+            "decimals": 18,
+            "address": "0x514910771af9ca656af840dff83e8264ecf986ca",
+            "usdPrice": 7.52554475,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x514910771AF9Ca656af840dff83E8264EcF986CA"
+              ],
+              "raw": "752554475",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 45041.08162981114,
+            "symbol": "LINK",
+            "token": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "45041081629811136971312",
+            "decimals": 18,
+            "usd": 338958.67539354664
+          }
+        },
+        {
+          "protocol": "compound",
+          "marketId": "0xa17581a9e3356d9a858b789d68b4d866e593ae94",
+          "marketLabel": "WETH market",
+          "lltv": 0.93,
+          "priceOracle": {
+            "address": "0x23a982b74a3236A5F2297856d4391B2edBBB5549",
+            "via": "0xA17581A9E3356d9A858b789D68B4d866e593aE94",
+            "kind": "comet-usd-price-feed",
+            "function": "getPrice",
+            "arguments": [
+              "0x23a982b74a3236A5F2297856d4391B2edBBB5549"
+            ],
+            "raw": "114434274",
+            "decimals": 8,
+            "usd": 1.14434274,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x23a982b74a3236A5F2297856d4391B2edBBB5549#readContract"
+          },
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0xa17581a9e3356d9a858b789d68b4d866e593ae94",
+          "loanAsset": {
+            "name": "Wrapped Ether",
+            "symbol": "WETH",
+            "decimals": 18,
+            "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+            "usdPrice": 1,
+            "priceSource": {
+              "address": "0xD72ac1bCE9177CFe7aEb5d0516a38c88a64cE0AB",
+              "via": "0xA17581A9E3356d9A858b789D68B4d866e593aE94",
+              "function": "getPrice",
+              "arguments": [
+                "0xD72ac1bCE9177CFe7aEb5d0516a38c88a64cE0AB"
+              ],
+              "raw": "100000000",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 10945.306548233631,
+            "symbol": "WETH",
+            "token": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "note": "Base-token cash held by this Comet market, available for withdrawals and borrowing. Individual collateral requirements still apply.",
+            "rawAmount": "10945306548233631531776",
+            "decimals": 18,
+            "usd": 10945.306548233631
+          }
+        },
+        {
+          "protocol": "euler",
+          "marketId": "0xe2d6a2a16ff6d3bbc4c90736a7e6f7cc3c9b8fa9",
+          "acceptedCollateral": "0x6c37d34a895456aa29cabe0cacb60fc56309c7ac",
+          "collateralForm": "vault-share",
+          "collateralVault": "0x6c37d34a895456aa29cabe0cacb60fc56309c7ac",
+          "lltv": 0.86,
+          "borrowLtv": 0.835,
+          "priceOracle": {
+            "address": "0xA1913655f12E84d4bfb3fbB50f65F8C30f8F4D09",
+            "kind": "euler-router",
+            "function": "getQuote",
+            "arguments": [
+              "1000000000000000000",
+              "0x6C37d34a895456AA29CABe0caCB60FC56309C7ac",
+              "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+            ],
+            "raw": "1144342745737921800",
+            "unitOfAccount": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "collateralShareDecimals": 18,
+            "status": "verified",
+            "note": "Router quote is for one unit of the accepted collateral contract (vault share or direct ERC-20) in the debt vault unit of account. Vault redemption/underlying resolution is separate; this is not automatically a USD or savings NAV feed.",
+            "explorerUrl": "https://etherscan.io/address/0xA1913655f12E84d4bfb3fbB50f65F8C30f8F4D09#readContract"
+          },
+          "factory": "0x29a56a1b8214D9Cf7c5561811750D5cBDb45CC8e",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://app.euler.finance/vault/0xe2d6a2a16ff6d3bbc4c90736a7e6f7cc3c9b8fa9?network=ethereum",
+          "loanAsset": {
+            "name": "Wrapped Ether",
+            "symbol": "WETH",
+            "decimals": 18,
+            "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+            "usdPrice": 1507.31570726,
+            "priceSource": {
+              "reader": "server/wallet-prices.ts:walletPrices",
+              "sources": "Observed Aave oracle / Chainlink registry / DefiLlama current contract-address quote, as available. The exact selected fallback is not exposed by this reader.",
+              "collectedAt": "2026-12-09T17:29:14.056Z"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 0.7692193326533432,
+            "symbol": "WETH",
+            "token": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "note": "Euler accounted vault cash limited by remaining borrow cap; collateral hooks, caps and wallet restrictions are separate.",
+            "rawAmount": "769219332653343145",
+            "decimals": 18,
+            "usd": 1159.456382436439
+          }
+        }
+      ]
+    },
+    {
+      "name": "Circle Wrapped Bitcoin",
+      "symbol": "cirBTC",
+      "_category": "Other",
+      "network": "ethereum",
+      "chain": "Ethereum",
+      "chainId": 1,
+      "address": "0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e",
+      "decimals": 8,
+      "configMatch": null,
+      "pendleRegistryMatch": null,
+      "markets": [
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "USD Coin",
+            "symbol": "USDC",
+            "decimals": 6,
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "usdPrice": 1,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+              ],
+              "raw": "100000000",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 386613954.536525,
+            "symbol": "USDC",
+            "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "386613954536525",
+            "decimals": 6,
+            "usd": 386613954.536525
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Tether USD",
+            "symbol": "USDT",
+            "decimals": 6,
+            "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+            "usdPrice": 0.99954497,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+              ],
+              "raw": "99954497",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 236139192.213392,
+            "symbol": "USDT",
+            "token": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "236139192213392",
+            "decimals": 6,
+            "usd": 236031741.79675913
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Wrapped Ether",
+            "symbol": "WETH",
+            "decimals": 18,
+            "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+            "usdPrice": 1507.31570726,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+              ],
+              "raw": "150731570726",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 93836.84071323363,
+            "symbol": "WETH",
+            "token": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "93836840713233632033298",
+            "decimals": 18,
+            "usd": 141441743.9267117
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Dai Stablecoin",
+            "symbol": "DAI",
+            "decimals": 18,
+            "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+            "usdPrice": 0.99994392,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x6B175474E89094C44Da98b954EedeAC495271d0F"
+              ],
+              "raw": "99994392",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 28633163.120890588,
+            "symbol": "DAI",
+            "token": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "28633163120890587030544914",
+            "decimals": 18,
+            "usd": 28631557.37310277
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "USD Coin",
+            "symbol": "USDC",
+            "decimals": 6,
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "usdPrice": 1,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "7"
+              ],
+              "raw": "100000000",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 24995598.928061,
+            "symbol": "USDC",
+            "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "24995598928061",
+            "decimals": 6,
+            "usd": 24995598.928061
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Gho Token",
+            "symbol": "GHO",
+            "decimals": 18,
+            "address": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+            "usdPrice": 1,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f"
+              ],
+              "raw": "100000000",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 24021403.862625964,
+            "symbol": "GHO",
+            "token": "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "24021403862625963181587153",
+            "decimals": 18,
+            "usd": 24021403.862625964
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Wrapped BTC",
+            "symbol": "WBTC",
+            "decimals": 8,
+            "address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+            "usdPrice": 50790.19481693,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599"
+              ],
+              "raw": "5079019481693",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 334.64328339,
+            "symbol": "WBTC",
+            "token": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "33464328339",
+            "decimals": 8,
+            "usd": 16996597.557555217
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "Global Dollar",
+            "symbol": "USDG",
+            "decimals": 6,
+            "address": "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+            "usdPrice": 1.00015185,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "11"
+              ],
+              "raw": "100015185",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 8730532.047728,
+            "symbol": "USDG",
+            "token": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "8730532047728",
+            "decimals": 6,
+            "usd": 8731857.779019447
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Coinbase Wrapped BTC",
+            "symbol": "cbBTC",
+            "decimals": 8,
+            "address": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+            "usdPrice": 50782.06968579,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf"
+              ],
+              "raw": "5078206968579",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 152.86864093,
+            "symbol": "cbBTC",
+            "token": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "15286864093",
+            "decimals": 8,
+            "usd": 7762985.976479269
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Euro Coin",
+            "symbol": "EURC",
+            "decimals": 6,
+            "address": "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c",
+            "usdPrice": 1.08610824,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c"
+              ],
+              "raw": "108610824",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 5538603.784827,
+            "symbol": "EURC",
+            "token": "0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "5538603784827",
+            "decimals": 6,
+            "usd": 6015523.2087957915
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "Wrapped BTC",
+            "symbol": "WBTC",
+            "decimals": 8,
+            "address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+            "usdPrice": 50790.19481693,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "3"
+              ],
+              "raw": "5079019481693",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 117.56759613,
+            "symbol": "WBTC",
+            "token": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "11756759613",
+            "decimals": 8,
+            "usd": 5971281.111600846
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "USDe",
+            "symbol": "USDe",
+            "decimals": 18,
+            "address": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+            "usdPrice": 0.99954497,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3"
+              ],
+              "raw": "99954497",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 5602867.36041497,
+            "symbol": "USDe",
+            "token": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "5602867360414969793665521",
+            "decimals": 18,
+            "usd": 5600317.88767996
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "Wrapped Ether",
+            "symbol": "WETH",
+            "decimals": 18,
+            "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+            "usdPrice": 1507.31570726,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "0"
+              ],
+              "raw": "150731570726",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 3428.8746890668913,
+            "symbol": "WETH",
+            "token": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "3428874689066891344165",
+            "decimals": 18,
+            "usd": 5168396.677056774
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "Frax USD",
+            "symbol": "frxUSD",
+            "decimals": 18,
+            "address": "0xcacd6fd266af91b8aed52accc382b4e165586e29",
+            "usdPrice": 0.99982339,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "12"
+              ],
+              "raw": "99982339",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 4482930.605691678,
+            "symbol": "frxUSD",
+            "token": "0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "4482930605691677876571616",
+            "decimals": 18,
+            "usd": 4482138.875317407
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "USDS Stablecoin",
+            "symbol": "USDS",
+            "decimals": 18,
+            "address": "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
+            "usdPrice": 0.99994733,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xdC035D45d973E3EC169d2276DDab16f1e407384F"
+              ],
+              "raw": "99994733",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 4285761.266120263,
+            "symbol": "USDS",
+            "token": "0xdC035D45d973E3EC169d2276DDab16f1e407384F",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "4285761266120263475889341",
+            "decimals": 18,
+            "usd": 4285535.5350743765
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "USDtb",
+            "symbol": "USDtb",
+            "decimals": 18,
+            "address": "0xc139190f447e929f090edeb554d95abb8b18ac1c",
+            "usdPrice": 1,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xC139190F447e929f090Edeb554D95AbB8b18aC1C"
+              ],
+              "raw": "100000000",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 3959266.257295432,
+            "symbol": "USDtb",
+            "token": "0xC139190F447e929f090Edeb554D95AbB8b18aC1C",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "3959266257295432121091655",
+            "decimals": 18,
+            "usd": 3959266.257295432
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "Tether USD",
+            "symbol": "USDT",
+            "decimals": 6,
+            "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+            "usdPrice": 0.99954497,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "8"
+              ],
+              "raw": "99954497",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 2668791.242504,
+            "symbol": "USDT",
+            "token": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "2668791242504",
+            "decimals": 6,
+            "usd": 2667576.8624249236
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "PayPal USD",
+            "symbol": "PYUSD",
+            "decimals": 6,
+            "address": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+            "usdPrice": 1.00014992,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8"
+              ],
+              "raw": "100014992",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 2231812.893731,
+            "symbol": "PYUSD",
+            "token": "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "2231812893731",
+            "decimals": 6,
+            "usd": 2232147.4871200277
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "Circle Wrapped Bitcoin",
+            "symbol": "cirBTC",
+            "decimals": 8,
+            "address": "0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e",
+            "usdPrice": 50782.06968579,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "14"
+              ],
+              "raw": "5078206968579",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 24.99441947,
+            "symbol": "cirBTC",
+            "token": "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "2499441947",
+            "decimals": 8,
+            "usd": 1269268.3512814064
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "Coinbase Wrapped BTC",
+            "symbol": "cbBTC",
+            "decimals": 8,
+            "address": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+            "usdPrice": 50782.06968579,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "4"
+              ],
+              "raw": "5078206968579",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 23.11415835,
+            "symbol": "cbBTC",
+            "token": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "2311415835",
+            "decimals": 8,
+            "usd": 1173784.8000580848
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Circle Wrapped Bitcoin",
+            "symbol": "cirBTC",
+            "decimals": 8,
+            "address": "0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e",
+            "usdPrice": 50782.06968579,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+              ],
+              "raw": "5078206968579",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 19.9905991,
+            "symbol": "cirBTC",
+            "token": "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "1999059910",
+            "decimals": 8,
+            "usd": 1015163.9965568908
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "Euro Coin",
+            "symbol": "EURC",
+            "decimals": 6,
+            "address": "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c",
+            "usdPrice": 1.08610824,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "9"
+              ],
+              "raw": "108610824",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 763912.584089,
+            "symbol": "EURC",
+            "token": "0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "763912584089",
+            "decimals": 6,
+            "usd": 829691.7522187558
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "RLUSD",
+            "symbol": "RLUSD",
+            "decimals": 18,
+            "address": "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+            "usdPrice": 0.99993977,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD"
+              ],
+              "raw": "99993977",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 698106.7482200508,
+            "symbol": "RLUSD",
+            "token": "0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "698106748220050770003140",
+            "decimals": 18,
+            "usd": 698064.7012506055
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "Global Dollar",
+            "symbol": "USDG",
+            "decimals": 6,
+            "address": "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+            "usdPrice": 1.00015185,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0xe343167631d89B6Ffc58B88d6b7fB0228795491D"
+              ],
+              "raw": "100015185",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 566818.787744,
+            "symbol": "USDG",
+            "token": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "566818787744",
+            "decimals": 6,
+            "usd": 566904.8591769189
+          }
+        },
+        {
+          "protocol": "aave-v3",
+          "marketId": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "lltv": 0.78,
+          "priceOracle": {
+            "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+            "kind": "aave-usd-oracle",
+            "sourceAddress": "0xb41E773f507F7a7EA890b1afB7d2b660c30C8B0A",
+            "function": "getAssetPrice",
+            "arguments": [
+              "0x72DFB2E44f59C5AD2bAFE84314E5b99a7cd5075E"
+            ],
+            "raw": "5078206968579",
+            "unit": "100000000",
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x54586bE62E3c3580375aE3723C145253060Ca0C2#readContract"
+          },
+          "constraints": "Standard active collateral configuration. Isolation debt allowlist applied; eMode, siloed borrowing, collateral caps and account restrictions may limit entry.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+          "loanAsset": {
+            "name": "ChainLink Token",
+            "symbol": "LINK",
+            "decimals": 18,
+            "address": "0x514910771af9ca656af840dff83e8264ecf986ca",
+            "usdPrice": 7.52554475,
+            "priceSource": {
+              "address": "0x54586bE62E3c3580375aE3723C145253060Ca0C2",
+              "function": "getAssetPrice",
+              "arguments": [
+                "0x514910771AF9Ca656af840dff83E8264EcF986CA"
+              ],
+              "raw": "752554475",
+              "unit": "100000000",
+              "blockNumber": "26594111"
+            }
+          },
+          "availableLiquidity": {
+            "amount": 45041.08162981114,
+            "symbol": "LINK",
+            "token": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+            "note": "Underlying cash available to the reserve, limited by its virtual liquidity accounting and remaining borrow-cap headroom.",
+            "rawAmount": "45041081629811136971312",
+            "decimals": 18,
+            "usd": 338958.67539354664
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "Gho Token",
+            "symbol": "GHO",
+            "decimals": 18,
+            "address": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+            "usdPrice": 1,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "13"
+              ],
+              "raw": "100000000",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 64188.984458603416,
+            "symbol": "GHO",
+            "token": "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "64188984458603418599584",
+            "decimals": 18,
+            "usd": 64188.984458603416
+          }
+        },
+        {
+          "protocol": "aave-v4",
+          "marketId": "0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "marketLabel": "MAIN",
+          "lltv": 0.78,
+          "reserveId": "14",
+          "hub": "0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9",
+          "hubAssetId": 17,
+          "priceOracle": {
+            "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+            "kind": "aave-v4-reserve-usd",
+            "function": "getReservePrice",
+            "arguments": [
+              "14"
+            ],
+            "raw": "5078206968579",
+            "decimals": 8,
+            "usd": 50782.06968579,
+            "status": "verified",
+            "explorerUrl": "https://etherscan.io/address/0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127#readContract"
+          },
+          "constraints": "Spoke active/non-halted Hub liquidity and remaining draw cap, including deficit; wallet collateral/risk-premium restrictions remain separate.",
+          "blockNumber": "26594111",
+          "blockTimestamp": 1796837255,
+          "marketUrl": "https://etherscan.io/address/0x94e7a5dcbe816e498b89ab752661904e2f56c485",
+          "loanAsset": {
+            "name": "RLUSD",
+            "symbol": "RLUSD",
+            "decimals": 18,
+            "address": "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+            "usdPrice": 0.99993977,
+            "priceSource": {
+              "address": "0x99B2B6CEa9C3D2fd8F4d90f86741C44B212a6127",
+              "function": "getReservePrice",
+              "arguments": [
+                "10"
+              ],
+              "raw": "99993977",
+              "decimals": 8
+            }
+          },
+          "availableLiquidity": {
+            "amount": 1755.3848885028542,
+            "symbol": "RLUSD",
+            "token": "0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD",
+            "note": "Hub available liquidity, limited by this Spoke’s remaining draw cap including owed debt and deficit. Account collateral and risk-premium thresholds can limit borrowing further.",
+            "rawAmount": "1755384888502854170023",
+            "decimals": 18,
+            "usd": 1755.2791616710197
+          }
+        }
+      ]
+    },
 
