@@ -794,6 +794,8 @@ test('refreshes Merkl independently and explains failures without losing lending
   await page.getByLabel('Wallet address', { exact: true }).fill(example.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
   const section = page.getByRole('region', { name: 'Merkl rewards', exact: true });
+  await expect(section.getByText('No unclaimed or pending token rewards reported by Merkl.', { exact: true })).toBeHidden();
+  await section.locator('.merkl-empty-networks > summary').click();
   await expect(section.getByText('No unclaimed or pending token rewards reported by Merkl.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(section.getByText(/Merkl rewards are unavailable/)).toBeVisible();
@@ -2890,4 +2892,21 @@ test('Pendle PT strategy selector uses registry identities, excludes expired tok
  await section.getByRole('option').filter({hasText:choice.label}).click();await expect(input).toHaveValue(choice.label);
  const borrow=section.getByRole('combobox',{name:'Borrow asset',exact:true});await borrow.fill('USDC');await section.getByRole('option',{name:'USDC Stablecoin',exact:true}).click();await section.getByRole('button',{name:'Search',exact:true}).click();
  await expect(section.locator('tbody tr')).toHaveCount(1);expect(requests[0]).toEqual({supply:choice.id,borrow:'USDC'});await expect(section.locator('tbody tr')).toContainText('Pendle PT Implied APY (APR equivalent): 10.00%');
+});
+
+test('collapses only checked empty Merkl networks and keeps small rewards and incomplete checks visible',async({page})=>{
+ const result={address:example.address,updatedAt:new Date().toISOString(),status:'partial',networks:[
+  {chain:'Ethereum',status:'ok',rewards:[],unclaimedUsd:0,pendingUsd:0},
+  {chain:'Base',status:'ok',rewards:[{address:'0x2222222222222222222222222222222222222222',symbol:'ZERO',decimals:18,unclaimed:0,pending:0,unclaimedRaw:'0',pendingRaw:'0',priceUsd:1,unclaimedUsd:0,pendingUsd:0}],unclaimedUsd:0,pendingUsd:0},
+  {chain:'Plasma',status:'ok',rewards:[{address:'0x3333333333333333333333333333333333333333',symbol:'TINY',decimals:18,unclaimed:1e-18,pending:0,unclaimedRaw:'1',pendingRaw:'0',priceUsd:1,unclaimedUsd:1e-18,pendingUsd:0}],unclaimedUsd:1e-18,pendingUsd:0},
+  {chain:'Arbitrum',status:'partial',rewards:[],unclaimedUsd:null,pendingUsd:null,message:'Balances are incomplete.'},
+  {chain:'Monad',status:'error',rewards:[],unclaimedUsd:null,pendingUsd:null,message:'Reward lookup unavailable.'},
+ ]};
+ await page.route('**/api/portfolio/*',r=>r.fulfill({json:example}));await page.route('**/api/rewards/*',r=>r.fulfill({json:result}));
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(example.address);await page.getByRole('button',{name:'Check wallet'}).click();
+ const section=page.getByRole('region',{name:'Merkl rewards',exact:true});
+ await expect(section.locator('[data-chain="Ethereum"]')).toBeHidden();await expect(section.locator('[data-chain="Base"]')).toBeHidden();
+ for(const chain of ['Plasma','Arbitrum','Monad'])await expect(section.locator(`[data-chain="${chain}"]`)).toBeVisible();
+ const summary=section.locator('.merkl-empty-networks > summary');await expect(summary).toHaveText('Checked networks with no rewards (2)');await summary.click();
+ await expect(section.locator('[data-chain="Ethereum"]')).toBeVisible();await expect(section.locator('[data-chain="Base"]')).toBeVisible();await summary.click();await expect(section.locator('[data-chain="Base"]')).toBeHidden();
 });
