@@ -16,7 +16,8 @@ it('captures only server-analysed portfolio data and exposes the saved JSON with
   try {
     const response = await fetch(`${base}/api/portfolio/${wallet}`);
     expect(response.status).toBe(200); expect(record).toHaveBeenCalledTimes(1); expect(record.mock.calls[0][0]).toMatchObject({ address: wallet });
-    await fetch(`${base}/api/rewards/${wallet}`); expect(rewards).toHaveBeenCalledTimes(1);
+    // An unavailable reward response is not cached when the rewards panel retries.
+    await fetch(`${base}/api/rewards/${wallet}`); expect(rewards).toHaveBeenCalledTimes(2);
     const cookbook = await fetch(`${base}/api/cookbook`); expect(await cookbook.json()).toEqual(stored); expect(cookbook.headers.get('cache-control')).toBe('no-store');
     const rejected = await fetch(`${base}/api/cookbook`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ apr: 9 }) });
     expect(rejected.status).toBe(404); expect(record).toHaveBeenCalledTimes(1);

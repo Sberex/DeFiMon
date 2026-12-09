@@ -53,7 +53,7 @@ it('calls the official summary endpoint without keys, histories, provider URLs o
 });
 it('isolates connection, rate-limit, HTTP and schema failures without inventing empty balances or leaking errors', async () => {
   for (const fetcher of [async () => { throw new Error('private-provider-secret'); }, async () => new Response('no', { status: 429 }), async () => new Response('no', { status: 403 }), async () => new Response('{bad'), async () => new Response('{}'), async () => new Response(JSON.stringify([{}]))]) {
-    const result = await readMerklRewards(wallet, fetcher as typeof fetch);
+    const result = await readMerklRewards(wallet, fetcher as typeof fetch,{wait:async()=>{}});
     expect(result.status).toBe('error'); expect(result.networks.every(n => n.unclaimedUsd === null && n.status === 'error')).toBe(true); expect(JSON.stringify(result)).not.toContain('private-provider-secret');
   }
 });

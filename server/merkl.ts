@@ -77,17 +77,65 @@ export function parseMerklRewards(address: Address, value: unknown, now = Date.n
   });
   return { address: getAddress(address), updatedAt: new Date(now * 1000).toISOString(), status: result.some(n => n.status !== 'ok') ? 'partial' : 'ok', networks: result };
 }
-async function readMerklBalances(address: Address, fetcher: typeof fetch = fetch): Promise<MerklRewards> {
-  try {
-    const wallet = getAddress(address);
-    const response = await fetcher(`${MERKL_API}/users/${wallet}/rewards/summary`, { signal: AbortSignal.timeout(12000), cache: 'no-store', redirect: 'error', headers: { Accept: 'application/json' } });
-    if (!response.ok) return unavailableMerkl(wallet, response.status === 429 ? 'Merkl rate limit reached. Refresh later; reward balances are unknown.' : undefined);
-    const text = await response.text(); if (text.length > 2000000) throw new Error('Merkl response too large');
-    return parseMerklRewards(wallet, JSON.parse(text));
-  } catch { return unavailableMerkl(address); }
+export interface MerklBalanceReadOptions {
+  now?: () => number; wait?: (ms: number) => Promise<void>; budgetMs?: number; timeoutMs?: number;
+}
+class MerklBalanceError extends Error {
+  constructor(readonly kind: 'network' | 'rate-limit' | 'http' | 'response', readonly status?: number) { super('Merkl balance request unavailable'); }
+}
+/** Current observations only: retries never substitute previously cached reward balances. */
+export async function readMerklBalances(address: Address, fetcher: typeof fetch = fetch, options: MerklBalanceReadOptions = {}): Promise<MerklRewards> {
+  const now = options.now ?? Date.now, wait = options.wait ?? (ms => new Promise<void>(resolve => setTimeout(resolve, ms)));
+  const deadline = now() + (options.budgetMs ?? 25000), timeout = options.timeoutMs ?? 10000;
+  const wallet = getAddress(address);
+  async function summary(chainId?: number): Promise<unknown> {
+    const url = `${MERKL_API}/users/${wallet}/rewards/summary${chainId === undefined ? '' : `?chainId=${chainId}`}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const remaining = deadline - now(); if (remaining <= 0) throw new MerklBalanceError('network');
+      let error: MerklBalanceError, delay = 350 * 2 ** attempt;
+      try {
+        const response = await fetcher(url, { signal: AbortSignal.timeout(Math.max(1,Math.floor(Math.min(timeout,remaining)))), cache: 'no-store', redirect: 'error', headers: { Accept: 'application/json' } });
+        if (response.ok) {
+          const text = await response.text(); if (text.length > 2000000) throw new MerklBalanceError('response');
+          try { return JSON.parse(text); } catch { throw new MerklBalanceError('response'); }
+        }
+        const retryAfter=response.headers.get('Retry-After');
+        if(retryAfter!==null) {const seconds=Number(retryAfter),ms=Number.isFinite(seconds)?seconds*1000:Date.parse(retryAfter)-now();if(Number.isFinite(ms))delay=Math.max(delay,ms);}
+        await response.body?.cancel();
+        error = new MerklBalanceError(response.status === 429 ? 'rate-limit' : 'http',response.status);
+      } catch (caught) { error = caught instanceof MerklBalanceError ? caught : new MerklBalanceError('network'); }
+      const retryable=error.kind==='network'||error.kind==='rate-limit'||error.kind==='http'&&(error.status===408||error.status!>=500);
+      if(!retryable||attempt===1||delay>2000||now()+delay>=deadline)throw error;
+      await wait(delay);
+    }
+    throw new MerklBalanceError('network');
+  }
+  let failure: unknown;
+  try { return parseMerklRewards(wallet, await summary(), now()/1000); }
+  catch(error) { failure=error; }
+  // Do not fan out when the API explicitly limits or denies access.
+  if(failure instanceof MerklBalanceError && (failure.kind==='rate-limit'||failure.kind==='http'&&failure.status!>=400&&failure.status!<500&&failure.status!==408)) {
+    return unavailableMerkl(wallet,failure.kind==='rate-limit'?'Merkl rate limit reached. Refresh later; reward balances are unknown.':'Merkl did not allow the reward request. Reward balances are unknown; refresh to retry.');
+  }
+  const result=unavailableMerkl(wallet,'Merkl reward checks could not complete. Reward balances are unknown; refresh to retry.');
+  let next=0;
+  await Promise.all(Array.from({length:3},async()=>{while(next<networkOrder.length){
+    const index=next++,id=networkOrder[index],chainId=networks[id].id;
+    if(now()>=deadline)continue;
+    try {
+      const rows=await summary(chainId);
+      // A filtered response must prove its scope; never treat another chain's data as empty.
+      if(!Array.isArray(rows)||rows.some(row=>object(object(row).chain).id!==chainId))throw new Error('Wrong Merkl chain scope');
+      result.networks[index]=parseMerklRewards(wallet,rows,now()/1000).networks[index];
+    }catch{/* Preserve independently verified chains; failed balances remain unknown. */}
+  }}));
+  result.updatedAt=new Date(now()).toISOString();
+  result.status=result.networks.every(n=>n.status==='ok')?'ok':result.networks.some(n=>n.status!=='error')?'partial':'error';
+  result.message=result.status==='ok'?undefined:result.status==='partial'?'Some Merkl networks could not be fully checked. Verified reward balances are shown; other balances remain unknown.':result.message;
+  return result;
 }
 
-export async function readMerklRewards(address: Address, fetcher: typeof fetch = fetch): Promise<MerklRewards> {
-  const [balances, apr] = await Promise.all([readMerklBalances(address, fetcher), readMerklApr(address, fetcher)]);
+export async function readMerklRewards(address: Address, fetcher: typeof fetch = fetch, options: MerklBalanceReadOptions = {}): Promise<MerklRewards> {
+  const [balances, apr] = await Promise.all([readMerklBalances(address, fetcher,options), readMerklApr(address, fetcher)]);
   return { ...balances, ...apr };
 }

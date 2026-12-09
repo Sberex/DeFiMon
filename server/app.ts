@@ -97,8 +97,13 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const key = wallet.toLowerCase(), existing = rewardRequests.get(key);
     if (existing && existing.until > Date.now()) return existing.value;
     for (const [key, value] of rewardRequests) if (value.until < Date.now()) rewardRequests.delete(key);
-    const value = loadRewards(wallet).catch(() => unavailableMerkl(wallet));
-    rewardRequests.set(key, { until: Date.now() + 30000, value }); return value;
+    const entry = { until: Infinity, value: Promise.resolve().then(() => loadRewards(wallet)).catch(() => unavailableMerkl(wallet)) };
+    entry.value = entry.value.then(result => {
+      if(result.status === 'error' || result.aprStatus === 'error') { if(rewardRequests.get(key)===entry)rewardRequests.delete(key); }
+      else entry.until=Date.now()+30000;
+      return result;
+    });
+    rewardRequests.set(key,entry);return entry.value;
   }
   // Bound concurrent work. Qualifying lending snapshots are saved to Cookbook.
   let active = 0;
