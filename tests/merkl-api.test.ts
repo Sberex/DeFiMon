@@ -27,8 +27,8 @@ it('turns upstream failures into unknown rewards without exposing private detail
   expect((await fetch(`${base}/api/portfolio/${example.address}`)).status).toBe(200);
 });
 it('coalesces concurrent checks but allows immediate refresh after an unavailable result',async()=>{
- let attempts=0;
- const app=createApp(async()=>example,async address=>{attempts++;await new Promise(r=>setTimeout(r,10));if(attempts===1)throw Error('private');return {...merklExample,address};});
+ let attempts=0,release!:()=>void;const firstAttempt=new Promise<void>(resolve=>{release=resolve;});
+ const app=createApp(async()=>example,async address=>{attempts++;if(attempts===1){await firstAttempt;throw Error('private');}return {...merklExample,address};});
  const instance=app.listen(0,'127.0.0.1');await new Promise<void>(r=>instance.once('listening',r));const url=`http://127.0.0.1:${(instance.address() as {port:number}).port}/api/rewards/${example.address}`;
  let received=0;instance.on('request',()=>{if(++received===2)release();});
  try{
