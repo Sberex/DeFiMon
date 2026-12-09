@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796797051,
+  "asOfSec": 1796800646,
   "publicationStatus": "current",
   "methodologyVersion": "10.61",
   "grades": [
@@ -97,7 +97,7 @@
     {
       "id": "ausd-agora",
       "grade": "B+",
-      "score": 78,
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
@@ -373,7 +373,7 @@
     {
       "id": "dusd-dialectic",
       "grade": "D",
-      "score": 47,
+      "score": 44,
       "ratingStatus": "rated"
     },
     {
@@ -949,7 +949,7 @@
     {
       "id": "myrc-blox",
       "grade": "B",
-      "score": 73,
+      "score": 74,
       "ratingStatus": "rated"
     },
     {
@@ -1398,7 +1398,7 @@
     },
     {
       "id": "susdf-falcon",
-      "grade": "D",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -1525,7 +1525,7 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
@@ -1632,7 +1632,7 @@
     },
     {
       "id": "usdf-falcon",
-      "grade": "C-",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -1938,7 +1938,7 @@
     },
     {
       "id": "uusd-anything-labs",
-      "grade": "D",
+      "grade": "C-",
       "score": 52,
       "ratingStatus": "rated"
     },
