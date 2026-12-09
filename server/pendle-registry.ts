@@ -13,9 +13,15 @@ export interface PendlePairIdentity {
   underlyingAsset?: RegistryToken; expiry: string; redemptionAssets?: Address[]; redemptionVerifiedBlock?: string; yieldToken?: Address;
 }
 export interface PendleMarketIdentity extends PendlePairIdentity { address: Address; factory?: Address; lpDecimals?: number; lpSymbol?: string }
+/** A bridged claim is not a locally issued PY pair. Keep its canonical identity explicit. */
+export interface PendleBridgedPt extends RegistryToken {
+  kind: 'PT'; canonicalChainId: number; canonicalAddress: Address;
+  bridge: { kind: 'layerzero-oft'; localEndpointId: number; canonicalEndpointId: number; canonicalAdapter: Address; verifiedLocalBlock: string; verifiedCanonicalBlock: string };
+}
 export interface PendleRegistryFile {
   schemaVersion: 1; lastRefreshAttemptAt: string | null; lastRefreshCompletedAt: string | null;
   catalogs: { chainId: number; checkedAt: string }[]; markets: PendleMarketIdentity[]; pairs: PendlePairIdentity[];
+  bridgedTokens?: PendleBridgedPt[];
 }
 const addr = (v: unknown): v is Address => typeof v === 'string' && isAddress(v, { strict: false }) && !/^0x0{40}$/i.test(v);
 const chain = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
@@ -57,7 +63,7 @@ function consistent(a: PendlePairIdentity, b: PendlePairIdentity) {
   });
 }
 export function parsePendleRegistry(value: any): PendleRegistryFile {
-  if (!keys(value, ['schemaVersion', 'lastRefreshAttemptAt', 'lastRefreshCompletedAt', 'catalogs', 'markets', 'pairs']) || value.schemaVersion !== 1 || ![value.lastRefreshAttemptAt, value.lastRefreshCompletedAt].every(t => t === null || date(t)) || !Array.isArray(value.catalogs) || !Array.isArray(value.markets) || !Array.isArray(value.pairs)) return fail();
+  if (!keys(value, ['schemaVersion', 'lastRefreshAttemptAt', 'lastRefreshCompletedAt', 'catalogs', 'markets', 'pairs', 'bridgedTokens']) || value.schemaVersion !== 1 || ![value.lastRefreshAttemptAt, value.lastRefreshCompletedAt].every(t => t === null || date(t)) || !Array.isArray(value.catalogs) || !Array.isArray(value.markets) || !Array.isArray(value.pairs) || value.bridgedTokens !== undefined && !Array.isArray(value.bridgedTokens)) return fail();
   const catalogs = value.catalogs.map((c: any) => { if (!keys(c, ['chainId', 'checkedAt']) || !chain(c.chainId) || !date(c.checkedAt)) return fail(); return { chainId: c.chainId as number, checkedAt: c.checkedAt as string }; });
   const markets = value.markets.map((m: any) => pair(m, true) as PendleMarketIdentity), pairs = value.pairs.map((p: any) => pair(p) as PendlePairIdentity);
   if (new Set(catalogs.map((c: any) => c.chainId)).size !== catalogs.length || new Set(markets.map(marketKey)).size !== markets.length || new Set(pairs.map(pairKey)).size !== pairs.length) return fail();
@@ -66,7 +72,16 @@ export function parsePendleRegistry(value: any): PendleRegistryFile {
     for(const kind of ['pt','yt','sy'] as const){const t=p[kind],key=`${p.chainId}:${t.address}`,oldToken=contracts.get(key);if(oldToken&&(oldToken.kind!==kind||oldToken.decimals!==t.decimals))return fail();contracts.set(key,{kind,decimals:t.decimals});}
   }
   for(const m of markets){const key=marketKey(m),oldToken=contracts.get(key);if(oldToken&&oldToken.kind!=='lp')return fail();contracts.set(key,{kind:'lp',decimals:m.lpDecimals});}
-  return { schemaVersion: 1, lastRefreshAttemptAt: value.lastRefreshAttemptAt, lastRefreshCompletedAt: value.lastRefreshCompletedAt, catalogs, markets, pairs };
+  const bridgedTokens: PendleBridgedPt[] | undefined = value.bridgedTokens?.map((v: any) => {
+    if (!keys(v, ['address', 'chainId', 'symbol', 'decimals', 'kind', 'canonicalChainId', 'canonicalAddress', 'bridge']) || v.kind !== 'PT' || !chain(v.canonicalChainId) || v.canonicalChainId === v.chainId || !addr(v.canonicalAddress)) return fail();
+    const local = token({ address: v.address, chainId: v.chainId, symbol: v.symbol, decimals: v.decimals });
+    const canonical = [...markets, ...pairs].find(p => p.chainId === v.canonicalChainId && p.pt.address === v.canonicalAddress.toLowerCase());
+    const b = v.bridge;
+    if (!canonical || canonical.pt.decimals !== local.decimals || contracts.has(`${local.chainId}:${local.address}`) || !keys(b, ['kind', 'localEndpointId', 'canonicalEndpointId', 'canonicalAdapter', 'verifiedLocalBlock', 'verifiedCanonicalBlock']) || b.kind !== 'layerzero-oft' || !chain(b.localEndpointId) || !chain(b.canonicalEndpointId) || b.localEndpointId === b.canonicalEndpointId || !addr(b.canonicalAdapter) || ![b.verifiedLocalBlock, b.verifiedCanonicalBlock].every(x => typeof x === 'string' && /^[1-9]\d*$/.test(x))) return fail();
+    contracts.set(`${local.chainId}:${local.address}`, { kind: 'bridged-pt', decimals: local.decimals });
+    return { ...local, kind: 'PT', canonicalChainId: canonical.chainId, canonicalAddress: canonical.pt.address, bridge: { ...b, canonicalAdapter: b.canonicalAdapter.toLowerCase() } };
+  });
+  return { schemaVersion: 1, lastRefreshAttemptAt: value.lastRefreshAttemptAt, lastRefreshCompletedAt: value.lastRefreshCompletedAt, catalogs, markets, pairs, ...(bridgedTokens !== undefined ? { bridgedTokens } : {}) };
 }
 export function mergePendleRegistries(a: PendleRegistryFile, b: PendleRegistryFile): PendleRegistryFile {
   const out = parsePendleRegistry(a), incoming = parsePendleRegistry(b);
@@ -83,6 +98,15 @@ export function mergePendleRegistries(a: PendleRegistryFile, b: PendleRegistryFi
       }
     }
   }
+  for (const bridge of incoming.bridgedTokens ?? []) {
+    const list = out.bridgedTokens ?? (out.bridgedTokens = []);
+    const old = list.find(t => t.chainId === bridge.chainId && t.address === bridge.address);
+    if (old && (old.canonicalChainId !== bridge.canonicalChainId || old.canonicalAddress !== bridge.canonicalAddress || old.decimals !== bridge.decimals || old.bridge.localEndpointId !== bridge.bridge.localEndpointId || old.bridge.canonicalEndpointId !== bridge.bridge.canonicalEndpointId || old.bridge.canonicalAdapter !== bridge.bridge.canonicalAdapter)) throw Error('Conflicting Pendle bridge relationship; saved identity retained.');
+    if (!old) list.push(bridge);
+    // Repeated catalog refreshes cannot roll back a more recent bridge verification.
+    else if (BigInt(bridge.bridge.verifiedLocalBlock) >= BigInt(old.bridge.verifiedLocalBlock) && BigInt(bridge.bridge.verifiedCanonicalBlock) >= BigInt(old.bridge.verifiedCanonicalBlock)) Object.assign(old, bridge);
+  }
+  out.bridgedTokens?.sort((a,b) => a.chainId-b.chainId || a.address.localeCompare(b.address));
   out.catalogs.sort((a,b) => a.chainId-b.chainId); out.markets.sort((a,b) => marketKey(a).localeCompare(marketKey(b))); out.pairs.sort((a,b) => pairKey(a).localeCompare(pairKey(b)));
   return parsePendleRegistry(out);
 }
@@ -91,6 +115,15 @@ export function registryTokenReferences(file: PendleRegistryFile, chainId: numbe
   for (const p of [...file.markets, ...file.pairs].filter(p => p.chainId === chainId)) {
     for (const kind of ['PT','YT','SY'] as const) { const t = p[kind.toLowerCase() as 'pt'|'yt'|'sy']; refs.set(t.address, { token: t, kind, pair: p }); }
     if ('address' in p) { const m = p as PendleMarketIdentity; refs.set(m.address, { token: { address:m.address,chainId,symbol:m.lpSymbol ?? 'Pendle LP',...(m.lpDecimals !== undefined ? { decimals:m.lpDecimals } : {}) }, kind:'LP',pair:p }); }
+  }
+  return refs;
+}
+/** Identity lookup only: never synthesize local SY/YT contracts or imply a local redemption route. */
+export function registryBridgedPtReferences(file: PendleRegistryFile, chainId: number) {
+  const refs = new Map<string, { token: PendleBridgedPt; canonicalPair: PendlePairIdentity }>();
+  for (const token of file.bridgedTokens ?? []) if (token.chainId === chainId) {
+    const canonicalPair = [...file.markets, ...file.pairs].find(p => p.chainId === token.canonicalChainId && p.pt.address === token.canonicalAddress);
+    if (canonicalPair) refs.set(token.address, { token, canonicalPair });
   }
   return refs;
 }

@@ -16,7 +16,10 @@ it('excludes exact chain-qualified Pendle PT/YT/SY/LP, accounting, underlying, r
   const token = (i: number, chainId = 1) => ({ address: address(i), chainId, symbol: `T${i}`, decimals: 18 });
   const registry = emptyPendleRegistry();
   registry.markets.push({ chainId: 1, address: address(1), pt: token(2), yt: token(3), sy: token(4), accountingAsset: token(5, 8453), underlyingAsset: token(6), redemptionAssets: [address(7)], yieldToken: address(8), expiry: '2027-01-14T00:00:00.000Z' });
+  registry.bridgedTokens = [{ address: address(10), chainId: 56, symbol: 'bridged PT', decimals: 18, kind: 'PT', canonicalChainId: 1, canonicalAddress: address(2), bridge: { kind: 'layerzero-oft', localEndpointId: 30102, canonicalEndpointId: 30101, canonicalAdapter: address(11), verifiedLocalBlock: '200', verifiedCanonicalBlock: '300' } }];
   const identities = pendleIdentityIndex(registry);
+  expect(identities.has(`56:${address(10)}`)).toBe(true);
+  expect(identities.has(`1:${address(10)}`)).toBe(false);
   for (const i of [1, 2, 3, 4, 6, 7, 8]) expect(identities.has(`1:${address(i)}`)).toBe(true);
   expect(identities.has(`8453:${address(5)}`)).toBe(true);
   expect(identities.has(`1:${address(5)}`)).toBe(false);

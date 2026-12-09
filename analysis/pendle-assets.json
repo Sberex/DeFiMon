@@ -30056,5 +30056,24 @@
       "address": "0xfd3eb62302fa3cbc3c7e59e887b92dbbc814285d"
     }
   ],
-  "pairs": []
+  "pairs": [],
+  "bridgedTokens": [
+    {
+      "address": "0x1e798c7fce8b3cdce8950f8ff5a0c62f1dc7d532",
+      "chainId": 56,
+      "symbol": "PT-sUSDai-15OCT2026-(ARB)",
+      "decimals": 18,
+      "kind": "PT",
+      "canonicalChainId": 42161,
+      "canonicalAddress": "0xb459db106f645d698e74027eef6019a26a0675cc",
+      "bridge": {
+        "kind": "layerzero-oft",
+        "localEndpointId": 30102,
+        "canonicalEndpointId": 30110,
+        "canonicalAdapter": "0x32929423f75188ac30598887ef11d7cc292d1285",
+        "verifiedLocalBlock": "138381620",
+        "verifiedCanonicalBlock": "531797541"
+      }
+    }
+  ]
 }

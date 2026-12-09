@@ -144,3 +144,30 @@ it('retries a locally retained discovery on a later mutation even when no new as
  await store.recordCatalog('ethereum',[market()]);expect(remote.get().markets).toHaveLength(0);expect((await store.read()).markets).toHaveLength(1);
  offline=false;await store.discover([]);expect(remote.get().markets).toHaveLength(1);
 });
+
+it('keeps a verified bridged PT distinct from its canonical pair and preserves bridge identities across refreshes', async () => {
+ const { registryBridgedPtReferences, registryTokenReferences } = await import('../server/pendle-registry');
+ const file=emptyPendleRegistry(),canonical=pendleMarketIdentity(market(42161));file.markets=[canonical];
+ const bridge={address:address(999),chainId:56,symbol:'PT bridged',decimals:18,kind:'PT' as const,canonicalChainId:42161,canonicalAddress:canonical.pt.address,bridge:{kind:'layerzero-oft' as const,localEndpointId:30102,canonicalEndpointId:30110,canonicalAdapter:address(888),verifiedLocalBlock:'200',verifiedCanonicalBlock:'300'}};
+ file.bridgedTokens=[bridge];
+ const parsed=parsePendleRegistry(file),refs=registryBridgedPtReferences(parsed,56);
+ expect(refs.get(address(999))).toMatchObject({token:bridge,canonicalPair:{chainId:42161,expiry:canonical.expiry}});
+ expect(registryTokenReferences(parsed,56).has(address(999))).toBe(false); // No invented local SY/YT or redemption.
+ expect(registryBridgedPtReferences(parsed,1).size).toBe(0);
+ const merged=mergePendleRegistries(parsed,emptyPendleRegistry());
+ expect(mergePendleRegistries(merged,parsed).bridgedTokens).toEqual([bridge]);
+ const saved=await path();await writeFile(saved,JSON.stringify(parsed));
+ const store=createPendleRegistry({path:saved,token:()=>undefined});await store.recordCatalog('arbitrum',[market(42161)]);
+ expect((await createPendleRegistry({path:saved,token:()=>undefined}).read()).bridgedTokens).toEqual([bridge]);
+ const conflict=structuredClone(parsed);conflict.bridgedTokens![0].bridge.canonicalAdapter=address(777);
+ expect(()=>mergePendleRegistries(parsed,conflict)).toThrow('Conflicting Pendle bridge');
+});
+it('rejects duplicate, unresolved, wrong-unit and nonidentity bridged Pendle records',()=>{
+ const file=emptyPendleRegistry(),canonical=pendleMarketIdentity(market(42161));file.markets=[canonical];
+ const bridge={address:address(999),chainId:56,symbol:'PT bridged',decimals:18,kind:'PT' as const,canonicalChainId:42161,canonicalAddress:canonical.pt.address,bridge:{kind:'layerzero-oft' as const,localEndpointId:30102,canonicalEndpointId:30110,canonicalAdapter:address(888),verifiedLocalBlock:'200',verifiedCanonicalBlock:'300'}};
+ for(const invalid of [
+  [bridge,bridge], [{...bridge,canonicalAddress:address(777)}], [{...bridge,decimals:6}], [{...bridge,chainId:42161}],
+  [{...bridge,price:1}], [{...bridge,bridge:{...bridge.bridge,balance:1}}], [{...bridge,bridge:{...bridge.bridge,verifiedLocalBlock:'0'}}],
+  [{...bridge,bridge:{...bridge.bridge,canonicalEndpointId:30102}}],
+ ])expect(()=>parsePendleRegistry({...file,bridgedTokens:invalid})).toThrow('Invalid Pendle');
+});

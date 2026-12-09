@@ -12525,5 +12525,171 @@
         "evidence": "https://monadscan.com/address/0x3a2c4aaae6776dc1c31316de559598f2f952e2cb#readContract"
       }
     ]
+  },
+  "cbETH#ethereum-be989514": {
+    "_category": "Other",
+    "ethereum": "0xbe9895146f7af43049ca1c1ae358b0541ea49704"
+  },
+  "cirBTC#ethereum-72dfb2e4": {
+    "_category": "Other",
+    "ethereum": "0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e"
+  },
+  "osETH": {
+    "_category": "Other",
+    "ethereum": "0xf1c9acdc66974dfb6decb12aa385b9cd01190e38"
+  },
+  "PAXGy": {
+    "_category": "Other",
+    "ethereum": "0x6c6494fd9962eb98b94ffa48f6679058f820700e"
+  },
+  "tGLD": {
+    "_category": "Other",
+    "ethereum": "0x6a547b25534234bb79ce6961a23db13de154b6f4"
+  },
+  "USCC": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0x14d60e7fdc0d71d8611742720e4c50e7a974020c",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x19e2d716288751c5a59deab61af012d5df895962",
+        "token": "0x14d60e7fdc0d71d8611742720e4c50e7a974020c",
+        "decimals": 6,
+        "description": "USCC NAV - Aave LlamaGuard",
+        "history": "rounds",
+        "label": "USCC verified USD NAV feed",
+        "note": "Bound to this exact token by Aave Horizon getSourceOfAsset and the scaled adapter source() getter. Stored aggregator rounds provide actual NAV history; USD/share denomination is approximately $11.84, not a $1 peg.",
+        "evidence": "https://etherscan.io/address/0x19e2d716288751c5A59deaB61af012D5DF895962#readContract"
+      }
+    ]
+  },
+  "ycvxCRV": {
+    "_category": "Other",
+    "ethereum": "0x95f19b19aff698169a1a0bbc28a2e47b14cb9a86"
+  },
+  "WETH#plasma-9895d81b": {
+    "_category": "Other",
+    "plasma": "0x9895d81bb462a195b4922ed7de0e3acd007c32cb"
+  },
+  "WXPL": {
+    "_category": "Other",
+    "plasma": "0x6100e367285b01f48d07953803a2d8dca5d19873"
+  },
+  "XAUt0#plasma-1b64b902": {
+    "_category": "Other",
+    "plasma": "0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193"
+  },
+  "tETH": {
+    "_category": "Other",
+    "arbitrum": "0xd09acb80c1e8f2291862c4978a008791c9167003"
+  },
+  "yoBTC": {
+    "_category": "Other",
+    "base": "0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc"
+  },
+  "AMCon": {
+    "_category": "Other",
+    "bsc": "0x1d7b5e06fdbe4fd33f5c64c081e32b5d539751d0"
+  },
+  "AMDon": {
+    "_category": "Other",
+    "bsc": "0x9f16e46c73b43bdb70861247d537bee4ea18f639"
+  },
+  "BABAon": {
+    "_category": "Other",
+    "bsc": "0xd5964f3fcee8d649995ab88f04b8982539c282d2"
+  },
+  "CRWVon": {
+    "_category": "Other",
+    "bsc": "0x76e39171cb665a35981e744e2ceb7012f76caeac"
+  },
+  "EWYon": {
+    "_category": "Other",
+    "bsc": "0x12b7adc48416a103f63e7e6210f62c81dfb91fd0"
+  },
+  "IAUon": {
+    "_category": "Other",
+    "bsc": "0xcb2a0f46f67dc4c58a316f1c008edef5c2311795"
+  },
+  "IONQon": {
+    "_category": "Other",
+    "bsc": "0x40d8e1fbaf69173c47fa493feb50a84eec6b57ee"
+  },
+  "NBISon": {
+    "_category": "Other",
+    "bsc": "0xee268780473e7a0e47bac41547c6e01512555a16"
+  },
+  "NFLXon": {
+    "_category": "Other",
+    "bsc": "0x7048f5227b032326cc8dbc53cf3fddd947a2c757"
+  },
+  "OKLOon": {
+    "_category": "Other",
+    "bsc": "0xaf6c03acf72355ce98d0741302b78870b376428c"
+  },
+  "RKLBon": {
+    "_category": "Other",
+    "bsc": "0xb4d695569236273745b4cd54b539b1b9cc1513af"
+  },
+  "FXRP#monad-ce6170ea": {
+    "_category": "Other",
+    "monad": "0xce6170ea245dc8d1f275a710a062b70f125f0110"
+  },
+  "gAUSD": {
+    "_category": "Savings stablecoin",
+    "monad": "0x0143c3ef3a76ed825fd5201953f65b52acefd799",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0x0143c3ef3a76ed825fd5201953f65b52acefd799",
+        "token": "0x0143c3ef3a76ed825fd5201953f65b52acefd799",
+        "underlying": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+        "label": "gAUSD canonical AUSD-per-share redemption",
+        "note": "Verify asset() and normalized convertToAssets at current and 30-day-old blocks; USD quote risk and lending/rewards are separate.",
+        "evidence": "https://monadscan.com/address/0x0143c3ef3a76ed825fd5201953f65b52acefd799#readContract"
+      }
+    ]
+  },
+  "sMON": {
+    "_category": "Other",
+    "monad": "0xa3227c5969757783154c60bf0bc1944180ed81b9"
+  },
+  "wEWYx": {
+    "_category": "Other",
+    "monad": "0x021b40617982074748c81a19d22046cc2548c3be"
+  },
+  "wNVDAx": {
+    "_category": "Other",
+    "monad": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5"
+  },
+  "wQQQx": {
+    "_category": "Other",
+    "monad": "0x4c1ae29c159838fc1b224636e28e086eb69101f7"
+  },
+  "wSPYx": {
+    "_category": "Other",
+    "monad": "0xe7e553cd128f0011777323a0b44a7b96ea1cb540"
+  },
+  "wTSLAx": {
+    "_category": "Other",
+    "monad": "0xc3fdbe3a68ee5de461d30415a8165cf9aefe1171"
+  },
+  "yzPrime": {
+    "_category": "Savings stablecoin",
+    "monad": "0xc9ea90692757831d98ac629f2a0140e02b80a7da",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0xc9ea90692757831d98ac629f2a0140e02b80a7da",
+        "token": "0xc9ea90692757831d98ac629f2a0140e02b80a7da",
+        "underlying": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
+        "label": "yzPrime canonical USDC-per-share redemption",
+        "note": "Verify asset() and normalized convertToAssets at current and 30-day-old blocks; USD quote risk and lending/rewards are separate.",
+        "evidence": "https://monadscan.com/address/0xc9ea90692757831d98ac629f2a0140e02b80a7da#readContract"
+      }
+    ]
   }
 }
