@@ -47,3 +47,9 @@ npx tsx scripts/refresh-pendle-registry.ts
 ```
 
 This command writes identities only and deliberately does not push to GitHub; review and commit the resulting JSON normally.
+
+## Leveraged strategy search
+
+`GET /api/leveraged-strategies/assets` exposes active registry PT choices for the Supply asset selector. Names include chain and maturity; selection IDs use `pendle-pt:<chainId>:<contract>`. PTs are deduplicated by chain and contract across markets and standalone pairs. YT, SY and LP tokens are not added as PT choices.
+
+Search reads current Pendle Implied APY on demand through the same on-chain identity and maturity verification used for PT collateral. Implied APY is used directly as an intrinsic APR equivalent, then added to native protocol supply APR and eligible Merkl supply incentives. Prices and APYs are not saved in this registry. Unknown or stale rates cannot qualify a strategy. Expiry is checked when listing choices, validating requests, filtering cached results and rendering strategy groups; expired PTs are excluded even when Borrow or Supply is Any asset.

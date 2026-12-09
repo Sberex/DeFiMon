@@ -290,3 +290,32 @@ it('exposes all required Fluid pool assets and does not accept liquidity denomin
   expect(r.markets[0].liquidity).toBeNull();
   expect(r.coverage[0].status).toBe('partial');
 });
+
+it('targets registry PT collateral and adds current Implied APY to protocol supply APR as intrinsic yield',async()=>{
+ const {pendlePtStrategyAssets}=await import('../src/pendle-strategy-assets');
+ const {leveragedMarkets}=await import('../src/leveraged-strategies');
+ const at=Date.parse('2030-01-01T00:00:00.000Z'),expiry='2031-01-01T00:00:00.000Z';
+ const assets=pendlePtStrategyAssets({markets:[{chainId:1,pt:{address:other,symbol:'PT-TEST'},expiry}],pairs:[]});
+ const f=fixture(undefined,{pendleAssets:async()=>assets,now:()=>at,pt:async(protocols,_client,_network,_block,_catalog,_refresh,known)=>{
+  expect(known!.has(other)).toBe(true);
+  for(const p of protocols)for(const pos of p.positions)for(const a of pos.assets)if(a.address===other)a.supplyRate={apr:.08,note:'Live PT Implied APY, used directly as APR',pendlePt:{network:'ethereum',marketAddress:other,expiry:Date.parse(expiry)/1000,updatedAt:new Date(at).toISOString()}};
+  return protocols;
+ }});
+ const r=await f.service({supply:assets[0].id,borrow:'USDC'});
+ expect(f.queries.map(q=>q.n)).toEqual(['ethereum']);
+ expect(r.markets[0]).toMatchObject({supplyApr:.01,totalSupplyApr:expect.closeTo(.09),supplyAsset:{address:other,intrinsicApr:.08,intrinsicRate:{apr:.08,source:{kind:'pendle'}},pendlePt:{id:assets[0].id}}});
+ expect(leveragedMarkets(r.markets,assets,at)).toHaveLength(1);
+});
+it('keeps registry PT intrinsic yield unknown when the live APY proof is missing, stale or for another maturity',async()=>{
+ const {pendlePtStrategyAssets}=await import('../src/pendle-strategy-assets');
+ const {leveragedMarkets}=await import('../src/leveraged-strategies');
+ const at=Date.parse('2030-01-01T00:00:00.000Z'),expiry='2031-01-01T00:00:00.000Z';
+ const assets=pendlePtStrategyAssets({markets:[{chainId:1,pt:{address:other,symbol:'PT-TEST'},expiry}],pairs:[]});
+ for(const failure of ['missing','stale','maturity','future']){
+  const f=fixture(undefined,{pendleAssets:async()=>assets,now:()=>at,pt:async protocols=>{
+   if(failure!=='missing')for(const p of protocols)for(const pos of p.positions)for(const a of pos.assets)if(a.address===other)a.supplyRate={apr:.08,note:'PT quote',pendlePt:{network:'ethereum',marketAddress:other,expiry:Date.parse(expiry)/1000+(failure==='maturity'?1:0),updatedAt:new Date(at+(failure==='stale'?-1801000:failure==='future'?301000:0)).toISOString()}};
+   return protocols;
+  }});
+  const r=await f.service({supply:assets[0].id,borrow:'USDC'});expect(r.markets[0].supplyAsset.intrinsicApr).toBeNull();expect(r.markets[0].totalSupplyApr).toBeNull();expect(leveragedMarkets(r.markets,assets,at)).toEqual([]);
+ }
+});

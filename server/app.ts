@@ -1,3 +1,5 @@
+import { loadPendleStrategyAssets } from './pendle-strategy-assets.js';
+import { activePendlePtAssets, type PendlePtStrategyAsset } from '../src/pendle-strategy-assets.js';
 import { readVaultActionSnapshot, quoteVaultAction, vaultActionIdentity, VaultActionError } from './morpho-vault-actions.js';
 import { parseFeeAprRequest, uniswapFeeAprService } from './uniswap/fee-apr-service.js';
 import { createStrategyBorrowerService } from './strategy-borrowers.js';
@@ -26,7 +28,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook })) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -115,12 +117,19 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   });
   let activeMarkets = 0;
   const discoveryCache = new Map<string,{until:number;value:ReturnType<typeof discoverMarkets>}>();
+  app.get('/api/leveraged-strategies/assets',async(_req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    try{res.json({assets:activePendlePtAssets(await loadStrategyAssets()),checkedAt:new Date().toISOString()});}
+    catch{res.status(503).json({error:'Pendle PT registry choices are temporarily unavailable.'});}
+  });
   app.post(['/api/market-discovery', '/api/leveraged-strategies'], express.json({limit:'2kb'}), async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     const strategy = req.path === '/api/leveraged-strategies';
-    let query;try { if(Object.keys(req.query).length)throw Error();query=parseDiscoveryQuery(req.body);if(strategy)validateStrategyQuery(query); }
-    catch {res.status(400).json({error:strategy ? 'Choose a Savings stablecoin with a configured intrinsic oracle for Supply asset and a Stablecoin for Borrow asset, or Any asset.' : 'Choose a configured Supply asset and Borrow asset, or Any asset.'});return;}
-    const respond = (result: Awaited<ReturnType<typeof discoverMarkets>>) => { const view = strategy ? strategyDiscovery(result) : discoveryModeResult(result); res.json(strategy ? {...view, markets: view.markets.map(m => ({...m, borrowerMarketId: borrowers.register(m)}))} : view); };
+    let pendleAssets: PendlePtStrategyAsset[] = [];
+    if(strategy)try{pendleAssets=await loadStrategyAssets();}catch{if(typeof req.body?.supply==='string'&&req.body.supply.startsWith('pendle-pt:')){res.status(503).json({error:'Pendle PT registry choices are temporarily unavailable.'});return;}}
+    let query;try { if(Object.keys(req.query).length)throw Error();query=parseDiscoveryQuery(req.body,strategy?activePendlePtAssets(pendleAssets):[]);if(strategy)validateStrategyQuery(query,pendleAssets); }
+    catch {res.status(400).json({error:strategy ? 'Choose a Stablecoin, a Savings stablecoin with a configured intrinsic oracle, or an active registry Pendle PT for Supply asset and a Stablecoin for Borrow asset, or Any asset.' : 'Choose a configured Supply asset and Borrow asset, or Any asset.'});return;}
+    const respond = (result: Awaited<ReturnType<typeof discoverMarkets>>) => { const view = strategy ? strategyDiscovery(result,pendleAssets) : discoveryModeResult(result); res.json(strategy ? {...view, markets: view.markets.map(m => ({...m, borrowerMarketId: borrowers.register(m)}))} : view); };
     for(const [key,entry] of discoveryCache)if(entry.until<Date.now())discoveryCache.delete(key);
     const key=JSON.stringify(query),cached=discoveryCache.get(key);
     if(cached&&cached.until>Date.now()){try{respond(await cached.value);}catch{res.status(503).json({error:'Market discovery is unavailable. Please retry.'});}return;}

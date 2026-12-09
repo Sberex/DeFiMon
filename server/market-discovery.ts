@@ -1,3 +1,5 @@
+import { loadPendleStrategyAssets } from './pendle-strategy-assets.js';
+import type { PendlePtStrategyAsset } from '../src/pendle-strategy-assets.js';
 import { aaveDiscoveryModes } from './aave-discovery-modes.js';
 import { applyMarketMerkl } from './market-merkl.js';
 import { applyPtCollateralRates } from './pendle-collateral.js';
@@ -34,7 +36,7 @@ import { walletPrices } from './wallet-prices.js';
 import { intrinsicTokenRate } from './intrinsic-rates.js';
 import { lidoStakingApr, LIDO_WSTETH } from './lido-rates.js';
 import type { NetworkId, IntrinsicRate } from '../src/types.js';
-export function parseDiscoveryQuery(value: unknown): DiscoveryQuery {
+export function parseDiscoveryQuery(value: unknown, pendleAssets: PendlePtStrategyAsset[] = []): DiscoveryQuery {
   if (
     !value ||
     typeof value !== 'object' ||
@@ -46,10 +48,10 @@ export function parseDiscoveryQuery(value: unknown): DiscoveryQuery {
       'Choose a configured Supply asset and Borrow asset, or Any asset.',
     );
   const q = value as DiscoveryQuery;
-  for (const v of [q.supply, q.borrow])
+  for (const [side,v] of [['supply',q.supply],['borrow',q.borrow]] as const)
     if (
       v !== null &&
-      (typeof v !== 'string' || !Object.hasOwn(configuredTokenRegistry, v))
+      (typeof v !== 'string' || !Object.hasOwn(configuredTokenRegistry, v) && !(side === 'supply' && pendleAssets.some(a=>a.id===v)))
     )
       throw Error(
         'Choose a configured Supply asset and Borrow asset, or Any asset.',
@@ -59,11 +61,12 @@ export function parseDiscoveryQuery(value: unknown): DiscoveryQuery {
 export function discoveryTargets(
   query: DiscoveryQuery,
   network: NetworkId,
+  pendleAssets: PendlePtStrategyAsset[] = [],
 ): Target[] {
   const supply =
       query.supply === null
         ? undefined
-        : configuredTokenRegistry[query.supply]?.addresses[network],
+        : (pendleAssets.find(a=>a.id===query.supply && a.network===network)?.address ?? configuredTokenRegistry[query.supply]?.addresses[network]),
     borrow =
       query.borrow === null
         ? undefined
@@ -103,6 +106,8 @@ const valid = (address: unknown): address is Address =>
   !/^0x0{40}$/i.test(address);
 export function createMarketDiscovery(
   options: {
+    pendleAssets?: typeof loadPendleStrategyAssets;
+    now?: () => number;
     clientFor?: (n: NetworkId) => ChainClient;
     sources?: typeof marketReaders;
     prices?: typeof walletPrices;
@@ -128,12 +133,13 @@ export function createMarketDiscovery(
     'Aave Horizon',
   );
   return async (input: DiscoveryQuery): Promise<DiscoveryResult> => {
-    const query = parseDiscoveryQuery(input),
+    const pendleAssets = await (options.pendleAssets ?? loadPendleStrategyAssets)().catch(() => []);
+    const query = parseDiscoveryQuery(input,pendleAssets),
       coverage: DiscoveryResult['coverage'] = [],
       messages: string[] = [];
     const results = await Promise.all(
       networkOrder.map(async (network) => {
-        const targets = discoveryTargets(query, network);
+        const targets = discoveryTargets(query, network, pendleAssets);
         if (!targets.length) return [];
         if (!CURVE_FACTORIES[network].length && sources['curve-llamalend'])
           coverage.push({
@@ -174,9 +180,7 @@ export function createMarketDiscovery(
                         valid(s) &&
                         (!b || valid(b)) &&
                         (query.supply === null ||
-                          configuredTokenRegistry[query.supply].addresses[
-                            network
-                          ] === s.toLowerCase()) &&
+                          targets[0].supplied === s.toLowerCase()) &&
                         (query.borrow === null ||
                           (!!b &&
                             configuredTokenRegistry[query.borrow].addresses[
@@ -389,6 +393,8 @@ export function createMarketDiscovery(
             block,
             pricedTokens,
           ).catch(() => new Map<string, number>());
+          const ptFor = (address:string) => pendleAssets.find(a=>a.network===network && a.address===address.toLowerCase());
+          for(const [address,m] of metadata){const ref=ptFor(address);if(ref)m.asset={...m.asset,name:ref.symbol,pendlePt:{id:ref.id,expiry:ref.expiry,chainId:ref.chainId}};}
           const ptInput: import('../src/types.js').ProtocolResult[] = [
             {
               id: 'discovery',
@@ -420,7 +426,7 @@ export function createMarketDiscovery(
             },
           ];
           const ptAssets = (
-            await pt(ptInput, client, network, block).catch(() => ptInput)
+            await pt(ptInput, client, network, block, undefined, undefined, new Set(pendleAssets.filter(a=>a.network===network).map(a=>a.address))).catch(() => ptInput)
           )[0].positions[0].assets;
           const ptRates = new Map(
             ptAssets
@@ -462,7 +468,11 @@ export function createMarketDiscovery(
               const quote = interestBearing
                 ? await incomeFor(supplyAsset.address)
                 : undefined;
-              const extra = interestBearing ? (quote?.apr ?? null) : 0;
+              const registeredPt = ptFor(supplyAsset.address), ptRate = ptRates.get(supplyAsset.address);
+              const nowMs=(options.now ?? Date.now)(), updatedMs=Date.parse(ptRate?.pendlePt?.updatedAt ?? ''), matchedExpiry=registeredPt && ptRate?.pendlePt?.expiry===Date.parse(registeredPt.expiry)/1000;
+              const activePtRate = matchedExpiry && Date.parse(registeredPt!.expiry)>nowMs && Number.isFinite(updatedMs) && updatedMs<=nowMs+300000 && nowMs-updatedMs<=1800000 && typeof ptRate?.apr==='number' && Number.isFinite(ptRate.apr) && ptRate.apr>-1 ? ptRate.apr : matchedExpiry && Date.parse(registeredPt!.expiry)<=nowMs && ptRate?.apr===0 ? 0 : null;
+              const intrinsicQuote: IntrinsicRate | undefined = registeredPt ? { apr:activePtRate,estimated:true,note:ptRate?.note ?? 'Current verified Pendle Implied APY is unavailable.', verifiedAt:new Date((options.now ?? Date.now)()).toISOString(), pendlePt:ptRate?.pendlePt, source:{chain:networkNames[network],oracle:ptRate?.pendlePt?.marketAddress ?? '',kind:'pendle',label:'Pendle PT Implied APY used as intrinsic APR',blockNumber:String(block)} } : quote;
+              const extra = registeredPt ? activePtRate : interestBearing ? (quote?.apr ?? null) : 0;
               const price = row.liquidity
                 ? prices.get(row.liquidity.token.toLowerCase())
                 : undefined;
@@ -485,7 +495,7 @@ export function createMarketDiscovery(
                 ...(row.protocol === 'Aave Horizon'
                   ? { url: 'https://app.aave.com/?marketName=proto_horizon_v3' }
                   : {}),
-                supplyAsset: { ...supplyAsset, intrinsicApr: extra, ...(quote ? { intrinsicRate: quote } : {}) },
+                supplyAsset: { ...supplyAsset, intrinsicApr: extra, ...(intrinsicQuote ? { intrinsicRate: intrinsicQuote } : {}) },
                 borrowAsset,
                 ...(row.requiredTokens
                   ? {
@@ -498,8 +508,8 @@ export function createMarketDiscovery(
                     }
                   : {}),
                 supplyRateNote:
-                  ptRates.get(supplyAsset.address)?.note ?? quote?.note,
-                totalSupplyApr: ptRates.has(supplyAsset.address)
+                  ptRates.get(supplyAsset.address)?.note ?? intrinsicQuote?.note,
+                totalSupplyApr: registeredPt ? (extra === null ? null : row.supplyApr + extra) : ptRates.has(supplyAsset.address)
                   ? ptRates.get(supplyAsset.address)!.apr
                   : extra === null
                     ? null
@@ -536,7 +546,7 @@ export function createMarketDiscovery(
         }
       }),
     );
-    if (!networkOrder.some((n) => discoveryTargets(query, n).length))
+    if (!networkOrder.some((n) => discoveryTargets(query, n, pendleAssets).length))
       messages.push(
         'The selected assets have no matching deployments on the supported chains.',
       );

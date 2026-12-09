@@ -1,3 +1,4 @@
+import { activePendlePtAssets, type PendlePtStrategyAsset } from './pendle-strategy-assets';
 import config from '../config/token-matches.json';
 import { networkOrder } from './networks';
 import type {
@@ -23,13 +24,13 @@ export const strategyBorrowChoices = tokens
   .sort((a, b) => a.id.localeCompare(b.id));
 const supplyIds = new Set(strategySupplyChoices.map((t) => t.id));
 const borrowIds = new Set(strategyBorrowChoices.map((t) => t.id));
-export function validateStrategyQuery(query: DiscoveryQuery): DiscoveryQuery {
+export function validateStrategyQuery(query: DiscoveryQuery, pendleAssets: PendlePtStrategyAsset[] = [], now = Date.now()): DiscoveryQuery {
   if (
-    (query.supply !== null && !supplyIds.has(query.supply)) ||
+    (query.supply !== null && !supplyIds.has(query.supply) && !activePendlePtAssets(pendleAssets,now).some(a=>a.id===query.supply)) ||
     (query.borrow !== null && !borrowIds.has(query.borrow))
   )
     throw Error(
-      'Choose a Stablecoin or a Savings stablecoin with a configured intrinsic oracle for Supply asset and a Stablecoin for Borrow asset, or Any asset.',
+      'Choose a Stablecoin, a Savings stablecoin with a configured intrinsic oracle, or an active registry Pendle PT for Supply asset and a Stablecoin for Borrow asset, or Any asset.',
     );
   return query;
 }
@@ -57,14 +58,16 @@ const borrowContracts = new Set(
 );
 const finite = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
-export function leveragedMarkets(markets: DiscoveryMarket[]) {
+export function leveragedMarkets(markets: DiscoveryMarket[], pendleAssets: PendlePtStrategyAsset[] = [], now = Date.now()) {
+  const activePts = new Map(activePendlePtAssets(pendleAssets,now).map(a=>[`${a.network}:${a.address}`,a]));
   return markets.flatMap((m) => {
-    const intrinsic = m.supplyAsset.intrinsicApr;
+    const intrinsic = m.supplyAsset.intrinsicApr, pt = activePts.get(`${m.network}:${m.supplyAsset.address.toLowerCase()}`);
+    if(m.supplyAsset.pendlePt && (!pt || pt.id !== m.supplyAsset.pendlePt.id || pt.expiry !== m.supplyAsset.pendlePt.expiry || pt.chainId !== m.supplyAsset.pendlePt.chainId || !finite(intrinsic)))return [];
     if (
       !m.borrowAsset ||
-      !supplyContracts.has(
+      (!pt && !supplyContracts.has(
         `${m.network}:${m.supplyAsset.address.toLowerCase()}`,
-      ) ||
+      )) || (pt && (!m.supplyAsset.pendlePt || !finite(intrinsic))) ||
       !borrowContracts.has(
         `${m.network}:${m.borrowAsset.address.toLowerCase()}`,
       ) ||
@@ -142,18 +145,18 @@ export function leveragedMarkets(markets: DiscoveryMarket[]) {
     return candidates.slice(0, 1);
   });
 }
-export function strategyDiscovery(result: DiscoveryResult): DiscoveryResult {
+export function strategyDiscovery(result: DiscoveryResult, pendleAssets: PendlePtStrategyAsset[] = [], now = Date.now()): DiscoveryResult {
   return {
     ...result,
-    markets: leveragedMarkets(result.markets),
+    markets: leveragedMarkets(result.markets, pendleAssets, now),
     messages: [
       ...result.messages,
-      'Only configured Stablecoin or Savings stablecoin collateral / Stablecoin borrowing pairs with verified total supply APR above effective borrow APR and a usable LLTV are included. Deposit-only markets and pools requiring additional assets are excluded.',
+      'Only configured Stablecoin or Savings stablecoin collateral, or active registry Pendle PT collateral, paired with Stablecoin borrowing with verified total supply APR above effective borrow APR and a usable LLTV are included. Deposit-only markets and pools requiring additional assets are excluded.',
     ],
   };
 }
-export function groupedStrategyMarkets(markets: DiscoveryMarket[]) {
-  const eligible = leveragedMarkets(markets);
+export function groupedStrategyMarkets(markets: DiscoveryMarket[], pendleAssets: PendlePtStrategyAsset[] = [], now = Date.now()) {
+  const eligible = leveragedMarkets(markets,pendleAssets,now);
   return networkOrder
     .map((network) => ({
       network,

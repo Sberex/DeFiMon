@@ -6,7 +6,7 @@ const abi = parseAbi(['function readTokens() view returns(address,address,addres
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const hint = (a: Asset) => a.pendleReference?.kind === 'PT' || /^PT(?:[-\s]|$)/i.test(a.symbol);
 /** Active PT collateral uses Implied APY; every supplied expired PT uses 0% per the user's rule. */
-export async function applyPtCollateralRates(protocols: ProtocolResult[], client: ChainClient, network: NetworkId, blockNumber: bigint, catalog = pendleCatalog, refresh?: (network: NetworkId, address: `0x${string}`) => Promise<PendleMarket | null>): Promise<ProtocolResult[]> {
+export async function applyPtCollateralRates(protocols: ProtocolResult[], client: ChainClient, network: NetworkId, blockNumber: bigint, catalog = pendleCatalog, refresh?: (network: NetworkId, address: `0x${string}`) => Promise<PendleMarket | null>, knownPtTokens: ReadonlySet<string> = new Set()): Promise<ProtocolResult[]> {
   const assets = protocols.flatMap(p => p.positions.flatMap(p => p.assets)).filter(a => a.supplied > 0);
   if (!assets.length) return protocols;
   let markets: PendleMarket[] | null = null;
@@ -16,7 +16,7 @@ export async function applyPtCollateralRates(protocols: ProtocolResult[], client
     const key = m.pt.address.toLowerCase(), previous = selected.get(key);
     if (!previous || (m.liquidity?.usd ?? 0) > (previous.liquidity?.usd ?? 0)) selected.set(key, m);
   }
-  const candidates = assets.filter(a => selected.has(a.address.toLowerCase()) || hint(a));
+  const candidates = assets.filter(a => selected.has(a.address.toLowerCase()) || knownPtTokens.has(a.address.toLowerCase()) || hint(a));
   if (!candidates.length) return protocols;
   let timestamp: number | null = null;
   try { const t = Number((await client.getBlock({ blockNumber })).timestamp); if (Number.isSafeInteger(t) && t > 0) timestamp = t; } catch { /* No expiry/freshness assumption without a verified block. */ }

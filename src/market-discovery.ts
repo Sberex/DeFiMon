@@ -10,6 +10,7 @@ export interface DiscoveryAsset {
   address: string;
   name: string;
   category: TokenCategory;
+  pendlePt?: { id: string; expiry: string; chainId: number };
   intrinsicApr?: number | null;
   intrinsicRate?: IntrinsicRate;
 }

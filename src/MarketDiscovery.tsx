@@ -1,3 +1,4 @@
+import { activePendlePtAssets, isPendlePtStrategyAsset, type PendlePtStrategyAsset } from './pendle-strategy-assets';
 import { MorphoVaultLink } from './MorphoVaultLink';
 import { BorrowerLoadButton, BorrowerResults, borrowerKey, useStrategyBorrowers, type BorrowerPositionRenderer } from './StrategyBorrowers';
 import { AssetName } from './SafetyScore';
@@ -33,7 +34,7 @@ function AssetPicker({
   onChange,
   choices = discoveryTokenChoices,
 }: {
-  choices?: { id: string; category: string }[];
+  choices?: { id: string; category: string; label?: string; symbol?: string; expiry?: string }[];
   label: string;
   value: string | null | undefined;
   onChange: (value: string | null | undefined) => void;
@@ -44,16 +45,16 @@ function AssetPicker({
     [active, setActive] = useState(0);
   const choicesFor = (text: string) =>
     choices.filter((t) =>
-      t.id.toLowerCase().startsWith(text.trim().toLowerCase()),
+      (!t.expiry || Date.parse(t.expiry)>Date.now()) && [t.label ?? t.id,t.symbol ?? '',t.id].some(s=>s.toLowerCase().startsWith(text.trim().toLowerCase())),
     );
   const matches = choicesFor(text.toLowerCase() === 'any asset' ? '' : text),
     visible = matches.slice(0, 50);
   const options = [
-    { id: null as string | null, category: 'All assets' },
+    { id: null as string | null, category: 'All assets', label:'Any asset' },
     ...visible,
   ];
   function choose(id: string | null) {
-    setText(id ?? 'Any asset');
+    setText(choices.find(t=>t.id===id)?.label ?? id ?? 'Any asset');
     onChange(id);
     setOpen(false);
     setActive(0);
@@ -90,7 +91,7 @@ function AssetPicker({
             next.trim().toLowerCase() === 'any asset'
               ? null
               : choices.find(
-                  (t) => t.id.toLowerCase() === next.trim().toLowerCase(),
+                  (t) => (!t.expiry || Date.parse(t.expiry)>Date.now()) && [t.id,t.label].some(s=>s?.toLowerCase()===next.trim().toLowerCase()),
                 )?.id,
           );
         }}
@@ -134,7 +135,7 @@ function AssetPicker({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(option.id)}
               >
-                <strong>{option.id ?? 'Any asset'}</strong>
+                <strong>{option.label ?? option.id ?? 'Any asset'}</strong>
                 <small>{option.category}</small>
               </li>
             ))}
@@ -198,6 +199,17 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
   const [visibleCounts, setVisibleCounts] = useState<Record<string, number>>(
     {},
   );
+  const [pendleAssets,setPendleAssets]=useState<PendlePtStrategyAsset[]>([]),[pendleChoicesError,setPendleChoicesError]=useState('');
+  useEffect(()=>{
+    if(!strategy)return;
+    const controller=new AbortController();
+    void fetch(apiUrl('/api/leveraged-strategies/assets'),{signal:controller.signal}).then(async response=>{
+      if(!response.ok)throw Error();const body=await response.json();
+      if(!Array.isArray(body.assets)||body.assets.length>20000||!body.assets.every(isPendlePtStrategyAsset))throw Error();
+      setPendleAssets(body.assets);setPendleChoicesError('');
+    }).catch(()=>{if(!controller.signal.aborted)setPendleChoicesError('Pendle PT choices could not be loaded. Refresh to retry.');});
+    return()=>controller.abort();
+  },[strategy]);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   async function search(e: React.FormEvent) {
@@ -253,7 +265,7 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
     }
   }
   const allGroups = strategy
-    ? groupedStrategyMarkets(result?.markets ?? [])
+    ? groupedStrategyMarkets(result?.markets ?? [],pendleAssets)
     : groupedDiscoveryMarkets(result?.markets ?? []);
   const count = allGroups.reduce((n, group) => n + group.markets.length, 0);
   const belowCent = (market: DiscoveryMarket) =>
@@ -361,7 +373,7 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
                         <small>
                           Protocol: {percent(market.supplyApr)}
                           <br />
-                          Intrinsic: {percent(market.supplyAsset.intrinsicApr)}
+                          {market.supplyAsset.pendlePt ? 'Pendle PT Implied APY (APR equivalent)' : 'Intrinsic'}: {percent(market.supplyAsset.intrinsicApr)}
                         </small>
                       )}
                       {!!market.merklSupplyApr && (
@@ -533,12 +545,12 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
       <p className="recommendations-intro">
         {strategy ? (
           <>
-            Find Stablecoin or Savings stablecoin collateral with verified total
+            Find Stablecoin, Savings stablecoin or active Pendle PT collateral with verified total
             supply APR above effective Stablecoin borrow APR. Target health factor: 1.02 or higher.
             Verified eligible Aave eMode is selected when it improves APR. Debt
             / collateral = min(LLTV / 1.02, maximum entry LTV); APR = (Supply
             APR − Borrow APR × debt ratio) / (1 − debt ratio). Supply APR
-            includes protocol interest and intrinsic yield and verified Merkl
+            includes protocol interest, intrinsic yield (live Pendle PT Implied APY used directly as APR), and verified Merkl
             incentives. Assumes constant prices and rates, excluding unverified
             rewards and fees. This is a model, not an execution quote.
           </>
@@ -553,12 +565,13 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
           </>
         )}
       </p>
+      {strategy && pendleChoicesError && <p className="notice">{pendleChoicesError}</p>}
       <form className="market-discovery-search" onSubmit={search}>
         <AssetPicker
           label="Supply asset"
           value={supply}
           onChange={setSupply}
-          choices={strategy ? strategySupplyChoices : undefined}
+          choices={strategy ? [...strategySupplyChoices,...activePendlePtAssets(pendleAssets)] : undefined}
         />
         <AssetPicker
           label="Borrow asset"

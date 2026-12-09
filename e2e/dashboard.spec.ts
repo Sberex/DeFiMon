@@ -2878,3 +2878,16 @@ test('Market Discovery links every Morpho vault to its own transaction page with
  await expect(links.nth(1)).toHaveAttribute('href',/page=morpho-vault&network=base&vault=0x2222222222222222222222222222222222222222$/);
  await expect(links.nth(0)).toHaveAttribute('target','_blank');
 });
+
+test('Pendle PT strategy selector uses registry identities, excludes expired tokens and displays Implied APY as intrinsic APR',async({page})=>{
+ const {pendlePtStrategyAssets}=await import('../src/pendle-strategy-assets');const {strategyMarket}=await import('../tests/fixtures/strategies');
+ const address='0x1111111111111111111111111111111111111111',assets=pendlePtStrategyAssets({markets:[{chainId:1,pt:{address,symbol:'PT-TEST'},expiry:'2031-01-01T00:00:00.000Z'},{chainId:8453,pt:{address,symbol:'PT-TEST'},expiry:'2031-01-01T00:00:00.000Z'},{chainId:1,pt:{address:'0x2222222222222222222222222222222222222222',symbol:'PT-EXPIRED'},expiry:'2020-01-01T00:00:00.000Z'}],pairs:[]});
+ const choice=assets.find(a=>a.network==='ethereum'&&a.symbol==='PT-TEST')!,requests:any[]=[];
+ await page.route('**/api/leveraged-strategies/assets',r=>r.fulfill({json:{assets,checkedAt:new Date().toISOString()}}));
+ await page.route('**/api/leveraged-strategies',r=>{const query=r.request().postDataJSON();requests.push(query);return r.fulfill({json:{query,checkedAt:new Date().toISOString(),coverage:[],messages:[],markets:[strategyMarket({supplyAsset:{address,name:'PT-TEST',category:'Other',intrinsicApr:.1,pendlePt:{id:choice.id,chainId:1,expiry:choice.expiry}},supplyApr:.01,totalSupplyApr:.11})]}});});
+ await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();const section=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true}),input=section.getByRole('combobox',{name:'Supply asset',exact:true});
+ await input.fill('PT-');await expect(section.getByRole('option').filter({hasText:'PT-TEST'})).toHaveCount(2);await expect(section.getByRole('option').filter({hasText:'PT-EXPIRED'})).toHaveCount(0);
+ await section.getByRole('option').filter({hasText:choice.label}).click();await expect(input).toHaveValue(choice.label);
+ const borrow=section.getByRole('combobox',{name:'Borrow asset',exact:true});await borrow.fill('USDC');await section.getByRole('option',{name:'USDC Stablecoin',exact:true}).click();await section.getByRole('button',{name:'Search',exact:true}).click();
+ await expect(section.locator('tbody tr')).toHaveCount(1);expect(requests[0]).toEqual({supply:choice.id,borrow:'USDC'});await expect(section.locator('tbody tr')).toContainText('Pendle PT Implied APY (APR equivalent): 10.00%');
+});
