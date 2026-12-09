@@ -12260,5 +12260,270 @@
         "evidence": "https://etherscan.io/address/0xaffd8f5578e8590665de561bde9e7badb99300d9#readContract"
       }
     ]
+  },
+  "GLV [USDG-USDG]": {
+    "_category": "Savings stablecoin",
+    "arbitrum": "0x4cd5a94a30876320ac65f2e192493ee476f13866",
+    "_intrinsicOracles": [
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "address": "0x82029620d4b7b72e607c0c9738729be2b3bb8310",
+        "token": "0x4cd5a94a30876320ac65f2e192493ee476f13866",
+        "decimals": 18,
+        "description": "GLV [USDG-USDG] / USD",
+        "history": "rounds",
+        "label": "GLV [USDG-USDG] verified share NAV feed",
+        "note": "Exact collateral/feed binding is verified through the reported Morpho market parameters and BASE_FEED_1. Uses asset NAV observations, not the market collateral/loan ratio. Simple 30-day annualization, not protocol interest or rewards.",
+        "evidence": "https://arbiscan.io/address/0x82029620d4b7b72e607c0c9738729be2b3bb8310#readContract"
+      }
+    ]
+  },
+  "PT-thBILL-18JUN2026": {
+    "_category": "Stablecoin",
+    "arbitrum": "0xe46271ecb1d5c7c5134868760f10c18b03021ef1"
+  },
+  "XAUt0": {
+    "_category": "Other",
+    "arbitrum": "0x40461291347e1ecbb09499f3371d3f17f10d7159"
+  },
+  "bsdETH": {
+    "_category": "Other",
+    "base": "0xcb327b99ff831bf8223cced12b1338ff3aa322ff"
+  },
+  "cbADA": {
+    "_category": "Other",
+    "base": "0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c"
+  },
+  "cbBTC#base-cbb7c000": {
+    "_category": "Other",
+    "base": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
+  },
+  "cbDOGE": {
+    "_category": "Other",
+    "base": "0xcbd06e5a2b0c65597161de254aa074e489deb510"
+  },
+  "cbETH": {
+    "_category": "Other",
+    "base": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22"
+  },
+  "cbHYPE": {
+    "_category": "Other",
+    "base": "0xb200000000000000000000451d033a5000cb479e"
+  },
+  "cbLTC": {
+    "_category": "Other",
+    "base": "0xcb17c9db87b595717c857a08468793f5bab6445f"
+  },
+  "cbXRP": {
+    "_category": "Other",
+    "base": "0xcb585250f852c6c6bf90434ab21a00f02833a4af"
+  },
+  "cbZEC": {
+    "_category": "Other",
+    "base": "0xb2000000000000000000008501b13360000cb2ec"
+  },
+  "deSPXA": {
+    "_category": "Other",
+    "base": "0x9c5c365e764829876243d0b289733b9d2b729685"
+  },
+  "JitoSOL": {
+    "_category": "Other",
+    "base": "0x97be14dd8f994a5364573bc035d85309e7cb34de"
+  },
+  "SOL": {
+    "_category": "Other",
+    "base": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82"
+  },
+  "steakUSDC#base-beef0e08": {
+    "_category": "Savings stablecoin",
+    "base": "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9",
+    "_intrinsicOracles": [
+      {
+        "network": "base",
+        "kind": "erc4626",
+        "address": "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9",
+        "token": "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9",
+        "underlying": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "label": "steakUSDC canonical USDC-per-share redemption",
+        "note": "Read and normalize convertToAssets(10^shareDecimals) at current and 30-day-old blocks; asset() must match the configured underlying at both observations. USD quote risk and protocol lending/rewards remain separate.",
+        "evidence": "https://basescan.org/address/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9#readContract"
+      }
+    ]
+  },
+  "steakUSDC#base-beefe94c": {
+    "_category": "Savings stablecoin",
+    "base": "0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2",
+    "_intrinsicOracles": [
+      {
+        "network": "base",
+        "kind": "erc4626",
+        "address": "0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2",
+        "token": "0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2",
+        "underlying": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "label": "steakUSDC canonical USDC-per-share redemption",
+        "note": "Read and normalize convertToAssets(10^shareDecimals) at current and 30-day-old blocks; asset() must match the configured underlying at both observations. USD quote risk and protocol lending/rewards remain separate.",
+        "evidence": "https://basescan.org/address/0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2#readContract"
+      }
+    ]
+  },
+  "superOETHb": {
+    "_category": "Other",
+    "base": "0xdbfefd2e8460a6ee4955a68582f85708baea60a3"
+  },
+  "uniBTC": {
+    "_category": "Other",
+    "base": "0x93919784c523f39cacaa98ee0a9d96c3f32b593e"
+  },
+  "wbCOIN": {
+    "_category": "Other",
+    "base": "0xdec933e2392ad908263e70a386fbf34e703ffe8f"
+  },
+  "wstETH#base-c1cba3fc": {
+    "_category": "Other",
+    "base": "0xc1cba3fcea344f92d9239c08c0568f6f2f0ee452"
+  },
+  "wsuperOETHb": {
+    "_category": "Other",
+    "base": "0x7fcd174e80f264448ebee8c88a7c4476aaf58ea6"
+  },
+  "yoETH": {
+    "_category": "Other",
+    "base": "0x3a43aec53490cb9fa922847385d82fe25d0e9de7"
+  },
+  "cirBTC": {
+    "_category": "Other",
+    "arc": "0x171a4217b86a807a64eb94757db6849fb4bdbaa0"
+  },
+  "WETH#arc-128cc466": {
+    "_category": "Other",
+    "arc": "0x128cc466b61f542da60c70e3aa11c10e19b84edb"
+  },
+  "aHyperBTC": {
+    "_category": "Other",
+    "monad": "0xc6de1dc0b59682be906e5bca14e385e74ee88168"
+  },
+  "earnAUSD": {
+    "_category": "Savings stablecoin",
+    "monad": "0x103222f020e98bba0ad9809a011fdf8e6f067496",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "chainlink",
+        "address": "0xf43d69d8e46b8fd2eb8940283657750bb3d88cb0",
+        "token": "0x103222f020e98bba0ad9809a011fdf8e6f067496",
+        "decimals": 6,
+        "description": "earnAUSD Share Price Oracle",
+        "label": "earnAUSD verified share NAV feed",
+        "note": "Exact collateral/feed binding is verified through the reported Morpho market parameters and BASE_FEED_1. Uses asset NAV observations, not the market collateral/loan ratio. Simple 30-day annualization, not protocol interest or rewards.",
+        "evidence": "https://monadscan.com/address/0xf43d69d8e46b8fd2eb8940283657750bb3d88cb0#readContract"
+      }
+    ]
+  },
+  "eTPLUS": {
+    "_category": "Savings stablecoin",
+    "monad": "0x9d753059f0abdd90b197f3be9d3cbc49bc01d31a",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0x9d753059f0abdd90b197f3be9d3cbc49bc01d31a",
+        "token": "0x9d753059f0abdd90b197f3be9d3cbc49bc01d31a",
+        "underlying": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
+        "label": "eTPLUS canonical USDC-per-share redemption",
+        "note": "Read and normalize convertToAssets(10^shareDecimals) at current and 30-day-old blocks; asset() must match the configured underlying at both observations. USD quote risk and protocol lending/rewards remain separate.",
+        "evidence": "https://monadscan.com/address/0x9d753059f0abdd90b197f3be9d3cbc49bc01d31a#readContract"
+      }
+    ]
+  },
+  "naccUSDC": {
+    "_category": "Savings stablecoin",
+    "monad": "0x58ba69b289de313e66a13b7d1f822fc98b970554",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0x58ba69b289de313e66a13b7d1f822fc98b970554",
+        "token": "0x58ba69b289de313e66a13b7d1f822fc98b970554",
+        "underlying": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
+        "label": "naccUSDC canonical USDC-per-share redemption",
+        "note": "Read and normalize convertToAssets(10^shareDecimals) at current and 30-day-old blocks; asset() must match the configured underlying at both observations. USD quote risk and protocol lending/rewards remain separate.",
+        "evidence": "https://monadscan.com/address/0x58ba69b289de313e66a13b7d1f822fc98b970554#readContract"
+      }
+    ]
+  },
+  "PT-reUSD-10DEC2026": {
+    "_category": "Stablecoin",
+    "monad": "0xbb0dcdd5f0159c3d51d8bce7d84f1b9fa390ef09"
+  },
+  "PT-siUSD-7JAN2027-(ETH)": {
+    "_category": "Stablecoin",
+    "monad": "0xdbc05cfa3c359654704c81c3498874e2df8a7af4"
+  },
+  "PT-strUSD-4FEB2027": {
+    "_category": "Stablecoin",
+    "monad": "0x49a27506a607658956afb03ecbbf803a7075ea83"
+  },
+  "PT-USDat-14JAN2027": {
+    "_category": "Stablecoin",
+    "monad": "0xa08a69ab9dd3b04d0992bc7afb2c0b907bbdc147"
+  },
+  "USPC#monad-dafa800e": {
+    "_category": "Savings stablecoin",
+    "monad": "0xdafa800e2c60830cb8d2bd3c022c073e6ec8876e",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "chainlink",
+        "address": "0xba62278232b6007960a38f1e20ef68fe14a03cef",
+        "token": "0xdafa800e2c60830cb8d2bd3c022c073e6ec8876e",
+        "decimals": 18,
+        "description": "USPC NAV",
+        "history": "rounds",
+        "label": "USPC verified share NAV feed",
+        "note": "Exact collateral/feed binding is verified through the reported Morpho market parameters and BASE_FEED_1. Uses asset NAV observations, not the market collateral/loan ratio. Simple 30-day annualization, not protocol interest or rewards.",
+        "evidence": "https://monadscan.com/address/0xba62278232b6007960a38f1e20ef68fe14a03cef#readContract"
+      }
+    ]
+  },
+  "vUSD": {
+    "_category": "Savings stablecoin",
+    "monad": "0x8d3f9f9eb2f5e8b48efbb4074440d1e2a34bc365",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0x8d3f9f9eb2f5e8b48efbb4074440d1e2a34bc365",
+        "token": "0x8d3f9f9eb2f5e8b48efbb4074440d1e2a34bc365",
+        "underlying": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+        "label": "vUSD canonical AUSD-per-share redemption",
+        "note": "Read and normalize convertToAssets(10^shareDecimals) at current and 30-day-old blocks; asset() must match the configured underlying at both observations. USD quote risk and protocol lending/rewards remain separate.",
+        "evidence": "https://monadscan.com/address/0x8d3f9f9eb2f5e8b48efbb4074440d1e2a34bc365#readContract"
+      }
+    ]
+  },
+  "WBTC#monad-0555e30d": {
+    "_category": "Other",
+    "monad": "0x0555e30da8f98308edb960aa94c0db47230d2b9c"
+  },
+  "XAUt0#monad-01bff417": {
+    "_category": "Other",
+    "monad": "0x01bff41798a0bcf287b996046ca68b395dbc1071"
+  },
+  "YZM": {
+    "_category": "Savings stablecoin",
+    "monad": "0x3a2c4aaae6776dc1c31316de559598f2f952e2cb",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0x3a2c4aaae6776dc1c31316de559598f2f952e2cb",
+        "token": "0x3a2c4aaae6776dc1c31316de559598f2f952e2cb",
+        "underlying": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
+        "label": "YZM canonical USDC-per-share redemption",
+        "note": "Read and normalize convertToAssets(10^shareDecimals) at current and 30-day-old blocks; asset() must match the configured underlying at both observations. USD quote risk and protocol lending/rewards remain separate.",
+        "evidence": "https://monadscan.com/address/0x3a2c4aaae6776dc1c31316de559598f2f952e2cb#readContract"
+      }
+    ]
   }
 }
