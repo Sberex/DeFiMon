@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796879918,
+  "asOfSec": 1796883490,
   "publicationStatus": "current",
   "methodologyVersion": "10.61",
   "grades": [
@@ -378,7 +378,7 @@
     },
     {
       "id": "dusd-standx",
-      "grade": "C-",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -696,7 +696,7 @@
     },
     {
       "id": "hyperusdca-hyperithm",
-      "grade": "C",
+      "grade": "C-",
       "score": 53,
       "ratingStatus": "rated"
     },
@@ -720,7 +720,7 @@
     },
     {
       "id": "invusd-inverse-finance",
-      "grade": "C+",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -1033,7 +1033,7 @@
     {
       "id": "pusd-polymarket",
       "grade": "B+",
-      "score": 77,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
@@ -1069,7 +1069,7 @@
     {
       "id": "reusd-resupply",
       "grade": "C-",
-      "score": 50,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -1092,7 +1092,7 @@
     },
     {
       "id": "satusd-river",
-      "grade": "C-",
+      "grade": "C",
       "score": 57,
       "ratingStatus": "rated"
     },
@@ -1249,7 +1249,7 @@
     {
       "id": "sreusd-resupply",
       "grade": "D",
-      "score": 45,
+      "score": 44,
       "ratingStatus": "rated"
     },
     {
@@ -1525,19 +1525,19 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
       "id": "usat-tether",
       "grade": "B+",
-      "score": 79,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
@@ -1651,7 +1651,7 @@
     {
       "id": "usdg-paxos",
       "grade": "A+",
-      "score": 91,
+      "score": 92,
       "ratingStatus": "rated"
     },
     {
