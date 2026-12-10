@@ -5,7 +5,7 @@
   "catalogs": [
     {
       "chainId": 1,
-      "checkedAt": "2026-12-08T20:32:56.299Z"
+      "checkedAt": "2026-12-10T06:23:27.747Z"
     },
     {
       "chainId": 56,
@@ -5518,6 +5518,46 @@
       },
       "expiry": "2024-12-26T00:00:00.000Z",
       "address": "0x409b499780ac04dc4780f9b79fbede665ac773d5"
+    },
+    {
+      "chainId": 1,
+      "pt": {
+        "address": "0x0a0da96b77427c31d9610a5b2d597769c65587fb",
+        "chainId": 1,
+        "symbol": "PT-siUSD-1APR2027",
+        "decimals": 18,
+        "proName": "PT siUSD (iUSD)"
+      },
+      "yt": {
+        "address": "0x74c7d8a355c5c587b5854751ac28a3a9f80cf24b",
+        "chainId": 1,
+        "symbol": "YT-siUSD-1APR2027",
+        "decimals": 18,
+        "proName": "YT siUSD (iUSD)"
+      },
+      "sy": {
+        "address": "0x9f30507c264cc6eb5be35b18ff9ad7b4539aa920",
+        "chainId": 1,
+        "symbol": "SY-siUSD",
+        "decimals": 18,
+        "proName": "siUSD"
+      },
+      "accountingAsset": {
+        "address": "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c",
+        "chainId": 1,
+        "symbol": "iUSD",
+        "decimals": 18,
+        "proName": "iUSD"
+      },
+      "underlyingAsset": {
+        "address": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+        "chainId": 1,
+        "symbol": "siUSD",
+        "decimals": 18,
+        "proName": "siUSD"
+      },
+      "expiry": "2027-04-01T00:00:00.000Z",
+      "address": "0x40adecdbad25a002cdd8bc494b9f8d2aa839114f"
     },
     {
       "chainId": 1,
@@ -17648,6 +17688,46 @@
     {
       "chainId": 1,
       "pt": {
+        "address": "0xcb7cfbcd9d3bf3333ebffcb04ff8a6888c348f96",
+        "chainId": 1,
+        "symbol": "PT-ONyc-14JAN2027",
+        "decimals": 18,
+        "proName": "PT ONyc (USDC)"
+      },
+      "yt": {
+        "address": "0x8f678ec354516d731caee2b9c986075baf91d8d6",
+        "chainId": 1,
+        "symbol": "YT-ONyc-14JAN2027",
+        "decimals": 18,
+        "proName": "YT ONyc (USDC)"
+      },
+      "sy": {
+        "address": "0x3b33951df346ed8de81c33451e3a5edb51e3838e",
+        "chainId": 1,
+        "symbol": "SY-ONyc",
+        "decimals": 18,
+        "proName": "ONyc"
+      },
+      "accountingAsset": {
+        "address": "0xae8fc9288685516d2eca717056ca69303b348752",
+        "chainId": 1,
+        "symbol": "USDC-scaled18",
+        "decimals": 18,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0xa0682844f5519b443a7a660418400c5869e185a8",
+        "chainId": 1,
+        "symbol": "ONyc-scaled18",
+        "decimals": 18,
+        "proName": "ONyc"
+      },
+      "expiry": "2027-01-14T00:00:00.000Z",
+      "address": "0xd25930b7502918625ee217f5284bac039f72af15"
+    },
+    {
+      "chainId": 1,
+      "pt": {
         "address": "0xdbd8a24e780e7661c5c9f66310a3d4ad309cd763",
         "chainId": 1,
         "symbol": "PT-pzETH-26SEP2024",
@@ -19244,6 +19324,46 @@
       },
       "expiry": "2025-08-14T00:00:00.000Z",
       "address": "0xe93b4a93e80bd3065b290394264af5d82422ee70"
+    },
+    {
+      "chainId": 1,
+      "pt": {
+        "address": "0xed1b4eb1de2c81c634e59e5cbc9f62d9eca7e41f",
+        "chainId": 1,
+        "symbol": "PT-PGNGI+-8APR2027",
+        "decimals": 18,
+        "proName": "PT PGNGI+ (USDC)"
+      },
+      "yt": {
+        "address": "0xaaf17739967d1f904c4d490a9ec1ebd9ef99091c",
+        "chainId": 1,
+        "symbol": "YT-PGNGI+-8APR2027",
+        "decimals": 18,
+        "proName": "YT PGNGI+ (USDC)"
+      },
+      "sy": {
+        "address": "0x8efc2a51f38ac22f52891189be18116f969ea172",
+        "chainId": 1,
+        "symbol": "SY-PGNGI+",
+        "decimals": 18,
+        "proName": "PGNGI+"
+      },
+      "accountingAsset": {
+        "address": "0xae8fc9288685516d2eca717056ca69303b348752",
+        "chainId": 1,
+        "symbol": "USDC-scaled18",
+        "decimals": 18,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0x0e6fce64d9e32ebf5d7cf3f6ded501415eca374c",
+        "chainId": 1,
+        "symbol": "PGNGI+",
+        "decimals": 18,
+        "proName": "PGNGI+"
+      },
+      "expiry": "2027-04-08T00:00:00.000Z",
+      "address": "0xe9de2a4b90c731a09a03a8987b6ba9dc2de7686e"
     },
     {
       "chainId": 1,
