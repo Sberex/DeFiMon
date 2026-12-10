@@ -17,7 +17,7 @@
     },
     {
       "chainId": 8453,
-      "checkedAt": "2026-12-08T20:32:54.677Z"
+      "checkedAt": "2026-12-10T06:23:23.152Z"
     },
     {
       "chainId": 9745,
@@ -27590,6 +27590,46 @@
       },
       "expiry": "2026-03-26T00:00:00.000Z",
       "address": "0x5d6e67fce4ad099363d062815b784d281460c49b"
+    },
+    {
+      "chainId": 8453,
+      "pt": {
+        "address": "0x64b5849cc8e76f76a7aa675c8ed46f70632c8e8f",
+        "chainId": 8453,
+        "symbol": "PT-reUSD-11MAR2027",
+        "decimals": 18,
+        "proName": "PT reUSD (USDC)"
+      },
+      "yt": {
+        "address": "0xfadb3112b634051b123653f8edca6568a0807ac7",
+        "chainId": 8453,
+        "symbol": "YT-reUSD-11MAR2027",
+        "decimals": 18,
+        "proName": "YT reUSD (USDC)"
+      },
+      "sy": {
+        "address": "0x3144ae64456a28bc55f19d0f76d6bbbd8a70da66",
+        "chainId": 8453,
+        "symbol": "SY-reUSD",
+        "decimals": 18,
+        "proName": "reUSD"
+      },
+      "accountingAsset": {
+        "address": "0x846350bb944c9f9924d4feca0f948b73e5af5a57",
+        "chainId": 8453,
+        "symbol": "USDC-scaled18",
+        "decimals": 18,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0x7d214438d0f27afccc23b3d1e1a53906ace5cfea",
+        "chainId": 8453,
+        "symbol": "reUSD",
+        "decimals": 18,
+        "proName": "reUSD"
+      },
+      "expiry": "2027-03-11T00:00:00.000Z",
+      "address": "0x5ef74e56579561dd9b724eb0ee4de4d386765aec"
     },
     {
       "chainId": 8453,
