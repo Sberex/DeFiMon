@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-10T06:23:58.364Z",
+  "updatedAt": "2026-12-10T08:32:50.023Z",
   "wallets": [
     {
       "address": "0x010b23b2f2a5f6bc4ce0c68a5f65c248c1129831",
@@ -4394,8 +4394,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Arbitrum",
-          "checkedAt": "2026-12-09T16:33:22.346Z",
-          "blockNumber": "531779898",
+          "checkedAt": "2026-12-10T08:32:29.216Z",
+          "blockNumber": "531989814",
           "complete": true,
           "positions": []
         },
@@ -4403,114 +4403,17 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-09T16:33:35.527Z",
-          "blockNumber": "26593839",
+          "checkedAt": "2026-12-10T08:32:50.023Z",
+          "blockNumber": "26598618",
           "complete": true,
-          "positions": [
-            {
-              "snapshotAt": "2026-12-09T16:33:35.527Z",
-              "blockNumber": "26593839",
-              "apr": 0.20357916233142112,
-              "netValueUsd": 9853.975884529034,
-              "monthlyNplUsd": 167.17201301720377,
-              "verification": "verified",
-              "position": {
-                "marketAddress": "0xba1B3D55D249692b669A164024A838309B7508AF",
-                "liquidationModel": "linear",
-                "id": "aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF",
-                "label": "Aave v4 · ETHENA ECOSYSTEM",
-                "suppliedUsd": 111189.33388455429,
-                "debtUsd": 101335.35800002526,
-                "healthFactor": 1.0204343533538385,
-                "risk": "high",
-                "assets": [
-                  {
-                    "v4Reserves": [
-                      {
-                        "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
-                        "assetId": "3",
-                        "supplied": 111239.95139963967,
-                        "borrowed": 0
-                      }
-                    ],
-                    "supplyRate": {
-                      "apr": 0.000016157752713231515,
-                      "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
-                    },
-                    "borrowRate": {
-                      "apr": null,
-                      "note": "Current interest rate could not be read. This is unknown, not zero."
-                    },
-                    "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
-                    "symbol": "USDe",
-                    "supplied": 111239.95139963967,
-                    "borrowed": 0,
-                    "priceUsd": 0.99954497,
-                    "collateral": true,
-                    "liquidationThreshold": 0.93,
-                    "liquidationPriceUsd": 0.9795289297295982,
-                    "collateralSupplied": 111239.95139963967,
-                    "lltvNote": "Effective liquidation factor weighted by supplied balances across this token’s reserves; excludes disabled collateral.",
-                    "merklSupplyRate": {
-                      "apr": 0.0525,
-                      "estimated": true,
-                      "note": "Estimated Merkl incentives, paid separately from protocol interest. Headline rates, eligibility, caps and future earnings can change.",
-                      "components": [
-                        {
-                          "id": "5823100896258797331",
-                          "name": "Lend USDe on Aave V4 (looping required)",
-                          "listedApr": 0.0525,
-                          "appliedApr": 0.0525,
-                          "note": "Headline 5.25% applies to net supply after borrowing the same configured token across the listed hubs. Estimated eligible share: 100.00%. Required Spoke borrowing and maximum health-factor conditions were checked. Allocated across matching supplies; current balances approximate the campaign’s time-weighted score."
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "v4Reserves": [
-                      {
-                        "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
-                        "assetId": "4",
-                        "supplied": 0,
-                        "borrowed": 101335.358001
-                      }
-                    ],
-                    "supplyRate": {
-                      "apr": 0.02335714897148425,
-                      "note": "Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens."
-                    },
-                    "borrowRate": {
-                      "apr": 0.037826603844001654,
-                      "note": "Current effective borrowing APR on total debt, including the wallet’s stored risk-premium shares.",
-                      "estimated": true
-                    },
-                    "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-                    "symbol": "USDC",
-                    "supplied": 0,
-                    "borrowed": 101335.358001,
-                    "priceUsd": 1,
-                    "collateral": false,
-                    "liquidationThreshold": null,
-                    "liquidationPriceUsd": null,
-                    "collateralSupplied": 0
-                  }
-                ],
-                "notes": [
-                  "This market has its own collateral and debt. Assets in another Aave v4 market do not protect this borrowing position.",
-                  "Balances include accrued interest. Debt includes both ordinary borrowing and the additional risk-premium charge.",
-                  "Health is read directly from Aave v4. Liquidation prices use the wallet’s stored collateral settings and assume other prices and balances stay fixed.",
-                  "Amounts are combined when the same token appears in more than one reserve. Disabled collateral is excluded from the effective collateral factor."
-                ]
-              }
-            }
-          ]
+          "positions": []
         },
         {
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-09T16:33:35.527Z",
-          "blockNumber": "26593839",
+          "checkedAt": "2026-12-10T08:32:50.023Z",
+          "blockNumber": "26598618",
           "complete": true,
           "positions": []
         },
@@ -4518,8 +4421,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-09T16:33:35.527Z",
-          "blockNumber": "26593839",
+          "checkedAt": "2026-12-10T08:32:50.023Z",
+          "blockNumber": "26598618",
           "complete": true,
           "positions": []
         },
@@ -4527,8 +4430,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-09T16:33:22.346Z",
-          "blockNumber": "39858292",
+          "checkedAt": "2026-12-10T08:32:29.214Z",
+          "blockNumber": "39915837",
           "complete": true,
           "positions": []
         }
