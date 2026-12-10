@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1796861900,
+  "asOfSec": 1796865501,
   "publicationStatus": "current",
   "methodologyVersion": "10.61",
   "grades": [
@@ -67,7 +67,7 @@
     {
       "id": "audd-novatti",
       "grade": "C+",
-      "score": 60,
+      "score": 70,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 60,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -601,7 +601,7 @@
     {
       "id": "gho-aave",
       "grade": "B-",
-      "score": 68,
+      "score": 69,
       "ratingStatus": "rated"
     },
     {
@@ -624,7 +624,7 @@
     },
     {
       "id": "gpyusdse-galaxy",
-      "grade": "B-",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -696,7 +696,7 @@
     },
     {
       "id": "hyperusdca-hyperithm",
-      "grade": "C-",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -1033,7 +1033,7 @@
     {
       "id": "pusd-polymarket",
       "grade": "B+",
-      "score": 77,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
@@ -1201,7 +1201,7 @@
     {
       "id": "sgho-aave",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -1399,7 +1399,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 49,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1489,7 +1489,7 @@
     {
       "id": "tgbp-tokenised",
       "grade": "C",
-      "score": 56,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -1525,7 +1525,7 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 71,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1555,7 +1555,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 59,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
@@ -1633,7 +1633,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 54,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1651,7 +1651,7 @@
     {
       "id": "usdg-paxos",
       "grade": "A+",
-      "score": 92,
+      "score": 91,
       "ratingStatus": "rated"
     },
     {
@@ -1939,7 +1939,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2058,8 +2058,8 @@
     },
     {
       "id": "xaut-tether",
-      "grade": "A-",
-      "score": 72,
+      "grade": "B",
+      "score": 73,
       "ratingStatus": "rated"
     },
     {
