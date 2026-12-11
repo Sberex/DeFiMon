@@ -2964,19 +2964,27 @@ test('Base Aave v4 SPCXc collateral and USDC debt appear with native health and 
 test('Cookbook collapses supply and borrow pairs with descending APR and expands on mobile', async ({ page }) => {
   const { emptyCookbook, updateCookbook } = await import('../src/cookbook');
   const { snapshot } = await import('../tests/fixtures/cookbook');
+  const pt = '0x7f47c3e6b2c00fc4eb4d5ae50d0ab0ab6888eb4d', usdc = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
+  await page.route('**/api/safety-grades', route => route.fulfill({ json: { schemaVersion: 1, publicationStatus: 'current', asOfSec: Math.floor(Date.now()/1000), methodologyVersion: '10.58', grades: [{ id: 'usd3-3jane', grade: 'F', score: 20, ratingStatus: 'rated' }, { id: 'usdc-circle', grade: 'A+', score: 90, ratingStatus: 'rated' }] } }));
+  await page.route('**/api/pendle-safety-assets/ethereum', route => route.fulfill({ json: { chainId: 1, markets: [{ address: '0x4a5067c3ff1abb7449244025b0e37feaf77d8e3e', chainId: 1, pt, yt: '0x5cffcc9ddef0fdcf395e2ea24ca5ed5a12032706', base: { address: '0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc', chainId: 1, symbol: 'USD3' } }] } }));
   let saved = emptyCookbook();
   for (const [index, apr] of [.2, .4, .3].entries()) {
     const fixture = snapshot(apr, '2026-11-20T10:00:00.000Z', `0x${String(index + 1).repeat(40)}`);
     fixture.protocols[0].positions[0].assets[0].symbol = index === 2 ? 'sUSD' : 'PT-USD3-17DEC2026';
-    if (index === 2) fixture.protocols[0].positions[0].assets[0].address = '0x7777777777777777777777777777777777777777';
+    fixture.protocols[0].positions[0].assets[0].address = index === 2 ? '0x7777777777777777777777777777777777777777' : pt;
+    fixture.protocols[0].positions[0].assets[1].address = usdc;
     saved = updateCookbook(saved, fixture);
   }
   await page.route('**/api/cookbook', route => route.fulfill({ json: { data: saved, persistence: { mode: 'local', synced: false } } }));
   await page.goto('/'); await page.getByRole('button', { name: 'Cookbook', exact: true }).click();
   const groups = page.locator('.cookbook-position-group');
   await expect(groups).toHaveCount(2);
-  await expect(groups.locator('.cookbook-group-name')).toHaveText(['PT-USD3-17DEC2026 / USDC', 'sUSD / USDC']);
+  await expect(groups.locator('.cookbook-group-name')).toHaveText(['PT-USD3-17DEC2026 (F) / USDC (A+)', 'sUSD / USDC (A+)']);
   await expect(groups.first().locator(':scope > summary')).toContainText('2 positions · Highest APR 40.00%');
+  const headerGrades = groups.first().locator(':scope > summary .asset-safety-inline');
+  await expect(headerGrades).toHaveText(['(F)', '(A+)']);
+  await expect(headerGrades.first()).toHaveAttribute('title', /inherited from USD3/);
+  await expect(headerGrades.last()).toHaveAttribute('title', /90\/100/);
   await expect(groups.first().locator('.cookbook-entry').first()).toBeHidden();
   await groups.first().locator(':scope > summary').focus(); await page.keyboard.press('Enter');
   await expect(groups.first().locator('.cookbook-entry').first()).toBeVisible();

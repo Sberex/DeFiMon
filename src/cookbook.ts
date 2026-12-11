@@ -127,25 +127,27 @@ export function cookbookPositions(file: CookbookFile) {
 /** Group collateral/debt asset sets, using supplied assets when collateral is unavailable. */
 export function cookbookPositionGroups(entries: ReturnType<typeof cookbookPositions>) {
   type Entry = typeof entries[number];
-  const groups = new Map<string, { id: string; label: string; entries: Entry[] }>();
+  type GroupAsset = { id: string; symbol: string; address: string; chain: ChainName };
+  const groups = new Map<string, { id: string; label: string; supplies: GroupAsset[]; borrows: GroupAsset[]; entries: Entry[] }>();
   for (const entry of entries) {
     const side = (field: 'supplied' | 'borrowed') => {
-      const assets = new Map<string, string>();
+      const assets = new Map<string, GroupAsset>();
       const collateralOnly = field === 'supplied' && entry.position.assets.some(a => a.collateral && finite(a.supplied) && a.supplied > 0);
       for (const asset of entry.position.assets) {
         if (!finite(asset[field]) || asset[field] <= 0 || collateralOnly && !asset.collateral) continue;
         const contract = `${entry.chain}:${asset.address.toLowerCase()}`;
         const group = configuredAssetGroups.get(contract);
         const id = group === undefined ? `contract:${contract}` : `configured:${group}`;
-        assets.set(id, asset.symbol);
+        assets.set(id, { id, symbol: asset.symbol, address: asset.address, chain: entry.chain });
       }
-      return [...assets].sort(([a], [b]) => a.localeCompare(b));
+      return [...assets.values()].sort((a, b) => a.id.localeCompare(b.id));
     };
     const supplies = side('supplied'), borrows = side('borrowed');
-    const id = JSON.stringify([supplies.map(([key]) => key), borrows.map(([key]) => key)]);
+    const id = JSON.stringify([supplies.map(asset => asset.id), borrows.map(asset => asset.id)]);
     const group = groups.get(id) ?? {
       id,
-      label: `${supplies.map(([, symbol]) => symbol).join(' + ') || 'No supplied assets'} / ${borrows.map(([, symbol]) => symbol).join(' + ') || 'No borrowed assets'}`,
+      label: `${supplies.map(asset => asset.symbol).join(' + ') || 'No supplied assets'} / ${borrows.map(asset => asset.symbol).join(' + ') || 'No borrowed assets'}`,
+      supplies, borrows,
       entries: [],
     };
     group.entries.push(entry);

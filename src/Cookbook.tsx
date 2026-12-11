@@ -1,7 +1,7 @@
 import { AssetName } from './SafetyScore';
 import { cookbookMinimumAprPercent } from './app-config';
 import { networkExplorers as explorers } from './networks';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { apiUrl } from './api';
 import { cookbookPositions, cookbookPositionGroups, cookbookSuppliedAssets, parseCookbook, type CookbookResponse } from './cookbook';
 const source = 'https://github.com/Sberex/DeFiMon/blob/main/analysis/cookbook.json';
@@ -9,6 +9,9 @@ const rawSource = 'https://raw.githubusercontent.com/Sberex/DeFiMon/main/analysi
 
 function ExternalLinkIcon() { return <svg className="arrow-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>; }
 type Entry = ReturnType<typeof cookbookPositions>[number];
+function GroupAssets({ assets, empty }: { assets: ReturnType<typeof cookbookPositionGroups>[number]['supplies']; empty: string }) {
+  return assets.length ? <>{assets.map((asset, index) => <Fragment key={asset.id}>{index > 0 && ' + '}<AssetName symbol={asset.symbol} address={asset.address} chain={asset.chain} /></Fragment>)}</> : <>{empty}</>;
+}
 export function Cookbook({ revision, renderPosition }: { revision: object | null; renderPosition: (entry: Entry, snapshot: object) => ReactNode }) {
   const [result, setResult] = useState<CookbookResponse | null>(null);
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [retry, setRetry] = useState(0);
@@ -70,7 +73,7 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
     {!loading && !error && !entries.length && <p className="recommendations-empty">No saved positions currently meet the Cookbook threshold. Analyse a wallet to capture positions above {thresholdPercent}% APR with Health Factor above 1.</p>}
     <p className="cookbook-group-help">Grouped by supplied collateral / borrowed assets. Groups and positions are ordered by highest APR first.</p>
     <div className="cookbook-groups">{groups.map(group => <details className="cookbook-position-group" key={group.id}>
-      <summary><span className="cookbook-group-name">{group.label}</span><span className="cookbook-group-meta">{group.entries.length} position{group.entries.length === 1 ? '' : 's'} · Highest APR {(group.entries[0].apr * 100).toFixed(2)}%</span></summary>
+      <summary><span className="cookbook-group-name"><GroupAssets assets={group.supplies} empty="No supplied assets" /> / <GroupAssets assets={group.borrows} empty="No borrowed assets" /></span><span className="cookbook-group-meta">{group.entries.length} position{group.entries.length === 1 ? '' : 's'} · Highest APR {(group.entries[0].apr * 100).toFixed(2)}%</span></summary>
       <div className="protocol-list">{group.entries.map(entry => <article className={`protocol cookbook-entry ${entry.protocolId}`} key={`${entry.address}:${entry.chain}:${entry.protocolId}:${entry.position.id}`}>
       <div className="cookbook-source"><div><strong>{entry.protocolName} · {entry.chain}</strong><p>Source wallet: <a className="cookbook-wallet" href={`${explorers[entry.chain]}/address/${entry.address}`} target="_blank" rel="noreferrer"><code>{entry.address}</code> <ExternalLinkIcon /></a></p><p>Snapshot: <time dateTime={entry.snapshotAt} title={entry.snapshotAt}>{new Date(entry.snapshotAt).toLocaleString(undefined, { timeZone: 'Europe/Kiev', timeZoneName: 'short' })}</time>{entry.blockNumber && ` · Block ${entry.blockNumber}`}</p></div><strong className="cookbook-apr">{(entry.apr * 100).toFixed(2)}% APR</strong></div>
       {entry.verification === 'unavailable' && <p className="notice">The latest check could not verify this position’s balances or APR. Showing its last verified snapshot above; it has not been confirmed as closed.</p>}

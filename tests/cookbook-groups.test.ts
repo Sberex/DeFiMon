@@ -18,6 +18,8 @@ it('groups supply/borrow pairs across protocols and wallets and sorts groups and
   const input = [low, other, high], before = structuredClone(input), groups = cookbookPositionGroups(input);
   expect(groups.map(g => g.label)).toEqual(['PT-USD3-17DEC2026 / USDC', 'PT-USD3-24DEC2026 / USDC']);
   expect(groups[0].entries.map(e => e.position.id)).toEqual(['high', 'low']);
+  expect(groups[0].supplies).toMatchObject([{symbol:'PT-USD3-17DEC2026',address:low.position.assets[0].address,chain:'Ethereum'}]);
+  expect(groups[0].borrows).toMatchObject([{symbol:'USDC',address:low.position.assets[1].address,chain:'Ethereum'}]);
   expect(groups.flatMap(g => g.entries)).toHaveLength(input.length);
   expect(input).toEqual(before);
 });
