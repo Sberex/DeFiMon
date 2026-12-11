@@ -1,3 +1,4 @@
+import type { MorphoDiscovery } from './morpho-discovery.js';
 import { readEthena } from './adapters/ethena.js';
 import { ETHENA_COVERAGE } from './deployments/ethena.js';
 import { readSky } from './adapters/sky.js';
@@ -32,7 +33,7 @@ import { readWallet, unavailableWallet } from './wallet.js';
 import { networkOrder, combinedNetworkName } from '../src/networks.js';
 import { networks } from './networks.js';
 import { applyIntrinsicRates } from './intrinsic-rates.js';
-import { makeClient } from './rpc.js';
+import { makeClient, type ChainClient } from './rpc.js';
 import { readEuler } from './adapters/euler.js';
 import { EULER_COVERAGE } from './euler.js';
 import { readAaveV3Markets } from './adapters/aave-markets.js';
@@ -68,11 +69,12 @@ export async function getPortfolio(
   wallet: Address,
   network: NetworkId = 'ethereum',
   extraTokens: ExtraTokens = {},
+  options: { client?: ChainClient; morphoDiscovery?: (client: ChainClient, wallet: Address, block: bigint, network: NetworkId) => Promise<MorphoDiscovery> } = {},
 ): Promise<Portfolio> {
   void triggerPendleRegistryRefresh().catch(() => {});
   const address = getAddress(wallet);
   const deployment = networks[network];
-  const client = makeClient(network);
+  const client = options.client ?? makeClient(network);
   const [chainId, blockNumber] = await Promise.all([
     client.getChainId(),
     client.getBlockNumber(),
@@ -131,7 +133,7 @@ export async function getPortfolio(
         'morpho',
         'Morpho',
         MORPHO_COVERAGE.replace('Ethereum', deployment.name),
-        () => readMorpho(client, address, blockNumber, undefined, network),
+        () => readMorpho(client, address, blockNumber, options.morphoDiscovery ? () => options.morphoDiscovery!(client, address, blockNumber, network) : undefined, network),
         `Morpho lookup is unavailable on ${deployment.name}. Check access to api.morpho.org and this network’s provider. Its balances are unknown.`,
       ),
     compound: () =>

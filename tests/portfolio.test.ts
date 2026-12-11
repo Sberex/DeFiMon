@@ -160,3 +160,10 @@ it('isolates Ethena discovery failure while preserving other protocol balances',
   expect(result.protocols.find(p => p.id === 'aave-v3')?.status).toBe('ok');
   expect(JSON.stringify(result)).not.toContain('private-ethena-provider-key');
 });
+
+it('binds injected Morpho discovery to the verified wallet, block and network',async()=>{
+ const discover=vi.fn(async()=>({markets:[],vaults:[],warnings:['Known references only'],successfulFamilies:1,holdingsComplete:false}));
+ await getPortfolio(wallet,'ethereum',{}, {morphoDiscovery:discover});
+ const callback=readers.morpho.mock.calls[0][3];expect(typeof callback).toBe('function');await callback(wallet);
+ expect(discover).toHaveBeenCalledWith(expect.anything(),wallet,456n,'ethereum');
+});

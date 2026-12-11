@@ -54,12 +54,21 @@ it('uses native Aave reserve IDs with gaps, handles absent stable debt tokens an
   if(c.functionName==='getReserveData')return {id:7};
   if(c.functionName==='getUserConfiguration')return {data:1n<<15n};
   if(c.functionName==='getUserEMode')return c.args[0]===users[1]?0n:3n;
+  if(c.functionName==='scaledTotalSupply')return 40n;
+  if(c.functionName==='scaledBalanceOf')return c.args[0]===users[2]?20n:10n;
   if(c.functionName==='balanceOf'){expect(c.address).not.toBe(zero);return c.address===col?100n:c.args[0]===users[2]?20n:10n;}
   throw Error('unexpected call');
  });
  const client={getChainId:async()=>1,getBlockNumber:async()=>100n,getBlock:async()=>({timestamp:1000n}),getBytecode:async()=> '0x1234',getLogs:async()=>users.map(u=>({args:{onBehalfOf:u}})),readContract,multicall:async({contracts}:any)=>Promise.all(contracts.map(async(c:any)=>({status:'success',result:await readContract(c)})))};
  const result=await indexStrategyBorrowers({...market,protocol:'Aave v3',market:pool,modelledMode:{id:3,label:'Stablecoins',ltv:.9,lltv:.95}},()=>{},new AbortController().signal,client as any);
  expect(result.candidates.map(c=>c.address)).toEqual([users[2],users[0]]);
+ const allModes=await indexStrategyBorrowers({...market,protocol:'Aave v3',market:pool},()=>{},new AbortController().signal,client as any,undefined,undefined,{anyAaveMode:true});
+ expect(allModes.candidates.map(c=>c.address)).toEqual([users[2],users[0],users[1]]);
+ const getLogs=vi.fn(async()=>{throw Error('Full history must not be needed for reconciled hints');});
+ const hinted=await indexStrategyBorrowers({...market,protocol:'Aave v3',market:pool},()=>{},new AbortController().signal,{...client,getLogs} as any,undefined,undefined,{anyAaveMode:true,aaveUsers:async()=>users});
+ expect(hinted.candidates.map(c=>c.address)).toEqual([users[2],users[0],users[1]]);expect(getLogs).not.toHaveBeenCalled();
+ const incomplete=await indexStrategyBorrowers({...market,protocol:'Aave v3',market:pool},()=>{},new AbortController().signal,client as any,undefined,undefined,{anyAaveMode:true,aaveUsers:async()=>[users[0]]});
+ expect(incomplete.candidates).toHaveLength(3);
 });
 
 it('reports the failed indexing stage without exposing RPC URLs or credentials',()=>{

@@ -1,12 +1,12 @@
 import { eulerRegistry, createEulerReader, eulerAddress, resolveEulerCap } from './euler.js';
 import { eulerVaultAbi } from './abis/euler.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
-export const readEulerMarkets: Reader = async (client, network, block, targets, warn) => {
-  const registry = await eulerRegistry(client, network, block, warn), reader = createEulerReader(client, network, block);
+export const createEulerMarketReader = (runLimited = limited, maximumVaults = 4096, prefilterCollateral = false): Reader => async (client, network, block, targets, warn) => {
+  const registry = await eulerRegistry(client, network, block, warn, maximumVaults), reader = createEulerReader(client, network, block);
   const wanted = new Set(targets.flatMap(t => t.borrowed ? t.borrows : t.supplies));
   const assetsByVault = new Map<string, string>();
   const chunks = Array.from({ length: Math.ceil(registry.vaults.length / 100) }, (_, i) => registry.vaults.slice(i * 100, (i + 1) * 100));
-  const relevant = (await limited(chunks, async addresses => {
+  const relevant = (await runLimited(chunks, async addresses => {
     const rows = await client.multicall({ contracts: addresses.map(address => ({ address, abi: eulerVaultAbi, functionName: 'asset' as const })), blockNumber: block, allowFailure: true, batchSize: 8192 });
     if (rows.length !== addresses.length) throw new Error('Incomplete metadata batch');
     return rows.flatMap((row, index) => {
@@ -15,7 +15,21 @@ export const readEulerMarkets: Reader = async (client, network, block, targets, 
       return targets.some(t=>t.borrowed?t.anyBorrow:t.anySupply) || wanted.has(row.result.toLowerCase()) ? [addresses[index]] : [];
     });
   }, warn)).flat();
-  return (await limited(relevant, async address => {
+  let selected = relevant;
+  if (prefilterCollateral && targets.every(t => t.borrowed && !t.anySupply)) {
+    // Batch inventory can filter unrelated debt vaults before expensive rate/oracle reads.
+    const accepted = new Set<string>();
+    await runLimited(Array.from({length: Math.ceil(relevant.length / 100)}, (_, i) => relevant.slice(i * 100, (i + 1) * 100)), async addresses => {
+      const rows = await client.multicall({contracts: addresses.map(address => ({address, abi:eulerVaultAbi, functionName:'LTVList' as const})), blockNumber:block, allowFailure:true, batchSize:8192});
+      if(rows.length !== addresses.length) throw Error('Incomplete collateral catalog');
+      rows.forEach((row,i) => {
+        if(row.status !== 'success'){ warn('Some Euler collateral catalogs could not be read.'); accepted.add(addresses[i].toLowerCase()); return; }
+        if(row.result.some(v => { const asset=assetsByVault.get(v.toLowerCase()); return asset && targets.some(t=>matchesSupply(t,asset)); })) accepted.add(addresses[i].toLowerCase());
+      });
+    }, warn);
+    selected = relevant.filter(a=>accepted.has(a.toLowerCase()));
+  }
+  return (await runLimited(selected, async address => {
     const info = await reader.vault(address), rates = await reader.interest(address);
     const hooks = await client.readContract({ address, abi: eulerVaultAbi, functionName: 'hookConfig', blockNumber: block });
     const results = [];
@@ -33,7 +47,7 @@ export const readEulerMarkets: Reader = async (client, network, block, targets, 
       if (rates.borrowRate.apr === null) { warn('Some Euler borrow APRs are unavailable.'); continue; }
       const collateral = await client.readContract({ address, abi: eulerVaultAbi, functionName: 'LTVList', blockNumber: block });
       const liquidity = await reader.liquidity(address);
-      const rows = await limited([...collateral], async raw => {
+      const rows = await runLimited([...collateral], async raw => {
         const collateralAddress = eulerAddress(raw);
         const underlying = assetsByVault.get(collateralAddress.toLowerCase());
         if (underlying && !matchesSupply(target, underlying)) return [];
@@ -54,3 +68,5 @@ export const readEulerMarkets: Reader = async (client, network, block, targets, 
     return results;
   }, warn)).flat();
 };
+
+export const readEulerMarkets = createEulerMarketReader();

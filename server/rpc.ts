@@ -19,7 +19,7 @@ export function makeClient(
   network: RateNetworkId = 'ethereum',
   overrideUrl?: string,
   signal?: AbortSignal,
-  options: { retryCount?: number } = {},
+  options: { retryCount?: number; multicallBatchSize?: number } = {},
 ) {
   const config = network === 'avalanche' ? { rpcVariable: 'AVALANCHE_RPC_URL', defaultRpc: 'https://api.avax.network/ext/bc/C/rpc', name: 'Avalanche' } : networks[network];
   const url =
@@ -52,7 +52,7 @@ export function makeClient(
   return createPublicClient({
     chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad, avalanche }[network],
     transport: limitedTransport,
-    batch: { multicall: true },
+    batch: { multicall: options.multicallBatchSize ? { batchSize: options.multicallBatchSize } : true },
   });
 }
 export type ChainClient = ReturnType<typeof makeClient>;

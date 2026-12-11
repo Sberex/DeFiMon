@@ -23,12 +23,14 @@ export function resolveEulerCap(raw: number): bigint | null {
   if (!Number.isInteger(raw) || raw < 0 || raw > 65535) throw new Error('Invalid cap');
   return raw === 0 ? null : 10n ** BigInt(raw & 63) * BigInt(raw >> 6) / 100n;
 }
-export async function eulerRegistry(client: ChainClient, network: NetworkId, blockNumber: bigint, warn: (message: string) => void) {
+export async function eulerRegistry(client: ChainClient, network: NetworkId, blockNumber: bigint, warn: (message: string) => void, maximumVaults = 4096) {
   const factory = eulerDeployments[network]?.eVaultFactory;
   if (!factory) throw Error('Euler is not deployed on this network');
   const length = await client.readContract({ address: factory, abi: eulerFactoryAbi, functionName: 'getProxyListLength', blockNumber });
-  const end = length > 4096n ? 4096n : length, vaults: Address[] = []; let complete = end === length;
-  if (!complete) warn('Euler factory discovery reached its 4096-vault limit. Additional deposits and markets may be missing.');
+  if (!Number.isSafeInteger(maximumVaults) || maximumVaults < 1 || maximumVaults > 100000) throw Error('Invalid Euler registry limit');
+  const maximum = BigInt(maximumVaults);
+  const end = length > maximum ? maximum : length, vaults: Address[] = []; let complete = end === length;
+  if (!complete) warn(`Euler factory discovery reached its ${maximumVaults}-vault limit. Additional deposits and markets may be missing.`);
   for (let start = 0n; start < end; start += 200n) {
     const stop = minimum(start + 200n, end);
     try {

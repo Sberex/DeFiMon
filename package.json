@@ -9,6 +9,8 @@
     "check:config": "tsx scripts/check-config.ts",
     "start": "tsx server/index.ts",
     "test": "vitest run",
+    "analyse:savings-borrowers": "tsx scripts/analyse-savings-borrowers.ts",
+    "prefetch:savings-borrowers": "tsx scripts/cache-savings-borrower-wallets.ts",
     "typecheck": "tsc --noEmit",
     "test:browser": "playwright test",
     "check:euler": "tsx scripts/check-euler.ts",
