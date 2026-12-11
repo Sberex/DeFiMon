@@ -18,14 +18,14 @@ it('sorts active holdings by value across networks and puts unknown values last'
   expect(interleaved.active.map(g => g.wallet.chain)).toEqual(['Ethereum', 'Base', 'Ethereum']);
   expect(interleaved.active.flatMap(g => g.tokens.map(t => t.valueUsd))).toEqual([1000, 500, 10]);
 });
-it('collapses verified empty networks but retains failed or incomplete discovery', () => {
+it('collapses empty checked and partial networks while retaining discovery errors', () => {
   const ok = wallet([]), failed = wallet([], 'Base'), incomplete = wallet([], 'Arbitrum');
   failed.pendle!.status = 'error'; incomplete.pendle!.status = 'partial'; incomplete.pendle!.balanceDiscoveryComplete = false;
   const result = groupPendleHoldings([ok, failed, incomplete]);
-  expect(result.collapsed.map(g => g.wallet.chain)).toEqual(['Ethereum']);
-  expect(result.active.map(g => g.wallet.chain)).toEqual(['Base', 'Arbitrum']);
+  expect(result.collapsed.map(g => g.wallet.chain)).toEqual(['Ethereum', 'Arbitrum']);
+  expect(result.active.map(g => g.wallet.chain)).toEqual(['Base']);
 });
-it('keeps LP discovery failures visible even when direct PT/YT discovery verified an empty wallet',()=>{
+it('retains partial LP discovery warnings inside the dropdown for an empty network',()=>{
  const w=wallet([],'Monad');Object.assign(w.pendle!,{status:'partial',balanceDiscoveryComplete:true,lpBalanceDiscoveryComplete:false,message:'LP holdings are unknown'});
- const groups=groupPendleHoldings([w]);expect(groups.active).toHaveLength(1);expect(groups.collapsed).toHaveLength(0);
+ const groups=groupPendleHoldings([w]);expect(groups.active).toHaveLength(0);expect(groups.collapsed).toHaveLength(1);expect(groups.collapsed[0].wallet.pendle?.message).toBe('LP holdings are unknown');
 });

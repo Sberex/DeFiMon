@@ -1565,6 +1565,28 @@ test('shows sUSDat PT and YT market metrics including zero underlying APY', asyn
   }
 });
 
+test('collapses empty partial Pendle network notices and reveals their warnings on demand', async ({ page }) => {
+  const fixture = structuredClone(combinedExample);
+  fixture.wallets!.forEach(w => {
+    w.tokens = w.tokens.filter(t => !t.pendle && !t.pendleLp);
+    w.pendle = { status: 'partial', marketCount: 29, blockNumber: '123', coverage: 'PT/YT and LP wallet checks', balanceDiscoveryComplete: false, lpBalanceDiscoveryComplete: false, message: `Catalog refresh unavailable on ${w.chain}. New-market holdings may be missing.` };
+  });
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  const section = page.getByRole('region', { name: 'Pendle positions' });
+  await expect(section.locator('.pendle-active .protocol')).toHaveCount(0);
+  const dropdown = section.locator('.pendle-inactive');
+  await expect(dropdown).not.toHaveAttribute('open');
+  const warning = dropdown.getByText('Catalog refresh unavailable on Ethereum. New-market holdings may be missing.', { exact: true });
+  await expect(warning).toBeHidden();
+  await dropdown.getByText('Empty, zero-value or expired Pendle results', { exact: true }).click();
+  await expect(warning).toBeVisible();
+  await expect(dropdown.getByText('Partially checked', { exact: true })).toHaveCount(fixture.wallets!.length);
+  await dropdown.locator('summary').first().click();
+  await expect(warning).toBeHidden();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$47,000.00');
+});
+
 test('keeps Pendle discovery errors distinct from a checked empty wallet', async ({ page }) => {
   const fixture = structuredClone(combinedExample);
   fixture.wallets![0].pendle = { status: 'error', marketCount: 0, blockNumber: '123', coverage: 'PT/YT wallet tokens', message: 'Pendle token discovery is unavailable. Holdings have not been checked.' };
