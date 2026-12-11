@@ -2,18 +2,53 @@
   "version": 1,
   "wallets": [
     {
+      "address": "0x00000f91109c4d0007e90000d9facad5298a0cac",
+      "lastCheckedAt": "2026-12-11T12:17:21.797Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x00484026cc9b84acfbdc011978c7a8d97a59b220",
+      "lastCheckedAt": "2026-12-11T11:56:21.975Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0068b5d771862892d42273ff183bc7cdb031e5b6",
+      "lastCheckedAt": "2026-12-11T11:56:22.057Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x00f3f3303e94b0c0412cf10b41477394179fe58e",
+      "lastCheckedAt": "2026-12-11T11:56:22.099Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x00f41a8f55914b4a22eee9b24d3a0edbfccd9ab1",
+      "lastCheckedAt": "2026-12-11T11:56:22.176Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0104118920e1fb1379d3c80c0e81f3173b81116a",
+      "lastCheckedAt": "2026-12-11T11:56:22.268Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0x010b23b2f2a5f6bc4ce0c68a5f65c248c1129831",
-      "lastCheckedAt": "2026-12-08T18:14:51.948Z",
+      "lastCheckedAt": "2026-12-11T11:56:22.334Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x01977c44632eefb5b2868e18c902584ccad574d7",
-      "lastCheckedAt": "2026-12-08T18:16:32.315Z",
+      "lastCheckedAt": "2026-12-11T11:56:22.373Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x01fb76759bce80da38e29947b071a0e832b1c384",
-      "lastCheckedAt": "2026-12-08T18:22:14.184Z",
+      "lastCheckedAt": "2026-12-11T11:56:22.430Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x029f1c62662cbbfe79ce55b285fee4e2db081a06",
+      "lastCheckedAt": "2026-12-11T11:56:22.469Z",
       "manualLiquidationPrices": []
     },
     {
@@ -23,7 +58,42 @@
     },
     {
       "address": "0x0638a90272b17b53bef4d762afd8c734379ba9d9",
-      "lastCheckedAt": "2026-12-08T18:22:09.802Z",
+      "lastCheckedAt": "2026-12-11T11:56:22.507Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x06fb1b79204268cea08a82cef4b5f8236f38c410",
+      "lastCheckedAt": "2026-12-11T11:56:22.545Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x075f97e1d6bb4a7eb2a30a1fbb1b0b381780d955",
+      "lastCheckedAt": "2026-12-11T11:56:22.600Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x080ccea8654fd4ff80b81e46cff2278689d88fb0",
+      "lastCheckedAt": "2026-12-11T11:56:22.657Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x086eb9c2b14dd657ae77d07df9115a2f946ce327",
+      "lastCheckedAt": "2026-12-11T11:59:17.881Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x08c14b32c8a48894e4b933090ebcc9ce33b21135",
+      "lastCheckedAt": "2026-12-11T11:59:17.924Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x09bfbc374c37c927909a0e7b278ee7fdf47a380a",
+      "lastCheckedAt": "2026-12-11T11:59:18.004Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x09ef36e734fca837a30665ec5b448d8ae2843e1f",
+      "lastCheckedAt": "2026-12-11T11:59:18.092Z",
       "manualLiquidationPrices": []
     },
     {
@@ -32,23 +102,243 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0x0b45a1e71a8a09f5d382fed27202d50ed983aaf3",
+      "lastCheckedAt": "2026-12-11T12:12:19.500Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0be426efe289892885693835cccc74512d81ed48",
+      "lastCheckedAt": "2026-12-11T12:10:29.747Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0c38504735eb3723413aa0951375e0a9e6ee95c7",
+      "lastCheckedAt": "2026-12-11T12:12:41.595Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0c81c89f14f19e4963a0b468f4f0038a67a01585",
+      "lastCheckedAt": "2026-12-11T12:10:51.743Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0ca6cadb6a8ca4199788b9a060c3285fe7b897fd",
+      "lastCheckedAt": "2026-12-11T12:11:13.793Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0cd7e1660d63a6aebda782a2eb7f2875716ac3e8",
+      "lastCheckedAt": "2026-12-11T12:11:35.734Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0d0c99daf35daf2cfc50cf6a437e1c49fdf4f167",
+      "lastCheckedAt": "2026-12-11T12:11:57.710Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0d62900530ca9d74f5bef5e858348942f70a8b7b",
+      "lastCheckedAt": "2026-12-11T12:12:41.664Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0d6a0385a012261d6dcc1742786c8ae0910861e1",
+      "lastCheckedAt": "2026-12-11T12:13:03.330Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0d841c5662b4df01eba26816e372504556657ad6",
+      "lastCheckedAt": "2026-12-11T12:13:25.249Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0dec087210b474795c725125c3bb244787afc8c9",
+      "lastCheckedAt": "2026-12-11T12:13:47.228Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0e3bfed5338d66f76c8c42d7fa560417fb4385dd",
+      "lastCheckedAt": "2026-12-11T12:14:09.052Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0e4ae7c417734cddfb5b902d1817d0e063064156",
+      "lastCheckedAt": "2026-12-11T12:14:51.484Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x0fc97657b67c7e7bd4100c72851d0377da14b470",
+      "lastCheckedAt": "2026-12-11T12:15:13.650Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x10d32ca974dcc39f10fd63d74435140cdc033591",
+      "lastCheckedAt": "2026-12-11T11:56:22.697Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1124ef9b96eec459fef8e7ccfc461cd44d76fc7b",
+      "lastCheckedAt": "2026-12-11T12:15:35.711Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x11d39261236a6bb556fec4d8e306dd2b19f07de5",
+      "lastCheckedAt": "2026-12-11T12:15:57.705Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x11ff5d408f6aa0366620f2833b4cd35603c08eeb",
+      "lastCheckedAt": "2026-12-11T12:16:19.750Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x129374b313d228875bb8d171891ba6e8722a9f5b",
+      "lastCheckedAt": "2026-12-11T12:32:24.131Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x12ba62d09c8b6d422c1ea813030a022db4abfdb3",
+      "lastCheckedAt": "2026-12-11T12:32:24.217Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x13de0cee0b83562cbfd46682e10ffa4e3c5090e1",
+      "lastCheckedAt": "2026-12-11T12:32:24.334Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0x15e8f74a29beeff4fbcc33b5bbab407d2a9cdf95",
-      "lastCheckedAt": "2026-12-08T18:21:53.710Z",
+      "lastCheckedAt": "2026-12-11T12:32:46.489Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x15ed584ad88551fab1f0ff9152ba4787fdeab6f2",
+      "lastCheckedAt": "2026-12-11T12:32:46.618Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x163daff74de44d031bfd057160a4f4e69b554f04",
+      "lastCheckedAt": "2026-12-11T12:32:46.745Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x166ed03870db37c17c7d75eab155b334b83557ba",
+      "lastCheckedAt": "2026-12-11T12:32:46.806Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x16f037a3ddf53da1b047a926e1833219f0a8e1fc",
-      "lastCheckedAt": "2026-12-01T13:45:32.344Z",
+      "lastCheckedAt": "2026-12-11T12:33:52.908Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x17e7bb9fe7983947fdcf02c1e3d8e6c92c21da54",
+      "lastCheckedAt": "2026-12-11T12:33:08.497Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x182b9569feb9bfc90ece9e2d3489a19882ed522a",
+      "lastCheckedAt": "2026-12-11T12:33:08.570Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x183f147159d10b88f4fb27a00bb5a491e16d69bb",
+      "lastCheckedAt": "2026-12-11T12:33:08.628Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1a26738478201a76b926e13dd6b868498e2c1cbe",
+      "lastCheckedAt": "2026-12-11T12:33:30.774Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1b073a07756db58cc1b1207cd30906917bcbdafb",
+      "lastCheckedAt": "2026-12-11T12:33:30.914Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1b1c6a838bf785ee06b04c3dfaab590eddb4e16e",
+      "lastCheckedAt": "2026-12-11T12:33:31.047Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1b514df3413da9931eb31f2ab72e32c0a507cad5",
+      "lastCheckedAt": "2026-12-11T12:34:15.127Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1bc2e8989ce8386047f7eb3a1c5adec29f86619c",
+      "lastCheckedAt": "2026-12-11T12:34:15.271Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1c1793c3b46a1025369334981b41f5e7ec757e1b",
+      "lastCheckedAt": "2026-12-11T12:34:15.394Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1c480883b6766a68c31513be7f7114b357c80f60",
+      "lastCheckedAt": "2026-12-11T12:34:15.449Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1c74b67f9c6dd986e4735b3e2b34bc1eaa828a20",
+      "lastCheckedAt": "2026-12-11T12:34:37.466Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1c761403b251aed8a71a14ef35aeebb132a50ef5",
+      "lastCheckedAt": "2026-12-11T12:34:37.633Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1cb432f80416f07db4420b8c20447924a0658894",
+      "lastCheckedAt": "2026-12-11T12:34:37.772Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1d3d33cea3ef21b634efb14dbb911a2ed8710028",
+      "lastCheckedAt": "2026-12-11T12:34:59.691Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1da3dd644dceab11e08e0b31b2eeafea59cddaa4",
+      "lastCheckedAt": "2026-12-11T12:34:59.832Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1ef8019a1793ef3283742d7aa975b9a66133a2d0",
+      "lastCheckedAt": "2026-12-11T12:35:00.001Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x1f910791ae4067e4655601689ca0de14c66f6a7f",
+      "lastCheckedAt": "2026-12-11T12:35:00.064Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x206777f4396817398ee61e7ac5e62af311e79836",
+      "lastCheckedAt": "2026-12-11T12:35:22.191Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x207fe45358201aaab4ba900f83a4321e94ac9dcf",
+      "lastCheckedAt": "2026-12-11T12:35:22.325Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x20dcf7256d0c3aa3703bd192f0dfc06796aaf425",
+      "lastCheckedAt": "2026-12-11T12:35:22.463Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x20e8660694d181943e4ffae6267214d6872f51d1",
-      "lastCheckedAt": "2026-12-08T18:21:25.251Z",
+      "lastCheckedAt": "2026-12-11T12:35:44.447Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x2156f29d64f81701b58877129006e8b1964149b6",
-      "lastCheckedAt": "2026-12-08T18:27:06.224Z",
+      "lastCheckedAt": "2026-12-11T12:36:06.646Z",
       "manualLiquidationPrices": []
     },
     {
@@ -57,38 +347,318 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0x2273c13c5871a931aec8f71b1b4cc8caa63c0061",
+      "lastCheckedAt": "2026-12-11T12:36:06.795Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x22d4dbfff37c7d7a0c7afb9427a51de6f90a676a",
+      "lastCheckedAt": "2026-12-11T12:36:06.966Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x22ebb99f0bef581c402272eabd1a29a518d2c97b",
+      "lastCheckedAt": "2026-12-11T12:36:07.022Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x22f34f08406073bd27239cbacf7942ba0477704a",
+      "lastCheckedAt": "2026-12-11T12:36:29.147Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2365887bbdb7ff611f54b380573a5055170fae7d",
+      "lastCheckedAt": "2026-12-11T12:36:29.300Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0x23667717bc7fc2df1208c87cfe42b677d2c48a14",
-      "lastCheckedAt": "2026-12-08T18:28:23.961Z",
+      "lastCheckedAt": "2026-12-11T12:36:29.436Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x247007bfdcd22eff2983b83d995e4a7e9459d9b5",
+      "lastCheckedAt": "2026-12-11T12:36:51.699Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2484ae439894521f57fdc227e16999a636fb2fd4",
+      "lastCheckedAt": "2026-12-11T12:36:51.850Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x24bbba063acb77df944012c2b42f4eebeefb4ab5",
+      "lastCheckedAt": "2026-12-11T12:36:51.992Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x25a1fab8172ddb98c197ce70f8adbbc37a0944ed",
-      "lastCheckedAt": "2026-12-08T18:16:33.660Z",
+      "lastCheckedAt": "2026-12-11T12:36:52.078Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2653636f0d71d906258d3e6975b21c033ab9ffae",
+      "lastCheckedAt": "2026-12-11T12:37:14.089Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x272c39c82ca9f10e5338a6ee75927cfe00c82e2c",
+      "lastCheckedAt": "2026-12-11T12:37:14.229Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x2737151dbfa1c58ea5df344efdd3fbedb3986afc",
-      "lastCheckedAt": "2026-12-08T18:26:41.169Z",
+      "lastCheckedAt": "2026-12-11T12:37:14.362Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2747363d886c7fdcc5187217f1ca493922aa4940",
+      "lastCheckedAt": "2026-12-11T12:37:36.430Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x27e3da3986395971111f99d97463311097dd5311",
+      "lastCheckedAt": "2026-12-11T12:37:36.576Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x289450b989788b4cfdec68e8716f3f9fc236990b",
+      "lastCheckedAt": "2026-12-11T12:37:58.776Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x29d4cdfee8f533af8529a9e1517b580e022874f7",
+      "lastCheckedAt": "2026-12-11T12:37:58.833Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2a315c59a6a95aeeec085c73badac801c2f4209f",
+      "lastCheckedAt": "2026-12-11T12:38:43.156Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2a691723fa94b2e38c1cda37dc64c7298f73378d",
+      "lastCheckedAt": "2026-12-11T12:37:58.882Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x2aedc3843b8f1b8d0c94060f8608c5900df528c9",
-      "lastCheckedAt": "2026-12-08T18:15:46.277Z",
+      "lastCheckedAt": "2026-12-11T12:38:20.754Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2b5cd5c6e2cf75383d21d9e93d07bb8da48a3321",
+      "lastCheckedAt": "2026-12-11T12:38:20.872Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2c6fa1c067c20a2d3d55e0e03b5ec4a62377f40a",
+      "lastCheckedAt": "2026-12-11T12:38:43.297Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2cbbf4de26fbae69990aefac46f59ff6c918ab76",
+      "lastCheckedAt": "2026-12-11T12:38:43.403Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2d010cb895d603edcccf2ab5d6906272d48d7ad8",
+      "lastCheckedAt": "2026-12-11T12:38:43.456Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2e598eb2703069ebaabec95adcf684bc12a3eafd",
+      "lastCheckedAt": "2026-12-11T12:39:05.946Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2effc36893396387461983f3c78e65c2f542370b",
+      "lastCheckedAt": "2026-12-11T12:39:06.154Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2f4521ec31c9cd1d5719f4e55baa907a6c47221c",
+      "lastCheckedAt": "2026-12-11T12:39:06.260Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x2f71fbe3acf8d033f721892aa340c4bea59df5aa",
-      "lastCheckedAt": "2026-12-08T18:22:45.967Z",
+      "lastCheckedAt": "2026-12-11T12:39:06.318Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x2ffb04b0b10e9d9a80780250568b562d0239a2f9",
+      "lastCheckedAt": "2026-12-11T12:39:28.735Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3055045e523b96b1445a796ec567988168ee8857",
+      "lastCheckedAt": "2026-12-11T12:39:28.851Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x31814be24b29fa3209478e65b47a57887ad0d5bf",
+      "lastCheckedAt": "2026-12-11T12:39:28.945Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x321d24f07028d7d6f1baf08df5f486344ea07e3d",
+      "lastCheckedAt": "2026-12-11T12:39:51.421Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3279b8bdc7e345872a98ac2ae3780f692c930b4d",
+      "lastCheckedAt": "2026-12-11T12:39:51.579Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x32a3fa3e253dad60c73408ca1c8d79bb5e9871df",
+      "lastCheckedAt": "2026-12-11T12:40:13.809Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x333ce40167da1db3809e8b229aa3f139ba8af943",
+      "lastCheckedAt": "2026-12-11T12:40:13.961Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x336098ce2ea923b48d2e4d39c1ee1be89ccac690",
+      "lastCheckedAt": "2026-12-11T12:40:14.085Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3449160d1dfb7cb9f8233177f312f66733414594",
+      "lastCheckedAt": "2026-12-11T11:56:22.739Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x355b5f013a1ede94607f7a4ce45c0132f053507c",
+      "lastCheckedAt": "2026-12-11T12:40:14.142Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x357d2614095e05ce2aaaeeec72d52f2b29ff7384",
+      "lastCheckedAt": "2026-12-11T12:41:42.408Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x358e9cbd21b370350e043fbb1f77554897ea525f",
+      "lastCheckedAt": "2026-12-11T12:41:19.592Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x35a690a69fd77f4fcb1cae776aec7823b3c23ae2",
-      "lastCheckedAt": "2026-12-08T18:17:37.719Z",
+      "lastCheckedAt": "2026-12-11T12:41:19.741Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x35acb93071c9a98ee0940d91cd2c0e94313abd95",
+      "lastCheckedAt": "2026-12-11T12:41:19.872Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3658c397b2ab9a4f9d10f905ba233dacc312a20d",
+      "lastCheckedAt": "2026-12-11T12:42:04.805Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x36eedf6a8a6af4747b70129dfa3c5044da148cda",
+      "lastCheckedAt": "2026-12-11T12:41:42.572Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x37f4accd982cb58a53dc4de592b2fdbde8d806f5",
+      "lastCheckedAt": "2026-12-11T12:42:04.978Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3874b310ad937f556144bb0f6ea06461ac209cca",
+      "lastCheckedAt": "2026-12-11T12:42:05.096Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x387fe763ddac7a6b568ee344fefc31f626bc837b",
+      "lastCheckedAt": "2026-12-11T12:42:27.268Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x39b5ab04c9ed28f59eb32bcfe952245b29620ee7",
+      "lastCheckedAt": "2026-12-11T12:42:27.425Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x39b8042963b646136417fa2248ab028b778a0387",
+      "lastCheckedAt": "2026-12-11T12:42:27.555Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x39ec51781441111917662dd78a0a6cd9d0f23481",
+      "lastCheckedAt": "2026-12-11T12:42:27.619Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x3a11fd0ba4f3ce9aa38a279415ed1cfa3259fd6e",
-      "lastCheckedAt": "2026-12-08T18:19:35.784Z",
+      "lastCheckedAt": "2026-12-11T12:42:49.753Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3a6fb4fab64e8fa018d1b27226cb609e4b1feade",
+      "lastCheckedAt": "2026-12-11T12:44:55.411Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3aa3fd1b762cac519d405297ce630bed30430b00",
+      "lastCheckedAt": "2026-12-11T12:44:32.562Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3ab2b86fdbc758272fcbe3bc331fc890c19a3e09",
+      "lastCheckedAt": "2026-12-11T12:44:32.715Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3adacaae08ae93cc294bd7339bd52686a0376d48",
+      "lastCheckedAt": "2026-12-11T12:44:32.875Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3b3bdaa4462851621818d2cebc835e077587147a",
+      "lastCheckedAt": "2026-12-11T12:44:32.939Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3c60b1a4abb27492e076a7d78604f1880262e10e",
+      "lastCheckedAt": "2026-12-11T12:44:55.568Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3c7902c1c927ceadb56a8d3fb568d77f1e12edb8",
+      "lastCheckedAt": "2026-12-11T12:44:33.016Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3cb8c6b670a52843fecac575bc57852e7a51d356",
+      "lastCheckedAt": "2026-12-11T12:44:33.126Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3cbe72bf110f752846ce042a15e5b59eeb7c7573",
+      "lastCheckedAt": "2026-12-11T12:45:37.889Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3ced22823ad70b1d011007fb1d48d279dc3f1f02",
+      "lastCheckedAt": "2026-12-11T12:45:38.047Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3cedfd902244beaf18de9a55225f0d7a0b2ff124",
+      "lastCheckedAt": "2026-12-11T12:45:38.099Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3d3d4fa99762d65a15046e2c545a1bb89a9485d0",
+      "lastCheckedAt": "2026-12-11T12:45:38.182Z",
       "manualLiquidationPrices": []
     },
     {
@@ -97,13 +667,98 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0x3dcbf20aeddba3f5c94fd55f75570710b4a60e2d",
+      "lastCheckedAt": "2026-12-11T12:45:38.274Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3e258aae11d7ea394b2eb1176ccd54d9eb83861b",
+      "lastCheckedAt": "2026-12-11T12:45:38.343Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x3fe2461f7cb328629f2924993c6218748c740c83",
+      "lastCheckedAt": "2026-12-11T12:45:38.407Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x402904e954aebee2e78b7b09595393cf05571333",
+      "lastCheckedAt": "2026-12-11T12:45:38.459Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x406f3b5f774517bd65f0eabae710d78324713944",
+      "lastCheckedAt": "2026-12-11T12:46:43.607Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4215dd670effbef5e5988ed764f0415a8baba9f1",
+      "lastCheckedAt": "2026-12-11T12:46:43.688Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x42b901fbad7d571560949eca38a6d7b477d9fe51",
+      "lastCheckedAt": "2026-12-11T12:47:06.055Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x42be280fdd6e4b3c3770e1110d6555b6687f08ce",
+      "lastCheckedAt": "2026-12-11T12:47:06.204Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x42e574d6fa9b1378117f83dfd80a4aee6a6f4af1",
+      "lastCheckedAt": "2026-12-11T12:46:43.742Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4352cc849b33a936ad93bb109afdec1c89653b4f",
+      "lastCheckedAt": "2026-12-11T12:47:06.270Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0x4486e7b1eaa35af47f0eb6ee6b36ae7410b8a97f",
       "lastCheckedAt": "2026-12-11T05:33:26.103Z",
       "manualLiquidationPrices": []
     },
     {
+      "address": "0x44f3b15f9065fd9aea1491372219386eadf9d3af",
+      "lastCheckedAt": "2026-12-11T12:46:43.815Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x453454d12dcbcffb267400772608873f7883354c",
+      "lastCheckedAt": "2026-12-11T12:46:43.888Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x46b3f301c7ea57babc5c30cf1387510e101d4f3c",
+      "lastCheckedAt": "2026-12-11T12:47:28.496Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x471e73a3b1120c1f5c3a30d71dc750e45dcc7da6",
+      "lastCheckedAt": "2026-12-11T12:47:28.659Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0x4768a347622b94ad651aea437e40326a3abec9b2",
-      "lastCheckedAt": "2026-12-08T18:27:42.049Z",
+      "lastCheckedAt": "2026-12-11T12:47:28.717Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x488283f09cf522e06deb8bda6e883ebc31aab3d7",
+      "lastCheckedAt": "2026-12-11T12:47:28.817Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x48c7e0db3dad3fe4eb0513b86fe5c38ebb4e0f91",
+      "lastCheckedAt": "2026-12-11T12:47:50.913Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x49145454342ca7c684f27746b2a4fcc06c7f5056",
+      "lastCheckedAt": "2026-12-11T12:47:51.063Z",
       "manualLiquidationPrices": []
     },
     {
@@ -112,23 +767,73 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0x4ae25cef2e5b1b54fd54fe0276124e165de31399",
+      "lastCheckedAt": "2026-12-11T12:48:13.440Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4b4704ed5956224c009dd3423cd42cf1efd22d0e",
+      "lastCheckedAt": "2026-12-11T12:48:13.607Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0x4bc08a5be852d4903e8d5f929962780bd2384d6d",
-      "lastCheckedAt": "2026-12-08T18:15:36.296Z",
+      "lastCheckedAt": "2026-12-11T12:48:13.662Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4c5a611694c426cae9335d53e95b885090cf8c31",
+      "lastCheckedAt": "2026-12-11T12:48:13.747Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4c96fc60d567a22b05f99af2d45e8894c92179aa",
+      "lastCheckedAt": "2026-12-11T12:48:35.913Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4ca47c9b7b6d94779991779730bccf34fc377d5a",
+      "lastCheckedAt": "2026-12-11T12:48:36.051Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x4cbb3eb2c448b8bdfb40d624dd6bc6eabe51ecb1",
-      "lastCheckedAt": "2026-12-08T18:15:12.474Z",
+      "lastCheckedAt": "2026-12-11T12:48:36.109Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4cc390eada38741fe9c77036b7c38537fb5f38ea",
+      "lastCheckedAt": "2026-12-11T12:48:58.610Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4cf145831395732a147f23dbd1ecdac0572662fe",
+      "lastCheckedAt": "2026-12-11T12:49:21.115Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4d2a353dcd9b25a241382241c9b9a27b7cd08f20",
+      "lastCheckedAt": "2026-12-11T12:49:21.263Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4e376347a9a778c1e27c097e1b4719246d26868c",
+      "lastCheckedAt": "2026-12-11T12:49:21.322Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x4e89953ea65af3417c2203007929426fa2d8bd52",
-      "lastCheckedAt": "2026-12-08T18:19:43.062Z",
+      "lastCheckedAt": "2026-12-11T12:49:21.437Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x4f6791c3258cadb281be6ed64aa0d11e1b1f2483",
+      "lastCheckedAt": "2026-12-11T12:49:21.550Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x4fd724decda43441816a848c9b9f2289323953cc",
-      "lastCheckedAt": "2026-12-08T18:22:37.270Z",
+      "lastCheckedAt": "2026-12-11T12:49:21.643Z",
       "manualLiquidationPrices": []
     },
     {
@@ -138,17 +843,82 @@
     },
     {
       "address": "0x52a871f831b29a7dadd460d6fcc6a045b38cd777",
-      "lastCheckedAt": "2026-11-29T19:27:07.010Z",
+      "lastCheckedAt": "2026-12-11T12:49:21.715Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x52d3467d6ad528036152bc50cc982fa53338396d",
+      "lastCheckedAt": "2026-12-11T12:49:44.410Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x5321d7296fe0e7cae533a090dcda6e00f0499df0",
-      "lastCheckedAt": "2026-12-08T18:18:29.427Z",
+      "lastCheckedAt": "2026-12-11T12:50:29.223Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x540bca1d332ea9b8cf46473d97ae73ddd3cc5fe9",
+      "lastCheckedAt": "2026-12-11T12:50:06.680Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x55d9cfec4247500031f74629584b84000eb20974",
+      "lastCheckedAt": "2026-12-11T12:50:06.824Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x55fa9aac40af97faab697cc74d4da452abf0272c",
-      "lastCheckedAt": "2026-12-05T19:03:48.121Z",
+      "lastCheckedAt": "2026-12-11T12:50:06.893Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x566f1023aa24c90ad37cd9284a4b53a94949f04d",
+      "lastCheckedAt": "2026-12-11T12:50:29.384Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x56877d4f7a20ffac44bb69afba74b0a6e97b4e90",
+      "lastCheckedAt": "2026-12-11T12:50:29.450Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x575cc44039401e7ffdbdd4b276d00faeccf7ed36",
+      "lastCheckedAt": "2026-12-11T12:50:29.529Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5760efa5f85f4cff8fdbad4ad8eb5e714d4b8686",
+      "lastCheckedAt": "2026-12-11T12:50:51.627Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x577557e04ce02cf279b265c7a7b77540acba4a81",
+      "lastCheckedAt": "2026-12-11T12:51:14.145Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x57f845829140d9d9d8e357fa0d9f943483a12fc5",
+      "lastCheckedAt": "2026-12-11T12:51:14.300Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x57fc04d55c8ca904bdca916dbebdd69581cd6c9d",
+      "lastCheckedAt": "2026-12-11T12:51:14.368Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x583e73be47b18fd8cf2ee3bad48b94c433f2b389",
+      "lastCheckedAt": "2026-12-11T12:51:14.457Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x58680038b0a83d54bf3421632f1b7f1846de2d44",
+      "lastCheckedAt": "2026-12-11T12:51:14.514Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x58a6c1003e804d8aa1300d12418e00105c07df65",
+      "lastCheckedAt": "2026-12-11T12:51:36.860Z",
       "manualLiquidationPrices": []
     },
     {
@@ -249,8 +1019,48 @@
       ]
     },
     {
+      "address": "0x594c5ee5a326295ff6212c31bb3311747d3bd562",
+      "lastCheckedAt": "2026-12-11T12:51:59.225Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5987ae24fd53327f9f67c932e13e2373762228e3",
+      "lastCheckedAt": "2026-12-11T12:51:59.386Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5a72a5f89b44473a33136a7c3253c519c474eec4",
+      "lastCheckedAt": "2026-12-11T12:51:59.476Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5a98dbceeca053b7845fc4dd79124f66908ade50",
+      "lastCheckedAt": "2026-12-11T12:52:21.734Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5aed44c1a3d0851ba630c17cf186c36a01027a21",
+      "lastCheckedAt": "2026-12-11T12:52:21.944Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5afdd71ec312eda36663f72032f269bd9c950cb4",
+      "lastCheckedAt": "2026-12-11T12:52:22.023Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5b66ceb95fec5dc990c3ac629bcf92e4eb5dc110",
+      "lastCheckedAt": "2026-12-11T11:56:22.831Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0x5bc81274740a73d33ec8539182c326b8b58004c2",
-      "lastCheckedAt": "2026-12-05T16:32:27.483Z",
+      "lastCheckedAt": "2026-12-11T12:53:07.319Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5c2a8098c392fde0fa736e598ced595a9d6eb0b8",
+      "lastCheckedAt": "2026-12-11T12:52:22.186Z",
       "manualLiquidationPrices": []
     },
     {
@@ -259,93 +1069,798 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0x5c44368c0ad4c446842738bdbf8f2bbf9876546e",
+      "lastCheckedAt": "2026-12-11T12:52:44.636Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5cf567705d16e29d16ee354134fbb141644a71ad",
+      "lastCheckedAt": "2026-12-11T12:52:44.809Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5da5207abc6306e6a0b96d989c2f0d3ca55476c2",
+      "lastCheckedAt": "2026-12-11T12:52:44.884Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5debdef58ba93f2c325fa5f31537afec9d45c34b",
+      "lastCheckedAt": "2026-12-11T12:53:07.507Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x5f46d540b6ed704c3c8789105f30e075aa900726",
+      "lastCheckedAt": "2026-12-11T12:53:07.647Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x60753e8622a6cfea1df449a9625a9778bb922b72",
+      "lastCheckedAt": "2026-12-11T12:53:07.770Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x607a389f5ed588f3ec269d06e51aa3368ac6fd84",
+      "lastCheckedAt": "2026-12-11T12:53:07.906Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x60860e4ea4a08f8e90d51237c56c00092d2ef966",
+      "lastCheckedAt": "2026-12-11T12:53:50.243Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x614d98a57a5d879d717152de0690ed2b04562ade",
+      "lastCheckedAt": "2026-12-11T12:53:50.400Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x637e1ace5f5f67760abfd43eaa0d5fb5d56a4009",
+      "lastCheckedAt": "2026-12-11T12:53:50.489Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x645e0dbdb5fc2594b8913d7d7c627afe250ab550",
+      "lastCheckedAt": "2026-12-11T12:54:13.037Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x64c8589f3b9f26833cb37a7f75dc96e82246397a",
+      "lastCheckedAt": "2026-12-11T12:53:50.610Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x64fbb84b9a101227af977ab5916cdead0de630bb",
+      "lastCheckedAt": "2026-12-11T12:54:13.196Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6539519e69343535a2af6583d9bae3ad74c6a293",
+      "lastCheckedAt": "2026-12-11T12:54:13.283Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x66c0d9152209b51977047b9dc3b0b5bf2339b67c",
+      "lastCheckedAt": "2026-12-11T12:54:13.407Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x66c9a6ca7d4b1c160c58323445aa52baf2f9ac8a",
+      "lastCheckedAt": "2026-12-11T12:54:35.925Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x68252f56c20a7fd9da788d4db422a38c82a77514",
+      "lastCheckedAt": "2026-12-11T12:54:36.208Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x687f584fd1f4a4d9eb277c03a24fe28f4b0675b7",
+      "lastCheckedAt": "2026-12-11T12:54:58.939Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x68e7e72938db36a5cbbca7b52c71dbbaadfb8264",
+      "lastCheckedAt": "2026-12-11T12:54:59.105Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0x69162d7764cff4a5d67c7245385987060a56ea86",
-      "lastCheckedAt": "2026-12-08T18:19:16.054Z",
+      "lastCheckedAt": "2026-12-11T12:54:59.198Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x694c9832c33730252d09b698bf10af121c728310",
-      "lastCheckedAt": "2026-12-08T18:18:18.478Z",
+      "lastCheckedAt": "2026-12-11T12:54:59.342Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6ab92df64db6c648e5c634062bfb8627783fb3d9",
+      "lastCheckedAt": "2026-12-11T12:55:21.912Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x6ad94395afa6cff02c5a81f23d1772b47e59f65b",
-      "lastCheckedAt": "2026-12-08T18:15:16.652Z",
+      "lastCheckedAt": "2026-12-11T12:55:22.059Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6b28fb12ee41baa9d1df16971de53adde6d1be5b",
+      "lastCheckedAt": "2026-12-11T12:55:22.155Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x6b673fae290e3ab7ce114d040b51c88a17d054f3",
-      "lastCheckedAt": "2026-12-08T18:16:11.281Z",
+      "lastCheckedAt": "2026-12-11T12:55:45.336Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6be9bf851c34498b04e3eadfb1d46d9bb2900e77",
+      "lastCheckedAt": "2026-12-11T12:55:45.505Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6c79f72169b6b32092139699de1a05bd505ab32c",
+      "lastCheckedAt": "2026-12-11T12:55:45.607Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6c7c462148823c4f12445e1687eb5cb2576c915b",
+      "lastCheckedAt": "2026-12-11T12:55:45.733Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6cc60a0b57bc882a0471980d0e2d4ad7ddf3c4bd",
+      "lastCheckedAt": "2026-12-11T12:56:08.642Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6d3b90747dbf5883bf88ff7eb5fcc86f408b5409",
+      "lastCheckedAt": "2026-12-11T12:56:31.698Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6db248100cf4908429ab671f33d105311ed7fef8",
+      "lastCheckedAt": "2026-12-11T12:56:08.858Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6e04e5ff3c4ec1024c330295d451b6d73f0c258a",
+      "lastCheckedAt": "2026-12-11T12:56:31.892Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6e3fddab68bf1ebaf9dacf9f7907c7bc0951d1dc",
+      "lastCheckedAt": "2026-12-11T12:56:31.989Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6eb637fa9d1d88c19415e0512e5d1677b22deb2c",
+      "lastCheckedAt": "2026-12-11T12:56:32.103Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6efc48b8b6222924fa6ea95d174af5518b761177",
+      "lastCheckedAt": "2026-12-11T12:56:55.020Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6f5d3944af872359de5243369a7e773285c85555",
+      "lastCheckedAt": "2026-12-11T12:56:54.918Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6f66b845604dad6e80b2a1472e6cacbbe66a8c40",
+      "lastCheckedAt": "2026-12-11T12:56:55.190Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x6febdc56f3163bf018f2f25fcca9032cf750512e",
+      "lastCheckedAt": "2026-12-11T12:56:55.292Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x70eb66f1c9e1bb1350fe42e9c30440aefe2ee2c3",
+      "lastCheckedAt": "2026-12-11T12:57:17.633Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7165c2257ab6b6285389d8459938786c0ccd83d7",
+      "lastCheckedAt": "2026-12-11T12:57:17.715Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x71f94ed2279fa76208e37e025c535b089e3fd331",
+      "lastCheckedAt": "2026-12-11T12:57:17.863Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x732fe63200dd4a5eba02ffa11f150a4c81b01e84",
+      "lastCheckedAt": "2026-12-11T12:57:40.210Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x73614e6ca84645d5f65e3439753e16cce2f287a3",
+      "lastCheckedAt": "2026-12-11T12:58:02.814Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x743d7b30661d65b41960bf6b5d1bb93cf7972a73",
+      "lastCheckedAt": "2026-12-11T12:58:02.885Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x74f7b610938a4a0de3904930f02b467a80328ba9",
+      "lastCheckedAt": "2026-12-11T12:58:03.052Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x751150016ceac6c1a24f8c074666d5eae0e2108f",
+      "lastCheckedAt": "2026-12-11T12:58:03.125Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x7523fd3724a06c28dc2d2502cf69980215efc308",
-      "lastCheckedAt": "2026-12-08T18:19:20.869Z",
+      "lastCheckedAt": "2026-12-11T12:58:03.254Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7552bcd1d045eabcb304d34f0574a9e3c7c8f9f1",
+      "lastCheckedAt": "2026-12-11T12:58:25.881Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x75a1253432356f90611546a487b5350cef08780d",
-      "lastCheckedAt": "2026-12-08T18:18:22.757Z",
+      "lastCheckedAt": "2026-12-11T12:58:25.796Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7871ea588a271b1756aea95868e6ea9674f3c71f",
+      "lastCheckedAt": "2026-12-11T12:58:48.597Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x78a508ce92a7ce18bc42f309922f4d39d0d6a439",
+      "lastCheckedAt": "2026-12-11T12:58:48.525Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x78fa72bf195740f991f26c07df1b1afc612f2be2",
+      "lastCheckedAt": "2026-12-11T12:58:48.750Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x79881b20a4199f7f140c1893a0667730eee88347",
-      "lastCheckedAt": "2026-11-29T15:51:20.339Z",
+      "lastCheckedAt": "2026-12-11T12:59:34.115Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7a2c109ceabf0818f461278f57234dd2440a41db",
+      "lastCheckedAt": "2026-12-11T12:58:48.817Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7a608ae1d67a085f8d93b01fc32a29677639c9b1",
+      "lastCheckedAt": "2026-12-11T12:59:11.362Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7a76f638186fd323a9010dbe9994acec38912a07",
+      "lastCheckedAt": "2026-12-11T12:59:11.428Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7b06b1e8f0fa0c58cec528faade6d11d558c946f",
+      "lastCheckedAt": "2026-12-11T12:59:11.513Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7bee8d37fba61a6251a08b957d502c56e2a50fab",
+      "lastCheckedAt": "2026-12-11T12:59:34.185Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7c6211ab60fda17eecb0f7f5d3d252dcb84924c8",
+      "lastCheckedAt": "2026-12-11T12:59:34.341Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7c834c7e54bb2a0a19fedbf92095b0b499e152e4",
+      "lastCheckedAt": "2026-12-11T12:59:57.103Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7d0128eefbf5bc1aa018ad8e79cb5a68c6756861",
+      "lastCheckedAt": "2026-12-11T12:59:57.006Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7d2c3027019950cbc83329eda246d9cf4fa0874e",
+      "lastCheckedAt": "2026-12-11T13:00:19.985Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7dc99a7c6493baa75dd162f015127b080f484e12",
+      "lastCheckedAt": "2026-12-11T13:00:20.088Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7ddd100d76cc6aa2c1ee1dbd2b33d5019e340f5f",
+      "lastCheckedAt": "2026-12-11T13:00:20.279Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7dea12101ae0bc50d361b1308a669cfc39c86eb6",
+      "lastCheckedAt": "2026-12-11T13:00:20.373Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7e03ea3852489d3a3326ac51c1f81dfd8b1d3705",
+      "lastCheckedAt": "2026-12-11T13:00:42.785Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x7e6e14cb008a52f806568fcbb4a1c7ff1f4f61ab",
+      "lastCheckedAt": "2026-12-11T11:56:22.876Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x7f52699e33faffff1a02356a79869150cc5aeadd",
-      "lastCheckedAt": "2026-12-08T18:18:53.761Z",
+      "lastCheckedAt": "2026-12-11T13:00:42.869Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x80c6c6438a438ad3b3736a02b47793d6f854f2bf",
+      "lastCheckedAt": "2026-12-11T13:00:43.020Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x81a4470b461a6b205871298a32d761a1d66649c9",
-      "lastCheckedAt": "2026-12-08T18:27:23.401Z",
+      "lastCheckedAt": "2026-12-11T13:00:43.100Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x81bbdd89e5b9560e2296e3f2b804e287ba854c61",
+      "lastCheckedAt": "2026-12-11T13:01:05.893Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x81f5d98ea5acf65640ce8bb68aa8449b7c304c50",
+      "lastCheckedAt": "2026-12-11T13:01:05.976Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8297492d220371015398fd063382e827cf741070",
+      "lastCheckedAt": "2026-12-11T13:01:28.780Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x82e370ca5e763576029bde3e2e324167aa24c7fa",
+      "lastCheckedAt": "2026-12-11T13:01:28.858Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x831e04cf00d1329e5b78a844594125c98ab07d3e",
+      "lastCheckedAt": "2026-12-11T13:01:29.025Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x835f6b9922da37463f10b31b968783db32900287",
+      "lastCheckedAt": "2026-12-11T13:01:29.094Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x83b91a47dda8e68789582d21761704ff77750796",
+      "lastCheckedAt": "2026-12-11T13:01:29.179Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x83da5204bea66b14f98d336006f830391a88c5f6",
+      "lastCheckedAt": "2026-12-11T13:01:52.015Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x85d3ec5300d6c7d83ad014e2795074a533444e92",
+      "lastCheckedAt": "2026-12-11T13:02:15.092Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x86d647d1eef62df0c6a99adec233540393e6d457",
+      "lastCheckedAt": "2026-12-11T13:01:52.169Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x874c41ee6c002077a6dd3020c516db83a9b3c44a",
+      "lastCheckedAt": "2026-12-11T13:02:15.274Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x882c825405fbbe45dcc1ad52b639afbc4592edb7",
+      "lastCheckedAt": "2026-12-11T13:02:15.488Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8854f46384b188b7079ebd2603f1a0765c2d4be9",
+      "lastCheckedAt": "2026-12-11T13:02:15.670Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x88d056bc4eba1d934b6f20790f018f235a33ff3a",
-      "lastCheckedAt": "2026-12-08T18:18:00.081Z",
+      "lastCheckedAt": "2026-12-11T13:02:38.314Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x891a144965c72c50201bf06f851d3a25d1d07946",
+      "lastCheckedAt": "2026-12-11T13:02:38.476Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x89a1941cf044e1188332ba6f3720ce53d7bcb21c",
+      "lastCheckedAt": "2026-12-11T13:02:38.705Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8a0715a442b7506fd5663c23e6785e7dcc967bde",
+      "lastCheckedAt": "2026-12-11T13:03:01.509Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8a1644c74c7ac8c9f4e34e80554f7b9b0ad1d378",
+      "lastCheckedAt": "2026-12-11T13:03:01.303Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8a4a1d591f53c19de657c8595bc80a08a2ba7077",
+      "lastCheckedAt": "2026-12-11T13:03:01.643Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8ab6a300e1c790dfc51f5aad09f288aa81483f4c",
+      "lastCheckedAt": "2026-12-11T13:03:24.328Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x8c115c5ecadea0e9590b0dc9a2d666537c6d6cb9",
-      "lastCheckedAt": "2026-12-08T18:23:14.830Z",
+      "lastCheckedAt": "2026-12-11T13:03:24.463Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8c9918abe972f3c8a478e9a5912ecdc0a2e0ba0c",
+      "lastCheckedAt": "2026-12-11T13:03:24.597Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8ca2d7a60549639ef0ad304e3f98265bd430d134",
+      "lastCheckedAt": "2026-12-11T13:03:24.732Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8cf6d3eb74da9e339a38f193e3fb267000ee9cdf",
+      "lastCheckedAt": "2026-12-11T13:06:05.565Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8d55eff552fe561bf88c15bfbdadfe059b865798",
+      "lastCheckedAt": "2026-12-11T13:03:47.484Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8d6ea56ff2e6e95917cc7f33613ae432bb2b120c",
+      "lastCheckedAt": "2026-12-11T13:04:10.155Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8db98764ada29b55a23f7a8cb07be6f74f0d0e75",
+      "lastCheckedAt": "2026-12-11T13:04:10.304Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8e446136ea4bb205902238e443654d4b10611756",
+      "lastCheckedAt": "2026-12-11T13:04:10.438Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8e87caf1fc5a0d4aebe0e0c976b24a3a9e3672c4",
+      "lastCheckedAt": "2026-12-11T13:04:33.457Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x8f20987736e8cbe6d19efe78443d8e33ae03be87",
-      "lastCheckedAt": "2026-12-08T18:23:00.717Z",
+      "lastCheckedAt": "2026-12-11T13:04:33.598Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x8f25818ff64be1abee91abca70c306b33b602062",
+      "lastCheckedAt": "2026-12-11T13:04:33.737Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x904c9f4eb72edbe8a8ce4a4ec888bf3d67ed45c9",
+      "lastCheckedAt": "2026-12-11T13:04:56.411Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x90c17ea961af3b597f064bf41cf2bc6855fafd2f",
+      "lastCheckedAt": "2026-12-11T13:04:56.548Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x90e82b354c57378590c7078154e72db57c7d0bfe",
+      "lastCheckedAt": "2026-12-11T13:04:56.697Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x90fff1dad57875e08df86df05bcebb3fd3514dfb",
+      "lastCheckedAt": "2026-12-11T13:05:19.521Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x910c62c9e662b266e7a2fad9d4802aa78d3acb81",
+      "lastCheckedAt": "2026-12-11T13:05:19.654Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x910e413dbf3f6276fe8213ff656726bdc142e08e",
+      "lastCheckedAt": "2026-12-11T13:05:19.792Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x913782d3f65c70f316deb22df254ea6f71fa615a",
+      "lastCheckedAt": "2026-12-11T13:05:19.969Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x91887df4076da04e7cfcc48dc8a31c96f362e3cf",
+      "lastCheckedAt": "2026-12-11T13:05:42.796Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x91d6bf11608ed2dd40f44a95f3ef222840746577",
+      "lastCheckedAt": "2026-12-11T13:05:42.932Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x92b93da4d9ebb2ccdd7e7107a15650aa60184e88",
+      "lastCheckedAt": "2026-12-11T13:05:43.072Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x92ee32937f3a86bb897e3b15de55078f18cb7cb2",
+      "lastCheckedAt": "2026-12-11T13:06:05.772Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x93e22ecd5b8a4da8c0e97d7158c060612e7115a3",
+      "lastCheckedAt": "2026-12-11T13:06:05.941Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x944416e5df03ee4c14ec44c01495005564e6b07e",
+      "lastCheckedAt": "2026-12-11T13:06:06.130Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x95293975f62eba19ce873bcde0f21de2cc32f16a",
+      "lastCheckedAt": "2026-12-11T13:06:06.282Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x955fb374e8002d9c14aeb2a0da9a73136c7d17a5",
-      "lastCheckedAt": "2026-12-08T18:17:43.260Z",
+      "lastCheckedAt": "2026-12-11T13:06:29.042Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x95780f943b6361fb11eed893cf1237dd9b3f54af",
+      "lastCheckedAt": "2026-12-11T13:06:51.929Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x95d78ee506c616e88adb7b6e4517f40c888d6b78",
+      "lastCheckedAt": "2026-12-11T13:06:51.785Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9668df5f81e1924b6996e558023b17ad54c11d20",
+      "lastCheckedAt": "2026-12-11T13:06:52.082Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x96b7d14d867cfe460eedd903394f748e78c537b6",
+      "lastCheckedAt": "2026-12-11T13:07:15.465Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x97176f394f156aea467ef001fc103dcd976be229",
+      "lastCheckedAt": "2026-12-11T13:07:15.635Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x975361c210b243071ec2b6c3d76f740c7a8db0f2",
+      "lastCheckedAt": "2026-12-11T13:06:52.251Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x975385348e36c56f03a2e9665c9d294a16630274",
+      "lastCheckedAt": "2026-12-11T13:07:15.813Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x97cf1fe1402a96360fbf132f060435b177d57d61",
+      "lastCheckedAt": "2026-12-11T13:07:15.955Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x989225f2f9ba272adbce6d579232c4113ee998d8",
+      "lastCheckedAt": "2026-12-11T13:07:39.217Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x997243cd31af8193ac2e2a5040307cfbeaa33b4c",
+      "lastCheckedAt": "2026-12-11T13:07:39.368Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9a1de53c14215272ae4dcfe35a650fd7151dc403",
+      "lastCheckedAt": "2026-12-11T13:07:39.550Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x9a1dfeaf8604911f2b829ff96e038c98dde5dadd",
-      "lastCheckedAt": "2026-12-08T18:22:34.546Z",
+      "lastCheckedAt": "2026-12-11T13:08:02.163Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9a964cadf55c634d50ac11e97c4d70f4f763f5ff",
+      "lastCheckedAt": "2026-12-11T13:08:02.373Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9b076f92df6508d14a02e6d6ddee59aa62031083",
+      "lastCheckedAt": "2026-12-11T13:08:02.555Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x9b13a89a0156d1d6159704d9fc69adde8e905914",
-      "lastCheckedAt": "2026-12-08T18:21:03.621Z",
+      "lastCheckedAt": "2026-12-11T13:08:02.792Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9b6f53be2af3cd989f82134deb1963532d3ec50e",
+      "lastCheckedAt": "2026-12-11T13:08:25.540Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x9b813bd1cdba42eb853a1ebd6b824631d7443be4",
-      "lastCheckedAt": "2026-12-08T18:18:54.050Z",
+      "lastCheckedAt": "2026-12-11T13:08:48.437Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9baa7a46eca5335c22f0a5b02336a67f063e1d18",
+      "lastCheckedAt": "2026-12-11T13:08:48.631Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9bbaa56031120696f89ed08aaae2ed1a6b8db67d",
+      "lastCheckedAt": "2026-12-11T13:08:48.794Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9bf6063745a77e429b8ae846745361a9bbf9dac7",
+      "lastCheckedAt": "2026-12-11T13:08:48.974Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9c014c626e6aa18ee53254ba238d08c35913c00b",
+      "lastCheckedAt": "2026-12-11T13:08:49.087Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0x9c10c528faab57d445a0aa74692a9be723bdc233",
-      "lastCheckedAt": "2026-12-08T18:28:40.987Z",
+      "lastCheckedAt": "2026-12-11T13:08:49.194Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9ce6e6b60c894d1df9bc3d9d6cc969b79fb176b7",
+      "lastCheckedAt": "2026-12-11T13:09:12.063Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9e2097343abd5ce804611a94379bf72873ea2758",
+      "lastCheckedAt": "2026-12-11T13:09:34.859Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9ea377fe0288fa2512a6de7f75d25f7b16f645e1",
+      "lastCheckedAt": "2026-12-11T13:09:35.015Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9ecfc74336250944ee99cb23cdcfb76f47636e8b",
+      "lastCheckedAt": "2026-12-11T13:09:35.176Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9f0dca77e93a980750a6d1102c54d4713d7df952",
+      "lastCheckedAt": "2026-12-11T13:09:35.379Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0x9f0f855a7370cc30e24924258214681a782a34ac",
+      "lastCheckedAt": "2026-12-11T13:09:58.036Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa0a6282a3adbc3d6b76cd1129cd17607316dc2c1",
+      "lastCheckedAt": "2026-12-11T13:09:58.187Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa0aad82bce9c3fd3892a99ede39bdc31fcc5e647",
+      "lastCheckedAt": "2026-12-11T13:09:58.331Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa0c8446f620ba4bedae52952314aa9e364576532",
+      "lastCheckedAt": "2026-12-11T13:10:21.155Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa153686d9d0b43f310438f6d4a5a25d08cc3f892",
+      "lastCheckedAt": "2026-12-11T13:10:21.300Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa29123e7ed1442b415c0e9fd4e526d3b70a14913",
+      "lastCheckedAt": "2026-12-11T13:10:21.457Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa33e1f748754d2d624638ab335100d92fcbe62a2",
+      "lastCheckedAt": "2026-12-11T13:10:44.362Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa3548280cf7fd7be4fa1508f15ff125a862bd805",
+      "lastCheckedAt": "2026-12-11T13:10:44.474Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa3922af93f5f2c5fa409141e2f52cf554064b5ee",
+      "lastCheckedAt": "2026-12-11T13:10:44.617Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xa39c147946f7c0d0934a6922b78dfa9dfc8673a6",
-      "lastCheckedAt": "2026-11-29T17:57:18.853Z",
+      "lastCheckedAt": "2026-12-11T13:11:06.990Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa459d10b51b7e78fed6abfc9935fda67265eeeee",
+      "lastCheckedAt": "2026-12-11T13:11:07.239Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa4600048758ddf2dbdb96791fa2d1e7c9288b3a6",
+      "lastCheckedAt": "2026-12-11T13:11:07.363Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa49a2db9814998a5b95a4e9271187f36dad0bbdd",
+      "lastCheckedAt": "2026-12-11T13:11:30.336Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa507c159402d65db23d5e92440f4da5a530deff6",
+      "lastCheckedAt": "2026-12-11T13:11:30.094Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa53beded0b92b59ee8aa87b7eb390cfb13abf12b",
+      "lastCheckedAt": "2026-12-11T13:11:53.115Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa57b0af670102e23a07589d5bb37a6ba92c2b909",
+      "lastCheckedAt": "2026-12-11T13:11:53.325Z",
       "manualLiquidationPrices": []
     },
     {
@@ -354,73 +1869,683 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0xa651887052a78dd9a279ad089ef8b7b979889fe4",
+      "lastCheckedAt": "2026-12-11T13:11:53.468Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa67963e047cf23aa96a178f434f678a6a3a537e9",
+      "lastCheckedAt": "2026-12-11T13:11:53.586Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa765a629f11f538f6d67e3fdf799baed1506017d",
+      "lastCheckedAt": "2026-12-11T13:12:16.624Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa81ae7d57d68fd6ef76a3082134bd2f3019aec24",
+      "lastCheckedAt": "2026-12-11T13:12:40.007Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa82b89adef0c9db86b6bf7108f5096187759205b",
+      "lastCheckedAt": "2026-12-11T13:12:16.818Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa846d192bdc1c16681bc726ca7b28e0be199ce92",
+      "lastCheckedAt": "2026-12-11T13:12:16.959Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa8a697f7fec0e99c1e6d82add6c80aafb07da60e",
+      "lastCheckedAt": "2026-12-11T13:12:40.193Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa9b108038567f76f55219c630bb0e590b748790d",
+      "lastCheckedAt": "2026-12-11T13:12:40.373Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xa9fea93e76d7de91afde8cf33e9ab22162fc53b8",
+      "lastCheckedAt": "2026-12-11T13:13:03.536Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0xa9ff23cff9439c418da08ce7954a92e46311761e",
       "lastCheckedAt": "2026-11-29T17:55:50.755Z",
       "manualLiquidationPrices": []
     },
     {
+      "address": "0xaa1e4cc6d033918525e0d0b89be790a6c932bac9",
+      "lastCheckedAt": "2026-12-11T13:13:03.304Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0xaa34d20be3f9623ccf5bff53ef4dfa765c3f5dd5",
-      "lastCheckedAt": "2026-12-08T18:28:05.884Z",
+      "lastCheckedAt": "2026-12-11T13:13:49.940Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xaac0aa431c237c2c0b5f041c8e59b3f1a43ac78f",
+      "lastCheckedAt": "2026-12-11T13:13:26.416Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xabcc4b4227fc2bcf0fda9776bbe7ffce69e23d64",
+      "lastCheckedAt": "2026-12-11T13:13:26.608Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xabe9ac63a4122b103638f753e7d0c2b1b47991fe",
+      "lastCheckedAt": "2026-12-11T13:13:50.119Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xaf150c6d108d0c2c96bbfc3cef9b4848b5d99440",
+      "lastCheckedAt": "2026-12-11T13:13:26.748Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xaf92e072cb195e7549f18ed99e72800f9203c72d",
+      "lastCheckedAt": "2026-12-11T13:14:13.301Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xaf97cb7235e6a327ae5c6b97c85f7f1fb1cb8e5c",
+      "lastCheckedAt": "2026-12-11T13:13:50.235Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xafd3681ccb0c52d54ade15b2ac346425c8ed0d95",
+      "lastCheckedAt": "2026-12-11T13:13:50.396Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb0026ca48937bd18c5941c05decab68b0fcced8a",
+      "lastCheckedAt": "2026-12-11T13:14:13.482Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb046086f7b6d74a3498d2b994904233ad3246ddc",
+      "lastCheckedAt": "2026-12-11T13:14:13.598Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb0bc021daba3f2d737bb529c7eea2a783ae5208b",
+      "lastCheckedAt": "2026-12-11T13:14:13.684Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb0e98289647b9eadc935b71c4bbaffe7c1e626d7",
+      "lastCheckedAt": "2026-12-11T13:14:36.234Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb0f3c887b556945748e93a78170b31710da87de5",
+      "lastCheckedAt": "2026-12-11T13:14:36.424Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb1de55884c6084d71f7813cec79a96136cf6aa0b",
+      "lastCheckedAt": "2026-12-11T13:14:36.557Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb1fde667d3dafbc3a3ca0da1c03739ae0abf7596",
+      "lastCheckedAt": "2026-12-11T13:14:59.257Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb32b84494df2b99cae50683a4273cce4a21429bf",
+      "lastCheckedAt": "2026-12-11T13:14:59.445Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb368d7e406a3bb8c04308522559d7de2a6cb41ab",
+      "lastCheckedAt": "2026-12-11T13:15:22.208Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb4677f9dce14a75c04d5e48dee2eb08cfa94ea66",
+      "lastCheckedAt": "2026-12-11T13:15:22.398Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xb469a49a69b2bf588ec2c6cee04e87a4f1441f91",
-      "lastCheckedAt": "2026-12-08T18:20:35.412Z",
+      "lastCheckedAt": "2026-12-11T13:15:22.520Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xb47c72be8a2968dec42d3b9d8c6f464224605bfd",
-      "lastCheckedAt": "2026-12-11T10:58:42.598Z",
+      "lastCheckedAt": "2026-12-11T13:15:44.967Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb47f11484e19f1914d32fd393b17671221c10f1f",
+      "lastCheckedAt": "2026-12-11T13:15:22.616Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb486669747de232c0fcc0faf838756746a2d40ed",
+      "lastCheckedAt": "2026-12-11T13:15:45.123Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb4978612bc4849addc1c39907dcb9b5533248933",
+      "lastCheckedAt": "2026-12-11T13:15:45.242Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb4dca8c97228befd0ce6bffd6cb8ad15a78439db",
+      "lastCheckedAt": "2026-12-11T13:16:08.063Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb4f17c28b4fee29231c37aa4b4fc4b42a02d6673",
+      "lastCheckedAt": "2026-12-11T13:16:08.269Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb4fb31e7b1471a8e52dd1e962a281a732ead59c1",
+      "lastCheckedAt": "2026-12-11T13:16:08.414Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb52211c91767687ae2d1efd3e2651c689b9b3add",
+      "lastCheckedAt": "2026-12-11T13:16:08.510Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb53009e4dc25a494f3bee03ab121517e74b59f75",
+      "lastCheckedAt": "2026-12-11T13:16:31.349Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb5332a67b549f37cb1881aea524a20e09cb94198",
+      "lastCheckedAt": "2026-12-11T13:16:31.554Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb5ca9791e1d62fa048c6f2b2563bba7eb9cc4f2f",
+      "lastCheckedAt": "2026-12-11T13:16:31.731Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb5e3d1d7b6294c8c39e3d005b0ef82a9acac7653",
+      "lastCheckedAt": "2026-12-11T13:16:54.365Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb6131039a70f67c167a449e8fb2c4fb9cdf64434",
+      "lastCheckedAt": "2026-12-11T13:16:54.582Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb68af5897fb4dd36d78ddb1a48f58ad96b27afba",
+      "lastCheckedAt": "2026-12-11T13:16:54.705Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb6b6aace2f393d9c0f62393fad2dd03580cbd29b",
+      "lastCheckedAt": "2026-12-11T13:17:17.430Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb7385d98952ffc37788ba540959ebabf4d0975ae",
+      "lastCheckedAt": "2026-12-11T13:17:17.624Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb83986e9f33a6de4624b18da69cb474f6f94fc7c",
+      "lastCheckedAt": "2026-12-11T13:17:40.427Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb8b827eafb19df6737935b3b3f6bef855d2f8e84",
+      "lastCheckedAt": "2026-12-11T13:17:17.740Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb8cdd52c17b5debec61136edcce5471c16ec3744",
+      "lastCheckedAt": "2026-12-11T13:17:40.616Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb907d8ffd28be854a75580adebc2af4063d0dd92",
+      "lastCheckedAt": "2026-12-11T13:17:40.733Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xb91745297802ad852b286809d25199c7467584a8",
-      "lastCheckedAt": "2026-12-08T18:20:13.342Z",
+      "lastCheckedAt": "2026-12-11T13:18:03.242Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xb99d6e70b61812a0362ddf170d9ce4566fb0ebf0",
+      "lastCheckedAt": "2026-12-11T13:18:03.515Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xba5aa2a3dbbbb4c7c3a8950fc6251bb8020cf844",
+      "lastCheckedAt": "2026-12-11T13:18:03.653Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xba6da13e6fc526f5629a7dc401f6a23b46abc774",
+      "lastCheckedAt": "2026-12-11T13:18:03.752Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xba7e41371581e20ca99dbb66a9b8c1eef5618101",
+      "lastCheckedAt": "2026-12-11T13:18:26.657Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbac70e2de3d883fcdc3b6e2e0841ea8bc067b4f5",
+      "lastCheckedAt": "2026-12-11T11:56:22.932Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbada9c382165b31419f4cc0edf0fa84f80a3c8e5",
+      "lastCheckedAt": "2026-12-11T13:18:49.611Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbb1bf082b1a61131d3345c1f99da32af592da2fb",
+      "lastCheckedAt": "2026-12-11T13:18:26.878Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbbff7c2df218839895695c6d13bbfd4acdf8191d",
+      "lastCheckedAt": "2026-12-11T13:18:49.803Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbc0f3b23930fff9f4894914bd745ababa9588265",
+      "lastCheckedAt": "2026-12-11T13:18:49.940Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbc48f1274ee256acf2f97afba574709e03aebf9f",
+      "lastCheckedAt": "2026-12-11T13:18:50.060Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbc5f11d7d4ffd222dc002d7a81e83222914f3c37",
+      "lastCheckedAt": "2026-12-11T13:18:50.299Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbcdaeec4eaa1d1f93b037b0fa3150b4ed4a1885e",
+      "lastCheckedAt": "2026-12-11T13:19:12.893Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbd1fdcfec823a06917206bac72baa19a3c059b1a",
+      "lastCheckedAt": "2026-12-11T13:19:13.102Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbd5458281982003fc487e9957514406ea373022e",
+      "lastCheckedAt": "2026-12-11T13:19:36.414Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbd810c549c287c759ff9044efeb1712bc1a58edd",
+      "lastCheckedAt": "2026-12-11T13:19:36.635Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbd81af754bb298744147b8bd451e10a92b719e32",
+      "lastCheckedAt": "2026-12-11T13:19:36.761Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbe1e9ea516ac20dd300358224ae0a75e42150e1c",
+      "lastCheckedAt": "2026-12-11T13:20:00.080Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbf77d278d1e61f1978373938b67797b6e4c97e9f",
+      "lastCheckedAt": "2026-12-11T13:20:00.290Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbf90b1faedbee354383ae5beae5c1ca9fcf12feb",
+      "lastCheckedAt": "2026-12-11T13:20:00.429Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xbfad994d3bc13369e9df6057a4e62c8cd26edd61",
+      "lastCheckedAt": "2026-12-11T13:20:23.377Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc046c9d74d04a579fc06e4ccc92dd21bb3944bed",
+      "lastCheckedAt": "2026-12-11T13:20:23.610Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc0a0dd5de293ce2784b535c6b187a051e1608b0c",
+      "lastCheckedAt": "2026-12-11T13:20:45.932Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc0c6261f1608ad74fcdda25b15b6d53dcebadce9",
+      "lastCheckedAt": "2026-12-11T13:20:46.122Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc14242a137c06ff0b47b25f583795c70709c6bb5",
+      "lastCheckedAt": "2026-12-11T13:20:46.209Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc17a3f83798c8dfe5b6bc4f05825fccf08889c65",
+      "lastCheckedAt": "2026-12-11T13:20:46.304Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc2a8814258f0bb54f9cc1ec6acb7a6886097b994",
+      "lastCheckedAt": "2026-12-11T13:20:46.534Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc3f2a0d26ebcaccdecd6647befcc212d7b7492ec",
+      "lastCheckedAt": "2026-12-11T13:21:09.160Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc3f63b6526b15f0cf18af1e38a3880c91484703a",
+      "lastCheckedAt": "2026-12-11T13:21:09.381Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc43e51b9bc8f4d2ce07a8058ef7dae41ab4dddc4",
+      "lastCheckedAt": "2026-12-11T13:21:09.493Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc4c7ea9af473046559f0492bbba186a2e043fe94",
+      "lastCheckedAt": "2026-12-11T13:21:32.529Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc56de2702b3c8c41efec418a94eed42de2470724",
+      "lastCheckedAt": "2026-12-11T13:21:32.813Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc6db32a6befeb6adfc8286b7208b1b16e12a942c",
+      "lastCheckedAt": "2026-12-11T13:21:32.939Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xc6dd9976066f3364b4d6a72cd4f1fa0468327aa7",
-      "lastCheckedAt": "2026-11-26T14:10:43.661Z",
+      "lastCheckedAt": "2026-12-11T13:22:19.217Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc82674635d1f091f6bc6f6eed875e2e981134cfc",
+      "lastCheckedAt": "2026-12-11T13:21:33.082Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xc8b0b311beb09e2bc35767b0e32e8777b0c3281c",
-      "lastCheckedAt": "2026-12-08T18:21:39.098Z",
+      "lastCheckedAt": "2026-12-11T13:21:56.342Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc8bdb57afa96e05dbe9d00a93bf6863dff634d59",
+      "lastCheckedAt": "2026-12-11T13:21:56.020Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc8bf596306891b254225b0f9c7fbb8c4315970ec",
+      "lastCheckedAt": "2026-12-11T13:21:56.433Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xc8e2553a799c79beb9893ff0e55e75b2bd97ffe6",
+      "lastCheckedAt": "2026-12-11T13:22:19.457Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xc9616ae1014228ab036d49bc36ef9d078343fd30",
-      "lastCheckedAt": "2026-12-08T18:21:20.107Z",
+      "lastCheckedAt": "2026-12-11T13:22:19.549Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xcc38bb5f7b7ca683d102963705a17315259a9148",
+      "lastCheckedAt": "2026-12-11T13:22:42.641Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xcd2838e365b41b3d51f54ae41c6168b55eeb0926",
+      "lastCheckedAt": "2026-12-11T13:22:42.909Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xcddca2b71f2e30a7faed08e51460f384b5967b2d",
+      "lastCheckedAt": "2026-12-11T13:22:43.026Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xcea76d901a3c16e7fcbc6beb57044fbee46973e0",
+      "lastCheckedAt": "2026-12-11T13:23:06.906Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xcf0a12cbd8088fc5f84ad431e71787157041cd69",
+      "lastCheckedAt": "2026-12-11T13:23:07.246Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xcf7e7c56614b6e22b0043895a37e3858971ec904",
+      "lastCheckedAt": "2026-12-11T13:23:31.021Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xcf93088ccd85a6ce1602a34d3189924489ca867e",
+      "lastCheckedAt": "2026-12-11T13:24:17.189Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd0ca88388d1732594d611535314e9b6745396f5a",
+      "lastCheckedAt": "2026-12-11T13:23:31.287Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd15b0aa03bc9f74aa3d07d078502867da3b7d198",
+      "lastCheckedAt": "2026-12-11T13:23:31.413Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd16196573ffe4776b3cb383ad76234532e30ae3d",
+      "lastCheckedAt": "2026-12-11T13:23:31.571Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd1a1c248b253f1fc60eacd90777b9a63f8c8c1bc",
+      "lastCheckedAt": "2026-12-11T13:23:54.299Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xd1a7120d6244ce3b6a56633aaa82c343b2bacc2c",
-      "lastCheckedAt": "2026-12-08T18:14:49.309Z",
+      "lastCheckedAt": "2026-12-11T13:23:54.533Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd22ce4fc867dcce46bbd74be535f41e2444395c1",
+      "lastCheckedAt": "2026-12-11T13:24:17.528Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xd2458a49cdb7ae8937a153709dce7b17b030a28a",
-      "lastCheckedAt": "2026-12-08T18:16:14.800Z",
+      "lastCheckedAt": "2026-12-11T13:24:17.744Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd25cfdeaad4dd30984473a1cb8e4410f1e9b9856",
+      "lastCheckedAt": "2026-12-11T13:24:17.884Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd28733a487fad0fc3a992ad8a140b6b5be980d37",
+      "lastCheckedAt": "2026-12-11T13:24:18.125Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd2d3b996e5f2e3a1b72a7d22d2dffebdf9e53141",
+      "lastCheckedAt": "2026-12-11T13:24:42.011Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd30d615be30196d78495239992b4ba7acd24e9c9",
+      "lastCheckedAt": "2026-12-11T13:24:42.425Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd323245e29ac9af79f59e325ad448ffc6c859913",
+      "lastCheckedAt": "2026-12-11T13:24:42.628Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd33b22c00b9f30fe455c7a12d842685c98a817fe",
+      "lastCheckedAt": "2026-12-11T13:25:05.667Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xd35791f3938ca856ba2475fb4460b6cf5f2dd9d0",
-      "lastCheckedAt": "2026-12-08T18:17:02.415Z",
+      "lastCheckedAt": "2026-12-11T13:25:05.941Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd36f095556d5717fd9231a2091e8e98beb7cb621",
+      "lastCheckedAt": "2026-12-11T13:25:06.039Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd3e03190f222a0eab22959796b990981e669f350",
+      "lastCheckedAt": "2026-12-11T13:25:28.827Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd3e0d660d8fab05b34ccb7fe7681628d9a46c675",
+      "lastCheckedAt": "2026-12-11T13:25:29.255Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd402334931d84d1650166b122362640e69b91b48",
+      "lastCheckedAt": "2026-12-11T13:25:29.426Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd4e073195877730e633c4aa5659cc5e9f80df3e4",
+      "lastCheckedAt": "2026-12-11T13:25:29.558Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd4f43105098845ffe89b16e7a3dcdd0a31898118",
+      "lastCheckedAt": "2026-12-11T13:25:54.215Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd4fb8777b51fcf2ab468619e97b27fd49e672fc0",
+      "lastCheckedAt": "2026-12-11T13:26:18.648Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd5316c1308499d762da88cdc5cfc5839c37fc32b",
+      "lastCheckedAt": "2026-12-11T13:26:18.989Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd58f3fe0e265fd770e2e560cebd2e9534f72d2f6",
+      "lastCheckedAt": "2026-12-11T13:26:19.135Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xd5efcd1bcb9336f4e02598e10554c696dae4ae2b",
-      "lastCheckedAt": "2026-12-08T18:22:19.974Z",
+      "lastCheckedAt": "2026-12-11T13:26:42.520Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd6038c9c9b6f313252a3ce5b923c8664d7679d24",
+      "lastCheckedAt": "2026-12-11T13:26:42.896Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd6a3e074d3186319bab2ef6286124ff41ccfd980",
+      "lastCheckedAt": "2026-12-11T13:26:43.040Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xd6c757043e7d59088969b188923c62fa960afe9b",
-      "lastCheckedAt": "2026-12-08T18:20:23.984Z",
+      "lastCheckedAt": "2026-12-11T13:26:43.246Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd717fbfe0a67bc42a7d18fbe42968f17548baa1c",
+      "lastCheckedAt": "2026-12-11T13:26:43.441Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xd7583e3cf08bbcab66f1242195227bbf9f865fda",
-      "lastCheckedAt": "2026-12-08T18:20:25.834Z",
+      "lastCheckedAt": "2026-12-11T13:27:29.540Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd7a2f2d2dde8880372a748e2ddfde2f8238d9d48",
+      "lastCheckedAt": "2026-12-11T13:27:29.299Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd85ef4f88975b03d735fcd3c5bd436c9d582ee5e",
+      "lastCheckedAt": "2026-12-11T13:27:06.299Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd8b13e3dbe005c7f25113ec80ca31d457ee0c6f8",
+      "lastCheckedAt": "2026-12-11T13:27:29.722Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd8cdcd1285fa9109decd2a1e9fdbef5d2f7b5801",
+      "lastCheckedAt": "2026-12-11T13:27:29.898Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd8dd2706ef4ef9cd0fb7f54a1c5413aedd93121f",
+      "lastCheckedAt": "2026-12-11T13:27:52.659Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xd9002c10c62494e8102a3e1c9019d4f1f103d328",
+      "lastCheckedAt": "2026-12-11T13:27:52.936Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xdae60925a57c24fc0d9ef72f48f1156c738a70fe",
+      "lastCheckedAt": "2026-12-11T13:27:53.038Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xdb2205886dc7179c61bb7638249f9a4899747cb0",
+      "lastCheckedAt": "2026-12-11T13:28:15.903Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xdb2a1b03a7e1877349d81600a434299fd4990e8a",
+      "lastCheckedAt": "2026-12-11T13:28:16.284Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xdc385c31c322351dac9ff4d7ded24e29b5d94768",
+      "lastCheckedAt": "2026-12-11T13:28:16.389Z",
       "manualLiquidationPrices": []
     },
     {
@@ -429,53 +2554,288 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0xdc7c03ccee6b098ee22b5d522ebbd78de6afa7b7",
+      "lastCheckedAt": "2026-12-11T13:29:48.785Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xdcdaa98b6ae32c34df02113add69eace75d13f70",
+      "lastCheckedAt": "2026-12-11T13:28:38.784Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xdd647ce113505b34c62412d2a804ce1bfbcfc737",
+      "lastCheckedAt": "2026-12-11T13:28:39.157Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xde51ec5d10484a21ec0b9d7c60d76a95977da29f",
+      "lastCheckedAt": "2026-12-11T11:56:22.990Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xde76b075e7c5cdb32f4d5fee8d5d3e0c2aeab82c",
+      "lastCheckedAt": "2026-12-11T13:29:01.865Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xdee50018dfddac5d03ebd27cfd7e425bb54e1571",
+      "lastCheckedAt": "2026-12-11T13:29:02.252Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xdf81987465681d0515058fe0a47a3bd174012730",
+      "lastCheckedAt": "2026-12-11T13:29:25.147Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe036f8535832a4dc1413f95775d7a60d8fb12af1",
+      "lastCheckedAt": "2026-12-11T13:29:02.367Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe06efc6d5f33da6aa81db39c02922853fa60465e",
+      "lastCheckedAt": "2026-12-11T13:29:25.449Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe086b21812f7281d065c269a6fe14fdc184ee854",
+      "lastCheckedAt": "2026-12-11T13:29:25.593Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe08d97e151473a848c3d9ca3f323cb720472d015",
+      "lastCheckedAt": "2026-12-11T13:32:31.496Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0xe16be042f9433779909a972669be3a2003956348",
-      "lastCheckedAt": "2026-11-22T15:45:53.349Z",
+      "lastCheckedAt": "2026-12-11T13:29:49.063Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe1c7bf1d4e459a8964c14df60d36ce27d234abe4",
+      "lastCheckedAt": "2026-12-11T13:29:49.169Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe20450bb3b91aacda5917d68a247b78c07e774ef",
+      "lastCheckedAt": "2026-12-11T13:30:12.394Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xe29300c00618dd16c9d332f899b71f4362be6b1d",
-      "lastCheckedAt": "2026-11-30T20:32:15.970Z",
+      "lastCheckedAt": "2026-12-11T13:30:12.704Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe3596fd392dc0e24591d73f2eb84fbf05435dfeb",
+      "lastCheckedAt": "2026-12-11T13:30:12.832Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xe42961f9535b9b2c1fa023cdd1daffc530e61fa7",
-      "lastCheckedAt": "2026-12-08T18:15:36.613Z",
+      "lastCheckedAt": "2026-12-11T13:30:13.059Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe47358eae04719f3cf7025e95d0ad202e68bd9b2",
+      "lastCheckedAt": "2026-12-11T13:30:35.756Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe5138a0a576ab3b145595fa6782e32bac207eca7",
+      "lastCheckedAt": "2026-12-11T13:30:36.095Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe5158101bd4e0b9489a0b215b9984c3fb5add9c8",
+      "lastCheckedAt": "2026-12-11T13:30:36.195Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe51d05913b0951cf8b48596274bd086efdcc3ed9",
+      "lastCheckedAt": "2026-12-11T13:30:58.940Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xe5f7d857c129a6349f2a150665dcff4fef979744",
-      "lastCheckedAt": "2026-12-08T18:17:30.537Z",
+      "lastCheckedAt": "2026-12-11T13:30:59.206Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe712a7566af1aa0c7fd998e4a13ce6ade98440b9",
+      "lastCheckedAt": "2026-12-11T13:30:59.322Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe77963ba9666d90e6955abb3b3eb70796edaba60",
+      "lastCheckedAt": "2026-12-11T13:30:59.476Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe79c4a3807621f223de76404fb609b8a278e0262",
+      "lastCheckedAt": "2026-12-11T13:31:22.186Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe8f37040325d9abcdbf077945eda152fadc3824e",
+      "lastCheckedAt": "2026-12-11T13:31:22.342Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe9385eff3f937fcb0f0085da9a3f53d6c2b4fb5f",
+      "lastCheckedAt": "2026-12-11T13:31:22.459Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xe9b043bed46b6f2809ec0e1110243bc080775169",
-      "lastCheckedAt": "2026-12-08T18:20:49.357Z",
+      "lastCheckedAt": "2026-12-11T13:31:45.106Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xe9c0df9bd4607850d410c957fec11ec209de5ef6",
+      "lastCheckedAt": "2026-12-11T13:32:07.984Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xea45f9201e1b716519d8c3ddbd387b92d38a75c9",
+      "lastCheckedAt": "2026-12-11T13:31:45.369Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xea5a0514cc0b7ad227ac77bd86a68774696b5ca8",
+      "lastCheckedAt": "2026-12-11T13:32:08.266Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xeab5b236d05545ef7e1671902ca8fffa194c1d3a",
+      "lastCheckedAt": "2026-12-11T13:32:08.372Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xeb0a6ec20759d743b633c470f16127c60b81fcd4",
-      "lastCheckedAt": "2026-12-08T18:17:06.927Z",
+      "lastCheckedAt": "2026-12-11T13:32:08.548Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xeb0cbba408436997afd29c50d6a9ffccf9a2493f",
+      "lastCheckedAt": "2026-12-11T11:56:23.047Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xeb4576fe753dab07635c0bb6c8f0a355e1db5d31",
+      "lastCheckedAt": "2026-12-11T13:32:31.888Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xec092c15e8d5a48a77cde36827f8e228ce39471a",
+      "lastCheckedAt": "2026-12-11T13:32:32.080Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xece9c5246a6bc5424121f885d92ee2cef4aa5cca",
+      "lastCheckedAt": "2026-12-11T13:32:54.740Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xecf80de3c931e9c4c1ea2ee8243c5b42a57f8012",
+      "lastCheckedAt": "2026-12-11T13:32:55.043Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xed8cf2891d7bd5b01a8ee5b702b73b39b1967968",
+      "lastCheckedAt": "2026-12-11T13:32:55.154Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xedb7b1e92b8d3621b46843ad024949f10438374b",
+      "lastCheckedAt": "2026-12-11T13:33:17.913Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xee235e003137c6fdc2121aba580b5e79d5fc5ffa",
+      "lastCheckedAt": "2026-12-11T13:32:55.334Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xee2826453a4fd5afeb7ceffeef3ffa2320081268",
+      "lastCheckedAt": "2026-12-11T13:33:18.130Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xef20685fbacf651b82d17972e6b8f6ecf3a5f283",
+      "lastCheckedAt": "2026-12-11T11:56:23.101Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf007d777a761fb94f29193e902fca80181c8b009",
+      "lastCheckedAt": "2026-12-11T13:33:18.313Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xf0cf1e3ec6264b03241826f5b2abda17b4352a75",
-      "lastCheckedAt": "2026-12-08T18:15:09.645Z",
+      "lastCheckedAt": "2026-12-11T13:33:41.448Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf0d3b3c52512a7a229bc27065fb99ce564ed5e30",
+      "lastCheckedAt": "2026-12-11T13:33:41.617Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xf0feb854e3994c499c1b5c26e11d2ddcfe7218ae",
-      "lastCheckedAt": "2026-12-08T18:19:45.150Z",
+      "lastCheckedAt": "2026-12-11T13:34:05.769Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf18bb1ad16af5919768055c27d5ab8714f80de93",
+      "lastCheckedAt": "2026-12-11T13:34:06.014Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf1ff7fe729522cfbe2bc614909555a6d1949b380",
+      "lastCheckedAt": "2026-12-11T13:34:06.141Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf20f8c9563b760b42463d1c169ef4e48fad3d461",
+      "lastCheckedAt": "2026-12-11T13:34:29.535Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf24a872344d7e78e6f9895a57b672d93f29d3100",
+      "lastCheckedAt": "2026-12-11T13:34:29.833Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf27732351024f7d9a9da128311e13bfa183bde8e",
+      "lastCheckedAt": "2026-12-11T13:35:16.691Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf292bed4bff2a3d1fd9ab4217ed4d29efaf1d797",
+      "lastCheckedAt": "2026-12-11T13:35:16.951Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf34eea240836c04120732218bb9cf12d790bbf7a",
+      "lastCheckedAt": "2026-12-11T13:34:53.175Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xf373a4d4d200d709aa73d4e0be49b822b0cc866d",
-      "lastCheckedAt": "2026-12-08T18:18:41.898Z",
+      "lastCheckedAt": "2026-12-11T13:34:53.419Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xf39661e33e13373d8be2b871429343c7b6eb0fa1",
-      "lastCheckedAt": "2026-12-08T18:16:59.223Z",
+      "lastCheckedAt": "2026-12-11T13:34:53.602Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf4766c366f15ab0f338ecc9bef49bbaac13649a6",
+      "lastCheckedAt": "2026-12-11T13:35:17.207Z",
       "manualLiquidationPrices": []
     },
     {
@@ -484,13 +2844,113 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0xf4928c951bab7081909b45e6d167ba993256b4cc",
+      "lastCheckedAt": "2026-12-11T13:35:17.413Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf56457b3bc3c651e16bf987f7ebbdc03adbc1300",
+      "lastCheckedAt": "2026-12-11T13:35:17.594Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf5b8de404861059a7025a4296d9435c5189d10e9",
+      "lastCheckedAt": "2026-12-11T13:35:40.500Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf603265f91f58f1efa4fad57694fb3b77b25fc18",
+      "lastCheckedAt": "2026-12-11T13:35:40.838Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf651032419e3a19a3f8b1a350427b94356c86bf4",
+      "lastCheckedAt": "2026-12-11T13:36:03.834Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf682731a6742b67e8cd5d05f48d27219a2c4aff0",
+      "lastCheckedAt": "2026-12-11T13:36:04.084Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf6cd9e8415162c8fb3c52676c7ca68812a34f76e",
+      "lastCheckedAt": "2026-12-11T13:36:04.300Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf6e6aa3b4c2ab07c4f1fbec1d6d3cf3d269b68c0",
+      "lastCheckedAt": "2026-12-11T13:36:04.604Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf756ff3a5d135fb6219ec178a1e1c5de192d0365",
+      "lastCheckedAt": "2026-12-11T13:36:04.808Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf76b17ce8ff08f96ad7bb785d4ed898d5d5014ef",
+      "lastCheckedAt": "2026-12-11T13:36:28.184Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf847129abe6279a0b781aa792260d12e1b81d459",
+      "lastCheckedAt": "2026-12-11T13:36:28.458Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf91312d72b2b91d370d7006922a6e4fdc27617a0",
+      "lastCheckedAt": "2026-12-11T13:36:51.683Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf9412965dae31cb174be595e414614c645c2f845",
+      "lastCheckedAt": "2026-12-11T13:36:51.945Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf991acd672d5b344afcb29931af6401ed32e2691",
+      "lastCheckedAt": "2026-12-11T13:36:52.190Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xf9ac70a7d10f92e6cc6d98837e0d9656c1ec459f",
+      "lastCheckedAt": "2026-12-11T13:37:14.731Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xfa4091bf01af08b9d0586f2085265b9ce2fa3b86",
+      "lastCheckedAt": "2026-12-11T13:37:14.918Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xfa93bfa8d9641f3d57c556daad4d5594c3bb7625",
+      "lastCheckedAt": "2026-12-11T13:37:15.023Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xfab10aa58bf87a3499bd5b603af8c442fc48cbac",
+      "lastCheckedAt": "2026-12-11T13:37:15.122Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xfb46975848651938e8184b9d0299a0bcc205413a",
+      "lastCheckedAt": "2026-12-11T13:37:15.284Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0xfd98422fa15ffda7513f9d17bed099ffb74ce0a0",
-      "lastCheckedAt": "2026-12-08T18:16:35.401Z",
+      "lastCheckedAt": "2026-12-11T13:37:15.445Z",
       "manualLiquidationPrices": []
     },
     {
       "address": "0xfeed46c11f57b7126a773eec6ae9ca7ae1c03c9a",
-      "lastCheckedAt": "2026-11-30T14:49:51.580Z",
+      "lastCheckedAt": "2026-12-11T13:38:01.052Z",
+      "manualLiquidationPrices": []
+    },
+    {
+      "address": "0xff653908bd39fb1457464a4a060dffb36867503b",
+      "lastCheckedAt": "2026-12-11T13:37:38.102Z",
       "manualLiquidationPrices": []
     }
   ]

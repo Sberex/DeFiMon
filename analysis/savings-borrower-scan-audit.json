@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-11T13:38:33.140Z",
+  "baselineCommit": "40d571237f98debba22a9f576b93b98f181cb127",
+  "reportSha256": "91b265cba7c499684064a00f6d159a7a9e8622c1c938761cfd54173369f151b8",
+  "configSha256": "d02ed75c0cf5a7a1bbcb5433f04dd99577adeab6e790f8fb0c7bbf3c8fe06141",
+  "criteria": {
+    "minimumAprExclusive": 0.14,
+    "minimumHealthFactorExclusive": 1,
+    "minimumNetValueExclusive": 0,
+    "minimumBorrowingPositionsForTestCase": 3,
+    "badDebtExcluded": true
+  },
+  "analysedWallets": 559,
+  "remainingWallets": 0,
+  "retainedNewCookbookPositions": 266,
+  "retainedNewCookbookPositionsByProtocol": {
+    "fluid": 52,
+    "aave-v4": 8,
+    "aave-v3": 20,
+    "morpho": 175,
+    "euler": 5,
+    "spark": 1,
+    "lista": 5
+  },
+  "retainedNewHistoryWallets": 492,
+  "retainedNewTestCases": 163,
+  "savedAlertsAndPricesPreserved": true,
+  "fundedProtocolPositions": 2942,
+  "fundedPositionsByProtocol": {
+    "aave-v3": 262,
+    "aave-v4": 85,
+    "morpho": 1083,
+    "compound": 59,
+    "fluid": 856,
+    "euler": 222,
+    "spark": 53,
+    "sky": 74,
+    "ethena": 127,
+    "lista": 48,
+    "curve-llamalend": 73
+  },
+  "qualifyingPositionsByProtocol": {
+    "morpho": 215,
+    "fluid": 65,
+    "aave-v3": 24,
+    "lista": 5,
+    "aave-v4": 10,
+    "euler": 7,
+    "spark": 1
+  },
+  "refreshedExistingCookbookPositions": 61,
+  "removedExistingCookbookPositions": 30,
+  "totalCookbookPositions": 352,
+  "totalHistoryWallets": 572,
+  "totalTestCases": 206,
+  "uniswapPositions": 511,
+  "pendlePtYtHoldings": 1178,
+  "pendleLpPositions": 115
+}
