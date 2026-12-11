@@ -2960,3 +2960,31 @@ test('Base Aave v4 SPCXc collateral and USDC debt appear with native health and 
  await expect(page.locator('.summary.primary strong')).toHaveText('$175,392.44');await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('Base');await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('$175,392.44');
  await card.screenshot({path:'/tmp/aave-v4-base-desktop.png'});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await card.screenshot({path:'/tmp/aave-v4-base-mobile.png'});
 });
+
+test('Cookbook collapses supply and borrow pairs with descending APR and expands on mobile', async ({ page }) => {
+  const { emptyCookbook, updateCookbook } = await import('../src/cookbook');
+  const { snapshot } = await import('../tests/fixtures/cookbook');
+  let saved = emptyCookbook();
+  for (const [index, apr] of [.2, .4, .3].entries()) {
+    const fixture = snapshot(apr, '2026-11-20T10:00:00.000Z', `0x${String(index + 1).repeat(40)}`);
+    fixture.protocols[0].positions[0].assets[0].symbol = index === 2 ? 'sUSD' : 'PT-USD3-17DEC2026';
+    if (index === 2) fixture.protocols[0].positions[0].assets[0].address = '0x7777777777777777777777777777777777777777';
+    saved = updateCookbook(saved, fixture);
+  }
+  await page.route('**/api/cookbook', route => route.fulfill({ json: { data: saved, persistence: { mode: 'local', synced: false } } }));
+  await page.goto('/'); await page.getByRole('button', { name: 'Cookbook', exact: true }).click();
+  const groups = page.locator('.cookbook-position-group');
+  await expect(groups).toHaveCount(2);
+  await expect(groups.locator('.cookbook-group-name')).toHaveText(['PT-USD3-17DEC2026 / USDC', 'sUSD / USDC']);
+  await expect(groups.first().locator(':scope > summary')).toContainText('2 positions · Highest APR 40.00%');
+  await expect(groups.first().locator('.cookbook-entry').first()).toBeHidden();
+  await groups.first().locator(':scope > summary').focus(); await page.keyboard.press('Enter');
+  await expect(groups.first().locator('.cookbook-entry').first()).toBeVisible();
+  await expect(groups.first().locator('.cookbook-apr')).toHaveText(['40.00% APR', '20.00% APR']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(groups.first().locator('.cookbook-entry').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: '/tmp/cookbook-pair-groups-mobile.png', fullPage: true });
+  await groups.first().locator(':scope > summary').click();
+  await expect(groups.first().locator('.cookbook-entry').first()).toBeHidden();
+});

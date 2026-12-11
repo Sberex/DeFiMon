@@ -3,7 +3,7 @@ import { cookbookMinimumAprPercent } from './app-config';
 import { networkExplorers as explorers } from './networks';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiUrl } from './api';
-import { cookbookPositions, cookbookSuppliedAssets, parseCookbook, type CookbookResponse } from './cookbook';
+import { cookbookPositions, cookbookPositionGroups, cookbookSuppliedAssets, parseCookbook, type CookbookResponse } from './cookbook';
 const source = 'https://github.com/Sberex/DeFiMon/blob/main/analysis/cookbook.json';
 const rawSource = 'https://raw.githubusercontent.com/Sberex/DeFiMon/main/analysis/cookbook.json';
 
@@ -37,6 +37,7 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
   }, [revision, retry]);
   const entries = result ? cookbookPositions(result.data) : [];
   const suppliedAssets = cookbookSuppliedAssets(entries);
+  const groups = cookbookPositionGroups(entries);
   const addresses = new Set(entries.map(entry => entry.address.toLowerCase())).size;
   const totalNetValue = entries.reduce((total, entry) => total + entry.netValueUsd, 0);
   const highestApr = entries.reduce<number | null>((highest, entry) => highest === null ? entry.apr : Math.max(highest, entry.apr), null);
@@ -67,10 +68,14 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
     {result?.persistence.message && <p className="notice cookbook-persistence" role="status">{result.persistence.message}</p>}
     {error && <p className="notice" role="alert">{error}</p>}
     {!loading && !error && !entries.length && <p className="recommendations-empty">No saved positions currently meet the Cookbook threshold. Analyse a wallet to capture positions above {thresholdPercent}% APR with Health Factor above 1.</p>}
-    <div className="protocol-list">{entries.map(entry => <article className={`protocol cookbook-entry ${entry.protocolId}`} key={`${entry.address}:${entry.chain}:${entry.protocolId}:${entry.position.id}`}>
+    <p className="cookbook-group-help">Grouped by supplied collateral / borrowed assets. Groups and positions are ordered by highest APR first.</p>
+    <div className="cookbook-groups">{groups.map(group => <details className="cookbook-position-group" key={group.id}>
+      <summary><span className="cookbook-group-name">{group.label}</span><span className="cookbook-group-meta">{group.entries.length} position{group.entries.length === 1 ? '' : 's'} · Highest APR {(group.entries[0].apr * 100).toFixed(2)}%</span></summary>
+      <div className="protocol-list">{group.entries.map(entry => <article className={`protocol cookbook-entry ${entry.protocolId}`} key={`${entry.address}:${entry.chain}:${entry.protocolId}:${entry.position.id}`}>
       <div className="cookbook-source"><div><strong>{entry.protocolName} · {entry.chain}</strong><p>Source wallet: <a className="cookbook-wallet" href={`${explorers[entry.chain]}/address/${entry.address}`} target="_blank" rel="noreferrer"><code>{entry.address}</code> <ExternalLinkIcon /></a></p><p>Snapshot: <time dateTime={entry.snapshotAt} title={entry.snapshotAt}>{new Date(entry.snapshotAt).toLocaleString(undefined, { timeZone: 'Europe/Kiev', timeZoneName: 'short' })}</time>{entry.blockNumber && ` · Block ${entry.blockNumber}`}</p></div><strong className="cookbook-apr">{(entry.apr * 100).toFixed(2)}% APR</strong></div>
       {entry.verification === 'unavailable' && <p className="notice">The latest check could not verify this position’s balances or APR. Showing its last verified snapshot above; it has not been confirmed as closed.</p>}
       {renderPosition(entry, result!.data)}
     </article>)}</div>
+    </details>)}</div>
   </section>;
 }

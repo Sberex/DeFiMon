@@ -124,6 +124,37 @@ export function cookbookPositions(file: CookbookFile) {
   return file.wallets.flatMap(w => w.scopes.flatMap(s => s.positions.filter(p => qualifies(p.apr) && hasCookbookEligibleHealth(p.position)).map(p => ({ ...p, address: w.address, protocolId: s.protocolId, protocolName: s.protocolName, chain: s.chain, checkedAt: s.checkedAt, blockNumber: p.blockNumber ?? s.blockNumber })))).sort((a, b) => b.apr - a.apr || b.netValueUsd - a.netValueUsd);
 }
 
+/** Group collateral/debt asset sets, using supplied assets when collateral is unavailable. */
+export function cookbookPositionGroups(entries: ReturnType<typeof cookbookPositions>) {
+  type Entry = typeof entries[number];
+  const groups = new Map<string, { id: string; label: string; entries: Entry[] }>();
+  for (const entry of entries) {
+    const side = (field: 'supplied' | 'borrowed') => {
+      const assets = new Map<string, string>();
+      const collateralOnly = field === 'supplied' && entry.position.assets.some(a => a.collateral && finite(a.supplied) && a.supplied > 0);
+      for (const asset of entry.position.assets) {
+        if (!finite(asset[field]) || asset[field] <= 0 || collateralOnly && !asset.collateral) continue;
+        const contract = `${entry.chain}:${asset.address.toLowerCase()}`;
+        const group = configuredAssetGroups.get(contract);
+        const id = group === undefined ? `contract:${contract}` : `configured:${group}`;
+        assets.set(id, asset.symbol);
+      }
+      return [...assets].sort(([a], [b]) => a.localeCompare(b));
+    };
+    const supplies = side('supplied'), borrows = side('borrowed');
+    const id = JSON.stringify([supplies.map(([key]) => key), borrows.map(([key]) => key)]);
+    const group = groups.get(id) ?? {
+      id,
+      label: `${supplies.map(([, symbol]) => symbol).join(' + ') || 'No supplied assets'} / ${borrows.map(([, symbol]) => symbol).join(' + ') || 'No borrowed assets'}`,
+      entries: [],
+    };
+    group.entries.push(entry);
+    groups.set(id, group);
+  }
+  for (const group of groups.values()) group.entries.sort((a, b) => b.apr - a.apr || b.netValueUsd - a.netValueUsd);
+  return [...groups.values()].sort((a, b) => b.entries[0].apr - a.entries[0].apr || a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
+}
+
 /** Configured cross-chain identities count once; unknown contracts stay separate. */
 export function cookbookSuppliedAssets(entries: ReturnType<typeof cookbookPositions>) {
   type NetworkAsset = { address: string; symbol: string; chain: ChainName; intrinsicApr: number | null; snapshotAt: string };

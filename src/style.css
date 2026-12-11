@@ -185,3 +185,12 @@ main{max-width:1600px}.dashboard-layout{display:grid;grid-template-columns:210px
 .merkl-empty-networks{margin-top:16px;border:1px solid var(--border);border-radius:12px;padding:16px;background:#f1f4ec}.merkl-empty-networks>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}.merkl-empty-networks[open]>summary{margin-bottom:16px}
 
 .ethena .protocol-logo,.tile-logo.ethena{background:#17191d;color:#fff}
+
+.cookbook-group-help { color: var(--muted); font-size: .9rem; }
+.cookbook-groups { display: grid; gap: 16px; min-width: 0; }
+.cookbook-position-group { margin: 0; font-size: 14px; color: inherit; line-height: 1.5; background: #fff; border: 1px solid var(--border); border-radius: 12px; min-width: 0; }
+.cookbook-position-group > summary { width: 100%; cursor: pointer; padding: 20px; overflow-wrap: anywhere; }
+.cookbook-group-name { font-weight: 600; }
+.cookbook-group-meta { display: block; margin: 8px 0 0 18px; color: var(--muted); font-size: .85rem; }
+.cookbook-position-group > .protocol-list { padding: 0 16px 16px; }
+@media (max-width: 650px) { .cookbook-position-group > summary { padding: 16px; } .cookbook-position-group > .protocol-list { padding: 0 8px 8px; } }
