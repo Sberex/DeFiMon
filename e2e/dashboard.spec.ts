@@ -2948,3 +2948,15 @@ test('Ethena locked sENA is displayed as ENA farming and counted once in wallet 
  await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('$574,400.89');
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('Base Aave v4 SPCXc collateral and USDC debt appear with native health and net value',async({page})=>{
+ const {baseV4Protocol}=await import('../tests/fixtures/aave-v4-base');
+ const fixture=structuredClone(example);fixture.address='0x523b27014b865c4d8f3dac9c6e3b1bad13d22b87';fixture.protocols=[baseV4Protocol];fixture.wallets=[];
+ fixture.networks=[{chain:'Base',status:'ok',blockNumber:'68976895',updatedAt:new Date().toISOString()}];
+ await page.route('**/api/portfolio/*',r=>r.fulfill({json:fixture}));await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ const card=page.locator('article.aave-v4[data-chain="Base"]');await expect(card.getByRole('heading',{name:'Aave v4 · Base',exact:true})).toBeVisible();
+ await expect(card).toContainText('Aave v4 · MAG7');await expect(card.locator('tbody')).toContainText('SPCXc');await expect(card.locator('tbody')).toContainText('2,000');await expect(card.locator('tbody')).toContainText('100,893');
+ await expect(card).toContainText('1.51');await expect(card.locator('a[href="https://basescan.org/address/0x17905Db0e4A3514467539956c084180616AE7B8D"]').first()).toBeVisible();
+ await expect(page.locator('.summary.primary strong')).toHaveText('$175,392.44');await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('Base');await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('$175,392.44');
+ await card.screenshot({path:'/tmp/aave-v4-base-desktop.png'});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await card.screenshot({path:'/tmp/aave-v4-base-mobile.png'});
+});

@@ -64,7 +64,7 @@ it('returns both networks grouped by protocol through the combined endpoint', as
   expect(response.status).toBe(200); expect(response.headers.get('cache-control')).toBe('no-store');
   const data = await response.json();
   expect(data.chain).toBe('Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad'); expect(data.blockNumber).toBeNull();
-  expect(data.protocols.map((p: any) => `${p.id}:${p.chain}`)).toEqual(['aave-v3:Ethereum', 'aave-v3:Plasma', 'aave-v3:Arbitrum', 'aave-v3:Base', 'aave-v3:Binance Smart Chain', 'aave-v3:Monad', 'aave-v4:Ethereum', 'aave-v4:Arc', 'morpho:Ethereum', 'morpho:Arbitrum', 'morpho:Base', 'morpho:Arc', 'morpho:Monad', 'compound:Ethereum', 'compound:Arbitrum', 'compound:Base', 'fluid:Ethereum', 'fluid:Plasma', 'fluid:Arbitrum', 'fluid:Base', 'fluid:Binance Smart Chain', 'euler:Ethereum', 'euler:Plasma', 'euler:Arbitrum', 'euler:Base', 'euler:Binance Smart Chain', 'euler:Monad']);
+  expect(data.protocols.map((p: any) => `${p.id}:${p.chain}`)).toEqual(['aave-v3:Ethereum', 'aave-v3:Plasma', 'aave-v3:Arbitrum', 'aave-v3:Base', 'aave-v3:Binance Smart Chain', 'aave-v3:Monad', 'aave-v4:Ethereum', 'aave-v4:Base', 'aave-v4:Arc', 'morpho:Ethereum', 'morpho:Arbitrum', 'morpho:Base', 'morpho:Arc', 'morpho:Monad', 'compound:Ethereum', 'compound:Arbitrum', 'compound:Base', 'fluid:Ethereum', 'fluid:Plasma', 'fluid:Arbitrum', 'fluid:Base', 'fluid:Binance Smart Chain', 'euler:Ethereum', 'euler:Plasma', 'euler:Arbitrum', 'euler:Base', 'euler:Binance Smart Chain', 'euler:Monad']);
   expect(chains.slice(before)).toEqual(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad']);
 });
 

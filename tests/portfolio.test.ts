@@ -112,15 +112,15 @@ it('rejects a provider on the wrong chain before attempting Arbitrum reads', asy
   expect(readers.aave).not.toHaveBeenCalled(); expect(readers.fluid).not.toHaveBeenCalled();
 });
 
-it('routes all five Base readers to the same Base wallet and block, excluding Ethereum-only Aave v4', async () => {
+it('routes Base readers to the same wallet and block with Base-specific Aave v4 deployments', async () => {
   rpc.chainId = 8453;
   const result = await getPortfolio(wallet, 'base');
   expect(result.chain).toBe('Base');
   expect(readPendle).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'base');
-  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'morpho', 'compound', 'fluid', 'euler', 'spark']);
+  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark']);
   for (const reader of [readers.aave, readers.compound, readers.fluid, readers.euler]) expect(reader).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'base');
   expect(readers.morpho).toHaveBeenCalledWith(expect.anything(), wallet, 456n, undefined, 'base');
-  expect(readers.aaveV4).not.toHaveBeenCalled();
+  expect(readers.aaveV4).toHaveBeenCalledWith(expect.anything(), wallet, 456n, expect.objectContaining({spokes: [{label: 'MAG7', address: '0x17905Db0e4A3514467539956c084180616AE7B8D'}], coverage: expect.stringContaining('Base:')}));
 });
 
 it('routes BSC Aave, Fluid, Euler and Pendle reads to the same BSC block', async () => {

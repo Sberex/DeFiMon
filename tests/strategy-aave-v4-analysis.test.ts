@@ -24,8 +24,17 @@ it('verifies all Aave v4 exposures before matching rewards, then returns only th
  const market=strategyMarket({protocol:'Aave v4',market:position.marketAddress!,supplyAsset:{address:position.assets[0].address,name:'USDe',category:'Stablecoin',intrinsicApr:0},borrowAsset:{address:position.assets[1].address,name:'USDT',category:'Stablecoin'}});
  const index={block:123n,checkedAt:new Date().toISOString(),decimals:6,candidates:[]};
  const result=await analyseStrategyBorrower(market,{address:f.p.address,account:f.p.address,rawBorrowed:9000000000n},index,new AbortController().signal);
- expect(readAaveV4).toHaveBeenCalledWith(expect.anything(),f.p.address,123n);
+ expect(readAaveV4).toHaveBeenCalledWith(expect.anything(),f.p.address,123n,expect.objectContaining({coverage:expect.stringContaining('Ethereum:')}));
  expect(result.protocols[0].positions).toHaveLength(1);
  expect(result.protocols[0].positions[0].assets[0].merklSupplyRate?.apr).toBeCloseTo(.0525*.75);
  expect(result.protocols[0]).toMatchObject({status:'partial',balanceDiscoveryComplete:false});
+});
+
+it.each(['base','arc'] as const)('uses %s deployment when analysing its Aave v4 borrower',async network=>{
+ const {aaveV4Deployment}=await import('../server/deployments/aave-v4');
+ const f=v4LendingFixture(),p=f.p.protocols[0].positions[0];
+ state.protocol=f.p.protocols[0];state.rewards=rewards();state.rewards.opportunities=[];
+ const market=strategyMarket({network,protocol:'Aave v4',market:p.marketAddress!,supplyAsset:{address:p.assets[0].address,name:'USDe',category:'Stablecoin',intrinsicApr:0},borrowAsset:{address:p.assets[1].address,name:'USDT',category:'Stablecoin'}});
+ await analyseStrategyBorrower(market,{address:f.p.address,account:f.p.address,rawBorrowed:9000000000n},{block:123n,checkedAt:new Date().toISOString(),decimals:6,candidates:[]},new AbortController().signal);
+ expect(readAaveV4).toHaveBeenLastCalledWith(expect.anything(),f.p.address,123n,aaveV4Deployment(network));
 });

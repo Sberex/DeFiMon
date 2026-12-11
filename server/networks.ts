@@ -91,7 +91,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       dex: '0x11D80CfF056Cef4F9E6d23da8672fE9873e5cC07',
       lending: '0x48D32f49aFeAEC7AE66ad7B9264f446fc11a1569',
     },
-    protocolIds: ['aave-v3', 'morpho', 'compound', 'fluid', 'euler', 'spark'],
+    protocolIds: ['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark'],
     // compound-finance/comet@f766f515, deployments/base/*/roots.json.
     compoundMarkets: [
       {

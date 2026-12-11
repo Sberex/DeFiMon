@@ -171,24 +171,21 @@ export const AAVE_V4_ARC_TOKENIZATION_SPOKES = [
     address: '0xe8B890fea6e1E3915A337eD3136487F2f4f7e59D',
   },
 ] as const;
-export function aaveV4Deployment(
-  network: import('../../src/types.js').NetworkId,
-) {
-  const spokes =
-    network === 'arc'
-      ? AAVE_V4_ARC_SPOKES
-      : network === 'ethereum'
-        ? AAVE_V4_SPOKES
-        : [];
-  const tokenizations =
-    network === 'arc'
-      ? AAVE_V4_ARC_TOKENIZATION_SPOKES
-      : network === 'ethereum'
-        ? AAVE_V4_TOKENIZATION_SPOKES
-        : [];
-  return {
-    spokes,
-    tokenizations,
-    coverage: `${network === 'arc' ? 'Arc' : 'Ethereum'}: ${spokes.length} verified Aave v4 lending Spokes and ${tokenizations.length} tokenized-deposit contracts. Direct holdings only.`,
+// bgd-labs/aave-address-book@967c772c19c63c8728c2a3bcf34f6bd5b0ff9abe, src/AaveV4Base.sol.
+// Excludes the treasury Spoke; lending and tokenization use separate contracts.
+export const AAVE_V4_BASE_SPOKES = [
+  { label: 'MAG7', address: '0x17905Db0e4A3514467539956c084180616AE7B8D' },
+] as const;
+export const AAVE_V4_BASE_TOKENIZATION_SPOKES = [
+  { label: 'EQUITIES USDC', address: '0x7081CE7EB1282c53CF38EA9B622f6269cb8FeFDc' },
+] as const;
+export function aaveV4Deployment(network: import('../../src/types.js').NetworkId) {
+  const deployments = {
+    ethereum: { name: 'Ethereum', spokes: AAVE_V4_SPOKES, tokenizations: AAVE_V4_TOKENIZATION_SPOKES },
+    arc: { name: 'Arc', spokes: AAVE_V4_ARC_SPOKES, tokenizations: AAVE_V4_ARC_TOKENIZATION_SPOKES },
+    base: { name: 'Base', spokes: AAVE_V4_BASE_SPOKES, tokenizations: AAVE_V4_BASE_TOKENIZATION_SPOKES },
   };
+  const deployment = deployments[network as keyof typeof deployments];
+  const spokes = deployment?.spokes ?? [], tokenizations = deployment?.tokenizations ?? [];
+  return { spokes, tokenizations, coverage: `${deployment?.name ?? network}: ${spokes.length} verified Aave v4 lending Spokes and ${tokenizations.length} tokenized-deposit contracts. Direct holdings only.` };
 }

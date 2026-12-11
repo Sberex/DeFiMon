@@ -12,7 +12,7 @@ it('groups Ethereum then Plasma for each protocol, retaining each network’s bl
   const calls: string[] = [];
   const result = await getCombinedPortfolio(wallet, async (address, network) => { expect(address).toBe(wallet); calls.push(network); return snapshot(network); });
   expect(calls).toEqual(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad']);
-  expect(result.protocols.map(p => `${p.id}:${p.chain}`)).toEqual(['aave-v3:Ethereum', 'aave-v3:Plasma', 'aave-v3:Arbitrum', 'aave-v3:Base', 'aave-v3:Binance Smart Chain', 'aave-v3:Monad', 'aave-v4:Ethereum', 'aave-v4:Arc', 'morpho:Ethereum', 'morpho:Arbitrum', 'morpho:Base', 'morpho:Arc', 'morpho:Monad', 'compound:Ethereum', 'compound:Arbitrum', 'compound:Base', 'fluid:Ethereum', 'fluid:Plasma', 'fluid:Arbitrum', 'fluid:Base', 'fluid:Binance Smart Chain', 'euler:Ethereum', 'euler:Plasma', 'euler:Arbitrum', 'euler:Base', 'euler:Binance Smart Chain', 'euler:Monad', 'spark:Ethereum', 'spark:Arbitrum', 'spark:Base', 'sky:Ethereum', 'ethena:Ethereum', 'lista:Ethereum', 'lista:Binance Smart Chain', 'curve-llamalend:Ethereum', 'curve-llamalend:Arbitrum']);
+  expect(result.protocols.map(p => `${p.id}:${p.chain}`)).toEqual(['aave-v3:Ethereum', 'aave-v3:Plasma', 'aave-v3:Arbitrum', 'aave-v3:Base', 'aave-v3:Binance Smart Chain', 'aave-v3:Monad', 'aave-v4:Ethereum', 'aave-v4:Base', 'aave-v4:Arc', 'morpho:Ethereum', 'morpho:Arbitrum', 'morpho:Base', 'morpho:Arc', 'morpho:Monad', 'compound:Ethereum', 'compound:Arbitrum', 'compound:Base', 'fluid:Ethereum', 'fluid:Plasma', 'fluid:Arbitrum', 'fluid:Base', 'fluid:Binance Smart Chain', 'euler:Ethereum', 'euler:Plasma', 'euler:Arbitrum', 'euler:Base', 'euler:Binance Smart Chain', 'euler:Monad', 'spark:Ethereum', 'spark:Arbitrum', 'spark:Base', 'sky:Ethereum', 'ethena:Ethereum', 'lista:Ethereum', 'lista:Binance Smart Chain', 'curve-llamalend:Ethereum', 'curve-llamalend:Arbitrum']);
   expect(result.networks?.map(n => [n.chain, n.blockNumber, n.updatedAt])).toEqual([['Ethereum', '101', '2026-11-13T12:00:01Z'], ['Plasma', '202', '2026-11-13T12:00:02Z'], ['Arbitrum', '303', '2026-11-13T12:00:03Z'], ['Base', '303', '2026-11-13T12:00:03Z'], ['Binance Smart Chain', '303', '2026-11-13T12:00:03Z'], ['Arc', '303', '2026-11-13T12:00:03Z'], ['Monad', '303', '2026-11-13T12:00:03Z']]);
   expect(result.blockNumber).toBeNull();
   expect(result.protocols.filter(p => p.id === 'fluid')).toHaveLength(5);
@@ -24,7 +24,7 @@ it('retains the other network when either provider fails, without leaking errors
       if (network === failed) throw new Error('https://provider/private-api-key');
       return snapshot(network);
     });
-    expect(result.protocols).toHaveLength(36);
+    expect(result.protocols).toHaveLength(37);
     const chain = networks[failed].name;
     expect(result.networks?.find(n => n.chain === chain)).toMatchObject({ status: 'error', blockNumber: null });
     expect(result.protocols.filter(p => p.chain === chain).every(p => p.status === 'error' && p.message?.includes('unknown'))).toBe(true);
@@ -32,10 +32,10 @@ it('retains the other network when either provider fails, without leaking errors
     expect(JSON.stringify(result)).not.toContain('private-api-key');
   }
 });
-it('shows all thirty-six readers as unknown if no network can be read', async () => {
+it('shows all thirty-seven readers as unknown if no network can be read', async () => {
   const result = await getCombinedPortfolio(wallet, async () => { throw new Error('secret'); });
   expect(result.networks?.every(n => n.status === 'error')).toBe(true);
-  expect(result.protocols).toHaveLength(36);
+  expect(result.protocols).toHaveLength(37);
   expect(result.protocols.every(p => p.status === 'error' && p.positions.length === 0)).toBe(true);
   expect(JSON.stringify(result)).not.toContain('secret');
 });

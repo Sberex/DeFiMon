@@ -43,7 +43,8 @@ it('dispatches the configured sUSDai/USDT pair to all supported protocol-network
   } }]));
   const clientFor = (network: string) => ({ getChainId: async () => network === 'base' ? 8453 : network === 'ethereum' ? 1 : network === 'plasma' ? 9745 : 42161, getBlockNumber: async () => 100n } as unknown as ChainClient);
   const result = await searchMarkets([{ id: 'loan', network: 'ethereum', supplied: susdai, borrowed: usdt }], clientFor, sources);
-  expect(result.coverage).toHaveLength(27); expect(reached).toHaveLength(25);
+  expect(result.coverage).toHaveLength(28); expect(reached).toHaveLength(26);
+  expect(reached).toContain('aave-v4:base');
   expect(result.coverage.filter(c=>c.protocol==='Curve LlamaLend'&&c.status==='unsupported')).toHaveLength(2);
   expect(reached).toContain('curve-llamalend:ethereum'); expect(reached).toContain('curve-llamalend:arbitrum');
   expect(reached).toContain('fluid:plasma'); expect(reached).toContain('morpho:arbitrum');

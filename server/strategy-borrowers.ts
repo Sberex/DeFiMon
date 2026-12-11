@@ -15,6 +15,7 @@ import { makeClient } from './rpc.js';
 import { readMorpho } from './adapters/morpho.js';
 import { readFluid } from './adapters/fluid.js';
 import { readAave } from './adapters/aave.js';
+import { aaveV4Deployment } from './deployments/aave-v4.js';
 import { readAaveV4 } from './adapters/aave-v4.js';
 import { readCompound } from './adapters/compound.js';
 import { readEuler } from './adapters/euler.js';
@@ -50,7 +51,7 @@ export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:Borrow
  else if(id==='euler')protocol=await readEuler(client,account,block,m.network);
  else if(id==='compound')protocol=await readCompound(client,account,block,m.network);
  else if(id==='curve-llamalend')protocol=await readCurveLlamalend(client,account,block,m.network);
- else if(id==='aave-v4')protocol=await readAaveV4(client,account,block);
+ else if(id==='aave-v4')protocol=await readAaveV4(client,account,block,aaveV4Deployment(m.network));
  else protocol=await readAave(client,account,block,m.network,m.protocol==='Aave Horizon'?AAVE_HORIZON:m.protocol==='Spark'?{...SPARK_LEND,id:'spark',name:'SparkLend',label:'SparkLend',legacyEMode:true}:undefined);
  const positions=protocol.positions.filter(p=>candidate.positionId?same(p.id,candidate.positionId):same(p.marketAddress??'',m.market)||same(p.id,m.market)||p.id.toLowerCase().endsWith(m.market.toLowerCase()));
  if(positions.length!==1||!positions[0].assets.some(a=>a.borrowed>0&&same(a.address,m.borrowAsset!.address))||!positions[0].assets.some(a=>a.supplied>0&&a.collateral&&same(a.address,m.supplyAsset.address)))throw Error('The ranked position could not be verified in the selected market.');
