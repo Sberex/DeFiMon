@@ -82,6 +82,8 @@ export function updateCookbook(file: CookbookFile, portfolio: Portfolio, options
     const seen = new Set<string>();
     for (const position of protocol.positions) {
       const id = position.id.toLowerCase(); seen.add(id);
+      // A failed placeholder is not a new health assessment or proof of closure.
+      if (protocol.status !== 'ok' && position.assets.length === 0 && position.suppliedUsd === null && position.debtUsd === null && !isBadDebtPosition(protocol.id, position)) continue;
       if (!hasCookbookEligibleHealth(position) || isBadDebtPosition(protocol.id, position)) { positions.delete(id); continue; }
       const net = finite(position.suppliedUsd) && finite(position.debtUsd) ? position.suppliedUsd - position.debtUsd : null;
       const monthly = positionMonthlyInterest(position).nplUsd;

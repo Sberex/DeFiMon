@@ -163,3 +163,11 @@ it('filters legacy snapshots and merged scopes without mutating inputs or removi
     expect(input.wallets[0].scopes[0].positions).toHaveLength(1);
   }
 });
+
+it('retains a previous verified snapshot as unavailable when a partial reader returns an entirely unread placeholder',()=>{
+ const original=snapshot(),saved=updateCookbook(emptyCookbook(),original),failed=snapshot(.2,'2026-11-20T14:00:00.000Z');
+ failed.blockNumber='124';failed.protocols[0].status='partial';
+ Object.assign(failed.protocols[0].positions[0],{assets:[],suppliedUsd:null,debtUsd:null,healthFactor:null,risk:'unknown'});
+ expect(cookbookPositions(updateCookbook(saved,failed))).toMatchObject([{snapshotAt:original.updatedAt,verification:'unavailable',position:{healthFactor:1.5}}]);
+ expect(cookbookPositions(updateCookbook(emptyCookbook(),failed))).toEqual([]);
+});
