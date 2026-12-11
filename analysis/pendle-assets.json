@@ -17,7 +17,7 @@
     },
     {
       "chainId": 8453,
-      "checkedAt": "2026-12-10T06:23:23.152Z"
+      "checkedAt": "2026-12-11T09:10:38.934Z"
     },
     {
       "chainId": 9745,
@@ -27394,6 +27394,86 @@
     {
       "chainId": 8453,
       "pt": {
+        "address": "0x8fd93a272dba4511d5c3a56de9d439f4851ae48e",
+        "chainId": 8453,
+        "symbol": "PT-USDe-31MAY2027",
+        "decimals": 18,
+        "proName": "PT USDe (USDe)"
+      },
+      "yt": {
+        "address": "0x71c82540da319fdb9ede619ffa07ff8cc19b9c83",
+        "chainId": 8453,
+        "symbol": "YT-USDe-31MAY2027",
+        "decimals": 18,
+        "proName": "YT USDe (USDe)"
+      },
+      "sy": {
+        "address": "0x302e6c35012aa00e7df9a0fff02aaffa944629a9",
+        "chainId": 8453,
+        "symbol": "SY-USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "accountingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 8453,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "underlyingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 8453,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "expiry": "2027-05-31T00:00:00.000Z",
+      "address": "0x28509f0eb84602e006217d90b4af9fd26ee6b729"
+    },
+    {
+      "chainId": 8453,
+      "pt": {
+        "address": "0xbe454e51c5ab4af33e966448bb7c14fe2187a8c5",
+        "chainId": 8453,
+        "symbol": "PT-USDe-31AUG2027",
+        "decimals": 18,
+        "proName": "PT USDe (USDe)"
+      },
+      "yt": {
+        "address": "0xa6450981911c7dab9ba040871f690a628433f37d",
+        "chainId": 8453,
+        "symbol": "YT-USDe-31AUG2027",
+        "decimals": 18,
+        "proName": "YT USDe (USDe)"
+      },
+      "sy": {
+        "address": "0xca73dfce8d36cd4d63d5a3378e946b3d8636daff",
+        "chainId": 8453,
+        "symbol": "SY-USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "accountingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 8453,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "underlyingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 8453,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "expiry": "2027-08-31T00:00:00.000Z",
+      "address": "0x2db75c9adcc6fd049f667987bc0b13aa931fb235"
+    },
+    {
+      "chainId": 8453,
+      "pt": {
         "address": "0x2a9e9256e0d1ad0f7f9d7c7248cb7e2f06072deb",
         "chainId": 8453,
         "symbol": "PT-mUSDC-26JUN2025",
@@ -27630,6 +27710,46 @@
       },
       "expiry": "2025-09-25T00:00:00.000Z",
       "address": "0x4eae2e40c6612005214ea919cc7653da853ed409"
+    },
+    {
+      "chainId": 8453,
+      "pt": {
+        "address": "0x065a77445757d6c1baa5441952cb5517a0e20cd7",
+        "chainId": 8453,
+        "symbol": "PT-USDe-28FEB2027",
+        "decimals": 18,
+        "proName": "PT USDe (USDe)"
+      },
+      "yt": {
+        "address": "0xe0c8491bf78e1789f3b1ec8d7a69dbd2983ff025",
+        "chainId": 8453,
+        "symbol": "YT-USDe-28FEB2027",
+        "decimals": 18,
+        "proName": "YT USDe (USDe)"
+      },
+      "sy": {
+        "address": "0x2fd5d7e8cfedb64064a7b80f147d0a3a5b00aa49",
+        "chainId": 8453,
+        "symbol": "SY-USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "accountingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 8453,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "underlyingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 8453,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "expiry": "2027-02-28T00:00:00.000Z",
+      "address": "0x520115fa6fbb5ec0a3b13805cae8c4ff48836fc2"
     },
     {
       "chainId": 8453,
@@ -27990,6 +28110,46 @@
       },
       "expiry": "2025-05-29T00:00:00.000Z",
       "address": "0x727cebacfb10ffd353fc221d06a862b437ec1735"
+    },
+    {
+      "chainId": 8453,
+      "pt": {
+        "address": "0x24f040ef66f15eab886f29accb3f0e3673fe7507",
+        "chainId": 8453,
+        "symbol": "PT-USDe-30NOV2027",
+        "decimals": 18,
+        "proName": "PT USDe (USDe)"
+      },
+      "yt": {
+        "address": "0xda55e24f67ba2f2a21a5755d9ca062cc33752d58",
+        "chainId": 8453,
+        "symbol": "YT-USDe-30NOV2027",
+        "decimals": 18,
+        "proName": "YT USDe (USDe)"
+      },
+      "sy": {
+        "address": "0xc1b5c7ad9c6e9e09aa90b0fb1540438390e1c444",
+        "chainId": 8453,
+        "symbol": "SY-USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "accountingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 8453,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "underlyingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 8453,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "expiry": "2027-11-30T00:00:00.000Z",
+      "address": "0x7a1770251b62622b39037e097d8b3bcff7bb2a83"
     },
     {
       "chainId": 8453,
