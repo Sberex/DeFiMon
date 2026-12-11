@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import { expandTargets, readAaveMarkets, readCompoundMarkets } from '../server/market-readers';
 import { searchMarkets } from '../server/market-search';
 import type { ChainClient } from '../server/rpc';
+import { marketProtocolIds } from '../server/networks';
+import { CURVE_FACTORIES } from '../server/deployments/curve-llamalend';
 const supply = '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', borrow = '0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f';
 const targets = expandTargets([{ id: 'loan', network: 'ethereum', supplied: supply, borrowed: borrow }], 'ethereum');
 it('Aave reads pair reserve rates at one block and excludes paused, frozen and isolation-ineligible reserves', async () => {
@@ -42,9 +44,13 @@ it('Compound matches only base-token borrowing against configured collateral, no
 it('isolates unavailable sources and networks while retaining verified alternatives with explicit coverage', async () => {
   const clientFor = (network: string) => ({ getChainId: async () => network === 'ethereum' ? 1 : network === 'plasma' ? 9745 : 42161, getBlockNumber: async () => 100n } as unknown as ChainClient);
   const sources = Object.fromEntries(['aave-v3', 'aave-v4', 'compound', 'fluid', 'morpho', 'euler', 'spark', 'lista', 'curve-llamalend'].map(id => [id, { name: id, read: async () => { if (id === 'morpho') throw new Error('private-provider-key'); return []; } }]));
-  const result = await searchMarkets([{ id: 'loan', network: 'ethereum', supplied: supply, borrowed: borrow }], clientFor, sources);
-  expect(result.coverage).toHaveLength(20);
-  expect(result.coverage.filter(c => c.status === 'error')).toHaveLength(5);
+  // Keep this isolation test independent of live token catalogs and newly merged chain identities.
+  const chains = ['ethereum', 'plasma', 'arbitrum', 'base'] as const;
+  const discover = async () => ({ matches: { supply: Object.fromEntries(chains.map(n => [n, supply])), borrow: Object.fromEntries(chains.map(n => [n, borrow])) }, reports: [] });
+  const result = await searchMarkets([{ id: 'loan', network: 'ethereum', supplied: supply, borrowed: borrow }], clientFor, sources, discover);
+  const expected = chains.reduce((n, chain) => n + marketProtocolIds(chain).length + (CURVE_FACTORIES[chain].length ? 0 : 1), 0);
+  expect(result.coverage).toHaveLength(expected);
+  expect(result.coverage.filter(c => c.status === 'error')).toHaveLength(marketProtocolIds('base').length + chains.filter(n => n !== 'base' && marketProtocolIds(n).includes('morpho')).length);
   expect(JSON.stringify(result)).not.toContain('private-provider-key');
 });
 

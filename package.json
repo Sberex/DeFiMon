@@ -33,6 +33,7 @@
     "check:lido-apr": "tsx scripts/check-lido-apr.ts",
     "check:spark": "tsx scripts/check-spark.ts",
     "check:sky": "tsx scripts/check-sky.ts",
+    "check:ethena": "tsx scripts/check-ethena.ts",
     "refresh:cookbook": "tsx scripts/refresh-cookbook.ts",
     "check:monad": "tsx scripts/check-network.ts monad",
     "check:bsc": "tsx scripts/check-network.ts bsc",

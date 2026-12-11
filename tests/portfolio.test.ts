@@ -4,9 +4,10 @@ vi.mock('../server/pendle', async importOriginal => ({ ...await importOriginal<t
 vi.mock('../server/uniswap/reader', () => ({ readUniswap: vi.fn(async () => []), unavailableUniswap: () => [] }));
 import { beforeEach, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => ({ chainId: 1 }));
-const readers = vi.hoisted(() => ({ curve: vi.fn(), aave: vi.fn(), aaveV4: vi.fn(), morpho: vi.fn(), compound: vi.fn(), fluid: vi.fn(), euler: vi.fn(), spark: vi.fn(), sky: vi.fn(), lista: vi.fn() }));
+const readers = vi.hoisted(() => ({ curve: vi.fn(), aave: vi.fn(), aaveV4: vi.fn(), morpho: vi.fn(), compound: vi.fn(), fluid: vi.fn(), euler: vi.fn(), spark: vi.fn(), sky: vi.fn(), ethena: vi.fn(), lista: vi.fn() }));
 vi.mock('../server/rpc', () => ({ makeClient: () => ({ getChainId: async () => rpc.chainId, getBlockNumber: async () => 456n }) }));
 vi.mock('../server/wallet', () => ({ readWallet: async (_client: unknown, _wallet: unknown, _block: unknown, network: string) => ({ chain: network === 'arbitrum' ? 'Arbitrum' : network === 'plasma' ? 'Plasma' : 'Ethereum', status: 'ok', tokens: [], pricedValueUsd: 0, unpricedCount: 0, coverage: 'test' }), unavailableWallet: () => ({ status: 'error' }) }));
+vi.mock('../server/adapters/ethena', () => ({ readEthena: readers.ethena }));
 vi.mock('../server/adapters/sky', () => ({ readSky: readers.sky }));
 vi.mock('../server/adapters/spark', async importOriginal => ({ ...await importOriginal<typeof import('../server/adapters/spark')>(), readSpark: readers.spark }));
 vi.mock('../server/adapters/curve-llamalend', () => ({ readCurveLlamalend: readers.curve }));
@@ -25,6 +26,7 @@ beforeEach(() => {
   rpc.chainId = 1;
   readers.curve.mockReset().mockResolvedValue({ id:'curve-llamalend',name:'Curve LlamaLend',status:'ok',positions:[] });
   readers.lista.mockReset().mockResolvedValue({ id: 'lista', name: 'Lista DAO', status: 'ok', positions: [] });
+  readers.ethena.mockReset().mockResolvedValue({ id:'ethena',name:'Ethena',status:'ok',positions:[] });
   readers.sky.mockReset().mockResolvedValue({ id: 'sky', name: 'Sky', status: 'ok', positions: [] });
   readers.spark.mockReset().mockResolvedValue({ id: 'spark', name: 'Spark', status: 'ok', positions: [] });
   readers.aave.mockReset().mockResolvedValue({ id: 'aave-v3', name: 'Aave v3', status: 'ok', positions: [] });
@@ -38,9 +40,10 @@ it('includes the live Fluid reader at the same wallet and block as other protoco
   const result = await getPortfolio(wallet);
   expect(readers.curve).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readers.fluid).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
+  expect(readers.ethena).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readers.sky).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readPendle).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
-  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'sky', 'lista', 'curve-llamalend']);
+  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'sky', 'ethena', 'lista', 'curve-llamalend']);
   expect(result.protocols.find(p => p.id === 'fluid')?.status).toBe('ok');
   expect(result.protocols.filter(p => p.status === 'not-integrated')).toHaveLength(0);
   expect(readers.aaveV4).toHaveBeenCalledWith(expect.anything(), wallet, 456n, expect.objectContaining({spokes:expect.any(Array),tokenizations:expect.any(Array)}));
@@ -148,4 +151,12 @@ it('isolates Curve failures while retaining verified positions from other protoc
   expect(result.protocols.find(p => p.id === 'curve-llamalend')?.status).toBe('error');
   expect(result.protocols.find(p => p.id === 'fluid')?.status).toBe('ok');
   expect(JSON.stringify(result)).not.toContain('private-curve-provider-key');
+});
+
+it('isolates Ethena discovery failure while preserving other protocol balances', async () => {
+  readers.ethena.mockRejectedValueOnce(new Error('private-ethena-provider-key'));
+  const result = await getPortfolio(wallet);
+  expect(result.protocols.find(p => p.id === 'ethena')).toMatchObject({ status: 'error', positions: [] });
+  expect(result.protocols.find(p => p.id === 'aave-v3')?.status).toBe('ok');
+  expect(JSON.stringify(result)).not.toContain('private-ethena-provider-key');
 });

@@ -1,3 +1,5 @@
+import { readEthena } from './adapters/ethena.js';
+import { ETHENA_COVERAGE } from './deployments/ethena.js';
 import { readSky } from './adapters/sky.js';
 import { SKY_COVERAGE } from './deployments/sky.js';
 import { readUniswap, unavailableUniswap } from './uniswap/reader.js';
@@ -105,6 +107,7 @@ export async function getPortfolio(
         () => readAaveV3Markets(client, address, blockNumber, network),
         failure,
       ),
+    ethena: () => isolateProtocol('ethena', 'Ethena', ETHENA_COVERAGE, () => readEthena(client, address, blockNumber, network), failure),
     sky: () => isolateProtocol('sky', 'Sky', SKY_COVERAGE, () => readSky(client, address, blockNumber, network), failure),
     spark: () =>
       isolateProtocol(
@@ -241,6 +244,7 @@ export async function getCombinedPortfolio(
     ['euler', 'Euler'],
     ['spark', 'Spark'],
     ['sky', 'Sky'],
+    ['ethena', 'Ethena'],
     ['lista', 'Lista DAO'],
     ['curve-llamalend', CURVE_NAME],
   ];

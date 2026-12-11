@@ -2932,3 +2932,19 @@ test('collapses only checked empty Merkl networks and keeps small rewards and in
  const summary=section.locator('.merkl-empty-networks > summary');await expect(summary).toHaveText('Checked networks with no rewards (2)');await summary.click();
  await expect(section.locator('[data-chain="Ethereum"]')).toBeVisible();await expect(section.locator('[data-chain="Base"]')).toBeVisible();await summary.click();await expect(section.locator('[data-chain="Base"]')).toBeHidden();
 });
+
+test('Ethena locked sENA is displayed as ENA farming and counted once in wallet and network Net value',async({page})=>{
+ const fixture=structuredClone(example),ena='0x57e114b691db790c35207b2e685d4a43181e6061',sena='0x8be3460a480c80728a8c4d7a5d5303c85ba7b3b9',locker='0x8707f238936c12c309bfc2b9959c35828acfc512';
+ fixture.address='0x523b27014b865c4d8f3dac9c6e3b1bad13d22b87';
+ fixture.protocols=[{id:'ethena',name:'Ethena',chain:'Ethereum',status:'ok',balanceDiscoveryComplete:true,coverage:'Ethereum ENA/USDe staking and canonical locks',positions:[{id:'ethena-locked-sena',label:'ENA farming · locked sENA',marketAddress:locker,depositOnly:true,suppliedUsd:574399.89497,debtUsd:0,healthFactor:null,risk:'no-debt',assets:[{address:ena,symbol:'ENA',supplied:5743998.9497,borrowed:0,priceUsd:.1,collateral:false,liquidationThreshold:null,liquidationPriceUsd:null,supplyRate:{apr:0,note:'No active sENA reward vesting at this block.'}}],notes:['Locked sENA shares are converted to underlying ENA once.']}]}];
+ fixture.wallets=[{chain:'Ethereum',status:'ok',pricedValueUsd:1,unpricedCount:0,interestDiscoveryComplete:true,coverage:'Wallet-held tokens only; receipt values belong to Ethena.',tokens:[{address:ena,symbol:'ENA',balance:10,priceUsd:.1,valueUsd:1},{address:sena,symbol:'sENA',balance:1,priceUsd:null,valueUsd:null,excludedReason:'Ethena receipt shares represented in the protocol.'}]}];
+ await page.route('**/api/portfolio/*',r=>r.fulfill({json:fixture}));
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet'}).click();
+ const card=page.locator('article.ethena');await expect(card.getByRole('heading',{name:'Ethena · Ethereum'})).toBeVisible();
+ await expect(card.getByRole('heading',{name:'ENA farming · locked sENA'})).toBeVisible();
+ await expect(card.getByText('Checked',{exact:true})).toBeVisible();await expect(card.locator('tbody tr').first()).toContainText('5,744,000');
+ await expect(card.locator('a[href="https://app.ethena.fi/overview"]').first()).toBeVisible();
+ await expect(page.locator('.summary.primary strong')).toHaveText('$574,400.89');
+ await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('$574,400.89');
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

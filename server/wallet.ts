@@ -1,3 +1,4 @@
+import { ethenaReceiptTokens } from './deployments/ethena.js';
 import { skyReceiptTokens } from './deployments/sky.js';
 import { listaDeployments, listaLegacyVaults } from './deployments/lista.js';
 import { morphoFactoryAbi } from './abis/morpho.js';
@@ -150,6 +151,7 @@ export async function readWallet(
     [
       ...excludedLiquidityTokens.map(address => address.toLowerCase()),
       ...skyReceiptTokens(network).map(address => address.toLowerCase()),
+      ...ethenaReceiptTokens(network).map(address => address.toLowerCase()),
       ...[...sparkVaults[network], ...(listaLegacyVaults[network] ?? [])].map(v => v.address.toLowerCase()),
     ],
   );

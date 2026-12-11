@@ -12,6 +12,7 @@ export function positionLinks(protocol: string, chain: ChainName, position: Posi
     const url = `https://www.curve.finance/lend/${network}/markets/${controller}`;
     return position.depositOnly ? [{ label: 'Vault contract', address: position.marketAddress, url: `${url}/vault` }, { label: 'Market controller', address: controller, url }] : [{ label: 'Market controller', address: controller, url }];
   }
+  if (protocol === 'ethena' && chain === 'Ethereum' && contract(position.marketAddress)) return [{ label: 'Manage / withdraw on Ethena', address: position.marketAddress, url: 'https://app.ethena.fi/overview' }];
   if (protocol === 'sky' && contract(position.marketAddress)) return [{ label: 'Sky earn contract', address: position.marketAddress, url: 'https://app.sky.money/earn' }];
   if (protocol === 'lista') {
     const vault = !!position.vault || position.id.startsWith('lista-vault-');
