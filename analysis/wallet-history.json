@@ -159,6 +159,16 @@
             "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9": 49
           },
           "updatedAt": "2026-12-07T12:59:46.157Z"
+        },
+        {
+          "network": "ethereum",
+          "protocol": "compound",
+          "positionId": "0xc3d688B66703497DAA19211EEdff47f25384cdc3",
+          "pricesUsd": {
+            "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf": 21900,
+            "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984": 1.49
+          },
+          "updatedAt": "2026-12-11T09:12:54.891Z"
         }
       ],
       "alerts": [
