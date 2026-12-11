@@ -229,18 +229,21 @@
     "monad": "0x10aeaf63194db8d453d4d85a06e5efe1dd0b5417",
     "ethereum": "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
     "arbitrum": "0x5979D7b546E38E414F7E9822514be443A4800529",
-    "_category": "Other"
+    "_category": "Other",
+    "base": "0xc1cba3fcea344f92d9239c08c0568f6f2f0ee452"
   },
   "WBTC": {
     "ethereum": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
     "arbitrum": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
-    "_category": "Other"
+    "_category": "Other",
+    "monad": "0x0555e30da8f98308edb960aa94c0db47230d2b9c"
   },
   "cbBTC": {
     "monad": "0xd18b7ec58cdf4876f6afebd3ed1730e4ce10414b",
     "ethereum": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
     "arbitrum": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
-    "_category": "Other"
+    "_category": "Other",
+    "base": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
   },
   "UNI": {
     "ethereum": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
@@ -12295,17 +12298,14 @@
     "_category": "Other",
     "base": "0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c"
   },
-  "cbBTC#base-cbb7c000": {
-    "_category": "Other",
-    "base": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
-  },
   "cbDOGE": {
     "_category": "Other",
     "base": "0xcbd06e5a2b0c65597161de254aa074e489deb510"
   },
   "cbETH": {
     "_category": "Other",
-    "base": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22"
+    "base": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
+    "ethereum": "0xbe9895146f7af43049ca1c1ae358b0541ea49704"
   },
   "cbHYPE": {
     "_category": "Other",
@@ -12379,10 +12379,6 @@
     "_category": "Other",
     "base": "0xdec933e2392ad908263e70a386fbf34e703ffe8f"
   },
-  "wstETH#base-c1cba3fc": {
-    "_category": "Other",
-    "base": "0xc1cba3fcea344f92d9239c08c0568f6f2f0ee452"
-  },
   "wsuperOETHb": {
     "_category": "Other",
     "base": "0x7fcd174e80f264448ebee8c88a7c4476aaf58ea6"
@@ -12393,7 +12389,8 @@
   },
   "cirBTC": {
     "_category": "Other",
-    "arc": "0x171a4217b86a807a64eb94757db6849fb4bdbaa0"
+    "arc": "0x171a4217b86a807a64eb94757db6849fb4bdbaa0",
+    "ethereum": "0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e"
   },
   "WETH#arc-128cc466": {
     "_category": "Other",
@@ -12502,10 +12499,6 @@
       }
     ]
   },
-  "WBTC#monad-0555e30d": {
-    "_category": "Other",
-    "monad": "0x0555e30da8f98308edb960aa94c0db47230d2b9c"
-  },
   "XAUt0#monad-01bff417": {
     "_category": "Other",
     "monad": "0x01bff41798a0bcf287b996046ca68b395dbc1071"
@@ -12525,14 +12518,6 @@
         "evidence": "https://monadscan.com/address/0x3a2c4aaae6776dc1c31316de559598f2f952e2cb#readContract"
       }
     ]
-  },
-  "cbETH#ethereum-be989514": {
-    "_category": "Other",
-    "ethereum": "0xbe9895146f7af43049ca1c1ae358b0541ea49704"
-  },
-  "cirBTC#ethereum-72dfb2e4": {
-    "_category": "Other",
-    "ethereum": "0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e"
   },
   "osETH": {
     "_category": "Other",
