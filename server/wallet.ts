@@ -1,3 +1,4 @@
+import { lidoLendReceiptTokens } from './deployments/lido-lend.js';
 import { ethenaReceiptTokens } from './deployments/ethena.js';
 import { skyReceiptTokens } from './deployments/sky.js';
 import { listaDeployments, listaLegacyVaults } from './deployments/lista.js';
@@ -150,6 +151,7 @@ export async function readWallet(
   const excluded = new Set<string>(
     [
       ...excludedLiquidityTokens.map(address => address.toLowerCase()),
+      ...lidoLendReceiptTokens(network).map(address => address.toLowerCase()),
       ...skyReceiptTokens(network).map(address => address.toLowerCase()),
       ...ethenaReceiptTokens(network).map(address => address.toLowerCase()),
       ...[...sparkVaults[network], ...(listaLegacyVaults[network] ?? [])].map(v => v.address.toLowerCase()),

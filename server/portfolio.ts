@@ -1,3 +1,5 @@
+import { readLidoLend } from './adapters/lido-lend.js';
+import { LIDO_LEND_COVERAGE } from './deployments/lido-lend.js';
 import { applyProtocolUsdPrices, applyWalletUsdPrices } from './usd-valuation.js';
 import type { MorphoDiscovery } from './morpho-discovery.js';
 import { readEthena } from './adapters/ethena.js';
@@ -86,6 +88,7 @@ export async function getPortfolio(
     );
   const failure = `Could not read this protocol on ${deployment.name}. Its balances are unknown. Check the ${deployment.name} provider connection and try again.`;
   const readers: Record<string, () => Promise<ProtocolResult>> = {
+    'lido-lend': () => isolateProtocol('lido-lend', 'Lido Lend', LIDO_LEND_COVERAGE, () => readLidoLend(client, address, blockNumber, network), failure),
     'curve-llamalend': () =>
       isolateProtocol(
         'curve-llamalend',
@@ -247,6 +250,7 @@ export async function getCombinedPortfolio(
     ['fluid', 'Fluid'],
     ['euler', 'Euler'],
     ['spark', 'Spark'],
+    ['lido-lend', 'Lido Lend'],
     ['sky', 'Sky'],
     ['ethena', 'Ethena'],
     ['lista', 'Lista DAO'],

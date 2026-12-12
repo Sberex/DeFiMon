@@ -137,6 +137,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       'fluid',
       'euler',
       'spark',
+      'lido-lend',
       'sky',
       'ethena',
       'lista',

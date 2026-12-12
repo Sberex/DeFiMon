@@ -48,7 +48,7 @@ const Cookbook = React.lazy(() => import('./Cookbook').then(module => ({ default
 const money = (value: number | null) => value === null ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value);
 const quantity = (value: number) => new Intl.NumberFormat('en-US', { maximumSignificantDigits: 6 }).format(value);
 const riskNames: Record<Risk, string> = { 'no-debt': 'No borrowing', lower: 'Lower risk', watch: 'Watch closely', high: 'High risk', liquidatable: 'Liquidation threshold reached', unknown: 'Risk unavailable' };
-const names = [['aave-v3', 'Aave v3'], ['aave-v4', 'Aave v4'], ['morpho', 'Morpho'], ['compound', 'Compound'], ['fluid', 'Fluid'], ['euler', 'Euler'], ['spark', 'Spark'], ['sky', 'Sky'], ['ethena', 'Ethena'], ['lista', 'Lista DAO'], ['curve-llamalend', 'Curve LlamaLend'], ['uniswap', 'Uniswap v2 / v3 / v4'], ['pendle', 'Pendle']];
+const names = [['aave-v3', 'Aave v3'], ['aave-v4', 'Aave v4'], ['morpho', 'Morpho'], ['compound', 'Compound'], ['fluid', 'Fluid'], ['euler', 'Euler'], ['spark', 'Spark'], ['lido-lend', 'Lido Lend'], ['sky', 'Sky'], ['ethena', 'Ethena'], ['lista', 'Lista DAO'], ['curve-llamalend', 'Curve LlamaLend'], ['uniswap', 'Uniswap v2 / v3 / v4'], ['pendle', 'Pendle']];
 function Arrow() { return <svg className="arrow-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>; }
 function RateView({ quote, active }: { quote?: InterestRate; active: boolean }) {
   if (!active) return <span className="muted">—</span>;

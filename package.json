@@ -33,6 +33,7 @@
     "check:merkl": "tsx scripts/check-merkl.ts",
     "check:pendle": "tsx scripts/check-pendle.ts",
     "check:lido-apr": "tsx scripts/check-lido-apr.ts",
+    "check:lido-lend": "tsx scripts/check-lido-lend.ts",
     "check:spark": "tsx scripts/check-spark.ts",
     "check:sky": "tsx scripts/check-sky.ts",
     "check:ethena": "tsx scripts/check-ethena.ts",

@@ -4,4 +4,4 @@ export interface StrategyBorrowerPage { status: 'ready'; jobId: string; marketId
 export interface StrategyBorrowerLoading { status: 'loading'; jobId: string; marketId: string; progress: string }
 export interface BorrowerCandidate { address: string; account: string; rawBorrowed: bigint; positionId?: string }
 export interface BorrowerIndex { block: bigint; checkedAt: string; decimals: number; candidates: BorrowerCandidate[] }
-export const borrowerProtocolId = (name: string, network: NetworkId) => ({ Morpho:'morpho', Fluid:'fluid', Euler:'euler', Compound:'compound', 'Aave v3':'aave-v3', 'Aave Horizon':'aave-horizon', 'Aave v4':'aave-v4', Spark:'spark', 'Lista DAO':'lista', 'Curve LlamaLend':'curve-llamalend' }[name]);
+export const borrowerProtocolId = (name: string, network: NetworkId) => ({ 'Lido Lend':network==='ethereum'?'lido-lend':undefined, Morpho:'morpho', Fluid:'fluid', Euler:'euler', Compound:'compound', 'Aave v3':'aave-v3', 'Aave Horizon':'aave-horizon', 'Aave v4':'aave-v4', Spark:'spark', 'Lista DAO':'lista', 'Curve LlamaLend':'curve-llamalend' }[name]);

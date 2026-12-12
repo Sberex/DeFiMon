@@ -1,10 +1,11 @@
+vi.mock('../server/adapters/lido-lend', () => ({readLidoLend:readers.lido}));
 vi.mock('../server/pendle-registry', async importOriginal => ({ ...await importOriginal<typeof import('../server/pendle-registry')>(), pendleRegistry: { read: async () => ({ markets: [], pairs: [], catalogs: [], lastRefreshAttemptAt: new Date().toISOString() }) } }));
 vi.mock('../server/pendle-registry-discovery', () => ({ discoverPendleAssets: vi.fn(async () => false) }));
 vi.mock('../server/pendle', async importOriginal => ({ ...await importOriginal<typeof import('../server/pendle')>(), triggerPendleRegistryRefresh: vi.fn(async () => {}) }));
 vi.mock('../server/uniswap/reader', () => ({ readUniswap: vi.fn(async () => []), unavailableUniswap: () => [] }));
 import { beforeEach, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => ({ chainId: 1 }));
-const readers = vi.hoisted(() => ({ curve: vi.fn(), aave: vi.fn(), aaveV4: vi.fn(), morpho: vi.fn(), compound: vi.fn(), fluid: vi.fn(), euler: vi.fn(), spark: vi.fn(), sky: vi.fn(), ethena: vi.fn(), lista: vi.fn() }));
+const readers = vi.hoisted(() => ({ lido: vi.fn(), curve: vi.fn(), aave: vi.fn(), aaveV4: vi.fn(), morpho: vi.fn(), compound: vi.fn(), fluid: vi.fn(), euler: vi.fn(), spark: vi.fn(), sky: vi.fn(), ethena: vi.fn(), lista: vi.fn() }));
 vi.mock('../server/rpc', () => ({ makeClient: () => ({ getChainId: async () => rpc.chainId, getBlockNumber: async () => 456n }) }));
 vi.mock('../server/wallet', () => ({ readWallet: async (_client: unknown, _wallet: unknown, _block: unknown, network: string) => ({ chain: network === 'arbitrum' ? 'Arbitrum' : network === 'plasma' ? 'Plasma' : 'Ethereum', status: 'ok', tokens: [], pricedValueUsd: 0, unpricedCount: 0, coverage: 'test' }), unavailableWallet: () => ({ status: 'error' }) }));
 vi.mock('../server/adapters/ethena', () => ({ readEthena: readers.ethena }));
@@ -24,6 +25,7 @@ import { readPendleHoldings as readPendle } from '../server/pendle-lp';
 const wallet = '0x1111111111111111111111111111111111111111';
 beforeEach(() => {
   rpc.chainId = 1;
+  readers.lido.mockReset().mockResolvedValue({id:"lido-lend",name:"Lido Lend",status:"ok",positions:[]});
   readers.curve.mockReset().mockResolvedValue({ id:'curve-llamalend',name:'Curve LlamaLend',status:'ok',positions:[] });
   readers.lista.mockReset().mockResolvedValue({ id: 'lista', name: 'Lista DAO', status: 'ok', positions: [] });
   readers.ethena.mockReset().mockResolvedValue({ id:'ethena',name:'Ethena',status:'ok',positions:[] });
@@ -38,12 +40,13 @@ beforeEach(() => {
 });
 it('includes the live Fluid reader at the same wallet and block as other protocols', async () => {
   const result = await getPortfolio(wallet);
+  expect(readers.lido).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readers.curve).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readers.fluid).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readers.ethena).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readers.sky).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readPendle).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
-  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'sky', 'ethena', 'lista', 'curve-llamalend']);
+  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'lido-lend', 'sky', 'ethena', 'lista', 'curve-llamalend']);
   expect(result.protocols.find(p => p.id === 'fluid')?.status).toBe('ok');
   expect(result.protocols.filter(p => p.status === 'not-integrated')).toHaveLength(0);
   expect(readers.aaveV4).toHaveBeenCalledWith(expect.anything(), wallet, 456n, expect.objectContaining({spokes:expect.any(Array),tokenizations:expect.any(Array)}));

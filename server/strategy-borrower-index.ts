@@ -1,3 +1,4 @@
+import {LIDO_LEND} from './deployments/lido-lend.js';
 import { decodeEventLog, parseAbi, parseAbiItem, type Address } from 'viem';
 import type { DiscoveryMarket } from '../src/market-discovery.js';
 import type { BorrowerCandidate, BorrowerIndex } from '../src/strategy-borrowers.js';
@@ -146,14 +147,15 @@ export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:strin
    end=start-1n;window*=2n;
   }
  }
- if(['Morpho','Lista DAO'].includes(m.protocol)||m.protocol==='Spark'&&/^0x[\da-f]{64}$/i.test(m.market)){
-  const core=m.protocol==='Lista DAO'?listaDeployments[m.network]?.core:networks[m.network].morphoBlue;if(!core)throw Error('Missing market deployment');
+ if(['Morpho','Lista DAO','Lido Lend'].includes(m.protocol)||m.protocol==='Spark'&&/^0x[\da-f]{64}$/i.test(m.market)){
+  if(m.protocol==='Lido Lend'&&(m.network!=='ethereum'||!same(m.market,LIDO_LEND.id)))throw Error('Unknown Lido Lend market');
+  const core=m.protocol==='Lido Lend'?LIDO_LEND.core:m.protocol==='Lista DAO'?listaDeployments[m.network]?.core:networks[m.network].morphoBlue;if(!core)throw Error('Missing market deployment');
   const {params,state}=await accruedMorphoMarket(client,core,m.market as `0x${string}`,block);
   if(!same(params.loanToken,m.borrowAsset.address)||!same(params.collateralToken,m.supplyAsset.address))throw Error('Market token mismatch');
   if(state.totalBorrowShares===0n)return finish([]);
   let users:string[]=[];
-  if(options.morphoUsers&&m.protocol!=='Lista DAO')try{users=await options.morphoUsers(m.network,m.market);}catch{}
-  if(!users.length&&m.protocol!=='Lista DAO')try{const query=createMorphoQuery(fetch,m.network,new Set());let skip=0,total=-1;
+  if(options.morphoUsers&&!['Lista DAO','Lido Lend'].includes(m.protocol))try{users=await options.morphoUsers(m.network,m.market);}catch{}
+  if(!users.length&&!['Lista DAO','Lido Lend'].includes(m.protocol))try{const query=createMorphoQuery(fetch,m.network,new Set());let skip=0,total=-1;
    do{const data:any=await query(`query {marketPositions(first:1000,skip:${skip},where:{chainId_in:[1],marketUniqueKey_in:["${m.market}"],borrowShares_gte:1}){items{user{address chain{id}} market{uniqueKey:marketId} } pageInfo{count countTotal skip}}}`,{});const page=data.marketPositions;if(!Array.isArray(page?.items)||page.pageInfo.skip!==skip||page.pageInfo.count!==page.items.length||!Number.isSafeInteger(page.pageInfo.countTotal)||total!==-1&&total!==page.pageInfo.countTotal)throw Error();total=page.pageInfo.countTotal;
     for(const row of page.items){if(row.user.chain.id!==networks[m.network].id||!same(row.market.uniqueKey,m.market)||!/^0x[\da-f]{40}$/i.test(row.user.address))throw Error();users.push(row.user.address);}skip+=page.items.length;if(!page.items.length&&skip<total||users.length>50000)throw Error();
    }while(skip<total);
@@ -169,7 +171,7 @@ export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:strin
    const logs=await borrowerLogs(client,core,parseAbiItem('event Borrow(bytes32 indexed id,address caller,address indexed onBehalf,address indexed receiver,uint256 assets,uint256 shares)'),block,{id:m.market},progress,signal);unique=[...new Set(logs.map(l=>String(l.args.onBehalf).toLowerCase()))];states=await positions(unique);
    if(states.reduce((s:bigint,r:any)=>s+r.borrowShares,0n)!==state.totalBorrowShares)throw Error('Borrower index is incomplete at this block.');
   }
-  return finish(unique.map((user,i)=>({address:user,account:user,rawBorrowed:(states[i].borrowShares*(state.totalBorrowAssets+1n)+state.totalBorrowShares+999999n)/(state.totalBorrowShares+1000000n),positionId:`${m.protocol==='Lista DAO'?'lista':'morpho'}-market-${m.market}`})));
+  return finish(unique.map((user,i)=>({address:user,account:user,rawBorrowed:(states[i].borrowShares*(state.totalBorrowAssets+1n)+state.totalBorrowShares+999999n)/(state.totalBorrowShares+1000000n),positionId:`${m.protocol==='Lido Lend'?'lido-lend':m.protocol==='Lista DAO'?'lista':'morpho'}-market-${m.market}`})));
  }
  if(options.inventory&&m.protocol==='Euler'){progress('Checking native vault debt total');if(await read(market,'totalBorrows')===0n)return finish([]);}
  if(m.protocol==='Fluid'){

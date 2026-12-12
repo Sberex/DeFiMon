@@ -1,3 +1,4 @@
+import {readLidoLend} from './adapters/lido-lend.js';
 import { rateNetworkNames } from '../src/networks.js';
 import { savingsGroup } from './savings-rates.js';
 import { configuredTokenRegistry } from './token-registry.js';
@@ -46,6 +47,7 @@ export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:Borrow
  const client=makeClient(m.network,process.env[`${m.network.toUpperCase()}_ARCHIVE_RPC_URL`],signal,{retryCount:2}),account=candidate.account as Address,block=index.block,id=borrowerProtocolId(m.protocol,m.network);if(!id)throw Error('Unknown protocol');
  let protocol;
  if(id==='morpho'||id==='spark'&&/^0x[\da-f]{64}$/i.test(m.market))protocol=await readMorpho(client,account,block,undefined,m.network);
+ else if(id==='lido-lend')protocol=await readLidoLend(client,account,block,m.network);
  else if(id==='lista')protocol=await readLista(client,account,block,m.network);
  else if(id==='fluid')protocol=await readFluid(client,account,block,m.network);
  else if(id==='euler')protocol=await readEuler(client,account,block,m.network);
