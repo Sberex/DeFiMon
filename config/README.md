@@ -13,6 +13,12 @@ Each group keeps the original flat network/address format and adds optional **`_
 
 Stablecoin and savings labels appear in Wallet tokens. Categories are never treated as addresses or cross-chain matches. They do not imply a $1 price or guaranteed yield. Supplied Savings stablecoin assets request a verified 30-day intrinsic rate; that separately identified component enters Supply APR and NPL when available. Missing history makes the affected interest unknown, rather than zero. Balances retain actual market-price checks. USDY, Venus vBUSD and Gate GUSD are marked Savings stablecoin, while Aegis YUSD, Electronic eUSD, Falcon USDf and USDD remain Stablecoin, per user confirmation. Gate GUSD and Gemini GUSD have different identities despite sharing a ticker; `GUSD#3306` is Gemini's Stablecoin.
 
+## Pegs
+
+An optional **`_peg`** field names the asset whose value a group tracks one-to-one. The only accepted value is `"BTC"`. It is a label: it never acts as a contract match and never sets a price, so balances are still valued from verified oracles.
+
+`"_peg": "BTC"` is set on wrapped, bridged and liquid-staked BTC tokens that redeem 1:1 for BTC: WBTC, cbBTC, cirBTC (Circle), kBTC (Kraken), BGBTC (Bitget), tBTC (Threshold), LBTC (Lombard), uniBTC (Bedrock), EBTC and avBTC (Avant). Tokens were identified by their configured contracts and recorded source names, not by ticker. Yield-bearing BTC vault shares whose price rises against BTC (savBTC, avBTCx, mHyperBTC, aHyperBTC, Ultra_BTC, v-wmtWBTC, yoBTC, wsBTCD) are not tagged until the owner decides how to classify them. BTCUSD (a USD stablecoin), BTCP, BTCMT and the BITCOIN meme token are not BTC-pegged.
+
 ## CoinMarketCap snapshot
 
 The 2026-11-16 import checked **exactly CoinMarketCap ranks 1–1000 by market capitalization**, then retained **801 ranked assets** with verified nonzero 20-byte EVM mainnet contract addresses. It does not pretend that all 1,000 ranked assets are EVM tokens. Native-only assets, non-EVM addresses, testnets and unverifiable chain metadata are excluded from the import. Pre-existing manual groups and their exact addresses were preserved. The original import produced **809 groups and 2,044 contracts across 120 EVM chain keys**, including explicit savings examples that are not necessarily in CMC's circulating-cap ranking.

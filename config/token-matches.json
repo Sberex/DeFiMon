@@ -1529,6 +1529,7 @@
     "ethereum": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
     "arbitrum": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
     "_category": "Other",
+    "_peg": "BTC",
     "monad": "0x0555e30da8f98308edb960aa94c0db47230d2b9c",
     "_priceOracles": [
       {
@@ -1646,6 +1647,7 @@
     "ethereum": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
     "arbitrum": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
     "_category": "Other",
+    "_peg": "BTC",
     "base": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
     "_priceOracles": [
       {
@@ -14720,6 +14722,7 @@
   },
   "BGBTC": {
     "_category": "Other",
+    "_peg": "BTC",
     "ethereum": "0x0520930f21b14cafac7a27b102487bee7138a017"
   },
   "JPYC": {
@@ -15188,6 +15191,7 @@
   },
   "EBTC": {
     "_category": "Other",
+    "_peg": "BTC",
     "monad": "0xd691b0afed67f96cec28ab6308cbe5b2c103b7e9"
   },
   "USDU": {
@@ -21201,6 +21205,7 @@
   },
   "avBTC": {
     "_category": "Other",
+    "_peg": "BTC",
     "avalanche": "0xfd2c2a98009d0cbed715882036e43d26c4289053",
     "ethereum": "0x84d797c33708e5bdbfdb73481530dcf8c03ec17e",
     "linea": "0x2d4c0d9742cd0f11b3627f103a3ddd9c8ae341b6"
@@ -21354,6 +21359,7 @@
   },
   "kBTC": {
     "_category": "Other",
+    "_peg": "BTC",
     "ethereum": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
     "unichain": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
     "optimism": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
@@ -21361,6 +21367,7 @@
   },
   "LBTC": {
     "_category": "Other",
+    "_peg": "BTC",
     "ethereum": "0x8236a87084f8b84306f72007f36f2618a5634494",
     "katana": "0xecac9c5f704e954931349da37f60e39f515c11c1",
     "stable": "0xecac9c5f704e954931349da37f60e39f515c11c1",
@@ -21890,6 +21897,7 @@
   },
   "tBTC": {
     "_category": "Other",
+    "_peg": "BTC",
     "ethereum": "0x18084fba666a33d37592fa2633fd49a74dd93a88",
     "polygon": "0x236aa50979d5f3de3bd1eeb40e81137f22ab794b",
     "optimism": "0x6c84a8f1c29108f47a79964b5fe888d4f4d0de40",
@@ -23233,6 +23241,7 @@
   },
   "uniBTC": {
     "_category": "Other",
+    "_peg": "BTC",
     "base": "0x93919784c523f39cacaa98ee0a9d96c3f32b593e"
   },
   "wbCOIN": {
@@ -23249,6 +23258,7 @@
   },
   "cirBTC": {
     "_category": "Other",
+    "_peg": "BTC",
     "arc": "0x171a4217b86a807a64eb94757db6849fb4bdbaa0",
     "ethereum": "0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e"
   },
