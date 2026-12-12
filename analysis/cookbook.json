@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-12T15:29:34.038Z",
+  "updatedAt": "2026-12-12T17:05:42.535Z",
   "wallets": [
     {
       "address": "0x010b23b2f2a5f6bc4ce0c68a5f65c248c1129831",
@@ -12254,8 +12254,8 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-12T15:29:34.038Z",
-          "blockNumber": "26615053",
+          "checkedAt": "2026-12-12T17:05:42.535Z",
+          "blockNumber": "26615537",
           "complete": true,
           "positions": []
         },
@@ -12263,8 +12263,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-12T15:29:34.038Z",
-          "blockNumber": "26615053",
+          "checkedAt": "2026-12-12T17:05:42.535Z",
+          "blockNumber": "26615537",
           "complete": true,
           "positions": []
         },
@@ -12272,8 +12272,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-12T15:29:34.038Z",
-          "blockNumber": "26615053",
+          "checkedAt": "2026-12-12T17:05:42.535Z",
+          "blockNumber": "26615537",
           "complete": true,
           "positions": []
         },
