@@ -165,7 +165,7 @@ test('shows clearly labeled example positions and partial protocol coverage', as
   await expect(page.getByRole('heading', { name: /Know where/ })).toBeVisible();
   await page.getByRole('button', { name: /Explore an example/ }).click();
   await expect(page.getByText(/Example only — all balances/)).toBeVisible();
-  await expect(page.getByText('$47,000.00', { exact: true })).toBeVisible();
+  await expect(page.getByText('$47,109.50', { exact: true })).toBeVisible();
   await expect(page.getByText('Not connected', { exact: true })).toHaveCount(0);
   await expect(page.getByText('$2,117.65', { exact: true })).toBeVisible();
   await page.screenshot({ path: '/tmp/defimon-desktop.png', fullPage: true });
@@ -449,7 +449,7 @@ test('adds wallet tokens to net value and groups them Ethereum then Plasma', asy
   await expect(ethereum.getByText('ETH', { exact: true })).toBeVisible();
   await expect(ethereum.getByText('$6,000.00', { exact: true })).toBeVisible();
   await expect(plasma.getByText('XPL', { exact: true })).toBeVisible();
-  await expect(page.locator('.summary.primary strong')).toHaveText('$47,000.00');
+  await expect(page.locator('.summary.primary strong')).toHaveText('$47,109.50');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(plasma.getByText('XPL', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -766,7 +766,7 @@ test('shows Fluid NPL separately for each vault and lending deposit, and keeps u
   await expect(total.getByText(/Unknown components are excluded/)).toBeVisible();
 });
 
-test('shows Merkl unclaimed and pending balances by network without changing net value or NPL', async ({ page }) => {
+test('adds Merkl unclaimed and pending balances to net value without changing monthly NPL', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Explore an example/ }).click();
   const section = page.getByRole('region', { name: 'Merkl rewards', exact: true });
@@ -776,7 +776,9 @@ test('shows Merkl unclaimed and pending balances by network without changing net
   await expect(eth.locator('tbody tr').first().locator('td').nth(1)).toHaveText('1.5');
   await expect(eth.locator('tbody tr').first().locator('td').nth(2)).toHaveText('0.2');
   await expect(eth.getByText('$75.00', { exact: true })).toBeVisible();
-  await expect(page.locator('.summary.primary strong')).toHaveText('$47,000.00');
+  await expect(page.locator('.summary.primary')).toContainText('Unclaimed $95.00 · Pending $14.50');
+  await expect(page.getByRole('region', { name: 'Networks breakdown' })).toContainText('$38,085.00');
+  await expect(page.locator('.summary.primary strong')).toHaveText('$47,109.50');
   await expect(page.getByRole('region', { name: 'Total monthly NPL', exact: true }).locator('strong')).toHaveText('≈ -$4.35');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -3016,4 +3018,34 @@ test('Avalanche holdings enter wallet and network totals and Avalanche can be se
  await expect.poll(()=>requests.some(url=>new URL(url).searchParams.get('tokens')?.toLowerCase().includes('avalanche:0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e'))).toBe(true);
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.screenshot({path:'/tmp/defimon-avalanche/dashboard-mobile.png',fullPage:true});
+});
+
+test('includes known Merkl rewards once on refresh and excludes another wallet’s reward response', async ({ page }) => {
+  let reads = 0;
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: example }));
+  await page.route('**/api/rewards/*', route => {
+    reads++;
+    return route.fulfill({ json: {
+      address: reads < 3 ? example.address : '0x2222222222222222222222222222222222222222',
+      updatedAt: new Date().toISOString(), status: 'partial', networks: [{
+        chain: 'Ethereum', status: 'partial', unclaimedUsd: null, pendingUsd: null,
+        rewards: [{ address: '0x3333333333333333333333333333333333333333', symbol: 'TEST', decimals: 18,
+          unclaimed: 100, pending: 2, unclaimedRaw: '100000000000000000000', pendingRaw: '2000000000000000000',
+          priceUsd: null, unclaimedUsd: 100, pendingUsd: null }]
+      }]
+    } });
+  });
+  await page.goto('/');
+  await page.getByLabel('Wallet address', { exact: true }).fill(example.address);
+  await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$31,600.00');
+  await expect(page.locator('.summary.primary')).toContainText('Additional reward value is unknown.');
+  const npl = await page.locator('.total-npl > strong').textContent();
+  await expect(page.getByRole('region', { name: 'Networks breakdown' })).toContainText('$31,600.00');
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$31,600.00');
+  await expect(page.locator('.total-npl > strong')).toHaveText(npl!);
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$31,500.00');
+  expect(reads).toBe(3);
 });
