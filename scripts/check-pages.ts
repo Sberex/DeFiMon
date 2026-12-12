@@ -9,6 +9,7 @@ const liveFixture = structuredClone(combinedExample);
 let tokenIndex = 1;
 for (const protocol of liveFixture.protocols) for (const position of protocol.positions) for (const asset of position.assets) asset.address = `0x${(tokenIndex++).toString(16).padStart(40, '0')}`;
 const basePath = process.env.PAGES_BASE_PATH || '/DeFiMon/';
+const gaId = process.env.PAGES_GA_MEASUREMENT_ID || '';
 const apiOrigin = (process.env.PAGES_API_BASE_URL || '').replace(/\/$/, '');
 const root = resolve('dist');
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff' };
@@ -35,6 +36,10 @@ try {
     if (route.request().url().endsWith('/safety-grades')) return route.fulfill({ json: { schemaVersion: 1, asOfSec: Math.floor(Date.now() / 1000), publicationStatus: 'current', methodologyVersion: '10.57', grades: [{ id: 'usdc-circle', grade: 'A+', score: 87, ratingStatus: 'rated' }] } });
     return route.fulfill({ json: route.request().url().includes('/portfolio/') ? liveFixture : route.request().url().endsWith('/recommendations') ? { alternatives: [], coverage: [], checkedAt: new Date().toISOString() } : { address: combinedExample.address, status: 'ok', networks: [] } });
   });
+  // Analytics: serve an empty stand-in for Google's script so the check sends nothing to Google.
+  const gaScripts: string[] = [];
+  await page.route('https://www.googletagmanager.com/**', route => { gaScripts.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: '' }); });
+  await page.route('https://*.google-analytics.com/**', route => route.abort());
   const url = `http://127.0.0.1:${address.port}${basePath}`;
   await page.goto(url);
   await expect(page.getByRole('heading', { name: /A clear view of your on-chain portfolio/ })).toBeVisible();
@@ -53,8 +58,17 @@ try {
     await expect.poll(() => apiRequests.length).toBe(4);
     expect(apiRequests.every(url => new URL(url).origin === new URL(apiOrigin).origin)).toBe(true);
   }
+  if (gaId) {
+    expect(gaScripts).toEqual([`https://www.googletagmanager.com/gtag/js?id=${gaId}`]);
+    await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Risk Assessment', exact: true }).click();
+    const sent = await page.evaluate(() => JSON.stringify((window as unknown as { dataLayer: IArguments[] }).dataLayer.map(entry => Array.from(entry))));
+    const views = (JSON.parse(sent) as unknown[][]).filter(entry => entry[0] === 'event' && entry[1] === 'page_view').map(entry => entry[2] as { page_location: string; page_title: string });
+    expect(views.map(view => view.page_title)).toContain('DeFiMon · Risk Assessment');
+    expect(views.find(view => view.page_title === 'DeFiMon · Risk Assessment')!.page_location).toContain('section=risk');
+    expect(sent.toLowerCase()).not.toContain(combinedExample.address.toLowerCase().slice(2));
+  } else expect(gaScripts).toEqual([]);
   expect(assets.length).toBeGreaterThan(0);
   expect(assets.every(status => status === 200)).toBe(true);
   expect(errors).toEqual([]);
-  console.log('GitHub Pages artifact passed: configured base-path assets, home link, example, and live API configuration.');
+  console.log(`GitHub Pages artifact passed: configured base-path assets, home link, example, live API configuration${gaId ? ', and wallet-free Analytics page views' : ''}.`);
 } finally { await browser.close(); server.close(); server.closeAllConnections(); }
