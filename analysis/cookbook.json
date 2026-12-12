@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-12T09:36:35.430Z",
+  "updatedAt": "2026-12-12T12:40:21.513Z",
   "wallets": [
     {
       "address": "0x010b23b2f2a5f6bc4ce0c68a5f65c248c1129831",
@@ -12245,8 +12245,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Arbitrum",
-          "checkedAt": "2026-12-11T09:10:25.030Z",
-          "blockNumber": "532310273",
+          "checkedAt": "2026-12-12T12:39:48.674Z",
+          "blockNumber": "532669841",
           "complete": true,
           "positions": []
         },
@@ -12254,8 +12254,8 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-11T09:10:53.733Z",
-          "blockNumber": "26605979",
+          "checkedAt": "2026-12-12T12:40:21.513Z",
+          "blockNumber": "26614207",
           "complete": true,
           "positions": []
         },
@@ -12263,8 +12263,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-11T09:10:53.733Z",
-          "blockNumber": "26605979",
+          "checkedAt": "2026-12-12T12:40:21.513Z",
+          "blockNumber": "26614207",
           "complete": true,
           "positions": []
         },
@@ -12272,8 +12272,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-11T09:10:53.733Z",
-          "blockNumber": "26605979",
+          "checkedAt": "2026-12-12T12:40:21.513Z",
+          "blockNumber": "26614207",
           "complete": true,
           "positions": []
         },
@@ -12281,8 +12281,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-11T09:10:25.030Z",
-          "blockNumber": "40004507",
+          "checkedAt": "2026-12-12T12:39:48.673Z",
+          "blockNumber": "40103470",
           "complete": true,
           "positions": []
         }
