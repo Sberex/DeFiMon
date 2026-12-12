@@ -100,3 +100,23 @@ it('validates Pharos Safety Score metadata without treating its URL as a contrac
     expect(() => parseTokenRegistry({ TOKEN: { ethereum: first, 'Safety Score': invalid } })).toThrow('Safety Score');
   }
 });
+
+it('reads _peg metadata without treating it as a contract match', () => {
+  const input = { WRAPPED: { _category: 'Other', _peg: 'BTC', ethereum: first } };
+  expect(parseTokenRegistry(input).WRAPPED.peg).toBe('BTC');
+  expect(parseTokenRegistry(input).WRAPPED.addresses).toEqual({ ethereum: first });
+  expect(parseTokenMatches(input)).toEqual({ WRAPPED: { ethereum: first } });
+  for (const invalid of [1, null, 'btc', 'ETH', 'USD']) {
+    expect(() => parseTokenRegistry({ TOKEN: { ethereum: first, _peg: invalid } })).toThrow('_peg');
+  }
+});
+
+it('tags configured BTC-pegged groups by contract', () => {
+  const btc = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'BTC').map(([name]) => name).sort();
+  expect(btc).toEqual(['BGBTC', 'EBTC', 'LBTC', 'WBTC', 'avBTC', 'cbBTC', 'cirBTC', 'kBTC', 'tBTC', 'uniBTC'].sort());
+  expect(configuredTokenRegistry.WBTC.addresses.ethereum).toBe('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599');
+  expect(configuredTokenRegistry.cbBTC.addresses.base).toBe('0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf');
+  const savings = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'Savings BTC').map(([name]) => name).sort();
+  expect(savings).toEqual(['Ultra_BTC', 'aHyperBTC', 'avBTCx', 'mHyperBTC', 'savBTC', 'v-wmtWBTC', 'wsBTCD', 'wsBTCD#ethereum-ec1c5a04', 'yoBTC'].sort());
+  expect(parseTokenRegistry({ VAULT: { _peg: 'Savings BTC', ethereum: first } }).VAULT.peg).toBe('Savings BTC');
+});

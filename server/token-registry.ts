@@ -4,9 +4,12 @@ import { isAddress } from 'viem';
 import { parseIntrinsicOracles, type IntrinsicOracle } from './intrinsic-oracles.js';
 import type { NetworkId, TokenCategory } from '../src/types.js';
 export type TokenAddresses = Partial<Record<NetworkId, string>> & Record<string, string | undefined>;
-export interface RegistryToken { category: TokenCategory; addresses: TokenAddresses; intrinsicOracles?: IntrinsicOracle[]; priceOracles?: PriceOracle[]; safetyScore?: string }
+export type TokenPeg = 'BTC' | 'Savings BTC';
+export interface RegistryToken { category: TokenCategory; addresses: TokenAddresses; intrinsicOracles?: IntrinsicOracle[]; priceOracles?: PriceOracle[]; safetyScore?: string; peg?: TokenPeg }
 export type TokenRegistry = Record<string, RegistryToken>;
 const categories = new Set<TokenCategory>(['Other', 'Stablecoin', 'Savings stablecoin']);
+/** `_peg`: `BTC` for tokens worth 1:1 BTC (wrapped BTC); `Savings BTC` for yield-bearing BTC vault shares whose price rises against BTC. Labels only: prices still come from verified oracles. */
+const pegs = new Set<TokenPeg>(['BTC', 'Savings BTC']);
 export const evmChains: Record<string, { chainId: number; name: string }> = JSON.parse(readFileSync(new URL('../config/evm-chains.json', import.meta.url), 'utf8'));
 /** Network names must be explicit EVM registry keys. Categories never act as contract matches. */
 export function parseTokenRegistry(value: unknown): TokenRegistry {
@@ -18,9 +21,11 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
     if (typeof category !== 'string' || !categories.has(category as TokenCategory)) throw new Error(`Invalid _category for ${name}. Use Stablecoin, Savings stablecoin or Other.`);
     const safetyScore = 'Safety Score' in group ? group['Safety Score'] : undefined;
     if (safetyScore !== undefined && (typeof safetyScore !== 'string' || !/^https:\/\/pharos\.watch\/stablecoin\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(safetyScore))) throw new Error(`Invalid Safety Score for ${name}. Use a canonical Pharos stablecoin page URL.`);
+    const peg = '_peg' in group ? group._peg : undefined;
+    if (peg !== undefined && (typeof peg !== 'string' || !pegs.has(peg as TokenPeg))) throw new Error(`Invalid _peg for ${name}. Use BTC or Savings BTC.`);
     const addresses: TokenAddresses = Object.create(null);
     for (const [network, address] of Object.entries(group)) {
-      if (network === '_category' || network === '_intrinsicOracles' || network === '_priceOracles' || network === 'Safety Score') continue;
+      if (network === '_category' || network === '_peg' || network === '_intrinsicOracles' || network === '_priceOracles' || network === 'Safety Score') continue;
       if (!Object.hasOwn(evmChains, network) || typeof address !== 'string' || !isAddress(address, { strict: false }) || /^0x0{40}$/i.test(address) || /^0x[eE]{40}$/.test(address)) throw new Error(`Invalid EVM network or contract address in token-matches.json for ${name}.`);
       const key = `${network}:${address.toLowerCase()}`;
       if (seen.has(key)) throw new Error(`Duplicate network/address in token-matches.json for ${name}. Each contract must belong to only one token group.`);
@@ -29,7 +34,7 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
     if (!Object.keys(addresses).length) throw new Error(`Token ${name} needs at least one EVM contract address.`);
     const intrinsicOracles = '_intrinsicOracles' in group ? parseIntrinsicOracles(group._intrinsicOracles, addresses, name) : undefined;
     const priceOracles = '_priceOracles' in group ? parsePriceOracles(group._priceOracles, name) : undefined;
-    result[name] = { category: category as TokenCategory, addresses, ...(intrinsicOracles ? { intrinsicOracles } : {}), ...(priceOracles ? { priceOracles } : {}), ...(safetyScore ? { safetyScore } : {}) };
+    result[name] = { category: category as TokenCategory, addresses, ...(intrinsicOracles ? { intrinsicOracles } : {}), ...(priceOracles ? { priceOracles } : {}), ...(safetyScore ? { safetyScore } : {}), ...(peg ? { peg: peg as TokenPeg } : {}) };
   }
   return result;
 }
