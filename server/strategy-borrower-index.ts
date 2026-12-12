@@ -67,7 +67,7 @@ export async function v4BorrowerHints(market:Address,reserve:bigint,block:bigint
  }
  return [...users];
 }
-export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:string)=>void,signal:AbortSignal,injectedClient?:ChainClient,injectedLogClient?:ChainClient,hintsFetcher:typeof fetch=fetch,options:{inventory?:boolean;anyAaveMode?:boolean;aaveUsers?:(variableDebt:Address,stableDebt:Address,block:bigint)=>Promise<string[]>}={}):Promise<BorrowerIndex>{
+export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:string)=>void,signal:AbortSignal,injectedClient?:ChainClient,injectedLogClient?:ChainClient,hintsFetcher:typeof fetch=fetch,options:{inventory?:boolean;anyAaveMode?:boolean;hintsOnly?:boolean;morphoUsers?:(network:import('../src/types.js').NetworkId,market:string)=>Promise<string[]>;morphoMoreUsers?:()=>Promise<string[]>;aaveUsers?:(variableDebt:Address,stableDebt:Address,block:bigint)=>Promise<string[]>}={}):Promise<BorrowerIndex>{
  const client=injectedClient??makeClient(m.network,process.env[`${m.network.toUpperCase()}_ARCHIVE_RPC_URL`],signal,{retryCount:2});
  if(!m.borrowAsset)throw Error('This market has no borrowing asset');
  progress(`Verifying ${networks[m.network].name} RPC network`);
@@ -152,15 +152,21 @@ export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:strin
   if(!same(params.loanToken,m.borrowAsset.address)||!same(params.collateralToken,m.supplyAsset.address))throw Error('Market token mismatch');
   if(state.totalBorrowShares===0n)return finish([]);
   let users:string[]=[];
-  if(m.protocol!=='Lista DAO')try{const query=createMorphoQuery(fetch,m.network,new Set());let skip=0,total=-1;
+  if(options.morphoUsers&&m.protocol!=='Lista DAO')try{users=await options.morphoUsers(m.network,m.market);}catch{}
+  if(!users.length&&m.protocol!=='Lista DAO')try{const query=createMorphoQuery(fetch,m.network,new Set());let skip=0,total=-1;
    do{const data:any=await query(`query {marketPositions(first:1000,skip:${skip},where:{chainId_in:[1],marketUniqueKey_in:["${m.market}"],borrowShares_gte:1}){items{user{address chain{id}} market{uniqueKey:marketId} } pageInfo{count countTotal skip}}}`,{});const page=data.marketPositions;if(!Array.isArray(page?.items)||page.pageInfo.skip!==skip||page.pageInfo.count!==page.items.length||!Number.isSafeInteger(page.pageInfo.countTotal)||total!==-1&&total!==page.pageInfo.countTotal)throw Error();total=page.pageInfo.countTotal;
     for(const row of page.items){if(row.user.chain.id!==networks[m.network].id||!same(row.market.uniqueKey,m.market)||!/^0x[\da-f]{40}$/i.test(row.user.address))throw Error();users.push(row.user.address);}skip+=page.items.length;if(!page.items.length&&skip<total||users.length>50000)throw Error();
    }while(skip<total);
   }catch{users=[];}
   const positions=async(addresses:string[])=>batch(client,addresses.map(user=>({address:core,abi:morphoCoreAbi,functionName:'position',args:[m.market,user]})),block);
   let unique=[...new Set(users.map(a=>a.toLowerCase()))],states=await positions(unique);
+  if(states.reduce((s:bigint,r:any)=>s+r.borrowShares,0n)!==state.totalBorrowShares&&options.morphoMoreUsers){
+   progress('Reconciling native market debt against additional known borrower identities');
+   const more=await options.morphoMoreUsers();unique=[...new Set([...unique,...more.map(a=>a.toLowerCase())])];states=await positions(unique);
+  }
   if(states.reduce((s:bigint,r:any)=>s+r.borrowShares,0n)!==state.totalBorrowShares){
-   const logs=await borrowerLogs(client,core,parseAbiItem('event Borrow(bytes32 indexed id,address caller,address indexed onBehalf,uint256 assets,uint256 shares)'),block,{id:m.market},progress,signal);unique=[...new Set(logs.map(l=>String(l.args.onBehalf).toLowerCase()))];states=await positions(unique);
+   if(options.hintsOnly)throw Error('Available borrower identities do not reconcile complete native market debt.');
+   const logs=await borrowerLogs(client,core,parseAbiItem('event Borrow(bytes32 indexed id,address caller,address indexed onBehalf,address indexed receiver,uint256 assets,uint256 shares)'),block,{id:m.market},progress,signal);unique=[...new Set(logs.map(l=>String(l.args.onBehalf).toLowerCase()))];states=await positions(unique);
    if(states.reduce((s:bigint,r:any)=>s+r.borrowShares,0n)!==state.totalBorrowShares)throw Error('Borrower index is incomplete at this block.');
   }
   return finish(unique.map((user,i)=>({address:user,account:user,rawBorrowed:(states[i].borrowShares*(state.totalBorrowAssets+1n)+state.totalBorrowShares+999999n)/(state.totalBorrowShares+1000000n),positionId:`${m.protocol==='Lista DAO'?'lista':'morpho'}-market-${m.market}`})));
@@ -209,6 +215,7 @@ export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:strin
   if(!m.collateralVault)throw Error('Missing Euler collateral vault');const evc=eulerDeployments[m.network]!.evc;
   event=parseAbiItem('event Borrow(address indexed account,uint256 assets)');accountField='account';debtCalls=user=>[call(market,'debtOf',[user]),call(m.collateralVault!.address,'balanceOf',[user]),call(evc,'getCollaterals',[user]),call(evc,'getAccountOwner',[user])];accept=(_,v)=>v[1]>0n&&v[2].some((a:string)=>same(a,m.collateralVault!.address));
  }else throw Error('This protocol has no verified market borrower index.');
+ if(options.hintsOnly&&!verifiedUsers)throw Error('Available borrower identities do not reconcile complete native market debt.');
  const logs=verifiedUsers?[]:await borrowerLogs(client,market,event,block,eventArgs,progress,signal),users=verifiedUsers??[...new Set(logs.map(l=>String(l.args[accountField]).toLowerCase()))],out:BorrowerCandidate[]=[];
  for(let i=0;i<users.length;i+=20){if(signal.aborted)throw Error('Borrower indexing timed out');progress(`Reading borrower balances: ${i} / ${users.length}`);const chunk=users.slice(i,i+20),width=debtCalls(chunk[0]).length,values=await batch(client,chunk.flatMap(debtCalls),block);
   chunk.forEach((user,j)=>{const v=values.slice(j*width,(j+1)*width);if(!accept(user,v))return;const rawBorrowed=debtAmount(v);const owner=m.protocol==='Euler'&&v[3]&&!/^0x0{40}$/i.test(v[3])?v[3]:user;out.push({address:owner,account:user,rawBorrowed, ...(m.protocol==='Euler'?{positionId:`euler-${user}-${market}`}:{})});});

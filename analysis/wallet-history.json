@@ -1020,7 +1020,7 @@
     },
     {
       "address": "0x594c5ee5a326295ff6212c31bb3311747d3bd562",
-      "lastCheckedAt": "2026-12-11T12:51:59.225Z",
+      "lastCheckedAt": "2026-12-12T09:26:35.901Z",
       "manualLiquidationPrices": []
     },
     {
@@ -1190,7 +1190,7 @@
     },
     {
       "address": "0x6b673fae290e3ab7ce114d040b51c88a17d054f3",
-      "lastCheckedAt": "2026-12-11T12:55:45.336Z",
+      "lastCheckedAt": "2026-12-12T09:37:10.295Z",
       "manualLiquidationPrices": []
     },
     {
@@ -2020,7 +2020,7 @@
     },
     {
       "address": "0xb47c72be8a2968dec42d3b9d8c6f464224605bfd",
-      "lastCheckedAt": "2026-12-12T08:28:48.130Z",
+      "lastCheckedAt": "2026-12-12T09:37:10.461Z",
       "manualLiquidationPrices": []
     },
     {
@@ -2129,6 +2129,11 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0xb9fd07ebbadb24aa3654800a2f486f6ae440f416",
+      "lastCheckedAt": "2026-12-12T09:37:10.587Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0xba5aa2a3dbbbb4c7c3a8950fc6251bb8020cf844",
       "lastCheckedAt": "2026-12-11T13:18:03.653Z",
       "manualLiquidationPrices": []
@@ -2215,7 +2220,7 @@
     },
     {
       "address": "0xbf90b1faedbee354383ae5beae5c1ca9fcf12feb",
-      "lastCheckedAt": "2026-12-11T13:20:00.429Z",
+      "lastCheckedAt": "2026-12-12T09:37:10.702Z",
       "manualLiquidationPrices": []
     },
     {
@@ -2544,6 +2549,11 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0xdb6c952322881ecda12e228eb66ea0f15b00635e",
+      "lastCheckedAt": "2026-12-12T09:37:10.741Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0xdc385c31c322351dac9ff4d7ded24e29b5d94768",
       "lastCheckedAt": "2026-12-11T13:28:16.389Z",
       "manualLiquidationPrices": []
@@ -2625,7 +2635,7 @@
     },
     {
       "address": "0xe29300c00618dd16c9d332f899b71f4362be6b1d",
-      "lastCheckedAt": "2026-12-11T13:30:12.704Z",
+      "lastCheckedAt": "2026-12-12T09:40:04.651Z",
       "manualLiquidationPrices": []
     },
     {

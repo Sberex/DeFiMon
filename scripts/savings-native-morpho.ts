@@ -9,7 +9,8 @@ import type{MorphoDiscovery,MorphoToken}from'../server/morpho-discovery.js';
 import{makeClient,type ChainClient}from'../server/rpc.js';
 import{morphoCoreAbi}from'../server/abis/morpho.js';
 import{walletPrices}from'../server/wallet-prices.js';
-const directory='/tmp/defimon-all-savings-borrowers';
+const ptMode=process.argv.includes('--pendle-pt');
+const directory=ptMode?'/tmp/defimon-pendle-pt-borrowers':'/tmp/defimon-all-savings-borrowers';
 const tokenAbi=parseAbi(['function symbol() view returns(string)','function decimals() view returns(uint8)','function price() view returns(uint256)']);
 const validId=(s:unknown):s is Hex=>typeof s==='string'&&/^0x[\da-f]{64}$/i.test(s);
 let registry:Promise<Map<NetworkId,Set<Hex>>>|undefined;
@@ -19,11 +20,13 @@ async function refs(){
  if(!registry)registry=(async()=>{
   const result=new Map(networkOrder.map(n=>[n,new Set<Hex>()]));
   const add=(network:NetworkId,id:unknown)=>{if(validId(id))result.get(network)!.add(id.toLowerCase()as Hex);};
-  const scan=await json('analysis/savings-borrower-scan.json');for(const r of scan.routes)if(['Morpho','Spark'].includes(r.market.protocol))add(r.market.network,r.market.market);
+  if(ptMode)try{const prior=await json('analysis/savings-native-morpho-registry.json');for(const [network,ids]of Object.entries(prior.networks)as[NetworkId,any][])for(const id of ids)add(network,id);}catch{}
+  if(ptMode)try{const native=await json('analysis/pendle-pt-morpho-registry.json');for(const [network,row] of Object.entries(native.networks)as [NetworkId,any][])for(const id of row.ids)add(network,id);}catch{}
+  const scan=await json(ptMode?'analysis/pendle-pt-borrower-scan.json':'analysis/savings-borrower-scan.json');for(const r of scan.routes)if(['Morpho','Spark'].includes(r.market.protocol))add(r.market.network,r.market.market);
   for(const path of ['analysis/morpho-ethereum-missing-collateral.json','analysis/morpho-non-ethereum-missing-collateral.json'])try{const d=await json(path);for(const a of d.assets)for(const m of a.markets)add(a.network??'ethereum',m.morphoMarketId);}catch{}
   const cookbook=await json('analysis/cookbook.json');for(const w of cookbook.wallets)for(const s of w.scopes)if(['morpho','spark'].includes(s.protocolId))for(const p of s.positions)add(portfolioNetwork(s.chain),p.position.id.match(/0x[\da-f]{64}/i)?.[0]);
   for(const name of await readdir(directory))if(/^0x[\da-f]{40}\.json$/i.test(name))try{const p=await json(`${directory}/${name}`);for(const protocol of p.protocols)if(['morpho','spark'].includes(protocol.id))for(const position of protocol.positions)add(portfolioNetwork(protocol.chain??p.chain),position.id.match(/0x[\da-f]{64}/i)?.[0]);}catch{}
-  await writeFile('analysis/savings-native-morpho-registry.json',JSON.stringify({schemaVersion:1,generatedAt:new Date().toISOString(),scope:'Known market identities from this scan, prior collateral findings, Cookbook and completed Wallet Overview snapshots. Not a complete or current Morpho catalog. Contains no cached balances, USD prices or rates.',networks:Object.fromEntries([...result].map(([n,ids])=>[n,[...ids].sort()]))},null,2)+'\n');
+  await writeFile(ptMode?'analysis/pendle-pt-wallet-morpho-registry.json':'analysis/savings-native-morpho-registry.json',JSON.stringify({schemaVersion:1,generatedAt:new Date().toISOString(),scope:'Known market identities from this scan, prior collateral findings, Cookbook and completed Wallet Overview snapshots. Not a complete or current Morpho catalog. Contains no cached balances, USD prices or rates.',networks:Object.fromEntries([...result].map(([n,ids])=>[n,[...ids].sort()]))},null,2)+'\n');
   console.log('Native Morpho reference counts',JSON.stringify(Object.fromEntries([...result].map(([n,ids])=>[n,ids.size]))));return result;
  })();return registry;
 }
@@ -50,4 +53,4 @@ export async function savingsNativeMorphoDiscovery(client:ChainClient,wallet:Add
  return{markets,vaults:[],warnings:[...warnings],successfulFamilies:1,holdingsComplete:false,valuationSource:'USD marks use current independent wallet-price sources. When a collateral mark is absent, its native Morpho oracle ratio is multiplied by a verified loan-token USD mark. No stablecoin peg or historical cached price is assumed. Native oracle prices determine liquidation health.'};
 }
 const clients=new Map<NetworkId,ChainClient>();
-export const loadSavingsBatchPortfolio=async(address:Address)=>{let native=false;try{const report=await json('analysis/savings-borrower-scan.json');native=Date.parse(report.apiQuota?.observedAt)+Number(report.apiQuota?.retryAfterSeconds)*1000>Date.now();}catch{}return getCombinedPortfolio(address,(wallet,network,extra)=>{if(!clients.has(network))clients.set(network,makeClient(network,undefined,undefined,{multicallBatchSize:16384}));return getPortfolio(wallet,network,extra,{client:clients.get(network)!,...(native?{morphoDiscovery:savingsNativeMorphoDiscovery}:{})});});};
+export const loadSavingsBatchPortfolio=async(address:Address)=>{let native=false;try{const report=await json('analysis/savings-borrower-scan.json');native=Date.parse(report.apiQuota?.observedAt)+Number(report.apiQuota?.retryAfterSeconds)*1000>Date.now();}catch{}return getCombinedPortfolio(address,(wallet,network,extra)=>{if(!clients.has(network))clients.set(network,makeClient(network,undefined,undefined,{multicallBatchSize:16384}));const started=Date.now(),budget=Number(process.env.PT_WALLET_NETWORK_BUDGET_MS??180000);const client=ptMode?makeClient(network,undefined,AbortSignal.timeout(budget),{multicallBatchSize:16384,retryCount:1}):clients.get(network)!;const lookup=getPortfolio(wallet,network,extra,{client,...(native?{morphoDiscovery:savingsNativeMorphoDiscovery}:{})});const bounded=ptMode?new Promise<import('../src/types.js').Portfolio>((resolve,reject)=>{const timer=setTimeout(()=>{console.log('Wallet network incomplete',wallet,network,'lookup budget reached');reject(Error('Wallet network lookup budget reached'));},budget);lookup.then(resolve,reject).finally(()=>clearTimeout(timer)).catch(()=>{});}):lookup;return bounded.then(result=>{if(ptMode)console.log('Wallet network checked',wallet,network,Math.round((Date.now()-started)/1000)+'s');return result;});});};

@@ -45,7 +45,8 @@
     "deliver:telegram": "tsx scripts/deliver-telegram.ts",
     "check:curve": "tsx scripts/check-curve-llamalend.ts",
     "check:market-discovery": "tsx scripts/check-market-discovery.ts",
-    "check:uniswap": "tsx scripts/check-uniswap.ts"
+    "check:uniswap": "tsx scripts/check-uniswap.ts",
+    "analyse:pendle-borrowers": "tsx scripts/analyse-savings-borrowers.ts --pendle-pt"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",

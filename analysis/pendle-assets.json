@@ -1,31 +1,31 @@
 {
   "schemaVersion": 1,
-  "lastRefreshAttemptAt": "2026-12-11T09:10:00.238Z",
-  "lastRefreshCompletedAt": "2026-12-11T09:10:51.926Z",
+  "lastRefreshAttemptAt": "2026-12-12T09:18:11.250Z",
+  "lastRefreshCompletedAt": "2026-12-12T09:18:18.303Z",
   "catalogs": [
     {
       "chainId": 1,
-      "checkedAt": "2026-12-11T09:10:33.926Z"
+      "checkedAt": "2026-12-12T09:18:18.240Z"
     },
     {
       "chainId": 56,
-      "checkedAt": "2026-12-11T09:10:42.631Z"
+      "checkedAt": "2026-12-12T09:18:15.905Z"
     },
     {
       "chainId": 143,
-      "checkedAt": "2026-12-11T09:10:47.035Z"
+      "checkedAt": "2026-12-12T09:18:16.728Z"
     },
     {
       "chainId": 8453,
-      "checkedAt": "2026-12-11T09:10:38.934Z"
+      "checkedAt": "2026-12-12T09:18:14.549Z"
     },
     {
       "chainId": 9745,
-      "checkedAt": "2026-12-11T09:10:17.735Z"
+      "checkedAt": "2026-12-12T09:18:12.375Z"
     },
     {
       "chainId": 42161,
-      "checkedAt": "2026-12-11T09:10:28.029Z"
+      "checkedAt": "2026-12-12T09:18:13.366Z"
     }
   ],
   "markets": [
@@ -3336,6 +3336,46 @@
       },
       "expiry": "2024-07-25T00:00:00.000Z",
       "address": "0x2a41384c28b3e327beda4ffb3d3706cad571d5fb"
+    },
+    {
+      "chainId": 1,
+      "pt": {
+        "address": "0x70acacd1f1ff668489eefa750af78cae475ae308",
+        "chainId": 1,
+        "symbol": "PT-sUSDfr-23DEC2027",
+        "decimals": 18,
+        "proName": "PT sUSDfr (USDfr)"
+      },
+      "yt": {
+        "address": "0x69cce6778902803950d206c8c8e47d0676c8cd83",
+        "chainId": 1,
+        "symbol": "YT-sUSDfr-23DEC2027",
+        "decimals": 18,
+        "proName": "YT sUSDfr (USDfr)"
+      },
+      "sy": {
+        "address": "0xf4889a3c86133bc3e009175db411ae6ed756bdeb",
+        "chainId": 1,
+        "symbol": "SY-sUSDfr",
+        "decimals": 24,
+        "proName": "sUSDfr"
+      },
+      "accountingAsset": {
+        "address": "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d",
+        "chainId": 1,
+        "symbol": "USDfr",
+        "decimals": 18,
+        "proName": "USDfr"
+      },
+      "underlyingAsset": {
+        "address": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
+        "chainId": 1,
+        "symbol": "sUSDfr",
+        "decimals": 24,
+        "proName": "sUSDfr"
+      },
+      "expiry": "2027-12-23T00:00:00.000Z",
+      "address": "0x2a9d1ab9856e7350c20c06258d35273a46ae2e14"
     },
     {
       "chainId": 1,
@@ -20914,6 +20954,46 @@
     {
       "chainId": 1,
       "pt": {
+        "address": "0xc7907455f4504e36e810d004477dcf5ae842c5d5",
+        "chainId": 1,
+        "symbol": "PT-USDfr-23DEC2027",
+        "decimals": 18,
+        "proName": "PT USDfr (USDfr)"
+      },
+      "yt": {
+        "address": "0x4376c33fcb44298400e4d13775c992086f838ce3",
+        "chainId": 1,
+        "symbol": "YT-USDfr-23DEC2027",
+        "decimals": 18,
+        "proName": "YT USDfr (USDfr)"
+      },
+      "sy": {
+        "address": "0x0251f856ce1b6dfffd2bf2aa857d1abc0da492d7",
+        "chainId": 1,
+        "symbol": "SY-USDfr",
+        "decimals": 18,
+        "proName": "USDfr"
+      },
+      "accountingAsset": {
+        "address": "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d",
+        "chainId": 1,
+        "symbol": "USDfr",
+        "decimals": 18,
+        "proName": "USDfr"
+      },
+      "underlyingAsset": {
+        "address": "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d",
+        "chainId": 1,
+        "symbol": "USDfr",
+        "decimals": 18,
+        "proName": "USDfr"
+      },
+      "expiry": "2027-12-23T00:00:00.000Z",
+      "address": "0xfa443defac64189e7a3abcefeab585f3877d2815"
+    },
+    {
+      "chainId": 1,
+      "pt": {
         "address": "0xd0609ac13000d88b0bebf5bb21074916edd92bb1",
         "chainId": 1,
         "symbol": "PT-jrUSDe-2APR2026",
@@ -21699,6 +21779,11 @@
         "proName": "apyUSD"
       },
       "expiry": "2026-12-24T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xfd957d7e27d239da5455b82303b2f618f73a9c49"
+      ],
+      "redemptionVerifiedBlock": "130115946",
+      "yieldToken": "0xfd957d7e27d239da5455b82303b2f618f73a9c49",
       "address": "0x4124fabf9c3ae6a9844430ab6629036d0e4af47d"
     },
     {
@@ -22903,6 +22988,11 @@
         "proName": "sUSDai"
       },
       "expiry": "2026-06-18T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x0b2b2b2076d95dda7817e785989fe353fe955ef9"
+      ],
+      "redemptionVerifiedBlock": "532630359",
+      "yieldToken": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
       "address": "0x299674f6da858f903d77486fba50bc9f2e0db24d"
     },
     {
@@ -23063,6 +23153,12 @@
         "proName": "USDai"
       },
       "expiry": "2026-02-19T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
+        "0x46850ad61c2b7d64d08c9c754f45254596696984"
+      ],
+      "redemptionVerifiedBlock": "532630359",
+      "yieldToken": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
       "address": "0x3308574370f19ea639f4671838e01cfb77d8db70"
     },
     {
@@ -25918,6 +26014,11 @@
         "proName": "thBILL"
       },
       "expiry": "2026-02-19T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a"
+      ],
+      "redemptionVerifiedBlock": "532630359",
+      "yieldToken": "0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
       "address": "0xfad63f0a2ff618edde23561dff212edfeddbe89d"
     },
     {

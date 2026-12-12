@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-12-12T09:44:17.511Z",
+  "passed": true,
+  "baselineGitRevision": "1bf1274651f7d60f0ace95daef25fe468abcf777",
+  "errors": [],
+  "uniqueRoutes": 28,
+  "uniqueMarkets": 23,
+  "uniqueSelectedWallets": 7,
+  "analysedWallets": 7,
+  "newCookbookPositions": 5,
+  "allEligibleTestCasesPresent": true,
+  "manualCollateralPricesAndAlertsPreserved": true,
+  "codeSha256": {
+    "scripts/analyse-savings-borrowers.ts": "1dea509bbede3094acf270f04514a16afb08ba67afff9c4d7ef8226d07e30042",
+    "scripts/pendle-pt-catalog.ts": "5c95c31de3c8d088d7630f574d9fdb6c342f29434242640a206b300ed2efeb13",
+    "scripts/pendle-pt-borrower-hints.ts": "126006dc1d5d577ab70535b8d5aa69ff3163cc4df53f67be8fe272f1a9482ac4",
+    "scripts/borrower-merkl.ts": "aed03f6a437957ee00319cee835decbe7d93cb9cf5ad12c9bc772e13303e68ff",
+    "server/strategy-borrower-index.ts": "1da45dbdfa20002f28d65c359396b53e4e88e8df0885808fb9d4ff966864df5e"
+  }
+}
