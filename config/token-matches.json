@@ -15191,7 +15191,6 @@
   },
   "EBTC": {
     "_category": "Other",
-    "_peg": "BTC",
     "monad": "0xd691b0afed67f96cec28ab6308cbe5b2c103b7e9"
   },
   "USDU": {
@@ -22745,12 +22744,10 @@
   },
   "wsBTCD": {
     "_category": "Other",
-    "_peg": "Savings BTC",
     "ethereum": "0x7548cddb59182bc536e79496ee9cc35b6d5627b8"
   },
   "wsBTCD#ethereum-ec1c5a04": {
     "_category": "Other",
-    "_peg": "Savings BTC",
     "ethereum": "0xec1c5a043a6eb6453ef29eddb0ea428eb5a4ce85"
   },
   "wstLINK": {

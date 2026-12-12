@@ -113,10 +113,11 @@ it('reads _peg metadata without treating it as a contract match', () => {
 
 it('tags configured BTC-pegged groups by contract', () => {
   const btc = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'BTC').map(([name]) => name).sort();
-  expect(btc).toEqual(['BGBTC', 'EBTC', 'LBTC', 'WBTC', 'avBTC', 'cbBTC', 'cirBTC', 'kBTC', 'tBTC', 'uniBTC'].sort());
+  expect(btc).toEqual(['BGBTC', 'LBTC', 'WBTC', 'avBTC', 'cbBTC', 'cirBTC', 'kBTC', 'tBTC', 'uniBTC'].sort());
   expect(configuredTokenRegistry.WBTC.addresses.ethereum).toBe('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599');
   expect(configuredTokenRegistry.cbBTC.addresses.base).toBe('0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf');
   const savings = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'Savings BTC').map(([name]) => name).sort();
-  expect(savings).toEqual(['Ultra_BTC', 'aHyperBTC', 'avBTCx', 'mHyperBTC', 'savBTC', 'v-wmtWBTC', 'wsBTCD', 'wsBTCD#ethereum-ec1c5a04', 'yoBTC'].sort());
+  expect(savings).toEqual(['Ultra_BTC', 'aHyperBTC', 'avBTCx', 'mHyperBTC', 'savBTC', 'v-wmtWBTC', 'yoBTC'].sort());
+  for (const name of ['EBTC', 'wsBTCD', 'wsBTCD#ethereum-ec1c5a04']) expect(configuredTokenRegistry[name].peg).toBeUndefined();
   expect(parseTokenRegistry({ VAULT: { _peg: 'Savings BTC', ethereum: first } }).VAULT.peg).toBe('Savings BTC');
 });
