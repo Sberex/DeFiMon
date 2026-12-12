@@ -24088,5 +24088,288 @@
         "evidence": "https://monadscan.com/address/0xc9ea90692757831d98ac629f2a0140e02b80a7da#readContract"
       }
     ]
+  },
+  "BTCB": {
+    "_category": "Other",
+    "_peg": "BTC",
+    "bsc": "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c",
+    "_priceOracles": [
+      {
+        "network": "bsc",
+        "kind": "chainlink",
+        "address": "0x264990fbd0A4796A3E3d8E37C4d5F87a3aCa5Ebf",
+        "description": "BTC / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 60,
+        "baseAsset": "BTC",
+        "quoteAsset": "USD",
+        "label": "Chainlink BTC / USD on bsc · BTC peg benchmark",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-bsc-mainnet.json",
+        "feedPath": "btc-usd",
+        "identityEvidence": [
+          "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV3BNB.sol",
+          "https://api.coingecko.com/api/v3/coins/binance-bitcoin",
+          "Aave V3 BNB explicitly configures this BTC/USD benchmark as BTCB_ORACLE. This is a BTC peg reference, not a BTCB market premium/depeg feed."
+        ]
+      }
+    ]
+  },
+  "BTC.b": {
+    "_category": "Other",
+    "_peg": "BTC",
+    "ethereum": "0xb0f70c0bd6fd87dbeb7c10dc692a2a6106817072",
+    "monad": "0xb0f70c0bd6fd87dbeb7c10dc692a2a6106817072",
+    "avalanche": "0x152b9d0fdc40c096757f570a51e494bd4b943e50",
+    "_priceOracles": [
+      {
+        "network": "avalanche",
+        "kind": "chainlink",
+        "address": "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
+        "description": "BTC / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "BTC",
+        "quoteAsset": "USD",
+        "label": "Chainlink BTC / USD on avalanche · BTC peg benchmark",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-avalanche-mainnet.json",
+        "feedPath": "btc-usd",
+        "identityEvidence": [
+          "https://docs.lombard.finance/learn/transparency/smart-contracts",
+          "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV3Avalanche.sol",
+          "Aave V3 Avalanche explicitly configures this BTC/USD benchmark as BTCb_ORACLE for 0x152b9d0fdc40c096757f570a51e494bd4b943e50. This is a BTC peg reference, not a BTC.b market premium/depeg feed."
+        ]
+      }
+    ]
+  },
+  "FBTC": {
+    "_category": "Other",
+    "_peg": "BTC",
+    "ethereum": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+    "arbitrum": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+    "base": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+    "bsc": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+    "_priceOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0xe5346a4Fd329768A99455d969724768a00CA63FB",
+        "description": "FBTC / BTC Exchange Rate",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "FBTC",
+        "quoteAsset": "BTC",
+        "label": "Chainlink FBTC / BTC Exchange Rate on ethereum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+        "feedPath": "fbtc-btc-exchange-rate",
+        "identityEvidence": [
+          "https://api.coingecko.com/api/v3/coins/ignition-fbtc",
+          "https://www.fxn.xyz/",
+          "Verified Fire Bitcoin/Function FBTC deployments; official Chainlink FBTC/BTC exchange-rate feed multiplied by BTC/USD."
+        ],
+        "quoteFeed": {
+          "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 3600
+        }
+      },
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "address": "0x84ad1Cb9FDE786c00a77b7539344ad3C66A616f5",
+        "description": "FBTC / BTC Exchange Rate",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "FBTC",
+        "quoteAsset": "BTC",
+        "label": "Chainlink FBTC / BTC Exchange Rate on arbitrum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-arbitrum-1.json",
+        "feedPath": "fbtc-btc-exchange-rate",
+        "identityEvidence": [
+          "https://api.coingecko.com/api/v3/coins/ignition-fbtc",
+          "https://www.fxn.xyz/",
+          "Verified Fire Bitcoin/Function FBTC deployments; official Chainlink FBTC/BTC exchange-rate feed multiplied by BTC/USD."
+        ],
+        "quoteFeed": {
+          "address": "0x6ce185860a4963106506C203335A2910413708e9",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 1755
+        }
+      }
+    ]
+  },
+  "SolvBTC": {
+    "_category": "Other",
+    "_peg": "BTC",
+    "ethereum": "0x7a56e1c57c7475ccf742a1832b028f0456652f97",
+    "arbitrum": "0x3647c54c4c2c65bc7a2d63c0da2809b399dbbdc0",
+    "base": "0x3b86ad95859b6ab773f55f8d94b4b9d443ee931f",
+    "bsc": "0x4aae823a6a0b376de6a78e74ecc5b079d38cbcf7",
+    "monad": "0xae4efbc7736f963982aacb17efa37fcbab924cb3",
+    "avalanche": "0xbc78d84ba0c46dfe32cf2895a19939c86b81a777",
+    "_priceOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x936B31C428C29713343E05D631e69304f5cF5f49",
+        "description": "solvBTC / BTC",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "solvBTC",
+        "quoteAsset": "BTC",
+        "label": "Chainlink solvBTC / BTC on ethereum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+        "feedPath": "solvbtc-btc",
+        "identityEvidence": [
+          "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+        ],
+        "quoteFeed": {
+          "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 3600
+        }
+      },
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x4e25cfdc5f53c2CdeD13c1472E628eFd35c99C83",
+        "description": "SOLVBTC / BTC Exchange Rate",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "solvBTC",
+        "quoteAsset": "BTC",
+        "label": "Chainlink SOLVBTC / BTC Exchange Rate on ethereum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+        "feedPath": "solvbtc-btc-exchange-rate",
+        "identityEvidence": [
+          "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+        ],
+        "quoteFeed": {
+          "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 3600
+        }
+      },
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "address": "0x4Fd4455b88D38945ca1B2ef2D499f805091EB5a6",
+        "description": "SOLVBTC / BTC Exchange Rate",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "SOLVBTC",
+        "quoteAsset": "BTC",
+        "label": "Chainlink SOLVBTC / BTC Exchange Rate on arbitrum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-arbitrum-1.json",
+        "feedPath": "solvbtc-btc-exchange-rate",
+        "identityEvidence": [
+          "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+        ],
+        "quoteFeed": {
+          "address": "0x6ce185860a4963106506C203335A2910413708e9",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 1755
+        }
+      },
+      {
+        "network": "bsc",
+        "kind": "chainlink",
+        "address": "0xf93b9B23c46331704EC550c24CB4110975057863",
+        "description": "solvBTC / BTC",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "solvBTC",
+        "quoteAsset": "BTC",
+        "label": "Chainlink solvBTC / BTC on bsc",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-bsc-mainnet.json",
+        "feedPath": "solvbtc-btc",
+        "identityEvidence": [
+          "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+        ],
+        "quoteFeed": {
+          "address": "0xb2Fc37a370F002A3e5F5953D7bF805D674855852",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 60
+        }
+      },
+      {
+        "network": "bsc",
+        "kind": "chainlink",
+        "address": "0xC2453C637BbBC53Ca6aBd1F139D1352CCeb55eB1",
+        "description": "SOLVBTC / BTC Exchange Rate",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "SOLVBTC",
+        "quoteAsset": "BTC",
+        "label": "Chainlink SOLVBTC / BTC Exchange Rate on bsc",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-bsc-mainnet.json",
+        "feedPath": "solvbtc-btc-exchange-rate",
+        "identityEvidence": [
+          "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+        ],
+        "quoteFeed": {
+          "address": "0xb2Fc37a370F002A3e5F5953D7bF805D674855852",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 60
+        }
+      },
+      {
+        "network": "monad",
+        "kind": "chainlink",
+        "address": "0x8CAeDe99D5253457E3bd7A52697C99d00549D04A",
+        "description": "SOLVBTC / BTC Exchange Rate",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "solvBTC",
+        "quoteAsset": "BTC",
+        "label": "Chainlink SOLVBTC / BTC Exchange Rate on monad",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-monad-mainnet.json",
+        "feedPath": "solvbtc-btc-exchange-rate",
+        "identityEvidence": [
+          "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+        ],
+        "quoteFeed": {
+          "address": "0xc1d4C3331635184fA4C3c22fb92211B2Ac9E0546",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 3600
+        }
+      },
+      {
+        "network": "avalanche",
+        "kind": "chainlink",
+        "address": "0x5ff6c083B7B2BD0D61beB7173B3757e1a1e6E1C6",
+        "description": "solvBTC / BTC",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "solvBTC",
+        "quoteAsset": "BTC",
+        "label": "Chainlink solvBTC / BTC on avalanche",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-avalanche-mainnet.json",
+        "feedPath": "solvbtc-btc",
+        "identityEvidence": [
+          "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+        ],
+        "quoteFeed": {
+          "address": "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 86400
+        }
+      }
+    ]
   }
 }

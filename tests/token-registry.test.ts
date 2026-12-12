@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { parseTokenRegistry, configuredTokenRegistry, configuredWalletTokens } from '../server/token-registry';
-import { parseTokenMatches } from '../server/market-tokens';
+import { parseTokenMatches, correspondingTokens } from '../server/market-tokens';
 import { createTokenDiscovery } from '../server/token-discovery';
 import { readWallet } from '../server/wallet';
 import type { ChainClient } from '../server/rpc';
@@ -113,11 +113,29 @@ it('reads _peg metadata without treating it as a contract match', () => {
 
 it('tags configured BTC-pegged groups by contract', () => {
   const btc = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'BTC').map(([name]) => name).sort();
-  expect(btc).toEqual(['BGBTC', 'LBTC', 'WBTC', 'avBTC', 'cbBTC', 'cirBTC', 'kBTC', 'tBTC', 'uniBTC'].sort());
+  expect(btc).toEqual(['BGBTC', 'LBTC', 'WBTC', 'avBTC', 'cbBTC', 'cirBTC', 'kBTC', 'tBTC', 'uniBTC', 'BTCB', 'BTC.b', 'FBTC', 'SolvBTC'].sort());
   expect(configuredTokenRegistry.WBTC.addresses.ethereum).toBe('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599');
   expect(configuredTokenRegistry.cbBTC.addresses.base).toBe('0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf');
   const savings = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'Savings BTC').map(([name]) => name).sort();
   expect(savings).toEqual(['Ultra_BTC', 'aHyperBTC', 'avBTCx', 'mHyperBTC', 'savBTC', 'v-wmtWBTC', 'yoBTC'].sort());
   for (const name of ['EBTC', 'wsBTCD', 'wsBTCD#ethereum-ec1c5a04']) expect(configuredTokenRegistry[name].peg).toBeUndefined();
   expect(parseTokenRegistry({ VAULT: { _peg: 'Savings BTC', ethereum: first } }).VAULT.peg).toBe('Savings BTC');
+});
+
+it('validates BTC peg metadata without treating it as an address or making distinct BTC wrappers equivalent', () => {
+  const input = { BTC_WRAPPER: { _category: 'Other', _peg: 'BTC', ethereum: first, base: second } };
+  expect(parseTokenRegistry(input).BTC_WRAPPER).toMatchObject({category:'Other',peg:'BTC',addresses:{ethereum:first,base:second}});
+  expect(parseTokenMatches(input).BTC_WRAPPER).toEqual({ethereum:first,base:second});
+  expect(correspondingTokens('0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c','bsc','ethereum')).toEqual([]);
+  for(const peg of ['btc','BTCB','USD',1,null,{},[]])expect(()=>parseTokenRegistry({TOKEN:{ethereum:first,_peg:peg}})).toThrow('Invalid _peg');
+});
+it('registers all verified BTC wrapper deployments once with BTC peg metadata and validated price paths', () => {
+  const counts:Record<string,number>={BTCB:1,'BTC.b':3,FBTC:4,SolvBTC:6};
+  for(const[group,count]of Object.entries(counts)){
+    const token=configuredTokenRegistry[group];expect(token.peg).toBe('BTC');expect(token.category).toBe('Other');expect(Object.keys(token.addresses)).toHaveLength(count);expect(token.priceOracles?.length).toBeGreaterThan(0);
+    for(const source of token.priceOracles!){expect(source.kind).toBe('chainlink');expect(source.feedPath).not.toMatch(/por|reserves|xsolvbtc/);if(source.quoteAsset==='BTC')expect(source.quoteFeed?.description.toUpperCase()).toContain('BTC');}
+  }
+  expect(configuredTokenRegistry['BTC.b'].addresses.ethereum).toBe('0xb0f70c0bd6fd87dbeb7c10dc692a2a6106817072');
+  expect(configuredTokenRegistry.SolvBTC.addresses.ethereum).toBe('0x7a56e1c57c7475ccf742a1832b028f0456652f97');
+  expect(configuredWalletTokens('bsc').some(t=>t.address==='0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c'&&t.symbol==='BTCB')).toBe(true);
 });

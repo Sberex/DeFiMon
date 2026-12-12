@@ -1,0 +1,856 @@
+{
+  "checkedAt": "2026-12-12T15:08:59.589831+00:00",
+  "scope": [
+    "ethereum",
+    "plasma",
+    "arbitrum",
+    "base",
+    "bsc",
+    "arc",
+    "monad",
+    "avalanche"
+  ],
+  "assets": {
+    "BTCB": {
+      "_category": "Other",
+      "_peg": "BTC",
+      "bsc": "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c",
+      "_priceOracles": [
+        {
+          "network": "bsc",
+          "kind": "chainlink",
+          "address": "0x264990fbd0A4796A3E3d8E37C4d5F87a3aCa5Ebf",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 60,
+          "baseAsset": "BTC",
+          "quoteAsset": "USD",
+          "label": "Chainlink BTC / USD on bsc \u00b7 BTC peg benchmark",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-bsc-mainnet.json",
+          "feedPath": "btc-usd",
+          "identityEvidence": [
+            "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV3BNB.sol",
+            "https://api.coingecko.com/api/v3/coins/binance-bitcoin",
+            "Aave V3 BNB explicitly configures this BTC/USD benchmark as BTCB_ORACLE. This is a BTC peg reference, not a BTCB market premium/depeg feed."
+          ]
+        }
+      ]
+    },
+    "BTC.b": {
+      "_category": "Other",
+      "_peg": "BTC",
+      "ethereum": "0xb0f70c0bd6fd87dbeb7c10dc692a2a6106817072",
+      "monad": "0xb0f70c0bd6fd87dbeb7c10dc692a2a6106817072",
+      "avalanche": "0x152b9d0fdc40c096757f570a51e494bd4b943e50",
+      "_priceOracles": [
+        {
+          "network": "avalanche",
+          "kind": "chainlink",
+          "address": "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
+          "description": "BTC / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "BTC",
+          "quoteAsset": "USD",
+          "label": "Chainlink BTC / USD on avalanche \u00b7 BTC peg benchmark",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-avalanche-mainnet.json",
+          "feedPath": "btc-usd",
+          "identityEvidence": [
+            "https://docs.lombard.finance/learn/transparency/smart-contracts",
+            "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV3Avalanche.sol",
+            "Aave V3 Avalanche explicitly configures this BTC/USD benchmark as BTCb_ORACLE for 0x152b9d0fdc40c096757f570a51e494bd4b943e50. This is a BTC peg reference, not a BTC.b market premium/depeg feed."
+          ]
+        }
+      ]
+    },
+    "FBTC": {
+      "_category": "Other",
+      "_peg": "BTC",
+      "ethereum": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "arbitrum": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "base": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "bsc": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "_priceOracles": [
+        {
+          "network": "ethereum",
+          "kind": "chainlink",
+          "address": "0xe5346a4Fd329768A99455d969724768a00CA63FB",
+          "description": "FBTC / BTC Exchange Rate",
+          "decimals": 18,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "FBTC",
+          "quoteAsset": "BTC",
+          "label": "Chainlink FBTC / BTC Exchange Rate on ethereum",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+          "feedPath": "fbtc-btc-exchange-rate",
+          "identityEvidence": [
+            "https://api.coingecko.com/api/v3/coins/ignition-fbtc",
+            "https://www.fxn.xyz/",
+            "Verified Fire Bitcoin/Function FBTC deployments; official Chainlink FBTC/BTC exchange-rate feed multiplied by BTC/USD."
+          ],
+          "quoteFeed": {
+            "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "heartbeatSeconds": 3600
+          }
+        },
+        {
+          "network": "arbitrum",
+          "kind": "chainlink",
+          "address": "0x84ad1Cb9FDE786c00a77b7539344ad3C66A616f5",
+          "description": "FBTC / BTC Exchange Rate",
+          "decimals": 18,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "FBTC",
+          "quoteAsset": "BTC",
+          "label": "Chainlink FBTC / BTC Exchange Rate on arbitrum",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-arbitrum-1.json",
+          "feedPath": "fbtc-btc-exchange-rate",
+          "identityEvidence": [
+            "https://api.coingecko.com/api/v3/coins/ignition-fbtc",
+            "https://www.fxn.xyz/",
+            "Verified Fire Bitcoin/Function FBTC deployments; official Chainlink FBTC/BTC exchange-rate feed multiplied by BTC/USD."
+          ],
+          "quoteFeed": {
+            "address": "0x6ce185860a4963106506C203335A2910413708e9",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "heartbeatSeconds": 1755
+          }
+        }
+      ]
+    },
+    "SolvBTC": {
+      "_category": "Other",
+      "_peg": "BTC",
+      "ethereum": "0x7a56e1c57c7475ccf742a1832b028f0456652f97",
+      "arbitrum": "0x3647c54c4c2c65bc7a2d63c0da2809b399dbbdc0",
+      "base": "0x3b86ad95859b6ab773f55f8d94b4b9d443ee931f",
+      "bsc": "0x4aae823a6a0b376de6a78e74ecc5b079d38cbcf7",
+      "monad": "0xae4efbc7736f963982aacb17efa37fcbab924cb3",
+      "avalanche": "0xbc78d84ba0c46dfe32cf2895a19939c86b81a777",
+      "_priceOracles": [
+        {
+          "network": "ethereum",
+          "kind": "chainlink",
+          "address": "0x936B31C428C29713343E05D631e69304f5cF5f49",
+          "description": "solvBTC / BTC",
+          "decimals": 8,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "solvBTC",
+          "quoteAsset": "BTC",
+          "label": "Chainlink solvBTC / BTC on ethereum",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+          "feedPath": "solvbtc-btc",
+          "identityEvidence": [
+            "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          ],
+          "quoteFeed": {
+            "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "heartbeatSeconds": 3600
+          }
+        },
+        {
+          "network": "ethereum",
+          "kind": "chainlink",
+          "address": "0x4e25cfdc5f53c2CdeD13c1472E628eFd35c99C83",
+          "description": "SOLVBTC / BTC Exchange Rate",
+          "decimals": 18,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "solvBTC",
+          "quoteAsset": "BTC",
+          "label": "Chainlink SOLVBTC / BTC Exchange Rate on ethereum",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+          "feedPath": "solvbtc-btc-exchange-rate",
+          "identityEvidence": [
+            "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          ],
+          "quoteFeed": {
+            "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "heartbeatSeconds": 3600
+          }
+        },
+        {
+          "network": "arbitrum",
+          "kind": "chainlink",
+          "address": "0x4Fd4455b88D38945ca1B2ef2D499f805091EB5a6",
+          "description": "SOLVBTC / BTC Exchange Rate",
+          "decimals": 18,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "SOLVBTC",
+          "quoteAsset": "BTC",
+          "label": "Chainlink SOLVBTC / BTC Exchange Rate on arbitrum",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-arbitrum-1.json",
+          "feedPath": "solvbtc-btc-exchange-rate",
+          "identityEvidence": [
+            "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          ],
+          "quoteFeed": {
+            "address": "0x6ce185860a4963106506C203335A2910413708e9",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "heartbeatSeconds": 1755
+          }
+        },
+        {
+          "network": "bsc",
+          "kind": "chainlink",
+          "address": "0xf93b9B23c46331704EC550c24CB4110975057863",
+          "description": "solvBTC / BTC",
+          "decimals": 8,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "solvBTC",
+          "quoteAsset": "BTC",
+          "label": "Chainlink solvBTC / BTC on bsc",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-bsc-mainnet.json",
+          "feedPath": "solvbtc-btc",
+          "identityEvidence": [
+            "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          ],
+          "quoteFeed": {
+            "address": "0xb2Fc37a370F002A3e5F5953D7bF805D674855852",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "heartbeatSeconds": 60
+          }
+        },
+        {
+          "network": "bsc",
+          "kind": "chainlink",
+          "address": "0xC2453C637BbBC53Ca6aBd1F139D1352CCeb55eB1",
+          "description": "SOLVBTC / BTC Exchange Rate",
+          "decimals": 18,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "SOLVBTC",
+          "quoteAsset": "BTC",
+          "label": "Chainlink SOLVBTC / BTC Exchange Rate on bsc",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-bsc-mainnet.json",
+          "feedPath": "solvbtc-btc-exchange-rate",
+          "identityEvidence": [
+            "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          ],
+          "quoteFeed": {
+            "address": "0xb2Fc37a370F002A3e5F5953D7bF805D674855852",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "heartbeatSeconds": 60
+          }
+        },
+        {
+          "network": "monad",
+          "kind": "chainlink",
+          "address": "0x8CAeDe99D5253457E3bd7A52697C99d00549D04A",
+          "description": "SOLVBTC / BTC Exchange Rate",
+          "decimals": 18,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "solvBTC",
+          "quoteAsset": "BTC",
+          "label": "Chainlink SOLVBTC / BTC Exchange Rate on monad",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-monad-mainnet.json",
+          "feedPath": "solvbtc-btc-exchange-rate",
+          "identityEvidence": [
+            "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          ],
+          "quoteFeed": {
+            "address": "0xc1d4C3331635184fA4C3c22fb92211B2Ac9E0546",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "heartbeatSeconds": 3600
+          }
+        },
+        {
+          "network": "avalanche",
+          "kind": "chainlink",
+          "address": "0x5ff6c083B7B2BD0D61beB7173B3757e1a1e6E1C6",
+          "description": "solvBTC / BTC",
+          "decimals": 8,
+          "heartbeatSeconds": 86400,
+          "baseAsset": "solvBTC",
+          "quoteAsset": "BTC",
+          "label": "Chainlink solvBTC / BTC on avalanche",
+          "catalogUrl": "https://reference-data-directory.vercel.app/feeds-avalanche-mainnet.json",
+          "feedPath": "solvbtc-btc",
+          "identityEvidence": [
+            "https://api.coingecko.com/api/v3/coins/solv-btc",
+            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          ],
+          "quoteFeed": {
+            "address": "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "heartbeatSeconds": 86400
+          }
+        }
+      ]
+    }
+  },
+  "contractValidation": [
+    {
+      "group": "BTCB",
+      "network": "bsc",
+      "address": "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c",
+      "blockNumber": "138935109",
+      "hasCode": true,
+      "name": "BTCB Token",
+      "symbol": "BTCB",
+      "decimals": 18,
+      "totalSupply": "65300969964784133902393",
+      "status": "verified"
+    },
+    {
+      "group": "BTC.b",
+      "network": "ethereum",
+      "address": "0xb0f70c0bd6fd87dbeb7c10dc692a2a6106817072",
+      "blockNumber": "26614940",
+      "hasCode": true,
+      "name": "Bitcoin",
+      "symbol": "BTC.b",
+      "decimals": 8,
+      "totalSupply": "22162536096",
+      "status": "verified"
+    },
+    {
+      "group": "BTC.b",
+      "network": "avalanche",
+      "address": "0x152b9d0fdc40c096757f570a51e494bd4b943e50",
+      "blockNumber": "102934948",
+      "hasCode": true,
+      "name": "Bitcoin",
+      "symbol": "BTC.b",
+      "decimals": 8,
+      "totalSupply": "200229970930",
+      "status": "verified"
+    },
+    {
+      "group": "FBTC",
+      "network": "arbitrum",
+      "address": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "blockNumber": "532700824",
+      "hasCode": true,
+      "name": "Fire Bitcoin",
+      "symbol": "FBTC",
+      "decimals": 8,
+      "totalSupply": "1425806",
+      "status": "verified"
+    },
+    {
+      "group": "BTC.b",
+      "network": "monad",
+      "address": "0xb0f70c0bd6fd87dbeb7c10dc692a2a6106817072",
+      "blockNumber": "130184877",
+      "hasCode": true,
+      "name": "Bitcoin",
+      "symbol": "BTC.b",
+      "decimals": 8,
+      "totalSupply": "17026734",
+      "status": "verified"
+    },
+    {
+      "group": "FBTC",
+      "network": "base",
+      "address": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "blockNumber": "69487920",
+      "hasCode": true,
+      "name": "Fire Bitcoin",
+      "symbol": "FBTC",
+      "decimals": 8,
+      "totalSupply": "2044253",
+      "status": "verified"
+    },
+    {
+      "group": "FBTC",
+      "network": "bsc",
+      "address": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "blockNumber": "138935109",
+      "hasCode": true,
+      "name": "Fire Bitcoin",
+      "symbol": "FBTC",
+      "decimals": 8,
+      "totalSupply": "183785673",
+      "status": "verified"
+    },
+    {
+      "group": "SolvBTC",
+      "network": "arbitrum",
+      "address": "0x3647c54c4c2c65bc7a2d63c0da2809b399dbbdc0",
+      "blockNumber": "532700824",
+      "hasCode": true,
+      "name": "Solv BTC",
+      "symbol": "SolvBTC",
+      "decimals": 18,
+      "totalSupply": "12484597453898260263",
+      "status": "verified"
+    },
+    {
+      "group": "FBTC",
+      "network": "ethereum",
+      "address": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "blockNumber": "26614940",
+      "hasCode": true,
+      "name": "Fire Bitcoin",
+      "symbol": "FBTC",
+      "decimals": 8,
+      "totalSupply": "45863245792",
+      "status": "verified"
+    },
+    {
+      "group": "SolvBTC",
+      "network": "avalanche",
+      "address": "0xbc78d84ba0c46dfe32cf2895a19939c86b81a777",
+      "blockNumber": "102934948",
+      "hasCode": true,
+      "name": "Solv BTC",
+      "symbol": "SolvBTC",
+      "decimals": 18,
+      "totalSupply": "14231763479942348490",
+      "status": "verified"
+    },
+    {
+      "group": "SolvBTC",
+      "network": "monad",
+      "address": "0xae4efbc7736f963982aacb17efa37fcbab924cb3",
+      "blockNumber": "130184877",
+      "hasCode": true,
+      "name": "Solv BTC",
+      "symbol": "SolvBTC",
+      "decimals": 18,
+      "totalSupply": "348527780659663",
+      "status": "verified"
+    },
+    {
+      "group": "SolvBTC",
+      "network": "base",
+      "address": "0x3b86ad95859b6ab773f55f8d94b4b9d443ee931f",
+      "blockNumber": "69487920",
+      "hasCode": true,
+      "name": "Solv BTC",
+      "symbol": "SolvBTC",
+      "decimals": 18,
+      "totalSupply": "1458805524482480424",
+      "status": "verified"
+    },
+    {
+      "group": "SolvBTC",
+      "network": "bsc",
+      "address": "0x4aae823a6a0b376de6a78e74ecc5b079d38cbcf7",
+      "blockNumber": "138935109",
+      "hasCode": true,
+      "name": "Solv BTC",
+      "symbol": "SolvBTC",
+      "decimals": 18,
+      "totalSupply": "2465017398851574237161",
+      "status": "verified"
+    },
+    {
+      "group": "SolvBTC",
+      "network": "ethereum",
+      "address": "0x7a56e1c57c7475ccf742a1832b028f0456652f97",
+      "blockNumber": "26614940",
+      "hasCode": true,
+      "name": "Solv BTC",
+      "symbol": "SolvBTC",
+      "decimals": 18,
+      "totalSupply": "2389716418865455184861",
+      "status": "verified"
+    }
+  ],
+  "oracleValidation": [
+    {
+      "network": "arbitrum",
+      "address": "0x84ad1Cb9FDE786c00a77b7539344ad3C66A616f5",
+      "status": "verified",
+      "description": "FBTC / BTC Exchange Rate",
+      "decimals": 18,
+      "value": 1.00057233106562,
+      "updatedAt": "2026-12-12T02:29:41.000Z",
+      "blockNumber": "532701204"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xe5346a4Fd329768A99455d969724768a00CA63FB",
+      "status": "verified",
+      "description": "FBTC / BTC Exchange Rate",
+      "decimals": 18,
+      "value": 1.00057233106562,
+      "updatedAt": "2026-12-12T02:43:59.000Z",
+      "blockNumber": "26614950"
+    },
+    {
+      "network": "avalanche",
+      "address": "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
+      "status": "verified",
+      "description": "BTC / USD",
+      "decimals": 8,
+      "value": 48125.303,
+      "updatedAt": "2026-12-12T15:06:05.000Z",
+      "blockNumber": "102935062"
+    },
+    {
+      "network": "bsc",
+      "address": "0x264990fbd0A4796A3E3d8E37C4d5F87a3aCa5Ebf",
+      "status": "verified",
+      "description": "BTC / USD",
+      "decimals": 8,
+      "value": 48116.2011158,
+      "updatedAt": "2026-12-12T15:07:18.000Z",
+      "blockNumber": "138935366"
+    },
+    {
+      "network": "arbitrum",
+      "address": "0x6ce185860a4963106506C203335A2910413708e9",
+      "status": "verified",
+      "description": "BTC / USD",
+      "decimals": 8,
+      "value": 48114.68055593,
+      "updatedAt": "2026-12-12T15:06:44.000Z",
+      "blockNumber": "532701204"
+    },
+    {
+      "network": "monad",
+      "address": "0x8CAeDe99D5253457E3bd7A52697C99d00549D04A",
+      "status": "verified",
+      "description": "SOLVBTC / BTC Exchange Rate",
+      "decimals": 18,
+      "value": 1.0029530506312425,
+      "updatedAt": "2026-12-12T07:13:23.000Z",
+      "blockNumber": "130185260"
+    },
+    {
+      "network": "ethereum",
+      "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
+      "status": "verified",
+      "description": "BTC / USD",
+      "decimals": 8,
+      "value": 48045.274,
+      "updatedAt": "2026-12-12T14:33:35.000Z",
+      "blockNumber": "26614950"
+    },
+    {
+      "network": "avalanche",
+      "address": "0x5ff6c083B7B2BD0D61beB7173B3757e1a1e6E1C6",
+      "status": "verified",
+      "description": "solvBTC / BTC",
+      "decimals": 8,
+      "value": 0.997624,
+      "updatedAt": "2026-12-12T03:47:44.000Z",
+      "blockNumber": "102935062"
+    },
+    {
+      "network": "bsc",
+      "address": "0xf93b9B23c46331704EC550c24CB4110975057863",
+      "status": "verified",
+      "description": "solvBTC / BTC",
+      "decimals": 8,
+      "value": 0.99751377,
+      "updatedAt": "2026-12-12T03:23:45.000Z",
+      "blockNumber": "138935366"
+    },
+    {
+      "network": "arbitrum",
+      "address": "0x4Fd4455b88D38945ca1B2ef2D499f805091EB5a6",
+      "status": "verified",
+      "description": "SOLVBTC / BTC Exchange Rate",
+      "decimals": 18,
+      "value": 1.0029530506312425,
+      "updatedAt": "2026-12-12T07:27:25.000Z",
+      "blockNumber": "532701204"
+    },
+    {
+      "network": "monad",
+      "address": "0xc1d4C3331635184fA4C3c22fb92211B2Ac9E0546",
+      "status": "verified",
+      "description": "BTC / USD",
+      "decimals": 8,
+      "value": 48129.62141329,
+      "updatedAt": "2026-12-12T15:07:52.000Z",
+      "blockNumber": "130185260"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x936B31C428C29713343E05D631e69304f5cF5f49",
+      "status": "verified",
+      "description": "solvBTC / BTC",
+      "decimals": 8,
+      "value": 0.99751376,
+      "updatedAt": "2026-12-12T03:42:59.000Z",
+      "blockNumber": "26614950"
+    },
+    {
+      "network": "bsc",
+      "address": "0xb2Fc37a370F002A3e5F5953D7bF805D674855852",
+      "status": "verified",
+      "description": "BTC / USD",
+      "decimals": 8,
+      "value": 48116.2011158,
+      "updatedAt": "2026-12-12T15:07:18.000Z",
+      "blockNumber": "138935366"
+    },
+    {
+      "network": "ethereum",
+      "address": "0x4e25cfdc5f53c2CdeD13c1472E628eFd35c99C83",
+      "status": "verified",
+      "description": "SOLVBTC / BTC Exchange Rate",
+      "decimals": 18,
+      "value": 1.0029530506312425,
+      "updatedAt": "2026-12-12T07:37:23.000Z",
+      "blockNumber": "26614950"
+    },
+    {
+      "network": "bsc",
+      "address": "0xC2453C637BbBC53Ca6aBd1F139D1352CCeb55eB1",
+      "status": "verified",
+      "description": "SOLVBTC / BTC Exchange Rate",
+      "decimals": 18,
+      "value": 1.0029530506312425,
+      "updatedAt": "2026-12-12T07:42:08.000Z",
+      "blockNumber": "138935366"
+    }
+  ],
+  "summary": {
+    "addedGroups": 4,
+    "addedContracts": 14,
+    "priceOracleReferences": 11,
+    "verifiedUniquePriceContracts": 15,
+    "duplicatesAdded": 0,
+    "runtimePricesVerified": 14
+  },
+  "limitations": [
+    "No issuer-confirmed deployments of these four assets were found on Plasma or Arc.",
+    "BTCB and BTC.b use Aave-configured BTC/USD peg benchmark feeds; these do not measure token-specific secondary-market depegs.",
+    "Proof-of-reserve feeds are not configured as prices. SolvBTC is distinct from xSolvBTC.",
+    "Deprecated/older bridge representations are not grouped with current canonical BTC.b deployments."
+  ],
+  "runtimeQuotes": [
+    {
+      "group": "FBTC",
+      "network": "ethereum",
+      "address": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "priceUsd": 48072.771802866424,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0xe5346a4Fd329768A99455d969724768a00CA63FB",
+        "description": "FBTC / BTC Exchange Rate",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T02:43:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    },
+    {
+      "group": "SolvBTC",
+      "network": "ethereum",
+      "address": "0x7a56e1c57c7475ccf742a1832b028f0456652f97",
+      "priceUsd": 47925.821917970236,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0x936B31C428C29713343E05D631e69304f5cF5f49",
+        "description": "solvBTC / BTC",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T03:42:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    },
+    {
+      "group": "BTC.b",
+      "network": "ethereum",
+      "address": "0xb0f70c0bd6fd87dbeb7c10dc692a2a6106817072",
+      "priceUsd": 48125.303,
+      "source": {
+        "kind": "chainlink",
+        "network": "avalanche",
+        "address": "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
+        "description": "BTC / USD",
+        "blockNumber": "102935171",
+        "updatedAt": "2026-12-12T15:06:05.000Z",
+        "status": "ok"
+      }
+    },
+    {
+      "group": "FBTC",
+      "network": "arbitrum",
+      "address": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "priceUsd": 48072.771802866424,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0xe5346a4Fd329768A99455d969724768a00CA63FB",
+        "description": "FBTC / BTC Exchange Rate",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T02:43:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    },
+    {
+      "group": "SolvBTC",
+      "network": "arbitrum",
+      "address": "0x3647c54c4c2c65bc7a2d63c0da2809b399dbbdc0",
+      "priceUsd": 47925.821917970236,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0x936B31C428C29713343E05D631e69304f5cF5f49",
+        "description": "solvBTC / BTC",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T03:42:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    },
+    {
+      "group": "FBTC",
+      "network": "base",
+      "address": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "priceUsd": 48072.771802866424,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0xe5346a4Fd329768A99455d969724768a00CA63FB",
+        "description": "FBTC / BTC Exchange Rate",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T02:43:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    },
+    {
+      "group": "SolvBTC",
+      "network": "base",
+      "address": "0x3b86ad95859b6ab773f55f8d94b4b9d443ee931f",
+      "priceUsd": 47925.821917970236,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0x936B31C428C29713343E05D631e69304f5cF5f49",
+        "description": "solvBTC / BTC",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T03:42:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    },
+    {
+      "group": "FBTC",
+      "network": "bsc",
+      "address": "0xc96de26018a54d51c097160568752c4e3bd6c364",
+      "priceUsd": 48072.771802866424,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0xe5346a4Fd329768A99455d969724768a00CA63FB",
+        "description": "FBTC / BTC Exchange Rate",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T02:43:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    },
+    {
+      "group": "SolvBTC",
+      "network": "bsc",
+      "address": "0x4aae823a6a0b376de6a78e74ecc5b079d38cbcf7",
+      "priceUsd": 47925.821917970236,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0x936B31C428C29713343E05D631e69304f5cF5f49",
+        "description": "solvBTC / BTC",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T03:42:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    },
+    {
+      "group": "BTCB",
+      "network": "bsc",
+      "address": "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c",
+      "priceUsd": 48134.33660706,
+      "source": {
+        "kind": "chainlink",
+        "network": "bsc",
+        "address": "0x264990fbd0A4796A3E3d8E37C4d5F87a3aCa5Ebf",
+        "description": "BTC / USD",
+        "blockNumber": "138935623",
+        "updatedAt": "2026-12-12T15:09:30.000Z",
+        "status": "ok"
+      }
+    },
+    {
+      "group": "BTC.b",
+      "network": "monad",
+      "address": "0xb0f70c0bd6fd87dbeb7c10dc692a2a6106817072",
+      "priceUsd": 48125.303,
+      "source": {
+        "kind": "chainlink",
+        "network": "avalanche",
+        "address": "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
+        "description": "BTC / USD",
+        "blockNumber": "102935171",
+        "updatedAt": "2026-12-12T15:06:05.000Z",
+        "status": "ok"
+      }
+    },
+    {
+      "group": "SolvBTC",
+      "network": "monad",
+      "address": "0xae4efbc7736f963982aacb17efa37fcbab924cb3",
+      "priceUsd": 47925.821917970236,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0x936B31C428C29713343E05D631e69304f5cF5f49",
+        "description": "solvBTC / BTC",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T03:42:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    },
+    {
+      "group": "BTC.b",
+      "network": "avalanche",
+      "address": "0x152b9d0fdc40c096757f570a51e494bd4b943e50",
+      "priceUsd": 48125.303,
+      "source": {
+        "kind": "chainlink",
+        "network": "avalanche",
+        "address": "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
+        "description": "BTC / USD",
+        "blockNumber": "102935171",
+        "updatedAt": "2026-12-12T15:06:05.000Z",
+        "status": "ok"
+      }
+    },
+    {
+      "group": "SolvBTC",
+      "network": "avalanche",
+      "address": "0xbc78d84ba0c46dfe32cf2895a19939c86b81a777",
+      "priceUsd": 47925.821917970236,
+      "source": {
+        "kind": "chainlink",
+        "network": "ethereum",
+        "address": "0x936B31C428C29713343E05D631e69304f5cF5f49",
+        "description": "solvBTC / BTC",
+        "blockNumber": "26614960",
+        "updatedAt": "2026-12-12T03:42:59.000Z",
+        "status": "ok",
+        "quoteFeed": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+      }
+    }
+  ]
+}
