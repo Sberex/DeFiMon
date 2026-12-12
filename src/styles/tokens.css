@@ -1,0 +1,12 @@
+:root {
+ color-scheme: light;
+ --dm-bg:#f3f6fa; --dm-surface:#fff; --dm-surface-alt:#f8fafc; --dm-surface-hover:#eef3fc;
+ --dm-border:#dce3ed; --dm-control-border:#8190a4; --dm-text:#142239; --dm-muted:#52647b; --dm-navy:#142d58;
+ --dm-navy-text:#fff; --dm-navy-muted:#d5e2f5; --dm-primary:#2457d6; --dm-primary-hover:#1946b8; --dm-primary-soft:#eaf0ff;
+ --dm-positive:#087952; --dm-positive-soft:#e7f5ee; --dm-negative:#b52f43; --dm-negative-soft:#fcecef;
+ --dm-warning:#94530a; --dm-warning-soft:#fff3dd; --dm-unknown:#52647b; --dm-unknown-soft:#edf1f6; --dm-focus:#2457d6;
+ --dm-radius-sm:6px; --dm-radius-md:8px; --dm-radius-lg:12px;
+ --dm-space-1:4px; --dm-space-2:8px; --dm-space-3:12px; --dm-space-4:16px; --dm-space-5:20px; --dm-space-6:24px; --dm-space-8:32px;
+ --dm-sidebar-width:232px; --dm-topbar-height:68px; --dm-shadow:0 2px 8px rgba(20,45,88,.045);
+ --dm-font:'DM Sans Variable',system-ui,sans-serif; --dm-heading-font:'Manrope Variable',var(--dm-font); --dm-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}

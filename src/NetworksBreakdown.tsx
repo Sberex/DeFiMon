@@ -24,10 +24,12 @@ export function networkNetValues(portfolio: Portfolio, rewards?: MerklRewards | 
 }
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
-export function NetworksBreakdown({ portfolio, rewards }: { portfolio: Portfolio; rewards?: MerklRewards | null }) {
+export function NetworksBreakdown({ portfolio, rewards, partial = false }: { portfolio: Portfolio; rewards?: MerklRewards | null; partial?: boolean }) {
   const rows = networkNetValues(portfolio, rewards);
-  return <section className="networks-breakdown" aria-labelledby="networks-breakdown-title">
-    <div className="section-label"><h2 id="networks-breakdown-title">Networks breakdown</h2><span>Net value · checked assets</span></div>
-    {rows.length ? <ul className="networks-breakdown-values">{rows.map(row => <li key={row.chain}><span>{row.chain}</span><strong>{usd.format(row.netValueUsd)}</strong></li>)}</ul> : <p className="muted">No non-zero network Net values available.</p>}
+  const max = Math.max(1, ...rows.map(r => Math.abs(r.netValueUsd)));
+  return <section className="networks-breakdown analytics-card" aria-labelledby="networks-breakdown-title">
+    <div className="section-label"><h2 id="networks-breakdown-title">Networks breakdown</h2><span>{partial ? 'Known net exposure · partial' : 'Net value · checked assets'}</span></div>
+    {rows.length ? <ul className="networks-breakdown-values">{rows.map(row => <li key={row.chain}><div><span>{row.chain}</span><strong>{usd.format(row.netValueUsd)}</strong></div><div className="network-signed-track" aria-hidden="true"><span className={row.netValueUsd < 0 ? 'network-negative' : 'network-positive'} style={{width:`${Math.abs(row.netValueUsd) / max * 50}%`,background: row.netValueUsd < 0 ? 'var(--dm-negative)' : ({Ethereum:'#587ce4',Plasma:'#2196a8',Arbitrum:'#58a7db',Base:'#2457d6','Binance Smart Chain':'#b88b29',Arc:'#68768a',Monad:'#9064d4',Avalanche:'#d76370'}[row.chain])}} /></div></li>)}</ul> : <p className="muted">No non-zero network Net values available.</p>}
+    <small>Signed USD values; bars show magnitude, not allocation percentages. Zero or unknown network checks remain in Data details.</small>
   </section>;
 }

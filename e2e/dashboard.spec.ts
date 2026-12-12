@@ -1,7 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { combinedExample, example } from '../src/example';
 import { portfolio as aprPortfolio, rewards as aprRewards } from '../tests/fixtures/merkl-apr';
+async function navigate(page: import('@playwright/test').Page, name: string) {
+  const trigger = page.getByRole('button', {name:'Open navigation'});
+  if (await trigger.isVisible()) await trigger.click();
+  await page.getByRole('button', {name, exact:true}).click();
+}
 test.beforeEach(async ({ page }) => {
+  // Legacy protocol-detail assertions also verify the supported Protocol view fallback.
+  await page.addInitScript(() => localStorage.setItem('defimon.ui.institutional.v1', JSON.stringify({view:'protocol',columns:[]})));
   await page.route('**/api/uniswap/fee-apr?*', route => route.fulfill({ json: { status: 'complete', quote: { apr: null, estimated: true, note: 'Historical fee data unavailable in this fixture.' } } }));
   await page.route('**/api/pendle-safety-assets/*', route => { const chain = new URL(route.request().url()).pathname.split('/').at(-1)!; return route.fulfill({ json: { chainId: ({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143} as Record<string,number>)[chain], markets: [] } }); });
   await page.route('**/analysis/pharos-safety-grades.json*', route => route.fulfill({ status: 503, json: { error: 'Snapshot unavailable in this fixture' }, headers: { 'Access-Control-Allow-Origin': '*' } }));
@@ -64,7 +71,7 @@ test('collapses lower-liquidity alternatives while keeping enough, equal and unk
   });
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const total = await page.locator('.total-npl > strong').textContent();
-  await page.getByRole('button', { name: 'Recommendations', exact: true }).click();
+  await navigate(page, 'Recommendations');
   const pair = page.getByRole('region', { name: 'Alternatives for WETH - USDC', exact: true });
   await expect(pair.getByRole('table', { name: 'Better rates for WETH - USDC' }).locator('tbody tr')).toHaveCount(3);
   await expect(pair.getByRole('link', { name: 'Enough liquidity' })).toBeVisible(); await expect(pair.getByRole('link', { name: 'Exact liquidity' })).toBeVisible(); await expect(pair.getByRole('link', { name: 'Unknown liquidity' })).toBeVisible();
@@ -79,7 +86,7 @@ test('collapses lower-liquidity alternatives while keeping enough, equal and unk
   await page.getByRole('button', { name: 'Refresh alternative rates', exact: true }).click();
   await expect(pair.getByText('All better-rate alternatives have less liquidity than your borrowed balance.', { exact: true })).toBeVisible();
   await expect(pair.locator('.best-alternative-rate')).toHaveCount(0); await expect(pair.locator('.insufficient-liquidity')).not.toHaveAttribute('open');
-  await page.getByRole('button', { name: 'Wallet Overview', exact: true }).click(); await expect(page.locator('.total-npl > strong')).toHaveText(total!);
+  await navigate(page, 'Wallet Overview'); await expect(page.locator('.total-npl > strong')).toHaveText(total!);
 });
 test('values a supplied-only Fluid vault and includes its full monthly earnings in position and portfolio NPL', async ({ page }) => {
   const fixture = structuredClone(example), fluid = fixture.protocols.find(p => p.id === 'fluid')!;
@@ -113,11 +120,11 @@ test('keeps Plasma Aave eMode GHO collateral in overview, totals and recommendat
   await expect(card.getByRole('heading', { name: 'Plasma main market', exact: true })).toBeVisible(); await expect(card.getByText('High risk', { exact: true })).toBeVisible();
   const row = card.locator('tbody tr').filter({ hasText: 'GHO' }); await expect(row.getByText('Collateral', { exact: true })).toBeVisible(); await expect(row.getByText('96.00%', { exact: true })).toBeVisible();
   await expect(page.locator('.summary.primary strong')).toHaveText('$2,405.87');
-  await expect(page.locator('.summary-grid .summary').nth(1).locator('strong')).toHaveText('$48,580.73'); await expect(page.locator('.summary-grid .summary').nth(2).locator('strong')).toHaveText('$46,174.86');
+  await expect(page.getByRole('region', { name: 'Total supplied', exact: true }).locator('strong')).toHaveText('$48,580.73'); await expect(page.getByRole('region', { name: 'Total borrowed', exact: true }).locator('strong')).toHaveText('$46,174.86');
   await expect(page.locator('.total-npl > strong')).toHaveText('≈ -$0.65');
-  await page.getByRole('button', { name: 'Recommendations', exact: true }).click(); await expect(page.locator('.recommendation-card')).toHaveCount(1);
+  await navigate(page, 'Recommendations'); await expect(page.locator('.recommendation-card')).toHaveCount(1);
   await expect.poll(() => requests.length).toBe(1); expect(requests[0].targets[0]).toMatchObject({ network: 'plasma', supplied: gho, borrowed: usdt });
-  await page.getByRole('button', { name: 'Risk Assessment', exact: true }).click(); await expect(page.getByRole('region', { name: 'Risk Assessment', exact: true }).getByText(/No checked positions match/)).toBeVisible();
+  await navigate(page, 'Risk Assessment'); await expect(page.getByRole('region', { name: 'Risk Assessment', exact: true }).getByText(/No checked positions match/)).toBeVisible();
 });
 test('separates Bad Debt from overview, totals and recommendation requests, and restores positions after a successful oracle refresh', async ({ page }) => {
   let reads = 0; const requests: any[] = [];
@@ -137,18 +144,18 @@ test('separates Bad Debt from overview, totals and recommendation requests, and 
   await page.route('**/api/recommendations', route => { requests.push(route.request().postDataJSON()); return route.fulfill({ json: { alternatives: [], coverage: [], checkedAt: new Date().toISOString() } }); });
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const nav = page.getByRole('navigation', { name: 'Dashboard sections' });
-  const topLevel = nav.locator(':scope > button');
+  const topLevel = nav.getByRole('group', {name:'Portfolio',exact:true}).getByRole('button');
   await expect(topLevel).toHaveCount(3);
-  for (const [i, name] of ['Wallet Overview', 'Recommendations', 'Risk Assessment'].entries()) await expect(topLevel.nth(i)).toHaveAccessibleName(name);
-  await expect(nav.getByRole('group', { name: 'Recommendations subsections' }).getByRole('button', { name: 'Cookbook' })).toBeVisible();
+  for (const [i, name] of ['Wallet Overview', 'Net Position', 'Risk Assessment'].entries()) await expect(topLevel.nth(i)).toHaveAccessibleName(name);
+  await expect(nav.getByRole('group', { name: 'Research' }).getByRole('button', { name: 'Cookbook' })).toBeVisible();
   await expect(page.locator('.summary.primary strong')).toHaveText('$1,100.00');
-  await expect(page.locator('.summary-grid .summary').nth(1).locator('strong')).toHaveText('$1,000.00');
-  await expect(page.locator('.summary-grid .summary').nth(2).locator('strong')).toHaveText('$0.00');
+  await expect(page.getByRole('region', { name: 'Total supplied', exact: true }).locator('strong')).toHaveText('$1,000.00');
+  await expect(page.getByRole('region', { name: 'Total borrowed', exact: true }).locator('strong')).toHaveText('$0.00');
   await expect(page.locator('.total-npl > strong')).toHaveText('≈ $10.00'); await expect(page.locator('.portfolio-apr > strong')).toHaveText('≈ 10.91%');
   const overview = page.getByRole('region', { name: 'Wallet results', exact: true }); await expect(overview.getByRole('heading', { name: /msY/ })).toHaveCount(0);
-  await nav.getByRole('button', { name: 'Recommendations', exact: true }).click();
+  await navigate(page, 'Recommendations');
   await expect(page.locator('.recommendation-card')).toHaveCount(1); await expect.poll(() => requests.length).toBe(1); expect(requests[0].targets).toHaveLength(1); expect(requests[0].targets[0].id).not.toContain(id);
-  await nav.getByRole('button', { name: 'Risk Assessment', exact: true }).click();
+  await navigate(page, 'Risk Assessment');
   const risk = page.getByRole('region', { name: 'Risk Assessment', exact: true }); await expect(risk).toBeVisible();
   await expect(risk.locator('.position')).toHaveCount(3); await expect(risk.getByText('msY collateral oracle could not return a price.', { exact: true })).toBeVisible();
   await expect(risk.getByText('WETH collateral oracle returned zero.', { exact: true })).toBeVisible(); await expect(risk.getByText('Wallet borrowing value exceeds the value of its supplied collateral.', { exact: true })).toBeVisible();
@@ -156,16 +163,16 @@ test('separates Bad Debt from overview, totals and recommendation requests, and 
   await expect(risk.locator('.vault-interest-note')).toContainText('Excluded from overview totals and Total NPL');
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: '/tmp/defimon-risk-assessment-mobile.png', fullPage: true });
-  await nav.getByRole('button', { name: 'Wallet Overview', exact: true }).click(); await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await navigate(page, 'Wallet Overview'); await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(overview.getByRole('heading', { name: /msY/ })).toBeVisible(); await expect(page.locator('.summary.primary strong')).toHaveText('$6,001,100.00');
-  await nav.getByRole('button', { name: 'Risk Assessment', exact: true }).click(); await expect(risk.locator('.position')).toHaveCount(2);
+  await navigate(page, 'Risk Assessment'); await expect(risk.locator('.position')).toHaveCount(2);
 });
 test('shows clearly labeled example positions and partial protocol coverage', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Know where/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /A clear view of your on-chain portfolio/ })).toBeVisible();
   await page.getByRole('button', { name: /Explore an example/ }).click();
   await expect(page.getByText(/Example only — all balances/)).toBeVisible();
-  await expect(page.getByText('$47,109.50', { exact: true })).toBeVisible();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$47,109.50');
   await expect(page.getByText('Not connected', { exact: true })).toHaveCount(0);
   await expect(page.getByText('$2,117.65', { exact: true })).toBeVisible();
   await page.screenshot({ path: '/tmp/defimon-desktop.png', fullPage: true });
@@ -178,10 +185,10 @@ test('shows known zero overview balances when every readable position is exclude
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   await expect(page.locator('.summary.primary strong')).toHaveText('$0.00');
-  await expect(page.locator('.summary-grid .summary').nth(1).locator('strong')).toHaveText('$0.00');
+  await expect(page.getByRole('region', { name: 'Total supplied', exact: true }).locator('strong')).toHaveText('$0.00');
   await expect(page.locator('.total-npl > strong')).toHaveText('≈ $0.00');
   await expect(page.locator('.portfolio-apr > strong')).toHaveText('Unavailable');
-  await page.getByRole('button', { name: 'Risk Assessment', exact: true }).click();
+  await navigate(page, 'Risk Assessment');
   await expect(page.getByRole('region', { name: 'Risk Assessment', exact: true }).locator('.position')).toHaveCount(1);
 });
 test('rejects invalid input and displays provider failures without example balances', async ({ page }) => {
@@ -205,10 +212,12 @@ test('searches and refreshes the displayed wallet rather than an edited address'
   await page.goto('/');
   await page.getByLabel('Wallet address').fill(example.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
+  await page.getByRole('button', { name: 'Data details', exact:true }).click();
   await expect(page.getByText(/Block 101/)).toBeVisible();
   await expect(page.getByText(/Coverage: 6 of 6/)).toBeVisible();
   await page.getByLabel('Wallet address').fill('0x2222222222222222222222222222222222222222');
   await page.getByRole('button', { name: /Refresh/ }).click();
+  await page.getByRole('button', { name: 'Data details', exact:true }).click();
   await expect(page.getByText(/Block 102/)).toBeVisible();
   expect(reads).toBe(2);
 });
@@ -216,7 +225,7 @@ test('works on mobile without page-level horizontal scrolling', async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: /Explore an example/ }).click();
-  await expect(page.getByRole('heading', { name: 'Protocol breakdown' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Positions' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: '/tmp/defimon-mobile.png', fullPage: true });
 });
@@ -348,13 +357,15 @@ test('shows all five networks sorted by net value, refreshes all, and fits on mo
   await expect(page.getByText(/Coverage: 22 of 22 protocol readers completed on Ethereum \+ Plasma \+ Arbitrum/)).toBeVisible();
   await expect(page.locator('article.protocol')).toHaveCount(22);
   await expect(page.locator('article.protocol .protocol-name h2')).toHaveText(['Aave v3 · Ethereum', 'Compound · Ethereum', 'Aave v4 · Ethereum', 'Morpho · Ethereum', 'Aave v3 · Plasma', 'Fluid · Ethereum', 'Fluid · Plasma', 'Aave v3 · Arbitrum', 'Compound · Arbitrum', 'Fluid · Arbitrum', 'Morpho · Arbitrum', 'Aave v3 · Base', 'Aave v3 · Binance Smart Chain', 'Morpho · Base', 'Compound · Base', 'Fluid · Base', 'Fluid · Binance Smart Chain', 'Euler · Ethereum', 'Euler · Plasma', 'Euler · Arbitrum', 'Euler · Base', 'Euler · Binance Smart Chain']);
+  await page.getByRole('button', { name: 'Data details', exact:true }).click();
   await expect(page.getByText(/Ethereum · Block 901/)).toBeVisible();
   await expect(page.getByText(/Plasma · Block 1901/)).toBeVisible();
   await expect(page.getByText(/Arbitrum · Block 2901/)).toBeVisible();
   await expect(page.getByText(/Base · Block 3901/)).toBeVisible();
   await expect(page.getByText(/Binance Smart Chain · Block 4901/)).toBeVisible();
-  await expect(page.getByText('$47,000.00', { exact: true })).toBeVisible();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$47,000.00');
   await page.getByRole('button', { name: 'Refresh' }).click();
+  await page.getByRole('button', { name: 'Data details', exact:true }).click();
   await expect(page.getByText(/Ethereum · Block 902/)).toBeVisible();
   await expect(page.getByText(/Plasma · Block 1902/)).toBeVisible();
   await expect(page.getByText(/Arbitrum · Block 2902/)).toBeVisible();
@@ -430,8 +441,9 @@ test('keeps Ethereum results when Plasma fails and never calls unavailable Plasm
   await page.goto('/');
   await page.getByLabel('Wallet address').fill(example.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
-  await expect(page.getByText('$42,000.00', { exact: true })).toBeVisible();
-  await expect(page.getByText('Plasma · Connection unavailable', { exact: true })).toBeVisible();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$42,000.00');
+  await page.getByRole('button', { name: 'Data details', exact:true }).click();
+  await expect(page.getByText('Plasma · Connection unavailable', { exact: false })).toBeVisible();
   const plasma = page.locator('article.fluid[data-chain="Plasma"]');
   await expect(plasma.getByText('Unavailable', { exact: true })).toBeVisible();
   await expect(plasma.getByText(/balances and risk are unknown/)).toBeVisible();
@@ -468,7 +480,7 @@ test('adds and removes a token contract on its selected network and refreshes th
   await page.getByLabel('Wallet address', { exact: true }).fill(example.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
   await expect(page.locator('.wallet-network')).toHaveCount(5);
-  await page.getByText('Add another token', { exact: true }).click();
+  await page.getByText('Advanced · Add another token', { exact: true }).click();
   await page.getByLabel('Token network').selectOption('plasma');
   await page.getByLabel('Token contract address').fill('0x2222222222222222222222222222222222222222');
   await page.getByRole('button', { name: 'Add token', exact: true }).click();
@@ -565,7 +577,7 @@ test('calculates only the largest collateral using manual prices and clears stal
   await expect(result).toHaveText('$993.75');
   await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Recommendations', exact: true }).click();
   await expect(card).toBeHidden();
-  await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+  await navigate(page, 'Wallet Overview');
   await expect(card.getByLabel('WBTC liquidation price (USD)')).toHaveValue('30000');
   await expect(card.getByLabel('USDT liquidation price (USD)')).toHaveValue('0.8');
   await expect(result).toHaveText('$993.75');
@@ -711,14 +723,14 @@ test('shows monthly token interest with unavailable USD totals when a token pric
 });
 
 
-test('puts total monthly NPL in the fourth summary card and sums all networks once', async ({ page }) => {
+test('puts monthly net income second in the institutional summary and sums all networks once', async ({ page }) => {
   await page.goto('/');
-  const total = page.getByRole('region', { name: 'Total monthly NPL', exact: true });
+  const total = page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true });
   await expect(total).toHaveCount(0);
   await page.getByRole('button', { name: /Explore an example/ }).click();
-  await expect(page.locator('.summary-grid > *')).toHaveCount(5);
-  await expect(page.locator('.summary-grid > *').nth(3)).toHaveAttribute('aria-label', 'Total monthly NPL');
-  await expect(page.locator('.summary-grid > *').nth(4)).toHaveAttribute('aria-label', 'Portfolio APR');
+  await expect(page.locator('.summary-grid > *')).toHaveCount(6);
+  await expect(page.locator('.summary-grid > *').nth(1)).toHaveAttribute('aria-label', 'Monthly net income (NPL)');
+  await expect(page.locator('.summary-grid > *').nth(2)).toHaveAttribute('aria-label', 'Portfolio APR');
   await expect(page.getByRole('region', { name: 'Portfolio APR', exact: true }).locator('strong')).toHaveText('≈ -0.11%');
   await expect(page.getByText('Lowest health factor', { exact: true })).toHaveCount(0);
   await expect(total).toHaveCount(1);
@@ -756,13 +768,13 @@ test('shows Fluid NPL separately for each vault and lending deposit, and keeps u
   await expect(vaults.nth(0).locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ $1.46 / month');
   await expect(vaults.nth(1).locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ -$20.00 / month');
   await expect(card.getByRole('region', { name: 'Fluid deposit monthly interest', exact: true }).locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ $30.00 / month');
-  const total = page.getByRole('region', { name: 'Total monthly NPL', exact: true });
+  const total = page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true });
   await expect(total.locator('strong')).toHaveText('≈ $11.46');
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(vaults.nth(0).locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ $1.46 / month');
   await expect(vaults.nth(1).locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: Unavailable');
   await expect(total.locator('strong')).toHaveText('≈ $41.46');
-  await expect(total).toContainText('partial');
+  await expect(total).toContainText(/partial/i);
   await expect(total.getByText(/Unknown components are excluded/)).toBeVisible();
 });
 
@@ -779,7 +791,7 @@ test('adds Merkl unclaimed and pending balances to net value without changing mo
   await expect(page.locator('.summary.primary')).toContainText('Unclaimed $95.00 · Pending $14.50');
   await expect(page.getByRole('region', { name: 'Networks breakdown' })).toContainText('$38,085.00');
   await expect(page.locator('.summary.primary strong')).toHaveText('$47,109.50');
-  await expect(page.getByRole('region', { name: 'Total monthly NPL', exact: true }).locator('strong')).toHaveText('≈ -$4.35');
+  await expect(page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong')).toHaveText('≈ -$4.35');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await section.screenshot({ path: '/tmp/defimon-merkl-mobile.png' });
@@ -854,14 +866,14 @@ test('applies live Merkl supply and borrow APR to matching Fluid vaults and net-
   await expect(gho.locator('td').nth(4).getByText('Merkl rebate: −1.45%', { exact: true })).toBeVisible();
   await expect(fluid.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ $13.16 / month');
   await expect(fluid.locator('.position-net-apr strong')).toHaveText('≈ 7.89%');
-  await page.getByRole('button', { name: 'Risk Assessment', exact: true }).click();
+  await navigate(page, 'Risk Assessment');
   const aaveBorrow = page.locator('#risk-assessment-panel article.aave-v4 tbody tr').first().locator('td').nth(4);
   await expect(aaveBorrow.locator('.asset-rate')).toContainText('≈ 4.95%');
   await expect(aaveBorrow.getByText('Merkl rebate: −1.05%', { exact: true })).toBeVisible();
   await aaveBorrow.getByText('Merkl reward details', { exact: true }).click();
   await expect(aaveBorrow.getByText(/Estimated eligible share: 60.00%/)).toBeVisible();
-  await page.getByRole('button', { name: 'Wallet Overview', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Total monthly NPL', exact: true }).locator('strong')).toHaveText('≈ $13.16');
+  await navigate(page, 'Wallet Overview');
+  await expect(page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong')).toHaveText('≈ $13.16');
   await expect(page.locator('.summary.primary strong')).toHaveText('$2,000.00');
   const opportunities = page.getByRole('table', { name: 'Merkl APR opportunities and position matching' });
   await expect(opportunities.getByText('Applied to 1 position', { exact: true })).toHaveCount(3);
@@ -877,7 +889,7 @@ test('Merkl APR failures preserve base rates and clearly exclude unverified ince
   await page.goto('/');
   await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
-  const total = page.getByRole('region', { name: 'Total monthly NPL', exact: true }).locator('strong');
+  const total = page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong');
   await expect(total).toHaveText('≈ $13.16');
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(total).toHaveText('≈ -$7.50');
@@ -966,7 +978,7 @@ test('portfolio APR uses displayed net value including wallet tokens and matches
   await page.getByLabel('Wallet address', { exact: true }).fill(example.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
   await expect(page.locator('.summary.primary strong')).toHaveText('$280,096.14');
-  await expect(page.getByRole('region', { name: 'Total monthly NPL', exact: true }).locator('strong')).toHaveText('≈ $1,054.76');
+  await expect(page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong')).toHaveText('≈ $1,054.76');
   const apr = page.getByRole('region', { name: 'Portfolio APR', exact: true });
   await expect(apr.locator('strong')).toHaveText('≈ 4.52%');
   await expect(apr.getByText('Checked assets only. Partial coverage.', { exact: true })).toBeVisible();
@@ -992,9 +1004,9 @@ test('portfolio APR guards zero net value and uses known partial NPL when a borr
   const apr = page.getByRole('region', { name: 'Portfolio APR', exact: true });
   await expect(apr.locator('strong')).toHaveText('Unavailable');
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Total monthly NPL', exact: true }).locator('strong')).toHaveText('≈ $87.50');
+  await expect(page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong')).toHaveText('≈ $87.50');
   await expect(apr.locator('strong')).toHaveText('≈ 8.75%');
-  await expect(apr).toContainText('partial');
+  await expect(apr).toContainText(/partial/i);
 });
 
 
@@ -1025,7 +1037,7 @@ test('shows Morpho creator/curator/owner vaults with zero deposits without addin
   await expect(empty.locator('.position-stats strong').first()).toHaveText('$0.00');
   await expect(empty.getByText('Vault assets · all depositors: 0 USDC · $0.00', { exact: true })).toBeVisible();
   await expect(page.locator('.summary.primary strong')).toHaveText('$1,000.00');
-  await expect(page.getByRole('region', { name: 'Total monthly NPL', exact: true }).locator('strong')).toHaveText('≈ $2.92');
+  await expect(page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong')).toHaveText('≈ $2.92');
   await expect(page.locator('.morpho-network-note')).toContainText('Plasma and Binance Smart Chain discovery are unsupported');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -1049,7 +1061,7 @@ test('shows partial total NPL and Portfolio APR with protocol, network, vault an
   await expect(issues.getByText(/Fluid · Plasma/)).toBeVisible();
   await expect(issues.getByText(/Borrow APR unavailable/)).toBeVisible();
   await expect(page.locator('.total-npl > strong')).not.toHaveText('Unavailable');
-  await expect(page.locator('.total-npl')).toContainText('partial');
+  await expect(page.locator('.total-npl')).toContainText(/partial/i);
   await expect(page.locator('.portfolio-apr > strong')).not.toHaveText('Unavailable');
   await expect(page.locator('.summary.primary > strong')).not.toHaveText('—');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1126,7 +1138,7 @@ test('shows Morpho vault supply interest without loan fields and counts own V1/V
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(vaults.nth(1).locator('tbody td').last()).toHaveText('Unavailable');
   await expect(page.locator('.total-npl > strong')).toHaveText('≈ $24.00');
-  await expect(page.locator('.total-npl')).toContainText('partial');
+  await expect(page.locator('.total-npl')).toContainText(/partial/i);
 });
 
 test('shows supply-only Morpho msY and PT markets as USDC deposits without loan fields or invented collateral', async ({ page }) => {
@@ -1159,7 +1171,7 @@ test('switches between a two-column overview and recommendations with matching l
   const overview = nav.getByRole('button', { name: 'Wallet Overview', exact: true });
   const recommendations = nav.getByRole('button', { name: 'Recommendations', exact: true });
   await expect(overview).toHaveAttribute('aria-pressed', 'true');
-  await recommendations.click();
+  await navigate(page, 'Recommendations');
   await expect(page.getByText(/Check a wallet address or explore the example/)).toBeVisible();
   await page.getByRole('button', { name: /Explore an example/ }).click();
   const section = page.getByRole('region', { name: 'Wallet recommendations', exact: true });
@@ -1176,14 +1188,14 @@ test('switches between a two-column overview and recommendations with matching l
   const navBox = await nav.boundingBox(); const sectionBox = await section.boundingBox();
   expect(navBox!.x + navBox!.width).toBeLessThan(sectionBox!.x);
   await page.screenshot({ path: '/tmp/defimon-recommendations-desktop.png', fullPage: true });
-  await overview.click();
+  await navigate(page, 'Wallet Overview');
   await expect(page.getByRole('region', { name: 'Wallet results', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Total monthly NPL', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Merkl rewards', exact: true })).toBeVisible();
   await expect(section).toHaveCount(0);
   await page.screenshot({ path: '/tmp/defimon-overview-sidebar-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await recommendations.click();
+  await navigate(page, 'Recommendations');
   await expect(section).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: '/tmp/defimon-recommendations-mobile.png', fullPage: true });
@@ -1265,7 +1277,7 @@ test('finds lower borrow APRs and higher Morpho vault supply APRs without changi
   await expect(vault.getByText('3.00 percentage points', { exact: true })).toBeVisible();
   await page.getByText(/Market search coverage/).click();
   await expect(page.getByText('Fluid · Plasma: Unavailable · Provider unavailable', { exact: true })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+  await navigate(page, 'Wallet Overview');
   await expect(page.locator('.total-npl > strong')).toHaveText(totalBefore!);
   await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Recommendations', exact: true }).click();
   expect(marketReads).toBe(1);
@@ -1311,7 +1323,7 @@ test('shows automatic token-match provenance, manual priority and lookup failure
   await expect(page.locator('.recommendation-card').first().getByRole('columnheader', { name: 'Borrow APR', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+  await navigate(page, 'Wallet Overview');
   await expect(page.locator('.total-npl > strong')).toHaveText(total!);
 });
 
@@ -1341,17 +1353,17 @@ test('keeps same-two-token Fluid vaults in overview but excludes them from recom
   await expect(page.getByRole('heading', { name: loop.label, exact: true })).toBeVisible();
   const total = await page.locator('.total-npl > strong').textContent();
   const nav = page.getByRole('navigation', { name: 'Dashboard sections' });
-  await nav.getByRole('button', { name: 'Recommendations', exact: true }).click();
+  await navigate(page, 'Recommendations');
   const recommendations = page.getByRole('region', { name: 'Wallet recommendations' });
   await expect(recommendations.locator('.recommendation-card')).toHaveCount(1);
   await expect(recommendations.getByRole('heading', { name: loop.label, exact: true })).toHaveCount(0);
   await expect(recommendations.getByRole('heading', { name: eligible.label, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refresh alternative rates', exact: true })).toBeEnabled();
   expect(marketReads).toBe(1);
-  await nav.getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+  await navigate(page, 'Wallet Overview');
   await expect(page.locator('.total-npl > strong')).toHaveText(total!);
   await expect(page.getByRole('heading', { name: loop.label, exact: true })).toBeVisible();
-  await nav.getByRole('button', { name: 'Recommendations', exact: true }).click();
+  await navigate(page, 'Recommendations');
   await page.getByRole('button', { name: 'Check wallet' }).click();
   await expect(recommendations.getByText(/No eligible positions for recommendations/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refresh alternative rates', exact: true })).toHaveCount(0);
@@ -1712,7 +1724,7 @@ test('identifies Pendle discovery separately and clears the warning after a succ
   fixture.wallets[0].status = 'ok'; fixture.wallets[0].pendle!.status = 'ok'; fixture.wallets[0].pendle!.balanceDiscoveryComplete = true; delete fixture.wallets[0].pendle!.message;
   await page.getByRole('button', { name: /Refresh/ }).click();
   await expect(issues).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Interest bearing tokens', exact: true }).locator('.wallet-category-stats')).not.toContainText('partial');
+  await expect(page.getByRole('region', { name: 'Interest bearing tokens', exact: true }).locator('.wallet-category-stats')).not.toContainText(/partial/i);
 });
 
 test('shows unknown wallet yield instead of inventing a zero APR or a complete address NPL', async ({ page }) => {
@@ -1740,7 +1752,7 @@ test('shows Spark savings as a deposit with NPL and supply recommendations', asy
   await expect(spark.getByRole('columnheader', { name: 'Borrowed', exact: true })).toHaveCount(0);
   await expect(spark.getByRole('link', { name: 'Spark savings · spUSDT' })).toHaveAttribute('href', 'https://app.spark.finance/savings');
   await expect(page.locator('.total-npl > strong')).toContainText('$6.00');
-  await page.getByRole('button', { name: 'Recommendations', exact: true }).click();
+  await navigate(page, 'Recommendations');
   await expect(page.locator('.recommendations')).toContainText('Spark');
   await expect(page.locator('.recommendations')).toContainText('USDT');
 });
@@ -1756,7 +1768,7 @@ test('Cookbook renders JSON snapshots with wallet and time, refreshes without du
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const net = await page.locator('.summary.primary strong').textContent(), npl = await page.locator('.total-npl > strong').textContent();
   const nav = page.getByRole('navigation', { name: 'Dashboard sections' });
-  await nav.getByRole('button', { name: 'Cookbook', exact: true }).click();
+  await navigate(page, 'Cookbook');
   const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true });
   await expect(cookbook.locator('.cookbook-entry')).toHaveCount(1);
   await expect(cookbook.locator('.cookbook-summary strong')).toHaveText(['1', '1', '1', '$500.00', '30.00%', '14%']);
@@ -1778,7 +1790,7 @@ test('Cookbook renders JSON snapshots with wallet and time, refreshes without du
   await expect(cookbook.locator('.cookbook-entry')).toHaveCount(0);
   await expect(cookbook.locator('.cookbook-summary strong')).toHaveText(['0', '0', '0', '$0.00', '—', '14%']);
   await expect(cookbook).toContainText('No saved positions currently meet');
-  await nav.getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+  await navigate(page, 'Wallet Overview');
   await expect(page.locator('.summary.primary strong')).toHaveText(net!); await expect(page.locator('.total-npl > strong')).toHaveText(npl!);
   expect(recommendationSearches).toBe(0);
 });
@@ -1789,7 +1801,7 @@ test('Cookbook works without a wallet lookup and falls back to the GitHub JSON w
   const saved = updateCookbook(emptyCookbook(), snapshot(.2));
   await page.route('**/api/cookbook', route => route.fulfill({ status: 503, json: {} }));
   await page.route('https://raw.githubusercontent.com/Sberex/DeFiMon/main/analysis/cookbook.json', route => route.fulfill({ json: saved }));
-  await page.goto('/'); await page.getByRole('button', { name: 'Cookbook', exact: true }).click();
+  await page.goto('/'); await navigate(page, 'Cookbook');
   const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true });
   await expect(cookbook.locator('.cookbook-entry')).toHaveCount(1);
   await expect(cookbook.locator('.cookbook-persistence')).toContainText('Showing snapshots saved in the GitHub JSON file');
@@ -1853,7 +1865,7 @@ test('Cookbook summary totals positions across wallets and counts each source ad
   const otherAddress = '0x4444444444444444444444444444444444444444';
   let saved = updateCookbook(updateCookbook(emptyCookbook(), first), snapshot(.5, first.updatedAt, otherAddress));
   await page.route('**/api/cookbook', route => route.fulfill({ json: { data: saved, persistence: { mode: 'github', synced: true } } }));
-  await page.goto('/'); await page.getByRole('button', { name: 'Cookbook', exact: true }).click();
+  await page.goto('/'); await navigate(page, 'Cookbook');
   const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true });
   const summary = cookbook.getByRole('region', { name: 'Cookbook summary', exact: true });
   await expect(summary.locator('.summary > span')).toHaveText(['Number of positions', 'Number of collateral assets', 'Number of addresses', 'Total Net Value', 'Highest APR', 'Threshold minimum APR']);
@@ -1949,7 +1961,7 @@ test('shows the Lista broker loan for the reported wallet while keeping unrelate
   await expect(card.locator('.position-market-links a').first()).toHaveAttribute('href', `https://lista.org/lending/market/bsc/${market}`);
   await expect(page.getByText('Positions could not be fully checked.', { exact: false })).toHaveCount(0);
   await expect(page.locator('.total-npl > strong')).not.toHaveText('Unavailable');
-  await expect(page.locator('.total-npl')).toContainText('partial');
+  await expect(page.locator('.total-npl')).toContainText(/partial/i);
 });
 
 test('shows 0% for an expired bridged Lista PT absent from Pendle catalog and calculates total NPL', async ({ page }) => {
@@ -2047,11 +2059,11 @@ for (const section of ['Wallet Overview', 'Alerts'] as const) test(`${section} r
   });
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   async function refresh() {
-    if (section === 'Alerts') await page.getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+    if (section === 'Alerts') await navigate(page, 'Wallet Overview');
     await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-    if (section === 'Alerts') await page.getByRole('button', { name: 'Alerts', exact: true }).click();
+    if (section === 'Alerts') await navigate(page, 'Alerts');
   }
-  if (section === 'Alerts') await page.getByRole('button', { name: 'Alerts', exact: true }).click();
+  if (section === 'Alerts') await navigate(page, 'Alerts');
   const card = page.locator(section === 'Alerts' ? '#alerts-panel article.aave-v3' : '#wallet-overview-panel article.aave-v3');
   await expect(card.getByLabel('WBTC liquidation price (USD)')).toHaveValue('30000');
   await expect(card.getByLabel('USDT liquidation price (USD)')).toHaveValue('0.8');
@@ -2097,8 +2109,8 @@ test('shows known partial NPL and APR during wallet and protocol failures and re
   await expect(page.locator('.summary.primary > strong')).toHaveText('$9,000.00');
   await expect(page.locator('.total-npl > strong')).toHaveText('≈ $10.00');
   await expect(page.locator('.portfolio-apr > strong')).toHaveText('≈ 1.33%');
-  await expect(page.locator('.total-npl > span')).toHaveText('Total NPL · partial');
-  await expect(page.locator('.portfolio-apr > span')).toHaveText('Portfolio APR · partial');
+  await expect(page.locator('.total-npl > span')).toHaveText('Monthly net income (NPL)Partial');
+  await expect(page.locator('.portfolio-apr > span')).toHaveText('Portfolio APRPartial');
   const issues = page.getByRole('region', { name: 'Missing interest data' });
   await expect(issues).toContainText('Wallet tokens'); await expect(issues).toContainText('Unknown saving'); await expect(issues).toContainText('Morpho · Arbitrum');
   await expect(issues).toContainText('Unknown balances, rates, prices and unreadable holdings are excluded');
@@ -2106,7 +2118,7 @@ test('shows known partial NPL and APR during wallet and protocol failures and re
   complete = true; await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(page.locator('.total-npl > strong')).toHaveText('≈ $15.00');
   await expect(page.locator('.portfolio-apr > strong')).toHaveText('≈ 2.00%');
-  await expect(page.locator('.total-npl > span')).toHaveText('Total NPL');
+  await expect(page.locator('.total-npl > span')).toHaveText('Monthly net income (NPL)');
   await expect(issues).toHaveCount(0);
 });
 
@@ -2120,7 +2132,7 @@ test('Cookbook lists supplied assets below its summary with intrinsic and PT rat
   position.assets.push({ ...position.assets[0], address: '0x6666666666666666666666666666666666666666', symbol: 'Plain', intrinsicSupplyRate: undefined });
   let saved = updateCookbook(emptyCookbook(), fixture);
   await page.route('**/api/cookbook', route => route.fulfill({ json: { data: saved, persistence: { mode: 'github', synced: true } } }));
-  await page.goto('/'); await page.getByRole('button', { name: 'Cookbook', exact: true }).click();
+  await page.goto('/'); await navigate(page, 'Cookbook');
   const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true });
   const assets = cookbook.getByRole('region', { name: 'Cookbook supplied assets', exact: true });
   await expect(assets.locator('tbody tr')).toHaveCount(3);
@@ -2157,7 +2169,7 @@ test('Cookbook counts configured cross-chain collateral once, expands used netwo
   first.protocols[0].positions[0].assets.push({ ...collateral, address: '0x6666666666666666666666666666666666666666', symbol: 'Plain', intrinsicSupplyRate: undefined });
   let saved = updateCookbook(updateCookbook(updateCookbook(emptyCookbook(), first), arb), plasma);
   await page.route('**/api/cookbook', route => route.fulfill({ json: { data: saved, persistence: { mode: 'github', synced: true } } }));
-  await page.goto('/'); await page.getByRole('button', { name: 'Cookbook', exact: true }).click();
+  await page.goto('/'); await navigate(page, 'Cookbook');
   const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true });
   const assets = cookbook.getByRole('region', { name: 'Cookbook supplied assets', exact: true });
   await expect(assets.locator('tbody > tr > td:first-child > strong')).toHaveText(['Higher yield', 'sUSDai (NG)', 'Plain']);
@@ -2214,7 +2226,7 @@ test('shows Ethereum Horizon alongside the Aave main market with its own balance
   await expect(position.locator('tbody')).toContainText('RLUSD');
   await expect(page.locator('.summary.primary > strong')).toHaveText(new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(aave.positions.reduce((sum, p) => sum + p.suppliedUsd! - p.debtUsd!, 0)));
   await page.screenshot({ path: '/tmp/horizon-dashboard.png', fullPage: true });
-  await page.getByRole('button', { name: 'Recommendations', exact: true }).click();
+  await navigate(page, 'Recommendations');
   await expect(page.locator('#recommendations-panel')).toContainText('Ethereum Horizon market');
 });
 
@@ -2235,7 +2247,7 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   });
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const nav = page.getByRole('navigation', { name: 'Dashboard sections' });
-  await nav.getByRole('group', { name: 'Wallet Overview subsections' }).getByRole('button', { name: 'Alerts', exact: true }).click();
+  await page.getByRole('button', { name: 'Alerts', exact: true }).click();
   const alerts = page.getByRole('region', { name: 'Alerts', exact: true });
   await expect(alerts.locator('.alert-position')).toHaveCount(2);
   await expect(alerts).not.toContainText('Empty market'); await expect(alerts).not.toContainText('Excluded Bad Debt');
@@ -2255,7 +2267,7 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   await expect(alerts.getByRole('link', { name: 'Utilization notifications JSON' })).toHaveAttribute('href', 'https://github.com/Sberex/DeFiMon/blob/main/analysis/utilization-alert-notifications.json');
   await expect(alerts.getByRole('link', { name: 'Telegram delivery status JSON' })).toHaveAttribute('href', 'https://github.com/Sberex/DeFiMon/blob/main/analysis/telegram-deliveries.json');
   expect(writes[0]).toMatchObject({ network: 'ethereum', protocol: fixture.protocols[0].id, positionId: loan.id, rules: { borrowAprAboveSupplyApr: true, newLiquidityAdded: true, liquidityWithdrawn: true, utilizationAbove: { enabled: true, thresholdPercent: 90 }, healthFactorBelow: { enabled: true, threshold: 1.01 }, positionAprBelow: { enabled: true, thresholdPercent: -1.5 } } });
-  await nav.getByRole('button', { name: 'Wallet Overview', exact: true }).click(); await nav.getByRole('button', { name: 'Alerts', exact: true }).click();
+  await navigate(page, 'Wallet Overview'); await navigate(page, 'Alerts');
   await expect(form.getByRole('checkbox', { name: 'Borrow APR higher than supply APR' })).toBeChecked();
   await expect(form.getByLabel('Utilization threshold (%)')).toHaveValue('90');
   await expect(form.getByRole('checkbox', { name: 'New liquidity added to the market' })).toBeChecked();
@@ -2294,7 +2306,7 @@ test('Alerts retains selections after failed saves, validates thresholds, and ne
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: example }));
   let writes = 0;
   await page.route('**/api/wallet-history/*/alerts', route => { writes++; return route.fulfill({ status: 503, json: {} }); });
-  await page.goto('/'); await page.getByRole('button', { name: 'Alerts', exact: true }).click();
+  await page.goto('/'); await navigate(page, 'Alerts');
   const alerts = page.getByRole('region', { name: 'Alerts', exact: true }); await expect(alerts).toContainText('Check a wallet address');
   await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const form = alerts.getByRole('form').first();
@@ -2309,7 +2321,7 @@ test('Alerts retains selections after failed saves, validates thresholds, and ne
   });
   await form.getByRole('button', { name: 'Save alerts', exact: true }).click();
   await expect(alerts.locator('.notice')).toContainText('GitHub sync is pending.');
-  await page.getByRole('button', { name: 'Wallet Overview', exact: true }).click(); await page.getByRole('button', { name: 'Alerts', exact: true }).click();
+  await navigate(page, 'Wallet Overview'); await navigate(page, 'Alerts');
   await expect(alerts.locator('.notice')).toContainText('GitHub sync is pending.');
   await expect(form.getByLabel('Utilization threshold (%)')).toHaveValue('90');
   await page.getByRole('button', { name: 'Explore an example' }).click();
@@ -2326,7 +2338,7 @@ test('Alerts shows fresh external-triggered monitoring separately from GitHub cr
   await page.route('**/analysis/*-alert-state.json*', route => route.fulfill({ json: state }));
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...fixture, walletHistory: { wallet, persistence: { mode: 'github', synced: true } } } }));
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
-  await page.getByRole('button', { name: 'Alerts', exact: true }).click();
+  await navigate(page, 'Alerts');
   for (const kind of ['Liquidity', 'Utilization']) {
     const status = page.getByRole('region', { name: `${kind} monitoring status`, exact: true });
     await expect(status).toContainText(`Recent externally triggered ${kind.toLowerCase()} checks`);
@@ -2353,7 +2365,7 @@ test('shows Curve loans and vault deposits with native rates, links and cheaper 
   await expect(protocol.getByRole('link', { name: vault, exact: true })).toHaveAttribute('href', `https://www.curve.finance/lend/ethereum/markets/${controller}/vault`);
   await expect(protocol.locator('.vault-stats strong').nth(1)).toHaveText('≈ 12.00%');
   await expect(page.locator('.total-npl > strong')).toHaveText('≈ -$40.00');
-  await page.getByRole('button', { name: 'Recommendations', exact: true }).click();
+  await navigate(page, 'Recommendations');
   await expect(page.getByRole('link', { name: 'Curve cheaper WETH / USDC' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -2367,8 +2379,8 @@ test('Market Discovery searches configured prefixes without a wallet and groups 
   return route.fulfill({json:{query,checkedAt:'2026-11-26T17:00:00Z',messages:[],coverage:[{protocol:'Morpho',network:'ethereum',status:'ok'},{protocol:'Euler',network:'plasma',status:'error',message:'Provider unavailable'}],markets:[market('base','4',400,400),market('ethereum','1',100,100),market('arbitrum','3',200,200),market('ethereum','2',300,300),market('ethereum','5',500,null)]}});
  });
  await page.goto('/');const nav=page.getByRole('navigation',{name:'Dashboard sections'});
- await expect(nav.getByRole('group',{name:'Recommendations subsections'}).getByRole('button').nth(1)).toHaveAccessibleName('Market Discovery');
- await nav.getByRole('button',{name:'Market Discovery',exact:true}).click();
+ await expect(nav.getByRole('group',{name:'Research'}).getByRole('button').nth(1)).toHaveAccessibleName('Market Discovery');
+ await navigate(page, 'Market Discovery');
  const section=page.getByRole('region',{name:'Market Discovery',exact:true});
  await section.getByRole('combobox',{name:'Supply asset',exact:true}).fill('sUsDa');
  await expect(section.getByRole('option').filter({hasText:/^sUSDai/})).toBeVisible();await section.getByRole('option').filter({hasText:/^sUSDai/}).click();
@@ -2395,7 +2407,7 @@ test('Market Discovery supports both Any filters, keyboard selection, large resu
   const markets=Array.from({length:54},(_,i)=>({protocol:'Morpho',network:'ethereum',market:`0x${String(i).padStart(64,'0')}`,label:'Native market',targetId:'discovery-loans',supplyApr:0,borrowApr:.05,lltv:.8,block:'123',url:'https://app.morpho.org/',note:'Verified',supplyAsset:{address:'0x1111111111111111111111111111111111111111',name:'Supply',category:'Other',intrinsicApr:0},borrowAsset:{address:'0x2222222222222222222222222222222222222222',name:'Debt',category:'Other'},totalSupplyApr:0,liquidity:{amount:i,symbol:'Debt',token:'0x2222222222222222222222222222222222222222',note:'Native liquidity'},liquidityUsd:i}));
   return route.fulfill({json:{query,checkedAt:'2026-11-26T17:00:00Z',markets,coverage:[],messages:[]}});
  });
- await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();const section=page.getByRole('region',{name:'Market Discovery',exact:true});
+ await page.goto('/');await navigate(page, 'Market Discovery');const section=page.getByRole('region',{name:'Market Discovery',exact:true});
  await section.getByRole('button',{name:'Search',exact:true}).click();await expect(section.getByRole('heading',{name:'54 markets found'})).toBeVisible();expect(requests[0]).toEqual({supply:null,borrow:null});
  await expect(section.locator('tbody tr')).toHaveCount(50);await section.getByRole('button',{name:/Show more markets/}).click();await expect(section.locator('tbody tr')).toHaveCount(54);await expect(section.getByRole('button',{name:/Show more markets/})).toHaveCount(0);
  await section.getByRole('combobox',{name:'Supply asset',exact:true}).fill('sUsDa');await section.getByRole('combobox',{name:'Supply asset',exact:true}).press('Enter');await expect(section.getByRole('combobox',{name:'Supply asset',exact:true})).toHaveValue('sUSDai');
@@ -2417,7 +2429,7 @@ test('Alerts retains closed positions at zero, restores their rules and removes 
     await route.fulfill({ json: { wallet, persistence: { mode: 'github', synced: true } } });
   });
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
-  await page.getByRole('button', { name: 'Alerts', exact: true }).click();
+  await navigate(page, 'Alerts');
   const alerts = page.getByRole('region', { name: 'Alerts', exact: true }), card = alerts.locator('.alert-position');
   await expect(card).toHaveCount(1); await expect(card).toContainText('Closed position');
   await expect(card.locator('.position-stats strong')).toHaveText(Array(6).fill('$0.00'));
@@ -2442,7 +2454,7 @@ test('Leveraged Borrowing Strategy Search restricts token choices, models HF 1.0
     const query = route.request().postDataJSON(); requests.push(query);
     return route.fulfill({json:{query, checkedAt:'2026-11-27T10:00:00Z', coverage:[], messages:[], markets:[strategyMarket({market:'low',liquidityUsd:1000000}), strategyMarket({market:'high',borrowApr:.02,liquidityUsd:1}), strategyMarket({market:'excluded',borrowApr:.1}), strategyMarket({market:'unknown',lltv:null})]}});
   });
-  await page.goto('/'); await page.getByRole('button',{name:'Market Discovery',exact:true}).click();
+  await page.goto('/'); await navigate(page, 'Market Discovery');
   const ordinary = page.getByRole('region',{name:'Market Discovery',exact:true});
   const strategy = page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true});
   await expect(ordinary).toBeVisible(); await expect(strategy).toBeVisible();
@@ -2479,7 +2491,7 @@ test('Leveraged strategies collapse sub-cent USD liquidity below main results an
     strategyMarket({market:'unknown',borrowApr:.03,liquidityUsd:null}),
   ];
   await page.route('**/api/leveraged-strategies', route => route.fulfill({json:{query:{supply:null,borrow:null},checkedAt:'2026-11-27T10:00:00Z',markets,coverage:[],messages:[]}}));
-  await page.goto('/'); await page.getByRole('button',{name:'Market Discovery',exact:true}).click();
+  await page.goto('/'); await navigate(page, 'Market Discovery');
   const section = page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true});
   await section.getByRole('button',{name:'Search',exact:true}).click();
   await expect(section.getByRole('heading',{name:'4 markets found',exact:true})).toBeVisible();
@@ -2501,7 +2513,7 @@ test('Market Discovery and leveraged results show net Merkl rates, protocol brea
   const {merklMarketTokens:t,merklMarketPool:pool} = await import('../tests/fixtures/merkl-market');
   const market = strategyMarket({protocol:'Aave v3',network:'plasma',market:pool,borrowApr:.03579433700734498,borrowApy:.03672684278355218,protocolBorrowApr:.04356198626422072,protocolBorrowApy:Math.expm1(.04356198626422072),merklBorrowApr:.007767649256875737,totalSupplyApr:.0497,supplyAsset:{address:t.susde,name:'sUSDe',category:'Savings stablecoin',intrinsicApr:.0497},borrowAsset:{address:t.usdt,name:'USDT0',category:'Stablecoin'},merklPrograms:[{id:'699654958170586655',name:'Borrow USDT0 on Aave',side:'borrow',apr:.007767649256875737,apy:.007797895708253579,url:'https://app.merkl.xyz/opportunities/plasma/AAVE_NET_BORROWING/f740d3e02581e9c4',note:'USDT0 or GHO supplies reduce net borrowing eligibility.',endAt:'2026-12-03T14:00:00Z'}]});
   for(const path of ['market-discovery','leveraged-strategies'])await page.route(`**/api/${path}`,route=>route.fulfill({json:{query:{supply:null,borrow:null},checkedAt:'2026-11-27T10:00:00Z',markets:[market],coverage:[],messages:[]}}));
-  await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();
+  await page.goto('/');await navigate(page, 'Market Discovery');
   for(const name of ['Market Discovery','Leveraged Borrowing Strategy Search']){
     const section=page.getByRole('region',{name,exact:true});await section.getByRole('button',{name:'Search',exact:true}).click();
     const row=section.locator('tbody tr');await expect(row).toHaveCount(1);
@@ -2518,7 +2530,7 @@ test('Plasma sUSDe strategies choose verified eMode and show higher, distinct AP
  const make=(name:string,address:string,native:number,reward:number)=>strategyMarket({protocol:'Aave v3',network:'plasma',market:pool,lltv:.001,collateralLtv:0,totalSupplyApr:.0497,supplyAsset:{address:t.susde,name:'sUSDe',category:'Savings stablecoin',intrinsicApr:.0497},borrowAsset:{address,name,category:'Stablecoin'},protocolBorrowApr:native,merklBorrowApr:reward,borrowApr:native-reward,borrowingModes:[{id:2,label:'sUSDe Stablecoins',ltv:.9,lltv:.92},{id:23,label:'sUSDe correlated stablecoins',ltv:.901,lltv:.921}]});
  const rows=[make('GHO',t.gho,.04685177335954725,.006355804952053925),make('USDT0',t.usdt,.04355710376105666,.007766862253807777)];
  await page.route('**/api/leveraged-strategies',route=>route.fulfill({json:{query:{supply:null,borrow:null},checkedAt:'2026-11-27T10:00:00Z',markets:rows,coverage:[],messages:[]}}));
- await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();
+ await page.goto('/');await navigate(page, 'Market Discovery');
  const section=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true});await section.getByRole('button',{name:'Search',exact:true}).click();
  const results=section.locator('tbody tr');await expect(results).toHaveCount(2);
  await expect(results.nth(0).locator('td').nth(3)).toContainText('USDT0');await expect(results.nth(1).locator('td').nth(3)).toContainText('GHO');
@@ -2534,7 +2546,7 @@ test('Market Discovery lists verified Aave eModes separately with mode-specific 
   if(!onlyEmode)borrowingModes.unshift({id:0,label:'Standard collateral',ltv:.7,lltv:.75});
   return route.fulfill({json:{query:{supply:null,borrow:null},checkedAt:'2026-11-27T10:00:00Z',markets:[strategyMarket({protocol:'Aave v3',collateralLtv:onlyEmode?0:.7,lltv:onlyEmode?0:.75,borrowingModes})],coverage:[],messages:[]}});
  });
- await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();
+ await page.goto('/');await navigate(page, 'Market Discovery');
  const section=page.getByRole('region',{name:'Market Discovery',exact:true});await section.getByRole('button',{name:'Search',exact:true}).click();
  const rows=section.locator('tbody tr');await expect(rows).toHaveCount(3);
  await expect(rows.nth(0).locator('td').nth(6)).toContainText('Standard collateral');
@@ -2555,14 +2567,14 @@ test('Arc wallet overview values native USDC once and links its Aave v4 position
  await expect(page.locator('.summary.primary > strong')).toHaveText('$300.00');await expect(page.locator('.total-npl > strong')).toHaveText('≈ $0.33');
  await expect(page.getByRole('link',{name:spoke,exact:true})).toHaveAttribute('href',`https://explorer.arc.io/address/${spoke}`);
  await expect(page.getByRole('region',{name:'Other tokens',exact:true})).toContainText('Arc');
- await page.getByText('Add another token',{exact:true}).click();await page.getByLabel('Token network').selectOption('arc');await expect(page.getByLabel('Token network')).toHaveValue('arc');
+ await page.getByText('Advanced · Add another token',{exact:true}).click();await page.getByLabel('Token network').selectOption('arc');await expect(page.getByLabel('Token network')).toHaveValue('arc');
 });
 test('Arc markets and syrupUSDC strategies appear on Market Discovery with Arc contract links',async({page})=>{
  const {strategyMarket}=await import('../tests/fixtures/strategies');
  const id='0x28b684e2283b59170abacad24b15484c2606339183fe37d8fd7cf96478c9b684';
  const market=strategyMarket({network:'arc',market:id,url:`https://app.morpho.org/arc/market/${id}`,supplyAsset:{name:'syrupUSDC',category:'Savings stablecoin',address:'0x0dc6b79f3c3854e4d74514fd4d29be6c96beee39',intrinsicApr:.0506},totalSupplyApr:.0506,borrowAsset:{name:'USDC',category:'Stablecoin',address:'0x3600000000000000000000000000000000000000'}});
  for(const endpoint of ['market-discovery','leveraged-strategies'])await page.route(`**/api/${endpoint}`,route=>route.fulfill({json:{query:{supply:null,borrow:null},checkedAt:'2026-11-27T12:00:00Z',markets:[market],coverage:[],messages:[]}}));
- await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();
+ await page.goto('/');await navigate(page, 'Market Discovery');
  for(const name of ['Market Discovery','Leveraged Borrowing Strategy Search']){
   const section=page.getByRole('region',{name,exact:true});await section.getByRole('button',{name:'Search',exact:true}).click();
   const chain=section.getByRole('region',{name:'Discovered markets on Arc',exact:true});await expect(chain.locator('tbody tr')).toHaveCount(1);await expect(chain).toContainText('syrupUSDC');
@@ -2578,7 +2590,7 @@ test('Risk Assessment ranks gross asset values by Pharos grade above Bad Debt an
  await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));
  await page.route('**/api/safety-grades',route=>route.fulfill({json:{schemaVersion:1,asOfSec:Math.floor(Date.now()/1000),publicationStatus:'current',methodologyVersion:'10.57',grades:[{id:'usdc-circle',grade:'A+',score:91,ratingStatus:'rated'},{id:'susdai-usd-ai',grade:'C-',score:54,ratingStatus:'rated'},{id:'usde-ethena',grade:'F',score:30,ratingStatus:'rated'}]}}));
  await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(example.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
- await page.getByRole('button',{name:'Risk Assessment',exact:true}).click();
+ await navigate(page, 'Risk Assessment');
  const section=page.getByRole('region',{name:'Assets by Safety Score',exact:true});await expect(section).toContainText('methodology 10.57');
  const rows=section.locator('.safety-grade-table > tbody > tr');await expect(rows).toHaveCount(4);expect(await rows.evaluateAll(rows=>rows.map(r=>r.getAttribute('data-grade')))).toEqual(['A+','C-','F','Not Rated']);
  await expect(rows.nth(0)).toContainText('$300.00');await expect(rows.nth(3)).toContainText('$500.00');await expect(section.locator('.asset-safety-summary')).toContainText('$940.00');
@@ -2591,7 +2603,7 @@ test('Risk Assessment retains known amounts as Not Rated during a grade outage a
  let fail=true;
  const fixture=structuredClone(example);fixture.protocols=[];fixture.wallets=[{chain:'Ethereum',status:'partial',coverage:'',pricedValueUsd:100,unpricedCount:1,tokens:[{address:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',symbol:'USDC',balance:100,priceUsd:1,valueUsd:100},{address:'0x1111111111111111111111111111111111111111',symbol:'UNKNOWN',balance:2,priceUsd:null,valueUsd:null}]}];
  await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));await page.route('**/api/safety-grades',route=>route.fulfill(fail?{status:503,json:{error:'Unavailable'}}:{json:{schemaVersion:1,asOfSec:Math.floor(Date.now()/1000),publicationStatus:'current',methodologyVersion:'10.57',grades:[{id:'usdc-circle',grade:'A+',score:91,ratingStatus:'rated'}]}}));
- await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(example.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();await page.getByRole('button',{name:'Risk Assessment',exact:true}).click();
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(example.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();await navigate(page, 'Risk Assessment');
  const section=page.getByRole('region',{name:'Assets by Safety Score',exact:true});await expect(section).toContainText('temporarily grouped as Not graded');await expect(section.locator('[data-grade="Not Rated"]')).toContainText('$100.00');await expect(section).toContainText('1 holding has no individual USD valuation');
  fail=false;await section.getByRole('button',{name:'Refresh grades',exact:true}).click();await expect(section.locator('[data-grade="A+"]')).toContainText('$100.00');await expect(section.locator('[data-grade="Not Rated"]')).toContainText('1 unpriced holding');await expect(section).not.toContainText('temporarily grouped as Not graded');
 });
@@ -2603,7 +2615,7 @@ test('sUSDai stays in D across wallet networks and Morpho when Render is missing
  fixture.protocols=[{id:'morpho',name:'Morpho',chain:'Ethereum',status:'ok',coverage:'',positions:[{id:'susdai-usdc',label:'sUSDai / USDC',suppliedUsd:291730.88,debtUsd:200000,healthFactor:1.1,risk:'watch',notes:[],assets:[{address,symbol:'sUSDai',supplied:259549.8,borrowed:0,priceUsd:291730.88/259549.8,collateral:true,liquidationThreshold:.86,liquidationPriceUsd:null}]}]}];
  await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));await page.route('**/api/safety-grades',route=>route.fulfill({status:404,json:{error:'Endpoint not found'}}));
  await page.route('**/analysis/pharos-safety-grades.json*',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{schemaVersion:1,publicationStatus:'current',methodologyVersion:'10.57',asOfSec:Math.floor(Date.now()/1000),grades:[{id:'susdai-usd-ai',score:47,grade:'D',ratingStatus:'rated'},{id:'tbrl-tenbin',score:null,grade:null,ratingStatus:'pipeline-gap'},{id:'tmxn-tenbin',score:null,grade:null,ratingStatus:'pipeline-gap'}]}}));
- await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();await page.getByRole('button',{name:'Risk Assessment',exact:true}).click();
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();await navigate(page, 'Risk Assessment');
  const section=page.getByRole('region',{name:'Assets by Safety Score',exact:true});await expect(section).toContainText('GitHub feed snapshot');const row=section.locator('[data-grade="D"]');await expect(row).toContainText('$313,828.85');await row.locator('summary').click();await expect(row).toContainText('Pharos score: 47/100');await expect(row).toContainText('Ethereum · Wallet');await expect(row).toContainText('Plasma · Wallet');await expect(row).toContainText('Morpho');await expect(section.locator('[data-grade="Not Rated"]')).toHaveCount(0);
 });
 
@@ -2616,8 +2628,8 @@ test('stablecoin and savings asset names share Pharos grades across wallet, posi
  const interest=page.getByRole('region',{name:'Interest bearing tokens',exact:true}),other=page.getByRole('region',{name:'Other tokens',exact:true});await expect(interest.locator('tbody tr').first().locator('td').first()).toContainText('sUSDai (D)');await expect(other).toContainText('USDC (A+)');await expect(other).toContainText('GHO (NG)');
  const unknown=other.locator('tbody tr').filter({hasText:'sUSDai'});await expect(unknown.locator('strong').first()).toHaveText('sUSDai');
  const position=page.locator('.position').filter({has:page.getByRole('heading',{name:'Test lending pair'})});await expect(position.locator('tbody')).toContainText('sUSDai (D)');await expect(position.locator('tbody')).toContainText('USDC (A+)');expect(calls).toBe(1);
- await page.getByRole('button',{name:'Risk Assessment',exact:true}).click();const risk=page.getByRole('region',{name:'Assets by Safety Score',exact:true});await risk.locator('[data-grade="D"] summary').click();await expect(risk.locator('[data-grade="D"]')).toContainText('sUSDai (D)');expect(calls).toBe(1);
- grade='C';await risk.getByRole('button',{name:'Refresh grades',exact:true}).click();await expect(risk.locator('[data-grade="C"]')).toBeVisible();await page.getByRole('button',{name:'Wallet Overview',exact:true}).click();await expect(interest).toContainText('sUSDai (C)');expect(calls).toBe(2);
+ await navigate(page, 'Risk Assessment');const risk=page.getByRole('region',{name:'Assets by Safety Score',exact:true});await risk.locator('[data-grade="D"] summary').click();await expect(risk.locator('[data-grade="D"]')).toContainText('sUSDai (D)');expect(calls).toBe(1);
+ grade='C';await risk.getByRole('button',{name:'Refresh grades',exact:true}).click();await expect(risk.locator('[data-grade="C"]')).toBeVisible();await navigate(page, 'Wallet Overview');await expect(interest).toContainText('sUSDai (C)');expect(calls).toBe(2);
 });
 
 test('Pendle PT and YT labels and collateral inherit USD3 safety rather than the USDC quote grade',async({page})=>{
@@ -2632,7 +2644,7 @@ test('Pendle PT and YT labels and collateral inherit USD3 safety rather than the
  const pendle=page.getByRole('region',{name:'Pendle positions',exact:true});await expect(pendle.getByRole('heading',{name:'PT USD3 (USDC) (F) ↗',exact:true})).toBeVisible();await expect(pendle.getByRole('heading',{name:'YT USD3 (USDC) (F) ↗',exact:true})).toBeVisible();
  await expect(page.getByRole('region',{name:'Interest bearing tokens',exact:true})).toContainText('USD3 (F)');await expect(page.locator('.position').filter({has:page.getByRole('heading',{name:'PT USD3 collateral',exact:true})}).locator('tbody')).toContainText('PT-USD3-17DEC2026 (F)');
  await expect(pendle.locator('.asset-safety-inline').first()).toHaveAttribute('title',/inherited from USD3/);expect(catalogCalls).toBe(1);
- await page.getByRole('button',{name:'Risk Assessment',exact:true}).click();const risk=page.getByRole('region',{name:'Assets by Safety Score',exact:true});await expect(risk.locator('[data-grade="F"]')).toContainText('$1,130.00');await risk.locator('[data-grade="F"] summary').click();await expect(risk.locator('[data-grade="F"] a').first()).toHaveAttribute('href','https://pharos.watch/stablecoin/usd3-3jane/');expect(catalogCalls).toBe(1);
+ await navigate(page, 'Risk Assessment');const risk=page.getByRole('region',{name:'Assets by Safety Score',exact:true});await expect(risk.locator('[data-grade="F"]')).toContainText('$1,130.00');await risk.locator('[data-grade="F"] summary').click();await expect(risk.locator('[data-grade="F"] a').first()).toHaveAttribute('href','https://pharos.watch/stablecoin/usd3-3jane/');expect(catalogCalls).toBe(1);
 });
 
 test('Savings stablecoins lists every configured asset without a wallet and links live safety grades and intrinsic sources',async({page})=>{
@@ -2643,7 +2655,7 @@ test('Savings stablecoins lists every configured asset without a wallet and link
   const group=decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-1)!);checked.add(group);const asset=savingsCatalogAssets.find(a=>a.id===group)!,source=asset.sources[0];
   return route.fulfill({json:{group,checkedAt:new Date().toISOString(),quote:{apr:group==='sUSDai'?.08:group==='sUSDat'?-.02:.04,estimated:true,note:'Verified 30-day intrinsic rate',source:{chain:rateNetworkNames[source.network],oracle:'0x1111111111111111111111111111111111111111',kind:'chainlink',label:'Verified rate oracle',windowDays:30}}}});
  });
- await page.goto('/');const nav=page.getByRole('group',{name:'Recommendations subsections',exact:true});for(const [index,name] of ['Cookbook','Market Discovery','Savings stablecoins'].entries())await expect(nav.getByRole('button').nth(index)).toHaveAccessibleName(name);await nav.getByRole('button',{name:'Savings stablecoins',exact:true}).click();
+ await page.goto('/');const nav=page.getByRole('group',{name:'Research',exact:true});for(const [index,name] of ['Recommendations','Market Discovery','Cookbook','Savings stablecoins'].entries())await expect(nav.getByRole('button').nth(index)).toHaveAccessibleName(name);await navigate(page, 'Savings stablecoins');
  const section=page.getByRole('region',{name:'Savings stablecoins',exact:true});await expect(section.locator('tbody > tr')).toHaveCount(savingsCatalogAssets.length);const susdai=section.locator('[data-asset-id="sUSDai"]');await expect(susdai).toContainText('≈ 8.00%');await expect(susdai.locator('td').nth(1).getByRole('link')).toHaveAttribute('href','https://pharos.watch/stablecoin/susdai-usd-ai/');await expect(susdai.locator('td').nth(1)).toContainText('D');await expect(susdai.locator('td').nth(3).getByRole('link')).toHaveAttribute('href','https://etherscan.io/address/0x1111111111111111111111111111111111111111#readContract');
  for(const id of ['savUSD','avUSDx']){const row=section.locator(`[data-asset-id="${id}"]`);await expect(row).toContainText('≈ 4.00%');await expect(row.locator('td').nth(3).getByRole('link')).toHaveAttribute('href','https://snowtrace.io/address/0x1111111111111111111111111111111111111111#readContract');}
  await expect(section.locator('[data-asset-id="sUSDat"]')).toContainText('≈ -2.00%');const missing=savingsCatalogAssets.find(a=>a.sources.length===0)!;await expect(section.locator(`[data-asset-id="${missing.id}"]`)).toContainText('Unavailable');expect(checked.has(missing.id)).toBe(false);expect(wallets).toBe(0);
@@ -2662,17 +2674,17 @@ test('Savings stablecoin rate failures stay unavailable, preserve source links a
  await page.route('**/api/savings-stablecoins/*',route=>{
   const group=decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-1)!);if(group==='sUSDai'&&fail)return route.fulfill({status:503,json:{error:'Unavailable'}});const source=savingsCatalogAssets.find(a=>a.id===group)!.sources[0];return route.fulfill({json:{group,checkedAt:new Date().toISOString(),quote:{apr:.08,note:'Verified intrinsic APR',source:{chain:rateNetworkNames[source.network],oracle:source.address,kind:'chainlink'}}}});
  });
- await page.goto('/');await page.getByRole('button',{name:'Savings stablecoins',exact:true}).click();const section=page.getByRole('region',{name:'Savings stablecoins',exact:true}),row=section.locator('[data-asset-id="sUSDai"]');await expect(row).toContainText('Unavailable');await expect(row.locator('td').nth(3).getByRole('link')).toHaveAttribute('href',/etherscan.io\/address\/0x/);await expect(section.getByRole('button',{name:'Refresh APRs',exact:true})).toBeEnabled();fail=false;await section.getByRole('button',{name:'Refresh APRs',exact:true}).click();await expect(row).toContainText('≈ 8.00%');
+ await page.goto('/');await navigate(page, 'Savings stablecoins');const section=page.getByRole('region',{name:'Savings stablecoins',exact:true}),row=section.locator('[data-asset-id="sUSDai"]');await expect(row).toContainText('Unavailable');await expect(row.locator('td').nth(3).getByRole('link')).toHaveAttribute('href',/etherscan.io\/address\/0x/);await expect(section.getByRole('button',{name:'Refresh APRs',exact:true})).toBeEnabled();fail=false;await section.getByRole('button',{name:'Refresh APRs',exact:true}).click();await expect(row).toContainText('≈ 8.00%');
 });
 
-test('Net Position appears below Alerts and applies the six-term USD formula using configured contracts',async({page})=>{
+test('Net Position appears in the Portfolio group and applies the six-term USD formula using configured contracts',async({page})=>{
  const fixture=structuredClone(example);fixture.updatedAt=new Date().toISOString();
  const asset=(address:string,symbol:string,supplied:number,borrowed:number)=>({address,symbol,supplied,borrowed,priceUsd:1,collateral:true,liquidationThreshold:.8,liquidationPriceUsd:null});
  fixture.protocols=[{id:'aave-v3',name:'Aave v3',chain:'Ethereum',status:'ok',coverage:'',positions:[{id:'net-test',label:'Test market',suppliedUsd:350,debtUsd:110,healthFactor:2,risk:'lower',notes:[],assets:[asset('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48','USDC',100,80),asset('0x0b2b2b2076d95dda7817e785989fe353fe955ef9','sUSDai',200,20),asset('0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2','WETH',50,10)]}]}];
  fixture.wallets=[{chain:'Ethereum',status:'ok',coverage:'',pricedValueUsd:500,unpricedCount:0,tokens:[{address:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',symbol:'USDC',balance:500,priceUsd:1,valueUsd:500}]}];
  await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));await page.goto('/');
- const nav=page.getByRole('group',{name:'Wallet Overview subsections',exact:true});await expect(nav.getByRole('button').nth(0)).toHaveAccessibleName('Alerts');await expect(nav.getByRole('button').nth(1)).toHaveAccessibleName('Net Position');
- await nav.getByRole('button',{name:'Net Position',exact:true}).click();const section=page.getByRole('region',{name:'Net Position',exact:true});await expect(section).toContainText('Check a wallet address');
+ const nav=page.getByRole('group',{name:'Portfolio',exact:true});await expect(nav.getByRole('button').nth(0)).toHaveAccessibleName('Wallet Overview');await expect(nav.getByRole('button').nth(1)).toHaveAccessibleName('Net Position');
+ await navigate(page, 'Net Position');const section=page.getByRole('region',{name:'Net Position',exact:true});await expect(section).toContainText('Check a wallet address');
  await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
  await expect(section.getByLabel('Net stablecoin position',{exact:true}).locator('strong')).toHaveText('$660.00');await expect(section.getByLabel('Stablecoin leverage',{exact:true}).locator('strong')).toHaveText('$700.00');await expect(section.locator('.net-position-total small').filter({hasText:/^Stablecoin leverage =/})).toHaveCount(0);await expect(section.locator('p').nth(1)).toContainText('Stablecoin leverage =');const table=section.getByRole('table',{name:'All assets and classifications',exact:true});await expect(table.locator('tbody tr')).toHaveCount(3);await expect(table).toContainText('Savings stablecoin');await expect(table).toContainText('$500.00');await expect(table).toContainText('-$40.00');
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -2687,7 +2699,7 @@ test('Net Position inherits Pendle base classifications and displays separate US
  fixture.protocols[0].positions[0].assets.forEach(a=>{a.supplyRate={apr:.12,note:'Fixture supply rate'};a.borrowRate={apr:.06,note:'Fixture borrow rate'};});
  await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));
  await page.route('**/api/pendle-safety-assets/ethereum',route=>route.fulfill({json:{chainId:1,markets:[{address:'0x4a5067c3ff1abb7449244025b0e37feaf77d8e3e',chainId:1,pt,yt:'0x5cffcc9ddef0fdcf395e2ea24ca5ed5a12032706',base:{chainId:1,address:'0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc',symbol:'USD3'}},{address:'0x13285bcbc27f92b47b4edb99d744c07b48c977c0',chainId:1,pt:rept,yt:'0xa8bd3b21291ace53927b35563fc80615919e63d7',base:{chainId:1,address:'0x5086bf358635b81d8c47c66d1c8b9e567db70c72',symbol:'reUSD'}}]}}));
- await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();await page.getByRole('button',{name:'Net Position',exact:true}).click();
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();await navigate(page, 'Net Position');
  const section=page.getByRole('region',{name:'Net Position',exact:true});await expect(section.getByLabel('Net stablecoin position',{exact:true}).locator('strong')).toHaveText('$170.00');await expect(section.getByLabel('Stablecoin leverage',{exact:true}).locator('strong')).toHaveText('$220.00');await expect(section.getByLabel('Net LBS position',{exact:true}).locator('strong')).toHaveText('$220.00');await expect(section.getByLabel('Monthly LBS NPL',{exact:true}).locator('strong')).toHaveText('≈ $3.10');await expect(section.getByLabel('LBS APR',{exact:true}).locator('strong')).toHaveText('≈ 16.91%');expect(await section.locator('.net-position-summary .net-position-total').evaluateAll(cards=>cards.map(c=>c.getAttribute('aria-label')))).toEqual(['Net stablecoin position','Stablecoin leverage','Net LBS position','Monthly LBS NPL','LBS APR']);
  for(const name of ['PT-reUSD-10DEC2026','PT-USD3-17DEC2026']){const row=section.getByRole('table',{name:'All assets and classifications',exact:true}).locator('tbody tr').filter({hasText:name});await expect(row).toContainText('Savings stablecoin');await expect(row).toContainText('Base token:');}
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -2704,7 +2716,7 @@ test('strategy markets load five ranked borrower cards per click, append the nex
   const count=body.offset===0?5:2,entries=Array.from({length:count},(_,i)=>{const rank=body.offset+i+1,address='0x'+rank.toString(16).padStart(40,'0'),p=snapshot(.3,new Date().toISOString(),address);p.protocols[0].positions[0].id=`rank-${rank}`;p.protocols[0].positions[0].label=`Borrower loan ${rank}`;return{rank,address,account:address,borrowedAmount:String(10000-rank*100),position:p.protocols[0].positions[0],snapshot:p}});
   return route.fulfill({json:{status:'ready',marketId:id,jobId,entries,nextOffset:body.offset+count,hasMore:body.offset===0,total:7,blockNumber:'123',checkedAt:new Date().toISOString(),cookbook:{qualifying:count,synced:true}}});
  });
- await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();const s=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true});await s.getByRole('button',{name:'Search',exact:true}).click();await expect(s.getByRole('button',{name:'Load 5 positions',exact:true})).toHaveCount(2);
+ await page.goto('/');await navigate(page, 'Market Discovery');const s=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true});await s.getByRole('button',{name:'Search',exact:true}).click();await expect(s.getByRole('button',{name:'Load 5 positions',exact:true})).toHaveCount(2);
  expect(await s.locator('.borrower-load').first().evaluate(el=>!!(el.compareDocumentPosition(el.parentElement!.querySelector('details')!)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
  await s.getByRole('button',{name:'Load 5 positions',exact:true}).first().click();await expect(s.getByText('Ranking on-chain debt…',{exact:true})).toBeVisible();await expect(s.locator('.strategy-borrower')).toHaveCount(5);await expect(s.getByRole('heading',{name:'Borrower loan 1',exact:true})).toBeVisible();await expect(s).toContainText('Cookbook JSON synced to GitHub.');
  await s.getByRole('button',{name:'Load 5 positions',exact:true}).first().click();await expect(s.getByRole('alert')).toHaveText('Temporary page connection failure');await expect(s.locator('.strategy-borrower')).toHaveCount(5);
@@ -2718,7 +2730,7 @@ test('strategy markets load five ranked borrower cards per click, append the nex
 test('Monad appears in wallet lookup, native/token balances, protocol links and network selection',async({page})=>{
  const fixture=structuredClone(example);fixture.chain='Monad';fixture.protocols=[fixture.protocols.find(p=>p.id==='aave-v3')!];fixture.protocols[0].chain='Monad';fixture.protocols[0].positions[0].marketAddress='0x69a5F9AD4f96ebf0a0C792dD42a01cC5C0102fef';
  fixture.wallets=[{chain:'Monad',status:'ok',tokens:[{address:'native',symbol:'MON',category:'Other',balance:10,priceUsd:.04,valueUsd:.4}],pricedValueUsd:.4,unpricedCount:0,coverage:'Monad balances'}];
- await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));await page.goto('/');await expect(page.locator('header .network')).toContainText('Monad');await page.getByText('Add another token',{exact:true}).click();await expect(page.getByLabel('Token network').locator('option[value="monad"]')).toHaveText('Monad');
+ await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));await page.goto('/');await expect(page.locator('.institutional-welcome')).toContainText('Monad');await page.getByText('Advanced · Add another token',{exact:true}).click();await expect(page.getByLabel('Token network').locator('option[value="monad"]')).toHaveText('Monad');
  await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();await expect(page.getByRole('heading',{name:'Aave v3 · Monad',exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Other tokens',exact:true})).toContainText('MON');await expect(page.locator('a[href="https://monadscan.com/address/0x69a5F9AD4f96ebf0a0C792dD42a01cC5C0102fef"]').first()).toBeVisible();
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
@@ -2753,7 +2765,7 @@ test('Leveraged search accepts USDe Stablecoin collateral and ranks Merkl-funded
  const markets=[strategyMarket({protocol:'Aave v4',market:'0xba1b3d55d249692b669a164024a838309b7508af',supplyAsset:usde,borrowAsset:{address:'0xdac17f958d2ee523a2206206994597c13d831ec7',name:'USDT',category:'Stablecoin'},supplyApr:.0000153,totalSupplyApr:.0525153,borrowApr:.0356,lltv:.93,merklSupplyApr:.0525,merklPrograms:[{id:'5823100896258797331',name:'Lend USDe on Aave V4',side:'supply',apr:.0525,url:'https://app.merkl.xyz/opportunities/5823100896258797331',note:'Requires health factor at or below 2.',endAt:'2026-12-10T00:00:00Z',maximumHealthFactor:2}]})];
  markets.push({...markets[0],borrowAsset:{address:'0xcacd6fd266af91b8aed52accc382b4e165586e29',name:'frxUSD',category:'Stablecoin'},borrowApr:.0423});
  await page.route('**/api/leveraged-strategies',route=>{expect(route.request().postDataJSON()).toEqual({supply:'USDe',borrow:null});return route.fulfill({json:{query:{supply:'USDe',borrow:null},checkedAt:new Date().toISOString(),coverage:[],messages:[],markets}})});
- await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();
+ await page.goto('/');await navigate(page, 'Market Discovery');
  const section=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true});
  await section.getByRole('combobox',{name:'Supply asset',exact:true}).fill('USD');
  await section.getByRole('option',{name:'USDe Stablecoin',exact:true}).click();
@@ -2816,7 +2828,7 @@ test('Uniswap liquidity and unclaimed fees appear before Pendle and count once i
   await expect(section.getByRole('columnheader', { name: 'Rewards · unclaimed fees' })).toBeVisible();
   await expect(section).toContainText('Unclaimed fees: $20.00');
   await expect(page.locator('.summary.primary strong')).toHaveText('$1,120.00');
-  await expect(page.locator('.summary-grid .summary').nth(1).locator('strong')).toHaveText('—');
+  await expect(page.getByRole('region', { name: 'Total supplied', exact: true }).locator('strong')).toHaveText('Unavailable');
   expect(await page.evaluate(() => !!(document.querySelector('.uniswap-section')!.compareDocumentPosition(document.querySelector('.pendle-section')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -2878,7 +2890,7 @@ test('Sky savings appear as deposits with income and receipt value counted once'
   await expect(card.getByText('Checked',{exact:true})).toBeVisible();await expect(card.getByRole('cell',{name:/3.75%/})).toBeVisible();
   await expect(card.locator('a[href="https://app.sky.money/earn"]').first()).toBeVisible();
   await expect(page.locator('.summary.primary strong')).toHaveText('$250.00');
-  await expect(page.getByRole('region',{name:'Total monthly NPL'})).toContainText('≈ $0.63');
+  await expect(page.getByRole('region',{name:'Monthly net income (NPL)'})).toContainText('≈ $0.63');
   await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('$250.00');
   await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
@@ -2898,7 +2910,7 @@ test('displays Pendle LP reserves and claimable rewards, sorted by value and cou
 test('Market Discovery links every Morpho vault to its own transaction page without linking direct Blue deposits or other protocols',async({page})=>{
  const vaults=[{network:'ethereum',market:'0x1111111111111111111111111111111111111111',protocol:'Morpho',label:'Vault V1 · Public depositor vault'},{network:'base',market:'0x2222222222222222222222222222222222222222',protocol:'Morpho',label:'Vault V2 · Public depositor vault'},{network:'ethereum',market:`0x${'3'.repeat(64)}`,protocol:'Morpho',label:'Blue lending market'},{network:'base',market:'0x4444444444444444444444444444444444444444',protocol:'Euler',label:'Euler vault'}];
  await page.route('**/api/market-discovery',r=>r.fulfill({json:{query:{supply:null,borrow:null},checkedAt:new Date().toISOString(),messages:[],coverage:[],markets:vaults.map(v=>({...v,targetId:'deposits',supplyApr:.05,borrowApr:null,lltv:null,block:'123',url:'https://app.morpho.org/',note:'Verified deposit',supplyAsset:{address:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',name:'USDC',category:'Stablecoin'},borrowAsset:null,totalSupplyApr:.05,liquidityUsd:1000}))}}));
- await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();const section=page.getByRole('region',{name:'Market Discovery',exact:true});await section.getByRole('button',{name:'Search',exact:true}).click();await expect(section.getByRole('heading',{name:'4 markets found',exact:true})).toBeVisible();
+ await page.goto('/');await navigate(page, 'Market Discovery');const section=page.getByRole('region',{name:'Market Discovery',exact:true});await section.getByRole('button',{name:'Search',exact:true}).click();await expect(section.getByRole('heading',{name:'4 markets found',exact:true})).toBeVisible();
  const links=section.getByRole('link',{name:'Deposit / Withdraw ↗',exact:true});await expect(links).toHaveCount(2);
  await expect(links.nth(0)).toHaveAttribute('href',/page=morpho-vault&network=ethereum&vault=0x1111111111111111111111111111111111111111$/);
  await expect(links.nth(1)).toHaveAttribute('href',/page=morpho-vault&network=base&vault=0x2222222222222222222222222222222222222222$/);
@@ -2911,7 +2923,7 @@ test('Pendle PT strategy selector uses registry identities, excludes expired tok
  const choice=assets.find(a=>a.network==='ethereum'&&a.symbol==='PT-TEST')!,requests:any[]=[];
  await page.route('**/api/leveraged-strategies/assets',r=>r.fulfill({json:{assets,checkedAt:new Date().toISOString()}}));
  await page.route('**/api/leveraged-strategies',r=>{const query=r.request().postDataJSON();requests.push(query);return r.fulfill({json:{query,checkedAt:new Date().toISOString(),coverage:[],messages:[],markets:[strategyMarket({supplyAsset:{address,name:'PT-TEST',category:'Other',intrinsicApr:.1,pendlePt:{id:choice.id,chainId:1,expiry:choice.expiry}},supplyApr:.01,totalSupplyApr:.11})]}});});
- await page.goto('/');await page.getByRole('button',{name:'Market Discovery',exact:true}).click();const section=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true}),input=section.getByRole('combobox',{name:'Supply asset',exact:true});
+ await page.goto('/');await navigate(page, 'Market Discovery');const section=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true}),input=section.getByRole('combobox',{name:'Supply asset',exact:true});
  await input.fill('PT-');await expect(section.getByRole('option').filter({hasText:'PT-TEST'})).toHaveCount(2);await expect(section.getByRole('option').filter({hasText:'PT-EXPIRED'})).toHaveCount(0);
  await section.getByRole('option').filter({hasText:choice.label}).click();await expect(input).toHaveValue(choice.label);
  const borrow=section.getByRole('combobox',{name:'Borrow asset',exact:true});await borrow.fill('USDC');await section.getByRole('option',{name:'USDC Stablecoin',exact:true}).click();await section.getByRole('button',{name:'Search',exact:true}).click();
@@ -2978,7 +2990,7 @@ test('Cookbook collapses supply and borrow pairs with descending APR and expands
     saved = updateCookbook(saved, fixture);
   }
   await page.route('**/api/cookbook', route => route.fulfill({ json: { data: saved, persistence: { mode: 'local', synced: false } } }));
-  await page.goto('/'); await page.getByRole('button', { name: 'Cookbook', exact: true }).click();
+  await page.goto('/'); await navigate(page, 'Cookbook');
   const groups = page.locator('.cookbook-position-group');
   await expect(groups).toHaveCount(2);
   await expect(groups.locator('.cookbook-group-name')).toHaveText(['PT-USD3-17DEC2026 (F) / USDC (A+)', 'sUSD / USDC (A+)']);

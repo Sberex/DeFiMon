@@ -1,0 +1,9 @@
+import { useState } from 'react';
+import type { Portfolio, MerklRewards } from '../../types';
+export function DataQuality({ portfolio, rewards }: {
+    portfolio: Portfolio;
+    rewards: MerklRewards | null;
+}) {
+    const [open, setOpen] = useState(false);
+    return <details className="data-quality" id="data-details" onToggle={e => setOpen(e.currentTarget.open)}><summary>Data details · coverage, blocks and sources</summary>{open && <><p>Reader completion describes supported checks, not exhaustive wallet coverage. Unpriced positions and protocol receipt tokens are excluded from totals; eligible Pendle holdings enter wallet value once. Claimed rewards are excluded.</p><h3>Network snapshots</h3><ul>{portfolio.networks?.map(n => <li key={n.chain}>{n.chain} · {n.status === 'error' ? 'Connection unavailable' : `Block ${n.blockNumber ?? 'unavailable'}`} · {n.updatedAt}</li>) ?? <li>{portfolio.chain} · Block {portfolio.blockNumber} · {portfolio.updatedAt}</li>}</ul><h3>Protocol checks</h3>{portfolio.protocols.map(p => <div key={`${p.id}:${p.chain}`}><strong>{p.name} · {p.chain ?? portfolio.chain} · {p.status}</strong><p>{p.coverage}</p>{p.message && <p>{p.message}</p>}</div>)}<h3>Wallet tokens & Pendle</h3>{portfolio.wallets?.map(w => <div key={w.chain}><strong>{w.chain} · {w.status}</strong><p>{w.coverage} {w.message}</p><p>{w.unpricedCount} unpriced amounts. {w.interestDiscoveryIssues?.join(' ')}</p>{w.pendle && <p>Pendle: {w.pendle.status} · {w.pendle.coverage} {w.pendle.message}</p>}</div>)}<h3>Uniswap</h3>{portfolio.uniswap?.map(r => <p key={`${r.chain}:${r.version}`}>{r.chain} · v{r.version} · {r.status} · {r.coverage} {r.message}</p>)}<h3>Merkl rewards</h3><p>Balances: {rewards?.status ?? 'unavailable'} · APR: {rewards?.aprStatus ?? 'unavailable'} · {rewards?.message} {rewards?.aprMessage}</p>{rewards?.networks.map(n => <p key={n.chain}>{n.chain} · {n.status} · {n.message}</p>)}</>}</details>;
+}
