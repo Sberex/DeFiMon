@@ -45,7 +45,7 @@ it('registers the nine Avant tokens in the requested categories, with canonical 
   expect(savingsGroup('base', '0xa6EF20FE18CD529cA15A8a53A29D1832B1F848ff')).toBe('savUSD');
   expect(savingsGroup('ethereum', '0xF424a63E4aC41b1faC5074Ccc24c7E5048fcA25D')).toBe('avUSDx');
   expect(savingsGroup('ethereum', configuredTokenRegistry.savETH.addresses.ethereum!)).toBeUndefined();
-  expect(networkOrder).not.toContain('avalanche');
+  expect(networkOrder).toContain('avalanche');
 });
 it('calculates bridged savUSD APR from the canonical Avalanche vault, not from bridged token supply', async () => {
   const f = fixture();

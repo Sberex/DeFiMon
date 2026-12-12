@@ -9,9 +9,20 @@ export interface UniswapDeployment {
   poolManager: Address;
   stateView: Address;
   indexer?: string;
+  logsApi?: string;
 }
 export const uniswapDeployments: Partial<Record<NetworkId, UniswapDeployment>> =
   {
+    // Official Uniswap sdk-core addresses.ts, AVALANCHE_ADDRESSES and V2_FACTORY_ADDRESSES.
+    avalanche: {
+      factory: '0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C',
+      v3Factory: '0x740b1c1de25031C31FF4fC9A62f554A55cdC1baD',
+      v3Manager: '0x655C406EBFa14EE2006250925e54ec43AD184f8B',
+      v4Manager: '0xb74b1f14d2754acfcbbe1a221023a5cf50ab8acd',
+      poolManager: '0x06380c0e0912312b5150364b9dc4542ba0dbbc85',
+      stateView: '0xc3c9e198c735a4b97e3e683f391ccbdd60b69286',
+      logsApi: 'https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api',
+    },
     ethereum: {
       factory: "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f",
       v3Factory: "0x1F98431c8aD98523631AE4a59f267346ea31F984",

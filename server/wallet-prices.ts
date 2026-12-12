@@ -155,7 +155,7 @@ export async function walletPrices(
   // Public DefiLlama Coins API, bounded batches. An unavailable service cannot hide balances.
   for (let start = 0; start < missing.length; start += 40) {
     const batch = missing.slice(start, start + 40);
-    const keys = batch.map((t) => `${network}:${t.address.toLowerCase()}`);
+    const keys = batch.map((t) => `${network === 'avalanche' ? 'avax' : network}:${t.address.toLowerCase()}`);
     try {
       const response = await fetcher(
         `https://coins.llama.fi/prices/current/${keys.join(',')}`,

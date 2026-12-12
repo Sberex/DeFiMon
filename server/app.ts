@@ -75,7 +75,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   });
   app.get('/api/pendle-safety-assets/:network', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!isNetworkId(req.params.network) || req.params.network === 'arc') { res.status(400).json({ error: 'Choose a supported Pendle network.' }); return; }
+    if (!isNetworkId(req.params.network) || ['arc', 'avalanche'].includes(req.params.network)) { res.status(400).json({ error: 'Choose a supported Pendle network.' }); return; }
     const network = req.params.network, chainId = networks[network].id;
     try { const markets = (await pendleCatalog(network)).map(m => pendleSafetyMarket(m, chainId)).filter(m => m !== null); res.json({ chainId, markets }); }
     catch { res.status(503).json({ error: 'Pendle underlying assets could not be checked.' }); }
@@ -85,7 +85,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try { res.json(await loadSafetyGrades()); }
     catch { res.status(503).json({ error: 'Pharos safety grades are temporarily unavailable. Assets are shown as Not Rated until grades can be checked.' }); }
   });
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', ethereumConfigured: Boolean(process.env.ETHEREUM_RPC_URL), plasmaConfigured: Boolean(process.env.PLASMA_RPC_URL || networks.plasma.defaultRpc), arbitrumConfigured: Boolean(process.env.ARBITRUM_RPC_URL || networks.arbitrum.defaultRpc), baseConfigured: Boolean(process.env.BASE_RPC_URL || networks.base.defaultRpc), bscConfigured: Boolean(process.env.BSC_RPC_URL || networks.bsc.defaultRpc), arcConfigured: Boolean(process.env.ARC_RPC_URL || networks.arc.defaultRpc), monadConfigured: Boolean(process.env.MONAD_RPC_URL || networks.monad.defaultRpc) }));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', ethereumConfigured: Boolean(process.env.ETHEREUM_RPC_URL), plasmaConfigured: Boolean(process.env.PLASMA_RPC_URL || networks.plasma.defaultRpc), arbitrumConfigured: Boolean(process.env.ARBITRUM_RPC_URL || networks.arbitrum.defaultRpc), baseConfigured: Boolean(process.env.BASE_RPC_URL || networks.base.defaultRpc), bscConfigured: Boolean(process.env.BSC_RPC_URL || networks.bsc.defaultRpc), arcConfigured: Boolean(process.env.ARC_RPC_URL || networks.arc.defaultRpc), monadConfigured: Boolean(process.env.MONAD_RPC_URL || networks.monad.defaultRpc), avalancheConfigured: Boolean(process.env.AVALANCHE_RPC_URL || networks.avalanche.defaultRpc) }));
   app.get('/api/cookbook', async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try { res.json(cookbook ? await cookbook.read() : { data: emptyCookbook(), persistence: { mode: 'local', synced: true } }); }

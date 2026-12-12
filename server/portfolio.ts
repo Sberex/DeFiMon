@@ -30,7 +30,7 @@ import { discoverPendleAssets } from './pendle-registry-discovery.js';
 import { mergePendleWallet, unavailablePendle, triggerPendleRegistryRefresh } from './pendle.js';
 import { readPendleHoldings as readPendle } from './pendle-lp.js';
 import { readWallet, unavailableWallet } from './wallet.js';
-import { networkOrder, combinedNetworkName } from '../src/networks.js';
+import { networkOrder, combinedNetworkName, hasNativePendle } from '../src/networks.js';
 import { networks } from './networks.js';
 import { applyIntrinsicRates } from './intrinsic-rates.js';
 import { makeClient, type ChainClient } from './rpc.js';
@@ -163,7 +163,7 @@ export async function getPortfolio(
   };
   const [protocolResults, initialPendle, uniswap] = await Promise.all([
     Promise.all(deployment.protocolIds.map((id) => readers[id]())),
-    network === 'arc'
+    !hasNativePendle(network)
       ? Promise.resolve(null)
       : readPendle(client, address, blockNumber, network),
     readUniswap(client, address, blockNumber, network).catch(() => unavailableUniswap(network)),
@@ -202,7 +202,7 @@ export async function getPortfolio(
     undefined, undefined, uniswap.flatMap(r => r.receiptTokens),
   ).catch(() => unavailableWallet(network));
   if(network !== 'arc') try { discovered = await discoverPendleAssets(client,network,blockNumber,walletBalances.tokens.filter(t => (t.balance ?? 0) > 0).map(t => t.address)) || discovered; } catch { /* Keep verified wallet values. */ }
-  const pendle = discovered ? await readPendle(client,address,blockNumber,network).catch(() => initialPendle) : initialPendle;
+  const pendle = discovered && hasNativePendle(network) ? await readPendle(client,address,blockNumber,network).catch(() => initialPendle) : initialPendle;
   let identify = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
   if(network !== 'arc')try{const file=await pendleRegistry.read();identify=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
   const walletResult = await applyWalletInterest(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,protocols);
@@ -268,7 +268,7 @@ export async function getCombinedPortfolio(
     } else {
       uniswap.push(...unavailableUniswap(network));
       wallets.push(
-        network === 'arc'
+        !hasNativePendle(network)
           ? unavailableWallet(network)
           : mergePendleWallet(
               unavailableWallet(network),

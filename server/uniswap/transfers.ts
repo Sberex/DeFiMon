@@ -79,13 +79,14 @@ export async function* v4ExplorerCandidates(
   fetcher: typeof fetch = fetch,
 ) {
   const { uniswapDeployments } = await import("./deployments.js");
-  const base = uniswapDeployments[network]?.indexer;
-  if (!base) return;
+  const deployment = uniswapDeployments[network];
+  const base = deployment?.indexer;
+  if (!base && !deployment?.logsApi) return;
   const topic =
     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
   const recipient = "0x" + wallet.slice(2).toLowerCase().padStart(64, "0");
   for (let page = 1; page <= 10; page++) {
-    const url = new URL("/api", base);
+    const url = deployment?.logsApi ? new URL(deployment.logsApi) : new URL("/api", base);
     url.search = new URLSearchParams({
       module: "logs",
       action: "getLogs",

@@ -2,7 +2,7 @@ import type { IntrinsicRate, NetworkId, ProtocolResult } from '../src/types.js';
 // Ethereum/Arbitrum/Base: lidofinance/docs@a7b0f5bd52d13e55a7cfcb6bf152bb695ddf304c,
 // docs/deployed-contracts/index.md. Plasma: bgd-labs/aave-address-book@
 // 266429eefae828d52c91ffcb3a75656ab18f7160/src/AaveV3Plasma.sol (wstETH_UNDERLYING).
-export const LIDO_WSTETH: Partial<Record<NetworkId, string>> & Record<Exclude<NetworkId, 'arc'>, string> = {
+export const LIDO_WSTETH: Partial<Record<NetworkId, string>> & Record<Exclude<NetworkId, 'arc' | 'avalanche'>, string> = {
   // AaveV3Monad.sol @6383163, wstETH_UNDERLYING.
   monad: '0x10aeaf63194db8d453d4d85a06e5efe1dd0b5417',
   ethereum: '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0',

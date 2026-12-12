@@ -6,6 +6,27 @@ import type { NetworkId } from '../../src/types.js';
 // Uniswap/default-token-list@fc629302df08c20aa5ca368212b5e416b2299e27 src/tokens/{mainnet,arbitrum}.json (GPL-3.0; upstream license included alongside this file).
 // Plus AaveV3Ethereum/Plasma/Arbitrum address books and Fluid Plasma/Arbitrum vault underlyings @404d73f.
 export const walletTokenCatalog: Record<NetworkId, { address: Address; symbol: string }[]> = {
+  // AaveV3Avalanche.sol; symbols/decimals are re-read for funded wallet balances.
+  avalanche: [
+    {address: '0xd586E7F844cEa2F87f50152665BCbc2C279D8d70', symbol: 'DAIe'},
+    {address: '0x5947BB275c521040051D82396192181b413227A3', symbol: 'LINKe'},
+    {address: '0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E', symbol: 'USDC'},
+    {address: '0x50b7545627a5162F82A992c33b87aDc75187B218', symbol: 'WBTCe'},
+    {address: '0x49D5c2BdFfac6CE2BFdB6640F4F80f226bc10bAB', symbol: 'WETHe'},
+    {address: '0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7', symbol: 'USDt'},
+    {address: '0x63a72806098Bd3D9520cC43356dD78afe5D386D9', symbol: 'AAVEe'},
+    {address: '0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7', symbol: 'WAVAX'},
+    {address: '0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE', symbol: 'sAVAX'},
+    {address: '0xD24C2Ad096400B6FBcd2ad8B24E7acBc21A1da64', symbol: 'FRAX'},
+    {address: '0x5c49b268c9841AFF1Cc3B0a418ff5c3442eE3F3b', symbol: 'MAI'},
+    {address: '0x152b9d0FdC40C096757F570A51E494bd4b943E50', symbol: 'BTCb'},
+    {address: '0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a', symbol: 'AUSD'},
+    {address: '0xfc421aD3C883Bf9E7C4f42dE845C4e4405799e73', symbol: 'GHO'},
+    {address: '0xC891EB4cbdEFf6e073e859e987815Ed1505c2ACD', symbol: 'EURC'},
+    {address: '0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34', symbol: 'USDe'},
+    {address: '0x211Cc4DD073734dA055fbF44a2b4667d5E5fE5d2', symbol: 'sUSDe'},
+    {address: '0x7bFd4CA2a6Cf3A3fDDd645D10B323031afe47FF0', symbol: 'wrsETH'},
+  ],
   arc: [],
   // AaveV3Monad.sol @6383163 and Morpho SDK @c9d13f2. Metadata is re-read on chain.
   monad: [

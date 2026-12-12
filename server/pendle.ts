@@ -1,6 +1,7 @@
 import { formatUnits, isAddress, parseAbi, type Address } from 'viem';
 import type { NetworkId, PendleCoverage, PendleTokenInfo, WalletBalances, WalletToken } from '../src/types.js';
 import { networks } from './networks.js';
+import { hasNativePendle } from '../src/networks.js';
 import { walletPrices } from './wallet-prices.js';
 import { pendleRegistry } from './pendle-registry.js';
 import { createPersistentPendleCatalog } from './pendle-registry-catalog.js';
@@ -102,6 +103,7 @@ export function createPendleCatalog(fetcher: typeof fetch = fetch, now = Date.no
     throw new Error('Pendle catalog exceeds discovery limit');
   }
   return async (network: NetworkId) => {
+    if (!hasNativePendle(network)) return [];
     const entry = cache.get(network); if (entry && entry.expires > now()) return entry.promise;
     const next = { expires: Number.POSITIVE_INFINITY, promise: Promise.resolve().then(async()=>{
       try { return await load(network); }

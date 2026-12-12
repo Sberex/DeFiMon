@@ -14,7 +14,7 @@ it('compares the exact collateral contract on its own chain across all token cat
   expect(configuredContracts(config, 'monad')).toEqual(new Set());
 });
 it('includes every portfolio-supported non-Ethereum chain in coverage, including explicit unsupported chains', () => {
-  expect(nonEthereumNetworks()).toEqual(['plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad']);
+  expect(nonEthereumNetworks()).toEqual(['plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche']);
   expect(nonEthereumNetworks()).not.toContain('ethereum');
 });
 it('uses the actual core-bound oracle when the index omits oracle metadata, only after validating the full market ID', () => {

@@ -26,5 +26,7 @@ services:
         value: https://bsc-rpc.publicnode.com
       - key: MONAD_RPC_URL
         value: https://rpc.monad.xyz
+      - key: AVALANCHE_RPC_URL
+        value: https://api.avax.network/ext/bc/C/rpc
       - key: ARC_RPC_URL
         value: https://rpc.mainnet.arc.io

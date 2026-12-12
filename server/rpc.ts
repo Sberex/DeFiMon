@@ -21,7 +21,7 @@ export function makeClient(
   signal?: AbortSignal,
   options: { retryCount?: number; multicallBatchSize?: number } = {},
 ) {
-  const config = network === 'avalanche' ? { rpcVariable: 'AVALANCHE_RPC_URL', defaultRpc: 'https://api.avax.network/ext/bc/C/rpc', name: 'Avalanche' } : networks[network];
+  const config = networks[network];
   const url =
     overrideUrl || process.env[config.rpcVariable] || config.defaultRpc;
   if (!url)

@@ -4,6 +4,8 @@ import type { NetworkId } from './types';
 // Legacy Ethereum/Base V1 factory: sdks@c4c4a7e36a54f23394f3afe8b896c2540da0b39e.
 // morpho-org/bundles@ba58e7a57a773a145218192ba30ac3ab6142b527: audited VaultBundlesV1.
 export const vaultDeployments: Partial<Record<NetworkId,{ chainId:number; bundle:Address; v1:Address[]; v2:Address }>> = {
+ // docs.morpho.org/get-started/resources/addresses/, Avalanche tab.
+ avalanche:{chainId:43114,bundle:'0x3Dc2813eb41B09cE327Ca37ce296C579C0007f32',v1:[],v2:'0xf7b1d9e43BAeA3705f2B303693766ACbcfec6A55'},
  ethereum:{chainId:1,bundle:'0x02912516d49dE997db75B9D7858faAE59209650B',v1:['0x1897A8997241C1cD4bD0698647e4EB7213535c24','0xA9c3D3a366466Fa809d1Ae982Fb2c46E5fC41101'],v2:'0xA1D94F746dEfa1928926b84fB2596c06926C0405'},
  base:{chainId:8453,bundle:'0x2B08A911f48dE25A7e305D910Afb5597aBE8ea7B',v1:['0xFf62A7c278C62eD665133147129245053Bbf5918','0xA9c3D3a366466Fa809d1Ae982Fb2c46E5fC41101'],v2:'0x4501125508079A99ebBebCE205DeC9593C2b5857'},
  arbitrum:{chainId:42161,bundle:'0x5afAb0B2414E30c92a708234ea1b383Ce6317ED5',v1:['0x878988f5f561081deEa117717052164ea1Ef0c82'],v2:'0x6b46fa3cc9EBF8aB230aBAc664E37F2966Bf7971'},
@@ -58,6 +60,7 @@ export function buildVaultAction(quote:VaultActionQuote) {
 }
 
 export const vaultAdapterFactories: Partial<Record<NetworkId,{market:Address;vault:Address}>> = {
+ avalanche:{market:'0x9633D22Bb8F42f6f70DbbBe34c11EB9209769b8b',vault:'0xD8Ef7d1ED4d73EAB51c8550970A2d69f23E05cBe'},
  ethereum:{market:'0x32BB1c0D48D8b1B3363e86eeB9A0300BAd61ccc1',vault:'0xD1B8E2dee25c2b89DCD2f98448a7ce87d6F63394'},
  base:{market:'0x9a1B378C43BA535cDB89934230F0D3890c51C0EB',vault:'0xF42D9c36b34c9c2CF3Bc30eD2a52a90eEB604642'},
  arbitrum:{market:'0xeF84b1ecEbe43283ec5AF95D7a5c4D7dE0a9859b',vault:'0xD8Fc8a85779551e78B516da9f74061cb3b086793'},

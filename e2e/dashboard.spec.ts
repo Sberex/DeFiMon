@@ -2996,3 +2996,24 @@ test('Cookbook collapses supply and borrow pairs with descending APR and expands
   await groups.first().locator(':scope > summary').click();
   await expect(groups.first().locator('.cookbook-entry').first()).toBeHidden();
 });
+
+test('Avalanche holdings enter wallet and network totals and Avalanche can be selected for added tokens',async({page})=>{
+ const fixture=structuredClone(example);
+ fixture.chain='Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche';
+ const p=fixture.protocols[0].positions[0];p.label='Avalanche collateral loan';p.suppliedUsd=1000;p.debtUsd=400;p.healthFactor=1.5;p.risk='lower';
+ p.assets=[{...p.assets[0],address:'0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7',symbol:'WAVAX',supplied:50,borrowed:0,priceUsd:20},{...p.assets[1],address:'0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E',symbol:'USDC',supplied:0,borrowed:400,priceUsd:1}];
+ fixture.protocols=[{...fixture.protocols[0],chain:'Avalanche',positions:[p]}];
+ fixture.networks=[{chain:'Avalanche',blockNumber:'102907242',updatedAt:fixture.updatedAt,status:'ok'}];
+ fixture.wallets=[{chain:'Avalanche',status:'ok',tokens:[{address:'native',symbol:'AVAX',balance:2,priceUsd:20,valueUsd:40,category:'Other'},{address:'0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e',symbol:'USDC',balance:5,priceUsd:1,valueUsd:5,category:'Stablecoin'}],pricedValueUsd:45,unpricedCount:0,coverage:'Native Avalanche fixture'}];
+ const requests:string[]=[];await page.route('**/api/portfolio/*',route=>{requests.push(route.request().url());return route.fulfill({json:fixture});});
+ await page.route('**/api/recommendations',route=>route.fulfill({json:{alternatives:[],coverage:[]}}));
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ await expect(page.locator('.summary.primary strong')).toHaveText('$645.00');
+ const breakdown=page.getByRole('region',{name:'Networks breakdown'});await expect(breakdown).toContainText('Avalanche');await expect(breakdown).toContainText('$645.00');
+ await expect(page.getByRole('heading',{name:'Avalanche collateral loan',exact:true})).toBeVisible();
+ await page.locator('.custom-tokens > summary').click();await page.getByLabel(/Token network/).selectOption('avalanche');
+ await page.getByLabel('Token contract address',{exact:true}).fill('0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E');await page.getByRole('button',{name:'Add token',exact:true}).click();
+ await expect.poll(()=>requests.some(url=>new URL(url).searchParams.get('tokens')?.toLowerCase().includes('avalanche:0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e'))).toBe(true);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ await page.screenshot({path:'/tmp/defimon-avalanche/dashboard-mobile.png',fullPage:true});
+});

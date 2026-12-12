@@ -1,6 +1,8 @@
 import { getAddress, isAddress, type Address } from "viem";
 // morpho-org/sdks@139ecfe925f61b48b3f06c0eb9add6e5bc6717c4, packages/morpho-ts/src/addresses.ts.
 export const morphoV2Factories: Readonly<Record<number, Address>> = {
+  // docs.morpho.org/get-started/resources/addresses/, Avalanche VaultV2Factory.
+  43114: "0xf7b1d9e43BAeA3705f2B303693766ACbcfec6A55",
   1: "0xA1D94F746dEfa1928926b84fB2596c06926C0405",
   42161: "0x6b46fa3cc9EBF8aB230aBAc664E37F2966Bf7971",
   8453: "0x4501125508079A99ebBebCE205DeC9593C2b5857",

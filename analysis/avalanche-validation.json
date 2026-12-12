@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 1,
+  "network": "avalanche",
+  "nativeDeploymentVerification": {
+    "chainId": 43114,
+    "block": "102907242",
+    "checkedAt": "2026-12-12T07:29:27.183Z",
+    "contracts": [
+      {
+        "name": "aave-v3-provider",
+        "address": "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
+        "deployed": true,
+        "codeHash": "0x1a95f317ee56e0b9aedc4f4b7abd9e546dc45c26d1d77e95bcf62b789d9a5486"
+      },
+      {
+        "name": "aave-v4-AVAX CORRELATED",
+        "address": "0x3b517594277c67307CF2d7CBE6FE1D4399B68c41",
+        "deployed": true,
+        "codeHash": "0x356e1cba7744d97c9d1a4e563b4d41e947050fe08e33869a5456248dd0ba996e"
+      },
+      {
+        "name": "aave-v4-CORE BTCb",
+        "address": "0x7cd3Ccc737f442050a861EC6b00768AE96B2F58E",
+        "deployed": true,
+        "codeHash": "0x43310f5c18998278102fd074d889db07438382c6c87b47558355f0702e076636"
+      },
+      {
+        "name": "aave-v4-CORE EURC",
+        "address": "0x7b538a1840EAf2Ed92EEB67eE744AE627335e201",
+        "deployed": true,
+        "codeHash": "0x33e71f13fe46e4c561f865efb23efca7e36889c1af094863b02daafeffbbcb31"
+      },
+      {
+        "name": "aave-v4-CORE sAVAX",
+        "address": "0x6c27A7435040B7cC512319d5690BeEF234dfE76e",
+        "deployed": true,
+        "codeHash": "0x8409779ce3f54ed9fb9f04328a584074413a856ed5365c128d77ce9e73f74e52"
+      },
+      {
+        "name": "aave-v4-CORE USAT",
+        "address": "0x653F2541E7d51a846e92fA6F7866bA92e465a379",
+        "deployed": true,
+        "codeHash": "0xd3ecb020203244e5244167bee52258bc158f09e7427b64225a5a62f4a83572d7"
+      },
+      {
+        "name": "aave-v4-CORE USDC",
+        "address": "0x01D7f7B7CE2123192fECC20bd1caF3e4d9e4C10D",
+        "deployed": true,
+        "codeHash": "0xa2ef374b902639358be6e6104f7f225c2521f5a0e1d5748e93001677b5043aca"
+      },
+      {
+        "name": "aave-v4-CORE USDt",
+        "address": "0x2E4BA06fF97E10D09FA4F5a270e97301eae729A9",
+        "deployed": true,
+        "codeHash": "0x6deec0a82067146f589b7e5fdeaecb27764e4f31298648faf18c41f2b9c9228d"
+      },
+      {
+        "name": "aave-v4-CORE WAVAX",
+        "address": "0x1604D602f8A05CBA2d8Ff5d14DE4C3498f15B6B4",
+        "deployed": true,
+        "codeHash": "0x7b1b1e8327eacb77a6525bf54e6949e14b8d0c285786ee959d5029e8db97f319"
+      },
+      {
+        "name": "aave-v4-CORE WETHe",
+        "address": "0xF5c849468318c8D5670020fdb96ae135FED37070",
+        "deployed": true,
+        "codeHash": "0xd796b86698cab1ffb93d2f75f3ec0fdcb48685931969544fd3689fd9a45b7420"
+      },
+      {
+        "name": "aave-v4-ETHENA ECOSYSTEM",
+        "address": "0xaf22446124e566e54845f65b722E4dCbf12b650A",
+        "deployed": true,
+        "codeHash": "0x7880805f53b5a705a7ecb7723e9a8dfa59f061378ef247295cafad33019566c5"
+      },
+      {
+        "name": "aave-v4-FOREX",
+        "address": "0x6a37776B5E026dBdF043b4F933c323C84DD1B514",
+        "deployed": true,
+        "codeHash": "0x92be018009a9a7681619571c2be79be7871eb8df12374f0300864c1751ea2fda"
+      },
+      {
+        "name": "aave-v4-MAIN",
+        "address": "0x435272CefF93a1E657E8ABfdf0A13e95900A3a56",
+        "deployed": true,
+        "codeHash": "0xd160cc610667916056ebd51a2239115c2714d3e6c8a31ba567be6875237230d5"
+      },
+      {
+        "name": "euler-evc",
+        "address": "0xddcbe30A761Edd2e19bba930A977475265F36Fa1",
+        "deployed": true,
+        "codeHash": "0x6725cba2cda8bcf9cb96814dbc0996bb9a41ea21e82e4d1e04ab4fd3bfe50177"
+      },
+      {
+        "name": "euler-factory",
+        "address": "0xaf4B4c18B17F6a2B32F6c398a3910bdCD7f26181",
+        "deployed": true,
+        "codeHash": "0x9ebbfd7da2e1d1fca52c1e6175122e21812a7fa02fc5b2f4b0a8945a8552a0f1"
+      },
+      {
+        "name": "morpho",
+        "address": "0x895383274303AA19fe978AFB4Ac55C7f094f982C",
+        "deployed": true,
+        "codeHash": "0x5affa1462340202c8001ba36e78fa03365860fc87323a0188f3fead148411217"
+      },
+      {
+        "name": "spark-vault",
+        "address": "0x28B3a8fb53B741A8Fd78c0fb9A6B2393d896a43d",
+        "deployed": true,
+        "codeHash": "0x9dc4caa1d9a88e199d6e4ceaf889a4f6c229cb265c96a3e9473d999b352afff8"
+      },
+      {
+        "name": "uniswap-factory",
+        "address": "0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C",
+        "deployed": true,
+        "codeHash": "0xbab145d02e7005f0d84c6c1639d39b799b0ea16df99ebbdaf5a14d9da820b4e0"
+      },
+      {
+        "name": "uniswap-poolManager",
+        "address": "0x06380c0e0912312b5150364b9dc4542ba0dbbc85",
+        "deployed": true,
+        "codeHash": "0x0e5890635bcd695d35faa8275bbdbc24ac7bdae2ce7a16a351399549e107bc60"
+      },
+      {
+        "name": "uniswap-stateView",
+        "address": "0xc3c9e198c735a4b97e3e683f391ccbdd60b69286",
+        "deployed": true,
+        "codeHash": "0xcdd0b0d68cfe8320a26c2e239a229000727f7771849027f847d82252e95f9571"
+      },
+      {
+        "name": "uniswap-v3Factory",
+        "address": "0x740b1c1de25031C31FF4fC9A62f554A55cdC1baD",
+        "deployed": true,
+        "codeHash": "0x47f23c387372ca89572f5e56d447fa7c8b15d0657bc4637e2aa1473b522a38f9"
+      },
+      {
+        "name": "uniswap-v3Manager",
+        "address": "0x655C406EBFa14EE2006250925e54ec43AD184f8B",
+        "deployed": true,
+        "codeHash": "0x205ff9899554c143a43f678aaed40fbdac7a6339dcfd4992a199314d52bb9ab0"
+      },
+      {
+        "name": "uniswap-v4Manager",
+        "address": "0xb74b1f14d2754acfcbbe1a221023a5cf50ab8acd",
+        "deployed": true,
+        "codeHash": "0xabd80e476783c8cf55c44af17dcc96990359b5999a61075fd2402858f92311ff"
+      }
+    ],
+    "reads": [
+      {
+        "name": "aave-v3-provider",
+        "function": "getPool",
+        "value": "0x794a61358D6845594F94dc1DB02A252b5b4814aD"
+      },
+      {
+        "name": "aave-v3-pool",
+        "function": "getReservesList",
+        "value": [
+          "0xd586E7F844cEa2F87f50152665BCbc2C279D8d70",
+          "0x5947BB275c521040051D82396192181b413227A3",
+          "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+          "0x50b7545627a5162F82A992c33b87aDc75187B218",
+          "0x49D5c2BdFfac6CE2BFdB6640F4F80f226bc10bAB",
+          "0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7",
+          "0x63a72806098Bd3D9520cC43356dD78afe5D386D9",
+          "0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7",
+          "0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE",
+          "0xD24C2Ad096400B6FBcd2ad8B24E7acBc21A1da64",
+          "0x5c49b268c9841AFF1Cc3B0a418ff5c3442eE3F3b",
+          "0x152b9d0FdC40C096757F570A51E494bd4b943E50",
+          "0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a",
+          "0xfc421aD3C883Bf9E7C4f42dE845C4e4405799e73",
+          "0xC891EB4cbdEFf6e073e859e987815Ed1505c2ACD",
+          "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34",
+          "0x211Cc4DD073734dA055fbF44a2b4667d5E5fE5d2",
+          "0x7bFd4CA2a6Cf3A3fDDd645D10B323031afe47FF0"
+        ]
+      },
+      {
+        "name": "aave-v4-MAIN",
+        "function": "getReserveCount",
+        "value": "7"
+      },
+      {
+        "name": "aave-v4-FOREX",
+        "function": "getReserveCount",
+        "value": "3"
+      },
+      {
+        "name": "aave-v4-AVAX CORRELATED",
+        "function": "getReserveCount",
+        "value": "2"
+      },
+      {
+        "name": "aave-v4-ETHENA ECOSYSTEM",
+        "function": "getReserveCount",
+        "value": "4"
+      },
+      {
+        "name": "euler",
+        "function": "getProxyListLength",
+        "value": "251"
+      },
+      {
+        "name": "uniswap-v2",
+        "function": "allPairsLength",
+        "value": "12268"
+      },
+      {
+        "name": "morpho",
+        "function": "owner",
+        "value": "0x16db8874e172A3E3fdf8aBC893208DE033f43BB3"
+      },
+      {
+        "name": "spark",
+        "function": "asset",
+        "value": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E"
+      },
+      {
+        "name": "spark-rate",
+        "function": "vsr",
+        "value": "1000000000000000000000000000"
+      },
+      {
+        "name": "uniswap-v4",
+        "function": "poolManager",
+        "value": "0x06380C0e0912312B5150364B9DC4542BA0DbBc85"
+      }
+    ]
+  },
+  "sampleWalletVerification": {
+    "checkedAt": "2026-12-12T07:32:43.316Z",
+    "network": "avalanche",
+    "chainId": 43114,
+    "block": "102907436",
+    "wallet": "0xecE6B0E8a54c2f44e066fBb9234e7157B15b7FeC",
+    "walletSource": "Official Spark Avalanche.sol ALM_PROXY, used only for read-only validation. No history/Cookbook/test-case updates.",
+    "protocols": [
+      {
+        "id": "aave-v3",
+        "status": "ok",
+        "positions": [
+          {
+            "id": "aave-main",
+            "label": "Avalanche main market",
+            "suppliedUsd": 0.15871505059704002,
+            "debtUsd": 0,
+            "healthFactor": null
+          }
+        ]
+      },
+      {
+        "id": "aave-v4",
+        "status": "ok",
+        "positions": []
+      },
+      {
+        "id": "euler",
+        "status": "ok",
+        "positions": []
+      },
+      {
+        "id": "spark",
+        "status": "ok",
+        "positions": []
+      }
+    ],
+    "uniswap": [
+      {
+        "version": 2,
+        "status": "ok",
+        "positions": 0
+      },
+      {
+        "version": 3,
+        "status": "ok",
+        "positions": 0
+      },
+      {
+        "version": 4,
+        "status": "ok",
+        "positions": 0
+      }
+    ],
+    "walletTokens": {
+      "status": "ok",
+      "pricedValueUsd": 0,
+      "unpricedCount": 0,
+      "tokens": []
+    }
+  },
+  "morphoIndexedDiscovery": {
+    "status": "not-exercised",
+    "reason": "The public API extended retry window from the earlier research batch remains active; native core code and owner were verified independently."
+  },
+  "morphoPeripheryVerification": {
+    "checkedAt": "2026-12-12T07:40:49.891Z",
+    "block": "102907900",
+    "contracts": [
+      {
+        "name": "factory",
+        "address": "0xf7b1d9e43BAeA3705f2B303693766ACbcfec6A55",
+        "deployed": true,
+        "codeHash": "0xba55eb73d42937607d7e3c77f68353c2517c4fad4df02f0c9bbd2e4248475503"
+      },
+      {
+        "name": "bundle",
+        "address": "0x3Dc2813eb41B09cE327Ca37ce296C579C0007f32",
+        "deployed": true,
+        "codeHash": "0xa8ec5960bb20a33ed52e8248aed85ee3148135b185bba8bb74eb572a987fd4a5"
+      },
+      {
+        "name": "marketAdapterFactory",
+        "address": "0x9633D22Bb8F42f6f70DbbBe34c11EB9209769b8b",
+        "deployed": true,
+        "codeHash": "0xb5753d760d921239ec9c8d02592801a4a0f1ab8195d2c2ef0d12868299994c41"
+      },
+      {
+        "name": "vaultAdapterFactory",
+        "address": "0xD8Ef7d1ED4d73EAB51c8550970A2d69f23E05cBe",
+        "deployed": true,
+        "codeHash": "0x4e1024d5bfd17914a3ca6ad49905eabdfd60122ccd5a577406e7a4a765bd49ad"
+      }
+    ],
+    "nonVaultRejected": true
+  },
+  "publicBorrowLogProbe": {
+    "checkedAt": "2026-12-12T07:36:05.146Z",
+    "chainId": 43114,
+    "block": "102907623",
+    "scope": "Read-only sample of recent public Borrow events; no complete borrower-ranking or market-coverage claim.",
+    "results": [
+      {
+        "version": 3,
+        "stage": "logs",
+        "unavailable": true,
+        "errorName": "InvalidParamsRpcError",
+        "errorCode": -32602
+      },
+      {
+        "version": 4,
+        "stage": "logs",
+        "unavailable": true,
+        "errorName": "InvalidParamsRpcError",
+        "errorCode": -32602
+      }
+    ]
+  }
+}

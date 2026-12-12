@@ -35,7 +35,7 @@ export function SafetyScoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const ensurePendle = useCallback((chain: ChainName) => {
     const network = (Object.entries(networkNames) as [keyof typeof networkNames, ChainName][]).find(([, name]) => name === chain)?.[0];
-    if (!network || network === 'arc') return Promise.resolve();
+    if (!network || network === 'arc' || network === 'avalanche') return Promise.resolve();
     const cached = pendleLoads.current.get(chain);
     if (cached && cached.until > Date.now()) return cached.value;
     const entry = { until: Date.now() + 300000, value: Promise.resolve() };

@@ -10,6 +10,8 @@ export const SPARK_LEND = {
 };
 export interface SparkVault { address: Address; kind: 'vsr' | 'ssr' | 'morpho'; oracle?: Address }
 export const sparkVaults: Record<NetworkId, SparkVault[]> = {
+  // sparkdotfi/spark-address-registry, src/Avalanche.sol: SPARK_VAULT_V2_SPUSDC.
+  avalanche: [{address: '0x28B3a8fb53B741A8Fd78c0fb9A6B2393d896a43d', kind: 'vsr'}],
   arc: [],
   monad: [],
   ethereum: [
@@ -30,6 +32,7 @@ export const sparkVaults: Record<NetworkId, SparkVault[]> = {
   plasma: [],
 };
 export const sparkIsolatedMarkets: Record<NetworkId, Hex[]> = {
+  avalanche: [],
   arc: [],
   monad: [],
   ethereum: [], arbitrum: [], plasma: [], bsc: [],
@@ -42,4 +45,5 @@ export const sparkCoverage = (network: NetworkId) => network === 'ethereum'
   ? 'SparkLend main pool and registered Spark Savings V2 vaults. Excludes staking, rewards and linked wallets.'
   : network === 'base' ? 'Spark Morpho isolated markets, sUSDC savings and legacy Spark USDC Morpho vault. No SparkLend pool on Base.'
   : network === 'arbitrum' ? 'Spark sUSDC and spUSDT savings vaults. Spark has no borrowing pool or isolated markets on Arbitrum.'
+  : network === 'avalanche' ? 'Spark Savings V2 spUSDC vault on Avalanche. No SparkLend borrowing pool on this chain.'
   : `Spark has no supported deployment on ${networkNames[network]}.`;

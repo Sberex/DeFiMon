@@ -179,8 +179,26 @@ export const AAVE_V4_BASE_SPOKES = [
 export const AAVE_V4_BASE_TOKENIZATION_SPOKES = [
   { label: 'EQUITIES USDC', address: '0x7081CE7EB1282c53CF38EA9B622f6269cb8FeFDc' },
 ] as const;
+// bgd-labs/aave-address-book, src/AaveV4Avalanche.sol. Treasury is excluded.
+export const AAVE_V4_AVALANCHE_SPOKES = [
+  {label: 'MAIN', address: '0x435272CefF93a1E657E8ABfdf0A13e95900A3a56'},
+  {label: 'FOREX', address: '0x6a37776B5E026dBdF043b4F933c323C84DD1B514'},
+  {label: 'AVAX CORRELATED', address: '0x3b517594277c67307CF2d7CBE6FE1D4399B68c41'},
+  {label: 'ETHENA ECOSYSTEM', address: '0xaf22446124e566e54845f65b722E4dCbf12b650A'},
+] as const;
+export const AAVE_V4_AVALANCHE_TOKENIZATION_SPOKES = [
+  {label: 'CORE WAVAX', address: '0x1604D602f8A05CBA2d8Ff5d14DE4C3498f15B6B4'},
+  {label: 'CORE BTCb', address: '0x7cd3Ccc737f442050a861EC6b00768AE96B2F58E'},
+  {label: 'CORE USDC', address: '0x01D7f7B7CE2123192fECC20bd1caF3e4d9e4C10D'},
+  {label: 'CORE USDt', address: '0x2E4BA06fF97E10D09FA4F5a270e97301eae729A9'},
+  {label: 'CORE WETHe', address: '0xF5c849468318c8D5670020fdb96ae135FED37070'},
+  {label: 'CORE EURC', address: '0x7b538a1840EAf2Ed92EEB67eE744AE627335e201'},
+  {label: 'CORE sAVAX', address: '0x6c27A7435040B7cC512319d5690BeEF234dfE76e'},
+  {label: 'CORE USAT', address: '0x653F2541E7d51a846e92fA6F7866bA92e465a379'},
+] as const;
 export function aaveV4Deployment(network: import('../../src/types.js').NetworkId) {
   const deployments = {
+    avalanche: {name: 'Avalanche', spokes: AAVE_V4_AVALANCHE_SPOKES, tokenizations: AAVE_V4_AVALANCHE_TOKENIZATION_SPOKES},
     ethereum: { name: 'Ethereum', spokes: AAVE_V4_SPOKES, tokenizations: AAVE_V4_TOKENIZATION_SPOKES },
     arc: { name: 'Arc', spokes: AAVE_V4_ARC_SPOKES, tokenizations: AAVE_V4_ARC_TOKENIZATION_SPOKES },
     base: { name: 'Base', spokes: AAVE_V4_BASE_SPOKES, tokenizations: AAVE_V4_BASE_TOKENIZATION_SPOKES },

@@ -37,6 +37,7 @@
     "check:sky": "tsx scripts/check-sky.ts",
     "check:ethena": "tsx scripts/check-ethena.ts",
     "refresh:cookbook": "tsx scripts/refresh-cookbook.ts",
+    "check:avalanche": "tsx scripts/check-network.ts avalanche",
     "check:monad": "tsx scripts/check-network.ts monad",
     "check:bsc": "tsx scripts/check-network.ts bsc",
     "check:lista": "tsx scripts/check-lista.ts",

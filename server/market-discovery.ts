@@ -484,7 +484,7 @@ export function createMarketDiscovery(
                 ...row,
                 ...(row.protocol === 'Aave v3'
                   ? {
-                      url: `https://app.aave.com/?marketName=${{ ethereum: 'proto_mainnet_v3', plasma: 'proto_plasma_v3', arbitrum: 'proto_arbitrum_v3', base: 'proto_base_v3', bsc: 'proto_bnb_v3', arc: '', monad: 'proto_monad_v3' }[network]}`,
+                      url: `https://app.aave.com/?marketName=${{ ethereum: 'proto_mainnet_v3', plasma: 'proto_plasma_v3', arbitrum: 'proto_arbitrum_v3', base: 'proto_base_v3', bsc: 'proto_bnb_v3', arc: '', monad: 'proto_monad_v3', avalanche: 'proto_avalanche_v3' }[network]}`,
                     }
                   : {}),
                 ...(row.protocol === 'Compound'

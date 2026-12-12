@@ -21,6 +21,18 @@ interface NetworkConfig {
 // Fluid: Instadapp/fluid-contracts-public@404d73f/deployments/{mainnet,plasma,arbitrum,base,bnb}.
 // Selected Plasma, Arbitrum and Base resolver ABIs match the pinned Ethereum ABIs in abis/fluid.ts.
 export const networks: Record<NetworkId, NetworkConfig> = {
+  avalanche: {
+    id: 43114, name: 'Avalanche', rpcVariable: 'AVALANCHE_RPC_URL',
+    defaultRpc: 'https://api.avax.network/ext/bc/C/rpc', nativeSymbol: 'AVAX',
+    wrappedNative: '0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7',
+    // bgd-labs/aave-address-book, src/AaveV3Avalanche.sol.
+    aaveProvider: '0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb',
+    // Official Morpho deployed-address documentation, Avalanche C-Chain.
+    morphoBlue: '0x895383274303AA19fe978AFB4Ac55C7f094f982C',
+    protocolIds: ['aave-v3', 'aave-v4', 'morpho', 'euler', 'spark'],
+    compoundMarkets: [],
+    fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
+  },
   monad: {
     id: 143,
     name: 'Monad',

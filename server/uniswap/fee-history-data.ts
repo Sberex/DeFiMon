@@ -229,7 +229,7 @@ export function historicalPriceAt(points: HistoricalPrice[], timestamp: number):
 const priceCache = new Map<string, { at: number; value: Promise<HistoricalPrice[]> }>();
 export async function historicalPrices(network: NetworkId, address: Address, decimals: number, start: number, end: number, fetcher: typeof fetch = fetch) {
   const native = address.toLowerCase() === zeroAddress;
-  const key = native && network === 'arc' ? 'coingecko:usd-coin' : `${network}:${(native ? networks[network].wrappedNative : address).toLowerCase()}`;
+  const key = native && network === 'arc' ? 'coingecko:usd-coin' : `${network === 'avalanche' ? 'avax' : network}:${(native ? networks[network].wrappedNative : address).toLowerCase()}`;
   const first = Math.floor(start / 3600) * 3600 - 3600, span = Math.ceil((end - first) / 3600) + 2, cacheKey = `${key}:${first}:${span}`;
   const cached = priceCache.get(cacheKey); if (cached && Date.now() - cached.at < 600000) return cached.value;
   const value = (async () => {

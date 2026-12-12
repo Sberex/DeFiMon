@@ -1,8 +1,8 @@
 export type TokenCategory = 'Other' | 'Stablecoin' | 'Savings stablecoin';
-export type NetworkId = 'ethereum' | 'plasma' | 'arbitrum' | 'base' | 'bsc' | 'arc' | 'monad';
-export type RateNetworkId = NetworkId | 'avalanche';
-export type RateChainName = ChainName | 'Avalanche';
-export type ChainName = 'Ethereum' | 'Plasma' | 'Arbitrum' | 'Base' | 'Binance Smart Chain' | 'Arc' | 'Monad';
+export type NetworkId = 'ethereum' | 'plasma' | 'arbitrum' | 'base' | 'bsc' | 'arc' | 'monad' | 'avalanche';
+export type RateNetworkId = NetworkId;
+export type RateChainName = ChainName;
+export type ChainName = 'Ethereum' | 'Plasma' | 'Arbitrum' | 'Base' | 'Binance Smart Chain' | 'Arc' | 'Monad' | 'Avalanche';
 export type ExtraTokens = Partial<Record<NetworkId, string[]>>;
 export interface PendleContractReference { kind: 'PT' | 'YT' | 'SY' | 'LP'; chainId: number; ptAddress: string | null; ytAddress: string | null; syAddress: string; marketAddresses: string[]; expiry: string | null; relatedPairs: { ptAddress: string; ytAddress: string; expiry: string }[]; redemptionAssets?: string[] }
 export interface WalletToken {
@@ -84,7 +84,7 @@ export interface ProtocolResult {
 export interface Portfolio {
   uniswap?: import('./uniswap').UniswapResult[];
   walletHistory?: import('./wallet-history').WalletHistoryResponse;
-  address: string; chain: ChainName | 'Ethereum + Plasma' | 'Ethereum + Plasma + Arbitrum' | 'Ethereum + Plasma + Arbitrum + Base' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad'; blockNumber: string | null; updatedAt: string;
+  address: string; chain: ChainName | 'Ethereum + Plasma' | 'Ethereum + Plasma + Arbitrum' | 'Ethereum + Plasma + Arbitrum + Base' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche'; blockNumber: string | null; updatedAt: string;
   protocols: ProtocolResult[];
   wallets?: WalletBalances[];
   networks?: { chain: ChainName; blockNumber: string | null; updatedAt: string; status: 'ok' | 'error'; message?: string }[];
