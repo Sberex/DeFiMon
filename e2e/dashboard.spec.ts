@@ -936,6 +936,16 @@ test('a late Merkl APR lookup preserves liquidation scenario inputs and calculat
 });
 
 
+test('shows health factor with four decimals on position cards', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Explore an example/ }).click();
+  for (const [id, hf] of [['aave-v3', '1.4167'], ['morpho', '2.0640'], ['compound', '2.1480']]) {
+    const stats = page.locator(`article.${id}[data-chain="Ethereum"] .position-stats`).first();
+    await expect(stats.locator(':scope > div').last().locator('strong')).toHaveText(hf);
+  }
+});
+
+
 test('shows monthly NPL before annualized APR for each protocol and Fluid vault', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Explore an example/ }).click();

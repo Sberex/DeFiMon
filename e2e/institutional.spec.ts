@@ -126,3 +126,10 @@ test('unknown and negative values remain visible; zero owned vault links stay in
     await expect(page.getByRole('heading', { name: 'Owned zero vault' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Deposit / Withdraw', exact: false })).toHaveAttribute('href', /page=morpho-vault/);
 });
+test('positions table shows health factor with four decimals', async ({ page }) => {
+    await setup(page);
+    const rows = positionRows(overviewProtocols(combinedExample.protocols), 'Ethereum').filter(r => r.healthFactor !== null);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows.slice(0, 3)) await expect(page.locator('.consolidated-positions').getByText(`HF ${r.healthFactor!.toFixed(4)}`, { exact: true }).first()).toBeVisible();
+    await expect(page.locator('.consolidated-positions').getByText(/^HF \d+\.\d{2}$/)).toHaveCount(0);
+});

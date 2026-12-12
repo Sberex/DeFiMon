@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { positionRows, sortRows, filterRows, emptyFilters } from '../src/components/institutional/position-rows';
+import { positionRows, sortRows, filterRows, emptyFilters, healthFactorText } from '../src/components/institutional/position-rows';
 import { example } from '../src/example';
 import type { Position, ProtocolResult } from '../src/types';
 const position = (id: string, suppliedUsd: number | null, debtUsd: number | null): Position => ({ id, label: id, suppliedUsd, debtUsd, healthFactor: 2, risk: 'lower', notes: [], assets: [{ address: '0x1111111111111111111111111111111111111111', symbol: 'USDC', supplied: 100, borrowed: 50, priceUsd: 1, collateral: true, liquidationThreshold: .9, liquidationPriceUsd: null, supplyRate: { apr: .12, note: '' }, borrowRate: { apr: .06, note: '' } }] });
@@ -11,4 +11,5 @@ describe('institutional position adapter', () => {
     it('does not expose synthetic Fluid or LLAMMA HF and preserves risk', () => { const rows = positionRows([protocol('Base', [position('f', 100, 50)], 'fluid'), protocol('Base', [position('l', 100, 50)], 'curve-llamalend')], 'Ethereum'); expect(rows.every(r => r.healthFactor === null && r.risk === 'lower')).toBe(true); });
     it('retains distinct network identities, excludes failed rows and keeps null-rate rows', () => { const p = position('same', 100, 50); p.assets[0].supplyRate = { apr: null, note: 'Unknown' }; const rows = positionRows([protocol('Ethereum', [p]), protocol('Base', [p]), { ...protocol('Base', [p], 'euler'), status: 'error' }], 'Ethereum'); expect(rows).toHaveLength(2); expect(new Set(rows.map(r => r.key)).size).toBe(2); expect(rows.every(r => r.monthlyNplUsd === null && r.positionApr === null)).toBe(true); });
     it('does not mutate the original snapshot or financial state while sorting/filtering', () => { const before = JSON.stringify(example), rows = positionRows(example.protocols, 'Ethereum'); filterRows(sortRows(rows, 'netUsd', false), emptyFilters()); expect(JSON.stringify(example)).toBe(before); });
+    it('formats health factor with four decimals', () => { expect(healthFactorText(2.064)).toBe('2.0640'); expect(healthFactorText(25500 / 18000)).toBe('1.4167'); expect(healthFactorText(1.00994)).toBe('1.0099'); });
 });
