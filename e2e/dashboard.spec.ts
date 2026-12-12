@@ -3049,3 +3049,40 @@ test('includes known Merkl rewards once on refresh and excludes another walletâ€
   await expect(page.locator('.summary.primary strong')).toHaveText('$31,500.00');
   expect(reads).toBe(3);
 });
+
+test('collapses empty and zero-value wallet network sections while retaining unknown holdings and totals', async ({ page }) => {
+  const fixture = structuredClone(example); fixture.protocols = [];
+  const token = (symbol: string, balance: number, valueUsd: number | null, category: 'Other' | 'Savings stablecoin' = 'Other') => ({ address: `0x${(symbol === 'ZERO_YIELD' ? '2' : '1').repeat(40)}`, symbol, balance, priceUsd: valueUsd === null ? null : 1, valueUsd, category });
+  fixture.wallets = [
+    { chain: 'Ethereum', status: 'ok', pricedValueUsd: 10, unpricedCount: 0, coverage: 'Wallet', tokens: [token('USDC', 10, 10)] },
+    { chain: 'Plasma', status: 'ok', pricedValueUsd: 0, unpricedCount: 0, coverage: 'Wallet', interestDiscoveryComplete: true, tokens: [token('XPL', 0, 0), token('ZERO_YIELD', 0, 0, 'Savings stablecoin')] },
+    { chain: 'Arbitrum', status: 'ok', pricedValueUsd: 0, unpricedCount: 0, coverage: 'Wallet', tokens: [] },
+    { chain: 'Base', status: 'ok', pricedValueUsd: .004, unpricedCount: 0, coverage: 'Wallet', tokens: [token('ETH', .004, .004)] },
+    { chain: 'Binance Smart Chain', status: 'partial', pricedValueUsd: null, unpricedCount: 1, coverage: 'Wallet', tokens: [token('UNKNOWN', 1, null)] },
+    { chain: 'Arc', status: 'error', pricedValueUsd: null, unpricedCount: 0, coverage: 'Wallet', message: 'Wallet connection unavailable.', tokens: [] },
+  ];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.goto('/');
+  await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address);
+  await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
+  const other = page.getByRole('region', { name: 'Other tokens', exact: true });
+  const dropdown = other.locator('.wallet-empty-networks');
+  await expect(dropdown.locator(':scope > summary')).toHaveText('Empty or zero-value Wallet tokens sections (3)');
+  for (const chain of ['Plasma', 'Arbitrum', 'Base']) await expect(other.locator(`.wallet-network[data-chain="${chain}"]`)).toBeHidden();
+  await expect(other.getByText('UNKNOWN', { exact: true })).toBeVisible();
+  await expect(other.getByText('Wallet connection unavailable.', { exact: true })).toBeVisible();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$10.00');
+  const interest = page.getByRole('region', { name: 'Interest bearing tokens', exact: true });
+  await expect(interest.locator('.wallet-network')).toBeHidden();
+  await interest.locator('.wallet-empty-networks > summary').click();
+  await expect(interest.locator('.wallet-network')).toBeVisible();
+  await dropdown.locator(':scope > summary').click();
+  for (const chain of ['Plasma', 'Arbitrum', 'Base']) await expect(other.locator(`.wallet-network[data-chain="${chain}"]`)).toBeVisible();
+  await other.locator('[data-chain="Base"] .small-wallet-tokens > summary').click();
+  await expect(other.getByText('ETH', { exact: true })).toBeVisible();
+  await dropdown.locator(':scope > summary').click();
+  await expect(other.getByText('ETH', { exact: true })).toBeHidden();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$10.00');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
