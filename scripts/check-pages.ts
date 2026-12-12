@@ -43,6 +43,33 @@ try {
   const url = `http://127.0.0.1:${address.port}${basePath}`;
   await page.goto(url);
   await expect(page.getByRole('heading', { name: /A clear view of your on-chain portfolio/ })).toBeVisible();
+  const layer = async () => JSON.parse(await page.evaluate(() => JSON.stringify(((window as unknown as { dataLayer?: IArguments[] }).dataLayer ?? []).map(entry => Array.from(entry))))) as unknown[][];
+  if (gaId) {
+    // Consent Mode: both defaults precede 'config'; EEA/UK/CH start denied; the banner asks until the visitor chooses.
+    const start = await layer();
+    const commands = start.map(entry => entry[0] === 'js' ? 'js' : `${entry[0]}:${entry[1]}`);
+    expect(commands.slice(0, 4)).toEqual(['consent:default', 'consent:default', 'js', `config:${gaId}`]);
+    expect(start[0][2]).toMatchObject({ analytics_storage: 'denied', ad_storage: 'denied', region: expect.arrayContaining(['DE', 'GB', 'CH']) });
+    expect(start[1][2]).toMatchObject({ analytics_storage: 'granted', ad_storage: 'denied' });
+    const banner = page.getByRole('region', { name: 'Cookie choice' });
+    await expect(banner).toBeVisible();
+    await banner.getByRole('button', { name: 'Accept' }).click();
+    await expect(banner).toBeHidden();
+    expect((await layer()).at(-1)).toEqual(['consent', 'update', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' }]);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: /A clear view of your on-chain portfolio/ })).toBeVisible();
+    await expect(banner).toBeHidden();
+    expect((await layer()).slice(0, 3).map(entry => entry[1])).toEqual(['default', 'default', 'update']);
+    await page.getByRole('button', { name: 'Cookie settings' }).click();
+    await expect(banner).toContainText('Current choice: accepted');
+    await banner.getByRole('button', { name: 'Decline' }).click();
+    expect((await layer()).at(-1)).toMatchObject(['consent', 'update', { analytics_storage: 'denied' }]);
+    await page.getByRole('button', { name: 'Cookie settings' }).click();
+    await banner.getByRole('button', { name: 'Accept' }).click();
+  } else {
+    await expect(page.getByRole('region', { name: 'Cookie choice' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cookie settings' })).toHaveCount(0);
+  }
   await expect(page.getByRole('link', { name: 'DeFiMon home' })).toHaveAttribute('href', basePath);
   await page.getByRole('button', { name: /Explore an example/ }).click();
   await expect(page.getByText(/Example only — all balances/)).toBeVisible();
@@ -59,10 +86,11 @@ try {
     expect(apiRequests.every(url => new URL(url).origin === new URL(apiOrigin).origin)).toBe(true);
   }
   if (gaId) {
-    expect(gaScripts).toEqual([`https://www.googletagmanager.com/gtag/js?id=${gaId}`]);
+    expect(new Set(gaScripts)).toEqual(new Set([`https://www.googletagmanager.com/gtag/js?id=${gaId}`]));
     await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Risk Assessment', exact: true }).click();
-    const sent = await page.evaluate(() => JSON.stringify((window as unknown as { dataLayer: IArguments[] }).dataLayer.map(entry => Array.from(entry))));
-    const views = (JSON.parse(sent) as unknown[][]).filter(entry => entry[0] === 'event' && entry[1] === 'page_view').map(entry => entry[2] as { page_location: string; page_title: string });
+    const all = await layer();
+    const sent = JSON.stringify(all);
+    const views = all.filter(entry => entry[0] === 'event' && entry[1] === 'page_view').map(entry => entry[2] as { page_location: string; page_title: string });
     expect(views.map(view => view.page_title)).toContain('DeFiMon · Risk Assessment');
     expect(views.find(view => view.page_title === 'DeFiMon · Risk Assessment')!.page_location).toContain('section=risk');
     expect(sent.toLowerCase()).not.toContain(combinedExample.address.toLowerCase().slice(2));
@@ -70,5 +98,5 @@ try {
   expect(assets.length).toBeGreaterThan(0);
   expect(assets.every(status => status === 200)).toBe(true);
   expect(errors).toEqual([]);
-  console.log(`GitHub Pages artifact passed: configured base-path assets, home link, example, live API configuration${gaId ? ', and wallet-free Analytics page views' : ''}.`);
+  console.log(`GitHub Pages artifact passed: configured base-path assets, home link, example, live API configuration${gaId ? ', consent banner, and wallet-free Analytics page views' : ''}.`);
 } finally { await browser.close(); server.close(); server.closeAllConnections(); }

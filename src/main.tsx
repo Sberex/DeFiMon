@@ -42,6 +42,7 @@ import { apiUrl, liveApiMissing, liveApiMessage } from './api';
 import { SectionBoundary } from './SectionBoundary';
 import { readWalletRoute, walletRouteSearch } from './wallet-route';
 import { initAnalytics, trackPageView } from './analytics';
+import { ConsentBanner } from './ConsentBanner';
 const MorphoVaultPage = React.lazy(() => import('./MorphoVaultPage').then(m => ({default:m.MorphoVaultPage})));
 const AssetSafetyBreakdown = React.lazy(() => import('./AssetSafetyBreakdown').then(module => ({ default: module.AssetSafetyBreakdown })));
 const NetPosition = React.lazy(() => import('./NetPosition').then(module => ({ default: module.NetPosition })));
@@ -404,4 +405,4 @@ function App() {
 }
 const vaultPage = new URLSearchParams(window.location.search).get('page') === 'morpho-vault';
 if (initAnalytics() && vaultPage) trackPageView('DeFiMon · Morpho vault');
-createRoot(document.getElementById('root')!).render(<React.StrictMode><SafetyScoreProvider>{vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <App />}</SafetyScoreProvider></React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode><SafetyScoreProvider>{vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <App />}<ConsentBanner /></SafetyScoreProvider></React.StrictMode>);
