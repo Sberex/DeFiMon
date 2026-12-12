@@ -5,6 +5,8 @@ export const riskNames: Record<Risk, string> = { 'no-debt': 'No borrowing', lowe
 export const riskOrder: Record<Risk, number> = { liquidatable: 5, high: 4, watch: 3, unknown: 2, lower: 1, 'no-debt': 0 };
 export const usd = (n: number | null) => n === null ? 'Unavailable' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(n);
 export const percent = (n: number | null) => n === null ? 'Unavailable' : `≈ ${(n * 100).toFixed(2)}%`;
+/** Health factor display: four decimals everywhere it is shown. Null stays '—' where callers choose to show it. */
+export const healthFactorText = (n: number) => n.toFixed(4);
 const finite = (n: number | null): n is number => typeof n === 'number' && Number.isFinite(n);
 export interface PositionRow {
     key: string;
