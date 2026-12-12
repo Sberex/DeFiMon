@@ -16,3 +16,28 @@ describe('Google Analytics privacy', () => {
     for (const bad of ['', undefined, 'UA-123-1', 'G-<script>', 'GTM-ABC123']) expect(isMeasurementId(bad)).toBe(false);
   });
 });
+
+import { consentRequiredRegions, readConsent, setConsent } from '../src/analytics';
+describe('Google Consent Mode', () => {
+  const fakeWindow = () => {
+    const store = new Map<string, string>(); const calls: unknown[][] = [];
+    return { calls, win: { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) }, gtag: (...args: unknown[]) => calls.push(args) } as unknown as Window };
+  };
+  it('saves the choice and updates consent, keeping advertising denied', () => {
+    const { win, calls } = fakeWindow();
+    expect(readConsent(win)).toBeNull();
+    setConsent('granted', win);
+    expect(readConsent(win)).toBe('granted');
+    expect(calls).toEqual([['consent', 'update', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' }]]);
+    setConsent('denied', win);
+    expect(readConsent(win)).toBe('denied');
+  });
+  it('covers the EEA, UK and Switzerland', () => {
+    expect(consentRequiredRegions).toHaveLength(32);
+    for (const code of ['DE', 'FR', 'GB', 'NO', 'CH', 'IS', 'LI']) expect(consentRequiredRegions).toContain(code);
+  });
+  it('treats blocked storage as no choice', () => {
+    const win = { localStorage: { getItem: () => { throw new Error('blocked'); } } } as unknown as Window;
+    expect(readConsent(win)).toBeNull();
+  });
+});

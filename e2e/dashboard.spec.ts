@@ -286,7 +286,7 @@ test('shows Aave v4 markets separately and does not offset an unhealthy market w
   await expect(card.getByRole('heading', { name: 'Aave v4 · MAIN', exact: true })).toBeVisible();
   await expect(card.getByRole('heading', { name: 'Aave v4 · BLUECHIP', exact: true })).toBeVisible();
   await expect(card.getByText('Liquidation threshold reached', { exact: true })).toBeVisible();
-  await expect(card.locator('.position').filter({ has: page.getByRole('heading', { name: 'Aave v4 · MAIN', exact: true }) }).locator('.position-stats').getByText('0.90', { exact: true })).toBeVisible();
+  await expect(card.locator('.position').filter({ has: page.getByRole('heading', { name: 'Aave v4 · MAIN', exact: true }) }).locator('.position-stats').getByText('0.9000', { exact: true })).toBeVisible();
   await expect(page.getByText('Lowest health factor', { exact: true })).toHaveCount(0);
 });
 
@@ -424,7 +424,7 @@ test('shows supplied and net USD estimates for Plasma sUSDai collateral with the
   await expect(card.getByText('$121,843.97', { exact: true })).toBeVisible();
   await expect(card.getByText('$14,738.18', { exact: true })).toBeVisible();
   await expect(card.getByText('Fluid oracle estimate', { exact: true })).toBeVisible();
-  await expect(card.getByText('1.02', { exact: true })).toBeVisible();
+  await expect(card.getByText('1.0238', { exact: true })).toBeVisible();
   await expect(card.getByText(/Supplied and net values include these estimates/)).toBeVisible();
   await page.screenshot({ path: '/tmp/defimon-plasma-fluid-price-fix.png', fullPage: true });
 });
@@ -534,7 +534,7 @@ test('labels estimated and unavailable rates without hiding supplied values or r
   await expect(card.getByText('≈ -1.00%', { exact: false })).toBeVisible();
   await expect(card.locator('tbody tr').nth(1).locator('td').nth(4)).toHaveText('Unavailable');
   await expect(card.getByText('$1,500.00', { exact: true })).toBeVisible();
-  await expect(card.getByText('3.20', { exact: true })).toBeVisible();
+  await expect(card.getByText('3.2000', { exact: true })).toBeVisible();
   await card.getByText('Estimate details', { exact: true }).click();
   await expect(card.getByText('Interest component only; excludes pool trading income.', { exact: true })).toBeVisible();
 });
@@ -582,7 +582,7 @@ test('calculates only the largest collateral using manual prices and clears stal
   await expect(card.getByLabel('USDT liquidation price (USD)')).toHaveValue('0.8');
   await expect(result).toHaveText('$993.75');
   await expect(card.locator('.position-stats strong').nth(1)).toHaveText('$30,000.00');
-  await expect(card.locator('.position-stats strong').last()).toHaveText('1.80');
+  await expect(card.locator('.position-stats strong').last()).toHaveText('1.8000');
   await card.getByLabel('USDT liquidation price (USD)').fill('0');
   await expect(result).toHaveText('—');
   await card.getByRole('button', { name: 'Calculate', exact: true }).click();
@@ -1406,7 +1406,7 @@ test('shows Euler positions, rates, LLTV, NPL and market alternatives on all thr
   for (const card of await cards.all()) {
     await expect(card.getByRole('columnheader', { name: 'Supply APR', exact: true })).toBeVisible();
     await expect(card.locator('tbody tr').first().locator('td').nth(6)).toContainText('80.00%');
-    await expect(card.locator('.position-stats strong').last()).toHaveText('4.80');
+    await expect(card.locator('.position-stats strong').last()).toHaveText('4.8000');
     await expect(card.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ $5.00 / month');
     await expect(card.locator('.position-monthly-npl strong')).toHaveText('≈ $5.00');
     await expect(card.getByText('Euler oracle estimate', { exact: true })).toBeVisible();
@@ -2980,7 +2980,7 @@ test('Base Aave v4 SPCXc collateral and USDC debt appear with native health and 
  await page.route('**/api/portfolio/*',r=>r.fulfill({json:fixture}));await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
  const card=page.locator('article.aave-v4[data-chain="Base"]');await expect(card.getByRole('heading',{name:'Aave v4 · Base',exact:true})).toBeVisible();
  await expect(card).toContainText('Aave v4 · MAG7');await expect(card.locator('tbody')).toContainText('SPCXc');await expect(card.locator('tbody')).toContainText('2,000');await expect(card.locator('tbody')).toContainText('100,893');
- await expect(card).toContainText('1.51');await expect(card.locator('a[href="https://basescan.org/address/0x17905Db0e4A3514467539956c084180616AE7B8D"]').first()).toBeVisible();
+ await expect(card).toContainText('1.5063');await expect(card.locator('a[href="https://basescan.org/address/0x17905Db0e4A3514467539956c084180616AE7B8D"]').first()).toBeVisible();
  await expect(page.locator('.summary.primary strong')).toHaveText('$175,392.44');await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('Base');await expect(page.getByRole('region',{name:'Networks breakdown'})).toContainText('$175,392.44');
  await card.screenshot({path:'/tmp/aave-v4-base-desktop.png'});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await card.screenshot({path:'/tmp/aave-v4-base-mobile.png'});
 });
@@ -3125,6 +3125,6 @@ test('shows Ethereum Chainlink reporting prices with reconciled USD totals and s
  await expect(position.getByText(/Health factor and liquidation boundaries use the protocol/)).toBeVisible();
  await expect(page.locator('.summary.primary strong')).toHaveText('$9,951.81');
  await expect(page.locator('.total-npl > strong')).toHaveText('≈ $89.93');
- await expect(position.getByText('1.05',{exact:true})).toBeVisible();
+ await expect(position.getByText('1.0500',{exact:true})).toBeVisible();
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
