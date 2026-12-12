@@ -3086,3 +3086,23 @@ test('collapses empty and zero-value wallet network sections while retaining unk
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('shows Ethereum Chainlink reporting prices with reconciled USD totals and separate protocol risk',async({page})=>{
+ const fixture=structuredClone(example);fixture.wallets=[];
+ const source={kind:'chainlink' as const,network:'ethereum' as const,address:'0xa569d910839Ae8865Da8F8e70FfFb0cBA869F961',description:'USDe / USD',blockNumber:'26612878',updatedAt:'2026-12-12T03:37:47Z',status:'ok' as const};
+ fixture.protocols=[{...fixture.protocols[0],id:'aave-v4',name:'Aave v4',chain:'Base',status:'ok',positions:[{
+  id:'chainlink-reporting',label:'USDe / USDC',suppliedUsd:88378.1*.99975723,debtUsd:78414.9*.9998717,protocolDebtUsd:78405.57,healthFactor:1.05,risk:'high',notes:[],assets:[
+   {address:'0x4c9edd5852cd905f086c759e8383e09bff1e68b3',symbol:'USDe',supplied:88378.1,borrowed:0,priceUsd:.99975723,protocolPriceUsd:.99922,usdPriceSource:source,collateral:true,liquidationThreshold:.93,liquidationPriceUsd:.95,supplyRate:{apr:.0525,note:'Test income',estimated:true}},
+   {address:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',symbol:'USDC',supplied:0,borrowed:78414.9,priceUsd:.9998717,protocolPriceUsd:.99988065,usdPriceSource:{...source,address:'0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6',description:'USDC / USD'},collateral:false,liquidationThreshold:null,liquidationPriceUsd:null,borrowRate:{apr:.0454,note:'Test cost',estimated:true}}
+  ]}]}];
+ await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ const position=page.locator('.position').filter({has:page.getByText('USDe / USDC',{exact:true})});
+ await expect(position.getByText('$0.99975723',{exact:true})).toBeVisible();await expect(position.getByText('$0.9998717',{exact:true})).toBeVisible();
+ await expect(position.getByRole('link',{name:'Chainlink · Ethereum ↗'})).toHaveCount(2);
+ await expect(position.getByText(/Health factor and liquidation boundaries use the protocol/)).toBeVisible();
+ await expect(page.locator('.summary.primary strong')).toHaveText('$9,951.81');
+ await expect(page.locator('.total-npl > strong')).toHaveText('≈ $89.93');
+ await expect(position.getByText('1.05',{exact:true})).toBeVisible();
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});

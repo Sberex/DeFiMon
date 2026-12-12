@@ -1,3 +1,4 @@
+import { applyProtocolUsdPrices, applyWalletUsdPrices } from './usd-valuation.js';
 import type { MorphoDiscovery } from './morpho-discovery.js';
 import { readEthena } from './adapters/ethena.js';
 import { ETHENA_COVERAGE } from './deployments/ethena.js';
@@ -183,10 +184,11 @@ export async function getPortfolio(
     network,
     blockNumber,
   );
-  const protocols = await applySlisBnbRates(
+  const ratedProtocols = await applySlisBnbRates(
     await applyLidoRates(ptProtocols, network),
     network,
   );
+  const protocols = await applyProtocolUsdPrices(ratedProtocols, network, { client, blockNumber });
   let registryTokens: string[] = [];
   if(network !== 'arc') try {
     const file = await pendleRegistry.read(), marketTokens = new Set(file.markets.filter(m => m.chainId === deployment.id).flatMap(m => [m.pt.address,m.yt.address]));
@@ -205,7 +207,7 @@ export async function getPortfolio(
   const pendle = discovered && hasNativePendle(network) ? await readPendle(client,address,blockNumber,network).catch(() => initialPendle) : initialPendle;
   let identify = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
   if(network !== 'arc')try{const file=await pendleRegistry.read();identify=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
-  const walletResult = await applyWalletInterest(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,protocols);
+  const walletResult = await applyWalletInterest(await applyWalletUsdPrices(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,{ client, blockNumber }),network,protocols);
   return {
     uniswap,
     wallets: [{...walletResult,tokens:walletResult.tokens.map(t=>({...t,...(identify(t.address)?{pendleReference:identify(t.address)}:{})}))}],

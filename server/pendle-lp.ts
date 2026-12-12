@@ -1,3 +1,4 @@
+import { chainlinkPrices } from './price-oracles.js';
 import {formatUnits,isAddress,parseAbi,zeroAddress,type Address} from 'viem';
 import type {NetworkId,PendleLpAsset,PendleLpInfo,WalletToken} from '../src/types.js';
 import type {ChainClient} from './rpc.js';
@@ -80,12 +81,13 @@ export async function readPendleLp(client:ChainClient,wallet:Address,blockNumber
    }catch{info.notes.push('Claimable LP rewards could not be verified. They are unknown, not zero.');}
   }catch{info.notes.push('The native Pendle factory, pool identity, reserve units or share accounting could not be verified. LP value is unknown.');warnings.add('Some held Pendle LP identities or reserve accounting could not be verified. Their values are unknown.');}
  }}));
- const quoteContracts=pending.filter(p=>p.syAssets!==null&&p.market.accountingAsset.chainId===networks[network].id&&freshPrice(p.market,timestamp)===null).map(p=>({address:p.market.accountingAsset.address,decimals:p.market.accountingAsset.decimals}));
+ const quoteContracts=pending.filter(p=>p.syAssets!==null&&p.market.accountingAsset.chainId===networks[network].id&&(freshPrice(p.market,timestamp)===null||!!chainlinkPrices.sourceFor(network,p.market.accountingAsset.address))).map(p=>({address:p.market.accountingAsset.address,decimals:p.market.accountingAsset.decimals}));
  let quotePrices=new Map<string,number>();if(quoteContracts.length)try{quotePrices=await prices(client,network,blockNumber,quoteContracts);}catch{/* No cached quote is substituted. */}
  const rewardContracts=pending.flatMap(p=>p.rewardMeta.map(({row,decimals})=>({address:row.address as Address,decimals})));
  let rewardPrices=new Map<string,number>();if(rewardContracts.length)try{rewardPrices=await prices(client,network,blockNumber,rewardContracts);}catch{/* Rewards stay unpriced; capital is retained. */}
+ const preferredQuotes=await chainlinkPrices.read(network,quoteContracts.map(t=>t.address),{client,blockNumber});
  for(const p of pending){
-  const info=p.token.pendleLp!,observed=quotePrices.get(p.market.accountingAsset.address.toLowerCase()),quote=freshPrice(p.market,timestamp)??(finite(observed)&&observed>0?observed:null);
+  const info=p.token.pendleLp!,observed=quotePrices.get(p.market.accountingAsset.address.toLowerCase()),quote=preferredQuotes.has(p.market.accountingAsset.address.toLowerCase())?preferredQuotes.get(p.market.accountingAsset.address.toLowerCase())!.priceUsd:freshPrice(p.market,timestamp)??(finite(observed)&&observed>0?observed:null);
   if(quote!==null&&p.syAssets!==null&&p.ptAssets!==null){
    info.assets[0].valueUsd=number(p.syAssets,p.market.accountingAsset.decimals)!*quote;info.assets[1].valueUsd=number(p.ptAssets,p.market.accountingAsset.decimals)!*quote;
    const total=info.assets.reduce((s,a)=>s+a.valueUsd!,0);info.capitalValueUsd=finite(total)?total:null;

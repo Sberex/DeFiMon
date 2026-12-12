@@ -1,3 +1,4 @@
+import { chainlinkPrices } from './price-oracles.js';
 import { formatUnits, isAddress, parseAbi, type Address } from 'viem';
 import type { NetworkId, PendleCoverage, PendleTokenInfo, WalletBalances, WalletToken } from '../src/types.js';
 import { networks } from './networks.js';
@@ -172,8 +173,9 @@ export async function readPendle(client: ChainClient, wallet: Address, blockNumb
       catch{timestamp=Number.NaN;warnings.add('The snapshot timestamp could not be read. PT/YT balances are retained, but price freshness and maturity-dependent metrics are unknown.');}
     }
     let quotePrices = new Map<string, number>();
-    const quoteTokens = held.map(h => h.market.accountingAsset).filter(t => t.chainId === networks[network].id && !fresh(t.priceUpdatedAt,timestamp));
+    const quoteTokens = held.map(h => h.market.accountingAsset).filter(t => t.chainId === networks[network].id && (!fresh(t.priceUpdatedAt,timestamp) || !!chainlinkPrices.sourceFor(network,t.address)));
     if(quoteTokens.length)try{quotePrices=await prices(client,network,blockNumber,quoteTokens);}catch{/* Current quote prices stay unknown. */}
+    const preferredQuotes = await chainlinkPrices.read(network,quoteTokens.map(t=>t.address),{client,blockNumber});
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(4, held.length) }, async () => {
       while (next < held.length) {
@@ -197,7 +199,7 @@ export async function readPendle(client: ChainClient, wallet: Address, blockNumb
         } catch { warnings.add('Some held PT/YT token identities, units or expiry could not be verified on chain. Their values are unknown.'); notes.push('Contract identity, token units or expiry could not be verified. No API-only balance or price is substituted.'); }
         const matured = expiry === null || !Number.isFinite(timestamp) ? null : expiry <= timestamp;
         const currentData = fresh(market.dataUpdatedAt, timestamp);
-        const quoteUsd = (fresh(market.accountingAsset.priceUpdatedAt, timestamp) ? positive(market.accountingAsset.price?.usd) : null) ?? (market.accountingAsset.chainId === networks[network].id ? positive(quotePrices.get(market.accountingAsset.address.toLowerCase())) : null);
+        const quoteUsd = preferredQuotes.has(market.accountingAsset.address.toLowerCase()) ? preferredQuotes.get(market.accountingAsset.address.toLowerCase())!.priceUsd : (fresh(market.accountingAsset.priceUpdatedAt, timestamp) ? positive(market.accountingAsset.price?.usd) : null) ?? (market.accountingAsset.chainId === networks[network].id ? positive(quotePrices.get(market.accountingAsset.address.toLowerCase())) : null);
         const priceUsd = oraclePrice === 0 ? 0 : oraclePrice !== null && quoteUsd !== null ? num(oraclePrice * quoteUsd) : null;
         const quoteValue = balance !== null && oraclePrice !== null ? num(balance * oraclePrice) : null;
         const valueUsd = balance !== null && priceUsd !== null ? num(balance * priceUsd) : null;

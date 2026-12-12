@@ -1,9 +1,10 @@
+import { parsePriceOracles, type PriceOracle } from './price-oracle-config.js';
 import { readFileSync } from 'node:fs';
 import { isAddress } from 'viem';
 import { parseIntrinsicOracles, type IntrinsicOracle } from './intrinsic-oracles.js';
 import type { NetworkId, TokenCategory } from '../src/types.js';
 export type TokenAddresses = Partial<Record<NetworkId, string>> & Record<string, string | undefined>;
-export interface RegistryToken { category: TokenCategory; addresses: TokenAddresses; intrinsicOracles?: IntrinsicOracle[]; safetyScore?: string }
+export interface RegistryToken { category: TokenCategory; addresses: TokenAddresses; intrinsicOracles?: IntrinsicOracle[]; priceOracles?: PriceOracle[]; safetyScore?: string }
 export type TokenRegistry = Record<string, RegistryToken>;
 const categories = new Set<TokenCategory>(['Other', 'Stablecoin', 'Savings stablecoin']);
 export const evmChains: Record<string, { chainId: number; name: string }> = JSON.parse(readFileSync(new URL('../config/evm-chains.json', import.meta.url), 'utf8'));
@@ -19,7 +20,7 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
     if (safetyScore !== undefined && (typeof safetyScore !== 'string' || !/^https:\/\/pharos\.watch\/stablecoin\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(safetyScore))) throw new Error(`Invalid Safety Score for ${name}. Use a canonical Pharos stablecoin page URL.`);
     const addresses: TokenAddresses = Object.create(null);
     for (const [network, address] of Object.entries(group)) {
-      if (network === '_category' || network === '_intrinsicOracles' || network === 'Safety Score') continue;
+      if (network === '_category' || network === '_intrinsicOracles' || network === '_priceOracles' || network === 'Safety Score') continue;
       if (!Object.hasOwn(evmChains, network) || typeof address !== 'string' || !isAddress(address, { strict: false }) || /^0x0{40}$/i.test(address) || /^0x[eE]{40}$/.test(address)) throw new Error(`Invalid EVM network or contract address in token-matches.json for ${name}.`);
       const key = `${network}:${address.toLowerCase()}`;
       if (seen.has(key)) throw new Error(`Duplicate network/address in token-matches.json for ${name}. Each contract must belong to only one token group.`);
@@ -27,7 +28,8 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
     }
     if (!Object.keys(addresses).length) throw new Error(`Token ${name} needs at least one EVM contract address.`);
     const intrinsicOracles = '_intrinsicOracles' in group ? parseIntrinsicOracles(group._intrinsicOracles, addresses, name) : undefined;
-    result[name] = { category: category as TokenCategory, addresses, ...(intrinsicOracles ? { intrinsicOracles } : {}), ...(safetyScore ? { safetyScore } : {}) };
+    const priceOracles = '_priceOracles' in group ? parsePriceOracles(group._priceOracles, name) : undefined;
+    result[name] = { category: category as TokenCategory, addresses, ...(intrinsicOracles ? { intrinsicOracles } : {}), ...(priceOracles ? { priceOracles } : {}), ...(safetyScore ? { safetyScore } : {}) };
   }
   return result;
 }

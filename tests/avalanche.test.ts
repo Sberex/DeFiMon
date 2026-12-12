@@ -50,13 +50,14 @@ it('values AVAX, WAVAX and six-decimal USDC independently at the selected Avalan
  expect(result.tokens.find(t=>t.address===wrapped)).toMatchObject({symbol:'WAVAX',balance:1,valueUsd:20});
  expect(result.tokens.find(t=>t.address===usdc)).toMatchObject({balance:5,valueUsd:4.995,category:'Stablecoin'});expect(result.pricedValueUsd).toBeCloseTo(64.995);
 });
-it('uses DefiLlama avax price identities for current and historical prices, including native AVAX',async()=>{
+it('uses DefiLlama avax price identities for current and historical prices of tokens without configured Chainlink feeds',async()=>{
+ const unconfigured='0x2222222222222222222222222222222222222222' as const;
  const client={readContract:async()=>{throw Error('Oracle unavailable');}}as unknown as ChainClient;
- const fetcher=vi.fn(async(url:any)=>{expect(String(url)).toContain(`avax:${usdc}`);return Response.json({coins:{[`avax:${usdc}`]:{price:.998,timestamp:Date.now()/1000,confidence:.99,decimals:6}}});});
- expect((await walletPrices(client,'avalanche',123n,[{address:usdc,decimals:6}],fetcher)).get(usdc)).toBe(.998);
+ const fetcher=vi.fn(async(url:any)=>{expect(String(url)).toContain(`avax:${unconfigured}`);return Response.json({coins:{[`avax:${unconfigured}`]:{price:.998,timestamp:Date.now()/1000,confidence:.99,decimals:6}}});});
+ expect((await walletPrices(client,'avalanche',123n,[{address:unconfigured,decimals:6}],fetcher)).get(unconfigured)).toBe(.998);
  const points=[{timestamp:0,price:20},{timestamp:3600,price:21},{timestamp:7200,price:22},{timestamp:10800,price:23},{timestamp:14400,price:24}];
- const history=vi.fn(async(url:any)=>{expect(String(url)).toContain(`/chart/avax:${wrapped}?`);return Response.json({coins:{[`avax:${wrapped}`]:{confidence:.99,decimals:18,prices:points}}});});
- expect(await historicalPrices('avalanche',zeroAddress,18,3600,7200,history)).toEqual(points);
+ const history=vi.fn(async(url:any)=>{expect(String(url)).toContain(`/chart/avax:${unconfigured}?`);return Response.json({coins:{[`avax:${unconfigured}`]:{confidence:.99,decimals:18,prices:points}}});});
+ expect(await historicalPrices('avalanche',unconfigured,18,3600,7200,history)).toEqual(points);
 });
 it('searches only verified Avalanche lending deployments for a configured cross-network pair',async()=>{
  const reached:string[]=[];

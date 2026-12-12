@@ -124,7 +124,8 @@ it('prices Arc USDC from a fresh market quote without an assumed dollar peg or u
     [{ address: usdc, decimals: 6 }],
     fetcher as typeof fetch,
   );
-  expect(result.get(usdc)).toBe(0.9987);
+  expect(result.has(usdc)).toBe(false); // Configured Ethereum Chainlink price is unreadable; no market-API substitution.
+  expect(fetcher).not.toHaveBeenCalled();
   expect(readContract).not.toHaveBeenCalled();
   const missing = await walletPrices(
     client,

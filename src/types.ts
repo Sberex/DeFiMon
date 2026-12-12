@@ -5,7 +5,12 @@ export type RateChainName = ChainName;
 export type ChainName = 'Ethereum' | 'Plasma' | 'Arbitrum' | 'Base' | 'Binance Smart Chain' | 'Arc' | 'Monad' | 'Avalanche';
 export type ExtraTokens = Partial<Record<NetworkId, string[]>>;
 export interface PendleContractReference { kind: 'PT' | 'YT' | 'SY' | 'LP'; chainId: number; ptAddress: string | null; ytAddress: string | null; syAddress: string; marketAddresses: string[]; expiry: string | null; relatedPairs: { ptAddress: string; ytAddress: string; expiry: string }[]; redemptionAssets?: string[] }
+export interface UsdPriceSource {
+  kind: 'chainlink'; network: NetworkId; address: string; description: string;
+  blockNumber: string | null; updatedAt: string | null; status: 'ok' | 'unavailable'; quoteFeed?: string;
+}
 export interface WalletToken {
+  usdPriceSource?: UsdPriceSource;
   address: string; symbol: string; balance: number | null; priceUsd: number | null; valueUsd: number | null;
   excludedReason?: string; category?: TokenCategory;
   pendleReference?: PendleContractReference;
@@ -45,6 +50,9 @@ export interface IntrinsicRate extends InterestRate {
   source: { chain: RateChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'avant-price-storage' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
 }
 export interface Asset {
+  usdPriceSource?: UsdPriceSource;
+  /** Protocol risk oracle quote, retained independently of USD reporting prices. */
+  protocolPriceUsd?: number | null;
   pendleReference?: PendleContractReference;
   symbol: string; address: string; supplied: number; borrowed: number; priceUsd: number | null;
   collateral: boolean; liquidationThreshold: number | null; liquidationPriceUsd: number | null;
@@ -60,9 +68,10 @@ export interface Asset {
   v4Reserves?: { hub: string; assetId: string; supplied: number; borrowed: number }[];
 }
 export interface Position {
+  protocolDebtUsd?: number | null;
   id: string; label: string; suppliedUsd: number | null; debtUsd: number | null; healthFactor: number | null;
   risk: Risk; assets: Asset[]; notes: string[];
-  /** Unweighted pledged collateral value from the protocol's native account data. */
+  /** Unweighted pledged collateral value; uses reporting prices when configured. */
   collateralValueUsd?: number | null;
   vault?: { address: string; version: 1 | 2; roles: { role: 'creator' | 'curator' | 'owner'; source: 'onchain' | 'api' }[]; totalAssets: number | null; totalAssetsUsd: number | null };
   marketAddress?: string;
@@ -90,6 +99,7 @@ export interface Portfolio {
   networks?: { chain: ChainName; blockNumber: string | null; updatedAt: string; status: 'ok' | 'error'; message?: string }[];
 }
 export interface MerklTokenReward {
+  usdPriceSource?: UsdPriceSource;
   address: string; symbol: string; decimals: number;
   unclaimed: number; pending: number; unclaimedRaw: string; pendingRaw: string;
   priceUsd: number | null; unclaimedUsd: number | null; pendingUsd: number | null;

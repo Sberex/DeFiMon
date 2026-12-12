@@ -1,3 +1,4 @@
+import { applyMerklUsdPrices } from './usd-valuation.js';
 import { formatUnits, getAddress, isAddress, type Address } from 'viem';
 import type { MerklNetworkRewards, MerklRewards, MerklTokenReward } from '../src/types.js';
 import { networkOrder } from '../src/networks.js';
@@ -137,5 +138,5 @@ export async function readMerklBalances(address: Address, fetcher: typeof fetch 
 
 export async function readMerklRewards(address: Address, fetcher: typeof fetch = fetch, options: MerklBalanceReadOptions = {}): Promise<MerklRewards> {
   const [balances, apr] = await Promise.all([readMerklBalances(address, fetcher,options), readMerklApr(address, fetcher)]);
-  return { ...balances, ...apr };
+  return { ...await applyMerklUsdPrices(balances), ...apr };
 }

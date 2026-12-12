@@ -1,3 +1,4 @@
+import { chainlinkPrices } from './price-oracles.js';
 import { parseAbi, type Address } from 'viem';
 import type { NetworkId } from '../src/types.js';
 import { networks } from './networks.js';
@@ -25,10 +26,12 @@ export async function walletPrices(
   fetcher: typeof fetch = fetch,
 ): Promise<Map<string, number>> {
   const config = networks[network];
-  const prices = new Map<string, number>();
+  const preferred = await chainlinkPrices.read(network, tokens.map(t => t.address), { client, blockNumber });
+  const prices = new Map<string, number>([...preferred].filter(([,q]) => q.priceUsd !== null).map(([address,q]) => [address,q.priceUsd!]));
   const unique = [
-    ...new Map(tokens.map((t) => [t.address.toLowerCase(), t])).values(),
+    ...new Map(tokens.filter(t => !preferred.has(t.address.toLowerCase())).map((t) => [t.address.toLowerCase(), t])).values(),
   ];
+  if (!unique.length) return prices;
   try {
     if (!config.protocolIds.includes('aave-v3'))
       throw new Error('No Aave v3 oracle on this chain');

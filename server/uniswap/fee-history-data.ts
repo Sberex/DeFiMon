@@ -1,3 +1,4 @@
+import { historicalChainlinkPrices } from '../chainlink-history.js';
 import { isAddress, zeroAddress, type Address, type Hex } from 'viem';
 import { makeClient, type ChainClient } from '../rpc.js';
 import { networks } from '../networks.js';
@@ -216,11 +217,12 @@ export class FeeHistory {
     return logs;
   }
 }
-export type HistoricalPrice = { timestamp: number; price: number };
+export type HistoricalPrice = { timestamp: number; price: number; source?: 'chainlink'; validUntil?: number };
 export function historicalPriceAt(points: HistoricalPrice[], timestamp: number): number {
   let lo = 0, hi = points.length - 1;
   while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (points[mid].timestamp <= timestamp) lo = mid; else hi = mid - 1; }
   const a = points[lo], b = points[lo + 1];
+  if (a?.source === 'chainlink') { if (timestamp < a.timestamp || timestamp > (a.validUntil ?? a.timestamp)) throw new HistoryUnavailable('Fresh Chainlink rounds do not cover the historical valuation window.'); return a.price; }
   if (!a || timestamp < a.timestamp || timestamp - a.timestamp > 3600 || (b && timestamp !== a.timestamp && b.timestamp - timestamp > 3600)) throw new HistoryUnavailable('Hourly historical USD prices do not cover the complete observation window.');
   if (timestamp === a.timestamp) return a.price;
   if (!b) return a.price; // Last completed hourly quote, at most one hour old.
@@ -228,6 +230,7 @@ export function historicalPriceAt(points: HistoricalPrice[], timestamp: number):
 }
 const priceCache = new Map<string, { at: number; value: Promise<HistoricalPrice[]> }>();
 export async function historicalPrices(network: NetworkId, address: Address, decimals: number, start: number, end: number, fetcher: typeof fetch = fetch) {
+  try { const preferred = await historicalChainlinkPrices(network, address, start, end); if (preferred) return preferred; } catch { throw new HistoryUnavailable('Configured Chainlink USD price history could not be verified. Historical fee APR is unknown; another chain or market-price source was not substituted.'); }
   const native = address.toLowerCase() === zeroAddress;
   const key = native && network === 'arc' ? 'coingecko:usd-coin' : `${network === 'avalanche' ? 'avax' : network}:${(native ? networks[network].wrappedNative : address).toLowerCase()}`;
   const first = Math.floor(start / 3600) * 3600 - 3600, span = Math.ceil((end - first) / 3600) + 2, cacheKey = `${key}:${first}:${span}`;
