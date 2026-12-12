@@ -1,6 +1,6 @@
 # Institutional interface implementation
 
-Implements the [attached specification](institutional-ui-specification.md), using the existing React, TypeScript and Vite stack. The default dashboard is an institutional light workspace. No backend, protocol reader, config schema, accounting formula or dependency changed. The standalone Morpho transaction route remains separately scoped. This change has not been deployed to production.
+Implements the [attached specification](institutional-ui-specification.md), using the existing React, TypeScript and Vite stack. The default dashboard is an institutional light workspace. No backend, protocol reader, config schema, accounting formula or dependency changed. The standalone Morpho transaction route remains separately scoped. The implementation was reviewed locally before publishing; current release status is tracked by the GitHub Pages workflow.
 
 ## Presentation and behavior
 
@@ -50,4 +50,4 @@ Screenshots use clearly labeled example data:
 
 [Consolidated table and expanded native detail](screenshots/institutional-positions-1440.png).
 
-Production deployment remains a separate decision. No new services, polling, analytics, signing flows or public snapshot persistence were introduced.
+Publishing uses the existing GitHub Pages workflow after explicit release authorization. No new services, polling, analytics, signing flows or public snapshot persistence were introduced.

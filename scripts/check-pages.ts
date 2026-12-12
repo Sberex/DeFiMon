@@ -37,7 +37,7 @@ try {
   });
   const url = `http://127.0.0.1:${address.port}${basePath}`;
   await page.goto(url);
-  await expect(page.getByRole('heading', { name: /Know where/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /A clear view of your on-chain portfolio/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'DeFiMon home' })).toHaveAttribute('href', basePath);
   await page.getByRole('button', { name: /Explore an example/ }).click();
   await expect(page.getByText(/Example only — all balances/)).toBeVisible();
