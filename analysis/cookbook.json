@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-12T17:05:42.535Z",
+  "updatedAt": "2026-12-12T17:34:50.958Z",
   "wallets": [
     {
       "address": "0x010b23b2f2a5f6bc4ce0c68a5f65c248c1129831",
@@ -1132,6 +1132,129 @@
                   "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
                   "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
                 ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "address": "0x0c883bacaf927076c702fd580505275be44fb63e",
+      "scopes": [
+        {
+          "protocolId": "lido-lend",
+          "protocolName": "Lido Lend",
+          "chain": "Ethereum",
+          "checkedAt": "2026-12-12T17:34:50.958Z",
+          "blockNumber": "26615679",
+          "complete": true,
+          "positions": [
+            {
+              "snapshotAt": "2026-12-12T17:34:50.958Z",
+              "blockNumber": "26615679",
+              "apr": 0.35611689387487855,
+              "netValueUsd": 30261.48382193758,
+              "monthlyNplUsd": 898.0521352261084,
+              "verification": "verified",
+              "position": {
+                "id": "lido-lend-market-0xe4af8961b4e5a779b85d8c461be1007e4b78a7933976e0a5f23121682020de29",
+                "label": "Lido Lend · wstETH / WETH",
+                "marketAddress": "0x026a770badc7126c7252Ef8d407E5b9C56147491",
+                "depositOnly": false,
+                "assets": [
+                  {
+                    "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+                    "symbol": "WETH",
+                    "supplied": 0,
+                    "borrowed": 556.2290335580316,
+                    "priceUsd": 1464.61415368,
+                    "collateral": false,
+                    "liquidationThreshold": null,
+                    "liquidationPriceUsd": null,
+                    "supplyRate": {
+                      "apr": 0.010294889880481044,
+                      "note": "Current Lido Lend market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
+                    },
+                    "borrowRate": {
+                      "apr": 0.013070704822416,
+                      "note": "Current Lido Lend IRM borrowing APR at the accrued market state; excludes reward incentives."
+                    },
+                    "protocolPriceUsd": 1464.61415368,
+                    "usdPriceSource": {
+                      "kind": "chainlink",
+                      "network": "ethereum",
+                      "address": "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+                      "description": "ETH / USD",
+                      "blockNumber": "26615679",
+                      "updatedAt": "2026-12-12T17:05:11.000Z",
+                      "status": "ok"
+                    }
+                  },
+                  {
+                    "address": "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
+                    "symbol": "wstETH",
+                    "supplied": 459.41389672525696,
+                    "borrowed": 0,
+                    "priceUsd": 1839.13113008,
+                    "collateral": true,
+                    "collateralSupplied": 459.41389672525696,
+                    "lltv": 0.98,
+                    "liquidationThreshold": 0.98,
+                    "liquidationPriceUsd": 1809.450376069037,
+                    "supplyRate": {
+                      "apr": 0,
+                      "note": "Lido Lend collateral earns no lending interest. Intrinsic wstETH staking yield is added separately."
+                    },
+                    "lltvNote": "Only eligible active collateral supports the 98% LLTV. Activating collateral and dust remain in net value and intrinsic yield.",
+                    "intrinsicSupplyRate": {
+                      "apr": 0.025357142857142856,
+                      "estimated": true,
+                      "source": {
+                        "chain": "Ethereum",
+                        "oracle": "",
+                        "kind": "lido",
+                        "url": "https://lido.fi/",
+                        "label": "Lido stETH/wstETH staking APR (7-day average)",
+                        "windowDays": 7,
+                        "startTimestamp": 1796559767,
+                        "endTimestamp": 1797078119
+                      },
+                      "note": "Lido’s published seven-day average stETH staking APR, after its protocol fee. The same staking yield accrues through wstETH’s stETH exchange rate. It is added once to the protocol supply APR for wstETH collateral and used in monthly earnings and NPL. This is an APR, not compounded APY. It is an estimate; staking yield and bridged-token market prices can change."
+                    },
+                    "protocolPriceUsd": 1839.13113008,
+                    "usdPriceSource": {
+                      "kind": "chainlink",
+                      "network": "ethereum",
+                      "address": "0x164b276057258d81941e97B0a900D4C7B358bCe0",
+                      "description": "wstETH / USD Calculated",
+                      "blockNumber": "26615679",
+                      "updatedAt": "2026-12-12T14:06:35.000Z",
+                      "status": "ok"
+                    }
+                  }
+                ],
+                "suppliedUsd": 844922.3990587783,
+                "debtUsd": 814660.9152368407,
+                "healthFactor": 1.0131655673882514,
+                "risk": "high",
+                "liquidationModel": "oracle-ratio",
+                "liquidationQuote": {
+                  "current": 1.25171043330735,
+                  "threshold": 1.2354450976201472,
+                  "unit": "WETH per wstETH"
+                },
+                "collateralOracleChecks": [
+                  {
+                    "asset": "wstETH",
+                    "oracle": "0x20a078F9940dC05C46De4153D1bCbd54D2b5b151",
+                    "status": "ok"
+                  }
+                ],
+                "notes": [
+                  "Controller collateral: 459.41389672525696 active; 0 activating; 0 dust. Total collateral is counted once.",
+                  "Balances, debt and rates are read at one Ethereum block. Liquidation uses Lido Lend’s own oracle and eligible active collateral; reporting USD prices are separate."
+                ],
+                "protocolDebtUsd": 814660.9152368407
               }
             }
           ]
