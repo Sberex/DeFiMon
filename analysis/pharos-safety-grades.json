@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797074278,
+  "asOfSec": 1797077867,
   "publicationStatus": "current",
   "methodologyVersion": "10.62",
   "grades": [
@@ -61,7 +61,7 @@
     {
       "id": "asusdf-astherus",
       "grade": "F",
-      "score": 45,
+      "score": 38,
       "ratingStatus": "rated"
     },
     {
@@ -85,7 +85,7 @@
     {
       "id": "audm-mento",
       "grade": "C+",
-      "score": 63,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -103,7 +103,7 @@
     {
       "id": "autousd-auto-finance",
       "grade": "B",
-      "score": 72,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
@@ -163,7 +163,7 @@
     {
       "id": "brlm-mento",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -427,7 +427,7 @@
     {
       "id": "eurcv-societe-generale-forge",
       "grade": "B+",
-      "score": 78,
+      "score": 72,
       "ratingStatus": "rated"
     },
     {
@@ -697,7 +697,7 @@
     {
       "id": "hyperusdca-hyperithm",
       "grade": "C-",
-      "score": 52,
+      "score": 53,
       "ratingStatus": "rated"
     },
     {
@@ -715,7 +715,7 @@
     {
       "id": "idrx-idrx",
       "grade": "C+",
-      "score": 63,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
@@ -973,7 +973,7 @@
     {
       "id": "nxusd-nereus",
       "grade": "C-",
-      "score": 52,
+      "score": 50,
       "ratingStatus": "rated"
     },
     {
@@ -1009,7 +1009,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A-",
-      "score": 81,
+      "score": 82,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1285,7 +1285,7 @@
     {
       "id": "steakeurcv-steakhouse",
       "grade": "C+",
-      "score": 64,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -1525,13 +1525,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 51,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1555,7 +1555,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 68,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1597,13 +1597,13 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
       "id": "usdcv-societe-generale-forge",
       "grade": "A-",
-      "score": 80,
+      "score": 73,
       "ratingStatus": "rated"
     },
     {
@@ -1627,7 +1627,7 @@
     {
       "id": "usdf-astherus",
       "grade": "D",
-      "score": 50,
+      "score": 43,
       "ratingStatus": "rated"
     },
     {
@@ -1831,7 +1831,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
