@@ -1,3 +1,4 @@
+import { fetchAvalancheMorphoDiscovery } from '../morpho-native-avalanche.js';
 import { decodeFunctionResult, encodeAbiParameters, encodeFunctionData, formatUnits, keccak256, parseAbiParameters, type Address, type Hex } from 'viem';
 import type { Asset, Position, ProtocolResult, NetworkId, InterestRate } from '../../src/types.js';
 import type { ChainClient } from '../rpc.js';
@@ -45,7 +46,7 @@ export async function readMorpho(client: ChainClient, wallet: Address, blockNumb
   const deployment = networks[network];
   if (!(options?.core ?? deployment.morphoBlue)) throw new Error('Unsupported Morpho network');
   const morphoBlue = options?.core ?? deployment.morphoBlue!;
-  const discovery = await (discover ? discover(wallet) : fetchMorphoPortfolioDiscovery(wallet, fetch, network));
+  const discovery = await (discover ? discover(wallet) : network === 'avalanche' ? fetchAvalancheMorphoDiscovery(client, wallet, blockNumber) : fetchMorphoPortfolioDiscovery(wallet, fetch, network));
   if (!discovery.successfulFamilies) throw new MorphoDiscoveryUnavailable(discovery.failures ?? []);
   const warnings = new Set(discovery.warnings);
   const interest = createMorphoRates(client, blockNumber, morphoBlue, options?.family === 'lista' ? 'MOOLAH' : 'MORPHO');
@@ -208,5 +209,5 @@ export async function readMorpho(client: ChainClient, wallet: Address, blockNumb
   const uniqueVaults = [...new Map(discovery.vaults.map(v => [v.address.toLowerCase(), v])).values()];
   if (uniqueMarkets.length !== discovery.markets.length || uniqueVaults.length !== discovery.vaults.length) warnings.add('Duplicate Morpho entries were counted once; complete lookup coverage could not be confirmed.');
   const [markets, vaults] = await Promise.all([mapLimited(uniqueMarkets, readMarket), mapLimited(uniqueVaults, readVault)]);
-  return { balanceDiscoveryComplete: discovery.holdingsComplete, id: 'morpho', name: 'Morpho', status: warnings.size ? 'partial' : 'ok', coverage: MORPHO_COVERAGE.replace('Ethereum', deployment.name), message: warnings.size ? [...warnings].join(' ') : undefined, positions: [...markets, ...vaults].filter((p): p is Position => p !== null) };
+  return { balanceDiscoveryComplete: discovery.holdingsComplete, id: 'morpho', name: 'Morpho', status: warnings.size ? 'partial' : 'ok', coverage: discovery.coverage ?? MORPHO_COVERAGE.replace('Ethereum', deployment.name), message: warnings.size ? [...warnings].join(' ') : undefined, positions: [...markets, ...vaults].filter((p): p is Position => p !== null) };
 }

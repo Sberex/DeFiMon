@@ -32,6 +32,7 @@ export function toMorphoFailure(family: string, error: unknown): MorphoFailure {
 export class MorphoDiscoveryUnavailable extends Error {
   constructor(public readonly failures: MorphoFailure[]) { super('Morpho discovery unavailable'); }
   get publicMessage(): string {
+    if (this.failures.some(f => f.family.startsWith('native Avalanche '))) return 'Avalanche Morpho event discovery is unavailable. Check AVALANCHE_RPC_URL historical-log access and api.routescan.io. Balances and vault roles are unknown.';
     if (this.failures.some(f => f.code === 'schema')) return 'Morpho rejected the website’s lookup query. The integration needs a compatibility update. Its balances are unknown.';
     if (this.failures.some(f => f.httpStatus === 429)) return 'Morpho is limiting lookup requests. Wait a little and refresh. Its balances are unknown.';
     const http = this.failures.find(f => f.code === 'http');
