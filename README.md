@@ -465,6 +465,8 @@ For an endpoint exposing the newer `Asset.price` field, `npm run diagnose:morpho
 
 The application does not persist wallet searches, balances, or history. Hosting access logs, your blockchain providers, Morpho’s public lookup service, and Merkl’s public rewards service may record requests. Morpho and Merkl lookups send the searched wallet address to their respective services. Results use `Cache-Control: no-store`. The server never returns raw provider errors or provider URLs. Keep `.env` out of Git.
 
+**Google Analytics.** The public website (GitHub Pages build only) loads GA4 `gtag.js` with measurement ID `G-NXE4KVHDTQ`, set by the `VITE_GA_MEASUREMENT_ID` build variable in `pages.yml` (override with the repository variable of the same name). Local runs, tests and the Render API never load it. Automatic page views are off: the app sends one `page_view` per opened dashboard section (title `DeFiMon · <section>`) and one for the Morpho vault page. The `wallet` and `tokens` query values and the URL hash are removed from every address sent to Google, so looked-up wallet addresses never reach Analytics; `scripts/check-pages.ts` verifies this on the built site. In the GA property, turn off Enhanced measurement → “Page changes based on browser history events” to avoid duplicate views. No cookie consent banner is shown; visitors from the EU/UK may require one (Google Consent Mode) before Analytics cookies are set.
+
 The cloud environment permits `ethereum-rpc.publicnode.com` and live Fluid reads were verified. Hosting elsewhere requires configuring its own `ETHEREUM_RPC_URL`. Environment publication and website deployment are separate operations.
 
 

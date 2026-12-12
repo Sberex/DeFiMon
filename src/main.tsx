@@ -29,7 +29,7 @@ import '@fontsource-variable/manrope';
 import './styles/tokens.css';
 import './style.css';
 import './styles/institutional.css';
-import { AppShell } from './components/institutional/AppShell';
+import { AppShell, sectionNames } from './components/institutional/AppShell';
 import { PortfolioSummary } from './components/institutional/PortfolioSummary';
 import { ExposureBreakdown } from './components/institutional/ExposureBreakdown';
 import { RiskWatch } from './components/institutional/RiskWatch';
@@ -41,6 +41,7 @@ import { positionLinks } from './position-links';
 import { apiUrl, liveApiMissing, liveApiMessage } from './api';
 import { SectionBoundary } from './SectionBoundary';
 import { readWalletRoute, walletRouteSearch } from './wallet-route';
+import { initAnalytics, trackPageView } from './analytics';
 const MorphoVaultPage = React.lazy(() => import('./MorphoVaultPage').then(m => ({default:m.MorphoVaultPage})));
 const AssetSafetyBreakdown = React.lazy(() => import('./AssetSafetyBreakdown').then(module => ({ default: module.AssetSafetyBreakdown })));
 const NetPosition = React.lazy(() => import('./NetPosition').then(module => ({ default: module.NetPosition })));
@@ -309,6 +310,8 @@ function App() {
     const next = walletRouteSearch(window.location.search, { wallet: routeWallet, section: activeSection, tokens: customTokens });
     if (next !== window.location.search) window.history.replaceState(window.history.state, '', `${window.location.pathname}${next}${window.location.hash}`);
   }, [routeWallet, activeSection, customTokens]);
+  // One Analytics page view per opened section, sent after the address above is updated (the wallet is stripped).
+  useEffect(() => { trackPageView(`DeFiMon · ${sectionNames[activeSection]}`); }, [activeSection]);
   useEffect(() => {
     if (initialRoute.wallet) void searchAddress(initialRoute.wallet, initialRoute.tokens);
     return () => controller.current?.abort();
@@ -399,4 +402,6 @@ function App() {
     await rewardsLookup;
   }
 }
-createRoot(document.getElementById('root')!).render(<React.StrictMode><SafetyScoreProvider>{new URLSearchParams(window.location.search).get('page') === 'morpho-vault' ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <App />}</SafetyScoreProvider></React.StrictMode>);
+const vaultPage = new URLSearchParams(window.location.search).get('page') === 'morpho-vault';
+if (initAnalytics() && vaultPage) trackPageView('DeFiMon · Morpho vault');
+createRoot(document.getElementById('root')!).render(<React.StrictMode><SafetyScoreProvider>{vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <App />}</SafetyScoreProvider></React.StrictMode>);

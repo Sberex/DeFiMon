@@ -37,11 +37,13 @@ jobs:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           VITE_STATIC_HOSTING: 'true'
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api.onrender.com' }}
+          VITE_GA_MEASUREMENT_ID: ${{ vars.VITE_GA_MEASUREMENT_ID || 'G-NXE4KVHDTQ' }}
       - name: Check public website at configured Pages path
         run: npx tsx scripts/check-pages.ts
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           PAGES_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api.onrender.com' }}
+          PAGES_GA_MEASUREMENT_ID: ${{ vars.VITE_GA_MEASUREMENT_ID || 'G-NXE4KVHDTQ' }}
       - name: Name deployment package
         id: package
         shell: bash
