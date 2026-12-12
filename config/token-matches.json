@@ -21212,6 +21212,7 @@
   },
   "savBTC": {
     "_category": "Other",
+    "_peg": "Savings BTC",
     "avalanche": "0x649342c6bff544d82df1b2ba3c93e0c22cdeba84",
     "bsc": "0x19452d507b2738adb8942cd2b0d52bb519f1790a",
     "ethereum": "0x92181c6f0fed1f1a30c0ec131f41577f81924bf5",
@@ -21219,6 +21220,7 @@
   },
   "avBTCx": {
     "_category": "Other",
+    "_peg": "Savings BTC",
     "avalanche": "0xa7c10c510df4b1702e1f36451dd29d7c3edc760c",
     "ethereum": "0x9bc15d6dcb23efbdcc235bf54159b6e8bad23dca",
     "linea": "0x788002eba02a9301008f03bf59c4b233e2272eb7"
@@ -21533,6 +21535,7 @@
   },
   "mHyperBTC": {
     "_category": "Other",
+    "_peg": "Savings BTC",
     "ethereum": "0xc8495eaff71d3a563b906295fcf2f685b1783085",
     "rootstock": "0x7f71f02ae0945364f658860d67dbc10c86ca3a3c",
     "monad": "0xf7cf282ec810fded974f99c0163e792f432892bc"
@@ -21979,6 +21982,7 @@
   },
   "Ultra_BTC": {
     "_category": "Other",
+    "_peg": "Savings BTC",
     "ethereum": "0x472425cc95be779126afa4aa17980210d299914f"
   },
   "Ultra_USD": {
@@ -22073,6 +22077,7 @@
   },
   "v-wmtWBTC": {
     "_category": "Other",
+    "_peg": "Savings BTC",
     "ethereum": "0x7d7f0fc27e53239e8e50de461d2a544917ab4366"
   },
   "weETH": {
@@ -22740,10 +22745,12 @@
   },
   "wsBTCD": {
     "_category": "Other",
+    "_peg": "Savings BTC",
     "ethereum": "0x7548cddb59182bc536e79496ee9cc35b6d5627b8"
   },
   "wsBTCD#ethereum-ec1c5a04": {
     "_category": "Other",
+    "_peg": "Savings BTC",
     "ethereum": "0xec1c5a043a6eb6453ef29eddb0ea428eb5a4ce85"
   },
   "wstLINK": {
@@ -23724,6 +23731,7 @@
   },
   "aHyperBTC": {
     "_category": "Other",
+    "_peg": "Savings BTC",
     "monad": "0xc6de1dc0b59682be906e5bca14e385e74ee88168"
   },
   "earnAUSD": {
@@ -23943,6 +23951,7 @@
   },
   "yoBTC": {
     "_category": "Other",
+    "_peg": "Savings BTC",
     "base": "0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc"
   },
   "AMCon": {

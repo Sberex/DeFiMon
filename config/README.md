@@ -15,9 +15,9 @@ Stablecoin and savings labels appear in Wallet tokens. Categories are never trea
 
 ## Pegs
 
-An optional **`_peg`** field names the asset whose value a group tracks one-to-one. The only accepted value is `"BTC"`. It is a label: it never acts as a contract match and never sets a price, so balances are still valued from verified oracles.
+An optional **`_peg`** field names the asset whose value a group tracks one-to-one. Accepted values are `"BTC"` and `"Savings BTC"`. It is a label: it never acts as a contract match and never sets a price, so balances are still valued from verified oracles.
 
-`"_peg": "BTC"` is set on wrapped, bridged and liquid-staked BTC tokens that redeem 1:1 for BTC: WBTC, cbBTC, cirBTC (Circle), kBTC (Kraken), BGBTC (Bitget), tBTC (Threshold), LBTC (Lombard), uniBTC (Bedrock), EBTC and avBTC (Avant). Tokens were identified by their configured contracts and recorded source names, not by ticker. Yield-bearing BTC vault shares whose price rises against BTC (savBTC, avBTCx, mHyperBTC, aHyperBTC, Ultra_BTC, v-wmtWBTC, yoBTC, wsBTCD) are not tagged until the owner decides how to classify them. BTCUSD (a USD stablecoin), BTCP, BTCMT and the BITCOIN meme token are not BTC-pegged.
+`"_peg": "BTC"` is set on wrapped, bridged and liquid-staked BTC tokens that redeem 1:1 for BTC: WBTC, cbBTC, cirBTC (Circle), kBTC (Kraken), BGBTC (Bitget), tBTC (Threshold), LBTC (Lombard), uniBTC (Bedrock), EBTC and avBTC (Avant). Tokens were identified by their configured contracts and recorded source names, not by ticker. `"_peg": "Savings BTC"` is set, per the owner's decision, on yield-bearing BTC vault shares whose price rises against BTC, so they are never treated as exactly 1 BTC: savBTC, avBTCx, mHyperBTC, aHyperBTC, Ultra_BTC, v-wmtWBTC, yoBTC and both wsBTCD contracts. BTCUSD (a USD stablecoin), BTCP, BTCMT and the BITCOIN meme token are not BTC-pegged.
 
 ## CoinMarketCap snapshot
 

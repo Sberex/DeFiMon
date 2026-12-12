@@ -4,12 +4,12 @@ import { isAddress } from 'viem';
 import { parseIntrinsicOracles, type IntrinsicOracle } from './intrinsic-oracles.js';
 import type { NetworkId, TokenCategory } from '../src/types.js';
 export type TokenAddresses = Partial<Record<NetworkId, string>> & Record<string, string | undefined>;
-export type TokenPeg = 'BTC';
+export type TokenPeg = 'BTC' | 'Savings BTC';
 export interface RegistryToken { category: TokenCategory; addresses: TokenAddresses; intrinsicOracles?: IntrinsicOracle[]; priceOracles?: PriceOracle[]; safetyScore?: string; peg?: TokenPeg }
 export type TokenRegistry = Record<string, RegistryToken>;
 const categories = new Set<TokenCategory>(['Other', 'Stablecoin', 'Savings stablecoin']);
-/** `_peg` names the asset a token's value tracks 1:1 (e.g. wrapped BTC). It is a label only: prices still come from verified oracles. */
-const pegs = new Set<TokenPeg>(['BTC']);
+/** `_peg`: `BTC` for tokens worth 1:1 BTC (wrapped BTC); `Savings BTC` for yield-bearing BTC vault shares whose price rises against BTC. Labels only: prices still come from verified oracles. */
+const pegs = new Set<TokenPeg>(['BTC', 'Savings BTC']);
 export const evmChains: Record<string, { chainId: number; name: string }> = JSON.parse(readFileSync(new URL('../config/evm-chains.json', import.meta.url), 'utf8'));
 /** Network names must be explicit EVM registry keys. Categories never act as contract matches. */
 export function parseTokenRegistry(value: unknown): TokenRegistry {
@@ -22,7 +22,7 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
     const safetyScore = 'Safety Score' in group ? group['Safety Score'] : undefined;
     if (safetyScore !== undefined && (typeof safetyScore !== 'string' || !/^https:\/\/pharos\.watch\/stablecoin\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(safetyScore))) throw new Error(`Invalid Safety Score for ${name}. Use a canonical Pharos stablecoin page URL.`);
     const peg = '_peg' in group ? group._peg : undefined;
-    if (peg !== undefined && (typeof peg !== 'string' || !pegs.has(peg as TokenPeg))) throw new Error(`Invalid _peg for ${name}. Use BTC.`);
+    if (peg !== undefined && (typeof peg !== 'string' || !pegs.has(peg as TokenPeg))) throw new Error(`Invalid _peg for ${name}. Use BTC or Savings BTC.`);
     const addresses: TokenAddresses = Object.create(null);
     for (const [network, address] of Object.entries(group)) {
       if (network === '_category' || network === '_peg' || network === '_intrinsicOracles' || network === '_priceOracles' || network === 'Safety Score') continue;
