@@ -60,6 +60,29 @@ it('allows weekly Midas NAV updates with a bounded freshness limit', async () =>
     _intrinsicOracles: [{ ...source, maxAgeSeconds: 9 * 86400 }] } })).toThrow();
 });
 
+it('reads LBTC through the Chainlink LBTC / BTC exchange-rate feed on Base, not the market-price feed', async () => {
+  const lbtc = configuredTokenRegistry.LBTC;
+  expect(lbtc.peg).toBe('Savings BTC');
+  const source = lbtc.intrinsicOracles![0];
+  expect(source).toMatchObject({ network: 'base', kind: 'chainlink', address: '0xBf4892f41c753c5E1b03e8a7B425bd2679a6C224', description: 'LBTC / BTC Exchange Rate', decimals: 18 });
+  expect(lbtc.addresses.base).toBe(source.token);
+  for (const n of networkOrder) if (lbtc.addresses[n]) expect(savingsGroup(n, lbtc.addresses[n]!)).toBe('LBTC');
+  const endBlock = 70000000n, endTime = 1800000000n;
+  const at = (n: bigint) => endTime - (endBlock - n) / 5n;
+  const client = {
+    getChainId: async () => 8453,
+    getBlockNumber: async () => endBlock,
+    getBlock: async ({ blockNumber }: { blockNumber: bigint }) => ({ timestamp: at(blockNumber) }),
+    readContract: async ({ functionName, blockNumber }: { functionName: string; blockNumber: bigint }) => {
+      const rate = blockNumber < endBlock ? 1005538964559288861n : 1007283123997536094n;
+      return ({ decimals: 18, description: 'LBTC / BTC Exchange Rate', latestRoundData: [1n, rate, at(blockNumber) - 3600n, at(blockNumber) - 3600n, 1n] } as Record<string, unknown>)[functionName];
+    },
+  } as unknown as ChainClient;
+  const rate = await createSavingsRateService({ clientFor: () => client }).quote('LBTC', { network: 'ethereum' });
+  expect(rate.source).toMatchObject({ chain: 'Base', kind: 'chainlink', windowDays: 30 });
+  expect(rate.apr).toBeCloseTo((1.007283123997536094 / 1.005538964559288861 - 1) * 365 / 30, 6);
+});
+
 it('gives every Savings ETH group except documented exceptions a configured 30-day rate source', () => {
   const assets = Object.entries(configuredTokenRegistry).filter(([, t]) => t.peg === 'Savings ETH');
   const withoutSource = assets.filter(([, t]) => !t.intrinsicOracles?.length).map(([name]) => name).sort();

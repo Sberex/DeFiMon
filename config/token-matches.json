@@ -21696,7 +21696,19 @@
   },
   "LBTC": {
     "_category": "Other",
-    "_peg": "BTC",
+    "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "base",
+        "kind": "chainlink",
+        "token": "0xecac9c5f704e954931349da37f60e39f515c11c1",
+        "address": "0xBf4892f41c753c5E1b03e8a7B425bd2679a6C224",
+        "label": "LBTC / BTC Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/base/mainnet/lbtc-btc-exchange-rate-svr",
+        "description": "LBTC / BTC Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "ethereum": "0x8236a87084f8b84306f72007f36f2618a5634494",
     "katana": "0xecac9c5f704e954931349da37f60e39f515c11c1",
     "stable": "0xecac9c5f704e954931349da37f60e39f515c11c1",
