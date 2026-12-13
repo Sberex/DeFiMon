@@ -589,9 +589,18 @@ npm run check:spark -- 0xWalletAddress arbitrum
 
 ## Recommendations → Cookbook
 
-Cookbook’s top summary shows the displayed position count, distinct source wallets with saved positions, summed position net value, highest snapshot APR, and the strict 14% minimum APR threshold. Wallets retained only as empty deletion records are not counted.
+Cookbook’s top summary shows the displayed position count, distinct source wallets with saved positions, summed position net value, highest snapshot APR, and the strict minimum APR thresholds from `config/config.json`. Wallets retained only as empty deletion records are not counted.
 
-`analysis/cookbook.json` is the data source for Cookbook. After each real wallet lookup, the server captures lending positions whose **position APR is strictly above 14% and known Health Factor is strictly above 1**: monthly NPL × 12 ÷ positive net value. This is the same calculation used by the dashboard, including verified intrinsic collateral yield and matched Merkl APR. Bad Debt positions, zero net value, unreadable APRs and missing, non-finite or at-most-1 Health Factors do not create examples. The Health Factor rule also filters existing snapshots and merged data. Example/demo mode never writes snapshots.
+`analysis/cookbook.json` is the data source for Cookbook. After each real wallet lookup, the server captures lending positions whose **position APR is strictly above the minimum for its asset group and known Health Factor is strictly above 1**: monthly NPL × 12 ÷ positive net value. Minimums come from `config/config.json` (`cookbook`):
+
+| Supplied assets (collateral) | Borrowed assets | Setting | Default |
+| --- | --- | --- | --- |
+| all Stablecoin or Savings stablecoin | any | `minimumAprPercent` | 14% |
+| all tagged `_peg: "Savings ETH"` | all `ETH` or `Savings ETH` | `savingsEthMinimumAprPercent` | 5% |
+| all tagged `_peg: "Savings BTC"` | all `BTC` or `Savings BTC` | `savingsBtcMinimumAprPercent` | 4% |
+| anything else (mixed, unconfigured, Pendle PTs, supply-only) | | `minimumAprPercent` | 14% |
+
+Asset groups come from exact chain/contract entries in `config/token-matches.json`; tickers never decide. When any collateral is supplied, only collateral counts as the supply side (the same rule as Cookbook grouping). This is the same calculation used by the dashboard, including verified intrinsic collateral yield and matched Merkl APR. Bad Debt positions, zero net value, unreadable APRs and missing, non-finite or at-most-1 Health Factors do not create examples. The Health Factor rule also filters existing snapshots and merged data. Example/demo mode never writes snapshots.
 
 Each example includes its full source wallet address, protocol, network, asset balances/rates, monthly NPL, APR, risk, source block and snapshot timestamp. Cookbook shows times in Europe/Kiev and keeps ISO timestamps in JSON. A refresh replaces the same wallet/market snapshot, removes verified closed or below-threshold positions, and retains other wallets. Failed or incomplete reads retain the last verified snapshot with an explicit unverified label; a failed RPC call never proves a position closed. Empty scope records preserve deletions when concurrent writers merge data.
 
@@ -869,7 +878,7 @@ Run `npm run check:aave-v4 -- 0xWallet base` for a read-only check. On 2026-12-1
 
 `npm run analyse:savings-borrowers` inventories configured Savings stablecoin collateral across supported lending deployments, verifies available 30-day intrinsic-rate observations, ranks borrowers and analyses distinct wallet owners using Wallet Overview's native readers and Merkl matching. The checkpoint and numeric report are saved in `analysis/savings-borrower-scan.json` and `analysis/savings-borrower-scan-report.md`.
 
-Selection takes three distinct owners per verified collateral/debt route and also computes aggregate top-three pool rankings when all routes and required USD marks are verified. Shared Spark/Morpho markets, repeated collateral routes, Fluid NFTs and selected wallet addresses are deduplicated. Cookbook positions require APR strictly above 14%, health factor strictly above 1, positive net value and no bad debt. At least three actual debt-bearing positions qualify a wallet for test cases. Wallet-history updates preserve saved liquidation prices and alerts.
+Selection takes three distinct owners per verified collateral/debt route and also computes aggregate top-three pool rankings when all routes and required USD marks are verified. Shared Spark/Morpho markets, repeated collateral routes, Fluid NFTs and selected wallet addresses are deduplicated. Cookbook positions require APR strictly above the configured minimum for their asset group (14% for stablecoin collateral), health factor strictly above 1, positive net value and no bad debt. At least three actual debt-bearing positions qualify a wallet for test cases. Wallet-history updates preserve saved liquidation prices and alerts.
 
 The runner checkpoints after each market and wallet. `--catalog-only` stops after inventory and source checks, `--rank-only` stops after borrower selection, and `--retry-failed` rechecks failed rankings. Different markets use fresh native blocks, while all routes within a market share one block. Incomplete rankings and missing wallet rates remain explicitly unavailable. There is no liquidity cutoff in this batch. Sky, Ethena, Uniswap and Pendle are outside the lending-market ranking scope because their integrations do not offer collateralized borrowing.
 
