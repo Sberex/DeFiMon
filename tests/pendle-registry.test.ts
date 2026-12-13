@@ -118,7 +118,7 @@ it('reads current wallet balances and oracle prices from registry identities whi
 it('represents a shared SY without assigning one of its pairs maturity to SY itself',()=>{
  const f=emptyPendleRegistry(),a=pendleMarketIdentity(market()),b=pendleMarketIdentity(market(1,1));b.sy=structuredClone(a.sy);b.expiry='2028-01-14T00:00:00.000Z';f.markets=[a,b];
  const ref=identifyPendleContract(parsePendleRegistry(f),1,a.sy.address)!;
- expect(ref).toMatchObject({kind:'SY',expiry:null,ptAddress:null,ytAddress:null});expect(ref.relatedPairs).toHaveLength(2);expect(ref.marketAddresses).toHaveLength(2);
+ expect(ref).toMatchObject({kind:'SY',expiry:null,ptAddress:null,ytAddress:null});expect(ref.underlyingAsset).toBeUndefined();expect(identifyPendleContract(parsePendleRegistry(f),1,a.pt.address)!.underlyingAsset).toEqual({chainId:1,address:a.underlyingAsset!.address,symbol:a.underlyingAsset!.symbol});const same=structuredClone(f);same.markets[1].underlyingAsset=structuredClone(a.underlyingAsset);expect(identifyPendleContract(parsePendleRegistry(same),1,a.sy.address)!.underlyingAsset?.address).toBe(a.underlyingAsset!.address);expect(ref.relatedPairs).toHaveLength(2);expect(ref.marketAddresses).toHaveLength(2);
  const invalid=structuredClone(f);invalid.markets[1].sy.decimals=6;expect(()=>parsePendleRegistry(invalid)).toThrow();
 });
 

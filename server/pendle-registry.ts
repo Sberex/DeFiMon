@@ -190,6 +190,9 @@ export const pendleRegistry = createPendleRegistry();
 export function identifyPendleContract(file:PendleRegistryFile,chainId:number,address:string):PendleContractReference|undefined {
   const ref=registryTokenReferences(file,chainId).get(address.toLowerCase());if(!ref)return;
   const matches=(p:PendlePairIdentity)=>p.chainId===chainId&&(ref.kind==='SY'?p.sy.address===ref.pair.sy.address:p.pt.address===ref.pair.pt.address);
+  // A shared SY carries an underlying only when every related pair names the same one.
+  const underlyings=new Map([...file.markets,...file.pairs].filter(matches).map(p=>p.underlyingAsset).filter((u):u is RegistryToken=>!!u&&!/^0x0{40}$/i.test(u.address)).map(u=>[`${u.chainId}:${u.address.toLowerCase()}`,{chainId:u.chainId,address:u.address.toLowerCase(),symbol:u.symbol}]));
+  const underlying=underlyings.size===1&&[...file.markets,...file.pairs].filter(matches).every(p=>p.underlyingAsset)?[...underlyings.values()][0]:undefined;
   const relatedPairs=[...new Map([...file.markets,...file.pairs].filter(matches).map(p=>[p.pt.address,{ptAddress:p.pt.address,ytAddress:p.yt.address,expiry:p.expiry}])).values()];
-  return {kind:ref.kind,chainId,ptAddress:ref.kind==='SY'?null:ref.pair.pt.address,ytAddress:ref.kind==='SY'?null:ref.pair.yt.address,syAddress:ref.pair.sy.address,marketAddresses:file.markets.filter(matches).map(m=>m.address),expiry:ref.kind==='SY'?null:ref.pair.expiry,relatedPairs,...(ref.pair.redemptionAssets!==undefined?{redemptionAssets:ref.pair.redemptionAssets}:{})};
+  return {kind:ref.kind,chainId,ptAddress:ref.kind==='SY'?null:ref.pair.pt.address,ytAddress:ref.kind==='SY'?null:ref.pair.yt.address,syAddress:ref.pair.sy.address,marketAddresses:file.markets.filter(matches).map(m=>m.address),expiry:ref.kind==='SY'?null:ref.pair.expiry,relatedPairs,...(ref.pair.redemptionAssets!==undefined?{redemptionAssets:ref.pair.redemptionAssets}:{}),...(underlying?{underlyingAsset:underlying}:{})};
 }

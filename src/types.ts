@@ -4,7 +4,9 @@ export type RateNetworkId = NetworkId;
 export type RateChainName = ChainName;
 export type ChainName = 'Ethereum' | 'Plasma' | 'Arbitrum' | 'Base' | 'Binance Smart Chain' | 'Arc' | 'Monad' | 'Avalanche';
 export type ExtraTokens = Partial<Record<NetworkId, string[]>>;
-export interface PendleContractReference { kind: 'PT' | 'YT' | 'SY' | 'LP'; chainId: number; ptAddress: string | null; ytAddress: string | null; syAddress: string; marketAddresses: string[]; expiry: string | null; relatedPairs: { ptAddress: string; ytAddress: string; expiry: string }[]; redemptionAssets?: string[] }
+export interface PendleContractReference { kind: 'PT' | 'YT' | 'SY' | 'LP'; chainId: number; ptAddress: string | null; ytAddress: string | null; syAddress: string; marketAddresses: string[]; expiry: string | null; relatedPairs: { ptAddress: string; ytAddress: string; expiry: string }[]; redemptionAssets?: string[];
+  /** Pendle's explicit underlying asset (chain + contract) from the registry; PT/YT/SY/LP inherit its token-config category and peg. */
+  underlyingAsset?: { chainId: number; address: string; symbol: string } }
 export interface UsdPriceSource {
   kind: 'chainlink'; network: NetworkId; address: string; description: string;
   blockNumber: string | null; updatedAt: string | null; status: 'ok' | 'unavailable'; quoteFeed?: string;
