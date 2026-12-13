@@ -1364,6 +1364,32 @@
       }
     ]
   },
+  "stETH": {
+    "_category": "Other",
+    "_peg": "ETH",
+    "ethereum": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+    "optimism": "0x76a50b8c7349ccddb7578c6627e79b5d99d24138",
+    "unichain": "0x81f2508aac59757ef7425ddc9717ab5c2aa0a84f",
+    "soneium": "0x0ce031aed457c870d74914ecaa7971dd3176cdaf",
+    "_priceOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0xCfE54B5cD566aB89272946F602D76Ea879CAb4a8",
+        "description": "STETH / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 3600,
+        "baseAsset": "STETH",
+        "quoteAsset": "USD",
+        "label": "Chainlink STETH / USD on ethereum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+        "feedPath": "steth-usd",
+        "identityEvidence": [
+          "Lido deployed-contracts page (docs.lido.fi/deployed-contracts) lists stETH 0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84 on Ethereum; on-chain name Liquid staked Ether 2.0, symbol stETH, 18 decimals (checked 2026-12-13)"
+        ]
+      }
+    ]
+  },
   "wstETH": {
     "monad": "0x10aeaf63194db8d453d4d85a06e5efe1dd0b5417",
     "ethereum": "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
@@ -2340,6 +2366,7 @@
   },
   "ETH": {
     "_category": "Other",
+    "_peg": "ETH",
     "avalanche": "0xf20d962a6c8f70c731bd838a3a388d7d48fa6e15",
     "bsc": "0x2170ed0880ac9a755fd29b2688956bd959f933f8",
     "huobi-token": "0x64ff637fb478863b7468bc97d30a5bf3a428a1fd",
@@ -21251,6 +21278,7 @@
   },
   "avETH": {
     "_category": "Other",
+    "_peg": "ETH",
     "ethereum": "0x9469470c9878bf3d6d0604831d9a3a366156f7ee",
     "avalanche": "0x223767286be11d09ae778ff608687fe858d3a2b4",
     "linea": "0x3449a9155afc1bab56a572fdfe22a3a2b803aac4"
@@ -21615,6 +21643,7 @@
   },
   "OETH": {
     "_category": "Other",
+    "_peg": "ETH",
     "ethereum": "0x856c4efb76c1d1ae02e20ceb03a2a6a08b0b8dc3",
     "_priceOracles": [
       {
@@ -22267,6 +22296,7 @@
   },
   "WETH": {
     "_category": "Other",
+    "_peg": "ETH",
     "ethereum": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
     "stable": "0x783129e4d7ba0af0c896c239e57c06df379aae8c",
     "taiko": "0xa51894664a773981c6c112c43ce576f315d5b1b6",
@@ -23281,6 +23311,7 @@
   },
   "superOETHb": {
     "_category": "Other",
+    "_peg": "ETH",
     "base": "0xdbfefd2e8460a6ee4955a68582f85708baea60a3",
     "_priceOracles": [
       {
