@@ -14,7 +14,7 @@ const pair = (market: string, supplyAsset: DiscoveryAsset, borrowAsset: Discover
 
 it('offers only BTC and Savings BTC tagged assets', () => {
   const ids = btcAssetChoices.map((c) => c.id);
-  expect(ids).toEqual(expect.arrayContaining(['WBTC', 'cbBTC', 'LBTC', 'tBTC', 'BTCB', 'savBTC', 'yoBTC']));
+  expect(ids).toEqual(expect.arrayContaining(['WBTC', 'cbBTC', 'LBTC', 'tBTC', 'BTCB', 'savBTC', 'yoBTC', 'xSolvBTC', 'eBTC', 'pumpBTC']));
   for (const excluded of ['wsBTCD', 'EBTC', 'USDC', 'BTCUSD', 'WETH']) expect(ids).not.toContain(excluded);
   expect(btcAssetChoices.find((c) => c.id === 'WBTC')?.category).toBe('BTC');
   expect(btcAssetChoices.find((c) => c.id === 'yoBTC')?.category).toBe('Savings BTC');

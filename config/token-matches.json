@@ -23951,6 +23951,32 @@
     "_peg": "Savings BTC",
     "base": "0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc"
   },
+  "xSolvBTC": {
+    "_category": "Other",
+    "_peg": "Savings BTC",
+    "ethereum": "0xd9d920aa40f578ab794426f5c90f6c731d159def",
+    "arbitrum": "0x346c574c56e1a4aaa8dc88cda8f7eb12b39947ab",
+    "base": "0xc26c9099bd3789107888c35bb41178079b282561",
+    "bsc": "0x1346b618dc92810ec74163e4c27004c921d446a5",
+    "avalanche": "0xcc0966d8418d412c599a6421b760a847eb169a8c",
+    "monad": "0xc99f5c922dae05b6e2ff83463ce705ef7c91f077"
+  },
+  "eBTC": {
+    "_category": "Other",
+    "_peg": "Savings BTC",
+    "ethereum": "0x657e8c867d8b37dcc18fa4caead9c45eb088c642",
+    "arbitrum": "0x657e8c867d8b37dcc18fa4caead9c45eb088c642",
+    "base": "0x657e8c867d8b37dcc18fa4caead9c45eb088c642"
+  },
+  "pumpBTC": {
+    "_category": "Other",
+    "_peg": "Savings BTC",
+    "ethereum": "0xf469fbd2abcd6b9de8e169d128226c0fc90a012e",
+    "arbitrum": "0xf469fbd2abcd6b9de8e169d128226c0fc90a012e",
+    "base": "0xf469fbd2abcd6b9de8e169d128226c0fc90a012e",
+    "bsc": "0xf9c4ff105803a77ecb5dae300871ad76c2794fa4",
+    "avalanche": "0x1fcca65fb6ae3b2758b9b2b394cb227eae404e1e"
+  },
   "AMCon": {
     "_category": "Other",
     "bsc": "0x1d7b5e06fdbe4fd33f5c64c081e32b5d539751d0"
