@@ -2492,6 +2492,49 @@ test('Leveraged Borrowing Strategy Search restricts token choices, models HF 1.0
   await page.setViewportSize({width:390,height:844}); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('BTC Pegged Assets Markets Search sits below the strategy search, offers only BTC-pegged assets and accepts several per field', async ({page}) => {
+  const { strategyMarket } = await import('../tests/fixtures/strategies');
+  const requests: any[] = [];
+  const wbtc = {address:'0x2260fac5e5542a773aa44fbcfedf7c193bc2c599',name:'WBTC',category:'Other' as const}, cbbtc = {address:'0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf',name:'cbBTC',category:'Other' as const};
+  await page.route('**/api/btc-markets', route => {
+    const query = route.request().postDataJSON(); requests.push(query);
+    return route.fulfill({json:{query, checkedAt:'2026-12-13T12:00:00Z', coverage:[], messages:[], markets:[strategyMarket({market:'small',label:'WBTC / cbBTC',supplyAsset:wbtc,borrowAsset:cbbtc,liquidityUsd:5000}), strategyMarket({market:`0x${'2'.repeat(64)}`,label:'cbBTC / WBTC',supplyAsset:cbbtc,borrowAsset:wbtc,liquidityUsd:900000})]}});
+  });
+  await page.goto('/'); await navigate(page, 'Market Discovery');
+  const btc = page.getByRole('region',{name:'BTC Pegged Assets Markets Search',exact:true});
+  await expect(btc.getByRole('heading',{name:'BTC Pegged Assets Markets Search',exact:true})).toBeVisible();
+  expect(await page.evaluate(() => (document.querySelector('[aria-label="Leveraged Borrowing Strategy Search"]')!.compareDocumentPosition(document.querySelector('[aria-label="BTC Pegged Assets Markets Search"]')!) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)).toBe(true);
+  const supply = btc.getByRole('combobox',{name:'Supply asset',exact:true}), borrow = btc.getByRole('combobox',{name:'Borrow asset',exact:true});
+  await expect(supply).toHaveAttribute('placeholder','Any asset');
+  // Only assets tagged BTC or Savings BTC are offered.
+  await supply.fill('USDC'); await expect(btc.getByRole('option',{name:'USDC Stablecoin',exact:true})).toHaveCount(0);
+  await supply.fill('wsBTC'); await expect(btc.getByRole('option')).toHaveCount(1);
+  await supply.fill('yoBTC'); await expect(btc.getByRole('option',{name:'yoBTC Savings BTC',exact:true})).toHaveCount(1);
+  await supply.fill('WBT'); await btc.getByRole('option',{name:'WBTC BTC',exact:true}).click();
+  await supply.fill('cbBT'); await btc.getByRole('option',{name:'cbBTC BTC',exact:true}).click();
+  const chosen = btc.getByRole('list',{name:'Supply asset chosen assets',exact:true});
+  await expect(chosen.getByRole('listitem')).toHaveText(['WBTC×','cbBTC×']);
+  await supply.fill('WBT'); await expect(btc.getByRole('option',{name:'WBTC BTC',exact:true})).toHaveCount(0);
+  await supply.fill('');
+  await borrow.fill('cbBTC'); await borrow.blur();
+  await expect(btc.getByRole('list',{name:'Borrow asset chosen assets',exact:true}).getByRole('listitem')).toHaveText(['cbBTC×']);
+  await btc.getByRole('button',{name:'Search',exact:true}).click();
+  await expect(btc.getByRole('heading',{name:'2 markets found',exact:true})).toBeVisible();
+  expect(requests[0]).toEqual({supply:['WBTC','cbBTC'],borrow:['cbBTC']});
+  await expect(btc.getByText('Supply: WBTC, cbBTC · Borrow: cbBTC',{exact:true})).toBeVisible();
+  const rows = btc.locator('tbody tr'); await expect(rows).toHaveCount(2); await expect(rows.nth(0)).toContainText('cbBTC / WBTC');
+  // Removing chips and choosing Any asset widens the search to every BTC / Savings BTC asset.
+  await btc.getByRole('button',{name:'Remove cbBTC',exact:true}).first().click();
+  await expect(chosen.getByRole('listitem')).toHaveText(['WBTC×']);
+  await supply.focus(); await btc.getByRole('option',{name:'Any asset All assets',exact:true}).click();
+  await expect(chosen).toHaveCount(0);
+  await borrow.focus(); await page.keyboard.press('Backspace'); await borrow.blur();
+  await btc.getByRole('button',{name:'Search',exact:true}).click();
+  await expect.poll(() => requests.length).toBe(2); expect(requests[1]).toEqual({supply:[],borrow:[]});
+  await expect(btc.getByText('Supply: Any BTC or Savings BTC asset · Borrow: Any BTC or Savings BTC asset',{exact:true})).toBeVisible();
+  await page.setViewportSize({width:390,height:844}); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('Leveraged strategies collapse sub-cent USD liquidity below main results and preserve APR sorting', async ({page}) => {
   const { strategyMarket } = await import('../tests/fixtures/strategies');
   const markets = [

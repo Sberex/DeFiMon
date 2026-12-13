@@ -1,0 +1,66 @@
+import { expect, it } from 'vitest';
+import { btcAssetChoices, btcDiscoveryQuery, btcMarkets, parseBtcMarketsQuery } from '../src/btc-markets';
+import { strategyMarket } from './fixtures/strategies';
+import type { DiscoveryAsset } from '../src/market-discovery';
+
+const asset = (address: string, name: string) => ({ address, name, category: 'Other' as const });
+const WBTC = asset('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599', 'WBTC');
+const CBBTC = asset('0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf', 'cbBTC');
+const LBTC = asset('0x8236a87084f8b84306f72007f36f2618a5634494', 'LBTC');
+const USDC = { address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', name: 'USDC', category: 'Stablecoin' as const };
+const WSBTCD = asset('0x7548cddb59182bc536e79496ee9cc35b6d5627b8', 'wsBTCD');
+const pair = (market: string, supplyAsset: DiscoveryAsset, borrowAsset: DiscoveryAsset | null, network: 'ethereum' | 'base' = 'ethereum') =>
+  strategyMarket({ market, network, supplyAsset, borrowAsset, label: `${supplyAsset.name} / ${borrowAsset?.name ?? '—'}` });
+
+it('offers only BTC and Savings BTC tagged assets', () => {
+  const ids = btcAssetChoices.map((c) => c.id);
+  expect(ids).toEqual(expect.arrayContaining(['WBTC', 'cbBTC', 'LBTC', 'tBTC', 'BTCB', 'savBTC', 'yoBTC']));
+  for (const excluded of ['wsBTCD', 'EBTC', 'USDC', 'BTCUSD', 'WETH']) expect(ids).not.toContain(excluded);
+  expect(btcAssetChoices.find((c) => c.id === 'WBTC')?.category).toBe('BTC');
+  expect(btcAssetChoices.find((c) => c.id === 'yoBTC')?.category).toBe('Savings BTC');
+  expect(btcAssetChoices.every((c) => c.category === 'BTC' || c.category === 'Savings BTC')).toBe(true);
+});
+
+it('validates lists of BTC assets and rejects anything else', () => {
+  expect(parseBtcMarketsQuery({ supply: ['cbBTC', 'WBTC'], borrow: [] })).toEqual({ supply: ['WBTC', 'cbBTC'], borrow: [] });
+  for (const bad of [
+    null,
+    [],
+    { supply: [] },
+    { supply: [], borrow: [], extra: 1 },
+    { supply: null, borrow: [] },
+    { supply: ['USDC'], borrow: [] },
+    { supply: [], borrow: ['wsBTCD'] },
+    { supply: ['WBTC', 'WBTC'], borrow: [] },
+    { supply: [1], borrow: [] },
+    { supply: Array(21).fill('WBTC'), borrow: [] },
+  ])
+    expect(() => parseBtcMarketsQuery(bad)).toThrow('BTC or Savings BTC');
+});
+
+it('narrows the discovery run only when one asset is chosen on a side', () => {
+  expect(btcDiscoveryQuery({ supply: ['WBTC'], borrow: [] })).toEqual({ supply: 'WBTC', borrow: null });
+  expect(btcDiscoveryQuery({ supply: ['WBTC', 'cbBTC'], borrow: ['LBTC'] })).toEqual({ supply: null, borrow: 'LBTC' });
+  expect(btcDiscoveryQuery({ supply: [], borrow: [] })).toEqual({ supply: null, borrow: null });
+});
+
+it('keeps markets whose supplied and borrowed contracts are among the chosen assets', () => {
+  const markets = [
+    pair('wbtc-cbbtc', WBTC, CBBTC),
+    pair('lbtc-wbtc', LBTC, WBTC),
+    pair('wbtc-usdc', WBTC, USDC),
+    pair('usdc-wbtc', USDC, WBTC),
+    pair('wsbtcd-wbtc', WSBTCD, WBTC),
+    pair('wbtc-deposit', WBTC, null),
+    // Same contract on the wrong network is not a match (identity is contract + network).
+    pair('wbtc-on-base', WBTC, CBBTC, 'base'),
+    pair('cbbtc-lbtc-base', CBBTC, asset('0xecac9c5f704e954931349da37f60e39f515c11c1', 'LBTC'), 'base'),
+  ];
+  const ids = (q: { supply: string[]; borrow: string[] }) => btcMarkets(markets, q).map((m) => m.market);
+  expect(ids({ supply: [], borrow: [] })).toEqual(['wbtc-cbbtc', 'lbtc-wbtc', 'cbbtc-lbtc-base']);
+  expect(ids({ supply: ['WBTC'], borrow: [] })).toEqual(['wbtc-cbbtc']);
+  expect(ids({ supply: [], borrow: ['WBTC'] })).toEqual(['lbtc-wbtc']);
+  expect(ids({ supply: ['WBTC', 'LBTC'], borrow: ['cbBTC', 'WBTC'] })).toEqual(['wbtc-cbbtc', 'lbtc-wbtc']);
+  expect(ids({ supply: ['cbBTC'], borrow: ['LBTC'] })).toEqual(['cbbtc-lbtc-base']);
+  expect(ids({ supply: ['tBTC'], borrow: [] })).toEqual([]);
+});
