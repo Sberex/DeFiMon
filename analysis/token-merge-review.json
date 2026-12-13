@@ -4,8 +4,8 @@
   "configFile": "config/token-matches.json",
   "configRevision": "d2e749b9c459c9ebae6a5177b85302d0897eb8d0",
   "configSha256": "f59c1fb64db8419618b0aa9a4befc68f42f367db5fdff84a22ed81e7e9a3e254",
-  "approvalPolicy": "Each token-group merge requires prior user approval. The user explicitly approved the five recommended merges, then explicitly approved all four additional proposals with: merge these 4 proposals. No additional merges are authorized by this record.",
-  "mergesPerformed": 9,
+  "approvalPolicy": "Each token-group merge requires prior user approval. The user explicitly approved the five recommended merges, then explicitly approved all four additional proposals with: merge these 4 proposals. On 2026-12-13 the user separately approved merging the Arc WETH group into WETH with: merge WETH and WETH (Arc, separate group). No additional merges are authorized by this record.",
+  "mergesPerformed": 10,
   "summary": {
     "configuredGroups": 1937,
     "repeatedTickerClusters": 75,
@@ -15,21 +15,21 @@
     "additionalSingleProviderProposals": 4,
     "pairReviewStatuses": {
       "blocked_same_chain_contract_conflict": 47,
-      "different_provider_listings": 32,
+      "different_provider_listings": 30,
       "insufficient_exact_contract_evidence": 6,
       "distinct_or_unverified_savings_receipts": 9,
-      "merged_user_approved": 9,
+      "merged_user_approved": 10,
       "different_token_forms": 1,
       "native_vs_bridged_gold_requires_review": 4,
-      "covered_by_approved_group_merge": 3
+      "covered_by_approved_group_merge": 4
     },
     "coinGecko": 20962,
     "coinMarketCap": 7738,
     "cmcDetailsChecked": 138,
     "cmcDetailsUnavailable": 0,
-    "approvedMergesApplied": 9,
+    "approvedMergesApplied": 10,
     "pendingAdditionalProposals": 0,
-    "currentConfiguredGroups": 1928
+    "currentConfiguredGroups": 1934
   },
   "sources": {
     "coinGeckoCatalog": "https://api.coingecko.com/api/v3/coins/list?include_platform=true",
@@ -4555,14 +4555,17 @@
         "WETH",
         "WETH#arc-128cc466"
       ],
-      "status": "different_provider_listings",
+      "status": "merged_user_approved",
       "sharedCoinGeckoIds": [],
       "sharedCoinMarketCapIds": [],
       "sameChainConflicts": [],
       "categoryMismatch": false,
       "reasons": [
         "Exact configured contracts resolve to different provider listings; a ticker collision is insufficient."
-      ]
+      ],
+      "approvedByUserInstruction": "merge WETH and WETH (Arc, separate group)",
+      "appliedAt": "2026-12-13T18:40:00+00:00",
+      "verification": "Arc contract 0x128cc466b61f542da60c70e3aa11c10e19b84edb read on chain 2026-12-13 via rpc.mainnet.arc.io: name Wrapped Ether, symbol WETH, 18 decimals. Its price oracles were identical to the WETH group's; the Arc address was added to WETH and the separate group removed."
     },
     {
       "groups": [
@@ -4585,13 +4588,16 @@
         "WETH#arc-128cc466",
         "WETH#plasma-9895d81b"
       ],
-      "status": "different_provider_listings",
+      "status": "covered_by_approved_group_merge",
       "sharedCoinGeckoIds": [],
       "sharedCoinMarketCapIds": [],
       "sameChainConflicts": [],
       "categoryMismatch": false,
       "reasons": [
         "Exact configured contracts resolve to different provider listings; a ticker collision is insufficient."
+      ],
+      "notes": [
+        "Both groups are now part of WETH after the user-approved WETH / Arc merge on 2026-12-13."
       ]
     },
     {
