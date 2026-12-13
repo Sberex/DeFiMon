@@ -16,6 +16,10 @@
       "checkedAt": "2026-12-13T11:44:07.418Z"
     },
     {
+      "chainId": 999,
+      "checkedAt": "2026-12-13T21:12:41.760Z"
+    },
+    {
       "chainId": 8453,
       "checkedAt": "2026-12-13T11:43:53.115Z"
     },
@@ -31097,6 +31101,2006 @@
       },
       "expiry": "2026-01-15T00:00:00.000Z",
       "address": "0xfd3eb62302fa3cbc3c7e59e887b92dbbc814285d"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x701c084db0fea269aba3122d87787f6c001f372c",
+        "chainId": 999,
+        "symbol": "PT-vkHYPE-19MAR2026",
+        "decimals": 18,
+        "proName": "PT vkHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0x4d1f7fcd18378b4837eff9d7e1b8cce4582ad9f3",
+        "chainId": 999,
+        "symbol": "YT-vkHYPE-19MAR2026",
+        "decimals": 18,
+        "proName": "YT vkHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x457904b54f47dd7a91253f225237a5b02ca059d6",
+        "chainId": 999,
+        "symbol": "SY-vkHYPE",
+        "decimals": 18,
+        "proName": "vkHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x9ba2edc44e0a4632eb4723e81d4142353e1bb160",
+        "chainId": 999,
+        "symbol": "vkHYPE",
+        "decimals": 18,
+        "proName": "vkHYPE"
+      },
+      "expiry": "2026-03-19T00:00:00.000Z",
+      "address": "0x034f3f6e52e96983b5290c65d80f51601d5986e2"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x17a885bb988353f430141890b41f787debc3e107",
+        "chainId": 999,
+        "symbol": "PT-wNLP-15JAN2026",
+        "decimals": 6,
+        "proName": "PT wNLP (USD₮0)"
+      },
+      "yt": {
+        "address": "0x1f6ea7a91477523b9ead6db13f1373eaeb312952",
+        "chainId": 999,
+        "symbol": "YT-wNLP-15JAN2026",
+        "decimals": 6,
+        "proName": "YT wNLP (USD₮0)"
+      },
+      "sy": {
+        "address": "0x9b7430db2c59247e861702b5c85131eeaf03aed3",
+        "chainId": 999,
+        "symbol": "SY-wNLP",
+        "decimals": 6,
+        "proName": "wNLP"
+      },
+      "accountingAsset": {
+        "address": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
+        "chainId": 999,
+        "symbol": "USD₮0",
+        "decimals": 6,
+        "proName": "USD₮0"
+      },
+      "underlyingAsset": {
+        "address": "0x4cc221cf1444333510a634ce0d8209d2d11b9bba",
+        "chainId": 999,
+        "symbol": "wNLP",
+        "decimals": 6,
+        "proName": "wNLP"
+      },
+      "expiry": "2026-01-15T00:00:00.000Z",
+      "address": "0x07a50aec9b49cd605e66b0ca7e39d781e6ae0b79"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x415eba65d0f3f3403f50d2e61a7bdf3faf9aa9ca",
+        "chainId": 999,
+        "symbol": "PT-hHyperEvmWHYPE-18DEC2025",
+        "decimals": 18,
+        "proName": "PT hHyperEvmWHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0x822a6c7d25474964369b329e9df50b94d0a82141",
+        "chainId": 999,
+        "symbol": "YT-hHyperEvmWHYPE-18DEC2025",
+        "decimals": 18,
+        "proName": "YT hHyperEvmWHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x859b7a5eaad0abd59a766879362829e60bcd5ffe",
+        "chainId": 999,
+        "symbol": "SY-hHyperEvmWHYPE",
+        "decimals": 18,
+        "proName": "hHyperEvmWHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x0d745eaa9e70bb8b6e2a0317f85f1d536616bd34",
+        "chainId": 999,
+        "symbol": "hHyperEvmWHYPE",
+        "decimals": 18,
+        "proName": "hHyperEvmWHYPE"
+      },
+      "expiry": "2025-12-18T00:00:00.000Z",
+      "address": "0x09b4e98da09ccbf594a5501dc6b5c36dae273d6c"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xce1dad035013f566aa3b71b062a57ef1683f4b3d",
+        "chainId": 999,
+        "symbol": "PT-LHYPE-28MAY2026",
+        "decimals": 18,
+        "proName": "PT LHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0x939114a4abf362b0e8483650873d30e5c32bfa6c",
+        "chainId": 999,
+        "symbol": "YT-LHYPE-28MAY2026",
+        "decimals": 18,
+        "proName": "YT LHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x8608cc009e64d0ebe6ae071a3c6107e0124eff41",
+        "chainId": 999,
+        "symbol": "SY-LHYPE",
+        "decimals": 18,
+        "proName": "LHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x5748ae796ae46a4f1348a1693de4b50560485562",
+        "chainId": 999,
+        "symbol": "LHYPE",
+        "decimals": 18,
+        "proName": "LHYPE"
+      },
+      "expiry": "2026-05-28T00:00:00.000Z",
+      "address": "0x112eb0243f990743e3045665c508010d90dbf0ee"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x55ebed862d84355a1b94d38fa3307229fcb805fa",
+        "chainId": 999,
+        "symbol": "PT-HYPE++-18DEC2025",
+        "decimals": 6,
+        "proName": "PT HYPE++ (USD₮0)"
+      },
+      "yt": {
+        "address": "0x84064d42459097a5f7c481ba800236ba691f93b6",
+        "chainId": 999,
+        "symbol": "YT-HYPE++-18DEC2025",
+        "decimals": 6,
+        "proName": "YT HYPE++ (USD₮0)"
+      },
+      "sy": {
+        "address": "0x9482337ba2c5407aba8264e0bcf5406dadeb2f1c",
+        "chainId": 999,
+        "symbol": "SY-HYPE++",
+        "decimals": 6,
+        "proName": "HYPE++"
+      },
+      "accountingAsset": {
+        "address": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
+        "chainId": 999,
+        "symbol": "USD₮0",
+        "decimals": 6,
+        "proName": "USD₮0"
+      },
+      "underlyingAsset": {
+        "address": "0x195eb4d088f222c982282b5dd495e76dba4bc7d1",
+        "chainId": 999,
+        "symbol": "HYPE++",
+        "decimals": 6,
+        "proName": "HYPE++"
+      },
+      "expiry": "2025-12-18T00:00:00.000Z",
+      "address": "0x1525bc953c05b9b4557c443323b3c0f09064e249"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x45ced175f65ea71e3d78e72e33661243fe4ec0be",
+        "chainId": 999,
+        "symbol": "PT-WHLP-18DEC2025",
+        "decimals": 6,
+        "proName": "PT WHLP (USDHL)"
+      },
+      "yt": {
+        "address": "0x5600efda9b4721d110683121b3dea8e31d57a787",
+        "chainId": 999,
+        "symbol": "YT-WHLP-18DEC2025",
+        "decimals": 6,
+        "proName": "YT WHLP (USDHL)"
+      },
+      "sy": {
+        "address": "0xe1e22d55e23900f30599d8bee74a0801f09b4e58",
+        "chainId": 999,
+        "symbol": "SY-WHLP",
+        "decimals": 6,
+        "proName": "WHLP"
+      },
+      "accountingAsset": {
+        "address": "0xb50a96253abdf803d85efcdce07ad8becbc52bd5",
+        "chainId": 999,
+        "symbol": "USDHL",
+        "decimals": 6,
+        "proName": "USDHL"
+      },
+      "underlyingAsset": {
+        "address": "0x1359b05241ca5076c9f59605214f4f84114c0de8",
+        "chainId": 999,
+        "symbol": "WHLP",
+        "decimals": 6,
+        "proName": "WHLP"
+      },
+      "expiry": "2025-12-18T00:00:00.000Z",
+      "address": "0x181c9118a16e7ac4bb6ea545adaa119dcaf7e307"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xb3e4271f5854143a335c7d57d6c8079828e877f8",
+        "chainId": 999,
+        "symbol": "PT-haHYPE-22JAN2026",
+        "decimals": 18,
+        "proName": "PT haHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0xcde7b2b4818b95db70ace8f4b36b68321ebc9b44",
+        "chainId": 999,
+        "symbol": "YT-haHYPE-22JAN2026",
+        "decimals": 18,
+        "proName": "YT haHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0xb335b5a8f260c4e2d4e102d4bf4bbf0fe80b6537",
+        "chainId": 999,
+        "symbol": "SY-haHYPE",
+        "decimals": 18,
+        "proName": "haHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xfde5b0626fc80e36885e2fa9cd5ad9d7768d725c",
+        "chainId": 999,
+        "symbol": "haHYPE",
+        "decimals": 18,
+        "proName": "haHYPE"
+      },
+      "expiry": "2026-01-22T00:00:00.000Z",
+      "address": "0x19d9d436522b8f4d8c6adbc641819ddb6ec07810"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x3a40803d98ea0463041a3e0cd7fd293165f7fa01",
+        "chainId": 999,
+        "symbol": "PT-vkHYPE-24SEP2026",
+        "decimals": 18,
+        "proName": "PT vkHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0x1f602d38e83c12facd2c71ba6a0aecaf24fe7cb8",
+        "chainId": 999,
+        "symbol": "YT-vkHYPE-24SEP2026",
+        "decimals": 18,
+        "proName": "YT vkHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x457904b54f47dd7a91253f225237a5b02ca059d6",
+        "chainId": 999,
+        "symbol": "SY-vkHYPE",
+        "decimals": 18,
+        "proName": "vkHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x9ba2edc44e0a4632eb4723e81d4142353e1bb160",
+        "chainId": 999,
+        "symbol": "vkHYPE",
+        "decimals": 18,
+        "proName": "vkHYPE"
+      },
+      "expiry": "2026-09-24T00:00:00.000Z",
+      "address": "0x2257e604c7cbfe6cebeb0d196990bdf430f6676b"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xc3b072591f87f04501dddf3b78523f655562d4d6",
+        "chainId": 999,
+        "symbol": "PT-HLPe-18JUN2026",
+        "decimals": 18,
+        "proName": "PT HLPe (USDe)"
+      },
+      "yt": {
+        "address": "0xe98c68da37ce27a5291e78481aef97b21caaab26",
+        "chainId": 999,
+        "symbol": "YT-HLPe-18JUN2026",
+        "decimals": 18,
+        "proName": "YT HLPe (USDe)"
+      },
+      "sy": {
+        "address": "0x4c9384312333f8de90e8173da572f4dcfca43fd2",
+        "chainId": 999,
+        "symbol": "SY-HLPe",
+        "decimals": 18,
+        "proName": "HLPe"
+      },
+      "accountingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 999,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "underlyingAsset": {
+        "address": "0x54a98ff45a7dbdf30c54e32fd330d3ea582a5559",
+        "chainId": 999,
+        "symbol": "HLPe",
+        "decimals": 18,
+        "proName": "HLPe"
+      },
+      "expiry": "2026-06-18T00:00:00.000Z",
+      "address": "0x24316c814b4c2a3d1ae6d7bacc28b4879fb0bcf3"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x3603363b7b46dffaff79017aec7c3d87a291082e",
+        "chainId": 999,
+        "symbol": "PT-LHYPE-13NOV2025",
+        "decimals": 18,
+        "proName": "PT LHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0x75ce4957ba535fbef6569ec4621e9bf2e17477fc",
+        "chainId": 999,
+        "symbol": "YT-LHYPE-13NOV2025",
+        "decimals": 18,
+        "proName": "YT LHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x8608cc009e64d0ebe6ae071a3c6107e0124eff41",
+        "chainId": 999,
+        "symbol": "SY-LHYPE",
+        "decimals": 18,
+        "proName": "LHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x5748ae796ae46a4f1348a1693de4b50560485562",
+        "chainId": 999,
+        "symbol": "LHYPE",
+        "decimals": 18,
+        "proName": "LHYPE"
+      },
+      "expiry": "2025-11-13T00:00:00.000Z",
+      "address": "0x25e8a59e7b42fd3e805edfaddd2e558bb6394682"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x97afa1a25bed5788bba54abad9a672931d82636a",
+        "chainId": 999,
+        "symbol": "PT-dnPUMP-20NOV2025",
+        "decimals": 6,
+        "proName": "PT dnPUMP (USDC)"
+      },
+      "yt": {
+        "address": "0xb934f619975317387f3292adcba5e387d15a25af",
+        "chainId": 999,
+        "symbol": "YT-dnPUMP-20NOV2025",
+        "decimals": 6,
+        "proName": "YT dnPUMP (USDC)"
+      },
+      "sy": {
+        "address": "0x618b2c320af0df4aed484e59c876b7841f631c0d",
+        "chainId": 999,
+        "symbol": "SY-dnPUMP",
+        "decimals": 18,
+        "proName": "dnPUMP"
+      },
+      "accountingAsset": {
+        "address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
+        "chainId": 999,
+        "symbol": "USDC",
+        "decimals": 6,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0x8858a307a85982c2b3cb2ace1720237f2f09c39b",
+        "chainId": 999,
+        "symbol": "dnPUMP",
+        "decimals": 18,
+        "proName": "dnPUMP"
+      },
+      "expiry": "2025-11-20T00:00:00.000Z",
+      "address": "0x2929d03fd3dc5e3c83d455c92f00ecae7182adcc"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x31bec70012f6a197715f388eef86d65a798d945c",
+        "chainId": 999,
+        "symbol": "PT-stHYPE-AMM-4JUN2026",
+        "decimals": 18,
+        "proName": "PT stHYPE AMM LP (WHYPE)"
+      },
+      "yt": {
+        "address": "0xfd5ee4e90716ef98c7c3636ce7fb58259b1e72dd",
+        "chainId": 999,
+        "symbol": "YT-stHYPE-AMM-4JUN2026",
+        "decimals": 18,
+        "proName": "YT stHYPE AMM LP (WHYPE)"
+      },
+      "sy": {
+        "address": "0x570ec699c8ae1d43f3ede32d95fdaa6542d42278",
+        "chainId": 999,
+        "symbol": "SY-stHYPE-AMM",
+        "decimals": 18,
+        "proName": "stHYPE AMM LP"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x39694eff3b02248929120c73f90347013aec834d",
+        "chainId": 999,
+        "symbol": "stHYPE AMM LP",
+        "decimals": 18,
+        "proName": "stHYPE AMM LP"
+      },
+      "expiry": "2026-06-04T00:00:00.000Z",
+      "address": "0x2bf95dba743106b2237a0b2ebbb7c12abc7d063a"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xea84ca9849d9e76a78b91f221f84e9ca065fc9f5",
+        "chainId": 999,
+        "symbol": "PT-kHYPE-19MAR2026",
+        "decimals": 18,
+        "proName": "PT kHYPE (HYPE)"
+      },
+      "yt": {
+        "address": "0x8e8df024cf6d3e916be0821ff3177db6981fcad2",
+        "chainId": 999,
+        "symbol": "YT-kHYPE-19MAR2026",
+        "decimals": 18,
+        "proName": "YT kHYPE (HYPE)"
+      },
+      "sy": {
+        "address": "0x57fc55dff8ceca86ee94a6bf255af2f0ed90eb9e",
+        "chainId": 999,
+        "symbol": "SY-kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "chainId": 999,
+        "symbol": "HYPE",
+        "decimals": 18,
+        "proName": "HYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
+        "chainId": 999,
+        "symbol": "kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "expiry": "2026-03-19T00:00:00.000Z",
+      "address": "0x31104779b2a07a273d6c662419377773083d0b2e"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xdb2921f8e92f9be500b8cb75f07fd9e857776ade",
+        "chainId": 999,
+        "symbol": "PT-stHYPE-28JAN2027",
+        "decimals": 18,
+        "proName": "PT stHYPE (HYPE)"
+      },
+      "yt": {
+        "address": "0xe89d083bd0d25a1422ae8ca2a9b74013aa7f1f80",
+        "chainId": 999,
+        "symbol": "YT-stHYPE-28JAN2027",
+        "decimals": 18,
+        "proName": "YT stHYPE (HYPE)"
+      },
+      "sy": {
+        "address": "0xe24a28fe8ecd859db4280d1291783a10017d6fc4",
+        "chainId": 999,
+        "symbol": "SY-stHYPE",
+        "decimals": 18,
+        "proName": "stHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "chainId": 999,
+        "symbol": "HYPE",
+        "decimals": 18,
+        "proName": "HYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xffaa4a3d97fe9107cef8a3f48c069f577ff76cc1",
+        "chainId": 999,
+        "symbol": "stHYPE",
+        "decimals": 18,
+        "proName": "stHYPE"
+      },
+      "expiry": "2027-01-28T00:00:00.000Z",
+      "address": "0x350f58890323c71348a7c58335154938aaf9fdca"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x3a4dcc6e9a19bcf4063ab3a0c63a5c0041175414",
+        "chainId": 999,
+        "symbol": "PT-beHYPE-19MAR2026",
+        "decimals": 18,
+        "proName": "PT beHYPE (HYPE)"
+      },
+      "yt": {
+        "address": "0x3f1993b58a00d31dfc7305af5a34b4e88be246b4",
+        "chainId": 999,
+        "symbol": "YT-beHYPE-19MAR2026",
+        "decimals": 18,
+        "proName": "YT beHYPE (HYPE)"
+      },
+      "sy": {
+        "address": "0xd887cd43e3f79d9d794858ba1df6742b64a22528",
+        "chainId": 999,
+        "symbol": "SY-beHYPE",
+        "decimals": 18,
+        "proName": "beHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "chainId": 999,
+        "symbol": "HYPE",
+        "decimals": 18,
+        "proName": "HYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xd8fc8f0b03eba61f64d08b0bef69d80916e5dda9",
+        "chainId": 999,
+        "symbol": "beHYPE",
+        "decimals": 18,
+        "proName": "beHYPE"
+      },
+      "expiry": "2026-03-19T00:00:00.000Z",
+      "address": "0x36005a19c2e99e06c745603ce61cd175bc74158e"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xb884ddc29f7a0a66934be8c03f25976a365a4ea2",
+        "chainId": 999,
+        "symbol": "PT-USDe-27NOV2025",
+        "decimals": 18,
+        "proName": "PT USDe (USDe)"
+      },
+      "yt": {
+        "address": "0x4386391e9481050cfc2d694d65914a1ae05a0727",
+        "chainId": 999,
+        "symbol": "YT-USDe-27NOV2025",
+        "decimals": 18,
+        "proName": "YT USDe (USDe)"
+      },
+      "sy": {
+        "address": "0x1d78c45512c569ad7487103d687f9a44df06bcde",
+        "chainId": 999,
+        "symbol": "SY-USDe",
+        "decimals": 18,
+        "proName": "USDe (Nov 2025)"
+      },
+      "accountingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 999,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "underlyingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 999,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "expiry": "2025-11-27T00:00:00.000Z",
+      "address": "0x3b26334d4f11cf879e468144804cf82a8bbc5a90"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x5131b9ab51cc7f6986a13b9136ac0bf0e9e77721",
+        "chainId": 999,
+        "symbol": "PT-hyWHYPE(mHYPE)-4-19FEB2026",
+        "decimals": 18,
+        "proName": "PT hyWHYPE(mHYPE)-4 (WHYPE)"
+      },
+      "yt": {
+        "address": "0x240ead53bb52f94a0415daf411afc604037a6d31",
+        "chainId": 999,
+        "symbol": "YT-hyWHYPE(mHYPE)-4-19FEB2026",
+        "decimals": 18,
+        "proName": "YT hyWHYPE(mHYPE)-4 (WHYPE)"
+      },
+      "sy": {
+        "address": "0x06579f206257a7079eee4b0106846745f6be955a",
+        "chainId": 999,
+        "symbol": "SY-hyWHYPE(mHYPE)-4",
+        "decimals": 18,
+        "proName": "hyWHYPE(mHYPE)-4"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xe4847cb23dad9311b9907497ef8b39d00ac1de14",
+        "chainId": 999,
+        "symbol": "hyWHYPE(mHYPE)-4",
+        "decimals": 18,
+        "proName": "hyWHYPE(mHYPE)-4"
+      },
+      "expiry": "2026-02-19T00:00:00.000Z",
+      "address": "0x41799d8f30af07fedacb03ddeebf030e3e052e6d"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x7a1910993f3295937f2fa0c15e630b6c1b6f461b",
+        "chainId": 999,
+        "symbol": "PT-WHLP-25JUN2026",
+        "decimals": 6,
+        "proName": "PT WHLP (USD₮0)"
+      },
+      "yt": {
+        "address": "0x6367e7f14fb037d7e6531c3b3b732c6e63ced5c1",
+        "chainId": 999,
+        "symbol": "YT-WHLP-25JUN2026",
+        "decimals": 6,
+        "proName": "YT WHLP (USD₮0)"
+      },
+      "sy": {
+        "address": "0xaf8857ae2d2ddeaa23b2e8414d2031eb10621e19",
+        "chainId": 999,
+        "symbol": "SY-WHLP",
+        "decimals": 6,
+        "proName": "WHLP"
+      },
+      "accountingAsset": {
+        "address": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
+        "chainId": 999,
+        "symbol": "USD₮0",
+        "decimals": 6,
+        "proName": "USD₮0"
+      },
+      "underlyingAsset": {
+        "address": "0x1359b05241ca5076c9f59605214f4f84114c0de8",
+        "chainId": 999,
+        "symbol": "WHLP",
+        "decimals": 6,
+        "proName": "WHLP"
+      },
+      "expiry": "2026-06-25T00:00:00.000Z",
+      "address": "0x42f40d9a279160a34389b4e7c4f8e8cf485e6a80"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xcbaab2463a6ba43a65a138a41c39d541a51810cf",
+        "chainId": 999,
+        "symbol": "PT-stHYPE-26FEB2026",
+        "decimals": 18,
+        "proName": "PT stHYPE (HYPE)"
+      },
+      "yt": {
+        "address": "0x3fe1b5550cccb78969e9cdc660fe76cd41d6be39",
+        "chainId": 999,
+        "symbol": "YT-stHYPE-26FEB2026",
+        "decimals": 18,
+        "proName": "YT stHYPE (HYPE)"
+      },
+      "sy": {
+        "address": "0xe24a28fe8ecd859db4280d1291783a10017d6fc4",
+        "chainId": 999,
+        "symbol": "SY-stHYPE",
+        "decimals": 18,
+        "proName": "stHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "chainId": 999,
+        "symbol": "HYPE",
+        "decimals": 18,
+        "proName": "HYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xffaa4a3d97fe9107cef8a3f48c069f577ff76cc1",
+        "chainId": 999,
+        "symbol": "stHYPE",
+        "decimals": 18,
+        "proName": "stHYPE"
+      },
+      "expiry": "2026-02-26T00:00:00.000Z",
+      "address": "0x433081c58a8bff30060014134eed2601e5922759"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xad028877011c93ad46ca900ab186f9883b06e820",
+        "chainId": 999,
+        "symbol": "PT-hyWHYPE(mHYPE)-4-20NOV2025",
+        "decimals": 18,
+        "proName": "PT hyWHYPE(mHYPE)-4 (WHYPE)"
+      },
+      "yt": {
+        "address": "0x8f195b53437182074f23cf50320daec4b3b18986",
+        "chainId": 999,
+        "symbol": "YT-hyWHYPE(mHYPE)-4-20NOV2025",
+        "decimals": 18,
+        "proName": "YT hyWHYPE(mHYPE)-4 (WHYPE)"
+      },
+      "sy": {
+        "address": "0x06579f206257a7079eee4b0106846745f6be955a",
+        "chainId": 999,
+        "symbol": "SY-hyWHYPE(mHYPE)-4",
+        "decimals": 18,
+        "proName": "hyWHYPE(mHYPE)-4"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xe4847cb23dad9311b9907497ef8b39d00ac1de14",
+        "chainId": 999,
+        "symbol": "hyWHYPE(mHYPE)-4",
+        "decimals": 18,
+        "proName": "hyWHYPE(mHYPE)-4"
+      },
+      "expiry": "2025-11-20T00:00:00.000Z",
+      "address": "0x438a5973eed017e9b4e6a0dcfcfae67290b07ee0"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x5f9b523a4f2f92d991b2ca1faa13f924170a908e",
+        "chainId": 999,
+        "symbol": "PT-haHYPE-28JAN2027",
+        "decimals": 18,
+        "proName": "PT haHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0xecb466614c26892684fee593b70c83c2c5bd3b44",
+        "chainId": 999,
+        "symbol": "YT-haHYPE-28JAN2027",
+        "decimals": 18,
+        "proName": "YT haHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0xb335b5a8f260c4e2d4e102d4bf4bbf0fe80b6537",
+        "chainId": 999,
+        "symbol": "SY-haHYPE",
+        "decimals": 18,
+        "proName": "haHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xfde5b0626fc80e36885e2fa9cd5ad9d7768d725c",
+        "chainId": 999,
+        "symbol": "haHYPE",
+        "decimals": 18,
+        "proName": "haHYPE"
+      },
+      "expiry": "2027-01-28T00:00:00.000Z",
+      "address": "0x5fae3ef835d47ab73dde5b9c6b01cc0bc54e9199"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x7b9c903de833d4000023d3fc28209e74fa64edb6",
+        "chainId": 999,
+        "symbol": "PT-HLPe-19MAR2026",
+        "decimals": 18,
+        "proName": "PT HLPe (USDe)"
+      },
+      "yt": {
+        "address": "0x70ba7944c34e050202b1ddcb13cf1b2c726d4125",
+        "chainId": 999,
+        "symbol": "YT-HLPe-19MAR2026",
+        "decimals": 18,
+        "proName": "YT HLPe (USDe)"
+      },
+      "sy": {
+        "address": "0x4c9384312333f8de90e8173da572f4dcfca43fd2",
+        "chainId": 999,
+        "symbol": "SY-HLPe",
+        "decimals": 18,
+        "proName": "HLPe"
+      },
+      "accountingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 999,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "underlyingAsset": {
+        "address": "0x54a98ff45a7dbdf30c54e32fd330d3ea582a5559",
+        "chainId": 999,
+        "symbol": "HLPe",
+        "decimals": 18,
+        "proName": "HLPe"
+      },
+      "expiry": "2026-03-19T00:00:00.000Z",
+      "address": "0x6155ec7b6a4bd56c8a13ee833c0c4b5b565acf93"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x31cc92a2f8c02b8f9f427c48f12e21a848e69847",
+        "chainId": 999,
+        "symbol": "PT-vkHYPE-13NOV2025",
+        "decimals": 18,
+        "proName": "PT vkHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0x928294e0a7dbe6bd0779b5769e2c3e4d1b3fecab",
+        "chainId": 999,
+        "symbol": "YT-vkHYPE-13NOV2025",
+        "decimals": 18,
+        "proName": "YT vkHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x457904b54f47dd7a91253f225237a5b02ca059d6",
+        "chainId": 999,
+        "symbol": "SY-vkHYPE",
+        "decimals": 18,
+        "proName": "vkHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x9ba2edc44e0a4632eb4723e81d4142353e1bb160",
+        "chainId": 999,
+        "symbol": "vkHYPE",
+        "decimals": 18,
+        "proName": "vkHYPE"
+      },
+      "expiry": "2025-11-13T00:00:00.000Z",
+      "address": "0x61e4a41853550dc09dc296088ac83d770cd45c5a"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x39cda9a07956aee8336fb2c743cfb4e76c5cc013",
+        "chainId": 999,
+        "symbol": "PT-hakHYPE-20NOV2025",
+        "decimals": 18,
+        "proName": "PT hakHYPE (kHYPE)"
+      },
+      "yt": {
+        "address": "0xaddb671640d10b546252384ed51cf1efa5deb86e",
+        "chainId": 999,
+        "symbol": "YT-hakHYPE-20NOV2025",
+        "decimals": 18,
+        "proName": "YT hakHYPE (kHYPE)"
+      },
+      "sy": {
+        "address": "0xd8769c34f0291611a31393f5fe1f33605652bd9f",
+        "chainId": 999,
+        "symbol": "SY-hakHYPE",
+        "decimals": 18,
+        "proName": "hakHYPE"
+      },
+      "accountingAsset": {
+        "address": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
+        "chainId": 999,
+        "symbol": "kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x1368ee9d1212ae5b26ff166049220051a9eebc42",
+        "chainId": 999,
+        "symbol": "hakHYPE",
+        "decimals": 18,
+        "proName": "hakHYPE"
+      },
+      "expiry": "2025-11-20T00:00:00.000Z",
+      "address": "0x62ea53cdc0f923e1fa14dd3dab926dd1646f8cfd"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xe2c23327e158ded7276d0e6cdd835330f415e439",
+        "chainId": 999,
+        "symbol": "PT-dnHYPE-20NOV2025",
+        "decimals": 6,
+        "proName": "PT dnHYPE (USDC)"
+      },
+      "yt": {
+        "address": "0x8000a0d4fbcb944bd726faae8d4f5a9185b849a3",
+        "chainId": 999,
+        "symbol": "YT-dnHYPE-20NOV2025",
+        "decimals": 6,
+        "proName": "YT dnHYPE (USDC)"
+      },
+      "sy": {
+        "address": "0x8373ff674bb793825d7fc25e43b14798f4d00959",
+        "chainId": 999,
+        "symbol": "SY-dnHYPE",
+        "decimals": 18,
+        "proName": "dnHYPE"
+      },
+      "accountingAsset": {
+        "address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
+        "chainId": 999,
+        "symbol": "USDC",
+        "decimals": 6,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0x949a7250bb55eb79bc6bcc97fcd1c473db3e6f29",
+        "chainId": 999,
+        "symbol": "dnHYPE",
+        "decimals": 18,
+        "proName": "dnHYPE"
+      },
+      "expiry": "2025-11-20T00:00:00.000Z",
+      "address": "0x66edf9343d7db8a1a970058cc2ac1c0d5484f504"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x9802937c75e2b04bc1ffd5de32678c70f6d255b3",
+        "chainId": 999,
+        "symbol": "PT-hwHYPE-25JUN2026",
+        "decimals": 18,
+        "proName": "PT hwHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0xddc729cd89c0449f60adb009de19e7238ae6c377",
+        "chainId": 999,
+        "symbol": "YT-hwHYPE-25JUN2026",
+        "decimals": 18,
+        "proName": "YT hwHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x66616297801127ea586a7a87ce9715d374c57f7e",
+        "chainId": 999,
+        "symbol": "SY-hwHYPE",
+        "decimals": 18,
+        "proName": "hwHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x4de03ca1f02591b717495cfa19913ad56a2f5858",
+        "chainId": 999,
+        "symbol": "hwHYPE",
+        "decimals": 18,
+        "proName": "hwHYPE"
+      },
+      "expiry": "2026-06-25T00:00:00.000Z",
+      "address": "0x689c1e47619d03b4e86c18494f95e6e37a881de3"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x9ccac9566fba516a5df00a23e81801b1f1cb57a8",
+        "chainId": 999,
+        "symbol": "PT-kHYPE-25MAR2027",
+        "decimals": 18,
+        "proName": "PT kHYPE (HYPE)"
+      },
+      "yt": {
+        "address": "0xd78bdbaa4cbd60bc9311faea101fd96caa889448",
+        "chainId": 999,
+        "symbol": "YT-kHYPE-25MAR2027",
+        "decimals": 18,
+        "proName": "YT kHYPE (HYPE)"
+      },
+      "sy": {
+        "address": "0x57fc55dff8ceca86ee94a6bf255af2f0ed90eb9e",
+        "chainId": 999,
+        "symbol": "SY-kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "chainId": 999,
+        "symbol": "HYPE",
+        "decimals": 18,
+        "proName": "HYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
+        "chainId": 999,
+        "symbol": "kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "expiry": "2027-03-25T00:00:00.000Z",
+      "address": "0x697dd29eed8e926205a08400a60d1578154c1a60"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xaae605abaa30566615ec835c33c861c98feede24",
+        "chainId": 999,
+        "symbol": "PT-wVLP-13NOV2025",
+        "decimals": 6,
+        "proName": "PT wVLP (USDC)"
+      },
+      "yt": {
+        "address": "0x309b61bc4a1eea0a62573a57cc7c8ecbb207690d",
+        "chainId": 999,
+        "symbol": "YT-wVLP-13NOV2025",
+        "decimals": 6,
+        "proName": "YT wVLP (USDC)"
+      },
+      "sy": {
+        "address": "0x0e7fb0315ee061c407fa3fc3ad2eaf610aeaace5",
+        "chainId": 999,
+        "symbol": "SY-wVLP",
+        "decimals": 18,
+        "proName": "wVLP"
+      },
+      "accountingAsset": {
+        "address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
+        "chainId": 999,
+        "symbol": "USDC",
+        "decimals": 6,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0xd66d69c288d9a6fd735d7be8b2e389970fc4fd42",
+        "chainId": 999,
+        "symbol": "wVLP",
+        "decimals": 18,
+        "proName": "wVLP"
+      },
+      "expiry": "2025-11-13T00:00:00.000Z",
+      "address": "0x74bd27939416bbe5d184d9a974d2c7358f637433"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x61dc692168c25c38594ccc1a251676ec8e0bcff2",
+        "chainId": 999,
+        "symbol": "PT-xHYPE-28MAY2026",
+        "decimals": 6,
+        "proName": "PT xHYPE (USDC)"
+      },
+      "yt": {
+        "address": "0xeb3f89fd2c80a4cacb5a847c04b7b3c55220bed6",
+        "chainId": 999,
+        "symbol": "YT-xHYPE-28MAY2026",
+        "decimals": 6,
+        "proName": "YT xHYPE (USDC)"
+      },
+      "sy": {
+        "address": "0xd288a2fdaa529848939d371da31ac75e3f1ea9b7",
+        "chainId": 999,
+        "symbol": "SY-xHYPE",
+        "decimals": 18,
+        "proName": "xHYPE"
+      },
+      "accountingAsset": {
+        "address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
+        "chainId": 999,
+        "symbol": "USDC",
+        "decimals": 6,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0xac962fa04bf91b7fd0dc0c5c32414e0ce3c51e03",
+        "chainId": 999,
+        "symbol": "xHYPE",
+        "decimals": 18,
+        "proName": "xHYPE"
+      },
+      "expiry": "2026-05-28T00:00:00.000Z",
+      "address": "0x7704f512c2670d8bf9985685b414a265aab933e4"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xdedcadddef0e099fd3edfc794a4c6757680795f2",
+        "chainId": 999,
+        "symbol": "PT-HYPED-6NOV2025",
+        "decimals": 18,
+        "proName": "PT HYPED (HYPE)"
+      },
+      "yt": {
+        "address": "0x0838e6a6fc8a456beabffa7d16520a29a5514c5e",
+        "chainId": 999,
+        "symbol": "YT-HYPED-6NOV2025",
+        "decimals": 18,
+        "proName": "YT HYPED (HYPE)"
+      },
+      "sy": {
+        "address": "0x8335496ce28deb5ecc58d87117e814731609b8e1",
+        "chainId": 999,
+        "symbol": "SY-HYPED",
+        "decimals": 18,
+        "proName": "HYPED"
+      },
+      "accountingAsset": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "chainId": 999,
+        "symbol": "HYPE",
+        "decimals": 18,
+        "proName": "HYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x4d0ff6a0dd9f7316b674fb37993a3ce28bea340e",
+        "chainId": 999,
+        "symbol": "HYPED",
+        "decimals": 18,
+        "proName": "HYPED"
+      },
+      "expiry": "2025-11-06T00:00:00.000Z",
+      "address": "0x7af366c06939535628f1d10f9f2a7ee6a2e58535"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x311db0fde558689550c68355783c95efdfe25329",
+        "chainId": 999,
+        "symbol": "PT-kHYPE-13NOV2025",
+        "decimals": 18,
+        "proName": "PT kHYPE (HYPE)"
+      },
+      "yt": {
+        "address": "0x3f6583ad479ab6020297ce12c9059d7480ab6e5a",
+        "chainId": 999,
+        "symbol": "YT-kHYPE-13NOV2025",
+        "decimals": 18,
+        "proName": "YT kHYPE (HYPE)"
+      },
+      "sy": {
+        "address": "0x57fc55dff8ceca86ee94a6bf255af2f0ed90eb9e",
+        "chainId": 999,
+        "symbol": "SY-kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "chainId": 999,
+        "symbol": "HYPE",
+        "decimals": 18,
+        "proName": "HYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
+        "chainId": 999,
+        "symbol": "kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "expiry": "2025-11-13T00:00:00.000Z",
+      "address": "0x8867d2b7adb8609c51810237ecc9a25a2f601b97"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xfdf1704a7d60ab07d9889f33951633e7a80e34a3",
+        "chainId": 999,
+        "symbol": "PT-HWHLP-18DEC2025",
+        "decimals": 6,
+        "proName": "PT hwHLP (USD₮0)"
+      },
+      "yt": {
+        "address": "0xc7a567cb16d863b069212ca8df1797b6af7b2342",
+        "chainId": 999,
+        "symbol": "YT-HWHLP-18DEC2025",
+        "decimals": 6,
+        "proName": "YT hwHLP (USD₮0)"
+      },
+      "sy": {
+        "address": "0xc3bc221de037908fd24c79602b731df848b12157",
+        "chainId": 999,
+        "symbol": "SY-HWHLP",
+        "decimals": 6,
+        "proName": "hwHLP"
+      },
+      "accountingAsset": {
+        "address": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
+        "chainId": 999,
+        "symbol": "USD₮0",
+        "decimals": 6,
+        "proName": "USD₮0"
+      },
+      "underlyingAsset": {
+        "address": "0x9fd7466f987fd4c45a5bbde22ed8aba5bc8d72d1",
+        "chainId": 999,
+        "symbol": "hwHLP",
+        "decimals": 6,
+        "proName": "hwHLP"
+      },
+      "expiry": "2025-12-18T00:00:00.000Z",
+      "address": "0x905a911e627eccc7a0ee3a30bb4f7e98501a1fb1"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x30f2e884adc48b313fb9505eaa8e5f8e20bfcde1",
+        "chainId": 999,
+        "symbol": "PT-hbUSDC-22JAN2026",
+        "decimals": 6,
+        "proName": "PT hbUSDC (USDC)"
+      },
+      "yt": {
+        "address": "0xfa54a505cc9fa26882fd64f48461f9cdd2c1e68a",
+        "chainId": 999,
+        "symbol": "YT-hbUSDC-22JAN2026",
+        "decimals": 6,
+        "proName": "YT hbUSDC (USDC)"
+      },
+      "sy": {
+        "address": "0x9f05549998d55595fc2d457367ea3ecec29ea3f3",
+        "chainId": 999,
+        "symbol": "SY-hbUSDC",
+        "decimals": 18,
+        "proName": "hbUSDC"
+      },
+      "accountingAsset": {
+        "address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
+        "chainId": 999,
+        "symbol": "USDC",
+        "decimals": 6,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0x057ced81348d57aad579a672d521d7b4396e8a61",
+        "chainId": 999,
+        "symbol": "hbUSDC",
+        "decimals": 18,
+        "proName": "hbUSDC"
+      },
+      "expiry": "2026-01-22T00:00:00.000Z",
+      "address": "0x932c062d34b468454fc5b5566da0f6746699ceb9"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x3eceb4da795b083294f416821fa4137f2a5f06ff",
+        "chainId": 999,
+        "symbol": "PT-liquidHYPE-30OCT2025",
+        "decimals": 18,
+        "proName": "PT liquidHYPE (beHYPE)"
+      },
+      "yt": {
+        "address": "0x8f454bfe03527e8a838002b5bf7bfe5f296aac09",
+        "chainId": 999,
+        "symbol": "YT-liquidHYPE-30OCT2025",
+        "decimals": 18,
+        "proName": "YT liquidHYPE (beHYPE)"
+      },
+      "sy": {
+        "address": "0x41d81daf401a0aa7422a769243fa933f351a0d64",
+        "chainId": 999,
+        "symbol": "SY-liquidHYPE",
+        "decimals": 18,
+        "proName": "liquidHYPE"
+      },
+      "accountingAsset": {
+        "address": "0xd8fc8f0b03eba61f64d08b0bef69d80916e5dda9",
+        "chainId": 999,
+        "symbol": "beHYPE",
+        "decimals": 18,
+        "proName": "beHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x441794d6a8f9a3739f5d4e98a728937b33489d29",
+        "chainId": 999,
+        "symbol": "liquidHYPE",
+        "decimals": 18,
+        "proName": "liquidHYPE"
+      },
+      "expiry": "2025-10-30T00:00:00.000Z",
+      "address": "0x976fb34e06c933bdd97cb1e8b868e04442edaa8d"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x810f9d4a751cafd5193617022b35fa0b0c166b4c",
+        "chainId": 999,
+        "symbol": "PT-hbHYPE-18DEC2025",
+        "decimals": 18,
+        "proName": "PT hbHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0x2b55b35d9be63d016ee902d87af29d2c4f397dc1",
+        "chainId": 999,
+        "symbol": "YT-hbHYPE-18DEC2025",
+        "decimals": 18,
+        "proName": "YT hbHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x0fcde5a369c0d71ac932840c8654db03681912dd",
+        "chainId": 999,
+        "symbol": "SY-hbHYPE",
+        "decimals": 18,
+        "proName": "hbHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x96c6cbb6251ee1c257b2162ca0f39aa5fa44b1fb",
+        "chainId": 999,
+        "symbol": "hbHYPE",
+        "decimals": 18,
+        "proName": "hbHYPE"
+      },
+      "expiry": "2025-12-18T00:00:00.000Z",
+      "address": "0x97d985a71131afc02c320b636a268df34c6f42a4"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x02695f8b3fd88ca71a45400efe47bb8809ac888a",
+        "chainId": 999,
+        "symbol": "PT-hwHYPE-18DEC2025",
+        "decimals": 18,
+        "proName": "PT hwHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0x7b01d7d2c151088b038b7037df5f5516fd4b698d",
+        "chainId": 999,
+        "symbol": "YT-hwHYPE-18DEC2025",
+        "decimals": 18,
+        "proName": "YT hwHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x66616297801127ea586a7a87ce9715d374c57f7e",
+        "chainId": 999,
+        "symbol": "SY-hwHYPE",
+        "decimals": 18,
+        "proName": "hwHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x4de03ca1f02591b717495cfa19913ad56a2f5858",
+        "chainId": 999,
+        "symbol": "hwHYPE",
+        "decimals": 18,
+        "proName": "hwHYPE"
+      },
+      "expiry": "2025-12-18T00:00:00.000Z",
+      "address": "0xa4517e4b96d0923122b407a6f0b3f58d5ef87a61"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x6d2809f94de14db612467448ab72355b4e619599",
+        "chainId": 999,
+        "symbol": "PT-vkHYPE-25MAR2027",
+        "decimals": 18,
+        "proName": "PT vkHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0xbdc00b0011b5cef9cac30d79569f28a36c19a01a",
+        "chainId": 999,
+        "symbol": "YT-vkHYPE-25MAR2027",
+        "decimals": 18,
+        "proName": "YT vkHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0x457904b54f47dd7a91253f225237a5b02ca059d6",
+        "chainId": 999,
+        "symbol": "SY-vkHYPE",
+        "decimals": 18,
+        "proName": "vkHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x9ba2edc44e0a4632eb4723e81d4142353e1bb160",
+        "chainId": 999,
+        "symbol": "vkHYPE",
+        "decimals": 18,
+        "proName": "vkHYPE"
+      },
+      "expiry": "2027-03-25T00:00:00.000Z",
+      "address": "0xa9ca6d0015cc9eb6ff56c7aaf2463d2137dc480d"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x31a75680de78bb2787ffe9840da569dbdf4504f5",
+        "chainId": 999,
+        "symbol": "PT-hbUSDT-18DEC2025",
+        "decimals": 6,
+        "proName": "PT hbUSDT (USD₮0)"
+      },
+      "yt": {
+        "address": "0x47dd54dfa68172e3354e3cba2f59521d3dc9d9c7",
+        "chainId": 999,
+        "symbol": "YT-hbUSDT-18DEC2025",
+        "decimals": 6,
+        "proName": "YT hbUSDT (USD₮0)"
+      },
+      "sy": {
+        "address": "0x642135ff98c15cba7fcf1766502bd493be4d3492",
+        "chainId": 999,
+        "symbol": "SY-hbUSDT",
+        "decimals": 18,
+        "proName": "hbUSDT"
+      },
+      "accountingAsset": {
+        "address": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
+        "chainId": 999,
+        "symbol": "USD₮0",
+        "decimals": 6,
+        "proName": "USD₮0"
+      },
+      "underlyingAsset": {
+        "address": "0x5e105266db42f78fa814322bce7f388b4c2e61eb",
+        "chainId": 999,
+        "symbol": "hbUSDT",
+        "decimals": 18,
+        "proName": "hbUSDT"
+      },
+      "expiry": "2025-12-18T00:00:00.000Z",
+      "address": "0xab9b8a04d21c9fb1fee7b7d219cab9e725a86b0a"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xf4eba6a95b6865e269db44d0840ee34d8fb339e0",
+        "chainId": 999,
+        "symbol": "PT-HWHLP-25JUN2026",
+        "decimals": 6,
+        "proName": "PT hwHLP (USD₮0)"
+      },
+      "yt": {
+        "address": "0x7a2c73b4dd114ada21674312160ab27a10ce9e4c",
+        "chainId": 999,
+        "symbol": "YT-HWHLP-25JUN2026",
+        "decimals": 6,
+        "proName": "YT hwHLP (USD₮0)"
+      },
+      "sy": {
+        "address": "0xc3bc221de037908fd24c79602b731df848b12157",
+        "chainId": 999,
+        "symbol": "SY-HWHLP",
+        "decimals": 6,
+        "proName": "hwHLP"
+      },
+      "accountingAsset": {
+        "address": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
+        "chainId": 999,
+        "symbol": "USD₮0",
+        "decimals": 6,
+        "proName": "USD₮0"
+      },
+      "underlyingAsset": {
+        "address": "0x9fd7466f987fd4c45a5bbde22ed8aba5bc8d72d1",
+        "chainId": 999,
+        "symbol": "hwHLP",
+        "decimals": 6,
+        "proName": "hwHLP"
+      },
+      "expiry": "2026-06-25T00:00:00.000Z",
+      "address": "0xb339fad3c2a53d286c80f3ac848db80edca473d0"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x50fc4edc6346f36993bb30fe60e932504ed17391",
+        "chainId": 999,
+        "symbol": "PT-kHYPE-24SEP2026",
+        "decimals": 18,
+        "proName": "PT kHYPE (HYPE)"
+      },
+      "yt": {
+        "address": "0xe45162d03e0475dab556ef1cccefeea2ec27ade2",
+        "chainId": 999,
+        "symbol": "YT-kHYPE-24SEP2026",
+        "decimals": 18,
+        "proName": "YT kHYPE (HYPE)"
+      },
+      "sy": {
+        "address": "0x57fc55dff8ceca86ee94a6bf255af2f0ed90eb9e",
+        "chainId": 999,
+        "symbol": "SY-kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "chainId": 999,
+        "symbol": "HYPE",
+        "decimals": 18,
+        "proName": "HYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
+        "chainId": 999,
+        "symbol": "kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "expiry": "2026-09-24T00:00:00.000Z",
+      "address": "0xb48b0c95b2ddc464484305b7363fad5bd5b7a683"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x83f9c0cad82ef2479c7adf94e7ad28714f2ec43b",
+        "chainId": 999,
+        "symbol": "PT-hakHYPE-22JAN2026",
+        "decimals": 18,
+        "proName": "PT hakHYPE (kHYPE)"
+      },
+      "yt": {
+        "address": "0x5a95f64ab22762e3cde4d40f5910c440670599b7",
+        "chainId": 999,
+        "symbol": "YT-hakHYPE-22JAN2026",
+        "decimals": 18,
+        "proName": "YT hakHYPE (kHYPE)"
+      },
+      "sy": {
+        "address": "0xd8769c34f0291611a31393f5fe1f33605652bd9f",
+        "chainId": 999,
+        "symbol": "SY-hakHYPE",
+        "decimals": 18,
+        "proName": "hakHYPE"
+      },
+      "accountingAsset": {
+        "address": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
+        "chainId": 999,
+        "symbol": "kHYPE",
+        "decimals": 18,
+        "proName": "kHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x1368ee9d1212ae5b26ff166049220051a9eebc42",
+        "chainId": 999,
+        "symbol": "hakHYPE",
+        "decimals": 18,
+        "proName": "hakHYPE"
+      },
+      "expiry": "2026-01-22T00:00:00.000Z",
+      "address": "0xc19face3b53da5eb295563cd0367467517c9be61"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x4eb660811bcb71174b04a1f102f784efe794a66b",
+        "chainId": 999,
+        "symbol": "PT-wNLP-25JUN2026",
+        "decimals": 6,
+        "proName": "PT wNLP (USD₮0)"
+      },
+      "yt": {
+        "address": "0xfc57222eb13c1f19a2728ea45a085cc5073657c5",
+        "chainId": 999,
+        "symbol": "YT-wNLP-25JUN2026",
+        "decimals": 6,
+        "proName": "YT wNLP (USD₮0)"
+      },
+      "sy": {
+        "address": "0x9b7430db2c59247e861702b5c85131eeaf03aed3",
+        "chainId": 999,
+        "symbol": "SY-wNLP",
+        "decimals": 6,
+        "proName": "wNLP"
+      },
+      "accountingAsset": {
+        "address": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
+        "chainId": 999,
+        "symbol": "USD₮0",
+        "decimals": 6,
+        "proName": "USD₮0"
+      },
+      "underlyingAsset": {
+        "address": "0x4cc221cf1444333510a634ce0d8209d2d11b9bba",
+        "chainId": 999,
+        "symbol": "wNLP",
+        "decimals": 6,
+        "proName": "wNLP"
+      },
+      "expiry": "2026-06-25T00:00:00.000Z",
+      "address": "0xc1ef65d86f82d5a8160b577a150f65d52d6b266f"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xd1c248248552e1d33afafd5893beded07da0ee95",
+        "chainId": 999,
+        "symbol": "PT-AVLT-21MAY2026",
+        "decimals": 6,
+        "proName": "PT AVLT (USD₮0)"
+      },
+      "yt": {
+        "address": "0xa36a3c6a1f1c48ab4d822b7527b0029fd373e2cf",
+        "chainId": 999,
+        "symbol": "YT-AVLT-21MAY2026",
+        "decimals": 6,
+        "proName": "YT AVLT (USD₮0)"
+      },
+      "sy": {
+        "address": "0x3a853dfaf48053ebf890797227e08e9a3fb7b1f7",
+        "chainId": 999,
+        "symbol": "SY-AVLT",
+        "decimals": 6,
+        "proName": "AVLT"
+      },
+      "accountingAsset": {
+        "address": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
+        "chainId": 999,
+        "symbol": "USD₮0",
+        "decimals": 6,
+        "proName": "USD₮0"
+      },
+      "underlyingAsset": {
+        "address": "0xd0ee0cf300dfb598270cd7f4d0c6e0d8f6e13f29",
+        "chainId": 999,
+        "symbol": "AVLT",
+        "decimals": 6,
+        "proName": "AVLT"
+      },
+      "expiry": "2026-05-21T00:00:00.000Z",
+      "address": "0xc325608dd3b0cdb7b0f08608ff9e6bf54e67f421"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x55fde0e8fe7e486ecd53286b49d3d73e71c96248",
+        "chainId": 999,
+        "symbol": "PT-haHYPE-30JUL2026",
+        "decimals": 18,
+        "proName": "PT haHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0xafc909da395d244a25c0701764cc461d7b766ce4",
+        "chainId": 999,
+        "symbol": "YT-haHYPE-30JUL2026",
+        "decimals": 18,
+        "proName": "YT haHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0xb335b5a8f260c4e2d4e102d4bf4bbf0fe80b6537",
+        "chainId": 999,
+        "symbol": "SY-haHYPE",
+        "decimals": 18,
+        "proName": "haHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xfde5b0626fc80e36885e2fa9cd5ad9d7768d725c",
+        "chainId": 999,
+        "symbol": "haHYPE",
+        "decimals": 18,
+        "proName": "haHYPE"
+      },
+      "expiry": "2026-07-30T00:00:00.000Z",
+      "address": "0xc7d6b16ebb3c3fe812f94035ba9b2ed3eaabea02"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xd8093043d5a7fe963773912fb2511190c06150bf",
+        "chainId": 999,
+        "symbol": "PT-liquidHYPE-29JAN2026",
+        "decimals": 18,
+        "proName": "PT liquidHYPE (beHYPE)"
+      },
+      "yt": {
+        "address": "0x38230d78c1969049734a32421fbcdd61efed216c",
+        "chainId": 999,
+        "symbol": "YT-liquidHYPE-29JAN2026",
+        "decimals": 18,
+        "proName": "YT liquidHYPE (beHYPE)"
+      },
+      "sy": {
+        "address": "0x41d81daf401a0aa7422a769243fa933f351a0d64",
+        "chainId": 999,
+        "symbol": "SY-liquidHYPE",
+        "decimals": 18,
+        "proName": "liquidHYPE"
+      },
+      "accountingAsset": {
+        "address": "0xd8fc8f0b03eba61f64d08b0bef69d80916e5dda9",
+        "chainId": 999,
+        "symbol": "beHYPE",
+        "decimals": 18,
+        "proName": "beHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0x441794d6a8f9a3739f5d4e98a728937b33489d29",
+        "chainId": 999,
+        "symbol": "liquidHYPE",
+        "decimals": 18,
+        "proName": "liquidHYPE"
+      },
+      "expiry": "2026-01-29T00:00:00.000Z",
+      "address": "0xcbbe57475a6199c74f7cee5f4440665a6a8a4747"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xc349e9fab3d85033ce5a44237d53c4bf2395500f",
+        "chainId": 999,
+        "symbol": "PT-stHYPE-27AUG2026",
+        "decimals": 18,
+        "proName": "PT stHYPE (HYPE)"
+      },
+      "yt": {
+        "address": "0xbdad989bcbe502c4b1b623520b0af87811f837ab",
+        "chainId": 999,
+        "symbol": "YT-stHYPE-27AUG2026",
+        "decimals": 18,
+        "proName": "YT stHYPE (HYPE)"
+      },
+      "sy": {
+        "address": "0xe24a28fe8ecd859db4280d1291783a10017d6fc4",
+        "chainId": 999,
+        "symbol": "SY-stHYPE",
+        "decimals": 18,
+        "proName": "stHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x0000000000000000000000000000000000000000",
+        "chainId": 999,
+        "symbol": "HYPE",
+        "decimals": 18,
+        "proName": "HYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xffaa4a3d97fe9107cef8a3f48c069f577ff76cc1",
+        "chainId": 999,
+        "symbol": "stHYPE",
+        "decimals": 18,
+        "proName": "stHYPE"
+      },
+      "expiry": "2026-08-27T00:00:00.000Z",
+      "address": "0xcc681585a2763fb1624d42135509fc5427a92d49"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xd2f7d32f0309821fc8504bcdb0153f671423cf1f",
+        "chainId": 999,
+        "symbol": "PT-haHYPE-20NOV2025",
+        "decimals": 18,
+        "proName": "PT haHYPE (WHYPE)"
+      },
+      "yt": {
+        "address": "0x9411928a32155b18095a80dcce634606a5117c04",
+        "chainId": 999,
+        "symbol": "YT-haHYPE-20NOV2025",
+        "decimals": 18,
+        "proName": "YT haHYPE (WHYPE)"
+      },
+      "sy": {
+        "address": "0xb335b5a8f260c4e2d4e102d4bf4bbf0fe80b6537",
+        "chainId": 999,
+        "symbol": "SY-haHYPE",
+        "decimals": 18,
+        "proName": "haHYPE"
+      },
+      "accountingAsset": {
+        "address": "0x5555555555555555555555555555555555555555",
+        "chainId": 999,
+        "symbol": "WHYPE",
+        "decimals": 18,
+        "proName": "WHYPE"
+      },
+      "underlyingAsset": {
+        "address": "0xfde5b0626fc80e36885e2fa9cd5ad9d7768d725c",
+        "chainId": 999,
+        "symbol": "haHYPE",
+        "decimals": 18,
+        "proName": "haHYPE"
+      },
+      "expiry": "2025-11-20T00:00:00.000Z",
+      "address": "0xdca1064fac3cb8326a405018c2fae5158fc0e97c"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x4c06ed138bac52bd8999fd8718919288e5707bd5",
+        "chainId": 999,
+        "symbol": "PT-xHYPE-26FEB2026",
+        "decimals": 6,
+        "proName": "PT xHYPE (USDC)"
+      },
+      "yt": {
+        "address": "0x4d51e885d3f5c9b7429d61bb8dc83c758652e1fb",
+        "chainId": 999,
+        "symbol": "YT-xHYPE-26FEB2026",
+        "decimals": 6,
+        "proName": "YT xHYPE (USDC)"
+      },
+      "sy": {
+        "address": "0xd288a2fdaa529848939d371da31ac75e3f1ea9b7",
+        "chainId": 999,
+        "symbol": "SY-xHYPE",
+        "decimals": 18,
+        "proName": "xHYPE"
+      },
+      "accountingAsset": {
+        "address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
+        "chainId": 999,
+        "symbol": "USDC",
+        "decimals": 6,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0xac962fa04bf91b7fd0dc0c5c32414e0ce3c51e03",
+        "chainId": 999,
+        "symbol": "xHYPE",
+        "decimals": 18,
+        "proName": "xHYPE"
+      },
+      "expiry": "2026-02-26T00:00:00.000Z",
+      "address": "0xe1696b604c3f5268547fc4755ee6b92add102a47"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0xb7379d395f3c83952ad794896205f7e33e358735",
+        "chainId": 999,
+        "symbol": "PT-sUSDE-25SEP2025",
+        "decimals": 18,
+        "proName": "PT sUSDe (USDe)"
+      },
+      "yt": {
+        "address": "0x92b8defe476f0d5ee957533f5b2f509190d12921",
+        "chainId": 999,
+        "symbol": "YT-sUSDE-25SEP2025",
+        "decimals": 18,
+        "proName": "YT sUSDe (USDe)"
+      },
+      "sy": {
+        "address": "0xcfaa9540332afa3974bceed79bdd24d86c5fd4ee",
+        "chainId": 999,
+        "symbol": "SY-sUSDE",
+        "decimals": 18,
+        "proName": "sUSDe"
+      },
+      "accountingAsset": {
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "chainId": 999,
+        "symbol": "USDe",
+        "decimals": 18,
+        "proName": "USDe"
+      },
+      "underlyingAsset": {
+        "address": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+        "chainId": 999,
+        "symbol": "sUSDe",
+        "decimals": 18,
+        "proName": "sUSDe"
+      },
+      "expiry": "2025-09-25T00:00:00.000Z",
+      "address": "0xe3765ec51aead35ea0a7f3745c1975a73dca21dc"
+    },
+    {
+      "chainId": 999,
+      "pt": {
+        "address": "0x6b7cea9d070bbffd8205f256897319139cdef399",
+        "chainId": 999,
+        "symbol": "PT-limUSD-26NOV2026",
+        "decimals": 6,
+        "proName": "PT limUSD (USDC)"
+      },
+      "yt": {
+        "address": "0x6df3fbb4373fe1409e4697f214f723ab61640130",
+        "chainId": 999,
+        "symbol": "YT-limUSD-26NOV2026",
+        "decimals": 6,
+        "proName": "YT limUSD (USDC)"
+      },
+      "sy": {
+        "address": "0xcf6b4c156f51818922b98524dc832e352f40d516",
+        "chainId": 999,
+        "symbol": "SY-limUSD",
+        "decimals": 18,
+        "proName": "limUSD"
+      },
+      "accountingAsset": {
+        "address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
+        "chainId": 999,
+        "symbol": "USDC",
+        "decimals": 6,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0x1822bd335489d84abdd0779a7dcaeda0625e83c8",
+        "chainId": 999,
+        "symbol": "limUSD",
+        "decimals": 18,
+        "proName": "limUSD"
+      },
+      "expiry": "2026-11-26T00:00:00.000Z",
+      "address": "0xfc93d1ada3277e6274c3905db0a2c81ac1252025"
     }
   ],
   "pairs": [
