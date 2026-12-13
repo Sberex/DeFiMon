@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-13T14:55:03.310Z",
+  "updatedAt": "2026-12-13T14:55:47.016Z",
   "wallets": [
     {
       "address": "0x010b23b2f2a5f6bc4ce0c68a5f65c248c1129831",
@@ -12491,8 +12491,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Arbitrum",
-          "checkedAt": "2026-12-13T14:53:26.818Z",
-          "blockNumber": "532976840",
+          "checkedAt": "2026-12-13T14:54:56.611Z",
+          "blockNumber": "532977360",
           "complete": true,
           "positions": []
         },
@@ -12500,8 +12500,8 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-13T14:55:03.310Z",
-          "blockNumber": "26622055",
+          "checkedAt": "2026-12-13T14:55:47.016Z",
+          "blockNumber": "26622065",
           "complete": true,
           "positions": []
         },
@@ -12509,8 +12509,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-13T14:55:03.310Z",
-          "blockNumber": "26622055",
+          "checkedAt": "2026-12-13T14:55:47.016Z",
+          "blockNumber": "26622065",
           "complete": true,
           "positions": []
         },
@@ -12518,8 +12518,8 @@
           "protocolId": "lido-lend",
           "protocolName": "Lido Lend",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-13T14:55:03.310Z",
-          "blockNumber": "26622055",
+          "checkedAt": "2026-12-13T14:55:47.016Z",
+          "blockNumber": "26622065",
           "complete": true,
           "positions": []
         },
@@ -12527,8 +12527,8 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-13T14:55:03.310Z",
-          "blockNumber": "26622055",
+          "checkedAt": "2026-12-13T14:55:47.016Z",
+          "blockNumber": "26622065",
           "complete": true,
           "positions": []
         },
@@ -12536,8 +12536,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-13T14:53:26.816Z",
-          "blockNumber": "40197842",
+          "checkedAt": "2026-12-13T14:54:53.514Z",
+          "blockNumber": "40197982",
           "complete": true,
           "positions": []
         }
