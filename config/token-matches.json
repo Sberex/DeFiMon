@@ -1395,6 +1395,7 @@
     "ethereum": "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
     "arbitrum": "0x5979D7b546E38E414F7E9822514be443A4800529",
     "_category": "Other",
+    "_peg": "Savings ETH",
     "base": "0xc1cba3fcea344f92d9239c08c0568f6f2f0ee452",
     "_priceOracles": [
       {
@@ -16246,6 +16247,7 @@
   },
   "AGETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "ethereum": "0xe1b4d34e8754600962cd944b535180bd758e6c2e"
   },
   "ALUSD": {
@@ -17079,6 +17081,7 @@
   },
   "MRE7ETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "optimism": "0xe7ba07519dfa06e60059563f484d6090dedf21b3"
   },
   "WELL": {
@@ -21285,6 +21288,7 @@
   },
   "savETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "ethereum": "0xda06ee2dacf9245aa80072a4407debdea0d7e341",
     "avalanche": "0x260c0c715a279f239cf44e2f73e964ab550738f3",
     "linea": "0xa0fbf835fd24bd1aafd39a0d4b1779b5b8329770",
@@ -21292,6 +21296,7 @@
   },
   "avETHx": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "ethereum": "0x2e8b7190ee84e7ac757ddff42ba14d4eae24b865",
     "avalanche": "0xda63630094aa23b7a49368b713d68dd98f547f98",
     "linea": "0x01c9abfebcdcb53e72bf017fc1d17f9db38f722a"
@@ -21558,6 +21563,7 @@
   },
   "LsETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "ethereum": "0x8c1bed5b9a0928467c9b1341da1d7bd5e10b6549",
     "base": "0xb29749498954a3a821ec37bde86e386df3ce30b6",
     "_priceOracles": [
@@ -21689,6 +21695,7 @@
   },
   "pufETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "ethereum": "0xd9a442856c234a39a81a089c06451ebaa4306a72",
     "soneium": "0x6c460b2c6d6719562d5da43e5152b375e79b9a8b",
     "_priceOracles": [
@@ -21718,6 +21725,7 @@
   },
   "rETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "ethereum": "0xae78736cd615f374d3085123a210448e74fc6393",
     "arbitrum": "0xec70dcb4a1efa46b8f2d97c310c9c4790ba5ffa8",
     "optimism": "0x9bcef72be871e61ed4fbbc7630889bee758eb81d",
@@ -21814,6 +21822,7 @@
   },
   "rswETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "ethereum": "0xfae103dc9cf190ed75350761e95403b7b8afa6c0",
     "berachain": "0x850cdf416668210ed0c36bfff5d21921c7ada3b8",
     "zircuit": "0xd8b29106d4cebad087c30b10c0e41baa3a9ea703",
@@ -22173,6 +22182,7 @@
   },
   "weETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "ethereum": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee",
     "sonic": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
     "plasma": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
@@ -22890,6 +22900,7 @@
   },
   "bsdETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "base": "0xcb327b99ff831bf8223cced12b1338ff3aa322ff"
   },
   "cbADA": {
@@ -22920,6 +22931,7 @@
   },
   "cbETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "base": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
     "ethereum": "0xbe9895146f7af43049ca1c1ae358b0541ea49704",
     "_priceOracles": [
@@ -23349,10 +23361,12 @@
   },
   "wsuperOETHb": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "base": "0x7fcd174e80f264448ebee8c88a7c4476aaf58ea6"
   },
   "yoETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "base": "0x3a43aec53490cb9fa922847385d82fe25d0e9de7"
   },
   "cirBTC": {
@@ -23494,6 +23508,7 @@
   },
   "osETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "ethereum": "0xf1c9acdc66974dfb6decb12aa385b9cd01190e38",
     "_priceOracles": [
       {
@@ -23590,6 +23605,7 @@
   },
   "tETH": {
     "_category": "Other",
+    "_peg": "Savings ETH",
     "arbitrum": "0xd09acb80c1e8f2291862c4978a008791c9167003"
   },
   "yoBTC": {
