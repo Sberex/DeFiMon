@@ -55,7 +55,7 @@ it('searches without wallet parameters and deduplicates repeated searches', asyn
   const r = await post(query);
   expect(r.status).toBe(200);
   expect(r.headers.get('cache-control')).toBe('no-store');
-  expect(await r.json()).toMatchObject({ query, markets: [] });
+  expect(await r.json()).toMatchObject({ query: { supply: ['sUSDai'], borrow: ['USDC'] }, markets: [] });
   await post(query);
   expect(load.mock.calls.length).toBe(before + 1);
 });
@@ -114,4 +114,36 @@ it('returns individual Aave eMode rows without expanding the shared cache used f
  const result=await(await post(query)).json();expect(result.markets.map((m:any)=>m.borrowingMode.id)).toEqual([0,2]);
  const strategy=await fetch(`${base}/api/leveraged-strategies`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(query)});
  expect((await strategy.json()).markets).toHaveLength(1);expect(load.mock.calls.length).toBe(before+1);
+});
+
+it('accepts several assets per side, runs one shared discovery and keeps only the chosen pairs', async () => {
+  const usdc = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', usdt = '0xdac17f958d2ee523a2206206994597c13d831ec7', dai = '0x6b175474e89094c44da98b954eedeac495271d0f';
+  const row = (market: string, supply: string, borrow: string | null) => ({ targetId: 'discovery-loans', protocol: 'Morpho', network: 'ethereum', market, label: market, block: '1', url: 'https://app.morpho.org/', note: '', supplyApr: 0, borrowApr: borrow ? 0.05 : null, lltv: 0.9, supplyAsset: { address: supply, name: supply, category: 'Stablecoin' }, borrowAsset: borrow ? { address: borrow, name: borrow, category: 'Stablecoin' } : null, totalSupplyApr: 0, liquidityUsd: 1 });
+  const own = vi.fn(async (query: DiscoveryQuery) => ({ query, checkedAt: '2026-12-13T12:00:00Z', coverage: [], messages: [], markets: [row('usdc-usdt', usdc, usdt), row('dai-usdt', dai, usdt), row('usdt-usdc', usdt, usdc), row('usdc-dai', usdc, dai), row('usdc-deposit', usdc, null)] }) as DiscoveryResult);
+  const app = createApp(undefined, undefined, undefined, undefined, undefined, undefined, own).listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => app.once('listening', resolve));
+  const address = app.address();
+  if (!address || typeof address === 'string') throw Error();
+  const post = (body: unknown) => fetch(`http://127.0.0.1:${address.port}/api/market-discovery`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const load = own;
+  try {
+  const r = await post({ supply: ['USDC', 'DAI'], borrow: ['USDT', 'USDC'] });
+  expect(r.status).toBe(200);
+  expect(load).toHaveBeenLastCalledWith({ supply: null, borrow: null });
+  const body = await r.json();
+  expect(body.query).toEqual({ supply: ['DAI', 'USDC'], borrow: ['USDC', 'USDT'] });
+  expect(body.markets.map((m: { market: string }) => m.market)).toEqual(['usdc-usdt', 'dai-usdt']);
+  // One asset on a side still narrows the discovery run.
+  await post({ supply: ['USDC', 'DAI'], borrow: ['USDT'] });
+  expect(load).toHaveBeenLastCalledWith({ supply: null, borrow: 'USDT' });
+  for (const bad of [{ supply: ['USDC', 'USDC'], borrow: [] }, { supply: ['USDC', 'invented'], borrow: [] }, { supply: [1], borrow: [] }, { supply: Array(21).fill('USDC'), borrow: [] }])
+    expect((await post(bad)).status).toBe(400);
+  } finally { await new Promise<void>((resolve) => app.close(() => resolve())); }
+});
+it('applies the strategy eligibility rules to every asset in a list', async () => {
+  const strategy = (body: unknown) => fetch(`${base}/api/leveraged-strategies`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const before = load.mock.calls.length;
+  expect((await strategy({ supply: ['sUSDai', 'WBTC'], borrow: [] })).status).toBe(400);
+  expect((await strategy({ supply: [], borrow: ['USDC', 'sUSDai'] })).status).toBe(400);
+  expect(load.mock.calls.length).toBe(before);
 });

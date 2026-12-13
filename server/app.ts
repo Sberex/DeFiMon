@@ -11,7 +11,7 @@ import { readPharosGrades } from './pharos-safety.js';
 import { discoveryModeResult, type DiscoveryQuery, type DiscoveryResult } from '../src/market-discovery.js';
 import { validateStrategyQuery, strategyDiscovery } from '../src/leveraged-strategies.js';
 import { parseBtcMarketsQuery, btcDiscoveryQuery, btcMarketsResult, BTC_MARKETS_QUERY_ERROR } from '../src/btc-markets.js';
-import { discoverMarkets, parseDiscoveryQuery } from './market-discovery.js';
+import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, singleDiscoveryQuery, filterDiscoveryList } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
@@ -153,10 +153,13 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     }
     const strategy = req.path === '/api/leveraged-strategies';
     let pendleAssets: PendlePtStrategyAsset[] = [];
-    if(strategy)try{pendleAssets=await loadStrategyAssets();}catch{if(typeof req.body?.supply==='string'&&req.body.supply.startsWith('pendle-pt:')){res.status(503).json({error:'Pendle PT registry choices are temporarily unavailable.'});return;}}
-    let query;try { if(Object.keys(req.query).length)throw Error();query=parseDiscoveryQuery(req.body,strategy?activePendlePtAssets(pendleAssets):[]);if(strategy)validateStrategyQuery(query,pendleAssets); }
-    catch {res.status(400).json({error:strategy ? 'Choose a Stablecoin, a Savings stablecoin with a configured intrinsic oracle, or an active registry Pendle PT for Supply asset and a Stablecoin for Borrow asset, or Any asset.' : 'Choose a configured Supply asset and Borrow asset, or Any asset.'});return;}
-    const respond = (result: Awaited<ReturnType<typeof discoverMarkets>>) => { const view = strategy ? strategyDiscovery(result,pendleAssets) : discoveryModeResult(result); res.json(strategy ? {...view, markets: view.markets.map(m => ({...m, borrowerMarketId: borrowers.register(m)}))} : view); };
+    const wantsPendle=[req.body?.supply].flat().some(id=>typeof id==='string'&&id.startsWith('pendle-pt:'));
+    if(strategy)try{pendleAssets=await loadStrategyAssets();}catch{if(wantsPendle){res.status(503).json({error:'Pendle PT registry choices are temporarily unavailable.'});return;}}
+    const activePts=strategy?activePendlePtAssets(pendleAssets):[];
+    let lists;try { if(Object.keys(req.query).length)throw Error();lists=parseDiscoveryListQuery(req.body,one=>{const q=parseDiscoveryQuery(one,activePts);if(strategy)validateStrategyQuery(q,pendleAssets);}); }
+    catch {res.status(400).json({error:strategy ? 'Choose Stablecoins, Savings stablecoins with a configured intrinsic oracle, or active registry Pendle PTs for Supply asset and Stablecoins for Borrow asset, or Any asset.' : 'Choose configured Supply assets and Borrow assets, or Any asset.'});return;}
+    const query=singleDiscoveryQuery(lists);
+    const respond = (raw: Awaited<ReturnType<typeof discoverMarkets>>) => { const result={...raw,markets:filterDiscoveryList(raw.markets,lists,activePts)}; const view = strategy ? strategyDiscovery(result,pendleAssets) : discoveryModeResult(result); res.json({...view, query: lists, ...(strategy ? {markets: view.markets.map(m => ({...m, borrowerMarketId: borrowers.register(m)}))} : {})}); };
     await runDiscovery(query,res,respond);
   });
   app.post('/api/strategy-borrowers', express.json({limit:'2kb'}), (req,res)=>{
