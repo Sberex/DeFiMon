@@ -24547,5 +24547,98 @@
         }
       }
     ]
+  },
+  "UBTC": {
+    "_category": "Other",
+    "_peg": "BTC",
+    "hyperevm": "0x9fdbda0a5e284c32744d2f17ee5c74b284993463",
+    "_priceOracles": [
+      {
+        "network": "hyperevm",
+        "kind": "chainlink",
+        "address": "0xd7752D8831a209F5177de52b3b32b5098A7B56b8",
+        "description": "UBTC / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "UBTC",
+        "quoteAsset": "USD",
+        "label": "Chainlink UBTC / USD on hyperevm",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-hyperliquid-mainnet.json",
+        "feedPath": "ubtc-usd",
+        "identityEvidence": [
+          "CoinGecko contract listing; on-chain name, symbol and decimals read on 2026-12-13; feed description, decimals and latestRoundData read on HyperEVM on 2026-12-13"
+        ]
+      }
+    ]
+  },
+  "UETH": {
+    "_category": "Other",
+    "_peg": "ETH",
+    "hyperevm": "0xbe6727b535545c67d5caa73dea54865b92cf7907",
+    "_priceOracles": [
+      {
+        "network": "hyperevm",
+        "kind": "chainlink",
+        "address": "0x54EdE484Bb0E589F5eE13e04c84f46eb787c9C6a",
+        "description": "UETH / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "UETH",
+        "quoteAsset": "USD",
+        "label": "Chainlink UETH / USD on hyperevm",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-hyperliquid-mainnet.json",
+        "feedPath": "ueth-usd",
+        "identityEvidence": [
+          "CoinGecko contract listing; on-chain name, symbol and decimals read on 2026-12-13; feed description, decimals and latestRoundData read on HyperEVM on 2026-12-13"
+        ]
+      }
+    ]
+  },
+  "cmETH": {
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xe6829d9a7ee3040e1276fa75293bde931859e8fa",
+    "mantle": "0xe6829d9a7ee3040e1276fa75293bde931859e8fa",
+    "hyperevm": "0xe6829d9a7ee3040e1276fa75293bde931859e8fa"
+  },
+  "USR": {
+    "_category": "Other",
+    "ethereum": "0x66a1e37c9b0eaddca17d3662d6c05f4decf3e110",
+    "base": "0x35e5db674d8e93a03d814fa0ada70731efe8a4b9",
+    "bsc": "0x2492d0006411af6c8bbb1c8afc1b0197350a79e9",
+    "arbitrum": "0x2492d0006411af6c8bbb1c8afc1b0197350a79e9",
+    "berachain": "0x2492d0006411af6c8bbb1c8afc1b0197350a79e9",
+    "soneium": "0xb1b385542b6e80f77b94393ba8342c3af699f15c",
+    "hyperevm": "0x0ad339d66bf4aed5ce31c64bc37b3244b6394a77"
+  },
+  "kHYPE": {
+    "_category": "Other",
+    "hyperevm": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
+    "_priceOracles": [
+      {
+        "network": "hyperevm",
+        "kind": "chainlink",
+        "address": "0xC66B2fbDE3879b6Dd9E7a5c6359037CE773D9bcc",
+        "description": "KHYPE / USD",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "KHYPE",
+        "quoteAsset": "USD",
+        "label": "Chainlink KHYPE / USD on hyperevm",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-hyperliquid-mainnet.json",
+        "feedPath": "khype-usd",
+        "identityEvidence": [
+          "CoinGecko contract listing; on-chain name, symbol and decimals read on 2026-12-13; feed description, decimals and latestRoundData read on HyperEVM on 2026-12-13"
+        ]
+      }
+    ]
+  },
+  "wstHYPE": {
+    "_category": "Other",
+    "hyperevm": "0x94e8396e0869c9f2200760af0621afd240e1cf38"
+  },
+  "beHYPE": {
+    "_category": "Other",
+    "hyperevm": "0xd8fc8f0b03eba61f64d08b0bef69d80916e5dda9"
   }
 }

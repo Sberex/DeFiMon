@@ -87,7 +87,7 @@ it('gives every Savings ETH group except documented exceptions a configured 30-d
   const assets = Object.entries(configuredTokenRegistry).filter(([, t]) => t.peg === 'Savings ETH');
   const withoutSource = assets.filter(([, t]) => !t.intrinsicOracles?.length).map(([name]) => name).sort();
   // wstETH keeps Lido's staking APR; the rest have no supported-network exchange-rate source.
-  expect(withoutSource).toEqual(['MRE7ETH', 'bsdETH', 'mETH', 'tETH', 'wBETH', 'wstETH'].sort());
+  expect(withoutSource).toEqual(['MRE7ETH', 'bsdETH', 'cmETH', 'mETH', 'tETH', 'wBETH', 'wstETH'].sort());
   for (const [name, t] of assets) {
     expect(t.category).toBe('Other');
     if (!t.intrinsicOracles?.length) continue;

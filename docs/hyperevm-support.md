@@ -31,7 +31,11 @@ Not available on HyperEVM, so excluded: Aave v3/v4, Compound v3, Fluid, Spark, L
 
 - The wallet roster (`server/deployments/wallet-tokens.ts`) adds WHYPE, USDC, USD₮0, kHYPE, wstHYPE, beHYPE, UBTC, UETH, WBTC, weETH, USDe, sUSDe, USDH, feUSD, USDHL, USR and XAUt0, the largest Morpho HyperEVM loan/collateral assets. Symbols and decimals were read on chain.
 - 48 existing token groups gained a `hyperevm` address. Each one is the same contract address the group already uses on another chain, and the HyperEVM contract returned the same name and symbol on chain (for example WBTC, weETH, ezETH, SolvBTC, xSolvBTC, ENA, yoUSD, yoETH, yzUSD, USBD and the xStocks). Same-address contracts whose on-chain identity did not match their group (veCRV, a USDT contract, sUSDp, a USN implementation, pufETH under the PUFFER group, two contracts without a symbol and an unconfirmed GUSD) were left out.
-- HyperEVM-native assets with no existing group (WHYPE/HYPE, kHYPE, wstHYPE, beHYPE, lstHYPE, UBTC, UETH, USR, cmETH, limUSD) are read in wallets and priced from verified sources, but are not yet matched across chains. Adding them needs an owner decision on category and peg.
+- New groups added on the owner's decision (2026-12-13), each contract's name, symbol and decimals read on chain:
+  - **UBTC** (Unit Bitcoin, 8 decimals) with `_peg: "BTC"` and **UETH** (Unit Ethereum, 18) with `_peg: "ETH"`, both HyperEVM only. Valued with Chainlink UBTC / USD `0xd7752D8831a209F5177de52b3b32b5098A7B56b8` and UETH / USD `0x54EdE484Bb0E589F5eE13e04c84f46eb787c9C6a` on HyperEVM (Ethereum has no feed for either).
+  - **cmETH** (Mantle Restaked ETH) as `Savings ETH`, one address `0xe6829d9a7ee3040e1276fa75293bde931859e8fa` on Ethereum, Mantle and HyperEVM (CoinGecko). No verified 30-day rate source exists yet (as for mETH), so its intrinsic APR stays unavailable rather than 0%.
+  - **USR** (Resolv USD), **kHYPE** (Kinetiq), **wstHYPE** (Staked HYPE Shares) and **beHYPE** (Hyperbeat x ether.fi) as `Other`. USR is registered on Ethereum, Base, BNB Chain, Arbitrum, Berachain, Soneium and HyperEVM (CoinGecko, all read on chain; the TAC listing was not checked). kHYPE uses Chainlink KHYPE / USD `0xC66B2fbDE3879b6Dd9E7a5c6359037CE773D9bcc` on HyperEVM.
+- WHYPE/HYPE, lstHYPE and limUSD still have no group: they are read in wallets and priced from observed sources, but are not matched across chains.
 
 ## Live validation (2026-12-13)
 

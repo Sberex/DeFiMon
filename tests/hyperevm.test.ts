@@ -15,6 +15,7 @@ import { vaultDeployments } from '../src/morpho-vault-actions';
 import { morphoV2Factories } from '../server/morpho-factories';
 import { uniswapDeployments } from '../server/uniswap/deployments';
 import { example } from '../src/example';
+import { configuredTokenRegistry } from '../server/token-registry';
 const wallet='0x1111111111111111111111111111111111111111',usdc='0xb88339cb7199b77e23db6e890353e22632ba630f',usdt0='0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb',whype=networks.hyperevm.wrappedNative.toLowerCase();
 it('uses HyperEVM (chain 999) deployments, exact cross-chain tokens and HyperEVMScan links',()=>{
  expect(networkOrder.at(-1)).toBe('hyperevm');expect(networkNames.hyperevm).toBe('HyperEVM');
@@ -32,6 +33,14 @@ it('uses HyperEVM (chain 999) deployments, exact cross-chain tokens and HyperEVM
  expect(configuredWalletTokens('hyperevm').some(t=>t.address===usdc)).toBe(true);expect(networkExplorers.HyperEVM).toBe('https://hyperevmscan.io');
  const position={...example.protocols[0].positions[0],marketAddress:wallet};expect(positionLinks('euler','HyperEVM',position)[0].url).toBe(`https://app.euler.finance/vault/${wallet}?network=hyperevm`);expect(positionLinks('pendle','HyperEVM',position)[0].url).toBe(`https://hyperevmscan.io/address/${wallet}`);
  expect(parsePositionAlertInput({network:'hyperevm',protocol:'morpho',positionId:'market',rules:defaultAlertRules()}).network).toBe('hyperevm');
+});
+it('registers the owner-classified HyperEVM token groups with their pegs and HyperEVM Chainlink prices',()=>{
+ expect(configuredTokenRegistry.UBTC).toMatchObject({category:'Other',peg:'BTC',addresses:{hyperevm:'0x9fdbda0a5e284c32744d2f17ee5c74b284993463'}});
+ expect(configuredTokenRegistry.UETH).toMatchObject({category:'Other',peg:'ETH',addresses:{hyperevm:'0xbe6727b535545c67d5caa73dea54865b92cf7907'}});
+ expect(configuredTokenRegistry.cmETH).toMatchObject({category:'Other',peg:'Savings ETH'});expect(Object.keys(configuredTokenRegistry.cmETH.addresses).sort()).toEqual(['ethereum','hyperevm','mantle']);
+ for(const group of ['USR','kHYPE','wstHYPE','beHYPE']){expect(configuredTokenRegistry[group].category).toBe('Other');expect(configuredTokenRegistry[group].peg).toBeUndefined();}
+ for(const group of ['UBTC','UETH','kHYPE'])expect(configuredTokenRegistry[group].priceOracles?.[0]).toMatchObject({network:'hyperevm',kind:'chainlink',quoteAsset:'USD'});
+ expect(correspondingTokens('0x66a1e37c9b0eaddca17d3662d6c05f4decf3e110','ethereum','hyperevm')).toEqual(['0x0ad339d66bf4aed5ce31c64bc37b3244b6394a77']);
 });
 it('counts native HYPE and WHYPE separately with verified USD prices',async()=>{
  const client={getBalance:async()=>15n*10n**17n,multicall:async({contracts,blockNumber}:any)=>{expect(blockNumber).toBe(123n);return contracts.map((c:any)=>({status:'success',result:c.address.toLowerCase()===usdc?5000000n:c.address.toLowerCase()===whype?2n*10n**18n:0n}));},readContract:async({functionName,address,blockNumber}:any)=>{
