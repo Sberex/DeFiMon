@@ -1428,6 +1428,7 @@
     "optimism": "0x484c2d6e3cdd945a8b2df735e079178c1036578c"
   },
   "ezETH": {
+    "hyperevm": "0x2416092f143378750bb29b79ed961ab195cceea5",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -1780,6 +1781,7 @@
     ]
   },
   "WBTC": {
+    "hyperevm": "0x0555e30da8f98308edb960aa94c0db47230d2b9c",
     "ethereum": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
     "arbitrum": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
     "_category": "Other",
@@ -5844,6 +5846,7 @@
     ]
   },
   "ENA": {
+    "hyperevm": "0x58538e6a46e07434d7e7375bc268d3cb839c0133",
     "_category": "Other",
     "ethereum": "0x57e114b691db790c35207b2e685d4a43181e6061",
     "arbitrum": "0x58538e6a46e07434d7e7375bc268d3cb839c0133",
@@ -8159,6 +8162,7 @@
     "polygon": "0x7e13b43065380acdec1c2d138c579cbbbafa0731"
   },
   "ZAMA": {
+    "hyperevm": "0xa12cc123ba206d4031d1c7f6223d1c2ec249f4f3",
     "_category": "Other",
     "bsc": "0x6907a5986c4950bdaf2f81828ec0737ce787519f",
     "ethereum": "0xa12cc123ba206d4031d1c7f6223d1c2ec249f4f3"
@@ -9470,6 +9474,7 @@
     "hyperevm": "0x000000000000780555bd0bca3791f89f9542c2d6"
   },
   "STRCX": {
+    "hyperevm": "0x1aad217b8f78dba5e6693460e8470f8b1a3977f3",
     "_category": "Other",
     "bsc": "0x1aad217b8f78dba5e6693460e8470f8b1a3977f3",
     "ethereum": "0x1aad217b8f78dba5e6693460e8470f8b1a3977f3",
@@ -9501,6 +9506,7 @@
     "ethereum": "0x046eee2cc3188071c02bfc1745a6b17c656e3f3d"
   },
   "CRCLX": {
+    "hyperevm": "0xfebded1b0986a8ee107f5ab1a1c5a813491deceb",
     "_category": "Other",
     "arbitrum": "0xfebded1b0986a8ee107f5ab1a1c5a813491deceb",
     "bsc": "0xfebded1b0986a8ee107f5ab1a1c5a813491deceb",
@@ -9518,6 +9524,7 @@
     "ethereum": "0x76a0e27618462bdac7a29104bdcfff4e6bfcea2d"
   },
   "MSTRX": {
+    "hyperevm": "0xae2f842ef90c0d5213259ab82639d5bbf649b08e",
     "_category": "Other",
     "arbitrum": "0xae2f842ef90c0d5213259ab82639d5bbf649b08e",
     "bsc": "0xae2f842ef90c0d5213259ab82639d5bbf649b08e",
@@ -9526,6 +9533,7 @@
     "x-layer": "0xae2f842ef90c0d5213259ab82639d5bbf649b08e"
   },
   "NVDAX": {
+    "hyperevm": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
     "_category": "Other",
     "bsc": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
     "ethereum": "0xc845b2894dbddd03858fd2d643b4ef725fe0849d",
@@ -9638,6 +9646,7 @@
     "bsc": "0x6bf62ca91e397b5a7d1d6bce97d9092065d7a510"
   },
   "SPYX": {
+    "hyperevm": "0x90a2a4c76b5d8c0bc892a69ea28aa775a8f2dd48",
     "_category": "Other",
     "arbitrum": "0x90a2a4c76b5d8c0bc892a69ea28aa775a8f2dd48",
     "bsc": "0x90a2a4c76b5d8c0bc892a69ea28aa775a8f2dd48",
@@ -9671,6 +9680,7 @@
     ]
   },
   "QQQX": {
+    "hyperevm": "0xa753a7395cae905cd615da0b82a53e0560f250af",
     "_category": "Other",
     "arbitrum": "0xa753a7395cae905cd615da0b82a53e0560f250af",
     "bsc": "0xa753a7395cae905cd615da0b82a53e0560f250af",
@@ -9705,6 +9715,7 @@
     "Safety Score": "https://pharos.watch/stablecoin/xaum-matrixdock/"
   },
   "TSLAX": {
+    "hyperevm": "0x8ad3c73f833d3f9a523ab01476625f269aeb7cf0",
     "_category": "Other",
     "arbitrum": "0x8ad3c73f833d3f9a523ab01476625f269aeb7cf0",
     "bsc": "0x8ad3c73f833d3f9a523ab01476625f269aeb7cf0",
@@ -9718,6 +9729,7 @@
     "bsc": "0x00f8da33734feb9b946fec2228c25072d2e2e41f"
   },
   "GOOGLX": {
+    "hyperevm": "0xe92f673ca36c5e2efd2de7628f815f84807e803f",
     "_category": "Other",
     "arbitrum": "0xe92f673ca36c5e2efd2de7628f815f84807e803f",
     "bsc": "0xe92f673ca36c5e2efd2de7628f815f84807e803f",
@@ -11447,6 +11459,7 @@
     "ethereum": "0x6c5ba91642f10282b576d91922ae6448c9d52f4e"
   },
   "INTCX": {
+    "hyperevm": "0xf8a80d1cb9cfd70d03d655d9df42339846f3b3c8",
     "_category": "Other",
     "arbitrum": "0xf8a80d1cb9cfd70d03d655d9df42339846f3b3c8",
     "bsc": "0xf8a80d1cb9cfd70d03d655d9df42339846f3b3c8",
@@ -11654,6 +11667,7 @@
     "bsc": "0x59264f02d301281f3393e1385c0aefd446eb0f00"
   },
   "RIVER": {
+    "hyperevm": "0xda7ad9dea9397cffddae2f8a052b82f1484252b3",
     "_category": "Other",
     "base": "0xda7ad9dea9397cffddae2f8a052b82f1484252b3",
     "bsc": "0xda7ad9dea9397cffddae2f8a052b82f1484252b3",
@@ -11753,6 +11767,7 @@
     "energi": "0x9419e8edcf570a71eb0dd006602949742b711a80"
   },
   "SNDKX": {
+    "hyperevm": "0xb63efbc28860c8097e341de1fcf59456161e9d98",
     "_category": "Other",
     "ethereum": "0xb63efbc28860c8097e341de1fcf59456161e9d98",
     "x-layer": "0xb63efbc28860c8097e341de1fcf59456161e9d98",
@@ -12157,6 +12172,7 @@
     "ethereum": "0xf970706063b7853877f39515c96932d49d5ac9cd"
   },
   "SHLDx": {
+    "hyperevm": "0x4ef07a41093ace58af54ca91346477553d686033",
     "_category": "Other",
     "arbitrum": "0x4ef07a41093ace58af54ca91346477553d686033",
     "bsc": "0x4ef07a41093ace58af54ca91346477553d686033",
@@ -12718,6 +12734,7 @@
     "ethereum": "0x957e0fdfbd1c2f97648318b2f057e327996ec367"
   },
   "SQQQx": {
+    "hyperevm": "0xe8ff2d2b9fd5099b70e535a53feb83048cf798f2",
     "_category": "Other",
     "arbitrum": "0xe8ff2d2b9fd5099b70e535a53feb83048cf798f2",
     "bsc": "0xe8ff2d2b9fd5099b70e535a53feb83048cf798f2",
@@ -13073,6 +13090,7 @@
     "Safety Score": "https://pharos.watch/stablecoin/xsgd-straitsx/"
   },
   "AAPLX": {
+    "hyperevm": "0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a",
     "_category": "Other",
     "arbitrum": "0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a",
     "bsc": "0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a",
@@ -13233,6 +13251,7 @@
     "ethereum": "0x4dc26fc5854e7648a064a4abd590bbe71724c277"
   },
   "COINX": {
+    "hyperevm": "0x364f210f430ec2448fc68a49203040f6124096f0",
     "_category": "Other",
     "arbitrum": "0x364f210f430ec2448fc68a49203040f6124096f0",
     "bsc": "0x364f210f430ec2448fc68a49203040f6124096f0",
@@ -13392,6 +13411,7 @@
     "bsc": "0x477c2c0459004e3354ba427fa285d7c053203c0e"
   },
   "GLDX": {
+    "hyperevm": "0x2380f2673c640fb67e2d6b55b44c62f0e0e69da9",
     "_category": "Other",
     "arbitrum": "0x2380f2673c640fb67e2d6b55b44c62f0e0e69da9",
     "bsc": "0x2380f2673c640fb67e2d6b55b44c62f0e0e69da9",
@@ -13441,6 +13461,7 @@
     "base": "0xb2000000000000000000002d0ba3164cc74f58b7"
   },
   "METAX": {
+    "hyperevm": "0x96702be57cd9777f835117a809c7124fe4ec989a",
     "_category": "Other",
     "arbitrum": "0x96702be57cd9777f835117a809c7124fe4ec989a",
     "bsc": "0x96702be57cd9777f835117a809c7124fe4ec989a",
@@ -13585,6 +13606,7 @@
     "Safety Score": "https://pharos.watch/stablecoin/usdr-stablr/"
   },
   "AMZNX": {
+    "hyperevm": "0x3557ba345b01efa20a1bddc61f573bfd87195081",
     "_category": "Other",
     "arbitrum": "0x3557ba345b01efa20a1bddc61f573bfd87195081",
     "bsc": "0x3557ba345b01efa20a1bddc61f573bfd87195081",
@@ -13849,6 +13871,7 @@
     ]
   },
   "HOODX": {
+    "hyperevm": "0xe1385fdd5ffb10081cd52c56584f25efa9084015",
     "_category": "Other",
     "arbitrum": "0xe1385fdd5ffb10081cd52c56584f25efa9084015",
     "bsc": "0xe1385fdd5ffb10081cd52c56584f25efa9084015",
@@ -14117,6 +14140,7 @@
     "polygon": "0x43c73b90e0c2a355784dcf0da12f477729b31e77"
   },
   "MSFTX": {
+    "hyperevm": "0x5621737f42dae558b81269fcb9e9e70c19aa6b35",
     "_category": "Other",
     "arbitrum": "0x5621737f42dae558b81269fcb9e9e70c19aa6b35",
     "bsc": "0x5621737f42dae558b81269fcb9e9e70c19aa6b35",
@@ -16927,6 +16951,7 @@
     "base": "0xe6522a891702cd2e8cc2a5182638c9da1dd44b22"
   },
   "YOUSD": {
+    "hyperevm": "0x0000000f2eb9f69274678c76222b35eec7588a65",
     "_category": "Savings stablecoin",
     "base": "0x0000000f2eb9f69274678c76222b35eec7588a65",
     "_intrinsicOracles": [
@@ -17050,6 +17075,7 @@
     "manta-pacific": "0xb385e52903c802b3bdca7c4d0c78460a8988e1ce"
   },
   "AVGOX": {
+    "hyperevm": "0x38bac69cbbd28156796e4163b2b6dcb81e336565",
     "_category": "Other",
     "arbitrum": "0x38bac69cbbd28156796e4163b2b6dcb81e336565",
     "bsc": "0x38bac69cbbd28156796e4163b2b6dcb81e336565",
@@ -17183,6 +17209,7 @@
     "bsc": "0xf8cc82e3427443f36b6d3925110cefa8a5da93d0"
   },
   "AMDX": {
+    "hyperevm": "0x3522513e5f146a2006e2901b05f16b2821485e19",
     "_category": "Other",
     "ethereum": "0x3522513e5f146a2006e2901b05f16b2821485e19"
   },
@@ -17382,6 +17409,7 @@
     "ethereum": "0x618e80a3f00a3907cc021187e9beb73ae4d658a6"
   },
   "TQQQX": {
+    "hyperevm": "0xfdddb57878ef9d6f681ec4381dcb626b9e69ac86",
     "_category": "Other",
     "arbitrum": "0xfdddb57878ef9d6f681ec4381dcb626b9e69ac86",
     "bsc": "0xfdddb57878ef9d6f681ec4381dcb626b9e69ac86",
@@ -17641,6 +17669,7 @@
     "ethereum": "0x9dcf7f739b8c0270e2fc0cc8d0dabe355a150dba"
   },
   "TSMX": {
+    "hyperevm": "0x9e3bf4ecfc44eedd624f26656b6736a3f093b073",
     "_category": "Other",
     "ethereum": "0x9e3bf4ecfc44eedd624f26656b6736a3f093b073"
   },
@@ -17799,6 +17828,7 @@
     "ethereum": "0x228bec415ade4b61d7caf0adf8c91eac587ba369"
   },
   "MRVLX": {
+    "hyperevm": "0xeaad46f4146ded5a47b55aa7f6c48c191deaec88",
     "_category": "Other",
     "arbitrum": "0xeaad46f4146ded5a47b55aa7f6c48c191deaec88",
     "bsc": "0xeaad46f4146ded5a47b55aa7f6c48c191deaec88",
@@ -18084,6 +18114,7 @@
     "polygon": "0xf88332547c680f755481bf489d890426248bb275"
   },
   "ORCLX": {
+    "hyperevm": "0x548308e91ec9f285c7bff05295badbd56a6e4971",
     "_category": "Other",
     "arbitrum": "0x548308e91ec9f285c7bff05295badbd56a6e4971",
     "bsc": "0x548308e91ec9f285c7bff05295badbd56a6e4971",
@@ -18513,6 +18544,7 @@
     "bsc": "0x3e7f1039896454b9cb27c53cc7383e1ab9d9512a"
   },
   "USFR": {
+    "hyperevm": "0x549d49baf4c6f4437826e4e472c9dfab5e5cf58e",
     "_category": "Other",
     "arbitrum": "0x9c46e1b70d447b770dbfc8d450543a431af6df3a",
     "avalanche": "0x549d49baf4c6f4437826e4e472c9dfab5e5cf58e",
@@ -18539,6 +18571,7 @@
     "bsc": "0x95b0409679b55c31772daa2fb4bee7b125b77521"
   },
   "BMNRX": {
+    "hyperevm": "0xaeb681b69e5094e04d11bcef51a71358a374c3ed",
     "_category": "Other",
     "ethereum": "0xaeb681b69e5094e04d11bcef51a71358a374c3ed"
   },
@@ -19249,6 +19282,7 @@
     "bsc": "0xb1cc47ba39b81883cdf2ef9dcb3cdcb0304894f7"
   },
   "APU": {
+    "hyperevm": "0x1f53b7aa6f4b36b7dfdedb4bc4a14747a19cf7b1",
     "_category": "Other",
     "arbitrum": "0x1f53b7aa6f4b36b7dfdedb4bc4a14747a19cf7b1",
     "base": "0xb9926b3fbc5873db0182016d55727d5ae89e5efd",
@@ -19283,6 +19317,7 @@
     ]
   },
   "L3": {
+    "hyperevm": "0x46777c76dbbe40fabb2aab99e33ce20058e76c59",
     "_category": "Other",
     "arbitrum": "0x46777c76dbbe40fabb2aab99e33ce20058e76c59",
     "base": "0x46777c76dbbe40fabb2aab99e33ce20058e76c59",
@@ -19588,6 +19623,7 @@
     ]
   },
   "KRAQX": {
+    "hyperevm": "0x0ebe5fad0998765187fc695b75d4115c27c953a1",
     "_category": "Other",
     "ethereum": "0x0ebe5fad0998765187fc695b75d4115c27c953a1"
   },
@@ -20631,6 +20667,7 @@
     "scroll": "0xdb9e8f82d6d45fff803161f2a5f75543972b229a"
   },
   "YZUSD": {
+    "hyperevm": "0x9dcb0d17edde04d27f387c89fecb78654c373858",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/yzusd-yuzu/",
     "plasma": "0x6695c0f8706c5ace3bdf8995073179cca47926dc",
@@ -20691,6 +20728,7 @@
     "plume-network": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
   },
   "USBD": {
+    "hyperevm": "0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usbd-bima/",
     "ethereum": "0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
@@ -20944,6 +20982,7 @@
     "monad": "0x1111b3ded9f1fe1801ad4ebef8e2788183a24111"
   },
   "AUDX": {
+    "hyperevm": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/audx-aussie-dollar-token/",
     "ethereum": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
@@ -21209,6 +21248,7 @@
     "tempo": "0x20c000000000000000000000f6af9c68e4c4b6e5"
   },
   "wCOP": {
+    "hyperevm": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/wcop-ripio/",
     "ethereum": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
@@ -22510,6 +22550,7 @@
     "ethereum": "0x7d7f0fc27e53239e8e50de461d2a544917ab4366"
   },
   "weETH": {
+    "hyperevm": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -23731,6 +23772,7 @@
     "base": "0x7fcd174e80f264448ebee8c88a7c4476aaf58ea6"
   },
   "yoETH": {
+    "hyperevm": "0x3a43aec53490cb9fa922847385d82fe25d0e9de7",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -24015,6 +24057,7 @@
     "base": "0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc"
   },
   "xSolvBTC": {
+    "hyperevm": "0xc99f5c922dae05b6e2ff83463ce705ef7c91f077",
     "_category": "Other",
     "_peg": "Savings BTC",
     "_intrinsicOracles": [
@@ -24186,18 +24229,22 @@
     "monad": "0x021b40617982074748c81a19d22046cc2548c3be"
   },
   "wNVDAx": {
+    "hyperevm": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5",
     "_category": "Other",
     "monad": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5"
   },
   "wQQQx": {
+    "hyperevm": "0x4c1ae29c159838fc1b224636e28e086eb69101f7",
     "_category": "Other",
     "monad": "0x4c1ae29c159838fc1b224636e28e086eb69101f7"
   },
   "wSPYx": {
+    "hyperevm": "0xe7e553cd128f0011777323a0b44a7b96ea1cb540",
     "_category": "Other",
     "monad": "0xe7e553cd128f0011777323a0b44a7b96ea1cb540"
   },
   "wTSLAx": {
+    "hyperevm": "0xc3fdbe3a68ee5de461d30415a8165cf9aefe1171",
     "_category": "Other",
     "monad": "0xc3fdbe3a68ee5de461d30415a8165cf9aefe1171"
   },
@@ -24328,6 +24375,7 @@
     ]
   },
   "SolvBTC": {
+    "hyperevm": "0xae4efbc7736f963982aacb17efa37fcbab924cb3",
     "_category": "Other",
     "_peg": "BTC",
     "ethereum": "0x7a56e1c57c7475ccf742a1832b028f0456652f97",

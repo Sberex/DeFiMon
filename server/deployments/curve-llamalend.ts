@@ -9,6 +9,7 @@ export interface CurveFactory {
 // Current official SDK/API publish no LlamaLend deployment on Base, BSC or Plasma.
 export const CURVE_FACTORIES: Record<NetworkId, CurveFactory[]> = {
   avalanche: [],
+  hyperevm: [],
   arc: [],
   monad: [],
   ethereum: [

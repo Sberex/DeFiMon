@@ -98,7 +98,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try { res.json(await loadSafetyGrades()); }
     catch { res.status(503).json({ error: 'Pharos safety grades are temporarily unavailable. Assets are shown as Not Rated until grades can be checked.' }); }
   });
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', ethereumConfigured: Boolean(process.env.ETHEREUM_RPC_URL), plasmaConfigured: Boolean(process.env.PLASMA_RPC_URL || networks.plasma.defaultRpc), arbitrumConfigured: Boolean(process.env.ARBITRUM_RPC_URL || networks.arbitrum.defaultRpc), baseConfigured: Boolean(process.env.BASE_RPC_URL || networks.base.defaultRpc), bscConfigured: Boolean(process.env.BSC_RPC_URL || networks.bsc.defaultRpc), arcConfigured: Boolean(process.env.ARC_RPC_URL || networks.arc.defaultRpc), monadConfigured: Boolean(process.env.MONAD_RPC_URL || networks.monad.defaultRpc), avalancheConfigured: Boolean(process.env.AVALANCHE_RPC_URL || networks.avalanche.defaultRpc) }));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', ethereumConfigured: Boolean(process.env.ETHEREUM_RPC_URL), plasmaConfigured: Boolean(process.env.PLASMA_RPC_URL || networks.plasma.defaultRpc), arbitrumConfigured: Boolean(process.env.ARBITRUM_RPC_URL || networks.arbitrum.defaultRpc), baseConfigured: Boolean(process.env.BASE_RPC_URL || networks.base.defaultRpc), bscConfigured: Boolean(process.env.BSC_RPC_URL || networks.bsc.defaultRpc), arcConfigured: Boolean(process.env.ARC_RPC_URL || networks.arc.defaultRpc), monadConfigured: Boolean(process.env.MONAD_RPC_URL || networks.monad.defaultRpc), avalancheConfigured: Boolean(process.env.AVALANCHE_RPC_URL || networks.avalanche.defaultRpc), hyperevmConfigured: Boolean(process.env.HYPEREVM_RPC_URL || networks.hyperevm.defaultRpc) }));
   app.get('/api/cookbook', async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try { res.json(cookbook ? await cookbook.read() : { data: emptyCookbook(), persistence: { mode: 'local', synced: true } }); }
@@ -234,7 +234,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control', 'no-store');
     const network = req.query.chain ?? 'ethereum';
     if (Object.keys(req.query).some(key => key !== 'chain' && key !== 'tokens') || (!isNetworkId(network) && network !== 'all')) {
-      res.status(400).json({ error: 'Choose a supported blockchain: ethereum, plasma, arbitrum, base, bsc, arc, monad, or all.' }); return;
+      res.status(400).json({ error: 'Choose a supported blockchain: ethereum, plasma, arbitrum, base, bsc, arc, monad, avalanche, hyperevm, or all.' }); return;
     }
     const extraTokens: ExtraTokens = {};
     if (req.query.tokens !== undefined) {

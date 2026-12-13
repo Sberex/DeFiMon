@@ -2,7 +2,7 @@
 """Import official Chainlink Data Feed metadata; do not infer token identity from a ticker alone."""
 import argparse, collections, concurrent.futures, datetime, hashlib, json, pathlib, re, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CATALOGS = {'ethereum':'mainnet','plasma':'plasma-mainnet','arbitrum':'ethereum-mainnet-arbitrum-1','base':'ethereum-mainnet-base-1','bsc':'bsc-mainnet','arc':'arc-mainnet','monad':'monad-mainnet','avalanche':'avalanche-mainnet'}
+CATALOGS = {'ethereum':'mainnet','plasma':'plasma-mainnet','arbitrum':'ethereum-mainnet-arbitrum-1','base':'ethereum-mainnet-base-1','bsc':'bsc-mainnet','arc':'arc-mainnet','monad':'monad-mainnet','hyperevm':'hyperliquid-mainnet','avalanche':'avalanche-mainnet'}
 # Explicit identity aliases for native wrappers and naming differences in official catalogs.
 ALIASES = {'WETH': ('ETH', ['Ethereum']),
  'ETH': ('ETH', ['Ethereum']),

@@ -1,6 +1,6 @@
 # Token registry for wallet discovery and recommendations
 
-Edit **token-matches.json** to add tokens to wallet discovery and define cross-network recommendation matches. Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain and Arc are the current dashboard networks; the file can also store contracts on other registered EVM mainnets, including Optimism.
+Edit **token-matches.json** to add tokens to wallet discovery and define cross-network recommendation matches. Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche and HyperEVM (`hyperevm`, Hyperliquid) are the current dashboard networks; the file can also store contracts on other registered EVM mainnets, including Optimism.
 
 
 ## Categories

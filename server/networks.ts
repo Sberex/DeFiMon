@@ -33,6 +33,23 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     compoundMarkets: [],
     fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
   },
+  hyperevm: {
+    id: 999,
+    name: 'HyperEVM',
+    rpcVariable: 'HYPEREVM_RPC_URL',
+    // The official rpc.hyperliquid.xyz/evm endpoint answers historical block tags with the latest state
+    // (checked 2026-12-13), which would break pinned snapshots and 30-day rates. dRPC honours block numbers.
+    defaultRpc: 'https://hyperliquid.drpc.org',
+    nativeSymbol: 'HYPE',
+    // morpho-org/sdks@1d8e389, packages/morpho-ts/src/addresses.ts, HyperliquidMainnet.
+    wrappedNative: '0x5555555555555555555555555555555555555555',
+    morphoBlue: '0x68e37dE8d93d3496ae143F2E900490f6280C57cD',
+    protocolIds: ['morpho', 'euler'],
+    compoundMarkets: [],
+    // Aave v3, Fluid, Compound and Spark have no official HyperEVM deployment; never reuse another chain's contracts.
+    aaveProvider: zeroAddress,
+    fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
+  },
   monad: {
     id: 143,
     name: 'Monad',

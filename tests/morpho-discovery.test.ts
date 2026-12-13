@@ -231,9 +231,9 @@ it('queries the current USD-price and V2 factory schema, retaining native factor
 
 it('resolves chain-only V2 factory metadata only for pinned deployments and matching chains', async () => {
   const {morphoVaultFactory,morphoV2Factories}=await import('../server/morpho-factories');
-  for(const id of [1,42161,8453,5042,143])expect(morphoVaultFactory({chain:{id}},2,id)).toBe(morphoV2Factories[id]);
+  for(const id of [1,42161,8453,5042,143,999])expect(morphoVaultFactory({chain:{id}},2,id)).toBe(morphoV2Factories[id]);
   expect(()=>morphoVaultFactory({chain:{id:8453}},2,1)).toThrow('Wrong factory chain');
   expect(()=>morphoVaultFactory({chain:{id:1}},1,1)).toThrow('Unverified');
-  expect(()=>morphoVaultFactory({chain:{id:999}},2,999)).toThrow('Unverified');
+  expect(()=>morphoVaultFactory({chain:{id:10}},2,10)).toThrow('Unverified');
   expect(()=>morphoVaultFactory(null,2,1)).toThrow();
 });

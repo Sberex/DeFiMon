@@ -153,7 +153,7 @@ it('validates BTC peg metadata without treating it as an address or making disti
   for(const peg of ['btc','BTCB','USD',1,null,{},[]])expect(()=>parseTokenRegistry({TOKEN:{ethereum:first,_peg:peg}})).toThrow('Invalid _peg');
 });
 it('registers all verified BTC wrapper deployments once with BTC peg metadata and validated price paths', () => {
-  const counts:Record<string,number>={BTCB:1,'BTC.b':3,FBTC:4,SolvBTC:6};
+  const counts:Record<string,number>={BTCB:1,'BTC.b':3,FBTC:4,SolvBTC:7};
   for(const[group,count]of Object.entries(counts)){
     const token=configuredTokenRegistry[group];expect(token.peg).toBe('BTC');expect(token.category).toBe('Other');expect(Object.keys(token.addresses)).toHaveLength(count);expect(token.priceOracles?.length).toBeGreaterThan(0);
     for(const source of token.priceOracles!){expect(source.kind).toBe('chainlink');expect(source.feedPath).not.toMatch(/por|reserves|xsolvbtc/);if(source.quoteAsset==='BTC')expect(source.quoteFeed?.description.toUpperCase()).toContain('BTC');}

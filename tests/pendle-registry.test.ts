@@ -92,13 +92,23 @@ it('continues offline identity/balance discovery after restart without returning
  expect(await restarted.catalog('ethereum')).toHaveLength(1);await restarted.refresh();expect(load).toHaveBeenCalledTimes(attempts);
 });
 it('refreshes all supported chains once for concurrent wallet requests and does not replace discovery failure with an empty success',async()=>{
- const store=createPendleRegistry({path:await path(),token:()=>undefined,now:()=>at}),loader=vi.fn(async(network:string)=>[market(({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143} as any)[network])]);
+ const store=createPendleRegistry({path:await path(),token:()=>undefined,now:()=>at}),loader=vi.fn(async(network:string)=>[market(({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143,hyperevm:999} as any)[network])]);
  const catalog=createPersistentPendleCatalog(loader,store,()=>{},()=>at);
  await Promise.all([catalog.catalog('ethereum'),catalog.catalog('base'),catalog.refresh()]);
- expect(loader).toHaveBeenCalledTimes(6);expect((await store.read()).lastRefreshCompletedAt).toBe(new Date(at).toISOString());
- await catalog.refresh();expect(loader).toHaveBeenCalledTimes(6);
+ expect(loader).toHaveBeenCalledTimes(7);expect((await store.read()).lastRefreshCompletedAt).toBe(new Date(at).toISOString());
+ await catalog.refresh();expect(loader).toHaveBeenCalledTimes(7);
  const empty=createPersistentPendleCatalog(async()=>{throw Error();},createPendleRegistry({path:await path(),token:()=>undefined,now:()=>at}),()=>{},()=>at);
  await expect(empty.catalog('ethereum')).rejects.toThrow('unavailable');
+});
+it('loads a newly supported chain once when the daily refresh already ran without it',async()=>{
+ const store=createPendleRegistry({path:await path(),token:()=>undefined,now:()=>at});
+ await store.beginRefresh();await store.recordCatalog('ethereum',[market(1)]);await store.finishRefresh();
+ const loader=vi.fn(async(network:string)=>{expect(network).toBe('hyperevm');return [market(999)];});
+ const catalog=createPersistentPendleCatalog(loader,store,()=>{},()=>at);
+ const [first,second]=await Promise.all([catalog.catalog('hyperevm'),catalog.catalog('hyperevm')]);
+ expect(first).toHaveLength(1);expect(second).toHaveLength(1);expect(first[0].chainId).toBe(999);expect(loader).toHaveBeenCalledTimes(1);
+ expect(await catalog.catalog('hyperevm')).toHaveLength(1);expect(loader).toHaveBeenCalledTimes(1);
+ expect(await catalog.catalog('ethereum')).toHaveLength(1);
 });
 it('reads current wallet balances and oracle prices from registry identities while API APYs remain unavailable',async()=>{
  const { readPendle }=await import('../server/pendle');

@@ -1,5 +1,5 @@
 import { createPublicClient, defineChain, http } from 'viem';
-import { arbitrum, mainnet, plasma, base, bsc, monad, avalanche } from 'viem/chains';
+import { arbitrum, mainnet, plasma, base, bsc, monad, avalanche, hyperEvm } from 'viem/chains';
 import type { RateNetworkId } from '../src/types.js';
 import { networks } from './networks.js';
 import { withRpcSlot } from './rpc-limit.js';
@@ -50,7 +50,7 @@ export function makeClient(
     return { ...inner, request };
   };
   return createPublicClient({
-    chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad, avalanche }[network],
+    chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad, avalanche, hyperevm: hyperEvm }[network],
     transport: limitedTransport,
     batch: { multicall: options.multicallBatchSize ? { batchSize: options.multicallBatchSize } : true },
   });
