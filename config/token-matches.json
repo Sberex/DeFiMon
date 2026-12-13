@@ -1390,6 +1390,184 @@
       }
     ]
   },
+  "frxETH": {
+    "_category": "Other",
+    "_peg": "ETH",
+    "ethereum": "0x5e8422345238f34275888049021821e8e08caa1f",
+    "fantom": "0x9e73f99ee061c8807f69f9c6ccc44ea3d8c373ee",
+    "polygon-zkevm": "0xcf7ecee185f19e2e970a301ee37f93536ed66179",
+    "moonbeam": "0x82bbd1b6f6de2b7bb63d3e1546e6b1553508be99",
+    "polygon": "0xee327f889d5947c1dc1934bb208a1e792f953e96",
+    "bsc": "0x64048a7eecf3a2f1ba9e144aac3d7db6e58f555e",
+    "arbitrum": "0x178412e79c25968a32e89b11f63b33f733770c2a",
+    "optimism": "0x6806411765af15bddd26f8f544a34cc40cb9838b",
+    "linea": "0xb1afd04774c02ae84692619448b08ba79f19b1ff"
+  },
+  "sfrxETH": {
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xac3e018457b222d93114458476f3e3416abbe38f",
+    "fantom": "0xb90ccd563918ff900928dc529aa01046795ccb4a",
+    "moonbeam": "0xecf91116348af1cffe335e9807f0051332be128d",
+    "fraxtal": "0xfc00000000000000000000000000000000000005",
+    "polygon": "0x6d1fdbb266fcc09a16a22016369210a15bb95761",
+    "bsc": "0x3cd55356433c89e50dc51ab07ee0fa0a95623d53",
+    "arbitrum": "0x95ab45875cffdba1e5f451b950bc2e42c0053f39",
+    "optimism": "0x484c2d6e3cdd945a8b2df735e079178c1036578c"
+  },
+  "ezETH": {
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xbf5495efe5db9ce00f80364c8b423567e58d2110",
+    "linea": "0x2416092f143378750bb29b79ed961ab195cceea5",
+    "ink": "0x2416092f143378750bb29b79ed961ab195cceea5",
+    "mode": "0x2416092f143378750bb29b79ed961ab195cceea5",
+    "fraxtal": "0x2416092f143378750bb29b79ed961ab195cceea5",
+    "unichain": "0x2416092f143378750bb29b79ed961ab195cceea5",
+    "bsc": "0x2416092f143378750bb29b79ed961ab195cceea5",
+    "arbitrum": "0x2416092f143378750bb29b79ed961ab195cceea5",
+    "blast": "0x2416092f143378750bb29b79ed961ab195cceea5",
+    "base": "0x2416092f143378750bb29b79ed961ab195cceea5",
+    "_priceOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x636A000262F6aA9e1F094ABF0aD8f645C44f641C",
+        "description": "ezETH / ETH",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "EZETH",
+        "quoteAsset": "ETH",
+        "label": "Chainlink ezETH / ETH on ethereum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+        "feedPath": "ezeth-eth",
+        "identityEvidence": [
+          "CoinGecko contract listing for ezETH; on-chain name, symbol and 18 decimals read on 2026-12-13; feed description and latestRoundData read on 2026-12-13"
+        ],
+        "quoteFeed": {
+          "address": "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+          "description": "ETH / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 3600
+        }
+      }
+    ]
+  },
+  "rsETH": {
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xa1290d69c65a6fe4df752f95823fae25cb99e5a7",
+    "mantle": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
+    "base": "0x1bc71130a0e39942a7658878169764bbd8a45993",
+    "arbitrum": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
+    "blast": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
+    "sonic": "0xd75787ba9aba324420d522bda84c08c87e5099b1",
+    "ink": "0xc3eacf0612346366db554c991d7858716db09f58",
+    "mode": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
+    "tac": "0x9ecaf80c1303cca8791afbc0ad405c8a35e8d9f1",
+    "x-layer": "0x1b3a9a689ba7555f9d7984d7ad4025574ed5a0f9",
+    "optimism": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
+    "berachain": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
+    "swellchain": "0xc3eacf0612346366db554c991d7858716db09f58",
+    "avalanche": "0xc430c78da6e4af49bd115f0329d154bb135f1363",
+    "plasma": "0x9ecaf80c1303cca8791afbc0ad405c8a35e8d9f1",
+    "unichain": "0xc3eacf0612346366db554c991d7858716db09f58",
+    "hemi": "0xc3eacf0612346366db554c991d7858716db09f58",
+    "manta-pacific": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
+    "scroll": "0x65421ba909200b81640d98b979d07487c9781b66",
+    "zircuit": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
+    "linea": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
+    "_priceOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x9d2F2f96B24C444ee32E57c04F7d944bcb8c8549",
+        "description": "rsETH / ETH Exchange Rate",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "RSETH",
+        "quoteAsset": "ETH",
+        "label": "Chainlink rsETH / ETH Exchange Rate on ethereum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+        "feedPath": "rseth-eth-exchange-rate",
+        "identityEvidence": [
+          "CoinGecko contract listing for rsETH; on-chain name, symbol and 18 decimals read on 2026-12-13; feed description and latestRoundData read on 2026-12-13"
+        ],
+        "quoteFeed": {
+          "address": "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+          "description": "ETH / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 3600
+        }
+      }
+    ]
+  },
+  "mETH": {
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xd5f7838f5c461feff7fe49ea5ebaf7728bb0adfa",
+    "mantle": "0xcda86a272531e8640cd7f1a92c01839911b90bb0",
+    "_priceOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x5b563107C8666d2142C216114228443B94152362",
+        "description": "mETH / ETH",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "METH",
+        "quoteAsset": "ETH",
+        "label": "Chainlink mETH / ETH on ethereum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+        "feedPath": "meth-eth",
+        "identityEvidence": [
+          "CoinGecko contract listing for mETH; on-chain name, symbol and 18 decimals read on 2026-12-13; feed description and latestRoundData read on 2026-12-13"
+        ],
+        "quoteFeed": {
+          "address": "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+          "description": "ETH / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 3600
+        }
+      }
+    ]
+  },
+  "wBETH": {
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xa2e3356610840701bdf5611a53974510ae27e2e1",
+    "bsc": "0xa2e3356610840701bdf5611a53974510ae27e2e1"
+  },
+  "ETHx": {
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xa35b1b31ce002fbf2058d22f30f95d405200a15b",
+    "arbitrum": "0xed65c5085a18fa160af0313e60dcc7905e944dc7",
+    "_priceOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0xC5f8c4aB091Be1A899214c0C3636ca33DcA0C547",
+        "description": "ETHx / ETH",
+        "decimals": 18,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "ETHX",
+        "quoteAsset": "ETH",
+        "label": "Chainlink ETHx / ETH on ethereum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+        "feedPath": "ethx-eth",
+        "identityEvidence": [
+          "CoinGecko contract listing for ETHx; on-chain name, symbol and 18 decimals read on 2026-12-13; feed description and latestRoundData read on 2026-12-13"
+        ],
+        "quoteFeed": {
+          "address": "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+          "description": "ETH / USD",
+          "decimals": 8,
+          "heartbeatSeconds": 3600
+        }
+      }
+    ]
+  },
   "wstETH": {
     "monad": "0x10aeaf63194db8d453d4d85a06e5efe1dd0b5417",
     "ethereum": "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
