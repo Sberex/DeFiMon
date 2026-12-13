@@ -14,6 +14,7 @@ export const sparkVaults: Record<NetworkId, SparkVault[]> = {
   avalanche: [{address: '0x28B3a8fb53B741A8Fd78c0fb9A6B2393d896a43d', kind: 'vsr'}],
   arc: [],
   monad: [],
+  hyperevm: [],
   ethereum: [
     { address: '0xfE6eb3b609a7C8352A241f7F3A21CEA4e9209B8f', kind: 'vsr' },
     { address: '0x80128DbB9f07b93DDE62A6daeadb69ED14a7D354', kind: 'vsr' },
@@ -35,6 +36,7 @@ export const sparkIsolatedMarkets: Record<NetworkId, Hex[]> = {
   avalanche: [],
   arc: [],
   monad: [],
+  hyperevm: [],
   ethereum: [], arbitrum: [], plasma: [], bsc: [],
   base: [
     '0x8793cf302b8ffd655ab97bd1c695dbd967807e8367a65cb2f4edaf1380ba1bda',

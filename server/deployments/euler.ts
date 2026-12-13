@@ -4,6 +4,8 @@ import type { NetworkId } from '../../src/types.js';
 export const eulerDeployments: Partial<Record<NetworkId, { evc: Address; eVaultFactory: Address }>> = {
   // euler-xyz/euler-interfaces, addresses/43114/CoreAddresses.json.
   avalanche: { evc: '0xddcbe30A761Edd2e19bba930A977475265F36Fa1', eVaultFactory: '0xaf4B4c18B17F6a2B32F6c398a3910bdCD7f26181' },
+  // euler-xyz/euler-interfaces@5f9baca, addresses/999/CoreAddresses.json.
+  hyperevm: { evc: '0xceAA7cdCD7dDBee8601127a9Abb17A974d613db4', eVaultFactory: '0xcF5552580fD364cdBBFcB5Ae345f75674c59273A' },
   // euler-xyz/euler-interfaces@3ab308d, addresses/143/CoreAddresses.json.
   monad: { evc: '0x7a9324E8f270413fa2E458f5831226d99C7477CD', eVaultFactory: '0xba4Dd672062dE8FeeDb665DD4410658864483f1E' },
   // euler-xyz/euler-interfaces@0ea27dc, addresses/56/CoreAddresses.json.

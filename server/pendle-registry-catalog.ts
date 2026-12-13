@@ -19,10 +19,19 @@ export function createPersistentPendleCatalog(load:(network:NetworkId)=>Promise<
   refreshing=pending;void pending.finally(()=>{if(refreshing===pending)refreshing=undefined;}).catch(()=>{});
   return pending;
  }
+ // A chain added after the last 24-hour refresh has no stored catalog yet: load only that chain once
+ // instead of waiting for the next full refresh window.
+ const bootstrapping=new Map<NetworkId,Promise<void>>();
+ function bootstrap(network:NetworkId){
+  let pending=bootstrapping.get(network);
+  if(!pending){pending=(async()=>{await store.recordCatalog(network,await load(network));})().catch(()=>{}).finally(()=>bootstrapping.delete(network));bootstrapping.set(network,pending);}
+  return pending;
+ }
  async function catalog(network:NetworkId):Promise<PendleMarket[]>{
   // Triggered by Wallet Overview before its protocol readers; also safe for standalone readers.
   const update=refresh().catch(()=>{});let file=await store.read();
   if(!file.catalogs.some(c=>c.chainId===networks[network].id)){await update;file=await store.read();}
+  if(!file.catalogs.some(c=>c.chainId===networks[network].id)){await bootstrap(network);file=await store.read();}
   const stamp=file.catalogs.find(c=>c.chainId===networks[network].id),markets=file.markets.filter(m=>m.chainId===networks[network].id);
   if(!stamp&&!markets.length)throw Error('Pendle identity catalog is unavailable');
   const result:PendleMarket[]=structuredClone(markets);

@@ -572,7 +572,7 @@ function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { st
     >
       <div className="section-label">
         <h2>{title}</h2>
-        <span>Ethereum · Plasma · Arbitrum · Base · Binance Smart Chain · Arc · Monad</span>
+        <span>Ethereum · Plasma · Arbitrum · Base · Binance Smart Chain · Arc · Monad · Avalanche · HyperEVM</span>
       </div>
       <p className="recommendations-intro">
         {btc ? (

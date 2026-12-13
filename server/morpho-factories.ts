@@ -8,6 +8,8 @@ export const morphoV2Factories: Readonly<Record<number, Address>> = {
   8453: "0x4501125508079A99ebBebCE205DeC9593C2b5857",
   5042: "0x3b0eefaBfa22ec7CF2c73877ac16e78D76749f12",
   143: "0x8B2F922162FBb60A6a072cC784A2E4168fB0bb0c",
+  // morpho-org/sdks@1d8e389, HyperliquidMainnet vaultV2Factory.
+  999: "0xD7217E5687FF1071356C780b5fe4803D9D967da7",
 };
 /** New VaultV2Factory metadata exposes its chain, not its contract address.
  * The reader must still verify isVaultV2(vault) on the resolved factory. */

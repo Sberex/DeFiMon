@@ -28,6 +28,27 @@ export const walletTokenCatalog: Record<NetworkId, { address: Address; symbol: s
     {address: '0x7bFd4CA2a6Cf3A3fDDd645D10B323031afe47FF0', symbol: 'wrsETH'},
   ],
   arc: [],
+  // Morpho SDK @1d8e389 wNative/USDC plus the largest HyperEVM Morpho loan/collateral assets
+  // (Morpho API, 2026-12-13); symbol()/decimals() verified on chain at block 53817821.
+  hyperevm: [
+    { address: '0x5555555555555555555555555555555555555555', symbol: 'WHYPE' },
+    { address: '0xb88339CB7199b77E23DB6E890353E22632Ba630f', symbol: 'USDC' },
+    { address: '0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb', symbol: 'USDT0' },
+    { address: '0xfD739d4e423301CE9385c1fb8850539D657C296D', symbol: 'kHYPE' },
+    { address: '0x94e8396e0869c9F2200760aF0621aFd240E1CF38', symbol: 'wstHYPE' },
+    { address: '0xd8FC8F0b03eBA61F64D08B0bef69d80916E5DdA9', symbol: 'beHYPE' },
+    { address: '0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463', symbol: 'UBTC' },
+    { address: '0xBe6727B535545C67d5cAa73dEa54865B92CF7907', symbol: 'UETH' },
+    { address: '0x0555E30da8f98308EdB960aa94C0Db47230d2B9c', symbol: 'WBTC' },
+    { address: '0xA3D68b74bF0528fdD07263c60d6488749044914b', symbol: 'weETH' },
+    { address: '0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34', symbol: 'USDe' },
+    { address: '0x211Cc4DD073734dA055fbF44a2b4667d5E5fE5d2', symbol: 'sUSDe' },
+    { address: '0x111111a1a0667d36bD57c0A9f569b98057111111', symbol: 'USDH' },
+    { address: '0x02c6a2fA58cC01A18B8D9E00eA48d65E4dF26c70', symbol: 'feUSD' },
+    { address: '0xb50A96253aBDF803D85efcDce07Ad8becBc52BD5', symbol: 'USDHL' },
+    { address: '0x0aD339d66BF4AeD5ce31c64Bc37B3244b6394A77', symbol: 'USR' },
+    { address: '0xf4D9235269a96aaDaFc9aDAe454a0618eBE37949', symbol: 'XAUt0' },
+  ],
   // AaveV3Monad.sol @6383163 and Morpho SDK @c9d13f2. Metadata is re-read on chain.
   monad: [
     { address: '0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A', symbol: 'WMON' },

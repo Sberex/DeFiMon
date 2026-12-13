@@ -113,7 +113,7 @@ it('reads _peg metadata without treating it as a contract match', () => {
 
 it('tags configured BTC-pegged groups by contract', () => {
   const btc = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'BTC').map(([name]) => name).sort();
-  expect(btc).toEqual(['BGBTC', 'WBTC', 'avBTC', 'cbBTC', 'cirBTC', 'kBTC', 'tBTC', 'uniBTC', 'BTCB', 'BTC.b', 'FBTC', 'SolvBTC'].sort());
+  expect(btc).toEqual(['BGBTC', 'WBTC', 'avBTC', 'cbBTC', 'cirBTC', 'kBTC', 'tBTC', 'uniBTC', 'BTCB', 'BTC.b', 'FBTC', 'SolvBTC', 'UBTC'].sort());
   expect(configuredTokenRegistry.WBTC.addresses.ethereum).toBe('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599');
   expect(configuredTokenRegistry.cbBTC.addresses.base).toBe('0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf');
   const savings = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'Savings BTC').map(([name]) => name).sort();
@@ -131,14 +131,14 @@ it('tags configured BTC-pegged groups by contract', () => {
 
 it('tags configured ETH-pegged groups by contract, including stETH on every Lido deployment', () => {
   const eth = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'ETH').map(([name]) => name).sort();
-  expect(eth).toEqual(['ETH', 'OETH', 'WETH', 'avETH', 'frxETH', 'stETH', 'superOETHb'].sort());
+  expect(eth).toEqual(['ETH', 'OETH', 'WETH', 'avETH', 'frxETH', 'stETH', 'superOETHb', 'UETH'].sort());
   expect(configuredTokenRegistry.stETH).toMatchObject({ category: 'Other', addresses: {
     ethereum: '0xae7ab96520de3a18e5e111b5eaab095312d7fe84', optimism: '0x76a50b8c7349ccddb7578c6627e79b5d99d24138',
     unichain: '0x81f2508aac59757ef7425ddc9717ab5c2aa0a84f', soneium: '0x0ce031aed457c870d74914ecaa7971dd3176cdaf' } });
   expect(configuredTokenRegistry.stETH.priceOracles?.[0]).toMatchObject({ network: 'ethereum', feedPath: 'steth-usd', quoteAsset: 'USD' });
   // Yield-bearing ETH rises against ETH, so it is tagged Savings ETH, never 1:1 ETH.
   const savings = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'Savings ETH').map(([name]) => name).sort();
-  expect(savings).toEqual(['wstETH', 'weETH', 'rETH', 'rswETH', 'cbETH', 'LsETH', 'pufETH', 'osETH', 'savETH', 'avETHx', 'wsuperOETHb', 'yoETH', 'bsdETH', 'tETH', 'AGETH', 'MRE7ETH', 'sfrxETH', 'ezETH', 'rsETH', 'mETH', 'wBETH', 'ETHx'].sort());
+  expect(savings).toEqual(['wstETH', 'weETH', 'rETH', 'rswETH', 'cbETH', 'LsETH', 'pufETH', 'osETH', 'savETH', 'avETHx', 'wsuperOETHb', 'yoETH', 'bsdETH', 'tETH', 'AGETH', 'MRE7ETH', 'sfrxETH', 'ezETH', 'rsETH', 'mETH', 'wBETH', 'ETHx', 'cmETH'].sort());
   expect(configuredTokenRegistry.wBETH.addresses).toEqual({ ethereum: '0xa2e3356610840701bdf5611a53974510ae27e2e1', bsc: '0xa2e3356610840701bdf5611a53974510ae27e2e1' });
   for (const name of ['ezETH', 'rsETH', 'mETH', 'ETHx']) expect(configuredTokenRegistry[name].priceOracles?.[0]).toMatchObject({ network: 'ethereum', quoteAsset: 'ETH' });
   expect(parseTokenRegistry({ VAULT: { _peg: 'Savings ETH', ethereum: first } }).VAULT.peg).toBe('Savings ETH');
@@ -153,7 +153,7 @@ it('validates BTC peg metadata without treating it as an address or making disti
   for(const peg of ['btc','BTCB','USD',1,null,{},[]])expect(()=>parseTokenRegistry({TOKEN:{ethereum:first,_peg:peg}})).toThrow('Invalid _peg');
 });
 it('registers all verified BTC wrapper deployments once with BTC peg metadata and validated price paths', () => {
-  const counts:Record<string,number>={BTCB:1,'BTC.b':3,FBTC:4,SolvBTC:6};
+  const counts:Record<string,number>={BTCB:1,'BTC.b':3,FBTC:4,SolvBTC:7};
   for(const[group,count]of Object.entries(counts)){
     const token=configuredTokenRegistry[group];expect(token.peg).toBe('BTC');expect(token.category).toBe('Other');expect(Object.keys(token.addresses)).toHaveLength(count);expect(token.priceOracles?.length).toBeGreaterThan(0);
     for(const source of token.priceOracles!){expect(source.kind).toBe('chainlink');expect(source.feedPath).not.toMatch(/por|reserves|xsolvbtc/);if(source.quoteAsset==='BTC')expect(source.quoteFeed?.description.toUpperCase()).toContain('BTC');}

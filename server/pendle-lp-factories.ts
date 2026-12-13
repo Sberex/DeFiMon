@@ -33,6 +33,10 @@ export const pendleLpFactories:Partial<Record<NetworkId,readonly string[]>> = {
   ],
   "monad": [
     "0xa3cb62a49b66eb2536cf6f3c7ac82293784888a3"
+  ],
+  "hyperevm": [
+    "0x44a2ddf5339ffde8c23af4099a64def59b11b128",
+    "0xb5cd902cbef8461b8d6fa852f93784f090fd7beb"
   ]
 };
 
@@ -69,5 +73,9 @@ export const pendlePyFactories: Partial<Record<NetworkId, readonly string[]>> = 
   ],
   "monad": [
     "0x4fe1b23ab695d99394ab78c16a5be358f31847f4"
+  ],
+  "hyperevm": [
+    "0x523ecb8501c14507bca56d4752da1991c6176758",
+    "0x396797c8ebc52b734424001d2d8eb32528fae831"
   ]
 };

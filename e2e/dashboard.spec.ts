@@ -3098,6 +3098,25 @@ test('Cookbook collapses supply and borrow pairs with descending APR and expands
   await expect(groups.first().locator('.cookbook-entry').first()).toBeHidden();
 });
 
+test('HyperEVM holdings enter wallet and network totals and HyperEVM can be selected for added tokens',async({page})=>{
+ const fixture=structuredClone(example);
+ fixture.chain='Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM';
+ const p=fixture.protocols[0].positions[0];p.label='HyperEVM collateral loan';p.suppliedUsd=1000;p.debtUsd=400;p.healthFactor=1.5;p.risk='lower';
+ p.assets=[{...p.assets[0],address:'0x5555555555555555555555555555555555555555',symbol:'WHYPE',supplied:25,borrowed:0,priceUsd:40},{...p.assets[1],address:'0xb88339CB7199b77E23DB6E890353E22632Ba630f',symbol:'USDC',supplied:0,borrowed:400,priceUsd:1}];
+ fixture.protocols=[{...fixture.protocols[0],id:'morpho',name:'Morpho',chain:'HyperEVM',positions:[p]}];
+ fixture.networks=[{chain:'HyperEVM',blockNumber:'53817821',updatedAt:fixture.updatedAt,status:'ok'}];
+ fixture.wallets=[{chain:'HyperEVM',status:'ok',tokens:[{address:'native',symbol:'HYPE',balance:1,priceUsd:40,valueUsd:40,category:'Other'},{address:'0xb88339cb7199b77e23db6e890353e22632ba630f',symbol:'USDC',balance:5,priceUsd:1,valueUsd:5,category:'Stablecoin'}],pricedValueUsd:45,unpricedCount:0,coverage:'Native HyperEVM fixture'}];
+ const requests:string[]=[];await page.route('**/api/portfolio/*',route=>{requests.push(route.request().url());return route.fulfill({json:fixture});});
+ await page.route('**/api/recommendations',route=>route.fulfill({json:{alternatives:[],coverage:[]}}));
+ await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ await expect(page.locator('.summary.primary strong')).toHaveText('$645.00');
+ const breakdown=page.getByRole('region',{name:'Networks breakdown'});await expect(breakdown).toContainText('HyperEVM');await expect(breakdown).toContainText('$645.00');
+ await expect(page.getByRole('heading',{name:'HyperEVM collateral loan',exact:true})).toBeVisible();
+ await page.locator('.custom-tokens > summary').click();await page.getByLabel(/Token network/).selectOption('hyperevm');
+ await page.getByLabel('Token contract address',{exact:true}).fill('0xb88339CB7199b77E23DB6E890353E22632Ba630f');await page.getByRole('button',{name:'Add token',exact:true}).click();
+ await expect.poll(()=>requests.some(url=>new URL(url).searchParams.get('tokens')?.toLowerCase().includes('hyperevm:0xb88339cb7199b77e23db6e890353e22632ba630f'))).toBe(true);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
 test('Avalanche holdings enter wallet and network totals and Avalanche can be selected for added tokens',async({page})=>{
  const fixture=structuredClone(example);
  fixture.chain='Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche';

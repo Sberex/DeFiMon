@@ -66,9 +66,9 @@ it('returns both networks grouped by protocol through the combined endpoint', as
   const response = await fetch(`${base}/api/portfolio/${example.address}?chain=all`);
   expect(response.status).toBe(200); expect(response.headers.get('cache-control')).toBe('no-store');
   const data = await response.json();
-  expect(data.chain).toBe('Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche'); expect(data.blockNumber).toBeNull();
-  expect(data.protocols.map((p: any) => `${p.id}:${p.chain}`)).toEqual(['aave-v3:Ethereum', 'aave-v3:Plasma', 'aave-v3:Arbitrum', 'aave-v3:Base', 'aave-v3:Binance Smart Chain', 'aave-v3:Monad', 'aave-v3:Avalanche', 'aave-v4:Ethereum', 'aave-v4:Base', 'aave-v4:Arc', 'aave-v4:Avalanche', 'morpho:Ethereum', 'morpho:Arbitrum', 'morpho:Base', 'morpho:Arc', 'morpho:Monad', 'morpho:Avalanche', 'compound:Ethereum', 'compound:Arbitrum', 'compound:Base', 'fluid:Ethereum', 'fluid:Plasma', 'fluid:Arbitrum', 'fluid:Base', 'fluid:Binance Smart Chain', 'euler:Ethereum', 'euler:Plasma', 'euler:Arbitrum', 'euler:Base', 'euler:Binance Smart Chain', 'euler:Monad', 'euler:Avalanche']);
-  expect(chains.slice(before)).toEqual(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche']);
+  expect(data.chain).toBe('Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM'); expect(data.blockNumber).toBeNull();
+  expect(data.protocols.map((p: any) => `${p.id}:${p.chain}`)).toEqual(['aave-v3:Ethereum', 'aave-v3:Plasma', 'aave-v3:Arbitrum', 'aave-v3:Base', 'aave-v3:Binance Smart Chain', 'aave-v3:Monad', 'aave-v3:Avalanche', 'aave-v4:Ethereum', 'aave-v4:Base', 'aave-v4:Arc', 'aave-v4:Avalanche', 'morpho:Ethereum', 'morpho:Arbitrum', 'morpho:Base', 'morpho:Arc', 'morpho:Monad', 'morpho:Avalanche', 'morpho:HyperEVM', 'compound:Ethereum', 'compound:Arbitrum', 'compound:Base', 'fluid:Ethereum', 'fluid:Plasma', 'fluid:Arbitrum', 'fluid:Base', 'fluid:Binance Smart Chain', 'euler:Ethereum', 'euler:Plasma', 'euler:Arbitrum', 'euler:Base', 'euler:Binance Smart Chain', 'euler:Monad', 'euler:Avalanche', 'euler:HyperEVM']);
+  expect(chains.slice(before)).toEqual(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm']);
 });
 
 it('rejects invalid, unsupported, zero, or excessive extra token contracts before blockchain reads', async () => {
