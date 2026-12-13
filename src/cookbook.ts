@@ -3,6 +3,7 @@ import type { ChainName, Portfolio, Position } from './types';
 import { annualizedNplApr, positionMonthlyInterest } from './monthly-interest';
 import { isBadDebtPosition } from './risk-assessment';
 import { networkNames, portfolioNetwork } from './networks';
+import { pendleChainIds } from './pendle-safety';
 import tokenMatches from '../config/token-matches.json' with { type: 'json' };
 
 // Only explicit configured chain/contract pairs establish cross-network identity.
@@ -17,6 +18,7 @@ for (const [group, contracts] of Object.entries(tokenMatches as Record<string, R
     }
   }
 }
+const chainNamesById = new Map(Object.entries(pendleChainIds).map(([network, id]) => [id, networkNames[network as keyof typeof networkNames]] as const));
 /** Stablecoin / Savings stablecoin threshold, also the fallback for positions outside the pegged rules. */
 export const COOKBOOK_MIN_APR = cookbookMinimumAprPercent / 100;
 export const COOKBOOK_SAVINGS_ETH_MIN_APR = cookbookSavingsEthMinimumAprPercent / 100;
@@ -29,12 +31,17 @@ export type CookbookAprRule = 'stablecoin' | 'savings-eth' | 'savings-btc' | 'ot
  * - every supply asset Savings BTC and every borrowed asset BTC or Savings BTC → `savingsBtcMinimumAprPercent`;
  * - anything else (mixed, unconfigured, supply-only pegged) keeps `minimumAprPercent`.
  * Supply assets are the collateral when any collateral is supplied, matching Cookbook grouping.
+ * Pendle tokens from the registry inherit their underlying asset's group (e.g. PT-wstETH counts as Savings ETH).
  */
 export function cookbookAprRule(position: Pick<Position, 'assets'>, chain: ChainName): { rule: CookbookAprRule; minimumApr: number } {
-  const classOf = (address: string) => configuredAssetClasses.get(`${chain}:${address.toLowerCase()}`);
+  // Pendle PT/YT/SY/LP inherit the category and peg of Pendle's explicit underlying asset (exact chain + contract).
+  const classOf = (asset: Position['assets'][number]) => {
+    const underlying = asset.pendleReference?.underlyingAsset, underlyingChain = underlying && chainNamesById.get(underlying.chainId);
+    return underlyingChain ? configuredAssetClasses.get(`${underlyingChain}:${underlying.address.toLowerCase()}`) : configuredAssetClasses.get(`${chain}:${asset.address.toLowerCase()}`);
+  };
   const collateralOnly = position.assets.some(a => a.collateral && finite(a.supplied) && a.supplied > 0);
-  const supplies = position.assets.filter(a => finite(a.supplied) && a.supplied > 0 && (!collateralOnly || a.collateral)).map(a => classOf(a.address));
-  const borrows = position.assets.filter(a => finite(a.borrowed) && a.borrowed > 0).map(a => classOf(a.address));
+  const supplies = position.assets.filter(a => finite(a.supplied) && a.supplied > 0 && (!collateralOnly || a.collateral)).map(classOf);
+  const borrows = position.assets.filter(a => finite(a.borrowed) && a.borrowed > 0).map(classOf);
   if (supplies.length && supplies.every(c => c?.category === 'Stablecoin' || c?.category === 'Savings stablecoin')) return { rule: 'stablecoin', minimumApr: COOKBOOK_MIN_APR };
   const pegged = (supply: string, borrow: string) => supplies.length > 0 && borrows.length > 0 && supplies.every(c => c?.peg === supply) && borrows.every(c => c?.peg === borrow || c?.peg === supply);
   if (pegged('Savings ETH', 'ETH')) return { rule: 'savings-eth', minimumApr: COOKBOOK_SAVINGS_ETH_MIN_APR };

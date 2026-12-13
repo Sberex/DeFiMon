@@ -188,6 +188,8 @@ Aladdin's fxSAVE adapter `0x9dD65b6d956E31F4dc093372D975275986695827` exposes fu
 - `savingsEthMinimumAprPercent`: supplied assets all tagged `_peg: "Savings ETH"` and borrowed assets all tagged `ETH` or `Savings ETH`.
 - `savingsBtcMinimumAprPercent`: supplied assets all tagged `_peg: "Savings BTC"` and borrowed assets all tagged `BTC` or `Savings BTC`.
 
+Pendle PT/YT/SY/LP tokens in the Pendle registry inherit the `_category` and `_peg` of their registry `underlyingAsset` (exact chain + contract), so a PT on wstETH follows the Savings ETH rule.
+
 Use percentage units (`14` means 14%, `12.5` means 12.5%). Only positions with total position APR **strictly above** their group's threshold qualify. Values must be finite and non-negative; invalid values fail configuration validation.
 
 The server, refresh script, page filters, summary and explanatory text share this setting. After editing it, deploy/restart the server and rebuild/deploy the frontend (normal deployments do this). Existing snapshots below a raised threshold are hidden immediately by the new build, without making the historical JSON unreadable. Lowering the threshold allows previously stored qualifying snapshots to display again; analyse wallets again to capture positions that were never saved under the previous threshold. `analysis/cookbook.json.minimumApr` is snapshot metadata, not the setting.

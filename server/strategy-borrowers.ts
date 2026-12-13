@@ -1,6 +1,8 @@
 import {readLidoLend} from './adapters/lido-lend.js';
 import { rateNetworkNames } from '../src/networks.js';
 import { savingsGroup } from './savings-rates.js';
+import { identifyPendleContract, pendleRegistry } from './pendle-registry.js';
+import { pendleChainIds } from '../src/pendle-safety.js';
 import { configuredTokenRegistry } from './token-registry.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { formatUnits, type Address } from 'viem';
@@ -65,6 +67,8 @@ export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:Borrow
  const snapshot:Portfolio={address:candidate.address,chain:networkNames[m.network],blockNumber:String(block),updatedAt:new Date().toISOString(),protocols:enriched,wallets:[]};
  const rewards=await readMerklRewards(candidate.address as Address).catch(()=>unavailableMerkl(candidate.address as Address));
  const adjusted=applyMerklApr(snapshot,rewards).portfolio;
+ // Registry identities let Pendle PT collateral inherit its underlying asset's Cookbook group.
+ try{const file=await pendleRegistry.read(),chainId=pendleChainIds[m.network];adjusted.protocols=adjusted.protocols.map(p=>({...p,positions:p.positions.map(pos=>({...pos,assets:pos.assets.map(a=>{const ref=a.pendleReference??identifyPendleContract(file,chainId,a.address);return ref?{...a,pendleReference:ref}:a;})}))}));}catch{/* Ordinary protocol results remain available. */}
  if(['aave-v4','aave-v3','aave-horizon'].includes(id))adjusted.protocols=adjusted.protocols.map(p=>({...p,status:'partial' as const,balanceDiscoveryComplete:false,positions:p.positions.filter(row=>positions.some(selected=>same(selected.id,row.id)))}));
  return adjusted;
 }

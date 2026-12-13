@@ -55,6 +55,29 @@ it('admits Savings ETH supply with ETH-pegged borrow above 5%, Savings BTC with 
   expect(c.cookbookAprRule(position(.1, [WSTETH], [WETH]).protocols[0].positions[0], 'Plasma').rule).toBe('other');
 });
 
+it('lets Pendle tokens inherit the peg of their registry underlying asset', async () => {
+  const c = await withConfig({ minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 });
+  const PT = '0x4444444444444444444444444444444444444444';
+  const withUnderlying = (p: Portfolio, underlying: string | null, chainId = 1) => {
+    const asset = p.protocols[0].positions[0].assets[0];
+    asset.address = PT; asset.symbol = 'PT-test';
+    if (underlying) asset.pendleReference = { kind: 'PT', chainId: 1, ptAddress: PT, ytAddress: OTHER, syAddress: OTHER, marketAddresses: [], expiry: '2027-01-01T00:00:00.000Z', relatedPairs: [], underlyingAsset: { chainId, address: underlying.toLowerCase(), symbol: 'U' } };
+    return p;
+  };
+  const count = (p: Portfolio) => c.cookbookPositions(c.updateCookbook(c.emptyCookbook(), p)).length;
+  const rule = (p: Portfolio) => c.cookbookAprRule(p.protocols[0].positions[0], 'Ethereum').rule;
+  expect(rule(withUnderlying(position(.06, [OTHER], [WETH]), WSTETH))).toBe('savings-eth');
+  expect(count(withUnderlying(position(.06, [OTHER], [WETH]), WSTETH))).toBe(1);
+  expect(count(withUnderlying(position(.05, [OTHER], [WETH]), WSTETH))).toBe(0);
+  expect(count(withUnderlying(position(.041, [OTHER], [WBTC]), SAVBTC))).toBe(1);
+  expect(rule(withUnderlying(position(.2, [OTHER], [WETH]), USDC))).toBe('stablecoin');
+  // A PT whose underlying is plain ETH-pegged (not Savings ETH) or unknown keeps 14%.
+  expect(rule(withUnderlying(position(.1, [OTHER], [WETH]), WETH))).toBe('other');
+  expect(rule(withUnderlying(position(.1, [OTHER], [WETH]), null))).toBe('other');
+  // The underlying's own chain decides identity: an unsupported chain id does not match Ethereum config.
+  expect(rule(withUnderlying(position(.1, [OTHER], [WETH]), WSTETH, 999999))).toBe('other');
+});
+
 it('applies changed pegged minimums from config to new and stored snapshots', async () => {
   const before = await withConfig({ minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 });
   const saved = before.updateCookbook(before.emptyCookbook(), position(.06, [WSTETH], [WETH]));
