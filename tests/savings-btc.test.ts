@@ -59,3 +59,20 @@ it('allows weekly Midas NAV updates with a bounded freshness limit', async () =>
   expect(() => parseTokenRegistry({ X: { _category: 'Other', ethereum: source.token,
     _intrinsicOracles: [{ ...source, maxAgeSeconds: 9 * 86400 }] } })).toThrow();
 });
+
+it('gives every Savings ETH group except documented exceptions a configured 30-day rate source', () => {
+  const assets = Object.entries(configuredTokenRegistry).filter(([, t]) => t.peg === 'Savings ETH');
+  const withoutSource = assets.filter(([, t]) => !t.intrinsicOracles?.length).map(([name]) => name).sort();
+  // wstETH keeps Lido's staking APR; the rest have no supported-network exchange-rate source.
+  expect(withoutSource).toEqual(['MRE7ETH', 'bsdETH', 'mETH', 'tETH', 'wBETH', 'wstETH'].sort());
+  for (const [name, t] of assets) {
+    expect(t.category).toBe('Other');
+    if (!t.intrinsicOracles?.length) continue;
+    const source = t.intrinsicOracles[0];
+    expect(t.addresses[source.network]).toBe(source.token.toLowerCase());
+    for (const n of networkOrder) if (t.addresses[n]) expect(savingsGroup(n, t.addresses[n]!)).toBe(name);
+  }
+  expect(configuredTokenRegistry.osETH.addresses.arbitrum).toBe('0xf7d4e7273e5015c96728a6b02f31c505ee184603');
+  expect(configuredTokenRegistry.avETHx.intrinsicOracles?.[0]).toMatchObject({ network: 'ethereum', kind: 'avant-price-storage' });
+  expect(savingsGroup('ethereum', configuredTokenRegistry.wstETH.addresses.ethereum!)).toBeUndefined();
+});

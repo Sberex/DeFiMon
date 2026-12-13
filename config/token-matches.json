@@ -1406,6 +1406,18 @@
   "sfrxETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "token": "0xac3e018457b222d93114458476f3e3416abbe38f",
+        "address": "0xac3e018457b222d93114458476f3e3416abbe38f",
+        "label": "frxETH per sfrxETH vault share",
+        "evidence": "Verified on-chain asset(), decimals() and convertToAssets() on ethereum on 2026-12-13",
+        "underlying": "0x5e8422345238f34275888049021821e8e08caa1f",
+        "note": "frxETH is tagged as 1:1 ETH."
+      }
+    ],
     "ethereum": "0xac3e018457b222d93114458476f3e3416abbe38f",
     "fantom": "0xb90ccd563918ff900928dc529aa01046795ccb4a",
     "moonbeam": "0xecf91116348af1cffe335e9807f0051332be128d",
@@ -1418,6 +1430,18 @@
   "ezETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "token": "0x2416092f143378750bb29b79ed961ab195cceea5",
+        "address": "0x989a480b6054389075CBCdC385C18CfB6FC08186",
+        "label": "ezETH / ETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/arbitrum/mainnet/ezeth-eth-exchange-rate",
+        "description": "ezETH / ETH Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "ethereum": "0xbf5495efe5db9ce00f80364c8b423567e58d2110",
     "linea": "0x2416092f143378750bb29b79ed961ab195cceea5",
     "ink": "0x2416092f143378750bb29b79ed961ab195cceea5",
@@ -1456,6 +1480,18 @@
   "rsETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "token": "0xa1290d69c65a6fe4df752f95823fae25cb99e5a7",
+        "address": "0x9d2F2f96B24C444ee32E57c04F7d944bcb8c8549",
+        "label": "rsETH / ETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/ethereum/mainnet/rseth-eth-exchange-rate",
+        "description": "rsETH / ETH Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "ethereum": "0xa1290d69c65a6fe4df752f95823fae25cb99e5a7",
     "mantle": "0x4186bfc76e2e237523cbc30fd220fe055156b41f",
     "base": "0x1bc71130a0e39942a7658878169764bbd8a45993",
@@ -1541,6 +1577,19 @@
   "ETHx": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "token": "0xed65c5085a18fa160af0313e60dcc7905e944dc7",
+        "address": "0x1f5C0C2CD2e9Ad1eE475660AF0bBa27aE7d87f5e",
+        "label": "ETHx / ETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/arbitrum/mainnet/ethx-eth-exchange-rate",
+        "description": "ETHx / ETH Exchange Rate",
+        "decimals": 18,
+        "note": "Chainlink flags this feed for deprecation. Stale observations are rejected."
+      }
+    ],
     "ethereum": "0xa35b1b31ce002fbf2058d22f30f95d405200a15b",
     "arbitrum": "0xed65c5085a18fa160af0313e60dcc7905e944dc7",
     "_priceOracles": [
@@ -16426,6 +16475,22 @@
   "AGETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "token": "0xe1b4d34e8754600962cd944b535180bd758e6c2e",
+        "address": "0xe1b4d34e8754600962cd944b535180bd758e6c2e",
+        "label": "ETH per agETH (rsETH redemption × rsETH / ETH Exchange Rate)",
+        "evidence": "Verified on-chain asset(), decimals() and convertToAssets() on ethereum on 2026-12-13",
+        "underlying": "0xa1290d69c65a6fe4df752f95823fae25cb99e5a7",
+        "underlyingOracle": {
+          "address": "0x9d2F2f96B24C444ee32E57c04F7d944bcb8c8549",
+          "decimals": 18,
+          "description": "rsETH / ETH Exchange Rate"
+        }
+      }
+    ],
     "ethereum": "0xe1b4d34e8754600962cd944b535180bd758e6c2e"
   },
   "ALUSD": {
@@ -21467,6 +21532,19 @@
   "savETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "token": "0x23e3df1196b3249c9b0a9476f990f105591872de",
+        "address": "0x0903de580Fc5c33ef2543a866FeA5EfceF2dE6DF",
+        "label": "savETH / avETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/arbitrum/mainnet/saveth-aveth-exchange-rate",
+        "description": "savETH / avETH Exchange Rate",
+        "decimals": 18,
+        "note": "Rate is in avETH, which is tagged as 1:1 ETH."
+      }
+    ],
     "ethereum": "0xda06ee2dacf9245aa80072a4407debdea0d7e341",
     "avalanche": "0x260c0c715a279f239cf44e2f73e964ab550738f3",
     "linea": "0xa0fbf835fd24bd1aafd39a0d4b1779b5b8329770",
@@ -21475,6 +21553,20 @@
   "avETHx": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "avant-price-storage",
+        "token": "0x2e8b7190ee84e7ac757ddff42ba14d4eae24b865",
+        "address": "0x985b5eF57dBE19B4EE1eD43b9AdEB1A61f2f6f23",
+        "label": "Avant avETH per avETHx",
+        "evidence": "https://docs.avantprotocol.com/security/contract-addresses",
+        "underlying": "0x9469470c9878bf3d6d0604831d9a3a366156f7ee",
+        "manager": "0x9362B7986E162E99e5d28969214e5797682D7a39",
+        "decimals": 18,
+        "maxAgeSeconds": 691200
+      }
+    ],
     "ethereum": "0x2e8b7190ee84e7ac757ddff42ba14d4eae24b865",
     "avalanche": "0xda63630094aa23b7a49368b713d68dd98f547f98",
     "linea": "0x01c9abfebcdcb53e72bf017fc1d17f9db38f722a"
@@ -21742,6 +21834,18 @@
   "LsETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "token": "0x8c1bed5b9a0928467c9b1341da1d7bd5e10b6549",
+        "address": "0xE858728eB31a25C4AcCcE17d01B68dCFC3A0ED2C",
+        "label": "LsETH / ETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/ethereum/mainnet/lseth-eth-exchange-rate",
+        "description": "LsETH / ETH Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "ethereum": "0x8c1bed5b9a0928467c9b1341da1d7bd5e10b6549",
     "base": "0xb29749498954a3a821ec37bde86e386df3ce30b6",
     "_priceOracles": [
@@ -21874,6 +21978,17 @@
   "pufETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "token": "0xd9a442856c234a39a81a089c06451ebaa4306a72",
+        "address": "0xd9a442856c234a39a81a089c06451ebaa4306a72",
+        "label": "WETH per pufETH vault share",
+        "evidence": "Verified on-chain asset(), decimals() and convertToAssets() on ethereum on 2026-12-13",
+        "underlying": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+      }
+    ],
     "ethereum": "0xd9a442856c234a39a81a089c06451ebaa4306a72",
     "soneium": "0x6c460b2c6d6719562d5da43e5152b375e79b9a8b",
     "_priceOracles": [
@@ -21904,6 +22019,18 @@
   "rETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "base",
+        "kind": "chainlink",
+        "token": "0xb6fe221fe9eef5aba221c348ba20a1bf5e73624c",
+        "address": "0x1E6A29666288a310326B37d823Fe4Ea3937424D2",
+        "label": "rETH / ETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/base/mainnet/reth-eth-exchange-rate",
+        "description": "rETH / ETH Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "ethereum": "0xae78736cd615f374d3085123a210448e74fc6393",
     "arbitrum": "0xec70dcb4a1efa46b8f2d97c310c9c4790ba5ffa8",
     "optimism": "0x9bcef72be871e61ed4fbbc7630889bee758eb81d",
@@ -22001,6 +22128,18 @@
   "rswETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "token": "0xb1fe27b32ffb5ce54e272c096547f1e86c19e72f",
+        "address": "0x683989a7A6424122678164Ad26736bA484055B35",
+        "label": "rswETH / ETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/arbitrum/mainnet/rsweth-eth-exchange-rate",
+        "description": "rswETH / ETH Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "ethereum": "0xfae103dc9cf190ed75350761e95403b7b8afa6c0",
     "berachain": "0x850cdf416668210ed0c36bfff5d21921c7ada3b8",
     "zircuit": "0xd8b29106d4cebad087c30b10c0e41baa3a9ea703",
@@ -22361,6 +22500,19 @@
   "weETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "base",
+        "kind": "chainlink",
+        "token": "0x04c0599ae5a44757c0af6f9ec3b93da8976c150a",
+        "address": "0x35e9D7001819Ea3B39Da906aE6b06A62cfe2c181",
+        "label": "weETH / eETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/base/mainnet/weeth-eeth-exchange-rate",
+        "description": "weETH / eETH Exchange Rate",
+        "decimals": 18,
+        "note": "eETH is redeemable 1:1 for ETH, so the rate is in ETH."
+      }
+    ],
     "ethereum": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee",
     "sonic": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
     "plasma": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
@@ -23110,6 +23262,18 @@
   "cbETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "base",
+        "kind": "chainlink",
+        "token": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
+        "address": "0x868a501e68F3D1E89CfC0D22F6b22E8dabce5F04",
+        "label": "cbETH-ETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/base/mainnet/cbeth-eth-exchange",
+        "description": "cbETH-ETH Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "base": "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
     "ethereum": "0xbe9895146f7af43049ca1c1ae358b0541ea49704",
     "_priceOracles": [
@@ -23540,11 +23704,34 @@
   "wsuperOETHb": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "base",
+        "kind": "erc4626",
+        "token": "0x7fcd174e80f264448ebee8c88a7c4476aaf58ea6",
+        "address": "0x7fcd174e80f264448ebee8c88a7c4476aaf58ea6",
+        "label": "superOETHb per wsuperOETHb vault share",
+        "evidence": "Verified on-chain asset(), decimals() and convertToAssets() on base on 2026-12-13",
+        "underlying": "0xdbfefd2e8460a6ee4955a68582f85708baea60a3",
+        "note": "superOETHb is a rebasing 1:1 ETH token; the wrapper captures its yield."
+      }
+    ],
     "base": "0x7fcd174e80f264448ebee8c88a7c4476aaf58ea6"
   },
   "yoETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "base",
+        "kind": "erc4626",
+        "token": "0x3a43aec53490cb9fa922847385d82fe25d0e9de7",
+        "address": "0x3a43aec53490cb9fa922847385d82fe25d0e9de7",
+        "label": "WETH per yoETH vault share",
+        "evidence": "Verified on-chain asset(), decimals() and convertToAssets() on base on 2026-12-13",
+        "underlying": "0x4200000000000000000000000000000000000006"
+      }
+    ],
     "base": "0x3a43aec53490cb9fa922847385d82fe25d0e9de7"
   },
   "cirBTC": {
@@ -23687,6 +23874,19 @@
   "osETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
+    "arbitrum": "0xf7d4e7273e5015c96728a6b02f31c505ee184603",
+    "_intrinsicOracles": [
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "token": "0xf7d4e7273e5015c96728a6b02f31c505ee184603",
+        "address": "0xB4102D5E72c402D537C9f024F4bd9c3709FE200d",
+        "label": "osETH / ETH Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/arbitrum/mainnet/oseth-eth-exchange-rate",
+        "description": "osETH / ETH Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "ethereum": "0xf1c9acdc66974dfb6decb12aa385b9cd01190e38",
     "_priceOracles": [
       {

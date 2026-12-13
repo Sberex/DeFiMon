@@ -24,7 +24,7 @@ export function parseIntrinsicOracles(value: unknown, addresses: Record<string, 
     if (s.computed && (s.kind !== 'chainlink' || !s.tokenGetter || !['receiptToken', 'token', 'ROYCO_TRANCHE'].includes(s.tokenGetter) || !s.description || s.decimals === undefined)) return fail();
     if (s.computedTimestamp !== undefined && (!s.computed || !['block', 'none'].includes(s.computedTimestamp))) return fail();
     if (s.kind === 'avant-price-storage') {
-      if (s.network !== 'avalanche' || !address(s.manager) || !address(s.underlying) || s.decimals !== 18 || !Number.isInteger(s.maxAgeSeconds) || s.maxAgeSeconds! < 86400 || s.maxAgeSeconds! > 10 * 86400 || s.computed || s.tokenGetter || s.computedTimestamp || s.history) return fail();
+      if ((s.network !== 'avalanche' && s.network !== 'ethereum') || !address(s.manager) || !address(s.underlying) || s.decimals !== 18 || !Number.isInteger(s.maxAgeSeconds) || s.maxAgeSeconds! < 86400 || s.maxAgeSeconds! > 10 * 86400 || s.computed || s.tokenGetter || s.computedTimestamp || s.history) return fail();
     } else {
       if (s.manager !== undefined) return fail();
       if (s.maxAgeSeconds !== undefined && (s.kind !== 'chainlink' || s.computed || s.history || !s.description || s.decimals === undefined || !Number.isInteger(s.maxAgeSeconds) || s.maxAgeSeconds < 1 || s.maxAgeSeconds > 8 * 86400)) return fail();
