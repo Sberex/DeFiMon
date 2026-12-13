@@ -987,6 +987,29 @@
         },
         {
           "network": "ethereum",
+          "protocol": "lido-lend",
+          "positionId": "lido-lend-market-0xe4af8961b4e5a779b85d8c461be1007e4b78a7933976e0a5f23121682020de29",
+          "rules": {
+            "borrowAprAboveSupplyApr": true,
+            "newLiquidityAdded": false,
+            "liquidityWithdrawn": false,
+            "utilizationAbove": {
+              "enabled": false,
+              "thresholdPercent": null
+            },
+            "healthFactorBelow": {
+              "enabled": true,
+              "threshold": 1.01
+            },
+            "positionAprBelow": {
+              "enabled": true,
+              "thresholdPercent": 3
+            }
+          },
+          "updatedAt": "2026-12-13T11:50:25.711Z"
+        },
+        {
+          "network": "ethereum",
           "protocol": "morpho",
           "positionId": "morpho-market-0xa88715ad5edd5b3f6ef136b4c3b4b0ff1136ea75204a1cdb6f7acc3c51cf568f",
           "rules": {
