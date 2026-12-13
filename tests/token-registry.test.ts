@@ -131,14 +131,16 @@ it('tags configured BTC-pegged groups by contract', () => {
 
 it('tags configured ETH-pegged groups by contract, including stETH on every Lido deployment', () => {
   const eth = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'ETH').map(([name]) => name).sort();
-  expect(eth).toEqual(['ETH', 'OETH', 'WETH', 'avETH', 'stETH', 'superOETHb'].sort());
+  expect(eth).toEqual(['ETH', 'OETH', 'WETH', 'avETH', 'frxETH', 'stETH', 'superOETHb'].sort());
   expect(configuredTokenRegistry.stETH).toMatchObject({ category: 'Other', addresses: {
     ethereum: '0xae7ab96520de3a18e5e111b5eaab095312d7fe84', optimism: '0x76a50b8c7349ccddb7578c6627e79b5d99d24138',
     unichain: '0x81f2508aac59757ef7425ddc9717ab5c2aa0a84f', soneium: '0x0ce031aed457c870d74914ecaa7971dd3176cdaf' } });
   expect(configuredTokenRegistry.stETH.priceOracles?.[0]).toMatchObject({ network: 'ethereum', feedPath: 'steth-usd', quoteAsset: 'USD' });
   // Yield-bearing ETH rises against ETH, so it is tagged Savings ETH, never 1:1 ETH.
   const savings = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'Savings ETH').map(([name]) => name).sort();
-  expect(savings).toEqual(['wstETH', 'weETH', 'rETH', 'rswETH', 'cbETH', 'LsETH', 'pufETH', 'osETH', 'savETH', 'avETHx', 'wsuperOETHb', 'yoETH', 'bsdETH', 'tETH', 'AGETH', 'MRE7ETH'].sort());
+  expect(savings).toEqual(['wstETH', 'weETH', 'rETH', 'rswETH', 'cbETH', 'LsETH', 'pufETH', 'osETH', 'savETH', 'avETHx', 'wsuperOETHb', 'yoETH', 'bsdETH', 'tETH', 'AGETH', 'MRE7ETH', 'sfrxETH', 'ezETH', 'rsETH', 'mETH', 'wBETH', 'ETHx'].sort());
+  expect(configuredTokenRegistry.wBETH.addresses).toEqual({ ethereum: '0xa2e3356610840701bdf5611a53974510ae27e2e1', bsc: '0xa2e3356610840701bdf5611a53974510ae27e2e1' });
+  for (const name of ['ezETH', 'rsETH', 'mETH', 'ETHx']) expect(configuredTokenRegistry[name].priceOracles?.[0]).toMatchObject({ network: 'ethereum', quoteAsset: 'ETH' });
   expect(parseTokenRegistry({ VAULT: { _peg: 'Savings ETH', ethereum: first } }).VAULT.peg).toBe('Savings ETH');
   expect(parseTokenRegistry({ WRAPPED: { _peg: 'ETH', ethereum: first } }).WRAPPED.peg).toBe('ETH');
 });
