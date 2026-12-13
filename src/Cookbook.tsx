@@ -1,5 +1,5 @@
 import { AssetName } from './SafetyScore';
-import { cookbookMinimumAprPercent } from './app-config';
+import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookbookSavingsEthMinimumAprPercent } from './app-config';
 import { networkExplorers as explorers } from './networks';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { apiUrl } from './api';
@@ -49,14 +49,14 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
   const intrinsicApr = (value: number | null) => value === null ? 'Unavailable' : value === 0 ? '0%' : `${(value * 100).toFixed(2)}%`;
   const tokenLink = (asset: { address: string; chain: keyof typeof explorers }) => /^0x[\da-f]{40}$/i.test(asset.address) ? <a href={`${explorers[asset.chain]}/token/${asset.address}`} target="_blank" rel="noreferrer" title={asset.address}>{asset.address.slice(0, 8)}…{asset.address.slice(-6)} <ExternalLinkIcon /></a> : asset.address;
   return <section className="cookbook" aria-label="Cookbook">
-    <div className="section-label"><h2>Cookbook</h2><span>Position APR &gt; {thresholdPercent}% · Health Factor &gt; 1</span></div>
+    <div className="section-label"><h2>Cookbook</h2><span>Position APR &gt; {thresholdPercent}% stablecoins · {cookbookSavingsEthMinimumAprPercent}% Savings ETH / ETH · {cookbookSavingsBtcMinimumAprPercent}% Savings BTC / BTC · Health Factor &gt; 1</span></div>
     <section className="summary-grid cookbook-summary" aria-label="Cookbook summary">
       <div className="summary"><span>Number of positions</span><strong>{result ? entries.length.toLocaleString('en-US') : '—'}</strong><small>Saved position snapshots</small></div>
       <div className="summary"><span>Number of collateral assets</span><strong>{result ? suppliedAssets.length.toLocaleString('en-US') : '—'}</strong><small>Unique assets across configured networks</small></div>
       <div className="summary"><span>Number of addresses</span><strong>{result ? addresses.toLocaleString('en-US') : '—'}</strong><small>Unique wallets with saved positions</small></div>
       <div className="summary cookbook-total-value"><span>Total Net Value</span><strong>{result ? money(totalNetValue) : '—'}</strong><small>Sum of saved position net values</small></div>
       <div className="summary"><span>Highest APR</span><strong>{highestApr === null ? '—' : `${(highestApr * 100).toFixed(2)}%`}</strong><small>Among saved snapshots</small></div>
-      <div className="summary"><span>Threshold minimum APR</span><strong>{thresholdPercent}%</strong><small>Position APR must exceed this rate</small></div>
+      <div className="summary"><span>Threshold minimum APR</span><strong>{thresholdPercent}%</strong><small>Stablecoin and savings stablecoin supply; Savings ETH supply with ETH borrow {cookbookSavingsEthMinimumAprPercent}%; Savings BTC supply with BTC borrow {cookbookSavingsBtcMinimumAprPercent}%</small></div>
     </section>
     {result && <section className="cookbook-assets" aria-label="Cookbook supplied assets">
       <h3>Supplied assets</h3>

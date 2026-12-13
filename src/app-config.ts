@@ -1,10 +1,20 @@
 import config from '../config/config.json' with { type: 'json' };
 
-export function parseAppConfig(value: unknown): { cookbook: { minimumAprPercent: number }; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number } } {
-  const percent = (value as { cookbook?: { minimumAprPercent?: unknown } } | null)?.cookbook?.minimumAprPercent;
+export interface CookbookConfig { minimumAprPercent: number; savingsEthMinimumAprPercent: number; savingsBtcMinimumAprPercent: number }
+const percentage = (value: unknown, key: keyof CookbookConfig): number => {
+  const percent = (value as { cookbook?: Record<string, unknown> } | null)?.cookbook?.[key];
   if (typeof percent !== 'number' || !Number.isFinite(percent) || percent < 0) {
-    throw new Error('config/config.json: cookbook.minimumAprPercent must be a finite, non-negative percentage.');
+    throw new Error(`config/config.json: cookbook.${key} must be a finite, non-negative percentage.`);
   }
+  return percent;
+};
+
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number } } {
+  const cookbook: CookbookConfig = {
+    minimumAprPercent: percentage(value, 'minimumAprPercent'),
+    savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
+    savingsBtcMinimumAprPercent: percentage(value, 'savingsBtcMinimumAprPercent'),
+  };
   const hours = (value as { uniswap?: { capitalValuationPeriodHours?: unknown } }).uniswap?.capitalValuationPeriodHours;
   if (typeof hours !== 'number' || !Number.isInteger(hours) || hours < 1 || hours > 720) {
     throw new Error('config/config.json: uniswap.capitalValuationPeriodHours must be an integer from 1 to 720 hours.');
@@ -13,11 +23,16 @@ export function parseAppConfig(value: unknown): { cookbook: { minimumAprPercent:
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook: { minimumAprPercent: percent }, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions } };
+  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions } };
 }
 
 export const appConfig = parseAppConfig(config);
+/** Stablecoin / Savings stablecoin supply (and, for now, every other position outside the two pegged rules). */
 export const cookbookMinimumAprPercent = appConfig.cookbook.minimumAprPercent;
+/** Savings ETH supply with ETH-pegged borrow. */
+export const cookbookSavingsEthMinimumAprPercent = appConfig.cookbook.savingsEthMinimumAprPercent;
+/** Savings BTC supply with BTC-pegged borrow. */
+export const cookbookSavingsBtcMinimumAprPercent = appConfig.cookbook.savingsBtcMinimumAprPercent;
 
 export const uniswapCapitalValuationPeriodHours = appConfig.uniswap.capitalValuationPeriodHours;
 

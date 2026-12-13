@@ -1,6 +1,8 @@
 {
   "cookbook": {
-    "minimumAprPercent": 14
+    "minimumAprPercent": 14,
+    "savingsEthMinimumAprPercent": 5,
+    "savingsBtcMinimumAprPercent": 4
   },
   "uniswap": {
     "capitalValuationPeriodHours": 12

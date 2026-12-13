@@ -1,4 +1,4 @@
-import { cookbookMinimumAprPercent } from './app-config';
+import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookbookSavingsEthMinimumAprPercent } from './app-config';
 import type { ChainName, Portfolio, Position } from './types';
 import { annualizedNplApr, positionMonthlyInterest } from './monthly-interest';
 import { isBadDebtPosition } from './risk-assessment';
@@ -7,14 +7,42 @@ import tokenMatches from '../config/token-matches.json' with { type: 'json' };
 
 // Only explicit configured chain/contract pairs establish cross-network identity.
 const configuredAssetGroups = new Map<string, string>();
+const configuredAssetClasses = new Map<string, { category: unknown; peg: unknown }>();
 for (const [group, contracts] of Object.entries(tokenMatches as Record<string, Record<string, unknown>>)) {
   for (const [network, chain] of Object.entries(networkNames)) {
     const contract = contracts[network];
-    if (typeof contract === 'string' && /^0x[\da-f]{40}$/i.test(contract)) configuredAssetGroups.set(`${chain}:${contract.toLowerCase()}`, group);
+    if (typeof contract === 'string' && /^0x[\da-f]{40}$/i.test(contract)) {
+      configuredAssetGroups.set(`${chain}:${contract.toLowerCase()}`, group);
+      configuredAssetClasses.set(`${chain}:${contract.toLowerCase()}`, { category: contracts._category, peg: contracts._peg });
+    }
   }
 }
+/** Stablecoin / Savings stablecoin threshold, also the fallback for positions outside the pegged rules. */
 export const COOKBOOK_MIN_APR = cookbookMinimumAprPercent / 100;
-const qualifies = (apr: number) => apr > COOKBOOK_MIN_APR + 1e-12;
+export const COOKBOOK_SAVINGS_ETH_MIN_APR = cookbookSavingsEthMinimumAprPercent / 100;
+export const COOKBOOK_SAVINGS_BTC_MIN_APR = cookbookSavingsBtcMinimumAprPercent / 100;
+export type CookbookAprRule = 'stablecoin' | 'savings-eth' | 'savings-btc' | 'other';
+/**
+ * Cookbook minimum APR by asset group, from exact configured chain/contract identities:
+ * - every supply asset Stablecoin or Savings stablecoin → `minimumAprPercent`;
+ * - every supply asset Savings ETH and every borrowed asset ETH or Savings ETH → `savingsEthMinimumAprPercent`;
+ * - every supply asset Savings BTC and every borrowed asset BTC or Savings BTC → `savingsBtcMinimumAprPercent`;
+ * - anything else (mixed, unconfigured, supply-only pegged) keeps `minimumAprPercent`.
+ * Supply assets are the collateral when any collateral is supplied, matching Cookbook grouping.
+ */
+export function cookbookAprRule(position: Pick<Position, 'assets'>, chain: ChainName): { rule: CookbookAprRule; minimumApr: number } {
+  const classOf = (address: string) => configuredAssetClasses.get(`${chain}:${address.toLowerCase()}`);
+  const collateralOnly = position.assets.some(a => a.collateral && finite(a.supplied) && a.supplied > 0);
+  const supplies = position.assets.filter(a => finite(a.supplied) && a.supplied > 0 && (!collateralOnly || a.collateral)).map(a => classOf(a.address));
+  const borrows = position.assets.filter(a => finite(a.borrowed) && a.borrowed > 0).map(a => classOf(a.address));
+  if (supplies.length && supplies.every(c => c?.category === 'Stablecoin' || c?.category === 'Savings stablecoin')) return { rule: 'stablecoin', minimumApr: COOKBOOK_MIN_APR };
+  const pegged = (supply: string, borrow: string) => supplies.length > 0 && borrows.length > 0 && supplies.every(c => c?.peg === supply) && borrows.every(c => c?.peg === borrow || c?.peg === supply);
+  if (pegged('Savings ETH', 'ETH')) return { rule: 'savings-eth', minimumApr: COOKBOOK_SAVINGS_ETH_MIN_APR };
+  if (pegged('Savings BTC', 'BTC')) return { rule: 'savings-btc', minimumApr: COOKBOOK_SAVINGS_BTC_MIN_APR };
+  return { rule: 'other', minimumApr: COOKBOOK_MIN_APR };
+}
+/** Position APR must be strictly above the minimum of its asset group. */
+export const qualifiesForCookbookApr = (apr: number, position: Pick<Position, 'assets'>, chain: ChainName) => apr > cookbookAprRule(position, chain).minimumApr + 1e-12;
 export interface CookbookPosition {
   snapshotAt: string; blockNumber?: string | null; apr: number; netValueUsd: number; monthlyNplUsd: number;
   verification: 'verified' | 'unavailable'; position: Position;
@@ -90,7 +118,7 @@ export function updateCookbook(file: CookbookFile, portfolio: Portfolio, options
       const apr = annualizedNplApr(monthly, net);
       if (position.assets.length && position.assets.every(a => a.supplied === 0 && a.borrowed === 0) || finite(net) && net <= 0) { positions.delete(id); continue; }
       if (!finite(apr) || !finite(monthly) || !finite(net)) continue;
-      if (!qualifies(apr)) { positions.delete(id); continue; }
+      if (!qualifiesForCookbookApr(apr, position, chain)) { positions.delete(id); continue; }
       positions.set(id, { snapshotAt: checkedAt, blockNumber: snapshot?.blockNumber ?? portfolio.blockNumber, apr, netValueUsd: net, monthlyNplUsd: monthly, verification: 'verified', position: structuredClone(position) });
     }
     if (complete) for (const id of positions.keys()) if (!seen.has(id)) positions.delete(id);
@@ -121,7 +149,7 @@ export function mergeCookbooks(a: CookbookFile, b: CookbookFile): CookbookFile {
   return filterCookbookHealth(out);
 }
 export function cookbookPositions(file: CookbookFile) {
-  return file.wallets.flatMap(w => w.scopes.flatMap(s => s.positions.filter(p => qualifies(p.apr) && hasCookbookEligibleHealth(p.position)).map(p => ({ ...p, address: w.address, protocolId: s.protocolId, protocolName: s.protocolName, chain: s.chain, checkedAt: s.checkedAt, blockNumber: p.blockNumber ?? s.blockNumber })))).sort((a, b) => b.apr - a.apr || b.netValueUsd - a.netValueUsd);
+  return file.wallets.flatMap(w => w.scopes.flatMap(s => s.positions.filter(p => qualifiesForCookbookApr(p.apr, p.position, s.chain) && hasCookbookEligibleHealth(p.position)).map(p => ({ ...p, address: w.address, protocolId: s.protocolId, protocolName: s.protocolName, chain: s.chain, checkedAt: s.checkedAt, blockNumber: p.blockNumber ?? s.blockNumber })))).sort((a, b) => b.apr - a.apr || b.netValueUsd - a.netValueUsd);
 }
 
 /** Group collateral/debt asset sets, using supplied assets when collateral is unavailable. */
