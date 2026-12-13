@@ -106,7 +106,7 @@ it('reads _peg metadata without treating it as a contract match', () => {
   expect(parseTokenRegistry(input).WRAPPED.peg).toBe('BTC');
   expect(parseTokenRegistry(input).WRAPPED.addresses).toEqual({ ethereum: first });
   expect(parseTokenMatches(input)).toEqual({ WRAPPED: { ethereum: first } });
-  for (const invalid of [1, null, 'btc', 'ETH', 'USD']) {
+  for (const invalid of [1, null, 'btc', 'eth', 'Savings ETH', 'USD']) {
     expect(() => parseTokenRegistry({ TOKEN: { ethereum: first, _peg: invalid } })).toThrow('_peg');
   }
 });
@@ -127,6 +127,18 @@ it('tags configured BTC-pegged groups by contract', () => {
   expect(configuredTokenRegistry.pumpBTC.addresses.bsc).toBe('0xf9c4ff105803a77ecb5dae300871ad76c2794fa4');
   for (const name of ['EBTC', 'wsBTCD', 'wsBTCD#ethereum-ec1c5a04']) expect(configuredTokenRegistry[name].peg).toBeUndefined();
   expect(parseTokenRegistry({ VAULT: { _peg: 'Savings BTC', ethereum: first } }).VAULT.peg).toBe('Savings BTC');
+});
+
+it('tags configured ETH-pegged groups by contract, including stETH on every Lido deployment', () => {
+  const eth = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'ETH').map(([name]) => name).sort();
+  expect(eth).toEqual(['ETH', 'OETH', 'WETH', 'avETH', 'stETH', 'superOETHb'].sort());
+  expect(configuredTokenRegistry.stETH).toMatchObject({ category: 'Other', addresses: {
+    ethereum: '0xae7ab96520de3a18e5e111b5eaab095312d7fe84', optimism: '0x76a50b8c7349ccddb7578c6627e79b5d99d24138',
+    unichain: '0x81f2508aac59757ef7425ddc9717ab5c2aa0a84f', soneium: '0x0ce031aed457c870d74914ecaa7971dd3176cdaf' } });
+  expect(configuredTokenRegistry.stETH.priceOracles?.[0]).toMatchObject({ network: 'ethereum', feedPath: 'steth-usd', quoteAsset: 'USD' });
+  // wstETH rises against ETH, so it is not tagged as 1:1 ETH.
+  expect(configuredTokenRegistry.wstETH.peg).toBeUndefined();
+  expect(parseTokenRegistry({ WRAPPED: { _peg: 'ETH', ethereum: first } }).WRAPPED.peg).toBe('ETH');
 });
 
 it('validates BTC peg metadata without treating it as an address or making distinct BTC wrappers equivalent', () => {
