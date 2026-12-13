@@ -39,7 +39,7 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
   return result;
 }
 export const isSavingsAsset = (token?: RegistryToken) =>
-  token?.category === 'Savings stablecoin' || (token?.peg === 'Savings BTC' && !!token.intrinsicOracles?.length);
+  token?.category === 'Savings stablecoin' || ((token?.peg === 'Savings BTC' || token?.peg === 'Savings ETH') && !!token.intrinsicOracles?.length);
 export const configuredTokenRegistry = parseTokenRegistry(JSON.parse(readFileSync(new URL('../config/token-matches.json', import.meta.url), 'utf8')));
 const savingsByContract = new Map<string, string>();
 export const configuredSavingsGroup = (network: NetworkId, address: string) =>

@@ -44,7 +44,8 @@ it('registers the nine Avant tokens in the requested categories, with canonical 
   expect(sav.token).not.toBe(configuredTokenRegistry.savUSD.addresses.ethereum);
   expect(savingsGroup('base', '0xa6EF20FE18CD529cA15A8a53A29D1832B1F848ff')).toBe('savUSD');
   expect(savingsGroup('ethereum', '0xF424a63E4aC41b1faC5074Ccc24c7E5048fcA25D')).toBe('avUSDx');
-  expect(savingsGroup('ethereum', configuredTokenRegistry.savETH.addresses.ethereum!)).toBeUndefined();
+  expect(savingsGroup('ethereum', configuredTokenRegistry.savETH.addresses.ethereum!)).toBe('savETH');
+  expect(savingsGroup('ethereum', configuredTokenRegistry.avETH.addresses.ethereum!)).toBeUndefined();
   expect(networkOrder).toContain('avalanche');
 });
 it('calculates bridged savUSD APR from the canonical Avalanche vault, not from bridged token supply', async () => {
@@ -75,7 +76,7 @@ it('validates Avant source fields and prevents their use as unchecked generic Ch
     expect(() => parseTokenRegistry({ TOKEN: { ...group, _intrinsicOracles: [{ ...source, ...change }] } })).toThrow();
   }
   const f = fixture();
-  return expect(readAvantPriceStorage(f.client, { ...source, network: 'ethereum' }, { number: END, timestamp: NOW })).rejects.toThrow();
+  return expect(readAvantPriceStorage(f.client, { ...source, network: 'base' }, { number: END, timestamp: NOW })).rejects.toThrow();
 });
 it('links both savings sources to Avalanche explorers before any quote is loaded', () => {
   for (const id of ['savUSD', 'avUSDx']) expect(savingsRateLink(savingsCatalogAssets.find(a => a.id === id)!)?.url).toMatch(/^https:\/\/snowtrace.io\/address\/0x/);
