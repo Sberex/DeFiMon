@@ -7,6 +7,7 @@ import {
   strategyBorrowChoices,
   groupedStrategyMarkets,
 } from './leveraged-strategies';
+import { btcAssetChoices, type BtcMarketsQuery } from './btc-markets';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { apiUrl } from './api';
 import {
@@ -18,6 +19,10 @@ import {
 } from './market-discovery';
 import { networkNames, networkExplorers } from './networks';
 import type { NetworkId } from './types';
+const queryLabel = (value: string | string[] | null) =>
+  Array.isArray(value)
+    ? value.length ? value.join(', ') : 'Any BTC or Savings BTC asset'
+    : (value ?? 'Any asset');
 const percent = (value: number | null | undefined) =>
   value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
 const quantity = (value: number) =>
@@ -33,19 +38,25 @@ function AssetPicker({
   value,
   onChange,
   choices = discoveryTokenChoices,
+  selected,
+  onSelect,
 }: {
   choices?: { id: string; category: string; label?: string; symbol?: string; expiry?: string }[];
   label: string;
-  value: string | null | undefined;
-  onChange: (value: string | null | undefined) => void;
+  value?: string | null | undefined;
+  onChange?: (value: string | null | undefined) => void;
+  /** Several assets mode: the chosen list (empty = Any asset). */
+  selected?: string[];
+  onSelect?: (ids: string[]) => void;
 }) {
+  const multi = selected !== undefined;
   const id = useId(),
-    [text, setText] = useState(value ?? 'Any asset'),
+    [text, setText] = useState(multi ? '' : (value ?? 'Any asset')),
     [open, setOpen] = useState(false),
     [active, setActive] = useState(0);
   const choicesFor = (text: string) =>
     choices.filter((t) =>
-      (!t.expiry || Date.parse(t.expiry)>Date.now()) && [t.label ?? t.id,t.symbol ?? '',t.id].some(s=>s.toLowerCase().startsWith(text.trim().toLowerCase())),
+      !selected?.includes(t.id) && (!t.expiry || Date.parse(t.expiry)>Date.now()) && [t.label ?? t.id,t.symbol ?? '',t.id].some(s=>s.toLowerCase().startsWith(text.trim().toLowerCase())),
     );
   const matches = choicesFor(text.toLowerCase() === 'any asset' ? '' : text),
     visible = matches.slice(0, 50);
@@ -53,9 +64,18 @@ function AssetPicker({
     { id: null as string | null, category: 'All assets', label:'Any asset' },
     ...visible,
   ];
+  const exact = (next: string) =>
+    choices.find(
+      (t) => (!t.expiry || Date.parse(t.expiry)>Date.now()) && [t.id,t.label].some(s=>s?.toLowerCase()===next.trim().toLowerCase()),
+    )?.id;
   function choose(id: string | null) {
-    setText(choices.find(t=>t.id===id)?.label ?? id ?? 'Any asset');
-    onChange(id);
+    if (multi) {
+      setText('');
+      onSelect?.(id === null ? [] : selected.includes(id) ? selected : [...selected, id]);
+    } else {
+      setText(choices.find(t=>t.id===id)?.label ?? id ?? 'Any asset');
+      onChange?.(id);
+    }
     setOpen(false);
     setActive(0);
   }
@@ -75,27 +95,35 @@ function AssetPicker({
         }
         value={text}
         autoComplete="off"
-        placeholder="Start typing a token name"
+        placeholder={multi ? (selected.length ? 'Add another asset' : 'Any asset') : 'Start typing a token name'}
         onFocus={(e) => {
           e.currentTarget.select();
           setOpen(true);
           setActive(0);
         }}
-        onBlur={() => setOpen(false)}
+        onBlur={() => {
+          setOpen(false);
+          if (multi) {
+            const typed = exact(text);
+            if (typed && !selected.includes(typed)) onSelect?.([...selected, typed]);
+            setText('');
+          }
+        }}
         onChange={(e) => {
           const next = e.target.value;
           setText(next);
           setOpen(true);
           setActive(choicesFor(next).length ? 1 : 0);
-          onChange(
-            next.trim().toLowerCase() === 'any asset'
-              ? null
-              : choices.find(
-                  (t) => (!t.expiry || Date.parse(t.expiry)>Date.now()) && [t.id,t.label].some(s=>s?.toLowerCase()===next.trim().toLowerCase()),
-                )?.id,
-          );
+          if (!multi)
+            onChange?.(
+              next.trim().toLowerCase() === 'any asset' ? null : exact(next),
+            );
         }}
         onKeyDown={(e) => {
+          if (multi && e.key === 'Backspace' && !text && selected.length) {
+            onSelect?.(selected.slice(0, -1));
+            return;
+          }
           if (e.key === 'Escape') {
             setOpen(false);
             return;
@@ -148,7 +176,28 @@ function AssetPicker({
           )}
         </div>
       )}
-      {value === undefined && (
+      {multi && selected.length > 0 && (
+        <ul className="discovery-picked" aria-label={`${label} chosen assets`}>
+          {selected.map((asset) => (
+            <li key={asset}>
+              {choices.find((t) => t.id === asset)?.label ?? asset}
+              <button
+                type="button"
+                aria-label={`Remove ${asset}`}
+                onClick={() => onSelect?.(selected.filter((a) => a !== asset))}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {multi && !selected.length && (
+        <small className="discovery-picker-help discovery-picker-note">
+          Any asset includes every BTC and Savings BTC asset. Add one or more assets to narrow the search.
+        </small>
+      )}
+      {!multi && value === undefined && (
         <small className="discovery-picker-help">
           Choose a configured token or Any asset.
         </small>
@@ -189,11 +238,15 @@ function AssetCell({
     </>
   );
 }
-function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: boolean; renderPosition?: BorrowerPositionRenderer }) {
+const BTC_TITLE = 'BTC Pegged Assets Markets Search';
+function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { strategy?: boolean; btc?: boolean; renderPosition?: BorrowerPositionRenderer }) {
   const borrowers = useStrategyBorrowers();
+  const title = btc ? BTC_TITLE : strategy ? 'Leveraged Borrowing Strategy Search' : 'Market Discovery';
   const [supply, setSupply] = useState<string | null | undefined>(null),
     [borrow, setBorrow] = useState<string | null | undefined>(null),
-    [result, setResult] = useState<DiscoveryResult | null>(null),
+    [btcSupply, setBtcSupply] = useState<string[]>([]),
+    [btcBorrow, setBtcBorrow] = useState<string[]>([]),
+    [result, setResult] = useState<(Omit<DiscoveryResult, 'query'> & { query: DiscoveryResult['query'] | BtcMarketsQuery }) | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [visibleCounts, setVisibleCounts] = useState<Record<string, number>>(
@@ -226,12 +279,12 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
     try {
       const response = await fetch(
         apiUrl(
-          strategy ? '/api/leveraged-strategies' : '/api/market-discovery',
+          btc ? '/api/btc-markets' : strategy ? '/api/leveraged-strategies' : '/api/market-discovery',
         ),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ supply, borrow }),
+          body: JSON.stringify(btc ? { supply: btcSupply, borrow: btcBorrow } : { supply, borrow }),
           signal: controller.signal,
         },
       );
@@ -530,20 +583,24 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
   return (
     <section
       className="market-discovery"
-      aria-label={
-        strategy ? 'Leveraged Borrowing Strategy Search' : 'Market Discovery'
-      }
+      aria-label={title}
     >
       <div className="section-label">
-        <h2>
-          {strategy
-            ? 'Leveraged Borrowing Strategy Search'
-            : 'Market Discovery'}
-        </h2>
+        <h2>{title}</h2>
         <span>Ethereum · Plasma · Arbitrum · Base · Binance Smart Chain · Arc · Monad</span>
       </div>
       <p className="recommendations-intro">
-        {strategy ? (
+        {btc ? (
+          <>
+            Find lending markets where both the supplied and the borrowed asset are pegged to
+            BTC. Both fields accept only assets tagged BTC (wrapped, bridged or staked BTC that
+            redeems 1:1) or Savings BTC (yield-bearing BTC vault shares) in the token configuration.
+            Add one or more assets to each field: a market is shown when it supplies one of the
+            chosen supply assets and borrows one of the chosen borrow assets. Any asset includes
+            every BTC and Savings BTC asset on that side. Assets are matched by contract on each
+            network; the peg tag never sets a price, so values still come from verified oracles.
+          </>
+        ) : strategy ? (
           <>
             Find Stablecoin, Savings stablecoin or active Pendle PT collateral with verified total
             supply APR above effective Stablecoin borrow APR. Target health factor: 1.02 or higher.
@@ -567,6 +624,12 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
       </p>
       {strategy && pendleChoicesError && <p className="notice">{pendleChoicesError}</p>}
       <form className="market-discovery-search" onSubmit={search}>
+        {btc ? (
+          <>
+            <AssetPicker label="Supply asset" choices={btcAssetChoices} selected={btcSupply} onSelect={setBtcSupply} />
+            <AssetPicker label="Borrow asset" choices={btcAssetChoices} selected={btcBorrow} onSelect={setBtcBorrow} />
+          </>
+        ) : (<>
         <AssetPicker
           label="Supply asset"
           value={supply}
@@ -579,6 +642,7 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
           onChange={setBorrow}
           choices={strategy ? strategyBorrowChoices : undefined}
         />
+        </>)}
         <button
           type="submit"
           disabled={busy || supply === undefined || borrow === undefined}
@@ -603,8 +667,8 @@ function DiscoverySearch({ strategy = false, renderPosition }: { strategy?: bool
           <div className="discovery-results-summary">
             <h3>{count} markets found</h3>
             <p>
-              Supply: {result.query.supply ?? 'Any asset'} · Borrow:{' '}
-              {result.query.borrow ?? 'Any asset'}
+              Supply: {queryLabel(result.query.supply)} · Borrow:{' '}
+              {queryLabel(result.query.borrow)}
             </p>
             <p>
               Snapshot: {new Date(result.checkedAt).toLocaleString()} · Sorted
@@ -682,6 +746,7 @@ export function MarketDiscovery({renderPosition}: {renderPosition?: BorrowerPosi
     <>
       <DiscoverySearch />
       <DiscoverySearch strategy renderPosition={renderPosition} />
+      <DiscoverySearch btc />
     </>
   );
 }
