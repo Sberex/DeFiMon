@@ -64,3 +64,15 @@ it('keeps markets whose supplied and borrowed contracts are among the chosen ass
   expect(ids({ supply: ['cbBTC'], borrow: ['LBTC'] })).toEqual(['cbbtc-lbtc-base']);
   expect(ids({ supply: ['tBTC'], borrow: [] })).toEqual([]);
 });
+
+it('filters several chosen discovery assets by contract, including registry Pendle PTs', async () => {
+  const { filterDiscoveryList } = await import('../server/market-discovery');
+  const pt = { id: 'pendle-pt:1:0x1111111111111111111111111111111111111111', label: 'PT-TEST', category: 'Pendle PT' as const, network: 'ethereum' as const, chainId: 1, address: '0x1111111111111111111111111111111111111111', symbol: 'PT-TEST', expiry: '2031-01-01T00:00:00.000Z' };
+  const ptAsset = { address: pt.address, name: 'PT-TEST', category: 'Other' as const };
+  const markets = [pair('pt-usdc', ptAsset, USDC), pair('wbtc-usdc', WBTC, USDC), pair('lbtc-usdc', LBTC, USDC), pair('pt-deposit', ptAsset, null)];
+  const ids = (supply: string[], borrow: string[]) => filterDiscoveryList(markets, { supply, borrow }, [pt]).map((m) => m.market);
+  expect(ids([pt.id, 'WBTC'], [])).toEqual(['pt-usdc', 'wbtc-usdc', 'pt-deposit']);
+  expect(ids([pt.id, 'WBTC'], ['USDC', 'USDT'])).toEqual(['pt-usdc', 'wbtc-usdc']);
+  // A single asset per side was already narrowed by the discovery run, so it is not re-filtered.
+  expect(ids(['WBTC'], [])).toHaveLength(4);
+});

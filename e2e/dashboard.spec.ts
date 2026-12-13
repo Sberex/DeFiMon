@@ -2396,16 +2396,19 @@ test('Market Discovery searches configured prefixes without a wallet and groups 
  await expect(section.getByRole('option').filter({hasText:/^sUSDai/})).toBeVisible();await section.getByRole('option').filter({hasText:/^sUSDai/}).click();
  await section.getByRole('combobox',{name:'Borrow asset',exact:true}).fill('USDC');await section.getByRole('option',{name:'USDC Stablecoin',exact:true}).click();
  await section.getByRole('button',{name:'Search',exact:true}).click();
- await expect(section.getByRole('heading',{name:'5 markets found'})).toBeVisible();expect(requests[0]).toEqual({supply:'sUSDai',borrow:'USDC'});
+ await expect(section.getByRole('heading',{name:'5 markets found'})).toBeVisible();expect(requests[0]).toEqual({supply:['sUSDai'],borrow:['USDC']});
  await expect(section.locator('.discovery-chain>h3')).toHaveText(['Ethereum (3)','Arbitrum (1)','Base (1)']);
  const eth=section.getByRole('region',{name:'Discovered markets on Ethereum',exact:true});
  await expect(eth.locator('tbody tr td:nth-child(6) strong')).toHaveText(['300 USDC','100 USDC','500 USDC']);
  await expect(eth.locator('tbody tr').first().getByRole('link',{name:/Morpho · sUSDai/})).toHaveAttribute('href',`https://app.morpho.org/ethereum/market/0x${'2'.repeat(64)}`);
  await expect(eth.locator('tbody tr').first()).toContainText(supply);await expect(eth.locator('tbody tr').first()).toContainText('Savings stablecoin');await expect(eth.locator('tbody tr').first()).toContainText('8.00%');
  await expect(section.getByText('Some sources could not be fully checked.',{exact:false})).toBeVisible();
- await section.getByRole('combobox',{name:'Borrow asset',exact:true}).fill('any');await section.getByRole('option',{name:'Any asset All assets',exact:true}).click();
- await section.getByRole('button',{name:'Search',exact:true}).click();await expect.poll(()=>requests.length).toBe(2);expect(requests[1]).toEqual({supply:'sUSDai',borrow:null});
- await section.getByRole('combobox',{name:'Supply asset',exact:true}).fill('not-a-token');await expect(section.getByRole('button',{name:'Search',exact:true})).toBeDisabled();
+ await section.getByRole('combobox',{name:'Borrow asset',exact:true}).focus();await section.getByRole('option',{name:'Any asset All assets',exact:true}).click();
+ await expect(section.getByRole('list',{name:'Borrow asset chosen assets',exact:true})).toHaveCount(0);
+ await section.getByRole('button',{name:'Search',exact:true}).click();await expect.poll(()=>requests.length).toBe(2);expect(requests[1]).toEqual({supply:['sUSDai'],borrow:[]});
+ // Text that names no configured token is discarded instead of being searched.
+ await section.getByRole('combobox',{name:'Supply asset',exact:true}).fill('not-a-token');await section.getByRole('combobox',{name:'Supply asset',exact:true}).blur();
+ await expect(section.getByRole('combobox',{name:'Supply asset',exact:true})).toHaveValue('');await expect(section.getByRole('list',{name:'Supply asset chosen assets',exact:true}).getByRole('listitem')).toHaveText(['sUSDai×']);
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
@@ -2418,10 +2421,10 @@ test('Market Discovery supports both Any filters, keyboard selection, large resu
   return route.fulfill({json:{query,checkedAt:'2026-11-26T17:00:00Z',markets,coverage:[],messages:[]}});
  });
  await page.goto('/');await navigate(page, 'Market Discovery');const section=page.getByRole('region',{name:'Market Discovery',exact:true});
- await section.getByRole('button',{name:'Search',exact:true}).click();await expect(section.getByRole('heading',{name:'54 markets found'})).toBeVisible();expect(requests[0]).toEqual({supply:null,borrow:null});
+ await section.getByRole('button',{name:'Search',exact:true}).click();await expect(section.getByRole('heading',{name:'54 markets found'})).toBeVisible();expect(requests[0]).toEqual({supply:[],borrow:[]});
  await expect(section.locator('tbody tr')).toHaveCount(50);await section.getByRole('button',{name:/Show more markets/}).click();await expect(section.locator('tbody tr')).toHaveCount(54);await expect(section.getByRole('button',{name:/Show more markets/})).toHaveCount(0);
- await section.getByRole('combobox',{name:'Supply asset',exact:true}).fill('sUsDa');await section.getByRole('combobox',{name:'Supply asset',exact:true}).press('Enter');await expect(section.getByRole('combobox',{name:'Supply asset',exact:true})).toHaveValue('sUSDai');
- fail=true;await section.getByRole('button',{name:'Search',exact:true}).click();await expect(section.getByRole('alert')).toHaveText('Market discovery is unavailable. Please retry.');expect(requests[1]).toEqual({supply:'sUSDai',borrow:null});
+ await section.getByRole('combobox',{name:'Supply asset',exact:true}).fill('sUsDa');await section.getByRole('combobox',{name:'Supply asset',exact:true}).press('Enter');await expect(section.getByRole('combobox',{name:'Supply asset',exact:true})).toHaveValue('');await expect(section.getByRole('list',{name:'Supply asset chosen assets',exact:true}).getByRole('listitem')).toHaveText(['sUSDai×']);
+ fail=true;await section.getByRole('button',{name:'Search',exact:true}).click();await expect(section.getByRole('alert')).toHaveText('Market discovery is unavailable. Please retry.');expect(requests[1]).toEqual({supply:['sUSDai'],borrow:[]});
  fail=false;await section.getByRole('button',{name:'Search',exact:true}).click();await expect(section.getByRole('heading',{name:'54 markets found'})).toBeVisible();await expect(section.getByRole('alert')).toHaveCount(0);
 });
 
@@ -2478,17 +2481,22 @@ test('Leveraged Borrowing Strategy Search restricts token choices, models HF 1.0
   await borrow.fill('USDC'); await strategy.getByRole('option',{name:'USDC Stablecoin',exact:true}).click();
   await strategy.getByRole('button',{name:'Search',exact:true}).click();
   await expect(strategy.getByRole('heading',{name:'2 markets found',exact:true})).toBeVisible();
-  expect(requests[0]).toEqual({supply:'sUSDai',borrow:'USDC'});
+  expect(requests[0]).toEqual({supply:['sUSDai'],borrow:['USDC']});
   const rows = strategy.locator('tbody tr');
   await expect(rows).toHaveCount(2); await expect(rows.nth(0)).toContainText('high');
   await expect(rows.nth(0).locator('td').last()).toContainText('40.25%');
   await expect(rows.nth(1).locator('td').last()).toContainText('29.50%');
   await expect(strategy.getByRole('columnheader',{name:'APR ↓',exact:true})).toHaveAttribute('aria-sort','descending');
   await expect(ordinary.locator('tbody tr')).toHaveCount(0);
-  await supply.fill('any'); await strategy.getByRole('option',{name:'Any asset All assets',exact:true}).click();
-  await borrow.fill('any'); await strategy.getByRole('option',{name:'Any asset All assets',exact:true}).click();
+  // Several assets per field; Any asset clears a field.
+  await supply.fill('USDC'); await strategy.getByRole('option',{name:'USDC Stablecoin',exact:true}).click();
+  await expect(strategy.getByRole('list',{name:'Supply asset chosen assets',exact:true}).getByRole('listitem')).toHaveText(['sUSDai×','USDC×']);
   await strategy.getByRole('button',{name:'Search',exact:true}).click();
-  await expect.poll(() => requests.length).toBe(2); expect(requests[1]).toEqual({supply:null,borrow:null});
+  await expect.poll(() => requests.length).toBe(2); expect(requests[1]).toEqual({supply:['sUSDai','USDC'],borrow:['USDC']});
+  await supply.focus(); await strategy.getByRole('option',{name:'Any asset All assets',exact:true}).click();
+  await strategy.getByRole('button',{name:'Remove USDC',exact:true}).click();
+  await strategy.getByRole('button',{name:'Search',exact:true}).click();
+  await expect.poll(() => requests.length).toBe(3); expect(requests[2]).toEqual({supply:[],borrow:[]});
   await page.setViewportSize({width:390,height:844}); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -2817,7 +2825,7 @@ test('Leveraged search accepts USDe Stablecoin collateral and ranks Merkl-funded
  const usde={address:'0x4c9edd5852cd905f086c759e8383e09bff1e68b3',name:'USDe',category:'Stablecoin' as const,intrinsicApr:0};
  const markets=[strategyMarket({protocol:'Aave v4',market:'0xba1b3d55d249692b669a164024a838309b7508af',supplyAsset:usde,borrowAsset:{address:'0xdac17f958d2ee523a2206206994597c13d831ec7',name:'USDT',category:'Stablecoin'},supplyApr:.0000153,totalSupplyApr:.0525153,borrowApr:.0356,lltv:.93,merklSupplyApr:.0525,merklPrograms:[{id:'5823100896258797331',name:'Lend USDe on Aave V4',side:'supply',apr:.0525,url:'https://app.merkl.xyz/opportunities/5823100896258797331',note:'Requires health factor at or below 2.',endAt:'2026-12-10T00:00:00Z',maximumHealthFactor:2}]})];
  markets.push({...markets[0],borrowAsset:{address:'0xcacd6fd266af91b8aed52accc382b4e165586e29',name:'frxUSD',category:'Stablecoin'},borrowApr:.0423});
- await page.route('**/api/leveraged-strategies',route=>{expect(route.request().postDataJSON()).toEqual({supply:'USDe',borrow:null});return route.fulfill({json:{query:{supply:'USDe',borrow:null},checkedAt:new Date().toISOString(),coverage:[],messages:[],markets}})});
+ await page.route('**/api/leveraged-strategies',route=>{expect(route.request().postDataJSON()).toEqual({supply:['USDe'],borrow:[]});return route.fulfill({json:{query:{supply:['USDe'],borrow:[]},checkedAt:new Date().toISOString(),coverage:[],messages:[],markets}})});
  await page.goto('/');await navigate(page, 'Market Discovery');
  const section=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true});
  await section.getByRole('combobox',{name:'Supply asset',exact:true}).fill('USD');
@@ -2978,9 +2986,9 @@ test('Pendle PT strategy selector uses registry identities, excludes expired tok
  await page.route('**/api/leveraged-strategies',r=>{const query=r.request().postDataJSON();requests.push(query);return r.fulfill({json:{query,checkedAt:new Date().toISOString(),coverage:[],messages:[],markets:[strategyMarket({supplyAsset:{address,name:'PT-TEST',category:'Other',intrinsicApr:.1,pendlePt:{id:choice.id,chainId:1,expiry:choice.expiry}},supplyApr:.01,totalSupplyApr:.11})]}});});
  await page.goto('/');await navigate(page, 'Market Discovery');const section=page.getByRole('region',{name:'Leveraged Borrowing Strategy Search',exact:true}),input=section.getByRole('combobox',{name:'Supply asset',exact:true});
  await input.fill('PT-');await expect(section.getByRole('option').filter({hasText:'PT-TEST'})).toHaveCount(2);await expect(section.getByRole('option').filter({hasText:'PT-EXPIRED'})).toHaveCount(0);
- await section.getByRole('option').filter({hasText:choice.label}).click();await expect(input).toHaveValue(choice.label);
+ await section.getByRole('option').filter({hasText:choice.label}).click();await expect(input).toHaveValue('');await expect(section.getByRole('list',{name:'Supply asset chosen assets',exact:true}).getByRole('listitem')).toHaveText([`${choice.label}×`]);
  const borrow=section.getByRole('combobox',{name:'Borrow asset',exact:true});await borrow.fill('USDC');await section.getByRole('option',{name:'USDC Stablecoin',exact:true}).click();await section.getByRole('button',{name:'Search',exact:true}).click();
- await expect(section.locator('tbody tr')).toHaveCount(1);expect(requests[0]).toEqual({supply:choice.id,borrow:'USDC'});await expect(section.locator('tbody tr')).toContainText('Pendle PT Implied APY (APR equivalent): 10.00%');
+ await expect(section.locator('tbody tr')).toHaveCount(1);expect(requests[0]).toEqual({supply:[choice.id],borrow:['USDC']});await expect(section.locator('tbody tr')).toContainText('Pendle PT Implied APY (APR equivalent): 10.00%');
 });
 
 test('collapses only checked empty Merkl networks and keeps small rewards and incomplete checks visible',async({page})=>{

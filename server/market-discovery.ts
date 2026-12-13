@@ -560,3 +560,62 @@ export function createMarketDiscovery(
   };
 }
 export const discoverMarkets = createMarketDiscovery();
+/** Several assets per side: `[]` means Any asset. The legacy single form (`"ID"` or `null`) is still accepted. */
+export interface DiscoveryListQuery {
+  supply: string[];
+  borrow: string[];
+}
+export const MAX_DISCOVERY_ASSETS = 20;
+export function parseDiscoveryListQuery(
+  value: unknown,
+  validate: (query: DiscoveryQuery) => void,
+): DiscoveryListQuery {
+  const invalid = () => Error('Choose configured Supply assets and Borrow assets, or Any asset.');
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid();
+  const keys = Object.keys(value);
+  if (keys.length !== 2 || keys.some((k) => k !== 'supply' && k !== 'borrow')) throw invalid();
+  const list = (v: unknown): string[] => {
+    if (v === null) return [];
+    if (typeof v === 'string') return [v];
+    if (!Array.isArray(v) || v.length > MAX_DISCOVERY_ASSETS || v.some((id) => typeof id !== 'string') || new Set(v).size !== v.length) throw invalid();
+    return [...(v as string[])].sort();
+  };
+  const q = value as Record<string, unknown>,
+    supply = list(q.supply),
+    borrow = list(q.borrow);
+  for (const id of supply) validate({ supply: id, borrow: null });
+  for (const id of borrow) validate({ supply: null, borrow: id });
+  return { supply, borrow };
+}
+/** The shared discovery run: one chosen asset narrows the reads; several leave the side open and are filtered afterwards. */
+export function singleDiscoveryQuery(query: DiscoveryListQuery): DiscoveryQuery {
+  return {
+    supply: query.supply.length === 1 ? query.supply[0] : null,
+    borrow: query.borrow.length === 1 ? query.borrow[0] : null,
+  };
+}
+/** Keep markets whose supplied contract is one of the chosen supply assets and whose borrowed contract is one of the chosen borrow assets, per network. */
+export function filterDiscoveryList(
+  markets: DiscoveryMarket[],
+  query: DiscoveryListQuery,
+  pendleAssets: PendlePtStrategyAsset[] = [],
+): DiscoveryMarket[] {
+  const contracts = (ids: string[]) =>
+    new Set(
+      ids.flatMap((id) => {
+        const pt = pendleAssets.filter((a) => a.id === id);
+        if (pt.length) return pt.map((a) => `${a.network}:${a.address.toLowerCase()}`);
+        const addresses = configuredTokenRegistry[id]?.addresses ?? {};
+        return Object.entries(addresses).flatMap(([network, address]) =>
+          typeof address === 'string' ? [`${network}:${address.toLowerCase()}`] : [],
+        );
+      }),
+    );
+  const supply = query.supply.length > 1 ? contracts(query.supply) : null,
+    borrow = query.borrow.length > 1 ? contracts(query.borrow) : null;
+  return markets.filter(
+    (m) =>
+      (!supply || supply.has(`${m.network}:${m.supplyAsset.address.toLowerCase()}`)) &&
+      (!borrow || (!!m.borrowAsset && borrow.has(`${m.network}:${m.borrowAsset.address.toLowerCase()}`))),
+  );
+}
