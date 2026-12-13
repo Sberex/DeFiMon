@@ -2716,7 +2716,7 @@ test('Savings stablecoins lists every configured asset without a wallet and link
   const group=decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-1)!);checked.add(group);const asset=savingsCatalogAssets.find(a=>a.id===group)!,source=asset.sources[0];
   return route.fulfill({json:{group,checkedAt:new Date().toISOString(),quote:{apr:group==='sUSDai'?.08:group==='sUSDat'?-.02:.04,estimated:true,note:'Verified 30-day intrinsic rate',source:{chain:rateNetworkNames[source.network],oracle:'0x1111111111111111111111111111111111111111',kind:'chainlink',label:'Verified rate oracle',windowDays:30}}}});
  });
- await page.goto('/');const nav=page.getByRole('group',{name:'Research',exact:true});for(const [index,name] of ['Recommendations','Market Discovery','Cookbook','Savings stablecoins'].entries())await expect(nav.getByRole('button').nth(index)).toHaveAccessibleName(name);await navigate(page, 'Savings stablecoins');
+ await page.goto('/');const nav=page.getByRole('group',{name:'Research',exact:true});for(const [index,name] of ['Recommendations','Market Discovery','Cookbook','Savings stablecoins','Pegged assets'].entries())await expect(nav.getByRole('button').nth(index)).toHaveAccessibleName(name);await navigate(page, 'Savings stablecoins');
  const section=page.getByRole('region',{name:'Savings stablecoins',exact:true});await expect(section.locator('tbody > tr')).toHaveCount(savingsCatalogAssets.length);const susdai=section.locator('[data-asset-id="sUSDai"]');await expect(susdai).toContainText('≈ 8.00%');await expect(susdai.locator('td').nth(1).getByRole('link')).toHaveAttribute('href','https://pharos.watch/stablecoin/susdai-usd-ai/');await expect(susdai.locator('td').nth(1)).toContainText('D');await expect(susdai.locator('td').nth(3).getByRole('link')).toHaveAttribute('href','https://etherscan.io/address/0x1111111111111111111111111111111111111111#readContract');
  for(const id of ['savUSD','avUSDx']){const row=section.locator(`[data-asset-id="${id}"]`);await expect(row).toContainText('≈ 4.00%');await expect(row.locator('td').nth(3).getByRole('link')).toHaveAttribute('href','https://snowtrace.io/address/0x1111111111111111111111111111111111111111#readContract');}
  await expect(section.locator('[data-asset-id="sUSDat"]')).toContainText('≈ -2.00%');const missing=savingsCatalogAssets.find(a=>a.sources.length===0)!;await expect(section.locator(`[data-asset-id="${missing.id}"]`)).toContainText('Unavailable');expect(checked.has(missing.id)).toBe(false);expect(wallets).toBe(0);
@@ -2736,6 +2736,32 @@ test('Savings stablecoin rate failures stay unavailable, preserve source links a
   const group=decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-1)!);if(group==='sUSDai'&&fail)return route.fulfill({status:503,json:{error:'Unavailable'}});const source=savingsCatalogAssets.find(a=>a.id===group)!.sources[0];return route.fulfill({json:{group,checkedAt:new Date().toISOString(),quote:{apr:.08,note:'Verified intrinsic APR',source:{chain:rateNetworkNames[source.network],oracle:source.address,kind:'chainlink'}}}});
  });
  await page.goto('/');await navigate(page, 'Savings stablecoins');const section=page.getByRole('region',{name:'Savings stablecoins',exact:true}),row=section.locator('[data-asset-id="sUSDai"]');await expect(row).toContainText('Unavailable');await expect(row.locator('td').nth(3).getByRole('link')).toHaveAttribute('href',/etherscan.io\/address\/0x/);await expect(section.getByRole('button',{name:'Refresh APRs',exact:true})).toBeEnabled();fail=false;await section.getByRole('button',{name:'Refresh APRs',exact:true}).click();await expect(row).toContainText('≈ 8.00%');
+});
+
+test('Pegged assets lists Savings ETH then Savings BTC with networks, 30-day intrinsic APR and sources, without Safety Score',async({page})=>{
+ const {peggedCatalogAssets}=await import('../src/pegged-catalog');const {rateNetworkNames}=await import('../src/networks');let wallets=0;const checked=new Set<string>();let fail=true;
+ await page.route('**/api/portfolio/*',route=>{wallets++;return route.abort()});
+ await page.route('**/api/pegged-assets/*',route=>{
+  const group=decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-1)!);checked.add(group);const asset=peggedCatalogAssets.find(a=>a.id===group)!;
+  if(group==='rETH'&&fail)return route.fulfill({status:503,json:{error:'Unavailable'}});
+  if(asset.lido)return route.fulfill({json:{group,checkedAt:new Date().toISOString(),quote:{apr:.027,estimated:true,note:'Lido seven-day APR',source:{chain:'Ethereum',oracle:'',kind:'lido',url:'https://lido.fi/',label:'Lido stETH/wstETH staking APR (7-day average)',windowDays:7}}}});
+  const source=asset.sources[0];return route.fulfill({json:{group,checkedAt:new Date().toISOString(),quote:{apr:group==='weETH'?.031:group==='yoBTC'?.05:.02,estimated:true,note:'Verified 30-day intrinsic rate',source:{chain:rateNetworkNames[source.network],oracle:'0x1111111111111111111111111111111111111111',kind:'chainlink',label:'Verified rate oracle',windowDays:30}}}});
+ });
+ await page.goto('/?section=pegged');const section=page.getByRole('region',{name:'Pegged assets',exact:true});await expect(section.getByRole('heading',{name:'Pegged assets',exact:true})).toBeVisible();
+ const groups=section.locator('.pegged-group');await expect(groups).toHaveCount(2);await expect(groups.nth(0).locator('h3')).toContainText('Savings ETH');await expect(groups.nth(1).locator('h3')).toContainText('Savings BTC');
+ const eth=section.getByRole('region',{name:'Savings ETH',exact:true}),btc=section.getByRole('region',{name:'Savings BTC',exact:true});
+ await expect(eth.locator('tbody > tr')).toHaveCount(peggedCatalogAssets.filter(a=>a.peg==='Savings ETH').length);await expect(btc.locator('tbody > tr')).toHaveCount(peggedCatalogAssets.filter(a=>a.peg==='Savings BTC').length);
+ for(const t of [eth,btc])expect(await t.locator('thead th').allInnerTexts()).toEqual(['Name ↕'.replace(' ↕',' ↑'),'Networks','Intrinsic APR ↕','Price oracle / source']);
+ await expect(section).not.toContainText('Safety Score');
+ const weeth=eth.locator('[data-asset-id="weETH"]');await expect(weeth).toContainText('≈ 3.10%');await expect(weeth.locator('td').nth(1)).toContainText('Ethereum, Arbitrum, Base');await expect(weeth.locator('td').nth(3).getByRole('link')).toHaveAttribute('href','https://basescan.org/address/0x1111111111111111111111111111111111111111#readContract');
+ await expect(btc.locator('[data-asset-id="yoBTC"]')).toContainText('≈ 5.00%');
+ const wst=eth.locator('[data-asset-id="wstETH"]');await expect(wst).toContainText('≈ 2.70%');await expect(wst).toContainText('7-day average');await expect(wst.locator('td').nth(3).getByRole('link')).toHaveAttribute('href','https://lido.fi/');
+ for(const id of ['tETH','wBETH','mETH','MRE7ETH','bsdETH']){await expect(eth.locator(`[data-asset-id="${id}"]`)).toContainText('Unavailable');expect(checked.has(id)).toBe(false);}
+ await expect(eth.locator('[data-asset-id="rETH"]')).toContainText('Unavailable');await expect(eth.locator('[data-asset-id="rETH"] td').nth(3).getByRole('link')).toHaveAttribute('href',/basescan.org\/address\/0x/);
+ await expect(section.getByRole('button',{name:'Refresh APRs',exact:true})).toBeEnabled();fail=false;await section.getByRole('button',{name:'Refresh APRs',exact:true}).click();await expect(eth.locator('[data-asset-id="rETH"]')).toContainText('≈ 2.00%');expect(wallets).toBe(0);
+ await eth.getByRole('button',{name:'Intrinsic APR',exact:true}).click();await expect(eth.locator('tbody > tr').first()).toHaveAttribute('data-asset-id','weETH');await expect(eth.locator('tbody > tr').last()).toContainText('Unavailable');await expect(btc.locator('tbody > tr').first()).toHaveAttribute('data-asset-id','yoBTC');
+ await section.getByLabel('Filter assets').fill('btc');await expect(eth.locator('tbody > tr')).toHaveCount(0);await expect(eth).toContainText('No matching Savings ETH assets.');await expect(btc.locator('tbody > tr').first()).toBeVisible();await section.getByLabel('Filter assets').fill('');
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
 test('Net Position appears in the Portfolio group and applies the six-term USD formula using configured contracts',async({page})=>{

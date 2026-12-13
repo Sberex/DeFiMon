@@ -9,7 +9,7 @@ export const savingsCatalogAssets: SavingsCatalogAsset[] = Object.entries(config
   const sources = Array.isArray(entry._intrinsicOracles) ? entry._intrinsicOracles.map((s: { network: RateNetworkId; address: string; label: string }) => ({ network: s.network, address: s.address, label: s.label })) : [];
   return { id, name: id.split('#')[0], safetyUrl: match ? url : null, pharosId: match?.[1] ?? null, sources };
 }).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-export function savingsRateLink(asset: SavingsCatalogAsset, quote?: IntrinsicRate | null) {
+export function savingsRateLink(asset: Pick<SavingsCatalogAsset, 'sources'>, quote?: IntrinsicRate | null) {
   if (quote?.source) {
     const source = quote.source, explorer = rateNetworkExplorers[source.chain];
     if (explorer && /^0x[\da-f]{40}$/i.test(source.oracle) && !/^0x0{40}$/i.test(source.oracle)) return { url: `${explorer}/address/${source.oracle}#readContract`, label: source.label ?? `${source.chain} rate oracle` };
