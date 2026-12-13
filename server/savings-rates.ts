@@ -2,7 +2,7 @@ import { isAddress, parseAbi, type Address } from 'viem';
 import type { IntrinsicRate, NetworkId, RateNetworkId, ProtocolResult } from '../src/types.js';
 import { rateNetworkNames, rateNetworkOrder, isNetworkId } from '../src/networks.js';
 import { networks } from './networks.js';
-import { configuredTokenRegistry, type TokenRegistry } from './token-registry.js';
+import { configuredSavingsGroup, isSavingsAsset, configuredTokenRegistry, type TokenRegistry } from './token-registry.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import type { IntrinsicOracle } from './intrinsic-oracles.js';
 import { readVaultRedemption } from './erc4626-rate.js';
@@ -15,6 +15,11 @@ export const ETHEREUM_SAVINGS_ARCHIVE_FALLBACK = 'https://eth.drpc.org';
 const historicalStateUnavailable = (error: unknown) => /archive|missing trie|historical state|state.*pruned/i.test(error instanceof Error ? String(error) : '');
 const zero = /^0x0{40}$/i;
 const chainlinkAbi = parseAbi(['function decimals() view returns(uint8)', 'function description() view returns(string)', 'function latestRoundData() view returns(uint80,int256,uint256,uint256,uint80)', 'function receiptToken() view returns(address)', 'function token() view returns(address)', 'function ROYCO_TRANCHE() view returns(address)']);
+const accountantAbi = parseAbi([
+  'function vault() view returns(address)', 'function base() view returns(address)',
+  'function decimals() view returns(uint8)', 'function getRateSafe() view returns(uint256)',
+  'function accountantState() view returns(address,uint256,uint256,uint256,uint256,uint256,uint256,uint256,bool,uint256,uint256,uint256)',
+]);
 const vaultAbi = parseAbi(['function asset() view returns(address)', 'function decimals() view returns(uint8)', 'function convertToAssets(uint256) view returns(uint256)']);
 const providerAbi = parseAbi(['function getPriceOracle() view returns(address)', 'function getSourceOfAsset(address) view returns(address)']);
 const morphoAbi = parseAbi(['function idToMarketParams(bytes32) view returns(address loanToken,address collateralToken,address oracle,address irm,uint256 lltv)', 'function BASE_FEED_1() view returns(address)', 'function BASE_FEED_2() view returns(address)', 'function BASE_VAULT() view returns(address)']);
@@ -66,7 +71,7 @@ export function savingsFailureReason(error: unknown): string {
   return 'The provider could not supply verified current and 30-day-old observations. An archive-capable provider may be required.';
 }
 function unavailable(group: string, network: RateNetworkId, address = '', reason = ''): IntrinsicRate {
-  return { apr: null, estimated: true, note: `${group} is marked Savings stablecoin. Its current and 30-day-old on-chain rate could not both be verified. ${reason} Intrinsic earnings are unknown, not zero.`, source: { chain: rateNetworkNames[network], oracle: address, kind: 'unavailable', label: `${group} rate history unavailable` } };
+  return { apr: null, estimated: true, note: `${group} is a savings asset. Its current and 30-day-old on-chain rate could not both be verified. ${reason} Intrinsic earnings are unknown, not zero.`, source: { chain: rateNetworkNames[network], oracle: address, kind: 'unavailable', label: `${group} rate history unavailable` } };
 }
 export function createSavingsRateService(options: { clientFor?: (network: RateNetworkId) => ChainClient; archiveFallbackFor?: (network: RateNetworkId) => ChainClient | undefined; registry?: TokenRegistry; sources?: Record<string, SavingsSource>; now?: () => number } = {}) {
   const clientFor = options.clientFor ?? ((network: RateNetworkId) => makeClient(network, process.env[`${network.toUpperCase()}_ARCHIVE_RPC_URL`], undefined, { retryCount: 2 })), registry = options.registry ?? configuredTokenRegistry, sources = options.sources, now = options.now ?? Date.now;
@@ -83,7 +88,7 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
   }
   async function discover(group: string, context: Context, fallback = false, sourceIndex = 0): Promise<SavingsSource> {
     const token = registry[group];
-    if (!token || token.category !== 'Savings stablecoin') throw new Error('Not a configured savings asset');
+    if (!token || !isSavingsAsset(token)) throw new Error('Not a configured savings asset');
     // Group names and tickers are editable labels, never asset identities.
     // A source belongs to this asset only when its exact chain/token pair is
     // present in the token-matches group resolved from the held contract.
@@ -95,7 +100,7 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
       if (!rateNetworkOrder.includes(source.network) || !isAddress(source.address, { strict: false }) || zero.test(source.address) || !same(token.addresses[source.network] ?? '', source.token)) throw new Error('Savings source identity mismatch');
       if (source.computed && (source.kind !== 'chainlink' || !source.tokenGetter || !['receiptToken', 'token', 'ROYCO_TRANCHE'].includes(source.tokenGetter) || !source.description || source.decimals === undefined)) throw new Error('Unverified computed oracle');
       if (source.computedTimestamp !== undefined && (!source.computed || !['block','none'].includes(source.computedTimestamp))) throw new Error('Unverified computed oracle');
-      if (source.kind !== 'chainlink' && source.kind !== 'erc4626' && source.kind !== 'avant-price-storage') throw new Error('Unknown savings adapter');
+      if (source.kind !== 'chainlink' && source.kind !== 'erc4626' && source.kind !== 'boring-accountant' && source.kind !== 'avant-price-storage') throw new Error('Unknown savings adapter');
       if (source.kind === 'erc4626' && !same(source.address, source.token)) throw new Error('Redemption source is not the canonical token');
       return source;
     }
@@ -161,12 +166,30 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
             ? round[0] === 0n && round[2] === 0n && round[3] === (source!.computedTimestamp === 'none' ? 0n : timestamp) && round[4] === 0n
             : round[2] > 0n;
           const observedAt = source!.computed && source!.computedTimestamp === 'none' ? timestamp : round[3];
-          if (!validStart || round[1] <= 0n || round[3] < round[2] || observedAt > timestamp || timestamp - observedAt > 3n * DAY || round[4] < round[0] || precision > 36 || !description || (source!.description && description !== source!.description) || (source!.decimals !== undefined && precision !== source!.decimals)) throw new Error('Invalid oracle observation');
+          if (!validStart || round[1] <= 0n || round[3] < round[2] || observedAt > timestamp || timestamp - observedAt > BigInt(source!.maxAgeSeconds ?? 259200) || round[4] < round[0] || precision > 36 || !description || (source!.description && description !== source!.description) || (source!.decimals !== undefined && precision !== source!.decimals)) throw new Error('Invalid oracle observation');
           return { value: round[1], decimals: precision, description };
         };
         const [a, b] = await Promise.all([read(s.start.number, s.start.timestamp), read(s.end.number, s.end.timestamp)]);
         if (a.decimals !== b.decimals || a.description !== b.description) throw new Error('Oracle changed unit or identity');
         start = a.value; end = b.value; decimals = a.decimals;
+      } else if (source.kind === 'boring-accountant') {
+        const accountant = source;
+        const read = async (block: Snapshot['end']) => {
+          const args = { address: accountant.address, abi: accountantAbi, blockNumber: block.number };
+          const [vault, base, precision, rate, state] = await Promise.all([
+            s.client.readContract({ ...args, functionName: 'vault' }),
+            s.client.readContract({ ...args, functionName: 'base' }),
+            s.client.readContract({ ...args, functionName: 'decimals' }),
+            s.client.readContract({ ...args, functionName: 'getRateSafe' }),
+            s.client.readContract({ ...args, functionName: 'accountantState' }),
+          ]);
+          if (!same(vault, accountant.token) || !same(base, accountant.underlying!) || precision !== accountant.decimals ||
+              rate <= 0n || state[4] !== rate || state[8] || state[7] > block.timestamp || block.timestamp - state[7] > 3n * DAY)
+            throw Error('Invalid oracle observation: vault accountant');
+          return rate;
+        };
+        [start, end] = await Promise.all([read(s.start), read(s.end)]);
+        decimals = accountant.decimals!;
       } else if (source.kind === 'avant-price-storage') {
         const [a, b] = await Promise.all([readAvantPriceStorage(s.client, source, s.start), readAvantPriceStorage(s.client, source, s.end)]);
         start = a; end = b; decimals = 18;
@@ -196,5 +219,6 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
 }
 export const savingsRateService = createSavingsRateService();
 export function savingsGroup(network: NetworkId, address: string, registry = configuredTokenRegistry) {
-  return Object.entries(registry).find(([, token]) => token.category === 'Savings stablecoin' && same(token.addresses[network] ?? '', address))?.[0];
+  if (registry === configuredTokenRegistry) return configuredSavingsGroup(network, address);
+  return Object.entries(registry).find(([, token]) => isSavingsAsset(token) && same(token.addresses[network] ?? '', address))?.[0];
 }

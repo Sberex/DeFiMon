@@ -38,11 +38,17 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
   }
   return result;
 }
+export const isSavingsAsset = (token?: RegistryToken) =>
+  token?.category === 'Savings stablecoin' || (token?.peg === 'Savings BTC' && !!token.intrinsicOracles?.length);
 export const configuredTokenRegistry = parseTokenRegistry(JSON.parse(readFileSync(new URL('../config/token-matches.json', import.meta.url), 'utf8')));
+const savingsByContract = new Map<string, string>();
+export const configuredSavingsGroup = (network: NetworkId, address: string) =>
+  savingsByContract.get(`${network}:${address.toLowerCase()}`);
 const byNetwork = new Map<string, { address: `0x${string}`; symbol: string; category: TokenCategory }[]>();
 for (const [group, token] of Object.entries(configuredTokenRegistry)) {
   for (const [network, address] of Object.entries(token.addresses)) {
     if (!address) continue;
+    if (isSavingsAsset(token)) savingsByContract.set(`${network}:${address.toLowerCase()}`, group);
     const rows = byNetwork.get(network) ?? [];
     rows.push({ address: address as `0x${string}`, symbol: group.split('#')[0], category: token.category });
     byNetwork.set(network, rows);

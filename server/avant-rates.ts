@@ -10,7 +10,7 @@ const abi = parseAbi([
   'function decimals() view returns(uint8)',
 ]);
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-/** Avant's published weekly exchange rate, in avUSD per avUSDx, never a DEX USD price. */
+/** Avant's published weekly exchange rate, in avUSD per avUSDx or avBTC per avBTCx. */
 export async function readAvantPriceStorage(client: ChainClient, source: IntrinsicOracle, block: { number: bigint; timestamp: bigint }): Promise<bigint> {
   if (source.kind !== 'avant-price-storage' || source.network !== 'avalanche' || !source.manager || !source.underlying || source.decimals !== 18 || !Number.isInteger(source.maxAgeSeconds) || source.maxAgeSeconds! < 86400 || source.maxAgeSeconds! > 10 * 86400) throw Error('Invalid Avant source');
   const [token, storage, precision, allowed, tokenDecimals, underlyingDecimals, observation] = await Promise.all([

@@ -17,6 +17,7 @@ import { networks } from './networks.js';
 import { walletTokenCatalog } from './deployments/wallet-tokens.js';
 import {
   configuredWalletTokens,
+  configuredSavingsGroup,
   configuredTokenCategory,
 } from './token-registry.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
@@ -195,7 +196,7 @@ export async function readWallet(
   let interestDiscoveryComplete = true;
   const interestCandidate = (address: string) =>
     !excluded.has(address.toLowerCase()) && (
-      configuredTokenCategory(network, address) === 'Savings stablecoin' ||
+      configuredSavingsGroup(network, address) !== undefined ||
       address.toLowerCase() === LIDO_WSTETH[network]
     );
   let omitted = 0;

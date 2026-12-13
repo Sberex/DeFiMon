@@ -1,0 +1,196 @@
+{
+  "method": "Simple annualized exchange-rate growth over 30 days, (end / start - 1) * 365 / 30. APR as a fraction. BTC wrappers measured in their native redemption units, excluding changes in their BTC peg.",
+  "observations": [
+    {
+      "group": "avBTCx",
+      "unitPerShare": "avBTC",
+      "apr": 0.03679837236218581,
+      "verifiedAt": "2026-12-13T14:48:10.545Z",
+      "source": {
+        "chain": "Avalanche",
+        "oracle": "0x40b418cf176731089b2537d027a14c78a86f2166",
+        "kind": "avant-price-storage",
+        "label": "Avant avBTC per avBTCx",
+        "blockNumber": "103014069",
+        "startBlockNumber": "100211932",
+        "startTimestamp": 1794581285,
+        "endTimestamp": 1797173285,
+        "startRate": 1.099016,
+        "endRate": 1.10234,
+        "windowDays": 30
+      }
+    },
+    {
+      "group": "v-wmtWBTC",
+      "unitPerShare": "WBTC",
+      "apr": 0.03504440647234033,
+      "verifiedAt": "2026-12-13T14:48:11.689Z",
+      "source": {
+        "chain": "Ethereum",
+        "oracle": "0x587f9f498501a128e8e9172b9374da2f6659c7cf",
+        "kind": "chainlink",
+        "label": "Wildcat Market Oracle Feed",
+        "blockNumber": "26622034",
+        "startBlockNumber": "26406738",
+        "startTimestamp": 1794581279,
+        "endTimestamp": 1797173279,
+        "startRate": 1.0279594253888467,
+        "endRate": 1.0309203208360027,
+        "windowDays": 30
+      }
+    },
+    {
+      "group": "aHyperBTC",
+      "unitPerShare": "cbBTC",
+      "apr": 0.03378837783696615,
+      "verifiedAt": "2026-12-13T14:48:12.940Z",
+      "source": {
+        "chain": "Monad",
+        "oracle": "0xc6de1dc0b59682be906e5bca14e385e74ee88168",
+        "kind": "erc4626",
+        "label": "cbBTC per aHyperBTC vault share",
+        "blockNumber": "130466984",
+        "startBlockNumber": "121913687",
+        "startTimestamp": 1794581286,
+        "endTimestamp": 1797173286,
+        "startRate": 1.02296368,
+        "endRate": 1.02580458,
+        "windowDays": 30
+      }
+    },
+    {
+      "group": "Ultra_BTC",
+      "unitPerShare": "cbBTC",
+      "apr": 0.033248506980958034,
+      "verifiedAt": "2026-12-13T14:48:11.767Z",
+      "source": {
+        "chain": "Ethereum",
+        "oracle": "0x472425cc95be779126afa4aa17980210d299914f",
+        "kind": "erc4626",
+        "label": "cbBTC per Ultra_BTC vault share",
+        "blockNumber": "26622034",
+        "startBlockNumber": "26406738",
+        "startTimestamp": 1794581279,
+        "endTimestamp": 1797173279,
+        "startRate": 1.02206053,
+        "endRate": 1.02485357,
+        "windowDays": 30
+      }
+    },
+    {
+      "group": "savBTC",
+      "unitPerShare": "avBTC",
+      "apr": 0.027027563581708755,
+      "verifiedAt": "2026-12-13T14:48:11.371Z",
+      "source": {
+        "chain": "Avalanche",
+        "oracle": "0x649342c6bff544d82df1b2ba3c93e0c22cdeba84",
+        "kind": "erc4626",
+        "label": "Avant avBTC per savBTC",
+        "blockNumber": "103014069",
+        "startBlockNumber": "100211932",
+        "startTimestamp": 1794581285,
+        "endTimestamp": 1797173285,
+        "startRate": 1.0756812221910417,
+        "endRate": 1.0780707873384183,
+        "windowDays": 30
+      }
+    },
+    {
+      "group": "mHyperBTC",
+      "unitPerShare": "BTC",
+      "apr": 0.022733461325258535,
+      "verifiedAt": "2026-12-13T14:48:11.689Z",
+      "source": {
+        "chain": "Ethereum",
+        "oracle": "0x3359921992c33ef23169193a6c91f2944a82517c",
+        "kind": "chainlink",
+        "label": "mHyperBTC/BTC",
+        "blockNumber": "26622034",
+        "startBlockNumber": "26406738",
+        "startTimestamp": 1794581279,
+        "endTimestamp": 1797173279,
+        "startRate": 1.02967954,
+        "endRate": 1.0316035,
+        "windowDays": 30
+      }
+    },
+    {
+      "group": "eBTC",
+      "unitPerShare": "WBTC",
+      "apr": 0.002117618847698577,
+      "verifiedAt": "2026-12-13T14:48:11.689Z",
+      "source": {
+        "chain": "Ethereum",
+        "oracle": "0x1b293dc39f94157fa0d1d36d7e0090c8b8b8c13f",
+        "kind": "boring-accountant",
+        "label": "ether.fi WBTC per eBTC",
+        "blockNumber": "26622034",
+        "startBlockNumber": "26406738",
+        "startTimestamp": 1794581279,
+        "endTimestamp": 1797173279,
+        "startRate": 1.00430412,
+        "endRate": 1.00447892,
+        "windowDays": 30
+      }
+    },
+    {
+      "group": "xSolvBTC",
+      "unitPerShare": "SolvBTC",
+      "apr": 0,
+      "verifiedAt": "2026-12-13T14:48:07.621Z",
+      "source": {
+        "chain": "Binance Smart Chain",
+        "oracle": "0x3d0eb83d2c7c944c0278a5240e520c1f472d7577",
+        "kind": "chainlink",
+        "label": "xSolvBTC / SolvBTC Exchange Rate",
+        "windowDays": 30,
+        "blockNumber": "139124575",
+        "startRound": "18446744073709551927",
+        "endRound": "18446744073709551957",
+        "startTimestamp": 1794515893,
+        "endTimestamp": 1797107924,
+        "startRate": 1,
+        "endRate": 1
+      }
+    },
+    {
+      "group": "pumpBTC",
+      "unitPerShare": "BTC",
+      "apr": 0,
+      "verifiedAt": "2026-12-13T14:48:11.689Z",
+      "source": {
+        "chain": "Ethereum",
+        "oracle": "0x6ce4ef3689f26edd40ed3ccbe3cc29dab62c915f",
+        "kind": "chainlink",
+        "label": "PumpBTC / BTC Exchange Rate",
+        "blockNumber": "26622034",
+        "startBlockNumber": "26406738",
+        "startTimestamp": 1794581279,
+        "endTimestamp": 1797173279,
+        "startRate": 1.0244738465865224,
+        "endRate": 1.0244738465865224,
+        "windowDays": 30
+      }
+    },
+    {
+      "group": "yoBTC",
+      "unitPerShare": "cbBTC",
+      "apr": 0,
+      "verifiedAt": "2026-12-13T14:48:12.820Z",
+      "source": {
+        "chain": "Base",
+        "oracle": "0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc",
+        "kind": "erc4626",
+        "label": "cbBTC per yoBTC vault share",
+        "blockNumber": "69914556",
+        "startBlockNumber": "56954556",
+        "startTimestamp": 1794581286,
+        "endTimestamp": 1797173286,
+        "startRate": 1.01552016,
+        "endRate": 1.01552016,
+        "windowDays": 30
+      }
+    }
+  ]
+}

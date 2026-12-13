@@ -13,6 +13,7 @@ import type {
 } from '../src/market-discovery.js';
 import {
   configuredTokenRegistry,
+  configuredSavingsGroup,
   configuredTokenCategory,
 } from './token-registry.js';
 import { networkOrder, networkNames } from '../src/networks.js';
@@ -462,7 +463,7 @@ export function createMarketDiscovery(
                     }
                   : null;
               const interestBearing =
-                supplyAsset.category === 'Savings stablecoin' ||
+                configuredSavingsGroup(network, supplyAsset.address) !== undefined ||
                 supplyAsset.address === LIDO_WSTETH[network]?.toLowerCase() ||
                 (network === 'bsc' && supplyAsset.address === SLISBNB);
               const quote = interestBearing

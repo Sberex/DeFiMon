@@ -1,0 +1,61 @@
+import { expect, it } from 'vitest';
+import { configuredTokenRegistry, parseTokenRegistry } from '../server/token-registry';
+import { createSavingsRateService, savingsGroup } from '../server/savings-rates';
+import { applyWalletInterest } from '../server/wallet-interest';
+import type { ChainClient } from '../server/rpc';
+import { networkOrder } from '../src/networks';
+
+it('resolves Savings BTC deployments by network and contract without changing their category', () => {
+  const assets = Object.entries(configuredTokenRegistry).filter(([, t]) => t.peg === 'Savings BTC');
+  expect(assets.length).toBeGreaterThanOrEqual(10);
+  for (const [name, t] of assets) {
+    expect(t.category).toBe('Other');
+    expect(t.intrinsicOracles?.length).toBeGreaterThan(0);
+    for (const n of networkOrder) if (t.addresses[n]) expect(savingsGroup(n, t.addresses[n]!)).toBe(name);
+  }
+  expect(savingsGroup('ethereum', configuredTokenRegistry.avBTC.addresses.ethereum!)).toBeUndefined();
+});
+
+it('applies the canonical rate to a bridged savings BTC balance', async () => {
+  const address = configuredTokenRegistry.savBTC.addresses.ethereum!;
+  const wallet = await applyWalletInterest({ chain: 'Ethereum', status: 'ok', tokens: [
+    { address, category: 'Other', symbol: 'savBTC', balance: 1, priceUsd: 50000, valueUsd: 50000 },
+  ], pricedValueUsd: 50000, unpricedCount: 0, coverage: '' }, 'ethereum', [], async () => ({
+    apr: 0.03, estimated: true, note: '', source: { chain: 'Avalanche', oracle: '' },
+  }));
+  expect(wallet.tokens[0]).toMatchObject({ interestBearing: true, intrinsicSupplyRate: { apr: 0.03 } });
+});
+
+const end = 3000000n, now = 1800000000n;
+const time = (n: bigint) => now - (end - n) * 12n;
+function quote(group: string, issue = '') {
+  const source = configuredTokenRegistry[group].intrinsicOracles![0];
+  const client = {
+    getChainId: async () => 1,
+    getBlockNumber: async () => end,
+    getBlock: async ({ blockNumber }: { blockNumber: bigint }) => ({ timestamp: time(blockNumber) }),
+    readContract: async ({ functionName, blockNumber }: { functionName: string; blockNumber: bigint }) => {
+      const old = blockNumber < end, rate = old ? 100000000n : 101000000n;
+      const stamp = time(blockNumber) - (old && issue === 'stale' ? 9n * 86400n : group === 'mHyperBTC' ? 6n * 86400n : 0n);
+      return ({
+        vault: old && issue === 'vault' ? source.underlying : source.token,
+        base: old && issue === 'base' ? source.token : source.underlying,
+        decimals: source.decimals, description: source.description, getRateSafe: rate,
+        accountantState: [source.address, 0n, 0n, 0n, rate, 0n, 0n, stamp, old && issue === 'paused'],
+        latestRoundData: [1n, rate, stamp, stamp, 1n],
+      } as Record<string, unknown>)[functionName];
+    },
+  } as unknown as ChainClient;
+  return createSavingsRateService({ clientFor: () => client }).quote(group, { network: 'ethereum' });
+}
+it('checks the eBTC accountant and both observations before annualizing', async () => {
+  expect((await quote('eBTC')).apr).toBeCloseTo(0.01 * 365 / 30);
+  for (const issue of ['vault', 'base', 'paused', 'stale']) expect((await quote('eBTC', issue)).apr).toBeNull();
+});
+it('allows weekly Midas NAV updates with a bounded freshness limit', async () => {
+  expect((await quote('mHyperBTC')).apr).toBeCloseTo(0.01 * 365 / 30);
+  expect((await quote('mHyperBTC', 'stale')).apr).toBeNull();
+  const source = configuredTokenRegistry.mHyperBTC.intrinsicOracles![0];
+  expect(() => parseTokenRegistry({ X: { _category: 'Other', ethereum: source.token,
+    _intrinsicOracles: [{ ...source, maxAgeSeconds: 9 * 86400 }] } })).toThrow();
+});

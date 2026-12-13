@@ -21212,6 +21212,17 @@
   "savBTC": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "avalanche",
+        "kind": "erc4626",
+        "token": "0x649342c6bff544d82df1b2ba3c93e0c22cdeba84",
+        "address": "0x649342c6bff544d82df1b2ba3c93e0c22cdeba84",
+        "label": "Avant avBTC per savBTC",
+        "evidence": "https://docs.avantprotocol.com/security/contract-addresses",
+        "underlying": "0xfd2c2a98009d0cbed715882036e43d26c4289053"
+      }
+    ],
     "avalanche": "0x649342c6bff544d82df1b2ba3c93e0c22cdeba84",
     "bsc": "0x19452d507b2738adb8942cd2b0d52bb519f1790a",
     "ethereum": "0x92181c6f0fed1f1a30c0ec131f41577f81924bf5",
@@ -21220,6 +21231,20 @@
   "avBTCx": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "avalanche",
+        "kind": "avant-price-storage",
+        "token": "0xa7c10c510df4b1702e1f36451dd29d7c3edc760c",
+        "address": "0x40b418cf176731089b2537d027a14c78a86f2166",
+        "label": "Avant avBTC per avBTCx",
+        "evidence": "https://docs.avantprotocol.com/security/contract-addresses",
+        "underlying": "0xfd2c2a98009d0cbed715882036e43d26c4289053",
+        "manager": "0xbb4685b334988af9579c772a3df5949e0b5d3c4a",
+        "decimals": 18,
+        "maxAgeSeconds": 691200
+      }
+    ],
     "avalanche": "0xa7c10c510df4b1702e1f36451dd29d7c3edc760c",
     "ethereum": "0x9bc15d6dcb23efbdcc235bf54159b6e8bad23dca",
     "linea": "0x788002eba02a9301008f03bf59c4b233e2272eb7"
@@ -21535,6 +21560,20 @@
   "mHyperBTC": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "token": "0xc8495eaff71d3a563b906295fcf2f685b1783085",
+        "address": "0x3359921992c33ef23169193a6c91f2944a82517c",
+        "label": "mHyperBTC/BTC",
+        "evidence": "https://github.com/midas-apps/contracts/blob/main/config/constants/addresses.ts",
+        "description": "mHyperBTC/BTC",
+        "decimals": 8,
+        "maxAgeSeconds": 691200,
+        "note": "Midas issuer NAV, sampled with an eight-day freshness limit."
+      }
+    ],
     "ethereum": "0xc8495eaff71d3a563b906295fcf2f685b1783085",
     "rootstock": "0x7f71f02ae0945364f658860d67dbc10c86ca3a3c",
     "monad": "0xf7cf282ec810fded974f99c0163e792f432892bc"
@@ -21982,6 +22021,17 @@
   "Ultra_BTC": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "token": "0x472425cc95be779126afa4aa17980210d299914f",
+        "address": "0x472425cc95be779126afa4aa17980210d299914f",
+        "label": "cbBTC per Ultra_BTC vault share",
+        "evidence": "Verified on-chain asset(), decimals() and convertToAssets() on ethereum for 0x472425cc95be779126afa4aa17980210d299914f",
+        "underlying": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
+      }
+    ],
     "ethereum": "0x472425cc95be779126afa4aa17980210d299914f"
   },
   "Ultra_USD": {
@@ -22077,6 +22127,19 @@
   "v-wmtWBTC": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "token": "0x7d7f0fc27e53239e8e50de461d2a544917ab4366",
+        "address": "0x587f9f498501a128e8e9172b9374da2f6659c7cf",
+        "label": "Wildcat Market Oracle Feed",
+        "evidence": "https://app.morpho.org/ethereum/market/0xfd3d67eec5b7fd0849cad18a4f89d0737c6ed2f04f6ab632adab924bbaf4409c",
+        "description": "Wildcat Market Oracle Feed",
+        "decimals": 36,
+        "note": "WBTC per v-wmtWBTC. The market scale factor already includes accrued interest."
+      }
+    ],
     "ethereum": "0x7d7f0fc27e53239e8e50de461d2a544917ab4366"
   },
   "weETH": {
@@ -23729,6 +23792,17 @@
   "aHyperBTC": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "token": "0xc6de1dc0b59682be906e5bca14e385e74ee88168",
+        "address": "0xc6de1dc0b59682be906e5bca14e385e74ee88168",
+        "label": "cbBTC per aHyperBTC vault share",
+        "evidence": "Verified on-chain asset(), decimals() and convertToAssets() on monad for 0xc6de1dc0b59682be906e5bca14e385e74ee88168",
+        "underlying": "0xd18b7ec58cdf4876f6afebd3ed1730e4ce10414b"
+      }
+    ],
     "monad": "0xc6de1dc0b59682be906e5bca14e385e74ee88168"
   },
   "earnAUSD": {
@@ -23949,11 +24023,35 @@
   "yoBTC": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "base",
+        "kind": "erc4626",
+        "token": "0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc",
+        "address": "0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc",
+        "label": "cbBTC per yoBTC vault share",
+        "evidence": "Verified on-chain asset(), decimals() and convertToAssets() on base for 0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc",
+        "underlying": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
+      }
+    ],
     "base": "0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc"
   },
   "xSolvBTC": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "bsc",
+        "kind": "chainlink",
+        "token": "0x1346b618dc92810ec74163e4c27004c921d446a5",
+        "address": "0x3d0eb83d2c7c944c0278a5240e520c1f472d7577",
+        "label": "xSolvBTC / SolvBTC Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/bsc/mainnet/xsolvbtc-solvbtc-exchange-rate",
+        "description": "xSolvBTC / SolvBTC Exchange Rate",
+        "history": "rounds",
+        "decimals": 18
+      }
+    ],
     "ethereum": "0xd9d920aa40f578ab794426f5c90f6c731d159def",
     "arbitrum": "0x346c574c56e1a4aaa8dc88cda8f7eb12b39947ab",
     "base": "0xc26c9099bd3789107888c35bb41178079b282561",
@@ -23964,6 +24062,18 @@
   "eBTC": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "boring-accountant",
+        "token": "0x657e8c867d8b37dcc18fa4caead9c45eb088c642",
+        "address": "0x1b293dc39f94157fa0d1d36d7e0090c8b8b8c13f",
+        "label": "ether.fi WBTC per eBTC",
+        "evidence": "https://etherfi.gitbook.io/etherfi/products/staking/ebtc",
+        "underlying": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+        "decimals": 8
+      }
+    ],
     "ethereum": "0x657e8c867d8b37dcc18fa4caead9c45eb088c642",
     "arbitrum": "0x657e8c867d8b37dcc18fa4caead9c45eb088c642",
     "base": "0x657e8c867d8b37dcc18fa4caead9c45eb088c642"
@@ -23971,6 +24081,20 @@
   "pumpBTC": {
     "_category": "Other",
     "_peg": "Savings BTC",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "token": "0xf469fbd2abcd6b9de8e169d128226c0fc90a012e",
+        "address": "0x6ce4ef3689f26edd40ed3ccbe3cc29dab62c915f",
+        "label": "PumpBTC / BTC Exchange Rate",
+        "evidence": "https://data.chain.link/feeds/ethereum/mainnet/pumpbtc-btc-exchange-rate",
+        "description": "PumpBTC / BTC Exchange Rate",
+        "maxAgeSeconds": 129600,
+        "decimals": 18,
+        "note": "Chainlink flags this feed for deprecation. Stale observations are rejected."
+      }
+    ],
     "ethereum": "0xf469fbd2abcd6b9de8e169d128226c0fc90a012e",
     "arbitrum": "0xf469fbd2abcd6b9de8e169d128226c0fc90a012e",
     "base": "0xf469fbd2abcd6b9de8e169d128226c0fc90a012e",

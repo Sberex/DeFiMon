@@ -47,7 +47,7 @@ export interface InterestRate {
 export interface IntrinsicRate extends InterestRate {
   /** Time the server verified this quote; distinct from oracle observation time. */
   verifiedAt?: string;
-  source: { chain: RateChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'avant-price-storage' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
+  source: { chain: RateChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'boring-accountant' | 'avant-price-storage' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
 }
 export interface Asset {
   usdPriceSource?: UsdPriceSource;
