@@ -117,7 +117,14 @@ it('tags configured BTC-pegged groups by contract', () => {
   expect(configuredTokenRegistry.WBTC.addresses.ethereum).toBe('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599');
   expect(configuredTokenRegistry.cbBTC.addresses.base).toBe('0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf');
   const savings = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'Savings BTC').map(([name]) => name).sort();
-  expect(savings).toEqual(['Ultra_BTC', 'aHyperBTC', 'avBTCx', 'mHyperBTC', 'savBTC', 'v-wmtWBTC', 'yoBTC'].sort());
+  expect(savings).toEqual(['Ultra_BTC', 'aHyperBTC', 'avBTCx', 'eBTC', 'mHyperBTC', 'pumpBTC', 'savBTC', 'v-wmtWBTC', 'xSolvBTC', 'yoBTC'].sort());
+  // Ether.fi eBTC (same contract on Ethereum, Arbitrum, Base) is a different token from Echo's untagged EBTC on Monad.
+  expect(configuredTokenRegistry.eBTC.addresses).toEqual({ ethereum: '0x657e8c867d8b37dcc18fa4caead9c45eb088c642', arbitrum: '0x657e8c867d8b37dcc18fa4caead9c45eb088c642', base: '0x657e8c867d8b37dcc18fa4caead9c45eb088c642' });
+  expect(configuredTokenRegistry.EBTC.addresses).toEqual({ monad: '0xd691b0afed67f96cec28ab6308cbe5b2c103b7e9' });
+  // xSolvBTC is a separate yield-bearing group, never merged with SolvBTC (BTC).
+  expect(configuredTokenRegistry.xSolvBTC.addresses.ethereum).toBe('0xd9d920aa40f578ab794426f5c90f6c731d159def');
+  expect(configuredTokenRegistry.SolvBTC.peg).toBe('BTC');
+  expect(configuredTokenRegistry.pumpBTC.addresses.bsc).toBe('0xf9c4ff105803a77ecb5dae300871ad76c2794fa4');
   for (const name of ['EBTC', 'wsBTCD', 'wsBTCD#ethereum-ec1c5a04']) expect(configuredTokenRegistry[name].peg).toBeUndefined();
   expect(parseTokenRegistry({ VAULT: { _peg: 'Savings BTC', ethereum: first } }).VAULT.peg).toBe('Savings BTC');
 });
