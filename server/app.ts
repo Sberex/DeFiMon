@@ -4,6 +4,7 @@ import { readVaultActionSnapshot, quoteVaultAction, vaultActionIdentity, VaultAc
 import { parseFeeAprRequest, uniswapFeeAprService } from './uniswap/fee-apr-service.js';
 import { createStrategyBorrowerService } from './strategy-borrowers.js';
 import { readSavingsCatalogRate } from './savings-catalog.js';
+import { isPeggedSavingsAsset, readPeggedCatalogRate } from './pegged-catalog.js';
 import { configuredTokenRegistry } from './token-registry.js';
 import { pendleCatalog } from './pendle.js';
 import { pendleSafetyMarket } from '../src/pendle-safety.js';
@@ -29,7 +30,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -71,6 +72,17 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (activeSavings >= 6) { res.setHeader('Retry-After', '2'); res.status(429).json({ error: 'Rate calculations are busy. Retry shortly.' }); return; }
     activeSavings++;
     try { res.json(await loadSavingsCatalog(group)); }
+    catch { res.status(503).json({ error: 'This intrinsic rate could not be verified. It is unavailable, not zero.' }); }
+    finally { activeSavings--; }
+  });
+  // Pegged assets (Savings ETH, then Savings BTC) share the savings-rate concurrency limit.
+  app.get('/api/pegged-assets/:group', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const group = req.params.group;
+    if (!isPeggedSavingsAsset(group)) { res.status(404).json({ error: 'Choose a configured Savings ETH or Savings BTC asset.' }); return; }
+    if (activeSavings >= 6) { res.setHeader('Retry-After', '2'); res.status(429).json({ error: 'Rate calculations are busy. Retry shortly.' }); return; }
+    activeSavings++;
+    try { res.json(await loadPeggedCatalog(group)); }
     catch { res.status(503).json({ error: 'This intrinsic rate could not be verified. It is unavailable, not zero.' }); }
     finally { activeSavings--; }
   });

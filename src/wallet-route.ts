@@ -10,7 +10,7 @@ import type { Section } from './components/institutional/AppShell';
  */
 export type WalletRoute = { wallet: string | null; section: Section; tokens: { network: NetworkId; address: string }[] };
 
-export const routeSections: readonly Section[] = ['overview', 'alerts', 'net-position', 'recommendations', 'cookbook', 'discovery', 'savings', 'risk'];
+export const routeSections: readonly Section[] = ['overview', 'alerts', 'net-position', 'recommendations', 'cookbook', 'discovery', 'savings', 'pegged', 'risk'];
 const walletPattern = /^0x[0-9a-fA-F]{40}$/;
 const tokenPattern = /^0x[0-9a-f]{40}$/;
 const zero = /^0x0{40}$/i;
