@@ -3179,3 +3179,15 @@ test('shows Ethereum Chainlink reporting prices with reconciled USD totals and s
  await expect(position.getByText('1.0500',{exact:true})).toBeVisible();
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+
+test('Filter and search fields line up with their action buttons at the same height',async({page})=>{
+ await page.setViewportSize({width:1440,height:1000});
+ await page.route('**/api/savings-stablecoins/**',()=>new Promise(()=>{}));
+ const level=async(input:import('@playwright/test').Locator,button:import('@playwright/test').Locator)=>{const a=(await input.boundingBox())!,b=(await button.boundingBox())!;expect(Math.abs(a.y-b.y)).toBeLessThanOrEqual(1);expect(Math.abs(a.height-b.height)).toBeLessThanOrEqual(1);};
+ await page.goto('/');await navigate(page,'Savings stablecoins');
+ const savings=page.getByRole('region',{name:'Savings stablecoins'});
+ await level(savings.getByLabel('Filter assets'),savings.getByRole('button',{name:'Calculating APRs…',exact:true}));
+ await navigate(page,'Market Discovery');
+ const forms=page.locator('form.market-discovery-search');await expect(forms).toHaveCount(3);
+ for(let i=0;i<3;i++){const form=forms.nth(i);await level(form.locator('input').first(),form.getByRole('button',{name:'Search',exact:true}));}
+});
