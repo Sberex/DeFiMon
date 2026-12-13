@@ -2092,6 +2092,11 @@
       "manualLiquidationPrices": []
     },
     {
+      "address": "0xb4d3bea9d824c4dd7ded7ccc93e6212e3f0b186a",
+      "lastCheckedAt": "2026-12-13T21:29:14.541Z",
+      "manualLiquidationPrices": []
+    },
+    {
       "address": "0xb4dca8c97228befd0ce6bffd6cb8ad15a78439db",
       "lastCheckedAt": "2026-12-11T13:16:08.063Z",
       "manualLiquidationPrices": []
