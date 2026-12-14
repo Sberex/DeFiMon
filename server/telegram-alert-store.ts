@@ -2,8 +2,10 @@ import { parseWalletHistory } from '../src/wallet-history.js';
 import { parseLiquidityNotifications } from './liquidity-alert-tracker.js';
 import { parseUtilizationNotifications } from './utilization-alert-tracker.js';
 import { parseTelegramState, type TelegramStore, type TelegramState, type TelegramSnapshot } from './telegram-alerts.js';
+import type { DataFiles } from './data-files.js';
 export const TELEGRAM_DELIVERIES_PATH = 'analysis/telegram-deliveries.json';
-export function createTelegramStore(options: { token: string; repository: string; branch?: string; fetcher?: typeof fetch }): TelegramStore {
+export function createTelegramStore(options: { token: string; repository: string; branch?: string; fetcher?: typeof fetch; dataFiles?: DataFiles | null }): TelegramStore {
+  if (options.dataFiles) return createDriveTelegramStore(options.dataFiles);
   const { token, repository } = options, branch = options.branch ?? 'main', fetcher = options.fetcher ?? fetch;
   if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repository) || !/^[\w./-]+$/.test(branch)) throw Error('Telegram delivery needs a repository and contents-write credential.');
   const root = `https://api.github.com/repos/${repository}`;
@@ -39,6 +41,28 @@ export function createTelegramStore(options: { token: string; repository: string
         if (![409,422].includes(update.status)) throw Error('Telegram delivery checkpoint could not be published; a message may already have been sent.');
       }
       throw Error('Telegram delivery branch changed repeatedly; a message may already have been sent.');
+    },
+  };
+}
+
+/** Drive version: the four inputs are read separately; receipts are written with a version check. */
+function createDriveTelegramStore(files: DataFiles): TelegramStore {
+  async function snapshot() {
+    const [state, history, liquidity, utilization] = await Promise.all([TELEGRAM_DELIVERIES_PATH, 'analysis/wallet-history.json', 'analysis/liquidity-alert-notifications.json', 'analysis/utilization-alert-notifications.json'].map(path => files.read(path)));
+    if (!state || !history || !liquidity || !utilization) throw Error('Telegram source file unavailable.');
+    const notifications = [...parseLiquidityNotifications(liquidity.data).notifications, ...parseUtilizationNotifications(utilization.data).notifications];
+    if (new Set(notifications.map(n => n.id)).size !== notifications.length) throw Error('Duplicate alert identifiers.');
+    return { version: state.version, snapshot: { state: parseTelegramState(state.data), history: parseWalletHistory(history.data), notifications } as TelegramSnapshot };
+  }
+  return {
+    read: async () => (await snapshot()).snapshot,
+    update: async change => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { version, snapshot: current } = await snapshot(), next: TelegramState = parseTelegramState(change(structuredClone(current.state), current));
+        if (JSON.stringify(next) === JSON.stringify(current.state)) return next;
+        if (await files.write(TELEGRAM_DELIVERIES_PATH, next, version) === 'ok') return next;
+      }
+      throw Error('Telegram delivery receipts changed repeatedly; a message may already have been sent.');
     },
   };
 }

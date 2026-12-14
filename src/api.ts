@@ -13,3 +13,5 @@ export function apiUrl(path: string) {
   if (liveApiMissing) throw new Error(liveApiMessage);
   return `${apiBase}${path}`;
 }
+/** Public JSON data files (wallet history, Cookbook, alerts, Telegram receipts) served by the API from Google Drive. */
+export function dataFileUrl(name: string) { return liveApiMissing ? '#' : `${apiBase}/api/data/${name}`; }

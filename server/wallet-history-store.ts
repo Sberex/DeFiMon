@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePositionAlertInput, type PositionAlertInput } from '../src/alert-rules.js';
+import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 import { parseHistoryScheduleInput, type HistoryScheduleInput } from '../src/history-schedule.js';
 import { mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type ManualPriceInput, type SavedWallet, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
 export interface WalletHistoryStore {
@@ -14,7 +15,8 @@ export interface WalletHistoryStore {
   /** Records a completed snapshot without changing the user's preference. */
   recordHistorySave(address: string, savedAt: string, file: string): Promise<WalletHistoryResponse>;
 }
-export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number } = {}): WalletHistoryStore {
+export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null } = {}): WalletHistoryStore {
+  const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
   const path = options.path ?? fileURLToPath(new URL('../analysis/wallet-history.json', import.meta.url));
   const token = options.token ?? (() => process.env.COOKBOOK_GITHUB_TOKEN), fetcher = options.fetcher ?? fetch, now = options.now ?? Date.now;
   const repository = options.repository ?? 'Sberex/DeFiMon', branch = options.branch ?? 'main';
@@ -33,7 +35,8 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
     const temp = `${path}.${process.pid}.tmp`;
     await writeFile(temp, `${JSON.stringify(data, null, 2)}\n`); await rename(temp, path); current = data;
   }
-  async function remote() {
+  async function remote(): Promise<{ data: WalletHistoryFile; sha: string | undefined }> {
+    if (drive) { const file = await drive.read('analysis/wallet-history.json'); return file ? { data: parseWalletHistory(file.data), sha: file.version } : { data: empty(), sha: undefined }; }
     const response = await fetcher(`${endpoint}?ref=${encodeURIComponent(branch)}`, { headers: headers(), signal: AbortSignal.timeout(8000), cache: 'no-store' });
     if (response.status === 404) return { data: empty(), sha: undefined };
     if (!response.ok) throw new Error('Wallet history read unavailable.');
@@ -49,7 +52,8 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
   }
   function serial<T>(run: () => Promise<T>): Promise<T> { const result = queue.then(run); queue = result.then(() => {}, () => {}); return result; }
   function result(address: string): WalletHistoryResponse {
-    return { wallet: structuredClone(current!.wallets.find(w => w.address === address) ?? null), persistence: { mode: token() ? 'github' : 'local', synced: !!token() && !pending && !warning, message: !token() ? 'Wallet history is saved on this server; GitHub sync is not configured.' : warning ?? (pending ? 'Wallet history is saved locally; GitHub sync will retry on the next check or calculation.' : undefined) } };
+    const remoteOn = !!drive || !!token();
+    return { wallet: structuredClone(current!.wallets.find(w => w.address === address) ?? null), persistence: { mode: remoteOn ? 'github' : 'local', synced: remoteOn && !pending && !warning, message: !remoteOn ? 'Wallet history is saved on this server; GitHub sync is not configured.' : warning ?? (pending ? 'Wallet history is saved locally; GitHub sync will retry on the next check or calculation.' : undefined) } };
   }
   async function update(address: string, change?: (wallet: SavedWallet | undefined) => SavedWallet) {
     const key = walletKey(address); await load();
@@ -60,12 +64,16 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       const wallet = change(current!.wallets.find(w => w.address === key));
       await save(mergeWalletHistory(current!, { version: 1, wallets: [wallet] })); pending = true;
     }
-    if (!token() || !pending) return result(key);
+    if (!drive && !token() || !pending) return result(key);
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const latest = attempt === 0 && base ? base : await remote();
         const merged = mergeWalletHistory(latest.data, current!);
         if (JSON.stringify(merged) === JSON.stringify(latest.data)) { await save(merged); pending = false; warning = undefined; return result(key); }
+        if (drive) {
+          if (await drive.write('analysis/wallet-history.json', merged, latest.sha ?? null) === 'conflict') continue;
+          await save(merged); pending = false; warning = undefined; return result(key);
+        }
         const response = await fetcher(endpoint, { method: 'PUT', headers: { ...headers(), 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ branch, message: 'Update wallet history, collateral prices and alert preferences [skip ci] [skip render]', sha: latest.sha, content: Buffer.from(`${JSON.stringify(merged, null, 2)}\n`).toString('base64') }) });
         if ([409, 422].includes(response.status)) continue;
         if (!response.ok) throw new Error('Wallet history write unavailable.');

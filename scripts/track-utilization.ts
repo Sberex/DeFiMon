@@ -6,6 +6,7 @@ import { makeClient } from '../server/rpc.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
 import { createUtilizationAlertReader, type UtilizationObservation } from '../server/utilization-alert-reader.js';
 import { advanceUtilizationAlerts, enabledUtilizationWatches, parseUtilizationNotifications, parseUtilizationState } from '../server/utilization-alert-tracker.js';
+import { dataFilesFromEnv } from '../server/data-files.js';
 import { UTILIZATION_NOTIFICATIONS_PATH, UTILIZATION_STATE_PATH, publishUtilizationObservations } from '../server/utilization-alert-store.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 const publish = process.argv.includes('--publish');
@@ -25,7 +26,7 @@ try {
   const runAt = new Date().toISOString();
   const runEvent = alertRunEvent(process.env);
   const next = advanceUtilizationAlerts(history, state, notifications, observations, runAt, runEvent);
-  const summary = publish ? await publishUtilizationObservations(observations, runAt, { token: process.env.GITHUB_TOKEN ?? '', repository: process.env.GITHUB_REPOSITORY ?? 'Sberex/DeFiMon', branch: process.env.UTILIZATION_TRACKER_BRANCH ?? 'main', eventName: runEvent }) : { committed: false, added: next.added, watches: watches.length };
+  const summary = publish ? await publishUtilizationObservations(observations, runAt, { token: process.env.GITHUB_TOKEN ?? '', repository: process.env.GITHUB_REPOSITORY ?? 'Sberex/DeFiMon', branch: process.env.UTILIZATION_TRACKER_BRANCH ?? 'main', eventName: runEvent, dataFiles: dataFilesFromEnv() }) : { committed: false, added: next.added, watches: watches.length };
   const errors = observations.filter(o => ['error', 'unsupported'].includes(o.status));
   console.log(JSON.stringify({ mode: publish ? 'publish' : 'dry-run', checkedAt: runAt, ...summary, successful: observations.filter(o => o.status === 'ok').length, inactive: observations.filter(o => o.status === 'inactive').length, errors: errors.map(o => ({ address: o.watch.address, network: o.watch.network, protocol: o.watch.protocol, positionId: o.watch.positionId, status: o.status, message: o.message })), observations: observations.filter(o => o.status === 'ok').map(o => ({ address: o.watch.address, network: o.watch.network, protocol: o.watch.protocol, positionId: o.watch.positionId, blockNumber: o.blockNumber, readings: o.readings })) }, null, 2));
   if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, `### Utilization alerts\n\nChecked ${watches.length} enabled positions: ${observations.filter(o => o.status === 'ok').length} successful, ${errors.length} unavailable, ${summary.added} new increase notifications.\n\nNotifications: [${UTILIZATION_NOTIFICATIONS_PATH}](https://github.com/${process.env.GITHUB_REPOSITORY ?? 'Sberex/DeFiMon'}/blob/main/${UTILIZATION_NOTIFICATIONS_PATH})\n`, { flag: 'a' });

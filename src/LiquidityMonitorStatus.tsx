@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SavedWallet } from './wallet-history';
 import { liquidityMonitorStatus } from './liquidity-monitor-status';
+import { dataFileUrl } from './api';
 export function LiquidityMonitorStatus({ wallet, kind = 'liquidity' }: { wallet: SavedWallet; kind?: 'liquidity' | 'utilization' }) {
   const enabled = wallet.alerts?.some(a => kind === 'liquidity' ? (a.rules.newLiquidityAdded || a.rules.liquidityWithdrawn) : a.rules.utilizationAbove.enabled) ?? false;
   const [state, setState] = useState<unknown>(null), [now, setNow] = useState(Date.now);
@@ -9,7 +10,7 @@ export function LiquidityMonitorStatus({ wallet, kind = 'liquidity' }: { wallet:
     const abort = new AbortController();
     const load = async () => {
       try {
-        const response = await fetch(`https://raw.githubusercontent.com/Sberex/DeFiMon/main/analysis/${kind}-alert-state.json?minute=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store', signal: abort.signal });
+        const response = await fetch(`${dataFileUrl(`${kind}-alert-state.json`)}?minute=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store', signal: abort.signal });
         if (!response.ok) throw new Error(); const result = await response.json(); if (!abort.signal.aborted) { setState(result); setNow(Date.now()); }
       } catch { if (!abort.signal.aborted) { setState(null); setNow(Date.now()); } }
     };
