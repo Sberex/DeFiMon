@@ -44,6 +44,7 @@
     "check:bsc": "tsx scripts/check-network.ts bsc",
     "check:lista": "tsx scripts/check-lista.ts",
     "track:utilization": "tsx scripts/track-utilization.ts",
+    "track:positions": "tsx scripts/track-position-alerts.ts",
     "deliver:telegram": "tsx scripts/deliver-telegram.ts",
     "save:wallet-history": "tsx scripts/save-wallet-history.ts",
     "compact:wallet-history": "tsx scripts/compact-wallet-history.ts",
