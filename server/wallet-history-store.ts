@@ -2,12 +2,17 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePositionAlertInput, type PositionAlertInput } from '../src/alert-rules.js';
+import { parseHistoryScheduleInput, type HistoryScheduleInput } from '../src/history-schedule.js';
 import { mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type ManualPriceInput, type SavedWallet, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
 export interface WalletHistoryStore {
   readWallet(address: string): Promise<WalletHistoryResponse>;
   recordCheck(address: string): Promise<WalletHistoryResponse>;
   savePrices(address: string, input: ManualPriceInput): Promise<WalletHistoryResponse>;
   saveAlerts(address: string, input: PositionAlertInput): Promise<WalletHistoryResponse>;
+  /** Saves the "Save wallet history every N hours" preference. Checking the box re-anchors the schedule. */
+  saveHistorySchedule(address: string, input: HistoryScheduleInput): Promise<WalletHistoryResponse>;
+  /** Records a completed snapshot without changing the user's preference. */
+  recordHistorySave(address: string, savedAt: string, file: string): Promise<WalletHistoryResponse>;
 }
 export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number } = {}): WalletHistoryStore {
   const path = options.path ?? fileURLToPath(new URL('../analysis/wallet-history.json', import.meta.url));
@@ -82,6 +87,19 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
         return old ? mergeWalletHistory({ version: 1, wallets: [old] }, { version: 1, wallets: [next] }).wallets[0] : next;
       });
     }),
+    saveHistorySchedule: (address, input) => serial(() => {
+      const parsed = parseHistoryScheduleInput(input);
+      return update(address, old => {
+        const at = timestamp(), previous = old?.historySchedule;
+        const historySchedule = { ...previous, enabled: parsed.enabled, intervalHours: parsed.intervalHours, enabledAt: parsed.enabled && !previous?.enabled ? at : previous?.enabledAt ?? at, updatedAt: at };
+        return { address: walletKey(address), lastCheckedAt: old?.lastCheckedAt ?? at, manualLiquidationPrices: old?.manualLiquidationPrices ?? [], ...(old?.alerts ? { alerts: old.alerts } : {}), historySchedule };
+      });
+    }),
+    recordHistorySave: (address, savedAt, file) => serial(() => update(address, old => {
+      if (!old?.historySchedule) throw new Error('No wallet history schedule is saved for this wallet.');
+      const next: SavedWallet = { ...old, historySchedule: { ...old.historySchedule, lastSavedAt: savedAt, lastSavedFile: file } };
+      return mergeWalletHistory({ version: 1, wallets: [old] }, { version: 1, wallets: [next] }).wallets[0];
+    })),
     savePrices: (address, input) => serial(() => {
       const parsed = parseManualPriceInput(input);
       return update(address, old => {

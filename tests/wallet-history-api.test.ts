@@ -9,6 +9,8 @@ const store: WalletHistoryStore = {
   saveAlerts: vi.fn(async (address, input) => ({ wallet: { ...saved, address: address.toLowerCase(), alerts: [{ ...input, updatedAt: '2026-11-22T11:00:00.000Z' }] }, persistence: { mode: 'github' as const, synced: true } })),
   recordCheck: vi.fn(async address => { records.push(address.toLowerCase()); return { wallet: { ...saved, address: address.toLowerCase() }, persistence: { mode: 'github' as const, synced: true } }; }),
   readWallet: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
+  saveHistorySchedule: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
+  recordHistorySave: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   savePrices: vi.fn(async (address, input) => { saves.push({ address, input }); return { wallet: { ...saved, address: address.toLowerCase(), manualLiquidationPrices: [{ ...input, updatedAt: '2026-11-21T11:00:00.000Z' }] }, persistence: { mode: 'github' as const, synced: true } }; }),
 };
 let server: Server, base: string;

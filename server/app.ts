@@ -14,6 +14,8 @@ import { validateStrategyQuery, strategyDiscovery } from '../src/leveraged-strat
 import { parseBtcMarketsQuery, btcDiscoveryQuery, btcMarketsResult, BTC_MARKETS_QUERY_ERROR } from '../src/btc-markets.js';
 import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, singleDiscoveryQuery, filterDiscoveryList } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
+import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
+import { parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
 import type { TestCasesStore } from './test-cases.js';
@@ -30,7 +32,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -230,6 +232,46 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     catch { res.status(503).json({ error: 'Alert preferences could not be saved. Your selections are still available; press Save alerts to retry.' }); }
     finally { activeHistoryWrites--; }
   });
+  // The last full (all-network) result per wallet, so checking "Save wallet history" saves exactly what the user loaded.
+  const loadedPortfolios = new Map<string, { until: number; portfolio: Portfolio }>();
+  const rememberLoaded = (portfolio: Portfolio) => {
+    for (const [key, entry] of loadedPortfolios) if (entry.until < Date.now()) loadedPortfolios.delete(key);
+    if (loadedPortfolios.size >= 20) loadedPortfolios.delete(loadedPortfolios.keys().next().value!);
+    loadedPortfolios.set(portfolio.address.toLowerCase(), { until: Date.now() + 30 * 60_000, portfolio });
+  };
+  let activeHistorySnapshots = 0;
+  app.post('/api/wallet-history/:address/history-schedule', express.json({ limit: '1kb' }), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    let input;
+    try {
+      if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) throw new Error();
+      input = parseHistoryScheduleInput(req.body);
+    } catch { res.status(400).json({ error: 'Enter a whole number of hours, 1 or more.' }); return; }
+    if (!history || !snapshots) { res.status(503).json({ error: 'Wallet history saving is not configured on this server.' }); return; }
+    if (activeHistorySnapshots >= 2) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Wallet history saving is busy. Try again shortly.' }); return; }
+    activeHistorySnapshots++;
+    const address = getAddress(req.params.address), key = address.toLowerCase();
+    try {
+      const before = (await history.readWallet(address)).wallet?.historySchedule;
+      // Unchecking saves the current state one last time, then stops; checking saves the preference first, then the current state.
+      let response = input.enabled ? await history.saveHistorySchedule(address, input) : null;
+      let snapshot: { file: string; savedAt: string; synced: boolean } | null = null, snapshotError: string | undefined;
+      if (input.enabled || before?.enabled) {
+        try {
+          const cached = loadedPortfolios.get(key), fresh = !cached || cached.until < Date.now();
+          const [portfolio, rewards] = await Promise.all([fresh ? getCombinedPortfolio(address, load) : Promise.resolve(cached.portfolio), rewardsFor(address).catch(() => null)]);
+          const savedAt = new Date().toISOString();
+          const saved = await snapshots.save({ version: 1, address: key, savedAt, reason: input.enabled ? 'enabled' : 'disabled', intervalHours: input.intervalHours, source: fresh ? 'fresh-check' : 'loaded-wallet', portfolio, rewards });
+          snapshot = { file: saved.file, savedAt, synced: saved.synced };
+        } catch { snapshotError = input.enabled ? 'The current wallet state could not be saved. Automatic saves are still on; the next one runs at the next scheduled hour.' : 'The final wallet state could not be saved. Automatic saves are stopped.'; }
+      }
+      if (!input.enabled) response = await history.saveHistorySchedule(address, input);
+      if (snapshot) response = await history.recordHistorySave(address, snapshot.savedAt, snapshot.file);
+      res.json({ ...response!, snapshot, ...(snapshotError ? { snapshotError } : {}) });
+    }
+    catch { res.status(503).json({ error: 'The wallet history setting could not be saved. Try again.' }); }
+    finally { activeHistorySnapshots--; }
+  });
   app.get('/api/portfolio/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const network = req.query.chain ?? 'ethereum';
@@ -267,6 +309,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
         try { await testCases.record(portfolio); }
         catch { res.setHeader('X-Test-Cases-Save', 'unavailable'); }
       }
+      if (network === 'all') rememberLoaded(portfolio);
       const saved = await historySnapshot;
       res.json(saved ? { ...portfolio, walletHistory: saved } : portfolio);
     }
