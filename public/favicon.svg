@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Sberex</title>
+  <rect width="64" height="64" rx="14" fill="#142D58"/>
+  <path fill="#fff" d="M47.5 12H21a12.25 12.25 0 0 0 0 24.5h10.5a3.25 3.25 0 0 1 0 6.5H14l-6.25 9H31.5a12.25 12.25 0 0 0 0-24.5H21a3.25 3.25 0 0 1 0-6.5h20.25Z"/>
+  <circle cx="52" cy="46.5" r="5.5" fill="#7DA7FF"/>
+</svg>
