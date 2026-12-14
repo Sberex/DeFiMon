@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797272277,
+  "asOfSec": 1797275960,
   "publicationStatus": "current",
   "methodologyVersion": "10.63",
   "grades": [
@@ -241,7 +241,7 @@
     {
       "id": "ceur-celo",
       "grade": "C+",
-      "score": 64,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -427,7 +427,7 @@
     {
       "id": "eurcv-societe-generale-forge",
       "grade": "B",
-      "score": 71,
+      "score": 72,
       "ratingStatus": "rated"
     },
     {
@@ -463,7 +463,7 @@
     {
       "id": "eurs-stasis",
       "grade": "C-",
-      "score": 52,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -906,7 +906,7 @@
     },
     {
       "id": "money-defi-money",
-      "grade": "C",
+      "grade": "D",
       "score": 48,
       "ratingStatus": "rated"
     },
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 56,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1285,7 +1285,7 @@
     {
       "id": "steakeurcv-steakhouse",
       "grade": "C+",
-      "score": 61,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -1525,13 +1525,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1597,7 +1597,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
@@ -1831,7 +1831,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
