@@ -984,9 +984,10 @@
           "positionId": "0xc3d688B66703497DAA19211EEdff47f25384cdc3",
           "pricesUsd": {
             "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf": 21900,
-            "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984": 1.49
+            "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984": 1.49,
+            "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599": 21900
           },
-          "updatedAt": "2026-12-11T09:12:54.891Z"
+          "updatedAt": "2026-12-14T20:07:21.364Z"
         }
       ],
       "alerts": [
