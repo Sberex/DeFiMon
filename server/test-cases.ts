@@ -5,6 +5,7 @@ import { getAddress, isAddress } from 'viem';
 import { qualifiesForTestCases } from '../src/app-config.js';
 import type { Portfolio } from '../src/types.js';
 import { networkNames, portfolioNetwork } from '../src/networks.js';
+import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 export interface TestCasesStore { record(portfolio: Portfolio): Promise<void> }
 /** Count positions, not asset rows. Zero-deposit curator listings and wallet tokens do not count. */
 export function activeLendingPositionCount(portfolio: Portfolio): number {
@@ -26,7 +27,8 @@ export function parseTestCases(value: unknown): string[] {
   const seen = new Set<string>();
   return value.filter(a => { const key = a.toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; });
 }
-export function createTestCasesStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch } = {}): TestCasesStore {
+export function createTestCasesStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; dataFiles?: DataFiles | null } = {}): TestCasesStore {
+  const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
   const path = options.path ?? fileURLToPath(new URL('../analysis/test-cases.json', import.meta.url));
   const token = options.token ?? (() => process.env.COOKBOOK_GITHUB_TOKEN), fetcher = options.fetcher ?? fetch;
   const repository = options.repository ?? 'Sberex/DeFiMon', branch = options.branch ?? 'main';
@@ -39,7 +41,8 @@ export function createTestCasesStore(options: { path?: string; token?: () => str
     const temp = `${path}.${process.pid}.tmp`;
     await writeFile(temp, `${JSON.stringify(data, null, 2)}\n`); await rename(temp, path); current = data;
   }
-  async function remote() {
+  async function remote(): Promise<{ addresses: string[]; sha: string | undefined }> {
+    if (drive) { const file = await drive.read('analysis/test-cases.json'); return file ? { addresses: parseTestCases(file.data), sha: file.version } : { addresses: [], sha: undefined }; }
     const response = await fetcher(`${endpoint}?ref=${encodeURIComponent(branch)}`, { headers: headers(), signal: AbortSignal.timeout(8000), cache: 'no-store' });
     if (response.status === 404) return { addresses: [], sha: undefined };
     if (!response.ok) throw new Error();
@@ -63,12 +66,13 @@ export function createTestCasesStore(options: { path?: string; token?: () => str
         catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') current = []; else throw new Error('Test-case JSON could not be read. Existing entries were not replaced.'); }
       }
       await save(parseTestCases([...current, address]));
-      if (!token()) return;
+      if (!drive && !token()) return;
       try {
         for (let attempt = 0; attempt < 3; attempt++) {
           const base = await remote();
           const merged = parseTestCases([...base.addresses, ...current!]);
           if (JSON.stringify(merged) === JSON.stringify(base.addresses)) { await save(merged); return; }
+          if (drive) { if (await drive.write('analysis/test-cases.json', merged, base.sha ?? null) === 'conflict') continue; await save(merged); return; }
           const response = await fetcher(endpoint, { method: 'PUT', headers: { ...headers(), 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ branch, message: 'Add multi-position wallet to test cases [skip ci] [skip render]', sha: base.sha, content: Buffer.from(`${JSON.stringify(merged, null, 2)}\n`).toString('base64') }) });
           if ([409, 422].includes(response.status)) continue;
           if (!response.ok) throw new Error();

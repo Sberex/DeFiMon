@@ -13,8 +13,8 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/pendle-safety-assets/*', route => { const chain = new URL(route.request().url()).pathname.split('/').at(-1)!; return route.fulfill({ json: { chainId: ({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143} as Record<string,number>)[chain], markets: [] } }); });
   await page.route('**/analysis/pharos-safety-grades.json*', route => route.fulfill({ status: 503, json: { error: 'Snapshot unavailable in this fixture' }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.route('**/api/safety-grades', route => route.fulfill({ json: { schemaVersion: 1, asOfSec: Math.floor(Date.now() / 1000), publicationStatus: 'current', methodologyVersion: '10.57', grades: [{ id: 'usdc-circle', grade: 'A+', score: 91, ratingStatus: 'rated' }] } }));
-  await page.route('**/analysis/utilization-alert-state.json*', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
-  await page.route('**/analysis/liquidity-alert-state.json*', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
+  await page.route('**/api/data/utilization-alert-state.json*', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
+  await page.route('**/api/data/liquidity-alert-state.json*', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
   await page.route('**/api/rewards/*', route => route.fulfill({ json: { address: new URL(route.request().url()).pathname.split('/').at(-1), updatedAt: new Date().toISOString(), status: 'ok', networks: [] } }));
 });
 test('sorts valuable Pendle PT/YT and collapses expired, zero and absent holdings without changing wallet value', async ({ page }) => {
@@ -1805,16 +1805,18 @@ test('Cookbook renders JSON snapshots with wallet and time, refreshes without du
   expect(recommendationSearches).toBe(0);
 });
 
-test('Cookbook works without a wallet lookup and falls back to the GitHub JSON when the API is down', async ({ page }) => {
+test('Cookbook works without a wallet lookup and shows a retryable error when the API is down', async ({ page }) => {
   const { emptyCookbook, updateCookbook } = await import('../src/cookbook');
   const { snapshot } = await import('../tests/fixtures/cookbook');
   const saved = updateCookbook(emptyCookbook(), snapshot(.2));
-  await page.route('**/api/cookbook', route => route.fulfill({ status: 503, json: {} }));
-  await page.route('https://raw.githubusercontent.com/Sberex/DeFiMon/main/analysis/cookbook.json', route => route.fulfill({ json: saved }));
+  let down = true;
+  await page.route('**/api/cookbook', route => down ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { data: saved, persistence: { mode: 'github', synced: true } } }));
   await page.goto('/'); await navigate(page, 'Cookbook');
   const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true });
+  await expect(cookbook).toContainText('Cookbook snapshots could not be loaded');
+  await expect(cookbook.getByRole('link', { name: 'View source JSON' })).toHaveAttribute('href', /\/api\/data\/cookbook\.json$/);
+  down = false; await cookbook.getByRole('button', { name: 'Reload snapshots' }).click();
   await expect(cookbook.locator('.cookbook-entry')).toHaveCount(1);
-  await expect(cookbook.locator('.cookbook-persistence')).toContainText('Showing snapshots saved in the GitHub JSON file');
 });
 
 test('collapses tokens below one cent in both wallet categories without changing value or income totals', async ({ page }) => {
@@ -2274,8 +2276,8 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   await expect(form.getByRole('status')).toHaveText('Alerts saved to GitHub.');
   await expect(alerts.getByRole('region', { name: 'Liquidity monitoring status' })).toContainText('no scheduled run has been recorded');
   await expect(alerts.getByRole('region', { name: 'Utilization monitoring status' })).toContainText('no scheduled run has been recorded');
-  await expect(alerts.getByRole('link', { name: 'Utilization notifications JSON' })).toHaveAttribute('href', 'https://github.com/Sberex/DeFiMon/blob/main/analysis/utilization-alert-notifications.json');
-  await expect(alerts.getByRole('link', { name: 'Telegram delivery status JSON' })).toHaveAttribute('href', 'https://github.com/Sberex/DeFiMon/blob/main/analysis/telegram-deliveries.json');
+  await expect(alerts.getByRole('link', { name: 'Utilization notifications JSON' })).toHaveAttribute('href', /\/api\/data\/utilization-alert-notifications\.json$/);
+  await expect(alerts.getByRole('link', { name: 'Telegram delivery status JSON' })).toHaveAttribute('href', /\/api\/data\/telegram-deliveries\.json$/);
   expect(writes[0]).toMatchObject({ network: 'ethereum', protocol: fixture.protocols[0].id, positionId: loan.id, rules: { borrowAprAboveSupplyApr: true, newLiquidityAdded: true, liquidityWithdrawn: true, utilizationAbove: { enabled: true, thresholdPercent: 90 }, healthFactorBelow: { enabled: true, threshold: 1.01 }, positionAprBelow: { enabled: true, thresholdPercent: -1.5 } } });
   await navigate(page, 'Wallet Overview'); await navigate(page, 'Alerts');
   await expect(form.getByRole('checkbox', { name: 'Borrow APR higher than supply APR' })).toBeChecked();
@@ -2345,7 +2347,7 @@ test('Alerts shows fresh external-triggered monitoring separately from GitHub cr
   const rule = { network: 'ethereum', protocol: fixture.protocols[0].id, positionId: position.id, updatedAt: now, rules: { ...defaultAlertRules(), newLiquidityAdded: true, utilizationAbove: { enabled: true, thresholdPercent: 90 } } };
   const wallet = { address: fixture.address.toLowerCase(), lastCheckedAt: now, manualLiquidationPrices: [], alerts: [rule] };
   const state = { version: 1, lastRunAt: now, lastRunEvent: 'external_scheduler', lastScheduledRunAt: null, lastExternalRunAt: now, watches: [{ watch: { address: wallet.address, network: rule.network, protocol: rule.protocol, positionId: rule.positionId, ruleUpdatedAt: now }, checkedAt: now, status: 'ok' }] };
-  await page.route('**/analysis/*-alert-state.json*', route => route.fulfill({ json: state }));
+  await page.route('**/api/data/*-alert-state.json*', route => route.fulfill({ json: state }));
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...fixture, walletHistory: { wallet, persistence: { mode: 'github', synced: true } } } }));
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   await navigate(page, 'Alerts');

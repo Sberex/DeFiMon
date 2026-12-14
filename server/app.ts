@@ -15,6 +15,7 @@ import { parseBtcMarketsQuery, btcDiscoveryQuery, btcMarketsResult, BTC_MARKETS_
 import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, singleDiscoveryQuery, filterDiscoveryList } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
+import { DATA_FILES, dataFilesFromEnv, type DataFiles } from './data-files.js';
 import { parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
@@ -32,7 +33,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -99,6 +100,21 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control', 'no-store');
     try { res.json(await loadSafetyGrades()); }
     catch { res.status(503).json({ error: 'Pharos safety grades are temporarily unavailable. Assets are shown as Not Rated until grades can be checked.' }); }
+  });
+  // Public read-only copies of DeFiMon's shared data files (kept in Google Drive). 30-second cache.
+  const dataCache = new Map<string, { until: number; body: unknown }>();
+  app.get('/api/data/:name', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const name = req.params.name;
+    if (!(DATA_FILES as readonly string[]).includes(name) || Object.keys(req.query).some(k => k !== 'minute')) { res.status(404).json({ error: 'Unknown data file.' }); return; }
+    const cached = dataCache.get(name);
+    if (cached && cached.until > Date.now()) { res.json(cached.body); return; }
+    try {
+      let body: unknown;
+      if (dataFiles) { const file = await dataFiles.read(`analysis/${name}`); if (!file) { res.status(404).json({ error: 'This data file has not been created yet.' }); return; } body = file.data; }
+      else { const { readFile } = await import('node:fs/promises'); body = JSON.parse(await readFile(new URL(`../analysis/${name}`, import.meta.url), 'utf8')); }
+      dataCache.set(name, { until: Date.now() + 30_000, body }); res.json(body);
+    } catch { res.status(503).json({ error: 'This data file is temporarily unavailable.' }); }
   });
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', ethereumConfigured: Boolean(process.env.ETHEREUM_RPC_URL), plasmaConfigured: Boolean(process.env.PLASMA_RPC_URL || networks.plasma.defaultRpc), arbitrumConfigured: Boolean(process.env.ARBITRUM_RPC_URL || networks.arbitrum.defaultRpc), baseConfigured: Boolean(process.env.BASE_RPC_URL || networks.base.defaultRpc), bscConfigured: Boolean(process.env.BSC_RPC_URL || networks.bsc.defaultRpc), arcConfigured: Boolean(process.env.ARC_RPC_URL || networks.arc.defaultRpc), monadConfigured: Boolean(process.env.MONAD_RPC_URL || networks.monad.defaultRpc), avalancheConfigured: Boolean(process.env.AVALANCHE_RPC_URL || networks.avalanche.defaultRpc), hyperevmConfigured: Boolean(process.env.HYPEREVM_RPC_URL || networks.hyperevm.defaultRpc) }));
   app.get('/api/cookbook', async (_req, res) => {

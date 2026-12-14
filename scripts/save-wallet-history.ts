@@ -22,7 +22,7 @@ async function main() {
   const branch = process.env.WALLET_HISTORY_BRANCH || 'main';
   const base = new URL(process.env.WALLET_HISTORY_API_BASE_URL || 'https://defimon-api.onrender.com');
   if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) throw new Error('Use a public HTTPS DeFiMon API origin');
-  const history = createWalletHistoryStore({ token, branch }), snapshots = createWalletSnapshotStore({ token, branch });
+  const history = createWalletHistoryStore({ token, branch, dataFiles: publish ? undefined : null }), snapshots = createWalletSnapshotStore({ token, branch });
   const file = parseWalletHistory(JSON.parse(await readFile('analysis/wallet-history.json', 'utf8')));
   const now = Date.now();
   const due = file.wallets.flatMap(wallet => {
@@ -35,7 +35,7 @@ async function main() {
   for (const { wallet } of due) {
     const address = getAddress(wallet.address);
     try {
-      // Confirm against the latest GitHub copy, so a box unchecked since checkout is respected.
+      // Confirm against the latest stored copy (Google Drive), so a box unchecked since checkout is respected.
       const latest = (await history.readWallet(address)).wallet?.historySchedule;
       const slot = latest ? dueScheduledSlot(latest, Date.now()) : null;
       if (!latest || slot === null) { console.log(`${address}: no longer due`); continue; }

@@ -6,6 +6,7 @@ import { parseWalletHistory } from '../src/wallet-history.js';
 import { parseLiquidityNotifications } from '../server/liquidity-alert-tracker.js';
 import { parseUtilizationNotifications } from '../server/utilization-alert-tracker.js';
 import { deliverTelegramAlerts, parseTelegramState, sendTelegramMessage, type TelegramStore } from '../server/telegram-alerts.js';
+import { dataFilesFromEnv } from '../server/data-files.js';
 import { createTelegramStore, TELEGRAM_DELIVERIES_PATH } from '../server/telegram-alert-store.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 const publish = process.argv.includes('--publish');
@@ -19,7 +20,7 @@ try {
   } else {
     const token = process.env.TELEGRAM_BOT_TOKEN?.trim() ?? '', chatId = process.env.TELEGRAM_CHAT_ID?.trim() ?? '';
     if (!/^\d+:[A-Za-z0-9_-]+$/.test(token) || !/^(?:-?\d+|@[A-Za-z0-9_]{5,})$/.test(chatId)) throw Error('Telegram credentials missing or invalid.');
-    const store: TelegramStore = createTelegramStore({ token: process.env.GITHUB_TOKEN ?? '', repository: process.env.GITHUB_REPOSITORY ?? 'Sberex/DeFiMon', branch: process.env.TELEGRAM_TRACKER_BRANCH ?? 'main' });
+    const store: TelegramStore = createTelegramStore({ token: process.env.GITHUB_TOKEN ?? '', repository: process.env.GITHUB_REPOSITORY ?? 'Sberex/DeFiMon', branch: process.env.TELEGRAM_TRACKER_BRANCH ?? 'main', dataFiles: dataFilesFromEnv() });
     const test = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && process.env.TELEGRAM_SEND_TEST === 'true';
     if (test && !process.env.GITHUB_RUN_ID) throw Error('Telegram test requires an Actions run identifier.');
     const testId = test ? createHash('sha256').update(`telegram-test:${process.env.GITHUB_RUN_ID}:${process.env.GITHUB_RUN_ATTEMPT ?? '1'}`).digest('hex') : undefined;

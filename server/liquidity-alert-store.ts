@@ -2,14 +2,16 @@ import type { AlertRunEvent } from './alert-run.js';
 import { parseWalletHistory, type WalletHistoryFile } from '../src/wallet-history.js';
 import { advanceLiquidityAlerts, emptyLiquidityNotifications, emptyLiquidityState, parseLiquidityNotifications, parseLiquidityState } from './liquidity-alert-tracker.js';
 import type { LiquidityObservation } from './liquidity-alert-reader.js';
+import type { DataFiles } from './data-files.js';
 export const LIQUIDITY_STATE_PATH = 'analysis/liquidity-alert-state.json';
 export const LIQUIDITY_NOTIFICATIONS_PATH = 'analysis/liquidity-alert-notifications.json';
-export interface TrackerPublishOptions { token: string; repository: string; branch?: string; fetcher?: typeof fetch; eventName?: AlertRunEvent }
+export interface TrackerPublishOptions { token: string; repository: string; branch?: string; fetcher?: typeof fetch; eventName?: AlertRunEvent; /** Google Drive data files; when set, GitHub is not used. */ dataFiles?: DataFiles | null }
 /** One Git commit atomically advances baselines and appends notifications. */
 export async function publishLiquidityObservations(observations: LiquidityObservation[], runAt: string, options: TrackerPublishOptions) {
   return publishTrackerFiles(runAt, options, { statePath: LIQUIDITY_STATE_PATH, notificationsPath: LIQUIDITY_NOTIFICATIONS_PATH, label: 'market liquidity', transition: (history, state, notifications) => advanceLiquidityAlerts(history, parseLiquidityState(state), parseLiquidityNotifications(notifications), observations, runAt, options.eventName) });
 }
 export async function publishTrackerFiles(runAt: string, options: TrackerPublishOptions, tracker: { statePath: string; notificationsPath: string; label: string; transition: (history: WalletHistoryFile, state: unknown, notifications: unknown) => { state: { watches: unknown[] }; notifications: unknown; added: number } }) {
+  if (options.dataFiles) return publishTrackerFilesToDrive(options.dataFiles, tracker);
   const { token, repository } = options, branch = options.branch ?? 'main', fetcher = options.fetcher ?? fetch;
   if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repository) || !/^[\w./-]+$/.test(branch)) throw Error('Tracker publishing requires a repository and contents-write token.');
   const root = `https://api.github.com/repos/${repository}`;
@@ -51,4 +53,26 @@ export async function publishTrackerFiles(runAt: string, options: TrackerPublish
     // and recompute against the fresh baseline without repeating on-chain reads.
   }
   throw Error('Tracker branch changed repeatedly; retry this workflow run. No commit was overwritten.');
+}
+
+type Tracker = Parameters<typeof publishTrackerFiles>[2];
+/**
+ * Drive version of the tracker publish. Drive cannot write two files in one commit, so notifications are
+ * written first and the baseline second: if the baseline write fails, the next run recomputes against the old
+ * baseline and finds the same notification IDs already saved, so nothing is duplicated or lost.
+ */
+async function publishTrackerFilesToDrive(files: DataFiles, tracker: Tracker) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const [historyFile, stateFile, notificationsFile] = await Promise.all([files.read('analysis/wallet-history.json'), files.read(tracker.statePath), files.read(tracker.notificationsPath)]);
+    if (!historyFile) throw Error('Tracker source could not be read (wallet history missing).');
+    const history = parseWalletHistory(historyFile.data) as WalletHistoryFile;
+    const state = stateFile?.data ?? emptyLiquidityState(), notifications = notificationsFile?.data ?? emptyLiquidityNotifications();
+    const next = tracker.transition(history, state, notifications);
+    const notificationsChanged = JSON.stringify(next.notifications) !== JSON.stringify(notifications), stateChanged = JSON.stringify(next.state) !== JSON.stringify(state);
+    if (!notificationsChanged && !stateChanged) return { committed: false, added: 0, watches: next.state.watches.length };
+    if (notificationsChanged && await files.write(tracker.notificationsPath, next.notifications, notificationsFile?.version ?? null) === 'conflict') continue;
+    if (stateChanged && await files.write(tracker.statePath, next.state, stateFile?.version ?? null) === 'conflict') continue;
+    return { committed: true, added: next.added, watches: next.state.watches.length };
+  }
+  throw Error('Tracker files changed repeatedly; retry this workflow run. No file was overwritten.');
 }

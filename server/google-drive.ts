@@ -14,7 +14,7 @@ async function googleError(response: Response, step: string) {
   try { const body = await response.json(); detail = body.error_description ?? body.error?.message ?? body.error ?? ''; } catch { /* no body */ }
   return new Error(`${step} failed (HTTP ${response.status})${detail ? `: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`);
 }
-export function createDriveClient(credentials: DriveCredentials, fetcher: typeof fetch = fetch) {
+export function createDriveClient(credentials: DriveCredentials, fetcher: typeof fetch = fetch, folderName = DRIVE_FOLDER_NAME) {
   let token: { value: string; until: number } | undefined, folderId: string | undefined;
   async function accessToken() {
     if (token && token.until > Date.now() + 60_000) return token.value;
@@ -25,16 +25,17 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
     token = { value: body.access_token, until: Date.now() + Number(body.expires_in ?? 3000) * 1000 };
     return token.value;
   }
-  async function api(url: string, init: RequestInit, step: string) {
+  async function raw(url: string, init: RequestInit, step: string) {
     const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(30000), headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${await accessToken()}` } });
     if (!response.ok) throw await googleError(response, step);
-    return response.json();
+    return response;
   }
+  const api = async (url: string, init: RequestInit, step: string) => (await raw(url, init, step)).json();
   async function folder() {
     if (folderId) return folderId;
-    const q = `name = '${DRIVE_FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
+    const q = `name = '${folderName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
     const found = await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q, fields: 'files(id,name)', pageSize: '10' })}`, {}, 'Finding the wallet history folder');
-    folderId = found.files?.[0]?.id ?? (await api('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: DRIVE_FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }) }, 'Creating the wallet history folder')).id;
+    folderId = found.files?.[0]?.id ?? (await api('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder' }) }, 'Creating the wallet history folder')).id;
     if (typeof folderId !== 'string') throw new Error('Google Drive returned no folder id');
     return folderId;
   }
@@ -45,6 +46,14 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
       const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent], mimeType: 'application/json' })}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${boundary}--`;
       return api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body }, `Uploading ${name}`);
     },
+    /** The newest non-trashed file with this exact name in the folder, with its Drive version number. */
+    async find(name: string): Promise<{ id: string; version: string } | null> {
+      const parent = await folder(), safe = name.replace(/['\\]/g, '');
+      const file = (await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and name = '${safe}' and trashed = false`, fields: 'files(id,version)', orderBy: 'modifiedTime desc', pageSize: '1' })}`, {}, `Finding ${name}`)).files?.[0];
+      return file ? { id: file.id, version: String(file.version) } : null;
+    },
+    async download(id: string): Promise<string> { return (await raw(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { cache: 'no-store' }, 'Downloading a data file')).text(); },
+    async update(id: string, content: string): Promise<void> { await api(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media&fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: content }, 'Updating a data file'); },
     async exists(name: string): Promise<boolean> {
       const parent = await folder(), safe = name.replace(/['\\]/g, '');
       return !!(await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and name = '${safe}' and trashed = false`, fields: 'files(id)', pageSize: '1' })}`, {}, `Checking ${name}`)).files?.length;

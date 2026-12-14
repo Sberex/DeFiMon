@@ -2,10 +2,9 @@ import { AssetName } from './SafetyScore';
 import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookbookSavingsEthMinimumAprPercent } from './app-config';
 import { networkExplorers as explorers } from './networks';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { apiUrl } from './api';
+import { apiUrl, dataFileUrl } from './api';
 import { cookbookPositions, cookbookPositionGroups, cookbookSuppliedAssets, parseCookbook, type CookbookResponse } from './cookbook';
-const source = 'https://github.com/Sberex/DeFiMon/blob/main/analysis/cookbook.json';
-const rawSource = 'https://raw.githubusercontent.com/Sberex/DeFiMon/main/analysis/cookbook.json';
+const source = dataFileUrl('cookbook.json');
 
 function ExternalLinkIcon() { return <svg className="arrow-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>; }
 type Entry = ReturnType<typeof cookbookPositions>[number];
@@ -19,19 +18,11 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
     const request = new AbortController(); setLoading(true); setError('');
     void (async () => {
       try {
-        let next: CookbookResponse;
-        try {
-          const response = await fetch(apiUrl('/api/cookbook'), { cache: 'no-store', signal: request.signal });
-          if (!response.ok) throw new Error();
-          const body: CookbookResponse = await response.json();
-          if (!body.persistence || !['github', 'local'].includes(body.persistence.mode) || typeof body.persistence.synced !== 'boolean') throw new Error();
-          next = { data: parseCookbook(body.data), persistence: body.persistence };
-        } catch {
-          if (request.signal.aborted) return;
-          const response = await fetch(rawSource, { cache: 'no-store', signal: request.signal });
-          if (!response.ok) throw new Error();
-          next = { data: parseCookbook(await response.json()), persistence: { mode: 'github', synced: true, message: 'The live Cookbook service is unavailable. Showing snapshots saved in the GitHub JSON file.' } };
-        }
+        const response = await fetch(apiUrl('/api/cookbook'), { cache: 'no-store', signal: request.signal });
+        if (!response.ok) throw new Error();
+        const body: CookbookResponse = await response.json();
+        if (!body.persistence || !['github', 'local'].includes(body.persistence.mode) || typeof body.persistence.synced !== 'boolean') throw new Error();
+        const next: CookbookResponse = { data: parseCookbook(body.data), persistence: body.persistence };
         if (!request.signal.aborted) setResult(next);
       } catch { if (!request.signal.aborted) setError('Cookbook snapshots could not be loaded. Reload snapshots to try again.'); }
       finally { if (!request.signal.aborted) setLoading(false); }

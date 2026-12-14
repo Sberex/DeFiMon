@@ -627,6 +627,15 @@ After each successful wallet analysis, addresses meeting `testCases.minimumPosit
 
 The existing server-only `COOKBOOK_GITHUB_TOKEN` saves new addresses to GitHub. No additional credential is needed. Appends preserve existing entries, deduplicate addresses regardless of letter case, and retry concurrent GitHub updates. A later analysis with fewer positions does not remove an existing test case. Data commits skip website builds and Render deployments. A failed save retains the address locally for retry and does not discard the wallet result.
 
+## Data files in Google Drive
+
+With `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` set (GitHub Actions secrets **and** the Render service environment), these JSON files live in the **"DeFiMon data"** folder of the owner's Google Drive instead of `analysis/` on GitHub: `wallet-history.json`, `cookbook.json`, `test-cases.json`, `liquidity-alert-state.json`, `liquidity-alert-notifications.json`, `utilization-alert-state.json`, `utilization-alert-notifications.json` and `telegram-deliveries.json`. Paths elsewhere in this README (`analysis/<name>`) refer to the same files.
+
+- **Reading.** The website reads them through `GET /api/data/<name>` (allowlisted names only, 30-second cache). The Alerts and Cookbook "JSON" links point there; the Drive folder itself stays private.
+- **Writing.** The server (wallet history, Cookbook, test cases) and the monitor workflow (alert state, notifications, Telegram receipts) write through `server/data-files.ts`. Drive has no atomic multi-file commit, so each write checks the file's Drive `version` first and retries on a change; tracker runs write notifications before the baseline, and notification IDs are deterministic, so an interrupted run never duplicates or loses an alert.
+- **Sync step.** The monitor workflow first runs `npm run sync:data-files -- --publish`: a copy still on GitHub (from before the move, or written by a server without Drive secrets) is merged into Drive (wallet history, Cookbook and test cases entry by entry; for alert and Telegram files the Drive copy wins) and deleted from GitHub with a `[skip ci] [skip render]` commit. The Drive copies are then written to `analysis/` in the runner's checkout so the tracker scripts read current data. Without `--publish` it only reports what it would copy and downloads the Drive copies locally.
+- Without Drive secrets everything works as before, on GitHub or in local files.
+
 ## Lista DAO lending
 
 Lista DAO uses its own Moolah core on Ethereum and BSC, separate from Morpho Blue. Deployment addresses and the legacy Earn roster live in `server/deployments/lista.ts`; contract interfaces and accounting were checked against `lista-dao/moolah@402a34a948f907a776337972a83eb5a45ea51877`. Public discovery uses `api.lista.org/api/moolah/borrow/markets` and `vault/list`, requests every page for the selected chain, validates totals and identities, and caches only complete catalogs. It covers listed direct wallet positions; indexing delays or unlisted markets can limit coverage. A failed lookup is unknown, never a confirmed zero balance.
