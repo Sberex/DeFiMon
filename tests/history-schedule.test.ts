@@ -114,7 +114,7 @@ describe('history schedule API', () => {
     expect(snapshots).toHaveLength(count);
   });
 });
-it('keeps only positions, tokens and rewards with value in compact snapshots, and keeps unknowns visible', async () => {
+it('keeps only positions, tokens and rewards with a balance (dust and unpriced included) in compact snapshots', async () => {
   const { compactPortfolio, compactRewards } = await import('../src/wallet-snapshot-compact');
   const p = structuredClone(example) as any;
   const live = p.protocols[0].positions[0];
@@ -135,11 +135,11 @@ it('keeps only positions, tokens and rewards with value in compact snapshots, an
   p.networks = [{ chain: 'Ethereum', blockNumber: '1', updatedAt: p.updatedAt, status: 'ok' }, { chain: 'Plasma', blockNumber: '2', updatedAt: p.updatedAt, status: 'ok' }, { chain: 'Arc', blockNumber: null, updatedAt: p.updatedAt, status: 'error', message: 'down' }];
   const c = compactPortfolio(p);
   expect(c.protocols.map(x => x.id)).toEqual([p.protocols[0].id, 'euler']);
-  expect(c.protocols[0].positions.map(x => x.id)).toEqual([live.id, 'unpriced']);
+  expect(c.protocols[0].positions.map(x => x.id)).toEqual([live.id, 'dust', 'unpriced']);
   expect(c.protocols[0].positions[0].assets.map(a => a.symbol)).not.toContain('ZERO');
   expect(JSON.stringify(c)).not.toContain('long text');
   expect(c.protocols[1]).toMatchObject({ status: 'partial', message: 'RPC failed' });
-  expect(c.wallets!.map(w => w.chain)).toEqual(['Ethereum']); expect(c.wallets![0].tokens.map(t => t.symbol)).toEqual(['ETH', 'NOPRICE']);
+  expect(c.wallets!.map(w => w.chain)).toEqual(['Ethereum']); expect(c.wallets![0].tokens.map(t => t.symbol)).toEqual(['ETH', 'DUST', 'NOPRICE']);
   expect(c.networks!.map(n => n.chain)).toEqual(['Ethereum', 'Arc']);
   const r = compactRewards({ address: wallet, updatedAt: p.updatedAt, status: 'ok', opportunities: [{} as any], networks: [
     { chain: 'Ethereum', status: 'ok', unclaimedUsd: 1, pendingUsd: 0, rewards: [{ address: '0x3', symbol: 'USDe', decimals: 18, unclaimed: 1, pending: 0, unclaimedRaw: '1000000000000000000', pendingRaw: '0', priceUsd: 1, unclaimedUsd: 1, pendingUsd: 0 }] },
