@@ -1082,7 +1082,13 @@
           },
           "updatedAt": "2026-12-06T10:36:14.559Z"
         }
-      ]
+      ],
+      "historySchedule": {
+        "enabled": true,
+        "intervalHours": 1,
+        "enabledAt": "2026-12-14T20:04:32.829Z",
+        "updatedAt": "2026-12-14T20:04:32.829Z"
+      }
     },
     {
       "address": "0x594c5ee5a326295ff6212c31bb3311747d3bd562",
