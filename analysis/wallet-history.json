@@ -744,7 +744,13 @@
     {
       "address": "0x4486e7b1eaa35af47f0eb6ee6b36ae7410b8a97f",
       "lastCheckedAt": "2026-12-14T14:24:18.861Z",
-      "manualLiquidationPrices": []
+      "manualLiquidationPrices": [],
+      "historySchedule": {
+        "enabled": true,
+        "intervalHours": 24,
+        "enabledAt": "2026-12-14T14:25:07.862Z",
+        "updatedAt": "2026-12-14T14:25:07.862Z"
+      }
     },
     {
       "address": "0x44f3b15f9065fd9aea1491372219386eadf9d3af",
