@@ -749,7 +749,9 @@
         "enabled": true,
         "intervalHours": 24,
         "enabledAt": "2026-12-14T14:25:07.862Z",
-        "updatedAt": "2026-12-14T14:25:07.862Z"
+        "updatedAt": "2026-12-14T14:25:07.862Z",
+        "lastSavedAt": "2026-12-14T14:25:11.202Z",
+        "lastSavedFile": "analysis/wallet-history/0x4486e7b1eaa35af47f0eb6ee6b36ae7410b8a97f-2026-12-14T14-25-11-202Z.json"
       }
     },
     {
