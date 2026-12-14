@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-14T16:26:09.105Z",
+  "updatedAt": "2026-12-14T17:04:05.733Z",
   "wallets": [
     {
       "address": "0x010b23b2f2a5f6bc4ce0c68a5f65c248c1129831",
@@ -25405,8 +25405,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-14T16:26:03.995Z",
-          "blockNumber": "26629687",
+          "checkedAt": "2026-12-14T17:03:44.619Z",
+          "blockNumber": "26629882",
           "complete": false,
           "positions": []
         },
@@ -25414,16 +25414,16 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-14T16:26:03.995Z",
-          "blockNumber": "26629687",
+          "checkedAt": "2026-12-14T17:03:44.619Z",
+          "blockNumber": "26629882",
           "complete": true,
           "positions": [
             {
-              "snapshotAt": "2026-12-14T16:26:03.995Z",
-              "blockNumber": "26629687",
-              "apr": 0.5641350782430727,
-              "netValueUsd": 30556.979310911614,
-              "monthlyNplUsd": 1436.5219928694232,
+              "snapshotAt": "2026-12-14T17:03:44.619Z",
+              "blockNumber": "26629882",
+              "apr": 0.5642692763542219,
+              "netValueUsd": 30558.247364799172,
+              "monthlyNplUsd": 1436.923343932378,
               "verification": "verified",
               "position": {
                 "collateralOracleChecks": [
@@ -25446,59 +25446,59 @@
                 },
                 "id": "morpho-market-0xecabc12c73a97c766d0c6aeb4c15c635630d78158b2ac8370455a09efcc50837",
                 "label": "Morpho · PT-USD3-17DEC2026 / USDC · 0xecabc12c…",
-                "suppliedUsd": 195752.77000985367,
-                "debtUsd": 165195.79069894206,
-                "healthFactor": 1.0188715315228205,
+                "suppliedUsd": 195755.0556786514,
+                "debtUsd": 165196.80831385223,
+                "healthFactor": 1.018880394624019,
                 "risk": "high",
                 "assets": [
                   {
                     "supplyRate": {
-                      "apr": 0.06954694958824022,
+                      "apr": 0.06952918850374532,
                       "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
                     },
                     "borrowRate": {
-                      "apr": 0.083029178600352,
+                      "apr": 0.08300789135884801,
                       "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
                     },
                     "symbol": "USDC",
                     "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
                     "supplied": 0,
-                    "borrowed": 165213.499934,
+                    "borrowed": 165214.517658,
                     "priceUsd": 0.99989281,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
-                    "protocolPriceUsd": 0.999884622,
+                    "protocolPriceUsd": 0.99990462095,
                     "usdPriceSource": {
                       "kind": "chainlink",
                       "network": "ethereum",
                       "address": "0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6",
                       "description": "USDC / USD",
-                      "blockNumber": "26629687",
+                      "blockNumber": "26629882",
                       "updatedAt": "2026-12-13T19:08:11.000Z",
                       "status": "ok"
                     }
                   },
                   {
                     "supplyRate": {
-                      "apr": 0.15812974050300155,
+                      "apr": 0.15813496482742018,
                       "estimated": true,
                       "pendlePt": {
                         "network": "ethereum",
                         "marketAddress": "0x4a5067c3ff1abb7449244025b0e37feaf77d8e3e",
                         "expiry": 1797465600,
-                        "updatedAt": "2026-12-14T16:24:00.000Z"
+                        "updatedAt": "2026-12-14T16:59:00.000Z"
                       },
-                      "note": "Pendle Implied APY is used directly as Supply APR for this PT collateral, as requested, without converting APY to APR. Monthly earnings = supplied value × this rate ÷ 12. This estimates PT price appreciation toward expiry rather than an interest payment. Rate observed 2026-12-14T16:24:00.000Z; expiry 2026-12-17T00:00:00.000Z."
+                      "note": "Pendle Implied APY is used directly as Supply APR for this PT collateral, as requested, without converting APY to APR. Monthly earnings = supplied value × this rate ÷ 12. This estimates PT price appreciation toward expiry rather than an interest payment. Rate observed 2026-12-14T16:59:00.000Z; expiry 2026-12-17T00:00:00.000Z."
                     },
                     "symbol": "PT-USD3-17DEC2026",
                     "address": "0x7f47c3e6b2c00fC4eB4d5Ae50d0Ab0Ab6888Eb4D",
                     "supplied": 195982.949547,
                     "borrowed": 0,
-                    "priceUsd": 0.9988255124352483,
+                    "priceUsd": 0.9988371750253001,
                     "collateral": true,
                     "liquidationThreshold": 0.86,
-                    "liquidationPriceUsd": 0.9801187102117175,
+                    "liquidationPriceUsd": 0.9801443515230813,
                     "pendleReference": {
                       "kind": "PT",
                       "chainId": 1,
@@ -25526,12 +25526,12 @@
                         "symbol": "USD3"
                       }
                     },
-                    "protocolPriceUsd": 0.9988255124352483
+                    "protocolPriceUsd": 0.9988371750253001
                   }
                 ],
                 "liquidationQuote": {
-                  "current": 0.9987302828513445,
-                  "threshold": 0.9802318073971914,
+                  "current": 0.9987451230339928,
+                  "threshold": 0.9802378456775761,
                   "unit": "USDC per PT-USD3-17DEC2026"
                 },
                 "notes": [
@@ -25540,15 +25540,15 @@
                   "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
                   "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
                 ],
-                "protocolDebtUsd": 165194.4379308046
+                "protocolDebtUsd": 165198.75965425957
               }
             },
             {
-              "snapshotAt": "2026-12-14T16:26:03.995Z",
-              "blockNumber": "26629687",
-              "apr": 0.2379172085129637,
-              "netValueUsd": 50179.76376434474,
-              "monthlyNplUsd": 994.8857765544055,
+              "snapshotAt": "2026-12-14T17:03:44.619Z",
+              "blockNumber": "26629882",
+              "apr": 0.23720607681782255,
+              "netValueUsd": 50320.34618767869,
+              "monthlyNplUsd": 994.6909919411612,
               "verification": "verified",
               "position": {
                 "collateralOracleChecks": [
@@ -25571,59 +25571,59 @@
                 },
                 "id": "morpho-market-0xcafdf03ed1f5eeb2cce2107dd0ba55faa56b86757b8b4737dccc3b0734acf7ec",
                 "label": "Morpho · PT-reUSD-20MAY2027 / USDT · 0xcafdf03e…",
-                "suppliedUsd": 430237.6321812941,
-                "debtUsd": 380057.86841694935,
-                "healthFactor": 1.036723491831859,
+                "suppliedUsd": 430379.9281019477,
+                "debtUsd": 380059.581914269,
+                "healthFactor": 1.03672483821477,
                 "risk": "high",
                 "assets": [
                   {
                     "supplyRate": {
-                      "apr": 0.05563784240511077,
+                      "apr": 0.0556712025443922,
                       "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
                     },
                     "borrowRate": {
-                      "apr": 0.060742882292832,
+                      "apr": 0.06077928035563201,
                       "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
                     },
                     "symbol": "USDT",
                     "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
                     "supplied": 0,
-                    "borrowed": 380289.137453,
+                    "borrowed": 380290.851993,
                     "priceUsd": 0.99939186,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
-                    "protocolPriceUsd": 0.99932,
+                    "protocolPriceUsd": 0.99931,
                     "usdPriceSource": {
                       "kind": "chainlink",
                       "network": "ethereum",
                       "address": "0x3E7d1eAB13ad0104d2750B8863b489D65364e32D",
                       "description": "USDT / USD",
-                      "blockNumber": "26629687",
+                      "blockNumber": "26629882",
                       "updatedAt": "2026-12-14T15:05:11.000Z",
                       "status": "ok"
                     }
                   },
                   {
                     "supplyRate": {
-                      "apr": 0.08140719701062693,
+                      "apr": 0.08140723462365163,
                       "estimated": true,
                       "pendlePt": {
                         "network": "ethereum",
                         "marketAddress": "0x081e16e607d66c87066ec56aa82dc98844bcb411",
                         "expiry": 1810771200,
-                        "updatedAt": "2026-12-14T16:25:00.000Z"
+                        "updatedAt": "2026-12-14T17:00:00.000Z"
                       },
-                      "note": "Pendle Implied APY is used directly as Supply APR for this PT collateral, as requested, without converting APY to APR. Monthly earnings = supplied value × this rate ÷ 12. This estimates PT price appreciation toward expiry rather than an interest payment. Rate observed 2026-12-14T16:25:00.000Z; expiry 2027-05-20T00:00:00.000Z."
+                      "note": "Pendle Implied APY is used directly as Supply APR for this PT collateral, as requested, without converting APY to APR. Monthly earnings = supplied value × this rate ÷ 12. This estimates PT price appreciation toward expiry rather than an interest payment. Rate observed 2026-12-14T17:00:00.000Z; expiry 2027-05-20T00:00:00.000Z."
                     },
                     "symbol": "PT-reUSD-20MAY2027",
                     "address": "0x5fa2b8E778eefC416811cD13322faC6eB36f29E0",
                     "supplied": 445566.17527595,
                     "borrowed": 0,
-                    "priceUsd": 0.9655976060454711,
+                    "priceUsd": 0.9659169658365627,
                     "collateral": true,
                     "liquidationThreshold": 0.915,
-                    "liquidationPriceUsd": 0.9321486851140857,
+                    "liquidationPriceUsd": 0.9321435598503482,
                     "pendleReference": {
                       "kind": "PT",
                       "chainId": 1,
@@ -25650,12 +25650,12 @@
                         "symbol": "reUSD"
                       }
                     },
-                    "protocolPriceUsd": 0.9655976060454711
+                    "protocolPriceUsd": 0.9659169658365627
                   }
                 ],
                 "liquidationQuote": {
-                  "current": 0.9670380255987328,
-                  "threshold": 0.9327829775388121,
+                  "current": 0.9670436413928765,
+                  "threshold": 0.9327871830066228,
                   "unit": "USDT per PT-reUSD-20MAY2027"
                 },
                 "notes": [
@@ -25664,15 +25664,15 @@
                   "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
                   "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
                 ],
-                "protocolDebtUsd": 380030.540839532
+                "protocolDebtUsd": 380028.45130512485
               }
             },
             {
-              "snapshotAt": "2026-12-14T16:26:03.995Z",
-              "blockNumber": "26629687",
-              "apr": 0.18234007520846127,
-              "netValueUsd": 239147.71803870006,
-              "monthlyNplUsd": 3633.8510744257046,
+              "snapshotAt": "2026-12-14T17:03:44.619Z",
+              "blockNumber": "26629882",
+              "apr": 0.18246035488213788,
+              "netValueUsd": 239082.5998076687,
+              "monthlyNplUsd": 3635.2580005876152,
               "verification": "verified",
               "position": {
                 "collateralOracleChecks": [
@@ -25695,35 +25695,35 @@
                 },
                 "id": "morpho-market-0x975c6e8b71073a82216ae464bc44f67d71988450d2542d635d88bc78fca344b1",
                 "label": "Morpho · strUSD / USDC · 0x975c6e8b…",
-                "suppliedUsd": 1262001.0700743613,
-                "debtUsd": 1022853.3520356612,
-                "healthFactor": 1.0624055520290812,
+                "suppliedUsd": 1261942.1458043281,
+                "debtUsd": 1022859.5459966594,
+                "healthFactor": 1.0623991185958896,
                 "risk": "high",
                 "assets": [
                   {
                     "supplyRate": {
-                      "apr": 0.0679126257030348,
+                      "apr": 0.0678937229011537,
                       "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
                     },
                     "borrowRate": {
-                      "apr": 0.081621665078256,
+                      "apr": 0.08159886350956799,
                       "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
                     },
                     "symbol": "USDC",
                     "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
                     "supplied": 0,
-                    "borrowed": 1022963.00344,
+                    "borrowed": 1022969.198065,
                     "priceUsd": 0.99989281,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
-                    "protocolPriceUsd": 0.999884622,
+                    "protocolPriceUsd": 0.99990462095,
                     "usdPriceSource": {
                       "kind": "chainlink",
                       "network": "ethereum",
                       "address": "0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6",
                       "description": "USDC / USD",
-                      "blockNumber": "26629687",
+                      "blockNumber": "26629882",
                       "updatedAt": "2026-12-13T19:08:11.000Z",
                       "status": "ok"
                     }
@@ -25737,10 +25737,10 @@
                     "address": "0x280839980a7eD0D7717F64125fE241012E5F5815",
                     "supplied": 1206054.118891552,
                     "borrowed": 0,
-                    "priceUsd": 1.0463884251182927,
+                    "priceUsd": 1.0463395680486884,
                     "collateral": true,
                     "liquidationThreshold": 0.86,
-                    "liquidationPriceUsd": 0.9861536100601173,
+                    "liquidationPriceUsd": 0.9861793062151594,
                     "intrinsicSupplyRate": {
                       "apr": 0.10070768530302904,
                       "estimated": true,
@@ -25750,22 +25750,22 @@
                         "oracle": "0x7fdA577c085330E69df3179A2A5867751A9D0cAA",
                         "kind": "chainlink",
                         "label": "RedStone strUSD_FUNDAMENTAL intrinsic NAV/exchange-rate oracle",
-                        "blockNumber": "26629691",
-                        "startBlockNumber": "26414397",
-                        "startTimestamp": 1794673439,
-                        "endTimestamp": 1797265439,
+                        "blockNumber": "26629886",
+                        "startBlockNumber": "26414592",
+                        "startTimestamp": 1794675779,
+                        "endTimestamp": 1797267779,
                         "startRate": 1.03910264,
                         "endRate": 1.04770365,
                         "windowDays": 30
                       },
-                      "verifiedAt": "2026-12-14T16:25:35.594Z"
+                      "verifiedAt": "2026-12-14T17:03:37.939Z"
                     },
-                    "protocolPriceUsd": 1.0463884251182927
+                    "protocolPriceUsd": 1.0463395680486884
                   }
                 ],
                 "liquidationQuote": {
                   "current": 1.0478159653933306,
-                  "threshold": 0.9862674036206123,
+                  "threshold": 0.9862733760328056,
                   "unit": "USDC per strUSD"
                 },
                 "notes": [
@@ -25774,15 +25774,15 @@
                   "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
                   "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
                 ],
-                "protocolDebtUsd": 1022844.9760145891
+                "protocolDebtUsd": 1022871.6282347093
               }
             },
             {
-              "snapshotAt": "2026-12-14T16:26:03.995Z",
-              "blockNumber": "26629687",
-              "apr": 0.21161433084999484,
-              "netValueUsd": 132502.4365528582,
-              "monthlyNplUsd": 2336.6178705939155,
+              "snapshotAt": "2026-12-14T17:03:44.619Z",
+              "blockNumber": "26629882",
+              "apr": 0.2118144505451903,
+              "netValueUsd": 132558.8708078442,
+              "monthlyNplUsd": 2339.8236987545324,
               "verification": "verified",
               "position": {
                 "collateralOracleChecks": [
@@ -25805,35 +25805,35 @@
                 },
                 "id": "morpho-market-0xd10718e2454aab539f7b128f46fd4248347bf3da0b360f5e5496709b29d3a4b3",
                 "label": "Morpho · USD3 / USDT · 0xd10718e2…",
-                "suppliedUsd": 1368921.0271589595,
-                "debtUsd": 1236418.5906061013,
-                "healthFactor": 1.0132088999101525,
+                "suppliedUsd": 1368982.237922392,
+                "debtUsd": 1236423.3671145479,
+                "healthFactor": 1.013210068050729,
                 "risk": "high",
                 "assets": [
                   {
                     "supplyRate": {
-                      "apr": 0.042743217737350715,
+                      "apr": 0.04272932384886297,
                       "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
                     },
                     "borrowRate": {
-                      "apr": 0.052072249254911995,
+                      "apr": 0.052055286891984,
                       "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
                     },
                     "symbol": "USDT",
                     "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
                     "supplied": 0,
-                    "borrowed": 1237170.963756,
+                    "borrowed": 1237175.743171,
                     "priceUsd": 0.99939186,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
-                    "protocolPriceUsd": 0.99932,
+                    "protocolPriceUsd": 0.99931,
                     "usdPriceSource": {
                       "kind": "chainlink",
                       "network": "ethereum",
                       "address": "0x3E7d1eAB13ad0104d2750B8863b489D65364e32D",
                       "description": "USDT / USD",
-                      "blockNumber": "26629687",
+                      "blockNumber": "26629882",
                       "updatedAt": "2026-12-14T15:05:11.000Z",
                       "status": "ok"
                     }
@@ -25847,12 +25847,12 @@
                     "address": "0x056B269Eb1f75477a8666ae8C7fE01b64dD55eCc",
                     "supplied": 1144734.314168,
                     "borrowed": 0,
-                    "priceUsd": 1.1958416990006104,
+                    "priceUsd": 1.1958951705901968,
                     "collateral": true,
                     "liquidationThreshold": 0.915,
-                    "liquidationPriceUsd": 1.1803437440604283,
+                    "liquidationPriceUsd": 1.18033649242674,
                     "intrinsicSupplyRate": {
-                      "apr": 0.06751485998603392,
+                      "apr": 0.0675248041351107,
                       "estimated": true,
                       "note": "Past-month USD3 intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses USD3/USDC canonical ERC-4626 redemption rate; market prices, lending interest and incentives are separate. Past growth is not a promised future return. USDC per whole USD3 share, read from the same canonical vault at current and 30-day-old blocks. Underlying identity and both share/asset decimals are verified. This is share-rate growth, not an assumed USD peg; protocol interest and rewards are separate.",
                       "source": {
@@ -25860,22 +25860,22 @@
                         "oracle": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
                         "kind": "erc4626",
                         "label": "USD3/USDC canonical ERC-4626 redemption rate",
-                        "blockNumber": "26629691",
-                        "startBlockNumber": "26414397",
-                        "startTimestamp": 1794673439,
-                        "endTimestamp": 1797265439,
-                        "startRate": 1.189548,
-                        "endRate": 1.196149,
+                        "blockNumber": "26629886",
+                        "startBlockNumber": "26414592",
+                        "startTimestamp": 1794675779,
+                        "endTimestamp": 1797267779,
+                        "startRate": 1.189553,
+                        "endRate": 1.196155,
                         "windowDays": 30
                       },
-                      "verifiedAt": "2026-12-14T16:25:36.102Z"
+                      "verifiedAt": "2026-12-14T17:03:37.949Z"
                     },
-                    "protocolPriceUsd": 1.1958416990006104
+                    "protocolPriceUsd": 1.1958951705901968
                   }
                 ],
                 "liquidationQuote": {
-                  "current": 1.1967485754673746,
-                  "threshold": 1.1811469239687271,
+                  "current": 1.1967545784749039,
+                  "threshold": 1.1811514869527375,
                   "unit": "USDT per USD3"
                 },
                 "notes": [
@@ -25884,7 +25884,7 @@
                   "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
                   "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
                 ],
-                "protocolDebtUsd": 1236329.6875006459
+                "protocolDebtUsd": 1236322.091908212
               }
             }
           ]
@@ -25893,8 +25893,8 @@
           "protocolId": "sky",
           "protocolName": "Sky",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-14T16:26:03.995Z",
-          "blockNumber": "26629687",
+          "checkedAt": "2026-12-14T17:03:44.619Z",
+          "blockNumber": "26629882",
           "complete": true,
           "positions": []
         },
@@ -25902,16 +25902,16 @@
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Monad",
-          "checkedAt": "2026-12-14T16:26:09.105Z",
-          "blockNumber": "130772148",
+          "checkedAt": "2026-12-14T17:04:05.733Z",
+          "blockNumber": "130779986",
           "complete": true,
           "positions": [
             {
-              "snapshotAt": "2026-12-14T16:26:09.105Z",
-              "blockNumber": "130772148",
-              "apr": 0.1674548065126465,
-              "netValueUsd": 515724.2685546363,
-              "monthlyNplUsd": 7196.70896705773,
+              "snapshotAt": "2026-12-14T17:04:05.733Z",
+              "blockNumber": "130779986",
+              "apr": 0.16750894166808097,
+              "netValueUsd": 515731.5891970701,
+              "monthlyNplUsd": 7199.13772426656,
               "verification": "verified",
               "position": {
                 "collateralOracleChecks": [
@@ -25934,35 +25934,35 @@
                 },
                 "id": "morpho-market-0x9e8441e7af65860feac831ebc117473e3033321abf528ebc8fbde1eeaaa3a626",
                 "label": "Morpho · aHYPER / USDC · 0x9e8441e7…",
-                "suppliedUsd": 1855601.9654698658,
-                "debtUsd": 1339877.6969152295,
-                "healthFactor": 1.066511821095506,
+                "suppliedUsd": 1855616.7815337796,
+                "debtUsd": 1339885.1923367095,
+                "healthFactor": 1.066513370781884,
                 "risk": "high",
                 "assets": [
                   {
                     "supplyRate": {
-                      "apr": 0.058130683563976875,
+                      "apr": 0.05810153222872955,
                       "note": "Current Morpho market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
                     },
                     "borrowRate": {
-                      "apr": 0.074613084791328,
+                      "apr": 0.07457557571524799,
                       "note": "Current Morpho IRM borrowing APR at the accrued market state; excludes reward incentives."
                     },
                     "symbol": "USDC",
                     "address": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
                     "supplied": 0,
-                    "borrowed": 1340021.333802,
+                    "borrowed": 1340028.830027,
                     "priceUsd": 0.99989281,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
-                    "protocolPriceUsd": 0.999884622,
+                    "protocolPriceUsd": 0.99990462095,
                     "usdPriceSource": {
                       "kind": "chainlink",
                       "network": "ethereum",
                       "address": "0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6",
                       "description": "USDC / USD",
-                      "blockNumber": "26629701",
+                      "blockNumber": "26629891",
                       "updatedAt": "2026-12-13T19:08:11.000Z",
                       "status": "ok"
                     }
@@ -25976,12 +25976,12 @@
                     "address": "0x7Cd231120a60F500887444a9bAF5e1BD753A5e59",
                     "supplied": 1685889.145946,
                     "borrowed": 0,
-                    "priceUsd": 1.1006666541106622,
+                    "priceUsd": 1.1006754423895058,
                     "collateral": true,
                     "liquidationThreshold": 0.77,
-                    "liquidationPriceUsd": 1.0321477303507343,
+                    "liquidationPriceUsd": 1.0321741486655618,
                     "intrinsicSupplyRate": {
-                      "apr": 0.10041642511811838,
+                      "apr": 0.1004045469711942,
                       "estimated": true,
                       "note": "Past-month aHYPER intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses aHYPER Hyperithm Delta Neutral Vault USDC assets per share; market prices, lending interest and incentives are separate. Past growth is not a promised future return. Uses the vault's convertToAssets for one full share at current and 30-day-old Monad blocks. The Morpho market oracle independently identifies this contract as BASE_VAULT. Share-rate changes represent reported vault NAV, not guaranteed yield or immediate redemption liquidity; lending interest and incentives are separate.",
                       "source": {
@@ -25989,22 +25989,22 @@
                         "oracle": "0x7cd231120a60f500887444a9baf5e1bd753a5e59",
                         "kind": "erc4626",
                         "label": "aHYPER Hyperithm Delta Neutral Vault USDC assets per share",
-                        "blockNumber": "130772747",
-                        "startBlockNumber": "122218228",
-                        "startTimestamp": 1794673561,
-                        "endTimestamp": 1797265561,
-                        "startRate": 1.091913,
-                        "endRate": 1.100925,
+                        "blockNumber": "130780305",
+                        "startBlockNumber": "122225742",
+                        "startTimestamp": 1794675841,
+                        "endTimestamp": 1797267841,
+                        "startRate": 1.091921,
+                        "endRate": 1.100932,
                         "windowDays": 30
                       },
-                      "verifiedAt": "2026-12-14T16:26:05.823Z"
+                      "verifiedAt": "2026-12-14T17:04:04.513Z"
                     },
-                    "protocolPriceUsd": 1.1006666541106622
+                    "protocolPriceUsd": 1.1006754423895058
                   }
                 ],
                 "liquidationQuote": {
-                  "current": 1.1009247780359999,
-                  "threshold": 1.0322668312331884,
+                  "current": 1.100932536427,
+                  "threshold": 1.0322726058460485,
                   "unit": "USDC per aHYPER"
                 },
                 "notes": [
@@ -26013,7 +26013,7 @@
                   "Health uses the market’s own liquidation oracle and loan-to-value limit. Dollar liquidation estimates assume the debt token price and both balances stay fixed; protocol rounding may shift the exact boundary.",
                   "USD prices are indicative prices from Morpho’s lookup service and may update at a different time from the Ethereum balances. Oracle prices determine risk, not the indicative dollar prices."
                 ],
-                "protocolDebtUsd": 1339866.7248205484
+                "protocolDebtUsd": 1339901.0193502195
               }
             }
           ]
@@ -26022,16 +26022,16 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-14T16:24:09.003Z",
-          "blockNumber": "40289701",
+          "checkedAt": "2026-12-14T17:03:02.322Z",
+          "blockNumber": "40292062",
           "complete": false,
           "positions": [
             {
-              "snapshotAt": "2026-12-14T16:24:09.003Z",
-              "blockNumber": "40289701",
-              "apr": 0.23103471505597684,
-              "netValueUsd": 450005.0580157768,
-              "monthlyNplUsd": 8663.899196035276,
+              "snapshotAt": "2026-12-14T17:03:02.322Z",
+              "blockNumber": "40292062",
+              "apr": 0.22883354320085394,
+              "netValueUsd": 449992.7737636375,
+              "monthlyNplUsd": 8581.120069592787,
               "verification": "verified",
               "position": {
                 "marketAddress": "0x2d38ca861aC948BF90cC682fC1455138173c1923",
@@ -26039,8 +26039,8 @@
                 "id": "fluid-nft-2795",
                 "label": "Vault 38 · sUSDai / GHO · NFT 2795",
                 "suppliedUsd": 3759139.1193616204,
-                "debtUsd": 3309134.0613458436,
-                "healthFactor": 1.0225931454884531,
+                "debtUsd": 3309146.345597983,
+                "healthFactor": 1.0225893494061034,
                 "risk": "high",
                 "assets": [
                   {
@@ -26051,7 +26051,7 @@
                     "priceUsd": 1.13179757,
                     "collateral": true,
                     "liquidationThreshold": 0.9,
-                    "liquidationPriceUsd": 1.1072660061030053,
+                    "liquidationPriceUsd": 1.107270116524207,
                     "supplyRate": {
                       "apr": 0,
                       "note": "Current Fluid vault APR after the vault’s rate magnifier/fee adjustment."
@@ -26067,7 +26067,7 @@
                         "kind": "chainlink",
                         "label": "sUSDai/USDai raw exchange-rate oracle",
                         "windowDays": 30,
-                        "blockNumber": "26629687",
+                        "blockNumber": "26629884",
                         "startRound": "18446744073709551764",
                         "endRound": "18446744073709551794",
                         "startTimestamp": 1794632711,
@@ -26075,7 +26075,7 @@
                         "startRate": 1.125795746815354,
                         "endRate": 1.1323705843658558
                       },
-                      "verifiedAt": "2026-12-14T16:23:33.092Z"
+                      "verifiedAt": "2026-12-14T17:02:50.625Z"
                     },
                     "protocolPriceUsd": 1.1322826280733091,
                     "usdPriceSource": {
@@ -26083,7 +26083,7 @@
                       "network": "ethereum",
                       "address": "0xF7E906179255EF13270604197610B79bFfe546ca",
                       "description": "SUSDAI / USD",
-                      "blockNumber": "26629689",
+                      "blockNumber": "26629885",
                       "updatedAt": "2026-12-14T15:09:35.000Z",
                       "status": "ok"
                     }
@@ -26092,13 +26092,13 @@
                     "symbol": "GHO",
                     "address": "0xb77E872A68C62CfC0dFb02C067Ecc3DA23B4bbf3",
                     "supplied": 0,
-                    "borrowed": 3309894.2447570367,
+                    "borrowed": 3309906.5318311485,
                     "priceUsd": 0.99977033,
                     "collateral": false,
                     "liquidationThreshold": null,
                     "liquidationPriceUsd": null,
                     "borrowRate": {
-                      "apr": 0.0493,
+                      "apr": 0.0496,
                       "note": "Current Fluid vault APR after the vault’s rate magnifier/fee adjustment."
                     },
                     "protocolPriceUsd": 1,
@@ -26107,7 +26107,7 @@
                       "network": "ethereum",
                       "address": "0x3f12643D3f6f874d39C2a4c9f2Cd6f2DbAC877FC",
                       "description": "GHO / USD",
-                      "blockNumber": "26629689",
+                      "blockNumber": "26629885",
                       "updatedAt": "2026-12-13T21:35:35.000Z",
                       "status": "ok"
                     }
@@ -26121,10 +26121,10 @@
                 ],
                 "liquidationQuote": {
                   "current": 1.1322826280733091,
-                  "threshold": 1.1072660061030053,
+                  "threshold": 1.107270116524207,
                   "unit": "GHO per sUSDai"
                 },
-                "protocolDebtUsd": 3309894.2447570367
+                "protocolDebtUsd": 3309906.5318311485
               }
             }
           ]
