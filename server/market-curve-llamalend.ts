@@ -11,6 +11,7 @@ import {
   CURVE_V1_CREATED_CUTOFF,
 } from './deployments/curve-llamalend.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
+import { utilizationQuote } from './market-liquidity.js';
 let policyCache:
   { expires: number; promise: Promise<Map<string, number>> } | undefined;
 /** API provides deprecation/creation metadata only. Balances, addresses, rates, oracle and liquidity are on-chain. */
@@ -127,6 +128,7 @@ export function createCurveMarketReader(
                 ),
                 url: curveMarketUrl(network, m.controller, !borrow),
                 liquidity: borrow ? q.liquidity : undefined,
+                utilization: borrow || t.discovery ? utilizationQuote(q.debt, q.total, 'Curve total outstanding loan debt ÷ total lending vault assets × 100. Borrow caps do not change utilization.') : undefined,
               },
             ];
           });

@@ -1,5 +1,6 @@
 import { eulerRegistry, createEulerReader, eulerAddress, resolveEulerCap } from './euler.js';
 import { eulerVaultAbi } from './abis/euler.js';
+import { utilizationQuote } from './market-liquidity.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 export const createEulerMarketReader = (runLimited = limited, maximumVaults = 4096, prefilterCollateral = false): Reader => async (client, network, block, targets, warn) => {
   const registry = await eulerRegistry(client, network, block, warn, maximumVaults), reader = createEulerReader(client, network, block);
@@ -33,6 +34,7 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
     const info = await reader.vault(address), rates = await reader.interest(address);
     const hooks = await client.readContract({ address, abi: eulerVaultAbi, functionName: 'hookConfig', blockNumber: block });
     const results = [];
+    const utilization = utilizationQuote(rates.borrowed, rates.cash !== null && rates.borrowed !== null ? rates.cash + rates.borrowed : null, 'Euler total borrows ÷ (cash + total borrows) × 100, before borrow caps.');
     for (const target of targets) {
       if (!target.borrowed) {
         if (!matchesSupply(target, info.asset.toLowerCase()) || (hooks[1] & 1) !== 0) continue;
@@ -41,7 +43,7 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
         const cap = resolveEulerCap(caps[0]);
         if (cap !== null && rates.cash !== null && rates.borrowed !== null && cap <= rates.cash + rates.borrowed) continue;
         const candidate = option(marketPair(target,info.asset), 'Euler', network, block, address, info.name, rates.supplyRate.apr, null, null, 'Euler V2 EVK direct vault deposit. APR is current interest after the vault fee; custom deposit hooks and exhausted caps are excluded.');
-        candidate.url = `https://app.euler.finance/vault/${address}?network=${network}`; results.push(candidate); continue;
+        candidate.url = `https://app.euler.finance/vault/${address}?network=${network}`; if (target.discovery) candidate.utilization = utilization; results.push(candidate); continue;
       }
       if (!matchesBorrow(target, info.asset.toLowerCase()) || (hooks[1] & (1 << 6)) !== 0) continue;
       if (rates.borrowRate.apr === null) { warn('Some Euler borrow APRs are unavailable.'); continue; }
@@ -61,7 +63,7 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
         ]);
         if (borrowLtv === 0 || liquidationLtv > 10000 || (collateralHooks[1] & 1) !== 0) return [];
         if (collateralRate.supplyRate.apr === null) { warn('Some Euler collateral lending APRs are unavailable.'); return []; }
-        return [{ ...option(marketPair(target,collateralInfo.asset,info.asset), 'Euler', network, block, address, info.name, collateralRate.supplyRate.apr, rates.borrowRate.apr!, liquidationLtv / 10000, 'Euler V2 isolated debt vault with the listed receipt vault accepted as collateral. Current liquidation LTV may ramp over time. Borrow APR excludes compounding; Borrow APY uses Euler’s compounding formula at the same block. External incentives and custom borrow/deposit hooks are excluded.'), borrowApy: rates.borrowApy, route: collateralAddress.toLowerCase(), collateralVault: { address: collateralAddress, label: collateralInfo.name, url: `https://app.euler.finance/vault/${collateralAddress}?network=${network}` }, liquidity, url: `https://app.euler.finance/vault/${address}?network=${network}` }];
+        return [{ ...option(marketPair(target,collateralInfo.asset,info.asset), 'Euler', network, block, address, info.name, collateralRate.supplyRate.apr, rates.borrowRate.apr!, liquidationLtv / 10000, 'Euler V2 isolated debt vault with the listed receipt vault accepted as collateral. Current liquidation LTV may ramp over time. Borrow APR excludes compounding; Borrow APY uses Euler’s compounding formula at the same block. External incentives and custom borrow/deposit hooks are excluded.'), borrowApy: rates.borrowApy, route: collateralAddress.toLowerCase(), collateralVault: { address: collateralAddress, label: collateralInfo.name, url: `https://app.euler.finance/vault/${collateralAddress}?network=${network}` }, liquidity, utilization, url: `https://app.euler.finance/vault/${address}?network=${network}` }];
       }, warn);
       results.push(...rows.flat());
     }

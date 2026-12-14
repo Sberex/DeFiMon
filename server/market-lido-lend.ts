@@ -3,7 +3,7 @@ import { matchesSupply, matchesBorrow, marketPair, option, type Reader } from '.
 import { LIDO_LEND as d } from './deployments/lido-lend.js';
 import { verifiedLidoLendMarket } from './lido-lend.js';
 import { createMorphoRates } from './morpho-rates.js';
-import { liquidityQuote } from './market-liquidity.js';
+import { liquidityQuote, utilizationQuote } from './market-liquidity.js';
 export const readLidoLendMarkets: Reader = async (client,network,block,targets,warn) => {
   if(network!=='ethereum') return [];
   const {params,state}=await verifiedLidoLendMarket(client,block);
@@ -19,7 +19,7 @@ export const readLidoLendMarkets: Reader = async (client,network,block,targets,w
       if(oracle<=0n){warn('Lido Lend collateral oracle is unavailable.');continue;}
     }
     if(borrow?rates.borrowRate.apr===null:rates.supplyRate.apr===null){warn('Lido Lend current lending rates are unavailable.');continue;}
-    result.push({...option(marketPair(t,borrow?d.collateral:d.loan,borrow?d.loan:undefined),'Lido Lend',network,block,d.id,'Lido Lend · wstETH / WETH',borrow?0:rates.supplyRate.apr!,borrow?rates.borrowRate.apr:null,borrow?.98:null,'Ethereum Lido Lend market. Only eligible active wstETH supports borrowing. Current lending rates exclude staking yield and reward incentives.'),url:d.url,liquidity});
+    result.push({...option(marketPair(t,borrow?d.collateral:d.loan,borrow?d.loan:undefined),'Lido Lend',network,block,d.id,'Lido Lend · wstETH / WETH',borrow?0:rates.supplyRate.apr!,borrow?rates.borrowRate.apr:null,borrow?.98:null,'Ethereum Lido Lend market. Only eligible active wstETH supports borrowing. Current lending rates exclude staking yield and reward incentives.'),url:d.url,liquidity,utilization:utilizationQuote(state.totalBorrowAssets,state.totalSupplyAssets,'Accrued Lido Lend WETH borrowed ÷ supplied × 100. wstETH collateral is excluded.')});
   }
   return result;
 };

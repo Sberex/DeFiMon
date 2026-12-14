@@ -13,6 +13,7 @@ import { apiUrl } from './api';
 import {
   discoveryTokenChoices,
   groupedDiscoveryMarkets,
+  utilizationBand,
   type DiscoveryAsset,
   type DiscoveryMarket,
   type DiscoveryResult,
@@ -33,6 +34,12 @@ const money = (value: number) =>
     currency: 'USD',
     maximumFractionDigits: 2,
   }).format(value);
+function UtilizationCell({ market }: { market: DiscoveryMarket }) {
+  const u = market.utilization;
+  if (!u) return <span className="muted" title={market.utilization === null ? 'Utilization could not be read for this market.' : 'Not reported for this market type, such as vaults that spread deposits over several markets or Fluid smart-debt pools.'}>{market.utilization === null ? 'Unavailable' : '—'}</span>;
+  const band = utilizationBand(u.percent);
+  return <><strong className={`utilization ${band.tone}`}>{u.percent.toFixed(2)}%</strong>{band.label && <small className={`utilization-band ${band.tone}`}>{band.label}</small>}<details><summary>Utilization details</summary><p>{u.note}</p></details></>;
+}
 /** Several assets per field: chosen assets show as removable chips; an empty field means Any asset. */
 function AssetPicker({
   label,
@@ -348,6 +355,7 @@ function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { st
                 <th aria-sort={strategy ? undefined : 'descending'}>
                   Available Liquidity{!strategy && ' ↓'}
                 </th>
+                <th title="Share of the lent asset that is currently borrowed. Near 100%, suppliers may have to wait to withdraw.">Utilization</th>
                 <th>LLTV</th>
                 {strategy && <th aria-sort="descending">APR ↓</th>}
               </tr>
@@ -505,6 +513,9 @@ function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { st
                       )}
                     </td>
                     <td>
+                      <UtilizationCell market={market} />
+                    </td>
+                    <td>
                       {market.lltv === null ? '—' : percent(market.lltv)}
                       {!strategy && market.borrowingMode && (
                         <small>
@@ -542,7 +553,7 @@ function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { st
                         </small>
                       </td>
                     )}
-                  </tr>{strategy && borrowers.states[borrowerKey(market)]?.page && <tr className="strategy-borrower-row"><td colSpan={8}><BorrowerResults market={market} state={borrowers.states[borrowerKey(market)]} renderPosition={renderPosition} /></td></tr>}</React.Fragment>
+                  </tr>{strategy && borrowers.states[borrowerKey(market)]?.page && <tr className="strategy-borrower-row"><td colSpan={9}><BorrowerResults market={market} state={borrowers.states[borrowerKey(market)]} renderPosition={renderPosition} /></td></tr>}</React.Fragment>
                 ))}
             </tbody>
           </table>

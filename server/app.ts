@@ -30,12 +30,29 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate) {
+import { readWithdrawable } from './withdrawable.js';
+import { parseWithdrawableRequest, WITHDRAWABLE_REQUEST_ERROR, type WithdrawableRequest, type WithdrawableResult } from '../src/withdrawable.js';
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, loadWithdrawable: (request: WithdrawableRequest) => Promise<WithdrawableResult> = readWithdrawable) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use('/api', apiCors);
   let activeVaultActions=0;
+  // Withdrawable now: short-lived cache and a small concurrency cap keep per-position checks bounded.
+  let activeWithdrawable=0; const withdrawableCache=new Map<string,{at:number;value:Promise<WithdrawableResult>}>();
+  app.post('/api/withdrawable', express.json({limit:'4kb'}), async(req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    let request: WithdrawableRequest; try{ if(Object.keys(req.query).length)throw Error(); request=parseWithdrawableRequest(req.body); }catch{res.status(400).json({error:WITHDRAWABLE_REQUEST_ERROR});return;}
+    const key=JSON.stringify([request.address.toLowerCase(),request.network,request.protocol,request.positionId.toLowerCase(),[...request.tokens].sort()]), now=Date.now();
+    for(const [k,v] of withdrawableCache) if(now-v.at>30000) withdrawableCache.delete(k);
+    let entry=withdrawableCache.get(key);
+    if(!entry){
+      if(activeWithdrawable>=4){res.setHeader('Retry-After','5');res.status(429).json({error:'Withdrawal checks are busy. Try again shortly.'});return;}
+      activeWithdrawable++; const value=loadWithdrawable(request).finally(()=>{activeWithdrawable--;}); entry={at:now,value}; withdrawableCache.set(key,entry);
+      value.catch(()=>withdrawableCache.delete(key));
+    }
+    try{res.json(await entry.value);}catch{res.status(503).json({error:'Withdrawal liquidity is unavailable right now.'});}
+  });
   app.get('/api/morpho-vaults/:network/:vault', async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     let id;

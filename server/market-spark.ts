@@ -3,7 +3,7 @@ import { matchesSupply, matchesBorrow, marketPair, createAaveMarketReader, limit
 import { SPARK_LEND, sparkIsolatedMarkets, sparkVaults } from './deployments/spark.js';
 import { sparkVaultAbi, sparkVaultQuote } from './spark.js';
 import { createMorphoRates } from './morpho-rates.js';
-import { liquidityQuote, tokenMetadata } from './market-liquidity.js';
+import { liquidityQuote, tokenMetadata, utilizationQuote } from './market-liquidity.js';
 import { networks } from './networks.js';
 const lend = createAaveMarketReader(() => SPARK_LEND.provider, 'Spark', false);
 const zero = '0x0000000000000000000000000000000000000000';
@@ -22,7 +22,7 @@ export const readSparkMarkets: Reader = async (client, network, block, targets, 
     const liquidity = liquidityQuote(state.totalSupplyAssets > state.totalBorrowAssets ? state.totalSupplyAssets - state.totalBorrowAssets : 0n, metadata.decimals, metadata.symbol, params.loanToken, 'Spark isolated market total liquidity on Morpho: accrued loan assets supplied minus accrued loan assets borrowed.');
     return targets.flatMap(t => {
       if (t.borrowed ? !matchesSupply(t, collateral) || !matchesBorrow(t, loan) || quote.borrowApr === null || params.lltv === 0n : !matchesSupply(t, loan)) return [];
-      return [{ ...option(marketPair(t,t.borrowed?collateral:loan,t.borrowed?loan:undefined), 'Spark', network, block, id, `Spark isolated market · ${metadata.symbol}`, t.borrowed ? 0 : quote.apr, t.borrowed ? quote.borrowApr : null, t.borrowed ? Number(params.lltv) / 1e18 : null, 'Spark curated isolated market on Morpho Blue. Current on-chain rates after simulated accrual; external rewards excluded.'), url: `https://app.spark.finance/isolated-markets/${network}/${id}`, liquidity: t.borrowed || t.discovery ? liquidity : undefined }];
+      return [{ ...option(marketPair(t,t.borrowed?collateral:loan,t.borrowed?loan:undefined), 'Spark', network, block, id, `Spark isolated market · ${metadata.symbol}`, t.borrowed ? 0 : quote.apr, t.borrowed ? quote.borrowApr : null, t.borrowed ? Number(params.lltv) / 1e18 : null, 'Spark curated isolated market on Morpho Blue. Current on-chain rates after simulated accrual; external rewards excluded.'), url: `https://app.spark.finance/isolated-markets/${network}/${id}`, liquidity: t.borrowed || t.discovery ? liquidity : undefined, utilization: t.borrowed || t.discovery ? utilizationQuote(state.totalBorrowAssets, state.totalSupplyAssets, 'Accrued loan assets borrowed ÷ supplied in this Spark isolated market × 100. Collateral is excluded.') : undefined }];
     });
   }, warn);
   const vaults = limited(targets.some(t => !t.borrowed) ? sparkVaults[network] : [], async vault => {

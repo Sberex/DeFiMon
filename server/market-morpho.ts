@@ -3,7 +3,7 @@ import { parseAbi, isAddress, type Address, type Hex } from 'viem';
 import { createMorphoQuery } from './morpho-api.js';
 import { createMorphoRates } from './morpho-rates.js';
 import { morphoFactoryAbi } from './abis/morpho.js';
-import { liquidityQuote, tokenMetadata } from './market-liquidity.js';
+import { liquidityQuote, tokenMetadata, utilizationQuote } from './market-liquidity.js';
 import { networks } from './networks.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 type Obj = Record<string, unknown>;
@@ -44,10 +44,10 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
         if (!matchesSupply(target, entry.params.collateralToken.toLowerCase()) || !matchesBorrow(target, entry.params.loanToken.toLowerCase()) || entry.params.lltv === 0n || (target.discovery ? entry.state.totalSupplyAssets < entry.state.totalBorrowAssets : entry.state.totalSupplyAssets <= entry.state.totalBorrowAssets) || entry.borrowApr === null) return [];
         let liquidity = null;
         try { const metadata = await tokenMetadata(client, entry.params.loanToken, block); liquidity = liquidityQuote(entry.state.totalSupplyAssets - entry.state.totalBorrowAssets, metadata.decimals, metadata.symbol, entry.params.loanToken, 'Morpho total available market liquidity: accrued supplied loan assets minus accrued borrowed loan assets. Collateral TVL is not included.'); } catch { /* Keep verified rates when liquidity metadata is unavailable. */ }
-        return [{ ...option(marketPair(target,entry.params.collateralToken,entry.params.loanToken), 'Morpho', network, block, row.uniqueKey, `Blue market ${row.uniqueKey.slice(0, 10)}…`, 0, entry.borrowApr, Number(entry.params.lltv) / 1e18, 'Isolated collateral earns no protocol lending interest. Instant IRM rate after simulated accrual; excludes reward-token incentives.'), liquidity }];
+        return [{ ...option(marketPair(target,entry.params.collateralToken,entry.params.loanToken), 'Morpho', network, block, row.uniqueKey, `Blue market ${row.uniqueKey.slice(0, 10)}…`, 0, entry.borrowApr, Number(entry.params.lltv) / 1e18, 'Isolated collateral earns no protocol lending interest. Instant IRM rate after simulated accrual; excludes reward-token incentives.'), liquidity, utilization: utilizationQuote(entry.state.totalBorrowAssets, entry.state.totalSupplyAssets, 'Accrued loan assets borrowed ÷ supplied in this isolated market × 100. Collateral is not lent out and is excluded.') }];
       }
       if (!matchesSupply(target, entry.params.loanToken.toLowerCase())) return [];
-      return [option(marketPair(target,entry.params.loanToken), 'Morpho', network, block, row.uniqueKey, `Blue lending market ${row.uniqueKey.slice(0, 10)}…`, entry.apr, null, null, 'Direct lending into one isolated market, not a diversified vault. Rate excludes reward-token incentives.')];
+      return [{ ...option(marketPair(target,entry.params.loanToken), 'Morpho', network, block, row.uniqueKey, `Blue lending market ${row.uniqueKey.slice(0, 10)}…`, entry.apr, null, null, 'Direct lending into one isolated market, not a diversified vault. Rate excludes reward-token incentives.'), ...(target.discovery ? { utilization: utilizationQuote(entry.state.totalBorrowAssets, entry.state.totalSupplyAssets, 'Accrued loan assets borrowed ÷ supplied in this isolated market × 100. Collateral is not lent out and is excluded.') } : {}) }];
     }, warn);
     const vaultResults = target.borrowed ? [] : await Promise.allSettled(([1, 2] as const).map(async version => {
       const vaults = await pages(version === 1 ? 'vaults' : 'vaultV2s', `assetAddress_in:${supplyList}`, `address name asset{address} factory{${version===2?'chain{id}':'address'}}`);

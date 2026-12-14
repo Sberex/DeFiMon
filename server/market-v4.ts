@@ -1,9 +1,10 @@
+import type { Address } from 'viem';
 import {
   aaveV4SpokeAbi as spoke,
   aaveV4TokenAbi as token,
 } from './abis/aave-v4.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
-import { v4Liquidity } from './market-liquidity.js';
+import { v4Liquidity, v4Utilization } from './market-liquidity.js';
 import { readV4HubRates } from './aave-v4-rates.js';
 import {
   matchesSupply,
@@ -67,6 +68,8 @@ export const readV4Markets: Reader = async (
         warn,
       );
       const options = [];
+      const usage = new Map<string, ReturnType<typeof v4Utilization>>();
+      const usageFor = (hub: Address, assetId: bigint | number) => { const key = `${hub.toLowerCase()}:${assetId}`; if (!usage.has(key)) usage.set(key, v4Utilization(client, hub, BigInt(assetId), block)); return usage.get(key)!; };
       for (const target of targets) {
         for (const supply of reserves.filter(
           (r) =>
@@ -91,6 +94,7 @@ export const readV4Markets: Reader = async (
                 null,
                 null,
               ),
+              ...(target.discovery ? { utilization: await usageFor(supply.hub, supply.assetId) } : {}),
               route: `${supply.hub.toLowerCase()}/${supply.assetId}`,
             });
             continue;
@@ -142,6 +146,7 @@ export const readV4Markets: Reader = async (
                 'Estimated new-loan APR for this single collateral, including its current risk premium. A multi-collateral loan can have a different premium. Caps and available liquidity are not a transaction quote.',
               ),
               liquidity,
+              utilization: await usageFor(borrow.hub, borrow.assetId),
               route: `${supply.hub.toLowerCase()}/${supply.assetId}:${borrow.hub.toLowerCase()}/${borrow.assetId}`,
             });
           }

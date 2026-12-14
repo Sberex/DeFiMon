@@ -4,7 +4,7 @@ import { listaDeployments, listaUrl, isLegacyListaVault } from './deployments/li
 import { createMorphoRates } from './morpho-rates.js';
 import { morphoCoreAbi, morphoFactoryAbi, morphoVaultAbi } from './abis/morpho.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
-import { liquidityQuote, tokenMetadata } from './market-liquidity.js';
+import { liquidityQuote, tokenMetadata, utilizationQuote } from './market-liquidity.js';
 export const listaAccessAbi = parseAbi(['function paused() view returns(bool)', 'function brokers(bytes32) view returns(address)', 'function getWhiteList(bytes32) view returns(address[])', 'function getWhiteList() view returns(address[])', 'function maxDeposit(address) view returns(uint256)']);
 const zero = '0x0000000000000000000000000000000000000000';
 export const readListaMarkets: Reader = async (client, network, block, targets, warn) => {
@@ -28,7 +28,7 @@ export const readListaMarkets: Reader = async (client, network, block, targets, 
     if (quote.state.totalSupplyAssets < quote.state.totalBorrowAssets) throw new Error('Invalid Lista liquidity');
     const info = await tokenMetadata(client, p.loanToken, block);
     const liquidity = liquidityQuote(quote.state.totalSupplyAssets - quote.state.totalBorrowAssets, info.decimals, info.symbol, p.loanToken, 'Lista Moolah accrued market supplied loan assets minus borrowed loan assets. Collateral TVL is excluded; provider routes and minimum loan amounts may restrict borrowing.');
-    return matching.map(t => ({ ...option(marketPair(t,t.borrowed?p.collateralToken:p.loanToken,t.borrowed?p.loanToken:undefined), 'Lista DAO', network, block, entry.id, `Moolah market ${entry.id.slice(0, 10)}…`, t.borrowed ? 0 : quote.apr, t.borrowed ? quote.borrowApr : null, t.borrowed ? Number(p.lltv) / 1e18 : null, 'Verified Lista Moolah market and oracle. Current protocol APR excludes LISTA rewards and intrinsic yield. Whitelisted and broker-only markets are excluded. Provider routes and minimum loan sizes may apply.'), url: listaUrl(network, entry.id), liquidity: t.borrowed || t.discovery ? liquidity : null }));
+    return matching.map(t => ({ ...option(marketPair(t,t.borrowed?p.collateralToken:p.loanToken,t.borrowed?p.loanToken:undefined), 'Lista DAO', network, block, entry.id, `Moolah market ${entry.id.slice(0, 10)}…`, t.borrowed ? 0 : quote.apr, t.borrowed ? quote.borrowApr : null, t.borrowed ? Number(p.lltv) / 1e18 : null, 'Verified Lista Moolah market and oracle. Current protocol APR excludes LISTA rewards and intrinsic yield. Whitelisted and broker-only markets are excluded. Provider routes and minimum loan sizes may apply.'), url: listaUrl(network, entry.id), liquidity: t.borrowed || t.discovery ? liquidity : null, utilization: t.borrowed || t.discovery ? utilizationQuote(quote.state.totalBorrowAssets, quote.state.totalSupplyAssets, 'Accrued loan assets borrowed ÷ supplied in this Lista Moolah market × 100. Collateral is excluded.') : null }));
   }, warn);
   const vaults = await limited(catalog.vaults.filter(v => targets.some(t => !t.borrowed && matchesSupply(t, v.asset.toLowerCase()))), async v => {
     const [registered, core, asset, whitelist, capacity] = await Promise.all([

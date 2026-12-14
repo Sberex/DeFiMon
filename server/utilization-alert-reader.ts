@@ -8,6 +8,7 @@ import { AAVE_HORIZON } from './deployments/aave-horizon.js';
 import { SPARK_LEND } from './deployments/spark.js';
 import { networks } from './networks.js';
 import { fluidUtilizationAbi } from './abis/fluid-utilization.js';
+import { utilizationPercent } from './market-liquidity.js';
 export interface UtilizationWatch extends LiquidityWatch { thresholdPercent: number }
 export interface UtilizationReading { market: string; marketAddress: string; token: string; symbol: string; label: string; utilizationPercent: number; note: string; borrowApr?: number | null }
 export interface UtilizationObservation { watch: UtilizationWatch; checkedAt: string; blockNumber: string; status: 'ok' | 'error' | 'inactive' | 'unsupported'; readings: UtilizationReading[]; message?: string }
@@ -18,11 +19,7 @@ const abi = parseAbi([
   'function getVirtualUnderlyingBalance(address) view returns(uint128)', 'function balanceOf(address) view returns(uint256)',
   'function getAssetLiquidity(uint256) view returns(uint256)', 'function getAssetOwed(uint256) view returns(uint256,uint256)', 'function getAssetSwept(uint256) view returns(uint256)',
 ]);
-export function utilizationPercent(borrowed: bigint, supplied: bigint) {
-  if (borrowed < 0n || supplied < 0n || supplied === 0n && borrowed !== 0n) throw Error('Unavailable utilization denominator');
-  const result = supplied === 0n ? 0 : Number(borrowed * 10n ** 14n / supplied) / 1e12;
-  if (!Number.isFinite(result)) throw Error('Invalid utilization'); return result;
-}
+export { utilizationPercent };
 /** Verify active ownership using the existing market reader, then read utilization at that same block.
  * Borrow caps/withdrawal limits are never used as the utilization denominator. */
 export function createUtilizationAlertReader(clientFor: (n: NetworkId) => ChainClient, now = Date.now, verify?: (watch: LiquidityWatch) => Promise<LiquidityObservation>) {

@@ -1,12 +1,14 @@
 import { portfolioNetwork } from './networks';
 import type { NetworkId } from './types';
 export interface ComparisonTarget { id: string; network: NetworkId; supplied: string; borrowed?: string; supplyBasket?: string[]; borrowBasket?: string[] }
+/** Share of the lent asset currently borrowed (0–100). Null means the reading is unavailable, never zero. */
+export interface MarketUtilization { percent: number; note: string }
 export interface MarketLiquidity { amount: number; symbol: string; token: string; note: string; rawAmount?: string; decimals?: number }
 export interface MarketAlternative {
   collateralLtv?: number;
   requiredTokens?: {supplied:string[]; borrowed:string[]}; marketTokens?: {supplied:string; borrowed?:string}; targetId: string; protocol: string; network: NetworkId; market: string; route?: string; label: string;
   collateralVault?: { address: string; label: string; url: string };
-  borrowApy?: number | null; liquidity?: MarketLiquidity | null; supplyApr: number; borrowApr: number | null; lltv: number | null; block: string; url: string; note: string;
+  borrowApy?: number | null; liquidity?: MarketLiquidity | null; utilization?: MarketUtilization | null; supplyApr: number; borrowApr: number | null; lltv: number | null; block: string; url: string; note: string;
 }
 export interface TokenDiscoveryReport {
   network: NetworkId; token: string; label?: string;

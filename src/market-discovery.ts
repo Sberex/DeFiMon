@@ -139,3 +139,10 @@ export function groupedDiscoveryMarkets(markets: DiscoveryMarket[]) {
     }))
     .filter((g) => g.markets.length);
 }
+
+/** Utilization bands for the lent asset: very high utilization means suppliers may not be able to withdraw. */
+export function utilizationBand(percent: number): { label: string; tone: 'normal' | 'warning' | 'negative' } {
+  if (percent >= 99.5) return { label: 'Fully borrowed · withdrawals may wait', tone: 'negative' };
+  if (percent >= 90) return { label: 'High · little left to withdraw', tone: 'warning' };
+  return { label: '', tone: 'normal' };
+}

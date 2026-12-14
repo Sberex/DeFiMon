@@ -2596,7 +2596,7 @@ test('Plasma sUSDe strategies choose verified eMode and show higher, distinct AP
  const results=section.locator('tbody tr');await expect(results).toHaveCount(2);
  await expect(results.nth(0).locator('td').nth(3)).toContainText('USDT0');await expect(results.nth(1).locator('td').nth(3)).toContainText('GHO');
  await expect(results.nth(0).locator('td').last()).toContainText('17.63%');await expect(results.nth(1).locator('td').last()).toContainText('13.35%');
- for(const row of [results.nth(0),results.nth(1)]){await expect(row.locator('td').nth(6)).toContainText('92.10%');await expect(row).toContainText('eMode 23');await expect(row).toContainText('Max LTV: 90.10%');await expect(row).toContainText('Health factor: 1.0222');await expect(row).toContainText('Limited by maximum entry LTV');await expect(row).toContainText('Debt / collateral: 90.10%');}
+ for(const row of [results.nth(0),results.nth(1)]){await expect(row.locator('td').nth(7)).toContainText('92.10%');await expect(row).toContainText('eMode 23');await expect(row).toContainText('Max LTV: 90.10%');await expect(row).toContainText('Health factor: 1.0222');await expect(row).toContainText('Limited by maximum entry LTV');await expect(row).toContainText('Debt / collateral: 90.10%');}
 });
 
 test('Market Discovery lists verified Aave eModes separately with mode-specific limits and shared liquidity',async({page})=>{
@@ -2610,10 +2610,10 @@ test('Market Discovery lists verified Aave eModes separately with mode-specific 
  await page.goto('/');await navigate(page, 'Market Discovery');
  const section=page.getByRole('region',{name:'Market Discovery',exact:true});await section.getByRole('button',{name:'Search',exact:true}).click();
  const rows=section.locator('tbody tr');await expect(rows).toHaveCount(3);
- await expect(rows.nth(0).locator('td').nth(6)).toContainText('Standard collateral');
- await expect(rows.nth(0).locator('td').nth(6)).toContainText('75.00%');
- await expect(rows.nth(1).locator('td').nth(6)).toContainText('eMode 2 · Correlated stablecoins');await expect(rows.nth(1).locator('td').nth(6)).toContainText('92.00%');await expect(rows.nth(1).locator('td').nth(6)).toContainText('Max LTV: 90.00%');
- await expect(rows.nth(2).locator('td').nth(6)).toContainText('eMode 23 · Stablecoins enhanced');await expect(rows.nth(2).locator('td').nth(6)).toContainText('92.10%');
+ await expect(rows.nth(0).locator('td').nth(7)).toContainText('Standard collateral');
+ await expect(rows.nth(0).locator('td').nth(7)).toContainText('75.00%');
+ await expect(rows.nth(1).locator('td').nth(7)).toContainText('eMode 2 · Correlated stablecoins');await expect(rows.nth(1).locator('td').nth(7)).toContainText('92.00%');await expect(rows.nth(1).locator('td').nth(7)).toContainText('Max LTV: 90.00%');
+ await expect(rows.nth(2).locator('td').nth(7)).toContainText('eMode 23 · Stablecoins enhanced');await expect(rows.nth(2).locator('td').nth(7)).toContainText('92.10%');
  await expect(rows.nth(1).getByRole('link').first()).toContainText('eMode 2');await expect(rows.nth(2).getByRole('link').first()).toContainText('eMode 23');
  expect(await rows.nth(0).getByRole('link').first().getAttribute('href')).toBe(await rows.nth(2).getByRole('link').first().getAttribute('href'));
  await expect(section).toContainText('variants share the same pool liquidity');
