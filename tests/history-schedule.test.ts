@@ -108,6 +108,21 @@ describe('history schedule API', () => {
     expect(off.wallet.historySchedule.enabled).toBe(false); expect(snapshots.at(-1)!.reason).toBe('disabled'); expect(snapshots).toHaveLength(2);
     expect((await post({ enabled: false, intervalHours: 3 })).status).toBe(200); expect(snapshots).toHaveLength(2);
   });
+  it('adds one extra manual snapshot when a person checks a wallet with saves on, not for scripts or other networks', async () => {
+    expect((await post({ enabled: true, intervalHours: 2 })).status).toBe(200);
+    const count = snapshots.length, schedule = structuredClone(current!.historySchedule);
+    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all`)).status).toBe(200);
+    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=ethereum&initiator=user`)).status).toBe(200);
+    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all&initiator=script`)).status).toBe(400);
+    await new Promise(r => setTimeout(r, 100)); expect(snapshots).toHaveLength(count);
+    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all&initiator=user`)).status).toBe(200);
+    await vi.waitFor(() => expect(snapshots).toHaveLength(count + 1));
+    expect(snapshots.at(-1)).toMatchObject({ reason: 'manual', intervalHours: 2, source: 'loaded-wallet' });
+    expect(current!.historySchedule).toEqual(schedule);
+    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all&initiator=user`)).status).toBe(200);
+    await new Promise(r => setTimeout(r, 100)); expect(snapshots).toHaveLength(count + 1);
+    expect((await post({ enabled: false, intervalHours: 2 })).status).toBe(200);
+  });
   it('rejects intervals below one hour or fractional hours without saving', async () => {
     const count = snapshots.length;
     for (const intervalHours of [0, 0.5, -2]) expect((await post({ enabled: true, intervalHours })).status).toBe(400);

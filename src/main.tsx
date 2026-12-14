@@ -396,7 +396,7 @@ function App() {
         if (!request.signal.aborted) setRewards({ address, updatedAt: new Date().toISOString(), status: 'error', aprStatus: 'error', aprMessage: 'Merkl APR lookup is unavailable. Rates and monthly NPL exclude unverified Merkl incentives.', networks: [], message: 'Merkl rewards are unavailable. Check access to api.merkl.xyz and refresh. Reward balances are unknown.' });
       } finally { if (!request.signal.aborted) setRewardsLoading(false); }
     })();
-    const query = new URLSearchParams({ chain: 'all' });
+    const query = new URLSearchParams({ chain: 'all', initiator: 'user' });
     if (watchedTokens.length) query.set('tokens', watchedTokens.map(t => `${t.network}:${t.address}`).join(','));
     try { const response = await fetch(apiUrl(`/api/portfolio/${address}?${query}`), { signal: request.signal }); const body = await response.json(); if (!response.ok) throw new Error(body.error || 'Refresh failed.'); if (!request.signal.aborted) setData(body); }
     catch (e) { if (!request.signal.aborted) setError(e instanceof Error ? e.message : 'Refresh failed.'); }
