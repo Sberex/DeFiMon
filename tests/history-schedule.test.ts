@@ -70,10 +70,10 @@ it('re-anchors on checking, keeps the anchor on unchecking and records saves wit
 });
 it('writes one public JSON file per save through GitHub without the embedded wallet history', async () => {
   const fetcher = vi.fn(async (_url: any, _init: any) => Response.json({}, { status: 201 }));
-  const store = createWalletSnapshotStore({ token: () => 'secret', fetcher: fetcher as unknown as typeof fetch });
+  const store = createWalletSnapshotStore({ token: () => 'secret', fetcher: fetcher as unknown as typeof fetch, drive: null });
   const portfolio = { ...structuredClone(example), address: wallet, walletHistory: { wallet: null } } as any;
   const result = await store.save({ version: 2, address: wallet, savedAt: '2026-12-14T09:02:00.000Z', reason: 'scheduled', scheduledFor: '2026-12-14T09:00:00.000Z', intervalHours: 3, source: 'fresh-check', portfolio, rewards: null });
-  expect(result).toEqual({ file: 'analysis/wallet-history/0x5929d94eb4c41d91955154465a58a531ad4cf7b8-2026-12-14T09-02-00-000Z.json', synced: true });
+  expect(result).toMatchObject({ file: 'analysis/wallet-history/0x5929d94eb4c41d91955154465a58a531ad4cf7b8-2026-12-14T09-02-00-000Z.json', synced: true, location: 'github' });
   const [url, init] = fetcher.mock.calls[0];
   expect(url).toBe(`https://api.github.com/repos/Sberex/DeFiMon/contents/${result.file}`);
   const body = JSON.parse(init.body); expect(body.message).toContain('[skip ci] [skip render]'); expect(body.sha).toBeUndefined();
@@ -91,7 +91,7 @@ describe('history schedule API', () => {
     recordHistorySave: vi.fn(async (_address: string, savedAt: string, file: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastSavedAt: savedAt, lastSavedFile: file } }; return response(); }),
   };
   beforeAll(async () => {
-    const app = createApp(async address => { loads++; return { ...structuredClone(example), address }; }, async address => ({ address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] }) as any, undefined, undefined, undefined, history, undefined, undefined, undefined, undefined, undefined, undefined, { save: async s => { snapshots.push(s); return { file: snapshotPath(s.address, s.savedAt), synced: true }; } });
+    const app = createApp(async address => { loads++; return { ...structuredClone(example), address }; }, async address => ({ address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] }) as any, undefined, undefined, undefined, history, undefined, undefined, undefined, undefined, undefined, undefined, { save: async s => { snapshots.push(s); return { file: snapshotPath(s.address, s.savedAt), synced: true, location: 'github' as const }; } });
     server = app.listen(0, '127.0.0.1'); await new Promise<void>(r => server.once('listening', r));
     const a = server.address(); if (!a || typeof a === 'string') throw new Error(); base = `http://127.0.0.1:${a.port}`;
   });
@@ -161,4 +161,16 @@ it('keeps only positions, tokens and rewards with a balance (dust and unpriced i
     { chain: 'Base', status: 'ok', unclaimedUsd: 0, pendingUsd: 0, rewards: [] },
   ] })!;
   expect(r.networks.map(n => n.chain)).toEqual(['Ethereum']); expect(JSON.stringify(r)).not.toContain('unclaimedRaw'); expect(r.opportunities).toBeUndefined();
+});
+
+it('saves to Google Drive when configured and falls back to GitHub when Drive fails', async () => {
+  const uploads: { name: string; content: string }[] = [];
+  const github = vi.fn(async (_url: any, _init: any) => Response.json({}, { status: 201 }));
+  const base = { version: 2 as const, address: wallet, savedAt: '2026-12-14T19:00:00.000Z', reason: 'scheduled' as const, intervalHours: 1, source: 'fresh-check' as const, portfolio: { ...structuredClone(example), address: wallet }, rewards: null };
+  const ok = createWalletSnapshotStore({ token: () => 'secret', fetcher: github as unknown as typeof fetch, drive: { upload: async (name, content) => { uploads.push({ name, content }); return { id: 'f1', webViewLink: 'https://drive.google.com/file/d/f1/view' }; } } });
+  expect(await ok.save(base)).toEqual({ file: `google-drive:${wallet}-2026-12-14T19-00-00-000Z.json`, synced: true, location: 'google-drive', url: 'https://drive.google.com/file/d/f1/view' });
+  expect(JSON.parse(uploads[0].content)).toMatchObject({ reason: 'scheduled', address: wallet }); expect(github).not.toHaveBeenCalled();
+  const failing = createWalletSnapshotStore({ token: () => 'secret', fetcher: github as unknown as typeof fetch, drive: { upload: async () => { throw new Error('Google sign-in failed (HTTP 400)'); } } });
+  expect((await failing.save(base)).location).toBe('github'); expect(github).toHaveBeenCalledTimes(1);
+  expect(parseWalletHistory({ version: 1, wallets: [{ address: wallet, lastCheckedAt: base.savedAt, manualLiquidationPrices: [], historySchedule: schedule({ lastSavedAt: base.savedAt, lastSavedFile: `google-drive:${wallet}-2026-12-14T19-00-00-000Z.json` }) }] }).wallets[0].historySchedule?.lastSavedFile).toContain('google-drive:');
 });
