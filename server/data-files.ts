@@ -11,7 +11,7 @@ import { createDriveClient, driveCredentials, type DriveCredentials } from './go
  */
 export const DATA_FOLDER_NAME = 'DeFiMon data';
 /** Files served publicly by GET /api/data/:name and moved from GitHub to Drive. */
-export const DATA_FILES = ['wallet-history.json', 'cookbook.json', 'test-cases.json', 'liquidity-alert-state.json', 'liquidity-alert-notifications.json', 'utilization-alert-state.json', 'utilization-alert-notifications.json', 'telegram-deliveries.json'] as const;
+export const DATA_FILES = ['wallet-history.json', 'cookbook.json', 'test-cases.json', 'liquidity-alert-state.json', 'liquidity-alert-notifications.json', 'utilization-alert-state.json', 'utilization-alert-notifications.json', 'position-alert-state.json', 'position-alert-notifications.json', 'telegram-deliveries.json'] as const;
 export type DataFileName = typeof DATA_FILES[number];
 export interface DataFiles {
   /** null when the file does not exist yet. */

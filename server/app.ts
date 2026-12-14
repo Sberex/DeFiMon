@@ -301,7 +301,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.get('/api/portfolio/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const network = req.query.chain ?? 'ethereum';
-    if (Object.keys(req.query).some(key => key !== 'chain' && key !== 'tokens' && key !== 'initiator') || (req.query.initiator !== undefined && req.query.initiator !== 'user') || (!isNetworkId(network) && network !== 'all')) {
+    if (Object.keys(req.query).some(key => key !== 'chain' && key !== 'tokens' && key !== 'initiator') || (req.query.initiator !== undefined && req.query.initiator !== 'user' && req.query.initiator !== 'monitor') || (!isNetworkId(network) && network !== 'all')) {
       res.status(400).json({ error: 'Choose a supported blockchain: ethereum, plasma, arbitrum, base, bsc, arc, monad, avalanche, hyperevm, or all.' }); return;
     }
     const extraTokens: ExtraTokens = {};
@@ -323,15 +323,17 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     }
     if (active >= 5) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'The monitor is busy. Please try again shortly.' }); return; }
     active++;
-    const historySnapshot = history?.recordCheck(getAddress(req.params.address)).catch(() => ({ wallet: null, persistence: { mode: 'github' as const, synced: false, message: 'Wallet history could not be loaded or saved. Existing records have not been replaced.' } }));
+    // The alert monitor (initiator=monitor) only reads: it does not count as a wallet check and saves no Cookbook or test-case data.
+    const monitor = req.query.initiator === 'monitor';
+    const historySnapshot = monitor ? undefined : history?.recordCheck(getAddress(req.params.address)).catch(() => ({ wallet: null, persistence: { mode: 'github' as const, synced: false, message: 'Wallet history could not be loaded or saved. Existing records have not been replaced.' } }));
     try {
-      const rewardsSnapshot = cookbook ? rewardsFor(getAddress(req.params.address)) : null;
+      const rewardsSnapshot = cookbook && !monitor ? rewardsFor(getAddress(req.params.address)) : null;
       const portfolio = network === 'all' ? await getCombinedPortfolio(req.params.address as Address, load, extraTokens) : await load(req.params.address as Address, network, extraTokens);
-      if (cookbook) {
+      if (cookbook && !monitor) {
         try { await cookbook.record(applyMerklApr(portfolio, await rewardsSnapshot).portfolio); }
         catch { res.setHeader('X-Cookbook-Save', 'unavailable'); }
       }
-      if (testCases) {
+      if (testCases && !monitor) {
         try { await testCases.record(portfolio); }
         catch { res.setHeader('X-Test-Cases-Save', 'unavailable'); }
       }

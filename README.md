@@ -629,7 +629,7 @@ The existing server-only `COOKBOOK_GITHUB_TOKEN` saves new addresses to GitHub. 
 
 ## Data files in Google Drive
 
-With `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` set (GitHub Actions secrets **and** the Render service environment), these JSON files live in the **"DeFiMon data"** folder of the owner's Google Drive instead of `analysis/` on GitHub: `wallet-history.json`, `cookbook.json`, `test-cases.json`, `liquidity-alert-state.json`, `liquidity-alert-notifications.json`, `utilization-alert-state.json`, `utilization-alert-notifications.json` and `telegram-deliveries.json`. Paths elsewhere in this README (`analysis/<name>`) refer to the same files.
+With `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` set (GitHub Actions secrets **and** the Render service environment), these JSON files live in the **"DeFiMon data"** folder of the owner's Google Drive instead of `analysis/` on GitHub: `wallet-history.json`, `cookbook.json`, `test-cases.json`, `liquidity-alert-state.json`, `liquidity-alert-notifications.json`, `utilization-alert-state.json`, `utilization-alert-notifications.json`, `position-alert-state.json`, `position-alert-notifications.json` and `telegram-deliveries.json`. Paths elsewhere in this README (`analysis/<name>`) refer to the same files.
 
 - **Reading.** The website reads them through `GET /api/data/<name>` (allowlisted names only, 30-second cache). The Alerts and Cookbook "JSON" links point there; the Drive folder itself stays private.
 - **Writing.** The server (wallet history, Cookbook, test cases) and the monitor workflow (alert state, notifications, Telegram receipts) write through `server/data-files.ts`. Drive has no atomic multi-file commit, so each write checks the file's Drive `version` first and retries on a change; tracker runs write notifications before the baseline, and notification IDs are deterministic, so an interrupted run never duplicates or loses an alert.
@@ -730,7 +730,7 @@ The condition is **strictly greater** than the threshold. The first successful c
 
 Morpho/Lista (including allocated vault markets) use accrued loan debt/supply. Aave v3/Horizon use reserve debt/(virtual underlying + debt), SparkLend uses actual underlying cash + debt, Euler uses borrows/(cash + borrows), Compound uses native Comet utilization, Aave v4 uses the native interest-model drawn/(liquidity + drawn + swept), and Fluid uses the official LiquidityResolver's accrued underlying-token total borrow/total supply (shared across vaults). Borrow caps, collateral TVL, withdrawal limits and wallet health factor are not utilization. A vault's unallocated idle cash has no utilization; unsupported savings products or unreadable data are explicit failures, never guessed zero. Multi-reserve positions are checked separately by token.
 
-Local read-only check: `npm run track:utilization -- --dry-run`. Publishing: `npm run track:utilization -- --publish`, using the existing built-in Actions `GITHUB_TOKEN` and RPC secrets/public fallbacks. Utilization checks still run if a liquidity read fails; each metric has separate state and notification files. Only liquidity and utilization rules are monitored; the other saved alert checkboxes remain preferences.
+Local read-only check: `npm run track:utilization -- --dry-run`. Publishing: `npm run track:utilization -- --publish`, using the existing built-in Actions `GITHUB_TOKEN` and RPC secrets/public fallbacks. Utilization checks still run if a liquidity read fails; each metric has separate state and notification files. Borrow APR, health factor and position APR rules are checked by the position alert step below.
 
 
 ### External five-minute scheduler
@@ -741,6 +741,16 @@ The dispatch input `source: external-scheduler` records `lastRunEvent: external_
 
 The external account/job must be configured and enabled by the account owner. Deploying this integration or making a single dispatch test does not create or verify a recurring external job. Check at least two unattended runs after enabling it. External triggering bypasses GitHub cron dispatch delays, but GitHub runner queues and service outages can still delay execution.
 
+
+### Borrow APR, health factor and position APR alerts
+
+The same [monitoring workflow](.github/workflows/market-liquidity-monitor.yml) checks the saved **Borrow APR higher than supply APR**, **Health factor is lower than 1.01** and **Position total APR is lower than X%** rules every run (`npm run track:positions -- --publish`). Before this step existed these three checkboxes were saved but never checked, so no Telegram message could be sent for them.
+
+- Each saved wallet and network is read once through the DeFiMon API, `GET /api/portfolio/<wallet>?chain=<network>&initiator=monitor`, plus `/api/rewards/<wallet>` for matched Merkl APRs, so the numbers are the ones the website shows. `initiator=monitor` is read-only: it is not recorded as a wallet check and saves no Cookbook or test-case data.
+- **Supply APR** and **Borrow APR** are the USD-weighted averages of the position's supplied and borrowed assets, using the table's rates (protocol + intrinsic yield + Merkl). **Position APR** is Monthly NPL × 12 ÷ Net value. Health factor is the position's protocol health factor; positions without debt never trigger the APR comparison or health factor rule.
+- An alert is saved when a condition becomes true, including the first check after a rule is saved or edited. It is not repeated while the condition stays true and re-arms after a check shows it is false. Unknown values (unreadable balances, rates or prices, or Merkl APRs unavailable for the two APR rules) keep the last verified result and never count as true or false. Closed positions clear their state.
+- `analysis/position-alert-state.json` holds the last result per saved position; `analysis/position-alert-notifications.json` holds `position-borrow-apr-above-supply-apr`, `position-health-factor-below` and `position-apr-below` notifications with supply/borrow APR, health factor, position APR, supplied, borrowed, net value, monthly NPL and the observation time. Both live in the Google Drive data folder like the other alert files.
+- Telegram messages use the short format: title, Wallet, Chain, Market, the values that matter for the rule, and the observed time in Kyiv.
 
 ### Telegram alert delivery
 

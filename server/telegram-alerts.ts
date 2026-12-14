@@ -2,10 +2,12 @@ import type { WalletHistoryFile } from '../src/wallet-history.js';
 import { networkNames } from '../src/networks.js';
 import type { LiquidityNotification } from './liquidity-alert-tracker.js';
 import type { UtilizationNotification } from './utilization-alert-tracker.js';
-export type TelegramAlert = LiquidityNotification | UtilizationNotification;
+import type { PositionNotification } from './position-alert-tracker.js';
+export type TelegramAlert = LiquidityNotification | UtilizationNotification | PositionNotification;
+const isPositionAlert = (n: TelegramAlert): n is PositionNotification => n.type.startsWith('position-');
 export type DeliveryError = 'unauthorized' | 'forbidden' | 'invalid_request' | 'rate_limited' | 'telegram_unavailable' | 'invalid_response' | 'network_error' | 'preference_changed';
 export interface TelegramReceipt {
-  notificationId: string; kind: 'liquidity' | 'utilization' | 'test'; status: 'sending' | 'sent' | 'failed' | 'skipped';
+  notificationId: string; kind: 'liquidity' | 'utilization' | 'position' | 'test'; status: 'sending' | 'sent' | 'failed' | 'skipped';
   attempts: number; lastAttemptAt: string; nextAttemptAt: string | null; owner?: string; messageId?: number; sentAt?: string; error?: DeliveryError;
 }
 export interface TelegramState { version: 1; enabledAt: string; deliveries: TelegramReceipt[] }
@@ -23,7 +25,7 @@ export function parseTelegramState(value: unknown): TelegramState {
   if (!s || s.version !== 1 || !iso(s.enabledAt) || !Array.isArray(s.deliveries) || Object.keys(s).some(k => !['version','enabledAt','deliveries'].includes(k))) throw Error('Invalid Telegram delivery state; existing records retained.');
   const seen = new Set<string>();
   for (const r of s.deliveries) {
-    if (!r || !id(r.notificationId) || seen.has(r.notificationId) || !['liquidity','utilization','test'].includes(r.kind) || !['sending','sent','failed','skipped'].includes(r.status) || !Number.isSafeInteger(r.attempts) || r.attempts < 0 || !iso(r.lastAttemptAt) || !(r.nextAttemptAt === null || iso(r.nextAttemptAt)) || r.error !== undefined && !errors.includes(r.error) || Object.keys(r).some(k => !['notificationId','kind','status','attempts','lastAttemptAt','nextAttemptAt','owner','messageId','sentAt','error'].includes(k))) throw Error('Invalid Telegram delivery receipt.');
+    if (!r || !id(r.notificationId) || seen.has(r.notificationId) || !['liquidity','utilization','position','test'].includes(r.kind) || !['sending','sent','failed','skipped'].includes(r.status) || !Number.isSafeInteger(r.attempts) || r.attempts < 0 || !iso(r.lastAttemptAt) || !(r.nextAttemptAt === null || iso(r.nextAttemptAt)) || r.error !== undefined && !errors.includes(r.error) || Object.keys(r).some(k => !['notificationId','kind','status','attempts','lastAttemptAt','nextAttemptAt','owner','messageId','sentAt','error'].includes(k))) throw Error('Invalid Telegram delivery receipt.');
     if (r.status === 'sent' && (!iso(r.sentAt) || !Number.isSafeInteger(r.messageId) || r.messageId! <= 0 || r.nextAttemptAt !== null) || r.status === 'sending' && (typeof r.owner !== 'string' || !/^[\w-]{1,128}$/.test(r.owner) || !iso(r.nextAttemptAt)) || r.status === 'failed' && (!r.error || !iso(r.nextAttemptAt))) throw Error('Invalid Telegram delivery status.');
     seen.add(r.notificationId);
   }
@@ -33,16 +35,29 @@ export function telegramAlertEnabled(n: TelegramAlert, history: WalletHistoryFil
   const wallet = history.wallets.find(w => w.address.toLowerCase() === n.address.toLowerCase());
   const rule = wallet?.alerts?.find(a => a.network === n.network && a.protocol === n.protocol && a.positionId.toLowerCase() === n.positionId.toLowerCase());
   if (!rule || rule.updatedAt > n.timestamp) return false;
+  if (isPositionAlert(n)) return n.type === 'position-borrow-apr-above-supply-apr' ? rule.rules.borrowAprAboveSupplyApr : n.type === 'position-health-factor-below' ? rule.rules.healthFactorBelow.enabled : rule.rules.positionAprBelow.enabled && rule.rules.positionAprBelow.thresholdPercent === n.thresholdPercent;
   if (n.type === 'utilization-above-threshold') return rule.rules.utilizationAbove.enabled && rule.rules.utilizationAbove.thresholdPercent === n.thresholdPercent;
   return n.type === 'available-liquidity-increased' ? rule.rules.newLiquidityAdded : rule.rules.liquidityWithdrawn;
 }
 const clip = (s: string, length: number) => s.length > length ? s.slice(0, length - 1).replace(/[\uD800-\uDBFF]$/, '') + '…' : s;
+const protocolNames: Record<string, string> = { 'curve-llamalend': 'Curve LlamaLend', morpho: 'Morpho', lista: 'Lista DAO', spark: 'Spark', 'aave-v3': 'Aave v3', 'aave-v4': 'Aave v4', euler: 'Euler', compound: 'Compound', fluid: 'Fluid', 'lido-lend': 'Lido Lend' };
+const pct = (v: number | null) => v !== null && Number.isFinite(v) ? `${(v * 100).toFixed(2)}%` : 'Unavailable';
+const usd = (v: number | null) => v !== null && Number.isFinite(v) ? `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Unavailable';
+function positionAlertText(n: PositionNotification, at: string) {
+  const protocol = protocolNames[n.protocol] ?? n.protocol, label = clip(n.marketLabel.replace(/\s+/g, ' ').trim(), 200);
+  const market = label.toLowerCase().startsWith(protocol.toLowerCase() + ' · ') || label === protocol ? label : `${protocol} · ${label}`;
+  const title = n.type === 'position-borrow-apr-above-supply-apr' ? 'Borrow APR is higher than supply APR' : n.type === 'position-health-factor-below' ? `Health factor is lower than ${n.healthFactorThreshold ?? 1.01}` : `Position total APR is lower than ${n.thresholdPercent}%`;
+  const values = n.type === 'position-borrow-apr-above-supply-apr' ? [`Supply APR: ${pct(n.supplyApr)}`, `Borrow APR: ${pct(n.borrowApr)}`]
+    : n.type === 'position-health-factor-below' ? [`Health factor: ${n.healthFactor !== null && Number.isFinite(n.healthFactor) ? n.healthFactor.toFixed(4) : 'Unavailable'}`, `Supplied: ${usd(n.suppliedUsd)}`, `Borrowed: ${usd(n.debtUsd)}`]
+    : [`Position APR: ${pct(n.positionApr)}`, `Net value: ${usd(n.netValueUsd)}`, `Monthly NPL: ${usd(n.monthlyNplUsd)}`];
+  return clip([title, `Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${market}`, ...values, `Observed: ${at} (Kyiv)`].join('\n'), 3800);
+}
 export function telegramAlertText(n: TelegramAlert) {
   const borrowApr = `Borrow APR: ${n.borrowApr != null && Number.isFinite(n.borrowApr) ? `${(n.borrowApr * 100).toFixed(2)}%` : 'Unavailable'}`;
   const at = new Date(n.timestamp).toLocaleString('en-GB', { timeZone: 'Europe/Kiev', timeZoneName: 'short', hour12: false });
+  if (isPositionAlert(n)) return positionAlertText(n, at);
   if (n.type !== 'utilization-above-threshold') {
-    const names: Record<string, string> = { 'curve-llamalend': 'Curve LlamaLend', morpho: 'Morpho', lista: 'Lista DAO', spark: 'Spark', 'aave-v3': 'Aave v3', 'aave-v4': 'Aave v4', euler: 'Euler', compound: 'Compound', fluid: 'Fluid' };
-    const protocol = names[n.protocol] ?? n.protocol, label = clip(n.marketLabel.replace(/\s+/g, ' ').trim(), 200);
+    const protocol = protocolNames[n.protocol] ?? n.protocol, label = clip(n.marketLabel.replace(/\s+/g, ' ').trim(), 200);
     const market = label.toLowerCase().startsWith(protocol.toLowerCase() + ' · ') || label === protocol ? label : `${protocol} · ${label}`;
     const symbol = n.symbol.replace(/\s+/g, ' ').trim();
     const decrease = n.type === 'available-liquidity-decreased';
@@ -69,7 +84,7 @@ export async function deliverTelegramAlerts(options: { store: TelegramStore; sen
   if (!/^[\w-]{1,128}$/.test(owner) || options.testId !== undefined && !id(options.testId)) throw Error('Invalid delivery run identifier.');
   const start = now(), initial = await store.read();
   const initialReceipts = new Map(initial.state.deliveries.map(r => [r.notificationId, r]));
-  const candidates: { id: string; kind: TelegramReceipt['kind'] }[] = initial.notifications.filter(n => n.timestamp >= initial.state.enabledAt).sort((a,b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id)).map(n => ({ id: n.id, kind: n.type !== 'utilization-above-threshold' ? 'liquidity' as const : 'utilization' as const }));
+  const candidates: { id: string; kind: TelegramReceipt['kind'] }[] = initial.notifications.filter(n => n.timestamp >= initial.state.enabledAt).sort((a,b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id)).map(n => ({ id: n.id, kind: isPositionAlert(n) ? 'position' as const : n.type !== 'utilization-above-threshold' ? 'liquidity' as const : 'utilization' as const }));
   if (options.testId) candidates.unshift({ id: options.testId, kind: 'test' });
   let sent = 0, failed = 0, skipped = 0, attempted = 0, lastSendAt = -Infinity;
   const failureCodes: DeliveryError[] = [];
@@ -91,7 +106,7 @@ export async function deliverTelegramAlerts(options: { store: TelegramStore; sen
     if (claim.status === 'skipped') { skipped++; continue; }
     if (claim.status !== 'sending' || claim.owner !== owner || claim.lastAttemptAt !== claimAt) continue;
     const notification = initial.notifications.find(n => n.id === candidate.id);
-    const text = candidate.kind === 'test' ? `DeFiMon · Telegram delivery test\nLiquidity and utilization alert delivery is connected.\nTest time: ${claimAt}\nhttps://github.com/Sberex/DeFiMon/actions/workflows/market-liquidity-monitor.yml` : telegramAlertText(notification!);
+    const text = candidate.kind === 'test' ? `DeFiMon · Telegram delivery test\nLiquidity, utilization and position alert delivery is connected.\nTest time: ${claimAt}\nhttps://github.com/Sberex/DeFiMon/actions/workflows/market-liquidity-monitor.yml` : telegramAlertText(notification!);
     const delay = 1100 - (now() - lastSendAt); if (delay > 0) await sleep(delay);
     lastSendAt = now(); attempted++;
     // The transport normally returns sanitized results. Treat an injected/transport throw as an ambiguous network failure.

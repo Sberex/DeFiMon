@@ -1,4 +1,4 @@
-name: Track market liquidity and utilization alerts
+name: Track market liquidity, utilization and position alerts
 on:
   # Offset checks from the top of the hour; GitHub may still delay cron events.
   schedule:
@@ -27,6 +27,8 @@ on:
       - 'scripts/refresh-pharos-grades.ts'
       - 'server/pharos-safety.ts'
       - 'server/utilization-alert-*.ts'
+      - 'server/position-alert-*.ts'
+      - 'scripts/track-position-alerts.ts'
       - 'server/liquidity-alert-*.ts'
       - 'server/alert-run.ts'
       - 'scripts/deliver-telegram.ts'
@@ -110,6 +112,18 @@ jobs:
           MONAD_RPC_URL: ${{ secrets.MONAD_RPC_URL || 'https://rpc.monad.xyz' }}
           AVALANCHE_RPC_URL: ${{ secrets.AVALANCHE_RPC_URL || 'https://api.avax.network/ext/bc/C/rpc' }}
           HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL || 'https://hyperliquid.drpc.org' }}
+      - name: Check borrow APR, health factor and position APR rules
+        # Reads each saved wallet/network through the DeFiMon API (same numbers as the website) without recording a wallet check.
+        if: ${{ !cancelled() }}
+        run: npm run track:positions -- --publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TRACKER_DISPATCH_SOURCE: ${{ github.event.inputs.source || 'manual' }}
+          POSITION_TRACKER_BRANCH: main
+          POSITION_ALERT_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api.onrender.com' }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
       - name: Deliver new and retryable alerts to Telegram
         if: ${{ !cancelled() }}
         run: npm run deliver:telegram -- --publish
