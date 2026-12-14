@@ -265,14 +265,14 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       const before = (await history.readWallet(address)).wallet?.historySchedule;
       // Unchecking saves the current state one last time, then stops; checking saves the preference first, then the current state.
       let response = input.enabled ? await history.saveHistorySchedule(address, input) : null;
-      let snapshot: { file: string; savedAt: string; synced: boolean } | null = null, snapshotError: string | undefined;
+      let snapshot: { file: string; savedAt: string; synced: boolean; location: string; url?: string } | null = null, snapshotError: string | undefined;
       if (input.enabled || before?.enabled) {
         try {
           const cached = loadedPortfolios.get(key), fresh = !cached || cached.until < Date.now();
           const [portfolio, rewards] = await Promise.all([fresh ? getCombinedPortfolio(address, load) : Promise.resolve(cached.portfolio), rewardsFor(address).catch(() => null)]);
           const savedAt = new Date().toISOString();
           const saved = await snapshots.save({ version: 2, address: key, savedAt, reason: input.enabled ? 'enabled' : 'disabled', intervalHours: input.intervalHours, source: fresh ? 'fresh-check' : 'loaded-wallet', portfolio, rewards });
-          snapshot = { file: saved.file, savedAt, synced: saved.synced };
+          snapshot = { ...saved, savedAt };
         } catch { snapshotError = input.enabled ? 'The current wallet state could not be saved. Automatic saves are still on; the next one runs at the next scheduled hour.' : 'The final wallet state could not be saved. Automatic saves are stopped.'; }
       }
       if (!input.enabled) response = await history.saveHistorySchedule(address, input);

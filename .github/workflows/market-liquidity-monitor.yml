@@ -34,6 +34,8 @@ on:
       - 'scripts/save-wallet-history.ts'
       - 'server/wallet-snapshot-store.ts'
       - 'src/history-schedule.ts'
+      - 'server/google-drive.ts'
+      - 'scripts/move-wallet-history-to-drive.ts'
 permissions:
   contents: write
 concurrency:
@@ -107,3 +109,17 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           WALLET_HISTORY_BRANCH: main
           WALLET_HISTORY_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api.onrender.com' }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - name: Move wallet history files from GitHub to Google Drive
+        # Files land on GitHub only when Drive is not configured or failed; this moves them to the Drive folder.
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm run move:wallet-history -- --publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WALLET_HISTORY_BRANCH: main
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}

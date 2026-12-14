@@ -32,7 +32,7 @@ export function parseHistoryScheduleInput(value: unknown): HistoryScheduleInput 
   if (!Object.keys(v).every(k => k === 'enabled' || k === 'intervalHours') || typeof v.enabled !== 'boolean' || !validInterval(v.intervalHours)) return fail();
   return { enabled: v.enabled, intervalHours: v.intervalHours };
 }
-const snapshotFile = /^analysis\/wallet-history\/0x[0-9a-f]{40}-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/;
+const snapshotFile = /^(analysis\/wallet-history\/|google-drive:)0x[0-9a-f]{40}-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/;
 export function parseHistorySchedule(value: unknown): HistorySchedule {
   const fail = () => { throw new Error('Wallet history schedule is invalid.'); };
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();

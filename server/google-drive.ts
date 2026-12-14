@@ -45,6 +45,10 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
       const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent], mimeType: 'application/json' })}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${boundary}--`;
       return api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body }, `Uploading ${name}`);
     },
+    async exists(name: string): Promise<boolean> {
+      const parent = await folder(), safe = name.replace(/['\\]/g, '');
+      return !!(await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and name = '${safe}' and trashed = false`, fields: 'files(id)', pageSize: '1' })}`, {}, `Checking ${name}`)).files?.length;
+    },
     async list(pageSize = 100): Promise<{ id: string; name: string }[]> {
       const parent = await folder();
       return (await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and trashed = false`, fields: 'files(id,name)', pageSize: String(pageSize), orderBy: 'name desc' })}`, {}, 'Listing wallet history files')).files ?? [];

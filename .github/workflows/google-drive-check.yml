@@ -1,12 +1,6 @@
 name: Check Google Drive access
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-vv3ag8]
-    paths:
-      - '.github/workflows/google-drive-check.yml'
-      - 'scripts/check-google-drive.ts'
-      - 'server/google-drive.ts'
 permissions:
   contents: read
 jobs:
@@ -21,7 +15,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Sign in, find or create the folder, upload a test file
-        run: npx tsx scripts/check-google-drive.ts
+        run: npm run check:google-drive
         env:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
