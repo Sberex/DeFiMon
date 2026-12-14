@@ -45,6 +45,7 @@
     "check:lista": "tsx scripts/check-lista.ts",
     "track:utilization": "tsx scripts/track-utilization.ts",
     "deliver:telegram": "tsx scripts/deliver-telegram.ts",
+    "save:wallet-history": "tsx scripts/save-wallet-history.ts",
     "check:curve": "tsx scripts/check-curve-llamalend.ts",
     "check:market-discovery": "tsx scripts/check-market-discovery.ts",
     "check:uniswap": "tsx scripts/check-uniswap.ts",

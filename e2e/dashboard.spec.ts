@@ -3236,3 +3236,30 @@ test('Filter and search fields line up with their action buttons at the same hei
  const forms=page.locator('form.market-discovery-search');await expect(forms).toHaveCount(3);
  for(let i=0;i<3;i++){const form=forms.nth(i);await level(form.locator('input').first(),form.getByRole('button',{name:'Search',exact:true}));}
 });
+test('Alerts saves wallet history every N hours only for a loaded wallet, saving on check and once more on uncheck', async ({ page }, info) => {
+  const fixture = structuredClone(example); fixture.wallets = [];
+  let wallet = { address: fixture.address.toLowerCase(), lastCheckedAt: '2026-12-14T08:20:00.000Z', manualLiquidationPrices: [] } as import('../src/wallet-history').SavedWallet;
+  const writes: any[] = [];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...fixture, walletHistory: { wallet, persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/history-schedule', async route => {
+    const input = route.request().postDataJSON(); writes.push(input);
+    const savedAt = new Date().toISOString(), file = `analysis/wallet-history/${wallet.address}-${savedAt.replace(/[:.]/g, '-')}.json`;
+    wallet = { ...wallet, historySchedule: { enabled: input.enabled, intervalHours: input.intervalHours, enabledAt: input.enabled ? savedAt : wallet.historySchedule!.enabledAt, updatedAt: savedAt, lastSavedAt: savedAt, lastSavedFile: file } };
+    await route.fulfill({ json: { wallet, persistence: { mode: 'github', synced: true }, snapshot: { file, savedAt, synced: true } } });
+  });
+  await page.goto('/'); await navigate(page, 'Alerts');
+  const control = page.getByRole('region', { name: 'Wallet history saving' });
+  const box = control.getByRole('checkbox', { name: 'Save wallet history every' }), hours = control.getByLabel('Save interval (hours)');
+  await expect(box).toBeDisabled(); await expect(control).toContainText('Check a wallet address to use this option.');
+  await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  await expect(box).toBeEnabled();
+  await hours.fill('0'); await box.click(); await expect(control.getByRole('alert')).toHaveText('Enter a whole number of hours, 1 or more.'); expect(writes).toHaveLength(0);
+  await hours.fill('3'); await box.check();
+  await expect(control.getByRole('status')).toContainText('Saved to analysis/wallet-history/');
+  expect(writes).toEqual([{ enabled: true, intervalHours: 3 }]);
+  await expect(box).toBeChecked(); await expect(hours).toBeDisabled(); await expect(control).toContainText('Saving every 3 hours since'); await expect(control).toContainText('Next save:');
+  await page.screenshot({ path: info.outputPath('history-schedule-desktop.png') });
+  await box.uncheck();
+  await expect(control.getByRole('status')).toContainText('Automatic saves are off.');
+  expect(writes.at(-1)).toEqual({ enabled: false, intervalHours: 3 }); await expect(box).not.toBeChecked(); await expect(hours).toBeEnabled();
+});

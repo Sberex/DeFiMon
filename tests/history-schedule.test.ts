@@ -1,0 +1,116 @@
+import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
+import type { Server } from 'node:http';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { dueScheduledSlot, mergeHistorySchedule, nextScheduledSave, parseHistoryScheduleInput, snapshotPath, type HistorySchedule } from '../src/history-schedule';
+import { parseWalletHistory, type SavedWallet, type WalletHistoryFile } from '../src/wallet-history';
+import { createWalletHistoryStore } from '../server/wallet-history-store';
+import { createWalletSnapshotStore, type WalletSnapshot } from '../server/wallet-snapshot-store';
+import { createApp } from '../server/app';
+import { example } from '../src/example';
+const t = (v: string) => Date.parse(v);
+const wallet = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8';
+const schedule = (over: Partial<HistorySchedule> = {}): HistorySchedule => ({ enabled: true, intervalHours: 3, enabledAt: '2026-12-14T08:23:00.000Z', updatedAt: '2026-12-14T08:23:00.000Z', lastSavedAt: '2026-12-14T08:23:05.000Z', ...over });
+const dirs: string[] = [];
+afterEach(async () => { await Promise.all(dirs.splice(0).map(d => rm(d, { recursive: true, force: true }))); });
+it('follows the owner example: checked at 08:23 every 3 hours saves at 09:00, 12:00, 15:00, 18:00', () => {
+  const s = schedule();
+  expect(nextScheduledSave(s, t('2026-12-14T08:24:00.000Z'))).toBe(t('2026-12-14T09:00:00.000Z'));
+  expect(dueScheduledSlot(s, t('2026-12-14T08:59:59.000Z'))).toBeNull();
+  expect(dueScheduledSlot(s, t('2026-12-14T09:03:00.000Z'))).toBe(t('2026-12-14T09:00:00.000Z'));
+  const after9 = { ...s, lastSavedAt: '2026-12-14T09:03:30.000Z' };
+  expect(dueScheduledSlot(after9, t('2026-12-14T10:00:00.000Z'))).toBeNull();
+  expect(dueScheduledSlot(after9, t('2026-12-14T11:59:00.000Z'))).toBeNull();
+  expect(nextScheduledSave(after9, t('2026-12-14T09:05:00.000Z'))).toBe(t('2026-12-14T12:00:00.000Z'));
+  expect(dueScheduledSlot(after9, t('2026-12-14T12:02:00.000Z'))).toBe(t('2026-12-14T12:00:00.000Z'));
+  expect(nextScheduledSave(after9, t('2026-12-14T15:10:00.000Z'))).toBe(t('2026-12-14T18:00:00.000Z'));
+});
+it('does not replay missed hours and stops when unchecked', () => {
+  const s = schedule({ lastSavedAt: '2026-12-14T09:01:00.000Z' });
+  // Scheduler down from 11:00 to 19:10: only the latest slot (18:00) is due.
+  expect(dueScheduledSlot(s, t('2026-12-14T19:10:00.000Z'))).toBe(t('2026-12-14T18:00:00.000Z'));
+  expect(dueScheduledSlot({ ...s, enabled: false }, t('2026-12-14T19:10:00.000Z'))).toBeNull();
+  expect(nextScheduledSave({ ...s, enabled: false }, t('2026-12-14T19:10:00.000Z'))).toBeNull();
+  // Checked exactly on the hour: the first automatic save is the following hour.
+  expect(nextScheduledSave(schedule({ enabledAt: '2026-12-14T08:00:00.000Z', intervalHours: 1 }), t('2026-12-14T08:00:00.000Z'))).toBe(t('2026-12-14T09:00:00.000Z'));
+});
+it('accepts whole hours from 1 with no maximum and rejects anything else', () => {
+  expect(parseHistoryScheduleInput({ enabled: true, intervalHours: 1 })).toEqual({ enabled: true, intervalHours: 1 });
+  expect(parseHistoryScheduleInput({ enabled: true, intervalHours: 10000 }).intervalHours).toBe(10000);
+  for (const v of [0, -1, 1.5, NaN, '3', null]) expect(() => parseHistoryScheduleInput({ enabled: true, intervalHours: v })).toThrow();
+  expect(() => parseHistoryScheduleInput({ enabled: true, intervalHours: 2, extra: 1 })).toThrow();
+});
+it('keeps the newer user choice and the latest save independently when merging', () => {
+  const user = schedule({ enabled: false, updatedAt: '2026-12-14T10:00:00.000Z', lastSavedAt: '2026-12-14T09:01:00.000Z' });
+  const scheduler = schedule({ lastSavedAt: '2026-12-14T09:02:00.000Z', lastSavedFile: snapshotPath(wallet, '2026-12-14T09:02:00.000Z') });
+  const merged = mergeHistorySchedule(scheduler, user)!;
+  expect(merged.enabled).toBe(false); expect(merged.lastSavedAt).toBe('2026-12-14T09:02:00.000Z');
+  expect(merged.lastSavedFile).toBe('analysis/wallet-history/0x5929d94eb4c41d91955154465a58a531ad4cf7b8-2026-12-14T09-02-00-000Z.json');
+  const file = parseWalletHistory({ version: 1, wallets: [{ address: wallet, lastCheckedAt: '2026-12-14T08:00:00.000Z', manualLiquidationPrices: [], historySchedule: merged }] });
+  expect(file.wallets[0].historySchedule).toEqual(merged);
+  expect(() => parseWalletHistory({ version: 1, wallets: [{ address: wallet, lastCheckedAt: '2026-12-14T08:00:00.000Z', manualLiquidationPrices: [], historySchedule: { ...merged, intervalHours: 0 } }] })).toThrow();
+});
+it('re-anchors on checking, keeps the anchor on unchecking and records saves without overriding the choice', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'defimon-schedule-')); dirs.push(dir);
+  let clock = t('2026-12-14T08:23:00.000Z');
+  const store = createWalletHistoryStore({ path: join(dir, 'wallet-history.json'), token: () => undefined, fetcher: (async () => new Response('', { status: 404 })) as typeof fetch, now: () => clock });
+  let w = (await store.saveHistorySchedule(wallet, { enabled: true, intervalHours: 3 })).wallet!;
+  expect(w.historySchedule).toMatchObject({ enabled: true, intervalHours: 3, enabledAt: '2026-12-14T08:23:00.000Z' });
+  clock = t('2026-12-14T09:02:00.000Z');
+  w = (await store.recordHistorySave(wallet, '2026-12-14T09:02:00.000Z', snapshotPath(wallet, '2026-12-14T09:02:00.000Z'))).wallet!;
+  expect(w.historySchedule).toMatchObject({ enabled: true, updatedAt: '2026-12-14T08:23:00.000Z', lastSavedAt: '2026-12-14T09:02:00.000Z' });
+  clock = t('2026-12-14T10:40:00.000Z');
+  w = (await store.saveHistorySchedule(wallet, { enabled: false, intervalHours: 3 })).wallet!;
+  expect(w.historySchedule).toMatchObject({ enabled: false, enabledAt: '2026-12-14T08:23:00.000Z', lastSavedAt: '2026-12-14T09:02:00.000Z' });
+  clock = t('2026-12-15T07:15:00.000Z');
+  w = (await store.saveHistorySchedule(wallet, { enabled: true, intervalHours: 1 })).wallet!;
+  expect(w.historySchedule).toMatchObject({ enabled: true, intervalHours: 1, enabledAt: '2026-12-15T07:15:00.000Z' });
+  expect(JSON.parse(await readFile(join(dir, 'wallet-history.json'), 'utf8')).wallets[0].historySchedule.enabledAt).toBe('2026-12-15T07:15:00.000Z');
+});
+it('writes one public JSON file per save through GitHub without the embedded wallet history', async () => {
+  const fetcher = vi.fn(async (_url: any, _init: any) => Response.json({}, { status: 201 }));
+  const store = createWalletSnapshotStore({ token: () => 'secret', fetcher: fetcher as unknown as typeof fetch });
+  const portfolio = { ...structuredClone(example), address: wallet, walletHistory: { wallet: null } } as any;
+  const result = await store.save({ version: 1, address: wallet, savedAt: '2026-12-14T09:02:00.000Z', reason: 'scheduled', scheduledFor: '2026-12-14T09:00:00.000Z', intervalHours: 3, source: 'fresh-check', portfolio, rewards: null });
+  expect(result).toEqual({ file: 'analysis/wallet-history/0x5929d94eb4c41d91955154465a58a531ad4cf7b8-2026-12-14T09-02-00-000Z.json', synced: true });
+  const [url, init] = fetcher.mock.calls[0];
+  expect(url).toBe(`https://api.github.com/repos/Sberex/DeFiMon/contents/${result.file}`);
+  const body = JSON.parse(init.body); expect(body.message).toContain('[skip ci] [skip render]'); expect(body.sha).toBeUndefined();
+  const saved = JSON.parse(Buffer.from(body.content, 'base64').toString());
+  expect(saved).toMatchObject({ reason: 'scheduled', scheduledFor: '2026-12-14T09:00:00.000Z', intervalHours: 3 }); expect(saved.portfolio.walletHistory).toBeUndefined();
+  expect(saved.portfolio.protocols.length).toBeGreaterThan(0);
+});
+describe('history schedule API', () => {
+  let server: Server, base: string, loads = 0, current: SavedWallet | null = null;
+  const snapshots: WalletSnapshot[] = [];
+  const response = () => ({ wallet: current, persistence: { mode: 'github' as const, synced: true } });
+  const history = {
+    readWallet: vi.fn(async () => response()), recordCheck: vi.fn(async () => response()), saveAlerts: vi.fn(async () => response()), savePrices: vi.fn(async () => response()),
+    saveHistorySchedule: vi.fn(async (address: string, input: { enabled: boolean; intervalHours: number }) => { const at = new Date().toISOString(); current = { address: address.toLowerCase(), lastCheckedAt: at, manualLiquidationPrices: [], historySchedule: { ...current?.historySchedule, enabled: input.enabled, intervalHours: input.intervalHours, enabledAt: input.enabled ? at : current!.historySchedule!.enabledAt, updatedAt: at } }; return response(); }),
+    recordHistorySave: vi.fn(async (_address: string, savedAt: string, file: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastSavedAt: savedAt, lastSavedFile: file } }; return response(); }),
+  };
+  beforeAll(async () => {
+    const app = createApp(async address => { loads++; return { ...structuredClone(example), address }; }, async address => ({ address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] }) as any, undefined, undefined, undefined, history, undefined, undefined, undefined, undefined, undefined, undefined, { save: async s => { snapshots.push(s); return { file: snapshotPath(s.address, s.savedAt), synced: true }; } });
+    server = app.listen(0, '127.0.0.1'); await new Promise<void>(r => server.once('listening', r));
+    const a = server.address(); if (!a || typeof a === 'string') throw new Error(); base = `http://127.0.0.1:${a.port}`;
+  });
+  afterAll(() => new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve())));
+  const post = (body: unknown) => fetch(`${base}/api/wallet-history/${example.address}/history-schedule`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  it('saves the loaded wallet when checked, once more when unchecked, and nothing after that', async () => {
+    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all`)).status).toBe(200);
+    const loadsAfterCheck = loads;
+    const on = await post({ enabled: true, intervalHours: 3 }); expect(on.status).toBe(200);
+    const onBody = await on.json();
+    expect(onBody.wallet.historySchedule).toMatchObject({ enabled: true, intervalHours: 3 }); expect(onBody.snapshot.file).toMatch(/^analysis\/wallet-history\/0x[0-9a-f]{40}-.*\.json$/);
+    expect(snapshots.at(-1)).toMatchObject({ reason: 'enabled', source: 'loaded-wallet' }); expect(loads).toBe(loadsAfterCheck);
+    const off = await (await post({ enabled: false, intervalHours: 3 })).json();
+    expect(off.wallet.historySchedule.enabled).toBe(false); expect(snapshots.at(-1)!.reason).toBe('disabled'); expect(snapshots).toHaveLength(2);
+    expect((await post({ enabled: false, intervalHours: 3 })).status).toBe(200); expect(snapshots).toHaveLength(2);
+  });
+  it('rejects intervals below one hour or fractional hours without saving', async () => {
+    const count = snapshots.length;
+    for (const intervalHours of [0, 0.5, -2]) expect((await post({ enabled: true, intervalHours })).status).toBe(400);
+    expect(snapshots).toHaveLength(count);
+  });
+});

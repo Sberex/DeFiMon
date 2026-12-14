@@ -31,6 +31,9 @@ on:
       - 'server/alert-run.ts'
       - 'scripts/deliver-telegram.ts'
       - 'server/telegram-alert*.ts'
+      - 'scripts/save-wallet-history.ts'
+      - 'server/wallet-snapshot-store.ts'
+      - 'src/history-schedule.ts'
 permissions:
   contents: write
 concurrency:
@@ -95,3 +98,12 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_SEND_TEST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.telegram_test == 'true' }}
+      - name: Save scheduled wallet history snapshots
+        # Wallets with "Save wallet history every N hours" checked in Alerts: one full check per due full-hour slot.
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm run save:wallet-history -- --publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WALLET_HISTORY_BRANCH: main
+          WALLET_HISTORY_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api.onrender.com' }}
