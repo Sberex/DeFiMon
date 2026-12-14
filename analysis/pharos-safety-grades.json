@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797250729,
+  "asOfSec": 1797254377,
   "publicationStatus": "current",
   "methodologyVersion": "10.63",
   "grades": [
@@ -156,7 +156,7 @@
     },
     {
       "id": "brla-brla-digital",
-      "grade": "B-",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -739,7 +739,7 @@
     {
       "id": "iusd-infinifi",
       "grade": "C",
-      "score": 56,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1213,7 +1213,7 @@
     {
       "id": "siusd-infinifi",
       "grade": "D",
-      "score": 46,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
@@ -1525,13 +1525,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1555,7 +1555,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 68,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1579,7 +1579,7 @@
     {
       "id": "usdaf-asymmetry",
       "grade": "B-",
-      "score": 68,
+      "score": 69,
       "ratingStatus": "rated"
     },
     {
@@ -1597,7 +1597,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
@@ -1831,7 +1831,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -2047,7 +2047,7 @@
     {
       "id": "xauh-herculis",
       "grade": "C-",
-      "score": 59,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -2059,7 +2059,7 @@
     {
       "id": "xaut-tether",
       "grade": "B",
-      "score": 73,
+      "score": 72,
       "ratingStatus": "rated"
     },
     {
