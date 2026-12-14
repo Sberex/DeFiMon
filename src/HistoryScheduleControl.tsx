@@ -6,7 +6,7 @@ type ScheduleResponse = WalletHistoryResponse & { snapshot?: { file: string; sav
 const time = (value: string | number) => { const date = new Date(value); return <time dateTime={date.toISOString()}>{date.toLocaleString(undefined, { timeZone: 'Europe/Kiev', timeZoneName: 'short' })}</time>; };
 /**
  * "Save wallet history every N hours". Checking saves the loaded wallet now, then at the next full hour,
- * then every N hours from that hour. Unchecking saves once more and stops. Only available for a loaded wallet.
+ * then every N hours from that hour. While checked, each Check wallet or Refresh you start also adds an extra save. Unchecking saves once more and stops. Only available for a loaded wallet.
  */
 export function HistoryScheduleControl({ address, schedule, available, onSaved }: { address: string | null; schedule?: HistorySchedule; available: boolean; onSaved: (response: WalletHistoryResponse) => void }) {
   const [hours, setHours] = useState(() => String(schedule?.intervalHours ?? 1));

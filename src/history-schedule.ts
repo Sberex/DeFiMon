@@ -19,7 +19,8 @@ export interface HistorySchedule {
   lastSavedFile?: string;
 }
 export interface HistoryScheduleInput { enabled: boolean; intervalHours: number }
-export type WalletSnapshotReason = 'enabled' | 'scheduled' | 'disabled';
+/** `manual`: an extra save when a person checks or refreshes a wallet that has scheduled saves on. */
+export type WalletSnapshotReason = 'enabled' | 'scheduled' | 'disabled' | 'manual';
 export const HISTORY_SNAPSHOT_DIRECTORY = 'analysis/wallet-history';
 const HOUR = 3_600_000;
 const iso = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;

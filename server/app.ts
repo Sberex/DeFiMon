@@ -240,6 +240,16 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     loadedPortfolios.set(portfolio.address.toLowerCase(), { until: Date.now() + 30 * 60_000, portfolio });
   };
   let activeHistorySnapshots = 0;
+  const manualSnapshots = new Map<string, number>();
+  function saveManualSnapshot(portfolio: Portfolio, intervalHours: number) {
+    const key = portfolio.address.toLowerCase(), now = Date.now();
+    for (const [k, at] of manualSnapshots) if (at < now - 60_000) manualSnapshots.delete(k);
+    if (manualSnapshots.has(key)) return; // at most one extra snapshot per wallet per minute
+    manualSnapshots.set(key, now);
+    void rewardsFor(getAddress(portfolio.address)).catch(() => null)
+      .then(rewards => snapshots!.save({ version: 2, address: key, savedAt: new Date(now).toISOString(), reason: 'manual', intervalHours, source: 'loaded-wallet', portfolio, rewards }))
+      .catch(() => { manualSnapshots.delete(key); });
+  }
   app.post('/api/wallet-history/:address/history-schedule', express.json({ limit: '1kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     let input;
@@ -275,7 +285,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.get('/api/portfolio/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const network = req.query.chain ?? 'ethereum';
-    if (Object.keys(req.query).some(key => key !== 'chain' && key !== 'tokens') || (!isNetworkId(network) && network !== 'all')) {
+    if (Object.keys(req.query).some(key => key !== 'chain' && key !== 'tokens' && key !== 'initiator') || (req.query.initiator !== undefined && req.query.initiator !== 'user') || (!isNetworkId(network) && network !== 'all')) {
       res.status(400).json({ error: 'Choose a supported blockchain: ethereum, plasma, arbitrum, base, bsc, arc, monad, avalanche, hyperevm, or all.' }); return;
     }
     const extraTokens: ExtraTokens = {};
@@ -311,6 +321,9 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       }
       if (network === 'all') rememberLoaded(portfolio);
       const saved = await historySnapshot;
+      // A wallet check started by a person (Check wallet / Refresh) on a wallet with "Save wallet history" checked
+      // adds an extra snapshot, without changing the hourly schedule. Scripts and scheduled saves do not send initiator=user.
+      if (network === 'all' && req.query.initiator === 'user' && snapshots && saved?.wallet?.historySchedule?.enabled) saveManualSnapshot(portfolio, saved.wallet.historySchedule.intervalHours);
       res.json(saved ? { ...portfolio, walletHistory: saved } : portfolio);
     }
     catch {
