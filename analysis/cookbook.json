@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "minimumApr": 0.14,
-  "updatedAt": "2026-12-14T17:58:42.850Z",
+  "updatedAt": "2026-12-14T20:02:58.033Z",
   "wallets": [
     {
       "address": "0x010b23b2f2a5f6bc4ce0c68a5f65c248c1129831",
@@ -12491,8 +12491,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Arbitrum",
-          "checkedAt": "2026-12-14T15:09:07.198Z",
-          "blockNumber": "533266360",
+          "checkedAt": "2026-12-14T20:02:35.235Z",
+          "blockNumber": "533328518",
           "complete": true,
           "positions": []
         },
@@ -12500,8 +12500,8 @@
           "protocolId": "aave-v4",
           "protocolName": "Aave v4",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-14T15:09:43.894Z",
-          "blockNumber": "26629313",
+          "checkedAt": "2026-12-14T20:02:58.033Z",
+          "blockNumber": "26630778",
           "complete": true,
           "positions": []
         },
@@ -12509,8 +12509,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-14T15:09:43.894Z",
-          "blockNumber": "26629313",
+          "checkedAt": "2026-12-14T20:02:58.033Z",
+          "blockNumber": "26630778",
           "complete": true,
           "positions": []
         },
@@ -12518,126 +12518,17 @@
           "protocolId": "lido-lend",
           "protocolName": "Lido Lend",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-14T15:09:43.894Z",
-          "blockNumber": "26629313",
+          "checkedAt": "2026-12-14T20:02:58.033Z",
+          "blockNumber": "26630778",
           "complete": true,
-          "positions": [
-            {
-              "snapshotAt": "2026-12-14T15:09:43.894Z",
-              "blockNumber": "26629313",
-              "apr": 0.21080438143312544,
-              "netValueUsd": 1801.1513261635191,
-              "monthlyNplUsd": 31.640882598279518,
-              "verification": "verified",
-              "position": {
-                "id": "lido-lend-market-0xe4af8961b4e5a779b85d8c461be1007e4b78a7933976e0a5f23121682020de29",
-                "label": "Lido Lend · wstETH / WETH",
-                "marketAddress": "0x026a770badc7126c7252Ef8d407E5b9C56147491",
-                "depositOnly": false,
-                "assets": [
-                  {
-                    "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
-                    "symbol": "WETH",
-                    "supplied": 0,
-                    "borrowed": 30.801830294072467,
-                    "priceUsd": 1465.93,
-                    "collateral": false,
-                    "liquidationThreshold": null,
-                    "liquidationPriceUsd": null,
-                    "supplyRate": {
-                      "apr": 0.012325197166673135,
-                      "note": "Current Lido Lend market APR after its fee; excludes reward incentives and the underlying token’s intrinsic yield."
-                    },
-                    "borrowRate": {
-                      "apr": 0.015150526003008001,
-                      "note": "Current Lido Lend IRM borrowing APR at the accrued market state; excludes reward incentives."
-                    },
-                    "protocolPriceUsd": 1465.93,
-                    "usdPriceSource": {
-                      "kind": "chainlink",
-                      "network": "ethereum",
-                      "address": "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
-                      "description": "ETH / USD",
-                      "blockNumber": "26629313",
-                      "updatedAt": "2026-12-14T15:03:47.000Z",
-                      "status": "ok"
-                    }
-                  },
-                  {
-                    "address": "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
-                    "symbol": "wstETH",
-                    "supplied": 25.591631450885224,
-                    "borrowed": 0,
-                    "priceUsd": 1834.75908909,
-                    "collateral": true,
-                    "collateralSupplied": 25.591631450885224,
-                    "lltv": 0.98,
-                    "liquidationThreshold": 0.9799999999999999,
-                    "liquidationPriceUsd": 1800.386334982068,
-                    "supplyRate": {
-                      "apr": 0,
-                      "note": "Lido Lend collateral earns no lending interest. Intrinsic wstETH staking yield is added separately."
-                    },
-                    "lltvNote": "Only eligible active collateral supports the 98% LLTV. Activating collateral and dust remain in net value and intrinsic yield.",
-                    "intrinsicSupplyRate": {
-                      "apr": 0.022655714285714286,
-                      "estimated": true,
-                      "source": {
-                        "chain": "Ethereum",
-                        "oracle": "",
-                        "kind": "lido",
-                        "url": "https://lido.fi/",
-                        "label": "Lido stETH/wstETH staking APR (7-day average)",
-                        "windowDays": 7,
-                        "startTimestamp": 1796732531,
-                        "endTimestamp": 1797250907
-                      },
-                      "note": "Lido’s published seven-day average stETH staking APR, after its protocol fee. The same staking yield accrues through wstETH’s stETH exchange rate. It is added once to the protocol supply APR for wstETH collateral and used in monthly earnings and NPL. This is an APR, not compounded APY. It is an estimate; staking yield and bridged-token market prices can change."
-                    },
-                    "protocolPriceUsd": 1834.75908909,
-                    "usdPriceSource": {
-                      "kind": "chainlink",
-                      "network": "ethereum",
-                      "address": "0x164b276057258d81941e97B0a900D4C7B358bCe0",
-                      "description": "wstETH / USD Calculated",
-                      "blockNumber": "26629313",
-                      "updatedAt": "2026-12-14T15:04:23.000Z",
-                      "status": "ok"
-                    }
-                  }
-                ],
-                "suppliedUsd": 46954.47840915317,
-                "debtUsd": 45153.32708298965,
-                "healthFactor": 1.019307348748134,
-                "risk": "high",
-                "liquidationModel": "oracle-ratio",
-                "liquidationQuote": {
-                  "current": 1.2518653836356042,
-                  "threshold": 1.2281530052472274,
-                  "unit": "WETH per wstETH"
-                },
-                "collateralOracleChecks": [
-                  {
-                    "asset": "wstETH",
-                    "oracle": "0x20a078F9940dC05C46De4153D1bCbd54D2b5b151",
-                    "status": "ok"
-                  }
-                ],
-                "notes": [
-                  "Controller collateral: 25.591631450885224 active; 0 activating; 0 dust. Total collateral is counted once.",
-                  "Balances, debt and rates are read at one Ethereum block. Liquidation uses Lido Lend’s own oracle and eligible active collateral; reporting USD prices are separate."
-                ],
-                "protocolDebtUsd": 45153.32708298965
-              }
-            }
-          ]
+          "positions": []
         },
         {
           "protocolId": "morpho",
           "protocolName": "Morpho",
           "chain": "Ethereum",
-          "checkedAt": "2026-12-14T15:09:43.894Z",
-          "blockNumber": "26629313",
+          "checkedAt": "2026-12-14T20:02:58.033Z",
+          "blockNumber": "26630778",
           "complete": true,
           "positions": []
         },
@@ -12645,8 +12536,8 @@
           "protocolId": "fluid",
           "protocolName": "Fluid",
           "chain": "Plasma",
-          "checkedAt": "2026-12-14T15:09:07.197Z",
-          "blockNumber": "40285225",
+          "checkedAt": "2026-12-14T20:02:35.234Z",
+          "blockNumber": "40302835",
           "complete": true,
           "positions": []
         }
