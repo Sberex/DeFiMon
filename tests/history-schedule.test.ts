@@ -72,7 +72,7 @@ it('writes one public JSON file per save through GitHub without the embedded wal
   const fetcher = vi.fn(async (_url: any, _init: any) => Response.json({}, { status: 201 }));
   const store = createWalletSnapshotStore({ token: () => 'secret', fetcher: fetcher as unknown as typeof fetch });
   const portfolio = { ...structuredClone(example), address: wallet, walletHistory: { wallet: null } } as any;
-  const result = await store.save({ version: 1, address: wallet, savedAt: '2026-12-14T09:02:00.000Z', reason: 'scheduled', scheduledFor: '2026-12-14T09:00:00.000Z', intervalHours: 3, source: 'fresh-check', portfolio, rewards: null });
+  const result = await store.save({ version: 2, address: wallet, savedAt: '2026-12-14T09:02:00.000Z', reason: 'scheduled', scheduledFor: '2026-12-14T09:00:00.000Z', intervalHours: 3, source: 'fresh-check', portfolio, rewards: null });
   expect(result).toEqual({ file: 'analysis/wallet-history/0x5929d94eb4c41d91955154465a58a531ad4cf7b8-2026-12-14T09-02-00-000Z.json', synced: true });
   const [url, init] = fetcher.mock.calls[0];
   expect(url).toBe(`https://api.github.com/repos/Sberex/DeFiMon/contents/${result.file}`);
@@ -113,4 +113,37 @@ describe('history schedule API', () => {
     for (const intervalHours of [0, 0.5, -2]) expect((await post({ enabled: true, intervalHours })).status).toBe(400);
     expect(snapshots).toHaveLength(count);
   });
+});
+it('keeps only positions, tokens and rewards with a balance (dust and unpriced included) in compact snapshots', async () => {
+  const { compactPortfolio, compactRewards } = await import('../src/wallet-snapshot-compact');
+  const p = structuredClone(example) as any;
+  const live = p.protocols[0].positions[0];
+  const emptyAsset = { ...live.assets[0], symbol: 'ZERO', supplied: 0, borrowed: 0 };
+  live.assets.push(emptyAsset);
+  const dust = { ...structuredClone(live), id: 'dust', suppliedUsd: 0.001, debtUsd: 0, assets: [{ ...live.assets[0], supplied: 0.001, borrowed: 0 }] };
+  const closed = { ...structuredClone(live), id: 'closed', suppliedUsd: 0, debtUsd: 0, assets: [{ ...live.assets[0], supplied: 0, borrowed: 0 }] };
+  const unpriced = { ...structuredClone(live), id: 'unpriced', suppliedUsd: null, debtUsd: 0, assets: [{ ...live.assets[0], supplied: 5, borrowed: 0, priceUsd: null }] };
+  p.protocols = [
+    { ...p.protocols[0], coverage: 'long text', positions: [live, dust, closed, unpriced] },
+    { id: 'morpho', name: 'Morpho', chain: 'Base', status: 'ok', coverage: 'text', positions: [] },
+    { id: 'euler', name: 'Euler', chain: 'Base', status: 'partial', coverage: 'text', message: 'RPC failed', positions: [] },
+  ];
+  p.wallets = [
+    { chain: 'Ethereum', status: 'ok', coverage: 'text', pricedValueUsd: 30, unpricedCount: 0, tokens: [{ address: 'native', symbol: 'ETH', balance: 0.02, priceUsd: 1500, valueUsd: 30 }, { address: '0x1', symbol: 'DUST', balance: 1, priceUsd: 0.001, valueUsd: 0.001 }, { address: '0x2', symbol: 'NOPRICE', balance: 3, priceUsd: null, valueUsd: null }] },
+    { chain: 'Plasma', status: 'ok', coverage: 'text', pricedValueUsd: 0, unpricedCount: 0, tokens: [{ address: 'native', symbol: 'XPL', balance: 0, priceUsd: 1, valueUsd: 0 }] },
+  ];
+  p.networks = [{ chain: 'Ethereum', blockNumber: '1', updatedAt: p.updatedAt, status: 'ok' }, { chain: 'Plasma', blockNumber: '2', updatedAt: p.updatedAt, status: 'ok' }, { chain: 'Arc', blockNumber: null, updatedAt: p.updatedAt, status: 'error', message: 'down' }];
+  const c = compactPortfolio(p);
+  expect(c.protocols.map(x => x.id)).toEqual([p.protocols[0].id, 'euler']);
+  expect(c.protocols[0].positions.map(x => x.id)).toEqual([live.id, 'dust', 'unpriced']);
+  expect(c.protocols[0].positions[0].assets.map(a => a.symbol)).not.toContain('ZERO');
+  expect(JSON.stringify(c)).not.toContain('long text');
+  expect(c.protocols[1]).toMatchObject({ status: 'partial', message: 'RPC failed' });
+  expect(c.wallets!.map(w => w.chain)).toEqual(['Ethereum']); expect(c.wallets![0].tokens.map(t => t.symbol)).toEqual(['ETH', 'DUST', 'NOPRICE']);
+  expect(c.networks!.map(n => n.chain)).toEqual(['Ethereum', 'Arc']);
+  const r = compactRewards({ address: wallet, updatedAt: p.updatedAt, status: 'ok', opportunities: [{} as any], networks: [
+    { chain: 'Ethereum', status: 'ok', unclaimedUsd: 1, pendingUsd: 0, rewards: [{ address: '0x3', symbol: 'USDe', decimals: 18, unclaimed: 1, pending: 0, unclaimedRaw: '1000000000000000000', pendingRaw: '0', priceUsd: 1, unclaimedUsd: 1, pendingUsd: 0 }] },
+    { chain: 'Base', status: 'ok', unclaimedUsd: 0, pendingUsd: 0, rewards: [] },
+  ] })!;
+  expect(r.networks.map(n => n.chain)).toEqual(['Ethereum']); expect(JSON.stringify(r)).not.toContain('unclaimedRaw'); expect(r.opportunities).toBeUndefined();
 });
