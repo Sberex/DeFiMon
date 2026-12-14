@@ -1,7 +1,7 @@
 import { LiquidityMonitorStatus } from './LiquidityMonitorStatus';
 import { HistoryScheduleControl } from './HistoryScheduleControl';
 import { useEffect, useState, type ReactNode } from 'react';
-import { apiUrl, dataFileUrl } from './api';
+import { apiUrl } from './api';
 import { alertPositions, alertScopeKey, defaultAlertRules, parsePositionAlertInput, retainedAlertPositions, type AlertRules, type PositionAlerts } from './alert-rules';
 import { parseWalletHistory, type SavedWallet, type WalletHistoryResponse } from './wallet-history';
 import { positionLinks } from './position-links';
@@ -30,7 +30,7 @@ function AlertForm({ entry, address, saved, snapshot, disabled, onSaved }: { ent
       if (!result.wallet || result.wallet.address.toLowerCase() !== address.toLowerCase() || !result.persistence || typeof result.persistence.synced !== 'boolean') throw new Error();
       result.wallet = parseWalletHistory({ version: 1, wallets: [result.wallet] }).wallets[0];
       onSaved(result);
-      setMessage(result.persistence.synced ? 'Alerts saved to GitHub.' : result.persistence.message ?? 'Saved on this server; GitHub sync is pending.');
+      setMessage(result.persistence.synced ? 'Alerts saved.' : result.persistence.message ?? 'Saved on this server; sync is pending.');
     } catch { setMessage(''); setError('Alert preferences could not be saved. Your selections are still here; press Save alerts to retry.'); }
     finally { setSaving(false); }
   }
@@ -53,8 +53,7 @@ export function Alerts({ portfolio, sourcePortfolio, savedWallet, persistence, s
   const savedAlerts = savedWallet?.address.toLowerCase() === portfolio?.address.toLowerCase() ? savedWallet?.alerts : [];
   const retained = portfolio ? retainedAlertPositions(sourcePortfolio ?? portfolio, savedAlerts) : [];
   const historySchedule = savedWallet?.address.toLowerCase() === portfolio?.address.toLowerCase() ? savedWallet?.historySchedule : undefined;
-  return <section aria-label="Alerts"><HistoryScheduleControl address={portfolio && !demo ? portfolio.address : null} schedule={historySchedule} available={!!portfolio && !demo && !loading} onSaved={onSaved} /><div className="section-label"><h2>Alerts</h2><span>Position preferences</span></div><p className="recommendations-intro">Save alert conditions for active lending and deposit positions. Closed positions with enabled alerts remain below with zero balances until you disable and save their alerts. Supply APR includes intrinsic yield. Preferences are public in <a href={dataFileUrl('wallet-history.json')} target="_blank" rel="noreferrer">wallet-history.json ↗</a> (stored in Google Drive). Liquidity and utilization alerts run in GitHub Actions, triggered by GitHub cron or a configured external scheduler. Runs may be delayed or skipped. Liquidity increase, liquidity withdrawal and utilization alerts are delivered to the configured Telegram chat when delivery is enabled in the workflow. Withdrawal alerts detect a decrease in available liquidity between checks; borrowing can also cause this decrease. Monitoring of other rules is not enabled yet.</p>
-    <p className="recommendations-intro"><a href={dataFileUrl('liquidity-alert-notifications.json')} target="_blank" rel="noreferrer">Liquidity notifications JSON ↗</a> · <a href={dataFileUrl('utilization-alert-notifications.json')} target="_blank" rel="noreferrer">Utilization notifications JSON ↗</a> · <a href={dataFileUrl('position-alert-notifications.json')} target="_blank" rel="noreferrer">Position alert notifications JSON ↗</a> · <a href={dataFileUrl('telegram-deliveries.json')} target="_blank" rel="noreferrer">Telegram delivery status JSON ↗</a> · <a href="https://github.com/Sberex/DeFiMon/actions/workflows/market-liquidity-monitor.yml" target="_blank" rel="noreferrer">Monitoring runs ↗</a></p>
+  return <section aria-label="Alerts"><HistoryScheduleControl address={portfolio && !demo ? portfolio.address : null} schedule={historySchedule} available={!!portfolio && !demo && !loading} onSaved={onSaved} /><div className="section-label"><h2>Alerts</h2><span>Position preferences</span></div><p className="recommendations-intro">Save alert conditions for active lending and deposit positions. Closed positions with enabled alerts remain below with zero balances until you disable and save their alerts. Supply APR includes intrinsic yield. Alerts are checked automatically about every 5 minutes; checks may be delayed or skipped. Triggered alerts are delivered to the configured Telegram chat when delivery is enabled. Withdrawal alerts detect a decrease in available liquidity between checks; borrowing can also cause this decrease.</p>
     {loading ? <p role="status">Checking wallet positions…</p> : !portfolio ? <p className="recommendations-empty">Check a wallet address to configure position alerts.</p> : <>
       {!demo && savedWallet && <><LiquidityMonitorStatus wallet={savedWallet} /><LiquidityMonitorStatus wallet={savedWallet} kind="utilization" /></>}
       {demo && <p className="notice">Example positions are shown for illustration. Check a wallet address to save alerts.</p>}
