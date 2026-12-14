@@ -5,7 +5,7 @@ import { snapshotPath, type WalletSnapshotReason } from '../src/history-schedule
 import type { MerklRewards, Portfolio } from '../src/types.js';
 import { compactPortfolio, compactRewards } from '../src/wallet-snapshot-compact.js';
 export interface WalletSnapshot {
-  /** 2: compact snapshot (only positions, tokens and rewards with value; minified JSON). */
+  /** 2: compact snapshot (only positions, tokens and rewards with value). */
   version: 2;
   address: string;
   savedAt: string;
@@ -31,7 +31,7 @@ export function createWalletSnapshotStore(options: { root?: string; token?: () =
   return {
     async save(snapshot) {
       const file = snapshotPath(snapshot.address, snapshot.savedAt);
-      const body = `${JSON.stringify({ ...snapshot, address: snapshot.address.toLowerCase(), portfolio: compactPortfolio(snapshot.portfolio), rewards: compactRewards(snapshot.rewards) })}\n`;
+      const body = `${JSON.stringify({ ...snapshot, address: snapshot.address.toLowerCase(), portfolio: compactPortfolio(snapshot.portfolio), rewards: compactRewards(snapshot.rewards) }, null, 2)}\n`;
       if (!token()) {
         const local = join(root, file);
         await mkdir(dirname(local), { recursive: true });

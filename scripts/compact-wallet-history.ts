@@ -5,7 +5,7 @@ const dir = 'analysis/wallet-history';
 let before = 0, after = 0, count = 0;
 for (const name of (await readdir(dir).catch(() => [] as string[])).filter(n => n.endsWith('.json')).sort()) {
   const path = `${dir}/${name}`, text = await readFile(path, 'utf8'), data = JSON.parse(text);
-  const body = `${JSON.stringify({ ...data, version: 2, portfolio: compactPortfolio(data.portfolio), rewards: compactRewards(data.rewards ?? null) })}\n`;
+  const body = `${JSON.stringify({ ...data, version: 2, portfolio: compactPortfolio(data.portfolio), rewards: compactRewards(data.rewards ?? null) }, null, 2)}\n`;
   before += Buffer.byteLength(text); after += Buffer.byteLength(body); count++;
   if (body !== text) await writeFile(path, body);
 }

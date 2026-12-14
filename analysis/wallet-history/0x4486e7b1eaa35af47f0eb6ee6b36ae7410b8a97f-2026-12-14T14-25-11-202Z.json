@@ -1,1 +1,160 @@
-{"version":2,"address":"0x4486e7b1eaa35af47f0eb6ee6b36ae7410b8a97f","savedAt":"2026-12-14T14:25:11.202Z","reason":"enabled","intervalHours":24,"source":"loaded-wallet","portfolio":{"address":"0x4486E7b1eaA35aF47F0EB6EE6b36AE7410B8A97F","chain":"Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM","blockNumber":null,"updatedAt":"2026-12-14T14:23:45.451Z","networks":[{"chain":"Ethereum","blockNumber":"26629085","updatedAt":"2026-12-14T14:23:19.968Z","status":"ok"},{"chain":"Base","blockNumber":"70338973","updatedAt":"2026-12-14T14:23:10.761Z","status":"ok"}],"uniswap":[],"protocols":[{"id":"aave-v4","name":"Aave v4","status":"ok","positions":[{"marketAddress":"0xba1B3D55D249692b669A164024A838309B7508AF","liquidationModel":"linear","id":"aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF","label":"Aave v4 · ETHENA ECOSYSTEM","suppliedUsd":88352.18886453773,"debtUsd":78429.37867567343,"healthFactor":1.0471998328742949,"risk":"high","assets":[{"v4Reserves":[{"hub":"0x06002e9c4412CB7814a791eA3666D905871E536A","assetId":"3","supplied":88378.11812061313,"borrowed":0}],"supplyRate":{"apr":0.000015480938485880203},"borrowRate":{"apr":null},"address":"0x4c9EDD5852cd905f086C759E8383e09bff1E68B3","symbol":"USDe","supplied":88378.11812061313,"borrowed":0,"priceUsd":0.99970661,"collateral":true,"liquidationThreshold":0.93,"liquidationPriceUsd":0.9542984047820797,"collateralSupplied":88378.11812061313,"protocolPriceUsd":0.99934113},{"v4Reserves":[{"hub":"0x06002e9c4412CB7814a791eA3666D905871E536A","assetId":"4","supplied":0,"borrowed":78437.786422}],"supplyRate":{"apr":0.037454213698660685},"borrowRate":{"apr":0.047898407370370086,"estimated":true},"address":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48","symbol":"USDC","supplied":0,"borrowed":78437.786422,"priceUsd":0.99989281,"collateral":false,"liquidationThreshold":null,"liquidationPriceUsd":null,"collateralSupplied":0,"protocolPriceUsd":0.99996907}],"protocolDebtUsd":78435.36034033328,"notes":[]}],"chain":"Ethereum"}],"wallets":[{"interestDiscoveryComplete":true,"chain":"Ethereum","status":"ok","tokens":[{"address":"native","symbol":"ETH","balance":0.020617336922622184,"priceUsd":1449.56056391,"valueUsd":29.886078535878674}],"pricedValueUsd":29.886078535878674,"unpricedCount":0},{"interestDiscoveryComplete":true,"chain":"Base","status":"partial","tokens":[],"pricedValueUsd":0,"unpricedCount":0,"message":"1 token balance or metadata reads failed. Those amounts are unknown and excluded from totals."}]},"rewards":{"address":"0x4486E7b1eaA35aF47F0EB6EE6b36AE7410B8A97F","updatedAt":"2026-12-14T14:25:11.125Z","status":"ok","networks":[{"chain":"Ethereum","status":"ok","rewards":[{"address":"0x6052928a2c3C8Ff52834421CCa2C5Ba095523828","symbol":"USDe","decimals":18,"unclaimed":46.325976384001436,"pending":1.0678394867399534,"priceUsd":0.9998047097499999,"unclaimedUsd":46.316929372491906,"pendingUsd":1.067630948099628}],"unclaimedUsd":46.316929372491906,"pendingUsd":1.067630948099628,"disputeUntil":1797264000}],"aprStatus":"ok"}}
+{
+  "version": 2,
+  "address": "0x4486e7b1eaa35af47f0eb6ee6b36ae7410b8a97f",
+  "savedAt": "2026-12-14T14:25:11.202Z",
+  "reason": "enabled",
+  "intervalHours": 24,
+  "source": "loaded-wallet",
+  "portfolio": {
+    "address": "0x4486E7b1eaA35aF47F0EB6EE6b36AE7410B8A97F",
+    "chain": "Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM",
+    "blockNumber": null,
+    "updatedAt": "2026-12-14T14:23:45.451Z",
+    "networks": [
+      {
+        "chain": "Ethereum",
+        "blockNumber": "26629085",
+        "updatedAt": "2026-12-14T14:23:19.968Z",
+        "status": "ok"
+      },
+      {
+        "chain": "Base",
+        "blockNumber": "70338973",
+        "updatedAt": "2026-12-14T14:23:10.761Z",
+        "status": "ok"
+      }
+    ],
+    "uniswap": [],
+    "protocols": [
+      {
+        "id": "aave-v4",
+        "name": "Aave v4",
+        "status": "ok",
+        "positions": [
+          {
+            "marketAddress": "0xba1B3D55D249692b669A164024A838309B7508AF",
+            "liquidationModel": "linear",
+            "id": "aave-v4-0xba1B3D55D249692b669A164024A838309B7508AF",
+            "label": "Aave v4 · ETHENA ECOSYSTEM",
+            "suppliedUsd": 88352.18886453773,
+            "debtUsd": 78429.37867567343,
+            "healthFactor": 1.0471998328742949,
+            "risk": "high",
+            "assets": [
+              {
+                "v4Reserves": [
+                  {
+                    "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
+                    "assetId": "3",
+                    "supplied": 88378.11812061313,
+                    "borrowed": 0
+                  }
+                ],
+                "supplyRate": {
+                  "apr": 0.000015480938485880203
+                },
+                "borrowRate": {
+                  "apr": null
+                },
+                "address": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+                "symbol": "USDe",
+                "supplied": 88378.11812061313,
+                "borrowed": 0,
+                "priceUsd": 0.99970661,
+                "collateral": true,
+                "liquidationThreshold": 0.93,
+                "liquidationPriceUsd": 0.9542984047820797,
+                "collateralSupplied": 88378.11812061313,
+                "protocolPriceUsd": 0.99934113
+              },
+              {
+                "v4Reserves": [
+                  {
+                    "hub": "0x06002e9c4412CB7814a791eA3666D905871E536A",
+                    "assetId": "4",
+                    "supplied": 0,
+                    "borrowed": 78437.786422
+                  }
+                ],
+                "supplyRate": {
+                  "apr": 0.037454213698660685
+                },
+                "borrowRate": {
+                  "apr": 0.047898407370370086,
+                  "estimated": true
+                },
+                "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+                "symbol": "USDC",
+                "supplied": 0,
+                "borrowed": 78437.786422,
+                "priceUsd": 0.99989281,
+                "collateral": false,
+                "liquidationThreshold": null,
+                "liquidationPriceUsd": null,
+                "collateralSupplied": 0,
+                "protocolPriceUsd": 0.99996907
+              }
+            ],
+            "protocolDebtUsd": 78435.36034033328,
+            "notes": []
+          }
+        ],
+        "chain": "Ethereum"
+      }
+    ],
+    "wallets": [
+      {
+        "interestDiscoveryComplete": true,
+        "chain": "Ethereum",
+        "status": "ok",
+        "tokens": [
+          {
+            "address": "native",
+            "symbol": "ETH",
+            "balance": 0.020617336922622184,
+            "priceUsd": 1449.56056391,
+            "valueUsd": 29.886078535878674
+          }
+        ],
+        "pricedValueUsd": 29.886078535878674,
+        "unpricedCount": 0
+      },
+      {
+        "interestDiscoveryComplete": true,
+        "chain": "Base",
+        "status": "partial",
+        "tokens": [],
+        "pricedValueUsd": 0,
+        "unpricedCount": 0,
+        "message": "1 token balance or metadata reads failed. Those amounts are unknown and excluded from totals."
+      }
+    ]
+  },
+  "rewards": {
+    "address": "0x4486E7b1eaA35aF47F0EB6EE6b36AE7410B8A97F",
+    "updatedAt": "2026-12-14T14:25:11.125Z",
+    "status": "ok",
+    "networks": [
+      {
+        "chain": "Ethereum",
+        "status": "ok",
+        "rewards": [
+          {
+            "address": "0x6052928a2c3C8Ff52834421CCa2C5Ba095523828",
+            "symbol": "USDe",
+            "decimals": 18,
+            "unclaimed": 46.325976384001436,
+            "pending": 1.0678394867399534,
+            "priceUsd": 0.9998047097499999,
+            "unclaimedUsd": 46.316929372491906,
+            "pendingUsd": 1.067630948099628
+          }
+        ],
+        "unclaimedUsd": 46.316929372491906,
+        "pendingUsd": 1.067630948099628,
+        "disputeUntil": 1797264000
+      }
+    ],
+    "aprStatus": "ok"
+  }
+}
