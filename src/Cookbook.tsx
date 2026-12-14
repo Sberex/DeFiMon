@@ -2,9 +2,8 @@ import { AssetName } from './SafetyScore';
 import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookbookSavingsEthMinimumAprPercent } from './app-config';
 import { networkExplorers as explorers } from './networks';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { apiUrl, dataFileUrl } from './api';
+import { apiUrl } from './api';
 import { cookbookPositions, cookbookPositionGroups, cookbookSuppliedAssets, parseCookbook, type CookbookResponse } from './cookbook';
-const source = dataFileUrl('cookbook.json');
 
 function ExternalLinkIcon() { return <svg className="arrow-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>; }
 type Entry = ReturnType<typeof cookbookPositions>[number];
@@ -58,7 +57,7 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
       </tr>)}</tbody></table></div> : <p>No supplied assets in the saved positions.</p>}
     </section>}
     <p className="recommendations-intro">Snapshots of lending positions from analysed wallets. APR is monthly NPL × 12 ÷ net value, including the verified intrinsic yield and matched rewards shown in the snapshot. Only positions with a known Health Factor strictly above 1 qualify. Rates, balances and risk can change after the snapshot.</p>
-    <div className="cookbook-toolbar"><a href={source} target="_blank" rel="noreferrer">View source JSON <ExternalLinkIcon /></a><button type="button" className="secondary" disabled={loading} onClick={() => setRetry(n => n + 1)}>{loading ? 'Loading snapshots…' : 'Reload snapshots'}</button></div>
+    <div className="cookbook-toolbar"><button type="button" className="secondary" disabled={loading} onClick={() => setRetry(n => n + 1)}>{loading ? 'Loading snapshots…' : 'Reload snapshots'}</button></div>
     {result?.persistence.message && <p className="notice cookbook-persistence" role="status">{result.persistence.message}</p>}
     {error && <p className="notice" role="alert">{error}</p>}
     {!loading && !error && !entries.length && <p className="recommendations-empty">No saved positions currently meet the Cookbook threshold. Analyse a wallet to capture positions above {thresholdPercent}% APR with Health Factor above 1.</p>}

@@ -1814,7 +1814,7 @@ test('Cookbook works without a wallet lookup and shows a retryable error when th
   await page.goto('/'); await navigate(page, 'Cookbook');
   const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true });
   await expect(cookbook).toContainText('Cookbook snapshots could not be loaded');
-  await expect(cookbook.getByRole('link', { name: 'View source JSON' })).toHaveAttribute('href', /\/api\/data\/cookbook\.json$/);
+  await expect(cookbook.getByRole('link', { name: 'View source JSON' })).toHaveCount(0);
   down = false; await cookbook.getByRole('button', { name: 'Reload snapshots' }).click();
   await expect(cookbook.locator('.cookbook-entry')).toHaveCount(1);
 });
@@ -2273,11 +2273,10 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   await form.getByRole('checkbox', { name: 'Position total APR is lower than' }).check();
   await form.getByLabel('Position APR threshold (%)').fill('-1.5');
   await form.getByRole('button', { name: 'Save alerts', exact: true }).click();
-  await expect(form.getByRole('status')).toHaveText('Alerts saved to GitHub.');
+  await expect(form.getByRole('status')).toHaveText('Alerts saved.');
   await expect(alerts.getByRole('region', { name: 'Liquidity monitoring status' })).toContainText('no scheduled run has been recorded');
   await expect(alerts.getByRole('region', { name: 'Utilization monitoring status' })).toContainText('no scheduled run has been recorded');
-  await expect(alerts.getByRole('link', { name: 'Utilization notifications JSON' })).toHaveAttribute('href', /\/api\/data\/utilization-alert-notifications\.json$/);
-  await expect(alerts.getByRole('link', { name: 'Telegram delivery status JSON' })).toHaveAttribute('href', /\/api\/data\/telegram-deliveries\.json$/);
+  await expect(alerts.getByRole('link', { name: /JSON|Monitoring runs/ })).toHaveCount(0);
   expect(writes[0]).toMatchObject({ network: 'ethereum', protocol: fixture.protocols[0].id, positionId: loan.id, rules: { borrowAprAboveSupplyApr: true, newLiquidityAdded: true, liquidityWithdrawn: true, utilizationAbove: { enabled: true, thresholdPercent: 90 }, healthFactorBelow: { enabled: true, threshold: 1.01 }, positionAprBelow: { enabled: true, thresholdPercent: -1.5 } } });
   await navigate(page, 'Wallet Overview'); await navigate(page, 'Alerts');
   await expect(form.getByRole('checkbox', { name: 'Borrow APR higher than supply APR' })).toBeChecked();
@@ -2289,10 +2288,10 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   await depositForm.getByRole('checkbox', { name: 'Position total APR is lower than' }).check();
   await depositForm.getByLabel('Position APR threshold (%)').fill('2');
   await depositForm.getByRole('button', { name: 'Save alerts', exact: true }).click();
-  await expect(depositForm.getByRole('status')).toContainText('saved to GitHub');
+  await expect(depositForm.getByRole('status')).toContainText('Alerts saved.');
   await expect(form.getByLabel('Utilization threshold (%)')).toHaveValue('95');
   await form.getByRole('button', { name: 'Save alerts', exact: true }).click();
-  await expect(form.getByRole('status')).toContainText('saved to GitHub');
+  await expect(form.getByRole('status')).toContainText('Alerts saved.');
   expect(wallet.alerts).toHaveLength(2); expect(wallet.manualLiquidationPrices[0].pricesUsd).toEqual({ '0x1111111111111111111111111111111111111111': 990 });
   expect(wallet.alerts?.find(a => a.positionId === loan.id)?.rules.utilizationAbove.thresholdPercent).toBe(95);
   await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
@@ -3257,7 +3256,7 @@ test('Alerts saves wallet history every N hours only for a loaded wallet, saving
   await expect(box).toBeEnabled();
   await hours.fill('0'); await box.click(); await expect(control.getByRole('alert')).toHaveText('Enter a whole number of hours, 1 or more.'); expect(writes).toHaveLength(0);
   await hours.fill('3'); await box.check();
-  await expect(control.getByRole('status')).toContainText('Saved to analysis/wallet-history/');
+  await expect(control.getByRole('status')).toHaveText(/^Saved\./);
   expect(writes).toEqual([{ enabled: true, intervalHours: 3 }]);
   await expect(box).toBeChecked(); await expect(hours).toBeDisabled(); await expect(control).toContainText('Saving every 3 hours since'); await expect(control).toContainText('Next save:');
   await page.screenshot({ path: info.outputPath('history-schedule-desktop.png') });
