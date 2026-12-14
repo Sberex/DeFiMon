@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797232617,
+  "asOfSec": 1797236227,
   "publicationStatus": "current",
   "methodologyVersion": "10.63",
   "grades": [
@@ -241,7 +241,7 @@
     {
       "id": "ceur-celo",
       "grade": "C+",
-      "score": 63,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -295,7 +295,7 @@
     {
       "id": "crvusd-curve",
       "grade": "C+",
-      "score": 63,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -373,13 +373,13 @@
     {
       "id": "dusd-dialectic",
       "grade": "D",
-      "score": 44,
+      "score": 47,
       "ratingStatus": "rated"
     },
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 60,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -739,7 +739,7 @@
     {
       "id": "iusd-infinifi",
       "grade": "C",
-      "score": 57,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1009,7 +1009,7 @@
     {
       "id": "paxg-paxos",
       "grade": "A-",
-      "score": 80,
+      "score": 79,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 56,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1117,7 +1117,7 @@
     {
       "id": "scrvusd-curve",
       "grade": "C",
-      "score": 58,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1213,7 +1213,7 @@
     {
       "id": "siusd-infinifi",
       "grade": "D",
-      "score": 47,
+      "score": 46,
       "ratingStatus": "rated"
     },
     {
@@ -1399,7 +1399,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 48,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1525,13 +1525,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 71,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1555,7 +1555,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "B-",
-      "score": 68,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1633,7 +1633,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 53,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1939,7 +1939,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2185,7 +2185,7 @@
     {
       "id": "zchf-frankencoin",
       "grade": "A-",
-      "score": 80,
+      "score": 79,
       "ratingStatus": "rated"
     },
     {
