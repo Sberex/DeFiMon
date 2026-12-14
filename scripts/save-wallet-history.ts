@@ -49,7 +49,7 @@ async function main() {
       const rewards: MerklRewards | null = rewardsResponse?.ok ? await rewardsResponse.json() : null;
       if (rewards && rewards.address.toLowerCase() !== wallet.address) throw new Error();
       const savedAt = new Date().toISOString();
-      const saved = await snapshots.save({ version: 1, address: wallet.address, savedAt, reason: 'scheduled', scheduledFor: new Date(slot).toISOString(), intervalHours: latest.intervalHours, source: 'fresh-check', portfolio, rewards });
+      const saved = await snapshots.save({ version: 2, address: wallet.address, savedAt, reason: 'scheduled', scheduledFor: new Date(slot).toISOString(), intervalHours: latest.intervalHours, source: 'fresh-check', portfolio, rewards });
       await history.recordHistorySave(address, savedAt, saved.file);
       console.log(`${address}: saved ${saved.file}${saved.synced ? '' : ' (local only)'}`);
     } catch { failed++; console.error(`${address}: scheduled wallet history save failed; it will be retried on the next run`); }
