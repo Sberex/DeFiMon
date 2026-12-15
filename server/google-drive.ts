@@ -58,6 +58,17 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
       const parent = await folder(), safe = name.replace(/['\\]/g, '');
       return !!(await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and name = '${safe}' and trashed = false`, fields: 'files(id)', pageSize: '1' })}`, {}, `Checking ${name}`)).files?.length;
     },
+    /** Every non-trashed file in the folder whose name contains `text` (all pages, at most `limit`). */
+    async listContaining(text: string, limit = 20000): Promise<{ id: string; name: string }[]> {
+      const parent = await folder(), safe = text.replace(/['\\]/g, ''), out: { id: string; name: string }[] = [];
+      let pageToken = '';
+      do {
+        const page = await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and name contains '${safe}' and trashed = false`, fields: 'nextPageToken,files(id,name)', pageSize: '1000', ...(pageToken ? { pageToken } : {}) })}`, {}, 'Listing wallet history files');
+        out.push(...(page.files ?? []));
+        pageToken = page.nextPageToken ?? '';
+      } while (pageToken && out.length < limit);
+      return out;
+    },
     async list(pageSize = 100): Promise<{ id: string; name: string }[]> {
       const parent = await folder();
       return (await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and trashed = false`, fields: 'files(id,name)', pageSize: String(pageSize), orderBy: 'name desc' })}`, {}, 'Listing wallet history files')).files ?? [];
