@@ -1,3 +1,4 @@
+import { applyPeggedRisk } from './risk.js';
 import { readLidoLend } from './adapters/lido-lend.js';
 import { LIDO_LEND_COVERAGE } from './deployments/lido-lend.js';
 import { applyProtocolUsdPrices, applyWalletUsdPrices } from './usd-valuation.js';
@@ -218,7 +219,7 @@ export async function getPortfolio(
     chain: deployment.name,
     blockNumber: String(blockNumber),
     updatedAt: new Date().toISOString(),
-    protocols: protocols.map(p=>({...p,positions:p.positions.map(pos=>({...pos,assets:pos.assets.map(a=>({...a,...(identify(a.address)?{pendleReference:identify(a.address)}:{})}))}))})),
+    protocols: protocols.map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identify(a.address)?{pendleReference:identify(a.address)}:{})}))},network))})),
   };
 }
 

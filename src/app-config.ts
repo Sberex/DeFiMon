@@ -9,7 +9,25 @@ const percentage = (value: unknown, key: keyof CookbookConfig): number => {
   return percent;
 };
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number } } {
+/** Health-factor bands: below `highBelow` is High risk, below `watchBelow` is Watch; 1 or below is always Liquidatable. */
+export interface RiskBands { highBelow: number; watchBelow: number }
+export interface RiskLevelsConfig { standard: RiskBands; pegged: RiskBands }
+export const defaultRiskLevels: RiskLevelsConfig = { standard: { highBelow: 1.1, watchBelow: 1.3 }, pegged: { highBelow: 1.01, watchBelow: 1.03 } };
+function parseRiskLevels(value: unknown): RiskLevelsConfig {
+  const levels = (value as { riskLevels?: unknown } | null)?.riskLevels;
+  if (levels === undefined) return defaultRiskLevels;
+  const bands = (key: keyof RiskLevelsConfig): RiskBands => {
+    const band = (levels as Record<string, unknown> | null)?.[key] as Record<string, unknown> | undefined;
+    const high = band?.highBelow, watch = band?.watchBelow;
+    if (typeof high !== 'number' || typeof watch !== 'number' || !Number.isFinite(high) || !Number.isFinite(watch) || high <= 1 || watch < high) {
+      throw new Error(`config/config.json: riskLevels.${key} needs highBelow above 1 and watchBelow at or above highBelow.`);
+    }
+    return { highBelow: high, watchBelow: watch };
+  };
+  return { standard: bands('standard'), pegged: bands('pegged') };
+}
+
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
@@ -23,7 +41,7 @@ export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; unis
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions } };
+  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions }, riskLevels: parseRiskLevels(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -38,3 +56,5 @@ export const uniswapCapitalValuationPeriodHours = appConfig.uniswap.capitalValua
 
 export const testCasesMinimumPositions = appConfig.testCases.minimumPositions;
 export const qualifiesForTestCases = (positionCount: number): boolean => positionCount >= testCasesMinimumPositions;
+
+export const riskLevelBands = appConfig.riskLevels;
