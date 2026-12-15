@@ -24,5 +24,7 @@ export async function applyWalletInterest(wallet: WalletBalances, network: Netwo
     return t;
   }));
   const missingRates = tokens.some(t => eligible(t) && !t.excludedReason && t.balance !== 0 && !Number.isFinite(t.intrinsicSupplyRate?.apr));
-  return { ...wallet, tokens, status: wallet.status === 'ok' && missingRates ? 'partial' : wallet.status, message: [wallet.message, missingRates ? 'Some wallet intrinsic APRs are unavailable; those monthly earnings are unknown.' : undefined].filter(Boolean).join(' ') || undefined, interestDiscoveryComplete: wallet.status !== 'error' && wallet.interestDiscoveryComplete !== false };
+  const missingTableRates = tokens.some(t => !t.pendle && !t.pendleLp && eligible(t) && !t.excludedReason && t.balance !== 0 && !Number.isFinite(t.intrinsicSupplyRate?.apr));
+  const table = wallet.tokensStatus === undefined ? {} : { tokensStatus: wallet.tokensStatus === 'ok' && missingTableRates ? 'partial' as const : wallet.tokensStatus, tokensMessage: [wallet.tokensMessage, missingTableRates ? 'Some wallet intrinsic APRs are unavailable; those monthly earnings are unknown.' : undefined].filter(Boolean).join(' ') || undefined };
+  return { ...wallet, tokens, ...table, status: wallet.status === 'ok' && missingRates ? 'partial' : wallet.status, message: [wallet.message, missingRates ? 'Some wallet intrinsic APRs are unavailable; those monthly earnings are unknown.' : undefined].filter(Boolean).join(' ') || undefined, interestDiscoveryComplete: wallet.status !== 'error' && wallet.interestDiscoveryComplete !== false };
 }

@@ -224,3 +224,17 @@ it('verifies an empty PT/YT wallet without requiring an unrelated timestamp read
   const result=await readPendle(f.c,wallet,blockNumber,'ethereum',async()=>[m]);
   expect(result.coverage).toMatchObject({status:'ok',marketCount:1,balanceDiscoveryComplete:true});expect(result.tokens).toEqual([]);expect(timestamp).not.toHaveBeenCalled();
 });
+
+it('keeps Pendle PT/YT/LP warnings off the Wallet tokens tables while totals stay partial', async () => {
+  const { applyWalletInterest } = await import('../server/wallet-interest');
+  const base = { chain: 'Ethereum' as const, status: 'ok' as const, coverage: '', tokens: [{ address: 'native', symbol: 'ETH', balance: 1, priceUsd: 2, valueUsd: 2 }], pricedValueUsd: 2, unpricedCount: 0 };
+  const yt = { address: '0x5cffcc9ddef0fdcf395e2ea24ca5ed5a12032706', symbol: 'YT-USD3', balance: 1, priceUsd: null, valueUsd: null, pendle: { kind: 'YT' } } as never;
+  const merged = mergePendleWallet(base, { tokens: [yt], coverage: { status: 'partial', coverage: '', marketCount: 1, blockNumber: '1', message: 'Some held PT/YT market metrics could not be refreshed. Their APYs or TVL are unknown.' } });
+  expect(merged.status).toBe('partial');
+  expect(merged.message).toContain('PT/YT');
+  expect(merged.tokensStatus).toBe('ok');
+  expect(merged.tokensMessage).toBeUndefined();
+  const withInterest = await applyWalletInterest(merged, 'ethereum', []);
+  expect(withInterest.tokensStatus).toBe('ok');
+  expect(withInterest.tokensMessage).toBeUndefined();
+});

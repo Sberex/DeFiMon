@@ -195,10 +195,12 @@ function WalletView({ wallet, interest = false }: { wallet: WalletBalances; inte
       const earned = walletTokenInterest(token);
       return <tr key={token.address}><td><strong><AssetName symbol={token.symbol} address={token.address} chain={wallet.chain} category={token.category} /></strong>{token.category && token.category !== 'Other' && <small className="wallet-token-category">{token.category}</small>}<small title={token.address}>{token.address === 'native' ? 'Native currency' : `${token.address.slice(0, 8)}…${token.address.slice(-6)}`}</small></td><td>{token.balance === null ? '—' : quantity(token.balance)}</td><td><UsdPrice value={token.priceUsd} source={token.usdPriceSource} /></td><td>{money(token.valueUsd)}{token.excludedReason && <small>{token.excludedReason}</small>}</td>{interest && <><td><SupplyRateView intrinsic={token.intrinsicSupplyRate} active={token.balance !== 0} intrinsicOnly /></td><td>{token.excludedReason ? <span className="muted">Excluded from wallet income</span> : <div className="monthly-asset-interest"><span>{earned.earnedTokens === null ? 'Unavailable' : `≈ ${quantity(earned.earnedTokens)} ${token.symbol} / month`}</span><small>{monthlyMoney(earned.earnedUsd)}</small>{token.pendle?.kind === 'PT' && <small>Estimated PT value growth</small>}</div>}</td></>}</tr>;
     })}</tbody></table></div></div>;
-  const category = walletCategoryInterest([{ ...wallet, tokens }]);
+  const category = walletCategoryInterest([{ ...wallet, pendle: undefined, tokens }]);
   const knownValue = tokens.filter(t => !t.excludedReason && t.valueUsd !== null).reduce((sum, t) => sum + t.valueUsd!, 0);
-  return <article className="wallet-network" data-chain={wallet.chain}><div className="protocol-heading"><div className="protocol-name"><div><h2>{interest ? 'Interest bearing tokens' : 'Wallet tokens'}<span className="chain-badge"> · {wallet.chain}</span></h2><p>{'Known category value'}: <strong>{money(knownValue)}</strong></p></div></div><span className={`status ${wallet.status}`}>{wallet.status === 'ok' ? 'Checked' : wallet.status === 'partial' ? 'Partially checked' : 'Unavailable'}</span></div>
-    {wallet.message && <div className="notice protocol-warning" role="status">{wallet.message}</div>}
+  // Pendle LP/PT/YT issues are shown in the Pendle section, not on these tables.
+  const tableStatus = wallet.tokensStatus ?? wallet.status, tableMessage = wallet.tokensStatus === undefined ? wallet.message : wallet.tokensMessage;
+  return <article className="wallet-network" data-chain={wallet.chain}><div className="protocol-heading"><div className="protocol-name"><div><h2>{interest ? 'Interest bearing tokens' : 'Wallet tokens'}<span className="chain-badge"> · {wallet.chain}</span></h2><p>{'Known category value'}: <strong>{money(knownValue)}</strong></p></div></div><span className={`status ${tableStatus}`}>{tableStatus === 'ok' ? 'Checked' : tableStatus === 'partial' ? 'Partially checked' : 'Unavailable'}</span></div>
+    {tableMessage && <div className="notice protocol-warning" role="status">{tableMessage}</div>}
     {interest && <div className="wallet-network-income"><span>Category APR{category.partial ? ' · partial' : ''}: <strong>{netAprText(category.apr ?? category.knownApr)}</strong></span><span>Monthly interest earned{category.partial ? ' · partial' : ''}: <strong>{monthlyMoney(category.earnedUsd ?? category.knownEarnedUsd)}</strong></span></div>}
     {interest && category.partial && <p className="wallet-coverage">Known earnings only. APR = known monthly earnings × 12 ÷ known category value. Unverified income and excluded receipt tokens are omitted.</p>}
     {visible.length > 0 && renderTokens(visible)}
@@ -208,7 +210,7 @@ function WalletView({ wallet, interest = false }: { wallet: WalletBalances; inte
 }
 function WalletNetworkList({ wallets, interest = false }: { wallets: WalletBalances[]; interest?: boolean }) {
   const isEmpty = (wallet: WalletBalances) => {
-    if (wallet.status !== 'ok' || (interest && wallet.interestDiscoveryComplete === false)) return false;
+    if ((wallet.tokensStatus ?? wallet.status) !== 'ok' || (interest && wallet.interestDiscoveryComplete === false)) return false;
     const tokens = wallet.tokens.filter(token => walletTableToken(token) && interestBearingToken(token) === interest);
     // Unknown balances/prices and excluded receipt holdings remain visible.
     return tokens.every(token => token.balance === 0 || (!token.excludedReason && token.balance !== null && token.valueUsd !== null && Number.isFinite(token.valueUsd) && token.valueUsd >= 0 && token.valueUsd < .01))
