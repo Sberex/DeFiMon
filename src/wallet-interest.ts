@@ -3,7 +3,7 @@ export const interestBearingToken = (t: WalletToken) => t.interestBearing === tr
 /** Pendle LP, PT and YT tokens are shown in the Pendle section only; their value still enters wallet Net value once via pricedValueUsd, and PT income enters Total NPL once. */
 export const walletTableToken = (t: WalletToken) => !t.pendleLp && !t.pendle;
 /** Wallets with Pendle-section tokens removed, for Wallet tokens displays only (never for totals). */
-export const walletTableWallets = (wallets: WalletBalances[]) => wallets.map(w => ({ ...w, tokens: w.tokens.filter(walletTableToken) }));
+export const walletTableWallets = (wallets: WalletBalances[]) => wallets.map(w => ({ ...w, pendle: undefined, tokens: w.tokens.filter(walletTableToken) }));
 const finite = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 export function walletTokenInterest(token: WalletToken): { earnedTokens: number | null; earnedUsd: number | null } {
   if (!interestBearingToken(token) || token.excludedReason || token.balance === 0) return { earnedTokens: 0, earnedUsd: 0 };

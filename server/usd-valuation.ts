@@ -29,15 +29,15 @@ export async function applyProtocolUsdPrices(protocols: ProtocolResult[], networ
 export async function applyWalletUsdPrices(wallet: WalletBalances, network: NetworkId, context?: PriceContext, read: UsdPriceReader = chainlinkPrices.read): Promise<WalletBalances> {
   const quotes=await read(network,wallet.tokens.map(t=>t.address),context);
   if(!quotes.size)return wallet;
-  let incomplete=false;
+  let incomplete=false,tableIncomplete=false;
   const tokens=wallet.tokens.map(t=>{
     const q=quotes.get(t.address.toLowerCase());if(!q)return t;
     const valueUsd=value(t.balance,q.priceUsd);
-    if(valueUsd===null&&!t.excludedReason)incomplete=true;
+    if(valueUsd===null&&!t.excludedReason){incomplete=true;if(!t.pendle&&!t.pendleLp)tableIncomplete=true;}
     return {...t,priceUsd:q.priceUsd,valueUsd,usdPriceSource:q.source};
   });
   const counted=tokens.filter(t=>!t.excludedReason);
-  return {...wallet,tokens,pricedValueUsd:counted.some(t=>t.valueUsd!==null)?counted.reduce((s,t)=>s+(t.valueUsd??0),0):wallet.status==='ok'&&!counted.length?0:null,unpricedCount:counted.filter(t=>t.valueUsd===null).length,...(incomplete?{status:wallet.status==='ok'?'partial' as const:wallet.status,message:[wallet.message,'Some configured Chainlink USD prices are unavailable. Unpriced holdings are excluded from USD totals.'].filter(Boolean).join(' ')}:{})};
+  return {...wallet,tokens,pricedValueUsd:counted.some(t=>t.valueUsd!==null)?counted.reduce((s,t)=>s+(t.valueUsd??0),0):wallet.status==='ok'&&!counted.length?0:null,unpricedCount:counted.filter(t=>t.valueUsd===null).length,...(incomplete?{status:wallet.status==='ok'?'partial' as const:wallet.status,message:[wallet.message,'Some configured Chainlink USD prices are unavailable. Unpriced holdings are excluded from USD totals.'].filter(Boolean).join(' ')}:{}),...(wallet.tokensStatus===undefined?{}:tableIncomplete?{tokensStatus:wallet.tokensStatus==='ok'?'partial' as const:wallet.tokensStatus,tokensMessage:[wallet.tokensMessage,'Some configured Chainlink USD prices are unavailable. Unpriced holdings are excluded from USD totals.'].filter(Boolean).join(' ')}:{})};
 }
 export async function applyMerklUsdPrices(rewards: MerklRewards, read: UsdPriceReader = chainlinkPrices.read): Promise<MerklRewards> {
   const networks=await Promise.all(rewards.networks.map(async n=>{

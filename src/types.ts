@@ -36,10 +36,14 @@ export interface PendleTokenInfo {
 export interface PendleCoverage {
   status: 'ok' | 'partial' | 'error'; coverage: string; message?: string; marketCount: number; blockNumber: string | null; balanceDiscoveryComplete?: boolean;
   lpBalanceDiscoveryComplete?: boolean;
+  /** PT/YT-only and LP-only warnings, shown on the matching Pendle cards. */
+  pyMessage?: string; lpMessage?: string;
 }
 export interface WalletBalances {
   chain: ChainName; status: 'ok' | 'partial' | 'error'; tokens: WalletToken[];
-  pricedValueUsd: number | null; unpricedCount: number; coverage: string; message?: string; pendle?: PendleCoverage; interestDiscoveryComplete?: boolean; interestDiscoveryIssues?: string[];
+  pricedValueUsd: number | null; unpricedCount: number; coverage: string; message?: string; pendle?: PendleCoverage;
+  /** Status and warnings for the Wallet tokens tables only, without Pendle LP/PT/YT issues (those are shown in the Pendle section). */
+  tokensStatus?: 'ok' | 'partial' | 'error'; tokensMessage?: string; interestDiscoveryComplete?: boolean; interestDiscoveryIssues?: string[];
 }
 export type Risk = 'no-debt' | 'lower' | 'watch' | 'high' | 'liquidatable' | 'unknown';
 export interface InterestRate {
