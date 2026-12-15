@@ -38,6 +38,7 @@ on:
       - 'src/history-schedule.ts'
       - 'server/google-drive.ts'
       - 'scripts/move-wallet-history-to-drive.ts'
+      - 'scripts/summarize-wallet-history.ts'
       - 'scripts/sync-data-files.ts'
       - 'server/data-files.ts'
 permissions:
@@ -156,6 +157,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           WALLET_HISTORY_BRANCH: main
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - name: Update History summaries
+        # One small summary point per saved snapshot for the History page (fills in older snapshots too, 150 per run).
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm run summarize:wallet-history -- --publish
+        env:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}

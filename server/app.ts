@@ -15,6 +15,7 @@ import { peggedFamilies } from '../src/pegged-markets.js';
 import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDiscoveryList, discoveryRunQueries, mergeDiscoveryResults, type DiscoveryListQuery } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
+import type { HistorySummaryStore } from './history-summary-store.js';
 import { DATA_FILES, GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
 import { parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
@@ -33,7 +34,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -233,6 +234,23 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
     try { res.json(await history.readWallet(getAddress(req.params.address))); }
     catch { res.status(503).json({ error: 'Saved wallet parameters are unavailable. Existing records have not been replaced.' }); }
+  });
+  // History page: the wallet's summary points (one per saved snapshot). Cached for 5 minutes per wallet; the
+  // summaries change at most every 5 minutes (monitor workflow), and each read downloads the file from Drive.
+  const summaryCache = new Map<string, { at: number; body: unknown }>();
+  app.get('/api/wallet-history/:address/summary', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
+    if (!historySummaries) { res.status(503).json({ error: 'Saved history is not configured on this server.' }); return; }
+    const key = req.params.address.toLowerCase(), cached = summaryCache.get(key);
+    if (cached && Date.now() - cached.at < 300_000) { res.json(cached.body); return; }
+    try {
+      const found = await historySummaries.read(key);
+      const body = found?.summary ?? { version: 1, address: key, updatedAt: null, points: [] };
+      if (summaryCache.size > 200) summaryCache.clear();
+      summaryCache.set(key, { at: Date.now(), body });
+      res.json(body);
+    } catch { res.status(503).json({ error: 'Saved history could not be read right now. Try again in a few minutes.' }); }
   });
   app.post('/api/wallet-history/:address/liquidation-prices', express.json({ limit: '16kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
