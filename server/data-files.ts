@@ -13,6 +13,13 @@ export const DATA_FOLDER_NAME = 'DeFiMon data';
 /** Files served publicly by GET /api/data/:name and moved from GitHub to Drive. */
 export const DATA_FILES = ['wallet-history.json', 'cookbook.json', 'test-cases.json', 'liquidity-alert-state.json', 'liquidity-alert-notifications.json', 'utilization-alert-state.json', 'utilization-alert-notifications.json', 'position-alert-state.json', 'position-alert-notifications.json', 'telegram-deliveries.json'] as const;
 export type DataFileName = typeof DATA_FILES[number];
+/**
+ * Data files kept on GitHub even when Drive is configured. cookbook.json (~1.3 MB) moved back on 2026-12-15:
+ * the website downloads it from GitHub directly, so page views do not count against the Render API's bandwidth.
+ * The last Drive copy stays in Drive as a backup and seeds GitHub if the GitHub file is missing.
+ */
+export const GITHUB_DATA_FILES: readonly DataFileName[] = ['cookbook.json'];
+export const githubDataFileUrl = (name: DataFileName, repository = 'Sberex/DeFiMon', branch = 'main') => `https://raw.githubusercontent.com/${repository}/${branch}/analysis/${name}`;
 export interface DataFiles {
   /** null when the file does not exist yet. */
   read(path: string): Promise<{ data: unknown; version: string } | null>;
@@ -24,7 +31,8 @@ export const dataFileName = (path: string) => {
   if (!(DATA_FILES as readonly string[]).includes(name)) throw new Error(`Not a DeFiMon data file: ${name}`);
   return name as DataFileName;
 };
-export const serializeDataFile = (data: unknown) => `${JSON.stringify(data, null, 2)}\n`;
+/** Compact JSON: uploads from the Render API count against its monthly bandwidth, and indentation adds ~60% to cookbook.json. */
+export const serializeDataFile = (data: unknown) => `${JSON.stringify(data)}\n`;
 export function createDriveDataFiles(credentials: DriveCredentials, fetcher: typeof fetch = fetch): DataFiles {
   const drive = createDriveClient(credentials, fetcher, DATA_FOLDER_NAME);
   const ids = new Map<string, string>();

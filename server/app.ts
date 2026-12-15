@@ -15,7 +15,7 @@ import { peggedFamilies } from '../src/pegged-markets.js';
 import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDiscoveryList, discoveryRunQueries, mergeDiscoveryResults, type DiscoveryListQuery } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
-import { DATA_FILES, dataFilesFromEnv, type DataFiles } from './data-files.js';
+import { DATA_FILES, GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
 import { parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
@@ -107,6 +107,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control', 'no-store');
     const name = req.params.name;
     if (!(DATA_FILES as readonly string[]).includes(name) || Object.keys(req.query).some(k => k !== 'minute')) { res.status(404).json({ error: 'Unknown data file.' }); return; }
+    // Files kept on GitHub are served from there, so their downloads do not use the API's bandwidth.
+    if ((GITHUB_DATA_FILES as readonly string[]).includes(name)) { res.redirect(302, githubDataFileUrl(name as DataFileName)); return; }
     const cached = dataCache.get(name);
     if (cached && cached.until > Date.now()) { res.json(cached.body); return; }
     try {
@@ -118,7 +120,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   });
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', ethereumConfigured: Boolean(process.env.ETHEREUM_RPC_URL), plasmaConfigured: Boolean(process.env.PLASMA_RPC_URL || networks.plasma.defaultRpc), arbitrumConfigured: Boolean(process.env.ARBITRUM_RPC_URL || networks.arbitrum.defaultRpc), baseConfigured: Boolean(process.env.BASE_RPC_URL || networks.base.defaultRpc), bscConfigured: Boolean(process.env.BSC_RPC_URL || networks.bsc.defaultRpc), arcConfigured: Boolean(process.env.ARC_RPC_URL || networks.arc.defaultRpc), monadConfigured: Boolean(process.env.MONAD_RPC_URL || networks.monad.defaultRpc), avalancheConfigured: Boolean(process.env.AVALANCHE_RPC_URL || networks.avalanche.defaultRpc), hyperevmConfigured: Boolean(process.env.HYPEREVM_RPC_URL || networks.hyperevm.defaultRpc) }));
   app.get('/api/cookbook', async (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+    // Revalidate instead of no-store: an unchanged Cookbook (~200 KB compressed) is answered with 304 via its ETag.
+    res.setHeader('Cache-Control', 'no-cache');
     try { res.json(cookbook ? await cookbook.read() : { data: emptyCookbook(), persistence: { mode: 'local', synced: true } }); }
     catch { res.status(503).json({ error: 'Cookbook snapshots are unavailable. Existing data has not been changed.' }); }
   });

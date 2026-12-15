@@ -2,7 +2,7 @@ import { AssetName } from './SafetyScore';
 import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookbookSavingsEthMinimumAprPercent } from './app-config';
 import { networkExplorers as explorers } from './networks';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { apiUrl } from './api';
+import { apiUrl, COOKBOOK_GITHUB_URL, cookbookFromGitHub } from './api';
 import { cookbookPositions, cookbookPositionGroups, cookbookSuppliedAssets, parseCookbook, type CookbookResponse } from './cookbook';
 
 function ExternalLinkIcon() { return <svg className="arrow-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>; }
@@ -17,9 +17,12 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
     const request = new AbortController(); setLoading(true); setError('');
     void (async () => {
       try {
-        const response = await fetch(apiUrl('/api/cookbook'), { cache: 'no-store', signal: request.signal });
+        // no-cache revalidates with the ETag: an unchanged file is not downloaded again.
+        const response = await fetch(cookbookFromGitHub ? COOKBOOK_GITHUB_URL : apiUrl('/api/cookbook'), { cache: 'no-cache', signal: request.signal });
         if (!response.ok) throw new Error();
-        const body: CookbookResponse = await response.json();
+        const raw = await response.json();
+        // The GitHub file is the Cookbook itself; it is updated by the server within about 10 minutes of a wallet check.
+        const body: CookbookResponse = cookbookFromGitHub ? { data: raw, persistence: { mode: 'github', synced: true } } : raw;
         if (!body.persistence || !['github', 'local'].includes(body.persistence.mode) || typeof body.persistence.synced !== 'boolean') throw new Error();
         const next: CookbookResponse = { data: parseCookbook(body.data), persistence: body.persistence };
         if (!request.signal.aborted) setResult(next);

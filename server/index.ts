@@ -9,7 +9,11 @@ import { createWalletSnapshotStore } from './wallet-snapshot-store.js';
 import { dataFilesFromEnv } from './data-files.js';
 import { createApp } from './app.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
-const app = createApp(undefined, undefined, undefined, createCookbookStore(), createTestCasesStore(), createWalletHistoryStore(), undefined, undefined, undefined, undefined, undefined, undefined, createWalletSnapshotStore(), dataFilesFromEnv());
+// Cookbook uploads (~1.3 MB each) are batched: at most one upload per COOKBOOK_SYNC_DELAY_MS (default 10 minutes,
+// shorter than Render's 15-minute idle spin-down). Queued changes are uploaded before the server stops.
+const cookbookSyncDelay = Number(process.env.COOKBOOK_SYNC_DELAY_MS ?? 600000);
+const cookbook = createCookbookStore({ syncDelayMs: Number.isFinite(cookbookSyncDelay) ? cookbookSyncDelay : 600000 });
+const app = createApp(undefined, undefined, undefined, cookbook, createTestCasesStore(), createWalletHistoryStore(), undefined, undefined, undefined, undefined, undefined, undefined, createWalletSnapshotStore(), dataFilesFromEnv());
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 app.use(express.static(dist));
 app.get('/{*path}', (req, res) => {
@@ -17,4 +21,11 @@ app.get('/{*path}', (req, res) => {
   res.sendFile(`${dist}/index.html`);
 });
 const port = Number(process.env.PORT || 3001);
-app.listen(port, '0.0.0.0', () => console.log(`DeFiMon server listening on port ${port}`));
+const server = app.listen(port, '0.0.0.0', () => console.log(`DeFiMon server listening on port ${port}`));
+let stopping = false;
+for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => {
+  if (stopping) return; stopping = true;
+  server.close();
+  // Render allows 30 s after SIGTERM; give the queued Cookbook upload up to 25 s.
+  void Promise.race([cookbook.flush?.(), new Promise(resolve => setTimeout(resolve, 25000))]).catch(() => {}).finally(() => process.exit(0));
+});
