@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { applyWalletInterest } from '../server/wallet-interest';
-import { walletCategoryInterest, walletTokenInterest, walletInterestIssues, interestBearingToken } from '../src/wallet-interest';
+import { walletCategoryInterest, walletTokenInterest, walletInterestIssues, interestBearingToken, walletTableToken } from '../src/wallet-interest';
 import { totalMonthlyInterest } from '../src/monthly-interest';
 import { configuredTokenRegistry } from '../server/token-registry';
 import { LIDO_WSTETH } from '../server/lido-rates';
@@ -114,4 +114,12 @@ it('marks incomplete savings-balance discovery without blocking income for unrel
   const second = await readWallet(client, other, 123n, 'ethereum', [], [], catalog, async () => new Map());
   expect(second.status).toBe('partial'); expect(second.interestDiscoveryComplete).toBe(true);
   expect(walletCategoryInterest([second]).earnedUsd).toBe(0);
+});
+
+it('keeps Pendle LP tokens out of Wallet tokens tables while PT stays listed', () => {
+  const lp = { ...token('LP sUSDx / PT-sUSDx', 535_816), category: 'Other' as const, pendleLp: {} as NonNullable<WalletToken['pendleLp']> };
+  const pt = { ...token('PT-sUSDx', 1000), pendle: { kind: 'PT' } as NonNullable<WalletToken['pendle']> };
+  expect(walletTableToken(lp)).toBe(false);
+  expect(walletTableToken(pt)).toBe(true);
+  expect(walletTableToken(token('USDC', 10))).toBe(true);
 });
