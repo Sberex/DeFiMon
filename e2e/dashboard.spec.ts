@@ -2711,6 +2711,8 @@ test('Pendle PT and YT labels and collateral inherit USD3 safety rather than the
  const pendle=page.getByRole('region',{name:'Pendle positions',exact:true});await expect(pendle.getByRole('heading',{name:'PT USD3 (USDC) (F) ↗',exact:true})).toBeVisible();await expect(pendle.getByRole('heading',{name:'YT USD3 (USDC) (F) ↗',exact:true})).toBeVisible();
  await expect(page.getByRole('region',{name:'Interest bearing tokens',exact:true})).toContainText('USD3 (F)');await expect(page.locator('.position').filter({has:page.getByRole('heading',{name:'PT USD3 collateral',exact:true})}).locator('tbody')).toContainText('PT-USD3-17DEC2026 (F)');
  await expect(pendle.locator('.asset-safety-inline').first()).toHaveAttribute('title',/inherited from USD3/);expect(catalogCalls).toBe(1);
+ const walletSection=page.getByRole('region',{name:'Wallet tokens',exact:true});await expect(walletSection).not.toContainText('PT-USD3-17DEC2026');await expect(walletSection).not.toContainText('YT-USD3-17DEC2026');await expect(walletSection.getByRole('region',{name:'Interest bearing tokens',exact:true}).locator('.wallet-category-stats')).toContainText('$20.00');
+ await expect(pendle.locator('.pendle-holdings-summary')).toContainText('$110.00');await expect(page.locator('.summary.primary strong')).toHaveText('$630.00');
  await navigate(page, 'Risk Assessment');const risk=page.getByRole('region',{name:'Assets by Safety Score',exact:true});await expect(risk.locator('[data-grade="F"]')).toContainText('$1,130.00');await risk.locator('[data-grade="F"] summary').click();await expect(risk.locator('[data-grade="F"] a').first()).toHaveAttribute('href','https://pharos.watch/stablecoin/usd3-3jane/');expect(catalogCalls).toBe(1);
 });
 
