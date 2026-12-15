@@ -593,6 +593,8 @@ npm run check:spark -- 0xWalletAddress arbitrum
 
 ## Recommendations → Cookbook
 
+**Loading speed.** The whole Cookbook is one request (about 1.3 MB of JSON, about 170 KB after the server's compression for 358 positions in December 2026), so it is not paged. Position cards are drawn only when their supply/borrow group is opened, which keeps the first render to the summary, the supplied-assets table and the group list. The server answers from its last copy of the shared Drive/GitHub file and refreshes that copy in the background when it is older than five minutes; only the first request after a server start waits for the shared file.
+
 Cookbook’s top summary shows the displayed position count, distinct source wallets with saved positions, summed position net value, highest snapshot APR, and the strict minimum APR thresholds from `config/config.json`. Wallets retained only as empty deletion records are not counted.
 
 `analysis/cookbook.json` is the data source for Cookbook. After each real wallet lookup, the server captures lending positions whose **position APR is strictly above the minimum for its asset group and known Health Factor is strictly above 1**: monthly NPL × 12 ÷ positive net value. Minimums come from `config/config.json` (`cookbook`):

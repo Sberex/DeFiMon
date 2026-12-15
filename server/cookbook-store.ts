@@ -13,7 +13,7 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository)) throw new Error('Invalid Cookbook repository');
   const endpoint = `https://api.github.com/repos/${repository}/contents/analysis/cookbook.json`;
   let current: CookbookFile | undefined, loaded: Promise<void> | undefined, queue = Promise.resolve();
-  let pending = false, lastRemoteRead = -Infinity, warning: string | undefined;
+  let pending = false, lastRemoteRead = -Infinity, remoteLoaded = false, warning: string | undefined;
   const headers = () => ({ Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(token() ? { Authorization: `Bearer ${token()}` } : {}) });
   async function load() {
     loaded ??= (async () => {
@@ -53,9 +53,14 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
     read: () => serial(async () => {
       await load();
       if (now() - lastRemoteRead > 300000) {
+        const refresh = async () => {
+          try { const base = await remote(); await save(mergeCookbooks(base.data, current!)); remoteLoaded = true; }
+          catch { warning = 'The latest GitHub Cookbook could not be fetched. Showing the saved JSON snapshot.'; }
+        };
         lastRemoteRead = now();
-        try { const base = await remote(); await save(mergeCookbooks(base.data, current!)); }
-        catch { warning = 'The latest GitHub Cookbook could not be fetched. Showing the saved JSON snapshot.'; }
+        // Only the first read after a start waits for the shared file. Later refreshes run in the background
+        // (stale-while-revalidate), so opening the Cookbook does not wait several seconds for Drive/GitHub.
+        if (remoteLoaded) void serial(refresh); else await refresh();
       }
       return { data: structuredClone(current!), persistence: { mode: remoteOn() ? 'github' : 'local', synced: !pending,
         message: !remoteOn() ? 'Automatic saving to GitHub is not configured. New snapshots are saved locally and can be lost when the server restarts.' : pending ? 'New snapshots are saved locally, but GitHub sync failed. The next wallet check will retry.' : warning } };

@@ -89,3 +89,18 @@ it('persists later borrower batches at the same block without deleting unrelated
  await store.record(third,{positionOnly:true});
  const rows=cookbookPositions(g.read());expect(rows.map(r=>r.position.id).sort()).toEqual(['loan','second-loan','third-loan']);expect(rows.every(r=>r.verification==='verified')).toBe(true);expect((await store.read()).persistence.synced).toBe(true);
 });
+it('waits for the shared file only on the first read, then refreshes stale data in the background', async () => {
+  let clock = Date.parse('2026-12-01T00:00:00.000Z'), file = emptyCookbook(), reads = 0, release = () => {};
+  const fetcher = vi.fn(async () => {
+    reads++; const body = JSON.stringify({ encoding: 'base64', content: Buffer.from(JSON.stringify(file)).toString('base64'), sha: `v${reads}` });
+    if (reads === 2) await new Promise<void>(resolve => { release = resolve; });
+    return new Response(body);
+  }) as unknown as typeof fetch;
+  const store = createCookbookStore({ path: await path(), token: () => 'test-cookbook-token', fetcher, now: () => clock });
+  expect(cookbookPositions((await store.read()).data)).toEqual([]);
+  file = updateCookbook(emptyCookbook(), snapshot()); clock += 300001;
+  // Stale cache: answered at once from the last copy while the shared file is fetched behind it.
+  expect(cookbookPositions((await store.read()).data)).toEqual([]);
+  await vi.waitFor(() => expect(reads).toBe(2)); release();
+  expect(cookbookPositions((await store.read()).data)).toHaveLength(1);
+});
