@@ -1780,6 +1780,10 @@ test('Cookbook renders JSON snapshots with wallet and time, refreshes without du
   const nav = page.getByRole('navigation', { name: 'Dashboard sections' });
   await navigate(page, 'Cookbook');
   const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true });
+  // Position cards are drawn only once their group is expanded.
+  await expect(cookbook.locator('.cookbook-position-group')).toHaveCount(1);
+  await expect(cookbook.locator('.cookbook-entry')).toHaveCount(0);
+  await cookbook.locator('.cookbook-position-group summary').click();
   await expect(cookbook.locator('.cookbook-entry')).toHaveCount(1);
   await expect(cookbook.locator('.cookbook-summary strong')).toHaveText(['1', '1', '1', '$500.00', '30.00%', '14%']);
   await expect(cookbook.locator('.cookbook-wallet')).toHaveText(/0x1111111111111111111111111111111111111111/);
@@ -1816,6 +1820,7 @@ test('Cookbook works without a wallet lookup and shows a retryable error when th
   await expect(cookbook).toContainText('Cookbook snapshots could not be loaded');
   await expect(cookbook.getByRole('link', { name: 'View source JSON' })).toHaveCount(0);
   down = false; await cookbook.getByRole('button', { name: 'Reload snapshots' }).click();
+  await cookbook.locator('.cookbook-position-group summary').click();
   await expect(cookbook.locator('.cookbook-entry')).toHaveCount(1);
 });
 
