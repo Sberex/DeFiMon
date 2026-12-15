@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "lastRefreshAttemptAt": "2026-12-15T12:56:20.606Z",
-  "lastRefreshCompletedAt": "2026-12-15T12:56:23.473Z",
+  "lastRefreshAttemptAt": "2026-12-14T12:55:06.169Z",
+  "lastRefreshCompletedAt": "2026-12-14T12:55:38.472Z",
   "catalogs": [
     {
       "chainId": 1,
-      "checkedAt": "2026-12-15T12:56:21.373Z"
+      "checkedAt": "2026-12-14T12:55:16.868Z"
     },
     {
       "chainId": 56,
-      "checkedAt": "2026-12-15T12:56:21.727Z"
+      "checkedAt": "2026-12-14T12:55:28.270Z"
     },
     {
       "chainId": 143,
-      "checkedAt": "2026-12-15T12:56:22.460Z"
+      "checkedAt": "2026-12-14T12:55:31.871Z"
     },
     {
       "chainId": 999,
-      "checkedAt": "2026-12-15T12:56:23.403Z"
+      "checkedAt": "2026-12-14T12:55:34.971Z"
     },
     {
       "chainId": 5042,
@@ -25,15 +25,15 @@
     },
     {
       "chainId": 8453,
-      "checkedAt": "2026-12-15T12:56:21.619Z"
+      "checkedAt": "2026-12-14T12:55:24.464Z"
     },
     {
       "chainId": 9745,
-      "checkedAt": "2026-12-15T12:56:22.136Z"
+      "checkedAt": "2026-12-14T12:55:10.369Z"
     },
     {
       "chainId": 42161,
-      "checkedAt": "2026-12-15T12:56:21.517Z"
+      "checkedAt": "2026-12-14T12:55:20.163Z"
     },
     {
       "chainId": 43114,
