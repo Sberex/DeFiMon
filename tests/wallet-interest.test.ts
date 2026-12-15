@@ -116,10 +116,11 @@ it('marks incomplete savings-balance discovery without blocking income for unrel
   expect(walletCategoryInterest([second]).earnedUsd).toBe(0);
 });
 
-it('keeps Pendle LP tokens out of Wallet tokens tables while PT stays listed', () => {
+it('keeps Pendle LP, PT and YT tokens out of Wallet tokens tables', () => {
   const lp = { ...token('LP sUSDx / PT-sUSDx', 535_816), category: 'Other' as const, pendleLp: {} as NonNullable<WalletToken['pendleLp']> };
   const pt = { ...token('PT-sUSDx', 1000), pendle: { kind: 'PT' } as NonNullable<WalletToken['pendle']> };
   expect(walletTableToken(lp)).toBe(false);
-  expect(walletTableToken(pt)).toBe(true);
+  expect(walletTableToken(pt)).toBe(false);
+  expect(walletTableToken({ ...pt, pendle: { kind: 'YT' } as NonNullable<WalletToken['pendle']> })).toBe(false);
   expect(walletTableToken(token('USDC', 10))).toBe(true);
 });
