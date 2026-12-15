@@ -116,7 +116,7 @@ it('returns individual Aave eMode rows without expanding the shared cache used f
  expect((await strategy.json()).markets).toHaveLength(1);expect(load.mock.calls.length).toBe(before+1);
 });
 
-it('accepts several assets per side, runs one shared discovery and keeps only the chosen pairs', async () => {
+it('accepts several assets per side, runs one narrowed discovery per chosen pair and keeps only the chosen pairs', async () => {
   const usdc = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', usdt = '0xdac17f958d2ee523a2206206994597c13d831ec7', dai = '0x6b175474e89094c44da98b954eedeac495271d0f';
   const row = (market: string, supply: string, borrow: string | null) => ({ targetId: 'discovery-loans', protocol: 'Morpho', network: 'ethereum', market, label: market, block: '1', url: 'https://app.morpho.org/', note: '', supplyApr: 0, borrowApr: borrow ? 0.05 : null, lltv: 0.9, supplyAsset: { address: supply, name: supply, category: 'Stablecoin' }, borrowAsset: borrow ? { address: borrow, name: borrow, category: 'Stablecoin' } : null, totalSupplyApr: 0, liquidityUsd: 1 });
   const own = vi.fn(async (query: DiscoveryQuery) => ({ query, checkedAt: '2026-12-13T12:00:00Z', coverage: [], messages: [], markets: [row('usdc-usdt', usdc, usdt), row('dai-usdt', dai, usdt), row('usdt-usdc', usdt, usdc), row('usdc-dai', usdc, dai), row('usdc-deposit', usdc, null)] }) as DiscoveryResult);
@@ -129,13 +129,19 @@ it('accepts several assets per side, runs one shared discovery and keeps only th
   try {
   const r = await post({ supply: ['USDC', 'DAI'], borrow: ['USDT', 'USDC'] });
   expect(r.status).toBe(200);
-  expect(load).toHaveBeenLastCalledWith({ supply: null, borrow: null });
+  // An open "Any asset" run times out across every token, so each chosen pair gets its own narrowed run.
+  expect(load.mock.calls.map(([q]) => q)).toEqual([{ supply: 'DAI', borrow: 'USDC' }, { supply: 'DAI', borrow: 'USDT' }, { supply: 'USDC', borrow: 'USDC' }, { supply: 'USDC', borrow: 'USDT' }]);
   const body = await r.json();
   expect(body.query).toEqual({ supply: ['DAI', 'USDC'], borrow: ['USDC', 'USDT'] });
+  // Rows repeated by several runs are listed once.
   expect(body.markets.map((m: { market: string }) => m.market)).toEqual(['usdc-usdt', 'dai-usdt']);
-  // One asset on a side still narrows the discovery run.
+  // Cached narrowed runs are reused by a later list search.
+  load.mockClear();
   await post({ supply: ['USDC', 'DAI'], borrow: ['USDT'] });
-  expect(load).toHaveBeenLastCalledWith({ supply: null, borrow: 'USDT' });
+  expect(load).not.toHaveBeenCalled();
+  // Several supply assets with Any borrow asset: one run per supply asset.
+  await post({ supply: ['USDC', 'DAI'], borrow: [] });
+  expect(load.mock.calls.map(([q]) => q)).toEqual([{ supply: 'DAI', borrow: null }, { supply: 'USDC', borrow: null }]);
   for (const bad of [{ supply: ['USDC', 'USDC'], borrow: [] }, { supply: ['USDC', 'invented'], borrow: [] }, { supply: [1], borrow: [] }, { supply: Array(21).fill('USDC'), borrow: [] }])
     expect((await post(bad)).status).toBe(400);
   } finally { await new Promise<void>((resolve) => app.close(() => resolve())); }
