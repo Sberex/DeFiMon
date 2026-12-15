@@ -9,5 +9,15 @@
   },
   "testCases": {
     "minimumPositions": 3
+  },
+  "riskLevels": {
+    "standard": {
+      "highBelow": 1.1,
+      "watchBelow": 1.3
+    },
+    "pegged": {
+      "highBelow": 1.01,
+      "watchBelow": 1.03
+    }
   }
 }
