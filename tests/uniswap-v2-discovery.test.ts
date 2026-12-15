@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { createV2FactoryDiscovery } from '../server/uniswap/v2-discovery';
 import type { ChainClient } from '../server/rpc';
+import { callFromMulticall } from './fixtures/lean-multicall';
 const wallet = '0x1111111111111111111111111111111111111111';
 const pair = (i: number) => `0x${(i + 1).toString(16).padStart(40, '0')}` as `0x${string}`;
 function fixture() {
@@ -8,7 +9,9 @@ function fixture() {
   const multicall = vi.fn(async ({ contracts, blockNumber }: any) => contracts.map((c: any) => ({ status: 'success', result:
     c.functionName === 'allPairsLength' ? BigInt(count) : c.functionName === 'allPairs' ? pair(Number(c.args[0])) : owned && c.address === pair(1) ? 10n : 0n })));
   const getBlock = vi.fn(async () => ({ hash }));
-  return { client: { multicall, getBlock } as unknown as ChainClient, multicall, getBlock, set: (v: { count?: number; owned?: boolean; hash?: string }) => { count = v.count ?? count; owned = v.owned ?? owned; hash = v.hash ?? hash; } };
+  const client: any = { multicall, getBlock };
+  client.call = callFromMulticall(client);
+  return { client: client as ChainClient, multicall, getBlock, set: (v: { count?: number; owned?: boolean; hash?: string }) => { count = v.count ?? count; owned = v.owned ?? owned; hash = v.hash ?? hash; } };
 }
 it('checks every canonical pair at one block and returns only positive wallet balances', async () => {
   const f = fixture(), discover = createV2FactoryDiscovery();
