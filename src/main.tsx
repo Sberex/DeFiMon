@@ -36,7 +36,7 @@ import { RiskWatch } from './components/institutional/RiskWatch';
 import { PositionsTable } from './components/institutional/PositionsTable';
 import { DataQuality } from './components/institutional/DataQuality';
 import { positionRows, healthFactorText } from './components/institutional/position-rows';
-import { interestBearingToken, walletTokenInterest, walletCategoryInterest } from './wallet-interest';
+import { interestBearingToken, walletTableToken, walletTokenInterest, walletCategoryInterest } from './wallet-interest';
 import { positionLinks } from './position-links';
 import { apiUrl, liveApiMissing, liveApiMessage } from './api';
 import { SectionBoundary } from './SectionBoundary';
@@ -184,7 +184,7 @@ function ProtocolOverview({ protocols, chain, lookupSnapshot, wallet }: { protoc
   return <><div className="protocol-list active-markets">{cards(ordered.active)}</div>{ordered.zeroSupply.length > 0 && <details className="zero-supply-markets"><summary>Markets with 0 supplied assets ({ordered.zeroSupply.length})</summary><div className="protocol-list">{cards(ordered.zeroSupply)}</div></details>}</>;
 }
 function WalletView({ wallet, interest = false }: { wallet: WalletBalances; interest?: boolean }) {
-  const tokens = wallet.tokens.filter(t => interestBearingToken(t) === interest).sort((a, b) => {
+  const tokens = wallet.tokens.filter(t => walletTableToken(t) && interestBearingToken(t) === interest).sort((a, b) => {
     if (a.valueUsd === null) return b.valueUsd === null ? 0 : 1;
     if (b.valueUsd === null) return -1;
     return b.valueUsd - a.valueUsd;
@@ -209,7 +209,7 @@ function WalletView({ wallet, interest = false }: { wallet: WalletBalances; inte
 function WalletNetworkList({ wallets, interest = false }: { wallets: WalletBalances[]; interest?: boolean }) {
   const isEmpty = (wallet: WalletBalances) => {
     if (wallet.status !== 'ok' || (interest && wallet.interestDiscoveryComplete === false)) return false;
-    const tokens = wallet.tokens.filter(token => interestBearingToken(token) === interest);
+    const tokens = wallet.tokens.filter(token => walletTableToken(token) && interestBearingToken(token) === interest);
     // Unknown balances/prices and excluded receipt holdings remain visible.
     return tokens.every(token => token.balance === 0 || (!token.excludedReason && token.balance !== null && token.valueUsd !== null && Number.isFinite(token.valueUsd) && token.valueUsd >= 0 && token.valueUsd < .01))
       && tokens.reduce((sum, token) => sum + (token.valueUsd ?? 0), 0) < .01;
@@ -219,8 +219,8 @@ function WalletNetworkList({ wallets, interest = false }: { wallets: WalletBalan
 }
 function WalletCategories({ wallets }: { wallets: WalletBalances[] }) {
   const interest = walletCategoryInterest(wallets);
-  const interestWallets = wallets.filter(w => w.tokens.some(interestBearingToken));
-  const otherValue = wallets.flatMap(w => w.tokens).filter(t => !interestBearingToken(t) && !t.excludedReason && t.valueUsd !== null).reduce((s, t) => s + t.valueUsd!, 0);
+  const interestWallets = wallets.filter(w => w.tokens.some(t => walletTableToken(t) && interestBearingToken(t)));
+  const otherValue = wallets.flatMap(w => w.tokens).filter(t => walletTableToken(t) && !interestBearingToken(t) && !t.excludedReason && t.valueUsd !== null).reduce((s, t) => s + t.valueUsd!, 0);
   return <><section className="wallet-category interest-bearing-category" aria-label="Interest bearing tokens"><h3>Interest bearing tokens</h3><p className="wallet-category-description">Savings stablecoins, Savings BTC, Savings ETH, wstETH and Pendle PT. Intrinsic yield uses the same sources as lending positions. Monthly earnings are included once in Total NPL.</p><div className="wallet-category-stats"><div><span>Known category value</span><strong>{money(interest.knownValueUsd)}</strong></div><div><span>Category APR{interest.partial ? ' · partial' : ''}</span><strong>{netAprText(interest.apr ?? interest.knownApr)}</strong><small>{interest.partial ? 'Known earnings × 12 ÷ known category value' : 'Weighted by USD value'}</small></div><div><span>Monthly interest earned{interest.partial ? ' · partial' : ''}</span><strong>{monthlyMoney(interest.earnedUsd ?? interest.knownEarnedUsd)}</strong>{interest.partial && <small>Verified income only; unverified income is excluded.</small>}</div></div><WalletNetworkList wallets={interestWallets} interest />{!interestWallets.length && <p className="wallet-coverage">{interest.earnedUsd === null ? 'Interest-bearing wallet holdings could not be fully checked.' : 'No interest-bearing wallet tokens found.'}</p>}</section><section className="wallet-category other-tokens-category" aria-label="Other tokens"><h3>Other tokens</h3><p className="wallet-category-description">Known category value: <strong>{money(otherValue)}</strong>. These tokens add to Net value; no intrinsic wallet income is assigned.</p><WalletNetworkList wallets={wallets} /></section></>;
 }
 function MarketAlternatives({ position, search, searching, error, demo }: { position: RecommendationPosition; search: MarketSearch | null; searching: boolean; error: string; demo: boolean }) {

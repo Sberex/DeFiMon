@@ -1,5 +1,7 @@
 import type { WalletBalances, WalletToken } from './types';
 export const interestBearingToken = (t: WalletToken) => t.interestBearing === true || t.category === 'Savings stablecoin' || t.pendle?.kind === 'PT';
+/** Pendle LP tokens are shown in Pendle liquidity pools only; their value still enters wallet Net value once via pricedValueUsd. */
+export const walletTableToken = (t: WalletToken) => !t.pendleLp;
 const finite = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 export function walletTokenInterest(token: WalletToken): { earnedTokens: number | null; earnedUsd: number | null } {
   if (!interestBearingToken(token) || token.excludedReason || token.balance === 0) return { earnedTokens: 0, earnedUsd: 0 };
