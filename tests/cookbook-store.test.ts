@@ -104,3 +104,29 @@ it('waits for the shared file only on the first read, then refreshes stale data 
   await vi.waitFor(() => expect(reads).toBe(2)); release();
   expect(cookbookPositions((await store.read()).data)).toHaveLength(1);
 });
+it('batches uploads behind a delay, keeps changes saved locally meanwhile and uploads queued changes on flush', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const g = github(), filePath = await path();
+    const store = createCookbookStore({ path: filePath, token: () => 'test-cookbook-token', fetcher: g.fetcher, syncDelayMs: 600000 });
+    await store.record(snapshot());
+    await store.record(snapshot(.3, '2026-11-20T11:00:00.000Z', '0x4444444444444444444444444444444444444444'));
+    const puts = () => (g.fetcher as any).mock.calls.filter((c: any[]) => c[1]?.method === 'PUT').length;
+    expect(puts()).toBe(0);
+    expect(cookbookPositions(parseCookbook(JSON.parse(await readFile(filePath, 'utf8'))))).toHaveLength(2);
+    expect((await store.read()).persistence).toMatchObject({ mode: 'github', synced: true });
+    await vi.advanceTimersByTimeAsync(600000); await store.flush!();
+    expect(puts()).toBe(1);
+    expect(cookbookPositions(g.read())).toHaveLength(2);
+    await store.record(snapshot(.4, '2026-11-20T13:00:00.000Z', '0x5555555555555555555555555555555555555555'));
+    await store.flush!();
+    expect(puts()).toBe(2);
+    expect(cookbookPositions(g.read())).toHaveLength(3);
+  } finally { vi.useRealTimers(); }
+});
+it('uploads compact JSON', async () => {
+  const g = github(), store = createCookbookStore({ path: await path(), token: () => 'test-cookbook-token', fetcher: g.fetcher });
+  await store.record(snapshot());
+  const put = (g.fetcher as any).mock.calls.find((c: any[]) => c[1]?.method === 'PUT');
+  expect(Buffer.from(JSON.parse(put[1].body).content, 'base64').toString()).not.toContain('\n  ');
+});

@@ -4,9 +4,13 @@ import { fileURLToPath } from 'node:url';
 import type { Portfolio } from '../src/types.js';
 import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 import { emptyCookbook, mergeCookbooks, parseCookbook, updateCookbook, type CookbookFile, type CookbookResponse } from '../src/cookbook.js';
-export interface CookbookStore { read(): Promise<CookbookResponse>; record(portfolio: Portfolio, options?: { positionOnly?: boolean }): Promise<void> }
+export interface CookbookStore { read(): Promise<CookbookResponse>; record(portfolio: Portfolio, options?: { positionOnly?: boolean }): Promise<void>; /** Uploads queued changes now (used before the server stops). */ flush?(): Promise<void> }
 export const defaultCookbookPath = fileURLToPath(new URL('../analysis/cookbook.json', import.meta.url));
-export function createCookbookStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null } = {}): CookbookStore {
+export function createCookbookStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; syncDelayMs?: number } = {}): CookbookStore {
+  // The shared Cookbook is ~1.3 MB and every upload counts against the Render plan's outbound bandwidth.
+  // With a delay, changes are saved locally at once and uploaded together once the delay has passed.
+  const syncDelayMs = Math.max(0, options.syncDelayMs ?? 0);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
   const path = options.path ?? defaultCookbookPath, token = options.token ?? (() => process.env.COOKBOOK_GITHUB_TOKEN);
   const repository = options.repository ?? 'Sberex/DeFiMon', branch = options.branch ?? 'main', fetcher = options.fetcher ?? fetch, now = options.now ?? Date.now;
@@ -28,11 +32,15 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
     await writeFile(temp, `${JSON.stringify(file, null, 2)}\n`);
     await rename(temp, path); current = file;
   }
+  // The Cookbook is kept on GitHub (the website downloads it from GitHub, not through the API). Google Drive is used
+  // only when no GitHub token is set, and as the source of the first GitHub copy after the move back from Drive.
+  const useDrive = () => !!drive && !token();
   const remoteOn = () => !!drive || !!token();
+  async function driveCopy() { const file = drive ? await drive.read('analysis/cookbook.json').catch(() => null) : null; return file ? { data: parseCookbook(file.data), sha: file.version } : null; }
   async function remote(): Promise<{ data: CookbookFile; sha: string | undefined }> {
-    if (drive) { const file = await drive.read('analysis/cookbook.json'); return file ? { data: parseCookbook(file.data), sha: file.version } : { data: emptyCookbook(), sha: undefined }; }
+    if (useDrive()) return (await driveCopy()) ?? { data: emptyCookbook(), sha: undefined };
     const response = await fetcher(`${endpoint}?ref=${encodeURIComponent(branch)}`, { headers: headers(), signal: AbortSignal.timeout(8000), cache: 'no-store' });
-    if (response.status === 404) return { data: emptyCookbook(), sha: undefined };
+    if (response.status === 404) { const seed = await driveCopy(); return { data: seed?.data ?? emptyCookbook(), sha: undefined }; }
     if (!response.ok) throw new Error('GitHub Cookbook read unavailable');
     const body = await response.json();
     if (typeof body.sha !== 'string') throw new Error('Invalid GitHub Cookbook version');
@@ -45,6 +53,27 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
     }
     if (content.encoding !== 'base64' || typeof content.content !== 'string') throw new Error('Invalid GitHub Cookbook response');
     return { data: parseCookbook(JSON.parse(Buffer.from(content.content, 'base64').toString('utf8'))), sha: body.sha };
+  }
+  async function sync(initialRemote?: { data: CookbookFile; sha: string | undefined }) {
+    if (!pending || !remoteOn()) return;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const base = attempt === 0 && initialRemote ? initialRemote : await remote();
+        const merged = mergeCookbooks(base.data, current!);
+        // A missing file (sha undefined) is always written, so a copy seeded from Drive reaches GitHub.
+        if (base.sha !== undefined && JSON.stringify(merged) === JSON.stringify(base.data)) { await save(merged); pending = false; warning = undefined; return; }
+        if (useDrive()) {
+          if (await drive!.write('analysis/cookbook.json', merged, base.sha ?? null) === 'conflict') continue;
+          await save(merged); pending = false; lastRemoteRead = now(); warning = undefined; return;
+        }
+        const response = await fetcher(endpoint, { method: 'PUT', headers: { ...headers(), 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ branch, message: 'Update Cookbook snapshots [skip ci] [skip render]', sha: base.sha, content: Buffer.from(`${JSON.stringify(merged)}\n`).toString('base64') }) });
+        if ([409, 422].includes(response.status)) continue;
+        if (!response.ok) throw new Error('GitHub Cookbook write unavailable');
+        await save(merged); pending = false; lastRemoteRead = now(); warning = undefined; return;
+      } catch { break; }
+    }
+    // A persistence failure must never discard a successful wallet analysis.
+    warning = 'Cookbook GitHub sync is unavailable. The local JSON still contains the new snapshots.';
   }
   function serial<T>(run: () => Promise<T>): Promise<T> {
     const result = queue.then(run); queue = result.then(() => {}, () => {}); return result;
@@ -62,8 +91,8 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
         // (stale-while-revalidate), so opening the Cookbook does not wait several seconds for Drive/GitHub.
         if (remoteLoaded) void serial(refresh); else await refresh();
       }
-      return { data: structuredClone(current!), persistence: { mode: remoteOn() ? 'github' : 'local', synced: !pending,
-        message: !remoteOn() ? 'Automatic saving to GitHub is not configured. New snapshots are saved locally and can be lost when the server restarts.' : pending ? 'New snapshots are saved locally, but GitHub sync failed. The next wallet check will retry.' : warning } };
+      return { data: structuredClone(current!), persistence: { mode: remoteOn() ? 'github' : 'local', synced: !pending || !!timer,
+        message: !remoteOn() ? 'Automatic saving to GitHub is not configured. New snapshots are saved locally and can be lost when the server restarts.' : pending && timer ? undefined : pending ? 'New snapshots are saved locally, but GitHub sync failed. The next wallet check will retry.' : warning } };
     }),
     record: (portfolio, options) => serial(async () => {
       await load();
@@ -78,23 +107,9 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
       if (JSON.stringify(next) === JSON.stringify(current!) && !pending) return;
       await save(next); pending = true;
       if (!remoteOn()) return;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const base = attempt === 0 && initialRemote ? initialRemote : await remote();
-          const merged = mergeCookbooks(base.data, current!);
-          if (JSON.stringify(merged) === JSON.stringify(base.data)) { await save(merged); pending = false; warning = undefined; return; }
-          if (drive) {
-            if (await drive.write('analysis/cookbook.json', merged, base.sha ?? null) === 'conflict') continue;
-            await save(merged); pending = false; lastRemoteRead = now(); warning = undefined; return;
-          }
-          const response = await fetcher(endpoint, { method: 'PUT', headers: { ...headers(), 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ branch, message: 'Update Cookbook snapshots [skip ci] [skip render]', sha: base.sha, content: Buffer.from(`${JSON.stringify(merged, null, 2)}\n`).toString('base64') }) });
-          if ([409, 422].includes(response.status)) continue;
-          if (!response.ok) throw new Error('GitHub Cookbook write unavailable');
-          await save(merged); pending = false; lastRemoteRead = now(); warning = undefined; return;
-        } catch { break; }
-      }
-      // A persistence failure must never discard a successful wallet analysis.
-      warning = 'Cookbook GitHub sync is unavailable. The local JSON still contains the new snapshots.';
+      if (syncDelayMs > 0) { timer ??= setTimeout(() => { timer = undefined; void serial(() => sync()); }, syncDelayMs); return; }
+      await sync(initialRemote);
     }),
+    flush: () => { if (timer) { clearTimeout(timer); timer = undefined; } return serial(() => sync()); },
   };
 }

@@ -133,3 +133,29 @@ it('serves allowlisted data files from Google Drive through the API', async () =
     expect((await get('/api/data/cookbook.json?token=x')).status).toBe(404);
   } finally { await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve())); }
 });
+it('keeps the Cookbook on GitHub when a token is set, seeding the first GitHub copy from Google Drive', async () => {
+  const other = '0x4444444444444444444444444444444444444444';
+  const m = memoryDrive();
+  const seed = createCookbookStore({ path: await local('cookbook.json'), dataFiles: m.drive, token: () => undefined, now: () => Date.parse(time) });
+  await seed.record(cookbookSnapshot(.3, time, other));
+  let github: { content: string; sha: string } | null = null;
+  const fetcher = vi.fn(async (_url: any, init: any) => {
+    if (init?.method === 'PUT') { const body = JSON.parse(init.body); expect(body.sha).toBe(github?.sha); github = { content: body.content, sha: `sha-${Math.random()}` }; return Response.json({}); }
+    return github ? Response.json({ encoding: 'base64', content: github.content, sha: github.sha }) : new Response('{}', { status: 404 });
+  }) as unknown as typeof fetch;
+  const store = createCookbookStore({ path: await local('cookbook.json'), dataFiles: m.drive, token: () => 'test-token', fetcher, now: () => Date.parse(time) });
+  const writesBefore = m.writes.length;
+  await store.record(cookbookSnapshot());
+  const saved = JSON.parse(Buffer.from(github!.content, 'base64').toString());
+  expect(cookbookPositions(saved).map(p => p.address.toLowerCase()).sort()).toEqual([address, other].sort());
+  expect(m.writes.length).toBe(writesBefore);
+});
+it('redirects the public Cookbook file to GitHub instead of serving it through the API', async () => {
+  const app = createApp(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, memoryDrive().drive);
+  const server = app.listen(0); const port = (server.address() as any).port;
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/api/data/cookbook.json`, { redirect: 'manual' });
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('https://raw.githubusercontent.com/Sberex/DeFiMon/main/analysis/cookbook.json');
+  } finally { server.close(); }
+});

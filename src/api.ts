@@ -15,3 +15,9 @@ export function apiUrl(path: string) {
 }
 /** Public JSON data files (wallet history, Cookbook, alerts, Telegram receipts) served by the API from Google Drive. */
 export function dataFileUrl(name: string) { return liveApiMissing ? '#' : `${apiBase}/api/data/${name}`; }
+/**
+ * Cookbook source. The public site (GitHub Pages) downloads analysis/cookbook.json straight from GitHub, so
+ * Cookbook page views do not use the Render API's monthly bandwidth. Local and test servers use /api/cookbook.
+ */
+export const COOKBOOK_GITHUB_URL = 'https://raw.githubusercontent.com/Sberex/DeFiMon/main/analysis/cookbook.json';
+export const cookbookFromGitHub = import.meta.env.VITE_STATIC_HOSTING === 'true';
