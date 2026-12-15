@@ -17,11 +17,14 @@ export const arcChain = defineChain({
 });
 // viem waits for a 429/503 response's Retry-After before retrying, and public
 // RPCs (e.g. api.avax.network) send values up to 3600 s. That froze whole
-// wallet lookups for minutes while holding a provider slot. Cap the wait so a
-// throttled read retries shortly. A provider that keeps asking for long waits
-// is blocking us: for a short cool-down its reads fail at once (shown as
+// wallet lookups for minutes while holding a provider slot. Waits up to 10 s
+// pass through, longer pacing waits are capped at 10 s, and waits of a minute
+// or more retry after 2 s. A provider that keeps asking for such waits is
+// blocking us: for a short cool-down its reads fail at once (shown as
 // unavailable, never as zero) instead of each one waiting and retrying.
-export const MAX_RETRY_AFTER_SECONDS = 2;
+export const MAX_RETRY_AFTER_SECONDS = 10;
+// Waits this long mean the provider is blocking this server, not pacing it.
+const BLOCKING_RETRY_AFTER_SECONDS = 60, BLOCKING_RETRY_SECONDS = 2;
 const BLOCK_STRIKES = 3, STRIKE_WINDOW_MS = 10_000, COOL_DOWN_MS = 20_000;
 const throttled = new Map<string, { strikes: number[]; until: number }>();
 export function resetRpcThrottle() { throttled.clear(); }
@@ -33,11 +36,17 @@ export async function capRetryAfter(input: Parameters<typeof fetch>[0], init?: P
   const value = response.headers.get('Retry-After');
   if (value === null) return response;
   const seconds = /^\d+$/.test(value.trim()) ? Number(value) : (Date.parse(value) - Date.now()) / 1000;
-  if (Number.isFinite(seconds) && seconds <= MAX_RETRY_AFTER_SECONDS) return response;
+  if (!Number.isFinite(seconds) || seconds <= MAX_RETRY_AFTER_SECONDS) return response;
+  const capped = seconds >= BLOCKING_RETRY_AFTER_SECONDS ? BLOCKING_RETRY_SECONDS : MAX_RETRY_AFTER_SECONDS;
+  if (seconds < BLOCKING_RETRY_AFTER_SECONDS) {
+    const headers = new Headers(response.headers);
+    headers.set('Retry-After', String(capped));
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
   const strikes = [...(state?.strikes ?? []).filter(t => t > now - STRIKE_WINDOW_MS), now];
   throttled.set(key, { strikes: strikes.length >= BLOCK_STRIKES ? [] : strikes, until: strikes.length >= BLOCK_STRIKES ? now + COOL_DOWN_MS : 0 });
   const headers = new Headers(response.headers);
-  headers.set('Retry-After', String(MAX_RETRY_AFTER_SECONDS));
+  headers.set('Retry-After', String(capped));
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 export function makeClient(

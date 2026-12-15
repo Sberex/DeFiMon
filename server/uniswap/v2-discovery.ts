@@ -25,20 +25,21 @@ export function createV2FactoryDiscovery(maxPairs = 50000) {
     const result: V2FactoryDiscovery = { pairs: [], complete: false, total: null, checked: 0 };
     const factory = uniswapDeployments[network]?.factory;
     if (!factory) return result;
-    // Calls per eth_call: about the same 32 KB request size as before, retried at a quarter on error.
+    // Calls per eth_call match the previous viem batches (32 KB / 8 KB of call data at 36 bytes per call),
+    // so providers see no more requests than before.
     const read = async (calls: LeanCall[], decode: (word: string) => bigint | Address): Promise<Row[]> => {
       const call = async (items: LeanCall[], perRequest: number): Promise<Row[]> => (await leanMulticall(client, items, block, perRequest)).map(r => {
         if (!r.success || r.data.length < 66) return { status: 'failure' };
         return { status: 'success', result: decode(r.data.slice(2, 66)) };
       });
       let rows: Row[], retried = false;
-      try { rows = await call(calls, 170); }
-      catch { retried = true; rows = await call(calls, 40); }
+      try { rows = await call(calls, 900); }
+      catch { retried = true; rows = await call(calls, 225); }
       if (rows.length !== calls.length) throw Error('Incomplete factory scan');
       const missing = rows.flatMap((r, i) => r.status === 'success' ? [] : [i]);
       if (missing.length && !retried) {
         try {
-          const recovered = await call(missing.map(i => calls[i]), 40);
+          const recovered = await call(missing.map(i => calls[i]), 225);
           if (recovered.length === missing.length) recovered.forEach((r, i) => { if (r.status === 'success') rows[missing[i]] = r; });
         } catch { /* Keep every successful observation; unresolved reads stay unknown. */ }
       }
