@@ -620,3 +620,46 @@ export function filterDiscoveryList(
       (!borrow || (!!m.borrowAsset && borrow.has(`${m.network}:${m.borrowAsset.address.toLowerCase()}`))),
   );
 }
+/** Most narrowed discovery runs for one list search; each run is bounded by the readers' own time limits. */
+export const MAX_NARROWED_DISCOVERY_RUNS = 4;
+/**
+ * The discovery runs for a list search. One open "Any asset" run for several chosen assets scans every configured
+ * token, hits the readers' time limits and can return no markets for assets that the narrowed search finds, so each
+ * chosen asset (or chosen pair) gets its own narrowed run. Too many choices narrow by one side only, or fall back to
+ * the open run; `filterDiscoveryList` keeps only the chosen assets afterwards.
+ */
+export function discoveryRunQueries(query: DiscoveryListQuery): DiscoveryQuery[] {
+  const side = (ids: string[]) => (ids.length ? ids : [null]);
+  const pairs = side(query.supply).flatMap((supply) => side(query.borrow).map((borrow) => ({ supply, borrow })));
+  if (pairs.length <= MAX_NARROWED_DISCOVERY_RUNS) return pairs;
+  if (query.supply.length && query.supply.length <= MAX_NARROWED_DISCOVERY_RUNS)
+    return query.supply.map((supply) => ({ supply, borrow: null }));
+  if (query.borrow.length && query.borrow.length <= MAX_NARROWED_DISCOVERY_RUNS)
+    return query.borrow.map((borrow) => ({ supply: null, borrow }));
+  return [singleDiscoveryQuery(query)];
+}
+const COVERAGE_RANK = { ok: 0, unsupported: 1, partial: 2, error: 3 } as const;
+/** Combine narrowed runs: markets once each, one coverage line per protocol and network with the least complete status. */
+export function mergeDiscoveryResults(query: DiscoveryListQuery, results: DiscoveryResult[]): DiscoveryResult {
+  if (results.length === 1) return results[0];
+  const markets = new Map<string, DiscoveryMarket>();
+  for (const market of results.flatMap((r) => r.markets)) {
+    const key = JSON.stringify([market.protocol, market.network, market.market, market.route ?? null, market.label, market.borrowingMode?.id ?? null, market.supplyAsset.address.toLowerCase(), market.borrowAsset?.address.toLowerCase() ?? null]);
+    if (!markets.has(key)) markets.set(key, market);
+  }
+  const coverage = new Map<string, DiscoveryResult['coverage'][number] & { messages: string[] }>();
+  for (const entry of results.flatMap((r) => r.coverage)) {
+    const key = `${entry.protocol}\u0000${entry.network}`,
+      seen = coverage.get(key);
+    if (!seen) { coverage.set(key, { ...entry, messages: entry.message ? [entry.message] : [] }); continue; }
+    if (COVERAGE_RANK[entry.status] > COVERAGE_RANK[seen.status]) seen.status = entry.status;
+    if (entry.message && !seen.messages.includes(entry.message)) seen.messages.push(entry.message);
+  }
+  return {
+    query: singleDiscoveryQuery(query),
+    checkedAt: results.map((r) => r.checkedAt).sort().at(-1)!,
+    markets: [...markets.values()],
+    coverage: [...coverage.values()].map(({ messages, ...entry }) => ({ ...entry, message: messages.length ? messages.join(' ') : undefined })),
+    messages: [...new Set(results.flatMap((r) => r.messages))],
+  };
+}

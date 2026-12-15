@@ -11,8 +11,8 @@ import { pendleSafetyMarket } from '../src/pendle-safety.js';
 import { readPharosGrades } from './pharos-safety.js';
 import { discoveryModeResult, type DiscoveryQuery, type DiscoveryResult } from '../src/market-discovery.js';
 import { validateStrategyQuery, strategyDiscovery } from '../src/leveraged-strategies.js';
-import { parseBtcMarketsQuery, btcDiscoveryQuery, btcMarketsResult, BTC_MARKETS_QUERY_ERROR } from '../src/btc-markets.js';
-import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, singleDiscoveryQuery, filterDiscoveryList } from './market-discovery.js';
+import { parseBtcMarketsQuery, btcMarketsResult, BTC_MARKETS_QUERY_ERROR } from '../src/btc-markets.js';
+import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDiscoveryList, discoveryRunQueries, mergeDiscoveryResults, type DiscoveryListQuery } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
 import { DATA_FILES, dataFilesFromEnv, type DataFiles } from './data-files.js';
@@ -158,18 +158,29 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try{res.json({assets:activePendlePtAssets(await loadStrategyAssets()),checkedAt:new Date().toISOString()});}
     catch{res.status(503).json({error:'Pendle PT registry choices are temporarily unavailable.'});}
   });
-  /** One shared discovery run per query: 60 s cache, in-flight sharing, at most 2 concurrent searches. */
-  async function runDiscovery(query: DiscoveryQuery, res: express.Response, respond: (result: DiscoveryResult) => void) {
-    for(const [key,entry] of discoveryCache)if(entry.until<Date.now())discoveryCache.delete(key);
+  /** One shared discovery run per narrowed query: 60 s cache and in-flight sharing. */
+  function cachedDiscovery(query: DiscoveryQuery): ReturnType<typeof discoverMarkets> {
     const key=JSON.stringify(query),cached=discoveryCache.get(key);
-    if(cached&&cached.until>Date.now()){try{respond(await cached.value);}catch{res.status(503).json({error:'Market discovery is unavailable. Please retry.'});}return;}
-    if(activeMarkets>=2){res.setHeader('Retry-After','10');res.status(429).json({error:'Market searches are busy. Try again shortly.'});return;}
-    activeMarkets++;
+    if(cached&&cached.until>Date.now())return cached.value;
     const entry={until:Number.POSITIVE_INFINITY,value:Promise.resolve().then(()=>loadDiscovery(query))};
     if(discoveryCache.size>=8){const oldest=[...discoveryCache].find(([,value])=>Number.isFinite(value.until));if(oldest)discoveryCache.delete(oldest[0]);}
     discoveryCache.set(key,entry);
-    try{const result=await entry.value;entry.until=Date.now()+60000;respond(result);}
-    catch{discoveryCache.delete(key);res.status(503).json({error:'Market discovery is unavailable. Please retry.'});}
+    entry.value.then(()=>{entry.until=Date.now()+60000;},()=>{if(discoveryCache.get(key)===entry)discoveryCache.delete(key);});
+    return entry.value;
+  }
+  /** A list search runs one narrowed discovery per chosen asset (two at a time) and counts as one of at most 2 concurrent searches. */
+  async function runDiscovery(lists: DiscoveryListQuery, res: express.Response, respond: (result: DiscoveryResult) => void) {
+    for(const [key,entry] of discoveryCache)if(entry.until<Date.now())discoveryCache.delete(key);
+    const queries=discoveryRunQueries(lists);
+    const cached=(q:DiscoveryQuery)=>(discoveryCache.get(JSON.stringify(q))?.until??0)>Date.now();
+    if(!queries.every(cached)&&activeMarkets>=2){res.setHeader('Retry-After','10');res.status(429).json({error:'Market searches are busy. Try again shortly.'});return;}
+    activeMarkets++;
+    try{
+      const results:DiscoveryResult[]=new Array(queries.length);let next=0;
+      await Promise.all(Array.from({length:Math.min(2,queries.length)},async()=>{while(next<queries.length){const index=next++;results[index]=await cachedDiscovery(queries[index]);}}));
+      respond(mergeDiscoveryResults(lists,results));
+    }
+    catch{res.status(503).json({error:'Market discovery is unavailable. Please retry.'});}
     finally{activeMarkets--;}
   }
   app.post(['/api/market-discovery', '/api/leveraged-strategies', '/api/btc-markets'], express.json({limit:'2kb'}), async(req,res)=>{
@@ -178,7 +189,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       // BTC Pegged Assets Markets Search reuses the shared discovery run (cache and concurrency limit) and keeps only BTC / Savings BTC pairs.
       let btc;try{if(Object.keys(req.query).length)throw Error();btc=parseBtcMarketsQuery(req.body);}
       catch{res.status(400).json({error:BTC_MARKETS_QUERY_ERROR});return;}
-      await runDiscovery(btcDiscoveryQuery(btc),res,result=>res.json(btcMarketsResult(discoveryModeResult(result),btc)));
+      await runDiscovery(btc,res,result=>res.json(btcMarketsResult(discoveryModeResult(result),btc)));
       return;
     }
     const strategy = req.path === '/api/leveraged-strategies';
@@ -188,9 +199,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const activePts=strategy?activePendlePtAssets(pendleAssets):[];
     let lists;try { if(Object.keys(req.query).length)throw Error();lists=parseDiscoveryListQuery(req.body,one=>{const q=parseDiscoveryQuery(one,activePts);if(strategy)validateStrategyQuery(q,pendleAssets);}); }
     catch {res.status(400).json({error:strategy ? 'Choose Stablecoins, Savings stablecoins with a configured intrinsic oracle, or active registry Pendle PTs for Supply asset and Stablecoins for Borrow asset, or Any asset.' : 'Choose configured Supply assets and Borrow assets, or Any asset.'});return;}
-    const query=singleDiscoveryQuery(lists);
     const respond = (raw: Awaited<ReturnType<typeof discoverMarkets>>) => { const result={...raw,markets:filterDiscoveryList(raw.markets,lists,activePts)}; const view = strategy ? strategyDiscovery(result,pendleAssets) : discoveryModeResult(result); res.json({...view, query: lists, ...(strategy ? {markets: view.markets.map(m => ({...m, borrowerMarketId: borrowers.register(m)}))} : {})}); };
-    await runDiscovery(query,res,respond);
+    await runDiscovery(lists,res,respond);
   });
   app.post('/api/strategy-borrowers', express.json({limit:'2kb'}), (req,res)=>{
     res.setHeader('Cache-Control','no-store');

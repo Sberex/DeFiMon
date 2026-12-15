@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 vi.mock('../server/aave-discovery-modes', () => ({ aaveDiscoveryModes: async (markets: unknown[]) => ({ markets, coverage: [], messages: [] }) }));
 vi.mock('../server/market-merkl', () => ({ applyMarketMerkl: async (markets: unknown[]) => ({ markets, coverage: [], messages: [] }) }));
 import {
@@ -10,6 +10,8 @@ import {
   createMarketDiscovery,
   discoveryTargets,
   parseDiscoveryQuery,
+  discoveryRunQueries,
+  mergeDiscoveryResults,
 } from '../server/market-discovery';
 import {
   marketPair,
@@ -318,4 +320,21 @@ it('keeps registry PT intrinsic yield unknown when the live APY proof is missing
   }});
   const r=await f.service({supply:assets[0].id,borrow:'USDC'});expect(r.markets[0].supplyAsset.intrinsicApr).toBeNull();expect(r.markets[0].totalSupplyApr).toBeNull();expect(leveragedMarkets(r.markets,assets,at)).toEqual([]);
  }
+});
+
+describe('list searches', () => {
+  it('narrows each chosen asset or pair and falls back for very long lists', () => {
+    expect(discoveryRunQueries({ supply: ['sUSDai', 'sUSDe'], borrow: [] })).toEqual([{ supply: 'sUSDai', borrow: null }, { supply: 'sUSDe', borrow: null }]);
+    expect(discoveryRunQueries({ supply: [], borrow: [] })).toEqual([{ supply: null, borrow: null }]);
+    expect(discoveryRunQueries({ supply: ['A', 'B', 'C'], borrow: ['X', 'Y'] })).toEqual([{ supply: 'A', borrow: null }, { supply: 'B', borrow: null }, { supply: 'C', borrow: null }]);
+    expect(discoveryRunQueries({ supply: [], borrow: ['V', 'W', 'X', 'Y', 'Z'] })).toEqual([{ supply: null, borrow: null }]);
+    expect(discoveryRunQueries({ supply: ['A', 'B', 'C', 'D', 'E'], borrow: ['X', 'Y'] })).toEqual([{ supply: null, borrow: 'X' }, { supply: null, borrow: 'Y' }]);
+  });
+  it('merges narrowed runs with the least complete coverage status per source', () => {
+    const run = (checkedAt: string, status: 'ok' | 'partial' | 'error', message?: string) => ({ query: { supply: null, borrow: null }, checkedAt, markets: [], coverage: [{ protocol: 'Morpho', network: 'ethereum' as const, status, message }], messages: ['Shared note.'] });
+    const merged = mergeDiscoveryResults({ supply: ['A', 'B'], borrow: [] }, [run('2026-12-15T12:00:00Z', 'ok'), run('2026-12-15T12:01:00Z', 'partial', 'Search time limit reached.')]);
+    expect(merged.coverage).toEqual([{ protocol: 'Morpho', network: 'ethereum', status: 'partial', message: 'Search time limit reached.' }]);
+    expect(merged.checkedAt).toBe('2026-12-15T12:01:00Z');
+    expect(merged.messages).toEqual(['Shared note.']);
+  });
 });

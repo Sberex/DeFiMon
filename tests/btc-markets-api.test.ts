@@ -53,11 +53,12 @@ it('returns only BTC-to-BTC pairs and shares the discovery run', async () => {
   expect(load.mock.calls.length).toBe(before);
 });
 
-it('narrows to one asset per side and filters several chosen assets afterwards', async () => {
+it('runs one narrowed discovery per chosen pair and filters several chosen assets afterwards', async () => {
   await post({ supply: ['WBTC'], borrow: ['cbBTC'] });
   expect(load).toHaveBeenLastCalledWith({ supply: 'WBTC', borrow: 'cbBTC' });
+  load.mockClear();
   const r = await post({ supply: ['LBTC', 'WBTC'], borrow: ['tBTC'] });
-  expect(load).toHaveBeenLastCalledWith({ supply: null, borrow: 'tBTC' });
+  expect(load.mock.calls.map(([q]) => q)).toEqual([{ supply: 'LBTC', borrow: 'tBTC' }, { supply: 'WBTC', borrow: 'tBTC' }]);
   expect((await r.json()).markets).toEqual([]);
 });
 
