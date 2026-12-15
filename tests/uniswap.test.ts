@@ -11,6 +11,7 @@ import { readUniswap } from "../server/uniswap/reader";
 import { uniswapDeployments } from "../server/uniswap/deployments";
 import { uniswapTotals } from "../src/uniswap";
 import { discoverUniswap } from "../server/uniswap/discovery";
+import { callFromMulticall } from "./fixtures/lean-multicall";
 import type { ChainClient } from "../server/rpc";
 import { zeroAddress } from "viem";
 const d = uniswapDeployments.ethereum!,
@@ -131,7 +132,8 @@ function fixture(
           result: await readContract({ ...c, blockNumber }),
         })),
       ),
-  } as unknown as ChainClient;
+  } as any;
+  client.call = callFromMulticall(client);
   const discover = vi.fn(async () => ({
     v2: [pair],
     v4: [99n],

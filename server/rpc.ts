@@ -15,6 +15,31 @@ export const arcChain = defineChain({
     multicall3: { address: '0xcA11bde05977b3631167028862bE2a173976CA11' },
   },
 });
+// viem waits for a 429/503 response's Retry-After before retrying, and public
+// RPCs (e.g. api.avax.network) send values up to 3600 s. That froze whole
+// wallet lookups for minutes while holding a provider slot. Cap the wait so a
+// throttled read retries shortly. A provider that keeps asking for long waits
+// is blocking us: for a short cool-down its reads fail at once (shown as
+// unavailable, never as zero) instead of each one waiting and retrying.
+export const MAX_RETRY_AFTER_SECONDS = 2;
+const BLOCK_STRIKES = 3, STRIKE_WINDOW_MS = 10_000, COOL_DOWN_MS = 20_000;
+const throttled = new Map<string, { strikes: number[]; until: number }>();
+export function resetRpcThrottle() { throttled.clear(); }
+export async function capRetryAfter(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> {
+  const key = String(input instanceof Request ? input.url : input), now = Date.now(), state = throttled.get(key);
+  if (state && state.until > now)
+    return new Response(JSON.stringify({ error: 'Provider is rate limiting this server.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '0' } });
+  const response = await fetch(input, init);
+  const value = response.headers.get('Retry-After');
+  if (value === null) return response;
+  const seconds = /^\d+$/.test(value.trim()) ? Number(value) : (Date.parse(value) - Date.now()) / 1000;
+  if (Number.isFinite(seconds) && seconds <= MAX_RETRY_AFTER_SECONDS) return response;
+  const strikes = [...(state?.strikes ?? []).filter(t => t > now - STRIKE_WINDOW_MS), now];
+  throttled.set(key, { strikes: strikes.length >= BLOCK_STRIKES ? [] : strikes, until: strikes.length >= BLOCK_STRIKES ? now + COOL_DOWN_MS : 0 });
+  const headers = new Headers(response.headers);
+  headers.set('Retry-After', String(MAX_RETRY_AFTER_SECONDS));
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 export function makeClient(
   network: RateNetworkId = 'ethereum',
   overrideUrl?: string,
@@ -39,6 +64,7 @@ export function makeClient(
     throw new Error(`${config.rpcVariable} must use HTTPS.`);
   }
   const transport = http(url, {
+    fetchFn: capRetryAfter,
     timeout: 15_000,
     retryCount: options.retryCount ?? 2,
     ...(signal ? { fetchOptions: { signal } } : {}),
