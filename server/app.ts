@@ -33,7 +33,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens) => Promise<Portfolio> = getPortfolio, loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -315,8 +315,17 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.get('/api/portfolio/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const network = req.query.chain ?? 'ethereum';
-    if (Object.keys(req.query).some(key => key !== 'chain' && key !== 'tokens' && key !== 'initiator') || (req.query.initiator !== undefined && req.query.initiator !== 'user' && req.query.initiator !== 'monitor') || (!isNetworkId(network) && network !== 'all')) {
+    if (Object.keys(req.query).some(key => key !== 'chain' && key !== 'tokens' && key !== 'initiator' && key !== 'protocols') || (req.query.initiator !== undefined && req.query.initiator !== 'user' && req.query.initiator !== 'monitor') || (!isNetworkId(network) && network !== 'all')) {
       res.status(400).json({ error: 'Choose a supported blockchain: ethereum, plasma, arbitrum, base, bsc, arc, monad, avalanche, hyperevm, or all.' }); return;
+    }
+    // Position-only reading for the alert monitor (initiator=monitor, one network): only the listed lending protocols.
+    let protocolsOnly: string[] | undefined;
+    if (req.query.protocols !== undefined) {
+      const ids = typeof req.query.protocols === 'string' ? [...new Set(req.query.protocols.split(','))] : [];
+      if (req.query.initiator !== 'monitor' || network === 'all' || !isNetworkId(network) || !ids.length || ids.length > 20 || ids.some(id => !networks[network].protocolIds.includes(id as never))) {
+        res.status(400).json({ error: 'Position-only readings need initiator=monitor, one network and that network\'s protocol IDs.' }); return;
+      }
+      protocolsOnly = ids;
     }
     const extraTokens: ExtraTokens = {};
     if (req.query.tokens !== undefined) {
@@ -342,7 +351,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const historySnapshot = monitor ? undefined : history?.recordCheck(getAddress(req.params.address)).catch(() => ({ wallet: null, persistence: { mode: 'github' as const, synced: false, message: 'Wallet history could not be loaded or saved. Existing records have not been replaced.' } }));
     try {
       const rewardsSnapshot = cookbook && !monitor ? rewardsFor(getAddress(req.params.address)) : null;
-      const portfolio = network === 'all' ? await getCombinedPortfolio(req.params.address as Address, load, extraTokens) : await load(req.params.address as Address, network, extraTokens);
+      const portfolio = network === 'all' ? await getCombinedPortfolio(req.params.address as Address, load, extraTokens) : protocolsOnly ? await load(req.params.address as Address, network, extraTokens, { protocols: protocolsOnly }) : await load(req.params.address as Address, network, extraTokens);
       if (cookbook && !monitor) {
         try { await cookbook.record(applyMerklApr(portfolio, await rewardsSnapshot).portfolio); }
         catch { res.setHeader('X-Cookbook-Save', 'unavailable'); }
