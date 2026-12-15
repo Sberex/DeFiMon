@@ -75,7 +75,7 @@ async function limited<T, R>(
   let next = 0;
   const results: R[] = new Array(items.length);
   await Promise.all(
-    Array.from({ length: Math.min(items.length, 12) }, async () => {
+    Array.from({ length: Math.min(items.length, 3) }, async () => {
       while (next < items.length) {
         const i = next++;
         results[i] = await read(items[i]);

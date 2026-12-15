@@ -8,13 +8,15 @@ it('caps a public RPC Retry-After of an hour so a throttled read fails quickly',
   serve({ 'Retry-After': '3600', 'X-Other': 'kept' });
   const response = await capRetryAfter('https://rpc.example');
   expect(response.status).toBe(429);
-  expect(response.headers.get('Retry-After')).toBe(String(MAX_RETRY_AFTER_SECONDS));
+  expect(response.headers.get('Retry-After')).toBe('2');
   expect(response.headers.get('X-Other')).toBe('kept');
   expect(await response.text()).toContain('rate limited');
 });
 
 it('caps HTTP-date Retry-After values and leaves short or missing values alone', async () => {
   serve({ 'Retry-After': new Date(Date.now() + 600_000).toUTCString() });
+  expect((await capRetryAfter('https://rpc.example')).headers.get('Retry-After')).toBe('2');
+  serve({ 'Retry-After': '30' });
   expect((await capRetryAfter('https://rpc.example')).headers.get('Retry-After')).toBe(String(MAX_RETRY_AFTER_SECONDS));
   serve({ 'Retry-After': '1' });
   expect((await capRetryAfter('https://rpc.example')).headers.get('Retry-After')).toBe('1');
@@ -37,4 +39,12 @@ it('fails fast for a short cool-down once a provider keeps blocking, then tries 
     vi.setSystemTime(Date.now() + 21_000);
     expect((await capRetryAfter('https://blocked.example')).status).toBe(200);
   } finally { vi.useRealTimers(); resetRpcThrottle(); }
+});
+
+it('treats moderate pacing waits as pacing, never as a blocked provider', async () => {
+  serve({ 'Retry-After': '30' });
+  for (let i = 0; i < 5; i++) await capRetryAfter('https://paced.example');
+  const upstream = vi.mocked(fetch); upstream.mockClear();
+  await capRetryAfter('https://paced.example');
+  expect(upstream).toHaveBeenCalledTimes(1);
 });
