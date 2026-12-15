@@ -5,7 +5,8 @@
     "savingsBtcMinimumAprPercent": 4
   },
   "uniswap": {
-    "capitalValuationPeriodHours": 12
+    "capitalValuationPeriodHours": 12,
+    "v2MinimumPoolLiquidityUsd": 1000
   },
   "testCases": {
     "minimumPositions": 3

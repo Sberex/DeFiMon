@@ -91,6 +91,7 @@ export async function readUniswap(
   network: NetworkId,
   options: {
     discover?: typeof discoverUniswap;
+    discoverV2Fallback?: typeof discoverV2FromFactory;
     prices?: typeof walletPrices;
     publicTransfers?: typeof v4ExplorerCandidates;
   } = {},
@@ -243,11 +244,11 @@ export async function readUniswap(
     (async () => {
       let candidates = hints.v2, complete = hints.v2Complete, discoveryMessage: string | undefined;
       if (!complete) {
-        const fallback = await discoverV2FromFactory(client, wallet, block, network);
+        const fallback = await (options.discoverV2Fallback ?? discoverV2FromFactory)(client, wallet, block, network);
         candidates = fallback.complete ? fallback.pairs : [...new Set([...candidates, ...fallback.pairs])];
         complete = fallback.complete;
         discoveryMessage = fallback.message;
-        if (fallback.complete) rows[0].coverage += ` Checked wallet balances across all ${fallback.total} canonical Uniswap v2 factory pairs at this block.`;
+        if (fallback.complete && fallback.listed) rows[0].coverage += ` Checked wallet balances across the ${fallback.total} Uniswap v2 pairs with at least $${fallback.listed.minimumLiquidityUsd.toLocaleString('en-US')} liquidity (of ${fallback.listed.factoryPairs} factory pairs) at this block; smaller pools are not scanned.`;
       }
       // Factory verification rejects look-alike LP contracts and NFTs from forks.
       const factories: Address[] = [];
