@@ -26,9 +26,15 @@ export interface PositionMetrics {
   supplyApr: number | null; borrowApr: number | null; healthFactor: number | null; positionApr: number | null;
   /** Condition results; null when the inputs could not be verified. */
   conditions: Record<PositionCondition, boolean | null>;
+  /** True when a Merkl reward rate was applied to this position. Older saved results have no value. */
+  merklApplied?: boolean;
 }
 export interface PositionObservation { watch: PositionWatch; checkedAt: string; blockNumber: string | null; status: 'ok' | 'error' | 'inactive'; metrics?: PositionMetrics; message?: string }
-export interface PositionWatchState { watch: PositionWatch; checkedAt: string; status: PositionObservation['status'] | 'pending'; message?: string; metrics?: PositionMetrics; active: Record<PositionCondition, boolean | null> }
+export interface PositionWatchState { watch: PositionWatch; checkedAt: string; status: PositionObservation['status'] | 'pending'; message?: string; metrics?: PositionMetrics; active: Record<PositionCondition, boolean | null>;
+  /** First unconfirmed reading where a condition was true; it alerts only if the next successful reading agrees. */
+  candidates?: Partial<Record<PositionCondition, string>>;
+  /** Last reading in which a Merkl reward rate applied to this position. */
+  merklSeenAt?: string }
 export interface PositionAlertState { version: 1; lastRunAt: string | null; lastRunEvent?: string; lastScheduledRunAt?: string | null; lastExternalRunAt?: string | null; watches: PositionWatchState[] }
 export interface PositionNotification {
   id: string; type: `position-${PositionCondition}`; address: string; network: NetworkId; protocol: string; positionId: string;
@@ -38,6 +44,8 @@ export interface PositionNotification {
   previousCheckedAt: string | null; timestamp: string; blockNumber: string | null;
 }
 export interface PositionNotifications { version: 1; notifications: PositionNotification[] }
+/** A Merkl rate that disappears is treated as a lookup gap (APR rules unknown) for this long before it counts as ended. */
+export const MERKL_GAP_GRACE_MS = 30 * 60 * 1000;
 export const emptyPositionAlertState = (): PositionAlertState => ({ version: 1, lastRunAt: null, watches: [] });
 export const emptyPositionNotifications = (): PositionNotifications => ({ version: 1, notifications: [] });
 const unknownConditions = (): Record<PositionCondition, boolean | null> => ({ 'borrow-apr-above-supply-apr': null, 'health-factor-below': null, 'apr-below': null });
@@ -101,7 +109,7 @@ export function evaluatePosition(portfolio: Portfolio, watch: PositionWatch, che
     'health-factor-below': debtFree ? false : healthFactor !== null ? healthFactor < HEALTH_FACTOR_ALERT_THRESHOLD : null,
     'apr-below': watch.positionAprBelowPercent === null || !ratesComplete || positionApr === null ? null : positionApr * 100 < watch.positionAprBelowPercent,
   };
-  return { ...base, status: 'ok', metrics: { label: position.label, marketAddress: position.marketAddress ?? null, suppliedUsd: position.suppliedUsd, debtUsd: position.debtUsd, netValueUsd, monthlyNplUsd, supplyApr: ratesComplete ? supplyApr : null, borrowApr: ratesComplete ? borrowApr : null, healthFactor, positionApr: ratesComplete ? positionApr : null, conditions } };
+  return { ...base, status: 'ok', metrics: { label: position.label, marketAddress: position.marketAddress ?? null, suppliedUsd: position.suppliedUsd, debtUsd: position.debtUsd, netValueUsd, monthlyNplUsd, supplyApr: ratesComplete ? supplyApr : null, borrowApr: ratesComplete ? borrowApr : null, healthFactor, positionApr: ratesComplete ? positionApr : null, conditions, merklApplied: position.assets.some(a => !!a.merklSupplyRate || !!a.merklBorrowRate) } };
 }
 
 function validWatch(w: PositionWatch, checkedAt: string) {
@@ -110,7 +118,7 @@ function validWatch(w: PositionWatch, checkedAt: string) {
 }
 function validConditions(c: Record<PositionCondition, boolean | null>) { return c && POSITION_CONDITIONS.every(k => c[k] === null || typeof c[k] === 'boolean'); }
 function validMetrics(m: PositionMetrics) {
-  return m && typeof m.label === 'string' && (m.marketAddress === null || typeof m.marketAddress === 'string') && ['suppliedUsd', 'debtUsd', 'netValueUsd', 'monthlyNplUsd', 'supplyApr', 'borrowApr', 'healthFactor', 'positionApr'].every(k => nullableNumber(m[k as keyof PositionMetrics])) && validConditions(m.conditions);
+  return m && typeof m.label === 'string' && (m.marketAddress === null || typeof m.marketAddress === 'string') && ['suppliedUsd', 'debtUsd', 'netValueUsd', 'monthlyNplUsd', 'supplyApr', 'borrowApr', 'healthFactor', 'positionApr'].every(k => nullableNumber(m[k as keyof PositionMetrics])) && validConditions(m.conditions) && (m.merklApplied === undefined || typeof m.merklApplied === 'boolean');
 }
 export function parsePositionAlertState(value: unknown): PositionAlertState {
   const f = value as PositionAlertState;
@@ -118,7 +126,7 @@ export function parsePositionAlertState(value: unknown): PositionAlertState {
   const seen = new Set<string>();
   for (const w of f.watches) {
     validWatch(w.watch, w.checkedAt);
-    if (!iso(w.checkedAt) || !['ok', 'error', 'inactive', 'pending'].includes(w.status) || !validConditions(w.active) || w.metrics !== undefined && !validMetrics(w.metrics) || seen.has(watchKey(w.watch))) throw Error('Invalid position alert watch state');
+    if (!iso(w.checkedAt) || !['ok', 'error', 'inactive', 'pending'].includes(w.status) || !validConditions(w.active) || w.candidates !== undefined && (typeof w.candidates !== 'object' || Object.entries(w.candidates).some(([k, v]) => !POSITION_CONDITIONS.includes(k as PositionCondition) || !iso(v))) || w.merklSeenAt !== undefined && !iso(w.merklSeenAt) || w.metrics !== undefined && !validMetrics(w.metrics) || seen.has(watchKey(w.watch))) throw Error('Invalid position alert watch state');
     seen.add(watchKey(w.watch));
   }
   return structuredClone(f);
@@ -149,21 +157,31 @@ export function advancePositionAlerts(history: WalletHistoryFile, previous: Posi
     if (!iso(observation.checkedAt) || observation.checkedAt > runAt || !['ok', 'error', 'inactive'].includes(observation.status) || observation.status === 'ok' && !validMetrics(observation.metrics!)) throw Error('Invalid position observation');
     if (prior && observation.checkedAt <= prior.checkedAt) return prior;
     if (observation.status === 'inactive') return { watch, checkedAt: observation.checkedAt, status: 'inactive', message: observation.message, active: unknownConditions() };
-    if (observation.status !== 'ok') return { watch, checkedAt: observation.checkedAt, status: 'error', message: observation.message ?? 'Position could not be checked.', ...(prior?.metrics ? { metrics: prior.metrics } : {}), active: prior?.active ?? unknownConditions() };
-    const m = observation.metrics!, active = { ...(prior?.active ?? unknownConditions()) };
+    const kept = { ...(prior?.candidates && Object.keys(prior.candidates).length ? { candidates: prior.candidates } : {}), ...(prior?.merklSeenAt ? { merklSeenAt: prior.merklSeenAt } : {}) };
+    if (observation.status !== 'ok') return { watch, checkedAt: observation.checkedAt, status: 'error', message: observation.message ?? 'Position could not be checked.', ...(prior?.metrics ? { metrics: prior.metrics } : {}), active: prior?.active ?? unknownConditions(), ...kept };
+    const m = observation.metrics!, active = { ...(prior?.active ?? unknownConditions()) }, candidates: Partial<Record<PositionCondition, string>> = { ...(prior?.candidates ?? {}) };
+    // A Merkl reward rate that applied recently but is missing now is usually a short Merkl lookup gap (one check
+    // without the campaign). Until it has been missing for MERKL_GAP_GRACE_MS, the APR rules are unknown, not true.
+    const merklSeenAt = m.merklApplied ? observation.checkedAt : prior?.merklSeenAt;
+    const merklGap = !m.merklApplied && !!merklSeenAt && Date.parse(observation.checkedAt) - Date.parse(merklSeenAt) < MERKL_GAP_GRACE_MS;
     for (const condition of POSITION_CONDITIONS) {
-      const now = positionConditionEnabled(watch, condition) ? m.conditions[condition] : false;
+      const now = !positionConditionEnabled(watch, condition) ? false : merklGap && condition !== 'health-factor-below' ? null : m.conditions[condition];
       if (now === null) continue; // Unknown keeps the last verified result.
-      if (now && active[condition] !== true) {
+      if (!now) { delete candidates[condition]; active[condition] = false; continue; }
+      if (active[condition] === true) continue;
+      // Two successful readings in a row must agree before an alert is sent, so one odd reading cannot raise a false alert.
+      if (!candidates[condition]) { candidates[condition] = observation.checkedAt; continue; }
+      delete candidates[condition];
+      {
         const id = createHash('sha256').update(JSON.stringify([watchKey(watch), condition, watch.ruleUpdatedAt, watch.positionAprBelowPercent, prior?.checkedAt ?? null, observation.checkedAt])).digest('hex');
         if (!ids.has(id)) {
           ids.add(id); added++;
           notifications.notifications.push({ id, type: `position-${condition}`, address: watch.address, network: watch.network, protocol: watch.protocol, positionId: watch.positionId, marketLabel: m.label, marketAddress: m.marketAddress, thresholdPercent: condition === 'apr-below' ? watch.positionAprBelowPercent : null, healthFactorThreshold: condition === 'health-factor-below' ? HEALTH_FACTOR_ALERT_THRESHOLD : null, supplyApr: m.supplyApr, borrowApr: m.borrowApr, healthFactor: m.healthFactor, positionApr: m.positionApr, suppliedUsd: m.suppliedUsd, debtUsd: m.debtUsd, netValueUsd: m.netValueUsd, monthlyNplUsd: m.monthlyNplUsd, previousCheckedAt: prior?.checkedAt ?? null, timestamp: observation.checkedAt, blockNumber: observation.blockNumber });
         }
       }
-      active[condition] = now;
+      active[condition] = true;
     }
-    return { watch, checkedAt: observation.checkedAt, status: 'ok', metrics: m, active };
+    return { watch, checkedAt: observation.checkedAt, status: 'ok', metrics: m, active, ...(Object.keys(candidates).length ? { candidates } : {}), ...(merklSeenAt ? { merklSeenAt } : {}) };
   });
   const advance = (enabled.length || state.watches.length) && (!state.lastRunAt || runAt >= state.lastRunAt);
   return { state: { version: 1 as const, lastRunAt: advance ? runAt : state.lastRunAt, ...alertRunMetadata(state, runAt, runEvent, Boolean(advance)), watches }, notifications, added };
