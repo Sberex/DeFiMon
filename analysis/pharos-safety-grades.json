@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797315427,
+  "asOfSec": 1797319093,
   "publicationStatus": "current",
   "methodologyVersion": "10.63",
   "grades": [
@@ -295,7 +295,7 @@
     {
       "id": "crvusd-curve",
       "grade": "C+",
-      "score": 63,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -433,7 +433,7 @@
     {
       "id": "eure-monerium",
       "grade": "C",
-      "score": 59,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -463,7 +463,7 @@
     {
       "id": "eurs-stasis",
       "grade": "C-",
-      "score": 52,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -601,7 +601,7 @@
     {
       "id": "gho-aave",
       "grade": "B-",
-      "score": 66,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -948,7 +948,7 @@
     },
     {
       "id": "myrc-blox",
-      "grade": "B-",
+      "grade": "B+",
       "score": 75,
       "ratingStatus": "rated"
     },
@@ -1117,7 +1117,7 @@
     {
       "id": "scrvusd-curve",
       "grade": "C",
-      "score": 58,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1201,7 +1201,7 @@
     {
       "id": "sgho-aave",
       "grade": "C+",
-      "score": 61,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -1315,7 +1315,7 @@
     {
       "id": "stkgho-umbrella-aave",
       "grade": "C",
-      "score": 56,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1399,7 +1399,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 48,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1597,7 +1597,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
@@ -1633,7 +1633,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 53,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1939,7 +1939,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2046,7 +2046,7 @@
     },
     {
       "id": "xauh-herculis",
-      "grade": "C",
+      "grade": "C-",
       "score": 51,
       "ratingStatus": "rated"
     },
