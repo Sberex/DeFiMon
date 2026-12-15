@@ -49,3 +49,18 @@ it('records test-case candidates from server results even when Cookbook saving f
     expect(await failedSave.json()).toEqual(portfolio);
   } finally { await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve())); }
 });
+it('reads only the requested lending protocols for the alert monitor and records nothing', async () => {
+  const portfolio = snapshot(), record = vi.fn(async (_portfolio: Portfolio) => {});
+  const load = vi.fn(async (..._args: any[]) => portfolio);
+  const server = createApp(load, async () => unavailableMerkl(wallet), undefined, { record, read: async () => ({ data: emptyCookbook(), persistence: { mode: 'local' as const, synced: true } }) }).listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address(); if (!address || typeof address === 'string') throw Error();
+  const get = (query: string) => fetch(`http://127.0.0.1:${address.port}/api/portfolio/${wallet}?${query}`);
+  try {
+    expect((await get('chain=ethereum&initiator=monitor&protocols=lido-lend,morpho')).status).toBe(200);
+    expect(load).toHaveBeenLastCalledWith(wallet, 'ethereum', {}, { protocols: ['lido-lend', 'morpho'] });
+    expect(record).not.toHaveBeenCalled();
+    for (const bad of ['chain=ethereum&protocols=lido-lend', 'chain=all&initiator=monitor&protocols=lido-lend', 'chain=ethereum&initiator=monitor&protocols=unknown', 'chain=ethereum&initiator=monitor&protocols=']) expect((await get(bad)).status).toBe(400);
+    expect(load).toHaveBeenCalledTimes(1);
+  } finally { server.close(); }
+});

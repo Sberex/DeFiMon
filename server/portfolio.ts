@@ -73,9 +73,13 @@ export async function getPortfolio(
   wallet: Address,
   network: NetworkId = 'ethereum',
   extraTokens: ExtraTokens = {},
-  options: { client?: ChainClient; morphoDiscovery?: (client: ChainClient, wallet: Address, block: bigint, network: NetworkId) => Promise<MorphoDiscovery> } = {},
+  options: { client?: ChainClient; morphoDiscovery?: (client: ChainClient, wallet: Address, block: bigint, network: NetworkId) => Promise<MorphoDiscovery>;
+    /** Position-only reading for the alert monitor: only these lending protocols, without Uniswap, Pendle or wallet tokens.
+     * A full wallet check sends ~3 MB of RPC requests from the API (Render bills them as outbound bandwidth). */
+    protocols?: readonly string[] } = {},
 ): Promise<Portfolio> {
-  void triggerPendleRegistryRefresh().catch(() => {});
+  const only = options.protocols;
+  if (!only) void triggerPendleRegistryRefresh().catch(() => {});
   const address = getAddress(wallet);
   const deployment = networks[network];
   const client = options.client ?? makeClient(network);
@@ -167,15 +171,15 @@ export async function getPortfolio(
       ),
   };
   const [protocolResults, initialPendle, uniswap] = await Promise.all([
-    Promise.all(deployment.protocolIds.map((id) => readers[id]())),
-    !hasNativePendle(network)
+    Promise.all(deployment.protocolIds.filter(id => !only || only.includes(id)).map((id) => readers[id]())),
+    only || !hasNativePendle(network)
       ? Promise.resolve(null)
       : readPendle(client, address, blockNumber, network),
-    readUniswap(client, address, blockNumber, network).catch(() => unavailableUniswap(network)),
+    only ? Promise.resolve([] as UniswapResult[]) : readUniswap(client, address, blockNumber, network).catch(() => unavailableUniswap(network)),
   ]);
   const protocolTokens = protocolResults.flatMap(p => p.positions.flatMap(p => p.assets.filter(a => a.supplied > 0 || a.borrowed > 0).map(a => a.address)));
   let discovered = false;
-  if(network !== 'arc') try { discovered = await discoverPendleAssets(client,network,blockNumber,protocolTokens); } catch { /* Registry persistence does not discard wallet balances. */ }
+  if(network !== 'arc' && !only) try { discovered = await discoverPendleAssets(client,network,blockNumber,protocolTokens); } catch { /* Registry persistence does not discard wallet balances. */ }
   let classifiedProtocols = protocolResults;
   if(network !== 'arc')try{const file=await pendleRegistry.read();classifiedProtocols=protocolResults.map(p=>({...p,positions:p.positions.map(pos=>({...pos,assets:pos.assets.map(a=>{const ref=identifyPendleContract(file,deployment.id,a.address);return ref?{...a,pendleReference:ref}:a;})}))}));}catch{/* Keep ordinary protocol metadata. */}
   const intrinsicProtocols = await applyIntrinsicRates(
@@ -193,6 +197,19 @@ export async function getPortfolio(
     network,
   );
   const protocols = await applyProtocolUsdPrices(ratedProtocols, network, { client, blockNumber });
+  if (only) {
+    let identifyOnly = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
+    if(network !== 'arc')try{const file=await pendleRegistry.read();identifyOnly=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
+    return {
+      uniswap: [],
+      wallets: [],
+      address,
+      chain: deployment.name,
+      blockNumber: String(blockNumber),
+      updatedAt: new Date().toISOString(),
+      protocols: protocols.map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identifyOnly(a.address)?{pendleReference:identifyOnly(a.address)}:{})}))},network))})),
+    };
+  }
   let registryTokens: string[] = [];
   if(network !== 'arc') try {
     const file = await pendleRegistry.read(), marketTokens = new Set(file.markets.filter(m => m.chainId === deployment.id).flatMap(m => [m.pt.address,m.yt.address]));

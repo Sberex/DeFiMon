@@ -38,7 +38,12 @@ try {
       const { address, network } = group[0];
       if (Date.now() > deadline) { observations.push(...group.map(watch => ({ watch, checkedAt: new Date().toISOString(), blockNumber: null, status: 'error' as const, message: 'The monitoring run reached its time limit. The last result is kept.' }))); continue; }
       try {
-        const [response, merkl] = await Promise.all([fetch(new URL(`/api/portfolio/${getAddress(address)}?chain=${network}&initiator=monitor`, base), { signal: AbortSignal.timeout(180000), cache: 'no-store' }), rewardsFor(address)]);
+        // Position-only reading (~12 KB of RPC requests instead of ~3 MB for the whole wallet); an API that does not
+        // support it yet (before its deploy) answers 400, and the full reading is used once.
+        const url = (protocols?: string) => new URL(`/api/portfolio/${getAddress(address)}?chain=${network}&initiator=monitor${protocols ? `&protocols=${protocols}` : ''}`, base);
+        const get = (protocols?: string) => fetch(url(protocols), { signal: AbortSignal.timeout(180000), cache: 'no-store' });
+        let [response, merkl] = await Promise.all([get([...new Set(group.map(w => w.protocol))].join(',')), rewardsFor(address)]);
+        if (response.status === 400) response = await get();
         if (!response.ok) throw Error(`HTTP ${response.status}`);
         const portfolio: Portfolio = await response.json();
         if (portfolio.address?.toLowerCase() !== address.toLowerCase() || !Array.isArray(portfolio.protocols)) throw Error('Unexpected wallet response');
