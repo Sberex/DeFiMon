@@ -2549,6 +2549,35 @@ test('BTC Pegged Assets Markets Search sits below the strategy search, offers on
   await page.setViewportSize({width:390,height:844}); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('ETH Pegged Assets Markets Search sits below the BTC search and offers only ETH-pegged assets', async ({page}) => {
+  const { strategyMarket } = await import('../tests/fixtures/strategies');
+  const requests: any[] = [];
+  const weth = {address:'0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',name:'WETH',category:'Other' as const}, wsteth = {address:'0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0',name:'wstETH',category:'Other' as const};
+  await page.route('**/api/eth-markets', route => {
+    const query = route.request().postDataJSON(); requests.push(query);
+    return route.fulfill({json:{query, checkedAt:'2026-12-15T12:00:00Z', coverage:[], messages:[], markets:[strategyMarket({market:`0x${'3'.repeat(64)}`,label:'wstETH / WETH',supplyAsset:wsteth,borrowAsset:weth,liquidityUsd:2000000})]}});
+  });
+  await page.goto('/'); await navigate(page, 'Market Discovery');
+  const eth = page.getByRole('region',{name:'ETH Pegged Assets Markets Search',exact:true});
+  await expect(eth.getByRole('heading',{name:'ETH Pegged Assets Markets Search',exact:true})).toBeVisible();
+  expect(await page.evaluate(() => (document.querySelector('[aria-label="BTC Pegged Assets Markets Search"]')!.compareDocumentPosition(document.querySelector('[aria-label="ETH Pegged Assets Markets Search"]')!) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)).toBe(true);
+  await expect(eth.getByText('Any asset includes every ETH and Savings ETH asset. Add one or more assets to narrow the search.')).toHaveCount(2);
+  const supply = eth.getByRole('combobox',{name:'Supply asset',exact:true}), borrow = eth.getByRole('combobox',{name:'Borrow asset',exact:true});
+  await supply.fill('WBTC'); await expect(eth.getByRole('option',{name:'WBTC BTC',exact:true})).toHaveCount(0);
+  await supply.fill('USDC'); await expect(eth.getByRole('option',{name:'USDC Stablecoin',exact:true})).toHaveCount(0);
+  await supply.fill('wstET'); await eth.getByRole('option',{name:'wstETH Savings ETH',exact:true}).click();
+  await borrow.fill('WET'); await eth.getByRole('option',{name:'WETH ETH',exact:true}).click();
+  await eth.getByRole('button',{name:'Search',exact:true}).click();
+  await expect(eth.getByRole('heading',{name:'1 markets found',exact:true})).toBeVisible();
+  expect(requests[0]).toEqual({supply:['wstETH'],borrow:['WETH']});
+  await expect(eth.locator('tbody tr').first()).toContainText('wstETH / WETH');
+  await eth.getByRole('button',{name:'Remove wstETH',exact:true}).click(); await eth.getByRole('button',{name:'Remove WETH',exact:true}).click();
+  await eth.getByRole('button',{name:'Search',exact:true}).click();
+  await expect.poll(() => requests.length).toBe(2); expect(requests[1]).toEqual({supply:[],borrow:[]});
+  await expect(eth.getByText('Supply: Any ETH or Savings ETH asset · Borrow: Any ETH or Savings ETH asset',{exact:true})).toBeVisible();
+  await page.setViewportSize({width:390,height:844}); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('Leveraged strategies collapse sub-cent USD liquidity below main results and preserve APR sorting', async ({page}) => {
   const { strategyMarket } = await import('../tests/fixtures/strategies');
   const markets = [
@@ -3243,8 +3272,8 @@ test('Filter and search fields line up with their action buttons at the same hei
  const savings=page.getByRole('region',{name:'Savings stablecoins'});
  await level(savings.getByLabel('Filter assets'),savings.getByRole('button',{name:'Calculating APRs…',exact:true}));
  await navigate(page,'Market Discovery');
- const forms=page.locator('form.market-discovery-search');await expect(forms).toHaveCount(3);
- for(let i=0;i<3;i++){const form=forms.nth(i);await level(form.locator('input').first(),form.getByRole('button',{name:'Search',exact:true}));}
+ const forms=page.locator('form.market-discovery-search');await expect(forms).toHaveCount(4);
+ for(let i=0;i<4;i++){const form=forms.nth(i);await level(form.locator('input').first(),form.getByRole('button',{name:'Search',exact:true}));}
 });
 test('Alerts saves wallet history every N hours only for a loaded wallet, saving on check and once more on uncheck', async ({ page }, info) => {
   const fixture = structuredClone(example); fixture.wallets = [];

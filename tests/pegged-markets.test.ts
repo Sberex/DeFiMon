@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { btcAssetChoices, btcDiscoveryQuery, btcMarkets, parseBtcMarketsQuery } from '../src/btc-markets';
+import { btcPegged, ethPegged, peggedDiscoveryQuery } from '../src/pegged-markets';
+const btcAssetChoices = btcPegged.choices, btcMarkets = btcPegged.markets, parseBtcMarketsQuery = btcPegged.parse, btcDiscoveryQuery = peggedDiscoveryQuery;
 import { strategyMarket } from './fixtures/strategies';
 import type { DiscoveryAsset } from '../src/market-discovery';
 
@@ -63,6 +64,33 @@ it('keeps markets whose supplied and borrowed contracts are among the chosen ass
   expect(ids({ supply: ['WBTC', 'LBTC'], borrow: ['cbBTC', 'WBTC'] })).toEqual(['wbtc-cbbtc', 'lbtc-wbtc']);
   expect(ids({ supply: ['cbBTC'], borrow: ['LBTC'] })).toEqual(['cbbtc-lbtc-base']);
   expect(ids({ supply: ['tBTC'], borrow: [] })).toEqual([]);
+});
+
+const WETH = asset('0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', 'WETH');
+const WSTETH = asset('0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', 'wstETH');
+const WEETH = asset('0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee', 'weETH');
+
+it('offers only ETH and Savings ETH tagged assets in the ETH search', () => {
+  const ids = ethPegged.choices.map((c) => c.id);
+  expect(ids).toEqual(expect.arrayContaining(['WETH', 'stETH', 'wstETH', 'weETH', 'rETH', 'cbETH', 'ezETH', 'rsETH', 'frxETH', 'sfrxETH']));
+  for (const excluded of ['WBTC', 'USDC', 'ETHFI', 'SWELL', 'exaETH']) expect(ids).not.toContain(excluded);
+  expect(ethPegged.choices.find((c) => c.id === 'WETH')?.category).toBe('ETH');
+  expect(ethPegged.choices.find((c) => c.id === 'wstETH')?.category).toBe('Savings ETH');
+  expect(ethPegged.choices.every((c) => c.category === 'ETH' || c.category === 'Savings ETH')).toBe(true);
+  expect(ethPegged.title).toBe('ETH Pegged Assets Markets Search');
+  expect(ethPegged.endpoint).toBe('/api/eth-markets');
+});
+
+it('validates ETH lists and keeps only ETH-to-ETH pairs', () => {
+  expect(ethPegged.parse({ supply: ['wstETH', 'WETH'], borrow: [] })).toEqual({ supply: ['WETH', 'wstETH'], borrow: [] });
+  for (const bad of [{ supply: ['WBTC'], borrow: [] }, { supply: [], borrow: ['USDC'] }, { supply: ['WETH', 'WETH'], borrow: [] }])
+    expect(() => ethPegged.parse(bad)).toThrow('ETH or Savings ETH');
+  const markets = [pair('wsteth-weth', WSTETH, WETH), pair('weeth-weth', WEETH, WETH), pair('weth-usdc', WETH, USDC), pair('wbtc-weth', WBTC, WETH), pair('weth-deposit', WETH, null)];
+  const ids = (q: { supply: string[]; borrow: string[] }) => ethPegged.markets(markets, q).map((m) => m.market);
+  expect(ids({ supply: [], borrow: [] })).toEqual(['wsteth-weth', 'weeth-weth']);
+  expect(ids({ supply: ['wstETH'], borrow: ['WETH'] })).toEqual(['wsteth-weth']);
+  // The BTC search does not pick up ETH pairs.
+  expect(btcMarkets(markets, { supply: [], borrow: [] })).toEqual([]);
 });
 
 it('filters several chosen discovery assets by contract, including registry Pendle PTs', async () => {
