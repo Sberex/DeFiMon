@@ -62,6 +62,24 @@ it('runs one narrowed discovery per chosen pair and filters several chosen asset
   expect((await r.json()).markets).toEqual([]);
 });
 
+it('serves the ETH search on its own endpoint with ETH-only validation', async () => {
+  const WETH = { address: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', name: 'WETH', category: 'Other' as const };
+  const WSTETH = { address: '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', name: 'wstETH', category: 'Other' as const };
+  const bad = await post({ supply: ['WBTC'], borrow: [] }, '/api/eth-markets');
+  expect(bad.status).toBe(400);
+  expect((await bad.json()).error).toContain('ETH or Savings ETH');
+  load.mockResolvedValueOnce({ query: { supply: 'wstETH', borrow: null }, checkedAt: '2026-12-15T12:00:00Z', coverage: [], messages: [], markets: [
+    strategyMarket({ market: 'eth-pair', supplyAsset: WSTETH, borrowAsset: WETH }),
+    strategyMarket({ market: 'eth-stable', supplyAsset: WSTETH, borrowAsset: USDC }),
+    strategyMarket({ market: 'btc-pair', supplyAsset: WBTC, borrowAsset: CBBTC }),
+  ] });
+  const r = await post({ supply: ['wstETH'], borrow: [] }, '/api/eth-markets');
+  expect(r.status).toBe(200);
+  const body = await r.json();
+  expect(body.query).toEqual({ supply: ['wstETH'], borrow: [] });
+  expect(body.markets.map((m: { market: string }) => m.market)).toEqual(['eth-pair']);
+});
+
 it('does not expose provider details on failure', async () => {
   load.mockRejectedValueOnce(Error('https://provider/private-secret'));
   const r = await post({ supply: ['FBTC'], borrow: [] });

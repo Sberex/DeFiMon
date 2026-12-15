@@ -11,7 +11,7 @@ import { pendleSafetyMarket } from '../src/pendle-safety.js';
 import { readPharosGrades } from './pharos-safety.js';
 import { discoveryModeResult, type DiscoveryQuery, type DiscoveryResult } from '../src/market-discovery.js';
 import { validateStrategyQuery, strategyDiscovery } from '../src/leveraged-strategies.js';
-import { parseBtcMarketsQuery, btcMarketsResult, BTC_MARKETS_QUERY_ERROR } from '../src/btc-markets.js';
+import { peggedFamilies } from '../src/pegged-markets.js';
 import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDiscoveryList, discoveryRunQueries, mergeDiscoveryResults, type DiscoveryListQuery } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
@@ -183,13 +183,14 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     catch{res.status(503).json({error:'Market discovery is unavailable. Please retry.'});}
     finally{activeMarkets--;}
   }
-  app.post(['/api/market-discovery', '/api/leveraged-strategies', '/api/btc-markets'], express.json({limit:'2kb'}), async(req,res)=>{
+  app.post(['/api/market-discovery', '/api/leveraged-strategies', ...peggedFamilies.map(f=>f.endpoint)], express.json({limit:'2kb'}), async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
-    if(req.path === '/api/btc-markets'){
-      // BTC Pegged Assets Markets Search reuses the shared discovery run (cache and concurrency limit) and keeps only BTC / Savings BTC pairs.
-      let btc;try{if(Object.keys(req.query).length)throw Error();btc=parseBtcMarketsQuery(req.body);}
-      catch{res.status(400).json({error:BTC_MARKETS_QUERY_ERROR});return;}
-      await runDiscovery(btc,res,result=>res.json(btcMarketsResult(discoveryModeResult(result),btc)));
+    const pegged=peggedFamilies.find(f=>f.endpoint===req.path);
+    if(pegged){
+      // BTC / ETH Pegged Assets Markets Search reuse the shared discovery run (cache and concurrency limit) and keep only pairs pegged to that asset.
+      let query;try{if(Object.keys(req.query).length)throw Error();query=pegged.parse(req.body);}
+      catch{res.status(400).json({error:pegged.queryError});return;}
+      await runDiscovery(query,res,result=>res.json(pegged.result(discoveryModeResult(result),query)));
       return;
     }
     const strategy = req.path === '/api/leveraged-strategies';

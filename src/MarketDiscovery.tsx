@@ -7,7 +7,7 @@ import {
   strategyBorrowChoices,
   groupedStrategyMarkets,
 } from './leveraged-strategies';
-import { btcAssetChoices, type BtcMarketsQuery } from './btc-markets';
+import { btcPegged, ethPegged, type PeggedMarketsFamily, type PeggedMarketsQuery } from './pegged-markets';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { apiUrl } from './api';
 import {
@@ -19,9 +19,9 @@ import {
 } from './market-discovery';
 import { networkNames, networkExplorers } from './networks';
 import type { NetworkId } from './types';
-const queryLabel = (value: string | string[] | null, btc: boolean) =>
+const queryLabel = (value: string | string[] | null, pegged?: PeggedMarketsFamily) =>
   Array.isArray(value)
-    ? value.length ? value.join(', ') : btc ? 'Any BTC or Savings BTC asset' : 'Any asset'
+    ? value.length ? value.join(', ') : pegged ? `Any ${pegged.family} or Savings ${pegged.family} asset` : 'Any asset'
     : (value ?? 'Any asset');
 const percent = (value: number | null | undefined) =>
   value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
@@ -217,18 +217,18 @@ function AssetCell({
     </>
   );
 }
-const BTC_TITLE = 'BTC Pegged Assets Markets Search';
-function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { strategy?: boolean; btc?: boolean; renderPosition?: BorrowerPositionRenderer }) {
+function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strategy?: boolean; pegged?: PeggedMarketsFamily; renderPosition?: BorrowerPositionRenderer }) {
   const borrowers = useStrategyBorrowers();
-  const anyHelp = btc
-    ? { supply: 'Any asset includes every BTC and Savings BTC asset. Add one or more assets to narrow the search.', borrow: 'Any asset includes every BTC and Savings BTC asset. Add one or more assets to narrow the search.' }
+  const peggedHelp = pegged && `Any asset includes every ${pegged.family} and Savings ${pegged.family} asset. Add one or more assets to narrow the search.`;
+  const anyHelp = peggedHelp
+    ? { supply: peggedHelp, borrow: peggedHelp }
     : strategy
       ? { supply: 'Any asset includes every eligible Stablecoin, Savings stablecoin and active Pendle PT. Add one or more assets to narrow the search.', borrow: 'Any asset includes every Stablecoin. Add one or more assets to narrow the search.' }
       : { supply: 'Any asset includes every configured token. Add one or more assets to narrow the search.', borrow: 'Any asset includes every configured token and deposit-only markets. Add one or more assets to narrow the search.' };
-  const title = btc ? BTC_TITLE : strategy ? 'Leveraged Borrowing Strategy Search' : 'Market Discovery';
+  const title = pegged ? pegged.title : strategy ? 'Leveraged Borrowing Strategy Search' : 'Market Discovery';
   const [supply, setSupply] = useState<string[]>([]),
     [borrow, setBorrow] = useState<string[]>([]),
-    [result, setResult] = useState<(Omit<DiscoveryResult, 'query'> & { query: DiscoveryResult['query'] | BtcMarketsQuery }) | null>(null),
+    [result, setResult] = useState<(Omit<DiscoveryResult, 'query'> & { query: DiscoveryResult['query'] | PeggedMarketsQuery }) | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [visibleCounts, setVisibleCounts] = useState<Record<string, number>>(
@@ -245,8 +245,8 @@ function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { st
     }).catch(()=>{if(!controller.signal.aborted)setPendleChoicesError('Pendle PT choices could not be loaded. Refresh to retry.');});
     return()=>controller.abort();
   },[strategy]);
-  const supplyChoices = btc ? btcAssetChoices : strategy ? [...strategySupplyChoices,...activePendlePtAssets(pendleAssets)] : discoveryTokenChoices,
-    borrowChoices = btc ? btcAssetChoices : strategy ? strategyBorrowChoices : discoveryTokenChoices;
+  const supplyChoices = pegged ? pegged.choices : strategy ? [...strategySupplyChoices,...activePendlePtAssets(pendleAssets)] : discoveryTokenChoices,
+    borrowChoices = pegged ? pegged.choices : strategy ? strategyBorrowChoices : discoveryTokenChoices;
   const labelsOf = (ids: string | string[] | null, choices: { id: string; label?: string }[]) =>
     Array.isArray(ids) ? ids.map((id) => choices.find((c) => c.id === id)?.label ?? id) : ids;
   const request = useRef<AbortController | null>(null);
@@ -264,7 +264,7 @@ function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { st
     try {
       const response = await fetch(
         apiUrl(
-          btc ? '/api/btc-markets' : strategy ? '/api/leveraged-strategies' : '/api/market-discovery',
+          pegged ? pegged.endpoint : strategy ? '/api/leveraged-strategies' : '/api/market-discovery',
         ),
         {
           method: 'POST',
@@ -575,15 +575,18 @@ function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { st
         <span>Ethereum · Plasma · Arbitrum · Base · Binance Smart Chain · Arc · Monad · Avalanche · HyperEVM</span>
       </div>
       <p className="recommendations-intro">
-        {btc ? (
+        {pegged ? (
           <>
-            Find lending markets where both the supplied and the borrowed asset are pegged to
-            BTC. Both fields accept only assets tagged BTC (wrapped, bridged or staked BTC that
-            redeems 1:1) or Savings BTC (yield-bearing BTC vault shares) in the token configuration.
-            Add one or more assets to each field: a market is shown when it supplies one of the
-            chosen supply assets and borrows one of the chosen borrow assets. Any asset includes
-            every BTC and Savings BTC asset on that side. Assets are matched by contract on each
-            network; the peg tag never sets a price, so values still come from verified oracles.
+            Find lending markets where both the supplied and the borrowed asset are pegged to{' '}
+            {pegged.family}. Both fields accept only assets tagged {pegged.family}{' '}
+            {pegged.family === 'BTC'
+              ? '(wrapped, bridged or staked BTC that redeems 1:1) or Savings BTC (yield-bearing BTC vault shares)'
+              : '(wrapped, bridged or rebasing ETH that redeems 1:1) or Savings ETH (liquid staking, restaking and yield-bearing ETH tokens whose value rises against ETH)'}{' '}
+            in the token configuration. Add one or more assets to each field: a market is shown when it
+            supplies one of the chosen supply assets and borrows one of the chosen borrow assets. Any
+            asset includes every {pegged.family} and Savings {pegged.family} asset on that side. Assets
+            are matched by contract on each network; the peg tag never sets a price, so values still
+            come from verified oracles.
           </>
         ) : strategy ? (
           <>
@@ -650,8 +653,8 @@ function DiscoverySearch({ strategy = false, btc = false, renderPosition }: { st
           <div className="discovery-results-summary">
             <h3>{count} markets found</h3>
             <p>
-              Supply: {queryLabel(labelsOf(result.query.supply, supplyChoices), btc)} · Borrow:{' '}
-              {queryLabel(labelsOf(result.query.borrow, borrowChoices), btc)}
+              Supply: {queryLabel(labelsOf(result.query.supply, supplyChoices), pegged)} · Borrow:{' '}
+              {queryLabel(labelsOf(result.query.borrow, borrowChoices), pegged)}
             </p>
             <p>
               Snapshot: {new Date(result.checkedAt).toLocaleString()} · Sorted
@@ -729,7 +732,8 @@ export function MarketDiscovery({renderPosition}: {renderPosition?: BorrowerPosi
     <>
       <DiscoverySearch />
       <DiscoverySearch strategy renderPosition={renderPosition} />
-      <DiscoverySearch btc />
+      <DiscoverySearch pegged={btcPegged} />
+      <DiscoverySearch pegged={ethPegged} />
     </>
   );
 }
