@@ -37,9 +37,17 @@
 .history-badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
 .history-badge.checked{background:var(--dm-positive-soft);color:var(--dm-positive)}
 .history-badge.partial{background:var(--dm-warning-soft);color:var(--dm-warning)}
-.history-issues{display:block;font-size:12px;color:var(--dm-muted);margin-top:4px}
 .history-empty{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.history-empty p{margin:0}
 @media(max-width:850px){.history-y{width:48px}.history .summary-grid.history-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:400px){.history .summary-grid.history-kpis{grid-template-columns:1fr}}
 .history-log .table-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--dm-border);border-radius:var(--dm-radius-md)}.history>*{min-width:0}
 .history-standing summary{cursor:pointer}.history-standing ul{margin:8px 0 0;padding-left:20px;font-size:13px}
+/* Keep the short figure columns on one line; only Coverage wraps (the global overflow-wrap:anywhere let them shrink to one character). */
+.history-log th:not(:last-child),.history-log td:not(:last-child){white-space:nowrap;overflow-wrap:normal;width:1%}
+.history-log th:last-child,.history-log td:last-child{width:auto}
+.history-badge-button{border:0;font-weight:700;font-size:11px;cursor:pointer;font-family:inherit;line-height:inherit}
+.history-badge-button:focus-visible{outline:2px solid var(--dm-primary);outline-offset:2px}
+.history-coverage-pop{position:fixed;z-index:50;width:min(380px,calc(100vw - 16px));max-height:min(320px,60vh);overflow:auto;background:var(--dm-surface);border:1px solid var(--dm-border);border-radius:var(--dm-radius-md);box-shadow:var(--dm-shadow);padding:12px 14px;font-size:12px;color:var(--dm-text);white-space:normal;overflow-wrap:break-word}
+.history-coverage-pop strong{display:block;font-size:12px;margin:0 0 4px}
+.history-coverage-pop ul{margin:0 0 8px;padding-left:16px;color:var(--dm-muted)}.history-coverage-pop ul:last-child{margin-bottom:0}
+.history-coverage-pop p{margin:0;color:var(--dm-muted)}

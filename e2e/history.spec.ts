@@ -8,7 +8,7 @@ function points(): HistoryPoint[] {
   for (let h = 0; h <= 40; h++) {
     if (h >= 20 && h <= 22) continue; // missed saves: a gap, never filled in
     const savedAt = new Date(start + h * 3_600_000).toISOString(), partial = h === 30;
-    out.push({ file: `${address}-${savedAt.replace(/[:.]/g, '-')}.json`, savedAt, reason: h === 35 ? 'manual' : 'scheduled', netValueUsd: partial ? 500 : 1000 + h * 10, suppliedUsd: 2000 + h * 10, borrowedUsd: 1000, monthlyNplUsd: 10 + h / 10, apr: (10 + h / 10) * 12 / (1000 + h * 10), lowestHealthFactor: 1.5 - h / 100, partial, issues: partial ? ['Euler · Base: not fully checked'] : [], positions: [] });
+    out.push({ file: `${address}-${savedAt.replace(/[:.]/g, '-')}.json`, savedAt, reason: h === 35 ? 'manual' : 'scheduled', netValueUsd: partial ? 500 : 1000 + h * 10, suppliedUsd: 2000 + h * 10, borrowedUsd: 1000, monthlyNplUsd: 10 + h / 10, apr: (10 + h / 10) * 12 / (1000 + h * 10), lowestHealthFactor: 1.5 - h / 100, partial, issues: partial ? ['Euler · Base: not fully checked', ...['Ethereum', 'Plasma', 'Arbitrum', 'Base', 'Binance Smart Chain', 'Monad', 'HyperEVM'].flatMap(n => [`Wallet tokens · ${n}: not fully checked`, `Pendle · ${n}: not fully checked`])] : [], positions: [] });
   }
   return out;
 }
@@ -39,9 +39,27 @@ test('History sits under Wallet Overview and shows changes, a chart and the snap
   await expect(history.locator('.history-canvas .threshold')).toHaveCount(1);
   const log = history.getByRole('region', { name: 'Saved snapshots', exact: true });
   await expect(log.locator('tbody tr')).toHaveCount(38);
-  await expect(log.locator('tbody tr').filter({ hasText: 'Partial' })).toContainText('Euler · Base: not fully checked');
+  const gapRow = log.locator('tbody tr').filter({ hasText: 'Partial · extra gap' });
+  // The row shows only the badge; the list of missing checks opens in a pop-up.
+  await expect(gapRow).not.toContainText('Euler · Base: not fully checked');
+  await gapRow.getByRole('button', { name: /Partial · extra gap/ }).click();
+  const pop = page.getByRole('dialog', { name: 'What was not fully checked' });
+  await expect(pop).toContainText('Euler · Base: not fully checked');
+  await expect(pop).toContainText('Pendle · HyperEVM: not fully checked');
+  await page.keyboard.press('Escape');
+  await expect(pop).toHaveCount(0);
   await expect(log.locator('tbody tr').filter({ hasText: 'Check or Refresh' })).toHaveCount(1);
   await expect(log.locator('tbody tr').first().locator('td').nth(5)).toHaveText('1.1000');
+  await page.setViewportSize({ width: 1440, height: 1500 });
+  // Short columns stay on one line even next to a long Coverage note; only Coverage wraps.
+  const lines = (cells: string) => log.evaluate((el, sel) => Array.from(el.querySelectorAll(sel)).slice(0, -1).map(c => { const r = document.createRange(); r.selectNodeContents(c); return new Set(Array.from(r.getClientRects()).map(b => Math.round(b.top))).size; }), cells);
+  expect(new Set(await lines('thead th'))).toEqual(new Set([1]));
+  expect(new Set(await log.locator('tbody tr').filter({ hasText: 'Partial · extra gap' }).evaluate(tr => Array.from(tr.querySelectorAll('td')).slice(0, -1).map(c => { const r = document.createRange(); r.selectNodeContents(c); return new Set(Array.from(r.getClientRects()).map(b => Math.round(b.top))).size; })))).toEqual(new Set([1]));
+  await log.screenshot({ path: 'test-results/history-log-desktop.png' });
+  await gapRow.getByRole('button', { name: /Partial · extra gap/ }).click();
+  await expect(pop).toBeVisible();
+  await page.screenshot({ path: 'test-results/history-popup-desktop.png', clip: { x: 0, y: Math.max(0, (await gapRow.boundingBox())!.y - 120), width: 1440, height: 520 } });
+  await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1440, height: 1500 });
   await history.getByRole('button', { name: 'Net value', exact: true }).click();
   await history.getByRole('button', { name: '7D' }).click();

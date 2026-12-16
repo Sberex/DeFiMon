@@ -89,13 +89,38 @@ export function History({ address, demo, loading, schedule, onOpenAlerts }: { ad
       <div className="table-scroll" role="region" aria-label="Saved snapshots table" tabIndex={0}>
         <table>
           <thead><tr><th scope="col">Saved</th><th scope="col">Reason</th><th scope="col" className="numeric">Net value</th><th scope="col" className="numeric">Monthly NPL</th><th scope="col" className="numeric">APR</th><th scope="col" className="numeric">Lowest HF</th><th scope="col">Coverage</th></tr></thead>
-          <tbody>{shown.map(p => <tr key={p.file}><td>{when(p.savedAt)}</td><td>{reasonNames[p.reason] ?? p.reason}</td><td className="numeric">{usd(p.netValueUsd)}</td><td className="numeric">{usd(p.monthlyNplUsd)}</td><td className="numeric">{pct(p.apr)}</td><td className="numeric">{hf4(p.lowestHealthFactor)}</td><td>{p.partial ? extraIssues(p, standing).length ? <><span className="history-badge partial">Partial · extra gap</span><small className="history-issues">{extraIssues(p, standing).join('; ')}</small></> : <span className="history-badge partial" title={p.issues.join('; ')}>Partial</span> : <span className="history-badge checked">Checked</span>}</td></tr>)}</tbody>
+          <tbody>{shown.map(p => <tr key={p.file}><td>{when(p.savedAt)}</td><td>{reasonNames[p.reason] ?? p.reason}</td><td className="numeric">{usd(p.netValueUsd)}</td><td className="numeric">{usd(p.monthlyNplUsd)}</td><td className="numeric">{pct(p.apr)}</td><td className="numeric">{hf4(p.lowestHealthFactor)}</td><td>{p.partial ? <CoverageBadge label={extraIssues(p, standing).length ? 'Partial · extra gap' : 'Partial'} extra={extraIssues(p, standing)} issues={p.issues} /> : <span className="history-badge checked">Checked</span>}</td></tr>)}</tbody>
         </table>
       </div>
       {all.length > 48 && <button type="button" className="secondary" onClick={() => setShowAll(v => !v)}>{showAll ? 'Show the latest 48' : `Show all ${all.length}`}</button>}
       <p className="history-footnote">A partial snapshot shows only what could be checked at that moment; it is still charted and compared. Saves with an extra gap (for example a read that failed only that time) are marked with an amber dot, because a drop or jump there may come from the gap rather than the wallet. Gaps in the chart are saves that did not happen (the scheduler can be delayed or skip a run); they are never filled in.</p>
     </section>
   </section>;
+}
+
+/** Short badge in the snapshot log; the list of what was not fully checked opens in a pop-up on click. */
+function CoverageBadge({ label, extra, issues }: { label: string; extra: string[]; issues: string[] }) {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  useEffect(() => {
+    if (!anchor) { setAt(null); return; }
+    // Follow the badge while the page or table scrolls, so the pop-up stays next to it.
+    const place = () => { const box = anchor.getBoundingClientRect(), width = Math.min(380, window.innerWidth - 16); setAt({ top: box.bottom + 6, left: Math.max(8, Math.min(box.left, window.innerWidth - width - 8)) }); };
+    const close = () => setAnchor(null), key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const outside = (e: PointerEvent) => { const t = e.target as Element; if (!t.closest?.('.history-coverage-pop') && !anchor.contains(t)) close(); };
+    place();
+    window.addEventListener('scroll', place, true); window.addEventListener('resize', place); window.addEventListener('keydown', key); document.addEventListener('pointerdown', outside);
+    return () => { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); window.removeEventListener('keydown', key); document.removeEventListener('pointerdown', outside); };
+  }, [anchor]);
+  const rest = issues.filter(i => !extra.includes(i));
+  return <>
+    <button type="button" className="history-badge partial history-badge-button" aria-expanded={anchor !== null} aria-haspopup="dialog" onClick={e => { const el = e.currentTarget; setAnchor(a => a ? null : el); }}>{label} <span aria-hidden="true">ⓘ</span></button>
+    {anchor && at && <div className="history-coverage-pop" role="dialog" aria-label="What was not fully checked" style={{ top: at.top, left: at.left }}>
+      {extra.length > 0 && <><strong>Only in this save</strong><ul>{extra.map(i => <li key={i}>{i}</li>)}</ul></>}
+      {rest.length > 0 && <><strong>{extra.length ? 'Also not fully checked (same as most saves)' : 'Not fully checked'}</strong><ul>{rest.map(i => <li key={i}>{i}</li>)}</ul></>}
+      {!issues.length && <p>No details were saved for this snapshot.</p>}
+    </div>}
+  </>;
 }
 
 function HistoryChart({ points, metric, onMetric, rangeText, intervalHours }: { intervalHours: number; points: HistoryPoint[]; metric: ChartMetric; onMetric: (m: ChartMetric) => void; rangeText: string }) {
