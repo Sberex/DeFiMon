@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
 import { usd } from './components/institutional/position-rows';
-import { chartPoints, metricChange, standingIssues, parseHistorySummary, pointsInRange, type HistoryMetric, type HistoryPoint } from './history-summary';
+import { chartPoints, extraIssues, metricChange, standingIssues, parseHistorySummary, pointsInRange, type HistoryMetric, type HistoryPoint } from './history-summary';
 import type { HistorySchedule, WalletSnapshotReason } from './history-schedule';
 import './styles/history.css';
 
@@ -65,7 +65,7 @@ export function History({ address, demo, loading, schedule, onOpenAlerts }: { ad
   if ('error' in load) return <section aria-label="History">{intro}<p className="error" role="alert">{load.error}</p><button type="button" className="secondary" onClick={() => setRetry(n => n + 1)}>Try again</button></section>;
   if (!all?.length) return <section aria-label="History">{intro}<div className="notice history-empty"><p>{schedule?.enabled ? `Saving is on (every ${schedule.intervalHours} hour${schedule.intervalHours === 1 ? '' : 's'}). The first points appear here within about 10 minutes after the next save.` : 'No saved history for this wallet yet. Turn on “Save wallet history every N hours” at the top of Alerts, and points will appear here after the first save.'}</p><button type="button" className="secondary" onClick={onOpenAlerts}>Open Alerts</button></div></section>;
 
-  const standing = standingIssues(points), plottedSet = new Set(chartPoints(points, standing)), partialCount = all.filter(p => p.partial).length;
+  const standing = standingIssues(points), partialCount = all.filter(p => p.partial).length;
   const net = metricChange(points, 'netValueUsd'), npl = metricChange(points, 'monthlyNplUsd'), apr = metricChange(points, 'apr'), health = metricChange(points, 'lowestHealthFactor');
   const netPercent = net.change !== null && net.start ? net.change / Math.abs(net.start) : null;
   const inRange = (p: HistoryPoint) => points.includes(p);
@@ -77,23 +77,23 @@ export function History({ address, demo, loading, schedule, onOpenAlerts }: { ad
       <div className="history-ranges" role="group" aria-label="Time range">{ranges.map(r => <button key={r.id} type="button" aria-pressed={range === r.id} onClick={() => setRange(r.id)}>{r.label}</button>)}</div>
     </div>
     <div className="summary-grid institutional-kpis history-kpis">
-      <KpiCard label="Net value" value={usd(net.now)} primary>{net.change !== null ? <small className="history-change">{signed(net.change, v => usd(v))}{netPercent !== null && ` (${netPercent >= 0 ? '+' : '−'}${Math.abs(netPercent * 100).toFixed(2)}%)`} · {selected.text}</small> : <small>Not enough complete snapshots in this range to show a change.</small>}</KpiCard>
+      <KpiCard label="Net value" value={usd(net.now)} primary>{net.change !== null ? <small className="history-change">{signed(net.change, v => usd(v))}{netPercent !== null && ` (${netPercent >= 0 ? '+' : '−'}${Math.abs(netPercent * 100).toFixed(2)}%)`} · {selected.text}</small> : <small>Only one save with this figure in this range, so no change yet.</small>}</KpiCard>
       <KpiCard label="Monthly NPL ≈" value={usd(npl.now)} className={tone(npl.now)}><small className={tone(npl.change)}>{signed(npl.change, v => usd(v)) ?? '—'} / month vs start</small>{npl.lowValue !== null && <small>Range {usd(npl.lowValue)} – {usd(npl.highValue)}</small>}</KpiCard>
       <KpiCard label="Portfolio APR ≈" value={pct(apr.now)}><small className={tone(apr.change)}>{apr.change === null ? '—' : `${apr.change >= 0 ? '+' : '−'}${Math.abs(apr.change * 100).toFixed(2)} pp`} vs start</small>{apr.lowValue !== null && <small>Range {pct(apr.lowValue)} – {pct(apr.highValue)}</small>}</KpiCard>
       <KpiCard label="Lowest health factor" value={hf(health.now)}>{health.low ? <small>Lowest in range {hf(health.lowValue)} on {when(health.low.savedAt)}</small> : <small>No borrowing position with a numeric health factor.</small>}</KpiCard>
     </div>
-    {standing.size > 0 && <p className="notice history-standing">Standing gaps, not fully checked in most snapshots: {[...standing].join('; ')}. They are left out the same way every time, so these snapshots are still charted and compared. Wallet Overview shows them as Partial coverage.</p>}
+    {standing.size > 0 && <details className="notice history-standing"><summary>Partial coverage in most saves ({standing.size} source{standing.size === 1 ? '' : 's'} not fully checked). Charts and changes include these saves; they show what could be checked.</summary><ul>{[...standing].map(i => <li key={i}>{i}</li>)}</ul></details>}
     <HistoryChart intervalHours={schedule?.intervalHours ?? 1} points={points} metric={metric} onMetric={setMetric} rangeText={selected.text} />
     <section className="history-log" aria-label="Saved snapshots">
       <div className="section-label"><h2>Saved snapshots</h2><span>Newest first · your local time</span></div>
       <div className="table-scroll" role="region" aria-label="Saved snapshots table" tabIndex={0}>
         <table>
           <thead><tr><th scope="col">Saved</th><th scope="col">Reason</th><th scope="col" className="numeric">Net value</th><th scope="col" className="numeric">Monthly NPL</th><th scope="col" className="numeric">APR</th><th scope="col" className="numeric">Lowest HF</th><th scope="col">Coverage</th></tr></thead>
-          <tbody>{shown.map(p => <tr key={p.file}><td>{when(p.savedAt)}</td><td>{reasonNames[p.reason] ?? p.reason}</td><td className="numeric">{usd(p.netValueUsd)}</td><td className="numeric">{usd(p.monthlyNplUsd)}</td><td className="numeric">{pct(p.apr)}</td><td className="numeric">{hf(p.lowestHealthFactor)}</td><td>{p.partial ? plottedSet.has(p) ? <span className="history-badge checked" title={p.issues.join('; ')}>Charted · standing gaps</span> : <><span className="history-badge partial">{inRange(p) ? 'Partial · not charted' : 'Partial'}</span><small className="history-issues">{p.issues.filter(i => !standing.has(i)).join('; ') || p.issues.join('; ') || 'Some figures are estimates from incomplete data.'}</small></> : <span className="history-badge checked">Checked</span>}</td></tr>)}</tbody>
+          <tbody>{shown.map(p => <tr key={p.file}><td>{when(p.savedAt)}</td><td>{reasonNames[p.reason] ?? p.reason}</td><td className="numeric">{usd(p.netValueUsd)}</td><td className="numeric">{usd(p.monthlyNplUsd)}</td><td className="numeric">{pct(p.apr)}</td><td className="numeric">{hf(p.lowestHealthFactor)}</td><td>{p.partial ? extraIssues(p, standing).length ? <><span className="history-badge partial">Partial · extra gap</span><small className="history-issues">{extraIssues(p, standing).join('; ')}</small></> : <span className="history-badge partial" title={p.issues.join('; ')}>Partial</span> : <span className="history-badge checked">Checked</span>}</td></tr>)}</tbody>
         </table>
       </div>
       {all.length > 48 && <button type="button" className="secondary" onClick={() => setShowAll(v => !v)}>{showAll ? 'Show the latest 48' : `Show all ${all.length}`}</button>}
-      <p className="history-footnote">A partial snapshot shows only what could be checked at that moment. When its only gaps are the ones most snapshots share, it is charted and compared as usual; a one-off gap (for example a failed read) would look like a false drop, so that snapshot is listed here but left out of the chart and the changes above. Gaps in the chart are saves that did not happen (the scheduler can be delayed or skip a run); they are never filled in.</p>
+      <p className="history-footnote">A partial snapshot shows only what could be checked at that moment; it is still charted and compared. Saves with an extra gap (for example a read that failed only that time) are marked with an amber dot, because a drop or jump there may come from the gap rather than the wallet. Gaps in the chart are saves that did not happen (the scheduler can be delayed or skip a run); they are never filled in.</p>
     </section>
   </section>;
 }
@@ -105,7 +105,7 @@ function HistoryChart({ points, metric, onMetric, rangeText, intervalHours }: { 
   const values = complete.flatMap(p => series.map(s => p[s.key])).filter((v): v is number => v !== null);
   const fmt = metric === 'apr' ? (v: number) => `${(v * 100).toFixed(1)}%` : metric === 'lowestHealthFactor' ? (v: number) => v.toFixed(2) : compact;
   const tabs = <div className="history-metrics" role="group" aria-label="Chart metric">{metrics.map(m => <button key={m.id} type="button" aria-pressed={metric === m.id} onClick={() => { onMetric(m.id); setHover(null); }}>{m.label}</button>)}</div>;
-  if (complete.length < 2 || !values.length) return <section className="history-chart" aria-label="History chart">{tabs}<p className="notice">At least two complete snapshots with this figure are needed to draw a chart for the {rangeText}.</p></section>;
+  if (complete.length < 2 || !values.length) return <section className="history-chart" aria-label="History chart">{tabs}<p className="notice">At least two saves with this figure are needed to draw a chart for the {rangeText}.</p></section>;
   let lo = Math.min(...values), hi = Math.max(...values);
   if (metric === 'lowestHealthFactor') { lo = Math.min(lo, 1); }
   const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.05 || 1; lo -= pad; hi += pad;
@@ -113,7 +113,7 @@ function HistoryChart({ points, metric, onMetric, rangeText, intervalHours }: { 
   const x = (iso: string) => (Date.parse(iso) - t0) / Math.max(1, t1 - t0) * 1000, y = (v: number) => 240 - (v - lo) / (hi - lo) * 240;
   const missed = (a: HistoryPoint, b: HistoryPoint) => Date.parse(b.savedAt) - Date.parse(a.savedAt) > intervalHours * 1.5 * 3_600_000 + 600_000;
   const paths = series.map(s => { let d = '', dashed = '', prev: HistoryPoint | null = null; for (const p of complete) { const v = p[s.key]; if (v === null) { prev = null; continue; } const gap = prev && missed(prev, p); if (gap && prev) dashed += `M${x(prev.savedAt).toFixed(1)} ${y(prev[s.key]!).toFixed(1)}L${x(p.savedAt).toFixed(1)} ${y(v).toFixed(1)}`; d += `${!prev || gap ? 'M' : 'L'}${x(p.savedAt).toFixed(1)} ${y(v).toFixed(1)}`; prev = p; } return { ...s, d, dashed }; });
-  const plotted = new Set(complete), partialDots = points.filter(p => !plotted.has(p)).map(p => `M${x(p.savedAt).toFixed(1)} 234l0 0`).join('');
+  const standing = standingIssues(points), partialDots = points.filter(p => extraIssues(p, standing).length && p[series[0].key] !== null).map(p => `M${x(p.savedAt).toFixed(1)} ${y(p[series[0].key]!).toFixed(1)}l0 0`).join('');
   const ticks = [0, 1, 2, 3, 4].map(i => fmt(hi - (hi - lo) * i / 4));
   const span = t1 - t0, xTicks = [0, 1, 2, 3, 4].map(i => { const iso = new Date(t0 + span * i / 4).toISOString(); return span <= 26 * 3_600_000 ? hour(iso) : span <= 4 * 86_400_000 ? `${day(iso)} ${hour(iso)}` : day(iso); });
   const active = hover === null ? complete.at(-1)! : complete[hover];
@@ -134,7 +134,7 @@ function HistoryChart({ points, metric, onMetric, rangeText, intervalHours }: { 
         <div className="history-x" aria-hidden="true">{xTicks.map((t, i) => <span key={i}>{t}</span>)}</div>
       </div>
     </div>
-    <p className="history-legend">{paths.map(p => <span key={p.key}><i className={`swatch series-${p.className}`} />{p.label}</span>)}<span><i className="swatch partial" />Snapshot with a one-off gap (not plotted)</span><span><i className="swatch missed" />Missed saves</span>{metric === 'lowestHealthFactor' && <span><i className="swatch threshold" />1.0 liquidation</span>}</p>
+    <p className="history-legend">{paths.map(p => <span key={p.key}><i className={`swatch series-${p.className}`} />{p.label}</span>)}<span><i className="swatch partial" />Save with an extra gap</span><span><i className="swatch missed" />Missed saves</span>{metric === 'lowestHealthFactor' && <span><i className="swatch threshold" />1.0 liquidation</span>}</p>
     <p className="history-footnote">{info.note}</p>
   </section>;
 }

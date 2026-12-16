@@ -10,7 +10,7 @@ import { merklExample } from '../src/merkl-example';
 import { applyMerklApr } from '../src/merkl-rates';
 import { overviewProtocols } from '../src/risk-assessment';
 import { portfolioTotals } from '../src/portfolio-totals';
-import { chartPoints, historySummaryName, isSnapshotFileFor, mergeHistorySummary, metricChange, parseHistorySummary, summarizeSnapshot, type HistoryPoint } from '../src/history-summary';
+import { chartPoints, extraIssues, standingIssues, historySummaryName, isSnapshotFileFor, mergeHistorySummary, metricChange, parseHistorySummary, summarizeSnapshot, type HistoryPoint } from '../src/history-summary';
 import type { Portfolio } from '../src/types';
 
 const address = combinedExample.address.toLowerCase();
@@ -72,16 +72,17 @@ describe('History summary file', () => {
     expect(parseHistorySummary(JSON.parse(JSON.stringify(merged)))).toEqual(merged);
     expect(() => parseHistorySummary({ ...merged, points: [{ ...a, netValueUsd: 'x' }] })).toThrow();
   });
-  it('changes skip partial snapshots, which show only what could be checked', () => {
+  it('changes include partial snapshots, which show what could be checked', () => {
     const points = [point('2026-12-15T10:00:00.000Z', 100), point('2026-12-15T11:00:00.000Z', 40, true), point('2026-12-15T12:00:00.000Z', 120)];
-    const change = metricChange(points, 'netValueUsd');
-    expect(change).toMatchObject({ now: 120, start: 100, change: 20, lowValue: 100, highValue: 120 });
+    expect(metricChange(points, 'netValueUsd')).toMatchObject({ now: 120, start: 100, change: 20, lowValue: 40, highValue: 120 });
   });
-  it('charts snapshots whose only gaps are shared by most snapshots, but not one-off gaps', () => {
+  it('names standing gaps once and flags only extra gaps per snapshot', () => {
     const standing = (savedAt: string, net: number, extra: string[] = []) => ({ ...point(savedAt, net, true), issues: ['Wallet tokens · Base: not fully checked', ...extra] });
     const points = [standing('2026-12-15T10:00:00.000Z', 100), standing('2026-12-15T11:00:00.000Z', 40, ['Morpho · Avalanche: not fully checked']), standing('2026-12-15T12:00:00.000Z', 120), point('2026-12-15T13:00:00.000Z', 130)];
-    expect(chartPoints(points).map(p => p.netValueUsd)).toEqual([100, 120, 130]);
-    expect(metricChange(points, 'netValueUsd')).toMatchObject({ start: 100, now: 130, lowValue: 100 });
+    const gaps = standingIssues(points);
+    expect([...gaps]).toEqual(['Wallet tokens · Base: not fully checked']);
+    expect(points.map(p => extraIssues(p, gaps).length)).toEqual([0, 1, 0, 0]);
+    expect(chartPoints(points)).toHaveLength(4);
   });
   it('recognizes only this wallet’s snapshot file names', () => {
     expect(isSnapshotFileFor(address, `${address}-2026-12-15T10-00-00-000Z.json`)).toBe(true);
