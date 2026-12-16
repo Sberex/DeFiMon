@@ -10,7 +10,8 @@ let tokenIndex = 1;
 for (const protocol of liveFixture.protocols) for (const position of protocol.positions) for (const asset of position.assets) asset.address = `0x${(tokenIndex++).toString(16).padStart(40, '0')}`;
 const basePath = process.env.PAGES_BASE_PATH || '/DeFiMon/';
 const gaId = process.env.PAGES_GA_MEASUREMENT_ID || '';
-const apiOrigin = (process.env.PAGES_API_BASE_URL || '').replace(/\/$/, '');
+// With several comma-separated servers the site starts on the first one.
+const apiOrigin = (process.env.PAGES_API_BASE_URL || '').split(',')[0].trim().replace(/\/$/, '');
 const root = resolve('dist');
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 const server = createServer(async (req, res) => {

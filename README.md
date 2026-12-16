@@ -59,7 +59,7 @@ Live checks on 2026-11-26 enumerated 56 Ethereum markets and 25 Arbitrum markets
 
 ## Publish the website
 
-Automatic GitHub Pages deployment and a Render server blueprint are included. Follow [DEPLOYMENT.md](DEPLOYMENT.md) to enable Pages, create the server, and connect its public URL. Provider keys stay on Render; the GitHub page cannot run wallet lookups by itself.
+Automatic GitHub Pages deployment and a Render server blueprint are included. Follow [DEPLOYMENT.md](DEPLOYMENT.md) to enable Pages, create the server, and connect its public URL. Provider keys stay on Render; the GitHub page cannot run wallet lookups by itself. The site can switch automatically between several API servers (two Render services by default); see "Automatic switching between servers" in DEPLOYMENT.md.
 
 ## Run locally
 

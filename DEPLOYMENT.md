@@ -29,11 +29,15 @@ The server explicitly allows the deployed public domain `https://app.sberex.com`
 
 ## 3. Connect GitHub Pages to Render
 
-The Pages workflow now defaults to **https://defimon-api.onrender.com**. No repository variable is needed for that service. Pushing to `main` or running **Deploy GitHub Pages** rebuilds the page with this connection. The steps below are only needed to override it with a different server URL.
+The Pages workflow defaults to two Render services: **https://defimon-api-2.onrender.com** first and **https://defimon-api.onrender.com** as the fallback. No repository variable is needed for them. Pushing to `main` or running **Deploy GitHub Pages** rebuilds the page with this connection. The steps below are only needed to override it with different server URLs.
+
+### Automatic switching between servers
+
+`VITE_API_BASE_URL` may list several servers separated by commas, preferred first (for example `https://defimon-api-2.onrender.com,https://defimon-api.onrender.com`). Both servers need the same environment variables. In the browser, a request that gets no answer (a network error, which is what a suspended Render service looks like) or HTTP 502/503/504 is sent again to the next server, and the page keeps using the server that answered (remembered in the browser) until that one fails; then it switches back. A request the page cancelled is not retried. The alert monitor, scheduled wallet history saves and Cookbook refresh ask each server's `/api/health` in order and use the first that answers (free services can take about a minute to wake up). Telegram alert links use the first server in the list. Servers read and write the same GitHub and Google Drive data, so either one serves the same results; a long Strategy Borrowers scan in progress restarts if the server changes.
 
 1. Open [DeFiMon → Settings → Secrets and variables → Actions → Variables](https://github.com/Sberex/DeFiMon/settings/variables/actions).
 2. Select **New repository variable**.
-3. Name it **`VITE_API_BASE_URL`** and set its value to the Render service's public HTTPS URL. Use only the origin, without `/api`, a path, or a trailing slash. This URL is public and contains no provider key.
+3. Name it **`VITE_API_BASE_URL`** and set its value to the Render service's public HTTPS URL, or several comma-separated URLs for automatic switching. Use only the origin, without `/api`, a path, or a trailing slash. This URL is public and contains no provider key.
 4. Run **Deploy GitHub Pages** again. Changing a repository variable alone does not rebuild the page.
 5. Visit the public website and check a wallet. Verify positions and recommendations; any failed protocol connection remains explicitly unavailable.
 

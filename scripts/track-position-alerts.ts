@@ -9,6 +9,7 @@ import type { MerklRewards, Portfolio } from '../src/types.js';
 import { advancePositionAlerts, emptyPositionAlertState, emptyPositionNotifications, enabledPositionWatches, evaluatePosition, parsePositionAlertState, parsePositionNotifications, type PositionObservation, type PositionWatch } from '../server/position-alert-tracker.js';
 import { dataFilesFromEnv } from '../server/data-files.js';
 import { POSITION_NOTIFICATIONS_PATH, POSITION_STATE_PATH, publishPositionObservations } from '../server/position-alert-store.js';
+import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
  * Checks saved "Borrow APR higher than supply APR", "Health factor is lower than 1.01" and
@@ -20,8 +21,7 @@ const publish = process.argv.includes('--publish');
 if (process.argv.slice(2).some(arg => !['--publish', '--dry-run'].includes(arg)) || publish && process.argv.includes('--dry-run')) throw Error('Usage: npm run track:positions -- --dry-run|--publish');
 const readJson = (path: string, fallback: unknown) => readFile(path, 'utf8').then(text => JSON.parse(text) as unknown, () => fallback);
 try {
-  const base = new URL(process.env.POSITION_ALERT_API_BASE_URL || 'https://defimon-api.onrender.com');
-  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) throw Error('Use a public HTTPS DeFiMon API origin');
+  const base = await pickApiOrigin(process.env.POSITION_ALERT_API_BASE_URL, DEFAULT_API_ORIGINS);
   const history = parseWalletHistory(JSON.parse(await readFile('analysis/wallet-history.json', 'utf8'))), watches = enabledPositionWatches(history);
   const state = parsePositionAlertState(await readJson(POSITION_STATE_PATH, emptyPositionAlertState())), notifications = parsePositionNotifications(await readJson(POSITION_NOTIFICATIONS_PATH, emptyPositionNotifications()));
   const deadline = Date.now() + 240000;
