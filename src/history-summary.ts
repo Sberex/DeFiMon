@@ -29,7 +29,11 @@ export interface HistoryPositionPoint {
   healthFactor: number | null;
   risk: Risk;
 }
+/** Bump when the summary arithmetic changes: the monitor then recomputes older points from their snapshots. */
+export const HISTORY_FORMULA = 2;
 export interface HistoryPoint {
+  /** HISTORY_FORMULA used for this point; missing = 1. */
+  formula?: number;
   /** Snapshot file name in Drive. */
   file: string;
   savedAt: string;
@@ -47,7 +51,7 @@ export interface HistoryPoint {
   positions: HistoryPositionPoint[];
 }
 export interface HistorySummaryFile { version: 1; address: string; updatedAt: string; points: HistoryPoint[] }
-export interface SnapshotInput { address: string; savedAt: string; reason: WalletSnapshotReason; portfolio: Portfolio; rewards: MerklRewards | null }
+export interface SnapshotInput { version?: number; address: string; savedAt: string; reason: WalletSnapshotReason; portfolio: Portfolio; rewards: MerklRewards | null }
 
 const round = (n: number | null, digits: number) => n === null || !Number.isFinite(n) ? null : Number(n.toFixed(digits));
 const usd = (n: number | null) => round(n, 2);
@@ -70,18 +74,22 @@ export function summarizeSnapshot(snapshot: SnapshotInput, file: string): Histor
   if (t.rewardBalances.partial) issues.push('Merkl rewards: not fully checked');
   if (t.liquidity.partial) issues.push('Uniswap: not fully valued');
   if (t.totalInterest?.nplUsd === null) issues.push('Monthly NPL unavailable');
+  // Snapshots saved before 16 Dec 2026 (version 2) dropped the Merkl reward campaigns, so their Merkl APR, and with it
+  // Monthly NPL and APR, cannot be recomputed. Unknown is never zero: those figures are Unavailable, not shown without Merkl.
+  const merklLost = (snapshot.version ?? 2) < 3 && !!snapshot.rewards && !snapshot.rewards.opportunities;
+  if (merklLost) issues.push('Merkl reward rates were not saved with this snapshot, so Monthly NPL and APR are unavailable');
   const healthFactors = rows.filter(r => r.borrowing && r.healthFactor !== null).map(r => r.healthFactor!);
   return {
-    file, savedAt: snapshot.savedAt, reason: snapshot.reason,
+    formula: HISTORY_FORMULA, file, savedAt: snapshot.savedAt, reason: snapshot.reason,
     netValueUsd: usd(t.netPortfolioValue),
     suppliedUsd: knownBalances ? usd(t.supplied) : null,
     borrowedUsd: knownBalances ? usd(t.borrowed) : null,
-    monthlyNplUsd: usd(t.totalInterest?.nplUsd ?? null),
-    apr: round(annualizedNplApr(t.totalInterest?.nplUsd ?? null, t.netPortfolioValue), 6),
+    monthlyNplUsd: merklLost ? null : usd(t.totalInterest?.nplUsd ?? null),
+    apr: merklLost ? null : round(annualizedNplApr(t.totalInterest?.nplUsd ?? null, t.netPortfolioValue), 6),
     lowestHealthFactor: healthFactors.length ? round(Math.min(...healthFactors), 4) : null,
     partial: issues.length > 0 || t.partialApr,
     issues: [...new Set(issues)],
-    positions: rows.map(r => ({ key: r.key, protocol: r.protocol.name, chain: r.chain, label: r.position.label, netUsd: usd(r.netUsd), monthlyNplUsd: usd(r.monthlyNplUsd), apr: round(r.positionApr, 6), healthFactor: round(r.healthFactor, 4), risk: r.risk })),
+    positions: rows.map(r => ({ key: r.key, protocol: r.protocol.name, chain: r.chain, label: r.position.label, netUsd: usd(r.netUsd), monthlyNplUsd: merklLost ? null : usd(r.monthlyNplUsd), apr: merklLost ? null : round(r.positionApr, 6), healthFactor: round(r.healthFactor, 4), risk: r.risk })),
   };
 }
 

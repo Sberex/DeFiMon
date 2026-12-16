@@ -6,8 +6,9 @@ import type { MerklRewards, Portfolio } from '../src/types.js';
 import { compactPortfolio, compactRewards } from '../src/wallet-snapshot-compact.js';
 import { createDriveClient, driveCredentials } from './google-drive.js';
 export interface WalletSnapshot {
-  /** 2: compact snapshot (only positions, tokens and rewards with value). */
-  version: 2;
+  /** 2: compact snapshot (only positions, tokens and rewards with value); Merkl opportunities were dropped.
+   *  3: as 2, keeping Merkl opportunities, so Merkl APR (and Monthly NPL, APR) can be recomputed. */
+  version: 3;
   address: string;
   savedAt: string;
   reason: WalletSnapshotReason;

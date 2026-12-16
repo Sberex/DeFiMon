@@ -63,9 +63,10 @@ export function compactPortfolio(portfolio: Portfolio): Portfolio {
 }
 export function compactRewards(rewards: MerklRewards | null): MerklRewards | null {
   if (!rewards) return null;
-  const { opportunities: _o, ...rest } = rewards;
+  // Merkl opportunities are kept: they are the wallet's matched reward campaigns, needed to recompute Merkl APR
+  // (and so Monthly NPL and APR) from a saved snapshot. They are listed per wallet and small.
   return {
-    ...rest,
+    ...rewards,
     networks: rewards.networks.flatMap(network => {
       const list = network.rewards.filter(r => r.unclaimed !== 0 || r.pending !== 0).map(({ usdPriceSource: _s, unclaimedRaw: _u, pendingRaw: _p, ...r }) => r as typeof network.rewards[number]);
       if (!list.length && network.status === 'ok') return [];

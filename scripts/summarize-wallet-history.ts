@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { createDriveClient, driveCredentials } from '../server/google-drive.js';
 import { createHistorySummaryStore } from '../server/history-summary-store.js';
-import { HISTORY_SUMMARY_FOLDER, isSnapshotFileFor, mergeHistorySummary, summarizeSnapshot, type HistoryPoint } from '../src/history-summary.js';
+import { HISTORY_FORMULA, HISTORY_SUMMARY_FOLDER, isSnapshotFileFor, mergeHistorySummary, summarizeSnapshot, type HistoryPoint } from '../src/history-summary.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
@@ -27,7 +27,8 @@ async function main() {
     if (budget <= 0) break;
     try {
       const current = await summaries.read(address);
-      const known = new Set(current?.summary.points.map(p => p.file) ?? []);
+      // Points made with an older formula are recomputed from their snapshot, like new ones.
+      const known = new Set(current?.summary.points.filter(p => (p.formula ?? 1) >= HISTORY_FORMULA).map(p => p.file) ?? []);
       const pending = (await snapshots.listContaining(address)).filter(f => isSnapshotFileFor(address, f.name) && !known.has(f.name)).sort((a, b) => a.name.localeCompare(b.name));
       const batch = pending.slice(0, budget);
       budget -= batch.length;
