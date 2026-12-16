@@ -5,13 +5,13 @@ import { getAddress, isAddress } from 'viem';
 import { parseCookbook, updateCookbook, cookbookPositions } from '../src/cookbook.js';
 import { applyMerklApr } from '../src/merkl-rates.js';
 import type { MerklRewards, Portfolio } from '../src/types.js';
+import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 async function main() {
   const args = process.argv.slice(2);
   const wallets: string[] = args.length === 1 && args[0] === '--test-cases' ? JSON.parse(await readFile('analysis/test-cases.json', 'utf8')) : args;
   if (!wallets.length || wallets.some(w => !isAddress(w, { strict: false }) || /^0x0{40}$/i.test(w))) throw new Error('Usage: npm run refresh:cookbook -- --test-cases OR 0xWallet [0xWallet ...]');
-  const base = new URL(process.env.COOKBOOK_API_BASE_URL || 'https://defimon-api.onrender.com');
-  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) throw new Error('Use a public HTTPS DeFiMon API origin');
+  const base = await pickApiOrigin(process.env.COOKBOOK_API_BASE_URL, DEFAULT_API_ORIGINS);
   let file = parseCookbook(JSON.parse(await readFile('analysis/cookbook.json', 'utf8')));
   let failed = 0;
   for (const input of [...new Set(wallets.map(w => w.toLowerCase()))]) {

@@ -52,9 +52,9 @@ function positionAlertText(n: PositionNotification, at: string) {
     : [`Position APR: ${pct(n.positionApr)}`, `Net value: ${usd(n.netValueUsd)}`, `Monthly NPL: ${usd(n.monthlyNplUsd)}`];
   return clip([title, `Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${market}`, ...values, `Observed: ${at} (Kyiv)`].join('\n'), 3800);
 }
-/** Public API origin for alert links; the monitor passes the same URL the site uses. */
+/** Public API origin for alert links: the first (preferred) of the servers the site uses. */
 function alertApiBase() {
-  return (process.env.ALERT_API_BASE_URL || 'https://defimon-api.onrender.com').replace(/\/+$/, '');
+  return (process.env.ALERT_API_BASE_URL || 'https://defimon-api-2.onrender.com').split(',')[0].trim().replace(/\/+$/, '');
 }
 export function telegramAlertText(n: TelegramAlert) {
   const borrowApr = `Borrow APR: ${n.borrowApr != null && Number.isFinite(n.borrowApr) ? `${(n.borrowApr * 100).toFixed(2)}%` : 'Unavailable'}`;

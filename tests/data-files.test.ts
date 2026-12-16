@@ -116,14 +116,14 @@ it('records Telegram deliveries in Google Drive without touching other files', a
   expect(result.sent).toBe(2);
   expect(new Set(m.writes)).toEqual(new Set([TELEGRAM_DELIVERIES_PATH]));
   expect(m.data(TELEGRAM_DELIVERIES_PATH).deliveries.every((d: any) => d.status === 'sent')).toBe(true);
-  expect(send.mock.calls.some(([text]) => text.includes('https://defimon-api.onrender.com/api/data/utilization-alert-notifications.json'))).toBe(true);
+  expect(send.mock.calls.some(([text]) => text.includes('https://defimon-api-2.onrender.com/api/data/utilization-alert-notifications.json'))).toBe(true);
 });
 
 it('links Telegram utilization alerts to the configured API server', () => {
   const previous = process.env.ALERT_API_BASE_URL;
-  process.env.ALERT_API_BASE_URL = 'https://defimon-api-2.onrender.com/';
+  process.env.ALERT_API_BASE_URL = 'https://defimon-api-3.example/, https://defimon-api.onrender.com';
   try {
-    expect(telegramAlertText(utilization)).toContain('https://defimon-api-2.onrender.com/api/data/utilization-alert-notifications.json');
+    expect(telegramAlertText(utilization)).toContain('https://defimon-api-3.example/api/data/utilization-alert-notifications.json');
   } finally {
     if (previous === undefined) delete process.env.ALERT_API_BASE_URL; else process.env.ALERT_API_BASE_URL = previous;
   }

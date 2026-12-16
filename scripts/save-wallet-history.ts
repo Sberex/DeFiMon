@@ -7,6 +7,7 @@ import { parseWalletHistory } from '../src/wallet-history.js';
 import type { MerklRewards, Portfolio } from '../src/types.js';
 import { createWalletHistoryStore } from '../server/wallet-history-store.js';
 import { createWalletSnapshotStore } from '../server/wallet-snapshot-store.js';
+import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
  * Scheduled "Save wallet history every N hours" saves, run by the alert monitor workflow every 5 minutes.
@@ -20,8 +21,7 @@ async function main() {
   const publish = process.argv.includes('--publish');
   const token = () => publish ? process.env.GITHUB_TOKEN : undefined;
   const branch = process.env.WALLET_HISTORY_BRANCH || 'main';
-  const base = new URL(process.env.WALLET_HISTORY_API_BASE_URL || 'https://defimon-api.onrender.com');
-  if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) throw new Error('Use a public HTTPS DeFiMon API origin');
+  const base = await pickApiOrigin(process.env.WALLET_HISTORY_API_BASE_URL, DEFAULT_API_ORIGINS);
   const history = createWalletHistoryStore({ token, branch, dataFiles: publish ? undefined : null }), snapshots = createWalletSnapshotStore({ token, branch });
   const file = parseWalletHistory(JSON.parse(await readFile('analysis/wallet-history.json', 'utf8')));
   const now = Date.now();
