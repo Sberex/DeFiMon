@@ -40,6 +40,7 @@ test('History sits under Wallet Overview and shows changes, a chart and the snap
   await expect(log.locator('tbody tr')).toHaveCount(38);
   await expect(log.locator('tbody tr').filter({ hasText: 'Partial' })).toContainText('Euler · Base: not fully checked');
   await expect(log.locator('tbody tr').filter({ hasText: 'Check or Refresh' })).toHaveCount(1);
+  await expect(log.locator('tbody tr').first().locator('td').nth(5)).toHaveText('1.1000');
   await page.setViewportSize({ width: 1440, height: 1500 });
   await history.getByRole('button', { name: 'Net value', exact: true }).click();
   await history.getByRole('button', { name: '7D' }).click();
