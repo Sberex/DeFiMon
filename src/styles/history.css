@@ -43,3 +43,6 @@
 @media(max-width:400px){.history .summary-grid.history-kpis{grid-template-columns:1fr}}
 .history-log .table-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--dm-border);border-radius:var(--dm-radius-md)}.history>*{min-width:0}
 .history-standing summary{cursor:pointer}.history-standing ul{margin:8px 0 0;padding-left:20px;font-size:13px}
+/* Keep the short figure columns on one line; only Coverage wraps (the global overflow-wrap:anywhere let them shrink to one character). */
+.history-log th:not(:last-child),.history-log td:not(:last-child){white-space:nowrap;overflow-wrap:normal;width:1%}
+.history-log th:last-child,.history-log td:last-child{overflow-wrap:break-word;min-width:260px}
