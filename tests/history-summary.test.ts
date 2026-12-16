@@ -42,6 +42,13 @@ describe('History summary points', () => {
     expect(p.positions.every(x => x.monthlyNplUsd === null && x.apr === null)).toBe(true);
     expect(p.issues.join(' ')).toContain('Merkl reward rates were not saved');
   });
+  it('older snapshots borrow Merkl campaigns from the latest save that has them, labelled as an estimate', () => {
+    const { opportunities, ...lost } = structuredClone(aprRewards);
+    const live = summarizeSnapshot({ version: 3, address: aprPortfolio.address, savedAt: '2026-12-16T05:00:00.000Z', reason: 'manual', portfolio: structuredClone(aprPortfolio), rewards: structuredClone(aprRewards) }, 'live.json');
+    const p = summarizeSnapshot({ version: 2, address: aprPortfolio.address, savedAt: '2026-12-15T05:00:00.000Z', reason: 'scheduled', portfolio: structuredClone(aprPortfolio), rewards: lost }, 'old.json', opportunities);
+    expect(p.monthlyNplUsd).toBe(live.monthlyNplUsd); expect(p.apr).toBe(live.apr);
+    expect(p.issues).toContain('Merkl reward rates estimated from the latest save that has them');
+  });
   it('marks an incomplete check as partial with the reason, and never turns unknown into zero', () => {
     const broken = structuredClone(combinedExample);
     broken.protocols[0] = { ...broken.protocols[0], status: 'error', message: 'RPC timeout', positions: [] };
