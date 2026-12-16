@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { snapshotPath, type WalletSnapshotReason } from '../src/history-schedule.js';
 import type { MerklRewards, Portfolio } from '../src/types.js';
-import { compactPortfolio, compactRewards } from '../src/wallet-snapshot-compact.js';
+import { SNAPSHOT_FORMAT, compactSnapshot, serializeSnapshot } from '../src/wallet-snapshot-compact.js';
 import { createDriveClient, driveCredentials } from './google-drive.js';
 export interface WalletSnapshot {
   /** 2: compact snapshot (only positions, tokens and rewards with value); Merkl opportunities were dropped.
@@ -42,9 +42,9 @@ export function createWalletSnapshotStore(options: { root?: string; token?: () =
   return {
     async save(snapshot) {
       const file = snapshotPath(snapshot.address, snapshot.savedAt), name = file.split('/').at(-1)!;
-      const body = `${JSON.stringify({ ...snapshot, address: snapshot.address.toLowerCase(), portfolio: compactPortfolio(snapshot.portfolio), rewards: compactRewards(snapshot.rewards) }, null, 2)}\n`;
+      const body = serializeSnapshot(compactSnapshot(snapshot));
       if (drive) {
-        try { const uploaded = await drive.upload(name, body); return { file: `google-drive:${name}`, synced: true, location: 'google-drive', ...(uploaded.webViewLink ? { url: uploaded.webViewLink } : {}) }; }
+        try { const uploaded = await drive.upload(name, body, { [SNAPSHOT_FORMAT.key]: SNAPSHOT_FORMAT.value }); return { file: `google-drive:${name}`, synced: true, location: 'google-drive', ...(uploaded.webViewLink ? { url: uploaded.webViewLink } : {}) }; }
         catch (error) { console.error(`Google Drive save failed; saving to GitHub instead. ${error instanceof Error ? error.message : ''}`); }
       }
       if (!token()) {

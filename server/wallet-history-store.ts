@@ -35,7 +35,7 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
   async function save(data: WalletHistoryFile) {
     await mkdir(dirname(path), { recursive: true });
     const temp = `${path}.${process.pid}.tmp`;
-    await writeFile(temp, `${JSON.stringify(data, null, 2)}\n`); await rename(temp, path); current = data;
+    await writeFile(temp, `${JSON.stringify(data)}\n`); await rename(temp, path); current = data;
   }
   async function remote(): Promise<{ data: WalletHistoryFile; sha: string | undefined }> {
     if (drive) { const file = await drive.read('analysis/wallet-history.json'); return file ? { data: parseWalletHistory(file.data), sha: file.version } : { data: empty(), sha: undefined }; }
@@ -76,7 +76,7 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
           if (await drive.write('analysis/wallet-history.json', merged, latest.sha ?? null) === 'conflict') continue;
           await save(merged); pending = false; warning = undefined; return result(key);
         }
-        const response = await fetcher(endpoint, { method: 'PUT', headers: { ...headers(), 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ branch, message: 'Update wallet history, collateral prices and alert preferences [skip ci] [skip render]', sha: latest.sha, content: Buffer.from(`${JSON.stringify(merged, null, 2)}\n`).toString('base64') }) });
+        const response = await fetcher(endpoint, { method: 'PUT', headers: { ...headers(), 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ branch, message: 'Update wallet history, collateral prices and alert preferences [skip ci] [skip render]', sha: latest.sha, content: Buffer.from(`${JSON.stringify(merged)}\n`).toString('base64') }) });
         if ([409, 422].includes(response.status)) continue;
         if (!response.ok) throw new Error('Wallet history write unavailable.');
         await save(merged); pending = false; warning = undefined; return result(key);

@@ -39,6 +39,7 @@ on:
       - 'server/google-drive.ts'
       - 'scripts/move-wallet-history-to-drive.ts'
       - 'scripts/summarize-wallet-history.ts'
+      - 'scripts/compact-wallet-history.ts'
       - 'scripts/sync-data-files.ts'
       - 'server/data-files.ts'
 permissions:
@@ -157,6 +158,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           WALLET_HISTORY_BRANCH: main
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - name: Trim older wallet history files in Google Drive
+        # Rewrites snapshots saved before the trimmed format as compact JSON (150 per run); marked files are skipped.
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm run compact:wallet-history -- --drive --publish
+        env:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
