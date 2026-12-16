@@ -27,6 +27,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'n
 const hour = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const pct = (n: number | null) => n === null ? 'Unavailable' : `${(n * 100).toFixed(2)}%`;
 const hf = (n: number | null) => n === null ? '—' : n.toFixed(2);
+const hf4 = (n: number | null) => n === null ? '—' : n.toFixed(4);
 const compact = (n: number) => { const a = Math.abs(n), s = n < 0 ? '−' : ''; return a >= 1e6 ? `${s}$${(a / 1e6).toFixed(2)}M` : a >= 1e3 ? `${s}$${(a / 1e3).toFixed(1)}K` : `${s}$${a.toFixed(0)}`; };
 const signed = (n: number | null, f: (v: number) => string) => n === null ? null : `${n >= 0 ? '+' : '−'}${f(Math.abs(n))}`;
 const tone = (n: number | null) => n === null || n === 0 ? '' : n > 0 ? 'positive' : 'negative';
@@ -89,7 +90,7 @@ export function History({ address, demo, loading, schedule, onOpenAlerts }: { ad
       <div className="table-scroll" role="region" aria-label="Saved snapshots table" tabIndex={0}>
         <table>
           <thead><tr><th scope="col">Saved</th><th scope="col">Reason</th><th scope="col" className="numeric">Net value</th><th scope="col" className="numeric">Monthly NPL</th><th scope="col" className="numeric">APR</th><th scope="col" className="numeric">Lowest HF</th><th scope="col">Coverage</th></tr></thead>
-          <tbody>{shown.map(p => <tr key={p.file}><td>{when(p.savedAt)}</td><td>{reasonNames[p.reason] ?? p.reason}</td><td className="numeric">{usd(p.netValueUsd)}</td><td className="numeric">{usd(p.monthlyNplUsd)}</td><td className="numeric">{pct(p.apr)}</td><td className="numeric">{hf(p.lowestHealthFactor)}</td><td>{p.partial ? extraIssues(p, standing).length ? <><span className="history-badge partial">Partial · extra gap</span><small className="history-issues">{extraIssues(p, standing).join('; ')}</small></> : <span className="history-badge partial" title={p.issues.join('; ')}>Partial</span> : <span className="history-badge checked">Checked</span>}</td></tr>)}</tbody>
+          <tbody>{shown.map(p => <tr key={p.file}><td>{when(p.savedAt)}</td><td>{reasonNames[p.reason] ?? p.reason}</td><td className="numeric">{usd(p.netValueUsd)}</td><td className="numeric">{usd(p.monthlyNplUsd)}</td><td className="numeric">{pct(p.apr)}</td><td className="numeric">{hf4(p.lowestHealthFactor)}</td><td>{p.partial ? extraIssues(p, standing).length ? <><span className="history-badge partial">Partial · extra gap</span><small className="history-issues">{extraIssues(p, standing).join('; ')}</small></> : <span className="history-badge partial" title={p.issues.join('; ')}>Partial</span> : <span className="history-badge checked">Checked</span>}</td></tr>)}</tbody>
         </table>
       </div>
       {all.length > 48 && <button type="button" className="secondary" onClick={() => setShowAll(v => !v)}>{showAll ? 'Show the latest 48' : `Show all ${all.length}`}</button>}
