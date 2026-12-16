@@ -14,6 +14,8 @@ export interface WalletHistoryStore {
   saveHistorySchedule(address: string, input: HistoryScheduleInput): Promise<WalletHistoryResponse>;
   /** Records a completed snapshot without changing the user's preference. */
   recordHistorySave(address: string, savedAt: string, file: string): Promise<WalletHistoryResponse>;
+  /** Records an extra save from a person's Check wallet / Refresh, used to space those saves out. */
+  recordManualSave(address: string, savedAt: string): Promise<WalletHistoryResponse>;
 }
 export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null } = {}): WalletHistoryStore {
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
@@ -106,6 +108,11 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
     recordHistorySave: (address, savedAt, file) => serial(() => update(address, old => {
       if (!old?.historySchedule) throw new Error('No wallet history schedule is saved for this wallet.');
       const next: SavedWallet = { ...old, historySchedule: { ...old.historySchedule, lastSavedAt: savedAt, lastSavedFile: file } };
+      return mergeWalletHistory({ version: 1, wallets: [old] }, { version: 1, wallets: [next] }).wallets[0];
+    })),
+    recordManualSave: (address, savedAt) => serial(() => update(address, old => {
+      if (!old?.historySchedule) throw new Error('No wallet history schedule is saved for this wallet.');
+      const next: SavedWallet = { ...old, historySchedule: { ...old.historySchedule, lastManualSavedAt: savedAt } };
       return mergeWalletHistory({ version: 1, wallets: [old] }, { version: 1, wallets: [next] }).wallets[0];
     })),
     savePrices: (address, input) => serial(() => {

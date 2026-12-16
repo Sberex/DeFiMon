@@ -89,6 +89,7 @@ describe('history schedule API', () => {
     readWallet: vi.fn(async () => response()), recordCheck: vi.fn(async () => response()), saveAlerts: vi.fn(async () => response()), savePrices: vi.fn(async () => response()),
     saveHistorySchedule: vi.fn(async (address: string, input: { enabled: boolean; intervalHours: number }) => { const at = new Date().toISOString(); current = { address: address.toLowerCase(), lastCheckedAt: at, manualLiquidationPrices: [], historySchedule: { ...current?.historySchedule, enabled: input.enabled, intervalHours: input.intervalHours, enabledAt: input.enabled ? at : current!.historySchedule!.enabledAt, updatedAt: at } }; return response(); }),
     recordHistorySave: vi.fn(async (_address: string, savedAt: string, file: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastSavedAt: savedAt, lastSavedFile: file } }; return response(); }),
+    recordManualSave: vi.fn(async (_address: string, savedAt: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastManualSavedAt: savedAt } }; return response(); }),
   };
   beforeAll(async () => {
     const app = createApp(async address => { loads++; return { ...structuredClone(example), address }; }, async address => ({ address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] }) as any, undefined, undefined, undefined, history, undefined, undefined, undefined, undefined, undefined, undefined, { save: async s => { snapshots.push(s); return { file: snapshotPath(s.address, s.savedAt), synced: true, location: 'github' as const }; } });
@@ -118,7 +119,8 @@ describe('history schedule API', () => {
     expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all&initiator=user`)).status).toBe(200);
     await vi.waitFor(() => expect(snapshots).toHaveLength(count + 1));
     expect(snapshots.at(-1)).toMatchObject({ reason: 'manual', intervalHours: 2, source: 'loaded-wallet' });
-    expect(current!.historySchedule).toEqual(schedule);
+    await vi.waitFor(() => expect(current!.historySchedule).toEqual({ ...schedule, lastManualSavedAt: snapshots.at(-1)!.savedAt }));
+    // A refresh within the configured window (60 minutes) is not saved.
     expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all&initiator=user`)).status).toBe(200);
     await new Promise(r => setTimeout(r, 100)); expect(snapshots).toHaveLength(count + 1);
     expect((await post({ enabled: false, intervalHours: 2 })).status).toBe(200);
@@ -173,4 +175,22 @@ it('saves to Google Drive when configured and falls back to GitHub when Drive fa
   const failing = createWalletSnapshotStore({ token: () => 'secret', fetcher: github as unknown as typeof fetch, drive: { upload: async () => { throw new Error('Google sign-in failed (HTTP 400)'); } } });
   expect((await failing.save(base)).location).toBe('github'); expect(github).toHaveBeenCalledTimes(1);
   expect(parseWalletHistory({ version: 1, wallets: [{ address: wallet, lastCheckedAt: base.savedAt, manualLiquidationPrices: [], historySchedule: schedule({ lastSavedAt: base.savedAt, lastSavedFile: `google-drive:${wallet}-2026-12-14T19-00-00-000Z.json` }) }] }).wallets[0].historySchedule?.lastSavedFile).toContain('google-drive:');
+});
+
+it('spaces manual saves by the configured minutes since the last manual save', async () => {
+  const { manualSaveAllowed } = await import('../src/history-schedule');
+  const { parseAppConfig, manualSaveMinimumIntervalMinutes } = await import('../src/app-config');
+  expect(manualSaveMinimumIntervalMinutes).toBe(60);
+  const last = '2026-12-16T09:00:00.000Z', at = (m: number) => Date.parse(last) + m * 60_000;
+  expect(manualSaveAllowed(undefined, at(0), 60)).toBe(true);
+  expect(manualSaveAllowed(last, at(4), 60)).toBe(false);
+  expect(manualSaveAllowed(last, at(59.9), 60)).toBe(false);
+  expect(manualSaveAllowed(last, at(60), 60)).toBe(true);
+  const base = { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, uniswap: { capitalValuationPeriodHours: 12 }, testCases: { minimumPositions: 3 } };
+  expect(parseAppConfig(base).walletHistory.manualSaveMinimumIntervalMinutes).toBe(60);
+  expect(parseAppConfig({ ...base, walletHistory: { manualSaveMinimumIntervalMinutes: 15 } }).walletHistory.manualSaveMinimumIntervalMinutes).toBe(15);
+  for (const bad of [0, 1.5, -5, '60']) expect(() => parseAppConfig({ ...base, walletHistory: { manualSaveMinimumIntervalMinutes: bad } })).toThrow(/manualSaveMinimumIntervalMinutes/);
+  const a = schedule({ lastManualSavedAt: '2026-12-14T10:00:00.000Z' }), b = schedule({ updatedAt: '2026-12-14T11:00:00.000Z' });
+  expect(mergeHistorySchedule(a, b)?.lastManualSavedAt).toBe('2026-12-14T10:00:00.000Z');
+  expect(() => parseWalletHistory({ version: 1, wallets: [{ address: wallet, lastCheckedAt: last, manualLiquidationPrices: [], historySchedule: { ...a, lastManualSavedAt: 'soon' } }] })).toThrow();
 });

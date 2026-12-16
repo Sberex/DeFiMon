@@ -17,7 +17,8 @@ import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
 import type { HistorySummaryStore } from './history-summary-store.js';
 import { DATA_FILES, GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
-import { parseHistoryScheduleInput } from '../src/history-schedule.js';
+import { manualSaveAllowed, parseHistoryScheduleInput, type HistorySchedule } from '../src/history-schedule.js';
+import { manualSaveMinimumIntervalMinutes } from '../src/app-config.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
 import type { TestCasesStore } from './test-cases.js';
@@ -288,15 +289,19 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     loadedPortfolios.set(portfolio.address.toLowerCase(), { until: Date.now() + 30 * 60_000, portfolio });
   };
   let activeHistorySnapshots = 0;
-  const manualSnapshots = new Map<string, number>();
-  function saveManualSnapshot(portfolio: Portfolio, intervalHours: number) {
+  // Extra saves from a person's Check wallet / Refresh: at most one per wallet per
+  // config/config.json walletHistory.manualSaveMinimumIntervalMinutes (60), counted from the last manual save.
+  // The saved `lastManualSavedAt` survives restarts; this map also blocks repeats while a save is still running.
+  const manualSnapshots = new Map<string, number>(), manualWindow = manualSaveMinimumIntervalMinutes * 60_000;
+  function saveManualSnapshot(portfolio: Portfolio, schedule: HistorySchedule) {
     const key = portfolio.address.toLowerCase(), now = Date.now();
-    for (const [k, at] of manualSnapshots) if (at < now - 60_000) manualSnapshots.delete(k);
-    if (manualSnapshots.has(key)) return; // at most one extra snapshot per wallet per minute
+    for (const [k, at] of manualSnapshots) if (at <= now - manualWindow) manualSnapshots.delete(k);
+    if (manualSnapshots.has(key) || !manualSaveAllowed(schedule.lastManualSavedAt, now, manualSaveMinimumIntervalMinutes)) return;
     manualSnapshots.set(key, now);
-    void rewardsFor(getAddress(portfolio.address)).catch(() => null)
-      .then(rewards => snapshots!.save({ version: 3, address: key, savedAt: new Date(now).toISOString(), reason: 'manual', intervalHours, source: 'loaded-wallet', portfolio, rewards }))
-      .catch(() => { manualSnapshots.delete(key); });
+    const savedAt = new Date(now).toISOString(), address = getAddress(portfolio.address);
+    void rewardsFor(address).catch(() => null)
+      .then(rewards => snapshots!.save({ version: 3, address: key, savedAt, reason: 'manual', intervalHours: schedule.intervalHours, source: 'loaded-wallet', portfolio, rewards }))
+      .then(() => history?.recordManualSave(address, savedAt).catch(() => undefined), () => { manualSnapshots.delete(key); });
   }
   app.post('/api/wallet-history/:address/history-schedule', express.json({ limit: '1kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -382,7 +387,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       const saved = await historySnapshot;
       // A wallet check started by a person (Check wallet / Refresh) on a wallet with "Save wallet history" checked
       // adds an extra snapshot, without changing the hourly schedule. Scripts and scheduled saves do not send initiator=user.
-      if (network === 'all' && req.query.initiator === 'user' && snapshots && saved?.wallet?.historySchedule?.enabled) saveManualSnapshot(portfolio, saved.wallet.historySchedule.intervalHours);
+      if (network === 'all' && req.query.initiator === 'user' && snapshots && saved?.wallet?.historySchedule?.enabled) saveManualSnapshot(portfolio, saved.wallet.historySchedule);
       res.json(saved ? { ...portfolio, walletHistory: saved } : portfolio);
     }
     catch {
