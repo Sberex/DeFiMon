@@ -32,6 +32,7 @@ test('History sits under Wallet Overview and shows changes, a chart and the snap
   await expect(net.locator('small')).toContainText('+$240.00 (+20.69%)');
   await history.getByRole('button', { name: 'All' }).click();
   await expect(net.locator('small')).toContainText('+$400.00 (+40.00%)');
+  await expect(history.getByRole('region', { name: 'Lowest health factor', exact: true }).locator('strong')).toHaveText('1.1000');
   await expect(history.locator('.history-canvas .missed').first()).toHaveAttribute('d', /M.+L/);
   await expect(history.locator('.history-canvas .partial')).toHaveCount(1);
   await history.getByRole('button', { name: 'Lowest health factor' }).click();
