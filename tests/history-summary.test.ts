@@ -3,6 +3,9 @@ import type { Server } from 'node:http';
 import { createApp } from '../server/app';
 import { createHistorySummaryStore } from '../server/history-summary-store';
 import { combinedExample } from '../src/example';
+import { compactPortfolio, compactRewards } from '../src/wallet-snapshot-compact';
+import { portfolio as aprPortfolioFn, rewards as aprRewardsFn } from './fixtures/merkl-apr';
+const aprPortfolio = aprPortfolioFn(), aprRewards = aprRewardsFn();
 import { merklExample } from '../src/merkl-example';
 import { applyMerklApr } from '../src/merkl-rates';
 import { overviewProtocols } from '../src/risk-assessment';
@@ -24,6 +27,20 @@ describe('History summary points', () => {
     expect(p.apr).toBeCloseTo(totals.totalInterest!.nplUsd! * 12 / totals.netPortfolioValue!, 5);
     expect(p.positions.length).toBeGreaterThan(0);
     expect(p.positions.every(x => x.key.includes(':'))).toBe(true);
+  });
+  it('keeps Merkl APR in a saved (compact) snapshot, so NPL matches Wallet Overview', () => {
+    const live = summarizeSnapshot({ version: 3, address: aprPortfolio.address, savedAt: '2026-12-16T05:00:00.000Z', reason: 'manual', portfolio: structuredClone(aprPortfolio), rewards: structuredClone(aprRewards) }, 'live.json');
+    const saved = summarizeSnapshot({ version: 3, address: aprPortfolio.address, savedAt: '2026-12-16T05:00:00.000Z', reason: 'manual', portfolio: compactPortfolio(structuredClone(aprPortfolio)), rewards: compactRewards(structuredClone(aprRewards)) }, 'saved.json');
+    expect(aprRewards.opportunities?.length).toBeGreaterThan(0);
+    expect(saved.monthlyNplUsd).toBe(live.monthlyNplUsd);
+    expect(saved.apr).toBe(live.apr);
+  });
+  it('older snapshots saved without Merkl campaigns show NPL and APR as unavailable, not without Merkl', () => {
+    const { opportunities: _o, ...lost } = structuredClone(aprRewards);
+    const p = summarizeSnapshot({ version: 2, address: aprPortfolio.address, savedAt: '2026-12-15T05:00:00.000Z', reason: 'scheduled', portfolio: structuredClone(aprPortfolio), rewards: lost }, 'old.json');
+    expect(p.monthlyNplUsd).toBeNull(); expect(p.apr).toBeNull(); expect(p.netValueUsd).not.toBeNull();
+    expect(p.positions.every(x => x.monthlyNplUsd === null && x.apr === null)).toBe(true);
+    expect(p.issues.join(' ')).toContain('Merkl reward rates were not saved');
   });
   it('marks an incomplete check as partial with the reason, and never turns unknown into zero', () => {
     const broken = structuredClone(combinedExample);

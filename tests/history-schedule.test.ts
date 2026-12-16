@@ -72,7 +72,7 @@ it('writes one public JSON file per save through GitHub without the embedded wal
   const fetcher = vi.fn(async (_url: any, _init: any) => Response.json({}, { status: 201 }));
   const store = createWalletSnapshotStore({ token: () => 'secret', fetcher: fetcher as unknown as typeof fetch, drive: null });
   const portfolio = { ...structuredClone(example), address: wallet, walletHistory: { wallet: null } } as any;
-  const result = await store.save({ version: 2, address: wallet, savedAt: '2026-12-14T09:02:00.000Z', reason: 'scheduled', scheduledFor: '2026-12-14T09:00:00.000Z', intervalHours: 3, source: 'fresh-check', portfolio, rewards: null });
+  const result = await store.save({ version: 3, address: wallet, savedAt: '2026-12-14T09:02:00.000Z', reason: 'scheduled', scheduledFor: '2026-12-14T09:00:00.000Z', intervalHours: 3, source: 'fresh-check', portfolio, rewards: null });
   expect(result).toMatchObject({ file: 'analysis/wallet-history/0x5929d94eb4c41d91955154465a58a531ad4cf7b8-2026-12-14T09-02-00-000Z.json', synced: true, location: 'github' });
   const [url, init] = fetcher.mock.calls[0];
   expect(url).toBe(`https://api.github.com/repos/Sberex/DeFiMon/contents/${result.file}`);
@@ -160,13 +160,13 @@ it('keeps only positions, tokens and rewards with a balance (dust and unpriced i
     { chain: 'Ethereum', status: 'ok', unclaimedUsd: 1, pendingUsd: 0, rewards: [{ address: '0x3', symbol: 'USDe', decimals: 18, unclaimed: 1, pending: 0, unclaimedRaw: '1000000000000000000', pendingRaw: '0', priceUsd: 1, unclaimedUsd: 1, pendingUsd: 0 }] },
     { chain: 'Base', status: 'ok', unclaimedUsd: 0, pendingUsd: 0, rewards: [] },
   ] })!;
-  expect(r.networks.map(n => n.chain)).toEqual(['Ethereum']); expect(JSON.stringify(r)).not.toContain('unclaimedRaw'); expect(r.opportunities).toBeUndefined();
+  expect(r.networks.map(n => n.chain)).toEqual(['Ethereum']); expect(JSON.stringify(r)).not.toContain('unclaimedRaw'); expect(r.opportunities).toHaveLength(1);
 });
 
 it('saves to Google Drive when configured and falls back to GitHub when Drive fails', async () => {
   const uploads: { name: string; content: string }[] = [];
   const github = vi.fn(async (_url: any, _init: any) => Response.json({}, { status: 201 }));
-  const base = { version: 2 as const, address: wallet, savedAt: '2026-12-14T19:00:00.000Z', reason: 'scheduled' as const, intervalHours: 1, source: 'fresh-check' as const, portfolio: { ...structuredClone(example), address: wallet }, rewards: null };
+  const base = { version: 3 as const, address: wallet, savedAt: '2026-12-14T19:00:00.000Z', reason: 'scheduled' as const, intervalHours: 1, source: 'fresh-check' as const, portfolio: { ...structuredClone(example), address: wallet }, rewards: null };
   const ok = createWalletSnapshotStore({ token: () => 'secret', fetcher: github as unknown as typeof fetch, drive: { upload: async (name, content) => { uploads.push({ name, content }); return { id: 'f1', webViewLink: 'https://drive.google.com/file/d/f1/view' }; } } });
   expect(await ok.save(base)).toEqual({ file: `google-drive:${wallet}-2026-12-14T19-00-00-000Z.json`, synced: true, location: 'google-drive', url: 'https://drive.google.com/file/d/f1/view' });
   expect(JSON.parse(uploads[0].content)).toMatchObject({ reason: 'scheduled', address: wallet }); expect(github).not.toHaveBeenCalled();
