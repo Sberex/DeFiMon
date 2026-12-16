@@ -28,7 +28,7 @@ test('History sits under Wallet Overview and shows changes, a chart and the snap
   await history.getByRole('button', { name: '24H' }).click();
   const net = history.getByRole('region', { name: 'Net value', exact: true });
   await expect(net.locator('strong')).toHaveText('$1,400.00');
-  // Start of the last 24 hours (16:04 on 14 Dec) is $1,160; the partial $500 snapshot is ignored.
+  // Start of the last 24 hours (16:04 on 14 Dec) is $1,160.
   await expect(net.locator('small')).toContainText('+$240.00 (+20.69%)');
   await history.getByRole('button', { name: 'All' }).click();
   await expect(net.locator('small')).toContainText('+$400.00 (+40.00%)');

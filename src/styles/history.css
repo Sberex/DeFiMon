@@ -42,3 +42,4 @@
 @media(max-width:850px){.history-y{width:48px}.history .summary-grid.history-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:400px){.history .summary-grid.history-kpis{grid-template-columns:1fr}}
 .history-log .table-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--dm-border);border-radius:var(--dm-radius-md)}.history>*{min-width:0}
+.history-standing summary{cursor:pointer}.history-standing ul{margin:8px 0 0;padding-left:20px;font-size:13px}
