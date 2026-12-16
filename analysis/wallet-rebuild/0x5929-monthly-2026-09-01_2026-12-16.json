@@ -1,0 +1,136 @@
+{
+ "wallet": "0x5929D94eb4C41D91955154465a58a531Ad4CF7b8",
+ "chains": [
+  "ethereum",
+  "plasma",
+  "arbitrum",
+  "optimism (no positions, ~$15)"
+ ],
+ "netValueByChain": {
+  "now": {
+   "ethereum": 170278.34,
+   "plasma": 0.01,
+   "arbitrum": 17.52
+  },
+  "2026-12-01": {
+   "ethereum": 185481.24,
+   "plasma": 10016.17,
+   "arbitrum": 61486.07
+  },
+  "2026-11-01": {
+   "ethereum": 272938.75,
+   "plasma": 89316.45,
+   "arbitrum": 128.88
+  },
+  "2026-10-01": {
+   "ethereum": 303306.52,
+   "plasma": 118713.62,
+   "arbitrum": 66.02
+  },
+  "2026-09-01": {
+   "ethereum": 284372.82,
+   "plasma": 97237.68,
+   "arbitrum": 54.12
+  }
+ },
+ "inTransit": {
+  "2026-10-01": 0,
+  "2026-11-01": 0,
+  "2026-12-01": 0
+ },
+ "months": [
+  {
+   "month": "2026-09",
+   "netValueStart": 381664.62,
+   "netValueEnd": 422086.16,
+   "externalFlows": -6477.19,
+   "marketPriceChange": 48498.9,
+   "interestEarned": 27.78,
+   "interestPaid": -3469.4,
+   "savingsYield": 1671.29,
+   "rewards": 255.12,
+   "swapsAndGas": -79.7,
+   "bridgeCosts": -0.58,
+   "netIncome": -1595.49,
+   "unexplained": -4.68,
+   "aprPct": -5.13,
+   "days": 30,
+   "inTransitAtEnd": 0
+  },
+  {
+   "month": "2026-10",
+   "netValueStart": 422086.16,
+   "netValueEnd": 362384.08,
+   "externalFlows": -1948.39,
+   "marketPriceChange": -61242.59,
+   "interestEarned": 3.03,
+   "interestPaid": -3976.95,
+   "savingsYield": 1752.73,
+   "rewards": 6258.13,
+   "swapsAndGas": 202.94,
+   "bridgeCosts": -36.36,
+   "netIncome": 4203.52,
+   "unexplained": -714.62,
+   "aprPct": 11.75,
+   "days": 31,
+   "inTransitAtEnd": 0
+  },
+  {
+   "month": "2026-11",
+   "netValueStart": 362384.08,
+   "netValueEnd": 256983.48,
+   "externalFlows": -1799.71,
+   "marketPriceChange": -105922.45,
+   "interestEarned": 0.1,
+   "interestPaid": -4176.93,
+   "savingsYield": 3711.33,
+   "rewards": 2064.77,
+   "swapsAndGas": 269.94,
+   "bridgeCosts": -225.26,
+   "netIncome": 1643.95,
+   "unexplained": 677.61,
+   "aprPct": 5.53,
+   "days": 30,
+   "inTransitAtEnd": 0
+  },
+  {
+   "month": "2026-12",
+   "netValueStart": 256983.48,
+   "netValueEnd": 170295.87,
+   "externalFlows": -173.12,
+   "marketPriceChange": -87336.05,
+   "interestEarned": 0.24,
+   "interestPaid": -627.45,
+   "savingsYield": 1184.91,
+   "rewards": 233.1,
+   "swapsAndGas": 60.51,
+   "bridgeCosts": -71.42,
+   "netIncome": 779.89,
+   "unexplained": 41.67,
+   "aprPct": 7.02,
+   "days": 15.78,
+   "inTransitAtEnd": 0
+  }
+ ],
+ "bridges": {
+  "pairs": 152,
+  "byMethod": {
+   "guid": 107,
+   "amount+time": 36,
+   "transfer-leg": 9
+  },
+  "unmatchedIn": [
+   {
+    "chain": "plasma",
+    "hash": "0xabb52f2cd86b937e4263fa4e7dab4ec52a084299dba0db6e773fe154e38efdef",
+    "ts": 1792650855,
+    "usd": 574.2258061359951,
+    "tokens": {
+     "USDT0": 574.739876
+    },
+    "guid": "0x66e8306729a57a2112067adf601499d3738399fff98169f850eed499b27dd8c2",
+    "cat": "Bridge"
+   }
+  ]
+ }
+}
