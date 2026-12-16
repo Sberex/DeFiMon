@@ -148,11 +148,21 @@ test('KPI figures roll to refreshed values, then settle on the exact text; reduc
     const first = overviewProtocols(combinedExample.protocols), firstNet = networkNetValues({ ...combinedExample, protocols: first }).reduce((n, r) => n + r.netValueUsd, 0);
     await expect(primary).toHaveText(money(firstNet));
     await expect(page.locator('.institutional-kpis number-flow-react')).toHaveCount(0);
+    // Record every painted state of the Net value figure: the new value must not appear before the roll starts.
+    await page.evaluate(() => {
+        const log: string[] = [];
+        (window as unknown as { kpiLog: string[] }).kpiLog = log;
+        const note = () => { const el = document.querySelector('.summary.primary>strong'); if (!el) return; log.push(el.querySelector('number-flow-react') ? 'roll' : el.textContent ?? ''); };
+        new MutationObserver(note).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
     const rolling = page.waitForSelector('.summary.primary>strong number-flow-react', { state: 'attached' });
     await page.getByRole('button', { name: 'Refresh', exact: true }).click();
     await rolling;
     const secondNet = networkNetValues({ ...second, protocols: overviewProtocols(second.protocols) }).reduce((n, r) => n + r.netValueUsd, 0);
     await expect(primary).toHaveText(money(secondNet));
+    const log = await page.evaluate(() => (window as unknown as { kpiLog: string[] }).kpiLog);
+    expect(log.indexOf('roll')).toBeGreaterThanOrEqual(0);
+    expect(log.indexOf(money(secondNet))).toBeGreaterThan(log.indexOf('roll'));
     await expect(page.locator('.institutional-kpis number-flow-react')).toHaveCount(0);
 });
 test('reduced motion shows refreshed KPI values without the rolling animation', async ({ page }) => {
