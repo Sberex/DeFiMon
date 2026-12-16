@@ -30,6 +30,14 @@ export function positionRows(protocols: ProtocolResult[], fallback: ChainName): 
         return { key: `${protocol.id}:${chain}:${position.id}`, protocol, chain, position, suppliedUsd: finite(position.suppliedUsd) ? position.suppliedUsd : null, debtUsd: finite(position.debtUsd) ? position.debtUsd : null, netUsd, monthlyNplUsd: monthly.nplUsd, positionApr: annualizedNplApr(monthly.nplUsd, netUsd), interestPartial: monthly.nplUsd === null, risk: position.risk, healthFactor: !['fluid', 'curve-llamalend'].includes(protocol.id) && finite(position.healthFactor) ? position.healthFactor : null, borrowing: position.assets.some(a => a.borrowed > 0) || (position.debtUsd ?? 0) > 0, searchText: [protocol.name, position.label, position.id, position.marketAddress, chain, ...position.assets.flatMap(a => [a.symbol, a.address])].join(' ').toLowerCase() };
     }));
 }
+const riskWatchLevels: Risk[] = ['liquidatable', 'high', 'watch', 'unknown'];
+/** Risk watch order: most severe tier first, then lowest native health factor (rows without one last), then largest debt. */
+export function riskWatchRows(rows: PositionRow[]) {
+    return rows.filter(r => riskWatchLevels.includes(r.risk)).sort((a, b) => riskOrder[b.risk] - riskOrder[a.risk]
+        || (a.healthFactor ?? Infinity) - (b.healthFactor ?? Infinity)
+        || (b.debtUsd ?? 0) - (a.debtUsd ?? 0)
+        || a.key.localeCompare(b.key));
+}
 export interface RowFilters {
     networks: string[];
     protocols: string[];
