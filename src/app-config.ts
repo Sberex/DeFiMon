@@ -27,7 +27,18 @@ function parseRiskLevels(value: unknown): RiskLevelsConfig {
   return { standard: bands('standard'), pegged: bands('pegged') };
 }
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig } {
+/** Minutes between extra wallet history saves from a person's Check wallet / Refresh (scheduled saves are not limited by this). */
+export const defaultManualSaveMinimumIntervalMinutes = 60;
+function parseWalletHistoryConfig(value: unknown): { manualSaveMinimumIntervalMinutes: number } {
+  const minutes = (value as { walletHistory?: { manualSaveMinimumIntervalMinutes?: unknown } } | null)?.walletHistory?.manualSaveMinimumIntervalMinutes;
+  if (minutes === undefined) return { manualSaveMinimumIntervalMinutes: defaultManualSaveMinimumIntervalMinutes };
+  if (typeof minutes !== 'number' || !Number.isSafeInteger(minutes) || minutes < 1 || minutes > 43_200) {
+    throw new Error('config/config.json: walletHistory.manualSaveMinimumIntervalMinutes must be a whole number of minutes from 1 to 43200.');
+  }
+  return { manualSaveMinimumIntervalMinutes: minutes };
+}
+
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
@@ -41,7 +52,7 @@ export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; unis
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions }, riskLevels: parseRiskLevels(value) };
+  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), walletHistory: parseWalletHistoryConfig(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -58,3 +69,6 @@ export const testCasesMinimumPositions = appConfig.testCases.minimumPositions;
 export const qualifiesForTestCases = (positionCount: number): boolean => positionCount >= testCasesMinimumPositions;
 
 export const riskLevelBands = appConfig.riskLevels;
+
+/** Extra history saves from Check wallet / Refresh: at most one per this many minutes per wallet. */
+export const manualSaveMinimumIntervalMinutes = appConfig.walletHistory.manualSaveMinimumIntervalMinutes;

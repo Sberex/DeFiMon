@@ -17,6 +17,8 @@ export interface HistorySchedule {
   /** Latest successful snapshot, written by the server or the scheduler. */
   lastSavedAt?: string;
   lastSavedFile?: string;
+  /** Latest extra save from a person's Check wallet / Refresh (`reason: manual`). Kept apart from `lastSavedAt` so it never skips a scheduled slot. */
+  lastManualSavedAt?: string;
 }
 export interface HistoryScheduleInput { enabled: boolean; intervalHours: number }
 /** `manual`: an extra save when a person checks or refreshes a wallet that has scheduled saves on. */
@@ -37,18 +39,29 @@ export function parseHistorySchedule(value: unknown): HistorySchedule {
   const fail = () => { throw new Error('Wallet history schedule is invalid.'); };
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();
   const v = value as Record<string, unknown>;
-  if (!Object.keys(v).every(k => ['enabled', 'intervalHours', 'enabledAt', 'updatedAt', 'lastSavedAt', 'lastSavedFile'].includes(k))) return fail();
+  if (!Object.keys(v).every(k => ['enabled', 'intervalHours', 'enabledAt', 'updatedAt', 'lastSavedAt', 'lastSavedFile', 'lastManualSavedAt'].includes(k))) return fail();
   if (typeof v.enabled !== 'boolean' || !validInterval(v.intervalHours) || !iso(v.enabledAt) || !iso(v.updatedAt)) return fail();
   if (v.lastSavedAt !== undefined && !iso(v.lastSavedAt)) return fail();
   if (v.lastSavedFile !== undefined && (typeof v.lastSavedFile !== 'string' || !snapshotFile.test(v.lastSavedFile))) return fail();
-  return { enabled: v.enabled, intervalHours: v.intervalHours, enabledAt: v.enabledAt, updatedAt: v.updatedAt, ...(v.lastSavedAt ? { lastSavedAt: v.lastSavedAt, ...(v.lastSavedFile ? { lastSavedFile: v.lastSavedFile as string } : {}) } : {}) };
+  if (v.lastManualSavedAt !== undefined && !iso(v.lastManualSavedAt)) return fail();
+  return { enabled: v.enabled, intervalHours: v.intervalHours, enabledAt: v.enabledAt, updatedAt: v.updatedAt, ...(v.lastSavedAt ? { lastSavedAt: v.lastSavedAt, ...(v.lastSavedFile ? { lastSavedFile: v.lastSavedFile as string } : {}) } : {}), ...(v.lastManualSavedAt ? { lastManualSavedAt: v.lastManualSavedAt } : {}) };
 }
 /** The newer user preference wins; the latest save is kept independently, so scheduler writes never undo a user change. */
 export function mergeHistorySchedule(a: HistorySchedule | undefined, b: HistorySchedule | undefined): HistorySchedule | undefined {
   if (!a || !b) return a ?? b;
   const preference = b.updatedAt >= a.updatedAt ? b : a;
   const saved = (b.lastSavedAt ?? '') >= (a.lastSavedAt ?? '') ? b : a;
-  return { enabled: preference.enabled, intervalHours: preference.intervalHours, enabledAt: preference.enabledAt, updatedAt: preference.updatedAt, ...(saved.lastSavedAt ? { lastSavedAt: saved.lastSavedAt, ...(saved.lastSavedFile ? { lastSavedFile: saved.lastSavedFile } : {}) } : {}) };
+  const manual = (b.lastManualSavedAt ?? '') >= (a.lastManualSavedAt ?? '') ? b : a;
+  return { enabled: preference.enabled, intervalHours: preference.intervalHours, enabledAt: preference.enabledAt, updatedAt: preference.updatedAt, ...(saved.lastSavedAt ? { lastSavedAt: saved.lastSavedAt, ...(saved.lastSavedFile ? { lastSavedFile: saved.lastSavedFile } : {}) } : {}), ...(manual.lastManualSavedAt ? { lastManualSavedAt: manual.lastManualSavedAt } : {}) };
+}
+/**
+ * Extra saves from a person's Check wallet / Refresh are kept at most once per `minimumIntervalMinutes`
+ * (config/config.json `walletHistory.manualSaveMinimumIntervalMinutes`), counted from the last manual save.
+ */
+export function manualSaveAllowed(lastManualSavedAt: string | undefined, now: number, minimumIntervalMinutes: number): boolean {
+  if (!lastManualSavedAt) return true;
+  const last = Date.parse(lastManualSavedAt);
+  return !Number.isFinite(last) || now - last >= minimumIntervalMinutes * 60_000;
 }
 /** The first automatic save: the next full hour after the box was checked. */
 export function firstScheduledSave(enabledAt: string): number { return Math.floor(Date.parse(enabledAt) / HOUR) * HOUR + HOUR; }

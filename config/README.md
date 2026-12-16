@@ -239,3 +239,15 @@ The BTCB, BTC.b, FBTC and SolvBTC groups add 14 verified deployments on supporte
 ## Chainlink reporting-price sources
 
 `_priceOracles` inside an asset group contains its verified Chainlink USD feeds and any required quote-feed conversions. These differ from `_intrinsicOracles`, which measure savings-token share-rate growth. Ethereum price feeds have strict priority for all configured chain addresses; other chains are used only when the asset has no Ethereum feed. A failed or stale configured price remains unknown. See [Chainlink USD valuation](../docs/chainlink-usd-valuation.md) for schema, source audits, selection, freshness and calculation rules.
+
+## Wallet history: manual save spacing
+
+```json
+{
+  "walletHistory": {
+    "manualSaveMinimumIntervalMinutes": 60
+  }
+}
+```
+
+When "Save wallet history" is on, a person's own **Check wallet** / **Refresh** adds an extra history file (`reason: "manual"`). That extra file is saved only when at least this many minutes have passed since the wallet's last manual save; earlier refreshes still show fresh numbers but are not saved. Scheduled saves are not affected. Whole minutes from 1 to 43200; 60 when the key is missing. Restart (redeploy) the server after a change.

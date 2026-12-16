@@ -20,5 +20,8 @@
       "highBelow": 1.01,
       "watchBelow": 1.03
     }
+  },
+  "walletHistory": {
+    "manualSaveMinimumIntervalMinutes": 60
   }
 }
