@@ -65,7 +65,10 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     }
     const hashes = [...new Set(found.map(l => l.transactionHash))];
     log(`${network}: ${hashes.length} transactions`);
-    const txs = await loadTransactions(logs, network, hashes, options.cacheDir ? `${options.cacheDir}/${network}` : undefined);
+    // Receipts from the logs provider; a provider that cannot serve one (arb1 fails to decode some old receipts) falls
+    // back to the archive provider.
+    const receipts: Rpc = { url: logs.url, call: async <T,>(method: string, params: unknown[]) => { try { return await logs.call<T>(method, params); } catch { return archive.call<T>(method, params); } } } as Rpc;
+    const txs = await loadTransactions(receipts, network, hashes, options.cacheDir ? `${options.cacheDir}/${network}` : undefined);
     // Spam: tokens moved to or from the wallet that are neither known nor priced, and look-alike tokens (server/spam-tokens.ts).
     const moved = new Set<string>();
     for (const t of txs) for (const l of t.receipt.logs) if (l.topics[0] === TRANSFER && l.topics.length === 3 && [l.topics[1], l.topics[2]].some(x => x?.toLowerCase().endsWith(wallet.slice(2)))) moved.add(l.address);

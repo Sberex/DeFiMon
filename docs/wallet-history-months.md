@@ -72,7 +72,9 @@ paid + savings yield).
 ## Known limits
 
 - Fluid smart (DEX) vaults move with pool trades; their value at month starts comes from events only until an
-  on-chain read at each month start is added.
-- Merkl reward APR per position is not attached yet (Rates by position shows rewards as unavailable).
+  on-chain read at each month start is added (for 0x5929…F7b8 this leaves about ±$700 unexplained in Oct and Nov).
+- wstETH is valued with Lido's `stEthPerToken` on Ethereum on every network.
+- Merkl reward APR per position comes from the campaigns saved with the latest snapshot, so it is shown for the latest
+  month only (earlier months show “—”; rewards claimed then still count under Rewards).
 - Positions in protocols the engine does not replay (Spark, Euler, Pendle, Uniswap liquidity) are listed as not
   rebuilt.

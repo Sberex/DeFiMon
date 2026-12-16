@@ -74,3 +74,4 @@
 .months-filters span{color:var(--dm-muted)}
 .months-method p{margin:8px 0 0;font-size:13px}
 @media (max-width:640px){.months-bar{grid-template-columns:96px 1fr 90px}}
+.history-log table.months-rates{font-size:12px}.months-rates th,.months-rates td{padding:8px 8px}
