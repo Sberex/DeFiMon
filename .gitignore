@@ -10,3 +10,4 @@ test-results/
 __pycache__/
 
 analysis/*.tmp
+.tx-cache/

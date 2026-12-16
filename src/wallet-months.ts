@@ -1,0 +1,55 @@
+import type { NetworkId } from './types';
+/**
+ * History "Months" report: the wallet rebuilt from its transactions (server/tx-history). Written to Google Drive by the
+ * monitor workflow (scripts/rebuild-wallet-history.ts) and read by the History page through
+ * GET /api/wallet-history/:address/months. All money in USD. "Unknown is never zero": missing values are null.
+ */
+export const WALLET_MONTHS_VERSION = 1;
+export const WALLET_MONTHS_FOLDER = 'DeFiMon wallet history months';
+export const walletMonthsName = (address: string) => `${address.toLowerCase()}-months.json`;
+export const walletLedgerName = (address: string) => `${address.toLowerCase()}-ledger.json`;
+export interface MonthIncome { interestEarned: number; interestPaid: number; savingsYield: number; rewards: number; swapsAndGas: number; bridgeCosts: number; total: number }
+export interface MonthRow {
+  month: string; days: number; partial: boolean; netValueStart: number; netValueEnd: number;
+  moneyInOut: number; market: number; income: MonthIncome; unexplained: number; aprPct: number | null;
+  /** Forecast on the 1st (balances × that day's rates, no rewards), for the days in the row. */
+  expected: number | null;
+  /** Earned from rates only (interest earned + paid + savings yield): the like-for-like figure for `expected`. */
+  earnedFromRates: number;
+  counts: Record<string, number>; liquidations: number;
+}
+export interface HoldingRow { network: NetworkId; location: string; label: string; token: string; symbol: string; amounts: (number | null)[]; usd: (number | null)[] }
+export interface PositionRateRow {
+  month: string; network: NetworkId; location: string; label: string; kind: string;
+  suppliedUsd: number; borrowedUsd: number; supplyApr: number | null; borrowApr: number | null; rewardsApr: number | null;
+  margin: number | null; netApr: number | null; netUsd: number;
+  /** Present when a rewards APR applies: the same figures without the rewards. */
+  excludingRewards?: { margin: number | null; netApr: number | null; netUsd: number };
+  assets: { symbol: string; side: 'supply' | 'borrow'; usd: number; apr: number }[];
+}
+export interface WalletMonthsReport {
+  version: typeof WALLET_MONTHS_VERSION; address: string; generatedAt: string; from: string; to: string;
+  anchor: { savedAt: string; file: string | null };
+  networks: NetworkId[];
+  /** Times (ISO) of the columns in `netValueByChain` and `holdings`: each month start, then the anchor. */
+  columns: string[];
+  netValueByChain: { network: NetworkId; values: number[]; other: number[] }[];
+  months: MonthRow[];
+  holdings: HoldingRow[];
+  positionRates: PositionRateRow[];
+  transactions: { total: number; byCategory: Record<string, number>; spamRemoved: number; byNetwork: Record<string, number> };
+  bridges: { pairs: number; byMethod: Record<string, number>; costUsd: number; unmatched: { network: NetworkId; hash: string; time: string; valueUsd: number }[] };
+  coverage: {
+    notRebuilt: { network: NetworkId; id: string; label: string; netUsd: number | null }[];
+    priceGaps: { token: string; from: string; to: string; filledWith: string }[];
+    rateSources: Record<string, string>; unmodeledRates: string[]; unpricedTokens: string[];
+    nativeCheck: Record<string, number>; notes: string[];
+  };
+}
+export interface LedgerFileRow { time: string; network: NetworkId; hash: string; category: string; valueUsd: number; changes: string; notes: string }
+export interface WalletLedgerFile { version: 1; address: string; generatedAt: string; rows: LedgerFileRow[] }
+export function parseWalletMonths(value: unknown): WalletMonthsReport {
+  const v = value as WalletMonthsReport;
+  if (!v || typeof v !== 'object' || v.version !== WALLET_MONTHS_VERSION || typeof v.address !== 'string' || !Array.isArray(v.months) || !Array.isArray(v.columns)) throw new Error('Not a wallet months report.');
+  return v;
+}

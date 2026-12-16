@@ -1,0 +1,52 @@
+name: Rebuild wallet history from transactions
+# History → Months: for every wallet with the history box checked, read its transactions since the 1st of the month
+# three months back, rebuild positions and Net value at each month start, and save "<wallet>-months.json" and
+# "<wallet>-ledger.json" to the Google Drive folder "DeFiMon wallet history months" (scripts/rebuild-wallet-history.ts).
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+    inputs:
+      wallet:
+        description: One wallet only (leave empty for every wallet with the history box checked)
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: wallet-history-rebuild
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Keep transaction receipts between runs
+        uses: actions/cache@v4
+        with:
+          path: .tx-cache
+          key: tx-cache-${{ github.run_id }}
+          restore-keys: tx-cache-
+      - name: Read data files from Google Drive
+        # Writes the Drive copy of analysis/wallet-history.json into this checkout (read only: no --publish).
+        run: npm run sync:data-files
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - name: Rebuild and save to Google Drive
+        run: npm run rebuild:wallet-history -- --publish --cache .tx-cache ${WALLET:+--wallet "$WALLET"}
+        env:
+          WALLET: ${{ inputs.wallet }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}

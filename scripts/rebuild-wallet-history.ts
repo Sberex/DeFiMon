@@ -1,0 +1,60 @@
+import 'dotenv/config';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
+import { createDriveClient, driveCredentials } from '../server/google-drive.js';
+import { defaultFrom, rebuildWalletHistory } from '../server/tx-history/engine.js';
+import { txHistoryNetworks } from '../server/tx-history/chains.js';
+import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName } from '../src/wallet-months.js';
+import { parseWalletHistory } from '../src/wallet-history.js';
+import { isSnapshotFileFor } from '../src/history-summary.js';
+import type { MerklRewards, NetworkId, Portfolio } from '../src/types.js';
+if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
+/**
+ * Rebuilds wallet history from transactions (History → Months). For every wallet with the history box checked
+ * (analysis/wallet-history.json historySchedule.enabled), or the one given with --wallet, it starts from the newest
+ * saved snapshot in Google Drive (or --anchor <file>), reads every transaction since the 1st of the month three months
+ * back, and writes "<wallet>-months.json" and "<wallet>-ledger.json" to the Drive folder "DeFiMon wallet history months"
+ * (with --publish) or to --out.
+ * Usage: npm run rebuild:wallet-history -- [--wallet 0x…] [--anchor snapshot.json] [--networks ethereum,plasma] [--out dir] [--cache dir] [--publish]
+ */
+const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
+async function main() {
+  const publish = process.argv.includes('--publish'), out = arg('out'), cache = arg('cache');
+  const networks = (arg('networks')?.split(',') ?? txHistoryNetworks.filter(n => n !== 'base')) as NetworkId[];
+  const credentials = driveCredentials(), drive = credentials ? createDriveClient(credentials) : null;
+  const months = credentials ? createDriveClient(credentials, fetch, WALLET_MONTHS_FOLDER) : null;
+  let wallets: string[];
+  if (arg('wallet')) wallets = [arg('wallet')!.toLowerCase()];
+  else wallets = parseWalletHistory(JSON.parse(await readFile('analysis/wallet-history.json', 'utf8'))).wallets.filter(w => w.historySchedule?.enabled).map(w => w.address.toLowerCase());
+  let failed = 0;
+  for (const address of wallets) {
+    try {
+      let snapshot: { savedAt: string; portfolio: Portfolio; rewards?: MerklRewards | null }, file: string | null = null;
+      if (arg('anchor')) { const raw = JSON.parse(await readFile(arg('anchor')!, 'utf8')); snapshot = raw.portfolio ? raw : { savedAt: raw.updatedAt, portfolio: raw }; file = arg('anchor')!; }
+      else {
+        if (!drive) throw new Error('Google Drive secrets are not configured, and no --anchor file was given.');
+        const files = (await drive.listContaining(address)).filter(f => isSnapshotFileFor(address, f.name)).sort((a, b) => b.name.localeCompare(a.name));
+        if (!files[0]) throw new Error('no saved snapshot to start from');
+        snapshot = JSON.parse(await drive.download(files[0].id)); file = `google-drive:${files[0].name}`;
+      }
+      const anchorTime = Math.floor(Date.parse(snapshot.portfolio.updatedAt ?? snapshot.savedAt) / 1000);
+      const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : defaultFrom(anchorTime);
+      console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
+      const started = Date.now();
+      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, log: m => console.log(`  ${m}`) });
+      const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
+      for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);
+      console.log(`  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);
+      if (out) { await mkdir(out, { recursive: true }); await writeFile(`${out}/${walletMonthsName(address)}`, `${JSON.stringify(report)}\n`); await writeFile(`${out}/${walletLedgerName(address)}`, `${JSON.stringify(ledgerFile)}\n`); }
+      if (publish && months) {
+        for (const [name, body] of [[walletMonthsName(address), report], [walletLedgerName(address), ledgerFile]] as const) {
+          const existing = await months.find(name), text = `${JSON.stringify(body)}\n`;
+          if (existing) await months.update(existing.id, text); else await months.upload(name, text);
+        }
+        console.log(`  saved to Google Drive folder "${WALLET_MONTHS_FOLDER}"`);
+      }
+    } catch (error) { failed++; console.error(`${address}: history not rebuilt (${error instanceof Error ? error.message : "error"})`); if (process.env.DEBUG) console.error(error); }
+  }
+  if (failed) process.exitCode = 1;
+}
+main().catch(error => { console.error(`Rebuild failed: ${error instanceof Error ? error.message : 'error'}`); process.exitCode = 1; });

@@ -1,0 +1,33 @@
+import type { NetworkId } from '../../src/types.js';
+/** One log as returned by eth_getLogs / receipts (hex strings, lower-case addresses). */
+export interface RawLog { address: string; topics: string[]; data: string; logIndex: string; transactionHash: string; blockNumber: string }
+export interface RawTx { hash: string; from: string; to: string | null; value: string; input: string; transactionIndex: string; blockNumber: string; gasPrice?: string }
+export interface RawReceipt { transactionHash: string; status: string; gasUsed: string; effectiveGasPrice?: string; logs: RawLog[]; blockNumber: string; transactionIndex: string; from: string; to: string | null }
+/** Everything the engine needs to read one transaction of the wallet. */
+export interface ChainTx { network: NetworkId; hash: string; block: number; index: number; timestamp: number; tx: RawTx; receipt: RawReceipt }
+/**
+ * Where a holding sits. `wallet` is the wallet itself; every other location is one isolated position
+ * (Aave pool, Aave v4 Spoke, Compound market, Morpho market, Fluid NFT, a pending redemption…).
+ * `id` matches the Wallet Overview position id where one exists, so the rebuild can start from a snapshot.
+ */
+export interface Location { id: string; label: string; protocol: string; kind: 'wallet' | 'lending' | 'smart-vault' | 'redemption' | 'pending' }
+/** Holding key: `${network}|${locationId}|${token}` (token = lower-case address or "native"). */
+export type HoldingKey = string;
+export const holdingKey = (network: NetworkId, location: string, token: string): HoldingKey => `${network}|${location}|${token}`;
+export const splitKey = (key: HoldingKey) => { const [network, location, token] = key.split('|') as [NetworkId, string, string]; return { network, location, token }; };
+export type TxCategory = 'Failed' | 'Bridge' | 'Position' | 'Reward' | 'Swap' | 'Transfer out' | 'Transfer in' | 'Spam' | 'Gas only';
+/** Rate observed in a transaction's logs, used for interest between transactions. APR as a fraction. */
+export interface RateObservation { location: string; token: string; side: 'supply' | 'borrow'; apr: number }
+export interface InterpretedTx {
+  network: NetworkId; hash: string; block: number; index: number; timestamp: number; category: TxCategory;
+  /** Signed amount changes in token units: positive = more supplied / held, negative = more debt / less held. */
+  deltas: Map<HoldingKey, number>;
+  rates: RateObservation[];
+  /** Location ids of positions that this transaction opened (e.g. a Fluid NFT minted to the wallet). */
+  opened: string[];
+  notes: string[];
+  /** LayerZero OFT guid when the transaction sent or received an OFT bridge message. */
+  bridgeGuid?: string;
+  spam?: string;
+}
+export interface TokenInfo { address: string; symbol: string; decimals: number; name?: string }

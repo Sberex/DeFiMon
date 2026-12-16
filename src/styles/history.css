@@ -51,3 +51,26 @@
 .history-coverage-pop strong{display:block;font-size:12px;margin:0 0 4px}
 .history-coverage-pop ul{margin:0 0 8px;padding-left:16px;color:var(--dm-muted)}.history-coverage-pop ul:last-child{margin-bottom:0}
 .history-coverage-pop p{margin:0;color:var(--dm-muted)}
+.history-views{margin-bottom:12px}
+.months{display:flex;flex-direction:column;gap:20px}
+.months-coverage{background:var(--dm-surface);border:1px solid var(--dm-border);border-radius:var(--dm-radius-lg);padding:14px 20px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.months-coverage p{margin:0;color:var(--dm-muted);font-size:12px}
+.months-sub{display:block;font-size:11px;color:var(--dm-muted);font-weight:400}
+.months-hash{font-family:var(--dm-mono,monospace);word-break:break-all}
+.history-log tfoot th,.history-log tfoot td{font-weight:700;border-top:2px solid var(--dm-border)}
+.history-log td.positive,.months strong.positive{color:var(--dm-positive)}.history-log td.negative,.months strong.negative{color:var(--dm-negative)}
+.months-group th,.months-group td{background:var(--dm-surface-alt);font-weight:700}
+.months-token th{padding-left:28px;font-weight:400}
+.months-position th{font-weight:600}
+.link-button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.link-button::before{content:'▸ ';color:var(--dm-muted)}.link-button[aria-expanded="true"]::before{content:'▾ '}
+.months-waterfall{display:flex;flex-direction:column;gap:8px}
+.months-bar{display:grid;grid-template-columns:140px 1fr 120px;gap:12px;align-items:center;font-size:13px}
+.months-bar strong{text-align:right;font-variant-numeric:tabular-nums}
+.months-track{position:relative;height:22px;background:var(--dm-surface-alt);border-radius:var(--dm-radius-sm)}
+.months-track i{position:absolute;top:3px;bottom:3px;border-radius:3px}
+.months-track i.total{background:var(--dm-navy)}.months-track i.up{background:var(--dm-positive)}.months-track i.down{background:var(--dm-negative)}
+.months-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px}
+.months-filters span{color:var(--dm-muted)}
+.months-method p{margin:8px 0 0;font-size:13px}
+@media (max-width:640px){.months-bar{grid-template-columns:96px 1fr 90px}}
