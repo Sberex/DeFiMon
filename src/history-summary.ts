@@ -1,4 +1,4 @@
-import type { MerklRewards, Portfolio, Risk } from './types';
+import type { MerklOpportunity, MerklRewards, Portfolio, Risk } from './types';
 import type { WalletSnapshotReason } from './history-schedule';
 import { applyMerklApr } from './merkl-rates';
 import { overviewProtocols } from './risk-assessment';
@@ -30,7 +30,9 @@ export interface HistoryPositionPoint {
   risk: Risk;
 }
 /** Bump when the summary arithmetic changes: the monitor then recomputes older points from their snapshots. */
-export const HISTORY_FORMULA = 2;
+export const HISTORY_FORMULA = 3;
+export const MERKL_LOST_ISSUE = 'Merkl reward rates were not saved with this snapshot, so Monthly NPL and APR are unavailable';
+export const MERKL_ESTIMATED_ISSUE = 'Merkl reward rates estimated from the latest save that has them';
 export interface HistoryPoint {
   /** HISTORY_FORMULA used for this point; missing = 1. */
   formula?: number;
@@ -56,10 +58,18 @@ export interface SnapshotInput { version?: number; address: string; savedAt: str
 const round = (n: number | null, digits: number) => n === null || !Number.isFinite(n) ? null : Number(n.toFixed(digits));
 const usd = (n: number | null) => round(n, 2);
 
-export function summarizeSnapshot(snapshot: SnapshotInput, file: string): HistoryPoint {
-  const full = applyMerklApr(snapshot.portfolio, snapshot.rewards).portfolio;
+/**
+ * `merklReference`: the Merkl campaigns of the wallet's latest snapshot that saved them. Snapshots saved before
+ * 16 Dec 2026 (version 2) dropped their own campaigns; with a reference their Monthly NPL and APR are estimated
+ * with those campaigns (labelled), otherwise they stay Unavailable.
+ */
+export function summarizeSnapshot(snapshot: SnapshotInput, file: string, merklReference?: MerklOpportunity[] | null): HistoryPoint {
+  const lost = (snapshot.version ?? 2) < 3 && !!snapshot.rewards && !snapshot.rewards.opportunities;
+  const estimated = lost && !!merklReference;
+  const rewards = estimated ? { ...snapshot.rewards!, opportunities: merklReference! } : snapshot.rewards;
+  const full = applyMerklApr(snapshot.portfolio, rewards).portfolio;
   const data: Portfolio = { ...full, protocols: overviewProtocols(full.protocols) };
-  const t = portfolioTotals(data, snapshot.rewards);
+  const t = portfolioTotals(data, rewards);
   const knownBalances = t.hasKnownTotals && (t.pricedPositions.length > 0 || !t.missingValuations);
   const rows = positionRows(data.protocols, networkNames[portfolioNetwork(data.chain)]);
   const issues: string[] = [];
@@ -76,8 +86,9 @@ export function summarizeSnapshot(snapshot: SnapshotInput, file: string): Histor
   if (t.totalInterest?.nplUsd === null) issues.push('Monthly NPL unavailable');
   // Snapshots saved before 16 Dec 2026 (version 2) dropped the Merkl reward campaigns, so their Merkl APR, and with it
   // Monthly NPL and APR, cannot be recomputed. Unknown is never zero: those figures are Unavailable, not shown without Merkl.
-  const merklLost = (snapshot.version ?? 2) < 3 && !!snapshot.rewards && !snapshot.rewards.opportunities;
-  if (merklLost) issues.push('Merkl reward rates were not saved with this snapshot, so Monthly NPL and APR are unavailable');
+  const merklLost = lost && !estimated;
+  if (merklLost) issues.push(MERKL_LOST_ISSUE);
+  if (estimated) issues.push(MERKL_ESTIMATED_ISSUE);
   const healthFactors = rows.filter(r => r.borrowing && r.healthFactor !== null).map(r => r.healthFactor!);
   return {
     formula: HISTORY_FORMULA, file, savedAt: snapshot.savedAt, reason: snapshot.reason,

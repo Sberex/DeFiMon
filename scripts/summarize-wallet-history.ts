@@ -3,8 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { createDriveClient, driveCredentials } from '../server/google-drive.js';
 import { createHistorySummaryStore } from '../server/history-summary-store.js';
-import { HISTORY_FORMULA, HISTORY_SUMMARY_FOLDER, isSnapshotFileFor, mergeHistorySummary, summarizeSnapshot, type HistoryPoint } from '../src/history-summary.js';
+import { HISTORY_FORMULA, HISTORY_SUMMARY_FOLDER, MERKL_LOST_ISSUE, isSnapshotFileFor, mergeHistorySummary, summarizeSnapshot, type HistoryPoint } from '../src/history-summary.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
+import type { MerklOpportunity } from '../src/types.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
  * Keeps the History page's per-wallet summaries up to date. For every wallet with saved history, lists its
@@ -28,8 +29,20 @@ async function main() {
     try {
       const current = await summaries.read(address);
       // Points made with an older formula are recomputed from their snapshot, like new ones.
-      const known = new Set(current?.summary.points.filter(p => (p.formula ?? 1) >= HISTORY_FORMULA).map(p => p.file) ?? []);
-      const pending = (await snapshots.listContaining(address)).filter(f => isSnapshotFileFor(address, f.name) && !known.has(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+      const files = (await snapshots.listContaining(address)).filter(f => isSnapshotFileFor(address, f.name)).sort((a, b) => a.name.localeCompare(b.name));
+      // Older snapshots without Merkl campaigns borrow them from the newest snapshot that saved them (at most 3 tries).
+      let reference: MerklOpportunity[] | null = null;
+      const saved = new Map((current?.summary.points ?? []).map(p => [p.file, p]));
+      const needsWork = files.some(f => { const p = saved.get(f.name); return !p || (p.formula ?? 1) < HISTORY_FORMULA || p.issues.includes(MERKL_LOST_ISSUE); });
+      if (!needsWork) { console.log(`${address}: ${saved.size} summarized, nothing new`); continue; }
+      for (const f of [...files].reverse().slice(0, 3)) {
+        if (budget <= 0) break;
+        budget--;
+        const s = JSON.parse(await snapshots.download(f.id).catch(() => 'null'));
+        if (s?.rewards?.opportunities) { reference = s.rewards.opportunities; break; }
+      }
+      const known = new Set(current?.summary.points.filter(p => (p.formula ?? 1) >= HISTORY_FORMULA && !(reference && p.issues.includes(MERKL_LOST_ISSUE))).map(p => p.file) ?? []);
+      const pending = files.filter(f => !known.has(f.name));
       const batch = pending.slice(0, budget);
       budget -= batch.length;
       const points: HistoryPoint[] = [];
@@ -37,7 +50,7 @@ async function main() {
         try {
           const snapshot = JSON.parse(await snapshots.download(f.id));
           if (snapshot?.address?.toLowerCase() !== address || !snapshot.portfolio) throw new Error('not a snapshot of this wallet');
-          points.push(summarizeSnapshot(snapshot, f.name));
+          points.push(summarizeSnapshot(snapshot, f.name, reference));
         } catch (error) { failed++; console.error(`${f.name}: not summarized (${error instanceof Error ? error.message : 'error'})`); }
       }
       console.log(`${address}: ${known.size} summarized, ${points.length} new, ${pending.length - batch.length} left for later runs`);
