@@ -114,7 +114,19 @@ export const isSnapshotFileFor = (address: string, name: string) => new RegExp(`
 export type HistoryMetric = 'netValueUsd' | 'monthlyNplUsd' | 'apr' | 'suppliedUsd' | 'lowestHealthFactor';
 export interface MetricChange { now: number | null; start: number | null; change: number | null; low: HistoryPoint | null; high: HistoryPoint | null; lowValue: number | null; highValue: number | null }
 /** Points usable for charts and changes: complete snapshots only. */
-export const chartPoints = (points: HistoryPoint[]) => points.filter(p => !p.partial);
+/**
+ * Standing gaps: coverage issues present in more than half of the snapshots in view (for example a network whose
+ * wallet tokens are never fully discovered). They leave out the same thing every time, so snapshots that have only
+ * these gaps still compare fairly with each other and are charted. A snapshot with any other issue (a one-off
+ * failed read) would show a false drop or jump, so it is listed but left out of the lines and the changes.
+ */
+export function standingIssues(points: HistoryPoint[]): Set<string> {
+  const counts = new Map<string, number>();
+  for (const p of points) for (const issue of new Set(p.issues)) counts.set(issue, (counts.get(issue) ?? 0) + 1);
+  return new Set([...counts].filter(([, n]) => n * 2 > points.length).map(([issue]) => issue));
+}
+/** Points usable for charts and changes: complete snapshots, or ones whose only gaps are the standing ones. */
+export const chartPoints = (points: HistoryPoint[], standing = standingIssues(points)) => points.filter(p => !p.partial || (p.issues.length > 0 && p.issues.every(i => standing.has(i))));
 export function pointsInRange(points: HistoryPoint[], fromMs: number | null) { return fromMs === null ? points : points.filter(p => Date.parse(p.savedAt) >= fromMs); }
 /** Latest vs first complete snapshot of the range, plus the low and high within it. */
 export function metricChange(points: HistoryPoint[], metric: HistoryMetric): MetricChange {
