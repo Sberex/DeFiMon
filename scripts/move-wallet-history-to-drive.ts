@@ -1,10 +1,11 @@
 import 'dotenv/config';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { createDriveClient, driveCredentials } from '../server/google-drive.js';
+import { SNAPSHOT_FORMAT, compactSnapshot, serializeSnapshot } from '../src/wallet-snapshot-compact.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
  * Moves wallet history files from analysis/wallet-history/ on GitHub to the "DeFiMon wallet history"
- * Google Drive folder: uploads each file (skipped when Drive already has that name), then deletes it from
+ * Google Drive folder: uploads each file in the trimmed format (skipped when Drive already has that name), then deletes it from
  * GitHub ([skip ci] [skip render]). Run by the monitor workflow, so files saved to GitHub while Drive was
  * unavailable are moved automatically. At most 50 files per run. Without --publish, only lists what it would move.
  * Usage: npm run move:wallet-history -- [--publish]
@@ -31,7 +32,8 @@ async function main() {
       if (!(await drive.exists(file.name))) {
         const content = await fetch(file.download_url, { headers, signal: AbortSignal.timeout(30000) });
         if (!content.ok) throw new Error(`download HTTP ${content.status}`);
-        await drive.upload(file.name, await content.text());
+        // Stored trimmed (compact JSON), like files saved straight to Drive.
+        await drive.upload(file.name, serializeSnapshot(compactSnapshot(JSON.parse(await content.text()))), { [SNAPSHOT_FORMAT.key]: SNAPSHOT_FORMAT.value });
       }
       const removed = await fetch(`https://api.github.com/repos/${repository}/contents/${file.path}`, { method: 'DELETE', headers: { ...headers, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ branch, sha: file.sha, message: `Move wallet history snapshot to Google Drive [skip ci] [skip render]` }) });
       if (!removed.ok) throw new Error(`GitHub delete HTTP ${removed.status}`);

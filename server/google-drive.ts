@@ -41,9 +41,9 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
   }
   return {
     folder,
-    async upload(name: string, content: string): Promise<{ id: string; webViewLink?: string }> {
+    async upload(name: string, content: string, appProperties?: Record<string, string>): Promise<{ id: string; webViewLink?: string }> {
       const parent = await folder(), boundary = `defimon${Date.now()}`;
-      const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent], mimeType: 'application/json' })}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${boundary}--`;
+      const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent], mimeType: 'application/json', ...(appProperties ? { appProperties } : {}) })}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${boundary}--`;
       return api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body }, `Uploading ${name}`);
     },
     /** The newest non-trashed file with this exact name in the folder, with its Drive version number. */
@@ -54,6 +54,23 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
     },
     async download(id: string): Promise<string> { return (await raw(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { cache: 'no-store' }, 'Downloading a data file')).text(); },
     async update(id: string, content: string): Promise<void> { await api(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media&fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: content }, 'Updating a data file'); },
+    /** Replaces a file's content and sets app properties (Drive keeps the same file id and name). */
+    async replace(id: string, content: string, appProperties: Record<string, string>): Promise<void> {
+      const boundary = `defimon${Date.now()}`;
+      const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ appProperties })}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${boundary}--`;
+      await api(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=multipart&fields=id`, { method: 'PATCH', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body }, 'Rewriting a wallet history file');
+    },
+    /** Every non-trashed file in the folder whose name contains `text`, with size and app properties (all pages, at most `limit`). */
+    async listDetailed(text: string, limit = 20000): Promise<{ id: string; name: string; size?: string; appProperties?: Record<string, string> }[]> {
+      const parent = await folder(), safe = text.replace(/['\\]/g, ''), out: { id: string; name: string; size?: string; appProperties?: Record<string, string> }[] = [];
+      let pageToken = '';
+      do {
+        const page = await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and name contains '${safe}' and trashed = false`, fields: 'nextPageToken,files(id,name,size,appProperties)', pageSize: '1000', ...(pageToken ? { pageToken } : {}) })}`, {}, 'Listing wallet history files');
+        out.push(...(page.files ?? []));
+        pageToken = page.nextPageToken ?? '';
+      } while (pageToken && out.length < limit);
+      return out;
+    },
     async exists(name: string): Promise<boolean> {
       const parent = await folder(), safe = name.replace(/['\\]/g, '');
       return !!(await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and name = '${safe}' and trashed = false`, fields: 'files(id)', pageSize: '1' })}`, {}, `Checking ${name}`)).files?.length;

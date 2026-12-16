@@ -29,7 +29,7 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
   async function save(file: CookbookFile) {
     await mkdir(dirname(path), { recursive: true });
     const temp = `${path}.${process.pid}.tmp`;
-    await writeFile(temp, `${JSON.stringify(file, null, 2)}\n`);
+    await writeFile(temp, `${JSON.stringify(file)}\n`);
     await rename(temp, path); current = file;
   }
   // The Cookbook is kept on GitHub (the website downloads it from GitHub, not through the API). Google Drive is used

@@ -74,3 +74,13 @@ export function compactRewards(rewards: MerklRewards | null): MerklRewards | nul
     }),
   };
 }
+/**
+ * Snapshots are stored as compact JSON (no indentation), like cookbook.json: indentation made files ~40–60% larger.
+ * `compactSnapshot` applies the compact content rules and is safe to run again on an already compact snapshot.
+ */
+export const serializeSnapshot = (snapshot: unknown) => `${JSON.stringify(snapshot)}\n`;
+export function compactSnapshot<T extends { version?: number; address?: string; portfolio: Portfolio; rewards?: MerklRewards | null }>(data: T): T {
+  return { ...data, version: (data.version ?? 0) >= 3 || data.rewards?.opportunities ? 3 : 2, ...(data.address ? { address: data.address.toLowerCase() } : {}), portfolio: compactPortfolio(data.portfolio), rewards: compactRewards(data.rewards ?? null) };
+}
+/** Drive app property set on snapshot files stored in this format, so the monitor rewrites each older file only once. */
+export const SNAPSHOT_FORMAT = { key: 'format', value: 'compact-json' } as const;

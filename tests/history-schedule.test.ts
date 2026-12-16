@@ -80,6 +80,20 @@ it('writes one public JSON file per save through GitHub without the embedded wal
   const saved = JSON.parse(Buffer.from(body.content, 'base64').toString());
   expect(saved).toMatchObject({ reason: 'scheduled', scheduledFor: '2026-12-14T09:00:00.000Z', intervalHours: 3 }); expect(saved.portfolio.walletHistory).toBeUndefined();
   expect(saved.portfolio.protocols.length).toBeGreaterThan(0);
+  // Trimmed format: compact JSON on one line, like cookbook.json.
+  const text = Buffer.from(body.content, 'base64').toString(); expect(text.trim()).not.toContain('\n'); expect(text).not.toContain('  "');
+});
+it('trims older indented snapshots without dropping Merkl campaigns, dust or unpriced balances', async () => {
+  const { compactSnapshot, serializeSnapshot } = await import('../src/wallet-snapshot-compact');
+  const portfolio = { ...structuredClone(example), address: wallet } as any;
+  const rewards = { address: wallet, updatedAt: portfolio.updatedAt, status: 'ok', opportunities: [{ id: 'campaign' }], networks: [] } as any;
+  const old = `${JSON.stringify({ version: 3, address: wallet.toUpperCase().replace('0X', '0x'), savedAt: '2026-12-15T10:00:00.000Z', reason: 'scheduled', intervalHours: 1, source: 'fresh-check', portfolio, rewards }, null, 2)}\n`;
+  const once = serializeSnapshot(compactSnapshot(JSON.parse(old))), twice = serializeSnapshot(compactSnapshot(JSON.parse(once)));
+  expect(twice).toBe(once); expect(once.length).toBeLessThan(old.length * 0.7);
+  const parsed = JSON.parse(once);
+  expect(parsed).toMatchObject({ version: 3, address: wallet, reason: 'scheduled' }); expect(parsed.rewards.opportunities).toEqual([{ id: 'campaign' }]);
+  expect(JSON.stringify(parsed.portfolio)).toBe(JSON.stringify(compactSnapshot({ portfolio } as any).portfolio));
+  expect(compactSnapshot({ version: 2, portfolio, rewards: { ...rewards, opportunities: undefined } } as any).version).toBe(2);
 });
 describe('history schedule API', () => {
   let server: Server, base: string, loads = 0, current: SavedWallet | null = null;
@@ -166,12 +180,13 @@ it('keeps only positions, tokens and rewards with a balance (dust and unpriced i
 });
 
 it('saves to Google Drive when configured and falls back to GitHub when Drive fails', async () => {
-  const uploads: { name: string; content: string }[] = [];
+  const uploads: { name: string; content: string; properties?: Record<string, string> }[] = [];
   const github = vi.fn(async (_url: any, _init: any) => Response.json({}, { status: 201 }));
   const base = { version: 3 as const, address: wallet, savedAt: '2026-12-14T19:00:00.000Z', reason: 'scheduled' as const, intervalHours: 1, source: 'fresh-check' as const, portfolio: { ...structuredClone(example), address: wallet }, rewards: null };
-  const ok = createWalletSnapshotStore({ token: () => 'secret', fetcher: github as unknown as typeof fetch, drive: { upload: async (name, content) => { uploads.push({ name, content }); return { id: 'f1', webViewLink: 'https://drive.google.com/file/d/f1/view' }; } } });
+  const ok = createWalletSnapshotStore({ token: () => 'secret', fetcher: github as unknown as typeof fetch, drive: { upload: async (name, content, properties) => { uploads.push({ name, content, properties }); return { id: 'f1', webViewLink: 'https://drive.google.com/file/d/f1/view' }; } } });
   expect(await ok.save(base)).toEqual({ file: `google-drive:${wallet}-2026-12-14T19-00-00-000Z.json`, synced: true, location: 'google-drive', url: 'https://drive.google.com/file/d/f1/view' });
   expect(JSON.parse(uploads[0].content)).toMatchObject({ reason: 'scheduled', address: wallet }); expect(github).not.toHaveBeenCalled();
+  expect(uploads[0].content.trim()).not.toContain('\n'); expect(uploads[0].properties).toEqual({ format: 'compact-json' });
   const failing = createWalletSnapshotStore({ token: () => 'secret', fetcher: github as unknown as typeof fetch, drive: { upload: async () => { throw new Error('Google sign-in failed (HTTP 400)'); } } });
   expect((await failing.save(base)).location).toBe('github'); expect(github).toHaveBeenCalledTimes(1);
   expect(parseWalletHistory({ version: 1, wallets: [{ address: wallet, lastCheckedAt: base.savedAt, manualLiquidationPrices: [], historySchedule: schedule({ lastSavedAt: base.savedAt, lastSavedFile: `google-drive:${wallet}-2026-12-14T19-00-00-000Z.json` }) }] }).wallets[0].historySchedule?.lastSavedFile).toContain('google-drive:');
