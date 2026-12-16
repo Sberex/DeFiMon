@@ -15,7 +15,13 @@ async function main() {
   const folder = await drive.folder();
   for (const name of readdirSync(DIR).sort()) {
     const existing = await drive.find(name);
-    if (existing) { notice(`${name} already in Drive, skipped`); continue; }
+    if (existing) {
+      const content = readFileSync(`${DIR}/${name}`, 'utf8');
+      if ((await drive.download(existing.id)).trim() === content.trim()) { notice(`${name} unchanged in Drive`); continue; }
+      await drive.update(existing.id, content);
+      notice(`Updated ${name} in Drive`);
+      continue;
+    }
     const file = await drive.upload(name, readFileSync(`${DIR}/${name}`, 'utf8'));
     notice(`Uploaded ${name}: ${file.webViewLink ?? file.id}`);
   }
