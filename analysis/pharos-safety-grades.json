@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797455924,
+  "asOfSec": 1797459553,
   "publicationStatus": "current",
   "methodologyVersion": "10.64",
   "grades": [
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 60,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1525,7 +1525,7 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
@@ -1579,7 +1579,7 @@
     {
       "id": "usdaf-asymmetry",
       "grade": "B-",
-      "score": 68,
+      "score": 69,
       "ratingStatus": "rated"
     },
     {
@@ -1603,7 +1603,7 @@
     {
       "id": "usdcv-societe-generale-forge",
       "grade": "A-",
-      "score": 81,
+      "score": 78,
       "ratingStatus": "rated"
     },
     {
@@ -1741,7 +1741,7 @@
     {
       "id": "usdp-paxos",
       "grade": "B+",
-      "score": 76,
+      "score": 75,
       "ratingStatus": "rated"
     },
     {
@@ -1825,7 +1825,7 @@
     {
       "id": "usdtb-ethena",
       "grade": "B+",
-      "score": 75,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
@@ -1939,7 +1939,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2047,7 +2047,7 @@
     {
       "id": "xauh-herculis",
       "grade": "C",
-      "score": 59,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -2184,7 +2184,7 @@
     },
     {
       "id": "zchf-frankencoin",
-      "grade": "A",
+      "grade": "A-",
       "score": 82,
       "ratingStatus": "rated"
     },
