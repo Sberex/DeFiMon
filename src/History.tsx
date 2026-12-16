@@ -26,7 +26,6 @@ const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'nume
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const hour = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const pct = (n: number | null) => n === null ? 'Unavailable' : `${(n * 100).toFixed(2)}%`;
-const hf = (n: number | null) => n === null ? '—' : n.toFixed(2);
 const hf4 = (n: number | null) => n === null ? '—' : n.toFixed(4);
 const compact = (n: number) => { const a = Math.abs(n), s = n < 0 ? '−' : ''; return a >= 1e6 ? `${s}$${(a / 1e6).toFixed(2)}M` : a >= 1e3 ? `${s}$${(a / 1e3).toFixed(1)}K` : `${s}$${a.toFixed(0)}`; };
 const signed = (n: number | null, f: (v: number) => string) => n === null ? null : `${n >= 0 ? '+' : '−'}${f(Math.abs(n))}`;
@@ -81,7 +80,7 @@ export function History({ address, demo, loading, schedule, onOpenAlerts }: { ad
       <KpiCard label="Net value" value={usd(net.now)} primary>{net.change !== null ? <small className="history-change">{signed(net.change, v => usd(v))}{netPercent !== null && ` (${netPercent >= 0 ? '+' : '−'}${Math.abs(netPercent * 100).toFixed(2)}%)`} · {selected.text}</small> : <small>Only one save with this figure in this range, so no change yet.</small>}</KpiCard>
       <KpiCard label="Monthly NPL ≈" value={usd(npl.now)} className={tone(npl.now)}><small className={tone(npl.change)}>{signed(npl.change, v => usd(v)) ?? '—'} / month vs start</small>{npl.lowValue !== null && <small>Range {usd(npl.lowValue)} – {usd(npl.highValue)}</small>}</KpiCard>
       <KpiCard label="Portfolio APR ≈" value={pct(apr.now)}><small className={tone(apr.change)}>{apr.change === null ? '—' : `${apr.change >= 0 ? '+' : '−'}${Math.abs(apr.change * 100).toFixed(2)} pp`} vs start</small>{apr.lowValue !== null && <small>Range {pct(apr.lowValue)} – {pct(apr.highValue)}</small>}</KpiCard>
-      <KpiCard label="Lowest health factor" value={hf(health.now)}>{health.low ? <small>Lowest in range {hf(health.lowValue)} on {when(health.low.savedAt)}</small> : <small>No borrowing position with a numeric health factor.</small>}</KpiCard>
+      <KpiCard label="Lowest health factor" value={hf4(health.now)}>{health.low ? <small>Lowest in range {hf4(health.lowValue)} on {when(health.low.savedAt)}</small> : <small>No borrowing position with a numeric health factor.</small>}</KpiCard>
     </div>
     {standing.size > 0 && <details className="notice history-standing"><summary>Partial coverage in most saves ({standing.size} source{standing.size === 1 ? '' : 's'} not fully checked). Charts and changes include these saves; they show what could be checked.</summary><ul>{[...standing].map(i => <li key={i}>{i}</li>)}</ul></details>}
     <HistoryChart intervalHours={schedule?.intervalHours ?? 1} points={points} metric={metric} onMetric={setMetric} rangeText={selected.text} />
@@ -121,7 +120,7 @@ function HistoryChart({ points, metric, onMetric, rangeText, intervalHours }: { 
   const move = (event: React.PointerEvent<SVGSVGElement>) => { const box = event.currentTarget.getBoundingClientRect(), at = t0 + (event.clientX - box.left) / box.width * (t1 - t0); let best = 0; complete.forEach((p, i) => { if (Math.abs(Date.parse(p.savedAt) - at) < Math.abs(Date.parse(complete[best].savedAt) - at)) best = i; }); setHover(best); };
   return <section className="history-chart" aria-label="History chart">
     {tabs}
-    <p className="history-readout" aria-live="polite"><strong>{when(active.savedAt)}</strong>{series.map(s => <span key={s.key} className={`series-${s.className}`}>{s.label}: {active[s.key] === null ? 'Unavailable' : metric === 'apr' ? pct(active[s.key]) : metric === 'lowestHealthFactor' ? hf(active[s.key]) : usd(active[s.key])}</span>)}</p>
+    <p className="history-readout" aria-live="polite"><strong>{when(active.savedAt)}</strong>{series.map(s => <span key={s.key} className={`series-${s.className}`}>{s.label}: {active[s.key] === null ? 'Unavailable' : metric === 'apr' ? pct(active[s.key]) : metric === 'lowestHealthFactor' ? hf4(active[s.key]) : usd(active[s.key])}</span>)}</p>
     <div className="history-plot">
       <div className="history-y" aria-hidden="true">{ticks.map((t, i) => <span key={i}>{t}</span>)}</div>
       <div className="history-canvas">
