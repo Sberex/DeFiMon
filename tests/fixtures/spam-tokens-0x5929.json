@@ -1,0 +1,772 @@
+[
+{
+"network": "ethereum",
+"address": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+"symbol": "CBBTC",
+"name": "Coinbase Wrapped BTC",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+"symbol": "USDT",
+"name": "Tether",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+"symbol": "USDC",
+"name": "USDC",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+"symbol": "WBTC",
+"name": "Wrapped Bitcoin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+"symbol": "WSTETH",
+"name": "Wrapped stETH",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+"symbol": "USDE",
+"name": "Ethena USDe",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x4045fcf533c84578e754be939821d26a087fc7c9",
+"symbol": "USDC",
+"name": "USD Coin (wrapped)",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x53350f755340aaee07277cf69574cf70ac4746dc",
+"symbol": "COMP",
+"name": "Compound (wrapped)",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xc00e94cb662c3520282e6f5717214004a7f26888",
+"symbol": "COMP",
+"name": "Compound",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0x6052928a2c3c8ff52834421cca2c5ba095523828",
+"symbol": "USDe",
+"name": "USDe (wrapped)",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x4cface192390327c517c047c9651054206ed2ff4",
+"symbol": "TENEO",
+"name": "Teneo Protocol",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0x9331e5fea18fcec8165671a4f2bd24cff927b5a4",
+"symbol": "USDC",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+"symbol": "SUSDAI",
+"name": "Staked USDai",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xcacd6fd266af91b8aed52accc382b4e165586e29",
+"symbol": "FRXUSD",
+"name": "Frax USD",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x9fb7b4477576fe5b32be4c1843afb1e55f251b33",
+"symbol": "FUSDC",
+"name": "Fluid USD Coin",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0xe61fa621143f9aa845060da9d55106c8491ab6ca",
+"symbol": "USDC",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+"symbol": "GHO",
+"name": "GHO",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x33da738a5241c0a5ab9d7ccd1001f586b28184ff",
+"symbol": "USDC",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xac94e9a47687031f5ac277525b76c649b4028bba",
+"symbol": "USDC",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x98d14a593f7bd1969e16def83c546ad77c3162ad",
+"symbol": "HYPER",
+"name": "Bitcoin Hyper",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0x5e6d0cd63d9ee21ad7a8697a110b7a6560cf2a74",
+"symbol": "USDC",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xfcd4f48ecce83cc2ba6337d3e276682421703b1d",
+"symbol": "USDC",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x855f36e355334d198fc0774373c060fb0dd11014",
+"symbol": "ZOTH",
+"name": "Zoth",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0x324c5dc1fc42c7a4d43d92df1eba58a54d13bf2d",
+"symbol": "fVLT",
+"name": "Fluid Vault",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x9340ce1127e4599ab5f1e7a3f4cb1225b9a625c5",
+"symbol": "USDC",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xce41582b35f8c16288aeb58e1e479f8b8c9ed26d",
+"symbol": "USDC",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xf630a9bd0c2c5ee4d252523149aa56cd5499d65b",
+"symbol": "U⁯S⁯Dꓚ",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xdcf3605ce92df97a2e51bb86b39939ca18b6f48a",
+"symbol": "U⁯S⁯Dꓚ",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x0b925ed163218f6662a35e0f0371ac234f9e9371",
+"symbol": "AWSTETH",
+"name": "Aave v3 wstETH",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+"symbol": "AAVE",
+"name": "Aave",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0xa700b4eb416be35b2911fd5dee80678ff64ff6c9",
+"symbol": "AAAVE",
+"name": "Aave v3 AAVE",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x786dbff3f1292ae8f92ea68cf93c30b34b1ed04b",
+"symbol": "variableDebtEthGHO",
+"name": "Aave Ethereum Variable Debt GHO",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xc752348f9d2e7f6325b7a0b39794e3fa9da592f6",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xae8bedffd54eae9c0bf801a82abb160e6115d224",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x64ac05f30601dd23c04f43077fffa46c65fc2225",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x370f38c6f98bc3cd0a7a9cdeabbc050ae5f12753",
+"symbol": "U‌‍Տ​ᗞ‍Ꭲ",
+"name": "Т‍‌е​​t​​հ​​е‌г​‍ ​Ս‌​Տ‌Ꭰ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x192462da3442a7bd1ff38a167d42d7fd84693ec9",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x656cb96dc2849bfe6495b28d7f9681d4898023d5",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xfb0f6d5e88ae07741bb1482f0c67677f47b8639a",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xfc3cbca5bcc61d8cbb3cab989d1d19171fc10e0d",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x28b30a0c569c54f132ac77da18eebc887df50530",
+"symbol": "ሀ‌​Ѕ‍​ᗞ​​T",
+"name": "T‍е‍t‌հ‌​е‍г‍ ‌‌ሀ​‍Տ​‌ᗞ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xb5942efb713f5842509eceb8c63e30febc716b59",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x43f070a26fda4edfe3f828d30887ad5e507921af",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xeb409aa738a1d4171cfff6b9cf06623ec056715f",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x5e34cc5889016184a8e7cf631fef1235bc1598f8",
+"symbol": "ሀ‌‌Տ‌D‍​Т",
+"name": "Т​‌е‌t‌հ‍‍е‌​г‍ ‌‍ሀ‌‌S​ᗞ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+"symbol": "UNI",
+"name": "Uniswap",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0x743f1b0291a490b924ffcfe8508af2a9ac1a6552",
+"symbol": "OVER",
+"name": "over.computer",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0x31635438e2aa090a6e40afe91bd1c0452f3bbd73",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x3360e9c5eaf7704a3f03dd30dfe7d80cb87f4ae8",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x6df1c1e379bc5a00a7b4c6e67a203333772f45a8",
+"symbol": "variableDebtEthUSDT",
+"name": "Aave Ethereum Variable Debt USDT",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x4d5f47fa6a74757f35c14fd3a6ef8e3c9bc514e8",
+"symbol": "AWETH",
+"name": "Aave v3 WETH",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x5ee5bf7ae06d1be5997a1a72006fe6c607ec6de8",
+"symbol": "AWBTC",
+"name": "Aave v3 WBTC",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x5c647ce0ae10658ec44fa4e11a51c96e94efd1dd",
+"symbol": "aEthcbBTC",
+"name": "Aave Ethereum cbBTC",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x72e95b8931767c79ba4eee721354d6e99a61d004",
+"symbol": "variableDebtEthUSDC",
+"name": "Aave Ethereum Variable Debt USDC",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0xed3a004ec6462ed16228aaec41266309dc5e1534",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x498fd90421612933845b7a262212fdcc5123f0c3",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x904652d502ed1e2ae0182d156c8bf01f76db8924",
+"symbol": "MER",
+"name": "Merchs.fun",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0x728304a5ca9fed9ccec59ae51a8cf38f0b1c28bf",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x3daa3532c27e21972941dad3aeac2ade9ee15a65",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x00f2c76ccf986b15c5315ab10df3e62f007db14e",
+"symbol": "U⁯S⁯DΤ",
+"name": "U⁯S⁯DΤ",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x04acaf8d2865c0714f79da09645c13fd2888977f",
+"symbol": "WFRAX",
+"name": "Wrapped FRAX",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0xcb83e4d3a167bb32f13ac14d2722160f47f842fa",
+"symbol": "DYNAMO",
+"name": "Dynamo Protovol V2",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0x07ecd7e0c348d526902258e3b1c4f2898057e611",
+"symbol": "re7frxUSD",
+"name": "Frax USDai Ecosystem",
+"priced": true
+},
+{
+"network": "ethereum",
+"address": "0xea2e5b60102e89795d0367d5fc5f4ac84500dff0",
+"symbol": "ꓴS឴឴DT",
+"name": "ꓴS឴឴DT",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x014d7f8699ffaef3042fac8e59b03beb464dcbeb",
+"symbol": "꒤5DT",
+"name": "꒤5DT",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x560d6baba7d4539bc248c72a96968449c24cb375",
+"symbol": "ꓴS឴឴DT",
+"name": "ꓴS឴឴DT",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x2fd45c77eccaf9b2c956e7aad242b36a7c1912a9",
+"symbol": "ꓴS឴឴DT",
+"name": "ꓴS឴឴DT",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x790c85b927cb93c6f04243688982049eea5c7521",
+"symbol": "ꓴS឴឴DT",
+"name": "ꓴS឴឴DT",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x9df6a7a0622437640465a8c7ee889868c421ce7d",
+"symbol": "USD￰T",
+"name": "USD￰T",
+"priced": false
+},
+{
+"network": "ethereum",
+"address": "0x015396e1f286289ae23a762088e863b3ec465145",
+"symbol": "variableDebtEthUSDe",
+"name": "Aave Ethereum Variable Debt USDe",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
+"symbol": "USDT0",
+"name": "USDT0",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+"symbol": "sUSDai",
+"name": "Staked USDai",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3",
+"symbol": "GHO",
+"name": "Gho Token",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x5d72a9d9a9510cd8cbdba12ac62593a58930a948",
+"symbol": "aPlaUSDT0",
+"name": "Aave Plasma USDT0",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xf1d0432060369c5a88c1ced9d5bac6f1a7706b05",
+"symbol": "USDT0",
+"name": "USDT0",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x96d7478219bfcc9b5d25f08ccb983815ee9d05e2",
+"symbol": "fGHO",
+"name": "Fluid Gho Token",
+"priced": true
+},
+{
+"network": "plasma",
+"address": "0x6100e367285b01f48d07953803a2d8dca5d19873",
+"symbol": "WXPL",
+"name": "Wrapped XPL",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x461b1d4ae26b4f4cb627c18ad85f223ef8a0dd18",
+"symbol": "WXPL",
+"name": "Wrapped XPL (wrapped)",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x2f7e9b6ec2d39a29c1ce921e018d3c1b36d611d7",
+"symbol": "www.pbase.cfd ✅",
+"name": "www.pbase.cfd ✅ reward inside!",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xb8a2c006202071171582c53b95942d645ed10891",
+"symbol": "variableDebtPlaGHO",
+"name": "Aave Plasma Variable Debt GHO",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xaaa27ed57b626c2879611767b078a6da10b0b2a9",
+"symbol": "www.mopka.sbs 💸",
+"name": "www.mopka.sbs - your money 💸",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x6ea07974db7a71eec9970574701b5b2791866258",
+"symbol": "www.pbase.cfd ✅",
+"name": "www.pbase.cfd ✅ reward inside!",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x6e43c2d93b2993564076f3470c1f04e7a7a35255",
+"symbol": "www.poks.top",
+"name": "www.poks.top - reward inside",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x261ca5616d989942d411b96c90d6a12fa660f611",
+"symbol": "www.fabax.cfd ✅",
+"name": "www.fabax.cfd - money inside ✅",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xad571979b4245e163a7e2119eb4dfd94afdaebc5",
+"symbol": "aPlaGHO",
+"name": "Aave Plasma GHO",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x0750e0792898f611592e51aa00d043c14dd4e0d2",
+"symbol": "aPlaGHO",
+"name": "Aave Plasma GHO (wrapped)",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xbeff3aaddc438ed188cda6373da76fe69da01a48",
+"symbol": "www.poks.top ☑️",
+"name": "www.poks.top ☑️",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xa3d58c30be0ea02fb2c1f2b38ab81b69768e5f61",
+"symbol": "www_pbase_cfd ✅",
+"name": "www_pbase_cfd - reward ✅",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x0274851684b44f514c91a313ab830895c2d52b85",
+"symbol": "www.pbase.cfd ✅",
+"name": "www.pbase.cfd ✅ reward inside!",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xb0f221cd9ea6a56615cad278802c008e176093b6",
+"symbol": "www.pbase.cfd 👁",
+"name": "www.pbase.cfd 👁",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x954b4307071dc3eca33d1a478a442d0c87582a99",
+"symbol": "www.poks.top 💰",
+"name": "www.poks.top - airdrop",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x1bd9e40f351ab33aa7b2407d4faff01d11692074",
+"symbol": "USDT0",
+"name": "USDT0",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x79353b9c75cfa94ff1e818a271072ca917f92ac3",
+"symbol": "www.pbase.cfd",
+"name": "www.pbase.cfd",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x532ce3be1eebc53fd6a722b7ac48a0647a8d04e5",
+"symbol": "www.pbase.cfd",
+"name": "www.pbase.cfd",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xb6d96750f26d2670219d5f9710d05eb2c5da4af8",
+"symbol": "www.pbase.cfd ✅",
+"name": "www.pbase.cfd ✅ reward inside!",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0x3864a9f1a3689a013b8a7f5a3664ac7c53bbf582",
+"symbol": "www_pbase_cfd ✅",
+"name": "www_pbase_cfd - reward ✅",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xb6debdfa50338a03defce4b12c62b6c3f5199247",
+"symbol": "www.mopka.sbs 🟢",
+"name": "www.mopka.sbs - Reward here! 🟢",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xbb6905d3c4967bf98050a52c5be071b204455deb",
+"symbol": "www.poks.top 🔑",
+"name": "www.poks.top - base airdrop",
+"priced": false
+},
+{
+"network": "plasma",
+"address": "0xbadc1f774355028d0c044f5502f1d8e7f5d1a129",
+"symbol": "www.fabax.cfd ✅",
+"name": "www.fabax.cfd - reward inside ✅",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+"symbol": "sUSDai",
+"name": "Staked USDai",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+"symbol": "USDC",
+"name": "USD Coin",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+"symbol": "USD₮0",
+"name": "USD₮0",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0x7dff72693f6a4149b17e7c6314655f6a9f7c8b33",
+"symbol": "GHO",
+"name": "Gho Token",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0x0c1c1c109fe34733fca54b82d7b46b75cfb71f6e",
+"symbol": "CHIP",
+"name": "Chip",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0xeef8956647d0f12cea9bf036faf4deb951c2c65d",
+"symbol": "Ս‍Տ‍​D‍₮‌​0",
+"name": "Ս‍Ѕ‍​ᗞ​₮‍‍0",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0xb8894e9b133c97bf2c34365ff803cebbfeb467da",
+"symbol": "ꓴ឵ՏᎠ឵Ⲧ",
+"name": "ꓴ឵ՏᎠ឵Ⲧ",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0xee4b70720945fdd39bb88d4eb8ffa4ca018986b7",
+"symbol": "USḌ₮0",
+"name": "USD₮0",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0x7a248fde655530ac8b370c61ee1e23c31c26e189",
+"symbol": "ꓴ឵ՏᎠ឵Ⲧ",
+"name": "ꓴ឵ՏᎠ឵Ⲧ",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
+"symbol": "USDai",
+"name": "USDai",
+"priced": false
+},
+{
+"network": "arbitrum",
+"address": "0x1d6a8d23d89c0c7392db1ac179990e50fc5a5371",
+"symbol": "ÚSDT",
+"name": "ÚSDT",
+"priced": false
+}
+]
