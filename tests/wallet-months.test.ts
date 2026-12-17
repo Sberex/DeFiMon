@@ -1,0 +1,67 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Server } from 'node:http';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createApp } from '../server/app';
+import { createWalletMonthsStore } from '../server/wallet-months-store';
+import { MonthsReport } from '../src/WalletMonths';
+import { WALLET_MONTHS_VERSION, parseWalletMonths, walletMonthsName, type WalletMonthsReport } from '../src/wallet-months';
+
+const address = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8';
+const month = (m: string, start: number, end: number, partial = false) => ({ month: m, days: partial ? 16 : 30, partial, netValueStart: start, netValueEnd: end, moneyInOut: -100, market: end - start + 100 - 50, income: { interestEarned: 80, interestPaid: -40, savingsYield: 20, rewards: 0, swapsAndGas: -10, bridgeCosts: 0, total: 50 }, unexplained: 0, aprPct: 6.1, expected: 45, earnedFromRates: 60, counts: { Position: 3 }, liquidations: 0 });
+const report = (): WalletMonthsReport => ({
+  version: WALLET_MONTHS_VERSION, address, generatedAt: '2026-12-16T22:00:00.000Z', from: '2026-11-01T00:00:00.000Z', to: '2026-12-16T21:34:35.000Z',
+  anchor: { savedAt: '2026-12-16T21:34:35.000Z', file: 'google-drive:x.json' }, networks: ['ethereum'],
+  columns: ['2026-11-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z', '2026-12-16T21:34:35.000Z'],
+  netValueByChain: [{ network: 'ethereum', values: [1000, 1200, 1100], other: [0, 25, 0] }],
+  months: [month('2026-11', 1000, 1200), month('2026-12', 1200, 1100, true)],
+  holdings: [{ network: 'ethereum', location: 'aave3:0x8787', label: 'Aave v3 Core', token: '0x7f39', symbol: 'wstETH', amounts: [1, 1, 0], usd: [1000, 1175, null] }],
+  positionRates: [{ month: '2026-11', network: 'ethereum', location: 'aave3:0x8787', label: 'Aave v3 Core', kind: 'lending', suppliedUsd: 1000, borrowedUsd: 500, supplyApr: 2.5, borrowApr: 4.5, rewardsApr: null, margin: -2, netApr: 0.5, netUsd: 0.4, assets: [{ symbol: 'wstETH', side: 'supply', usd: 1000, apr: 2.5 }, { symbol: 'USDC', side: 'borrow', usd: 500, apr: 4.5 }] }],
+  transactions: { total: 3, byCategory: { Position: 3 }, spamRemoved: 2, byNetwork: { ethereum: 3 } },
+  bridges: { pairs: 0, byMethod: {}, costUsd: 0, unmatched: [] },
+  coverage: { notRebuilt: [], priceGaps: [], rateSources: {}, unmodeledRates: [], unpricedTokens: [], nativeCheck: {}, notes: [] },
+});
+
+describe('History → Months page', () => {
+  it('shows every approved section with the report figures', () => {
+    const html = renderToStaticMarkup(createElement(MonthsReport, { report: report() }));
+    for (const heading of ['What moved Net value', 'Months', 'Expected and earned, by month', 'Rates by position, each month', 'Net value by network', 'Wallet rebuilt at each month start', 'Transactions']) expect(html).toContain(heading);
+    expect(html).toContain('Nov 2026');
+    expect(html).toContain('1–16 Dec 2026');
+    expect(html).toContain('$1,100');
+    expect(html).toContain('Other');
+    // Unpriced is shown as Unavailable, never as $0.
+    expect(html).not.toContain('wstETH</small></td><td class="numeric">$0');
+  });
+});
+
+describe('GET /api/wallet-history/:address/months and /ledger', () => {
+  let server: Server, base: string;
+  const months = vi.fn(async (a: string) => a === address ? report() : null), ledger = vi.fn(async () => ({ version: 1 as const, address, generatedAt: '', rows: [] }));
+  beforeAll(async () => {
+    server = createApp(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, null, null, { months, ledger }).listen(0, '127.0.0.1');
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const a = server.address(); if (!a || typeof a === 'string') throw new Error(); base = `http://127.0.0.1:${a.port}`;
+  });
+  afterAll(() => new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
+  it('returns the report, caches it, 404s for wallets not rebuilt, and rejects invalid wallets', async () => {
+    const r = await fetch(`${base}/api/wallet-history/0x5929D94eb4C41D91955154465a58a531Ad4CF7b8/months`);
+    expect(r.status).toBe(200);
+    expect((await r.json()).months).toHaveLength(2);
+    await fetch(`${base}/api/wallet-history/${address}/months`);
+    expect(months).toHaveBeenCalledTimes(1);
+    expect((await fetch(`${base}/api/wallet-history/0x1111111111111111111111111111111111111111/months`)).status).toBe(404);
+    expect((await fetch(`${base}/api/wallet-history/${address}/ledger`)).status).toBe(200);
+    expect((await fetch(`${base}/api/wallet-history/0x123/months`)).status).toBe(400);
+  });
+});
+
+describe('Wallet months store', () => {
+  it('reads the report from Drive and rejects other files', async () => {
+    const files = new Map([[walletMonthsName(address), JSON.stringify(report())]]);
+    const store = createWalletMonthsStore({ find: async n => files.has(n) ? { id: n, version: '1' } : null, download: async id => files.get(id)! });
+    expect((await store.months(address))?.months).toHaveLength(2);
+    expect(await store.months('0x0000000000000000000000000000000000000001')).toBeNull();
+    expect(() => parseWalletMonths({ version: 99 })).toThrow();
+  });
+});

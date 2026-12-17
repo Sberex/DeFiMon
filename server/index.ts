@@ -7,6 +7,7 @@ import { createTestCasesStore } from './test-cases.js';
 import { createCookbookStore } from './cookbook-store.js';
 import { createWalletSnapshotStore } from './wallet-snapshot-store.js';
 import { dataFilesFromEnv } from './data-files.js';
+import { walletMonthsStoreFromEnv } from './wallet-months-store.js';
 import { historySummaryStoreFromEnv } from './history-summary-store.js';
 import { createApp } from './app.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -14,7 +15,7 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy
 // shorter than Render's 15-minute idle spin-down). Queued changes are uploaded before the server stops.
 const cookbookSyncDelay = Number(process.env.COOKBOOK_SYNC_DELAY_MS ?? 600000);
 const cookbook = createCookbookStore({ syncDelayMs: Number.isFinite(cookbookSyncDelay) ? cookbookSyncDelay : 600000 });
-const app = createApp(undefined, undefined, undefined, cookbook, createTestCasesStore(), createWalletHistoryStore(), undefined, undefined, undefined, undefined, undefined, undefined, createWalletSnapshotStore(), dataFilesFromEnv(), historySummaryStoreFromEnv());
+const app = createApp(undefined, undefined, undefined, cookbook, createTestCasesStore(), createWalletHistoryStore(), undefined, undefined, undefined, undefined, undefined, undefined, createWalletSnapshotStore(), dataFilesFromEnv(), historySummaryStoreFromEnv(), walletMonthsStoreFromEnv());
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 app.use(express.static(dist));
 app.get('/{*path}', (req, res) => {

@@ -1,0 +1,183 @@
+import { decodeEventLog, type Hex } from 'viem';
+import type { NetworkId } from '../../src/types.js';
+import { eventsByTopic, historyAbi } from './abi.js';
+import type { ChainReads } from './chain-reads.js';
+import { FLUID_VAULT_FACTORY, contractLabel, isLidoLendCore } from './labels.js';
+import { holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, type RateObservation, type TxCategory } from './types.js';
+const ZERO = '0x0000000000000000000000000000000000000000';
+type Decoded = { address: string; name: string; args: Record<string, unknown>; topics: number };
+const lc = (v: unknown) => String(v).toLowerCase();
+function decode(log: ChainTx['receipt']['logs'][number]): Decoded | null {
+  const event = eventsByTopic.get(log.topics[0] ?? '');
+  if (!event) return null;
+  try {
+    const out = decodeEventLog({ abi: historyAbi, data: log.data as Hex, topics: log.topics as [Hex, ...Hex[]], strict: true });
+    return { address: log.address, name: out.eventName as string, args: out.args as Record<string, unknown>, topics: log.topics.length };
+  } catch { return null; }
+}
+export interface InterpretContext {
+  wallet: string; network: NetworkId; reads: ChainReads; wrappedNative: string;
+  /** True when the token is spam (look-alike or unpriced unknown token, see server/spam-tokens.ts). */
+  isSpam: (token: string) => boolean;
+  /** Locations found so far (filled as transactions are read). */
+  locations: Map<string, Location>;
+  /** Aave v4 position token → hub asset key (`aave4hub:<hub>:<assetId>`) for rates. */
+  rateLinks: Map<string, string>;
+}
+/** Turns one transaction into signed holding changes, its category, and the interest rates seen in its logs. */
+export async function interpretTransaction(item: ChainTx, ctx: InterpretContext): Promise<InterpretedTx> {
+  const W = ctx.wallet.toLowerCase(), net = ctx.network, reads = ctx.reads;
+  const failed = item.receipt.status !== '0x1';
+  const logs = item.receipt.logs.map(l => ({ raw: l, d: decode(l) }));
+  const deltas = new Map<string, number>(), rates: RateObservation[] = [], notes: string[] = [], opened: string[] = [];
+  const kinds = new Set<string>(); const counterparties = new Set<string>(); let spamSeen = false; let bridgeGuid: string | undefined;
+  const add = (location: string, token: string, amount: number) => { if (!amount) return; const k = holdingKey(net, location, token); deltas.set(k, (deltas.get(k) ?? 0) + amount); };
+  const loc = (id: string, label: string, protocol: string, kind: Location['kind'] = 'lending') => { if (!ctx.locations.has(id)) ctx.locations.set(id, { id, label, protocol, kind }); return id; };
+  const units = async (token: string, raw: unknown) => Number(BigInt(raw as bigint)) / 10 ** (await reads.token(token)).decimals;
+  // Rates seen in this transaction (they hold until the next one).
+  for (const { d } of logs) {
+    if (!d) continue;
+    if (d.name === 'ReserveDataUpdated') {
+      const id = `aave3:${d.address}`, reserve = lc(d.args.reserve);
+      rates.push({ location: id, token: reserve, side: 'supply', apr: Number(d.args.liquidityRate) / 1e27 }, { location: id, token: reserve, side: 'borrow', apr: Number(d.args.variableBorrowRate) / 1e27 });
+    } else if (d.name === 'UpdateAsset') rates.push({ location: `aave4hub:${d.address}:${d.args.assetId}`, token: '*', side: 'borrow', apr: Number(d.args.drawnRate) / 1e27 });
+    else if (d.name === 'AccrueInterest') rates.push({ location: `morpho:${d.address}:${lc(d.args.id)}`, token: '*', side: 'borrow', apr: Number(d.args.prevBorrowRate) * 31_536_000 / 1e18 });
+    else if (d.name === 'LogOperate' && 'exchangePricesAndConfig' in d.args) {
+      let token = lc(d.args.token); if (token === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee') token = ctx.wrappedNative;
+      rates.push({ location: `fluidliq:${token}`, token, side: 'borrow', apr: Number(BigInt(d.args.exchangePricesAndConfig as bigint) & 0xffffn) / 1e4 });
+    }
+  }
+  if (!failed) {
+    const fluidVaultOps = logs.filter(l => l.d?.name === 'LogOperate' && 'nftId_' in l.d.args);
+    // NFT mints of Fluid vault positions to the wallet mark a new position.
+    for (const { raw } of logs) if (raw.address === FLUID_VAULT_FACTORY && raw.topics.length === 4 && raw.topics[0] === '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef' && BigInt(raw.topics[1]!) === 0n && lc(`0x${raw.topics[2]!.slice(26)}`) === W) opened.push(`fluid-nft-${BigInt(raw.topics[3]!)}`);
+    const vaultShareMoves = new Set<string>();
+    for (const { raw, d } of logs) {
+      if (!d || d.name !== 'Transfer' || d.topics !== 3) continue;
+      const from = lc(d.args.from), to = lc(d.args.to), token = d.address;
+      if (from === to || (from !== W && to !== W)) continue;
+      if (ctx.isSpam(token)) { spamSeen = true; continue; }
+      const other = from === W ? to : from, sign = to === W ? 1 : -1;
+      counterparties.add(other);
+      if (token === lc(raw.address) && from === W) vaultShareMoves.add(token);
+      const underlying = await reads.aaveUnderlying(token);
+      if (underlying) {
+        // aToken / debt token: mints and burns mirror Pool events, which are read below. Transfers between wallets move the position.
+        if (other === ZERO) continue;
+        const pool = await reads.aavePool(token), info = await reads.token(token);
+        if (pool) { add(loc(`aave3:${pool}`, contractLabel(net, pool, 'Aave v3 pool'), 'Aave v3'), underlying, sign * (/debt/i.test(info.symbol) ? -1 : 1) * Number(BigInt(d.args.value as bigint)) / 10 ** info.decimals); kinds.add('position'); }
+        continue;
+      }
+      if (other === ZERO && await reads.cometBase(token)) continue; // Compound v3 base supply receipt
+      add('wallet', token, sign * await units(token, d.args.value));
+    }
+    for (const { d } of logs) {
+      if (!d) continue;
+      const a = d.address, args = d.args, name = d.name;
+      if (a === ctx.wrappedNative && name === 'Deposit' && 'wad' in args && lc(args.dst) === W) { const v = Number(args.wad as bigint) / 1e18; add('wallet', a, v); add('wallet', 'native', -v); continue; }
+      if (a === ctx.wrappedNative && name === 'Withdrawal' && lc(args.src) === W) { const v = Number(args.wad as bigint) / 1e18; add('wallet', a, -v); add('wallet', 'native', v); continue; }
+      const mentions = Object.values(args).some(v => typeof v === 'string' && v.toLowerCase() === W);
+      if (!mentions) continue;
+      // Aave v3 Pool
+      if ('reserve' in args && ['Supply', 'Withdraw', 'Borrow', 'Repay'].includes(name)) {
+        const id = loc(`aave3:${a}`, contractLabel(net, a, 'Aave v3 pool'), 'Aave v3'), r = lc(args.reserve), v = await units(r, args.amount);
+        if (name === 'Supply' && lc(args.onBehalfOf) === W) add(id, r, v);
+        else if (name === 'Withdraw' && lc(args.user) === W) add(id, r, -v);
+        else if (name === 'Borrow' && lc(args.onBehalfOf) === W) add(id, r, -v);
+        else if (name === 'Repay' && lc(args.user) === W) { add(id, r, v); if (args.useATokens) add(id, r, -v); }
+        else continue;
+        kinds.add('position'); continue;
+      }
+      if (name === 'LiquidationCall' && lc(args.user) === W) {
+        const id = loc(`aave3:${a}`, contractLabel(net, a, 'Aave v3 pool'), 'Aave v3'), c = lc(args.collateralAsset), db = lc(args.debtAsset);
+        add(id, db, await units(db, args.debtToCover)); add(id, c, -await units(c, args.liquidatedCollateralAmount)); notes.push('Liquidation'); kinds.add('position'); continue;
+      }
+      // Aave v4 Spoke
+      if ('reserveId' in args && lc(args.user) === W) {
+        const reserve = await reads.aaveV4Reserve(a, BigInt(args.reserveId as bigint));
+        if (!reserve) { notes.push(`Aave v4 reserve ${args.reserveId} on ${a} could not be read`); continue; }
+        const raw = name === 'Supply' ? args.suppliedAmount : name === 'Withdraw' ? args.withdrawnAmount : name === 'Borrow' ? args.drawnAmount : name === 'Repay' ? args.totalAmountRepaid : null;
+        if (raw === null || raw === undefined) continue;
+        const id = loc(`aave4:${a}`, contractLabel(net, a, 'Aave v4 Spoke'), 'Aave v4'), v = Number(raw as bigint) / 10 ** reserve.decimals;
+        ctx.rateLinks.set(holdingKey(net, id, reserve.underlying), `aave4hub:${reserve.hub}:${reserve.assetId}`);
+        add(id, reserve.underlying, name === 'Supply' || name === 'Repay' ? v : -v); kinds.add('position'); continue;
+      }
+      // Compound v3
+      if ((name === 'Supply' || name === 'Withdraw') && ('dst' in args || 'src' in args) && !('id' in args)) {
+        const base = await reads.cometBase(a); if (!base) continue;
+        const id = loc(`comet:${a}`, contractLabel(net, a, 'Compound v3'), 'Compound v3'), v = await units(base, args.amount);
+        if (name === 'Supply' && lc(args.dst) === W) add(id, base, v); else if (name === 'Withdraw' && lc(args.src) === W) add(id, base, -v); else continue;
+        kinds.add('position'); continue;
+      }
+      if ((name === 'SupplyCollateral' || name === 'WithdrawCollateral') && 'asset' in args) {
+        const id = loc(`comet:${a}`, contractLabel(net, a, 'Compound v3'), 'Compound v3'), x = lc(args.asset), v = await units(x, args.amount);
+        if (name === 'SupplyCollateral' && lc(args.dst) === W) add(id, x, v); else if (name === 'WithdrawCollateral' && lc(args.src) === W) add(id, x, -v); else continue;
+        kinds.add('position'); continue;
+      }
+      if ((name === 'AbsorbDebt' || name === 'AbsorbCollateral') && lc(args.borrower) === W) { notes.push('Liquidation'); kinds.add('position'); continue; }
+      // Morpho Blue and Lido Lend
+      if ('id' in args && typeof args.id === 'string' && args.id.length === 66 && ['Supply', 'Withdraw', 'Borrow', 'Repay', 'SupplyCollateral', 'WithdrawCollateral', 'Liquidate'].includes(name)) {
+        const mid = lc(args.id), market = await reads.morphoMarket(a, mid);
+        if (!market) { notes.push(`Morpho market ${mid} could not be read`); continue; }
+        const lido = isLidoLendCore(net, a), [L, C] = [market.loan, market.collateral];
+        const [ls, cs] = await Promise.all([reads.token(L), reads.token(C)]);
+        const id = loc(`morpho:${a}:${mid}`, `${lido ? 'Lido Lend' : 'Morpho'} ${cs.symbol}/${ls.symbol}`, lido ? 'Lido Lend' : 'Morpho');
+        const onBehalf = lc(args.onBehalf ?? args.borrower);
+        if (onBehalf !== W) continue;
+        if (name === 'Supply') add(id, L, await units(L, args.assets)); else if (name === 'Withdraw') add(id, L, -await units(L, args.assets));
+        else if (name === 'Borrow') add(id, L, -await units(L, args.assets)); else if (name === 'Repay') add(id, L, await units(L, args.assets));
+        else if (name === 'SupplyCollateral') add(id, C, await units(C, args.assets)); else if (name === 'WithdrawCollateral') add(id, C, -await units(C, args.assets));
+        else if (name === 'Liquidate') { add(id, L, await units(L, args.repaidAssets)); add(id, C, -await units(C, args.seizedAssets)); notes.push('Liquidation'); }
+        kinds.add('position'); continue;
+      }
+      // Fluid vault (T1: tokens from the Liquidity layer; smart vaults: DEX shares, so the position takes the wallet's token flows)
+      if (name === 'LogOperate' && 'nftId_' in args && lc(args.user_) === W) {
+        const nft = String(args.nftId_), liquidity = logs.filter(l => l.d?.name === 'LogOperate' && 'exchangePricesAndConfig' in l.d.args && lc(l.d.args.user) === a);
+        const id = loc(`fluid-nft-${nft}`, `Fluid vault ${a.slice(0, 10)} #${nft}`, 'Fluid', liquidity.length ? 'lending' : 'smart-vault');
+        for (const { d: q } of liquidity) {
+          let token = lc(q!.args.token); if (token === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee') token = 'native';
+          const dec = token === 'native' ? 18 : (await reads.token(token)).decimals;
+          const s = Number(q!.args.supplyAmount as bigint) / 10 ** dec, b = Number(q!.args.borrowAmount as bigint) / 10 ** dec;
+          if (s) add(id, token === 'native' ? ctx.wrappedNative : token, s); if (b) add(id, token === 'native' ? ctx.wrappedNative : token, -b);
+        }
+        if (!liquidity.length) for (const [k, v] of [...deltas]) { const { location, token } = splitKey(k); if (location === 'wallet' && token !== 'native') add(id, token, -v / fluidVaultOps.length); }
+        kinds.add('position'); continue;
+      }
+      // ERC-7540 redemption request (e.g. sUSDai unstake queue): shares wait in the queue and keep their value until paid out.
+      if (name === 'RedeemRequest' && lc(args.owner) === W) {
+        const id = loc(`redeem:${a}`, `${(await reads.token(a)).symbol} redemption pending`, 'Redemption', 'redemption');
+        add(id, a, Number(args.shares as bigint) / 10 ** (await reads.token(a)).decimals); kinds.add('position'); continue;
+      }
+      if (name === 'Withdraw' && 'owner' in args && 'receiver' in args && lc(args.owner) === W && !vaultShareMoves.has(a) && ctx.locations.has(`redeem:${a}`)) {
+        add(`redeem:${a}`, a, -Number(args.shares as bigint) / 10 ** (await reads.token(a)).decimals); kinds.add('position'); continue;
+      }
+      if (name === 'OFTSent' || name === 'OFTReceived') { kinds.add('bridge'); bridgeGuid = lc(args.guid); continue; }
+      if (name === 'DepositForBurn' || name === 'MintAndWithdraw') { kinds.add('bridge'); continue; }
+      if (name === 'Claimed' && lc(args.user) === W) { kinds.add('reward'); continue; }
+    }
+  }
+  // Gas and native value
+  const fromWallet = item.tx.from === W;
+  if (fromWallet) {
+    const fee = Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0')) / 1e18;
+    add('wallet', 'native', -fee);
+    if (!failed && BigInt(item.tx.value) > 0n && item.tx.to !== W) add('wallet', 'native', -Number(BigInt(item.tx.value)) / 1e18);
+  } else if (!failed && item.tx.to === W && BigInt(item.tx.value) > 0n) add('wallet', 'native', Number(BigInt(item.tx.value)) / 1e18);
+  for (const [k, v] of deltas) if (Math.abs(v) < 1e-12) deltas.delete(k);
+  const walletFlows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
+  const ins = walletFlows.filter(([, v]) => v > 0), outs = walletFlows.filter(([, v]) => v < 0);
+  let category: TxCategory;
+  if (failed) category = 'Failed';
+  else if (kinds.has('bridge')) category = 'Bridge';
+  else if (kinds.has('position')) category = 'Position';
+  else if (kinds.has('reward')) category = 'Reward';
+  else if (ins.length && outs.length) category = 'Swap';
+  else if (outs.length && [...counterparties].every(c => c === ZERO || walletFlows.some(([k]) => splitKey(k).token === c) || ctx.locations.has(`redeem:${c}`))) category = 'Swap'; // wrap/unwrap or share burn: the token contract pays later or in another form
+  else if (ins.length && [...counterparties].every(c => c === ZERO) && !fromWallet) category = 'Bridge'; // minted to the wallet by a relayer
+  else if (outs.length) category = 'Transfer out';
+  else if (ins.length && fromWallet) category = 'Swap'; // fill of an order placed in an earlier transaction
+  else if (ins.length) category = 'Transfer in';
+  else if (spamSeen) category = 'Spam';
+  else category = 'Gas only';
+  return { network: net, hash: item.hash, block: item.block, index: item.index, timestamp: item.timestamp, category, deltas, rates, opened, notes, ...(bridgeGuid ? { bridgeGuid } : {}), ...(category === 'Spam' ? { spam: 'Only spam tokens moved' } : {}) };
+}

@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { encodeAbiParameters, encodeEventTopics, pad } from 'viem';
+import { historyAbi } from '../server/tx-history/abi.js';
+import { matchBridges } from '../server/tx-history/bridges.js';
+import type { ChainReads } from '../server/tx-history/chain-reads.js';
+import { defaultFrom, monthStarts } from '../server/tx-history/engine.js';
+import { interpretTransaction } from '../server/tx-history/interpret.js';
+import type { PriceBook } from '../server/tx-history/prices.js';
+import { rebuildNetwork, type LedgerRow } from '../server/tx-history/rebuild.js';
+import { holdingKey, type ChainTx, type InterpretedTx, type Location } from '../server/tx-history/types.js';
+const W = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8', POOL = '0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2';
+const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', WSTETH = '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0';
+const reads = { token: async (a: string) => ({ address: a, symbol: a === USDC ? 'USDC' : 'TKN', decimals: a === USDC ? 6 : 18 }), aaveUnderlying: async () => null, aavePool: async () => null, cometBase: async () => null } as unknown as ChainReads;
+function log(eventName: string, args: Record<string, unknown>, address: string, data: { types: { type: string }[]; values: unknown[] }) {
+  const topics = encodeEventTopics({ abi: historyAbi, eventName: eventName as never, args: args as never });
+  return { address, topics: topics as string[], data: encodeAbiParameters(data.types as never, data.values as never), logIndex: '0x0', transactionHash: '0xaa', blockNumber: '0x1' };
+}
+const tx = (logs: ChainTx['receipt']['logs'], from = W): ChainTx => ({ network: 'ethereum', hash: '0xaa', block: 1, index: 0, timestamp: 1_790_000_000, tx: { hash: '0xaa', from, to: W, value: '0x0', input: '0x', transactionIndex: '0x0', blockNumber: '0x1', gasPrice: '0x0' }, receipt: { transactionHash: '0xaa', status: '0x1', gasUsed: '0x0', effectiveGasPrice: '0x0', logs, blockNumber: '0x1', transactionIndex: '0x0', from, to: W } });
+const ctx = () => ({ wallet: W, network: 'ethereum' as const, reads, wrappedNative: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', isSpam: () => false, locations: new Map<string, Location>(), rateLinks: new Map<string, string>() });
+describe('transaction history engine', () => {
+  it('starts three months back on the 1st and lists month starts', () => {
+    const anchor = Date.UTC(2026, 11, 16, 18) / 1000;
+    expect(new Date(defaultFrom(anchor) * 1000).toISOString()).toBe('2026-09-01T00:00:00.000Z');
+    expect(monthStarts(defaultFrom(anchor), anchor).map(t => new Date(t * 1000).toISOString().slice(0, 10))).toEqual(['2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01']);
+  });
+  it('reads an Aave v3 borrow: debt in the pool, USDC in the wallet, and the rates in the log', async () => {
+    const borrow = log('Borrow', { reserve: USDC, onBehalfOf: W, referralCode: 0 } as never, POOL, { types: [{ type: 'address' }, { type: 'uint256' }, { type: 'uint8' }, { type: 'uint256' }], values: [W, 1_000_000_000n, 2, 0n] });
+    borrow.topics[0] = '0xb3d084820fb1a9decffb176436bd02558d15fac9b0ddfed8c465bc7359d7dce0';
+    const rates = log('ReserveDataUpdated', { reserve: USDC } as never, POOL, { types: Array(5).fill({ type: 'uint256' }), values: [3n * 10n ** 25n, 0n, 5n * 10n ** 25n, 0n, 0n] });
+    const transfer = log('Transfer', { from: '0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c', to: W } as never, USDC, { types: [{ type: 'uint256' }], values: [1_000_000_000n] });
+    const e = await interpretTransaction(tx([rates, borrow, transfer]), ctx());
+    expect(e.category).toBe('Position');
+    expect(e.deltas.get(holdingKey('ethereum', `aave3:${POOL}`, USDC))).toBe(-1000);
+    expect(e.deltas.get(holdingKey('ethereum', 'wallet', USDC))).toBe(1000);
+    expect(e.rates).toContainEqual({ location: `aave3:${POOL}`, token: USDC, side: 'borrow', apr: 0.05 });
+  });
+  it('keeps an ERC-7540 redemption request as a pending position, not a swap', async () => {
+    const SUSDAI = '0x0b2b2b2076d95dda7817e785989fe353fe955ef9';
+    const request = log('RedeemRequest', { controller: W, owner: W, requestId: 1n } as never, SUSDAI, { types: [{ type: 'address' }, { type: 'uint256' }], values: [W, 26_358n * 10n ** 18n] });
+    const burn = log('Transfer', { from: W, to: '0x0000000000000000000000000000000000000000' } as never, SUSDAI, { types: [{ type: 'uint256' }], values: [26_358n * 10n ** 18n] });
+    const e = await interpretTransaction(tx([burn, request]), ctx());
+    expect(e.category).toBe('Position');
+    expect(e.deltas.get(holdingKey('ethereum', `redeem:${SUSDAI}`, SUSDAI))).toBe(26_358);
+    expect(e.deltas.get(holdingKey('ethereum', 'wallet', SUSDAI))).toBe(-26_358);
+  });
+  it('rebuilds backward: interest from the logged rate, yield from the exchange rate, and the month adds up', () => {
+    const t0 = Date.UTC(2026, 8, 1) / 1000, anchor = Date.UTC(2026, 9, 1) / 1000, tBorrow = Date.UTC(2026, 8, 10) / 1000;
+    const prices: PriceBook = { gaps: [], rateSources: {}, price: (_n, token, t) => token === WSTETH ? 3000 * (1 + 0.03 * (t - t0) / 31_536_000) : 1, rate: (_n, token, t) => token === WSTETH ? 1 + 0.03 * (t - t0) / 31_536_000 : null };
+    const loc = `aave3:${POOL}`;
+    const holdings = new Map([[holdingKey('ethereum', loc, WSTETH), 10], [holdingKey('ethereum', loc, USDC), -10_000], [holdingKey('ethereum', 'wallet', USDC), 10_000]]);
+    const borrow: InterpretedTx = { network: 'ethereum', hash: '0xbb', block: 10, index: 0, timestamp: tBorrow, category: 'Position', deltas: new Map([[holdingKey('ethereum', loc, USDC), -10_000], [holdingKey('ethereum', 'wallet', USDC), 10_000]]), rates: [{ location: loc, token: USDC, side: 'borrow', apr: 0.05 }], opened: [], notes: [] };
+    const r = rebuildNetwork({ network: 'ethereum', events: [borrow], holdings, anchorTime: anchor, boundaries: [t0], prices, anchorRates: new Map(), rateLinks: new Map(), locations: new Map() });
+    const sep = r.months['2026-09']!, start = r.snapshots[0]!.valueUsd, end = r.snapshots[1]!.valueUsd;
+    expect(sep.interestPaid).toBeLessThan(0);
+    expect(sep.savingsYield).toBeGreaterThan(70); // 10 wstETH × $3000 × 3% × 30/365 ≈ $74
+    expect(Math.abs(sep.market)).toBeLessThan(1);
+    const residual = end - start - sep.moneyInOut - sep.market - (sep.interestEarned + sep.interestPaid + sep.savingsYield + sep.rewards + sep.swaps + sep.gas);
+    expect(Math.abs(residual)).toBeLessThan(1);
+  });
+  it('pairs bridge legs by LayerZero guid, then by value and time', () => {
+    const row = (network: 'ethereum' | 'plasma', time: number, valueUsd: number, bridgeGuid?: string): LedgerRow => ({ network, hash: `0x${time}`, time, category: 'Bridge', valueUsd, changes: [{ location: 'wallet', token: '0xt', amount: valueUsd }], notes: [], ...(bridgeGuid ? { bridgeGuid } : {}) });
+    const rows = [row('ethereum', 100, -68_037, '0xg'), row('plasma', 900, 68_014, '0xg'), row('ethereum', 5000, -1000), row('plasma', 5300, 995), row('plasma', 9000, 574)];
+    const { pairs, unmatched } = matchBridges(rows, () => 'USDT');
+    expect(pairs.map(p => p.how)).toEqual(['guid', 'amount+time']);
+    expect(unmatched.map(r => r.valueUsd)).toEqual([574]);
+  });
+});

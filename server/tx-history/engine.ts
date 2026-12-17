@@ -1,0 +1,149 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
+import { applyMerklApr } from '../../src/merkl-rates.js';
+import type { LedgerFileRow, WalletMonthsReport } from '../../src/wallet-months.js';
+import { checkTransaction, checkTransferToken, type HistoryTransfer, type TokenVerdict } from '../spam-tokens.js';
+import { anchorFromPortfolio } from './anchor.js';
+import { matchBridges } from './bridges.js';
+import { createChainReads, type ChainReads } from './chain-reads.js';
+import { txHistoryChain } from './chains.js';
+import { interpretTransaction } from './interpret.js';
+import { loadPrices } from './prices.js';
+import { rebuildNetwork, type RebuildResult } from './rebuild.js';
+import { buildReport } from './report.js';
+import { createRpc, type Rpc } from './rpc.js';
+import { blockAtTime, loadTransactions, walletLogs } from './scan.js';
+import { holdingKey, splitKey, type InterpretedTx, type Location, type RawLog } from './types.js';
+const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+const WITHDRAWAL = '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65';
+export interface RebuildOptions {
+  address: string; portfolio: Portfolio; /** The snapshot's saved Merkl result: its campaigns give Rewards APR per position for the latest month. */ rewards?: MerklRewards | null; anchorTime: number; anchorFile?: string | null; networks: NetworkId[];
+  /** First day rebuilt (UTC midnight of the 1st of a month). */
+  from: number; cacheDir?: string; log?: (message: string) => void; fetcher?: typeof fetch;
+}
+/** Month starts (UTC) from `from` up to the anchor. */
+export function monthStarts(from: number, to: number): number[] {
+  const out: number[] = []; const d = new Date(from * 1000);
+  for (let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000; t < to; ) { out.push(t); const n = new Date(t * 1000); t = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 1) / 1000; }
+  return out;
+}
+/** First day of the month `months` months before the anchor's month (owner's rule: 3 months back from the 1st). */
+export const defaultFrom = (anchorTime: number, months = 3) => { const d = new Date(anchorTime * 1000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - months, 1) / 1000; };
+/**
+ * Rebuilds a wallet's history from its transactions: downloads every transaction since `from` on each network,
+ * reads what each one did, undoes them newest first starting from the snapshot, and reports month by month.
+ */
+export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ report: WalletMonthsReport; ledger: LedgerFileRow[] }> {
+  const log = options.log ?? (() => {}), wallet = options.address.toLowerCase(), fetcher = options.fetcher ?? fetch;
+  const boundaries = monthStarts(options.from, options.anchorTime);
+  const rpcs = new Map<NetworkId, { logs: Rpc; archive: Rpc; reads: ChainReads }>();
+  const rpcFor = (n: NetworkId) => { if (!rpcs.has(n)) { const c = txHistoryChain(n); const archive = createRpc(c.archiveRpc, { fetcher }); rpcs.set(n, { logs: createRpc(c.logsRpc, { fetcher }), archive, reads: createChainReads(archive) }); } return rpcs.get(n)!; };
+  // Block numbers for past times: linear between two known blocks (exact enough for daily rate samples and month starts).
+  const estimators = new Map<NetworkId, Promise<(t: number) => number>>();
+  const blockAt = (n: NetworkId, t: number) => {
+    if (!estimators.has(n)) estimators.set(n, (async () => {
+      const rpc = rpcFor(n).archive, latest = parseInt(await rpc.call<string>('eth_blockNumber', []), 16);
+      const timeOf = async (b: number) => parseInt((await rpc.call<{ timestamp: string }>('eth_getBlockByNumber', [`0x${b.toString(16)}`, false])).timestamp, 16);
+      const lt = await timeOf(latest), early = await blockAtTime(rpc, options.from - 31 * 86_400, { latest, latestTime: lt, blockTime: txHistoryChain(n).blockTime }), et = await timeOf(early);
+      return (time: number) => Math.min(latest, Math.max(0, Math.round(early + (time - et) * (latest - early) / (lt - et))));
+    })());
+    return estimators.get(n)!.then(f => f(t));
+  };
+  const anchor = await anchorFromPortfolio(applyMerklApr(options.portfolio, options.rewards ?? null).portfolio, options.networks, n => rpcFor(n).reads);
+  const locations = new Map<string, Location>(anchor.locations), rateLinks = new Map<string, string>();
+  const perNetwork: { network: NetworkId; events: InterpretedTx[]; spam: number }[] = [];
+  for (const network of options.networks) {
+    const chain = txHistoryChain(network), { logs, archive, reads } = rpcFor(network);
+    const [fromBlock, toBlock] = await Promise.all([blockAtTime(logs, options.from - 3600), blockAtTime(logs, options.anchorTime)]);
+    log(`${network}: scanning blocks ${fromBlock}–${toBlock}`);
+    const logsFile = options.cacheDir ? `${options.cacheDir}/${network}-logs-${wallet}-${fromBlock}-${toBlock}.json` : null;
+    let found: RawLog[] | null = null;
+    if (logsFile) { try { found = JSON.parse(await readFile(logsFile, 'utf8')) as RawLog[]; } catch { /* not cached */ } }
+    if (!found) {
+      found = await walletLogs(logs, wallet, fromBlock, toBlock, chain.maxLogRange, (d, t) => { if (d % 50 === 0 || d === t) log(`${network}: ${d}/${t} windows`); });
+      if (logsFile) { await mkdir(options.cacheDir!, { recursive: true }); await writeFile(logsFile, JSON.stringify(found)); }
+    }
+    const hashes = [...new Set(found.map(l => l.transactionHash))];
+    log(`${network}: ${hashes.length} transactions`);
+    // Receipts from the logs provider; a provider that cannot serve one (arb1 fails to decode some old receipts) falls
+    // back to the archive provider.
+    const receipts: Rpc = { url: logs.url, call: async <T,>(method: string, params: unknown[]) => { try { return await logs.call<T>(method, params); } catch { return archive.call<T>(method, params); } } } as Rpc;
+    const txs = await loadTransactions(receipts, network, hashes, options.cacheDir ? `${options.cacheDir}/${network}` : undefined);
+    // Spam: tokens moved to or from the wallet that are neither known nor priced, and look-alike tokens (server/spam-tokens.ts).
+    const moved = new Set<string>();
+    for (const t of txs) for (const l of t.receipt.logs) if (l.topics[0] === TRANSFER && l.topics.length === 3 && [l.topics[1], l.topics[2]].some(x => x?.toLowerCase().endsWith(wallet.slice(2)))) moved.add(l.address);
+    const current = await currentPrices(network, [...moved], fetcher);
+    const known = new Set([...anchor.holdings.keys()].map(k => splitKey(k)).filter(k => k.network === network).map(k => `${network}:${k.token}`));
+    const verdicts = new Map<string, TokenVerdict>();
+    for (const token of moved) { const info = await reads.token(token); verdicts.set(`${network}:${token}`, checkTransferToken({ network, address: token, symbol: info.symbol, name: info.name ?? null }, current.get(token) ?? null, known).verdict); }
+    const isSpam = (t: string) => verdicts.get(`${network}:${t}`) === 'spam';
+    const events: InterpretedTx[] = []; let spam = 0;
+    for (const t of txs.sort((a, b) => a.block - b.block || a.index - b.index)) {
+      const transfers: HistoryTransfer[] = t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
+      const check = checkTransaction(wallet, t.tx.from, transfers, verdicts);
+      if (check.spam) { spam++; continue; }
+      const e = await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam, locations, rateLinks });
+      if (e.category === 'Spam') { spam++; continue; }
+      if (!anchor.nativeTracked.has(network)) for (const k of [...e.deltas.keys()]) if (splitKey(k).token === 'native') e.deltas.delete(k);
+      events.push(e);
+    }
+    // ETH paid to the wallet from inside a contract (an internal transfer: unwrapped WETH sent on, as when a borrow is
+    // paid out in ETH) leaves no log. Where another address unwraps the wrapped native token in a wallet transaction,
+    // the wallet's balance is read before and after that block, and what the known moves do not explain is booked.
+    if (anchor.nativeTracked.has(network)) {
+      const byHash = new Map(txs.map(t => [t.hash, t])), nativeKey = holdingKey(network, 'wallet', 'native');
+      const blocks = new Map<number, InterpretedTx[]>();
+      for (const e of events) { const list = blocks.get(e.block) ?? []; list.push(e); blocks.set(e.block, list); }
+      for (const [block, list] of blocks) {
+        const target = list.find(e => byHash.get(e.hash)?.receipt.logs.some(l => l.address === chain.wrappedNative && l.topics[0] === WITHDRAWAL && l.topics[1] && !l.topics[1].toLowerCase().endsWith(wallet.slice(2))));
+        if (!target) continue;
+        try {
+          const [before, after] = await Promise.all([reads.balance(wallet, block - 1), reads.balance(wallet, block)]);
+          const known = list.reduce((s, e) => s + (e.deltas.get(nativeKey) ?? 0), 0), internal = (Number(after - before) / 1e18) - known;
+          if (Math.abs(internal) > 1e-9) { target.deltas.set(nativeKey, (target.deltas.get(nativeKey) ?? 0) + internal); target.notes.push('Native token received inside the transaction (internal transfer), from the on-chain balance.'); }
+        } catch { /* archive read unavailable: the month-start balance check shows the difference */ }
+      }
+    }
+    perNetwork.push({ network, events, spam });
+  }
+  // Prices for every token held or moved.
+  const tokens = new Map<string, [NetworkId, string]>();
+  for (const k of anchor.holdings.keys()) { const s = splitKey(k); if (s.token !== 'usd') tokens.set(`${s.network}:${s.token}`, [s.network, s.token]); }
+  for (const p of perNetwork) for (const e of p.events) for (const k of e.deltas.keys()) { const s = splitKey(k); tokens.set(`${s.network}:${s.token}`, [s.network, s.token]); }
+  log(`prices for ${tokens.size} tokens`);
+  const prices = await loadPrices([...tokens.values()], options.from, options.anchorTime, { wrappedNative: n => txHistoryChain(n).wrappedNative, readsFor: n => rpcFor(n).reads, blockAt, fetcher });
+  const results: RebuildResult[] = [];
+  for (const { network, events } of perNetwork) {
+    const reads = rpcFor(network).reads;
+    const holdings = new Map([...anchor.holdings].filter(([k]) => splitKey(k).network === network));
+    // Compound v3 rates are not in its logs: read them on chain once a week.
+    const sampledRates = new Map<string, { t: number; supply: number | null; borrow: number | null }[]>(), cometBase = new Map<string, string>();
+    for (const id of new Set([...holdings.keys(), ...events.flatMap(e => [...e.deltas.keys()])].map(k => splitKey(k).location).filter(l => l.startsWith('comet:')))) {
+      const comet = id.slice(6), base = await reads.cometBase(comet); if (base) cometBase.set(id, base);
+      const points = [];
+      for (let t = options.from; t <= options.anchorTime; t += 7 * 86_400) { const r = await reads.cometRates(comet, await blockAt(network, t)); if (r) points.push({ t, ...r }); }
+      sampledRates.set(`${id}|*`, points);
+    }
+    const nativeAt = new Map<number, number>();
+    if (anchor.nativeTracked.has(network)) for (const b of boundaries) { try { nativeAt.set(b, Number(await reads.balance(wallet, await blockAt(network, b))) / 1e18); } catch { /* archive read unavailable: no check */ } }
+    results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase }));
+    log(`${network}: rebuilt ${events.length} transactions`);
+  }
+  const symbols = new Map<string, string>();
+  for (const [key, [n, t]] of tokens) symbols.set(key, t === 'native' ? txHistoryChain(n).nativeSymbol : (await rpcFor(n).reads.token(t)).symbol);
+  const symbol = (n: NetworkId, t: string) => symbols.get(`${n}:${t}`) ?? (t === 'usd' ? 'USD' : t.slice(0, 8));
+  const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
+  return buildReport({
+    address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
+    notRebuilt: anchor.notRebuilt, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0),
+    notes: ['Networks outside this list are not rebuilt yet; their value is not in these figures.', 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as unexplained.'],
+  });
+}
+async function currentPrices(network: NetworkId, tokens: string[], fetcher: typeof fetch): Promise<Map<string, number>> {
+  const chain = txHistoryChain(network).llama, out = new Map<string, number>();
+  for (let i = 0; i < tokens.length; i += 60) {
+    const batch = tokens.slice(i, i + 60), url = `https://coins.llama.fi/prices/current/${batch.map(t => `${chain}:${t}`).join(',')}`;
+    try { const body = await (await fetcher(url, { signal: AbortSignal.timeout(30_000) })).json() as { coins: Record<string, { price: number; confidence?: number }> }; for (const [k, v] of Object.entries(body.coins ?? {})) if ((v.confidence ?? 1) >= 0.5) out.set(k.split(':')[1]!.toLowerCase(), v.price); } catch { /* unpriced */ }
+  }
+  return out;
+}

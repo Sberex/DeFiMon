@@ -1,0 +1,75 @@
+import type { NetworkId, Portfolio } from '../../src/types.js';
+import { networks } from '../networks.js';
+import { AAVE_HORIZON } from '../deployments/aave-horizon.js';
+import type { ChainReads } from './chain-reads.js';
+import { contractLabel } from './labels.js';
+import { holdingKey, type Location } from './types.js';
+/** Current rates read from the snapshot, used where no rate was seen in a transaction. */
+export interface AnchorRate { supply: number | null; borrow: number | null }
+export interface Anchor { holdings: Map<string, number>; rates: Map<string, AnchorRate>; locations: Map<string, Location>; notRebuilt: { network: NetworkId; id: string; label: string; netUsd: number | null }[]; nativeTracked: Set<NetworkId>;
+  /** Merkl campaign APR (percent) on each position's supplied side at the anchor, value-weighted (from the snapshot's saved campaigns). */
+  rewardsApr: Map<string, number> }
+const lc = (s: string) => s.toLowerCase();
+const networkOfChain = (chain: string | undefined): NetworkId | null => (Object.entries(networks).find(([, n]) => n.name === chain)?.[0] as NetworkId | undefined) ?? null;
+/**
+ * Turns a Wallet Overview result (a saved snapshot) into the engine's holdings: one entry per position and token, in
+ * token units (supply positive, debt negative). Vault and fToken deposits become the share tokens the wallet holds,
+ * because their share transfers are what transactions show. Positions the engine cannot replay are listed in
+ * `notRebuilt` and kept out of the rebuild (the report says so).
+ */
+export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: NetworkId[], readsFor: (n: NetworkId) => ChainReads): Promise<Anchor> {
+  const rewardsApr = new Map<string, number>(), holdings = new Map<string, number>(), rates = new Map<string, AnchorRate>(), locations = new Map<string, Location>(), notRebuilt: Anchor['notRebuilt'] = [], nativeTracked = new Set<NetworkId>();
+  const add = (key: string, v: number) => { if (v) holdings.set(key, (holdings.get(key) ?? 0) + v); };
+  for (const protocol of portfolio.protocols) {
+    const network = networkOfChain(protocol.chain) ?? (portfolio.chain && networkOfChain(portfolio.chain)) ?? 'ethereum';
+    if (!networksWanted.includes(network)) continue;
+    const reads = readsFor(network);
+    for (const p of protocol.positions) {
+      const active = p.assets.some(a => (a.supplied ?? 0) > 0 || (a.borrowed ?? 0) > 0);
+      if (!active) continue;
+      let location: string | null = null, shares: string | null = null;
+      const market = p.marketAddress ? lc(p.marketAddress) : null;
+      if (protocol.id === 'aave-v3' || protocol.id === 'aave') {
+        const pool = p.id.startsWith('aave-horizon') ? lc(AAVE_HORIZON.pool) : market && market !== lc(networks[network].aaveProvider) ? market : await reads.providerPool(networks[network].aaveProvider);
+        if (pool) { location = `aave3:${pool}`; locations.set(location, { id: location, label: contractLabel(network, pool, 'Aave v3 pool'), protocol: 'Aave v3', kind: 'lending' }); }
+      } else if (protocol.id === 'aave-v4' && p.id.startsWith('aave-v4-0x')) {
+        const spoke = lc(p.id.slice('aave-v4-'.length)); location = `aave4:${spoke}`; locations.set(location, { id: location, label: contractLabel(network, spoke, 'Aave v4 Spoke'), protocol: 'Aave v4', kind: 'lending' });
+      } else if (protocol.id === 'compound' && /^0x[0-9a-fA-F]{40}$/.test(p.id)) {
+        location = `comet:${lc(p.id)}`; locations.set(location, { id: location, label: contractLabel(network, p.id, 'Compound v3'), protocol: 'Compound v3', kind: 'lending' });
+      } else if (/^(morpho|lido-lend)-market-0x[0-9a-f]{64}$/i.test(p.id)) {
+        const core = market ?? lc(networks[network].morphoBlue ?? ''), id = lc(p.id.slice(p.id.lastIndexOf('-') + 1));
+        location = `morpho:${core}:${id}`; locations.set(location, { id: location, label: `${protocol.id === 'lido-lend' ? 'Lido Lend' : 'Morpho'} ${p.assets.filter(a => a.collateral).map(a => a.symbol).join('/') || p.label}`, protocol: protocol.name, kind: 'lending' });
+      } else if (/^fluid-nft-\d+$/.test(p.id)) {
+        const smart = p.liquidationModel === 'oracle-ratio';
+        location = p.id; locations.set(location, { id: location, label: p.label, protocol: 'Fluid', kind: smart ? 'smart-vault' : 'lending' });
+      } else if (/^(morpho-vault|lido-lend-vault|spark-vault|fluid-lending)-0x[0-9a-f]{40}$/i.test(p.id)) shares = lc(p.id.slice(p.id.lastIndexOf('-') + 1));
+      if (shares) {
+        // Deposit held as vault shares in the wallet: convert the snapshot's asset amount back to shares.
+        const asset = p.assets[0]!, info = await reads.token(lc(asset.address)), vault = await reads.token(shares);
+        const raw = await reads.convertToShares(shares, BigInt(Math.round((asset.supplied ?? 0) * 10 ** info.decimals)), 'latest');
+        if (raw === null) { notRebuilt.push({ network, id: p.id, label: p.label, netUsd: p.suppliedUsd }); continue; }
+        add(holdingKey(network, 'wallet', shares), Number(raw) / 10 ** vault.decimals); continue;
+      }
+      if (!location) { notRebuilt.push({ network, id: p.id, label: p.label, netUsd: p.suppliedUsd === null || p.debtUsd === null ? null : p.suppliedUsd - p.debtUsd }); continue; }
+      let rewardUsd = 0, suppliedUsd = 0;
+      for (const a of p.assets) {
+        const v = (a.supplied ?? 0) * (a.priceUsd ?? 0); suppliedUsd += v; rewardUsd += v * (a.merklSupplyRate?.apr ?? 0);
+      }
+      if (rewardUsd > 0 && suppliedUsd > 0) rewardsApr.set(`${network}|${location}`, rewardUsd / suppliedUsd * 100);
+      for (const a of p.assets) {
+        const token = lc(a.address === 'native' ? networks[network].wrappedNative : a.address), key = holdingKey(network, location, token);
+        add(key, (a.supplied ?? 0) - (a.borrowed ?? 0));
+        rates.set(key, { supply: a.supplyRate?.apr ?? null, borrow: a.borrowRate?.apr ?? null });
+      }
+    }
+  }
+  for (const w of portfolio.wallets ?? []) {
+    const network = networkOfChain(w.chain); if (!network || !networksWanted.includes(network)) continue;
+    for (const t of w.tokens) {
+      if (!t.balance) continue;
+      if (t.address === 'native') nativeTracked.add(network);
+      add(holdingKey(network, 'wallet', t.address === 'native' ? 'native' : lc(t.address)), t.balance);
+    }
+  }
+  return { holdings, rates, locations, notRebuilt, nativeTracked, rewardsApr };
+}

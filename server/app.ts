@@ -16,6 +16,7 @@ import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDi
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
 import type { HistorySummaryStore } from './history-summary-store.js';
+import type { WalletMonthsStore } from './wallet-months-store.js';
 import { DATA_FILES, GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
 import { manualSaveAllowed, parseHistoryScheduleInput, type HistorySchedule } from '../src/history-schedule.js';
 import { manualSaveMinimumIntervalMinutes } from '../src/app-config.js';
@@ -35,7 +36,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -253,6 +254,25 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       res.json(body);
     } catch { res.status(503).json({ error: 'Saved history could not be read right now. Try again in a few minutes.' }); }
   });
+  // History → Months: the wallet rebuilt from its transactions (report and transaction ledger). Rebuilt once a day by
+  // GitHub Actions, so a 10-minute cache per wallet is plenty. 404 means the wallet has not been rebuilt yet.
+  const monthsCache = new Map<string, { at: number; body: unknown }>();
+  for (const part of ['months', 'ledger'] as const) {
+    app.get(`/api/wallet-history/:address/${part}`, async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
+      if (!walletMonths) { res.status(503).json({ error: 'Rebuilt history is not configured on this server.' }); return; }
+      const key = `${part}:${req.params.address.toLowerCase()}`, cached = monthsCache.get(key);
+      if (cached && Date.now() - cached.at < 600_000) { if (cached.body) res.json(cached.body); else res.status(404).json({ error: 'This wallet has not been rebuilt from its transactions yet.' }); return; }
+      try {
+        const address = req.params.address.toLowerCase();
+        const body = part === 'months' ? await walletMonths.months(address) : await walletMonths.ledger(address);
+        if (monthsCache.size > 200) monthsCache.clear();
+        monthsCache.set(key, { at: Date.now(), body });
+        if (body) res.json(body); else res.status(404).json({ error: 'This wallet has not been rebuilt from its transactions yet.' });
+      } catch { res.status(503).json({ error: 'Rebuilt history could not be read right now. Try again in a few minutes.' }); }
+    });
+  }
   app.post('/api/wallet-history/:address/liquidation-prices', express.json({ limit: '16kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     let input;

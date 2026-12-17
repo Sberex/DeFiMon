@@ -4,6 +4,7 @@ import { KpiCard } from './components/institutional/PortfolioSummary';
 import { usd } from './components/institutional/position-rows';
 import { chartPoints, extraIssues, metricChange, standingIssues, parseHistorySummary, pointsInRange, type HistoryMetric, type HistoryPoint } from './history-summary';
 import type { HistorySchedule, WalletSnapshotReason } from './history-schedule';
+import { WalletMonths } from './WalletMonths';
 import './styles/history.css';
 
 type Range = '24h' | '7d' | '30d' | 'all';
@@ -33,7 +34,18 @@ const tone = (n: number | null) => n === null || n === 0 ? '' : n > 0 ? 'positiv
 
 type Load = { address: string; points: HistoryPoint[] } | { address: string; error: string };
 
-export function History({ address, demo, loading, schedule, onOpenAlerts }: { address: string | null; demo: boolean; loading: boolean; schedule: HistorySchedule | null | undefined; onOpenAlerts: () => void }) {
+type HistoryProps = { address: string | null; demo: boolean; loading: boolean; schedule: HistorySchedule | null | undefined; onOpenAlerts: () => void };
+/** History has two views: Snapshots (saved checks) and Months (rebuilt from transactions, WalletMonths.tsx). */
+export function History(props: HistoryProps) {
+  const [view, setView] = useState<'snapshots' | 'months'>('snapshots');
+  const canRebuild = !!props.address && !props.demo;
+  return <>
+    {canRebuild && <div className="history-ranges history-views" role="group" aria-label="History view"><button type="button" aria-pressed={view === 'snapshots'} onClick={() => setView('snapshots')}>Snapshots</button><button type="button" aria-pressed={view === 'months'} onClick={() => setView('months')}>Months</button></div>}
+    {canRebuild && view === 'months' ? <section aria-label="History months" className="history"><p className="recommendations-intro">Month by month, rebuilt by reading every transaction backward from the latest saved check. Covers the last 3 months from the 1st.</p><WalletMonths address={props.address!} /></section> : <SnapshotHistory {...props} />}
+  </>;
+}
+
+function SnapshotHistory({ address, demo, loading, schedule, onOpenAlerts }: HistoryProps) {
   const [load, setLoad] = useState<Load | null>(null);
   const [range, setRange] = useState<Range>('7d');
   const [metric, setMetric] = useState<ChartMetric>('netValueUsd');

@@ -51,6 +51,7 @@
     "compact:wallet-history": "tsx scripts/compact-wallet-history.ts",
     "move:wallet-history": "tsx scripts/move-wallet-history-to-drive.ts",
     "summarize:wallet-history": "tsx scripts/summarize-wallet-history.ts",
+    "rebuild:wallet-history": "tsx scripts/rebuild-wallet-history.ts",
     "check:google-drive": "tsx scripts/check-google-drive.ts",
     "check:curve": "tsx scripts/check-curve-llamalend.ts",
     "check:market-discovery": "tsx scripts/check-market-discovery.ts",
