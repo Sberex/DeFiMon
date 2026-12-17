@@ -91,3 +91,19 @@ describe('unsupported protocols list', () => {
     expect(html).toContain('unsupported-protocols.json');
   });
 });
+
+it('resolves generic diamonds only when every address is covered, even without cached names', () => {
+  const velora = '0x6a000f20005980200259b80c5102003040001068';
+  const lifi = '0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae';
+  const check = supportFromNames({});
+  expect(check('ethereum', velora.toUpperCase())?.protocol).toBe('Velora (ParaSwap)');
+  expect(check('base', velora)).toBeNull();
+  const group = (second: string) => row('DiamondCutFacet', velora, {
+    contracts: [velora, second].map(address => ({ network: 'ethereum', address, name: 'DiamondCutFacet' })),
+  });
+  const refresh = (second: string) => mergeUnsupportedProtocols(null, [report(A, '2026-12-17', [group(second)])], check);
+  expect(refresh(ICL).protocols[0]?.status).toBe('unsupported');
+  const full = refresh(lifi);
+  expect(full.protocols[0]).toMatchObject({ status: 'resolved', supportedAs: { protocol: 'Velora (ParaSwap) / LI.FI', status: 'route' } });
+  expect(mergeUnsupportedProtocols(full, [], check).protocols).toEqual(full.protocols);
+});

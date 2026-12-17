@@ -1,3 +1,4 @@
+import { protocolDeployment } from './protocol-deployments.js';
 import type { NetworkId } from '../../src/types.js';
 import type { ProtocolUseRow } from '../../src/wallet-months.js';
 import { networks } from '../networks.js';
@@ -104,7 +105,9 @@ export function displayName(id: ContractIdentity, address: string): string {
   if (id.symbol) return id.symbol;
   return id.name ? `${id.name} ${short(address)}` : `Unknown contract ${short(address)}`;
 }
-export function classifyContract(id: ContractIdentity, address: string): { protocol: string; kind: string; status: ProtocolStatus } {
+export function classifyContract(id: ContractIdentity, address: string, network?: NetworkId): { protocol: string; kind: string; status: ProtocolStatus } {
+  const deployment = network && protocolDeployment(network, address);
+  if (deployment) return deployment;
   for (const value of [id.symbol, id.name]) {
     if (!value) continue;
     const rule = rules.find(r => r.test.test(value));
@@ -162,7 +165,7 @@ export async function protocolsUsed(uses: ContractUse[], identify: (network: Net
   for (const [key, list] of byContract) {
     const id = ids.get(key)!, { network, address } = list[0]!;
     if (!id.contract) continue;
-    const c = classifyContract(id, address), matched = c.status !== 'unsupported';
+    const c = classifyContract(id, address, network), matched = c.status !== 'unsupported';
     if (c.status === 'infrastructure') continue;
     // Not named by any rule: left out when every transaction with it was booked into a position the engine rebuilds
     // (bundlers and adapters on the way to Morpho, Aave…), or when no money moved with it (a token the wallet holds,

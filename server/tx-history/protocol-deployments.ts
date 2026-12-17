@@ -1,0 +1,99 @@
+import type { NetworkId } from '../../src/types.js';
+import type { ProtocolUseRow } from '../../src/wallet-months.js';
+
+// Verified deployments whose source names are missing, generic or shared by unrelated protocols.
+// Route recognition only identifies transaction history, it does not imply a position reader.
+type Deployment = Pick<ProtocolUseRow, 'protocol' | 'kind'> & {
+  status: Exclude<ProtocolUseRow['status'], 'unsupported'>;
+};
+const deployments = new Map<string, Deployment>();
+function register(protocol: string, kind: string, status: Deployment['status'], contracts: [NetworkId, string][]) {
+  for (const [network, address] of contracts) deployments.set(`${network}:${address}`, { protocol, kind, status });
+}
+
+register('Fluid', 'Lending', 'rebuilt', [
+  // Liquidity Layer
+  ['plasma', '0x52aa899454998be5b000ad077a46bbe360f4e497'],
+]);
+register('0x', 'Swap route', 'route', [
+  // Plasma settlers with AllowanceHolder and executeWithPermit
+  ['plasma', '0x7f2194e8d4d5b5f889b17aece891f89da74f5384'],
+  ['plasma', '0x0ddb2f1199dd42e145aea882e6f60cba3a7a32e9'],
+  ['plasma', '0x2290fed2be31f4a2bf754a9f1a522dcd2db0468a'],
+  ['plasma', '0xfbbc3dd26bed972d69d5456cb4d6784c27e7174c'],
+  // AllowanceHolder
+  ['ethereum', '0x0000000000001ff3684f28c67538d4d072c22734'],
+  // Plasma settlers with AllowanceHolder and executeWithPermit
+  ['plasma', '0x2d4e7cf3395d3c5937625278dd8f8394dd7fe0b6'],
+]);
+register('Velora (ParaSwap)', 'Swap route', 'route', [
+  // Augustus v6.2 diamond
+  ['ethereum', '0x6a000f20005980200259b80c5102003040001068'],
+  ['arbitrum', '0x6a000f20005980200259b80c5102003040001068'],
+  // Executors bound to Augustus v6.2 in runtime code
+  ['ethereum', '0x082738d007001080a00099a000004f3006152085'],
+  ['arbitrum', '0x082738d007001080a00099a000004f3006152085'],
+  ['ethereum', '0x006d0e0d006109f0020f3050000a713780b7b000'],
+  ['arbitrum', '0x006d0e0d006109f0020f3050000a713780b7b000'],
+]);
+register('LI.FI', 'Bridge', 'route', [
+  // Diamond
+  ['ethereum', '0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae'],
+  // Permit2 proxy
+  ['ethereum', '0x89c6340b1a1f4b25d36cd8b063d49045caf3f818'],
+]);
+register('KyberSwap', 'Swap route', 'route', [
+  // MetaAggregationRouterV2 executor, identical runtime on both chains
+  ['ethereum', '0x8f10b468b06c6fd214b65f87778827f7d113f996'],
+  ['plasma', '0x8f10b468b06c6fd214b65f87778827f7d113f996'],
+]);
+register('Circle CCTP', 'Bridge', 'route', [
+  // Circle Bridging Kit proxy, version 1.0.0
+  ['ethereum', '0xb3fa262d0fb521cc93be83d87b322b8a23daf3f0'],
+  ['arbitrum', '0xb3fa262d0fb521cc93be83d87b322b8a23daf3f0'],
+]);
+register('Chainlink CCIP', 'Bridge', 'route', [
+  // GHO UpgradeableBurnMintTokenPool
+  ['plasma', '0x360d8aa8f6b09b7bc57af34db2eb84dd87bf4d12'],
+  // CCIP routers, ccipSend selector 0x96f4e9f9
+  ['plasma', '0xcdca5d374e46a6dddab50bd2d9acb8c796ec35c3'],
+  ['ethereum', '0x80226fc0ee2b096224eeac085bb9a8cba1146f7d'],
+  ['arbitrum', '0x141fa059441e0ca23ce184b6a78bafd2a517dde8'],
+]);
+register('Euler', 'Lending', 'overview', [
+  // EVK vault, esUSDai-1 or eUSDT0-4
+  ['plasma', '0x767d33217e7d2670695ffe2a104548b780f4f5d8'],
+  ['plasma', '0x141a6f77ca186861bfb323b07012e80ef4e09041'],
+]);
+register('Merkl', 'Rewards', 'rebuilt', [
+  // Angle Distributor, claim selector 0x71ee95c0
+  ['plasma', '0x3ef3d8ba38ebe18db133cec108f4d14ce00dd9ae'],
+]);
+register('Uniswap V3', 'Swap route', 'route', [
+  // V3 pool, factory 0xcb2436774c3e191c85056d248ef4260ce5f27a9d
+  ['plasma', '0x0352e8f0c29da882685cefe29b79f48b1f2da0f8'],
+]);
+register('Fluid DEX', 'Swap route', 'route', [
+  // FluidAdapter swap route
+  ['plasma', '0x6667c8dc9fbfec411e7c1ee2b24de960149f930f'],
+]);
+register('Uniswap', 'Swaps and liquidity', 'rebuilt', [
+  // V4 PoolManager
+  ['arbitrum', '0x360e68faccca8ca495c1b759fd9eee466db9fb32'],
+]);
+register('LayerZero', 'Bridge', 'route', [
+  // Permian Labs sUSDai OFT adapter
+  ['plasma', '0xffb20098fd7b8e84762eea4609f299d101427f24'],
+]);
+register('Wallet and token plumbing', 'Infrastructure', 'infrastructure', [
+  // SafeProxy
+  ['plasma', '0x89587ebe7cff64c6527fe2deccc3521d75763e8d'],
+]);
+register('Morpho', 'Lending', 'rebuilt', [
+  // VaultBundlesV1
+  ['ethereum', '0x02912516d49de997db75b9d7858faae59209650b'],
+]);
+
+export function protocolDeployment(network: NetworkId, address: string) {
+  return deployments.get(`${network}:${address.toLowerCase()}`);
+}

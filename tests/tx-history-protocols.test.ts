@@ -86,3 +86,16 @@ describe('protocols the wallet used', () => {
     expect(renderToStaticMarkup(createElement(MonthsReport, { report: { ...report, protocols: undefined } }))).toContain('This list appears after the next daily rebuild.');
   });
 });
+
+it('discovers Plasma lending contracts without source names and distinguishes the same address on other networks', async () => {
+  const addresses = ['0x52aa899454998be5b000ad077a46bbe360f4e497', '0x767d33217e7d2670695ffe2a104548b780f4f5d8'];
+  const unknown = { contract: true, name: null, symbol: null };
+  const rows = await protocolsUsed(addresses.map(address => ({
+    network: 'plasma', address, hash: '0xabc', time: 1765000000, flows: [{ token: USDC, amount: 1 }],
+  })), async () => unknown, () => 1);
+  expect(rows).toEqual(expect.arrayContaining([
+    expect.objectContaining({ protocol: 'Fluid', status: 'rebuilt' }),
+    expect.objectContaining({ protocol: 'Euler', status: 'overview' }),
+  ]));
+  expect(classifyContract(unknown, addresses[0]!, 'ethereum').status).toBe('unsupported');
+});

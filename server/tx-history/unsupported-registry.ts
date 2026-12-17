@@ -1,3 +1,4 @@
+import { protocolDeployment } from './protocol-deployments.js';
 import type { NetworkId } from '../../src/types.js';
 import type { ProtocolUseRow, WalletMonthsReport } from '../../src/wallet-months.js';
 import { UNSUPPORTED_PROTOCOLS_VERSION, type UnsupportedProtocolEntry, type UnsupportedProtocolsFile, type UnsupportedProtocolWallet } from '../../src/unsupported-protocols.js';
@@ -9,6 +10,8 @@ export type SupportCheck = (network: NetworkId, address: string) => UnsupportedP
 /** Support check from the contract names saved by the rebuild (contract-names.json) and today's name rules. */
 export function supportFromNames(names: NameCache): SupportCheck {
   return (network, address) => {
+    const deployment = protocolDeployment(network, address);
+    if (deployment) return { protocol: deployment.protocol, status: deployment.status };
     const id = names[`${network}:${address.toLowerCase()}`];
     if (!id?.contract) return null;
     const c = classifyContract(id, address);
@@ -88,10 +91,12 @@ export function mergeUnsupportedProtocols(previous: UnsupportedProtocolsFile | n
     }
   }
   for (const e of entries) {
-    const support = e.contracts.map(c => supportedNow.get(ckey(c)) ?? supportOf(c.network, c.address)).find(Boolean) ?? null;
-    if (support) {
+    // A generic source name can group unrelated deployments. Never clear an unknown sibling.
+    const matches = e.contracts.map(c => supportOf(c.network, c.address) ?? supportedNow.get(ckey(c)));
+    const first = matches[0];
+    if (first && matches.every(m => m?.status === first.status)) {
       if (e.status !== 'resolved') { e.status = 'resolved'; e.resolvedAt = now; }
-      e.supportedAs = support;
+      e.supportedAs = { protocol: [...new Set(matches.map(m => m!.protocol))].join(' / '), status: first.status };
     } else if (e.status === 'resolved' && e.contracts.some(c => unsupportedNow.has(ckey(c)))) {
       // A current rebuild lists it as not supported again (its name rule was removed): reopen it.
       e.status = 'unsupported'; e.resolvedAt = null; e.supportedAs = null;
