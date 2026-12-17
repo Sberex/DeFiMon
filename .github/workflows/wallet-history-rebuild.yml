@@ -44,6 +44,14 @@ jobs:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - name: Record unsupported protocols from the previous reports
+        # Before the reports are replaced: a protocol the new code now supports is then kept in the list and marked resolved.
+        continue-on-error: true
+        run: npm run refresh:unsupported-protocols -- --publish
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
       - name: Rebuild and save to Google Drive
         run: npm run rebuild:wallet-history -- --publish --cache .tx-cache ${WALLET:+--wallet "$WALLET"}
         env:
@@ -52,6 +60,14 @@ jobs:
           WALLET_HISTORY_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api-2.onrender.com,https://defimon-api.onrender.com' }}
           # Owner's Alchemy key (one key, every network): lists wallet transactions on Base and Arbitrum.
           BASE_ALCHEMY_URL: ${{ secrets.BASE_ALCHEMY_URL }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - name: Update the list of protocols DeFiMon does not support
+        # One file for every rebuilt wallet (unsupported-protocols.json in the same Drive folder), shown on app.sberex.com/protocols.
+        if: always()
+        run: npm run refresh:unsupported-protocols -- --publish
+        env:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}

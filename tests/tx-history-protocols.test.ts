@@ -34,6 +34,8 @@ describe('protocols the wallet used', () => {
     const id = (name: string | null, symbol: string | null = null): ContractIdentity => ({ contract: true, name, symbol });
     expect(classifyContract(id('PendleRouterV4'), VAULT)).toMatchObject({ protocol: 'Pendle', status: 'overview' });
     expect(classifyContract(id(null, 'PT-sUSDE-26MAR2026'), VAULT)).toMatchObject({ protocol: 'Pendle' });
+    // Morpho's official deposit/withdraw bundle (morpho-org/bundles VaultBundlesV1, Ethereum 0x0291…650B).
+    expect(classifyContract(id('VaultBundlesV1'), VAULT)).toMatchObject({ protocol: 'Morpho', status: 'rebuilt' });
     expect(classifyContract(id('MetaAggregationRouterV2'), VAULT)).toMatchObject({ protocol: 'KyberSwap', status: 'route' });
     expect(classifyContract(id('PoolInstance'), VAULT)).toMatchObject({ protocol: 'Aave', status: 'rebuilt' });
     expect(classifyContract(id('Permit2'), VAULT).status).toBe('infrastructure');

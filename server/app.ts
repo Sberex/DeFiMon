@@ -18,6 +18,7 @@ import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
 import { recentTransactions, type RecentTransactions } from './tx-history/recent.js';
 import type { WalletMonthsReport } from '../src/wallet-months.js';
+import { publicUnsupportedProtocols, type UnsupportedProtocolsFile } from '../src/unsupported-protocols.js';
 import type { HistorySummaryStore } from './history-summary-store.js';
 import type { WalletMonthsStore } from './wallet-months-store.js';
 import { DATA_FILES, GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
@@ -290,6 +291,22 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       if (body?.status === 'done' && body.finishedAt) for (const part of ['months', 'ledger']) { const k = `${part}:${address}`, c = monthsCache.get(k); if (c && c.at < Date.parse(body.finishedAt)) monthsCache.delete(k); }
       if (body) res.json(body); else res.status(404).json({ error: 'No rebuild has been tracked for this wallet yet.' });
     } catch { res.status(503).json({ error: 'Rebuild progress could not be read right now.' }); }
+  });
+  // Hidden page /protocols: protocols DeFiMon does not support, from every rebuilt wallet (Drive file
+  // unsupported-protocols.json, refreshed after each daily rebuild). Wallet addresses are shortened. Kept 10 minutes.
+  let unsupportedCache: { at: number; body: UnsupportedProtocolsFile | null } | null = null;
+  app.get('/api/unsupported-protocols', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    if (Object.keys(req.query).length) { res.status(400).json({ error: 'This list takes no parameters.' }); return; }
+    if (!walletMonths?.unsupportedProtocols) { res.status(503).json({ error: 'Rebuilt history is not configured on this server.' }); return; }
+    try {
+      if (!unsupportedCache || Date.now() - unsupportedCache.at >= 600_000) {
+        const file = await walletMonths.unsupportedProtocols();
+        unsupportedCache = { at: Date.now(), body: file ? publicUnsupportedProtocols(file) : null };
+      }
+      if (unsupportedCache.body) res.json(unsupportedCache.body); else res.status(404).json({ error: 'The list has not been made yet. It is written after the daily history rebuild.' });
+    } catch { res.status(503).json({ error: 'The list could not be read right now. Try again in a few minutes.' }); }
   });
   // Transactions after the daily rebuild, read when a person opens History for the wallet (usually less than 24 hours
   // of blocks on each rebuilt network). One read at a time; results kept 10 minutes per wallet.
