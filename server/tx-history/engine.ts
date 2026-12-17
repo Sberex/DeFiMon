@@ -1,4 +1,3 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import { applyMerklApr } from '../../src/merkl-rates.js';
 import type { LedgerFileRow, WalletMonthsReport } from '../../src/wallet-months.js';
@@ -13,13 +12,16 @@ import { rebuildNetwork, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
 import { createRpc, type Rpc } from './rpc.js';
 import { blockAtTime, loadTransactions, walletLogs } from './scan.js';
+import { SCAN_STATE_VERSION, planScan, type ScanStore } from './scan-state.js';
 import { holdingKey, splitKey, type InterpretedTx, type Location, type RawLog } from './types.js';
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const WITHDRAWAL = '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65';
 export interface RebuildOptions {
   address: string; portfolio: Portfolio; /** The snapshot's saved Merkl result: its campaigns give Rewards APR per position for the latest month. */ rewards?: MerklRewards | null; anchorTime: number; anchorFile?: string | null; networks: NetworkId[];
   /** First day rebuilt (UTC midnight of the 1st of a month). */
-  from: number; cacheDir?: string; log?: (message: string) => void; fetcher?: typeof fetch;
+  from: number; cacheDir?: string;
+  /** Where the scanned wallet logs are kept between runs (Google Drive in the daily job, a local folder otherwise). */
+  scanStore?: ScanStore; log?: (message: string) => void; fetcher?: typeof fetch;
 }
 /** Month starts (UTC) from `from` up to the anchor. */
 export function monthStarts(from: number, to: number): number[] {
@@ -52,17 +54,35 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const anchor = await anchorFromPortfolio(applyMerklApr(options.portfolio, options.rewards ?? null).portfolio, options.networks, n => rpcFor(n).reads);
   const locations = new Map<string, Location>(anchor.locations), rateLinks = new Map<string, string>();
   const perNetwork: { network: NetworkId; events: InterpretedTx[]; spam: number }[] = [];
+  /**
+   * Wallet logs for [fromBlock, toBlock]. Blocks already scanned in an earlier run (the saved scan state) are not
+   * scanned again: only blocks after it are read. The state is saved only after a scan finished without error, and
+   * only up to the network's finalized block, so a saved range never changes later (no reorganisation can undo it).
+   */
+  async function scanWithState(network: NetworkId, fromBlock: number, toBlock: number): Promise<RawLog[]> {
+    const chain = txHistoryChain(network), { logs } = rpcFor(network), store = options.scanStore;
+    const saved = store ? await store.read(network).catch(() => null) : null;
+    const { reuse: usable, kept, startAt } = planScan(saved, wallet, fromBlock, toBlock);
+    log(usable ? `${network}: ${kept.length} logs reused up to block ${usable.toBlock}; scanning blocks ${startAt}–${toBlock}` : `${network}: scanning blocks ${fromBlock}–${toBlock}`);
+    const fresh = startAt <= toBlock ? await walletLogs(logs, wallet, startAt, toBlock, chain.maxLogRange, (d, t) => { if (d % 50 === 0 || d === t) log(`${network}: ${d}/${t} windows`); }) : [];
+    const all = [...kept, ...fresh];
+    if (store) {
+      let finalized: number;
+      try { finalized = parseInt((await logs.call<{ number: string }>('eth_getBlockByNumber', ['finalized', false])).number, 16); }
+      catch { finalized = toBlock - Math.ceil(3600 / chain.blockTime); /* no finality tag: treat blocks older than an hour as final */ }
+      const savedTo = Math.min(toBlock, finalized);
+      if (!usable || savedTo > usable.toBlock || usable.fromBlock !== fromBlock) {
+        await store.write(network, { version: SCAN_STATE_VERSION, wallet, network, fromBlock, toBlock: savedTo, scannedAt: new Date().toISOString(), logs: all.filter(l => parseInt(l.blockNumber, 16) <= savedTo) })
+          .then(() => log(`${network}: scan saved up to finalized block ${savedTo}`))
+          .catch(error => log(`${network}: scan state not saved (${error instanceof Error ? error.message : 'error'}); the next run scans these blocks again`));
+      }
+    }
+    return all;
+  }
   for (const network of options.networks) {
     const chain = txHistoryChain(network), { logs, archive, reads } = rpcFor(network);
     const [fromBlock, toBlock] = await Promise.all([blockAtTime(logs, options.from - 3600), blockAtTime(logs, options.anchorTime)]);
-    log(`${network}: scanning blocks ${fromBlock}–${toBlock}`);
-    const logsFile = options.cacheDir ? `${options.cacheDir}/${network}-logs-${wallet}-${fromBlock}-${toBlock}.json` : null;
-    let found: RawLog[] | null = null;
-    if (logsFile) { try { found = JSON.parse(await readFile(logsFile, 'utf8')) as RawLog[]; } catch { /* not cached */ } }
-    if (!found) {
-      found = await walletLogs(logs, wallet, fromBlock, toBlock, chain.maxLogRange, (d, t) => { if (d % 50 === 0 || d === t) log(`${network}: ${d}/${t} windows`); });
-      if (logsFile) { await mkdir(options.cacheDir!, { recursive: true }); await writeFile(logsFile, JSON.stringify(found)); }
-    }
+    const found = await scanWithState(network, fromBlock, toBlock);
     const hashes = [...new Set(found.map(l => l.transactionHash))];
     log(`${network}: ${hashes.length} transactions`);
     // Receipts from the logs provider; a provider that cannot serve one (arb1 fails to decode some old receipts) falls
