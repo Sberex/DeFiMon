@@ -27,6 +27,17 @@ export interface PositionRateRow {
   excludingRewards?: { margin: number | null; netApr: number | null; netUsd: number };
   assets: { symbol: string; side: 'supply' | 'borrow'; usd: number; apr: number }[];
 }
+/**
+ * A protocol the wallet used in the window, found from its transactions. `status`: `unsupported` = DeFiMon does not
+ * read it; `overview` = Wallet Overview reads it but the history rebuild does not replay it yet; `route` = a swap or
+ * bridge route (nothing stays there; its transactions count as swaps or bridges); `rebuilt` = fully replayed.
+ */
+export interface ProtocolUseRow {
+  protocol: string; kind: string; status: 'unsupported' | 'overview' | 'route' | 'rebuilt' | 'infrastructure';
+  networks: NetworkId[]; contracts: { network: NetworkId; address: string; name: string | null }[];
+  transactions: number; sentUsd: number; receivedUsd: number; unpricedFlows: number;
+  firstTime: string; lastTime: string; exampleHash: string;
+}
 export interface WalletMonthsReport {
   version: typeof WALLET_MONTHS_VERSION; address: string; generatedAt: string; from: string; to: string;
   anchor: { savedAt: string; file: string | null };
@@ -37,6 +48,8 @@ export interface WalletMonthsReport {
   months: MonthRow[];
   holdings: HoldingRow[];
   positionRates: PositionRateRow[];
+  /** Protocols used in the window (left out by reports made before this list existed). */
+  protocols?: ProtocolUseRow[];
   transactions: { total: number; byCategory: Record<string, number>; spamRemoved: number; byNetwork: Record<string, number> };
   bridges: { pairs: number; byMethod: Record<string, number>; costUsd: number; unmatched: { network: NetworkId; hash: string; time: string; valueUsd: number }[] };
   coverage: {

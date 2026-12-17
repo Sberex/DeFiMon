@@ -65,6 +65,9 @@ In `<wallet>-months.json`:
 3. `netValueByChain[].other`: pending swaps and money in transit at each month start. Large "Other" that does not
    go back to zero = a leg that never paired.
 4. `holdings`: per position and token at each month start; compare with on-chain reads.
+5. `protocols`: protocols the wallet used. Large money sent to an `unsupported` or `overview` protocol with nothing
+   back usually means a position the rebuild cannot see; it shows as money out. When a protocol is mis-grouped, fix
+   the name rules in `server/tx-history/protocols.ts` (and its test), not the report.
 
 In `<wallet>-ledger.json`: filter by month and category; sort by |valueUsd|; read `description`, `events` and
 `tokens` to see what the engine thought a transaction did.

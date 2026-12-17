@@ -139,6 +139,28 @@ paid + savings yield).
 - Positions in protocols the engine does not replay (Spark, Euler, Pendle markets, Uniswap v2 liquidity) are listed
   as not rebuilt.
 
+## Protocols DeFiMon does not support
+
+While reading the transactions, the engine notes every contract the wallet dealt with: the contract it called, the other
+side of each of its token transfers, and contracts whose events name the wallet (`server/tx-history/protocols.ts`).
+Each contract is identified once (cached in `contract-names.json` in the Drive folder, or `--cache`): accounts without
+code (people, EIP-7702 wallets) are left out; contracts are named from their verified source on Sourcify (the
+implementation's name for a proxy; Ethereum's Blockscout as a fallback) or their token symbol, and grouped into a
+protocol by name rules. History's **Protocols DeFiMon does not support** lists, per protocol: type, networks,
+transactions, money sent to it and received from it (valued at the time), last use and the contracts (with explorer
+links), in three groups:
+
+- **Not supported by DeFiMon**: no DeFiMon reader at all (unverified contracts are listed by address).
+- **Shown in Wallet Overview, not yet in this history**: Pendle, Euler, Spark, Sky, Ethena, Lista, Curve LlamaLend.
+- **Swap and bridge routes**: CoW, 1inch, 0x, KyberSwap, Curve pools, LayerZero, CCTP, CCIP…; nothing stays there,
+  their transactions count as swaps or bridges.
+
+Left out: wallet plumbing (Permit2, Multicall, smart-account contracts, wrapped native), protocols the rebuild replays
+(Aave, Morpho, Compound, Fluid, Lido, Uniswap, Merkl; named once under the table), unnamed contracts met only on the
+way to a rebuilt position (bundlers, adapters), and contracts with which no money moved. Positions in unsupported
+protocols are not replayed: money sent there counts as money out, money back as money in, unless a token the wallet
+holds stands for the position. Reports made before this list existed show it after the next daily rebuild.
+
 ## Transactions after the daily rebuild
 
 `GET /api/wallet-history/:address/recent` (called when History opens) reads the blocks after the report's `to` time on

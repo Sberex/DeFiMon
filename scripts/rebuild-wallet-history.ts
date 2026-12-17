@@ -10,6 +10,24 @@ import { parseWalletHistory } from '../src/wallet-history.js';
 import { isSnapshotFileFor } from '../src/history-summary.js';
 import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
 import type { MerklRewards, NetworkId, Portfolio } from '../src/types.js';
+import type { NameCache } from '../server/tx-history/protocols.js';
+/** Contract names identified so far (one file for all wallets): in the Drive folder with --publish, else in --cache. */
+const CONTRACT_NAMES = 'contract-names.json';
+function nameCacheStore(drive: ReturnType<typeof createDriveClient> | null, cache: string | undefined) {
+  if (!drive && !cache) return undefined;
+  return {
+    async read(): Promise<NameCache | null> {
+      if (drive) { const f = await drive.find(CONTRACT_NAMES); if (f) return JSON.parse(await drive.download(f.id)) as NameCache; }
+      if (cache) { try { return JSON.parse(await readFile(`${cache}/${CONTRACT_NAMES}`, 'utf8')) as NameCache; } catch { /* none yet */ } }
+      return null;
+    },
+    async write(names: NameCache) {
+      const text = JSON.stringify(names);
+      if (drive) { const f = await drive.find(CONTRACT_NAMES); if (f) await drive.update(f.id, text); else await drive.upload(CONTRACT_NAMES, text); }
+      if (cache) { await mkdir(cache, { recursive: true }); await writeFile(`${cache}/${CONTRACT_NAMES}`, text); }
+    },
+  };
+}
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
  * Rebuilds wallet history from transactions (History → Months). For every wallet with the history box checked
@@ -67,7 +85,7 @@ async function main() {
       const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : defaultFrom(anchorTime);
       console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
       const started = Date.now();
-      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, log: m => console.log(`  ${m}`) });
+      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, log: m => console.log(`  ${m}`) });
       const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
       for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);
       console.log(`  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);
