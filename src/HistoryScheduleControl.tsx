@@ -1,44 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { apiUrl } from './api';
-import { nextScheduledSave, type HistorySchedule } from './history-schedule';
+import type { HistorySchedule } from './history-schedule';
 import { parseWalletHistory, type WalletHistoryResponse } from './wallet-history';
-type ScheduleResponse = WalletHistoryResponse & { snapshot?: { file: string; savedAt: string; synced: boolean; location?: 'google-drive' | 'github' | 'local'; url?: string } | null; snapshotError?: string };
 const time = (value: string | number) => { const date = new Date(value); return <time dateTime={date.toISOString()}>{date.toLocaleString(undefined, { timeZone: 'Europe/Kiev', timeZoneName: 'short' })}</time>; };
+/** Hours between daily rebuilds; kept in the saved preference for compatibility (the old snapshot interval field). */
+export const DAILY_REBUILD_HOURS = 24;
 /**
- * "Save wallet history every N hours". Checking saves the loaded wallet now, then at the next full hour,
- * then every N hours from that hour. While checked, each Check wallet or Refresh you start also adds an extra save. Unchecking saves once more and stops. Only available for a loaded wallet.
+ * "Rebuild this wallet's history every day" (History). Only the preference is saved: the daily job
+ * (.github/workflows/wallet-history-rebuild.yml) checks each wallet with the box on, reads its new transactions and
+ * rebuilds the last three months. Wallet snapshots are no longer saved.
  */
 export function HistoryScheduleControl({ address, schedule, available, onSaved }: { address: string | null; schedule?: HistorySchedule; available: boolean; onSaved: (response: WalletHistoryResponse) => void }) {
-  const [hours, setHours] = useState(() => String(schedule?.intervalHours ?? 1));
   const [saving, setSaving] = useState<boolean | null>(null), [message, setMessage] = useState(''), [error, setError] = useState('');
   const enabled = !!schedule?.enabled;
-  useEffect(() => { setHours(String(schedule?.intervalHours ?? 1)); setMessage(''); setError(''); }, [address]);
-  const interval = Number(hours), validInterval = Number.isSafeInteger(interval) && interval >= 1;
   async function change(next: boolean) {
     if (!address || !available || saving !== null) return;
-    if (next && !validInterval) { setError('Enter a whole number of hours, 1 or more.'); return; }
-    setSaving(next); setError(''); setMessage(next ? 'Saving the current wallet state and turning on automatic saves…' : 'Saving the current wallet state one last time…');
+    setSaving(next); setError(''); setMessage('');
     try {
-      const response = await fetch(apiUrl(`/api/wallet-history/${address}/history-schedule`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: next, intervalHours: next ? interval : schedule?.intervalHours ?? interval }) });
-      const result: ScheduleResponse = await response.json().catch(() => ({}));
+      const response = await fetch(apiUrl(`/api/wallet-history/${address}/history-schedule`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: next, intervalHours: DAILY_REBUILD_HOURS }) });
+      const result: WalletHistoryResponse = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error((result as { error?: string }).error);
       if (!result.wallet || result.wallet.address.toLowerCase() !== address.toLowerCase()) throw new Error();
       result.wallet = parseWalletHistory({ version: 1, wallets: [result.wallet] }).wallets[0];
       onSaved(result);
-      if (result.snapshotError) { setMessage(''); setError(result.snapshotError); }
-      else setMessage(result.snapshot ? `${next ? 'Saved' : 'Final state saved'}${result.snapshot.synced || result.snapshot.location === 'google-drive' ? '' : ' on the server (sync is not configured)'}.${next ? '' : ' Automatic saves are off.'}` : next ? 'Automatic saves are on.' : 'Automatic saves are off.');
-    } catch (e) { setMessage(''); setError(e instanceof Error && e.message ? e.message : 'The setting could not be saved. Try again.'); }
+      setMessage(next ? 'Daily rebuild is on. The first rebuild runs at the next daily run.' : 'Daily rebuild is off. The history already rebuilt stays available.');
+    } catch (e) { setError(e instanceof Error && e.message ? e.message : 'The setting could not be saved. Try again.'); }
     finally { setSaving(null); }
   }
-  const nextAt = schedule && enabled ? nextScheduledSave(schedule, Date.now()) : null;
-  return <section className="protocol history-schedule" aria-label="Wallet history saving">
+  return <section className="protocol history-schedule" aria-label="History rebuild">
     <div className="alert-form">
       <fieldset disabled={!available || saving !== null}>
-        <legend>Wallet history</legend>
-        <div className="alert-option"><label><input type="checkbox" checked={saving ?? enabled} onChange={e => { void change(e.target.checked); }} />Save wallet history every</label><input aria-label="Save interval (hours)" type="number" min="1" step="1" inputMode="numeric" value={hours} disabled={saving ?? enabled} onChange={e => { setHours(e.target.value); setError(''); }} /><span>hours</span></div>
+        <legend>History rebuild</legend>
+        <div className="alert-option"><label><input type="checkbox" checked={saving ?? enabled} onChange={e => { void change(e.target.checked); }} />Rebuild this wallet’s history every day from its transactions</label></div>
       </fieldset>
-      {!available ? <p className="history-schedule-note">Check a wallet address to use this option.</p> : <p className="history-schedule-note">{enabled ? 'Uncheck to change the interval. ' : ''}When checked, the loaded wallet is saved now, then at the next full hour and every {validInterval ? interval : 'N'} hour{interval === 1 ? '' : 's'} after that. Each save is a full wallet check stored as one snapshot. Unchecking saves once more and stops. Saves run with the alert monitor, usually a few minutes after the hour; runs may be delayed or skipped, and missed hours are not saved later.</p>}
-      {available && schedule && <p className="alert-saved-at">{enabled && <>Saving every {schedule.intervalHours} hour{schedule.intervalHours === 1 ? '' : 's'} since {time(schedule.enabledAt)}.{nextAt !== null && <> Next save: {time(nextAt)}.</>} </>}{schedule.lastSavedAt && <>Last saved: {time(schedule.lastSavedAt)}.</>}</p>}
+      {!available ? <p className="history-schedule-note">Check a wallet address to use this option.</p> : <p className="history-schedule-note">When checked, DeFiMon checks the wallet once a day (about 03:17 Kyiv time), reads every new transaction on the rebuilt networks and rebuilds the last three months from the 1st. When you check this wallet on the site, the transactions made since the last daily rebuild are loaded too and listed below; they join the month figures at the next daily rebuild.</p>}
+      {available && schedule && enabled && <p className="alert-saved-at">Daily rebuild on since {time(schedule.enabledAt)}.</p>}
       {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
     </div>
   </section>;

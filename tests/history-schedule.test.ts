@@ -112,32 +112,14 @@ describe('history schedule API', () => {
   });
   afterAll(() => new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve())));
   const post = (body: unknown) => fetch(`${base}/api/wallet-history/${example.address}/history-schedule`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  it('saves the loaded wallet when checked, once more when unchecked, and nothing after that', async () => {
-    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all`)).status).toBe(200);
-    const loadsAfterCheck = loads;
-    const on = await post({ enabled: true, intervalHours: 3 }); expect(on.status).toBe(200);
-    const onBody = await on.json();
-    expect(onBody.wallet.historySchedule).toMatchObject({ enabled: true, intervalHours: 3 }); expect(onBody.snapshot.file).toMatch(/^analysis\/wallet-history\/0x[0-9a-f]{40}-.*\.json$/);
-    expect(snapshots.at(-1)).toMatchObject({ reason: 'enabled', source: 'loaded-wallet' }); expect(loads).toBe(loadsAfterCheck);
-    const off = await (await post({ enabled: false, intervalHours: 3 })).json();
-    expect(off.wallet.historySchedule.enabled).toBe(false); expect(snapshots.at(-1)!.reason).toBe('disabled'); expect(snapshots).toHaveLength(2);
-    expect((await post({ enabled: false, intervalHours: 3 })).status).toBe(200); expect(snapshots).toHaveLength(2);
-  });
-  it('adds one extra manual snapshot when a person checks a wallet with saves on, not for scripts or other networks', async () => {
-    expect((await post({ enabled: true, intervalHours: 2 })).status).toBe(200);
-    const count = snapshots.length, schedule = structuredClone(current!.historySchedule);
-    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all`)).status).toBe(200);
-    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=ethereum&initiator=user`)).status).toBe(200);
-    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all&initiator=script`)).status).toBe(400);
-    await new Promise(r => setTimeout(r, 100)); expect(snapshots).toHaveLength(count);
+  it('saves only the daily-rebuild preference: no wallet snapshot when checked, unchecked or when a person checks the wallet', async () => {
+    const on = await post({ enabled: true, intervalHours: 24 }); expect(on.status).toBe(200);
+    expect((await on.json()).wallet.historySchedule).toMatchObject({ enabled: true, intervalHours: 24 });
     expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all&initiator=user`)).status).toBe(200);
-    await vi.waitFor(() => expect(snapshots).toHaveLength(count + 1));
-    expect(snapshots.at(-1)).toMatchObject({ reason: 'manual', intervalHours: 2, source: 'loaded-wallet' });
-    await vi.waitFor(() => expect(current!.historySchedule).toEqual({ ...schedule, lastManualSavedAt: snapshots.at(-1)!.savedAt }));
-    // A refresh within the configured window (60 minutes) is not saved.
-    expect((await fetch(`${base}/api/portfolio/${example.address}?chain=all&initiator=user`)).status).toBe(200);
-    await new Promise(r => setTimeout(r, 100)); expect(snapshots).toHaveLength(count + 1);
-    expect((await post({ enabled: false, intervalHours: 2 })).status).toBe(200);
+    await new Promise(r => setTimeout(r, 100));
+    const off = await (await post({ enabled: false, intervalHours: 24 })).json();
+    expect(off.wallet.historySchedule.enabled).toBe(false);
+    expect(snapshots).toHaveLength(0); expect(history.recordHistorySave).not.toHaveBeenCalled(); expect(history.recordManualSave).not.toHaveBeenCalled();
   });
   it('rejects intervals below one hour or fractional hours without saving', async () => {
     const count = snapshots.length;

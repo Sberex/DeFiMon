@@ -15,11 +15,12 @@ import { peggedFamilies } from '../src/pegged-markets.js';
 import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDiscoveryList, discoveryRunQueries, mergeDiscoveryResults, type DiscoveryListQuery } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
+import { recentTransactions, type RecentTransactions } from './tx-history/recent.js';
+import type { WalletMonthsReport } from '../src/wallet-months.js';
 import type { HistorySummaryStore } from './history-summary-store.js';
 import type { WalletMonthsStore } from './wallet-months-store.js';
 import { DATA_FILES, GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
-import { manualSaveAllowed, parseHistoryScheduleInput, type HistorySchedule } from '../src/history-schedule.js';
-import { manualSaveMinimumIntervalMinutes } from '../src/app-config.js';
+import { parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
 import type { TestCasesStore } from './test-cases.js';
@@ -36,7 +37,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -273,6 +274,28 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       } catch { res.status(503).json({ error: 'Rebuilt history could not be read right now. Try again in a few minutes.' }); }
     });
   }
+  // Transactions after the daily rebuild, read when a person opens History for the wallet (usually less than 24 hours
+  // of blocks on each rebuilt network). One read at a time; results kept 10 minutes per wallet.
+  const recentCache = new Map<string, { at: number; body: RecentTransactions }>();
+  let recentBusy = false;
+  app.get('/api/wallet-history/:address/recent', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
+    if (!walletMonths) { res.status(503).json({ error: 'Rebuilt history is not configured on this server.' }); return; }
+    const address = req.params.address.toLowerCase(), cached = recentCache.get(address);
+    if (cached && Date.now() - cached.at < 600_000) { res.json(cached.body); return; }
+    if (recentBusy) { res.setHeader('Retry-After', '20'); res.status(429).json({ error: 'New transactions are being read for another wallet. Try again in a minute.' }); return; }
+    recentBusy = true;
+    try {
+      const report = await walletMonths.months(address);
+      if (!report) { res.status(404).json({ error: 'This wallet has not been rebuilt from its transactions yet.' }); return; }
+      const body = await loadRecent(report);
+      if (recentCache.size > 100) recentCache.clear();
+      recentCache.set(address, { at: Date.now(), body });
+      res.json(body);
+    } catch { res.status(503).json({ error: 'New transactions could not be read right now. Try again in a few minutes.' }); }
+    finally { recentBusy = false; }
+  });
   app.post('/api/wallet-history/:address/liquidation-prices', express.json({ limit: '16kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     let input;
@@ -301,59 +324,22 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     catch { res.status(503).json({ error: 'Alert preferences could not be saved. Your selections are still available; press Save alerts to retry.' }); }
     finally { activeHistoryWrites--; }
   });
-  // The last full (all-network) result per wallet, so checking "Save wallet history" saves exactly what the user loaded.
-  const loadedPortfolios = new Map<string, { until: number; portfolio: Portfolio }>();
-  const rememberLoaded = (portfolio: Portfolio) => {
-    for (const [key, entry] of loadedPortfolios) if (entry.until < Date.now()) loadedPortfolios.delete(key);
-    if (loadedPortfolios.size >= 20) loadedPortfolios.delete(loadedPortfolios.keys().next().value!);
-    loadedPortfolios.set(portfolio.address.toLowerCase(), { until: Date.now() + 30 * 60_000, portfolio });
-  };
-  let activeHistorySnapshots = 0;
-  // Extra saves from a person's Check wallet / Refresh: at most one per wallet per
-  // config/config.json walletHistory.manualSaveMinimumIntervalMinutes (60), counted from the last manual save.
-  // The saved `lastManualSavedAt` survives restarts; this map also blocks repeats while a save is still running.
-  const manualSnapshots = new Map<string, number>(), manualWindow = manualSaveMinimumIntervalMinutes * 60_000;
-  function saveManualSnapshot(portfolio: Portfolio, schedule: HistorySchedule) {
-    const key = portfolio.address.toLowerCase(), now = Date.now();
-    for (const [k, at] of manualSnapshots) if (at <= now - manualWindow) manualSnapshots.delete(k);
-    if (manualSnapshots.has(key) || !manualSaveAllowed(schedule.lastManualSavedAt, now, manualSaveMinimumIntervalMinutes)) return;
-    manualSnapshots.set(key, now);
-    const savedAt = new Date(now).toISOString(), address = getAddress(portfolio.address);
-    void rewardsFor(address).catch(() => null)
-      .then(rewards => snapshots!.save({ version: 3, address: key, savedAt, reason: 'manual', intervalHours: schedule.intervalHours, source: 'loaded-wallet', portfolio, rewards }))
-      .then(() => history?.recordManualSave(address, savedAt).catch(() => undefined), () => { manualSnapshots.delete(key); });
-  }
+  // "Rebuild history daily" (History): only the preference is saved. Wallet snapshots are retired: the daily rebuild
+  // (.github/workflows/wallet-history-rebuild.yml) runs its own fresh wallet check and replays transactions from it.
+  let activeHistorySchedules = 0;
   app.post('/api/wallet-history/:address/history-schedule', express.json({ limit: '1kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     let input;
     try {
       if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) throw new Error();
       input = parseHistoryScheduleInput(req.body);
-    } catch { res.status(400).json({ error: 'Enter a whole number of hours, 1 or more.' }); return; }
-    if (!history || !snapshots) { res.status(503).json({ error: 'Wallet history saving is not configured on this server.' }); return; }
-    if (activeHistorySnapshots >= 2) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Wallet history saving is busy. Try again shortly.' }); return; }
-    activeHistorySnapshots++;
-    const address = getAddress(req.params.address), key = address.toLowerCase();
-    try {
-      const before = (await history.readWallet(address)).wallet?.historySchedule;
-      // Unchecking saves the current state one last time, then stops; checking saves the preference first, then the current state.
-      let response = input.enabled ? await history.saveHistorySchedule(address, input) : null;
-      let snapshot: { file: string; savedAt: string; synced: boolean; location: string; url?: string } | null = null, snapshotError: string | undefined;
-      if (input.enabled || before?.enabled) {
-        try {
-          const cached = loadedPortfolios.get(key), fresh = !cached || cached.until < Date.now();
-          const [portfolio, rewards] = await Promise.all([fresh ? getCombinedPortfolio(address, load) : Promise.resolve(cached.portfolio), rewardsFor(address).catch(() => null)]);
-          const savedAt = new Date().toISOString();
-          const saved = await snapshots.save({ version: 3, address: key, savedAt, reason: input.enabled ? 'enabled' : 'disabled', intervalHours: input.intervalHours, source: fresh ? 'fresh-check' : 'loaded-wallet', portfolio, rewards });
-          snapshot = { ...saved, savedAt };
-        } catch { snapshotError = input.enabled ? 'The current wallet state could not be saved. Automatic saves are still on; the next one runs at the next scheduled hour.' : 'The final wallet state could not be saved. Automatic saves are stopped.'; }
-      }
-      if (!input.enabled) response = await history.saveHistorySchedule(address, input);
-      if (snapshot) response = await history.recordHistorySave(address, snapshot.savedAt, snapshot.file);
-      res.json({ ...response!, snapshot, ...(snapshotError ? { snapshotError } : {}) });
-    }
+    } catch { res.status(400).json({ error: 'The history setting is invalid.' }); return; }
+    if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
+    if (activeHistorySchedules >= 2) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Wallet history is busy. Try again shortly.' }); return; }
+    activeHistorySchedules++;
+    try { res.json(await history.saveHistorySchedule(getAddress(req.params.address), input)); }
     catch { res.status(503).json({ error: 'The wallet history setting could not be saved. Try again.' }); }
-    finally { activeHistorySnapshots--; }
+    finally { activeHistorySchedules--; }
   });
   app.get('/api/portfolio/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -403,11 +389,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
         try { await testCases.record(portfolio); }
         catch { res.setHeader('X-Test-Cases-Save', 'unavailable'); }
       }
-      if (network === 'all') rememberLoaded(portfolio);
       const saved = await historySnapshot;
-      // A wallet check started by a person (Check wallet / Refresh) on a wallet with "Save wallet history" checked
-      // adds an extra snapshot, without changing the hourly schedule. Scripts and scheduled saves do not send initiator=user.
-      if (network === 'all' && req.query.initiator === 'user' && snapshots && saved?.wallet?.historySchedule?.enabled) saveManualSnapshot(portfolio, saved.wallet.historySchedule);
       res.json(saved ? { ...portfolio, walletHistory: saved } : portfolio);
     }
     catch {

@@ -71,7 +71,7 @@ export async function txDetail(item: ChainTx, network: NetworkId, wallet: string
 
 /** One plain sentence for the ledger: what the wallet paid and received, and which positions changed. */
 export function describe(category: string, changes: { label: string; symbol: string; amount: number; wallet: boolean }[], notes: string[]): string {
-  const fmt = (c: { symbol: string; amount: number }) => `${Number(Math.abs(c.amount).toPrecision(6)).toLocaleString('en-US')} ${c.symbol}`;
+  const fmt = (c: { symbol: string; amount: number }) => { const a = Math.abs(c.amount); return `${a < 0.001 ? String(Number(a.toPrecision(3))) : Number(a.toPrecision(6)).toLocaleString('en-US', { maximumFractionDigits: 6 })} ${c.symbol}`; };
   const wallet = changes.filter(c => c.wallet), positions = changes.filter(c => !c.wallet);
   const paid = wallet.filter(c => c.amount < 0), got = wallet.filter(c => c.amount > 0);
   const parts = [category];
