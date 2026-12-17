@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { driveScanStore, parseScanState, planScan } from '../server/tx-history/scan-state';
+import { alchemyUrl, alchemyWalletTransactions } from '../server/tx-history/alchemy';
+import { defaultTxHistoryNetworks, txHistoryChain } from '../server/tx-history/chains';
+import type { Rpc } from '../server/tx-history/rpc';
 import { encodeAbiParameters, encodeEventTopics, pad } from 'viem';
 import { historyAbi } from '../server/tx-history/abi.js';
 import { matchBridges } from '../server/tx-history/bridges.js';
@@ -58,6 +61,16 @@ describe('transaction history engine', () => {
     const residual = end - start - sep.moneyInOut - sep.market - (sep.interestEarned + sep.interestPaid + sep.savingsYield + sep.rewards + sep.swaps + sep.gas);
     expect(Math.abs(residual)).toBeLessThan(1);
   });
+  it('replaces a smart vault with its on-chain read at the month start and books the difference as its earnings', () => {
+    const t0 = Date.UTC(2026, 10, 1) / 1000, anchor = Date.UTC(2026, 11, 1) / 1000, GHO = '0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f', loc = 'fluid-nft-3004';
+    const prices: PriceBook = { gaps: [], rateSources: {}, price: () => 1, rate: () => null };
+    // Today: 54,000 supplied, 40,000 borrowed (net 14,000). On 1 Nov the chain says net 13,700, so the vault earned 300.
+    const holdings = new Map([[holdingKey('plasma', loc, USDC), 54_000], [holdingKey('plasma', loc, GHO), -40_000]]);
+    const smartAt = new Map([[t0, new Map([[loc, new Map([[USDC, 53_500], [GHO, -39_800]])]])]]);
+    const r = rebuildNetwork({ network: 'plasma', events: [], holdings, anchorTime: anchor, boundaries: [t0], prices, anchorRates: new Map(), rateLinks: new Map(), locations: new Map([[loc, { id: loc, label: '#3004', protocol: 'Fluid', kind: 'smart-vault' }]]), smartAt });
+    expect(r.months['2026-11']!.smartVault).toBeCloseTo(300, 6);
+    expect(r.snapshots[0]!.valueUsd).toBeCloseTo(13_700, 6);
+  });
   it('pairs bridge legs by LayerZero guid, then by value and time', () => {
     const row = (network: 'ethereum' | 'plasma', time: number, valueUsd: number, bridgeGuid?: string): LedgerRow => ({ network, hash: `0x${time}`, time, category: 'Bridge', valueUsd, changes: [{ location: 'wallet', token: '0xt', amount: valueUsd }], notes: [], ...(bridgeGuid ? { bridgeGuid } : {}) });
     const rows = [row('ethereum', 100, -68_037, '0xg'), row('plasma', 900, 68_014, '0xg'), row('ethereum', 5000, -1000), row('plasma', 5300, 995), row('plasma', 9000, 574)];
@@ -88,5 +101,24 @@ describe('Incremental scans', () => {
     await store.write('ethereum', saved);
     expect((await store.read('ethereum'))?.toBlock).toBe(200);
     expect(files.has(`${wallet}-scan-ethereum.json`)).toBe(true);
+  });
+});
+
+describe('Alchemy endpoints', () => {
+  it('builds every network address from the one Base URL, and turns Base on only with a key', () => {
+    const env = { BASE_ALCHEMY_URL: 'https://base-mainnet.g.alchemy.com/v2/abcDEF123456' } as NodeJS.ProcessEnv;
+    expect(alchemyUrl('arbitrum', env)).toBe('https://arb-mainnet.g.alchemy.com/v2/abcDEF123456');
+    expect(txHistoryChain('arbitrum', env).logsRpc).toContain('arb-mainnet.g.alchemy.com');
+    expect(txHistoryChain('ethereum', env).logsRpc).toBe('https://rpc.mevblocker.io');
+    expect(txHistoryChain('ethereum', env).archiveRpc).toContain('eth-mainnet.g.alchemy.com');
+    expect(defaultTxHistoryNetworks(env)).toContain('base');
+    expect(defaultTxHistoryNetworks({} as NodeJS.ProcessEnv)).not.toContain('base');
+  });
+  it('lists wallet transactions in both directions across pages', async () => {
+    const calls: unknown[] = [];
+    const rpc = { url: '', call: async (_m: string, p: unknown[]) => { calls.push(p[0]); const q = p[0] as { fromAddress?: string; pageKey?: string }; if (q.fromAddress && !q.pageKey) return { transfers: [{ hash: '0xB', blockNum: '0x20' }], pageKey: 'n' }; if (q.fromAddress) return { transfers: [{ hash: '0xa', blockNum: '0x10' }] }; return { transfers: [{ hash: '0xb', blockNum: '0x20' }] }; } } as unknown as Rpc;
+    const logs = await alchemyWalletTransactions(rpc, 'base', W, 1, 100);
+    expect(logs.map(l => l.transactionHash)).toEqual(['0xa', '0xb']);
+    expect(calls).toHaveLength(3);
   });
 });

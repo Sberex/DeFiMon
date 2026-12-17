@@ -9,9 +9,11 @@ export interface MonthBuckets {
   interestEarned: number; interestPaid: number; savingsYield: number; market: number; moneyInOut: number; rewards: number; swaps: number; gas: number;
   /** Native-token balance difference found when checking the rebuilt balance against the chain at a month start. */
   nativeCheck: number;
+  /** Fluid smart (DEX) vaults: trading fees and pool moves, found by reading the position on chain at month starts. */
+  smartVault: number;
   counts: Record<string, number>; liquidations: number;
 }
-const emptyMonth = (): MonthBuckets => ({ interestEarned: 0, interestPaid: 0, savingsYield: 0, market: 0, moneyInOut: 0, rewards: 0, swaps: 0, gas: 0, nativeCheck: 0, counts: {}, liquidations: 0 });
+const emptyMonth = (): MonthBuckets => ({ interestEarned: 0, interestPaid: 0, savingsYield: 0, market: 0, moneyInOut: 0, rewards: 0, swaps: 0, gas: 0, nativeCheck: 0, smartVault: 0, counts: {}, liquidations: 0 });
 export interface HoldingsSnapshot { time: number; holdings: Record<string, number>; valueUsd: number; unpriced: string[] }
 export interface LedgerRow { network: NetworkId; hash: string; time: number; category: string; valueUsd: number; changes: { location: string; token: string; amount: number }[]; notes: string[]; bridgeGuid?: string }
 /** Per month, position and token: USD-seconds held (signed: debt negative) and USD earned (+) or paid (−). */
@@ -25,6 +27,8 @@ export interface RebuildInput {
   nativeAt?: Map<number, number>;
   /** Comet base tokens: collateral in a Compound market earns nothing; only the base token does. */
   cometBase?: Map<string, string>;
+  /** Fluid smart-vault positions read on chain at month starts: time → location → token → amount (debt negative). */
+  smartAt?: Map<number, Map<string, Map<string, number>>>;
 }
 export interface RebuildResult {
   network: NetworkId; snapshots: HoldingsSnapshot[]; months: Record<string, MonthBuckets>; ledger: LedgerRow[]; usage: PositionUsage[];
@@ -121,6 +125,18 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     stepBack(tcur, b); tcur = b;
     const actual = input.nativeAt?.get(b), nk = holdingKey(net, 'wallet', 'native');
     if (actual !== undefined) { const diff = (H.get(nk) ?? 0) - actual, p = price('native', b); if (p !== null) month(b).nativeCheck += diff * p; H.set(nk, actual); }
+    // Smart vaults: replace the replayed amounts with the on-chain read. What the replay had above the real position is
+    // what the position earned (or lost) in pool trades and fees during the month that starts here.
+    for (const [location, real] of input.smartAt?.get(b) ?? []) {
+      const keys = [...H.keys()].filter(k => splitKey(k).location === location);
+      const tokens = new Set([...keys.map(k => splitKey(k).token), ...real.keys()]);
+      let diff = 0, priced = true;
+      for (const token of tokens) { const k = holdingKey(net, location, token), p = price(token, b), d = (H.get(k) ?? 0) - (real.get(token) ?? 0); if (p === null) { if (Math.abs(d) > 1e-9) priced = false; } else diff += d * p; }
+      if (!priced) continue;
+      month(b).smartVault += diff;
+      for (const k of keys) H.delete(k);
+      for (const [token, amount] of real) H.set(holdingKey(net, location, token), amount);
+    }
     snap(b);
   };
   const spread = (amountUsd: number, from: number, to: number, positive: boolean) => {

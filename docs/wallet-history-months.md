@@ -12,8 +12,9 @@ format), `server/wallet-months-store.ts` and `GET /api/wallet-history/:address/m
 - Only wallets with the **history box** checked (`historySchedule.enabled` in `wallet-history.json`; owner decision,
   16 Dec 2026).
 - From the **1st of the month three months back** (on 16 Dec: from 1 Sep) to the time of the latest saved snapshot.
-- Networks: Ethereum, Plasma, Arbitrum (Base can be added with `--networks`). Networks DeFiMon does not check
-  (Optimism) are not rebuilt; their value is not in the figures, and the report says so.
+- Networks: Ethereum, Plasma, Arbitrum, and Base when the owner's Alchemy key is set (GitHub secret `BASE_ALCHEMY_URL`,
+  or `ALCHEMY_API_KEY`). Networks DeFiMon does not check (Optimism) are not rebuilt; their value is not in the figures,
+  and the report says so.
 
 ## How it works
 
@@ -43,6 +44,21 @@ format), `server/wallet-months-store.ts` and `GET /api/wallet-history/:address/m
    count as internal moves; the pair's difference is the bridge cost. Money in transit at a month start is added to
    the sending network.
 9. **Checks.** The native balance is read on chain at each month start; any difference shows as unexplained.
+
+## Alchemy
+
+Base makes about five blocks a second, and its public nodes read only 2,000 blocks per request, so three months
+cannot be scanned for free. With the owner's Alchemy key (one key serves every network; the engine builds
+`arb-mainnet`, `base-mainnet`, `bnb-mainnet`, … from the Base URL), the wallet's transactions on Base and Arbitrum are
+listed with `alchemy_getAssetTransfers` (every token, NFT and native transfer to or from the wallet, both directions),
+and Alchemy serves their receipts and archive reads. Ethereum keeps its public log scan (fast, and it also finds wallet
+events without a token transfer) and uses Alchemy for archive reads.
+
+## Fluid smart vaults
+
+Smart (DEX) vault positions hold pool shares whose token value moves with pool trades. At every month start the engine
+reads the position on chain (vault resolver `positionByNftId`, DEX resolver tokens per share) and replaces the
+replayed amounts with it; the difference is what the position earned in that month and shows under Rewards.
 
 ## Scanning only new blocks
 
@@ -82,8 +98,6 @@ paid + savings yield).
 
 ## Known limits
 
-- Fluid smart (DEX) vaults move with pool trades; their value at month starts comes from events only until an
-  on-chain read at each month start is added (for 0x5929…F7b8 this leaves about ±$700 unexplained in Oct and Nov).
 - wstETH is valued with Lido's `stEthPerToken` on Ethereum on every network.
 - Merkl reward APR per position comes from the campaigns saved with the latest snapshot, so it is shown for the latest
   month only (earlier months show “—”; rewards claimed then still count under Rewards).
