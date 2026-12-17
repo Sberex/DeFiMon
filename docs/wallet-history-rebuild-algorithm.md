@@ -365,6 +365,18 @@ seconds and engine fixes apply to old transactions too.
 Both files go to the Drive folder "DeFiMon wallet history months" (`--publish`) or `--out`. The API serves them:
 `GET /api/wallet-history/:address/months` and `.../ledger`.
 
+**Protocols used** (`protocols.ts`): for every non-spam transaction in the window, `contractUses()` records the
+contract called, the other side of each wallet token transfer (with the signed amount) and every contract whose
+non-ERC-20 event names the wallet (in a topic or the data), and whether the engine booked the transaction into a
+rebuilt position. `identifyContract()` reads `eth_getCode` (no code or an EIP-7702 delegation = a person, left out),
+the token symbol, and the verified source name from Sourcify v2 (`fields=compilation.name,proxyResolution`; the
+implementation name for proxies), with eth.blockscout.com as an Ethereum fallback; names are cached in
+`contract-names.json`. `classifyContract()` maps names and symbols to a protocol and a status by ordered rules:
+`infrastructure` (left out), `overview` (Wallet Overview reads it, the rebuild does not), `route` (swap or bridge),
+`rebuilt`, else `unsupported`. Unmatched contracts are dropped when every transaction with them was booked into a
+rebuilt position (bundlers, adapters) or when no money moved with them. The report's `protocols` rows carry networks,
+contracts, transaction count, USD sent and received at the time, unpriced flows, first and last use.
+
 ## 14. After the daily rebuild: recent transactions
 
 `GET /api/wallet-history/:address/recent` (`recent.ts`) reads the blocks after the report's `to` time on each rebuilt

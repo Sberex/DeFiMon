@@ -1,5 +1,5 @@
 import type { NetworkId } from '../../src/types.js';
-import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type WalletMonthsReport } from '../../src/wallet-months.js';
+import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type ProtocolUseRow, type WalletMonthsReport } from '../../src/wallet-months.js';
 import { describe, type TxDetail } from './tx-detail.js';
 import type { BridgePair } from './bridges.js';
 import type { PriceBook } from './prices.js';
@@ -16,6 +16,8 @@ export interface ReportInput {
   details?: Map<string, TxDetail>;
   /** Spam transactions, left out of the rebuild but listed in the ledger file with their reason. */
   spamRows?: LedgerRow[];
+  /** Protocols the wallet used in the window (server/tx-history/protocols.ts). */
+  protocols?: ProtocolUseRow[];
 }
 /** Builds the Months report and the transaction ledger from the per-network rebuilds. */
 export function buildReport(input: ReportInput): { report: WalletMonthsReport; ledger: LedgerFileRow[] } {
@@ -108,6 +110,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   const report: WalletMonthsReport = {
     version: WALLET_MONTHS_VERSION, address: input.address.toLowerCase(), generatedAt: new Date().toISOString(), from: iso(input.from), to: iso(input.anchorTime),
     anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, months, holdings, positionRates,
+    ...(input.protocols ? { protocols: input.protocols } : {}),
     transactions: { total: ledger.filter(r => r.category !== 'Spam').length, byCategory, spamRemoved: input.spamRemoved, byNetwork },
     bridges: { pairs: input.pairs.length, byMethod, costUsd: round(input.pairs.reduce((s, p) => s + p.out.valueUsd + p.in.valueUsd, 0)), unmatched: input.unmatched.filter(r => r.time >= input.from).map(r => ({ network: r.network, hash: r.hash, time: iso(r.time), valueUsd: round(r.valueUsd) })) },
     coverage: {

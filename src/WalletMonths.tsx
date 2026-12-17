@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
-import { networkNames } from './networks';
-import { parseWalletMonths, type LedgerFileRow, type MonthRow, type WalletMonthsReport } from './wallet-months';
+import { networkExplorers, networkNames } from './networks';
+import { parseWalletMonths, type LedgerFileRow, type MonthRow, type ProtocolUseRow, type WalletMonthsReport } from './wallet-months';
 import type { NetworkId } from './types';
 
 /**
@@ -77,6 +77,7 @@ export function MonthsReport({ report }: { report: WalletMonthsReport }) {
     <PositionRates report={report} />
     <ByNetwork report={report} />
     <Holdings report={report} />
+    <ProtocolsUsed report={report} />
     <RecentTransactions report={report} />
     <Transactions report={report} />
     <details className="notice months-method"><summary>How this is built</summary>
@@ -216,6 +217,41 @@ function typeTone(category: string): string {
   if (category === 'Bridge' || category.startsWith('Internal move')) return 'internal';
   if (category === 'Spam') return 'spam';
   return 'muted';
+}
+const explorer = (n: NetworkId) => networkExplorers[networkNames[n] as keyof typeof networkExplorers] ?? null;
+const PROTOCOL_GROUPS: { status: ProtocolUseRow['status']; title: string }[] = [
+  { status: 'unsupported', title: 'Not supported by DeFiMon' },
+  { status: 'overview', title: 'Shown in Wallet Overview, not yet in this history' },
+  { status: 'route', title: 'Swap and bridge routes · nothing stays there, counted as swaps or bridges' },
+];
+/**
+ * Protocols this wallet used in the rebuilt period that DeFiMon does not support (or reads only in Wallet Overview),
+ * found from its transactions: each contract it dealt with, named from its verified source or token symbol.
+ */
+function ProtocolsUsed({ report }: { report: WalletMonthsReport }) {
+  const list = report.protocols;
+  const shown = (list ?? []).filter(p => p.status !== 'rebuilt' && p.status !== 'infrastructure');
+  const rebuilt = (list ?? []).filter(p => p.status === 'rebuilt').map(p => p.protocol);
+  return <section className="history-log" aria-label="Protocols DeFiMon does not support">
+    <div className="section-label"><h2>Protocols DeFiMon does not support</h2><span>Found in this wallet's transactions since {dayText(report.from)} · money sent and received valued at the time</span></div>
+    {!list ? <p className="history-footnote">This list appears after the next daily rebuild.</p>
+      : !shown.length ? <p className="history-footnote">Every protocol this wallet used in the period is supported{rebuilt.length ? `: ${rebuilt.join(', ')}` : ''}.</p>
+      : <>
+        <div className="table-scroll" role="region" aria-label="Protocols table" tabIndex={0}><table className="months-protocols">
+          <thead><tr><th scope="col">Protocol</th><th scope="col">Type</th><th scope="col">Networks</th><th scope="col" className="numeric">Transactions</th><th scope="col" className="numeric">Sent to it</th><th scope="col" className="numeric">Received from it</th><th scope="col">Last used</th><th scope="col">Contracts</th></tr></thead>
+          {PROTOCOL_GROUPS.map(g => { const rows = shown.filter(p => p.status === g.status); return rows.length ? <tbody key={g.status}>
+            <tr className="months-group"><th scope="rowgroup" colSpan={8}>{g.title} ({rows.length})</th></tr>
+            {rows.map(p => <tr key={p.protocol}>
+              <th scope="row">{p.protocol}</th><td>{p.kind}</td><td>{p.networks.map(chain).join(', ')}</td><td className="numeric">{p.transactions.toLocaleString('en-US')}</td>
+              <td className="numeric">{money(p.sentUsd)}</td><td className="numeric">{money(p.receivedUsd)}{p.unpricedFlows > 0 && <small className="months-sub">+{p.unpricedFlows} unpriced</small>}</td>
+              <td>{dayText(p.lastTime)}</td>
+              <td>{p.contracts.slice(0, 3).map(c => { const base = explorer(c.network), text = `${c.name ?? `${c.address.slice(0, 6)}…${c.address.slice(-4)}`}${p.networks.length > 1 ? ` (${chain(c.network)})` : ''}`; return <div key={`${c.network}:${c.address}`}>{base ? <a href={`${base}/address/${c.address}`} target="_blank" rel="noreferrer">{text}</a> : text}</div>; })}{p.contracts.length > 3 && <small className="months-sub">and {p.contracts.length - 3} more</small>}</td>
+            </tr>)}
+          </tbody> : null; })}
+        </table></div>
+        <p className="history-footnote">Positions in these protocols are not replayed: money sent to them counts as money out and money back as money in, unless a token you hold stands for the position. {rebuilt.length ? `Also used and fully rebuilt: ${rebuilt.join(', ')}.` : ''}</p>
+      </>}
+  </section>;
 }
 function TxRow({ r }: { r: LedgerFileRow }) {
   return <tr><td>{r.time.slice(0, 16).replace('T', ' ')}</td><td>{chain(r.network)}</td><td><span className={`months-type ${typeTone(r.category)}`}>{r.category}</span></td><td className="numeric">{money(r.valueUsd, true)}</td><td>{r.description ?? r.changes}{!r.description && r.notes && <small className="months-sub">{r.notes}</small>}{r.events && r.events.length > 0 && <details className="months-sub"><summary>{r.events.length} events{r.method ? ` · method ${r.method}` : ''}</summary><ul>{r.events.map(e => <li key={e}>{e}</li>)}</ul></details>}<small className="months-sub months-hash">{r.hash}</small></td></tr>;

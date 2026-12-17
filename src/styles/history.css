@@ -89,3 +89,6 @@
 .months-type.internal{background:#F1ECFB;color:#4F2D8F}.months-type.spam{background:#FFF4E0;color:#8A5A00}
 .months-tx td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:360px}
 .months-tx details ul{margin:4px 0 0;padding-left:16px}
+.months-protocols td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:200px}
+.months-protocols td:last-child a{color:var(--dm-accent, inherit)}
+.months-protocols tbody th[scope="row"]{white-space:normal;min-width:160px}

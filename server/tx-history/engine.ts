@@ -12,6 +12,7 @@ import { alchemyWalletTransactions } from './alchemy.js';
 import { smartVaultAt } from './fluid-smart.js';
 import { uniswapV3At, uniswapV4At } from './uniswap-v4.js';
 import { txDetail, type TxDetail } from './tx-detail.js';
+import { contractUses, identifyContract, protocolsUsed, type ContractUse, type NameCache } from './protocols.js';
 import type { LedgerRow } from './rebuild.js';
 import { rebuildNetwork, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
@@ -26,7 +27,10 @@ export interface RebuildOptions {
   /** First day rebuilt (UTC midnight of the 1st of a month). */
   from: number; cacheDir?: string;
   /** Where the scanned wallet logs are kept between runs (Google Drive in the daily job, a local folder otherwise). */
-  scanStore?: ScanStore; log?: (message: string) => void; fetcher?: typeof fetch;
+  scanStore?: ScanStore;
+  /** Names of contracts identified in earlier runs (`network:address` → identity), read and written back so each contract is looked up once. */
+  nameCache?: { read(): Promise<NameCache | null>; write(cache: NameCache): Promise<void> };
+  log?: (message: string) => void; fetcher?: typeof fetch;
 }
 /** Month starts (UTC) from `from` up to the anchor. */
 export function monthStarts(from: number, to: number): number[] {
@@ -61,6 +65,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const perNetwork: { network: NetworkId; events: InterpretedTx[]; spam: number }[] = [];
   // Kept for the ledger file: each transaction's detail, and spam transactions (left out of the rebuild) with their reason.
   const details = new Map<string, TxDetail>(), spamRows: LedgerRow[] = [];
+  // Contracts the wallet dealt with in each (non-spam) transaction, for the list of protocols it used.
+  const uses: ContractUse[] = [];
   /**
    * Wallet logs for [fromBlock, toBlock]. Blocks already scanned in an earlier run (the saved scan state) are not
    * scanned again: only blocks after it are read. The state is saved only after a scan finished without error, and
@@ -123,6 +129,10 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       if (check.spam) { spam++; await spamRow(check.reason ?? 'Spam'); continue; }
       const e = await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam, locations, rateLinks });
       if (e.category === 'Spam') { spam++; await spamRow(e.spam ?? 'Only spam tokens moved.'); continue; }
+      if (t.timestamp >= options.from && t.timestamp <= options.anchorTime) {
+        const handled = [...e.deltas.keys()].some(k => { const l = splitKey(k).location; return l !== 'wallet' && l !== 'pending'; });
+        uses.push(...(await contractUses(t, network, wallet, reads, isSpam)).filter(u => u.address !== chain.wrappedNative).map(u => ({ ...u, handled })));
+      }
       if (!anchor.nativeTracked.has(network)) for (const k of [...e.deltas.keys()]) if (splitKey(k).token === 'native') e.deltas.delete(k);
       events.push(e);
     }
@@ -187,10 +197,16 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const symbols = new Map<string, string>();
   for (const [key, [n, t]] of tokens) symbols.set(key, t === 'native' ? txHistoryChain(n).nativeSymbol : (await rpcFor(n).reads.token(t)).symbol);
   const symbol = (n: NetworkId, t: string) => symbols.get(`${n}:${t}`) ?? (t === 'usd' ? 'USD' : t.slice(0, 8));
+  // Protocols the wallet used: each contract identified once (verified source name or token symbol), cached between runs.
+  const nameCache: NameCache = (await options.nameCache?.read().catch(() => null)) ?? {}, before = Object.keys(nameCache).length;
+  const protocols = await protocolsUsed(uses, (n, a) => identifyContract(n, a, rpcFor(n).archive, rpcFor(n).reads, fetcher, nameCache), (n, token, t) => prices.price(n, token, t))
+    .catch(error => { log(`protocols used: not identified (${error instanceof Error ? error.message : 'error'})`); return undefined; });
+  if (options.nameCache && Object.keys(nameCache).length > before) await options.nameCache.write(nameCache).catch(error => log(`contract names not saved (${error instanceof Error ? error.message : 'error'})`));
+  if (protocols) log(`protocols used: ${protocols.length} (${protocols.filter(p => p.status === 'unsupported').length} not in DeFiMon)`);
   const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
   return buildReport({
     address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
-    notRebuilt: anchor.notRebuilt, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows,
+    notRebuilt: anchor.notRebuilt, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}),
     notes: ['Networks outside this list are not rebuilt yet; their value is not in these figures.', 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as unexplained.'],
   });
 }
