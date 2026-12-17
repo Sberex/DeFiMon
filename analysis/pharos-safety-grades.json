@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797509860,
+  "asOfSec": 1797513458,
   "publicationStatus": "current",
   "methodologyVersion": "10.64",
   "grades": [
@@ -37,13 +37,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 22,
+      "score": 0,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 12,
+      "score": 0,
       "ratingStatus": "rated"
     },
     {
@@ -61,7 +61,7 @@
     {
       "id": "asusdf-astherus",
       "grade": "F",
-      "score": 38,
+      "score": 45,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 60,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -793,7 +793,7 @@
     {
       "id": "jupusd-jupiter",
       "grade": "B",
-      "score": 71,
+      "score": 70,
       "ratingStatus": "rated"
     },
     {
@@ -883,7 +883,7 @@
     {
       "id": "meusd-mezo",
       "grade": "D",
-      "score": 44,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -997,7 +997,7 @@
     {
       "id": "ousd-origin-protocol",
       "grade": "B-",
-      "score": 67,
+      "score": 75,
       "ratingStatus": "rated"
     },
     {
@@ -1033,7 +1033,7 @@
     {
       "id": "pusd-polymarket",
       "grade": "B+",
-      "score": 77,
+      "score": 76,
       "ratingStatus": "rated"
     },
     {
@@ -1069,7 +1069,7 @@
     {
       "id": "reusd-resupply",
       "grade": "C-",
-      "score": 50,
+      "score": 49,
       "ratingStatus": "rated"
     },
     {
@@ -1249,7 +1249,7 @@
     {
       "id": "sreusd-resupply",
       "grade": "D",
-      "score": 45,
+      "score": 44,
       "ratingStatus": "rated"
     },
     {
@@ -1285,7 +1285,7 @@
     {
       "id": "steakeurcv-steakhouse",
       "grade": "C-",
-      "score": 51,
+      "score": 64,
       "ratingStatus": "rated"
     },
     {
@@ -1339,7 +1339,7 @@
     {
       "id": "stusds-sky",
       "grade": "C+",
-      "score": 61,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -1399,7 +1399,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 48,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1525,7 +1525,7 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 71,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -1597,7 +1597,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 87,
+      "score": 88,
       "ratingStatus": "rated"
     },
     {
@@ -1627,13 +1627,13 @@
     {
       "id": "usdf-astherus",
       "grade": "D",
-      "score": 43,
+      "score": 50,
       "ratingStatus": "rated"
     },
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 53,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1939,7 +1939,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2059,7 +2059,7 @@
     {
       "id": "xaut-tether",
       "grade": "A-",
-      "score": 80,
+      "score": 81,
       "ratingStatus": "rated"
     },
     {
