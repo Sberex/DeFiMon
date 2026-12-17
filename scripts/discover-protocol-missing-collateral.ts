@@ -285,7 +285,7 @@ async function run() {
     })());
     return contexts.get(n)!;
   };
-  const jobs: Job[] = networkOrder.flatMap(network => networks[network].protocolIds.filter(p => !['morpho', 'sky', 'ethena'].includes(p)).map(protocol => ({ network, protocol })));
+  const jobs: Job[] = networkOrder.flatMap(network => networks[network].protocolIds.filter(p => !['morpho', 'sky', 'ethena', 're-protocol', 'axis', '3jane'].includes(p)).map(protocol => ({ network, protocol })));
   for (const network of networkOrder) if (CURVE_FACTORIES[network].length && !jobs.some(j => j.network === network && j.protocol === 'curve-llamalend')) jobs.push({ network, protocol: 'curve-llamalend' });
   jobs.push({ network: 'ethereum', protocol: 'aave-horizon' });
   await pool(jobs.filter(j => !state.jobs[`${j.network}:${j.protocol}`]), async job => {

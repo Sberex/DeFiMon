@@ -1,3 +1,4 @@
+import { vaults as v } from '../deployments/stable-vaults.js';
 import type { NetworkId } from '../../src/types.js';
 import type { ProtocolUseRow } from '../../src/wallet-months.js';
 
@@ -11,6 +12,14 @@ function register(protocol: string, kind: string, status: Deployment['status'], 
   for (const [network, address] of contracts) deployments.set(`${network}:${address}`, { protocol, kind, status });
 }
 
+register('Re Protocol', 'Savings', 'overview', [['ethereum', v.re], ['ethereum', v.reUSD]]);
+register('Axis', 'Savings', 'overview', [['ethereum', v.susdx], ['ethereum', v.origin], ['ethereum', v.ogUSDx], ['ethereum', v.usdx]]);
+register('3Jane', 'Savings and margin', 'overview', [
+  ['ethereum', v.usd3], ['ethereum', v.susd3], ['ethereum', v.helper], ['ethereum', v.marginHelper], ['ethereum', v.factory],
+  // LCCVaultFactory.allVaults() on Ethereum
+  ['ethereum', '0x8350ba7c69aeadd74b891efc53f52a0f592ad796'],
+  ['ethereum', '0xf4ae98cd6ef156ad87c1f004bbf0cdab6442042f'],
+]);
 register('Fluid', 'Lending', 'rebuilt', [
   // Liquidity Layer
   ['plasma', '0x52aa899454998be5b000ad077a46bbe360f4e497'],

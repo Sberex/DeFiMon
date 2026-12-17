@@ -3,6 +3,8 @@ import { readLidoLend } from './adapters/lido-lend.js';
 import { LIDO_LEND_COVERAGE } from './deployments/lido-lend.js';
 import { applyProtocolUsdPrices, applyWalletUsdPrices } from './usd-valuation.js';
 import type { MorphoDiscovery } from './morpho-discovery.js';
+import { stableVaults } from './deployments/stable-vaults.js';
+import { readStableVault } from './adapters/stable-vaults.js';
 import { readEthena } from './adapters/ethena.js';
 import { ETHENA_COVERAGE } from './deployments/ethena.js';
 import { readSky } from './adapters/sky.js';
@@ -118,6 +120,9 @@ export async function getPortfolio(
         () => readAaveV3Markets(client, address, blockNumber, network),
         failure,
       ),
+    ...Object.fromEntries((Object.keys(stableVaults) as (keyof typeof stableVaults)[]).map(id => [
+      id, () => isolateProtocol(id, stableVaults[id].name, stableVaults[id].coverage, () => readStableVault(client, address, blockNumber, id), failure),
+    ])),
     ethena: () => isolateProtocol('ethena', 'Ethena', ETHENA_COVERAGE, () => readEthena(client, address, blockNumber, network), failure),
     sky: () => isolateProtocol('sky', 'Sky', SKY_COVERAGE, () => readSky(client, address, blockNumber, network), failure),
     spark: () =>
@@ -271,6 +276,7 @@ export async function getCombinedPortfolio(
     ['lido-lend', 'Lido Lend'],
     ['sky', 'Sky'],
     ['ethena', 'Ethena'],
+    ['re-protocol', 'Re Protocol'], ['axis', 'Axis'], ['3jane', '3Jane'],
     ['lista', 'Lista DAO'],
     ['curve-llamalend', CURVE_NAME],
   ];
