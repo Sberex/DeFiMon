@@ -276,6 +276,21 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       } catch { res.status(503).json({ error: 'Rebuilt history could not be read right now. Try again in a few minutes.' }); }
     });
   }
+  // Live progress of the wallet's rebuild (History's tracker). Kept 10 s per wallet. When a rebuild has finished after
+  // the cached report was read, the cached report and ledger are dropped so the page gets the new ones.
+  const progressCache = new Map<string, { at: number; body: unknown }>();
+  app.get('/api/wallet-history/:address/progress', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
+    if (!walletMonths?.progress) { res.status(503).json({ error: 'Rebuilt history is not configured on this server.' }); return; }
+    const address = req.params.address.toLowerCase(), cached = progressCache.get(address);
+    try {
+      const body = cached && Date.now() - cached.at < 10_000 ? cached.body as Awaited<ReturnType<NonNullable<typeof walletMonths.progress>>> : await walletMonths.progress(address);
+      if (!cached || Date.now() - cached.at >= 10_000) { if (progressCache.size > 200) progressCache.clear(); progressCache.set(address, { at: Date.now(), body }); }
+      if (body?.status === 'done' && body.finishedAt) for (const part of ['months', 'ledger']) { const k = `${part}:${address}`, c = monthsCache.get(k); if (c && c.at < Date.parse(body.finishedAt)) monthsCache.delete(k); }
+      if (body) res.json(body); else res.status(404).json({ error: 'No rebuild has been tracked for this wallet yet.' });
+    } catch { res.status(503).json({ error: 'Rebuild progress could not be read right now.' }); }
+  });
   // Transactions after the daily rebuild, read when a person opens History for the wallet (usually less than 24 hours
   // of blocks on each rebuilt network). One read at a time; results kept 10 minutes per wallet.
   const recentCache = new Map<string, { at: number; body: RecentTransactions }>();

@@ -8,6 +8,23 @@ export const WALLET_MONTHS_VERSION = 1;
 export const WALLET_MONTHS_FOLDER = 'DeFiMon wallet history months';
 export const walletMonthsName = (address: string) => `${address.toLowerCase()}-months.json`;
 export const walletLedgerName = (address: string) => `${address.toLowerCase()}-ledger.json`;
+/** Live progress of a wallet's rebuild (written by the job every ~15 s, read by History's tracker). */
+export const walletProgressName = (address: string) => `${address.toLowerCase()}-progress.json`;
+export interface RebuildNetworkProgress { network: NetworkId; step: 'waiting' | 'scan' | 'receipts' | 'decode' | 'done'; done: number | null; total: number | null }
+export interface RebuildProgress {
+  version: 1; address: string; status: 'running' | 'done' | 'failed';
+  startedAt: string; updatedAt: string; finishedAt?: string;
+  /** First day of the history being rebuilt (ISO), e.g. after "Add one more month". */
+  from: string;
+  /** Plain words for the current step, and 0–100 overall. */
+  step: string; percent: number;
+  networks: RebuildNetworkProgress[];
+  error?: string;
+}
+export function parseRebuildProgress(value: unknown): RebuildProgress | null {
+  const v = value as RebuildProgress;
+  return v && v.version === 1 && typeof v.address === 'string' && ['running', 'done', 'failed'].includes(v.status) && Array.isArray(v.networks) && typeof v.percent === 'number' ? v : null;
+}
 export interface MonthIncome { interestEarned: number; interestPaid: number; savingsYield: number; rewards: number; swapsAndGas: number; bridgeCosts: number; total: number }
 export interface MonthRow {
   month: string; days: number; partial: boolean; netValueStart: number; netValueEnd: number;

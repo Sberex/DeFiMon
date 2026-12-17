@@ -5,7 +5,8 @@ import { createDriveClient, driveCredentials } from '../server/google-drive.js';
 import { defaultFrom, rebuildWalletHistory } from '../server/tx-history/engine.js';
 import { defaultTxHistoryNetworks } from '../server/tx-history/chains.js';
 import { driveScanStore, fileScanStore } from '../server/tx-history/scan-state.js';
-import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName } from '../src/wallet-months.js';
+import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName, walletProgressName, type RebuildProgress } from '../src/wallet-months.js';
+import { createProgressTracker } from '../server/tx-history/progress.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
 import { historyStart } from '../src/history-schedule.js';
 import { isSnapshotFileFor } from '../src/history-summary.js';
@@ -14,6 +15,17 @@ import type { MerklRewards, NetworkId, Portfolio } from '../src/types.js';
 import type { NameCache } from '../server/tx-history/protocols.js';
 /** Contract names identified so far (one file for all wallets): in the Drive folder with --publish, else in --cache. */
 const CONTRACT_NAMES = 'contract-names.json';
+/** Live progress for History's tracker: written to the Drive folder at most every 15 s (and at the end), in order. */
+function progressWriter(drive: ReturnType<typeof createDriveClient> | null, address: string) {
+  let last = 0, chain = Promise.resolve(), id: string | null | undefined;
+  const write = (p: RebuildProgress) => { chain = chain.then(async () => {
+    if (!drive) return;
+    const text = JSON.stringify(p);
+    if (id === undefined) id = (await drive.find(walletProgressName(address)))?.id ?? null;
+    if (id) await drive.update(id, text); else id = (await drive.upload(walletProgressName(address), text) as { id?: string } | undefined)?.id ?? null;
+  }).catch(() => { /* the tracker is best effort; the rebuild goes on */ }); return chain; };
+  return { maybe(p: RebuildProgress) { if (Date.now() - last >= 15_000) { last = Date.now(); void write(p); } }, now: write };
+}
 function nameCacheStore(drive: ReturnType<typeof createDriveClient> | null, cache: string | undefined) {
   if (!drive && !cache) return undefined;
   return {
@@ -73,6 +85,7 @@ async function main() {
   else wallets = saved.filter(w => w.historySchedule?.enabled).map(w => w.address.toLowerCase());
   let failed = 0;
   for (const address of wallets) {
+    let onFail: ((message: string) => Promise<unknown>) | null = null;
     try {
       let snapshot: Anchor | null, file: string | null = null;
       if (arg('anchor')) { const raw = JSON.parse(await readFile(arg('anchor')!, 'utf8')); snapshot = raw.portfolio ? raw : { savedAt: raw.updatedAt, portfolio: raw }; file = arg('anchor')!; }
@@ -89,7 +102,10 @@ async function main() {
       const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : Math.floor(historyStart(anchorTime * 1000, scheduleOf(address)) / 1000);
       console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
       const started = Date.now();
-      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, log: m => console.log(`  ${m}`) });
+      const tracker = createProgressTracker(address, networks, from), writer = progressWriter(publish ? months : null, address);
+      await writer.now(tracker.snapshot());
+      onFail = message => { tracker.finish(false, message); return writer.now(tracker.snapshot()); };
+      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => console.log(`  ${m}`) });
       const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
       for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);
       console.log(`  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);
@@ -100,8 +116,9 @@ async function main() {
           if (existing) await months.update(existing.id, text); else await months.upload(name, text);
         }
         console.log(`  saved to Google Drive folder "${WALLET_MONTHS_FOLDER}"`);
+        tracker.finish(true); await writer.now(tracker.snapshot());
       }
-    } catch (error) { failed++; console.error(`${address}: history not rebuilt (${error instanceof Error ? error.message : "error"})`); if (process.env.DEBUG) console.error(error); }
+    } catch (error) { failed++; console.error(`${address}: history not rebuilt (${error instanceof Error ? error.message : "error"})`); await onFail?.('The rebuild stopped with an error; the previous history stays on the page.'); if (process.env.DEBUG) console.error(error); }
   }
   if (failed) process.exitCode = 1;
 }

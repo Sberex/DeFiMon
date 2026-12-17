@@ -37,10 +37,12 @@ describe('History → Months page', () => {
 
 describe('GET /api/wallet-history/:address/months and /ledger', () => {
   let server: Server, base: string;
+  let progressBody: unknown = null;
+  const progress = vi.fn(async () => progressBody as never);
   const months = vi.fn(async (a: string) => a === address ? report() : null), ledger = vi.fn(async () => ({ version: 1 as const, address, generatedAt: '', rows: [] }));
   const recent = vi.fn(async (r: { address: string; to: string }) => ({ address: r.address, since: r.to, checkedAt: '2026-12-17T10:00:00.000Z', rows: [{ time: '2026-12-17T09:00:00.000Z', network: 'ethereum' as const, hash: '0xab', category: 'Spam', valueUsd: 0, changes: '', notes: 'Only spam tokens moved, by another address.' }], failedNetworks: [] }));
   beforeAll(async () => {
-    server = createApp(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, null, null, { months, ledger }, recent as never).listen(0, '127.0.0.1');
+    server = createApp(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, null, null, { months, ledger, progress }, recent as never).listen(0, '127.0.0.1');
     await new Promise<void>(resolve => server.once('listening', resolve));
     const a = server.address(); if (!a || typeof a === 'string') throw new Error(); base = `http://127.0.0.1:${a.port}`;
   });
@@ -54,6 +56,20 @@ describe('GET /api/wallet-history/:address/months and /ledger', () => {
     expect((await fetch(`${base}/api/wallet-history/0x1111111111111111111111111111111111111111/months`)).status).toBe(404);
     expect((await fetch(`${base}/api/wallet-history/${address}/ledger`)).status).toBe(200);
     expect((await fetch(`${base}/api/wallet-history/0x123/months`)).status).toBe(400);
+  });
+  it('serves rebuild progress, and drops the cached report once a rebuild finished after it was read', async () => {
+    expect((await fetch(`${base}/api/wallet-history/${address}/progress`)).status).toBe(404);
+    await fetch(`${base}/api/wallet-history/${address}/months`);
+    const calls = months.mock.calls.length;
+    await new Promise(r => setTimeout(r, 10));
+    progressBody = { version: 1, address, status: 'done', startedAt: '2026-12-17T12:00:00.000Z', updatedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), from: '2026-08-01T00:00:00.000Z', step: 'Finished', percent: 100, networks: [] };
+    const original = Date.now; Date.now = () => original() + 11_000;
+    try {
+      const r = await fetch(`${base}/api/wallet-history/${address}/progress`);
+      expect(r.status).toBe(200); expect((await r.json()).percent).toBe(100);
+      await fetch(`${base}/api/wallet-history/${address}/months`);
+      expect(months.mock.calls.length).toBe(calls + 1);
+    } finally { Date.now = original; }
   });
   it('reads transactions after the daily rebuild once per wallet (cached), 404 when the wallet is not rebuilt', async () => {
     const r = await fetch(`${base}/api/wallet-history/${address}/recent`);

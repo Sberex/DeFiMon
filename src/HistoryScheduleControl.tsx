@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { apiUrl } from './api';
+import { REBUILD_STARTED_EVENT } from './RebuildTracker';
 import { historyStart, oneMonthEarlier, type HistorySchedule } from './history-schedule';
 import { parseWalletHistory, type WalletHistoryResponse } from './wallet-history';
 const time = (value: string | number) => { const date = new Date(value); return <time dateTime={date.toISOString()}>{date.toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time>; };
@@ -27,8 +28,9 @@ export function HistoryScheduleControl({ address, schedule, available, onSaved }
       if (!response.ok || !result.wallet) throw new Error(result.error);
       result.wallet = parseWalletHistory({ version: 1, wallets: [result.wallet] }).wallets[0];
       onSaved(result);
+      if (result.rebuild === 'started' || result.rebuild === 'already-started') window.dispatchEvent(new CustomEvent(REBUILD_STARTED_EVENT, { detail: address }));
       const month = monthText(Date.parse(result.historyFrom ?? new Date(earlier).toISOString()));
-      setMessage(result.rebuild === 'started' ? `${month} added. A rebuild of this wallet has started; reload History in about 10–30 minutes to see it.`
+      setMessage(result.rebuild === 'started' ? `${month} added. A rebuild of this wallet has started; its progress shows below and the months update when it finishes.`
         : result.rebuild === 'already-started' ? `${month} added. It joins the rebuild started a few minutes ago, or the next one.`
         : `${month} added. It is downloaded and analysed at the next daily rebuild (about 01:17 GMT).`);
     } catch (e) { setError(e instanceof Error && e.message ? e.message : 'The extra month could not be added. Try again.'); }
