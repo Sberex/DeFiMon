@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797484719,
+  "asOfSec": 1797488295,
   "publicationStatus": "current",
   "methodologyVersion": "10.64",
   "grades": [
@@ -61,7 +61,7 @@
     {
       "id": "asusdf-astherus",
       "grade": "F",
-      "score": 45,
+      "score": 38,
       "ratingStatus": "rated"
     },
     {
@@ -126,7 +126,7 @@
     },
     {
       "id": "bbqusdc-steakhouse-v2",
-      "grade": "C-",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -642,7 +642,7 @@
     },
     {
       "id": "gtusdtp-gauntlet",
-      "grade": "C-",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -949,7 +949,7 @@
     {
       "id": "myrc-blox",
       "grade": "B-",
-      "score": 65,
+      "score": 75,
       "ratingStatus": "rated"
     },
     {
@@ -973,7 +973,7 @@
     {
       "id": "nxusd-nereus",
       "grade": "C-",
-      "score": 50,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 54,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -1224,7 +1224,7 @@
     },
     {
       "id": "skymoneyusdtsavings-sky",
-      "grade": "C+",
+      "grade": "C-",
       "score": 52,
       "ratingStatus": "rated"
     },
@@ -1290,7 +1290,7 @@
     },
     {
       "id": "steakusdc-steakhouse",
-      "grade": "C-",
+      "grade": "C+",
       "score": 60,
       "ratingStatus": "rated"
     },
@@ -1554,7 +1554,7 @@
     },
     {
       "id": "usd1-world-liberty-financial",
-      "grade": "C",
+      "grade": "B-",
       "score": 68,
       "ratingStatus": "rated"
     },
@@ -1627,7 +1627,7 @@
     {
       "id": "usdf-astherus",
       "grade": "D",
-      "score": 50,
+      "score": 43,
       "ratingStatus": "rated"
     },
     {
@@ -1759,7 +1759,7 @@
     {
       "id": "usdq-quantoz",
       "grade": "C",
-      "score": 55,
+      "score": 63,
       "ratingStatus": "rated"
     },
     {
@@ -1830,7 +1830,7 @@
     },
     {
       "id": "usdu-unitas",
-      "grade": "C-",
+      "grade": "C+",
       "score": 61,
       "ratingStatus": "rated"
     },
