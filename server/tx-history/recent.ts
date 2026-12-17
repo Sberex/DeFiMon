@@ -11,7 +11,15 @@ import { describe, txDetail } from './tx-detail.js';
 import { splitKey, type Location } from './types.js';
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
-export interface RecentTransactions { address: string; since: string; checkedAt: string; rows: LedgerFileRow[]; failedNetworks: NetworkId[] }
+export interface RecentTransactions {
+  address: string; since: string; checkedAt: string; rows: LedgerFileRow[]; failedNetworks: NetworkId[];
+  /** Why each failed network could not be read (plain words; never contains a provider URL or key). */
+  failures?: { network: NetworkId; reason: string }[];
+}
+/** Networks whose public nodes cannot list a wallet's transactions: read only through the Alchemy key. */
+const ALCHEMY_ONLY = new Set<NetworkId>(['base']);
+/** An error message without URLs or keys, short enough to show. */
+export const safeReason = (error: unknown) => (error instanceof Error ? error.message : 'error').replace(/https?:\/\/\S+/g, 'the provider').replace(/[A-Za-z0-9_-]{24,}/g, '…').slice(0, 160);
 
 /**
  * Transactions after the daily rebuild (History): when a person checks a wallet, the blocks after the rebuild's
@@ -22,11 +30,13 @@ export interface RecentTransactions { address: string; since: string; checkedAt:
  */
 export async function recentTransactions(report: Pick<WalletMonthsReport, 'address' | 'to' | 'networks' | 'holdings'>, options: { fetcher?: typeof fetch; now?: number } = {}): Promise<RecentTransactions> {
   const fetcher = options.fetcher ?? fetch, wallet = report.address.toLowerCase(), since = Math.floor(Date.parse(report.to) / 1000);
-  const rows: LedgerFileRow[] = [], failedNetworks: NetworkId[] = [];
+  const rows: LedgerFileRow[] = [], failedNetworks: NetworkId[] = [], failures: { network: NetworkId; reason: string }[] = [];
   const known = new Set(report.holdings.map(h => `${h.network}:${h.token}`));
   for (const network of report.networks) {
     try {
-      const chain = txHistoryChain(network), logsRpc: Rpc = createRpc(chain.logsRpc, { fetcher }), archive = createRpc(chain.archiveRpc, { fetcher }), reads = createChainReads(archive);
+      const chain = txHistoryChain(network);
+      if (ALCHEMY_ONLY.has(network) && !chain.alchemy) throw new Error(`the server has no Alchemy key (BASE_ALCHEMY_URL), and public ${network} nodes cannot list a wallet's transactions`);
+      const logsRpc: Rpc = createRpc(chain.logsRpc, { fetcher }), archive = createRpc(chain.archiveRpc, { fetcher }), reads = createChainReads(archive);
       const latest = parseInt(await logsRpc.call<string>('eth_blockNumber', []), 16);
       const fromBlock = (await blockAtTime(logsRpc, since)) + 1;
       if (fromBlock > latest) continue;
@@ -65,10 +75,10 @@ export async function recentTransactions(report: Pick<WalletMonthsReport, 'addre
           block: detail.block, from: detail.from, to: detail.to, method: detail.method, gasFee: detail.gasFee, status: detail.status, events: detail.events, counterparties: detail.counterparties,
         });
       }
-    } catch { failedNetworks.push(network); }
+    } catch (error) { failedNetworks.push(network); failures.push({ network, reason: safeReason(error) }); console.warn(`recent transactions: ${network} not read (${safeReason(error)})`); }
   }
   rows.sort((a, b) => b.time.localeCompare(a.time));
-  return { address: wallet, since: report.to, checkedAt: new Date(options.now ?? Date.now()).toISOString(), rows, failedNetworks };
+  return { address: wallet, since: report.to, checkedAt: new Date(options.now ?? Date.now()).toISOString(), rows, failedNetworks, failures };
 }
 
 async function currentPrices(llama: string, tokens: string[], fetcher: typeof fetch): Promise<Map<string, number>> {
