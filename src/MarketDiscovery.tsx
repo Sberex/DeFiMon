@@ -432,9 +432,9 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                             <p>
                               Ends:{' '}
                               {new Date(p.endAt).toLocaleString(undefined, {
-                                timeZone: 'Europe/Kiev',
-                                timeZoneName: 'short',
-                              })}
+                                timeZone: 'UTC',
+                              })}{' '}
+                              GMT
                             </p>
                           </details>
                         ))}
@@ -468,9 +468,9 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                             <p>
                               Ends:{' '}
                               {new Date(p.endAt).toLocaleString(undefined, {
-                                timeZone: 'Europe/Kiev',
-                                timeZoneName: 'short',
-                              })}
+                                timeZone: 'UTC',
+                              })}{' '}
+                              GMT
                             </p>
                             {market.protocolBorrowApy !== undefined && (
                               <p>

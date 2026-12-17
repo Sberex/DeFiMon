@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { apiUrl } from './api';
 import type { HistorySchedule } from './history-schedule';
 import { parseWalletHistory, type WalletHistoryResponse } from './wallet-history';
-const time = (value: string | number) => { const date = new Date(value); return <time dateTime={date.toISOString()}>{date.toLocaleString(undefined, { timeZone: 'Europe/Kiev', timeZoneName: 'short' })}</time>; };
+const time = (value: string | number) => { const date = new Date(value); return <time dateTime={date.toISOString()}>{date.toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time>; };
 /** Hours between daily rebuilds; kept in the saved preference for compatibility (the old snapshot interval field). */
 export const DAILY_REBUILD_HOURS = 24;
 /**
@@ -33,7 +33,7 @@ export function HistoryScheduleControl({ address, schedule, available, onSaved }
         <legend>History rebuild</legend>
         <div className="alert-option"><label><input type="checkbox" checked={saving ?? enabled} onChange={e => { void change(e.target.checked); }} />Rebuild this wallet’s history every day from its transactions</label></div>
       </fieldset>
-      {!available ? <p className="history-schedule-note">Check a wallet address to use this option.</p> : <p className="history-schedule-note">When checked, DeFiMon checks the wallet once a day (about 03:17 Kyiv time), reads every new transaction on the rebuilt networks and rebuilds the last three months from the 1st. When you check this wallet on the site, the transactions made since the last daily rebuild are loaded too and listed below; they join the month figures at the next daily rebuild.</p>}
+      {!available ? <p className="history-schedule-note">Check a wallet address to use this option.</p> : <p className="history-schedule-note">When checked, DeFiMon checks the wallet once a day (about 01:17 GMT), reads every new transaction on the rebuilt networks and rebuilds the last three months from the 1st. When you check this wallet on the site, the transactions made since the last daily rebuild are loaded too and listed below; they join the month figures at the next daily rebuild.</p>}
       {available && schedule && enabled && <p className="alert-saved-at">Daily rebuild on since {time(schedule.enabledAt)}.</p>}
       {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
     </div>

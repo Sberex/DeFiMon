@@ -1542,7 +1542,7 @@ test('links active market titles and full identifiers across protocols and wraps
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('shows Pendle wallet holdings, accounting-asset prices, APYs, TVL and exact UTC/Kyiv expiry without double counting', async ({ page }) => {
+test('shows Pendle wallet holdings, accounting-asset prices, APYs, TVL and exact GMT expiry without double counting', async ({ page }) => {
   const fixture = structuredClone(combinedExample);
   const market = '0x13285bcbc27f92b47b4edb99d744c07b48c977c0', pt = '0xecfafdc7741323a945a163ed068b5a3c43483957', yt = '0xa8bd3b21291ace53927b35563fc80615919e63d7';
   const info = { kind: 'PT' as const, name: 'PT reUSD (USDC)', marketAddress: market, syAddress: '0x9487bd5a3b16ecb5f3184453e3ee75b800141648', quoteAsset: { address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', symbol: 'USDC' }, oraclePrice: .99, quoteValue: 99, impliedApy: .12, underlyingApy: .07, tvlUsd: 5000000, expiry: Date.parse('2026-12-10T00:00:00Z') / 1000, matured: false, oracleAddress: '0x5542be50420E88dd7D5B4a3D488FA6ED82F6DAc2', blockNumber: '123', marketUpdatedAt: '2026-11-17T10:00:00Z', notes: ['Current pool-implied oracle rate; no guaranteed sale price.'] };
@@ -1563,8 +1563,8 @@ test('shows Pendle wallet holdings, accounting-asset prices, APYs, TVL and exact
   await expect(position.getByText('0.99 USDC', { exact: true })).toBeVisible();
   await expect(position.getByText('12.00%', { exact: true })).toBeVisible(); await expect(position.getByText('7.00%', { exact: true })).toBeVisible();
   await expect(position.getByText('$5,000,000.00', { exact: true })).toBeVisible();
-  await expect(position.locator('time')).toHaveText('2026-12-10 00:00:00 UTC');
-  await expect(position.locator('.pendle-expiry small')).toContainText('02:00:00');
+  await expect(position.locator('time')).toHaveText('2026-12-10 00:00:00 GMT');
+  await expect(position.locator('.pendle-expiry small')).toHaveCount(0);
   await expect(position.getByRole('heading').getByRole('link')).toHaveAttribute('href', `https://app.pendle.finance/trade/markets/${market}/swap?view=pt&chain=ethereum`);
   await expect(section.getByText('Not applicable · expired', { exact: true })).toHaveCount(2);
   await expect(page.locator('.summary.primary strong')).toHaveText('$47,097.02');
