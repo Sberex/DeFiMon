@@ -12,6 +12,7 @@ const store: WalletHistoryStore = {
   saveHistorySchedule: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   recordHistorySave: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   recordManualSave: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
+  extendHistory: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   savePrices: vi.fn(async (address, input) => { saves.push({ address, input }); return { wallet: { ...saved, address: address.toLowerCase(), manualLiquidationPrices: [{ ...input, updatedAt: '2026-11-21T11:00:00.000Z' }] }, persistence: { mode: 'github' as const, synced: true } }; }),
 };
 let server: Server, base: string;

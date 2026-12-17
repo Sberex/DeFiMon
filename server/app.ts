@@ -21,7 +21,8 @@ import type { WalletMonthsReport } from '../src/wallet-months.js';
 import type { HistorySummaryStore } from './history-summary-store.js';
 import type { WalletMonthsStore } from './wallet-months-store.js';
 import { DATA_FILES, GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
-import { parseHistoryScheduleInput } from '../src/history-schedule.js';
+import { historyStart, oneMonthEarlier, parseHistoryScheduleInput } from '../src/history-schedule.js';
+import { githubRebuildDispatcher, type RebuildDispatcher } from './history-rebuild-dispatch.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
 import type { TestCasesStore } from './test-cases.js';
@@ -38,7 +39,7 @@ import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/typ
 import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher()) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -341,6 +342,29 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try { res.json(await history.saveHistorySchedule(getAddress(req.params.address), input)); }
     catch { res.status(503).json({ error: 'The wallet history setting could not be saved. Try again.' }); }
     finally { activeHistorySchedules--; }
+  });
+  // History → "Add one more month": the rebuild reaches one month further back, and a rebuild of this wallet starts now
+  // (GitHub Actions) when the server may start it; otherwise the month is added at the next daily rebuild.
+  const lastExtendDispatch = new Map<string, number>();
+  app.post('/api/wallet-history/:address/extend-history', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Check a valid wallet address first.' }); return; }
+    if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
+    const address = getAddress(req.params.address), key = address.toLowerCase();
+    try {
+      const { wallet } = await history.readWallet(address);
+      if (!wallet?.historySchedule?.enabled) { res.status(409).json({ error: 'Turn on the daily history rebuild for this wallet first.' }); return; }
+      const now = Date.now(), report = walletMonths ? await walletMonths.months(key).catch(() => null) : null;
+      const start = Math.min(historyStart(now, wallet.historySchedule), report ? Date.parse(report.from) : Infinity);
+      const next = oneMonthEarlier(start, now);
+      if (next === null) { res.status(409).json({ error: 'History already reaches back the furthest it can (24 months).' }); return; }
+      const saved = await history.extendHistory(address, new Date(next).toISOString());
+      // One rebuild start per wallet per 10 minutes; later clicks are queued for the same run.
+      let rebuild: 'started' | 'next-daily' | 'already-started' = 'next-daily';
+      if (now - (lastExtendDispatch.get(key) ?? 0) < 600_000) rebuild = 'already-started';
+      else if (await dispatchRebuild(key)) { rebuild = 'started'; lastExtendDispatch.set(key, now); }
+      res.json({ ...saved, historyFrom: new Date(next).toISOString(), rebuild });
+    } catch { res.status(503).json({ error: 'The extra month could not be saved. Try again.' }); }
   });
   app.get('/api/portfolio/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

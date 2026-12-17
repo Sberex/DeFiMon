@@ -134,10 +134,16 @@ describe('Incremental scans', () => {
   it('reuses saved logs and scans only blocks after the saved finalized block', () => {
     const plan = planScan(saved, wallet, 120, 260);
     expect(plan.startAt).toBe(201);
+    expect(plan.gaps).toEqual([[201, 260]]);
     expect(plan.kept.map(l => parseInt(l.blockNumber, 16))).toEqual([150, 200]);
   });
-  it('scans everything again when the saved scan does not cover the start', () => {
-    expect(planScan(saved, wallet, 90, 260)).toMatchObject({ reuse: null, startAt: 90, kept: [] });
+  it('scans only the older blocks when the history reaches one month further back', () => {
+    const plan = planScan(saved, wallet, 50, 260);
+    expect(plan.gaps).toEqual([[50, 99], [201, 260]]);
+    expect(plan.kept.map(l => parseInt(l.blockNumber, 16))).toEqual([100, 150, 200]);
+  });
+  it('scans everything again when the saved scan belongs to another wallet or ended before the start', () => {
+    expect(planScan(saved, wallet, 300, 400)).toMatchObject({ reuse: null, gaps: [[300, 400]], kept: [] });
     expect(planScan(saved, '0x0000000000000000000000000000000000000001', 120, 260).reuse).toBeNull();
   });
   it('keeps the newest copy and rejects other files', async () => {

@@ -103,10 +103,12 @@ describe('history schedule API', () => {
     readWallet: vi.fn(async () => response()), recordCheck: vi.fn(async () => response()), saveAlerts: vi.fn(async () => response()), savePrices: vi.fn(async () => response()),
     saveHistorySchedule: vi.fn(async (address: string, input: { enabled: boolean; intervalHours: number }) => { const at = new Date().toISOString(); current = { address: address.toLowerCase(), lastCheckedAt: at, manualLiquidationPrices: [], historySchedule: { ...current?.historySchedule, enabled: input.enabled, intervalHours: input.intervalHours, enabledAt: input.enabled ? at : current!.historySchedule!.enabledAt, updatedAt: at } }; return response(); }),
     recordHistorySave: vi.fn(async (_address: string, savedAt: string, file: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastSavedAt: savedAt, lastSavedFile: file } }; return response(); }),
+    extendHistory: vi.fn(async (_address: string, historyFrom: string) => { if (!current?.historySchedule?.enabled) throw new Error('off'); current = { ...current!, historySchedule: { ...current!.historySchedule!, historyFrom } }; return response(); }),
     recordManualSave: vi.fn(async (_address: string, savedAt: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastManualSavedAt: savedAt } }; return response(); }),
   };
+  const dispatch = vi.fn(async () => true);
   beforeAll(async () => {
-    const app = createApp(async address => { loads++; return { ...structuredClone(example), address }; }, async address => ({ address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] }) as any, undefined, undefined, undefined, history, undefined, undefined, undefined, undefined, undefined, undefined, { save: async s => { snapshots.push(s); return { file: snapshotPath(s.address, s.savedAt), synced: true, location: 'github' as const }; } });
+    const app = createApp(async address => { loads++; return { ...structuredClone(example), address }; }, async address => ({ address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] }) as any, undefined, undefined, undefined, history, undefined, undefined, undefined, undefined, undefined, undefined, { save: async s => { snapshots.push(s); return { file: snapshotPath(s.address, s.savedAt), synced: true, location: 'github' as const }; } }, null, null, null, undefined, dispatch);
     server = app.listen(0, '127.0.0.1'); await new Promise<void>(r => server.once('listening', r));
     const a = server.address(); if (!a || typeof a === 'string') throw new Error(); base = `http://127.0.0.1:${a.port}`;
   });
@@ -120,6 +122,20 @@ describe('history schedule API', () => {
     const off = await (await post({ enabled: false, intervalHours: 24 })).json();
     expect(off.wallet.historySchedule.enabled).toBe(false);
     expect(snapshots).toHaveLength(0); expect(history.recordHistorySave).not.toHaveBeenCalled(); expect(history.recordManualSave).not.toHaveBeenCalled();
+  });
+  it('adds one month back only when the daily rebuild is on, and starts a rebuild at most once per 10 minutes', async () => {
+    const extend = () => fetch(`${base}/api/wallet-history/${example.address}/extend-history`, { method: 'POST' });
+    await post({ enabled: false, intervalHours: 24 });
+    expect((await extend()).status).toBe(409);
+    await post({ enabled: true, intervalHours: 24 });
+    const first = await (await extend()).json();
+    const d = new Date(), rolling = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 4, 1);
+    expect(first).toMatchObject({ historyFrom: new Date(rolling).toISOString(), rebuild: 'started' });
+    expect(first.wallet.historySchedule.historyFrom).toBe(new Date(rolling).toISOString());
+    expect(dispatch).toHaveBeenCalledWith(example.address.toLowerCase());
+    const second = await (await extend()).json();
+    expect(second).toMatchObject({ historyFrom: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 5, 1)).toISOString(), rebuild: 'already-started' });
+    expect(dispatch).toHaveBeenCalledTimes(1);
   });
   it('rejects intervals below one hour or fractional hours without saving', async () => {
     const count = snapshots.length;
@@ -190,4 +206,20 @@ it('spaces manual saves by the configured minutes since the last manual save', a
   const a = schedule({ lastManualSavedAt: '2026-12-14T10:00:00.000Z' }), b = schedule({ updatedAt: '2026-12-14T11:00:00.000Z' });
   expect(mergeHistorySchedule(a, b)?.lastManualSavedAt).toBe('2026-12-14T10:00:00.000Z');
   expect(() => parseWalletHistory({ version: 1, wallets: [{ address: wallet, lastCheckedAt: last, manualLiquidationPrices: [], historySchedule: { ...a, lastManualSavedAt: 'soon' } }] })).toThrow();
+});
+describe('history start ("Add one more month")', async () => {
+  const { historyStart, oneMonthEarlier, mergeHistorySchedule, parseHistorySchedule } = await import('../src/history-schedule');
+  const now = Date.parse('2026-12-17T12:00:00.000Z');
+  it('starts three months back from the 1st, or earlier where the person added months, never past 24 months', () => {
+    expect(new Date(historyStart(now, null)).toISOString()).toBe('2026-09-01T00:00:00.000Z');
+    expect(new Date(historyStart(now, { historyFrom: '2026-07-01T00:00:00.000Z' })).toISOString()).toBe('2026-07-01T00:00:00.000Z');
+    expect(new Date(oneMonthEarlier(Date.parse('2026-01-01T00:00:00.000Z'), now)!).toISOString()).toBe('2025-12-01T00:00:00.000Z');
+    expect(oneMonthEarlier(Date.parse('2024-12-01T00:00:00.000Z'), now)).toBeNull();
+  });
+  it('keeps the earlier start when two copies merge, and rejects a start that is not the 1st of a month', () => {
+    const base = { enabled: true, intervalHours: 24, enabledAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' };
+    expect(mergeHistorySchedule({ ...base, historyFrom: '2026-08-01T00:00:00.000Z' }, { ...base, updatedAt: '2026-12-02T00:00:00.000Z', historyFrom: '2026-07-01T00:00:00.000Z' })?.historyFrom).toBe('2026-07-01T00:00:00.000Z');
+    expect(mergeHistorySchedule({ ...base, historyFrom: '2026-07-01T00:00:00.000Z' }, { ...base, updatedAt: '2026-12-02T00:00:00.000Z' })?.historyFrom).toBe('2026-07-01T00:00:00.000Z');
+    expect(() => parseHistorySchedule({ ...base, historyFrom: '2026-07-15T00:00:00.000Z' })).toThrow();
+  });
 });
