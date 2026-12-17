@@ -27,7 +27,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     const sum = (f: (x: RebuildResult['months'][string]) => number) => results.reduce((s, r) => s + (r.months[m] ? f(r.months[m]!) : 0), 0);
     let bridgeCosts = 0, internal = 0;
     for (const [row] of legRole) if (monthOf(row.time) === m) { bridgeCosts += row.valueUsd; internal += row.valueUsd; }
-    const income = { interestEarned: sum(x => x.interestEarned), interestPaid: sum(x => x.interestPaid), savingsYield: sum(x => x.savingsYield), rewards: sum(x => x.rewards), swapsAndGas: sum(x => x.swaps + x.gas), bridgeCosts, total: 0 };
+    const income = { interestEarned: sum(x => x.interestEarned), interestPaid: sum(x => x.interestPaid), savingsYield: sum(x => x.savingsYield), rewards: sum(x => x.rewards + (x.smartVault ?? 0)), swapsAndGas: sum(x => x.swaps + x.gas), bridgeCosts, total: 0 };
     income.total = income.interestEarned + income.interestPaid + income.savingsYield + income.rewards + income.swapsAndGas + income.bridgeCosts;
     const moneyInOut = sum(x => x.moneyInOut) - internal, market = sum(x => x.market), start = total(i), end = total(i + 1);
     const base = start + moneyInOut / 2;

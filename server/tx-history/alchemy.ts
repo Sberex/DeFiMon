@@ -1,0 +1,41 @@
+import type { NetworkId } from '../../src/types.js';
+import type { Rpc } from './rpc.js';
+import type { RawLog } from './types.js';
+/**
+ * Alchemy (owner's key, GitHub secret BASE_ALCHEMY_URL or ALCHEMY_API_KEY): one key serves every network, only the
+ * host changes. Used where public nodes cannot search months of blocks (Base makes about 5 blocks a second).
+ */
+const hosts: Partial<Record<NetworkId, string>> = { ethereum: 'eth-mainnet', arbitrum: 'arb-mainnet', base: 'base-mainnet', bsc: 'bnb-mainnet', avalanche: 'avax-mainnet', monad: 'monad-mainnet' };
+export function alchemyKey(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.ALCHEMY_API_KEY) return env.ALCHEMY_API_KEY.trim();
+  const url = env.BASE_ALCHEMY_URL?.trim(); if (!url) return null;
+  const key = url.replace(/\/+$/, '').split('/').pop();
+  return key && /^[A-Za-z0-9_-]{8,}$/.test(key) ? key : null;
+}
+export function alchemyUrl(network: NetworkId, env: NodeJS.ProcessEnv = process.env): string | null {
+  const key = alchemyKey(env), host = hosts[network];
+  return key && host ? `https://${host}.g.alchemy.com/v2/${key}` : null;
+}
+type Transfer = { hash: string; blockNum: string };
+/**
+ * Every transaction in [fromBlock, toBlock] that moved a token, NFT or the native coin to or from the wallet
+ * (alchemy_getAssetTransfers, both directions, all pages). Returned as one stand-in log per transaction, so the
+ * rest of the engine (receipts, scan state) works unchanged: the receipt then gives every real log.
+ */
+export async function alchemyWalletTransactions(rpc: Rpc, network: NetworkId, wallet: string, fromBlock: number, toBlock: number): Promise<RawLog[]> {
+  const base = ['external', 'erc20', 'erc721', 'erc1155'];
+  const categories = network === 'ethereum' ? [...base, 'internal'] : base;
+  const seen = new Map<string, number>();
+  for (const direction of ['fromAddress', 'toAddress'] as const) {
+    let pageKey: string | undefined;
+    do {
+      const result = await rpc.call<{ transfers: Transfer[]; pageKey?: string }>('alchemy_getAssetTransfers', [{
+        fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}`, [direction]: wallet, category: categories,
+        withMetadata: false, excludeZeroValue: false, maxCount: '0x3e8', ...(pageKey ? { pageKey } : {}),
+      }]);
+      for (const t of result.transfers) seen.set(t.hash.toLowerCase(), parseInt(t.blockNum, 16));
+      pageKey = result.pageKey;
+    } while (pageKey);
+  }
+  return [...seen].sort((a, b) => a[1] - b[1]).map(([hash, block]) => ({ address: '', topics: [], data: '0x', logIndex: '0x0', transactionHash: hash, blockNumber: `0x${block.toString(16)}` }));
+}

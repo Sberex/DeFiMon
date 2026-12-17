@@ -8,6 +8,8 @@ import { createChainReads, type ChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
 import { loadPrices } from './prices.js';
+import { alchemyWalletTransactions } from './alchemy.js';
+import { smartVaultAt } from './fluid-smart.js';
 import { rebuildNetwork, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
 import { createRpc, type Rpc } from './rpc.js';
@@ -64,7 +66,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const saved = store ? await store.read(network).catch(() => null) : null;
     const { reuse: usable, kept, startAt } = planScan(saved, wallet, fromBlock, toBlock);
     log(usable ? `${network}: ${kept.length} logs reused up to block ${usable.toBlock}; scanning blocks ${startAt}–${toBlock}` : `${network}: scanning blocks ${fromBlock}–${toBlock}`);
-    const fresh = startAt <= toBlock ? await walletLogs(logs, wallet, startAt, toBlock, chain.maxLogRange, (d, t) => { if (d % 50 === 0 || d === t) log(`${network}: ${d}/${t} windows`); }) : [];
+    const fresh = startAt > toBlock ? [] : chain.alchemy ? await alchemyWalletTransactions(logs, network, wallet, startAt, toBlock)
+      : await walletLogs(logs, wallet, startAt, toBlock, chain.maxLogRange, (d, t) => { if (d % 50 === 0 || d === t) log(`${network}: ${d}/${t} windows`); });
     const all = [...kept, ...fresh];
     if (store) {
       let finalized: number;
@@ -146,7 +149,17 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     }
     const nativeAt = new Map<number, number>();
     if (anchor.nativeTracked.has(network)) for (const b of boundaries) { try { nativeAt.set(b, Number(await reads.balance(wallet, await blockAt(network, b))) / 1e18); } catch { /* archive read unavailable: no check */ } }
-    results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase }));
+    // Fluid smart (DEX) vaults: read each position on chain at every month start (pool shares change value with trades).
+    const smartAt = new Map<number, Map<string, Map<string, number>>>();
+    const smartIds = new Set([...holdings.keys(), ...events.flatMap(e => [...e.deltas.keys()])].map(k => splitKey(k).location).filter(l => locations.get(l)?.kind === 'smart-vault' && /^fluid-nft-\d+$/.test(l)));
+    for (const id of smartIds) for (const b of boundaries) {
+      if (b >= options.anchorTime) continue;
+      const real = await smartVaultAt(txHistoryChain(network).archiveRpc, network, BigInt(id.slice('fluid-nft-'.length)), await blockAt(network, b));
+      if (!real) { log(`${network}: ${id} could not be read on chain at ${new Date(b * 1000).toISOString().slice(0, 10)}; its value there comes from transactions only`); continue; }
+      const fixed = new Map([...real].map(([t, v]) => [t === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' ? txHistoryChain(network).wrappedNative : t, v]));
+      const at = smartAt.get(b) ?? new Map(); at.set(id, fixed); smartAt.set(b, at);
+    }
+    results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase, smartAt }));
     log(`${network}: rebuilt ${events.length} transactions`);
   }
   const symbols = new Map<string, string>();

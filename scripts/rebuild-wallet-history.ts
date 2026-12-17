@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { createDriveClient, driveCredentials } from '../server/google-drive.js';
 import { defaultFrom, rebuildWalletHistory } from '../server/tx-history/engine.js';
-import { txHistoryNetworks } from '../server/tx-history/chains.js';
+import { defaultTxHistoryNetworks } from '../server/tx-history/chains.js';
 import { driveScanStore, fileScanStore } from '../server/tx-history/scan-state.js';
 import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName } from '../src/wallet-months.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
@@ -22,7 +22,7 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 async function main() {
   const publish = process.argv.includes('--publish'), out = arg('out'), cache = arg('cache');
-  const networks = (arg('networks')?.split(',') ?? txHistoryNetworks.filter(n => n !== 'base')) as NetworkId[];
+  const networks = (arg('networks')?.split(',') ?? defaultTxHistoryNetworks()) as NetworkId[];
   const credentials = driveCredentials(), drive = credentials ? createDriveClient(credentials) : null;
   const months = credentials ? createDriveClient(credentials, fetch, WALLET_MONTHS_FOLDER) : null;
   let wallets: string[];
