@@ -40,9 +40,17 @@ export function driveScanStore(drive: { find(name: string): Promise<{ id: string
   };
 }
 /** Which saved logs a run can reuse and where its own scan must start. */
-export function planScan(saved: ScanState | null, wallet: string, fromBlock: number, toBlock: number): { reuse: ScanState | null; kept: RawLog[]; startAt: number } {
-  const reuse = saved && saved.wallet === wallet.toLowerCase() && saved.fromBlock <= fromBlock && saved.toBlock >= fromBlock - 1 ? saved : null;
-  if (!reuse) return { reuse: null, kept: [], startAt: fromBlock };
+/**
+ * What to scan given the saved state: blocks after it, and blocks before it when the window now starts earlier
+ * ("Add one more month" on History). `gaps` are the block ranges still to scan, oldest first.
+ */
+export function planScan(saved: ScanState | null, wallet: string, fromBlock: number, toBlock: number): { reuse: ScanState | null; kept: RawLog[]; startAt: number; gaps: [number, number][] } {
+  const reuse = saved && saved.wallet === wallet.toLowerCase() && saved.toBlock >= Math.max(fromBlock, saved.fromBlock) - 1 && saved.fromBlock <= toBlock ? saved : null;
+  if (!reuse) return { reuse: null, kept: [], startAt: fromBlock, gaps: [[fromBlock, toBlock]] };
   const kept = reuse.logs.filter(l => { const b = parseInt(l.blockNumber, 16); return b >= fromBlock && b <= toBlock; });
-  return { reuse, kept, startAt: Math.max(fromBlock, reuse.toBlock + 1) };
+  const gaps: [number, number][] = [];
+  if (fromBlock < reuse.fromBlock) gaps.push([fromBlock, reuse.fromBlock - 1]);
+  const startAt = Math.max(fromBlock, reuse.toBlock + 1);
+  if (startAt <= toBlock) gaps.push([startAt, toBlock]);
+  return { reuse, kept, startAt, gaps };
 }

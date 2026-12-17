@@ -16,7 +16,7 @@ const report = (): WalletMonthsReport => ({
   bridges: { pairs: 0, byMethod: {}, costUsd: 0, unmatched: [] },
   coverage: { notRebuilt: [], priceGaps: [], rateSources: {}, unmodeledRates: [], unpricedTokens: [], nativeCheck: {}, notes: [] },
 });
-const wallet = (enabled: boolean) => ({ address, lastCheckedAt: '2026-12-15T16:00:00.000Z', manualLiquidationPrices: [], historySchedule: { enabled, intervalHours: 24, enabledAt: '2026-12-14T00:00:00.000Z', updatedAt: '2026-12-14T00:00:00.000Z' } });
+const wallet = (enabled: boolean): { address: string; lastCheckedAt: string; manualLiquidationPrices: never[]; historySchedule: Record<string, unknown> } => ({ address, lastCheckedAt: '2026-12-15T16:00:00.000Z', manualLiquidationPrices: [], historySchedule: { enabled, intervalHours: 24, enabledAt: '2026-12-14T00:00:00.000Z', updatedAt: '2026-12-14T00:00:00.000Z' } });
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/rewards/*', route => route.fulfill({ json: { address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] } }));
   await page.route('**/api/wallet-history/*/recent', route => route.fulfill({ json: { address, since: '2026-12-16T21:34:35.000Z', checkedAt: '2026-12-17T08:00:00.000Z', rows: [], failedNetworks: [] } }));
@@ -44,8 +44,19 @@ test('History sits under Wallet Overview, shows the rebuilt months, and the dail
   await box.check();
   await expect(control.getByRole('status')).toContainText('Daily rebuild is on.');
   expect(writes).toEqual([{ enabled: true, intervalHours: 24 }]);
+  // Add one more month: on only with the daily rebuild on; the server saves the earlier start and starts a rebuild.
+  let extended = 0;
+  await page.route('**/api/wallet-history/*/extend-history', async route => { extended++; current = { ...current, historySchedule: { ...current.historySchedule, historyFrom: '2026-08-01T00:00:00.000Z' } } as typeof current; await route.fulfill({ json: { wallet: current, persistence: { mode: 'github', synced: true }, historyFrom: '2026-08-01T00:00:00.000Z', rebuild: 'started' } }); });
+  const add = control.getByRole('button', { name: /^Add one more month: / });
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(control.getByRole('status')).toContainText('August 2026 added. A rebuild of this wallet has started');
+  expect(extended).toBe(1);
+  await expect(control).toContainText('History reaches back to 1 Aug 2026');
+  await control.screenshot({ path: 'test-results/history-extend.png' });
   await box.uncheck();
   await expect(control.getByRole('status')).toContainText('Daily rebuild is off.');
+  await expect(add).toBeDisabled();
   expect(writes.at(-1)).toEqual({ enabled: false, intervalHours: 24 });
   await page.setViewportSize({ width: 390, height: 1600 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

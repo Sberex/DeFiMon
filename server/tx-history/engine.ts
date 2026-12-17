@@ -75,10 +75,11 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   async function scanWithState(network: NetworkId, fromBlock: number, toBlock: number): Promise<RawLog[]> {
     const chain = txHistoryChain(network), { logs } = rpcFor(network), store = options.scanStore;
     const saved = store ? await store.read(network).catch(() => null) : null;
-    const { reuse: usable, kept, startAt } = planScan(saved, wallet, fromBlock, toBlock);
-    log(usable ? `${network}: ${kept.length} logs reused up to block ${usable.toBlock}; scanning blocks ${startAt}–${toBlock}` : `${network}: scanning blocks ${fromBlock}–${toBlock}`);
-    const fresh = startAt > toBlock ? [] : chain.alchemy ? await alchemyWalletTransactions(logs, network, wallet, startAt, toBlock)
-      : await walletLogs(logs, wallet, startAt, toBlock, chain.maxLogRange, (d, t) => { if (d % 50 === 0 || d === t) log(`${network}: ${d}/${t} windows`); });
+    const { reuse: usable, kept, gaps } = planScan(saved, wallet, fromBlock, toBlock);
+    log(usable ? `${network}: ${kept.length} logs reused (blocks ${usable.fromBlock}–${usable.toBlock}); scanning ${gaps.map(([a, b]) => `${a}–${b}`).join(', ') || 'nothing new'}` : `${network}: scanning blocks ${fromBlock}–${toBlock}`);
+    const fresh: RawLog[] = [];
+    for (const [a, b] of gaps) fresh.push(...(chain.alchemy ? await alchemyWalletTransactions(logs, network, wallet, a, b)
+      : await walletLogs(logs, wallet, a, b, chain.maxLogRange, (d, t) => { if (d % 50 === 0 || d === t) log(`${network}: ${d}/${t} windows`); })));
     const all = [...kept, ...fresh];
     if (store) {
       let finalized: number;

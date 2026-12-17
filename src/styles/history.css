@@ -92,3 +92,4 @@
 .months-protocols td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:200px}
 .months-protocols td:last-child a{color:var(--dm-accent, inherit)}
 .months-protocols tbody th[scope="row"]{white-space:normal;min-width:160px}
+.history-extend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}

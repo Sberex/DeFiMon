@@ -19,6 +19,11 @@ export interface HistorySchedule {
   lastSavedFile?: string;
   /** Latest extra save from a person's Check wallet / Refresh (`reason: manual`). Kept apart from `lastSavedAt` so it never skips a scheduled slot. */
   lastManualSavedAt?: string;
+  /**
+   * First day the history rebuild reaches back to (00:00 UTC on the 1st of a month), set by "Add one more month" on
+   * History. Without it (or when it is later), the rebuild starts on the 1st of the month three months back.
+   */
+  historyFrom?: string;
 }
 export interface HistoryScheduleInput { enabled: boolean; intervalHours: number }
 /** `manual`: an extra save when a person checks or refreshes a wallet that has scheduled saves on. */
@@ -34,17 +39,34 @@ export function parseHistoryScheduleInput(value: unknown): HistoryScheduleInput 
   if (!Object.keys(v).every(k => k === 'enabled' || k === 'intervalHours') || typeof v.enabled !== 'boolean' || !validInterval(v.intervalHours)) return fail();
   return { enabled: v.enabled, intervalHours: v.intervalHours };
 }
+const monthStart = (v: unknown): v is string => iso(v) && /^\d{4}-\d{2}-01T00:00:00\.000Z$/.test(v);
+/** Months the daily rebuild reaches back by default (owner decision, 16 Dec 2026). */
+export const DEFAULT_HISTORY_MONTHS = 3;
+/** Furthest the "Add one more month" button can reach back, in months before now (each month adds scanning time). */
+export const MAX_HISTORY_MONTHS = 24;
+const firstOfMonth = (t: number, monthsBack: number) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - monthsBack, 1); };
+/** Where the rebuild starts (ms): the 1st of the month three months back, or the earlier start the person added. */
+export function historyStart(now: number, schedule?: Pick<HistorySchedule, 'historyFrom'> | null): number {
+  const rolling = firstOfMonth(now, DEFAULT_HISTORY_MONTHS), added = schedule?.historyFrom ? Date.parse(schedule.historyFrom) : Infinity;
+  return Math.min(rolling, added);
+}
+/** The start one month earlier than `start`, or null past the limit. */
+export function oneMonthEarlier(start: number, now: number): number | null {
+  const d = new Date(start), next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1);
+  return next < firstOfMonth(now, MAX_HISTORY_MONTHS) ? null : next;
+}
 const snapshotFile = /^(analysis\/wallet-history\/|google-drive:)0x[0-9a-f]{40}-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/;
 export function parseHistorySchedule(value: unknown): HistorySchedule {
   const fail = () => { throw new Error('Wallet history schedule is invalid.'); };
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();
   const v = value as Record<string, unknown>;
-  if (!Object.keys(v).every(k => ['enabled', 'intervalHours', 'enabledAt', 'updatedAt', 'lastSavedAt', 'lastSavedFile', 'lastManualSavedAt'].includes(k))) return fail();
+  if (!Object.keys(v).every(k => ['enabled', 'intervalHours', 'enabledAt', 'updatedAt', 'lastSavedAt', 'lastSavedFile', 'lastManualSavedAt', 'historyFrom'].includes(k))) return fail();
   if (typeof v.enabled !== 'boolean' || !validInterval(v.intervalHours) || !iso(v.enabledAt) || !iso(v.updatedAt)) return fail();
   if (v.lastSavedAt !== undefined && !iso(v.lastSavedAt)) return fail();
   if (v.lastSavedFile !== undefined && (typeof v.lastSavedFile !== 'string' || !snapshotFile.test(v.lastSavedFile))) return fail();
   if (v.lastManualSavedAt !== undefined && !iso(v.lastManualSavedAt)) return fail();
-  return { enabled: v.enabled, intervalHours: v.intervalHours, enabledAt: v.enabledAt, updatedAt: v.updatedAt, ...(v.lastSavedAt ? { lastSavedAt: v.lastSavedAt, ...(v.lastSavedFile ? { lastSavedFile: v.lastSavedFile as string } : {}) } : {}), ...(v.lastManualSavedAt ? { lastManualSavedAt: v.lastManualSavedAt } : {}) };
+  if (v.historyFrom !== undefined && !monthStart(v.historyFrom)) return fail();
+  return { ...(v.historyFrom ? { historyFrom: v.historyFrom as string } : {}), enabled: v.enabled, intervalHours: v.intervalHours, enabledAt: v.enabledAt, updatedAt: v.updatedAt, ...(v.lastSavedAt ? { lastSavedAt: v.lastSavedAt, ...(v.lastSavedFile ? { lastSavedFile: v.lastSavedFile as string } : {}) } : {}), ...(v.lastManualSavedAt ? { lastManualSavedAt: v.lastManualSavedAt } : {}) };
 }
 /** The newer user preference wins; the latest save is kept independently, so scheduler writes never undo a user change. */
 export function mergeHistorySchedule(a: HistorySchedule | undefined, b: HistorySchedule | undefined): HistorySchedule | undefined {
@@ -52,7 +74,9 @@ export function mergeHistorySchedule(a: HistorySchedule | undefined, b: HistoryS
   const preference = b.updatedAt >= a.updatedAt ? b : a;
   const saved = (b.lastSavedAt ?? '') >= (a.lastSavedAt ?? '') ? b : a;
   const manual = (b.lastManualSavedAt ?? '') >= (a.lastManualSavedAt ?? '') ? b : a;
-  return { enabled: preference.enabled, intervalHours: preference.intervalHours, enabledAt: preference.enabledAt, updatedAt: preference.updatedAt, ...(saved.lastSavedAt ? { lastSavedAt: saved.lastSavedAt, ...(saved.lastSavedFile ? { lastSavedFile: saved.lastSavedFile } : {}) } : {}), ...(manual.lastManualSavedAt ? { lastManualSavedAt: manual.lastManualSavedAt } : {}) };
+  // The history only ever reaches further back: the earlier start wins.
+  const from = [a.historyFrom, b.historyFrom].filter((x): x is string => !!x).sort()[0];
+  return { ...(from ? { historyFrom: from } : {}), enabled: preference.enabled, intervalHours: preference.intervalHours, enabledAt: preference.enabledAt, updatedAt: preference.updatedAt, ...(saved.lastSavedAt ? { lastSavedAt: saved.lastSavedAt, ...(saved.lastSavedFile ? { lastSavedFile: saved.lastSavedFile } : {}) } : {}), ...(manual.lastManualSavedAt ? { lastManualSavedAt: manual.lastManualSavedAt } : {}) };
 }
 /**
  * Extra saves from a person's Check wallet / Refresh are kept at most once per `minimumIntervalMinutes`

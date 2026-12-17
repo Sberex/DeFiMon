@@ -17,6 +17,13 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
 - Only wallets with **Rebuild this wallet's history every day** checked at the top of History
   (`historySchedule.enabled` in `wallet-history.json`; owner decisions 16 and 17 Dec 2026).
 - From the **1st of the month three months back** (on 16 Dec: from 1 Sep) to the time of the daily run's wallet check.
+- **Add one more month** (button at the top of History, only with the daily rebuild on) reaches one month further back
+  each time (up to 24 months): `POST /api/wallet-history/:address/extend-history` saves `historySchedule.historyFrom`
+  (the 1st of the added month; when two copies of the preference merge, the earlier start wins) and starts the
+  rebuild workflow for that wallet at once when the server's GitHub token may run workflows
+  (`WALLET_HISTORY_DISPATCH_TOKEN`, else `COOKBOOK_GITHUB_TOKEN`; at most once per wallet per 10 minutes); otherwise
+  the month is added at the next daily rebuild. The rebuild then starts at the earlier of that date and the 1st of the
+  month three months back, and the saved scan is extended backwards: only the added month's blocks are scanned.
 - Networks: Ethereum, Plasma, Arbitrum, and Base when the owner's Alchemy key is set (GitHub secret `BASE_ALCHEMY_URL`,
   or `ALCHEMY_API_KEY`). Networks DeFiMon does not check (Optimism) are not rebuilt; their value is not in the figures,
   and the report says so.
@@ -90,9 +97,9 @@ Each run keeps what it has scanned, per wallet and network, as `<wallet>-scan-<n
 network's **finalized** block. The next run reuses those logs and scans only the blocks after it, so a daily run takes
 minutes instead of the first run's hour on Arbitrum (the free Arbitrum node reads 30,000 blocks per request). A scan is
 saved only when it finished without an error, and only up to a finalized block (where the network has no `finalized`
-tag, blocks older than an hour), so a saved range can never change later. When the three-month window moves forward,
-older logs are dropped; if the saved scan does not reach back to the new start, or belongs to another wallet, the
-network is scanned again in full. Receipts are kept per transaction in the workflow cache (`.tx-cache`).
+tag, blocks older than an hour), so a saved range can never change later. When the window moves forward,
+older logs are dropped; when it starts earlier (Add one more month), only the blocks before the saved scan are
+scanned; if the saved scan belongs to another wallet or ended before the new start, the network is scanned again in full. Receipts are kept per transaction in the workflow cache (`.tx-cache`).
 
 ## The report
 

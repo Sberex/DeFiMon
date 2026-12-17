@@ -7,6 +7,7 @@ import { defaultTxHistoryNetworks } from '../server/tx-history/chains.js';
 import { driveScanStore, fileScanStore } from '../server/tx-history/scan-state.js';
 import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName } from '../src/wallet-months.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
+import { historyStart } from '../src/history-schedule.js';
 import { isSnapshotFileFor } from '../src/history-summary.js';
 import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
 import type { MerklRewards, NetworkId, Portfolio } from '../src/types.js';
@@ -64,9 +65,12 @@ async function main() {
   const networks = (arg('networks')?.split(',') ?? defaultTxHistoryNetworks()) as NetworkId[];
   const credentials = driveCredentials(), drive = credentials ? createDriveClient(credentials) : null;
   const months = credentials ? createDriveClient(credentials, fetch, WALLET_MONTHS_FOLDER) : null;
+  // Saved preferences: which wallets have the daily rebuild on, and how far back each one reaches ("Add one more month").
+  const saved = await readFile('analysis/wallet-history.json', 'utf8').then(text => parseWalletHistory(JSON.parse(text)).wallets).catch(() => []);
+  const scheduleOf = (address: string) => saved.find(w => w.address.toLowerCase() === address)?.historySchedule ?? null;
   let wallets: string[];
   if (arg('wallet')) wallets = [arg('wallet')!.toLowerCase()];
-  else wallets = parseWalletHistory(JSON.parse(await readFile('analysis/wallet-history.json', 'utf8'))).wallets.filter(w => w.historySchedule?.enabled).map(w => w.address.toLowerCase());
+  else wallets = saved.filter(w => w.historySchedule?.enabled).map(w => w.address.toLowerCase());
   let failed = 0;
   for (const address of wallets) {
     try {
@@ -82,7 +86,7 @@ async function main() {
       }
       if (!snapshot) throw new Error('no wallet state to start from');
       const anchorTime = Math.floor(Date.parse(snapshot.portfolio.updatedAt ?? snapshot.savedAt) / 1000);
-      const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : defaultFrom(anchorTime);
+      const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : Math.floor(historyStart(anchorTime * 1000, scheduleOf(address)) / 1000);
       console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
       const started = Date.now();
       const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, log: m => console.log(`  ${m}`) });

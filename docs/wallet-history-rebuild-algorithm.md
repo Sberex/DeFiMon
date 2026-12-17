@@ -48,7 +48,7 @@ transaction itself says.
 | Location | Where a holding sits: `wallet`, or one isolated position (table in section 7). |
 | Delta | A transaction's signed change to one holding, in token units. |
 | Boundary | 00:00 UTC on the 1st of a month. Holdings are captured there. |
-| Window | From the 1st of the month three months before the anchor's month, to the anchor (on 16 Dec: 1 Sep to 16 Dec). |
+| Window | From the 1st of the month three months before the anchor's month (or the earlier `historySchedule.historyFrom` added with "Add one more month"), to the anchor (on 16 Dec: 1 Sep to 16 Dec). |
 | Bucket | One of the month's money categories (section 11). |
 
 ## 4. Pipeline overview
@@ -111,7 +111,7 @@ For each network (`chains.ts`; Ethereum, Plasma, Arbitrum, and Base when the Alc
 4. **Scan state.** What was scanned is saved per wallet and network as `<wallet>-scan-<network>.json` (Drive folder
    "DeFiMon wallet history months", or `--cache`), only up to the network's **finalized** block (or blocks older than
    an hour where there is no finality tag), only after a scan finished without an error. The next run reuses those
-   logs and scans only newer blocks (`planScan()` in `scan-state.ts`). If the saved scan is for another wallet or does
+   logs and scans only the missing ranges (`planScan()` in `scan-state.ts` returns `gaps`: newer blocks, and older blocks when the window was extended with "Add one more month"). If the saved scan is for another wallet or does
    not reach back to the window start, the network is scanned again in full.
 5. **Receipts.** `loadTransactions()` reads each transaction and its receipt (and the block time). Receipts are cached
    per transaction (`--cache`, or `.tx-cache` in the workflow). If the logs provider cannot decode an old receipt
