@@ -44,6 +44,14 @@ jobs:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - name: Record unsupported protocols from the previous reports
+        # Before the reports are replaced: a protocol the new code now supports is then kept in the list and marked resolved.
+        continue-on-error: true
+        run: npm run refresh:unsupported-protocols -- --publish
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
       - name: Rebuild and save to Google Drive
         run: npm run rebuild:wallet-history -- --publish --cache .tx-cache ${WALLET:+--wallet "$WALLET"}
         env:

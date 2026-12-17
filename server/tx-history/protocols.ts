@@ -65,7 +65,7 @@ const rules: Rule[] = [
   { test: /Lista|Moolah/i, protocol: 'Lista DAO', kind: 'Lending', status: 'overview' },
   { test: /LlamaLend|OneWayLending|^Controller$/i, protocol: 'Curve LlamaLend', kind: 'Lending', status: 'overview' },
   { test: /Aave|^a(Eth|Arb|Pla|Bas|Opt|Pol|Ava)[A-Z]|^variableDebt|^(L2)?Pool(Instance)?$|^(Variable)?DebtToken\w*|^AToken\w*|^(Spoke|Hub)(Instance)?$|WrappedTokenGateway/i, protocol: 'Aave', kind: 'Lending', status: 'rebuilt' },
-  { test: /Morpho|MetaMorpho|^VaultV2|Bundler|GeneralAdapter/i, protocol: 'Morpho', kind: 'Lending', status: 'rebuilt' },
+  { test: /Morpho|MetaMorpho|^VaultV2|Bundler|VaultBundles|GeneralAdapter/i, protocol: 'Morpho', kind: 'Lending', status: 'rebuilt' },
   { test: /Comet|Compound|^c[A-Z]\w+v3$/i, protocol: 'Compound', kind: 'Lending', status: 'rebuilt' },
   { test: /Fluid|^f[A-Z]{2,}/, protocol: 'Fluid', kind: 'Lending', status: 'rebuilt' },
   { test: /Lido|^(wstETH|stETH)$|WstETH|StETH|WithdrawalQueue/i, protocol: 'Lido', kind: 'Staking', status: 'rebuilt' },

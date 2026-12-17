@@ -58,6 +58,9 @@ describe('unsupported protocols list', () => {
     // Or today's name rules match the saved contract name (Pendle is read by Wallet Overview).
     const viaNames = mergeUnsupportedProtocols(first, [], supportFromNames({ [`ethereum:${ICL}`]: { contract: true, name: 'PendleRouterV4', symbol: null } }));
     expect(viaNames.protocols.find(p => p.protocol === 'StakedUSDx')).toMatchObject({ status: 'resolved', supportedAs: { protocol: 'Pendle', status: 'overview' } });
+    // Morpho's VaultBundlesV1, recorded as unsupported before its rule existed, resolves from its saved name.
+    expect(mergeUnsupportedProtocols(first, [], supportFromNames({ [`ethereum:${BUNDLES}`]: { contract: true, name: 'VaultBundlesV1', symbol: null } }))
+      .protocols.find(p => p.protocol === 'VaultBundlesV1')).toMatchObject({ status: 'resolved', supportedAs: { protocol: 'Morpho', status: 'rebuilt' } });
     // Resolved stays resolved with its first date on later runs.
     const later = mergeUnsupportedProtocols(viaReport, [], none, '2026-12-18T00:00:00.000Z');
     expect(later.protocols.find(p => p.protocol === 'VaultBundlesV1')!.resolvedAt).toBe('2026-12-17T02:00:00.000Z');
