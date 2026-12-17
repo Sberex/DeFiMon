@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { driveScanStore, parseScanState, planScan } from '../server/tx-history/scan-state';
 import { encodeAbiParameters, encodeEventTopics, pad } from 'viem';
 import { historyAbi } from '../server/tx-history/abi.js';
 import { matchBridges } from '../server/tx-history/bridges.js';
@@ -63,5 +64,29 @@ describe('transaction history engine', () => {
     const { pairs, unmatched } = matchBridges(rows, () => 'USDT');
     expect(pairs.map(p => p.how)).toEqual(['guid', 'amount+time']);
     expect(unmatched.map(r => r.valueUsd)).toEqual([574]);
+  });
+});
+
+describe('Incremental scans', () => {
+  const wallet = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8';
+  const log = (block: number) => ({ address: '0xa', topics: [], data: '0x', logIndex: '0x0', transactionHash: `0x${block.toString(16)}`, blockNumber: `0x${block.toString(16)}` });
+  const saved = { version: 1 as const, wallet, network: 'ethereum' as const, fromBlock: 100, toBlock: 200, scannedAt: '', logs: [log(100), log(150), log(200)] };
+  it('reuses saved logs and scans only blocks after the saved finalized block', () => {
+    const plan = planScan(saved, wallet, 120, 260);
+    expect(plan.startAt).toBe(201);
+    expect(plan.kept.map(l => parseInt(l.blockNumber, 16))).toEqual([150, 200]);
+  });
+  it('scans everything again when the saved scan does not cover the start', () => {
+    expect(planScan(saved, wallet, 90, 260)).toMatchObject({ reuse: null, startAt: 90, kept: [] });
+    expect(planScan(saved, '0x0000000000000000000000000000000000000001', 120, 260).reuse).toBeNull();
+  });
+  it('keeps the newest copy and rejects other files', async () => {
+    expect(parseScanState({ version: 2 })).toBeNull();
+    const files = new Map<string, string>();
+    const drive = { find: async (n: string) => files.has(n) ? { id: n } : null, download: async (id: string) => files.get(id)!, update: async (id: string, b: string) => { files.set(id, b); }, upload: async (n: string, b: string) => { files.set(n, b); } };
+    const store = driveScanStore(drive, wallet);
+    await store.write('ethereum', saved);
+    expect((await store.read('ethereum'))?.toBlock).toBe(200);
+    expect(files.has(`${wallet}-scan-ethereum.json`)).toBe(true);
   });
 });

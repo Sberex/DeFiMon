@@ -4,6 +4,7 @@ import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { createDriveClient, driveCredentials } from '../server/google-drive.js';
 import { defaultFrom, rebuildWalletHistory } from '../server/tx-history/engine.js';
 import { txHistoryNetworks } from '../server/tx-history/chains.js';
+import { driveScanStore, fileScanStore } from '../server/tx-history/scan-state.js';
 import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName } from '../src/wallet-months.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
 import { isSnapshotFileFor } from '../src/history-summary.js';
@@ -14,7 +15,8 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
  * (analysis/wallet-history.json historySchedule.enabled), or the one given with --wallet, it starts from the newest
  * saved snapshot in Google Drive (or --anchor <file>), reads every transaction since the 1st of the month three months
  * back, and writes "<wallet>-months.json" and "<wallet>-ledger.json" to the Drive folder "DeFiMon wallet history months"
- * (with --publish) or to --out.
+ * (with --publish) or to --out. Scanned logs are kept as "<wallet>-scan-<network>.json" in the same Drive folder (with
+ * --publish) or in --cache, up to each network's finalized block, so the next run scans only newer blocks.
  * Usage: npm run rebuild:wallet-history -- [--wallet 0x…] [--anchor snapshot.json] [--networks ethereum,plasma] [--out dir] [--cache dir] [--publish]
  */
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -41,7 +43,7 @@ async function main() {
       const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : defaultFrom(anchorTime);
       console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
       const started = Date.now();
-      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, log: m => console.log(`  ${m}`) });
+      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, log: m => console.log(`  ${m}`) });
       const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
       for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);
       console.log(`  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);

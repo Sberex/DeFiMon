@@ -44,6 +44,17 @@ format), `server/wallet-months-store.ts` and `GET /api/wallet-history/:address/m
    the sending network.
 9. **Checks.** The native balance is read on chain at each month start; any difference shows as unexplained.
 
+## Scanning only new blocks
+
+Each run keeps what it has scanned, per wallet and network, as `<wallet>-scan-<network>.json` in the Drive folder
+"DeFiMon wallet history months" (and in `--cache` when given): the wallet's logs from the start block up to the
+network's **finalized** block. The next run reuses those logs and scans only the blocks after it, so a daily run takes
+minutes instead of the first run's hour on Arbitrum (the free Arbitrum node reads 30,000 blocks per request). A scan is
+saved only when it finished without an error, and only up to a finalized block (where the network has no `finalized`
+tag, blocks older than an hour), so a saved range can never change later. When the three-month window moves forward,
+older logs are dropped; if the saved scan does not reach back to the new start, or belongs to another wallet, the
+network is scanned again in full. Receipts are kept per transaction in the workflow cache (`.tx-cache`).
+
 ## The report
 
 Each wallet gets two files in the Drive folder **"DeFiMon wallet history months"**:
