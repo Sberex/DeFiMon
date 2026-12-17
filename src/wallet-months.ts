@@ -54,6 +54,8 @@ export interface ProtocolUseRow {
   networks: NetworkId[]; contracts: { network: NetworkId; address: string; name: string | null }[];
   transactions: number; sentUsd: number; receivedUsd: number; unpricedFlows: number;
   firstTime: string; lastTime: string; exampleHash: string;
+  /** Network of `exampleHash` (left out by reports made before it was recorded). */
+  exampleNetwork?: NetworkId;
 }
 export interface WalletMonthsReport {
   version: typeof WALLET_MONTHS_VERSION; address: string; generatedAt: string; from: string; to: string;

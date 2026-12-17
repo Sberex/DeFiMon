@@ -175,7 +175,7 @@ export async function protocolsUsed(uses: ContractUse[], identify: (network: Net
       row.hashes.add(`${u.network}:${u.hash}`);
       const iso = new Date(u.time * 1000).toISOString();
       if (!row.firstTime || iso < row.firstTime) row.firstTime = iso;
-      if (!row.lastTime || iso > row.lastTime) { row.lastTime = iso; row.exampleHash = u.hash; }
+      if (!row.lastTime || iso > row.lastTime) { row.lastTime = iso; row.exampleHash = u.hash; row.exampleNetwork = u.network; }
       for (const f of u.flows) {
         const p = price(u.network, f.token, u.time);
         if (p === null) { row.unpricedFlows++; continue; }

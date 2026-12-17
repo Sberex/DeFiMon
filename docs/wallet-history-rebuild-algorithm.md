@@ -377,6 +377,13 @@ implementation name for proxies), with eth.blockscout.com as an Ethereum fallbac
 rebuilt position (bundlers, adapters) or when no money moved with them. The report's `protocols` rows carry networks,
 contracts, transaction count, USD sent and received at the time, unpriced flows, first and last use.
 
+**List across wallets** (`unsupported-registry.ts`, `scripts/refresh-unsupported-protocols.ts`): after the daily run,
+every `<wallet>-months.json` in the Drive folder is merged into `unsupported-protocols.json`: one entry per protocol
+(rows join by `network:address`, else by protocol name), one line per wallet replaced by its newest report, totals
+summed over wallets. Entries stay forever; one is `resolved` (with `resolvedAt`, `supportedAs`) once a current report
+files any of its contracts under a supported status or `classifyContract()` on its cached name no longer returns
+`unsupported`, and reopens only if a current report lists it as unsupported again. Shown on the hidden page `/protocols`.
+
 ## 14. After the daily rebuild: recent transactions
 
 `GET /api/wallet-history/:address/recent` (`recent.ts`) reads the blocks after the report's `to` time on each rebuilt

@@ -1,0 +1,334 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-17T15:13:36.033Z",
+ "wallets": [
+  {
+   "address": "0x5929\u2026f7b8",
+   "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
+   "windowFrom": "2026-07-01T00:00:00.000Z",
+   "windowTo": "2026-12-17T13:11:12.000Z"
+  },
+  {
+   "address": "0xb47c\u20265bfd",
+   "reportGeneratedAt": "2026-12-17T13:08:00.838Z",
+   "windowFrom": "2026-09-01T00:00:00.000Z",
+   "windowTo": "2026-12-17T12:56:02.000Z"
+  }
+ ],
+ "protocols": [
+  {
+   "id": "plasma:0x52aa899454998be5b000ad077a46bbe360f4e497",
+   "protocol": "Unknown contract 0x52aa\u2026e497",
+   "kind": "Unknown",
+   "status": "unsupported",
+   "firstRecordedAt": "2026-12-17T15:13:36.033Z",
+   "resolvedAt": null,
+   "supportedAs": null,
+   "networks": [
+    "plasma"
+   ],
+   "contracts": [
+    {
+     "network": "plasma",
+     "address": "0x52aa899454998be5b000ad077a46bbe360f4e497",
+     "name": "Unknown contract 0x52aa\u2026e497"
+    }
+   ],
+   "totals": {
+    "wallets": 1,
+    "transactions": 1092,
+    "sentUsd": 9208512.09,
+    "receivedUsd": 9272590.54,
+    "unpricedFlows": 0,
+    "firstTime": "2026-07-01T07:38:43.000Z",
+    "lastTime": "2026-12-03T15:26:34.000Z"
+   },
+   "wallets": [
+    {
+     "address": "0x5929\u2026f7b8",
+     "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
+     "windowFrom": "2026-07-01T00:00:00.000Z",
+     "windowTo": "2026-12-17T13:11:12.000Z",
+     "networks": [
+      "plasma"
+     ],
+     "transactions": 1092,
+     "sentUsd": 9208512.09,
+     "receivedUsd": 9272590.54,
+     "unpricedFlows": 0,
+     "firstTime": "2026-07-01T07:38:43.000Z",
+     "lastTime": "2026-12-03T15:26:34.000Z",
+     "exampleHash": "0x276ab4568447df4d28ea0da51b38779b38a866b5d6ac37d76ea857d482b02f9d",
+     "exampleNetwork": "plasma"
+    }
+   ]
+  },
+  {
+   "id": "plasma:0x7f2194e8d4d5b5f889b17aece891f89da74f5384",
+   "protocol": "Unknown contract 0x7f21\u20265384",
+   "kind": "Unknown",
+   "status": "unsupported",
+   "firstRecordedAt": "2026-12-17T15:13:36.033Z",
+   "resolvedAt": null,
+   "supportedAs": null,
+   "networks": [
+    "plasma"
+   ],
+   "contracts": [
+    {
+     "network": "plasma",
+     "address": "0x7f2194e8d4d5b5f889b17aece891f89da74f5384",
+     "name": "Unknown contract 0x7f21\u20265384"
+    }
+   ],
+   "totals": {
+    "wallets": 1,
+    "transactions": 125,
+    "sentUsd": 2063832.75,
+    "receivedUsd": 2063531.19,
+    "unpricedFlows": 0,
+    "firstTime": "2026-07-09T19:25:35.000Z",
+    "lastTime": "2026-10-30T08:01:26.000Z"
+   },
+   "wallets": [
+    {
+     "address": "0x5929\u2026f7b8",
+     "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
+     "windowFrom": "2026-07-01T00:00:00.000Z",
+     "windowTo": "2026-12-17T13:11:12.000Z",
+     "networks": [
+      "plasma"
+     ],
+     "transactions": 125,
+     "sentUsd": 2063832.75,
+     "receivedUsd": 2063531.19,
+     "unpricedFlows": 0,
+     "firstTime": "2026-07-09T19:25:35.000Z",
+     "lastTime": "2026-10-30T08:01:26.000Z",
+     "exampleHash": "0x233866b42268be3ad53a7c33cdb50683216d53b7dcb1181ef0ca104bff770b88",
+     "exampleNetwork": "plasma"
+    }
+   ]
+  },
+  {
+   "id": "plasma:0x0ddb2f1199dd42e145aea882e6f60cba3a7a32e9",
+   "protocol": "Unknown contract 0x0ddb\u202632e9",
+   "kind": "Unknown",
+   "status": "unsupported",
+   "firstRecordedAt": "2026-12-17T15:13:36.033Z",
+   "resolvedAt": null,
+   "supportedAs": null,
+   "networks": [
+    "plasma"
+   ],
+   "contracts": [
+    {
+     "network": "plasma",
+     "address": "0x0ddb2f1199dd42e145aea882e6f60cba3a7a32e9",
+     "name": "Unknown contract 0x0ddb\u202632e9"
+    }
+   ],
+   "totals": {
+    "wallets": 1,
+    "transactions": 38,
+    "sentUsd": 910245.86,
+    "receivedUsd": 910246.07,
+    "unpricedFlows": 0,
+    "firstTime": "2026-09-17T21:16:11.000Z",
+    "lastTime": "2026-10-14T03:30:10.000Z"
+   },
+   "wallets": [
+    {
+     "address": "0x5929\u2026f7b8",
+     "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
+     "windowFrom": "2026-07-01T00:00:00.000Z",
+     "windowTo": "2026-12-17T13:11:12.000Z",
+     "networks": [
+      "plasma"
+     ],
+     "transactions": 38,
+     "sentUsd": 910245.86,
+     "receivedUsd": 910246.07,
+     "unpricedFlows": 0,
+     "firstTime": "2026-09-17T21:16:11.000Z",
+     "lastTime": "2026-10-14T03:30:10.000Z",
+     "exampleHash": "0xfa1f0e711b8947e8e36533ae585aaed3b806e63a6a5231f81f59dd77892afac0",
+     "exampleNetwork": "plasma"
+    }
+   ]
+  },
+  {
+   "id": "ethereum:0x6a000f20005980200259b80c5102003040001068",
+   "protocol": "DiamondCutFacet",
+   "kind": "Unknown",
+   "status": "unsupported",
+   "firstRecordedAt": "2026-12-17T15:13:36.033Z",
+   "resolvedAt": null,
+   "supportedAs": null,
+   "networks": [
+    "ethereum",
+    "arbitrum"
+   ],
+   "contracts": [
+    {
+     "network": "ethereum",
+     "address": "0x6a000f20005980200259b80c5102003040001068",
+     "name": "DiamondCutFacet"
+    },
+    {
+     "network": "ethereum",
+     "address": "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae",
+     "name": "DiamondCutFacet"
+    },
+    {
+     "network": "arbitrum",
+     "address": "0x6a000f20005980200259b80c5102003040001068",
+     "name": "DiamondCutFacet"
+    }
+   ],
+   "totals": {
+    "wallets": 1,
+    "transactions": 10,
+    "sentUsd": 0,
+    "receivedUsd": 1579062.88,
+    "unpricedFlows": 0,
+    "firstTime": "2026-09-24T20:46:56.000Z",
+    "lastTime": "2026-12-03T16:09:31.000Z"
+   },
+   "wallets": [
+    {
+     "address": "0xb47c\u20265bfd",
+     "reportGeneratedAt": "2026-12-17T13:08:00.838Z",
+     "windowFrom": "2026-09-01T00:00:00.000Z",
+     "windowTo": "2026-12-17T12:56:02.000Z",
+     "networks": [
+      "ethereum",
+      "arbitrum"
+     ],
+     "transactions": 10,
+     "sentUsd": 0,
+     "receivedUsd": 1579062.88,
+     "unpricedFlows": 0,
+     "firstTime": "2026-09-24T20:46:56.000Z",
+     "lastTime": "2026-12-03T16:09:31.000Z",
+     "exampleHash": "0x371e7f1e26ae88d43b338936cec88658c6aea1520510881cfe202f703b7ae78c",
+     "exampleNetwork": null
+    }
+   ]
+  },
+  {
+   "id": "ethereum:0x4691c475be804fa85f91c2d6d0adf03114de3093",
+   "protocol": "InsuranceCapitalLayer",
+   "kind": "Unknown",
+   "status": "unsupported",
+   "firstRecordedAt": "2026-12-17T15:13:36.033Z",
+   "resolvedAt": null,
+   "supportedAs": null,
+   "networks": [
+    "ethereum"
+   ],
+   "contracts": [
+    {
+     "network": "ethereum",
+     "address": "0x4691c475be804fa85f91c2d6d0adf03114de3093",
+     "name": "InsuranceCapitalLayer"
+    }
+   ],
+   "totals": {
+    "wallets": 1,
+    "transactions": 4,
+    "sentUsd": 1172147.43,
+    "receivedUsd": 0,
+    "unpricedFlows": 0,
+    "firstTime": "2026-09-19T15:53:11.000Z",
+    "lastTime": "2026-10-13T17:24:23.000Z"
+   },
+   "wallets": [
+    {
+     "address": "0xb47c\u20265bfd",
+     "reportGeneratedAt": "2026-12-17T13:08:00.838Z",
+     "windowFrom": "2026-09-01T00:00:00.000Z",
+     "windowTo": "2026-12-17T12:56:02.000Z",
+     "networks": [
+      "ethereum"
+     ],
+     "transactions": 4,
+     "sentUsd": 1172147.43,
+     "receivedUsd": 0,
+     "unpricedFlows": 0,
+     "firstTime": "2026-09-19T15:53:11.000Z",
+     "lastTime": "2026-10-13T17:24:23.000Z",
+     "exampleHash": "0x2fccdf8b07c53e60465891b458c019e5376b2a18b61da5cece1f7086fa18e27a",
+     "exampleNetwork": "ethereum"
+    }
+   ]
+  },
+  {
+   "id": "ethereum:0x02912516d49de997db75b9d7858faae59209650b",
+   "protocol": "VaultBundlesV1",
+   "kind": "Unknown",
+   "status": "resolved",
+   "firstRecordedAt": "2026-12-17T15:13:36.033Z",
+   "resolvedAt": "2026-12-17T15:00:00.000Z",
+   "supportedAs": {
+    "protocol": "Morpho",
+    "status": "rebuilt"
+   },
+   "networks": [
+    "ethereum"
+   ],
+   "contracts": [
+    {
+     "network": "ethereum",
+     "address": "0x02912516d49de997db75b9d7858faae59209650b",
+     "name": "VaultBundlesV1"
+    }
+   ],
+   "totals": {
+    "wallets": 2,
+    "transactions": 21,
+    "sentUsd": 1316141.95,
+    "receivedUsd": 1673194.73,
+    "unpricedFlows": 0,
+    "firstTime": "2026-09-25T09:56:35.000Z",
+    "lastTime": "2026-12-02T14:06:35.000Z"
+   },
+   "wallets": [
+    {
+     "address": "0xb47c\u20265bfd",
+     "reportGeneratedAt": "2026-12-17T13:08:00.838Z",
+     "windowFrom": "2026-09-01T00:00:00.000Z",
+     "windowTo": "2026-12-17T12:56:02.000Z",
+     "networks": [
+      "ethereum"
+     ],
+     "transactions": 18,
+     "sentUsd": 1282287.69,
+     "receivedUsd": 1639319.51,
+     "unpricedFlows": 0,
+     "firstTime": "2026-09-25T09:56:35.000Z",
+     "lastTime": "2026-12-02T14:06:35.000Z",
+     "exampleHash": "0x403c3af475be3c2619cda335aa50809a2b7b76f79c1702ba52e15cde84ab2eb5",
+     "exampleNetwork": "ethereum"
+    },
+    {
+     "address": "0x5929\u2026f7b8",
+     "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
+     "windowFrom": "2026-07-01T00:00:00.000Z",
+     "windowTo": "2026-12-17T13:11:12.000Z",
+     "networks": [
+      "ethereum"
+     ],
+     "transactions": 3,
+     "sentUsd": 33854.26,
+     "receivedUsd": 33875.22,
+     "unpricedFlows": 0,
+     "firstTime": "2026-10-04T12:58:59.000Z",
+     "lastTime": "2026-10-10T17:19:11.000Z",
+     "exampleHash": "0xc88d939b1c619cef514e53b5cf8eb68bb27cefd299925f3764d88ef06d363023",
+     "exampleNetwork": "ethereum"
+    }
+   ]
+  }
+ ]
+}
