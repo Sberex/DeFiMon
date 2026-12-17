@@ -1,0 +1,414 @@
+# Rebuilding a wallet's history from its transactions: explanation and algorithm
+
+This document explains, step by step, how DeFiMon rebuilds a wallet's past from its on-chain transactions: what the
+wallet held at the start of every month, how its Net value moved, and where each dollar of income came from. It is
+the reference for anyone, person or AI agent, who changes the engine or checks its results. The short feature
+description (what the History page shows, how the daily job runs) is in
+[wallet-history-months.md](wallet-history-months.md); the working procedure for AI agents is the skill
+[skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKILL.md).
+
+Code: `server/tx-history/` (engine), `scripts/rebuild-wallet-history.ts` (daily job and local runs),
+`src/wallet-months.ts` (report format), `src/WalletMonths.tsx` (page), `tests/tx-history.test.ts` (tests).
+
+## 1. Why rebuild from transactions
+
+Snapshots (saving the wallet check every few hours) only show the state when someone looked; they cannot say why Net
+value changed, they miss everything before the first save, and they break when a save is partial. A wallet's
+transactions are a complete record. Read backward from a state we know exactly (a fresh wallet check), they give the
+exact holdings at any earlier moment and the reason for every change: money sent in or out, a price move, interest,
+yield, rewards, a swap's gain or loss, gas, a bridge's cost.
+
+Snapshots were retired on 17 Dec 2026; History is now built only from the rebuild.
+
+## 2. The idea in one paragraph
+
+Start from **now**, where the wallet check gives every balance and position exactly. Walk back in time. Between two
+transactions nothing happens except that interest accrues and prices move, so going back we *remove* the interest
+(debts and deposits were smaller) and record the price move. At a transaction we *undo* what it did (if it moved
+100 USDC from the wallet into Aave, before it the wallet had 100 USDC more and Aave 100 USDC less). At the start of
+each month we write down the holdings. Every change is put in exactly one bucket, so for each month:
+
+```
+Net value at end = Net value at start + money in/out + market + income + unexplained
+```
+
+and "unexplained" measures how good the rebuild is. On the owner's main wallet it stays within a few tens of dollars
+per month once every position type is modelled.
+
+Why backward and not forward: going forward needs the starting balance of every token and position, which nobody
+knows for a past date. Going backward starts from a check that is exact, and every step only needs what the
+transaction itself says.
+
+## 3. Words used here
+
+| Word | Meaning |
+|---|---|
+| Anchor | The exact state the replay starts from: a fresh wallet check (`/api/portfolio/<wallet>?chain=all` plus `/api/rewards/<wallet>`). |
+| Holding | An amount of one token in one place on one network. Key: `network|location|token` (token = lower-case address, `native`, or `usd` for the pending bucket). Positive = held or supplied, negative = debt. |
+| Location | Where a holding sits: `wallet`, or one isolated position (table in section 7). |
+| Delta | A transaction's signed change to one holding, in token units. |
+| Boundary | 00:00 UTC on the 1st of a month. Holdings are captured there. |
+| Window | From the 1st of the month three months before the anchor's month, to the anchor (on 16 Dec: 1 Sep to 16 Dec). |
+| Bucket | One of the month's money categories (section 11). |
+
+## 4. Pipeline overview
+
+```
+wallet check (anchor) ──► holdings now, rates now, locations
+                                  │
+for each network:                 ▼
+  scan wallet logs ──► transaction hashes ──► receipts ──► spam check ──► interpret each tx ──► deltas, rates, category
+                                  │
+prices (hourly, savings-token exchange rates) ─┤
+month-start on-chain reads (native balance, smart vaults, Uniswap LP) ─┤
+                                  ▼
+backward replay per network ──► holdings at each month start, month buckets, ledger rows, position usage
+                                  │
+bridge pairing across networks ───┤
+                                  ▼
+report (<wallet>-months.json) + ledger (<wallet>-ledger.json) ──► Drive ──► API ──► History page
+```
+
+Entry point: `rebuildWalletHistory()` in `server/tx-history/engine.ts`.
+
+## 5. Step 1: the anchor
+
+`scripts/rebuild-wallet-history.ts` → `freshCheck(address)` calls the public API (the preferred server from
+`WALLET_HISTORY_API_BASE_URL`, then the defaults) for the full wallet check, exactly what Check wallet shows, with
+Merkl campaigns. If the check fails, the newest snapshot saved before snapshots were retired is used, and the report
+names it. A local run can pass `--anchor <file>` (a saved `/api/portfolio` response or a snapshot).
+
+`anchorFromPortfolio()` (`anchor.ts`) turns the check into holdings:
+
+- Wallet tokens → `wallet` holdings (native coin only on networks where the check lists it: `nativeTracked`).
+- Aave v3 positions → `aave3:<pool>` (Horizon has its own pool); Aave v4 → `aave4:<spoke>`; Compound v3 →
+  `comet:<market>`; Morpho and Lido Lend → `morpho:<core>:<marketId>`; Fluid → `fluid-nft-<id>`;
+  Uniswap v4 → `univ4:<tokenId>` (amounts plus uncollected fees).
+- Vault and fToken deposits become the **share tokens** the wallet holds, because share transfers are what
+  transactions show.
+- Each position's current supply and borrow APR is kept (`anchor.rates`): the fallback rate when no transaction
+  in the window shows one.
+- Merkl campaign APR per position (`rewardsApr`) for the latest month's rates table.
+- A protocol position the engine cannot replay (Spark, Euler, Pendle markets, Uniswap v2…) is listed in `notRebuilt`
+  with its value and left out, so it never shows up as a fake loss. Exception: a protocol position that *is* a token
+  the wallet holds (Sky stUSDS) is counted once, with the wallet tokens, and not listed.
+
+## 6. Step 2: finding every transaction
+
+For each network (`chains.ts`; Ethereum, Plasma, Arbitrum, and Base when the Alchemy key is set):
+
+1. **Block range.** `blockAtTime()` finds the blocks for (window start − 1 hour) and the anchor time by bisection.
+2. **Logs that name the wallet.** `walletLogs()` (`scan.ts`) runs `eth_getLogs` three times per window, with the
+   wallet's padded address in topic 1, topic 2 and topic 3. That finds every Transfer to or from it and every protocol
+   event with the wallet as an indexed argument (Supply on behalf of, Borrow, LogOperate user…). Windows start at the
+   provider's maximum (`maxLogRange`) and halve when the provider refuses the range.
+   Top-level calls are **not** used: the owner's wallet is an EIP-7702 smart wallet that sends batches through
+   bundlers, so the call data hides what happened; the logs do not.
+3. **Alchemy.** Where `BASE_ALCHEMY_URL` (or `ALCHEMY_API_KEY`) is set, non-Ethereum networks list the wallet's
+   transactions with `alchemy_getAssetTransfers` (every ERC-20, NFT and native transfer, both directions) instead of a
+   log scan. Ethereum keeps the public log scan (it also finds wallet events without a token transfer) and uses
+   Alchemy only for archive reads. One key serves every network; `alchemy.ts` swaps the subdomain.
+4. **Scan state.** What was scanned is saved per wallet and network as `<wallet>-scan-<network>.json` (Drive folder
+   "DeFiMon wallet history months", or `--cache`), only up to the network's **finalized** block (or blocks older than
+   an hour where there is no finality tag), only after a scan finished without an error. The next run reuses those
+   logs and scans only newer blocks (`planScan()` in `scan-state.ts`). If the saved scan is for another wallet or does
+   not reach back to the window start, the network is scanned again in full.
+5. **Receipts.** `loadTransactions()` reads each transaction and its receipt (and the block time). Receipts are cached
+   per transaction (`--cache`, or `.tx-cache` in the workflow). If the logs provider cannot decode an old receipt
+   (arb1 sometimes fails), the archive provider is asked.
+
+## 7. Step 3: spam
+
+`server/spam-tokens.ts` gives each token moved to or from the wallet a verdict: **known** (in DeFiMon's registry or
+held at the anchor), **priced** (DefiLlama has a current price), **spam** (look-alike symbol of a known token, or
+unknown and unpriced), **unpriced**. `checkTransaction()` also marks address-poisoning transactions (a third party
+sends zero or dust of a look-alike token to make a fake entry in the wallet's history).
+
+Spam transactions are **left out of the rebuild** but **kept in the ledger** with category `Spam` and the reason, so a
+person can see them and later runs need no new analysis. See [transaction-spam-filter.md](transaction-spam-filter.md).
+
+## 8. Step 4: interpreting one transaction
+
+`interpretTransaction()` (`interpret.ts`) turns a receipt into:
+
+- `deltas`: signed changes per holding (token units),
+- `rates`: interest rates visible in the logs,
+- `category`: Failed, Bridge, Position, Reward, Swap, Transfer in, Transfer out, Spam, Gas only,
+- `notes` (e.g. Liquidation), `opened` (positions created here), `bridgeGuid`.
+
+Events are decoded with the ABI in `abi.ts`. The rules, in the order they run:
+
+### 8.1 Rates seen in the logs
+
+| Protocol | Event | Rate |
+|---|---|---|
+| Aave v3 | `ReserveDataUpdated(reserve, liquidityRate, …, variableBorrowRate, …)` | supply = liquidityRate / 1e27, borrow = variableBorrowRate / 1e27, for `aave3:<pool>` and that reserve |
+| Aave v4 | hub `UpdateAsset(assetId, …, drawnRate)` | borrow = drawnRate / 1e27, for `aave4hub:<hub>:<assetId>`; Spoke holdings are linked to it (`rateLinks`) |
+| Morpho Blue, Lido Lend | `AccrueInterest(id, prevBorrowRate, …)` | borrow = prevBorrowRate × 31,536,000 / 1e18 |
+| Fluid Liquidity | `LogOperate(user, token, …, exchangePricesAndConfig)` | borrow = (exchangePricesAndConfig & 0xFFFF) / 1e4, for `fluidliq:<token>` |
+| Compound v3 | none in logs | read on chain once a week (`cometRates`), only the base token earns |
+
+A rate holds from the transaction where it was seen until the next observation.
+
+### 8.2 Token transfers
+
+Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount` to `wallet|token`. Special cases:
+
+- **aTokens and Aave debt tokens:** mints and burns are skipped (the Pool events below book them); a transfer between
+  wallets moves the Aave position itself.
+- **Compound v3 base supply receipts** (minted from zero) are skipped; the Comet `Supply` event books them.
+- **Wrapped native** `Deposit` / `Withdrawal` move between `wallet|native` and `wallet|<WETH>`.
+
+### 8.3 Lending protocols
+
+| Protocol | Events read | Location | Booking |
+|---|---|---|---|
+| Aave v3 Pool | Supply (onBehalfOf), Withdraw (user), Borrow (onBehalfOf), Repay (user; `useATokens` repays from supply), LiquidationCall | `aave3:<pool>` | supply +, withdraw −, borrow − (debt), repay +; liquidation: debt +debtToCover, collateral −seized, note "Liquidation" |
+| Aave v4 Spoke | Supply / Withdraw / Borrow / Repay with `reserveId` (suppliedAmount, withdrawnAmount, drawnAmount, totalAmountRepaid) | `aave4:<spoke>` | reserve read on chain gives the underlying token, decimals and hub |
+| Compound v3 | Supply / Withdraw (base), SupplyCollateral / WithdrawCollateral, AbsorbDebt / AbsorbCollateral | `comet:<market>` | as above; absorb = liquidation |
+| Morpho Blue, Lido Lend | Supply, Withdraw, Borrow, Repay, SupplyCollateral, WithdrawCollateral, Liquidate (onBehalf or borrower = wallet) | `morpho:<core>:<marketId>` | market params read on chain give loan and collateral tokens |
+| Fluid T1 vault | vault `LogOperate(user_, nftId_, …)` plus Liquidity `LogOperate` with user = vault | `fluid-nft-<id>` (lending) | token amounts from the Liquidity layer events (supplyAmount, borrowAmount) |
+| Fluid smart (DEX) vault | vault `LogOperate` without a Liquidity event | `fluid-nft-<id>` (smart-vault) | the vault's amounts are DEX shares, not tokens, so the wallet's token flows in the transaction move into the position; corrected at month starts (section 10) |
+| ERC-7540 redemption (sUSDai unstake queue) | `RedeemRequest(owner = wallet, shares)`, later `Withdraw` | `redeem:<token>` | the shares wait in the queue and keep their value as the savings token |
+
+A Fluid NFT minted to the wallet marks a new position (`opened`).
+
+### 8.4 Uniswap liquidity
+
+Only transactions **sent by the wallet** with **no pool `Swap`** event, so a router swap that passes through someone
+else's liquidity change is not mistaken for the wallet's own.
+
+- **v4:** PoolManager `ModifyLiquidity` whose sender is the PositionManager; the position id is the event's `salt`.
+  Every ERC-20 the wallet paid in or took out (liquidity and collected fees) moves between `wallet` and
+  `univ4:<id>`.
+- **v3:** NonfungiblePositionManager `IncreaseLiquidity`, `DecreaseLiquidity`, `Collect` (tokenId in topic 1) →
+  `univ3:<id>`, the same way.
+- Uniswap v2 liquidity is not replayed yet.
+
+### 8.5 Bridges
+
+LayerZero `OFTSent` / `OFTReceived` (the `guid` is kept for pairing), CCTP `DepositForBurn`, CCIP `MintAndWithdraw` →
+category Bridge. Tokens minted to the wallet from zero in a transaction a relayer sent are also a bridge arrival.
+
+### 8.6 Rewards
+
+A transaction is a Reward when a claim event names the wallet in an indexed topic and the wallet pays no token out:
+Pendle `RedeemRewards(address,uint256[])` and `RedeemInterest(address,uint256)`, `Claimed(uint256,address,address,uint256)`
+(Spark rewards), `Claimed(address,address,address,uint256)` (rewards distributors), Aave-style
+`RewardsClaimed(address,address,address,address,uint256)`, and Merkl `Claimed(user, …)`. Topic hashes are computed
+with `keccak256` from these signatures in code; never type them by hand.
+
+### 8.7 Gas and native value
+
+If the wallet sent the transaction: `−gasUsed × effectiveGasPrice` and `−value` from `wallet|native`. If someone sent
+native coin to the wallet: `+value`. Native coin paid **inside** a contract call leaves no log; the engine finds it in
+step 9.
+
+### 8.8 Category
+
+First match wins: Failed (receipt status 0) → Bridge → Position → Reward → Swap (wallet tokens both in and out; or
+out only to the zero address or a token it then holds, i.e. wrap, unwrap, share burn) → Bridge (tokens minted to the
+wallet by a relayer) → Transfer out → Swap (tokens in, transaction sent by the wallet: an earlier order filled) →
+Transfer in → Spam (only spam moved) → Gas only.
+
+## 9. Step 5: internal native transfers
+
+Where another address unwraps WETH in a wallet transaction (a borrow paid out in ETH, a router that sends ETH back),
+the wallet's native balance is read on chain before and after that block. Whatever the known deltas of that block do
+not explain is booked on the transaction with the note "Native token received inside the transaction". If the
+archive read fails, the month-start native check (section 10) shows the difference.
+
+## 10. Step 6: prices and on-chain month-start reads
+
+**Prices** (`prices.ts`): DefiLlama `coins.llama.fi/chart` hourly; 4-hour and daily where hourly is missing (the gaps
+are listed in the report). One chart request is capped at about 500 points across **all** coins in the batch, so
+batches are sized by coins × span. Daily prices are not enough: a swap between two hourly-moving tokens priced at
+different times of day shows a fake gain or loss.
+
+- **Savings tokens** (sUSDai, wstETH, sUSDe, stUSDS…) are valued by their **on-chain exchange rate** (ERC-4626
+  `convertToAssets`, Lido `stEthPerToken` on Ethereum for wstETH on every network) × the underlying's price. DefiLlama's
+  price of such tokens lags the rate (in Oct 2026 sUSDai grew 0.34% on DefiLlama vs 0.57% on chain).
+  `prices.rate(network, token, t)` returns that exchange rate.
+- **BTC and ETH variants** use one BTC or ETH series, so a cbBTC→WBTC swap is not a fake gain.
+- Unknown is never zero: an unpriced token is listed as unpriced, not valued at $0 or $1.
+
+**Month-start reads**, at the block of each boundary (`blockAt()` interpolates block numbers between two known
+blocks):
+
+- **Native balance** on networks where the anchor tracks it (`nativeAt`). The replayed balance is replaced by the
+  real one; the difference goes to the bucket `nativeCheck` (part of unexplained).
+- **Fluid smart vaults** (`fluid-smart.ts` → `smartVaultAt`): vault resolver `positionByNftId` + DEX resolver
+  `getDexState` give the tokens the position is worth.
+- **Uniswap v4** (`uniswap-v4.ts` → `uniswapV4At`): PositionManager `getPoolAndPositionInfo`, StateView `getSlot0`,
+  `getPositionInfo`, `getFeeGrowthInside`; amounts from liquidity and price plus fees owed.
+- **Uniswap v3** (`uniswapV3At`): NPM `positions`, factory `getPool`, pool `slot0`, `feeGrowthGlobal`, ticks.
+- **Compound v3 rates** once a week.
+
+Each read returns a token → amount map, an empty map if the position did not exist yet, and `null` on failure (then
+the transactions alone value the position, and the log says so).
+
+## 11. Step 7: the backward replay
+
+`rebuildNetwork()` (`rebuild.ts`), one network at a time. `H` = holdings, starting as the anchor's.
+
+```
+snap(anchorTime)
+t_cur = anchorTime
+for each transaction e, newest first (block, then index, descending):
+    while the next boundary b is after e.time:
+        stepBack(t_cur → b); t_cur = b
+        replace native balance and smart/LP positions with the on-chain reads at b (difference → buckets)
+        snap(b)
+    stepBack(t_cur → e.time); t_cur = e.time
+    undo e:  for each delta (k, v):  H[k] = H[k] − v
+    book e's USD value dv = Σ v × price(token, e.time) in the bucket of its category
+after the last transaction: process the remaining boundaries the same way
+```
+
+### 11.1 stepBack: between two transactions
+
+In steps of at most one day, from `t` back to `ta`, for each holding with amount `v`:
+
+```
+r      = rate(holding, ta)                    # APR as a fraction; 0 for wallet, pending, redemption, non-base Comet collateral
+v_before = v / (1 + r × dt / YEAR)            # simple interest over the step
+interest = (v − v_before) × price(t)          # v > 0 → interestEarned; v < 0 → interestPaid (negative)
+k1, k0 = exchange rate of the token at t, ta  # savings tokens only
+yield  = v_before × price(t) × (1 − k0 / k1)  # → savingsYield
+market = v_before × (price(t) − price(ta)) − yield   # → market
+H[holding] = v_before
+```
+
+The rate used is the one observed **at the start** of the step (`lookup` takes the last observation at or before
+`ta`, else the first one after it): the protocol charged that rate over the interval. Rate lookup order: Aave v4
+hub link → `location|token` → `location|*` → Fluid Liquidity rate of the token (for Fluid borrows) → the anchor's
+rate. A supply with no rate earns 0 (collateral such as BTC in an isolated market). A **borrow** with no rate is counted
+in `unmodeledRates` and shown in the report, because that is a gap, not a zero.
+
+Every position (not wallet, not pending) also accumulates **usage** per month: USD × seconds held, earned USD and the
+yield part. The rates table is built from it (section 13).
+
+### 11.2 Undoing a transaction
+
+`H[k] = H[k] − v` for every delta. Then:
+
+- **Position opened in this transaction.** If, after the undo, a lending position holds a small leftover
+  (< 3% of the amount moved) and no collateral, that leftover is interest the rate model missed. It is spread evenly
+  over the position's life (to its close time, or the anchor) as interest earned or paid, and the holding is set to 0
+  (`snapped` lists these). The same is done for locations in `opened` (Fluid NFTs minted here).
+- **Booking by category:**
+  - Transfer in, Transfer out, Bridge → `moneyInOut` (bridge pairs are moved out of it later, section 12).
+  - Reward → `rewards`.
+  - Swap, Position → if |dv| > $50, the value goes into the **pending** holding (`network|pending|usd`): a swap or
+    order whose other leg settles in a later transaction. When pending comes back near zero (< 3% of this leg),
+    what is left is the swap's real gain or loss → `swaps`. Small dv goes straight to `swaps` (fees, slippage).
+  - Failed, Gas only → `gas`.
+  - Liquidations are counted.
+
+### 11.3 At a boundary
+
+- Native balance replaced with the on-chain read; difference → `nativeCheck`.
+- Each Fluid smart vault and Uniswap position: replayed amounts replaced with the on-chain read. The difference
+  (replayed − real, in USD at the boundary) is what the position did during the month that starts there: for smart
+  vaults it goes to `smartVault` (shown under Rewards: trading fees and pool moves); for Uniswap positions it goes to
+  `swaps`, because the owner's LP positions are mostly range orders, i.e. trades.
+- `forecast(b)`: the month's **expected** income made on the 1st: each holding × its rate that day, plus savings
+  tokens at their trailing 30-day growth (rewards excluded).
+- `snap(b)`: holdings and their USD value; unpriced tokens listed.
+
+## 12. Step 8: bridges between networks
+
+`matchBridges()` (`bridges.ts`) pairs ledger rows across networks, earliest and closest first:
+
+1. Same LayerZero `guid` on both sides.
+2. Bridge out and bridge in of the same value (±2% or $5) within 6 hours.
+3. A bridge leg whose other side looks like a plain transfer (e.g. CCIP GHO): ±1% or $5 within 3 hours, one to one,
+   with a token of the same symbol.
+
+Paired legs are internal moves: their values are removed from money in/out and their sum is the **bridge cost**. Money
+in transit at a month start (sent before, received after) is added to the sending network's Net value. Unpaired
+bridge legs stay as money in/out and are listed.
+
+## 13. Step 9: the report
+
+`buildReport()` (`report.ts`) combines the networks.
+
+**Per month** (`MonthRow`):
+
+| Field | How |
+|---|---|
+| netValueStart / End | Σ networks' snapshot values at the boundaries (+ money in transit) |
+| moneyInOut | Σ moneyInOut − paired bridge legs |
+| market | Σ market |
+| income.interestEarned / interestPaid / savingsYield | Σ buckets |
+| income.rewards | rewards + smartVault |
+| income.swapsAndGas | swaps + gas |
+| income.bridgeCosts | Σ paired bridge legs |
+| unexplained | end − start − moneyInOut − market − income.total (includes nativeCheck) |
+| aprPct | income × 365 / days / (start + moneyInOut / 2) |
+| expected | forecast × days / 365 |
+| earnedFromRates | interestEarned + interestPaid + savingsYield |
+
+**Also:** Net value by network with an "Other" row (pending + in transit) so the network totals equal Net value;
+holdings per network, position and token at every boundary (USD and amount, debt negative); rates by position per
+month (average supplied and borrowed, supply APR, borrow APR, Merkl rewards APR for the latest month, margin, net APR
+on own money, net USD, with "excluding rewards" variants); transaction counts by category and network; bridge pairs;
+coverage (networks, anchor, not-rebuilt positions, unpriced tokens, unmodelled rates, price gaps).
+
+**Ledger** (`<wallet>-ledger.json`): one row per transaction in the window, spam included. Fields: time, network,
+hash, category, valueUsd, changes (text), tokens (location, label, token, symbol, signed amount), description (one
+sentence from `describe()` in `tx-detail.ts`), notes, bridgeGuid, and from the receipt: block, from, to, method
+(4-byte selector), gasFee, status, events (every event as `contract: event name`, wallet transfers with amount and
+direction, repeats as ×n), counterparties. The raw logs stay in the scan files, so the decoding is redone each run in
+seconds and engine fixes apply to old transactions too.
+
+Both files go to the Drive folder "DeFiMon wallet history months" (`--publish`) or `--out`. The API serves them:
+`GET /api/wallet-history/:address/months` and `.../ledger`.
+
+## 14. After the daily rebuild: recent transactions
+
+`GET /api/wallet-history/:address/recent` (`recent.ts`) reads the blocks after the report's `to` time on each rebuilt
+network with the same scan, spam check and interpretation, values them at current prices and returns rows with their
+description and events. Networks that cannot be read come back in `failedNetworks`. One read at a time on the server
+(others get 429), 10-minute cache per wallet. These rows are not added to the months; the next daily run includes them.
+
+## 15. How we know it is right
+
+1. **The identity.** Unexplained per month should be small against the month's flows. On 0x5929 (owner's wallet,
+   Ethereum + Plasma + Arbitrum, about 2,000 transactions) it is within tens of dollars once Fluid smart vaults are read
+   at month starts.
+2. **Archive reads at month starts.** Compare replayed holdings with on-chain balances at the boundary block:
+   collateral and wallet tokens exact, debts within 0.1% on the prototype.
+3. **Owner's own records.** The owner's tracking sheet matched: debts ±0.03%, wstETH and BTC exact.
+4. **Rates.** Rates seen only in the wallet's own transactions can miss short spikes (Fluid GHO borrow spiked to
+   23–40% on 17 Sep 2026); expect small differences there.
+5. **Tests.** `tests/tx-history.test.ts` covers each interpretation rule with real receipts trimmed to the needed logs.
+
+## 16. Known limits
+
+- Networks: Ethereum, Plasma, Arbitrum, Base (with Alchemy). Optimism, Polygon, BSC, Monad are not rebuilt; their value
+  is not in the figures and the report says so.
+- Spark, Euler, Pendle markets, Uniswap v2 liquidity are listed as not rebuilt. Pendle PT/YT held in the wallet are
+  replayed as tokens, but their hourly prices have gaps (suspected cause of −$47.7k unexplained in Dec 2026 on 0xB47c).
+- Merkl APR per position only for the latest month.
+- A token bought below its exchange rate (stUSDS through range orders at ~0.89 while the rate is ~1.11) shows a paper
+  gain at purchase, because savings tokens are valued by exchange rate.
+
+## 17. Pitfalls learned the hard way
+
+- **Never run `server/portfolio.ts` readers at a past block:** Chainlink staleness is checked against now, contracts
+  did not exist yet, results come back partial. Use the dedicated month-start readers.
+- **Address poisoning:** dozens of look-alike USDT/USDC transfers with 0 holders. Drop them before interpreting.
+- **Swaps that settle later** (borrow WETH into an order, wstETH arrives in another transaction) must stay pending;
+  otherwise Net value jumps for a day.
+- **DefiLlama hourly data can start late** (sUSDai on Plasma only from 18 Sep 2026); the coarser 4h/1d charts reach
+  back. A flat stretch of price is a gap, not a fact.
+- **Provider limits:** arb1 getLogs 30k blocks (first Arbitrum scan ~80 min without cache), eth.drpc.org getLogs 100
+  blocks (use it for archive calls only), mevblocker 10k, Base public 2k (Alchemy only), `mainnet.base.org` lags and
+  returns "block not found". Blockscout for Base and Arbitrum is behind Cloudflare from cloud machines.
+- **Fluid smart-vault events carry DEX shares (1e18), not tokens.** Only the month-start read values them.
+- **Uniswap v4 `ModifyLiquidity` in a swap transaction** can be a third party's just-in-time liquidity; only the
+  wallet's own transactions with no pool Swap count.
+- **Event topic hashes typed by hand go wrong.** Compute them with `keccak256(toHex(signature))`.
+- **The repository is public.** Ledgers, wallet data and the Alchemy key must not be committed; they live in Drive and
+  in secrets.

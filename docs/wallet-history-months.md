@@ -8,6 +8,10 @@ the daily run. Wallet snapshots are retired (owner decision, 17 Dec 2026): none 
 Code: `server/tx-history/` (engine; `recent.ts` reads transactions after the daily rebuild), `scripts/rebuild-wallet-history.ts` (job), `src/wallet-months.ts` (report
 format), `server/wallet-months-store.ts` and `GET /api/wallet-history/:address/months` / `.../ledger` (API).
 
+The full algorithm (every interpretation rule, the replay maths, checks and pitfalls) is in
+[wallet-history-rebuild-algorithm.md](wallet-history-rebuild-algorithm.md); the working procedure for AI agents is the
+skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKILL.md).
+
 ## Which wallets, how far back
 
 - Only wallets with **Rebuild this wallet's history every day** checked at the top of History

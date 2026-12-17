@@ -694,6 +694,8 @@ Aave v3 on Ethereum also checks **Aave Horizon** through its own addresses provi
 
 ### History (rebuilt from transactions)
 
+How the rebuild works, step by step: [docs/wallet-history-rebuild-algorithm.md](docs/wallet-history-rebuild-algorithm.md). Procedure for AI agents running or extending it: [docs/skills/wallet-history-rebuild/SKILL.md](docs/skills/wallet-history-rebuild/SKILL.md).
+
 **History** (Portfolio group, right below Wallet Overview; `?section=history`) shows a wallet rebuilt month by month from its own transactions. Wallet snapshots are retired (owner decision, 17 Dec 2026): nothing is saved on a schedule or on Check / Refresh any more. Snapshot files already in the Drive folder "DeFiMon wallet history" are left untouched, and the old summary endpoint `GET /api/wallet-history/:address/summary` still answers, but the page no longer uses them.
 
 - **Daily rebuild box.** At the top of History, **Rebuild this wallet's history every day from its transactions** (moved from Alerts; no hours field). It saves only the preference (`historySchedule.enabled` in `wallet-history.json`, `intervalHours` kept at 24 for compatibility) through `POST /api/wallet-history/:address/history-schedule` with `{ "enabled": boolean, "intervalHours": 24 }`. It is disabled until a wallet has been checked, and in the illustrative example.
