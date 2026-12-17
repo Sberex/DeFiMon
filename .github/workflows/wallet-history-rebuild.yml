@@ -19,7 +19,8 @@ concurrency:
 jobs:
   rebuild:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # The first run scans three months per wallet (Arbitrum alone takes about 80 minutes); later runs scan only new blocks.
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
