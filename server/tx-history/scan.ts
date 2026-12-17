@@ -43,10 +43,12 @@ export async function walletLogs(rpc: Rpc, wallet: string, fromBlock: number, to
     .sort((x, y) => parseInt(x.blockNumber, 16) - parseInt(y.blockNumber, 16) || parseInt(x.logIndex, 16) - parseInt(y.logIndex, 16));
 }
 /** Receipt, transaction and block time for each hash; cached as one JSON file per transaction when `cacheDir` is set. */
-export async function loadTransactions(rpc: Rpc, network: NetworkId, hashes: string[], cacheDir?: string): Promise<ChainTx[]> {
+export async function loadTransactions(rpc: Rpc, network: NetworkId, hashes: string[], cacheDir?: string, onProgress?: (done: number, total: number) => void): Promise<ChainTx[]> {
   if (cacheDir) await mkdir(cacheDir, { recursive: true });
   const blockTimes = new Map<number, number>();
-  return Promise.all(hashes.map(async hash => {
+  let done = 0;
+  const tick = <T,>(v: T) => { onProgress?.(++done, hashes.length); return v; };
+  return Promise.all(hashes.map(async hash => tick(await (async () => {
     const file = cacheDir ? join(cacheDir, `${hash}.json`) : null;
     if (file) { try { return JSON.parse(await readFile(file, 'utf8')) as ChainTx; } catch { /* not cached */ } }
     const [receipt, tx] = await Promise.all([rpc.call<RawReceipt>('eth_getTransactionReceipt', [hash]), rpc.call<RawTx>('eth_getTransactionByHash', [hash])]);
@@ -61,5 +63,5 @@ export async function loadTransactions(rpc: Rpc, network: NetworkId, hashes: str
     };
     if (file) await writeFile(file, JSON.stringify(item));
     return item;
-  }));
+  })())));
 }

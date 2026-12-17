@@ -38,7 +38,7 @@ test('History sits under Wallet Overview, shows the rebuilt months, and the dail
   const months = page.getByRole('region', { name: 'History months' });
   await expect(months.getByRole('heading', { name: 'Months', exact: true })).toBeVisible();
   await expect(months.getByText('1–16 Dec 2026').first()).toBeVisible();
-  const control = page.getByRole('region', { name: 'History rebuild' });
+  const control = page.getByRole('region', { name: 'History rebuild', exact: true });
   const box = control.getByRole('checkbox', { name: /Rebuild this wallet.s history every day/ });
   await expect(box).toBeEnabled(); await expect(box).not.toBeChecked();
   await box.check();
@@ -53,6 +53,7 @@ test('History sits under Wallet Overview, shows the rebuilt months, and the dail
   await expect(control.getByRole('status')).toContainText('August 2026 added. A rebuild of this wallet has started');
   expect(extended).toBe(1);
   await expect(control).toContainText('History reaches back to 1 Aug 2026');
+  await expect(page.getByRole('region', { name: 'History rebuild progress' }).getByRole('heading', { name: 'Rebuild starting' })).toBeVisible();
   await control.screenshot({ path: 'test-results/history-extend.png' });
   await box.uncheck();
   await expect(control.getByRole('status')).toContainText('Daily rebuild is off.');
@@ -60,6 +61,20 @@ test('History sits under Wallet Overview, shows the rebuilt months, and the dail
   expect(writes.at(-1)).toEqual({ enabled: false, intervalHours: 24 });
   await page.setViewportSize({ width: 390, height: 1600 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+test('History shows the live progress of a running rebuild', async ({ page }) => {
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: report() }));
+  const now = new Date().toISOString();
+  await page.route('**/api/wallet-history/*/progress', route => route.fulfill({ json: { version: 1, address, status: 'running', startedAt: now, updatedAt: now, from: '2026-08-01T00:00:00.000Z', step: 'Ethereum: downloading transactions (120 of 400)', percent: 31,
+    networks: [{ network: 'ethereum', step: 'receipts', done: 120, total: 400 }, { network: 'plasma', step: 'waiting', done: null, total: null }] } }));
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  const tracker = page.getByRole('region', { name: 'History rebuild progress' });
+  await expect(tracker.getByRole('heading', { name: 'Rebuild in progress' })).toBeVisible();
+  await expect(tracker).toContainText('Ethereum: downloading transactions (120 of 400) · history from 1 Aug 2026');
+  await expect(tracker.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '31');
+  await expect(tracker).toContainText('Plasma waiting');
+  await tracker.screenshot({ path: 'test-results/history-rebuild-progress.png' });
 });
 test('History explains that the first rebuild is still to come', async ({ page }) => {
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));

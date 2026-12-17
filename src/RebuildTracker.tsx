@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState } from 'react';
+import { apiUrl } from './api';
+import { networkNames } from './networks';
+import { parseRebuildProgress, type RebuildProgress } from './wallet-months';
+
+/** Fired by "Add one more month" when a rebuild was started, so the tracker starts watching at once. */
+export const REBUILD_STARTED_EVENT = 'defimon:history-rebuild-started';
+const POLL_MS = 15_000, WAIT_FOR_START_MS = 20 * 60_000, SHOW_FINISHED_MS = 30 * 60_000;
+const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' GMT';
+const stepText: Record<RebuildProgress['networks'][number]['step'], string> = { waiting: 'waiting', scan: 'finding transactions', receipts: 'downloading', decode: 'decoding', done: 'done' };
+
+/**
+ * Live tracker of the wallet's history rebuild (GitHub Actions job → "<wallet>-progress.json" → GET /progress):
+ * shown while a rebuild runs, while one that was just started is still queued, and for a while after it finished.
+ * Polls every 15 seconds only while there is something to watch; reloads the months when the rebuild finishes.
+ */
+export function RebuildTracker({ address, enabled, onFinished }: { address: string; enabled: boolean; onFinished: () => void }) {
+  const [progress, setProgress] = useState<RebuildProgress | null>(null);
+  const [waitingSince, setWaitingSince] = useState<number | null>(null);
+  const [tick, setTick] = useState(0);
+  const lastStatus = useRef<string | null>(null);
+  useEffect(() => { setProgress(null); setWaitingSince(null); lastStatus.current = null; }, [address]);
+  useEffect(() => {
+    const start = (e: Event) => { if ((e as CustomEvent<string>).detail?.toLowerCase() === address.toLowerCase()) { setWaitingSince(Date.now()); setTick(t => t + 1); } };
+    window.addEventListener(REBUILD_STARTED_EVENT, start);
+    return () => window.removeEventListener(REBUILD_STARTED_EVENT, start);
+  }, [address]);
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    fetch(apiUrl(`/api/wallet-history/${address}/progress`), { signal: controller.signal, cache: 'no-store' })
+      .then(async r => r.ok ? parseRebuildProgress(await r.json()) : null)
+      .then(p => {
+        setProgress(p);
+        if (p && lastStatus.current === 'running' && p.status === 'done') onFinished();
+        if (p) lastStatus.current = p.status;
+        if (p && waitingSince && Date.parse(p.startedAt) >= waitingSince - 120_000) setWaitingSince(null);
+      })
+      .catch(() => { /* keep the last state; the next poll tries again */ });
+    return () => controller.abort();
+  }, [address, enabled, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const running = progress?.status === 'running' && Date.now() - Date.parse(progress.updatedAt) < 30 * 60_000;
+  const waiting = waitingSince !== null && Date.now() - waitingSince < WAIT_FOR_START_MS;
+  useEffect(() => {
+    if (!enabled || (!running && !waiting)) return;
+    const id = window.setTimeout(() => setTick(t => t + 1), POLL_MS);
+    return () => window.clearTimeout(id);
+  }, [enabled, running, waiting, tick]);
+  if (!enabled) return null;
+  const recent = progress && progress.status !== 'running' && progress.finishedAt && Date.now() - Date.parse(progress.finishedAt) < SHOW_FINISHED_MS;
+  if (!running && !waiting && !recent) return null;
+  const from = progress ? new Date(progress.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;
+  return <section className="protocol rebuild-tracker" aria-label="History rebuild progress">
+    {waiting && !running ? <>
+      <div className="section-label"><h2>Rebuild starting</h2><span>checks every 15 seconds</span></div>
+      <p className="history-schedule-note">The rebuild has been started and is waiting for a GitHub runner (usually under a minute, longer when another wallet is being rebuilt).</p>
+      <div className="rebuild-bar" role="progressbar" aria-label="Rebuild progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}><span style={{ width: '2%' }} /></div>
+    </> : progress && <>
+      <div className="section-label"><h2>{progress.status === 'running' ? 'Rebuild in progress' : progress.status === 'done' ? 'Rebuild finished' : 'Rebuild failed'}</h2>
+        <span>{progress.status === 'running' ? `started ${time(progress.startedAt)} · updated ${time(progress.updatedAt)} · checks every 15 seconds` : `finished ${time(progress.finishedAt!)}`}</span></div>
+      <p className="history-schedule-note">{progress.status === 'running' ? `${progress.step} · history from ${from}` : progress.status === 'done' ? `The months below now reach back to ${from}.` : progress.error ?? 'The rebuild stopped with an error.'}</p>
+      <div className={`rebuild-bar ${progress.status}`} role="progressbar" aria-label="Rebuild progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}><span style={{ width: `${Math.max(2, progress.percent)}%` }} /></div>
+      <ul className="rebuild-networks">{progress.networks.map(n => <li key={n.network} className={n.step}>
+        <strong>{networkNames[n.network] ?? n.network}</strong> {stepText[n.step]}{n.total && n.total > 1 && n.step !== 'done' ? ` ${(n.done ?? 0).toLocaleString('en-US')} of ${n.total.toLocaleString('en-US')}` : ''}
+      </li>)}<li className="percent">{progress.percent}%</li></ul>
+    </>}
+  </section>;
+}

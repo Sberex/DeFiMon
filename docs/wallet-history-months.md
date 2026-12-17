@@ -59,6 +59,19 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
    the sending network.
 9. **Checks.** The native balance is read on chain at each month start; any difference shows as unexplained.
 
+## Live progress on History
+
+While a rebuild runs, the job writes `<wallet>-progress.json` to the Drive folder (at the start, at most every 15 s,
+and at the end): status (running / done / failed), the current step in plain words ("Ethereum: downloading
+transactions (120 of 400)"), each network's step (waiting, finding transactions, downloading, decoding, done) with
+counts, the history start date, and an overall percent (each network an equal share of 85%: scanning 50%, downloading
+30%, decoding 20% of it; prices, rebuild and saving the rest; 100% only when saved). `GET
+/api/wallet-history/:address/progress` serves it (kept 10 s; 404 before the first tracked run); once a rebuild has
+finished after the cached report was read, the cached report and ledger are dropped. History shows the **Rebuild
+starting / in progress / finished / failed** panel for wallets with the daily rebuild on while a rebuild runs, while one
+started with Add one more month waits for a GitHub runner (up to 20 minutes), and for 30 minutes after it ended; it
+checks every 15 seconds only while there is something to watch and reloads the months when the rebuild finishes.
+
 ## Alchemy
 
 Base makes about five blocks a second, and its public nodes read only 2,000 blocks per request, so three months

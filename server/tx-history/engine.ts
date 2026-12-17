@@ -22,6 +22,8 @@ import { SCAN_STATE_VERSION, planScan, type ScanStore } from './scan-state.js';
 import { holdingKey, splitKey, type InterpretedTx, type Location, type RawLog } from './types.js';
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const WITHDRAWAL = '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65';
+/** One step of a rebuild, for the live tracker on History. `done`/`total` count windows, receipts or transactions. */
+export interface RebuildProgressEvent { stage: 'scan' | 'receipts' | 'decode' | 'prices' | 'rebuild' | 'report'; network?: NetworkId; done?: number; total?: number }
 export interface RebuildOptions {
   address: string; portfolio: Portfolio; /** The snapshot's saved Merkl result: its campaigns give Rewards APR per position for the latest month. */ rewards?: MerklRewards | null; anchorTime: number; anchorFile?: string | null; networks: NetworkId[];
   /** First day rebuilt (UTC midnight of the 1st of a month). */
@@ -30,7 +32,9 @@ export interface RebuildOptions {
   scanStore?: ScanStore;
   /** Names of contracts identified in earlier runs (`network:address` → identity), read and written back so each contract is looked up once. */
   nameCache?: { read(): Promise<NameCache | null>; write(cache: NameCache): Promise<void> };
-  log?: (message: string) => void; fetcher?: typeof fetch;
+  log?: (message: string) => void;
+  /** Progress for the live tracker on History: stage per network (scan, receipts, decode), then prices, rebuild and report. */
+  progress?: (event: RebuildProgressEvent) => void; fetcher?: typeof fetch;
 }
 /** Month starts (UTC) from `from` up to the anchor. */
 export function monthStarts(from: number, to: number): number[] {
@@ -45,7 +49,7 @@ export const defaultFrom = (anchorTime: number, months = 3) => { const d = new D
  * reads what each one did, undoes them newest first starting from the snapshot, and reports month by month.
  */
 export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ report: WalletMonthsReport; ledger: LedgerFileRow[] }> {
-  const log = options.log ?? (() => {}), wallet = options.address.toLowerCase(), fetcher = options.fetcher ?? fetch;
+  const log = options.log ?? (() => {}), progress = options.progress ?? (() => {}), wallet = options.address.toLowerCase(), fetcher = options.fetcher ?? fetch;
   const boundaries = monthStarts(options.from, options.anchorTime);
   const rpcs = new Map<NetworkId, { logs: Rpc; archive: Rpc; reads: ChainReads }>();
   const rpcFor = (n: NetworkId) => { if (!rpcs.has(n)) { const c = txHistoryChain(n); const archive = createRpc(c.archiveRpc, { fetcher }); rpcs.set(n, { logs: createRpc(c.logsRpc, { fetcher }), archive, reads: createChainReads(archive) }); } return rpcs.get(n)!; };
@@ -78,8 +82,10 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const { reuse: usable, kept, gaps } = planScan(saved, wallet, fromBlock, toBlock);
     log(usable ? `${network}: ${kept.length} logs reused (blocks ${usable.fromBlock}–${usable.toBlock}); scanning ${gaps.map(([a, b]) => `${a}–${b}`).join(', ') || 'nothing new'}` : `${network}: scanning blocks ${fromBlock}–${toBlock}`);
     const fresh: RawLog[] = [];
-    for (const [a, b] of gaps) fresh.push(...(chain.alchemy ? await alchemyWalletTransactions(logs, network, wallet, a, b)
-      : await walletLogs(logs, wallet, a, b, chain.maxLogRange, (d, t) => { if (d % 50 === 0 || d === t) log(`${network}: ${d}/${t} windows`); })));
+    progress({ stage: 'scan', network, done: 0, total: 1 });
+    for (const [i, [a, b]] of gaps.entries()) fresh.push(...(chain.alchemy ? await alchemyWalletTransactions(logs, network, wallet, a, b).finally(() => progress({ stage: 'scan', network, done: i + 1, total: gaps.length }))
+      : await walletLogs(logs, wallet, a, b, chain.maxLogRange, (d, t) => { progress({ stage: 'scan', network, done: d, total: t }); if (d % 50 === 0 || d === t) log(`${network}: ${d}/${t} windows`); })));
+    progress({ stage: 'scan', network, done: 1, total: 1 });
     const all = [...kept, ...fresh];
     if (store) {
       let finalized: number;
@@ -103,7 +109,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     // Receipts from the logs provider; a provider that cannot serve one (arb1 fails to decode some old receipts) falls
     // back to the archive provider.
     const receipts: Rpc = { url: logs.url, call: async <T,>(method: string, params: unknown[]) => { try { return await logs.call<T>(method, params); } catch { return archive.call<T>(method, params); } } } as Rpc;
-    const txs = await loadTransactions(receipts, network, hashes, options.cacheDir ? `${options.cacheDir}/${network}` : undefined);
+    const txs = await loadTransactions(receipts, network, hashes, options.cacheDir ? `${options.cacheDir}/${network}` : undefined, (done, total) => progress({ stage: 'receipts', network, done, total }));
     // Spam: tokens moved to or from the wallet that are neither known nor priced, and look-alike tokens (server/spam-tokens.ts).
     const moved = new Set<string>();
     for (const t of txs) for (const l of t.receipt.logs) if (l.topics[0] === TRANSFER && l.topics.length === 3 && [l.topics[1], l.topics[2]].some(x => x?.toLowerCase().endsWith(wallet.slice(2)))) moved.add(l.address);
@@ -113,7 +119,9 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     for (const token of moved) { const info = await reads.token(token); verdicts.set(`${network}:${token}`, checkTransferToken({ network, address: token, symbol: info.symbol, name: info.name ?? null }, current.get(token) ?? null, known).verdict); }
     const isSpam = (t: string) => verdicts.get(`${network}:${t}`) === 'spam';
     const events: InterpretedTx[] = []; let spam = 0;
+    let decoded = 0;
     for (const t of txs.sort((a, b) => a.block - b.block || a.index - b.index)) {
+      if (++decoded % 20 === 0 || decoded === txs.length) progress({ stage: 'decode', network, done: decoded, total: txs.length });
       const transfers: HistoryTransfer[] = t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
       const check = checkTransaction(wallet, t.tx.from, transfers, verdicts);
       if (t.timestamp >= options.from && t.timestamp <= options.anchorTime) details.set(`${network}:${t.hash}`, await txDetail(t, network, wallet, reads));
@@ -161,6 +169,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   for (const k of anchor.holdings.keys()) { const s = splitKey(k); if (s.token !== 'usd') tokens.set(`${s.network}:${s.token}`, [s.network, s.token]); }
   for (const p of perNetwork) for (const e of p.events) for (const k of e.deltas.keys()) { const s = splitKey(k); tokens.set(`${s.network}:${s.token}`, [s.network, s.token]); }
   log(`prices for ${tokens.size} tokens`);
+  progress({ stage: 'prices' });
   const prices = await loadPrices([...tokens.values()], options.from, options.anchorTime, { wrappedNative: n => txHistoryChain(n).wrappedNative, readsFor: n => rpcFor(n).reads, blockAt, fetcher });
   const results: RebuildResult[] = [];
   for (const { network, events } of perNetwork) {
@@ -191,6 +200,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       const fixed = new Map([...real].map(([t, v]) => [t === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' ? txHistoryChain(network).wrappedNative : t, v]));
       const at = smartAt.get(b) ?? new Map(); at.set(id, fixed); smartAt.set(b, at);
     }
+    progress({ stage: 'rebuild', network });
     results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase, smartAt }));
     log(`${network}: rebuilt ${events.length} transactions`);
   }
@@ -205,6 +215,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   if (options.nameCache && Object.keys(nameCache).length > before) await options.nameCache.write(nameCache).catch(error => log(`contract names not saved (${error instanceof Error ? error.message : 'error'})`));
   if (protocols) log(`protocols used: ${protocols.length} (${protocols.filter(p => p.status === 'unsupported').length} not in DeFiMon)`);
   const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
+  progress({ stage: 'report' });
   return buildReport({
     address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
     notRebuilt: anchor.notRebuilt, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}),
