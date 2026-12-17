@@ -40,6 +40,10 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       } else if (/^(morpho|lido-lend)-market-0x[0-9a-f]{64}$/i.test(p.id)) {
         const core = market ?? lc(networks[network].morphoBlue ?? ''), id = lc(p.id.slice(p.id.lastIndexOf('-') + 1));
         location = `morpho:${core}:${id}`; locations.set(location, { id: location, label: `${protocol.id === 'lido-lend' ? 'Lido Lend' : 'Morpho'} ${p.assets.filter(a => a.collateral).map(a => a.symbol).join('/') || p.label}`, protocol: protocol.name, kind: 'lending' });
+      } else if (protocol.id === 'euler' && /^euler-0x[0-9a-f]{40}-/i.test(p.id)) {
+        // Euler v2: one position per EVC account (the wallet or a sub-account), in underlying tokens, as the rebuild books it.
+        const account = lc(p.id.slice('euler-'.length, 'euler-'.length + 42)), sub = parseInt(account.slice(40), 16) ^ parseInt(lc(portfolio.address).slice(40), 16);
+        location = `euler:${account}`; locations.set(location, { id: location, label: sub ? `Euler sub-account ${sub}` : 'Euler account', protocol: 'Euler', kind: 'lending' });
       } else if (/^fluid-nft-\d+$/.test(p.id)) {
         const smart = p.liquidationModel === 'oracle-ratio';
         location = p.id; locations.set(location, { id: location, label: p.label, protocol: 'Fluid', kind: smart ? 'smart-vault' : 'lending' });

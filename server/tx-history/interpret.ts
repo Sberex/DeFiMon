@@ -11,6 +11,10 @@ import { holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, 
 const ZERO = '0x0000000000000000000000000000000000000000';
 type Decoded = { address: string; name: string; args: Record<string, unknown>; topics: number };
 const lc = (v: unknown) => String(v).toLowerCase();
+/** Euler v2 (EVC) sub-accounts of a wallet: the wallet's address with only the last byte changed (wallet XOR 0..255).
+ * They are the wallet's own isolated accounts, so deposits and loans there are the wallet's positions, not transfers. */
+export const isOwnSubAccount = (wallet: string, address: string) => address.length === 42 && address.slice(0, 40) === wallet.slice(0, 40);
+export const subAccountId = (wallet: string, address: string) => parseInt(address.slice(40), 16) ^ parseInt(wallet.slice(40), 16);
 function decode(log: ChainTx['receipt']['logs'][number]): Decoded | null {
   const event = eventsByTopic.get(log.topics[0] ?? '');
   if (!event) return null;
@@ -49,6 +53,12 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     else if (d.name === 'LogOperate' && 'exchangePricesAndConfig' in d.args) {
       let token = lc(d.args.token); if (token === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee') token = ctx.wrappedNative;
       rates.push({ location: `fluidliq:${token}`, token, side: 'borrow', apr: Number(BigInt(d.args.exchangePricesAndConfig as bigint) & 0xffffn) / 1e4 });
+    } else if (d.name === 'VaultStatus') {
+      // Euler v2: interestRate is per second, scaled by 1e27. Lenders get it × utilization × (1 − interest fee).
+      const vault = await reads.eulerVault(d.address); if (!vault) continue;
+      const borrow = Number(d.args.interestRate as bigint) / 1e27 * 31_536_000, borrows = Number(d.args.totalBorrows as bigint), cash = Number(d.args.cash as bigint);
+      const utilization = borrows + cash > 0 ? borrows / (borrows + cash) : 0;
+      rates.push({ location: `euler:${d.address}`, token: '*', side: 'borrow', apr: borrow }, { location: `euler:${d.address}`, token: '*', side: 'supply', apr: borrow * utilization * (1 - vault.fee) });
     }
   }
   if (!failed) {
@@ -59,9 +69,22 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     for (const { raw, d } of logs) {
       if (!d || d.name !== 'Transfer' || d.topics !== 3) continue;
       const from = lc(d.args.from), to = lc(d.args.to), token = d.address;
-      if (from === to || (from !== W && to !== W)) continue;
+      if (from === to) continue;
+      // Euler v2 vault shares moved between the wallet's own EVC accounts: the deposit moves from one position to the other.
+      if (isOwnSubAccount(W, from) && isOwnSubAccount(W, to)) {
+        const vault = await reads.eulerVault(token); if (!vault) continue;
+        const assets = await reads.convertToAssets(token, BigInt(d.args.value as bigint), item.block);
+        if (assets === null) { notes.push(`Euler ${(await reads.token(token)).symbol} shares could not be converted`); continue; }
+        const v = await units(vault.asset, assets), idOf = (acct: string) => { const sub = subAccountId(W, acct); return loc(`euler:${acct}`, sub ? `Euler sub-account ${sub}` : 'Euler account', 'Euler'); };
+        for (const [acct, sign] of [[from, -1], [to, 1]] as const) { const id = idOf(acct); ctx.rateLinks.set(holdingKey(net, id, vault.asset), `euler:${token}`); add(id, vault.asset, sign * v); }
+        kinds.add('position'); continue;
+      }
+      if (from !== W && to !== W) continue;
       if (ctx.isSpam(token)) { spamSeen = true; continue; }
       const other = from === W ? to : from, sign = to === W ? 1 : -1;
+      // Euler v2 vault shares and debt tokens minted to or burned from the wallet itself (sub-account 0): the position
+      // is read from the vault's Deposit/Withdraw/Borrow/Repay events below, so the receipt is not a wallet token.
+      if (other === ZERO && (await reads.eulerVault(token) || await reads.eulerDebtVault(token))) { kinds.add('position'); continue; }
       counterparties.add(other);
       if (token === lc(raw.address) && from === W) vaultShareMoves.add(token);
       const underlying = await reads.aaveUnderlying(token);
@@ -80,8 +103,20 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       const a = d.address, args = d.args, name = d.name;
       if (a === ctx.wrappedNative && name === 'Deposit' && 'wad' in args && lc(args.dst) === W) { const v = Number(args.wad as bigint) / 1e18; add('wallet', a, v); add('wallet', 'native', -v); continue; }
       if (a === ctx.wrappedNative && name === 'Withdrawal' && lc(args.src) === W) { const v = Number(args.wad as bigint) / 1e18; add('wallet', a, -v); add('wallet', 'native', v); continue; }
-      const mentions = Object.values(args).some(v => typeof v === 'string' && v.toLowerCase() === W);
+      const mentions = Object.values(args).some(v => typeof v === 'string' && isOwnSubAccount(W, v.toLowerCase()));
       if (!mentions) continue;
+      // Euler v2 EVault: one position per EVC account (the wallet or one of its sub-accounts), holding the vault's asset.
+      if (['Deposit', 'Withdraw', 'Borrow', 'Repay'].includes(name) && ('owner' in args || ('account' in args && Object.keys(args).length === 2))) {
+        const vault = await reads.eulerVault(a);
+        if (vault) {
+          const account = lc(name === 'Deposit' || name === 'Withdraw' ? args.owner : args.account);
+          if (!isOwnSubAccount(W, account)) continue;
+          const sub = subAccountId(W, account), id = loc(`euler:${account}`, sub ? `Euler sub-account ${sub}` : 'Euler account', 'Euler');
+          const v = await units(vault.asset, args.assets);
+          ctx.rateLinks.set(holdingKey(net, id, vault.asset), `euler:${a}`);
+          add(id, vault.asset, name === 'Deposit' || name === 'Repay' ? v : -v); kinds.add('position'); continue;
+        }
+      }
       // Aave v3 Pool
       if ('reserve' in args && ['Supply', 'Withdraw', 'Borrow', 'Repay'].includes(name)) {
         const id = loc(`aave3:${a}`, contractLabel(net, a, 'Aave v3 pool'), 'Aave v3'), r = lc(args.reserve), v = await units(r, args.amount);

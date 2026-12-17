@@ -83,13 +83,14 @@ names it. A local run can pass `--anchor <file>` (a saved `/api/portfolio` respo
 - Wallet tokens → `wallet` holdings (native coin only on networks where the check lists it: `nativeTracked`).
 - Aave v3 positions → `aave3:<pool>` (Horizon has its own pool); Aave v4 → `aave4:<spoke>`; Compound v3 →
   `comet:<market>`; Morpho and Lido Lend → `morpho:<core>:<marketId>`; Fluid → `fluid-nft-<id>`;
-  Uniswap v4 → `univ4:<tokenId>` (amounts plus uncollected fees).
+  Uniswap v4 → `univ4:<tokenId>` (amounts plus uncollected fees); Euler v2 `euler-<account>-…` → `euler:<account>`
+  (one location per EVC account, underlying token amounts).
 - Vault and fToken deposits become the **share tokens** the wallet holds, because share transfers are what
   transactions show.
 - Each position's current supply and borrow APR is kept (`anchor.rates`): the fallback rate when no transaction
   in the window shows one.
 - Merkl campaign APR per position (`rewardsApr`) for the latest month's rates table.
-- A protocol position the engine cannot replay (Spark, Euler, Pendle markets, Uniswap v2…) is listed in `notRebuilt`
+- A protocol position the engine cannot replay (Spark, Pendle markets, Uniswap v2…) is listed in `notRebuilt`
   with its value and left out, so it never shows up as a fake loss. Exception: a protocol position that *is* a token
   the wallet holds (Sky stUSDS) is counted once, with the wallet tokens, and not listed.
 
@@ -146,6 +147,7 @@ Events are decoded with the ABI in `abi.ts`. The rules, in the order they run:
 | Aave v4 | hub `UpdateAsset(assetId, …, drawnRate)` | borrow = drawnRate / 1e27, for `aave4hub:<hub>:<assetId>`; Spoke holdings are linked to it (`rateLinks`) |
 | Morpho Blue, Lido Lend | `AccrueInterest(id, prevBorrowRate, …)` | borrow = prevBorrowRate × 31,536,000 / 1e18 |
 | Fluid Liquidity | `LogOperate(user, token, …, exchangePricesAndConfig)` | borrow = (exchangePricesAndConfig & 0xFFFF) / 1e4, for `fluidliq:<token>` |
+| Euler v2 EVault | `VaultStatus(…, totalBorrows, …, cash, …, interestRate, …)` | borrow = interestRate / 1e27 × 31,536,000; supply = borrow × utilization (totalBorrows / (totalBorrows + cash)) × (1 − interestFee), for `euler:<vault>`; account holdings are linked to it (`rateLinks`) |
 | Compound v3 | none in logs | read on chain once a week (`cometRates`), only the base token earns |
 
 A rate holds from the transaction where it was seen until the next observation.
@@ -157,6 +159,9 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 - **aTokens and Aave debt tokens:** mints and burns are skipped (the Pool events below book them); a transfer between
   wallets moves the Aave position itself.
 - **Compound v3 base supply receipts** (minted from zero) are skipped; the Comet `Supply` event books them.
+- **Euler v2 vault shares and debt tokens** minted to or burned from the wallet are skipped (the vault events book
+  them). Shares moved between the wallet's own EVC accounts move the deposit between those `euler:` locations
+  (`convertToAssets` at that block).
 - **Wrapped native** `Deposit` / `Withdrawal` move between `wallet|native` and `wallet|<WETH>`.
 
 ### 8.3 Lending protocols
@@ -169,6 +174,7 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 | Morpho Blue, Lido Lend | Supply, Withdraw, Borrow, Repay, SupplyCollateral, WithdrawCollateral, Liquidate (onBehalf or borrower = wallet) | `morpho:<core>:<marketId>` | market params read on chain give loan and collateral tokens |
 | Fluid T1 vault | vault `LogOperate(user_, nftId_, …)` plus Liquidity `LogOperate` with user = vault | `fluid-nft-<id>` (lending) | token amounts from the Liquidity layer events (supplyAmount, borrowAmount) |
 | Fluid smart (DEX) vault | vault `LogOperate` without a Liquidity event | `fluid-nft-<id>` (smart-vault) | the vault's amounts are DEX shares, not tokens, so the wallet's token flows in the transaction move into the position; corrected at month starts (section 10) |
+| Euler v2 EVault | ERC-4626 `Deposit` / `Withdraw` (owner), `Borrow` / `Repay` (account), where the account is the wallet or one of its EVC sub-accounts | `euler:<account>` | the vault's `asset()` is the token; deposit/repay +, withdraw/borrow −. A sub-account is the wallet address with only the last byte changed (wallet XOR 0–255): it belongs to the wallet, so money moved there is a position, never a transfer out |
 | ERC-7540 redemption (sUSDai unstake queue) | `RedeemRequest(owner = wallet, shares)`, later `Withdraw` | `redeem:<token>` | the shares wait in the queue and keep their value as the savings token |
 
 A Fluid NFT minted to the wallet marks a new position (`opened`).
@@ -407,7 +413,9 @@ description and events. Networks that cannot be read come back in `failedNetwork
 
 - Networks: Ethereum, Plasma, Arbitrum, Base (with Alchemy). Optimism, Polygon, BSC, Monad are not rebuilt; their value
   is not in the figures and the report says so.
-- Spark, Euler, Pendle markets, Uniswap v2 liquidity are listed as not rebuilt. Pendle PT/YT held in the wallet are
+- Spark, Pendle markets, Uniswap v2 liquidity are listed as not rebuilt. Euler v2: only transactions the wallet's
+  scan finds (its own transactions); a liquidation of a sub-account by someone else is not seen, and interest uses the
+  rates logged in the wallet's own Euler transactions or the anchor's rate. Pendle PT/YT held in the wallet are
   replayed as tokens, but their hourly prices have gaps (suspected cause of −$47.7k unexplained in Dec 2026 on 0xB47c).
 - Merkl APR per position only for the latest month.
 - A token bought below its exchange rate (stUSDS through range orders at ~0.89 while the rate is ~1.11) shows a paper
@@ -425,6 +433,9 @@ description and events. Networks that cannot be read come back in `failedNetwork
 - **Provider limits:** arb1 getLogs 30k blocks (first Arbitrum scan ~80 min without cache), eth.drpc.org getLogs 100
   blocks (use it for archive calls only), mevblocker 10k, Base public 2k (Alchemy only), `mainnet.base.org` lags and
   returns "block not found". Blockscout for Base and Arbitrum is behind Cloudflare from cloud machines.
+- **Euler sub-accounts look like other addresses.** Before Dec 2026 a deposit into an EVC sub-account (…cf7b9 for
+  wallet …cf7b8) was booked as a Transfer out and the withdrawal minutes later as one-sided swaps, leaving a phantom
+  pending value: 0x5929 July 2026 showed money in/out −$23,666 instead of about −$2,779.
 - **Fluid smart-vault events carry DEX shares (1e18), not tokens.** Only the month-start read values them.
 - **Uniswap v4 `ModifyLiquidity` in a swap transaction** can be a third party's just-in-time liquidity; only the
   wallet's own transactions with no pool Swap count.

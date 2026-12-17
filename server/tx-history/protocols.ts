@@ -59,7 +59,7 @@ interface Rule { test: RegExp; protocol: string; kind: string; status: ProtocolS
 const rules: Rule[] = [
   { test: /^(Permit2|AllowanceTransfer|Multicall\d*|EntryPoint\w*|Safe\w*|GnosisSafe\w*|Simple7702Account|\w*7702\w*|\w*MSCA|ModularAccount\w*|LightAccount|Kernel|CoinbaseSmartWallet|WETH9?|WrappedEther|WETH\w*|Wrapped\w*Ether)$/i, protocol: 'Wallet and token plumbing', kind: 'Infrastructure', status: 'infrastructure' },
   { test: /^(PT|YT|SY|PLP|LPT)-|^Pendle|^ActionSwap|^Action\w+Pendle/i, protocol: 'Pendle', kind: 'Yield', status: 'overview' },
-  { test: /^EVault$|EthereumVaultConnector|^EVC$|Euler/i, protocol: 'Euler', kind: 'Lending', status: 'overview' },
+  { test: /^EVault$|EthereumVaultConnector|^EVC$|Euler/i, protocol: 'Euler', kind: 'Lending', status: 'rebuilt' },
   { test: /Spark|^sp[A-Z]/, protocol: 'Spark', kind: 'Lending', status: 'overview' },
   { test: /^(stUSDS|sUSDS|USDS|DAI|sDAI|SKY|MKR)$|Usds|Sky|DssPsm|LitePsm|DaiJoin|Maker/i, protocol: 'Sky', kind: 'Savings', status: 'overview' },
   { test: /^(USDe|sUSDe|ENA|sENA)$|StakedUSDe|Ethena/i, protocol: 'Ethena', kind: 'Savings', status: 'overview' },
