@@ -4,7 +4,7 @@ import { parseAbi, toEventSelector, type AbiEvent } from 'viem';
  * ERC-20/WETH9; Aave v3 Pool (aave-dao/aave-v3-origin IPool); Aave v4 Spoke/Hub (aave/aave-v4@8be3e0d ISpoke/IHub);
  * Compound v3 Comet (compound-finance/comet CometMainInterface); Morpho Blue (morpho-org/morpho-blue EventsLib, also
  * used by Lido Lend); Fluid vault T1 and Liquidity LogOperate (Instadapp/fluid-contracts-public); ERC-4626/ERC-7540;
- * LayerZero OFT; Merkl Distributor Claimed.
+ * LayerZero OFT; Merkl Distributor Claimed; Euler v2 EVault (euler-xyz/euler-vault-kit Events.sol: Borrow, Repay, VaultStatus).
  */
 export const historyAbi = parseAbi([
   'event Transfer(address indexed from, address indexed to, uint256 value)',
@@ -47,6 +47,10 @@ export const historyAbi = parseAbi([
   'event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)',
   'event Withdraw(address indexed sender, address indexed receiver, address indexed owner, uint256 assets, uint256 shares)',
   'event RedeemRequest(address indexed controller, address indexed owner, uint256 indexed requestId, address sender, uint256 shares)',
+  // Euler v2 EVault (deposits and withdrawals use the ERC-4626 events above; accounts are EVC sub-accounts)
+  'event Borrow(address indexed account, uint256 assets)',
+  'event Repay(address indexed account, uint256 assets)',
+  'event VaultStatus(uint256 totalShares, uint256 totalBorrows, uint256 accumulatedFees, uint256 cash, uint256 interestAccumulator, uint256 interestRate, uint256 timestamp)',
   // Bridges and rewards
   'event OFTSent(bytes32 indexed guid, uint32 dstEid, address indexed fromAddress, uint256 amountSentLD, uint256 amountReceivedLD)',
   'event OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD)',

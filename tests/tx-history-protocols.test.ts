@@ -95,7 +95,7 @@ it('discovers Plasma lending contracts without source names and distinguishes th
   })), async () => unknown, () => 1);
   expect(rows).toEqual(expect.arrayContaining([
     expect.objectContaining({ protocol: 'Fluid', status: 'rebuilt' }),
-    expect.objectContaining({ protocol: 'Euler', status: 'overview' }),
+    expect.objectContaining({ protocol: 'Euler', status: 'rebuilt' }),
   ]));
   expect(classifyContract(unknown, addresses[0]!, 'ethereum').status).toBe('unsupported');
 });

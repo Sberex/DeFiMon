@@ -10,6 +10,7 @@ const probes = parseAbi([
   'function convertToAssets(uint256 shares) view returns (uint256)', 'function convertToShares(uint256 assets) view returns (uint256)',
   'function getUtilization() view returns (uint64)', 'function getSupplyRate(uint256 utilization) view returns (uint64)', 'function getBorrowRate(uint256 utilization) view returns (uint64)',
   'function latestAnswer() view returns (int256)', 'function getPool() view returns (address)', 'function stEthPerToken() view returns (uint256)',
+  'function EVC() view returns (address)', 'function eVault() view returns (address)', 'function interestFee() view returns (uint16)',
 ]);
 export type Block = number | 'latest';
 /** Read-only contract calls for the history engine; results that never change are cached per contract. */
@@ -42,6 +43,14 @@ export function createChainReads(rpc: Rpc) {
     /** Compound v3 Comet: its base token, or null. */
     cometBase: (address: string) => once(`comet:${address}`, () => call<string>(probes, address, 'baseToken').then(a => a?.toLowerCase() ?? null)),
     erc4626Asset: (address: string) => once(`4626:${address}`, () => call<string>(probes, address, 'asset').then(a => a?.toLowerCase() ?? null)),
+    /** Euler v2 EVault: its underlying asset and interest fee (share of interest kept by the vault, 1e4 = 100%), or null when not an EVault. */
+    eulerVault: (address: string) => once(`euler:${address}`, async () => {
+      const evc = await call<string>(probes, address, 'EVC'); if (!evc) return null;
+      const [asset, fee] = await Promise.all([call<string>(probes, address, 'asset'), call<number>(probes, address, 'interestFee')]);
+      return asset ? { asset: asset.toLowerCase(), fee: fee === null ? 0 : Number(fee) / 1e4 } : null;
+    }),
+    /** Euler v2 debt token (DToken): the vault it belongs to, or null. */
+    eulerDebtVault: (address: string) => once(`edebt:${address}`, () => call<string>(probes, address, 'eVault').then(a => a?.toLowerCase() ?? null)),
     morphoMarket: (core: string, id: string) => once(`morpho:${core}:${id}`, async () => {
       const m = await call<{ loanToken: string; collateralToken: string }>(morphoCoreAbi as Abi, core, 'idToMarketParams', [id]);
       return m ? { loan: m.loanToken.toLowerCase(), collateral: m.collateralToken.toLowerCase() } : null;

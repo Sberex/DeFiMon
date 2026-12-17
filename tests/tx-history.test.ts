@@ -17,7 +17,7 @@ import { rebuildNetwork, type LedgerRow } from '../server/tx-history/rebuild.js'
 import { holdingKey, type ChainTx, type InterpretedTx, type Location } from '../server/tx-history/types.js';
 const W = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8', POOL = '0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2';
 const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', WSTETH = '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0';
-const reads = { token: async (a: string) => ({ address: a, symbol: a === USDC ? 'USDC' : 'TKN', decimals: a === USDC ? 6 : 18 }), aaveUnderlying: async () => null, aavePool: async () => null, cometBase: async () => null } as unknown as ChainReads;
+const reads = { token: async (a: string) => ({ address: a, symbol: a === USDC ? 'USDC' : 'TKN', decimals: a === USDC ? 6 : 18 }), aaveUnderlying: async () => null, aavePool: async () => null, cometBase: async () => null, eulerVault: async () => null, eulerDebtVault: async () => null } as unknown as ChainReads;
 function log(eventName: string, args: Record<string, unknown>, address: string, data: { types: { type: string }[]; values: unknown[] }) {
   const topics = encodeEventTopics({ abi: historyAbi, eventName: eventName as never, args: args as never });
   return { address, topics: topics as string[], data: encodeAbiParameters(data.types as never, data.values as never), logIndex: '0x0', transactionHash: '0xaa', blockNumber: '0x1' };
@@ -49,6 +49,43 @@ describe('transaction history engine', () => {
     expect(e.category).toBe('Position');
     expect(e.deltas.get(holdingKey('ethereum', `redeem:${SUSDAI}`, SUSDAI))).toBe(26_358);
     expect(e.deltas.get(holdingKey('ethereum', 'wallet', SUSDAI))).toBe(-26_358);
+  });
+  it('books Euler v2 deposits, loans and share moves on the wallet\'s EVC sub-accounts as its own positions, not transfers', async () => {
+    // 30 Jul 2026 on Plasma: 19,000 sUSDai deposited into esUSDai-1 for sub-account 1, a USDT0 loan, then shares moved back.
+    const SUSDAI = '0x0b2b2b2076d95dda7817e785989fe353fe955ef9', USDT0 = '0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb';
+    const ES = '0x767d33217e7d2670695ffe2a104548b780f4f5d8', EU = '0x141a6f77ca186861bfb323b07012e80ef4e09041', DEBT = '0xed9dd687ed00000000000000000000000000f032';
+    const SUB = '0x5929d94eb4c41d91955154465a58a531ad4cf7b9', ZERO = '0x0000000000000000000000000000000000000000', E18 = 10n ** 18n;
+    const r = { ...reads, token: async (a: string) => ({ address: a, symbol: 'TKN', decimals: a === USDT0 ? 6 : 18 }),
+      eulerVault: async (a: string) => a === ES ? { asset: SUSDAI, fee: 0.1 } : a === EU ? { asset: USDT0, fee: 0.1 } : null,
+      eulerDebtVault: async (a: string) => a === DEBT ? EU : null, convertToAssets: async (_v: string, shares: bigint) => shares * 101n / 100n } as unknown as ChainReads;
+    const c = () => ({ ...ctx(), network: 'plasma' as const, reads: r });
+    // Event names shared with other protocols: set the Euler / ERC-4626 topic0 and indexed accounts by hand.
+    const raw = (sig: string, indexed: string[], address: string, values: bigint[]) => ({ address, topics: [keccak256(toHex(sig)), ...indexed.map(a => pad(a as `0x${string}`))], data: encodeAbiParameters(values.map(() => ({ type: 'uint256' })), values), logIndex: '0x0', transactionHash: '0xaa', blockNumber: '0x1' });
+    const one = { types: [{ type: 'uint256' }], values: [19_000n * E18] };
+    const deposit = await interpretTransaction(tx([
+      log('Transfer', { from: W, to: ES } as never, SUSDAI, one), log('Transfer', { from: ZERO, to: SUB } as never, ES, one),
+      raw('Deposit(address,address,uint256,uint256)', [W, SUB], ES, [19_000n * E18, 19_000n * E18]),
+      log('VaultStatus', {} as never, ES, { types: Array(7).fill({ type: 'uint256' }), values: [0n, 75n, 0n, 25n, 0n, 2n * 10n ** 18n, 0n] }),
+    ]), c());
+    expect(deposit.category).toBe('Position');
+    expect(deposit.deltas.get(holdingKey('plasma', 'wallet', SUSDAI))).toBeCloseTo(-19_000);
+    expect(deposit.deltas.get(holdingKey('plasma', `euler:${SUB}`, SUSDAI))).toBeCloseTo(19_000);
+    const apr = 2e-9 * 31_536_000;
+    expect(deposit.rates).toEqual(expect.arrayContaining([{ location: `euler:${ES}`, token: '*', side: 'borrow', apr }]));
+    expect(deposit.rates.find(x => x.side === 'supply')!.apr).toBeCloseTo(apr * 0.75 * 0.9);
+    const loan = await interpretTransaction(tx([
+      raw('Borrow(address,uint256)', [SUB], EU, [9_251_840_000n]),
+      log('Transfer', { from: ZERO, to: SUB } as never, DEBT, { types: [{ type: 'uint256' }], values: [9_251_840_000n] }),
+      log('Transfer', { from: EU, to: W } as never, USDT0, { types: [{ type: 'uint256' }], values: [9_251_840_000n] }),
+    ]), c());
+    expect(loan.category).toBe('Position');
+    expect(loan.deltas.get(holdingKey('plasma', `euler:${SUB}`, USDT0))).toBeCloseTo(-9_251.84);
+    expect(loan.deltas.get(holdingKey('plasma', 'wallet', USDT0))).toBeCloseTo(9_251.84);
+    const move = await interpretTransaction(tx([log('Transfer', { from: SUB, to: W } as never, ES, { types: [{ type: 'uint256' }], values: [11_000n * E18] })]), c());
+    expect(move.category).toBe('Position');
+    expect(move.deltas.get(holdingKey('plasma', `euler:${SUB}`, SUSDAI))).toBeCloseTo(-11_110);
+    expect(move.deltas.get(holdingKey('plasma', `euler:${W}`, SUSDAI))).toBeCloseTo(11_110);
+    expect(move.deltas.has(holdingKey('plasma', 'wallet', ES))).toBe(false);
   });
   it('moves Uniswap v4 liquidity into the NFT position, and leaves a swap through a pool alone', async () => {
     const PM = '0x000000000004444c5dc75cb358380d2e3de08a90', POSM = '0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e', USDT = '0xdac17f958d2ee523a2206206994597c13d831ec7';

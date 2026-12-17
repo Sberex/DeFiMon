@@ -69,7 +69,7 @@ register('Chainlink CCIP', 'Bridge', 'route', [
   ['ethereum', '0x80226fc0ee2b096224eeac085bb9a8cba1146f7d'],
   ['arbitrum', '0x141fa059441e0ca23ce184b6a78bafd2a517dde8'],
 ]);
-register('Euler', 'Lending', 'overview', [
+register('Euler', 'Lending', 'rebuilt', [
   // EVK vault, esUSDai-1 or eUSDT0-4
   ['plasma', '0x767d33217e7d2670695ffe2a104548b780f4f5d8'],
   ['plasma', '0x141a6f77ca186861bfb323b07012e80ef4e09041'],
