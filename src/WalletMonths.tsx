@@ -256,7 +256,7 @@ function ProtocolsUsed({ report }: { report: WalletMonthsReport }) {
 function TxRow({ r }: { r: LedgerFileRow }) {
   return <tr><td>{r.time.slice(0, 16).replace('T', ' ')}</td><td>{chain(r.network)}</td><td><span className={`months-type ${typeTone(r.category)}`}>{r.category}</span></td><td className="numeric">{money(r.valueUsd, true)}</td><td>{r.description ?? r.changes}{!r.description && r.notes && <small className="months-sub">{r.notes}</small>}{r.events && r.events.length > 0 && <details className="months-sub"><summary>{r.events.length} events{r.method ? ` · method ${r.method}` : ''}</summary><ul>{r.events.map(e => <li key={e}>{e}</li>)}</ul></details>}<small className="months-sub months-hash">{r.hash}</small></td></tr>;
 }
-type Recent = { since: string; checkedAt: string; rows: LedgerFileRow[]; failedNetworks: NetworkId[] };
+type Recent = { since: string; checkedAt: string; rows: LedgerFileRow[]; failedNetworks: NetworkId[]; failures?: { network: NetworkId; reason: string }[] };
 /**
  * Transactions made after the daily rebuild, read on chain when the wallet is opened here (GET /recent). They are
  * listed, valued at current prices, and join the month figures at the next daily rebuild.
@@ -280,7 +280,7 @@ function RecentTransactions({ report }: { report: WalletMonthsReport }) {
     {!state || state.address !== report.address ? <div className="loading" role="status"><span className="spinner" />Reading new transactions on {report.networks.map(chain).join(', ')}… this can take a minute or two.</div>
       : state.error ? <div><p className="error" role="alert">{state.error}</p><button type="button" className="secondary" onClick={() => setRetry(n => n + 1)}>Try again</button></div>
       : <>
-        {state.recent!.failedNetworks.length > 0 && <p className="error" role="alert">Could not read {state.recent!.failedNetworks.map(chain).join(', ')} right now; transactions there are not listed.</p>}
+        {state.recent!.failedNetworks.length > 0 && <p className="error" role="alert">Could not read {state.recent!.failedNetworks.map(chain).join(', ')} right now; transactions there are not listed.{(state.recent!.failures ?? []).map(f => <small key={f.network} className="months-sub">{chain(f.network)}: {f.reason}</small>)}</p>}
         <p className="history-footnote">{(rows.length - spam).toLocaleString('en-US')} new transaction{rows.length - spam === 1 ? '' : 's'}{spam ? ` and ${spam} spam` : ''}, read {new Date(state.recent!.checkedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} GMT. Values use current prices.{spam > 0 && <> <button type="button" className="link-button" aria-expanded={showSpam} onClick={() => setShowSpam(v => !v)}>{showSpam ? 'Hide spam' : 'Show spam'}</button></>}</p>
         {shown.length > 0 && <div className="table-scroll" role="region" aria-label="New transactions table" tabIndex={0}><table className="months-tx">
           <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Network</th><th scope="col">Type</th><th scope="col" className="numeric">Value</th><th scope="col">What changed</th></tr></thead>
