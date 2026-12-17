@@ -1,5 +1,5 @@
 name: Rebuild wallet history from transactions
-# History → Months: for every wallet with the history box checked, read its transactions since the 1st of the month
+# History: for every wallet with "Rebuild history daily" checked, run a fresh wallet check, read its transactions since the 1st of the month
 # three months back, rebuild positions and Net value at each month start, and save "<wallet>-months.json" and
 # "<wallet>-ledger.json" to the Google Drive folder "DeFiMon wallet history months" (scripts/rebuild-wallet-history.ts).
 on:
@@ -48,6 +48,8 @@ jobs:
         run: npm run rebuild:wallet-history -- --publish --cache .tx-cache ${WALLET:+--wallet "$WALLET"}
         env:
           WALLET: ${{ inputs.wallet }}
+          # The fresh wallet check each rebuild starts from (preferred server first).
+          WALLET_HISTORY_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api-2.onrender.com,https://defimon-api.onrender.com' }}
           # Owner's Alchemy key (one key, every network): lists wallet transactions on Base and Arbitrum.
           BASE_ALCHEMY_URL: ${{ secrets.BASE_ALCHEMY_URL }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}

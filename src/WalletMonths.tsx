@@ -25,7 +25,7 @@ const rowLabel = (m: MonthRow, columns: string[]) => m.partial ? `1–${new Date
 
 type Load = { address: string; report: WalletMonthsReport | null } | { address: string; error: string };
 
-export function WalletMonths({ address }: { address: string }) {
+export function WalletMonths({ address, enabled = true }: { address: string; enabled?: boolean }) {
   const [load, setLoad] = useState<Load | null>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -39,7 +39,7 @@ export function WalletMonths({ address }: { address: string }) {
   }, [address, retry]);
   if (!load || load.address !== address) return <div className="loading" role="status"><span className="spinner" />Loading the rebuilt months…</div>;
   if ('error' in load) return <><p className="error" role="alert">{load.error}</p><button type="button" className="secondary" onClick={() => setRetry(n => n + 1)}>Try again</button></>;
-  if (!load.report) return <p className="notice">This wallet has not been rebuilt from its transactions yet. Wallets with “Save wallet history” turned on are rebuilt once a day (about 03:15 Kyiv time); the first months appear after the next run.</p>;
+  if (!load.report) return <p className="notice">{enabled ? 'This wallet has not been rebuilt from its transactions yet. The first rebuild runs at the next daily run (about 03:17 Kyiv time); the months appear here after it.' : 'This wallet has not been rebuilt from its transactions yet. Check “Rebuild this wallet’s history every day” above, and the months appear here after the next daily run (about 03:17 Kyiv time).'}</p>;
   return <MonthsReport report={load.report} />;
 }
 
@@ -55,7 +55,7 @@ export function MonthsReport({ report }: { report: WalletMonthsReport }) {
     <section className="months-coverage" aria-label="Coverage">
       <div><strong>Networks rebuilt</strong> {report.networks.map(n => `${chain(n)} · ${(tx.byNetwork[n] ?? 0).toLocaleString('en-US')} tx`).join(' · ')}</div>
       {report.coverage.notRebuilt.length > 0 && <div><strong>Not rebuilt yet</strong> {report.coverage.notRebuilt.map(p => `${p.label} (${chain(p.network)})`).join(' · ')}</div>}
-      <p>{tx.spamRemoved} spam transaction{tx.spamRemoved === 1 ? '' : 's'} removed · {report.bridges.pairs} bridge trip{report.bridges.pairs === 1 ? '' : 's'} between your own networks counted as internal moves · largest unexplained amount in a month: {money(largestUnexplained)} · started from the check saved {dayText(report.anchor.savedAt)}</p>
+      <p>{tx.spamRemoved} spam transaction{tx.spamRemoved === 1 ? '' : 's'} removed · {report.bridges.pairs} bridge trip{report.bridges.pairs === 1 ? '' : 's'} between your own networks counted as internal moves · largest unexplained amount in a month: {money(largestUnexplained)} · started from the wallet check of {dayText(report.anchor.savedAt)}</p>
     </section>
     <div className="summary-grid institutional-kpis history-kpis">
       <KpiCard label="Net value now" value={money(total.end)} primary><small className={tone(total.end - total.start)}>{money(total.end - total.start, true)} since {dayText(columns[0])}</small><small>from {money(total.start)} on {dayText(columns[0])}</small></KpiCard>
@@ -77,9 +77,10 @@ export function MonthsReport({ report }: { report: WalletMonthsReport }) {
     <PositionRates report={report} />
     <ByNetwork report={report} />
     <Holdings report={report} />
+    <RecentTransactions report={report} />
     <Transactions report={report} />
     <details className="notice months-method"><summary>How this is built</summary>
-      <p>The rebuild starts from the latest saved check of this wallet and undoes every transaction, newest first, using the events each transaction left on chain. Between transactions, deposits and debts grow at the rate recorded on chain at that time. Savings tokens such as sUSDai and wstETH are valued by their on-chain exchange rate; their growth counts as yield, the rest of their price change as market. Bridges between your own networks are paired and count as internal moves. The native balance is checked on chain at every month start.</p>
+      <p>The rebuild starts from a fresh check of this wallet made by the daily run and undoes every transaction, newest first, using the events each transaction left on chain. Between transactions, deposits and debts grow at the rate recorded on chain at that time. Savings tokens such as sUSDai and wstETH are valued by their on-chain exchange rate; their growth counts as yield, the rest of their price change as market. Bridges between your own networks are paired and count as internal moves. The native balance is checked on chain at every month start.</p>
       {report.coverage.priceGaps.length > 0 && <p>Prices filled from coarser data: {report.coverage.priceGaps.map(g => `${g.token} ${dayText(g.from)}–${dayText(g.to)} (${g.filledWith})`).join('; ')}.</p>}
       {report.coverage.unpricedTokens.length > 0 && <p>Tokens without a price at some time (left out of Net value, never counted as $0): {report.coverage.unpricedTokens.length}.</p>}
       {report.coverage.notes.map(n => <p key={n}>{n}</p>)}
@@ -216,6 +217,42 @@ function typeTone(category: string): string {
   if (category === 'Spam') return 'spam';
   return 'muted';
 }
+function TxRow({ r }: { r: LedgerFileRow }) {
+  return <tr><td>{r.time.slice(0, 16).replace('T', ' ')}</td><td>{chain(r.network)}</td><td><span className={`months-type ${typeTone(r.category)}`}>{r.category}</span></td><td className="numeric">{money(r.valueUsd, true)}</td><td>{r.description ?? r.changes}{!r.description && r.notes && <small className="months-sub">{r.notes}</small>}{r.events && r.events.length > 0 && <details className="months-sub"><summary>{r.events.length} events{r.method ? ` · method ${r.method}` : ''}</summary><ul>{r.events.map(e => <li key={e}>{e}</li>)}</ul></details>}<small className="months-sub months-hash">{r.hash}</small></td></tr>;
+}
+type Recent = { since: string; checkedAt: string; rows: LedgerFileRow[]; failedNetworks: NetworkId[] };
+/**
+ * Transactions made after the daily rebuild, read on chain when the wallet is opened here (GET /recent). They are
+ * listed, valued at current prices, and join the month figures at the next daily rebuild.
+ */
+function RecentTransactions({ report }: { report: WalletMonthsReport }) {
+  const [state, setState] = useState<{ address: string; recent?: Recent; error?: string } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [showSpam, setShowSpam] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setState(null);
+    fetch(apiUrl(`/api/wallet-history/${report.address}/recent`), { signal: controller.signal, cache: 'no-store' })
+      .then(async r => { const body = await r.json().catch(() => null); if (!r.ok || !Array.isArray(body?.rows)) throw new Error(body?.error || 'New transactions could not be read right now.'); setState({ address: report.address, recent: body as Recent }); })
+      .catch(e => { if (!controller.signal.aborted) setState({ address: report.address, error: e instanceof Error ? e.message : 'New transactions could not be read right now.' }); });
+    return () => controller.abort();
+  }, [report.address, retry]);
+  const since = new Date(report.to).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kiev' });
+  const rows = state?.recent?.rows ?? [], spam = rows.filter(r => r.category === 'Spam').length, shown = rows.filter(r => showSpam || r.category !== 'Spam');
+  return <section className="history-log" aria-label="Since the last daily rebuild">
+    <div className="section-label"><h2>Since the last daily rebuild</h2><span>after {since} Kyiv time · not yet in the month figures</span></div>
+    {!state || state.address !== report.address ? <div className="loading" role="status"><span className="spinner" />Reading new transactions on {report.networks.map(chain).join(', ')}… this can take a minute or two.</div>
+      : state.error ? <div><p className="error" role="alert">{state.error}</p><button type="button" className="secondary" onClick={() => setRetry(n => n + 1)}>Try again</button></div>
+      : <>
+        {state.recent!.failedNetworks.length > 0 && <p className="error" role="alert">Could not read {state.recent!.failedNetworks.map(chain).join(', ')} right now; transactions there are not listed.</p>}
+        <p className="history-footnote">{(rows.length - spam).toLocaleString('en-US')} new transaction{rows.length - spam === 1 ? '' : 's'}{spam ? ` and ${spam} spam` : ''}, read {new Date(state.recent!.checkedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kiev' })} Kyiv time. Values use current prices.{spam > 0 && <> <button type="button" className="link-button" aria-expanded={showSpam} onClick={() => setShowSpam(v => !v)}>{showSpam ? 'Hide spam' : 'Show spam'}</button></>}</p>
+        {shown.length > 0 && <div className="table-scroll" role="region" aria-label="New transactions table" tabIndex={0}><table className="months-tx">
+          <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Network</th><th scope="col">Type</th><th scope="col" className="numeric">Value</th><th scope="col">What changed</th></tr></thead>
+          <tbody>{shown.map(r => <TxRow key={`${r.network}:${r.hash}`} r={r} />)}</tbody>
+        </table></div>}
+      </>}
+  </section>;
+}
 function Transactions({ report }: { report: WalletMonthsReport }) {
   const [rows, setRows] = useState<LedgerFileRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -243,7 +280,7 @@ function Transactions({ report }: { report: WalletMonthsReport }) {
       </div>
       <div className="table-scroll" role="region" aria-label="Transactions table" tabIndex={0}><table className="months-tx">
         <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Network</th><th scope="col">Type</th><th scope="col" className="numeric">Value</th><th scope="col">What changed</th></tr></thead>
-        <tbody>{filtered.slice(0, limit).map(r => <tr key={`${r.network}:${r.hash}`}><td>{r.time.slice(0, 16).replace('T', ' ')}</td><td>{chain(r.network)}</td><td><span className={`months-type ${typeTone(r.category)}`}>{r.category}</span></td><td className="numeric">{money(r.valueUsd, true)}</td><td>{r.description ?? r.changes}{!r.description && r.notes && <small className="months-sub">{r.notes}</small>}{r.events && r.events.length > 0 && <details className="months-sub"><summary>{r.events.length} events{r.method ? ` · method ${r.method}` : ''}</summary><ul>{r.events.map(e => <li key={e}>{e}</li>)}</ul></details>}<small className="months-sub months-hash">{r.hash}</small></td></tr>)}</tbody>
+        <tbody>{filtered.slice(0, limit).map(r => <TxRow key={`${r.network}:${r.hash}`} r={r} />)}</tbody>
       </table></div>
       {filtered.length > limit && <button type="button" className="secondary" onClick={() => setLimit(l => l + 200)}>Show more</button>}
     </>}

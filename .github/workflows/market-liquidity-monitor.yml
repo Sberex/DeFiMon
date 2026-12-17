@@ -33,13 +33,9 @@ on:
       - 'server/alert-run.ts'
       - 'scripts/deliver-telegram.ts'
       - 'server/telegram-alert*.ts'
-      - 'scripts/save-wallet-history.ts'
       - 'server/wallet-snapshot-store.ts'
       - 'src/history-schedule.ts'
       - 'server/google-drive.ts'
-      - 'scripts/move-wallet-history-to-drive.ts'
-      - 'scripts/summarize-wallet-history.ts'
-      - 'scripts/compact-wallet-history.ts'
       - 'scripts/sync-data-files.ts'
       - 'server/data-files.ts'
 permissions:
@@ -139,44 +135,3 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_SEND_TEST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.telegram_test == 'true' }}
-      - name: Save scheduled wallet history snapshots
-        # Wallets with "Save wallet history every N hours" checked in Alerts: one full check per due full-hour slot.
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: npm run save:wallet-history -- --publish
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          WALLET_HISTORY_BRANCH: main
-          WALLET_HISTORY_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api-2.onrender.com,https://defimon-api.onrender.com' }}
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-      - name: Move wallet history files from GitHub to Google Drive
-        # Files land on GitHub only when Drive is not configured or failed; this moves them to the Drive folder.
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: npm run move:wallet-history -- --publish
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          WALLET_HISTORY_BRANCH: main
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-      - name: Trim older wallet history files in Google Drive
-        # Rewrites snapshots saved before the trimmed format as compact JSON (150 per run); marked files are skipped.
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: npm run compact:wallet-history -- --drive --publish
-        env:
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-      - name: Update History summaries
-        # One small summary point per saved snapshot for the History page (fills in older snapshots too, 150 per run).
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: npm run summarize:wallet-history -- --publish
-        env:
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}

@@ -8,17 +8,38 @@ import { driveScanStore, fileScanStore } from '../server/tx-history/scan-state.j
 import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName } from '../src/wallet-months.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
 import { isSnapshotFileFor } from '../src/history-summary.js';
+import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
 import type { MerklRewards, NetworkId, Portfolio } from '../src/types.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
  * Rebuilds wallet history from transactions (History → Months). For every wallet with the history box checked
- * (analysis/wallet-history.json historySchedule.enabled), or the one given with --wallet, it starts from the newest
- * saved snapshot in Google Drive (or --anchor <file>), reads every transaction since the 1st of the month three months
+ * (analysis/wallet-history.json historySchedule.enabled), or the one given with --wallet, it first runs a fresh full
+ * wallet check through the public DeFiMon API (all networks + Merkl rewards, as pressing Check wallet) and starts from
+ * it (or from --anchor <file>; if the check fails, from the newest snapshot saved before snapshots were retired), reads
+ * every transaction since the 1st of the month three months
  * back, and writes "<wallet>-months.json" and "<wallet>-ledger.json" to the Drive folder "DeFiMon wallet history months"
  * (with --publish) or to --out. Scanned logs are kept as "<wallet>-scan-<network>.json" in the same Drive folder (with
  * --publish) or in --cache, up to each network's finalized block, so the next run scans only newer blocks.
  * Usage: npm run rebuild:wallet-history -- [--wallet 0x…] [--anchor snapshot.json] [--networks ethereum,plasma] [--out dir] [--cache dir] [--publish]
  */
+type Anchor = { savedAt: string; portfolio: Portfolio; rewards?: MerklRewards | null };
+let apiBase: Promise<URL> | null = null;
+/** A full wallet check (all networks) and its Merkl rewards from the public API, the same as Check wallet; null on failure. */
+async function freshCheck(address: string): Promise<Anchor | null> {
+  try {
+    apiBase ??= pickApiOrigin(process.env.WALLET_HISTORY_API_BASE_URL, DEFAULT_API_ORIGINS);
+    const base = await apiBase;
+    const [p, r] = await Promise.all([
+      fetch(new URL(`/api/portfolio/${address}?chain=all`, base), { signal: AbortSignal.timeout(300_000), cache: 'no-store' }),
+      fetch(new URL(`/api/rewards/${address}`, base), { signal: AbortSignal.timeout(90_000), cache: 'no-store' }).catch(() => null),
+    ]);
+    if (!p.ok) return null;
+    const portfolio = await p.json() as Portfolio;
+    if (portfolio.address?.toLowerCase() !== address || !Array.isArray(portfolio.protocols)) return null;
+    const rewards = r?.ok ? await r.json() as MerklRewards : null;
+    return { savedAt: portfolio.updatedAt ?? new Date().toISOString(), portfolio, rewards: rewards && rewards.address?.toLowerCase() === address ? rewards : null };
+  } catch { return null; }
+}
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 async function main() {
   const publish = process.argv.includes('--publish'), out = arg('out'), cache = arg('cache');
@@ -31,14 +52,17 @@ async function main() {
   let failed = 0;
   for (const address of wallets) {
     try {
-      let snapshot: { savedAt: string; portfolio: Portfolio; rewards?: MerklRewards | null }, file: string | null = null;
+      let snapshot: Anchor | null, file: string | null = null;
       if (arg('anchor')) { const raw = JSON.parse(await readFile(arg('anchor')!, 'utf8')); snapshot = raw.portfolio ? raw : { savedAt: raw.updatedAt, portfolio: raw }; file = arg('anchor')!; }
+      else if ((snapshot = await freshCheck(address))) file = 'fresh wallet check';
       else {
+        console.warn(`${address}: the fresh wallet check failed; starting from the newest saved snapshot`);
         if (!drive) throw new Error('Google Drive secrets are not configured, and no --anchor file was given.');
         const files = (await drive.listContaining(address)).filter(f => isSnapshotFileFor(address, f.name)).sort((a, b) => b.name.localeCompare(a.name));
         if (!files[0]) throw new Error('no saved snapshot to start from');
-        snapshot = JSON.parse(await drive.download(files[0].id)); file = `google-drive:${files[0].name}`;
+        snapshot = JSON.parse(await drive.download(files[0].id)) as Anchor; file = `google-drive:${files[0].name}`;
       }
+      if (!snapshot) throw new Error('no wallet state to start from');
       const anchorTime = Math.floor(Date.parse(snapshot.portfolio.updatedAt ?? snapshot.savedAt) / 1000);
       const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : defaultFrom(anchorTime);
       console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);

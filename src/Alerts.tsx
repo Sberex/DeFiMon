@@ -1,5 +1,4 @@
 import { LiquidityMonitorStatus } from './LiquidityMonitorStatus';
-import { HistoryScheduleControl } from './HistoryScheduleControl';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiUrl } from './api';
 import { alertPositions, alertScopeKey, defaultAlertRules, parsePositionAlertInput, retainedAlertPositions, type AlertRules, type PositionAlerts } from './alert-rules';
@@ -53,7 +52,7 @@ export function Alerts({ portfolio, sourcePortfolio, savedWallet, persistence, s
   const savedAlerts = savedWallet?.address.toLowerCase() === portfolio?.address.toLowerCase() ? savedWallet?.alerts : [];
   const retained = portfolio ? retainedAlertPositions(sourcePortfolio ?? portfolio, savedAlerts) : [];
   const historySchedule = savedWallet?.address.toLowerCase() === portfolio?.address.toLowerCase() ? savedWallet?.historySchedule : undefined;
-  return <section aria-label="Alerts"><HistoryScheduleControl address={portfolio && !demo ? portfolio.address : null} schedule={historySchedule} available={!!portfolio && !demo && !loading} onSaved={onSaved} /><div className="section-label"><h2>Alerts</h2><span>Position preferences</span></div><p className="recommendations-intro">Save alert conditions for active lending and deposit positions. Closed positions with enabled alerts remain below with zero balances until you disable and save their alerts. Supply APR includes intrinsic yield. Alerts are checked automatically about every 5 minutes; checks may be delayed or skipped. Triggered alerts are delivered to the configured Telegram chat when delivery is enabled. Withdrawal alerts detect a decrease in available liquidity between checks; borrowing can also cause this decrease.</p>
+  return <section aria-label="Alerts"><div className="section-label"><h2>Alerts</h2><span>Position preferences</span></div><p className="recommendations-intro">Save alert conditions for active lending and deposit positions. Closed positions with enabled alerts remain below with zero balances until you disable and save their alerts. Supply APR includes intrinsic yield. Alerts are checked automatically about every 5 minutes; checks may be delayed or skipped. Triggered alerts are delivered to the configured Telegram chat when delivery is enabled. Withdrawal alerts detect a decrease in available liquidity between checks; borrowing can also cause this decrease.</p>
     {loading ? <p role="status">Checking wallet positions…</p> : !portfolio ? <p className="recommendations-empty">Check a wallet address to configure position alerts.</p> : <>
       {!demo && savedWallet && <><LiquidityMonitorStatus wallet={savedWallet} /><LiquidityMonitorStatus wallet={savedWallet} kind="utilization" /></>}
       {demo && <p className="notice">Example positions are shown for illustration. Check a wallet address to save alerts.</p>}

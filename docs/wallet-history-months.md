@@ -2,23 +2,26 @@
 
 History's **Months** view shows, for each calendar month, how a wallet's Net value moved: money in and out, market
 moves, income (interest, savings-token yield, rewards, swaps, gas and bridge costs) and what is left unexplained. It is
-not built from snapshots but from the wallet's own transactions, replayed backward from the latest saved check.
+not built from snapshots but from the wallet's own transactions, replayed backward from a fresh wallet check made by
+the daily run. Wallet snapshots are retired (owner decision, 17 Dec 2026): none are saved any more.
 
-Code: `server/tx-history/` (engine), `scripts/rebuild-wallet-history.ts` (job), `src/wallet-months.ts` (report
+Code: `server/tx-history/` (engine; `recent.ts` reads transactions after the daily rebuild), `scripts/rebuild-wallet-history.ts` (job), `src/wallet-months.ts` (report
 format), `server/wallet-months-store.ts` and `GET /api/wallet-history/:address/months` / `.../ledger` (API).
 
 ## Which wallets, how far back
 
-- Only wallets with the **history box** checked (`historySchedule.enabled` in `wallet-history.json`; owner decision,
-  16 Dec 2026).
-- From the **1st of the month three months back** (on 16 Dec: from 1 Sep) to the time of the latest saved snapshot.
+- Only wallets with **Rebuild this wallet's history every day** checked at the top of History
+  (`historySchedule.enabled` in `wallet-history.json`; owner decisions 16 and 17 Dec 2026).
+- From the **1st of the month three months back** (on 16 Dec: from 1 Sep) to the time of the daily run's wallet check.
 - Networks: Ethereum, Plasma, Arbitrum, and Base when the owner's Alchemy key is set (GitHub secret `BASE_ALCHEMY_URL`,
   or `ALCHEMY_API_KEY`). Networks DeFiMon does not check (Optimism) are not rebuilt; their value is not in the figures,
   and the report says so.
 
 ## How it works
 
-1. **Anchor.** The newest snapshot in the Drive folder "DeFiMon wallet history" gives exact balances today: every
+1. **Anchor.** A fresh full wallet check through the public API (`/api/portfolio/<wallet>?chain=all` and
+   `/api/rewards/<wallet>`, the same as Check wallet; `WALLET_HISTORY_API_BASE_URL`, preferred server first) gives
+   exact balances now; if it fails, the newest snapshot saved before snapshots were retired is used. It covers every
    lending position (Aave v3/v4, Compound v3, Morpho, Lido Lend, Fluid), wallet tokens, and vault deposits (as
    shares). Positions the engine cannot replay yet are listed as *not rebuilt*.
 2. **Transactions.** Every log with the wallet in an indexed topic (`eth_getLogs`, windows that shrink when a provider
@@ -127,7 +130,16 @@ paid + savings yield).
 ## Known limits
 
 - wstETH is valued with Lido's `stEthPerToken` on Ethereum on every network.
-- Merkl reward APR per position comes from the campaigns saved with the latest snapshot, so it is shown for the latest
+- Merkl reward APR per position comes from the campaigns in the daily run's wallet check, so it is shown for the latest
   month only (earlier months show “—”; rewards claimed then still count under Rewards).
 - Positions in protocols the engine does not replay (Spark, Euler, Pendle markets, Uniswap v2 liquidity) are listed
   as not rebuilt.
+
+## Transactions after the daily rebuild
+
+`GET /api/wallet-history/:address/recent` (called when History opens) reads the blocks after the report's `to` time on
+each rebuilt network: the same log scan or Alchemy transfer listing, receipts, spam check and interpretation as the
+rebuild, with each transaction's decoded events and description. Values use current DefiLlama prices. A network that
+cannot be read is returned in `failedNetworks` (the page says so) rather than as having no transactions. One read runs
+at a time on the server (others get 429 with Retry-After) and each wallet's result is kept 10 minutes. These rows are
+not added to the months: the next daily rebuild includes them.
