@@ -9,6 +9,9 @@ import { matchBridges } from '../server/tx-history/bridges.js';
 import type { ChainReads } from '../server/tx-history/chain-reads.js';
 import { defaultFrom, monthStarts } from '../server/tx-history/engine.js';
 import { interpretTransaction } from '../server/tx-history/interpret.js';
+import { anchorFromPortfolio } from '../server/tx-history/anchor.js';
+import { describe as describeTx } from '../server/tx-history/tx-detail.js';
+import { keccak256, toHex } from 'viem';
 import type { PriceBook } from '../server/tx-history/prices.js';
 import { rebuildNetwork, type LedgerRow } from '../server/tx-history/rebuild.js';
 import { holdingKey, type ChainTx, type InterpretedTx, type Location } from '../server/tx-history/types.js';
@@ -46,6 +49,50 @@ describe('transaction history engine', () => {
     expect(e.category).toBe('Position');
     expect(e.deltas.get(holdingKey('ethereum', `redeem:${SUSDAI}`, SUSDAI))).toBe(26_358);
     expect(e.deltas.get(holdingKey('ethereum', 'wallet', SUSDAI))).toBe(-26_358);
+  });
+  it('moves Uniswap v4 liquidity into the NFT position, and leaves a swap through a pool alone', async () => {
+    const PM = '0x000000000004444c5dc75cb358380d2e3de08a90', POSM = '0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e', USDT = '0xdac17f958d2ee523a2206206994597c13d831ec7';
+    const modify = { address: PM, topics: ['0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec', pad('0x01'), pad(POSM as `0x${string}`)], data: encodeAbiParameters([{ type: 'int24' }, { type: 'int24' }, { type: 'int256' }, { type: 'bytes32' }], [10, 11, -5n, pad('0x81c2f', { size: 32 })]), logIndex: '0x0', transactionHash: '0xaa', blockNumber: '0x1' };
+    const usdc = log('Transfer', { from: PM, to: W } as never, USDC, { types: [{ type: 'uint256' }], values: [405_095_000_000n] });
+    const usdt = log('Transfer', { from: PM, to: W } as never, USDT, { types: [{ type: 'uint256' }], values: [5_000_000n] });
+    const c = { ...ctx(), reads: { ...reads, token: async (a: string) => ({ address: a, symbol: 'X', decimals: 6 }) } as unknown as ChainReads };
+    const e = await interpretTransaction(tx([modify, usdc, usdt]), c);
+    expect(e.category).toBe('Position');
+    expect(e.deltas.get(holdingKey('ethereum', 'univ4:531503', USDC))).toBe(-405_095);
+    expect(e.deltas.get(holdingKey('ethereum', 'univ4:531503', USDT))).toBe(-5);
+    expect(c.locations.get('univ4:531503')?.kind).toBe('lp');
+    const swap = { ...modify, topics: ['0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f', pad('0x01'), pad(W as `0x${string}`)] };
+    const s2 = await interpretTransaction(tx([modify, swap, usdc]), { ...c, locations: new Map() });
+    expect([...s2.deltas.keys()].some(k => k.includes('univ4:'))).toBe(false);
+  });
+  it('reads Uniswap v3 liquidity by tokenId and books a reward claim as Reward', async () => {
+    const NPM = '0xc36442b4a4522e871399cd717abdd847ab11fe88', POOL3 = '0x34cfc4f67b5c2a8d8e6c4f1f1d6e3e1b1d8a0a11', STUSDS = '0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9';
+    const decrease = { address: NPM, topics: ['0x26f6a048ee9138f2c0ce266f322cb99228e8d619ae2bff30c67f8dcf9d2377b4', pad('0x158748')], data: encodeAbiParameters([{ type: 'uint128' }, { type: 'uint256' }, { type: 'uint256' }], [1n, 1n, 1n]), logIndex: '0x0', transactionHash: '0xaa', blockNumber: '0x1' };
+    const got = log('Transfer', { from: POOL3, to: W } as never, STUSDS, { types: [{ type: 'uint256' }], values: [51_385n * 10n ** 18n] });
+    const e = await interpretTransaction(tx([decrease, got]), ctx());
+    expect(e.category).toBe('Position');
+    expect(e.deltas.get(holdingKey("ethereum", `univ3:${0x158748}`, STUSDS))).toBeCloseTo(-51_385, 6);
+    const SPK = '0xc20059e0317de91738d13af027dfc4a50781b066', DIST = '0xe9eae48ed66c63fd4d12e315bc7d31aacd89a909';
+    const claimed = { address: DIST, topics: [keccak256(toHex('Claimed(uint256,address,address,uint256)')), pad('0x04'), pad(W as `0x${string}`), pad(SPK as `0x${string}`)], data: encodeAbiParameters([{ type: 'uint256' }], [10n ** 18n]), logIndex: '0x1', transactionHash: '0xaa', blockNumber: '0x1' };
+    const paid = log('Transfer', { from: DIST, to: W } as never, SPK, { types: [{ type: 'uint256' }], values: [10n ** 18n] });
+    expect((await interpretTransaction(tx([paid, claimed]), ctx())).category).toBe('Reward');
+  });
+  it('describes a transaction in one sentence without the gas', () => {
+    expect(describeTx('Swap', [{ label: 'Wallet', symbol: 'USD3', amount: -352_689, wallet: true }, { label: 'Wallet', symbol: 'YT-USD3', amount: 208_491, wallet: true }, { label: 'Morpho USD3', symbol: 'USDC', amount: -1000, wallet: false }], ['Note.']))
+      .toBe('Swap; paid 352,689 USD3; received 208,491 YT-USD3; Morpho USD3: −1,000 USDC. Note.');
+  });
+  it('anchors Uniswap v4 liquidity with its fees, and does not flag a position the wallet holds as a token', async () => {
+    const STUSDS = '0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9';
+    const portfolio = {
+      protocols: [{ id: 'sky', name: 'Sky', chain: 'Ethereum', positions: [{ id: `sky-${STUSDS}`, label: 'Sky Staking USDS · stUSDS', marketAddress: STUSDS, suppliedUsd: 347_000, debtUsd: 0, assets: [{ address: '0xdc035d45d973e3ec169d2276ddab16f1e407384f', symbol: 'USDS', supplied: 347_000, borrowed: 0 }] }] }],
+      wallets: [{ chain: 'Ethereum', tokens: [{ address: STUSDS, symbol: 'stUSDS', balance: 312_550 }] }],
+      uniswap: [{ network: 'ethereum', version: 4, positions: [{ tokenId: '531511', tokens: [{ address: STUSDS, symbol: 'stUSDS', balance: 0, fees: 0.0165 }, { address: USDC, symbol: 'USDC', balance: 9.8, fees: 0.1055 }] }] }],
+    } as never;
+    const a = await anchorFromPortfolio(portfolio, ['ethereum'], () => reads);
+    expect(a.notRebuilt).toEqual([]);
+    expect(a.holdings.get(holdingKey('ethereum', 'univ4:531511', USDC))).toBeCloseTo(9.9055, 6);
+    expect(a.holdings.get(holdingKey('ethereum', 'univ4:531511', STUSDS))).toBeCloseTo(0.0165, 6);
+    expect(a.locations.get('univ4:531511')?.kind).toBe('lp');
   });
   it('rebuilds backward: interest from the logged rate, yield from the exchange rate, and the month adds up', () => {
     const t0 = Date.UTC(2026, 8, 1) / 1000, anchor = Date.UTC(2026, 9, 1) / 1000, tBorrow = Date.UTC(2026, 8, 10) / 1000;

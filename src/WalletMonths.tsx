@@ -143,9 +143,9 @@ function PositionRates({ report }: { report: WalletMonthsReport }) {
         <tr className="months-group"><th scope="rowgroup" colSpan={9}>{monthName(month, true)}</th></tr>
         {rows.map(r => {
           const sup = r.assets.filter(a => a.side === 'supply' && a.usd >= 1), bor = r.assets.filter(a => a.side === 'borrow' && a.usd >= 1);
-          const smart = r.kind === 'smart-vault';
+          const smart = r.kind === 'smart-vault' || r.kind === 'lp';
           return <tr key={r.location}>
-            <th scope="row">{r.label}<small className="months-sub">{chain(r.network)}{smart ? ' · smart (DEX) vault' : ''}</small></th>
+            <th scope="row">{r.label}<small className="months-sub">{chain(r.network)}{r.kind === 'smart-vault' ? ' · smart (DEX) vault' : r.kind === 'lp' ? ' · liquidity position' : ''}</small></th>
             <td className="numeric">{money(r.suppliedUsd)}<small className="months-sub">{smart ? sup.map(a => a.symbol).join(' + ') : sup.map(a => `${a.symbol} ${a.apr.toFixed(2)}%`).join(', ')}</small></td>
             {smart ? <td colSpan={7}>Earns trading fees and rewards, not a lending rate. Its return shows in the months above.</td> : <>
               <td className="numeric">{pctText(r.supplyApr, false)}</td><td className="numeric">{pctText(r.rewardsApr, false)}</td>
@@ -205,6 +205,17 @@ function Holdings({ report }: { report: WalletMonthsReport }) {
   </section>;
 }
 
+/** Colour of a transaction type label (as in the approved design): positions blue, swaps grey, rewards and money in
+ * green, internal moves (bridges between own networks) purple, money out red, spam amber, gas-only and failed muted. */
+function typeTone(category: string): string {
+  if (category === 'Position') return 'position';
+  if (category === 'Swap') return 'swap';
+  if (category === 'Reward' || category === 'Transfer in') return 'in';
+  if (category === 'Transfer out') return 'out';
+  if (category === 'Bridge' || category.startsWith('Internal move')) return 'internal';
+  if (category === 'Spam') return 'spam';
+  return 'muted';
+}
 function Transactions({ report }: { report: WalletMonthsReport }) {
   const [rows, setRows] = useState<LedgerFileRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -220,18 +231,19 @@ function Transactions({ report }: { report: WalletMonthsReport }) {
       .finally(() => setLoading(false));
   };
   const cats = Object.entries(report.transactions.byCategory).sort((a, b) => b[1] - a[1]);
-  const filtered = (rows ?? []).filter(r => (category === 'all' || r.category === category) && (network === 'all' || r.network === network));
+  // Spam transactions are kept in the ledger file with their reason, but listed only when chosen.
+  const filtered = (rows ?? []).filter(r => (category === 'all' ? r.category !== 'Spam' : r.category === category) && (network === 'all' || r.network === network));
   return <section className="history-log" aria-label="Transactions">
     <div className="section-label"><h2>Transactions</h2><span>{report.transactions.total.toLocaleString('en-US')} transactions · {cats.map(([c, n]) => `${c} ${n}`).join(' · ')}</span></div>
     {!rows ? <div>{error && <p className="error" role="alert">{error}</p>}<button type="button" className="secondary" disabled={loading} onClick={open}>{loading ? 'Loading transactions…' : 'Show transactions'}</button></div> : <>
       <div className="months-filters">
-        <label>Type <select value={category} onChange={e => { setCategory(e.target.value); setLimit(100); }}><option value="all">All</option>{cats.map(([c]) => <option key={c} value={c}>{c}</option>)}</select></label>
+        <label>Type <select value={category} onChange={e => { setCategory(e.target.value); setLimit(100); }}><option value="all">All</option>{cats.map(([c]) => <option key={c} value={c}>{c}</option>)}{report.transactions.spamRemoved > 0 && <option value="Spam">Spam ({report.transactions.spamRemoved})</option>}</select></label>
         <label>Network <select value={network} onChange={e => { setNetwork(e.target.value); setLimit(100); }}><option value="all">All</option>{report.networks.map(n => <option key={n} value={n}>{chain(n)}</option>)}</select></label>
         <span>{filtered.length.toLocaleString('en-US')} shown, newest first</span>
       </div>
-      <div className="table-scroll" role="region" aria-label="Transactions table" tabIndex={0}><table>
+      <div className="table-scroll" role="region" aria-label="Transactions table" tabIndex={0}><table className="months-tx">
         <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Network</th><th scope="col">Type</th><th scope="col" className="numeric">Value</th><th scope="col">What changed</th></tr></thead>
-        <tbody>{filtered.slice(0, limit).map(r => <tr key={`${r.network}:${r.hash}`}><td>{r.time.slice(0, 16).replace('T', ' ')}</td><td>{chain(r.network)}</td><td>{r.category}</td><td className="numeric">{money(r.valueUsd, true)}</td><td>{r.changes}{r.notes && <small className="months-sub">{r.notes}</small>}<small className="months-sub months-hash">{r.hash}</small></td></tr>)}</tbody>
+        <tbody>{filtered.slice(0, limit).map(r => <tr key={`${r.network}:${r.hash}`}><td>{r.time.slice(0, 16).replace('T', ' ')}</td><td>{chain(r.network)}</td><td><span className={`months-type ${typeTone(r.category)}`}>{r.category}</span></td><td className="numeric">{money(r.valueUsd, true)}</td><td>{r.description ?? r.changes}{!r.description && r.notes && <small className="months-sub">{r.notes}</small>}{r.events && r.events.length > 0 && <details className="months-sub"><summary>{r.events.length} events{r.method ? ` · method ${r.method}` : ''}</summary><ul>{r.events.map(e => <li key={e}>{e}</li>)}</ul></details>}<small className="months-sub months-hash">{r.hash}</small></td></tr>)}</tbody>
       </table></div>
       {filtered.length > limit && <button type="button" className="secondary" onClick={() => setLimit(l => l + 200)}>Show more</button>}
     </>}

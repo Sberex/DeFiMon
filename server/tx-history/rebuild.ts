@@ -133,7 +133,8 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       let diff = 0, priced = true;
       for (const token of tokens) { const k = holdingKey(net, location, token), p = price(token, b), d = (H.get(k) ?? 0) - (real.get(token) ?? 0); if (p === null) { if (Math.abs(d) > 1e-9) priced = false; } else diff += d * p; }
       if (!priced) continue;
-      month(b).smartVault += diff;
+      // Uniswap liquidity is mostly range orders here: what it did is a trade, so it counts with swaps.
+      if (location.startsWith('univ')) month(b).swaps += diff; else month(b).smartVault += diff;
       for (const k of keys) H.delete(k);
       for (const [token, amount] of real) H.set(holdingKey(net, location, token), amount);
     }

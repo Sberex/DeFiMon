@@ -1,5 +1,6 @@
 import type { NetworkId } from '../../src/types.js';
 import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type WalletMonthsReport } from '../../src/wallet-months.js';
+import { describe, type TxDetail } from './tx-detail.js';
 import type { BridgePair } from './bridges.js';
 import type { PriceBook } from './prices.js';
 import { monthOf, type LedgerRow, type RebuildResult } from './rebuild.js';
@@ -11,6 +12,10 @@ export interface ReportInput {
   results: RebuildResult[]; pairs: BridgePair[]; unmatched: LedgerRow[]; prices: PriceBook;
   locations: Map<string, Location>; symbol: (network: NetworkId, token: string) => string;
   notRebuilt: WalletMonthsReport['coverage']['notRebuilt']; rewardsApr?: Map<string, number>; spamRemoved: number; notes: string[];
+  /** Per `<network>:<hash>`: sender, contract, method, gas, decoded events (kept in the ledger file). */
+  details?: Map<string, TxDetail>;
+  /** Spam transactions, left out of the rebuild but listed in the ledger file with their reason. */
+  spamRows?: LedgerRow[];
 }
 /** Builds the Months report and the transaction ledger from the per-network rebuilds. */
 export function buildReport(input: ReportInput): { report: WalletMonthsReport; ledger: LedgerFileRow[] } {
@@ -82,16 +87,28 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   positionRates.sort((a, b) => a.month.localeCompare(b.month) || b.suppliedUsd - a.suppliedUsd);
   const allLedger = results.flatMap(r => r.ledger).filter(r => r.time >= input.from);
   const byCategory: Record<string, number> = {}, byNetwork: Record<string, number> = {};
-  const ledger: LedgerFileRow[] = allLedger.sort((a, b) => b.time - a.time).map(r => {
-    const role = legRole.get(r), category = role ? `Internal move (bridge ${role})` : r.category;
-    byCategory[category] = (byCategory[category] ?? 0) + 1; byNetwork[r.network] = (byNetwork[r.network] ?? 0) + 1;
-    return { time: iso(r.time), network: r.network, hash: r.hash, category, valueUsd: round(r.valueUsd), changes: r.changes.filter(c => Math.abs(c.amount) > 1e-9).map(c => `${c.location === 'wallet' ? 'Wallet' : input.locations.get(c.location)?.label ?? c.location}: ${input.symbol(r.network, c.token)} ${c.amount > 0 ? '+' : ''}${Number(c.amount.toPrecision(6))}`).join('; '), notes: r.notes.join('; ') };
+  const spamRows = (input.spamRows ?? []).filter(r => r.time >= input.from);
+  const ledger: LedgerFileRow[] = [...allLedger, ...spamRows].sort((a, b) => b.time - a.time).map(r => {
+    const role = legRole.get(r), category = role ? `Internal move (bridge ${role})` : r.category, d = input.details?.get(`${r.network}:${r.hash}`);
+    if (category !== 'Spam') { byCategory[category] = (byCategory[category] ?? 0) + 1; byNetwork[r.network] = (byNetwork[r.network] ?? 0) + 1; }
+    const label = (l: string) => l === 'wallet' ? 'Wallet' : input.locations.get(l)?.label ?? l;
+    const changes = r.changes.filter(c => Math.abs(c.amount) > 1e-9);
+    // The sentence leaves out the gas the wallet paid (it is in gasFee).
+    const said = changes.map(c => ({ label: label(c.location), symbol: input.symbol(r.network, c.token), wallet: c.location === 'wallet', amount: c.location === 'wallet' && c.token === 'native' && d ? c.amount + d.gasFee : c.amount })).filter(c => Math.abs(c.amount) > 1e-12);
+    return {
+      time: iso(r.time), network: r.network, hash: r.hash, category, valueUsd: round(r.valueUsd),
+      changes: changes.map(c => `${label(c.location)}: ${input.symbol(r.network, c.token)} ${c.amount > 0 ? '+' : ''}${Number(c.amount.toPrecision(6))}`).join('; '), notes: r.notes.join('; '),
+      description: describe(category, said, r.notes),
+      tokens: changes.map(c => ({ location: c.location, label: label(c.location), token: c.token, symbol: input.symbol(r.network, c.token), amount: c.amount })),
+      ...(r.bridgeGuid ? { bridgeGuid: r.bridgeGuid } : {}),
+      ...(d ? { block: d.block, from: d.from, to: d.to, method: d.method, gasFee: d.gasFee, status: d.status, events: d.events, counterparties: d.counterparties } : {}),
+    };
   });
   const byMethod: Record<string, number> = {}; for (const p of input.pairs) byMethod[p.how] = (byMethod[p.how] ?? 0) + 1;
   const report: WalletMonthsReport = {
     version: WALLET_MONTHS_VERSION, address: input.address.toLowerCase(), generatedAt: new Date().toISOString(), from: iso(input.from), to: iso(input.anchorTime),
     anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, months, holdings, positionRates,
-    transactions: { total: ledger.length, byCategory, spamRemoved: input.spamRemoved, byNetwork },
+    transactions: { total: ledger.filter(r => r.category !== 'Spam').length, byCategory, spamRemoved: input.spamRemoved, byNetwork },
     bridges: { pairs: input.pairs.length, byMethod, costUsd: round(input.pairs.reduce((s, p) => s + p.out.valueUsd + p.in.valueUsd, 0)), unmatched: input.unmatched.filter(r => r.time >= input.from).map(r => ({ network: r.network, hash: r.hash, time: iso(r.time), valueUsd: round(r.valueUsd) })) },
     coverage: {
       notRebuilt: input.notRebuilt, priceGaps: input.prices.gaps.map(g => ({ token: g.token, from: iso(g.from), to: iso(g.to), filledWith: g.filledWith })), rateSources: input.prices.rateSources,

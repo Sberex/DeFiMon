@@ -10,6 +10,9 @@ import { interpretTransaction } from './interpret.js';
 import { loadPrices } from './prices.js';
 import { alchemyWalletTransactions } from './alchemy.js';
 import { smartVaultAt } from './fluid-smart.js';
+import { uniswapV3At, uniswapV4At } from './uniswap-v4.js';
+import { txDetail, type TxDetail } from './tx-detail.js';
+import type { LedgerRow } from './rebuild.js';
 import { rebuildNetwork, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
 import { createRpc, type Rpc } from './rpc.js';
@@ -56,6 +59,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const anchor = await anchorFromPortfolio(applyMerklApr(options.portfolio, options.rewards ?? null).portfolio, options.networks, n => rpcFor(n).reads);
   const locations = new Map<string, Location>(anchor.locations), rateLinks = new Map<string, string>();
   const perNetwork: { network: NetworkId; events: InterpretedTx[]; spam: number }[] = [];
+  // Kept for the ledger file: each transaction's detail, and spam transactions (left out of the rebuild) with their reason.
+  const details = new Map<string, TxDetail>(), spamRows: LedgerRow[] = [];
   /**
    * Wallet logs for [fromBlock, toBlock]. Blocks already scanned in an earlier run (the saved scan state) are not
    * scanned again: only blocks after it are read. The state is saved only after a scan finished without error, and
@@ -104,9 +109,20 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     for (const t of txs.sort((a, b) => a.block - b.block || a.index - b.index)) {
       const transfers: HistoryTransfer[] = t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
       const check = checkTransaction(wallet, t.tx.from, transfers, verdicts);
-      if (check.spam) { spam++; continue; }
+      if (t.timestamp >= options.from && t.timestamp <= options.anchorTime) details.set(`${network}:${t.hash}`, await txDetail(t, network, wallet, reads));
+      const spamRow = async (reason: string) => {
+        if (t.timestamp < options.from || t.timestamp > options.anchorTime) return;
+        const changes = [];
+        for (const x of transfers) {
+          const from = x.from.toLowerCase(), to = x.to.toLowerCase(); if ((from === wallet) === (to === wallet)) continue;
+          let decimals = 18; try { decimals = (await reads.token(x.token.address)).decimals; } catch { /* default */ }
+          changes.push({ location: 'wallet', token: x.token.address.toLowerCase(), amount: (to === wallet ? 1 : -1) * Number(x.amount) / 10 ** decimals });
+        }
+        spamRows.push({ network, hash: t.hash, time: t.timestamp, category: 'Spam', valueUsd: 0, changes, notes: [reason] });
+      };
+      if (check.spam) { spam++; await spamRow(check.reason ?? 'Spam'); continue; }
       const e = await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam, locations, rateLinks });
-      if (e.category === 'Spam') { spam++; continue; }
+      if (e.category === 'Spam') { spam++; await spamRow(e.spam ?? 'Only spam tokens moved.'); continue; }
       if (!anchor.nativeTracked.has(network)) for (const k of [...e.deltas.keys()]) if (splitKey(k).token === 'native') e.deltas.delete(k);
       events.push(e);
     }
@@ -149,12 +165,17 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     }
     const nativeAt = new Map<number, number>();
     if (anchor.nativeTracked.has(network)) for (const b of boundaries) { try { nativeAt.set(b, Number(await reads.balance(wallet, await blockAt(network, b))) / 1e18); } catch { /* archive read unavailable: no check */ } }
-    // Fluid smart (DEX) vaults: read each position on chain at every month start (pool shares change value with trades).
+    // Fluid smart (DEX) vaults and Uniswap v4 liquidity: read each position on chain at every month start (pool shares
+    // and liquidity change value with trades and fees).
     const smartAt = new Map<number, Map<string, Map<string, number>>>();
-    const smartIds = new Set([...holdings.keys(), ...events.flatMap(e => [...e.deltas.keys()])].map(k => splitKey(k).location).filter(l => locations.get(l)?.kind === 'smart-vault' && /^fluid-nft-\d+$/.test(l)));
+    const smartIds = new Set([...holdings.keys(), ...events.flatMap(e => [...e.deltas.keys()])].map(k => splitKey(k).location).filter(l => (locations.get(l)?.kind === 'smart-vault' && /^fluid-nft-\d+$/.test(l)) || /^univ[34]:\d+$/.test(l)));
     for (const id of smartIds) for (const b of boundaries) {
       if (b >= options.anchorTime) continue;
-      const real = await smartVaultAt(txHistoryChain(network).archiveRpc, network, BigInt(id.slice('fluid-nft-'.length)), await blockAt(network, b));
+      const archive = txHistoryChain(network).archiveRpc, block = await blockAt(network, b);
+      const real = id.startsWith('univ4:')
+        ? await uniswapV4At(archive, network, BigInt(id.slice('univ4:'.length)), block, txHistoryChain(network).wrappedNative)
+        : id.startsWith('univ3:') ? await uniswapV3At(archive, network, BigInt(id.slice('univ3:'.length)), block)
+        : await smartVaultAt(archive, network, BigInt(id.slice('fluid-nft-'.length)), block);
       if (!real) { log(`${network}: ${id} could not be read on chain at ${new Date(b * 1000).toISOString().slice(0, 10)}; its value there comes from transactions only`); continue; }
       const fixed = new Map([...real].map(([t, v]) => [t === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' ? txHistoryChain(network).wrappedNative : t, v]));
       const at = smartAt.get(b) ?? new Map(); at.set(id, fixed); smartAt.set(b, at);
@@ -162,13 +183,14 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase, smartAt }));
     log(`${network}: rebuilt ${events.length} transactions`);
   }
+  for (const r of spamRows) for (const c of r.changes) if (!tokens.has(`${r.network}:${c.token}`)) tokens.set(`${r.network}:${c.token}`, [r.network, c.token]);
   const symbols = new Map<string, string>();
   for (const [key, [n, t]] of tokens) symbols.set(key, t === 'native' ? txHistoryChain(n).nativeSymbol : (await rpcFor(n).reads.token(t)).symbol);
   const symbol = (n: NetworkId, t: string) => symbols.get(`${n}:${t}`) ?? (t === 'usd' ? 'USD' : t.slice(0, 8));
   const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
   return buildReport({
     address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
-    notRebuilt: anchor.notRebuilt, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0),
+    notRebuilt: anchor.notRebuilt, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows,
     notes: ['Networks outside this list are not rebuilt yet; their value is not in these figures.', 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as unexplained.'],
   });
 }

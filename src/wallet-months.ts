@@ -46,7 +46,20 @@ export interface WalletMonthsReport {
     nativeCheck: Record<string, number>; notes: string[];
   };
 }
-export interface LedgerFileRow { time: string; network: NetworkId; hash: string; category: string; valueUsd: number; changes: string; notes: string }
+export interface LedgerFileRow {
+  time: string; network: NetworkId; hash: string; category: string; valueUsd: number; changes: string; notes: string;
+  /** One plain sentence: what the wallet paid and received and which positions changed (gas left out). */
+  description?: string;
+  /** The same changes, structured: location id and label, token address and symbol, signed amount. */
+  tokens?: { location: string; label: string; token: string; symbol: string; amount: number }[];
+  bridgeGuid?: string;
+  /** From the receipt: block, sender, contract called, 4-byte method, gas paid in the native coin, status. */
+  block?: number; from?: string; to?: string | null; method?: string; gasFee?: number; status?: 'ok' | 'failed';
+  /** Every event the transaction emitted (contract: event name; wallet token transfers with amount and direction). */
+  events?: string[];
+  /** Addresses the wallet's tokens moved to or from. */
+  counterparties?: string[];
+}
 export interface WalletLedgerFile { version: 1; address: string; generatedAt: string; rows: LedgerFileRow[] }
 export function parseWalletMonths(value: unknown): WalletMonthsReport {
   const v = value as WalletMonthsReport;
