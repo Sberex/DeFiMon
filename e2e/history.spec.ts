@@ -83,3 +83,22 @@ test('History explains that the first rebuild is still to come', async ({ page }
   await expect(page.getByText(/has not been rebuilt from its transactions yet\. The first rebuild runs at the next daily run/)).toBeVisible();
   await expect(page.getByRole('region', { name: 'History rebuild' }).getByRole('checkbox')).toBeChecked();
 });
+test('Transactions can be narrowed to one month', async ({ page }) => {
+  const row = (time: string, hash: string) => ({ time, network: 'ethereum', hash, category: 'Position', valueUsd: 100, changes: '', notes: '', description: `Deposit ${hash}` });
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: report() }));
+  await page.route('**/api/wallet-history/*/ledger', route => route.fulfill({ json: { rows: [row('2026-12-10T10:00:00.000Z', '0xdec1'), row('2026-12-02T10:00:00.000Z', '0xdec2'), row('2026-11-20T10:00:00.000Z', '0xnov1')] } }));
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  const log = page.getByRole('region', { name: 'Transactions', exact: true });
+  await log.getByRole('button', { name: 'Show transactions' }).click();
+  await expect(log.getByText('3 shown, newest first')).toBeVisible();
+  const month = log.getByLabel('Month');
+  await expect(month.locator('option')).toHaveText(['All', 'December 2026', 'November 2026']);
+  await month.selectOption({ label: 'November 2026' });
+  await expect(log.getByText('1 shown, newest first')).toBeVisible();
+  await expect(log.getByText('Deposit 0xnov1')).toBeVisible();
+  await expect(log.getByText('Deposit 0xdec1')).toHaveCount(0);
+  await month.selectOption({ label: 'December 2026' });
+  await expect(log.getByText('2 shown, newest first')).toBeVisible();
+  await log.screenshot({ path: 'test-results/history-month-filter.png' });
+});

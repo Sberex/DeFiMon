@@ -289,12 +289,17 @@ function RecentTransactions({ report }: { report: WalletMonthsReport }) {
       </>}
   </section>;
 }
+/** "2026-12" → "December 2026" (UTC month, as in the Time column). */
+function monthLabel(ym: string) {
+  return new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
 function Transactions({ report }: { report: WalletMonthsReport }) {
   const [rows, setRows] = useState<LedgerFileRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [category, setCategory] = useState('all');
   const [network, setNetwork] = useState('all');
+  const [month, setMonth] = useState('all');
   const [limit, setLimit] = useState(100);
   const open = () => {
     setLoading(true); setError(null);
@@ -305,13 +310,16 @@ function Transactions({ report }: { report: WalletMonthsReport }) {
   };
   const cats = Object.entries(report.transactions.byCategory).sort((a, b) => b[1] - a[1]);
   // Spam transactions are kept in the ledger file with their reason, but listed only when chosen.
-  const filtered = (rows ?? []).filter(r => (category === 'all' ? r.category !== 'Spam' : r.category === category) && (network === 'all' || r.network === network));
+  // Months come from the transactions themselves (UTC calendar month of each row), newest first.
+  const months = [...new Set((rows ?? []).map(r => r.time.slice(0, 7)))].sort().reverse();
+  const filtered = (rows ?? []).filter(r => (category === 'all' ? r.category !== 'Spam' : r.category === category) && (network === 'all' || r.network === network) && (month === 'all' || r.time.startsWith(month)));
   return <section className="history-log" aria-label="Transactions">
     <div className="section-label"><h2>Transactions</h2><span>{report.transactions.total.toLocaleString('en-US')} transactions · {cats.map(([c, n]) => `${c} ${n}`).join(' · ')}</span></div>
     {!rows ? <div>{error && <p className="error" role="alert">{error}</p>}<button type="button" className="secondary" disabled={loading} onClick={open}>{loading ? 'Loading transactions…' : 'Show transactions'}</button></div> : <>
       <div className="months-filters">
         <label>Type <select value={category} onChange={e => { setCategory(e.target.value); setLimit(100); }}><option value="all">All</option>{cats.map(([c]) => <option key={c} value={c}>{c}</option>)}{report.transactions.spamRemoved > 0 && <option value="Spam">Spam ({report.transactions.spamRemoved})</option>}</select></label>
         <label>Network <select value={network} onChange={e => { setNetwork(e.target.value); setLimit(100); }}><option value="all">All</option>{report.networks.map(n => <option key={n} value={n}>{chain(n)}</option>)}</select></label>
+        <label>Month <select value={month} onChange={e => { setMonth(e.target.value); setLimit(100); }}><option value="all">All</option>{months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}</select></label>
         <span>{filtered.length.toLocaleString('en-US')} shown, newest first</span>
       </div>
       <div className="table-scroll" role="region" aria-label="Transactions table" tabIndex={0}><table className="months-tx">
