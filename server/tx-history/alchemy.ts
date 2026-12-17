@@ -2,13 +2,14 @@ import type { NetworkId } from '../../src/types.js';
 import type { Rpc } from './rpc.js';
 import type { RawLog } from './types.js';
 /**
- * Alchemy (owner's key, GitHub secret BASE_ALCHEMY_URL or ALCHEMY_API_KEY): one key serves every network, only the
+ * Alchemy (owner's key: BASE_ALCHEMY_URL, ALCHEMY_API_KEY, or an Alchemy URL in BASE_RPC_URL): one key serves every network, only the
  * host changes. Used where public nodes cannot search months of blocks (Base makes about 5 blocks a second).
  */
 const hosts: Partial<Record<NetworkId, string>> = { ethereum: 'eth-mainnet', arbitrum: 'arb-mainnet', base: 'base-mainnet', bsc: 'bnb-mainnet', avalanche: 'avax-mainnet', monad: 'monad-mainnet' };
 export function alchemyKey(env: NodeJS.ProcessEnv = process.env): string | null {
   if (env.ALCHEMY_API_KEY) return env.ALCHEMY_API_KEY.trim();
-  const url = env.BASE_ALCHEMY_URL?.trim(); if (!url) return null;
+  // The key may also sit in an RPC URL the server already uses for Base (Render keeps it as BASE_RPC_URL).
+  const url = [env.BASE_ALCHEMY_URL, env.BASE_RPC_URL].map(v => v?.trim()).find(v => v && (v === env.BASE_ALCHEMY_URL?.trim() || /\.alchemy\.com\//.test(v))); if (!url) return null;
   const key = url.replace(/\/+$/, '').split('/').pop();
   return key && /^[A-Za-z0-9_-]{8,}$/.test(key) ? key : null;
 }

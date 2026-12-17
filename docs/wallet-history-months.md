@@ -166,6 +166,6 @@ holds stands for the position. Reports made before this list existed show it aft
 `GET /api/wallet-history/:address/recent` (called when History opens) reads the blocks after the report's `to` time on
 each rebuilt network: the same log scan or Alchemy transfer listing, receipts, spam check and interpretation as the
 rebuild, with each transaction's decoded events and description. Values use current DefiLlama prices. A network that
-cannot be read is returned in `failedNetworks`, with the reason in `failures` (no URLs or keys; the page shows it), rather than as having no transactions. Base can only be listed through the Alchemy key, so the server needs `BASE_ALCHEMY_URL` (or `ALCHEMY_API_KEY`) as well as the daily job; `GET /api/health` reports `alchemyConfigured` (true/false only). One read runs
+cannot be read is returned in `failedNetworks`, with the reason in `failures` (no URLs or keys; the page shows it), rather than as having no transactions. Base can only be listed through the Alchemy key, so the server needs the key as well as the daily job: `BASE_ALCHEMY_URL`, `ALCHEMY_API_KEY`, or an Alchemy URL in `BASE_RPC_URL` (how Render has it); `GET /api/health` reports `alchemyConfigured` (true/false only). One read runs
 at a time on the server (others get 429 with Retry-After) and each wallet's result is kept 10 minutes. These rows are
 not added to the months: the next daily rebuild includes them.
