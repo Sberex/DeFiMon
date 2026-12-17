@@ -93,6 +93,19 @@ register('Morpho', 'Lending', 'rebuilt', [
   // VaultBundlesV1
   ['ethereum', '0x02912516d49de997db75b9d7858faae59209650b'],
 ]);
+register('UniswapX fillers', 'Swap route', 'route', [
+  // V2 Dutch Order Reactor 0x00000011f84b9aa48e5f8aa8b9897600006289be Fill event names filler, independent operator
+  ['ethereum', '0xbee3211ab312a8d065c4fef0247448e17a8da000'],
+  ['ethereum', '0x225a38bc71102999dd13478bfabd7c4d53f2dc17'],
+]);
+register('Fluid rewards', 'Reward claim', 'route', [
+  // FluidMerkleDistributor deployed by Fluid, claim transfers
+  ['plasma', '0xcd26d86778d80924881bd69759fdaa5a0c201e1f'],
+]);
+register('OKX DEX', 'Swap route', 'route', [
+  // DexRouter 0x19d345f95a80cc136d898f41b490e023cff78658 _WNATIVE_RELAY
+  ['plasma', '0x6747bcaf9bd5a5f0758cbe08903490e45ddfacb5'],
+]);
 
 export function protocolDeployment(network: NetworkId, address: string) {
   return deployments.get(`${network}:${address.toLowerCase()}`);

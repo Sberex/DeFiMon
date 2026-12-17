@@ -107,3 +107,8 @@ it('resolves generic diamonds only when every address is covered, even without c
   expect(full.protocols[0]).toMatchObject({ status: 'resolved', supportedAs: { protocol: 'Velora (ParaSwap) / LI.FI', status: 'route' } });
   expect(mergeUnsupportedProtocols(full, [], check).protocols).toEqual(full.protocols);
 });
+
+it('classifies independent UniswapX fillers as swap routes only', () => {
+  expect(supportFromNames({})('ethereum', '0xbee3211ab312a8d065c4fef0247448e17a8da000'))
+    .toEqual({ protocol: 'UniswapX fillers', status: 'route' });
+});
