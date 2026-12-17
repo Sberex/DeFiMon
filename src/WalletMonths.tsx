@@ -39,7 +39,7 @@ export function WalletMonths({ address, enabled = true }: { address: string; ena
   }, [address, retry]);
   if (!load || load.address !== address) return <div className="loading" role="status"><span className="spinner" />Loading the rebuilt months…</div>;
   if ('error' in load) return <><p className="error" role="alert">{load.error}</p><button type="button" className="secondary" onClick={() => setRetry(n => n + 1)}>Try again</button></>;
-  if (!load.report) return <p className="notice">{enabled ? 'This wallet has not been rebuilt from its transactions yet. The first rebuild runs at the next daily run (about 03:17 Kyiv time); the months appear here after it.' : 'This wallet has not been rebuilt from its transactions yet. Check “Rebuild this wallet’s history every day” above, and the months appear here after the next daily run (about 03:17 Kyiv time).'}</p>;
+  if (!load.report) return <p className="notice">{enabled ? 'This wallet has not been rebuilt from its transactions yet. The first rebuild runs at the next daily run (about 01:17 GMT); the months appear here after it.' : 'This wallet has not been rebuilt from its transactions yet. Check “Rebuild this wallet’s history every day” above, and the months appear here after the next daily run (about 01:17 GMT).'}</p>;
   return <MonthsReport report={load.report} />;
 }
 
@@ -273,15 +273,15 @@ function RecentTransactions({ report }: { report: WalletMonthsReport }) {
       .catch(e => { if (!controller.signal.aborted) setState({ address: report.address, error: e instanceof Error ? e.message : 'New transactions could not be read right now.' }); });
     return () => controller.abort();
   }, [report.address, retry]);
-  const since = new Date(report.to).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kiev' });
+  const since = new Date(report.to).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
   const rows = state?.recent?.rows ?? [], spam = rows.filter(r => r.category === 'Spam').length, shown = rows.filter(r => showSpam || r.category !== 'Spam');
   return <section className="history-log" aria-label="Since the last daily rebuild">
-    <div className="section-label"><h2>Since the last daily rebuild</h2><span>after {since} Kyiv time · not yet in the month figures</span></div>
+    <div className="section-label"><h2>Since the last daily rebuild</h2><span>after {since} GMT · not yet in the month figures</span></div>
     {!state || state.address !== report.address ? <div className="loading" role="status"><span className="spinner" />Reading new transactions on {report.networks.map(chain).join(', ')}… this can take a minute or two.</div>
       : state.error ? <div><p className="error" role="alert">{state.error}</p><button type="button" className="secondary" onClick={() => setRetry(n => n + 1)}>Try again</button></div>
       : <>
         {state.recent!.failedNetworks.length > 0 && <p className="error" role="alert">Could not read {state.recent!.failedNetworks.map(chain).join(', ')} right now; transactions there are not listed.</p>}
-        <p className="history-footnote">{(rows.length - spam).toLocaleString('en-US')} new transaction{rows.length - spam === 1 ? '' : 's'}{spam ? ` and ${spam} spam` : ''}, read {new Date(state.recent!.checkedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kiev' })} Kyiv time. Values use current prices.{spam > 0 && <> <button type="button" className="link-button" aria-expanded={showSpam} onClick={() => setShowSpam(v => !v)}>{showSpam ? 'Hide spam' : 'Show spam'}</button></>}</p>
+        <p className="history-footnote">{(rows.length - spam).toLocaleString('en-US')} new transaction{rows.length - spam === 1 ? '' : 's'}{spam ? ` and ${spam} spam` : ''}, read {new Date(state.recent!.checkedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} GMT. Values use current prices.{spam > 0 && <> <button type="button" className="link-button" aria-expanded={showSpam} onClick={() => setShowSpam(v => !v)}>{showSpam ? 'Hide spam' : 'Show spam'}</button></>}</p>
         {shown.length > 0 && <div className="table-scroll" role="region" aria-label="New transactions table" tabIndex={0}><table className="months-tx">
           <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Network</th><th scope="col">Type</th><th scope="col" className="numeric">Value</th><th scope="col">What changed</th></tr></thead>
           <tbody>{shown.map(r => <TxRow key={`${r.network}:${r.hash}`} r={r} />)}</tbody>

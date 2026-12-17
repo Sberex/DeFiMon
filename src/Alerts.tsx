@@ -43,7 +43,7 @@ function AlertForm({ entry, address, saved, snapshot, disabled, onSaved }: { ent
       <label className="alert-option"><input type="checkbox" checked={rules.liquidityWithdrawn ?? false} onChange={e => setRules({ ...rules, liquidityWithdrawn: e.target.checked })} />Liquidity is withdrawn from the market</label>
       <button className="secondary" type="submit">{saving ? 'Saving alerts…' : 'Save alerts'}</button>
     </fieldset>
-    {saved && <p className="alert-saved-at">Last saved: <time dateTime={saved.updatedAt}>{new Date(saved.updatedAt).toLocaleString(undefined, { timeZone: 'Europe/Kiev', timeZoneName: 'short' })}</time></p>}
+    {saved && <p className="alert-saved-at">Last saved: <time dateTime={saved.updatedAt}>{new Date(saved.updatedAt).toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time></p>}
     {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
   </form>;
 }

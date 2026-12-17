@@ -2,7 +2,7 @@
  * Scheduled wallet history saves ("Save wallet history every N hours" in Alerts).
  *
  * Schedule: one save when the box is checked, then one at the next full hour (UTC hour boundary,
- * which is also the full hour in Kyiv), then every N hours after that full hour. For example,
+ * shown on the site in GMT), then every N hours after that full hour. For example,
  * checked at 08:23 with N = 3: saves at 08:23, 09:00, 12:00, 15:00… One last save happens when
  * the box is unchecked. Missed slots (delayed or skipped scheduler runs) are not replayed: a run
  * saves at most once, for the latest slot that is due.
