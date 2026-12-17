@@ -60,6 +60,22 @@ Smart (DEX) vault positions hold pool shares whose token value moves with pool t
 reads the position on chain (vault resolver `positionByNftId`, DEX resolver tokens per share) and replaces the
 replayed amounts with it; the difference is what the position earned in that month and shows under Rewards.
 
+## Uniswap liquidity
+
+A Uniswap v4 liquidity position is the PositionManager NFT; its id is the `salt` of the PoolManager's `ModifyLiquidity`
+event. In a transaction the wallet sent, with a `ModifyLiquidity` from the PositionManager and no pool `Swap`, every
+token the wallet paid in or took out (liquidity and collected fees) moves between the wallet and the position
+`univ4:<id>`. The anchor takes each v4 position from the snapshot (tokens plus fees not yet collected). At every month
+start the position is read on chain the same way Wallet Overview reads it (`getPoolAndPositionInfo`, StateView
+`getSlot0`, `getPositionInfo`, `getFeeGrowthInside`) and replaces the replayed amounts, like a smart vault: the
+difference is the fees and price effect of that month and shows under Rewards. Native-coin pools move only their ERC-20
+side through transactions; the month-start read still values both sides. Uniswap v3 positions (NonfungiblePositionManager `IncreaseLiquidity` / `DecreaseLiquidity` / `Collect`, no pool `Swap`
+in the transaction) are handled the same way as `univ3:<id>` and read with `positions`, `slot0` and the fee growth.
+Uniswap v2 liquidity is not replayed yet.
+
+A protocol position that is a token the wallet holds (for example Sky stUSDS) is counted once, with the wallet's tokens,
+and is not listed as not rebuilt.
+
 ## Scanning only new blocks
 
 Each run keeps what it has scanned, per wallet and network, as `<wallet>-scan-<network>.json` in the Drive folder
@@ -78,7 +94,19 @@ Each wallet gets two files in the Drive folder **"DeFiMon wallet history months"
 - `<wallet>-months.json`: months (start/end Net value, money in/out, market, income split, unexplained, APR,
   expected vs earned), Net value by network, holdings per position and token at each month start, rates by position
   each month, transaction counts, bridge pairs and coverage notes.
-- `<wallet>-ledger.json`: one row per transaction (time, network, hash, category, USD value, changes, notes).
+- `<wallet>-ledger.json`: one row per transaction since the start of the window, **spam included** (category `Spam`,
+  with the reason in `notes`; spam is still left out of the rebuild). Each row has time, network, hash, category, USD
+  value, `changes` (text) and `tokens` (the same changes structured: location and its label, token address and symbol,
+  signed amount), `description` (one sentence: paid, received, positions changed; gas left out), `notes`, the bridge
+  `bridgeGuid` where there is one, and from the receipt: `block`, `from`, `to`, `method` (4-byte selector), `gasFee`
+  (native coin), `status`, `events` (every event emitted, as `contract: event name`, with the wallet's token transfers
+  as amount and direction; repeats counted as `×n`) and `counterparties` (addresses the wallet's tokens moved to or
+  from). The raw logs stay in the scan files; the decoding is redone each run from them in seconds, so engine fixes
+  apply to old transactions too. On the page, Transactions shows the description and the events, and lists spam only
+  when "Spam" is chosen.
+- Reward claims (Pendle `RedeemRewards` / `RedeemInterest`, `Claimed` events of reward distributors such as Spark's,
+  Aave-style `RewardsClaimed`) that name the wallet, in a transaction where the wallet pays nothing out, count as
+  Reward.
 
 Per month: `end = start + money in/out + market + income + unexplained`. APR = income × 365 / days /
 (start + money in/out ÷ 2). **Expected** is the forecast made on the 1st (balances × that day's rates, savings tokens
@@ -101,5 +129,5 @@ paid + savings yield).
 - wstETH is valued with Lido's `stEthPerToken` on Ethereum on every network.
 - Merkl reward APR per position comes from the campaigns saved with the latest snapshot, so it is shown for the latest
   month only (earlier months show “—”; rewards claimed then still count under Rewards).
-- Positions in protocols the engine does not replay (Spark, Euler, Pendle, Uniswap liquidity) are listed as not
-  rebuilt.
+- Positions in protocols the engine does not replay (Spark, Euler, Pendle markets, Uniswap v2 liquidity) are listed
+  as not rebuilt.

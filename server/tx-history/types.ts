@@ -10,7 +10,7 @@ export interface ChainTx { network: NetworkId; hash: string; block: number; inde
  * (Aave pool, Aave v4 Spoke, Compound market, Morpho market, Fluid NFT, a pending redemption…).
  * `id` matches the Wallet Overview position id where one exists, so the rebuild can start from a snapshot.
  */
-export interface Location { id: string; label: string; protocol: string; kind: 'wallet' | 'lending' | 'smart-vault' | 'redemption' | 'pending' }
+export interface Location { id: string; label: string; protocol: string; kind: 'wallet' | 'lending' | 'smart-vault' | 'lp' | 'redemption' | 'pending' }
 /** Holding key: `${network}|${locationId}|${token}` (token = lower-case address or "native"). */
 export type HoldingKey = string;
 export const holdingKey = (network: NetworkId, location: string, token: string): HoldingKey => `${network}|${location}|${token}`;

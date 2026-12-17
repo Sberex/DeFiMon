@@ -20,6 +20,7 @@ const networkOfChain = (chain: string | undefined): NetworkId | null => (Object.
 export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: NetworkId[], readsFor: (n: NetworkId) => ChainReads): Promise<Anchor> {
   const rewardsApr = new Map<string, number>(), holdings = new Map<string, number>(), rates = new Map<string, AnchorRate>(), locations = new Map<string, Location>(), notRebuilt: Anchor['notRebuilt'] = [], nativeTracked = new Set<NetworkId>();
   const add = (key: string, v: number) => { if (v) holdings.set(key, (holdings.get(key) ?? 0) + v); };
+  const walletTokens = new Set((portfolio.wallets ?? []).flatMap(w => { const n = networkOfChain(w.chain); return n ? w.tokens.filter(t => t.balance && t.address !== 'native').map(t => `${n}|${lc(t.address)}`) : []; }));
   for (const protocol of portfolio.protocols) {
     const network = networkOfChain(protocol.chain) ?? (portfolio.chain && networkOfChain(portfolio.chain)) ?? 'ethereum';
     if (!networksWanted.includes(network)) continue;
@@ -50,6 +51,9 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
         if (raw === null) { notRebuilt.push({ network, id: p.id, label: p.label, netUsd: p.suppliedUsd }); continue; }
         add(holdingKey(network, 'wallet', shares), Number(raw) / 10 ** vault.decimals); continue;
       }
+      // A position that is a token the wallet holds (Sky stUSDS, for example) is already counted with the wallet's tokens.
+      const heldAs = [market, p.id.match(/0x[0-9a-fA-F]{40}$/)?.[0]].filter((x): x is string => !!x).map(lc);
+      if (!location && !shares && heldAs.some(t => walletTokens.has(`${network}|${t}`))) continue;
       if (!location) { notRebuilt.push({ network, id: p.id, label: p.label, netUsd: p.suppliedUsd === null || p.debtUsd === null ? null : p.suppliedUsd - p.debtUsd }); continue; }
       let rewardUsd = 0, suppliedUsd = 0;
       for (const a of p.assets) {
@@ -60,6 +64,20 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
         const token = lc(a.address === 'native' ? networks[network].wrappedNative : a.address), key = holdingKey(network, location, token);
         add(key, (a.supplied ?? 0) - (a.borrowed ?? 0));
         rates.set(key, { supply: a.supplyRate?.apr ?? null, borrow: a.borrowRate?.apr ?? null });
+      }
+    }
+  }
+  // Uniswap v4 liquidity NFTs: tokens in the position plus fees not yet collected (read on chain at month starts too).
+  for (const u of portfolio.uniswap ?? []) {
+    const network = u.network as NetworkId;
+    if (u.version !== 4 || !networksWanted.includes(network)) continue;
+    for (const p of u.positions) {
+      if (!p.tokenId) continue;
+      const location = `univ4:${p.tokenId}`;
+      locations.set(location, { id: location, label: `Uniswap v4 ${p.tokens.map(t => t.symbol).join('/')} #${p.tokenId}`, protocol: 'Uniswap v4', kind: 'lp' });
+      for (const t of p.tokens) {
+        const token = /^0x0{40}$/i.test(t.address) || t.address === 'native' ? lc(networks[network].wrappedNative) : lc(t.address);
+        add(holdingKey(network, location, token), (t.balance ?? 0) + (t.fees ?? 0));
       }
     }
   }

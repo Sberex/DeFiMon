@@ -1,8 +1,12 @@
-import { decodeEventLog, type Hex } from 'viem';
+import { decodeEventLog, keccak256, toHex, type Hex } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 import { eventsByTopic, historyAbi } from './abi.js';
 import type { ChainReads } from './chain-reads.js';
 import { FLUID_VAULT_FACTORY, contractLabel, isLidoLendCore } from './labels.js';
+import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
+/** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
+ * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed. */
+const REWARD_TOPICS = new Set(['RedeemRewards(address,uint256[])', 'RedeemInterest(address,uint256)', 'Claimed(uint256,address,address,uint256)', 'Claimed(address,address,address,uint256)', 'RewardsClaimed(address,address,address,address,uint256)'].map(sig => keccak256(toHex(sig))));
 import { holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, type RateObservation, type TxCategory } from './types.js';
 const ZERO = '0x0000000000000000000000000000000000000000';
 type Decoded = { address: string; name: string; args: Record<string, unknown>; topics: number };
@@ -156,6 +160,38 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       if (name === 'Claimed' && lc(args.user) === W) { kinds.add('reward'); continue; }
     }
   }
+  // Uniswap v4 liquidity (PositionManager NFT, id = the ModifyLiquidity salt). Tokens the wallet pays in or takes out
+  // (liquidity and collected fees) move between the wallet and the position. Only transactions the wallet sent with no
+  // pool swap, so a router swap that passes a third party's liquidity change is not mistaken for the wallet's own.
+  const v4 = uniswapV4Contracts(net);
+  if (!failed && v4 && item.tx.from === W && !logs.some(({ raw }) => lc(raw.address) === v4.poolManager && raw.topics[0] === V4_SWAP)) {
+    const ids = [...new Set(logs.filter(({ raw }) => lc(raw.address) === v4.poolManager && raw.topics[0] === V4_MODIFY_LIQUIDITY && raw.topics.length === 3 && lc(`0x${raw.topics[2]!.slice(26)}`) === v4.positionManager && raw.data.length >= 2 + 64 * 4)
+      .map(({ raw }) => BigInt(`0x${raw.data.slice(2 + 64 * 3, 2 + 64 * 4)}`).toString()))];
+    if (ids.length) {
+      const flows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
+      for (const nft of ids) {
+        const id = loc(`univ4:${nft}`, `Uniswap v4 liquidity #${nft}`, 'Uniswap v4', 'lp');
+        for (const [k, v] of flows) add(id, splitKey(k).token, -v / ids.length);
+      }
+      kinds.add('position');
+    }
+  }
+  // Uniswap v3 liquidity (NonfungiblePositionManager NFT): the same, keyed by the tokenId in its position events.
+  if (!failed && v4 && item.tx.from === W && !logs.some(({ raw }) => raw.topics[0] === V3_SWAP)) {
+    const ids = [...new Set(logs.filter(({ raw }) => lc(raw.address) === v4.v3Manager && V3_POSITION_EVENTS.has(raw.topics[0] ?? '') && raw.topics.length >= 2).map(({ raw }) => BigInt(raw.topics[1]!).toString()))];
+    if (ids.length) {
+      const flows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
+      for (const nft of ids) {
+        const id = loc(`univ3:${nft}`, `Uniswap v3 liquidity #${nft}`, 'Uniswap v3', 'lp');
+        for (const [k, v] of flows) add(id, splitKey(k).token, -v / ids.length);
+      }
+      kinds.add('position');
+    }
+  }
+  // Reward claims: a claim event that names the wallet, in a transaction where the wallet pays nothing out.
+  const padded = `0x${W.slice(2).padStart(64, '0')}`;
+  if (!failed && logs.some(({ raw }) => REWARD_TOPICS.has((raw.topics[0] ?? '0x') as Hex) && raw.topics.slice(1).includes(padded))
+    && ![...deltas].some(([k, v]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native' && v < 0; })) kinds.add('reward');
   // Gas and native value
   const fromWallet = item.tx.from === W;
   if (fromWallet) {
