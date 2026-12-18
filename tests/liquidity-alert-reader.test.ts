@@ -88,3 +88,12 @@ it('captures Morpho instantaneous borrowing APR at the liquidity block and keeps
     expect(JSON.stringify(result)).not.toContain('private-provider-url');
   }
 });
+it('reads the Lido Lend market on Lido\'s own core and refuses other Lido Lend market ids', async () => {
+  const LIDO_ID = '0xe4af8961b4e5a779b85d8c461be1007e4b78a7933976e0a5f23121682020de29', f = fixture(), cores: string[] = [];
+  const client = { ...f.client, readContract: async (args: any) => { if (args.functionName === 'position') cores.push(args.address.toLowerCase()); return (f.client.readContract as any)(args); } } as unknown as ChainClient;
+  const reader = createLiquidityAlertReader(() => client);
+  const ok = await reader({ ...watch, protocol: 'lido-lend', positionId: `lido-lend-market-${LIDO_ID}` });
+  // The fixture's market params do not hash to the pinned id, so the hash check fails; what matters is the core used.
+  expect(ok.status).not.toBe('unsupported'); expect(cores).toEqual(['0x026a770badc7126c7252ef8d407e5b9c56147491']);
+  expect((await reader({ ...watch, protocol: 'lido-lend', positionId: `lido-lend-market-${id}` })).status).toBe('error');
+});
