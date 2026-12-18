@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797599972,
+  "asOfSec": 1797603498,
   "publicationStatus": "current",
   "methodologyVersion": "10.65",
   "grades": [
@@ -37,13 +37,13 @@
     {
       "id": "apxusd-apyx",
       "grade": "F",
-      "score": 0,
+      "score": 25,
       "ratingStatus": "rated"
     },
     {
       "id": "apyusd-apyx",
       "grade": "F",
-      "score": 0,
+      "score": 15,
       "ratingStatus": "rated"
     },
     {
@@ -67,7 +67,7 @@
     {
       "id": "audd-novatti",
       "grade": "C+",
-      "score": 70,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 60,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -516,7 +516,7 @@
     },
     {
       "id": "fliteusd-fluid",
-      "grade": "D",
+      "grade": "C+",
       "score": 60,
       "ratingStatus": "rated"
     },
@@ -630,7 +630,7 @@
     },
     {
       "id": "gtusdc-gauntlet",
-      "grade": "B",
+      "grade": "B-",
       "score": 68,
       "ratingStatus": "rated"
     },
@@ -642,7 +642,7 @@
     },
     {
       "id": "gtusdtp-gauntlet",
-      "grade": "C+",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -829,12 +829,12 @@
     {
       "id": "kpkusdcyield-kpk",
       "grade": "C+",
-      "score": 62,
+      "score": 61,
       "ratingStatus": "rated"
     },
     {
       "id": "krusdc-keyrock",
-      "grade": "C",
+      "grade": "B-",
       "score": 67,
       "ratingStatus": "rated"
     },
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 56,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1176,7 +1176,7 @@
     },
     {
       "id": "senpyusdpst-sentora",
-      "grade": "C+",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -1242,7 +1242,7 @@
     },
     {
       "id": "sparkusdtbc-spark",
-      "grade": "B-",
+      "grade": "C+",
       "score": 61,
       "ratingStatus": "rated"
     },
@@ -1284,7 +1284,7 @@
     },
     {
       "id": "steakeurcv-steakhouse",
-      "grade": "C",
+      "grade": "B-",
       "score": 66,
       "ratingStatus": "rated"
     },
@@ -1296,13 +1296,13 @@
     },
     {
       "id": "steakusdc-steakhouse-base",
-      "grade": "B-",
+      "grade": "B",
       "score": 73,
       "ratingStatus": "rated"
     },
     {
       "id": "steakusdg-steakhouse",
-      "grade": "C-",
+      "grade": "C+",
       "score": 62,
       "ratingStatus": "rated"
     },
@@ -1374,7 +1374,7 @@
     },
     {
       "id": "susdc-spark-v1",
-      "grade": "C-",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -1393,7 +1393,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 48,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1519,13 +1519,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 71,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1627,7 +1627,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 53,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1927,7 +1927,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2016,7 +2016,7 @@
     },
     {
       "id": "wsrusd-reservoir",
-      "grade": "C",
+      "grade": "C-",
       "score": 52,
       "ratingStatus": "rated"
     },
@@ -2047,7 +2047,7 @@
     {
       "id": "xaut-tether",
       "grade": "A-",
-      "score": 81,
+      "score": 72,
       "ratingStatus": "rated"
     },
     {
@@ -2173,7 +2173,7 @@
     {
       "id": "zchf-frankencoin",
       "grade": "A-",
-      "score": 77,
+      "score": 80,
       "ratingStatus": "rated"
     },
     {
