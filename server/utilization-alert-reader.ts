@@ -42,7 +42,7 @@ export function createUtilizationAlertReader(clientFor: (n: NetworkId) => ChainC
         if (!cache.has(key)) cache.set(key, (async () => {
           const market = q.marketAddress as Address, token = q.token as Address;
           let percent: number, note: string;
-          if (['morpho', 'lista', 'spark'].includes(watch.protocol) && /^0x[\da-f]{64}$/i.test(q.market)) {
+          if (['morpho', 'lista', 'spark', 'lido-lend'].includes(watch.protocol) && /^0x[\da-f]{64}$/i.test(q.market)) {
             const { state } = await accruedMorphoMarket(c, market, q.market as Hex, block);
             percent = utilizationPercent(state.totalBorrowAssets, state.totalSupplyAssets); note = 'Accrued total loan assets borrowed / supplied × 100; excludes collateral TVL.';
           } else if (watch.protocol === 'aave-v3' || watch.protocol === 'spark' && watch.positionId === 'spark-main') {
