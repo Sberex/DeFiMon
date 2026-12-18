@@ -1,7 +1,7 @@
 import type { NetworkId } from '../../src/types.js';
 import type { AnchorRate } from './anchor.js';
 import type { PriceBook } from './prices.js';
-import { holdingKey, splitKey, type InterpretedTx, type Location } from './types.js';
+import { MERKL_LOCATION as MERKL, holdingKey, splitKey, type InterpretedTx, type Location } from './types.js';
 const YEAR = 31_536_000, DAY = 86_400;
 export const monthOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 7);
 /** Money buckets per month (USD). Positive = gain. */
@@ -29,6 +29,8 @@ export interface RebuildInput {
   cometBase?: Map<string, string>;
   /** Fluid smart-vault positions read on chain at month starts: time → location → token → amount (debt negative). */
   smartAt?: Map<number, Map<string, Map<string, number>>>;
+  /** Merkl campaign APR (percent) on each position's supplied side at the anchor: `${network}|${location}` → APR. */
+  rewardsApr?: Map<string, number>;
 }
 export interface RebuildResult {
   network: NetworkId; snapshots: HoldingsSnapshot[]; months: Record<string, MonthBuckets>; ledger: LedgerRow[]; usage: PositionUsage[];
@@ -60,7 +62,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
   };
   function rate(key: string, t: number, v: number): number {
     const { location, token } = splitKey(key);
-    if (location === 'wallet' || location === 'pending' || location.startsWith('redeem:')) return 0;
+    if (location === 'wallet' || location === 'pending' || location === MERKL || location.startsWith('redeem:')) return 0;
     const side = v > 0 ? 'supply' : 'borrow';
     if (location.startsWith('comet:') && side === 'supply' && input.cometBase?.get(location) !== token) return 0;
     const candidates = [`${location}|${token}`, `${location}|*`];
@@ -87,10 +89,25 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     expected[monthOf(t)] = out;
   };
   const snap = (t: number) => { if (t !== input.anchorTime) forecast(t); const { s, miss } = value(H, t); snapshots.push({ time: t, holdings: Object.fromEntries([...H].filter(([, v]) => Math.abs(v) > 1e-9)), valueUsd: s, unpriced: miss }); };
+  // Merkl rewards not claimed yet (USD, at the anchor) built up over time: going back, they shrink at the rate the
+  // rewarded positions earn (their campaign APR on what they supply), down to zero, and what they shrink by is the
+  // month's rewards. Without a known campaign APR they are spread evenly over the anchor's month.
+  const merklKey = holdingKey(net, MERKL, 'usd'), merklAtAnchor = input.holdings.get(merklKey) ?? 0;
+  const anchorMonthStart = Date.UTC(new Date(input.anchorTime * 1000).getUTCFullYear(), new Date(input.anchorTime * 1000).getUTCMonth(), 1) / 1000;
+  const rewardRate = (t: number) => {
+    let usdPerYear = 0;
+    for (const [k, v] of H) {
+      if (v <= 0) continue; const { location, token } = splitKey(k), apr = input.rewardsApr?.get(`${net}|${location}`);
+      if (!apr) continue; const p = prices.price(net, token, t); if (p !== null) usdPerYear += v * p * apr / 100;
+    }
+    return usdPerYear > 0 ? usdPerYear / YEAR : merklAtAnchor / Math.max(input.anchorTime - anchorMonthStart, DAY);
+  };
   function stepBack(t1: number, t0: number) {
     let t = t1;
     while (t > t0) {
       const ta = Math.max(t0, t - DAY), dt = t - ta, m = month(t - 1), mo = monthOf(t - 1);
+      const unclaimed = H.get(merklKey) ?? 0;
+      if (unclaimed > 1e-9) { const earned = Math.min(unclaimed, rewardRate(t) * dt); H.set(merklKey, unclaimed - earned); m.rewards += earned; }
       for (const [k, v] of H) {
         if (Math.abs(v) < 1e-12) continue;
         const { location, token } = splitKey(k);

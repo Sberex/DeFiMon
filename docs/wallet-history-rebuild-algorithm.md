@@ -204,25 +204,39 @@ Pendle `RedeemRewards(address,uint256[])` and `RedeemInterest(address,uint256)`,
 `RewardsClaimed(address,address,address,address,uint256)`, and Merkl `Claimed(user, …)`. Topic hashes are computed
 with `keccak256` from these signatures in code; never type them by hand.
 
+**Merkl rewards not claimed yet** (claimable plus pending, from the anchor's `/api/rewards` result) are part of Net
+value: the anchor holds them in USD at location `merkl` on each network. Going back in time they shrink at the rate
+the rewarded positions earn (each position's Merkl campaign APR × what it supplies), down to zero, and what they shrink
+by is that month's `rewards`. With no campaign APR known they are spread evenly over the anchor's month. Claims seen
+in transactions stay Reward rows, so a reward counts once: as accrued while unclaimed at the anchor, as claimed before.
+
 ### 8.7 Gas and native value
 
 If the wallet sent the transaction: `−gasUsed × effectiveGasPrice` and `−value` from `wallet|native`. If someone sent
 native coin to the wallet: `+value`. Native coin paid **inside** a contract call leaves no log; the engine finds it in
-step 9.
+step 9. The native `value` (not gas) counts as a flow for the category: a plain ETH payment from another address is
+Transfer in, a plain ETH payment to another address is Transfer out (not Gas only).
 
 ### 8.8 Category
 
 First match wins: Failed (receipt status 0) → Bridge → Position → Reward → Swap (wallet tokens both in and out; or
 out only to the zero address or a token it then holds, i.e. wrap, unwrap, share burn) → Bridge (tokens minted to the
 wallet by a relayer) → Transfer out → Swap (tokens in, transaction sent by the wallet: an earlier order filled) →
-Transfer in → Spam (only spam moved) → Gas only.
+Transfer in → Transfer out (native value only) → Spam (only spam moved) → Gas only.
 
 ## 9. Step 5: internal native transfers
 
 Where another address unwraps WETH in a wallet transaction (a borrow paid out in ETH, a router that sends ETH back),
-the wallet's native balance is read on chain before and after that block. Whatever the known deltas of that block do
-not explain is booked on the transaction with the note "Native token received inside the transaction". If the
-archive read fails, the month-start native check (section 10) shows the difference.
+or where Ethereum's Blockscout lists an internal native transfer to or from the wallet (`txlistinternal`: for example
+a MetaMask Swap through a Uniswap v4 native-ETH pool, which never touches WETH), the wallet's native balance is read on
+chain before and after that block. Whatever the known deltas of that block do not explain is booked on the
+transaction with the note "Native token received inside the transaction", and the category follows: a Transfer out
+that got ETH back becomes a Swap, a Gas only row becomes Transfer in or out. If the archive read fails, the
+month-start native check (section 10) shows the difference.
+
+The Ethereum scan reads logs only (no Alchemy there), so transactions without a log naming the wallet (plain ETH
+payments to it) are added from Blockscout's `txlist`. If Blockscout fails the run goes on and the month-start
+native check shows any difference as unexplained.
 
 ## 10. Step 6: prices and on-chain month-start reads
 

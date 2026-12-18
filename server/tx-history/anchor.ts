@@ -1,9 +1,9 @@
-import type { NetworkId, Portfolio } from '../../src/types.js';
+import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import { networks } from '../networks.js';
 import { AAVE_HORIZON } from '../deployments/aave-horizon.js';
 import type { ChainReads } from './chain-reads.js';
 import { contractLabel } from './labels.js';
-import { holdingKey, type Location } from './types.js';
+import { MERKL_LOCATION, holdingKey, type Location } from './types.js';
 /** Current rates read from the snapshot, used where no rate was seen in a transaction. */
 export interface AnchorRate { supply: number | null; borrow: number | null }
 export interface Anchor { holdings: Map<string, number>; rates: Map<string, AnchorRate>; locations: Map<string, Location>; notRebuilt: { network: NetworkId; id: string; label: string; netUsd: number | null }[]; nativeTracked: Set<NetworkId>;
@@ -15,9 +15,10 @@ const networkOfChain = (chain: string | undefined): NetworkId | null => (Object.
  * Turns a Wallet Overview result (a saved snapshot) into the engine's holdings: one entry per position and token, in
  * token units (supply positive, debt negative). Vault and fToken deposits become the share tokens the wallet holds,
  * because their share transfers are what transactions show. Positions the engine cannot replay are listed in
- * `notRebuilt` and kept out of the rebuild (the report says so).
+ * `notRebuilt` and kept out of the rebuild (the report says so). Merkl rewards earned but not claimed yet (claimable
+ * plus pending, from the check's saved Merkl result) are part of Net value, held in USD at location `merkl`.
  */
-export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: NetworkId[], readsFor: (n: NetworkId) => ChainReads): Promise<Anchor> {
+export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: NetworkId[], readsFor: (n: NetworkId) => ChainReads, rewards?: MerklRewards | null): Promise<Anchor> {
   const rewardsApr = new Map<string, number>(), holdings = new Map<string, number>(), rates = new Map<string, AnchorRate>(), locations = new Map<string, Location>(), notRebuilt: Anchor['notRebuilt'] = [], nativeTracked = new Set<NetworkId>();
   const add = (key: string, v: number) => { if (v) holdings.set(key, (holdings.get(key) ?? 0) + v); };
   const walletTokens = new Set((portfolio.wallets ?? []).flatMap(w => { const n = networkOfChain(w.chain); return n ? w.tokens.filter(t => t.balance && t.address !== 'native').map(t => `${n}|${lc(t.address)}`) : []; }));
@@ -92,6 +93,13 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       if (t.address === 'native') nativeTracked.add(network);
       add(holdingKey(network, 'wallet', t.address === 'native' ? 'native' : lc(t.address)), t.balance);
     }
+  }
+  for (const r of rewards && rewards.address?.toLowerCase() === portfolio.address?.toLowerCase() ? rewards.networks ?? [] : []) {
+    const network = networkOfChain(r.chain); if (!network || !networksWanted.includes(network) || r.status === 'error') continue;
+    const usd = r.rewards.reduce((s, t) => s + (t.unclaimedUsd ?? 0) + (t.pendingUsd ?? 0), 0);
+    if (usd < 0.01) continue;
+    add(holdingKey(network, MERKL_LOCATION, 'usd'), usd);
+    locations.set(MERKL_LOCATION, { id: MERKL_LOCATION, label: 'Merkl rewards not claimed yet', protocol: 'Merkl', kind: 'rewards' });
   }
   return { holdings, rates, locations, notRebuilt, nativeTracked, rewardsApr };
 }

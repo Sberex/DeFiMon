@@ -237,17 +237,22 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   for (const [k, v] of deltas) if (Math.abs(v) < 1e-12) deltas.delete(k);
   const walletFlows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
   const ins = walletFlows.filter(([, v]) => v > 0), outs = walletFlows.filter(([, v]) => v < 0);
+  // Native coin sent with the transaction counts as a flow too (gas does not): a plain ETH payment to or from another
+  // address is money in or out, not gas.
+  const value = failed ? 0 : Number(BigInt(item.tx.value)) / 1e18;
+  const nativeOut = value > 0 && fromWallet && item.tx.to !== W, nativeIn = value > 0 && !fromWallet && item.tx.to === W;
   let category: TxCategory;
   if (failed) category = 'Failed';
   else if (kinds.has('bridge')) category = 'Bridge';
   else if (kinds.has('position')) category = 'Position';
   else if (kinds.has('reward')) category = 'Reward';
-  else if (ins.length && outs.length) category = 'Swap';
+  else if ((ins.length || nativeIn) && (outs.length || nativeOut)) category = 'Swap';
   else if (outs.length && [...counterparties].every(c => c === ZERO || walletFlows.some(([k]) => splitKey(k).token === c) || ctx.locations.has(`redeem:${c}`))) category = 'Swap'; // wrap/unwrap or share burn: the token contract pays later or in another form
   else if (ins.length && [...counterparties].every(c => c === ZERO) && !fromWallet) category = 'Bridge'; // minted to the wallet by a relayer
   else if (outs.length) category = 'Transfer out';
   else if (ins.length && fromWallet) category = 'Swap'; // fill of an order placed in an earlier transaction
-  else if (ins.length) category = 'Transfer in';
+  else if (ins.length || nativeIn) category = 'Transfer in';
+  else if (nativeOut) category = 'Transfer out';
   else if (spamSeen) category = 'Spam';
   else category = 'Gas only';
   return { network: net, hash: item.hash, block: item.block, index: item.index, timestamp: item.timestamp, category, deltas, rates, opened, notes, ...(bridgeGuid ? { bridgeGuid } : {}), ...(category === 'Spam' ? { spam: 'Only spam tokens moved' } : {}) };
