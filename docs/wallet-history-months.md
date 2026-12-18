@@ -84,6 +84,24 @@ To reconcile the wallet, start with opening net value, add net external capital 
 
 **Partial sale example.** One token bought for $2,000 rises to $2,500 in January. January records a $500 unrealized gain. In February the wallet buys a second token at $2,500, then sells one at $2,500. Average cost is $2,250. February shows $250 realized and −$250 in unrealized change, so February P&L is zero before fees. The remaining token still carries $250 of unrealized gain.
 
+### Comparing the tables
+
+The report period applies to the summary, waterfall, monthly results, forecasts, rates, network balances,
+holdings, CSV export and transaction month filter. Protocol coverage describes the entire rebuild.
+Recent transactions after the rebuild fall outside the report.
+
+- **What moved Net value** uses the saved Total P&L once. Market and net income explain that total.
+  The display sums the monthly P&L and market amounts in cents and computes net income as their difference.
+  Independently rounded fields in older exports can differ by a cent per month.
+- **Net operating income** covers interest, savings yield, rewards, gas and bridge settlement differences.
+  **Net income** also includes execution, liquidation and pool changes. A pool adjustment appears once,
+  outside rewards. Reclassifying prior appreciation on disposal leaves total P&L unchanged.
+- **Expected and earned** compares the forecast with interest and yield after borrowing interest.
+  Position rates are estimates for qualifying positions. They can include estimated incentives and do
+  not represent a second source of wallet earnings.
+- **Rounding and differences** remain visible. Unexplained changes are separate from rounding.
+  A balanced equation does not establish that all transactions were fully decoded.
+
 ### What each section includes
 
 - Operating income includes supply interest, savings yield and identified rewards. Subtract borrowing

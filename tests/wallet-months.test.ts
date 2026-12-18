@@ -1,3 +1,4 @@
+import { incomeParts, periodTotals, selectPeriod } from '../src/history-period';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Server } from 'node:http';
 import { createElement } from 'react';
@@ -89,5 +90,25 @@ describe('Wallet months store', () => {
     expect((await store.months(address))?.months).toHaveLength(2);
     expect(await store.months('0x0000000000000000000000000000000000000001')).toBeNull();
     expect(() => parseWalletMonths({ version: 99 })).toThrow();
+  });
+});
+
+describe('History period reconciliation', () => {
+  it('separates closed pool results from rewards and keeps independent rounding visible', () => {
+    const data = report();
+    const m = data.months[0];
+    m.income.rewards = 25;
+    m.income.swapsAndGas = -35;
+    m.pnl = { operatingIncome: 105, operatingExpenses: -45, netOperating: 60, gas: -5,
+      execution: -30, liquidation: 0, released: 10, closedPools: 20, openPools: 0,
+      realized: 0, unrealized: 240, total: 300, deposits: 0, withdrawals: -100, internalVolume: 0, unresolved: 0 };
+    expect(incomeParts(m)).toEqual({rates:60, rewards:5, costs:-5, trading:-10, difference:0, income:50});
+    data.months[1].netValueEnd = 1099.97;
+    expect(periodTotals(data.months)).toMatchObject({pnl:300, income:100, market:200, difference:-0.03});
+    const dec = selectPeriod(data,'2026-12');
+    expect(dec.positionRates).toHaveLength(0);
+    expect(dec.holdings[0].usd).toEqual([1175,null]);
+    expect(dec.netValueByChain[0].other).toEqual([25,0]);
+    expect(dec.columns).toEqual(data.columns.slice(1));
   });
 });

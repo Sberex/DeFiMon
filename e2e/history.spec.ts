@@ -102,3 +102,25 @@ test('Transactions can be narrowed to one month', async ({ page }) => {
   await expect(log.getByText('2 shown, newest first')).toBeVisible();
   await log.screenshot({ path: 'test-results/history-month-filter.png' });
 });
+
+test('a single period controls profit, waterfall, monthly results and network balances', async ({ page }) => {
+  const data = report();
+  for (const m of data.months) {
+    m.pnl = { operatingIncome: 100, operatingExpenses: -50, netOperating: 50, gas: -10, execution: 0,
+      realized: 0, released: 0, liquidation: 0, openPools: 0, closedPools: 0, unrealized: m.market,
+      total: m.market + 50, deposits: 0, withdrawals: -100, internalVolume: 0, unresolved: 0 };
+  }
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: data }));
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  const periods = page.getByRole('group', { name: 'Report period' });
+  for (const [label, pnl, closing] of [['Nov 2026', '+$300.00', '$1,200.00'], ['1–16 Dec 2026', '$0.00', '$1,100.00'], ['Whole period', '+$300.00', '$1,100.00']]) {
+    await periods.getByRole('button', { name: label }).click();
+    await expect(page.locator('.pnl-head strong').last()).toHaveText(pnl);
+    await expect(page.locator('.months-bar').filter({ hasText: 'Total P&L' }).locator('strong')).toHaveText(pnl);
+    await expect(page.getByLabel('Months table', {exact:true}).locator('tr').last().locator('strong')).toHaveText(pnl);
+    for (const name of ['Net value by network table', 'Wallet rebuilt table']) {
+      await expect(page.getByLabel(name, {exact:true}).locator('tfoot td').last()).toHaveText(closing);
+    }
+  }
+});
