@@ -56,7 +56,7 @@ export function MonthsReport({ report }: { report: WalletMonthsReport }) {
     <section className="months-coverage" aria-label="Coverage">
       <div><strong>Networks rebuilt</strong> {report.networks.map(n => `${chain(n)} · ${(tx.byNetwork[n] ?? 0).toLocaleString('en-US')} tx`).join(' · ')}</div>
       {report.coverage.notRebuilt.length > 0 && <div><strong>Not rebuilt yet</strong> {report.coverage.notRebuilt.map(p => `${p.label} (${chain(p.network)})`).join(' · ')}</div>}
-      <p>{tx.spamRemoved} spam transaction{tx.spamRemoved === 1 ? '' : 's'} removed · {report.bridges.pairs} bridge trip{report.bridges.pairs === 1 ? '' : 's'} between your own networks counted as internal moves · largest unexplained amount in a month: {money(largestUnexplained)} · started from the wallet check of {dayText(report.anchor.savedAt)}</p>
+      <p>{tx.spamRemoved} spam transaction{tx.spamRemoved === 1 ? '' : 's'} removed · {report.bridges.pairs} bridge trip{report.bridges.pairs === 1 ? '' : 's'} between your own networks counted as internal moves · largest not classified amount in a month: {money(largestUnexplained)} · started from the wallet check of {dayText(report.anchor.savedAt)}</p>
     </section>
     <div className="summary-grid institutional-kpis history-kpis">
       <KpiCard label="Net value now" value={money(total.end)} primary><small className={tone(total.end - total.start)}>{money(total.end - total.start, true)} since {dayText(columns[0])}</small><small>from {money(total.start)} on {dayText(columns[0])}</small></KpiCard>
@@ -67,13 +67,13 @@ export function MonthsReport({ report }: { report: WalletMonthsReport }) {
     <HistoryPnl months={months} />
     <Waterfall report={report} />
     <section className="history-log" aria-label="Months">
-      <div className="section-label"><h2>Months</h2><span>Each row adds up: start + money in/out + market + net income + unexplained = end</span></div>
+      <div className="section-label"><h2>Months</h2><span>Each row adds up: start + money in/out + market + net income + not classified = end</span></div>
       <div className="table-scroll" role="region" aria-label="Months table" tabIndex={0}><table>
-        <thead><tr><th scope="col">Month</th><th scope="col" className="numeric">Net value at start</th><th scope="col" className="numeric">Net value at end</th><th scope="col" className="numeric">Money in / out</th><th scope="col" className="numeric">Market price change</th><th scope="col" className="numeric">Net income</th><th scope="col" className="numeric">Net income APR</th><th scope="col" className="numeric">Unexplained</th></tr></thead>
+        <thead><tr><th scope="col">Month</th><th scope="col" className="numeric">Net value at start</th><th scope="col" className="numeric">Net value at end</th><th scope="col" className="numeric">Money in / out</th><th scope="col" className="numeric">Market price change</th><th scope="col" className="numeric">Net income</th><th scope="col" className="numeric">Net income APR</th><th scope="col" className="numeric">Not classified</th></tr></thead>
         <tbody>{months.map(m => <tr key={m.month}><th scope="row">{rowLabel(m, columns)}{m.partial && <small className="months-sub">month so far</small>}</th><td className="numeric">{money(m.netValueStart)}</td><td className="numeric">{money(m.netValueEnd)}</td><td className="numeric">{money(m.moneyInOut, true)}</td><td className={`numeric ${tone(m.market)}`}>{money(m.market, true)}</td><td className={`numeric ${tone(m.income.total)}`}>{money(m.income.total, true)}</td><td className="numeric">{pctText(m.aprPct)}</td><td className="numeric">{money(m.unexplained, true)}</td></tr>)}</tbody>
         <tfoot><tr><th scope="row">{dayText(columns[0])} – {dayText(columns.at(-1)!)}</th><td className="numeric">{money(total.start)}</td><td className="numeric">{money(total.end)}</td><td className="numeric">{money(total.flows, true)}</td><td className="numeric">{money(total.market, true)}</td><td className="numeric">{money(total.income, true)}</td><td className="numeric">{pctText(totalApr)}</td><td className="numeric">{money(total.unexplained, true)}</td></tr></tfoot>
       </table></div>
-      <p className="history-footnote">APR = net income × 365 ÷ days ÷ (start + half the money moved). Unexplained is what the transactions cannot account for (for example an on-chain balance that differs from the replay); it is shown, never hidden.</p>
+      <p className="history-footnote">APR = net income × 365 ÷ days ÷ (start + half the money moved). Not classified is what the transactions cannot account for (for example an on-chain balance that differs from the replay); it is shown, never hidden.</p>
     </section>
     <ExpectedEarned report={report} />
     <PositionRates report={report} />
@@ -100,7 +100,7 @@ function Waterfall({ report }: { report: WalletMonthsReport }) {
   const [key, setKey] = useState('all');
   const p = periods.find(x => x.key === key) ?? periods[0];
   if (!p) return null;
-  const steps = [{ name: 'Start', value: p.start, total: true }, { name: 'Money in / out', value: p.flows }, { name: 'Market', value: p.market }, { name: 'Net income', value: p.income }, { name: 'Unexplained', value: p.unexplained }, { name: 'End', value: p.end, total: true }];
+  const steps = [{ name: 'Start', value: p.start, total: true }, { name: 'Money in / out', value: p.flows }, { name: 'Market', value: p.market }, { name: 'Net income', value: p.income }, { name: 'Not classified', value: p.unexplained }, { name: 'End', value: p.end, total: true }];
   let run = 0; const bars = steps.map(s => { const from = s.total ? 0 : run, to = s.total ? s.value : run + s.value; run = s.total ? s.value : to; return { ...s, lo: Math.min(from, to), hi: Math.max(from, to) }; });
   const max = Math.max(1, ...bars.map(b => b.hi)), min = Math.min(0, ...bars.map(b => b.lo)), w = (v: number) => (v - min) / (max - min) * 100;
   return <section className="history-chart" aria-label="What moved Net value">

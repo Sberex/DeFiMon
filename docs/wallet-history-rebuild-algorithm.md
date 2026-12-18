@@ -32,10 +32,10 @@ transactions nothing happens except that interest accrues and prices move, so go
 each month we write down the holdings. Every change is put in exactly one bucket, so for each month:
 
 ```
-Net value at end = Net value at start + money in/out + market + income + unexplained
+Net value at end = Net value at start + money in/out + market + income + not classified
 ```
 
-and "unexplained" measures how good the rebuild is. On the owner's main wallet it stays within a few tens of dollars
+and "Not classified" (field `unexplained`) measures how good the rebuild is. On the owner's main wallet it stays within a few tens of dollars
 per month once every position type is modelled.
 
 Why backward and not forward: going forward needs the starting balance of every token and position, which nobody
@@ -239,7 +239,7 @@ month-start native check (section 10) shows the difference.
 
 The Ethereum scan reads logs only (no Alchemy there), so transactions without a log naming the wallet (plain ETH
 payments to it) are added from Blockscout's `txlist`. If Blockscout fails the run goes on and the month-start
-native check shows any difference as unexplained.
+native check shows any difference as Not classified.
 
 ## 10. Step 6: prices and on-chain month-start reads
 
@@ -263,7 +263,7 @@ different times of day shows a fake gain or loss.
 blocks):
 
 - **Native balance** on networks where the anchor tracks it (`nativeAt`). The replayed balance is replaced by the
-  real one; the difference goes to the bucket `nativeCheck` (part of unexplained).
+  real one; the difference goes to the bucket `nativeCheck` (part of Not classified).
 - **Fluid smart vaults** (`fluid-smart.ts` → `smartVaultAt`): vault resolver `positionByNftId` + DEX resolver
   `getDexState` give the tokens the position is worth.
 - **Uniswap v4** (`uniswap-v4.ts` → `uniswapV4At`): PositionManager `getPoolAndPositionInfo`, StateView `getSlot0`,
@@ -377,7 +377,7 @@ bridge legs stay as money in/out and are listed.
 | pnl.unrealized | Market change − released gains or losses + change in open pool adjustments |
 | pnl.total | Net operating + realized + unrealized, equivalent to market + income.total before rounding |
 | pnl.unresolved | Count of incomplete transactions, independent of their signed net residual |
-| unexplained | end − start − moneyInOut − market − income.total (includes nativeCheck) |
+| unexplained (shown as "Not classified") | end − start − moneyInOut − market − income.total (includes nativeCheck) |
 | aprPct | income × 365 / days / (start + moneyInOut / 2) |
 | expected | forecast × days / 365 |
 | earnedFromRates | interestEarned + interestPaid + savingsYield |
@@ -426,7 +426,7 @@ description and events. Networks that cannot be read come back in `failedNetwork
 
 ## 15. How we know it is right
 
-1. **The identity.** Unexplained per month should be small against the month's flows. On 0x5929 (owner's wallet,
+1. **The identity.** Not classified per month should be small against the month's flows. On 0x5929 (owner's wallet,
    Ethereum + Plasma + Arbitrum, about 2,000 transactions) it is within tens of dollars once Fluid smart vaults are read
    at month starts.
 2. **Archive reads at month starts.** Compare replayed holdings with on-chain balances at the boundary block:
@@ -443,7 +443,7 @@ description and events. Networks that cannot be read come back in `failedNetwork
 - Spark, Pendle markets, Uniswap v2 liquidity are listed as not rebuilt. Euler v2: only transactions the wallet's
   scan finds (its own transactions); a liquidation of a sub-account by someone else is not seen, and interest uses the
   rates logged in the wallet's own Euler transactions or the anchor's rate. Pendle PT/YT held in the wallet are
-  replayed as tokens, but their hourly prices have gaps (suspected cause of −$47.7k unexplained in Dec 2026 on 0xB47c).
+  replayed as tokens, but their hourly prices have gaps (suspected cause of −$47.7k not classified in Dec 2026 on 0xB47c).
 - Merkl APR per position only for the latest month.
 - A token bought below its exchange rate (stUSDS through range orders at ~0.89 while the rate is ~1.11) shows a paper
   gain at purchase, because savings tokens are valued by exchange rate.
@@ -453,7 +453,7 @@ description and events. Networks that cannot be read come back in `failedNetwork
 - **Never run `server/portfolio.ts` readers at a past block:** Chainlink staleness is checked against now, contracts
   did not exist yet, results come back partial. Use the dedicated month-start readers.
 - **Address poisoning:** dozens of look-alike USDT/USDC transfers with 0 holders. Drop them before interpreting.
-- **Swaps that settle later** (borrow WETH into an order, wstETH arrives in another transaction) require a verified link. Without one, show incomplete legs and leave the residual unexplained.
+- **Swaps that settle later** (borrow WETH into an order, wstETH arrives in another transaction) require a verified link. Without one, show incomplete legs and leave the residual Not classified.
 - **DefiLlama hourly data can start late** (sUSDai on Plasma only from 18 Sep 2026); the coarser 4h/1d charts reach
   back. A flat stretch of price is a gap, not a fact.
 - **Provider limits:** arb1 getLogs 30k blocks (first Arbitrum scan ~80 min without cache), eth.drpc.org getLogs 100

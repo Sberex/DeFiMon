@@ -243,7 +243,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   return buildReport({
     address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
     notRebuilt: anchor.notRebuilt, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}),
-    notes: ['Networks outside this list are not rebuilt yet; their value is not in these figures.', 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as unexplained.'],
+    notes: ['Networks outside this list are not rebuilt yet; their value is not in these figures.', 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as Not classified.'],
   });
 }
 async function currentPrices(network: NetworkId, tokens: string[], fetcher: typeof fetch): Promise<Map<string, number>> {
