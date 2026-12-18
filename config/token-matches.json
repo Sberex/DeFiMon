@@ -1341,6 +1341,16 @@
         "decimals": 18,
         "label": "sUSDai/USDai raw exchange-rate oracle",
         "history": "rounds"
+      },
+      {
+        "network": "arbitrum",
+        "kind": "erc4626",
+        "address": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
+        "token": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
+        "underlying": "0x0A1a1A107E45b7Ced86833863f482BC5f4ed82EF",
+        "label": "sUSDai/USDai vault redemption rate on Arbitrum (convertToAssets)",
+        "note": "sUSDai's home vault. History uses it for days before the Ethereum exchange-rate feed went live (18 Jun 2026); bridged copies on other networks do not expose convertToAssets.",
+        "evidence": "Verified on-chain asset() = USDai 0x0A1a1A107E45b7Ced86833863f482BC5f4ed82EF, decimals() = 18 and convertToAssets(1e18) on arbitrum on 2026-12-18 (1.1325 now, 1.0822 on 1 May 2026)."
       }
     ],
     "Safety Score": "https://pharos.watch/stablecoin/susdai-usd-ai/",
