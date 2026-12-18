@@ -3,7 +3,7 @@
 > **Report versions.** Steps 7–10 and the P&L breakdown below describe the updated accounting engine. Check for the `pnl` object in each entry of `months` in the saved report. Older reports lack these fields and can include a shared pending balance for swap or position differences over $50. They require a fresh rebuild after the accounting update is deployed.
 
 History's **Months** view shows, for each calendar month, how a wallet's Net value moved: money in and out, market
-moves, income (interest, savings-token yield, rewards, swaps, gas and bridge costs) and what is left unexplained. It is
+moves, income (interest, savings-token yield, rewards, swaps, gas and bridge costs) and what is left not classified. It is
 not built from snapshots but from the wallet's own transactions, replayed backward from a fresh wallet check made by
 the daily run. Wallet snapshots are retired (owner decision, 17 Dec 2026): none are saved any more.
 
@@ -57,7 +57,7 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
 7. **Swaps and positions.** A priced exchange records proceeds less the value surrendered at execution.
    Gas is a separate expense where native balances are tracked. An internal deposit or repayment at equal
    value has zero execution impact. Incomplete prices and one-sided orders are flagged. Their known residual
-   stays unexplained. Unrelated orders never offset each other through a synthetic pending balance.
+   stays not classified. Unrelated orders never offset each other through a synthetic pending balance.
 8. **Bridges.** Matching uses the LayerZero message ID or a cross-network amount and time comparison.
    Each matched leg is excluded from external capital in its own month. In-transit principal stays on the
    sending network until arrival. The signed difference in USD is booked on arrival and can include price
@@ -65,13 +65,13 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
 9. **Liquidations.** The difference between debt relieved and collateral removed is recognized immediately
    for decoded borrower liquidations. The price gain or loss on the disposed exposure is also released.
 10. **Reconciliation.** Closing value minus opening value equals external capital plus total P&L plus
-    unexplained differences. Native balance checks at month starts can contribute to unexplained differences.
+    not classified differences. Native balance checks at month starts can contribute to not classified differences.
 
 ## Profit and loss
 
 **Total P&L = net operating income + realized P&L + change in unrealized P&L.**
 
-To reconcile the wallet, start with opening net value, add net external capital and total P&L, then add the signed unexplained difference. The result should match closing net value within rounding. Investigate a large unexplained amount before relying on the result.
+To reconcile the wallet, start with opening net value, add net external capital and total P&L, then add the signed Not classified difference. The result should match closing net value within rounding. Investigate a large Not classified amount before relying on the result.
 
 | Example | Treatment | Impact on total P&L |
 |---|---|---|
@@ -80,7 +80,7 @@ To reconcile the wallet, start with opening net value, add net external capital 
 | Swap $100,000 for assets worth $99,945 and pay $5 gas | $55 execution loss and $5 operating expense, assuming no prior appreciation | −$60 |
 | Bridge $100,000 in January, pay $5 gas, receive $99,970 in February | The January closing balance includes $100,000 in transit. Neither leg counts as external capital | January −$5, February −$30 |
 | Lose $10,500 of collateral to clear $10,000 of debt | Recognize a $500 liquidation loss immediately | −$500 before gas |
-| Receive only one observed leg of a swap | Flag the transaction and leave its known residual unexplained | No attributed trading result |
+| Receive only one observed leg of a swap | Flag the transaction and leave its known residual Not classified | No attributed trading result |
 
 **Partial sale example.** One token bought for $2,000 rises to $2,500 in January. January records a $500 unrealized gain. In February the wallet buys a second token at $2,500, then sells one at $2,500. Average cost is $2,250. February shows $250 realized and −$250 in unrealized change, so February P&L is zero before fees. The remaining token still carries $250 of unrealized gain.
 
@@ -158,7 +158,7 @@ scanned; if the saved scan belongs to another wallet or ended before the new sta
 
 Each wallet gets two files in the Drive folder **"DeFiMon wallet history months"**:
 
-- `<wallet>-months.json`: months (start/end Net value, money in/out, market, income split, unexplained, APR,
+- `<wallet>-months.json`: months (start/end Net value, money in/out, market, income split, not classified (field `unexplained`), APR,
   expected vs earned), Net value by network, holdings per position and token at each month start, rates by position
   each month, transaction counts, bridge pairs and coverage notes.
 - `<wallet>-ledger.json`: one row per transaction since the start of the window, **spam included** (category `Spam`,
@@ -175,7 +175,7 @@ Each wallet gets two files in the Drive folder **"DeFiMon wallet history months"
   Aave-style `RewardsClaimed`) that name the wallet, in a transaction where the wallet pays nothing out, count as
   Reward.
 
-Per month: `end = start + money in/out + market + income + unexplained`. APR = income × 365 / days /
+Per month: `end = start + money in/out + market + income + not classified`. APR = income × 365 / days /
 (start + money in/out ÷ 2). **Expected** is the forecast made on the 1st (balances × that day's rates, savings tokens
 at their 30‑day trailing growth, rewards excluded); compare it with **earned from rates** (interest earned + interest
 paid + savings yield).
