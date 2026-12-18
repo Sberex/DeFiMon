@@ -1,5 +1,8 @@
 # Rebuilding a wallet's history from its transactions: explanation and algorithm
 
+> **Accounting version.** The transaction booking, bridge settlement and P&L rules in sections 11–13 describe the updated engine. Saved months without `pnl` use the earlier method. See the [report guide and examples](wallet-history-months.md#profit-and-loss) before comparing versions.
+
+
 This document explains, step by step, how DeFiMon rebuilds a wallet's past from its on-chain transactions: what the
 wallet held at the start of every month, how its Net value moved, and where each dollar of income came from. It is
 the reference for anyone, person or AI agent, who changes the engine or checks its results. The short feature
@@ -343,10 +346,10 @@ yield part. The rates table is built from it (section 13).
 
 ## 12. Step 8: bridges between networks
 
-`matchBridges()` (`bridges.ts`) pairs ledger rows across networks, earliest and closest first:
+`matchBridges()` (`bridges.ts`) pairs ledger rows across networks, using principal excluding tracked gas:
 
-1. Same LayerZero `guid` on both sides.
-2. Bridge out and bridge in of the same value (±2% or $5) within 6 hours.
+1. Reserve exact LayerZero `guid` pairs before matching by amount.
+2. Bridge out and bridge in of the same value (±2% or $5) within 6 hours. Two different known message IDs cannot match by amount.
 3. A bridge leg whose other side looks like a plain transfer (e.g. CCIP GHO): ±1% or $5 within 3 hours, one to one,
    with a token of the same symbol.
 
@@ -367,8 +370,13 @@ bridge legs stay as money in/out and are listed.
 | market | Σ market |
 | income.interestEarned / interestPaid / savingsYield | Σ buckets |
 | income.rewards | rewards + smartVault |
-| income.swapsAndGas | swaps + gas |
-| income.bridgeCosts | Σ paired bridge legs |
+| income.swapsAndGas | swaps + gas + liquidation difference |
+| income.bridgeCosts | Signed sum of both principals for pairs arriving this month |
+| pnl.netOperating | Supply interest + savings yield + rewards + signed borrowing, gas and bridge costs |
+| pnl.realized | Released price gains or losses + execution + liquidation difference + closed pool adjustments |
+| pnl.unrealized | Market change − released gains or losses + change in open pool adjustments |
+| pnl.total | Net operating + realized + unrealized, equivalent to market + income.total before rounding |
+| pnl.unresolved | Count of incomplete transactions, independent of their signed net residual |
 | unexplained | end − start − moneyInOut − market − income.total (includes nativeCheck) |
 | aprPct | income × 365 / days / (start + moneyInOut / 2) |
 | expected | forecast × days / 365 |

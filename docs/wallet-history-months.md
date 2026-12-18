@@ -1,5 +1,7 @@
 # History → Months: wallet history rebuilt from transactions
 
+> **Report versions.** Steps 7–10 and the P&L breakdown below describe the updated accounting engine. Check for the `pnl` object in each entry of `months` in the saved report. Older reports lack these fields and can include a shared pending balance for swap or position differences over $50. They require a fresh rebuild after the accounting update is deployed.
+
 History's **Months** view shows, for each calendar month, how a wallet's Net value moved: money in and out, market
 moves, income (interest, savings-token yield, rewards, swaps, gas and bridge costs) and what is left unexplained. It is
 not built from snapshots but from the wallet's own transactions, replayed backward from a fresh wallet check made by
@@ -66,6 +68,23 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
     unexplained differences. Native balance checks at month starts can contribute to unexplained differences.
 
 ## Profit and loss
+
+**Total P&L = net operating income + realized P&L + change in unrealized P&L.**
+
+To reconcile the wallet, start with opening net value, add net external capital and total P&L, then add the signed unexplained difference. The result should match closing net value within rounding. Investigate a large unexplained amount before relying on the result.
+
+| Example | Treatment | Impact on total P&L |
+|---|---|---|
+| Deposit $20,000 from another wallet and pay $5 gas | $20,000 external capital and $5 operating expense | −$5 |
+| Borrow $10,000 and receive $10,000 in the wallet | Cash and debt increase equally | $0 before interest and gas |
+| Swap $100,000 for assets worth $99,945 and pay $5 gas | $55 execution loss and $5 operating expense, assuming no prior appreciation | −$60 |
+| Bridge $100,000 in January, pay $5 gas, receive $99,970 in February | The January closing balance includes $100,000 in transit. Neither leg counts as external capital | January −$5, February −$30 |
+| Lose $10,500 of collateral to clear $10,000 of debt | Recognize a $500 liquidation loss immediately | −$500 before gas |
+| Receive only one observed leg of a swap | Flag the transaction and leave its known residual unexplained | No attributed trading result |
+
+**Partial sale example.** One token bought for $2,000 rises to $2,500 in January. January records a $500 unrealized gain. In February the wallet buys a second token at $2,500, then sells one at $2,500. Average cost is $2,250. February shows $250 realized and −$250 in unrealized change, so February P&L is zero before fees. The remaining token still carries $250 of unrealized gain.
+
+### What each section includes
 
 - Operating income includes supply interest, savings yield and identified rewards. Subtract borrowing
   interest and gas and apply the signed bridge settlement difference to obtain net operating income.
