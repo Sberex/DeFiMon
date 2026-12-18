@@ -117,6 +117,9 @@ test('a single period controls profit, waterfall, monthly results and network ba
   for (const [label, pnl, closing] of [['Nov 2026', '+$300.00', '$1,200.00'], ['1–16 Dec 2026', '$0.00', '$1,100.00'], ['Whole period', '+$300.00', '$1,100.00']]) {
     await periods.getByRole('button', { name: label }).click();
     await expect(page.locator('.pnl-head strong').last()).toHaveText(pnl);
+    const income = label === 'Whole period' ? '+$100.00' : '+$50.00';
+    await expect(page.getByLabel('Net income calculation').locator('.pnl-subtotal dd')).toHaveText(income);
+    await expect(page.getByRole('region', { name: 'What moved Net value' })).toContainText('net income ' + income);
     await expect(page.locator('.months-bar').filter({ hasText: 'Total P&L' }).locator('strong')).toHaveText(pnl);
     await expect(page.getByLabel('Months table', {exact:true}).locator('tr').last().locator('strong')).toHaveText(pnl);
     for (const name of ['Net value by network table', 'Wallet rebuilt table']) {

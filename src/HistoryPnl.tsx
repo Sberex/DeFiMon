@@ -50,6 +50,14 @@ export function HistoryPnl({ months }: { months: MonthRow[] }) {
         {line('Open pool adjustments', amount('openPools'))}
         {residual(amount('unrealized'),sum(m => m.market),-amount('released'),amount('openPools'))}
       </dl>
+      <dl aria-label="Net income calculation">{line('Net income', totals.income, true)}
+        {line('Net operating income', amount('netOperating'))}
+        {line('Trade and position execution', amount('execution'))}
+        {line('Liquidation proceeds less collateral', amount('liquidation'))}
+        {line('Closed pool adjustments', amount('closedPools'))}
+        {line('Open pool adjustments', amount('openPools'))}
+        {residual(totals.income, amount('netOperating'), amount('execution'), amount('liquidation'), amount('closedPools'), amount('openPools'))}
+      </dl>
       <dl>{line('External capital movements', sum(m => m.moneyInOut), true)}
         {line('Deposits', amount('deposits'))}{line('Withdrawals', amount('withdrawals'))}
         {residual(totals.flows,amount('deposits'),amount('withdrawals'))}
@@ -69,7 +77,7 @@ export function HistoryPnl({ months }: { months: MonthRow[] }) {
     </div>
     <details className="months-method"><summary>How profit and loss is calculated</summary>
       <p>Each sale releases a weighted-average share of prior price gains or losses. Holdings already present at the start of the rebuild and external deposits use their market value at entry. Earlier purchase costs are unknown. Selecting a month keeps the same basis.</p>
-      <p>Realized gains move out of unrealized change, so the same gain counts once. Execution includes embedded fees. Pool adjustments combine trading, fees and inventory differences at month boundaries. Gas is separate. Net income in Months equals Total P&L less market movement. It includes execution, liquidation and pool adjustments in addition to net operating income. Saved amounts round independently to cents. Rounding lines explain the differences.</p>
+      <p>Realized gains move out of unrealized change, so the same gain counts once. Execution includes embedded fees. Pool adjustments combine trading, fees and inventory differences at month boundaries. Gas is separate. Net income equals Total P&L less market movement, as shown in What moved Net value. It includes execution, liquidation and pool adjustments in addition to net operating income. Saved amounts round independently to cents. Rounding lines explain the differences.</p>
     </details>
   </section>;
 }
