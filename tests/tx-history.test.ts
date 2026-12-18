@@ -7,7 +7,8 @@ import { encodeAbiParameters, encodeEventTopics, pad } from 'viem';
 import { historyAbi } from '../server/tx-history/abi.js';
 import { matchBridges } from '../server/tx-history/bridges.js';
 import type { ChainReads } from '../server/tx-history/chain-reads.js';
-import { defaultFrom, monthStarts } from '../server/tx-history/engine.js';
+import { defaultFrom, monthStarts, recategorize } from '../server/tx-history/engine.js';
+import { blockscoutNativeMoves } from '../server/tx-history/blockscout.js';
 import { interpretTransaction } from '../server/tx-history/interpret.js';
 import { anchorFromPortfolio } from '../server/tx-history/anchor.js';
 import { describe as describeTx } from '../server/tx-history/tx-detail.js';
@@ -154,6 +155,39 @@ describe('transaction history engine', () => {
     const r = rebuildNetwork({ network: 'plasma', events: [], holdings, anchorTime: anchor, boundaries: [t0], prices, anchorRates: new Map(), rateLinks: new Map(), locations: new Map([[loc, { id: loc, label: '#3004', protocol: 'Fluid', kind: 'smart-vault' }]]), smartAt });
     expect(r.months['2026-11']!.smartVault).toBeCloseTo(300, 6);
     expect(r.snapshots[0]!.valueUsd).toBeCloseTo(13_700, 6);
+  });
+  it('books plain ETH payments as money in or out, and a token sent for ETH paid back inside the transaction as a swap', async () => {
+    const OTHER = '0xc066ac5d385419b1a8c43a0e146fa439837a8b8c', base = tx([], OTHER);
+    const paidIn = await interpretTransaction({ ...base, tx: { ...base.tx, to: W, value: '0x2b827b200e92c' } }, ctx());
+    expect(paidIn.category).toBe('Transfer in');
+    expect(paidIn.deltas.get(holdingKey('ethereum', 'wallet', 'native'))).toBeCloseTo(0.000765, 6);
+    const own = tx([]);
+    expect((await interpretTransaction({ ...own, tx: { ...own.tx, to: OTHER, value: '0xde0b6b3a7640000' } }, ctx())).category).toBe('Transfer out');
+    // MetaMask Swap: 33 USDC out, ETH paid back by a Uniswap v4 native pool (no log) → found from the balance → swap.
+    expect(recategorize('Transfer out', 0.0215)).toBe('Swap');
+    expect(recategorize('Gas only', 0.5)).toBe('Transfer in');
+    expect(recategorize('Position', 0.5)).toBe('Position');
+  });
+  it('lists logless native-coin transactions from Blockscout', async () => {
+    const fetcher = (async (url: string) => new Response(JSON.stringify(url.includes('txlistinternal')
+      ? { status: '2', message: 'Some internal transactions within this block range have not yet been processed', result: [{ transactionHash: '0xAB', from: '0x74de', to: W, value: '21540065048383905', isError: '0' }, { transactionHash: '0xcd', from: W, to: '0x1', value: '0', isError: '0' }] }
+      : { status: '1', message: 'OK', result: [{ hash: '0xEF', from: '0xc066', to: W, value: '765430583060780' }] }))) as typeof fetch;
+    expect(await blockscoutNativeMoves(fetcher, W, 1, 2)).toEqual({ hashes: ['0xef'], internal: ['0xab'] });
+  });
+  it('counts Merkl rewards not claimed yet in Net value and as rewards earned while they built up', async () => {
+    const portfolio = { address: W, protocols: [], wallets: [] } as never;
+    const rewards = { address: W, updatedAt: '', status: 'ok', networks: [{ chain: 'Ethereum', status: 'ok', unclaimedUsd: 25.45, pendingUsd: 3.79, rewards: [{ address: '0x6052', symbol: 'USDe', decimals: 18, unclaimed: 25.45, pending: 3.79, unclaimedRaw: '', pendingRaw: '', priceUsd: 1, unclaimedUsd: 25.45, pendingUsd: 3.79 }] }] } as never;
+    const a = await anchorFromPortfolio(portfolio, ['ethereum'], () => reads, rewards);
+    expect(a.holdings.get(holdingKey('ethereum', 'merkl', 'usd'))).toBeCloseTo(29.24, 6);
+    const t0 = Date.UTC(2026, 11, 1) / 1000, anchor = Date.UTC(2026, 11, 18) / 1000, USDE = '0x4c9edd5852cd905f086c759e8383e09bff1e68b3', loc = 'aave4:0xba1b';
+    const prices: PriceBook = { gaps: [], rateSources: {}, price: () => 1, rate: () => null };
+    // 88,000 USDe supplied with a 5.2% campaign: $12.5 a day, so $29.24 unclaimed took about 2.3 days to build up.
+    const holdings = new Map([[holdingKey('ethereum', loc, USDE), 88_000], [holdingKey('ethereum', 'merkl', 'usd'), 29.24]]);
+    const r = rebuildNetwork({ network: 'ethereum', events: [], holdings, anchorTime: anchor, boundaries: [t0], prices, anchorRates: new Map(), rateLinks: new Map(), locations: new Map(), rewardsApr: new Map([[`ethereum|${loc}`, 5.2]]) });
+    const dec = r.months['2026-12']!;
+    expect(dec.rewards).toBeCloseTo(29.24, 6);
+    expect(r.snapshots[0]!.holdings[holdingKey('ethereum', 'merkl', 'usd')] ?? 0).toBeCloseTo(0, 6);
+    expect(r.snapshots[1]!.valueUsd - r.snapshots[0]!.valueUsd).toBeCloseTo(29.24, 6);
   });
   it('pairs bridge legs by LayerZero guid, then by value and time', () => {
     const row = (network: 'ethereum' | 'plasma', time: number, valueUsd: number, bridgeGuid?: string): LedgerRow => ({ network, hash: `0x${time}`, time, category: 'Bridge', valueUsd, changes: [{ location: 'wallet', token: '0xt', amount: valueUsd }], notes: [], ...(bridgeGuid ? { bridgeGuid } : {}) });

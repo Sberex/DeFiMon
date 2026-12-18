@@ -9,6 +9,7 @@ import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
 import { loadPrices } from './prices.js';
 import { alchemyWalletTransactions } from './alchemy.js';
+import { blockscoutNativeMoves, type NativeMoves } from './blockscout.js';
 import { smartVaultAt } from './fluid-smart.js';
 import { uniswapV3At, uniswapV4At } from './uniswap-v4.js';
 import { txDetail, type TxDetail } from './tx-detail.js';
@@ -35,6 +36,16 @@ export interface RebuildOptions {
   log?: (message: string) => void;
   /** Progress for the live tracker on History: stage per network (scan, receipts, decode), then prices, rebuild and report. */
   progress?: (event: RebuildProgressEvent) => void; fetcher?: typeof fetch;
+}
+/**
+ * Category once native coin moved inside the transaction is known: tokens paid out for ETH paid back is a swap, not
+ * money sent away; ETH alone arriving (or leaving) is money in (or out).
+ */
+export function recategorize(category: InterpretedTx['category'], internal: number): InterpretedTx['category'] {
+  if (category === 'Transfer out' && internal > 0) return 'Swap';
+  if (category === 'Transfer in' && internal < 0) return 'Swap';
+  if (category === 'Gas only') return internal > 0 ? 'Transfer in' : 'Transfer out';
+  return category;
 }
 /** Month starts (UTC) from `from` up to the anchor. */
 export function monthStarts(from: number, to: number): number[] {
@@ -64,7 +75,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     })());
     return estimators.get(n)!.then(f => f(t));
   };
-  const anchor = await anchorFromPortfolio(applyMerklApr(options.portfolio, options.rewards ?? null).portfolio, options.networks, n => rpcFor(n).reads);
+  const anchor = await anchorFromPortfolio(applyMerklApr(options.portfolio, options.rewards ?? null).portfolio, options.networks, n => rpcFor(n).reads, options.rewards ?? null);
   const locations = new Map<string, Location>(anchor.locations), rateLinks = new Map<string, string>();
   const perNetwork: { network: NetworkId; events: InterpretedTx[]; spam: number }[] = [];
   // Kept for the ledger file: each transaction's detail, and spam transactions (left out of the rebuild) with their reason.
@@ -104,7 +115,13 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const chain = txHistoryChain(network), { logs, archive, reads } = rpcFor(network);
     const [fromBlock, toBlock] = await Promise.all([blockAtTime(logs, options.from - 3600), blockAtTime(logs, options.anchorTime)]);
     const found = await scanWithState(network, fromBlock, toBlock);
-    const hashes = [...new Set(found.map(l => l.transactionHash))];
+    // The Ethereum scan sees logs only: plain ETH transfers and ETH paid inside a contract leave none, so Blockscout lists them.
+    let native: NativeMoves | null = null;
+    if (network === 'ethereum' && !chain.alchemy) {
+      native = await blockscoutNativeMoves(fetcher, wallet, fromBlock, toBlock).catch(error => { log(`${network}: native-coin transactions not listed (${error instanceof Error ? error.message : 'error'}); the month-start balance check shows any difference`); return null; });
+      if (native) log(`${network}: Blockscout lists ${native.hashes.length} wallet transactions, ${native.internal.length} with internal native transfers`);
+    }
+    const hashes = [...new Set([...found.map(l => l.transactionHash.toLowerCase()), ...(native?.hashes ?? []), ...(native?.internal ?? [])])];
     log(`${network}: ${hashes.length} transactions`);
     // Receipts from the logs provider; a provider that cannot serve one (arb1 fails to decode some old receipts) falls
     // back to the archive provider.
@@ -146,19 +163,25 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       events.push(e);
     }
     // ETH paid to the wallet from inside a contract (an internal transfer: unwrapped WETH sent on, as when a borrow is
-    // paid out in ETH) leaves no log. Where another address unwraps the wrapped native token in a wallet transaction,
-    // the wallet's balance is read before and after that block, and what the known moves do not explain is booked.
+    // paid out in ETH, or a swap through a Uniswap v4 native-ETH pool) leaves no log. Where another address unwraps the
+    // wrapped native token in a wallet transaction, or Blockscout lists an internal transfer to or from the wallet, the
+    // wallet's balance is read before and after that block, and what the known moves do not explain is booked.
     if (anchor.nativeTracked.has(network)) {
       const byHash = new Map(txs.map(t => [t.hash, t])), nativeKey = holdingKey(network, 'wallet', 'native');
       const blocks = new Map<number, InterpretedTx[]>();
       for (const e of events) { const list = blocks.get(e.block) ?? []; list.push(e); blocks.set(e.block, list); }
       for (const [block, list] of blocks) {
-        const target = list.find(e => byHash.get(e.hash)?.receipt.logs.some(l => l.address === chain.wrappedNative && l.topics[0] === WITHDRAWAL && l.topics[1] && !l.topics[1].toLowerCase().endsWith(wallet.slice(2))));
+        const internal = new Set(native?.internal ?? []);
+        const target = list.find(e => internal.has(e.hash.toLowerCase())) ?? list.find(e => byHash.get(e.hash)?.receipt.logs.some(l => l.address === chain.wrappedNative && l.topics[0] === WITHDRAWAL && l.topics[1] && !l.topics[1].toLowerCase().endsWith(wallet.slice(2))));
         if (!target) continue;
         try {
           const [before, after] = await Promise.all([reads.balance(wallet, block - 1), reads.balance(wallet, block)]);
           const known = list.reduce((s, e) => s + (e.deltas.get(nativeKey) ?? 0), 0), internal = (Number(after - before) / 1e18) - known;
-          if (Math.abs(internal) > 1e-9) { target.deltas.set(nativeKey, (target.deltas.get(nativeKey) ?? 0) + internal); target.notes.push('Native token received inside the transaction (internal transfer), from the on-chain balance.'); }
+          if (Math.abs(internal) > 1e-9) {
+            target.deltas.set(nativeKey, (target.deltas.get(nativeKey) ?? 0) + internal);
+            target.notes.push(`Native token ${internal > 0 ? 'received' : 'sent'} inside the transaction (internal transfer), from the on-chain balance.`);
+            target.category = recategorize(target.category, internal);
+          }
         } catch { /* archive read unavailable: the month-start balance check shows the difference */ }
       }
     }
@@ -201,7 +224,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       const at = smartAt.get(b) ?? new Map(); at.set(id, fixed); smartAt.set(b, at);
     }
     progress({ stage: 'rebuild', network });
-    results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase, smartAt }));
+    results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase, smartAt, rewardsApr: anchor.rewardsApr }));
     log(`${network}: rebuilt ${events.length} transactions`);
   }
   for (const r of spamRows) for (const c of r.changes) if (!tokens.has(`${r.network}:${c.token}`)) tokens.set(`${r.network}:${c.token}`, [r.network, c.token]);
