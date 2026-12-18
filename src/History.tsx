@@ -18,6 +18,6 @@ export function History({ address, demo, loading, schedule, onSaved }: HistoryPr
     <HistoryScheduleControl address={address && !demo ? address : null} schedule={schedule ?? undefined} available={available} onSaved={onSaved} />
     {address && !demo && <RebuildTracker address={address} enabled={!!schedule?.enabled} onFinished={() => setReload(n => n + 1)} />}
     {!address || demo ? <section aria-label="History"><p className="notice">Check a wallet address to see its history.</p></section>
-      : <section aria-label="History months" className="history"><p className="recommendations-intro">Month by month, rebuilt by reading every transaction backward from a fresh check of the wallet. Covers the last 3 months from the 1st.</p><WalletMonths key={reload} address={address} enabled={!!schedule?.enabled} /></section>}
+      : <section aria-label="History months" className="history"><p className="recommendations-intro">Month by month, rebuilt by reading every transaction backward from a fresh check of the wallet.</p><WalletMonths key={reload} address={address} enabled={!!schedule?.enabled} /></section>}
   </>;
 }
