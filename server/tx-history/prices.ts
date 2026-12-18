@@ -10,6 +10,7 @@ import type { ChainReads } from './chain-reads.js';
  *   "Exchange Rate" price oracle) are priced from that rate, sampled daily: DefiLlama's price for them lags the rate.
  *   Their growth is reported as yield, separately from market moves.
  */
+const iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 export interface PricePoint { t: number; p: number }
 type Fetcher = typeof fetch;
 const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', plasma: 'plasma', arbitrum: 'arbitrum', base: 'base', bsc: 'bsc', avalanche: 'avax', monad: 'monad', hyperevm: 'hyperliquid' };
@@ -35,6 +36,18 @@ export function rateSourceFor(network: NetworkId, address: string): RateSource |
     if (p.kind === 'chainlink' && /exchange rate/i.test(p.description ?? '') && p.decimals !== undefined) return { network: p.network, kind: 'chainlink', address: p.address.toLowerCase(), decimals: p.decimals, label: p.label };
   }
   return null;
+}
+/**
+ * Earlier exchange-rate sources for when the configured one did not exist yet (sUSDai's Chainlink exchange-rate feed was
+ * deployed on 18 Jun 2026): the token itself read as an ERC-4626 vault, on each network it is listed on. The home vault
+ * answers `convertToAssets`; bridged copies revert and are skipped.
+ */
+export function rateFallbacksFor(network: NetworkId, address: string): RateSource[] {
+  const entry = registryEntry(network, address), primary = rateSourceFor(network, address);
+  if (!entry || !primary || primary.kind !== 'chainlink') return [];
+  return (Object.entries(entry.token.addresses) as [NetworkId, string | undefined][])
+    .filter(([, a]) => a)
+    .map(([n, a]) => ({ network: n, kind: 'erc4626' as const, address: a!.toLowerCase(), decimals: 18, label: `${entry.group} vault convertToAssets on ${n}` }));
 }
 export function seriesKey(network: NetworkId, address: string): string {
   const entry = registryEntry(network, address);
@@ -91,18 +104,31 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
     merged.set(key, points.sort((a, b) => a.t - b.t));
   }
   // Exchange rates, sampled once a day on the network of their source.
-  const rates = new Map<string, PricePoint[]>(), rateSources: Record<string, string> = {};
+  const rates = new Map<string, PricePoint[]>(), labels = new Map<string, string>(), rateSources: Record<string, string> = {};
   for (const [n, a] of tokens) {
     const token = norm(n, a), src = rateSourceFor(n, token); if (!src) continue;
-    const id = `${src.network}:${src.address}`; rateSources[`${n}:${token}`] = src.label;
-    if (rates.has(id)) continue;
-    const reads = options.readsFor(src.network), points: PricePoint[] = [];
-    for (let t = start - 30 * 86400; t <= end + 86400; t += 86400) {
-      const time = Math.min(t, end), block = await options.blockAt(src.network, time).catch(() => null); if (block === null) continue;
-      const raw = src.kind === 'chainlink' ? await reads.latestAnswer(src.address, block) : src.kind === 'steth' ? await reads.stEthPerToken(src.address, block) : await reads.convertToAssets(src.address, 10n ** 18n, block);
-      if (raw !== null && raw > 0n) points.push({ t: time, p: Number(raw) / 10 ** src.decimals });
+    const id = `${src.network}:${src.address}`;
+    if (rates.has(id)) { rateSources[`${n}:${token}`] = labels.get(id)!; continue; }
+    let label = src.label;
+    const sample = async (s: RateSource, time: number) => {
+      const reads = options.readsFor(s.network), block = await options.blockAt(s.network, time).catch(() => null); if (block === null) return null;
+      const raw = s.kind === 'chainlink' ? await reads.latestAnswer(s.address, block) : s.kind === 'steth' ? await reads.stEthPerToken(s.address, block) : await reads.convertToAssets(s.address, 10n ** 18n, block);
+      return raw !== null && raw > 0n ? Number(raw) / 10 ** s.decimals : null;
+    };
+    const first = start - 30 * 86400, points: PricePoint[] = [];
+    for (let t = first; t <= end + 86400; t += 86400) { const time = Math.min(t, end), p = await sample(src, time); if (p !== null) points.push({ t: time, p }); }
+    // The source may be younger than the window (it returns nothing before it was deployed): fill the earlier days from
+    // the token's own vault, scaled to meet the source on its first day so the joined series has no jump.
+    const startsAt = points[0]?.t ?? Infinity;
+    if (startsAt > first + 2 * 86400) for (const fb of rateFallbacksFor(n, token)) {
+      const joinAt = Math.min(startsAt, end), join = await sample(fb, joinAt).catch(() => null); if (join === null) continue;
+      const scale = points.length ? points[0]!.p / join : 1, early: PricePoint[] = [];
+      for (let t = first; t < joinAt; t += 86400) { const p = await sample(fb, t).catch(() => null); if (p !== null) early.push({ t, p: p * scale }); }
+      if (!early.length) continue;
+      points.unshift(...early); label = `${src.label}; before ${iso(startsAt === Infinity ? end : startsAt)}: ${fb.label}`;
+      break;
     }
-    rates.set(id, points);
+    rates.set(id, points); labels.set(id, label); rateSources[`${n}:${token}`] = label;
   }
   const rateOf = (n: NetworkId, token: string) => { const s = rateSourceFor(n, token); return s ? rates.get(`${s.network}:${s.address}`) ?? null : null; };
   return {

@@ -249,6 +249,10 @@ different times of day shows a fake gain or loss.
   `convertToAssets`, Lido `stEthPerToken` on Ethereum for wstETH on every network) × the underlying's price. DefiLlama's
   price of such tokens lags the rate (in Oct 2026 sUSDai grew 0.34% on DefiLlama vs 0.57% on chain).
   `prices.rate(network, token, t)` returns that exchange rate.
+  When the configured source is younger than the window (sUSDai's Chainlink exchange-rate feed on Ethereum was deployed
+  on 18 Jun 2026), the earlier days come from the token itself read as an ERC-4626 vault on each network it is listed on
+  (the home vault, Arbitrum for sUSDai, answers; bridged copies revert), scaled to meet the feed on its first day. Without
+  this, sUSDai showed 0% yield before 18 Jun (May 2026 read 0.00% instead of ≈6.7%). `coverage.rateSources` names both.
 - **BTC and ETH variants** use one BTC or ETH series, so a cbBTC→WBTC swap is not a fake gain.
 - Unknown is never zero: an unpriced token is listed as unpriced, not valued at $0 or $1.
 
