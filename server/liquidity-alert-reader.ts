@@ -8,6 +8,7 @@ import { networks } from './networks.js';
 import { rayApr } from './rates.js';
 import { accruedMorphoMarket, createMorphoRates } from './morpho-rates.js';
 import { morphoCoreAbi } from './abis/morpho.js';
+import { LIDO_LEND } from './deployments/lido-lend.js';
 import { aaveLiquidity, compoundLiquidity, liquidityQuote, liquidityTokenAbi, tokenMetadata, v4Liquidity } from './market-liquidity.js';
 import { fluidMarketLiquidity } from './fluid-market-liquidity.js';
 import { vaultResolverAbi } from './abis/fluid.js';
@@ -111,9 +112,10 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
     try {
       const s = await snapshot(watch.network), client = s.client; block = s.block;
       const wallet = address(watch.address), network = watch.network, id = watch.positionId;
-      const direct = id.match(/^(?:morpho|lista)-market-(0x[\da-f]{64})$/i);
-      if (direct && ['morpho', 'spark', 'lista'].includes(watch.protocol)) {
-        const core = watch.protocol === 'lista' ? listaDeployments[network]?.core : networks[network].morphoBlue;
+      const direct = id.match(/^(?:morpho|lista|lido-lend)-market-(0x[\da-f]{64})$/i);
+      if (direct && ['morpho', 'spark', 'lista', 'lido-lend'].includes(watch.protocol)) {
+        // Lido Lend runs its own Morpho-style core (not the main Morpho Blue), with one pinned market on Ethereum.
+        const core = watch.protocol === 'lista' ? listaDeployments[network]?.core : watch.protocol === 'lido-lend' ? (network === 'ethereum' && same(direct[1]!, LIDO_LEND.id) ? LIDO_LEND.core : undefined) : networks[network].morphoBlue;
         if (!core) throw Error('Unsupported core');
         const p = await client.readContract({ address: core, abi: morphoCoreAbi, functionName: 'position', args: [direct[1] as Hex, wallet], blockNumber: block });
         if (p.supplyShares === 0n && p.borrowShares === 0n && p.collateral === 0n) return result('inactive');
