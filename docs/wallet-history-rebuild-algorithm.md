@@ -32,7 +32,7 @@ transactions nothing happens except that interest accrues and prices move, so go
 each month we write down the holdings. Every change is put in exactly one bucket, so for each month:
 
 ```
-Net value at end = Net value at start + money in/out + market + income + not classified
+Net value at end = Net value at start + money in/out + market + income + not classified + Overview adjustment
 ```
 
 and "Not classified" (field `unexplained`) measures how good the rebuild is. On the owner's main wallet it stays within a few tens of dollars
@@ -74,11 +74,13 @@ report (<wallet>-months.json) + ledger (<wallet>-ledger.json) ──► Drive �
 
 Entry point: `rebuildWalletHistory()` in `server/tx-history/engine.ts`.
 
+After replay, `closeAtOverview()` reconciles the final network column against the same Wallet Overview snapshot. The [Overview adjustment](wallet-history-months.md#closing-valuation) is zero for earlier months and excluded from P&L.
+
 ## 5. Step 1: the anchor
 
 `scripts/rebuild-wallet-history.ts` → `freshCheck(address)` calls the public API (the preferred server from
 `WALLET_HISTORY_API_BASE_URL`, then the defaults) for the full wallet check, exactly what Check wallet shows, with
-Merkl campaigns. If the check fails, the newest snapshot saved before snapshots were retired is used, and the report
+Merkl campaigns. After retries across servers, if no usable check is available, the newest snapshot saved before snapshots were retired is used, and the report
 names it. A local run can pass `--anchor <file>` (a saved `/api/portfolio` response or a snapshot).
 
 `anchorFromPortfolio()` (`anchor.ts`) turns the check into holdings:
@@ -99,7 +101,7 @@ names it. A local run can pass `--anchor <file>` (a saved `/api/portfolio` respo
 
 ## 6. Step 2: finding every transaction
 
-For each network (`chains.ts`; Ethereum, Plasma, Arbitrum, and Base when the Alchemy key is set):
+For each network in `chains.ts` (Ethereum, Plasma, Arbitrum, Base, BSC, Arc, Monad, Avalanche and HyperEVM), subject to [provider coverage](wallet-history-months.md#closing-valuation):
 
 1. **Block range.** `blockAtTime()` finds the blocks for (window start − 1 hour) and the anchor time by bisection.
 2. **Logs that name the wallet.** `walletLogs()` (`scan.ts`) runs `eth_getLogs` three times per window, with the
@@ -377,7 +379,7 @@ bridge legs stay as money in/out and are listed.
 | pnl.unrealized | Market change − released gains or losses + change in open pool adjustments |
 | pnl.total | Net operating + realized + unrealized, equivalent to market + income.total before rounding |
 | pnl.unresolved | Count of incomplete transactions, independent of their signed net residual |
-| unexplained (shown as "Not classified") | end − start − moneyInOut − market − income.total (includes nativeCheck) |
+| unexplained (shown as "Not classified") | replay end − start − moneyInOut − market − income.total (includes nativeCheck) |
 | aprPct | income × 365 / days / (start + moneyInOut / 2) |
 | expected | forecast × days / 365 |
 | earnedFromRates | interestEarned + interestPaid + savingsYield |

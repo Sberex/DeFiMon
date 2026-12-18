@@ -35,7 +35,7 @@ export async function recentTransactions(report: Pick<WalletMonthsReport, 'addre
   for (const network of report.networks) {
     try {
       const chain = txHistoryChain(network);
-      if (ALCHEMY_ONLY.has(network) && !chain.alchemy) throw new Error(`the server has no Alchemy key (BASE_ALCHEMY_URL), and public ${network} nodes cannot list a wallet's transactions`);
+      if (ALCHEMY_ONLY.has(network) && !chain.alchemy && !process.env.BASE_LOGS_RPC_URL) throw new Error(`the server has no Alchemy key (BASE_ALCHEMY_URL), and public ${network} nodes cannot list a wallet's transactions`);
       const logsRpc: Rpc = createRpc(chain.logsRpc, { fetcher }), archive = createRpc(chain.archiveRpc, { fetcher }), reads = createChainReads(archive);
       const latest = parseInt(await logsRpc.call<string>('eth_blockNumber', []), 16);
       const fromBlock = (await blockAtTime(logsRpc, since)) + 1;

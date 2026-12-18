@@ -80,6 +80,11 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         kinds.add('position'); continue;
       }
       if (from !== W && to !== W) continue;
+      if (net === 'arc' && token === ctx.wrappedNative) {
+        // Native USDC is exposed again by the six-decimal ERC-20 interface.
+        if (from !== to) add('wallet', 'native', (to === W ? 1 : -1) * Number(d.args.value) / 1e6);
+        continue;
+      }
       if (ctx.isSpam(token)) { spamSeen = true; continue; }
       const other = from === W ? to : from, sign = to === W ? 1 : -1;
       // Euler v2 vault shares and debt tokens minted to or burned from the wallet itself (sub-account 0): the position
@@ -248,18 +253,21 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   // Gas and native value
   const fromWallet = item.tx.from === W;
   let gasNative = 0;
+  const arcFlow = net === 'arc' && deltas.has(holdingKey(net, 'wallet', 'native'));
   if (fromWallet) {
     gasNative = Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0')) / 1e18;
     add('wallet', 'native', -gasNative);
-    if (!failed && BigInt(item.tx.value) > 0n && item.tx.to !== W) add('wallet', 'native', -Number(BigInt(item.tx.value)) / 1e18);
-  } else if (!failed && item.tx.to === W && BigInt(item.tx.value) > 0n) add('wallet', 'native', Number(BigInt(item.tx.value)) / 1e18);
+    if (!failed && !arcFlow && BigInt(item.tx.value) > 0n && item.tx.to !== W) add('wallet', 'native', -Number(BigInt(item.tx.value)) / 1e18);
+  } else if (!failed && !arcFlow && item.tx.to === W && BigInt(item.tx.value) > 0n) add('wallet', 'native', Number(BigInt(item.tx.value)) / 1e18);
   for (const [k, v] of deltas) if (Math.abs(v) < 1e-12) deltas.delete(k);
   const walletFlows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
   const ins = walletFlows.filter(([, v]) => v > 0), outs = walletFlows.filter(([, v]) => v < 0);
   // Native coin sent with the transaction counts as a flow too (gas does not): a plain ETH payment to or from another
   // address is money in or out, not gas.
   const value = failed ? 0 : Number(BigInt(item.tx.value)) / 1e18;
-  const nativeOut = value > 0 && fromWallet && item.tx.to !== W, nativeIn = value > 0 && !fromWallet && item.tx.to === W;
+  const nativeFlow = (deltas.get(holdingKey(net,'wallet','native')) ?? 0) + gasNative;
+  const nativeOut = arcFlow ? nativeFlow < 0 : value > 0 && fromWallet && item.tx.to !== W;
+  const nativeIn = arcFlow ? nativeFlow > 0 : value > 0 && !fromWallet && item.tx.to === W;
   let category: TxCategory;
   if (failed) category = 'Failed';
   else if (kinds.has('bridge')) category = 'Bridge';

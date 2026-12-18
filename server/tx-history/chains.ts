@@ -1,3 +1,4 @@
+import { networkOrder } from '../../src/networks.js';
 import type { NetworkId } from '../../src/types.js';
 import { networks } from '../networks.js';
 import { alchemyUrl } from './alchemy.js';
@@ -11,7 +12,12 @@ export interface TxHistoryChain {
   /** Alchemy endpoint when the owner's key is set: wallet transactions are then listed by Alchemy instead of scanned. */
   alchemy: string | null;
   network: NetworkId; logsRpc: string; archiveRpc: string; maxLogRange: number; llama: string; nativeSymbol: string; wrappedNative: string; blockTime: number }
-const defaults: Partial<Record<NetworkId, Omit<TxHistoryChain, 'network' | 'nativeSymbol' | 'wrappedNative' | 'alchemy'>>> = {
+const defaults: Record<NetworkId, Omit<TxHistoryChain, 'network' | 'nativeSymbol' | 'wrappedNative' | 'alchemy'>> = {
+  bsc: { logsRpc: networks.bsc.defaultRpc!, archiveRpc: networks.bsc.defaultRpc!, maxLogRange: 5000, llama: 'bsc', blockTime: 0.45 },
+  arc: { logsRpc: networks.arc.defaultRpc!, archiveRpc: networks.arc.defaultRpc!, maxLogRange: 10000, llama: 'arc', blockTime: 0.5 },
+  monad: { logsRpc: networks.monad.defaultRpc!, archiveRpc: networks.monad.defaultRpc!, maxLogRange: 1000, llama: 'monad', blockTime: 0.4 },
+  avalanche: { logsRpc: networks.avalanche.defaultRpc!, archiveRpc: networks.avalanche.defaultRpc!, maxLogRange: 100, llama: 'avax', blockTime: 1 },
+  hyperevm: { logsRpc: 'https://rpc.hyperliquid.xyz/evm', archiveRpc: networks.hyperevm.defaultRpc!, maxLogRange: 1000, llama: 'hyperliquid', blockTime: 1 },
   // rpc.mevblocker.io: getLogs up to 10,000 blocks; eth.drpc.org: archive eth_call (getLogs only 100 blocks free).
   ethereum: { logsRpc: 'https://rpc.mevblocker.io', archiveRpc: 'https://eth.drpc.org', maxLogRange: 10_000, llama: 'ethereum', blockTime: 12 },
   // rpc.plasma.to: getLogs up to 10,000 blocks, archive eth_call.
@@ -21,16 +27,16 @@ const defaults: Partial<Record<NetworkId, Omit<TxHistoryChain, 'network' | 'nati
   // Base makes about 5 blocks a second and its public nodes read 2,000 blocks per request: rebuilt only with Alchemy.
   base: { logsRpc: 'https://mainnet.base.org', archiveRpc: 'https://mainnet.base.org', maxLogRange: 2_000, llama: 'base', blockTime: 0.2 },
 };
-export const txHistoryNetworks = Object.keys(defaults) as NetworkId[];
-/** Networks the daily job rebuilds: Base only when an Alchemy key is set. */
-export const defaultTxHistoryNetworks = (env: NodeJS.ProcessEnv = process.env) => txHistoryNetworks.filter(n => n !== 'base' || alchemyUrl(n, env) !== null);
+export const txHistoryNetworks = [...networkOrder];
+/** Networks the daily job rebuilds: Base needs an indexer or a configured log endpoint. */
+export const defaultTxHistoryNetworks = (env: NodeJS.ProcessEnv = process.env) => txHistoryNetworks.filter(n => n !== 'base' || !!env.BASE_LOGS_RPC_URL || alchemyUrl(n, env) !== null);
 export function txHistoryChain(network: NetworkId, env: NodeJS.ProcessEnv = process.env): TxHistoryChain {
   const d = defaults[network];
   if (!d) throw new Error(`Transaction history is not set up for ${network} yet.`);
   const upper = network.toUpperCase(), n = networks[network];
   // Ethereum keeps its fast public log scan (it also finds wallet events without a token transfer); Alchemy serves
   // its archive reads. Elsewhere Alchemy lists the wallet's transactions and serves receipts and archive reads.
-  const key = alchemyUrl(network, env), alchemy = network === 'ethereum' ? null : key;
+  const key = alchemyUrl(network, env), alchemy = network === 'ethereum' || env[upper + '_LOGS_RPC_URL'] ? null : key;
   return {
     network, ...d, alchemy,
     logsRpc: env[`${upper}_LOGS_RPC_URL`] || alchemy || d.logsRpc,

@@ -1,3 +1,7 @@
+import { rebuildWalletHistory } from '../server/tx-history/engine';
+import { networkNames } from '../src/networks';
+import type { Portfolio, MerklRewards } from '../src/types';
+import { networkOrder } from '../src/networks';
 import { describe, expect, it } from 'vitest';
 import { driveScanStore, parseScanState, planScan } from '../server/tx-history/scan-state';
 import { alchemyUrl, alchemyWalletTransactions } from '../server/tx-history/alchemy';
@@ -239,7 +243,7 @@ describe('Alchemy endpoints', () => {
     expect(txHistoryChain('arbitrum', env).logsRpc).toContain('arb-mainnet.g.alchemy.com');
     expect(txHistoryChain('ethereum', env).logsRpc).toBe('https://rpc.mevblocker.io');
     expect(txHistoryChain('ethereum', env).archiveRpc).toContain('eth-mainnet.g.alchemy.com');
-    expect(defaultTxHistoryNetworks(env)).toContain('base');
+    expect(defaultTxHistoryNetworks(env)).toEqual(networkOrder);
     expect(defaultTxHistoryNetworks({} as NodeJS.ProcessEnv)).not.toContain('base');
   });
   it('lists wallet transactions in both directions across pages', async () => {
@@ -277,4 +281,36 @@ describe('borrower liquidation events', () => {
     expect(result.deltas.get(holdingKey('ethereum', `aave4:${POOL}`, USDC))).toBe(100);
     expect(result.deltas.get(holdingKey('ethereum', `aave4:${POOL}`, WSTETH))).toBe(-1);
   });
+});
+
+it('counts Arc native USDC and its ERC20 transfer log only once', async () => {
+  const token = '0x3600000000000000000000000000000000000000';
+  const t = tx([log('Transfer',{from:W,to:POOL},token,{types:[{type:'uint256'}],values:[1000000n]})]);
+  t.tx.value = '0xde0b6b3a7640000';
+  t.tx.to = POOL;
+  const result = await interpretTransaction({...t,network:'arc'}, {...ctx(),network:'arc',wrappedNative:token});
+  expect(result.deltas.get(holdingKey('arc','wallet','native'))).toBe(-1);
+  expect(result.deltas.has(holdingKey('arc','wallet',token))).toBe(false);
+});
+
+it('rebuilds all supported chains and reconciles pending and unclaimed rewards once', async () => {
+  const updatedAt = '2026-12-16T21:34:35.123Z';
+  const portfolio = { address: W, updatedAt, protocols: [],
+    networks: networkOrder.map(n => ({chain:networkNames[n],status:'ok'})),
+    wallets: networkOrder.map(n => ({chain:networkNames[n],status:'ok',tokens:[],pricedValueUsd:0,unpricedCount:0})),
+  } as unknown as Portfolio;
+  const rewards = {address:W,updatedAt,status:'ok',networks:[{chain:'Avalanche',status:'ok',
+    rewards:[{address:USDC,unclaimedUsd:5,pendingUsd:3,breakdowns:[]}]}]} as unknown as MerklRewards;
+  const fetcher: typeof fetch = async (_, init) => {
+    const method = JSON.parse(String(init?.body ?? '{}')).method;
+    const result = method === 'eth_blockNumber' ? '0x10' :
+      method === 'eth_getBlockByNumber' ? {timestamp:'0x1'} :
+      method === 'alchemy_getAssetTransfers' ? {transfers:[]} : [];
+    return Response.json({result});
+  };
+  const { report } = await rebuildWalletHistory({address:W,portfolio,rewards,networks:[...networkOrder],
+    anchorTime:Math.floor(Date.parse(updatedAt)/1000),from:Date.UTC(2026,11,1)/1000,fetcher});
+  expect(report.networks).toEqual(networkOrder);
+  expect(report.closing).toMatchObject({valuedAt:updatedAt,overviewUsd:8,differenceUsd:0,closingOnly:[]});
+  expect(report.months.at(-1)?.netValueEnd).toBe(8);
 });

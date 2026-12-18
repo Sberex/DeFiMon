@@ -1,3 +1,6 @@
+import { closeAtOverview } from '../server/tx-history/closing';
+import { freshCheck } from '../scripts/history-check';
+import type { Portfolio } from '../src/types';
 import { incomeParts, periodTotals, selectPeriod } from '../src/history-period';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Server } from 'node:http';
@@ -110,5 +113,48 @@ describe('History period reconciliation', () => {
     expect(dec.holdings[0].usd).toEqual([1175,null]);
     expect(dec.netValueByChain[0].other).toEqual([25,0]);
     expect(dec.columns).toEqual(data.columns.slice(1));
+  });
+});
+
+describe('Wallet Overview closing valuation', () => {
+  const portfolio = {
+    address, updatedAt: report().anchor.savedAt, protocols: [],
+    wallets: ['Ethereum','Avalanche'].map((chain,i) => ({
+      chain, status:'ok', pricedValueUsd: i ? 50 : 1150, unpricedCount:0,
+      tokens:[{address:'native',symbol:i ? 'AVAX' : 'ETH',balance:1,valueUsd:i ? 50 : 1150}],
+    })),
+  } as unknown as Portfolio;
+  it('changes only the closing valuation and keeps changes of coverage out of performance', () => {
+    const r = report(), before = periodTotals(r.months);
+    closeAtOverview(r,portfolio,null);
+    expect(periodTotals(r.months)).toMatchObject({end:1200,adjustment:100,pnl:before.pnl,income:before.income,difference:0});
+    expect(r.closing).toMatchObject({differenceUsd:0,closingOnly:['avalanche'],fallback:true});
+    expect(r.holdings.find(h => h.symbol === 'AVAX')?.usd).toEqual([null,null,50]);
+    expect(selectPeriod(r,'2026-11').months).toEqual([report().months[0]]);
+    const html = renderToStaticMarkup(createElement(MonthsReport,{report:r}));
+    expect(html).toContain('older saved snapshot');
+    expect(html).toContain('2026-12-16 21:34:35 UTC');
+    expect(html).toContain('Wallet Overview reconciliation');
+  });
+  it('rejects another wallet, another valuation time or an unknown total', () => {
+    for (const changed of [{address:'different'}, {updatedAt:'2026-12-17'}, {wallets:[]}])
+      expect(() => closeAtOverview(report(),{...portfolio,...changed},null)).toThrow();
+  });
+  it('tries alternate servers and keeps rewards from the successful attempt', async () => {
+    const urls: string[] = [];
+    const fetcher: typeof fetch = async input => {
+      const url = new URL(String(input));
+      if (url.pathname.includes('rewards')) return Response.json({address,status:'ok',networks:[],source:url.host});
+      urls.push(url.host);
+      return urls.length === 1 ? new Response(null,{status:503}) : Response.json(portfolio);
+    };
+    const result = await freshCheck(address,fetcher,['https://one.test','https://two.test'],async()=>{});
+    expect(urls).toEqual(['one.test','two.test']);
+    expect(result?.rewards).toMatchObject({source:'two.test'});
+  });
+  it('exhausts retries before allowing a saved snapshot', async () => {
+    const fetcher = vi.fn(async () => Response.json({...portfolio,wallets:[]}));
+    expect(await freshCheck(address,fetcher,['https://one.test'],async()=>{})).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(6);
   });
 });

@@ -46,26 +46,44 @@ export function WalletMonths({ address, enabled = true }: { address: string; ena
   return <MonthsReport key={address} report={load.report} />;
 }
 
+const utcTime = (stamp: string) => !Number.isFinite(Date.parse(stamp)) ? 'Time unavailable' : new Date(stamp).toISOString().slice(0,19).replace('T',' ') + ' UTC';
+function networkValue(report: WalletMonthsReport, network: NetworkId, i: number, value: number) {
+  const closing = report.columns[i] === report.anchor.savedAt;
+  if (closing && report.closing?.unavailable.includes(network) && !value) return 'Unavailable';
+  if (!closing && (report.closing?.closingOnly.includes(network) || report.closing?.unavailable.includes(network))) return 'Not rebuilt';
+  return money(value);
+}
+
 export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
   const [selected, setSelected] = useState('all');
   const period = full.months.some(m => m.month === selected) ? selected : 'all';
   const report = useMemo(() => selectPeriod(full, period), [full, period]);
   const { months, columns } = report;
   const total = periodTotals(months), totalApr = total.apr;
-  const tx = full.transactions;
+  const tx = full.transactions, closing = full.closing;
+  const atCheck = columns.at(-1) === full.anchor.savedAt;
+  const fallback = closing?.fallback ?? full.anchor.file?.startsWith('google-drive:');
+  const valuedAt = closing?.valuedAt ?? full.anchor.savedAt;
   const largestUnexplained = Math.max(0, ...full.months.map(m => Math.abs(m.unexplained)));
   return <div className="months">
     <section className="months-coverage" aria-label="Coverage">
+      {fallback && <p className="notice" role="alert">{full.anchor.file?.startsWith('google-drive:') && 'Fresh wallet check failed. '}History uses an older saved snapshot valued at {utcTime(valuedAt)}. Later activity is excluded from the closing balance.</p>}
+      {closing && <div><strong>Wallet Overview reconciliation</strong> · {utcTime(valuedAt)} · {closing.partial ? 'Known subtotal' : 'Net value'} {money(closing.overviewUsd)} · Difference {money(closing.differenceUsd,true)}
+        <p>Historical prices and replayed balances give {money(closing.replayUsd)}. The adjustment to Wallet Overview includes pricing and coverage differences and stays outside P&amp;L. A newer wallet check can differ.</p>
+        {closing.closingOnly.length > 0 && <p className="notice">Closing balances only · {closing.closingOnly.map(chain).join(', ')}. Earlier balances and activity on these networks could not be rebuilt.</p>}
+        {closing.unavailable.length > 0 && <p className="notice">Network checks unavailable · {closing.unavailable.map(chain).join(', ')}. The subtotal includes only known values.</p>}
+      </div>}
+      {!closing && <p>Valued at {utcTime(valuedAt)}. This report predates Wallet Overview reconciliation.</p>}
       <div><strong>Whole report · Networks rebuilt</strong> {report.networks.map(n => `${chain(n)} · ${(tx.byNetwork[n] ?? 0).toLocaleString('en-US')} tx`).join(' · ')}</div>
-      {report.coverage.notRebuilt.length > 0 && <div><strong>Not rebuilt yet</strong> {report.coverage.notRebuilt.map(p => `${p.label} (${chain(p.network)})`).join(' · ')}</div>}
-      <p>{tx.spamRemoved} spam transaction{tx.spamRemoved === 1 ? '' : 's'} removed · {report.bridges.pairs} bridge trip{report.bridges.pairs === 1 ? '' : 's'} between your own networks counted as internal moves · largest not classified amount in a month: {money(largestUnexplained)} · started from the wallet check of {dayText(report.anchor.savedAt)}</p>
+      {report.coverage.notRebuilt.length > 0 && <div><strong>Outside transaction replay</strong> {report.coverage.notRebuilt.map(p => `${p.label} (${chain(p.network)})`).join(' · ')}</div>}
+      <p>{tx.spamRemoved} spam transaction{tx.spamRemoved === 1 ? '' : 's'} removed · {report.bridges.pairs} bridge trip{report.bridges.pairs === 1 ? '' : 's'} between your own networks counted as internal moves · largest not classified amount in a month: {money(largestUnexplained)}</p>
     </section>
     <div className="history-metrics" role="group" aria-label="Report period">
       <button type="button" aria-pressed={period === 'all'} onClick={() => setSelected('all')}>Whole period</button>
       {full.months.map(m => <button key={m.month} type="button" aria-pressed={period === m.month} onClick={() => setSelected(m.month)}>{rowLabel(m,full.columns)}</button>)}
     </div>
     <div className="summary-grid institutional-kpis history-kpis">
-      <KpiCard label="Closing net value" value={money(total.end)} primary><small className={tone(total.end - total.start)}>{money(total.end - total.start, true)} since {dayText(columns[0])}</small><small>from {money(total.start)} on {dayText(columns[0])}</small></KpiCard>
+      <KpiCard label="Closing net value" value={money(total.end)} primary><small>{utcTime(atCheck ? valuedAt : columns.at(-1)!)} · {atCheck && closing ? (closing.partial ? 'Overview known subtotal' : 'Wallet Overview') : 'Historical valuation'}</small><small className={tone(total.end - total.start)}>{money(total.end - total.start, true)} since {dayText(columns[0])}</small><small>from {money(total.start)} on {dayText(columns[0])}</small></KpiCard>
       <KpiCard label="Money in (+) / out (−)" value={money(total.flows, true)}><small>Transfers to and from other addresses. Bridges between your own networks are not counted.</small></KpiCard>
       <KpiCard label="Market price change" value={money(total.market, true)} className={tone(total.market)}><small>Price moves of what you held. Savings-token yield is not in here.</small></KpiCard>
       <KpiCard label="Net income" value={money(total.income, true)} className={tone(total.income)}><small>{totalApr === null ? '' : `≈ ${pctText(totalApr, false)} APR · `}Total P&L less market price change, including execution and pool adjustments</small></KpiCard>
@@ -75,11 +93,11 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
     <section className="history-log" aria-label="Months">
       <div className="section-label"><h2>Months</h2><span>Market + net income = Total P&amp;L</span></div>
       <div className="table-scroll" role="region" aria-label="Months table" tabIndex={0}><table>
-        <thead><tr><th scope="col">Month</th>{['Net value at start','External capital','Market','Net income','Net income APR','Total P&L','Not classified','Rounding / difference','Net value at end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
+        <thead><tr><th scope="col">Month</th>{['Net value at start','External capital','Market','Net income','Net income APR','Total P&L','Not classified','Overview adjustment','Rounding / difference','Net value at end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
         <tbody>{months.map(m => <MonthLine key={m.month} label={rowLabel(m,columns)} totals={periodTotals([m])} />)}</tbody>
         {months.length > 1 && <tfoot><MonthLine label="Whole period" totals={total} /></tfoot>}
       </table></div>
-      <p className="history-footnote">Closing value = opening value + external capital + Total P&amp;L + not classified + rounding. Net income APR annualizes net income over opening value plus half of external flows. Amounts marked “Not classified” remain outside P&amp;L.</p>
+      <p className="history-footnote">Closing value = opening value + external capital + Total P&amp;L + not classified + Overview adjustment + rounding. Net income APR annualizes net income over opening value plus half of external flows. Amounts marked “Not classified” remain outside P&amp;L.</p>
     </section>
     <ExpectedEarned report={report} />
     <PositionRates report={report} />
@@ -90,9 +108,9 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
     <ProtocolsUsed report={full} />
     <RecentTransactions report={full} />
     <details className="notice months-method"><summary>How this is built</summary>
-      <p>The rebuild starts from a fresh check of this wallet made by the daily run and undoes every transaction, newest first, using the events each transaction left on chain. Between transactions, deposits and debts grow at the rate recorded on chain at that time. Savings tokens such as sUSDai and wstETH are valued by their on-chain exchange rate; their growth counts as yield, the rest of their price change as market. Bridges between your own networks are paired and count as internal moves. The native balance is checked on chain at every month start.</p>
+      <p>History starts from the wallet valuation shown above and works backward through the available on-chain transactions. Between transactions, deposits and debts grow at the rate recorded on chain at that time. Savings tokens such as sUSDai and wstETH are valued by their on-chain exchange rate; their growth counts as yield, the rest of their price change as market. Bridges between your own networks are paired and count as internal moves. The native balance is checked on chain at every month start.</p>
       {report.coverage.priceGaps.length > 0 && <p>Prices filled from coarser data: {report.coverage.priceGaps.map(g => `${g.token} ${dayText(g.from)}–${dayText(g.to)} (${g.filledWith})`).join('; ')}.</p>}
-      {report.coverage.unpricedTokens.length > 0 && <p>Tokens without a price at some time (left out of Net value, never counted as $0): {report.coverage.unpricedTokens.length}.</p>}
+      {report.coverage.unpricedTokens.length > 0 && <p>Tokens missing a historical price at one or more points in the replay: {report.coverage.unpricedTokens.length}.</p>}
       {report.coverage.notes.map(n => <p key={n}>{n}</p>)}
     </details>
   </div>;
@@ -104,13 +122,14 @@ function MonthLine({label, totals: t}: {label: string; totals: Totals}) {
     <td className="numeric">{money(t.start)}</td><td className="numeric">{money(t.flows,true)}</td>
     <td className="numeric">{money(t.market,true)}</td><td className="numeric">{money(t.income,true)}</td>
     <td className="numeric">{pctText(t.apr)}</td><td className={`numeric ${tone(t.pnl)}`}><strong>{money(t.pnl,true)}</strong></td>
-    <td className="numeric">{money(t.unexplained,true)}</td><td className="numeric">{money(t.difference,true)}</td>
+    <td className="numeric">{money(t.unexplained,true)}</td><td className="numeric">{money(t.adjustment,true)}</td><td className="numeric">{money(t.difference,true)}</td>
     <td className="numeric">{money(t.end)}</td></tr>;
 }
 
 function Waterfall({ totals: p }: { totals: Totals }) {
   const steps = [{ name: 'Start', value: p.start, total: true }, { name: 'External capital', value: p.flows },
     { name: 'Total P&L', value: p.pnl }, { name: 'Not classified', value: p.unexplained },
+    ...(p.adjustment ? [{name:'Overview adjustment',value:p.adjustment}] : []),
     ...(p.difference ? [{name:'Rounding / difference',value:p.difference}] : []), { name: 'End', value: p.end, total: true }];
   let run = 0; const bars = steps.map(s => { const from = s.total ? 0 : run, to = s.total ? s.value : run + s.value; run = s.total ? s.value : to; return { ...s, lo: Math.min(from, to), hi: Math.max(from, to) }; });
   const max = Math.max(1, ...bars.map(b => b.hi)), min = Math.min(0, ...bars.map(b => b.lo)), w = (v: number) => (v - min) / (max - min) * 100;
@@ -187,10 +206,10 @@ function PositionRates({ report }: { report: WalletMonthsReport }) {
 function ByNetwork({ report }: { report: WalletMonthsReport }) {
   const totals = report.columns.map((_, i) => report.netValueByChain.reduce((s, c) => s + (c.values[i] ?? 0), 0));
   return <section className="history-log" aria-label="Net value by network">
-    <div className="section-label"><h2>Net value by network</h2><span>Money in transit between your networks at a month start is counted on the sending network</span></div>
+    <div className="section-label"><h2>Net value by network</h2><span>Monthly openings include transfers in transit on the sending network. The final check uses available Overview balances.</span></div>
     <div className="table-scroll" role="region" aria-label="Net value by network table" tabIndex={0}><table>
       <thead><tr><th scope="col">Network</th>{report.columns.map((c, i) => <th key={c} scope="col" className="numeric">{c === report.anchor.savedAt ? `${dayText(c)} (latest check)` : dayText(c)}</th>)}</tr></thead>
-      <tbody>{report.netValueByChain.map(c => <tr key={c.network}><th scope="row">{chain(c.network)}</th>{c.values.map((v, i) => <td key={i} className="numeric">{money(v)}</td>)}</tr>)}</tbody>
+      <tbody>{report.netValueByChain.map(c => <tr key={c.network}><th scope="row">{chain(c.network)}</th>{c.values.map((v, i) => <td key={i} className="numeric">{networkValue(report,c.network,i,v)}</td>)}</tr>)}</tbody>
       <tfoot><tr><th scope="row">Whole wallet</th>{totals.map((v, i) => <td key={i} className="numeric">{money(v)}</td>)}</tr></tfoot>
     </table></div>
   </section>;
@@ -221,7 +240,7 @@ function Holdings({ report }: { report: WalletMonthsReport }) {
           return balance/100;
         });
         return <tbody key={network}>
-          <tr className="months-group"><th scope="rowgroup">{chain(network)}</th>{(values?.values ?? []).map((v, i) => <td key={i} className="numeric"><strong>{money(v)}</strong></td>)}</tr>
+          <tr className="months-group"><th scope="rowgroup">{chain(network)}</th>{(values?.values ?? []).map((v, i) => <td key={i} className="numeric"><strong>{networkValue(report,network,i,v)}</strong></td>)}</tr>
           {[...positions].map(([label, rows]) => {
             const id = `${network}|${label}`, shown = open === id || positions.size <= 3;
             const posUsd = report.columns.map((_, i) => rows.reduce((s, r) => s + (r.usd[i] ?? 0), 0));

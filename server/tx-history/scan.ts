@@ -22,6 +22,7 @@ export async function blockAtTime(rpc: Rpc, timestamp: number, hint?: { latest: 
  * window as too wide makes the window shrink. Returns logs sorted by block and log index.
  */
 export async function walletLogs(rpc: Rpc, wallet: string, fromBlock: number, toBlock: number, maxRange: number, onProgress?: (done: number, total: number) => void): Promise<RawLog[]> {
+  if (!Number.isSafeInteger(maxRange) || maxRange < 1) throw new Error('Invalid log window');
   const topic = pad(wallet), out: RawLog[] = [], windows: [number, number][] = [];
   for (let a = fromBlock; a <= toBlock; a += maxRange) windows.push([a, Math.min(a + maxRange - 1, toBlock)]);
   let done = 0;
@@ -30,13 +31,27 @@ export async function walletLogs(rpc: Rpc, wallet: string, fromBlock: number, to
       const parts = await Promise.all([1, 2, 3].map(position => rpc.call<RawLog[]>('eth_getLogs', [{ fromBlock: hex(a), toBlock: hex(b), topics: [...Array(position).fill(null), topic] }])));
       return parts.flat();
     } catch (error) {
-      if (b > a && /range|too many|limit|exceed|10000 results|response size|timed out|timeout/i.test((error as Error).message)) {
+      const message = (error as Error).message;
+      if (!stopped && b > a && !/rate limit|too many requests|quota|429/i.test(message) &&
+          /range|too many|limit|exceed|10000 results|response size|timed out|timeout/i.test(message)) {
         const mid = Math.floor((a + b) / 2); return [...await scan([a, mid]), ...await scan([mid + 1, b])];
       }
       throw error;
     }
   }
-  await Promise.all(windows.map(async w => { out.push(...await scan(w)); onProgress?.(++done, windows.length); }));
+  // Fast chains can span tens of thousands of windows. Keep only a few in flight
+  // and stop dispatching work as soon as one fails.
+  let next = 0, stopped = false;
+  const worker = async () => {
+    try {
+      while (!stopped && next < windows.length) {
+        const part = await scan(windows[next++]);
+        out.push(...part);
+        onProgress?.(++done, windows.length);
+      }
+    } catch (error) { stopped = true; throw error; }
+  };
+  await Promise.all(Array.from({length: Math.min(4, windows.length)},worker));
   const seen = new Set<string>();
   return out.filter(l => { const k = `${l.transactionHash}:${l.logIndex}`; if (seen.has(k)) return false; seen.add(k); return true; })
     .map(l => ({ ...l, address: l.address.toLowerCase() }))

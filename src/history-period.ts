@@ -10,10 +10,11 @@ export function periodTotals<T extends MonthRow>(rows: T[]) {
   const detailed = rows.length > 0 && rows.every(m => m.pnl);
   const pnl = sum(m => m.pnl?.total ?? m.market + m.income.total);
   const income = (cents(pnl) - cents(market)) / 100;
-  const difference = (cents(end) - cents(start) - cents(flows) - cents(pnl) - cents(unexplained)) / 100;
+  const adjustment = sum(m => m.valuationAdjustment ?? 0);
+  const difference = (cents(end) - cents(start) - cents(flows) - cents(pnl) - cents(unexplained) - cents(adjustment)) / 100;
   const days = rows.reduce((s,m) => s + m.days, 0);
   const apr = days && start + flows/2 > 0 ? income * 365 / days / (start + flows/2) * 100 : null;
-  return { start, end, flows, market, income, pnl, unexplained, difference, detailed, apr, sum };
+  return { start, end, flows, market, income, pnl, unexplained, adjustment, difference, detailed, apr, sum };
 }
 
 export function selectPeriod(report: WalletMonthsReport, period: string): WalletMonthsReport {

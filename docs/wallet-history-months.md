@@ -26,15 +26,36 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
   (`WALLET_HISTORY_DISPATCH_TOKEN`, else `COOKBOOK_GITHUB_TOKEN`; at most once per wallet per 10 minutes); otherwise
   the month is added at the next daily rebuild. The rebuild then starts at the earlier of that date and the 1st of the
   month three months back, and the saved scan is extended backwards: only the added month's blocks are scanned.
-- Networks: Ethereum, Plasma, Arbitrum, and Base when the owner's Alchemy key is set (GitHub secret `BASE_ALCHEMY_URL`,
-  or `ALCHEMY_API_KEY`). Networks DeFiMon does not check (Optimism) are not rebuilt; their value is not in the figures,
-  and the report says so.
+- History supports Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche and HyperEVM.
+  Base replay requires an Alchemy key or `BASE_LOGS_RPC_URL`. Use `<NETWORK>_LOGS_RPC_URL` and
+  `<NETWORK>_ARCHIVE_RPC_URL` when public log ranges or archive access are insufficient.
+
+## Closing valuation
+
+History displays the UTC time of the Wallet Overview check. A later Overview refresh can have different prices,
+balances or coverage. After at least three unsuccessful attempts across configured servers, the rebuild uses
+the best readable partial check, or warns when it falls back to a saved snapshot. A snapshot's valuation time
+is independent of when the report was generated.
+
+The final column uses the same screened positions, wallet token totals, Uniswap liquidity and fees, and pending
+and unclaimed Merkl balances as Wallet Overview. A network with a failed replay can still contribute its checked
+closing balance. Missing checks are flagged. If every replay fails, the previous report is retained.
+The rebuild checks wallet identity and timestamp, then reconciles the summed closing network values to the
+Overview total in cents before publication. Earlier monthly columns retain historical pricing.
+
+```
+Overview adjustment = Overview closing value − replay closing value
+Closing value = opening value + external flows + total P&L + unexplained + Overview adjustment
+```
+
+The adjustment covers differences in pricing and coverage. It has no effect on income, P&L or APR.
+Reports generated before this change require a rebuild to reconcile.
 
 ## How it works
 
 1. **Anchor.** A fresh full wallet check through the public API (`/api/portfolio/<wallet>?chain=all` and
    `/api/rewards/<wallet>`, the same as Check wallet; `WALLET_HISTORY_API_BASE_URL`, preferred server first) gives
-   exact balances now; if it fails, the newest snapshot saved before snapshots were retired is used. It covers every
+   the balances for the closing valuation, with retries and fallback as described above. It covers every
    lending position (Aave v3/v4, Compound v3, Morpho, Lido Lend, Fluid), wallet tokens, and vault deposits (as
    shares). Positions the engine cannot replay yet are listed as *not rebuilt*.
 2. **Transactions.** Every log with the wallet in an indexed topic (`eth_getLogs`, windows that shrink when a provider
@@ -193,7 +214,7 @@ Each wallet gets two files in the Drive folder **"DeFiMon wallet history months"
   Aave-style `RewardsClaimed`) that name the wallet, in a transaction where the wallet pays nothing out, count as
   Reward.
 
-Per month: `end = start + money in/out + market + income + not classified`. APR = income × 365 / days /
+Per month: `end = start + money in/out + market + income + not classified + Overview adjustment`. APR = income × 365 / days /
 (start + money in/out ÷ 2). **Expected** is the forecast made on the 1st (balances × that day's rates, savings tokens
 at their 30‑day trailing growth, rewards excluded); compare it with **earned from rates** (interest earned + interest
 paid + savings yield).
@@ -244,6 +265,6 @@ holds stands for the position. Reports made before this list existed show it aft
 `GET /api/wallet-history/:address/recent` (called when History opens) reads the blocks after the report's `to` time on
 each rebuilt network: the same log scan or Alchemy transfer listing, receipts, spam check and interpretation as the
 rebuild, with each transaction's decoded events and description. Values use current DefiLlama prices. A network that
-cannot be read is returned in `failedNetworks`, with the reason in `failures` (no URLs or keys; the page shows it), rather than as having no transactions. Base can only be listed through the Alchemy key, so the server needs the key as well as the daily job: `BASE_ALCHEMY_URL`, `ALCHEMY_API_KEY`, or an Alchemy URL in `BASE_RPC_URL` (how Render has it); `GET /api/health` reports `alchemyConfigured` (true/false only). One read runs
+cannot be read is returned in `failedNetworks`, with the reason in `failures` (no URLs or keys; the page shows it), rather than as having no transactions. Unless a custom Base log endpoint is configured, so the server needs the key as well as the daily job: `BASE_ALCHEMY_URL`, `ALCHEMY_API_KEY`, or an Alchemy URL in `BASE_RPC_URL` (how Render has it); `GET /api/health` reports `alchemyConfigured` (true/false only). One read runs
 at a time on the server (others get 429 with Retry-After) and each wallet's result is kept 10 minutes. These rows are
 not added to the months: the next daily rebuild includes them.

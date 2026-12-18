@@ -50,6 +50,8 @@ export function rateFallbacksFor(network: NetworkId, address: string): RateSourc
     .map(o => ({ network: o.network, kind: 'erc4626' as const, address: o.address.toLowerCase(), decimals: 18, label: o.label }));
 }
 export function seriesKey(network: NetworkId, address: string): string {
+  // Arc gas and the ERC-20 facade both represent native Circle USDC.
+  if (network === 'arc' && address.toLowerCase() === '0x3600000000000000000000000000000000000000') return 'ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
   const entry = registryEntry(network, address);
   if (entry?.token.peg === 'BTC') return WBTC;
   if (entry?.token.peg === 'ETH') return WETH;

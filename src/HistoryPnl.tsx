@@ -72,7 +72,8 @@ export function HistoryPnl({ months }: { months: MonthRow[] }) {
       <dl>{line('Net value change', rows.at(-1)!.netValueEnd - rows[0].netValueStart, true)}
         {line('Total P&L', total)}{line('External capital', sum(m => m.moneyInOut))}
         {line('Not classified', totals.unexplained)}
-        {residual(totals.end,totals.start,total,totals.flows,totals.unexplained)}
+        {totals.adjustment !== 0 && line('Overview valuation adjustment', totals.adjustment)}
+        {residual(totals.end,totals.start,total,totals.flows,totals.unexplained,totals.adjustment)}
       </dl>
     </div>
     <details className="months-method"><summary>How profit and loss is calculated</summary>

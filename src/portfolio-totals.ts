@@ -24,5 +24,7 @@ export function portfolioTotals(data: Portfolio | null, rewards: MerklRewards | 
   const totalInterest = data ? availableMonthlyInterest(data.protocols, data.wallets) : null;
   const hasLiquidityPositions = !!data?.uniswap?.some(r => r.positions.length > 0);
   const partialApr = !!(rewardBalances.partial || liquidity.partial || hasLiquidityPositions || totalInterest?.partial || missingValuations > 0 || missingWalletValues > 0 || data?.wallets?.some(w => w.status !== 'ok'));
-  return { positions, pricedPositions, missingValuations, walletValue, hasKnownWallet, missingWalletValues, supplied, borrowed, checked, hasKnownTotals, liquidity, rewardBalances, netPortfolioValue, totalInterest, hasLiquidityPositions, partialApr };
+  const missingReaders = data?.protocols.filter(p => p.status !== 'ok' || p.balanceDiscoveryComplete === false).length ?? 0;
+  const partialCoverage = !!data && !!(missingReaders > 0 || partialApr || data.networks?.some(n => n.status !== 'ok') || data.wallets?.some(w => w.pendle?.status !== 'ok' && !!w.pendle));
+  return { missingReaders, partialCoverage, positions, pricedPositions, missingValuations, walletValue, hasKnownWallet, missingWalletValues, supplied, borrowed, checked, hasKnownTotals, liquidity, rewardBalances, netPortfolioValue, totalInterest, hasLiquidityPositions, partialApr };
 }

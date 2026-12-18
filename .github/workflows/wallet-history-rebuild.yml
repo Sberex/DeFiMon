@@ -58,7 +58,19 @@ jobs:
           WALLET: ${{ inputs.wallet }}
           # The fresh wallet check each rebuild starts from (preferred server first).
           WALLET_HISTORY_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api-2.onrender.com,https://defimon-api.onrender.com' }}
-          # Owner's Alchemy key (one key, every network): lists wallet transactions on Base and Arbitrum.
+          # Optional log and archive overrides. A custom log RPC takes priority over the Alchemy index.
+          BASE_LOGS_RPC_URL: ${{ secrets.BASE_LOGS_RPC_URL }}
+          BASE_ARCHIVE_RPC_URL: ${{ secrets.BASE_ARCHIVE_RPC_URL }}
+          BSC_LOGS_RPC_URL: ${{ secrets.BSC_LOGS_RPC_URL }}
+          BSC_ARCHIVE_RPC_URL: ${{ secrets.BSC_ARCHIVE_RPC_URL }}
+          ARC_LOGS_RPC_URL: ${{ secrets.ARC_LOGS_RPC_URL }}
+          ARC_ARCHIVE_RPC_URL: ${{ secrets.ARC_ARCHIVE_RPC_URL }}
+          MONAD_LOGS_RPC_URL: ${{ secrets.MONAD_LOGS_RPC_URL }}
+          MONAD_ARCHIVE_RPC_URL: ${{ secrets.MONAD_ARCHIVE_RPC_URL }}
+          AVALANCHE_LOGS_RPC_URL: ${{ secrets.AVALANCHE_LOGS_RPC_URL }}
+          AVALANCHE_ARCHIVE_RPC_URL: ${{ secrets.AVALANCHE_ARCHIVE_RPC_URL }}
+          HYPEREVM_LOGS_RPC_URL: ${{ secrets.HYPEREVM_LOGS_RPC_URL }}
+          HYPEREVM_ARCHIVE_RPC_URL: ${{ secrets.HYPEREVM_ARCHIVE_RPC_URL }}
           BASE_ALCHEMY_URL: ${{ secrets.BASE_ALCHEMY_URL }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}

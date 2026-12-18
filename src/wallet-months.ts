@@ -35,6 +35,8 @@ export interface MonthlyPnl {
 }
 export interface MonthRow {
   pnl?: MonthlyPnl;
+  /** Last period only. Mark and coverage differences are outside trading performance. */
+  valuationAdjustment?: number;
   month: string; days: number; partial: boolean; netValueStart: number; netValueEnd: number;
   moneyInOut: number; market: number; income: MonthIncome; unexplained: number; aprPct: number | null;
   /** Forecast on the 1st (balances × that day's rates, no rewards), for the days in the row. */
@@ -67,6 +69,10 @@ export interface ProtocolUseRow {
 }
 export interface WalletMonthsReport {
   version: typeof WALLET_MONTHS_VERSION; address: string; generatedAt: string; from: string; to: string;
+  closing?: {
+    overviewUsd: number; replayUsd: number; differenceUsd: number; valuedAt: string;
+    fallback: boolean; partial: boolean; closingOnly: NetworkId[]; unavailable: NetworkId[];
+  };
   anchor: { savedAt: string; file: string | null };
   networks: NetworkId[];
   /** Times (ISO) of the columns in `netValueByChain` and `holdings`: each month start, then the anchor. */

@@ -1,3 +1,6 @@
+import { networkNames } from '../../src/networks.js';
+import { overviewProtocols } from '../../src/risk-assessment.js';
+import { closeAtOverview } from './closing.js';
 import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import { applyMerklApr } from '../../src/merkl-rates.js';
 import type { LedgerFileRow, WalletMonthsReport } from '../../src/wallet-months.js';
@@ -75,7 +78,10 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     })());
     return estimators.get(n)!.then(f => f(t));
   };
-  const anchor = await anchorFromPortfolio(applyMerklApr(options.portfolio, options.rewards ?? null).portfolio, options.networks, n => rpcFor(n).reads, options.rewards ?? null);
+  const enriched = applyMerklApr(options.portfolio, options.rewards ?? null).portfolio;
+  const overview = { ...enriched, protocols: overviewProtocols(enriched.protocols) };
+  const wanted = [...new Set(options.networks)].filter(n => !overview.networks?.length || overview.networks.some(r => r.chain === networkNames[n] && r.status === 'ok'));
+  const anchor = await anchorFromPortfolio(overview, wanted, n => rpcFor(n).reads, options.rewards ?? null);
   const locations = new Map<string, Location>(anchor.locations), rateLinks = new Map<string, string>();
   const perNetwork: { network: NetworkId; events: InterpretedTx[]; spam: number }[] = [];
   // Kept for the ledger file: each transaction's detail, and spam transactions (left out of the rebuild) with their reason.
@@ -111,7 +117,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     }
     return all;
   }
-  for (const network of options.networks) {
+  async function collect(network: NetworkId) {
     const chain = txHistoryChain(network), { logs, archive, reads } = rpcFor(network);
     const [fromBlock, toBlock] = await Promise.all([blockAtTime(logs, options.from - 3600), blockAtTime(logs, options.anchorTime)]);
     const found = await scanWithState(network, fromBlock, toBlock);
@@ -188,6 +194,19 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     }
     perNetwork.push({ network, events, spam });
   }
+  const failures: string[] = [];
+  for (const network of wanted) {
+    const spamStart = spamRows.length, useStart = uses.length;
+    try { await collect(network); }
+    catch (error) {
+      spamRows.length = spamStart;
+      uses.length = useStart;
+      for (const key of anchor.holdings.keys()) if (splitKey(key).network === network) anchor.holdings.delete(key);
+      failures.push(networkNames[network] + ': transaction replay unavailable. Only checked closing balances are included.');
+      log(network + ': replay failed (' + (error instanceof Error ? error.name : 'provider error') + ')');
+    }
+  }
+  if (!perNetwork.length) throw new Error('No network could be replayed. Previous report retained.');
   // Prices for every token held or moved.
   const tokens = new Map<string, [NetworkId, string]>();
   for (const k of anchor.holdings.keys()) { const s = splitKey(k); if (s.token !== 'usd') tokens.set(`${s.network}:${s.token}`, [s.network, s.token]); }
@@ -240,11 +259,13 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   if (protocols) log(`protocols used: ${protocols.length} (${protocols.filter(p => p.status === 'unsupported').length} not in DeFiMon)`);
   const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
   progress({ stage: 'report' });
-  return buildReport({
+  const output = buildReport({
     address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
     notRebuilt: anchor.notRebuilt, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}),
-    notes: ['Networks outside this list are not rebuilt yet; their value is not in these figures.', 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as Not classified.'],
+    notes: [...failures, 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as Not classified.'],
   });
+  closeAtOverview(output.report, overview, options.rewards ?? null);
+  return output;
 }
 async function currentPrices(network: NetworkId, tokens: string[], fetcher: typeof fetch): Promise<Map<string, number>> {
   const chain = txHistoryChain(network).llama, out = new Map<string, number>();

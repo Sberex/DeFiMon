@@ -10,8 +10,8 @@ import { createProgressTracker } from '../server/tx-history/progress.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
 import { historyStart } from '../src/history-schedule.js';
 import { isSnapshotFileFor } from '../src/history-summary.js';
-import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
-import type { MerklRewards, NetworkId, Portfolio } from '../src/types.js';
+import { freshCheck, type Anchor } from './history-check.js';
+import type { NetworkId } from '../src/types.js';
 import type { NameCache } from '../server/tx-history/protocols.js';
 /** Contract names identified so far (one file for all wallets): in the Drive folder with --publish, else in --cache. */
 const CONTRACT_NAMES = 'contract-names.json';
@@ -53,24 +53,6 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
  * --publish) or in --cache, up to each network's finalized block, so the next run scans only newer blocks.
  * Usage: npm run rebuild:wallet-history -- [--wallet 0x…] [--anchor snapshot.json] [--networks ethereum,plasma] [--out dir] [--cache dir] [--publish]
  */
-type Anchor = { savedAt: string; portfolio: Portfolio; rewards?: MerklRewards | null };
-let apiBase: Promise<URL> | null = null;
-/** A full wallet check (all networks) and its Merkl rewards from the public API, the same as Check wallet; null on failure. */
-async function freshCheck(address: string): Promise<Anchor | null> {
-  try {
-    apiBase ??= pickApiOrigin(process.env.WALLET_HISTORY_API_BASE_URL, DEFAULT_API_ORIGINS);
-    const base = await apiBase;
-    const [p, r] = await Promise.all([
-      fetch(new URL(`/api/portfolio/${address}?chain=all`, base), { signal: AbortSignal.timeout(300_000), cache: 'no-store' }),
-      fetch(new URL(`/api/rewards/${address}`, base), { signal: AbortSignal.timeout(90_000), cache: 'no-store' }).catch(() => null),
-    ]);
-    if (!p.ok) return null;
-    const portfolio = await p.json() as Portfolio;
-    if (portfolio.address?.toLowerCase() !== address || !Array.isArray(portfolio.protocols)) return null;
-    const rewards = r?.ok ? await r.json() as MerklRewards : null;
-    return { savedAt: portfolio.updatedAt ?? new Date().toISOString(), portfolio, rewards: rewards && rewards.address?.toLowerCase() === address ? rewards : null };
-  } catch { return null; }
-}
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 async function main() {
   const publish = process.argv.includes('--publish'), out = arg('out'), cache = arg('cache');
@@ -98,6 +80,8 @@ async function main() {
         snapshot = JSON.parse(await drive.download(files[0].id)) as Anchor; file = `google-drive:${files[0].name}`;
       }
       if (!snapshot) throw new Error('no wallet state to start from');
+      if (snapshot.portfolio.address.toLowerCase() !== address) throw new Error('Snapshot belongs to a different wallet');
+      snapshot.portfolio.updatedAt ??= snapshot.savedAt;
       const anchorTime = Math.floor(Date.parse(snapshot.portfolio.updatedAt ?? snapshot.savedAt) / 1000);
       const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : Math.floor(historyStart(anchorTime * 1000, scheduleOf(address)) / 1000);
       console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
@@ -106,6 +90,7 @@ async function main() {
       await writer.now(tracker.snapshot());
       onFail = message => { tracker.finish(false, message); return writer.now(tracker.snapshot()); };
       const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => console.log(`  ${m}`) });
+      console.log('Wallet Overview reconciliation', report.closing);
       const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
       for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);
       console.log(`  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);
