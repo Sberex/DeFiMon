@@ -26,6 +26,7 @@ import { historyStart, oneMonthEarlier, parseHistoryScheduleInput } from '../src
 import { githubRebuildDispatcher, type RebuildDispatcher } from './history-rebuild-dispatch.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
+import { marketAlertsSupported } from '../src/alert-support.js';
 import type { TestCasesStore } from './test-cases.js';
 import type { CookbookStore } from './cookbook-store.js';
 import { emptyCookbook } from '../src/cookbook.js';
@@ -351,6 +352,9 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) throw new Error();
       input = parsePositionAlertInput(req.body);
     } catch { res.status(400).json({ error: 'Provide a valid position and alert rules. Utilization must be 0–100%; enabled percentage rules require a threshold.' }); return; }
+    if (!marketAlertsSupported(input.network, input.protocol, input.positionId) && (input.rules.newLiquidityAdded || input.rules.liquidityWithdrawn || input.rules.utilizationAbove.enabled)) {
+      res.status(400).json({ error: 'Market liquidity and utilization alerts are not available for this position: DeFiMon has no verified reading of its market.' }); return;
+    }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
     if (activeHistoryWrites >= 2) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving preferences is busy. Press Save alerts again shortly.' }); return; }
     activeHistoryWrites++;

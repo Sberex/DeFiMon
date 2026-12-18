@@ -2251,7 +2251,7 @@ test('Alerts saves and restores active loan and deposit preferences independentl
   const { mergeWalletHistory } = await import('../src/wallet-history');
   const fixture = structuredClone(example); fixture.wallets = [];
   const loan = fixture.protocols[0].positions[0];
-  const deposit = { ...structuredClone(loan), id: 'deposit-only', label: 'Pure USDC deposit', depositOnly: true, debtUsd: 0, collateralValueUsd: 0, healthFactor: null, risk: 'no-debt' as const, assets: [{ ...loan.assets[0], symbol: 'USDC', supplied: 100, borrowed: 0, priceUsd: 1, collateral: false }] };
+  const deposit = { ...structuredClone(loan), id: 'aave-horizon-main', label: 'Pure USDC deposit', depositOnly: true, debtUsd: 0, collateralValueUsd: 0, healthFactor: null, risk: 'no-debt' as const, assets: [{ ...loan.assets[0], symbol: 'USDC', supplied: 100, borrowed: 0, priceUsd: 1, collateral: false }] };
   const bad = { ...structuredClone(loan), id: 'bad-loan', label: 'Excluded Bad Debt', debtUsd: 50000, suppliedUsd: 10, collateralValueUsd: 10 };
   fixture.protocols = [{ ...fixture.protocols[0], positions: [loan, deposit, bad, { ...deposit, id: 'empty', label: 'Empty market', suppliedUsd: 0, assets: [] }] }];
   let wallet = { address: fixture.address.toLowerCase(), lastCheckedAt: '2026-11-22T10:00:00.000Z', manualLiquidationPrices: [{ network: 'ethereum' as const, protocol: 'aave-v3', positionId: 'saved-manual', updatedAt: '2026-11-22T09:00:00.000Z', pricesUsd: { '0x1111111111111111111111111111111111111111': 990 } }] } as import('../src/wallet-history').SavedWallet;

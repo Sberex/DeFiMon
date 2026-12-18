@@ -4,6 +4,7 @@ import { apiUrl } from './api';
 import { alertPositions, alertScopeKey, defaultAlertRules, parsePositionAlertInput, retainedAlertPositions, type AlertRules, type PositionAlerts } from './alert-rules';
 import { parseWalletHistory, type SavedWallet, type WalletHistoryResponse } from './wallet-history';
 import { positionLinks } from './position-links';
+import { marketAlertsSupported } from './alert-support';
 import type { Portfolio } from './types';
 type Entry = ReturnType<typeof alertPositions>[number];
 function AlertForm({ entry, address, saved, snapshot, disabled, onSaved }: { entry: Entry; address: string; saved?: PositionAlerts; snapshot: object; disabled: boolean; onSaved: (response: WalletHistoryResponse) => void }) {
@@ -33,14 +34,17 @@ function AlertForm({ entry, address, saved, snapshot, disabled, onSaved }: { ent
     } catch { setMessage(''); setError('Alert preferences could not be saved. Your selections are still here; press Save alerts to retry.'); }
     finally { setSaving(false); }
   }
+  // Positions without a readable lending market (savings and staking) keep a saved market rule visible only so it can be turned off.
+  const market = marketAlertsSupported(entry.network, entry.protocol.id, entry.position.id);
   return <form className="alert-form" aria-label={`Alert rules for ${entry.position.label}`} onSubmit={save}>
     <fieldset disabled={disabled || saving}><legend>Alert conditions</legend>
       <label className="alert-option"><input type="checkbox" checked={rules.borrowAprAboveSupplyApr} onChange={e => setRules({ ...rules, borrowAprAboveSupplyApr: e.target.checked })} />Borrow APR higher than supply APR</label>
-      <div className="alert-option"><label><input type="checkbox" checked={rules.utilizationAbove.enabled} onChange={e => setRules({ ...rules, utilizationAbove: { ...rules.utilizationAbove, enabled: e.target.checked } })} />Utilization ratio higher than</label><input aria-label="Utilization threshold (%)" type="number" min="0" max="100" step="any" value={utilization} required={rules.utilizationAbove.enabled} onChange={e => setUtilization(e.target.value)} /><span>%</span></div>
+      {(market || rules.utilizationAbove.enabled) && <div className="alert-option"><label><input type="checkbox" checked={rules.utilizationAbove.enabled} onChange={e => setRules({ ...rules, utilizationAbove: { ...rules.utilizationAbove, enabled: e.target.checked } })} />Utilization ratio higher than</label><input aria-label="Utilization threshold (%)" type="number" min="0" max="100" step="any" value={utilization} required={rules.utilizationAbove.enabled} onChange={e => setUtilization(e.target.value)} /><span>%</span></div>}
       <label className="alert-option"><input type="checkbox" checked={rules.healthFactorBelow.enabled} onChange={e => setRules({ ...rules, healthFactorBelow: { enabled: e.target.checked, threshold: 1.01 } })} />Health factor is lower than 1.01</label>
       <div className="alert-option"><label><input type="checkbox" checked={rules.positionAprBelow.enabled} onChange={e => setRules({ ...rules, positionAprBelow: { ...rules.positionAprBelow, enabled: e.target.checked } })} />Position total APR is lower than</label><input aria-label="Position APR threshold (%)" type="number" step="any" value={positionApr} required={rules.positionAprBelow.enabled} onChange={e => setPositionApr(e.target.value)} /><span>%</span></div>
-      <label className="alert-option"><input type="checkbox" checked={rules.newLiquidityAdded ?? false} onChange={e => setRules({ ...rules, newLiquidityAdded: e.target.checked })} />New liquidity added to the market</label>
-      <label className="alert-option"><input type="checkbox" checked={rules.liquidityWithdrawn ?? false} onChange={e => setRules({ ...rules, liquidityWithdrawn: e.target.checked })} />Liquidity is withdrawn from the market</label>
+      {(market || rules.newLiquidityAdded) && <label className="alert-option"><input type="checkbox" checked={rules.newLiquidityAdded ?? false} onChange={e => setRules({ ...rules, newLiquidityAdded: e.target.checked })} />New liquidity added to the market</label>}
+      {(market || rules.liquidityWithdrawn) && <label className="alert-option"><input type="checkbox" checked={rules.liquidityWithdrawn ?? false} onChange={e => setRules({ ...rules, liquidityWithdrawn: e.target.checked })} />Liquidity is withdrawn from the market</label>}
+      {!market && <p className="alert-note">Utilization and market liquidity alerts are not available here: this position has no lending market DeFiMon can read{rules.newLiquidityAdded || rules.liquidityWithdrawn || rules.utilizationAbove.enabled ? '. Turn off the rule above and save' : ''}.</p>}
       <button className="secondary" type="submit">{saving ? 'Saving alerts…' : 'Save alerts'}</button>
     </fieldset>
     {saved && <p className="alert-saved-at">Last saved: <time dateTime={saved.updatedAt}>{new Date(saved.updatedAt).toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time></p>}

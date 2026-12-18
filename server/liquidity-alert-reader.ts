@@ -121,6 +121,13 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
         if (p.supplyShares === 0n && p.borrowShares === 0n && p.collateral === 0n) return result('inactive');
         return result('ok', [await morpho(client, network, block, core, direct[1] as Hex)]);
       }
+      const lidoVault = watch.protocol === 'lido-lend' ? id.match(/^lido-lend-vault-(0x[\da-f]{40})$/i) : null;
+      if (lidoVault) {
+        // Lido Lend's WETH vault lends into its one pinned market: that market's liquidity is what the vault can pay out.
+        if (network !== 'ethereum' || !same(lidoVault[1]!, LIDO_LEND.vault)) throw Error('Unknown Lido Lend vault');
+        if (await client.readContract({ address: LIDO_LEND.vault, abi, functionName: 'balanceOf', args: [wallet], blockNumber: block }) === 0n) return result('inactive');
+        return result('ok', [await morpho(client, network, block, LIDO_LEND.core, LIDO_LEND.id)]);
+      }
       const vault = id.match(/^(?:morpho|lista)-vault-(0x[\da-f]{40})$/i) ?? (watch.protocol === 'spark' ? id.match(/^spark-vault-(0x[\da-f]{40})$/i) : null);
       if (vault) {
         const v = address(vault[1]); if (await client.readContract({ address: v, abi, functionName: 'balanceOf', args: [wallet], blockNumber: block }) === 0n) return result('inactive');

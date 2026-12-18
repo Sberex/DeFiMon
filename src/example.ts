@@ -4,7 +4,7 @@ import type { Portfolio } from './types';
 export const example: Portfolio = {
   address: '0x1111111111111111111111111111111111111111', chain: 'Ethereum', blockNumber: null, updatedAt: '',
   protocols: [
-    { id: 'aave-v3', name: 'Aave v3', status: 'ok', coverage: 'Ethereum main market', positions: [{ id: 'example-aave', label: 'Ethereum main market', suppliedUsd: 30000, debtUsd: 18000, healthFactor: 25500 / 18000, risk: 'lower', notes: ['Illustrative numbers only. Other asset prices and balances are held fixed.'], assets: [
+    { id: 'aave-v3', name: 'Aave v3', status: 'ok', coverage: 'Ethereum main market', positions: [{ id: 'aave-main', label: 'Ethereum main market', suppliedUsd: 30000, debtUsd: 18000, healthFactor: 25500 / 18000, risk: 'lower', notes: ['Illustrative numbers only. Other asset prices and balances are held fixed.'], assets: [
       { symbol: 'WETH', address: '', supplied: 10, borrowed: 0, priceUsd: 3000, collateral: true, liquidationThreshold: .85, liquidationPriceUsd: 18000 / 8.5 },
       { symbol: 'USDC', address: '', supplied: 0, borrowed: 18000, priceUsd: 1, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null },
     ] }] },
