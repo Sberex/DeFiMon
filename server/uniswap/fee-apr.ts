@@ -3,7 +3,7 @@ import type { FeeAprQuote, FeeAprRequest } from '../../src/uniswap-fee-apr.js';
 import { uniswapCapitalValuationPeriodHours } from '../../src/app-config.js';
 import { tradingFeeApr } from '../../src/uniswap-fee-apr.js';
 import { networks } from '../networks.js';
-import { uniswapDeployments } from './deployments.js';
+import { uniswapDeployments, v3Deployments, supportsUniswap } from './deployments.js';
 import { nftAbi, tokenAbi, v2Abi, v3Abi, v4Abi } from './abis.js';
 import { accruedFees, insideGrowth, liquidityAmounts, unpackTicks } from './math.js';
 import { FeeHistory, historicalPriceAt, historicalPrices, HistoryUnavailable, WINDOW_SECONDS, workers, type HistoryBlock } from './fee-history-data.js';
@@ -72,7 +72,7 @@ export function donationShare(amount: bigint, position: bigint, active: bigint) 
 
 export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (s: string) => void = () => {}, history = new FeeHistory(request.network)): Promise<FeeAprQuote> {
   const { network, wallet, version, pool } = request, d = uniswapDeployments[network];
-  if (!d) throw new HistoryUnavailable('No verified Uniswap deployment exists on this chain.');
+  if (!supportsUniswap(network, version)) throw new HistoryUnavailable('No verified Uniswap deployment exists on this chain.');
   let chain: number;
   try { chain = await history.client.getChainId(); } catch { throw new HistoryUnavailable('The historical RPC connection is unavailable.'); }
   if (chain !== networks[network].id) throw new HistoryUnavailable('The historical RPC returned the wrong chain.');
@@ -83,11 +83,11 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
   const id = version === 2 ? undefined : BigInt(request.id), salt = id === undefined ? undefined : toHex(id, { size: 32 });
   let addresses: [Address, Address], lower = 0, upper = 0, mint: Event | undefined, pairFirstSupply: bigint | undefined;
   let events: Event[] = [], poolEvents: Event[] = [], donations: Event[] = [];
-  let manager: Address = version === 3 ? d.v3Manager : d.v4Manager;
+  let manager: Address = version === 3 ? v3Deployments[network]!.v3Manager : d!.v4Manager;
   if (version === 2) {
     const [factory, a, b, owned] = await history.calls(end.number, [call(pool, v2Abi, 'factory'), call(pool, v2Abi, 'token0'), call(pool, v2Abi, 'token1'), call(pool, v2Abi, 'balanceOf', [wallet])]);
-    if (!same(factory, d.factory) || owned <= 0n) throw new HistoryUnavailable('The wallet’s canonical Uniswap v2 LP ownership could not be verified.');
-    const [pair] = await history.calls(end.number, [call(d.factory, v2Abi, 'getPair', [a, b])]);
+    if (!same(factory, d!.factory) || owned <= 0n) throw new HistoryUnavailable('The wallet’s canonical Uniswap v2 LP ownership could not be verified.');
+    const [pair] = await history.calls(end.number, [call(d!.factory, v2Abi, 'getPair', [a, b])]);
     if (!same(pair, pool)) throw new HistoryUnavailable('The historical pool does not match the official Uniswap factory.');
     addresses = [a, b];
     progress('Indexing v2 swaps and LP ownership changes');
@@ -103,11 +103,11 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
     if (version === 3) {
       const [p] = await history.calls(end.number, [call(manager, v3Abi, 'positions', [id])]);
       addresses = [p[2], p[3]]; lower = p[5]; upper = p[6];
-      const [canonical] = await history.calls(end.number, [call(d.v3Factory, v3Abi, 'getPool', [addresses[0], addresses[1], p[4]])]);
+      const [canonical] = await history.calls(end.number, [call(v3Deployments[network]!.v3Factory, v3Abi, 'getPool', [addresses[0], addresses[1], p[4]])]);
       if (!same(canonical, pool)) throw new HistoryUnavailable('The position does not match this canonical v3 pool.');
     } else {
       const [[key, info], core] = await history.calls(end.number, [call(manager, v4Abi, 'getPoolAndPositionInfo', [id]), call(manager, v4Abi, 'poolManager')]);
-      if (!same(core, d.poolManager) || !same(keccak256(encodeAbiParameters(parseAbiParameters('address,address,uint24,int24,address'), [key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks])), pool)) throw new HistoryUnavailable('The v4 pool and PositionManager identities could not be verified.');
+      if (!same(core, d!.poolManager) || !same(keccak256(encodeAbiParameters(parseAbiParameters('address,address,uint24,int24,address'), [key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks])), pool)) throw new HistoryUnavailable('The v4 pool and PositionManager identities could not be verified.');
       if (!same(key.hooks, zeroAddress)) throw new HistoryUnavailable('This v4 pool uses a hook. A verified hook adapter is required to separate trading fees, donations and custom capital accounting.');
       addresses = [key.currency0, key.currency1]; [lower, upper] = unpackTicks(info);
     }
@@ -126,10 +126,10 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
       poolEvents = decode(await history.logs(pool, [[toEventSelector(flashEvents[0])]], start.number + 1n, end.number), flashEvents);
     } else {
       progress('Indexing v4 fee realizations and donations');
-      donations = decode(await history.logs(d.poolManager, [[toEventSelector(v4Events[3])], pool], start.number + 1n, end.number), v4Events);
+      donations = decode(await history.logs(d!.poolManager, [[toEventSelector(v4Events[3])], pool], start.number + 1n, end.number), v4Events);
       // Swaps are already represented by fee growth. Only donation blocks need
       // full pool-event replay to establish their exact liquidity allocation.
-      poolEvents = decode(await history.logs(d.poolManager, [[toEventSelector(v4Events[2])], pool, `0x${manager.slice(2).toLowerCase().padStart(64, '0')}`], start.number + 1n, end.number), v4Events);
+      poolEvents = decode(await history.logs(d!.poolManager, [[toEventSelector(v4Events[2])], pool, `0x${manager.slice(2).toLowerCase().padStart(64, '0')}`], start.number + 1n, end.number), v4Events);
       events = poolEvents.filter(e => e.name === 'ModifyLiquidity' && same(e.args.sender, manager) && same(e.args.salt, salt!) && e.args.tickLower === lower && e.args.tickUpper === upper);
     }
   }
@@ -225,9 +225,9 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
     if (realizations.size > 512) throw new HistoryUnavailable('V4 fee realizations exceed the bounded transaction-replay limit.');
     let mod = 0; positionLiquidity = initial.liquidity;
     for (const block of [...new Set(donations.map(e => e.block))]) {
-      const [activeStart, slot] = await history.calls(block - 1n, [call(d.stateView, extra, 'getLiquidity', [pool]), call(d.stateView, v4Abi, 'getSlot0', [pool])]);
+      const [activeStart, slot] = await history.calls(block - 1n, [call(d!.stateView, extra, 'getLiquidity', [pool]), call(d!.stateView, v4Abi, 'getSlot0', [pool])]);
       let active = activeStart, tick = slot[1];
-      const atBlock = decode(await history.logs(d.poolManager, [selectors(v4Events), pool], block, block), v4Events);
+      const atBlock = decode(await history.logs(d!.poolManager, [selectors(v4Events), pool], block, block), v4Events);
       for (const e of atBlock) {
         while (mod < events.length && (events[mod].block < block || (events[mod].block === block && events[mod].index < e.index))) positionLiquidity += events[mod++].args.liquidityDelta;
         if (e.name === 'Initialize') tick = e.args.tick;
@@ -239,7 +239,7 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
         if (e.name === 'ModifyLiquidity' && tick >= e.args.tickLower && tick < e.args.tickUpper) active += e.args.liquidityDelta;
         if (active < 0n || positionLiquidity < 0n) throw new HistoryUnavailable('V4 event-time liquidity could not be reconstructed.');
       }
-      const [endingActive] = await history.calls(block, [call(d.stateView, extra, 'getLiquidity', [pool])]);
+      const [endingActive] = await history.calls(block, [call(d!.stateView, extra, 'getLiquidity', [pool])]);
       if (active !== endingActive) throw new HistoryUnavailable('Donation-block pool events do not reconcile with on-chain active liquidity.');
     }
     for (const transaction of realizations) {
@@ -255,7 +255,7 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
       if (!trace || trace.error) throw new HistoryUnavailable('The v4 transaction trace could not be verified.');
       const matching: { amounts: RawAmounts; delta: bigint }[] = [];
       const visit = (node: any) => {
-        if (node.to && node.from && same(node.to, d.poolManager) && same(node.from, manager)) {
+        if (node.to && node.from && same(node.to, d!.poolManager) && same(node.from, manager)) {
           let decoded: any; try { decoded = decodeFunctionData({ abi: extra, data: node.input }); } catch { /* Other PoolManager methods are not fee realizations. */ }
           if (decoded?.functionName === 'modifyLiquidity') {
             const [key, params] = decoded.args;
@@ -316,7 +316,7 @@ export async function calculateUniswapFeeApr(request: FeeAprRequest, progress: (
         if (same(e.args.from, wallet)) balance -= e.args.value;
       } else if (balance > 0n) {
         if (supply < balance || supply <= 0n) throw new HistoryUnavailable('Swap-time LP ownership shares could not be verified.');
-        if (lastBlock !== e.block) { const [recipient] = await history.calls(e.block, [call(d.factory, extra, 'feeTo')]); feeOn = !same(recipient, zeroAddress); lastBlock = e.block; }
+        if (lastBlock !== e.block) { const [recipient] = await history.calls(e.block, [call(d!.factory, extra, 'feeTo')]); feeOn = !same(recipient, zeroAddress); lastBlock = e.block; }
         const at = (await history.block(e.block)).timestamp, rate = feeOn ? .0025 : .003;
         feesUsd += Number(balance) / Number(supply) * (usd(e.args.amount0In, 0, at) + usd(e.args.amount1In, 1, at)) * rate;
       }

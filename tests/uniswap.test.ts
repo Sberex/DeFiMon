@@ -235,7 +235,7 @@ it("marks missing prices, incomplete NFT discovery, and failed v3 reads independ
 });
 it("returns no synthetic deployment for unsupported chains", async () => {
   const f = fixture();
-  expect(await readUniswap(f.client, wallet, 123n, "plasma", f)).toEqual([]);
+  expect(await readUniswap(f.client, wallet, 123n, "hyperevm", f)).toEqual([]);
   expect(f.readContract).not.toHaveBeenCalled();
 });
 it("paginates public ownership hints, filters NFT manager by address and deduplicates IDs", async () => {
@@ -579,4 +579,19 @@ it("verifies public NFT log identity, recipient and block instead of trusting an
       "Unverified public NFT transfer identity",
     );
   }
+});
+
+it("checks Oku Plasma V3 only and includes liquidity and fees once", async () => {
+  const f = fixture();
+  const rows = await readUniswap(f.client, wallet, 123n, "plasma", f);
+  expect(rows.map(r => r.version)).toEqual([3]);
+  expect(f.discover).not.toHaveBeenCalled();
+  expect(f.readContract).toHaveBeenCalledWith(expect.objectContaining({
+    functionName: 'getPool', address: '0xcb2436774c3e191c85056d248ef4260ce5f27a9d',
+  }));
+  const p = rows[0].positions[0];
+  expect(p.manager).toBe('0x743e03cceb4af2efa3cc76838f6e8b50b63f184c');
+  expect(p.url).toBe('https://defi.oku.trade/uniswap/liquidity/plasma/' + pool);
+  expect(p.feesUsd).toBeGreaterThan(0);
+  expect(uniswapTotals(rows).valueUsd).toBe(p.liquidityUsd! + p.feesUsd!);
 });

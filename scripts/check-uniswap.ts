@@ -3,15 +3,15 @@ import { isAddress, getAddress } from "viem";
 import { networks as networkConfig } from "../server/networks.js";
 import { makeClient } from "../server/rpc.js";
 import { readUniswap } from "../server/uniswap/reader.js";
-import { uniswapDeployments } from "../server/uniswap/deployments.js";
+import { v3Deployments } from "../server/uniswap/deployments.js";
 import { isNetworkId } from "../src/networks.js";
 const input = process.argv[2],
   selected = process.argv.slice(3);
 if (!input || !isAddress(input, { strict: false }))
   throw Error(
-    "Usage: npm run check:uniswap -- <wallet> [ethereum arbitrum base bsc arc monad]",
+    "Usage: npm run check:uniswap -- <wallet> [ethereum plasma arbitrum base bsc arc monad avalanche]",
   );
-const networks = selected.length ? selected : Object.keys(uniswapDeployments);
+const networks = selected.length ? selected : Object.keys(v3Deployments);
 for (const network of networks) {
   if (!isNetworkId(network)) throw Error("Unknown network");
   try {

@@ -62,7 +62,8 @@ it('requires a canonical indexed block and all pairwise topic operators before a
 it('validates canonical query shapes, and bounds, deduplicates and redacts background jobs', async () => {
   const query = { network: 'ethereum', version: '3', wallet, pool: pair, id: '1', block: '1000000' };
   const request = parseFeeAprRequest(query)!; expect(request.version).toBe(3);
-  for (const change of [{ id: '-1' }, { network: 'plasma' }, { pool: 'https://evil.example' }, { block: '0' }, { url: 'https://evil.example' }, { id: (1n << 256n).toString() }]) expect(parseFeeAprRequest({ ...query, ...change })).toBeNull();
+  expect(parseFeeAprRequest({ ...query, network: 'plasma' })?.version).toBe(3);
+  for (const change of [{ id: '-1' }, { network: 'hyperevm' }, { network: 'plasma', version: '2', id: pair }, { pool: 'https://evil.example' }, { block: '0' }, { url: 'https://evil.example' }, { id: (1n << 256n).toString() }]) expect(parseFeeAprRequest({ ...query, ...change })).toBeNull();
   let now = 0, finish!: (v: any) => void;
   const load = vi.fn(() => new Promise<any>(r => { finish = r; })), service = createFeeAprService(load, () => now);
   service.read(request); service.read(request); await Promise.resolve(); expect(load).toHaveBeenCalledTimes(1);

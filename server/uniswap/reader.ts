@@ -19,7 +19,7 @@ import type {
 import type { ChainClient } from "../rpc.js";
 import { networks } from "../networks.js";
 import { walletPrices } from "../wallet-prices.js";
-import { uniswapDeployments } from "./deployments.js";
+import { uniswapDeployments, v3Deployments, supportsUniswap } from "./deployments.js";
 import { discoverUniswap, type UniswapHints } from "./discovery.js";
 import { discoverV2FromFactory } from './v2-discovery.js';
 import { nftAbi, tokenAbi, v2Abi, v3Abi, v4Abi } from "./abis.js";
@@ -54,8 +54,7 @@ function providerFailure(error: unknown): boolean {
 const coverage =
   "Directly wallet-held Uniswap liquidity only. Excludes staked NFTs, third-party vaults and linked accounts. Balances and accrued pool fees are pinned to one block; fees are not a forecast APR.";
 export const unavailableUniswap = (network: NetworkId): UniswapResult[] =>
-  uniswapDeployments[network]
-    ? [2, 3, 4].map((version) => ({
+  [2, 3, 4].filter(version => supportsUniswap(network, version)).map((version) => ({
         network,
         chain: networks[network].name,
         version: version as 2 | 3 | 4,
@@ -66,8 +65,7 @@ export const unavailableUniswap = (network: NetworkId): UniswapResult[] =>
         coverage,
         message:
           "Uniswap positions could not be checked on this network. Their balances are unknown.",
-      }))
-    : [];
+      }));
 async function limited<T, R>(
   items: T[],
   read: (item: T) => Promise<R>,
@@ -97,7 +95,8 @@ export async function readUniswap(
   } = {},
 ): Promise<UniswapResult[]> {
   const d = uniswapDeployments[network];
-  if (!d) return [];
+  const v3 = v3Deployments[network];
+  if (!v3) return [];
   const rows = unavailableUniswap(network).map((r) => ({
     ...r,
     blockNumber: String(block),
@@ -105,7 +104,7 @@ export async function readUniswap(
     message: undefined as string | undefined,
   }));
   const fail = (version: 2 | 3 | 4, message: string) => {
-    const r = rows[version - 2];
+    const r = rows.find(row => row.version === version)!;
     r.status = r.positions.length ? "partial" : "error";
     r.message = message;
   };
@@ -213,7 +212,7 @@ export async function readUniswap(
       netValueUsd: null,
       feeTier,
       inRange,
-      url: `https://app.uniswap.org/positions/v${version}/${chain}/${id}`,
+      url: network === "plasma" ? `https://defi.oku.trade/uniswap/liquidity/plasma/${pool}` : `https://app.uniswap.org/positions/v${version}/${chain}/${id}`,
       notes: [
         version === 2
           ? "V2 trading fees are already included in LP reserves; no separately claimable pool fee."
@@ -223,7 +222,7 @@ export async function readUniswap(
     };
   }
   let v4Count: bigint | undefined;
-  const v4CountRead = call(d.v4Manager, nftAbi, "balanceOf", [wallet]).then(
+  if (d) await call(d.v4Manager, nftAbi, "balanceOf", [wallet]).then(
     (v) => {
       v4Count = v;
     },
@@ -231,8 +230,7 @@ export async function readUniswap(
       fail(4, "The Uniswap v4 NFT balance could not be verified.");
     },
   );
-  await v4CountRead;
-  const hints: UniswapHints = await (options.discover ?? discoverUniswap)(
+  const hints: UniswapHints | null = !d ? null : await (options.discover ?? discoverUniswap)(
     wallet,
     network,
     v4Count !== 0n,
@@ -242,6 +240,7 @@ export async function readUniswap(
   ).catch(() => ({ v2: [], v4: [], v2Complete: false, v4Complete: false }));
   await Promise.all([
     (async () => {
+      if (!d || !hints) return;
       let candidates = hints.v2, complete = hints.v2Complete, discoveryMessage: string | undefined;
       if (!complete) {
         const fallback = await (options.discoverV2Fallback ?? discoverV2FromFactory)(client, wallet, block, network);
@@ -341,21 +340,21 @@ export async function readUniswap(
     })(),
     (async () => {
       try {
-        const count: bigint = await call(d.v3Manager, nftAbi, "balanceOf", [
+        const count: bigint = await call(v3.v3Manager, nftAbi, "balanceOf", [
           wallet,
         ]);
         if (count > 500n) throw Error("NFT ownership limit");
         const ids = await limited(
           Array.from({ length: Number(count) }, (_, i) => BigInt(i)),
-          (i) => call(d.v3Manager, nftAbi, "tokenOfOwnerByIndex", [wallet, i]),
+          (i) => call(v3.v3Manager, nftAbi, "tokenOfOwnerByIndex", [wallet, i]),
         );
         if (new Set(ids.map(String)).size !== Number(count))
           throw Error("Duplicate NFT ownership");
         await limited(ids, async (id) => {
           try {
-            if (!same(await call(d.v3Manager, nftAbi, "ownerOf", [id]), wallet))
+            if (!same(await call(v3.v3Manager, nftAbi, "ownerOf", [id]), wallet))
               throw Error("NFT not owned at snapshot");
-            const p = await call(d.v3Manager, v3Abi, "positions", [id]);
+            const p = await call(v3.v3Manager, v3Abi, "positions", [id]);
             const [
               ,
               ,
@@ -371,7 +370,7 @@ export async function readUniswap(
               owed1,
             ] = p;
             if (liquidity === 0n && owed0 === 0n && owed1 === 0n) return;
-            const pool: Address = await call(d.v3Factory, v3Abi, "getPool", [
+            const pool: Address = await call(v3.v3Factory, v3Abi, "getPool", [
               token0,
               token1,
               fee,
@@ -413,7 +412,7 @@ export async function readUniswap(
             const row = await position(
               3,
               pool,
-              d.v3Manager,
+              v3.v3Manager,
               String(id),
               liquidity,
               [token0, token1],
@@ -423,7 +422,7 @@ export async function readUniswap(
               slot[1] >= lower && slot[1] < upper,
               { tokenId: String(id), tickLower: lower, tickUpper: upper },
             );
-            if (row) rows[1].positions.push(row);
+            if (row) rows.find(r => r.version === 3)!.positions.push(row);
           } catch {
             fail(
               3,
@@ -439,7 +438,7 @@ export async function readUniswap(
       }
     })(),
     (async () => {
-      if (v4Count === undefined) return;
+      if (!d || !hints || v4Count === undefined) return;
       if (v4Count === 0n) {
         uniswapNftHints.remember(network, wallet, []);
         return;

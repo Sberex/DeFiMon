@@ -1,7 +1,7 @@
 import { createPublicClient, encodeAbiParameters, http, keccak256, parseAbiParameters, toHex, type Address } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 import { tokenAbi, v3Abi, v4Abi } from '../uniswap/abis.js';
-import { uniswapDeployments } from '../uniswap/deployments.js';
+import { uniswapDeployments, v3Deployments } from '../uniswap/deployments.js';
 import { accruedFees, insideGrowth, liquidityAmounts, unpackTicks } from '../uniswap/math.js';
 
 /** PoolManager event topics (Uniswap v4 core). */
@@ -13,9 +13,9 @@ export const V3_SWAP = '0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e
 const NATIVE = '0x0000000000000000000000000000000000000000';
 
 /** The network's Uniswap v4 PositionManager and PoolManager (lower-case), or null where v4 is not deployed. */
-export function uniswapV4Contracts(network: NetworkId): { positionManager: string; poolManager: string; v3Manager: string } | null {
+export function uniswapV4Contracts(network: NetworkId): { positionManager: string; poolManager: string } | null {
   const d = uniswapDeployments[network];
-  return d ? { positionManager: d.v4Manager.toLowerCase(), poolManager: d.poolManager.toLowerCase(), v3Manager: d.v3Manager.toLowerCase() } : null;
+  return d ? { positionManager: d.v4Manager.toLowerCase(), poolManager: d.poolManager.toLowerCase() } : null;
 }
 
 /**
@@ -62,7 +62,7 @@ export async function uniswapV4At(archiveUrl: string, network: NetworkId, tokenI
  * price plus fees owed and earned but not collected. Empty when the position does not exist then; null when the read fails.
  */
 export async function uniswapV3At(archiveUrl: string, network: NetworkId, tokenId: bigint, block: number): Promise<Map<string, number> | null> {
-  const d = uniswapDeployments[network];
+  const d = v3Deployments[network];
   if (!d) return null;
   const client = createPublicClient({ transport: http(archiveUrl, { retryCount: 3, timeout: 30_000 }) });
   const blockNumber = BigInt(block), out = new Map<string, number>();

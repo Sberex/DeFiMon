@@ -1,7 +1,7 @@
 import { isAddress } from 'viem';
 import type { FeeAprRequest, FeeAprResponse } from '../../src/uniswap-fee-apr.js';
 import { isNetworkId } from '../../src/networks.js';
-import { uniswapDeployments } from './deployments.js';
+import { supportsUniswap } from './deployments.js';
 import { calculateUniswapFeeApr } from './fee-apr.js';
 import { FeeHistory, HistoryUnavailable } from './fee-history-data.js';
 const histories = new Map<string, { at: number; value: FeeHistory }>();
@@ -19,8 +19,9 @@ export function parseFeeAprRequest(input: unknown): FeeAprRequest | null {
   const q = { ...input } as Record<string, unknown>;
   if (q.retry !== undefined && q.retry !== '1') return null;
   delete q.retry;
-  if (Object.keys(q).sort().join(',') !== 'block,id,network,pool,version,wallet' || !isNetworkId(q.network) || !uniswapDeployments[q.network] || (typeof q.version !== 'string' || !['2', '3', '4'].includes(q.version)) || typeof q.wallet !== 'string' || !isAddress(q.wallet, { strict: false }) || /^0x0{40}$/i.test(q.wallet) || typeof q.pool !== 'string' || typeof q.id !== 'string' || typeof q.block !== 'string' || !/^[1-9]\d{0,15}$/.test(q.block)) return null;
+  if (Object.keys(q).sort().join(',') !== 'block,id,network,pool,version,wallet' || !isNetworkId(q.network) || (typeof q.version !== 'string' || !['2', '3', '4'].includes(q.version)) || typeof q.wallet !== 'string' || !isAddress(q.wallet, { strict: false }) || /^0x0{40}$/i.test(q.wallet) || typeof q.pool !== 'string' || typeof q.id !== 'string' || typeof q.block !== 'string' || !/^[1-9]\d{0,15}$/.test(q.block)) return null;
   const version = Number(q.version) as 2 | 3 | 4;
+  if (!supportsUniswap(q.network, version)) return null;
   if (version === 4 ? !/^0x[\da-f]{64}$/i.test(q.pool) : !isAddress(q.pool, { strict: false }) || /^0x0{40}$/i.test(q.pool)) return null;
   if (version === 2 ? !isAddress(q.id, { strict: false }) || q.id.toLowerCase() !== q.pool.toLowerCase() : !/^(?:0|[1-9]\d{0,77})$/.test(q.id) || BigInt(q.id) >= 1n << 256n) return null;
   return { network: q.network, wallet: q.wallet.toLowerCase() as `0x${string}`, pool: q.pool.toLowerCase() as `0x${string}`, version, id: q.id.toLowerCase(), block: q.block };

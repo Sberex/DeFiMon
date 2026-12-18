@@ -76,3 +76,15 @@ export const uniswapDeployments: Partial<Record<NetworkId, UniswapDeployment>> =
       stateView: "0xf3334192d15450cdd385c8b70e03f9a6bd9e673b",
     },
   };
+
+// Oku's Plasma deployment is V3 only. Verified via manager.factory() and
+// factory.getPool(sUSDai, USDT0, 10000) at pool 0x0352e8f0c29da882685cefe29b79f48b1f2da0f8.
+export const v3Deployments: Partial<Record<NetworkId, Pick<UniswapDeployment, 'v3Manager' | 'v3Factory'>>> = {
+  ...uniswapDeployments,
+  plasma: {
+    v3Manager: '0x743e03cceb4af2efa3cc76838f6e8b50b63f184c',
+    v3Factory: '0xcb2436774c3e191c85056d248ef4260ce5f27a9d',
+  },
+};
+export const supportsUniswap = (network: NetworkId, version: number) =>
+  version === 3 ? !!v3Deployments[network] : (version === 2 || version === 4) && !!uniswapDeployments[network];

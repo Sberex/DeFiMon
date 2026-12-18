@@ -68,7 +68,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
   };
   function rate(key: string, t: number, v: number): number {
     const { location, token } = splitKey(key);
-    if (location === 'wallet' || location === 'pending' || location === MERKL || location.startsWith('redeem:')) return 0;
+    if (location.startsWith('univ3:') || location === 'wallet' || location === 'pending' || location === MERKL || location.startsWith('redeem:')) return 0;
     const side = v > 0 ? 'supply' : 'borrow';
     if (location.startsWith('comet:') && side === 'supply' && input.cometBase?.get(location) !== token) return 0;
     const candidates = [`${location}|${token}`, `${location}|*`];
@@ -176,7 +176,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     while (bi < boundaries.length && boundaries[bi]! > e.timestamp) atBoundary(boundaries[bi++]!);
     if (e.timestamp < oldest) break;
     stepBack(tcur, e.timestamp); tcur = e.timestamp;
-    let dv = 0, missing = e.notes.includes('Unresolved liquidation reserves');
+    let dv = 0, missing = e.notes.includes('Unresolved liquidation reserves') || e.notes.includes('Unmatched V3 liquidity transfer');
     const netMoves = new Map<string, number>();
     const gasPrice = e.gasNative ? price('native', e.timestamp) : 0;
     const gasUsd = (e.gasNative ?? 0) * (gasPrice ?? 0);
@@ -190,7 +190,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       if (Math.abs(before) < 1e-9 && !closeTime.has(k)) closeTime.set(k, e.timestamp);
       const after = before - v; H.set(k, after);
       // A lending position opened here: what is left is interest the rate model missed; spread it over the position's life.
-      if (!e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
+      if (!location.startsWith('univ3:') && !e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
         const others = [...H].filter(([key]) => splitKey(key).location === location);
         const collateralLeft = others.filter(([key, x]) => x > 0 && rate(key, e.timestamp, x) === 0);
         if (collateralLeft.every(([, x]) => Math.abs(x) < 1e-6) && [...e.deltas].some(([key, x]) => splitKey(key).location === location && x < 0) && p !== null) {
@@ -203,6 +203,20 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     for (const id of e.opened) {
       const keys = [...H].filter(([key, x]) => splitKey(key).location === id && Math.abs(x) > 1e-12).map(([key]) => key);
       if (!keys.length) continue;
+      // Before mint, this NFT held no assets. Its residual is a pool
+      // adjustment (inventory changes and fees), never lending interest.
+      if (id.startsWith('univ3:')) {
+        const amounts = new Map(keys.map(k => [k, H.get(k)!]));
+        const { s, miss } = value(amounts, e.timestamp);
+        if (miss.length) missing = true;
+        else {
+          const closed = !Object.keys(snapshots.at(-1)!.holdings).some(k => splitKey(k).location === id);
+          month(e.timestamp).poolAdjustments.push({location: id, change: s, closed});
+          month(e.timestamp).swaps += s;
+        }
+        for (const key of keys) H.delete(key);
+        continue;
+      }
       const val = keys.reduce((s, key) => s + (H.get(key) ?? 0) * (price(splitKey(key).token, e.timestamp) ?? 0), 0), end = Math.max(...keys.map(key => closeTime.get(key) ?? input.anchorTime));
       spread(val, e.timestamp, end, val > 0); snapped.push({ location: id, token: 'usd', amount: val, time: e.timestamp });
       for (const key of keys) H.set(key, 0);

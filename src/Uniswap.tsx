@@ -63,7 +63,7 @@ export function UniswapView({ results = [], wallet }: { results?: UniswapResult[
           </span>
           <div>
             <h2>
-              Uniswap v{r.version} · {r.chain}
+              {r.network === 'plasma' && 'Oku · '}Uniswap v{r.version} · {r.chain}
             </h2>
             <p>
               Liquidity pools ·{" "}
@@ -223,7 +223,7 @@ export function UniswapView({ results = [], wallet }: { results?: UniswapResult[
       <p className="pendle-intro">
         Liquidity balances and unclaimed pool fees are included once in wallet
         Net value. Accrued fees are balances, not monthly income or a forecast
-        APR. View each position on Uniswap to manage liquidity.
+        APR. Open a position to manage liquidity on Uniswap or Oku.
       </p>
       {failed.map((r) => (
         <div
@@ -232,7 +232,7 @@ export function UniswapView({ results = [], wallet }: { results?: UniswapResult[
           key={`${r.network}:${r.version}`}
         >
           <strong>
-            Uniswap v{r.version} · {r.chain}: positions could not be checked
+            {r.network === 'plasma' && 'Oku · '}Uniswap v{r.version} · {r.chain}: positions could not be checked
           </strong>
           <p>
             {r.message ??

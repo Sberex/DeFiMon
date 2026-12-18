@@ -72,6 +72,6 @@ it('preserves per-chain liquidity coverage when combining portfolio snapshots', 
     data.uniswap = unavailableUniswap(network).map(row => ({ ...row, blockNumber: data.blockNumber, status: 'ok' }));
     return data;
   });
-  expect(result.uniswap?.filter(r => r.version === 3).map(r => r.chain)).toEqual(['Ethereum', 'Arbitrum', 'Base', 'Binance Smart Chain', 'Arc', 'Monad', 'Avalanche']);
+  expect(result.uniswap?.filter(r => r.version === 3).map(r => r.chain)).toEqual(['Ethereum', 'Plasma', 'Arbitrum', 'Base', 'Binance Smart Chain', 'Arc', 'Monad', 'Avalanche']);
   expect(result.uniswap?.every(r => r.status === 'ok')).toBe(true);
 });

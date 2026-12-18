@@ -1,13 +1,17 @@
-import { decodeEventLog, keccak256, toHex, type Hex } from 'viem';
+import { decodeEventLog, toEventSelector, keccak256, toHex, type Hex } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 import { eventsByTopic, historyAbi } from './abi.js';
 import type { ChainReads } from './chain-reads.js';
 import { FLUID_VAULT_FACTORY, contractLabel, isLidoLendCore } from './labels.js';
+import { v3Deployments } from '../uniswap/deployments.js';
 import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
 /** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
  * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed. */
 const REWARD_TOPICS = new Set(['RedeemRewards(address,uint256[])', 'RedeemInterest(address,uint256)', 'Claimed(uint256,address,address,uint256)', 'Claimed(address,address,address,uint256)', 'RewardsClaimed(address,address,address,address,uint256)'].map(sig => keccak256(toHex(sig))));
 import { holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, type RateObservation, type TxCategory } from './types.js';
+const NFT_TRANSFER = toEventSelector('Transfer(address,address,uint256)');
+const V3_INCREASE = toEventSelector('IncreaseLiquidity(uint256,uint128,uint256,uint256)');
+const V3_COLLECT = toEventSelector('Collect(uint256,address,uint256,uint256)');
 const ZERO = '0x0000000000000000000000000000000000000000';
 type Decoded = { address: string; name: string; args: Record<string, unknown>; topics: number };
 const lc = (v: unknown) => String(v).toLowerCase();
@@ -235,13 +239,39 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     }
   }
   // Uniswap v3 liquidity (NonfungiblePositionManager NFT): the same, keyed by the tokenId in its position events.
-  if (!failed && v4 && item.tx.from === W && !logs.some(({ raw }) => raw.topics[0] === V3_SWAP)) {
-    const ids = [...new Set(logs.filter(({ raw }) => lc(raw.address) === v4.v3Manager && V3_POSITION_EVENTS.has(raw.topics[0] ?? '') && raw.topics.length >= 2).map(({ raw }) => BigInt(raw.topics[1]!).toString()))];
+  const v3Manager = v3Deployments[net]?.v3Manager.toLowerCase();
+  if (!failed && v3Manager && item.tx.from === W && !logs.some(({ raw }) => raw.topics[0] === V3_SWAP)) {
+    const events = logs.filter(({raw}) => lc(raw.address) === v3Manager && V3_POSITION_EVENTS.has(raw.topics[0] ?? '') && raw.topics.length >= 2);
+    const ids = [...new Set(events.map(({raw}) => BigInt(raw.topics[1]!).toString()))];
     if (ids.length) {
       const flows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
+      const transfers = logs.flatMap(({d}) => d?.name === 'Transfer' && d.topics === 3 && (lc(d.args.from) === W || lc(d.args.to) === W) ? [d] : []);
       for (const nft of ids) {
-        const id = loc(`univ3:${nft}`, `Uniswap v3 liquidity #${nft}`, 'Uniswap v3', 'lp');
-        for (const [k, v] of flows) add(id, splitKey(k).token, -v / ids.length);
+        const venue = net === 'plasma' ? 'Oku · Uniswap v3' : 'Uniswap v3';
+        const id = loc(`univ3:${nft}`, `${venue} liquidity #${nft}`, venue, 'lp');
+        if (net === 'plasma') notes.push(`Oku · Uniswap v3 position #${nft}.`);
+        if (logs.some(({raw}) => lc(raw.address) === v3Manager && raw.topics.length === 4 &&
+          raw.topics[0] === NFT_TRANSFER && BigInt(raw.topics[1]!) === 0n &&
+          lc('0x' + raw.topics[2]!.slice(-40)) === W && BigInt(raw.topics[3]!).toString() === nft)) opened.push(id);
+        if (ids.length === 1) {
+          for (const [k, v] of flows) add(id, splitKey(k).token, -v);
+          continue;
+        }
+        // A multicall can move different amounts for each NFT. Match actual
+        // transfers to IncreaseLiquidity / Collect amounts, never split evenly.
+        for (const {raw} of events) {
+          if (BigInt(raw.topics[1]!).toString() !== nft || raw.data.length !== 194) continue;
+          const deposit = raw.topics[0] === V3_INCREASE;
+          if (!deposit && raw.topics[0] !== V3_COLLECT) continue;
+          for (const offset of [66,130]) {
+            const amount = BigInt('0x' + raw.data.slice(offset,offset + 64));
+            if (!amount) continue;
+            const i = transfers.findIndex(t => t.args.value === amount && lc(deposit ? t.args.from : t.args.to) === W && !ctx.isSpam(t.address));
+            if (i < 0) { notes.push('Unmatched V3 liquidity transfer'); continue; }
+            const [transfer] = transfers.splice(i,1);
+            add(id,transfer.address,(deposit ? 1 : -1) * await units(transfer.address,amount));
+          }
+        }
       }
       kinds.add('position');
     }

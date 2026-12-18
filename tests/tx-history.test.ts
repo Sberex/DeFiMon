@@ -314,3 +314,40 @@ it('rebuilds all supported chains and reconciles pending and unclaimed rewards o
   expect(report.closing).toMatchObject({valuedAt:updatedAt,overviewUsd:8,differenceUsd:0,closingOnly:[]});
   expect(report.months.at(-1)?.netValueEnd).toBe(8);
 });
+
+it('pairs Oku Plasma LP funding and collection by NFT without external flows or phantom opening inventory', async () => {
+  const manager = '0x743e03cceb4af2efa3cc76838f6e8b50b63f184c', nft = pad('0x539a');
+  const context = {...ctx(), network:'plasma' as const};
+  const start = Date.UTC(2026,7,1)/1000;
+  const events = await Promise.all([true,false].map(async deposit => {
+    const amount = deposit ? 1000000000n : 1001000000n;
+    const transfer = log('Transfer',deposit ? {from:W,to:POOL} : {from:POOL,to:W},USDC,{types:[{type:'uint256'}],values:[amount]});
+    const position = {...transfer,address:manager,topics:[keccak256(toHex(deposit ? 'IncreaseLiquidity(uint256,uint128,uint256,uint256)' : 'Collect(uint256,address,uint256,uint256)')),nft],
+      data:encodeAbiParameters([{type:'uint256'},{type:'uint256'},{type:'uint256'}],[1n,0n,amount])};
+    const mint = {...position,topics:[transfer.topics[0],pad('0x00'),pad(W),nft],data:'0x'};
+    const t = tx(deposit ? [transfer,mint,position] : [transfer,position]);
+    return interpretTransaction({...t,network:'plasma',block:deposit ? 1 : 2,timestamp:start+(deposit ? 100 : 200)},context);
+  }));
+  expect(events.map(e => e.category)).toEqual(['Position','Position']);
+  expect(events[0].opened).toEqual(['univ3:21402']);
+  const prices: PriceBook = {gaps:[],rateSources:{},price:()=>1,rate:()=>null};
+  const r = rebuildNetwork({network:'plasma',events,holdings:new Map([[holdingKey('plasma','wallet',USDC),1001]]),
+    anchorTime:start+300,boundaries:[start],prices,anchorRates:new Map(),rateLinks:new Map(),locations:context.locations});
+  expect(r.months['2026-08']).toMatchObject({moneyInOut:0,unresolved:0,interestEarned:0,swaps:1});
+  expect(r.snapshots[0].holdings).toEqual({[holdingKey('plasma','wallet',USDC)]:1000});
+});
+
+it('assigns unequal Oku multicall deposits to their own NFTs', async () => {
+  const manager = '0x743e03cceb4af2efa3cc76838f6e8b50b63f184c';
+  const logs = [10n, 30n].flatMap((amount,i) => {
+    const raw = amount * 1_000_000n;
+    const transfer = log('Transfer',{from:W,to:POOL},USDC,{types:[{type:'uint256'}],values:[raw]});
+    return [transfer,{...transfer,address:manager,
+      topics:[keccak256(toHex('IncreaseLiquidity(uint256,uint128,uint256,uint256)')),pad(toHex(i+1))],
+      data:encodeAbiParameters([{type:'uint128'},{type:'uint256'},{type:'uint256'}],[1n,0n,raw])}];
+  });
+  const e = await interpretTransaction({...tx(logs),network:'plasma'}, {...ctx(),network:'plasma'});
+  expect(e.deltas.get(holdingKey('plasma','univ3:1',USDC))).toBe(10);
+  expect(e.deltas.get(holdingKey('plasma','univ3:2',USDC))).toBe(30);
+  expect(e.deltas.get(holdingKey('plasma','wallet',USDC))).toBe(-40);
+});
