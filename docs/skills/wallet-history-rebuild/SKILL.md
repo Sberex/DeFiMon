@@ -1,12 +1,12 @@
 ---
 name: wallet-history-rebuild
-description: Rebuild, debug or extend DeFiMon wallet history from on-chain transactions (backward replay, Months report, ledger). Use when running the rebuild, explaining a month's numbers, fixing unexplained amounts, or adding a protocol/network to server/tx-history.
+description: Rebuild, debug or extend DeFiMon wallet history from on-chain transactions (backward replay, Months report, ledger). Use when running the rebuild, explaining a month's numbers, fixing Not classified amounts, or adding a protocol/network to server/tx-history.
 ---
 
 # Wallet history rebuild (AI agent skill)
 
 Use this skill for any work on DeFiMon's History page or `server/tx-history/`: running a rebuild for a wallet,
-explaining why a month gained or lost, chasing "unexplained" or "Other", or teaching the engine a new protocol or
+explaining why a month gained or lost, chasing "Not classified" (field `unexplained`) or "Other", or teaching the engine a new protocol or
 network. Read [../../wallet-history-rebuild-algorithm.md](../../wallet-history-rebuild-algorithm.md) first: it is the
 full algorithm. [../../wallet-history-months.md](../../wallet-history-months.md) describes the feature as users see it.
 All general DeFiMon rules (defimon-dev skill) still apply.
@@ -58,7 +58,7 @@ gh api repos/sberex/defimon/actions/jobs/<job_id>/logs     # per-network progres
 
 In `<wallet>-months.json`:
 
-1. `months[]`: check `unexplained` against the month's size. Within tens of dollars is good; hundreds or more means
+1. `months[]`: check `unexplained` (shown as Not classified) against the month's size. Within tens of dollars is good; hundreds or more means
    something is not modelled.
 2. `coverage`: `notRebuilt` (positions left out, with value), unpriced tokens, `unmodeledRates` (borrows with no
    rate), price gaps, networks covered.
@@ -72,7 +72,7 @@ In `<wallet>-months.json`:
 In `<wallet>-ledger.json`: filter by month and category; sort by |valueUsd|; read `description`, `events` and
 `tokens` to see what the engine thought a transaction did.
 
-## 3. Debug an unexplained amount
+## 3. Debug a Not classified amount
 
 Work from the biggest number down.
 
@@ -109,7 +109,7 @@ Write down what you find; if the owner should know it, say it in plain words wit
    `engine.ts`; decide in `rebuild.ts` `atBoundary` which bucket gets the difference.
 5. Teach `anchor.ts` to map the wallet check's position to the same location id, and remove it from `notRebuilt`.
 6. Add a test in `tests/tx-history.test.ts` with the trimmed real receipt; assert deltas, category and rates.
-7. Re-run the wallet locally with `--cache`; confirm unexplained dropped and holdings match the chain at a boundary.
+7. Re-run the wallet locally with `--cache`; confirm Not classified dropped and holdings match the chain at a boundary.
 8. Update the docs (protocol tables in the algorithm doc, limits in wallet-history-months.md).
 
 ## 5. Add a network
@@ -120,7 +120,7 @@ Write down what you find; if the owner should know it, say it in plain words wit
 2. If no free provider can scan three months, rely on Alchemy (`alchemy.ts` subdomain map) and keep the network out
    of the defaults unless the key is set.
 3. Check that bridges to and from the network pair (LayerZero guid, or value and time).
-4. Run one wallet, check unexplained and boundary holdings, update docs.
+4. Run one wallet, check Not classified and boundary holdings, update docs.
 
 ## 6. Before opening a PR
 

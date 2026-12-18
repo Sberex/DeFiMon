@@ -58,7 +58,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
     <section className="months-coverage" aria-label="Coverage">
       <div><strong>Whole report · Networks rebuilt</strong> {report.networks.map(n => `${chain(n)} · ${(tx.byNetwork[n] ?? 0).toLocaleString('en-US')} tx`).join(' · ')}</div>
       {report.coverage.notRebuilt.length > 0 && <div><strong>Not rebuilt yet</strong> {report.coverage.notRebuilt.map(p => `${p.label} (${chain(p.network)})`).join(' · ')}</div>}
-      <p>{tx.spamRemoved} spam transaction{tx.spamRemoved === 1 ? '' : 's'} removed · {report.bridges.pairs} bridge trip{report.bridges.pairs === 1 ? '' : 's'} between your own networks counted as internal moves · largest unexplained amount in a month: {money(largestUnexplained)} · started from the wallet check of {dayText(report.anchor.savedAt)}</p>
+      <p>{tx.spamRemoved} spam transaction{tx.spamRemoved === 1 ? '' : 's'} removed · {report.bridges.pairs} bridge trip{report.bridges.pairs === 1 ? '' : 's'} between your own networks counted as internal moves · largest not classified amount in a month: {money(largestUnexplained)} · started from the wallet check of {dayText(report.anchor.savedAt)}</p>
     </section>
     <div className="history-metrics" role="group" aria-label="Report period">
       <button type="button" aria-pressed={period === 'all'} onClick={() => setSelected('all')}>Whole period</button>
@@ -75,11 +75,11 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
     <section className="history-log" aria-label="Months">
       <div className="section-label"><h2>Months</h2><span>Market + net income = Total P&amp;L</span></div>
       <div className="table-scroll" role="region" aria-label="Months table" tabIndex={0}><table>
-        <thead><tr><th scope="col">Month</th>{['Net value at start','External capital','Market','Net income','Net income APR','Total P&L','Unexplained','Rounding / difference','Net value at end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
+        <thead><tr><th scope="col">Month</th>{['Net value at start','External capital','Market','Net income','Net income APR','Total P&L','Not classified','Rounding / difference','Net value at end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
         <tbody>{months.map(m => <MonthLine key={m.month} label={rowLabel(m,columns)} totals={periodTotals([m])} />)}</tbody>
         {months.length > 1 && <tfoot><MonthLine label="Whole period" totals={total} /></tfoot>}
       </table></div>
-      <p className="history-footnote">Closing value = opening value + external capital + Total P&amp;L + unexplained + rounding. Net income APR annualizes net income over opening value plus half of external flows. Unexplained changes remain outside P&amp;L.</p>
+      <p className="history-footnote">Closing value = opening value + external capital + Total P&amp;L + not classified + rounding. Net income APR annualizes net income over opening value plus half of external flows. Amounts marked “Not classified” remain outside P&amp;L.</p>
     </section>
     <ExpectedEarned report={report} />
     <PositionRates report={report} />
@@ -110,7 +110,7 @@ function MonthLine({label, totals: t}: {label: string; totals: Totals}) {
 
 function Waterfall({ totals: p }: { totals: Totals }) {
   const steps = [{ name: 'Start', value: p.start, total: true }, { name: 'External capital', value: p.flows },
-    { name: 'Total P&L', value: p.pnl }, { name: 'Unexplained', value: p.unexplained },
+    { name: 'Total P&L', value: p.pnl }, { name: 'Not classified', value: p.unexplained },
     ...(p.difference ? [{name:'Rounding / difference',value:p.difference}] : []), { name: 'End', value: p.end, total: true }];
   let run = 0; const bars = steps.map(s => { const from = s.total ? 0 : run, to = s.total ? s.value : run + s.value; run = s.total ? s.value : to; return { ...s, lo: Math.min(from, to), hi: Math.max(from, to) }; });
   const max = Math.max(1, ...bars.map(b => b.hi)), min = Math.min(0, ...bars.map(b => b.lo)), w = (v: number) => (v - min) / (max - min) * 100;

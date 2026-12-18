@@ -20,9 +20,9 @@ export function HistoryPnl({ months }: { months: MonthRow[] }) {
   };
   const total = totals.pnl, unresolved = amount('unresolved');
   return <section className="history-log" aria-label="Profit and loss">
-    <div className="section-label"><h2>Profit and loss</h2><span>USD · change in value excluding external capital and unexplained differences</span></div>
+    <div className="section-label"><h2>Profit and loss</h2><span>USD · change in value excluding external capital and amounts not classified</span></div>
     <div className="pnl-head" aria-live="polite"><strong>Total P&amp;L</strong><strong className={total < 0 ? 'negative' : 'positive'}>{pnlMoney(total)}</strong></div>
-    {unresolved > 0 && <p className="notice">{unresolved} incomplete transaction(s). Unpriced or unmatched changes remain outside attributed P&amp;L. Check the transaction notes and unexplained balance.</p>}
+    {unresolved > 0 && <p className="notice">{unresolved} incomplete transaction(s). Unpriced or unmatched changes remain outside attributed P&amp;L. Check the transaction notes and the Not classified amount.</p>}
     <div className="pnl-grid">
       <dl>{line('Operating income', amount('operatingIncome'), true)}
         {line('Supply interest', sum(m => m.income.interestEarned))}
@@ -71,7 +71,7 @@ export function HistoryPnl({ months }: { months: MonthRow[] }) {
       </dl>
       <dl>{line('Net value change', rows.at(-1)!.netValueEnd - rows[0].netValueStart, true)}
         {line('Total P&L', total)}{line('External capital', sum(m => m.moneyInOut))}
-        {line('Unexplained', totals.unexplained)}
+        {line('Not classified', totals.unexplained)}
         {residual(totals.end,totals.start,total,totals.flows,totals.unexplained)}
       </dl>
     </div>
