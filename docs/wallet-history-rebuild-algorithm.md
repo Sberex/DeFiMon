@@ -1,5 +1,8 @@
 # Rebuilding a wallet's history from its transactions: explanation and algorithm
 
+> **Accounting version.** The transaction booking, bridge settlement and P&L rules in sections 11–13 describe the updated engine. Saved months without `pnl` use the earlier method. See the [report guide and examples](wallet-history-months.md#profit-and-loss) before comparing versions.
+
+
 This document explains, step by step, how DeFiMon rebuilds a wallet's past from its on-chain transactions: what the
 wallet held at the start of every month, how its Net value moved, and where each dollar of income came from. It is
 the reference for anyone, person or AI agent, who changes the engine or checks its results. The short feature
@@ -44,7 +47,7 @@ transaction itself says.
 | Word | Meaning |
 |---|---|
 | Anchor | The exact state the replay starts from: a fresh wallet check (`/api/portfolio/<wallet>?chain=all` plus `/api/rewards/<wallet>`). |
-| Holding | An amount of one token in one place on one network. Key: `network|location|token` (token = lower-case address, `native`, or `usd` for the pending bucket). Positive = held or supplied, negative = debt. |
+| Holding | An amount of one token in one place on one network. Key: `network|location|token` (token = lower-case address, `native`, or `usd` for dollar-denominated balances). Positive = held or supplied, negative = debt. |
 | Location | Where a holding sits: `wallet`, or one isolated position (table in section 7). |
 | Delta | A transaction's signed change to one holding, in token units. |
 | Boundary | 00:00 UTC on the 1st of a month. Holdings are captured there. |
@@ -323,11 +326,12 @@ yield part. The rates table is built from it (section 13).
 - **Booking by category:**
   - Transfer in, Transfer out, Bridge → `moneyInOut` (bridge pairs are moved out of it later, section 12).
   - Reward → `rewards`.
-  - Swap, Position → if |dv| > $50, the value goes into the **pending** holding (`network|pending|usd`): a swap or
-    order whose other leg settles in a later transaction. When pending comes back near zero (< 3% of this leg),
-    what is left is the swap's real gain or loss → `swaps`. Small dv goes straight to `swaps` (fees, slippage).
-  - Failed, Gas only → `gas`.
-  - Liquidations are counted.
+  - Swap and Position → recognize the priced execution difference immediately. Missing prices or
+    one-sided orders are flagged and excluded from attributed results.
+  - Separate tracked gas from principal for every category, including Failed and Gas only.
+  - Liquidations → debt relief less collateral surrendered in the event month.
+  - After replay, release weighted-average price gains on disposals and reclassify closed pools.
+    See [profit and loss](wallet-history-months.md#profit-and-loss) for the reconciliation.
 
 ### 11.3 At a boundary
 
@@ -342,14 +346,14 @@ yield part. The rates table is built from it (section 13).
 
 ## 12. Step 8: bridges between networks
 
-`matchBridges()` (`bridges.ts`) pairs ledger rows across networks, earliest and closest first:
+`matchBridges()` (`bridges.ts`) pairs ledger rows across networks, using principal excluding tracked gas:
 
-1. Same LayerZero `guid` on both sides.
-2. Bridge out and bridge in of the same value (±2% or $5) within 6 hours.
+1. Reserve exact LayerZero `guid` pairs before matching by amount.
+2. Bridge out and bridge in of the same value (±2% or $5) within 6 hours. Two different known message IDs cannot match by amount.
 3. A bridge leg whose other side looks like a plain transfer (e.g. CCIP GHO): ±1% or $5 within 3 hours, one to one,
    with a token of the same symbol.
 
-Paired legs are internal moves: their values are removed from money in/out and their sum is the **bridge cost**. Money
+Paired legs are internal moves: each principal is removed from money in/out in its own month. Their sum is booked at arrival. Money
 in transit at a month start (sent before, received after) is added to the sending network's Net value. Unpaired
 bridge legs stay as money in/out and are listed.
 
@@ -366,14 +370,19 @@ bridge legs stay as money in/out and are listed.
 | market | Σ market |
 | income.interestEarned / interestPaid / savingsYield | Σ buckets |
 | income.rewards | rewards + smartVault |
-| income.swapsAndGas | swaps + gas |
-| income.bridgeCosts | Σ paired bridge legs |
+| income.swapsAndGas | swaps + gas + liquidation difference |
+| income.bridgeCosts | Signed sum of both principals for pairs arriving this month |
+| pnl.netOperating | Supply interest + savings yield + rewards + signed borrowing, gas and bridge costs |
+| pnl.realized | Released price gains or losses + execution + liquidation difference + closed pool adjustments |
+| pnl.unrealized | Market change − released gains or losses + change in open pool adjustments |
+| pnl.total | Net operating + realized + unrealized, equivalent to market + income.total before rounding |
+| pnl.unresolved | Count of incomplete transactions, independent of their signed net residual |
 | unexplained | end − start − moneyInOut − market − income.total (includes nativeCheck) |
 | aprPct | income × 365 / days / (start + moneyInOut / 2) |
 | expected | forecast × days / 365 |
 | earnedFromRates | interestEarned + interestPaid + savingsYield |
 
-**Also:** Net value by network with an "Other" row (pending + in transit) so the network totals equal Net value;
+**Also:** Net value by network with an "Other" row (in transit) so the network totals equal Net value;
 holdings per network, position and token at every boundary (USD and amount, debt negative); rates by position per
 month (average supplied and borrowed, supply APR, borrow APR, Merkl rewards APR for the latest month, margin, net APR
 on own money, net USD, with "excluding rewards" variants); transaction counts by category and network; bridge pairs;
@@ -444,8 +453,7 @@ description and events. Networks that cannot be read come back in `failedNetwork
 - **Never run `server/portfolio.ts` readers at a past block:** Chainlink staleness is checked against now, contracts
   did not exist yet, results come back partial. Use the dedicated month-start readers.
 - **Address poisoning:** dozens of look-alike USDT/USDC transfers with 0 holders. Drop them before interpreting.
-- **Swaps that settle later** (borrow WETH into an order, wstETH arrives in another transaction) must stay pending;
-  otherwise Net value jumps for a day.
+- **Swaps that settle later** (borrow WETH into an order, wstETH arrives in another transaction) require a verified link. Without one, show incomplete legs and leave the residual unexplained.
 - **DefiLlama hourly data can start late** (sUSDai on Plasma only from 18 Sep 2026); the coarser 4h/1d charts reach
   back. A flat stretch of price is a gap, not a fact.
 - **Provider limits:** arb1 getLogs 30k blocks (first Arbitrum scan ~80 min without cache), eth.drpc.org getLogs 100

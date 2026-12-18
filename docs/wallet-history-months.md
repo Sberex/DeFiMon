@@ -1,5 +1,7 @@
 # History → Months: wallet history rebuilt from transactions
 
+> **Report versions.** Steps 7–10 and the P&L breakdown below describe the updated accounting engine. Check for the `pnl` object in each entry of `months` in the saved report. Older reports lack these fields and can include a shared pending balance for swap or position differences over $50. They require a fresh rebuild after the accounting update is deployed.
+
 History's **Months** view shows, for each calendar month, how a wallet's Net value moved: money in and out, market
 moves, income (interest, savings-token yield, rewards, swaps, gas and bridge costs) and what is left unexplained. It is
 not built from snapshots but from the wallet's own transactions, replayed backward from a fresh wallet check made by
@@ -52,12 +54,50 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
    tokens (sUSDai, wstETH, …) are valued by their **on-chain exchange rate** × the underlying's price, because
    DefiLlama's price lags the rate; the rate's growth counts as yield, the rest as market. BTC and ETH variants use one
    BTC or ETH series, so a cbBTC→WBTC swap is not a fake gain.
-7. **Swaps that settle later** (an order filled in a later transaction) are held as *Other* until they settle; what
-   is left then is swap gain or loss.
-8. **Bridges** between rebuilt networks are paired (LayerZero guid, else same token and amount within hours) and
-   count as internal moves; the pair's difference is the bridge cost. Money in transit at a month start is added to
-   the sending network.
-9. **Checks.** The native balance is read on chain at each month start; any difference shows as unexplained.
+7. **Swaps and positions.** A priced exchange records proceeds less the value surrendered at execution.
+   Gas is a separate expense where native balances are tracked. An internal deposit or repayment at equal
+   value has zero execution impact. Incomplete prices and one-sided orders are flagged. Their known residual
+   stays unexplained. Unrelated orders never offset each other through a synthetic pending balance.
+8. **Bridges.** Matching uses the LayerZero message ID or a cross-network amount and time comparison.
+   Each matched leg is excluded from external capital in its own month. In-transit principal stays on the
+   sending network until arrival. The signed difference in USD is booked on arrival and can include price
+   changes. Unmatched bridge legs remain external flows until paired.
+9. **Liquidations.** The difference between debt relieved and collateral removed is recognized immediately
+   for decoded borrower liquidations. The price gain or loss on the disposed exposure is also released.
+10. **Reconciliation.** Closing value minus opening value equals external capital plus total P&L plus
+    unexplained differences. Native balance checks at month starts can contribute to unexplained differences.
+
+## Profit and loss
+
+**Total P&L = net operating income + realized P&L + change in unrealized P&L.**
+
+To reconcile the wallet, start with opening net value, add net external capital and total P&L, then add the signed unexplained difference. The result should match closing net value within rounding. Investigate a large unexplained amount before relying on the result.
+
+| Example | Treatment | Impact on total P&L |
+|---|---|---|
+| Deposit $20,000 from another wallet and pay $5 gas | $20,000 external capital and $5 operating expense | −$5 |
+| Borrow $10,000 and receive $10,000 in the wallet | Cash and debt increase equally | $0 before interest and gas |
+| Swap $100,000 for assets worth $99,945 and pay $5 gas | $55 execution loss and $5 operating expense, assuming no prior appreciation | −$60 |
+| Bridge $100,000 in January, pay $5 gas, receive $99,970 in February | The January closing balance includes $100,000 in transit. Neither leg counts as external capital | January −$5, February −$30 |
+| Lose $10,500 of collateral to clear $10,000 of debt | Recognize a $500 liquidation loss immediately | −$500 before gas |
+| Receive only one observed leg of a swap | Flag the transaction and leave its known residual unexplained | No attributed trading result |
+
+**Partial sale example.** One token bought for $2,000 rises to $2,500 in January. January records a $500 unrealized gain. In February the wallet buys a second token at $2,500, then sells one at $2,500. Average cost is $2,250. February shows $250 realized and −$250 in unrealized change, so February P&L is zero before fees. The remaining token still carries $250 of unrealized gain.
+
+### What each section includes
+
+- Operating income includes supply interest, savings yield and identified rewards. Subtract borrowing
+  interest and gas and apply the signed bridge settlement difference to obtain net operating income.
+- Realized P&L combines execution, liquidation differences, price changes released on disposal and closed
+  pool adjustments. A sale releases the fraction sold of accumulated market gains on the net token
+  exposure across locations on that chain. Single-asset matched bridges carry that gain across chains.
+  Opening inventory and external deposits start at observed market value. This is weighted-average
+  economic reporting within the rebuilt window, not lifetime purchase cost or tax reporting.
+- Unrealized change includes market movement less gains released, plus the change in open pool adjustments.
+  Pool snapshots combine fees, trading and inventory changes, so no separate fee income is inferred.
+  Closing a pool moves accumulated adjustments into realized results once.
+- Total P&L sums net operating income, realized P&L and unrealized change. The Months table groups the same
+  total into market and net income. Selecting a single month keeps the basis from the whole rebuild.
 
 ## Live progress on History
 
