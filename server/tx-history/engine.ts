@@ -159,6 +159,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
         const handled = [...e.deltas.keys()].some(k => { const l = splitKey(k).location; return l !== 'wallet' && l !== 'pending'; });
         uses.push(...(await contractUses(t, network, wallet, reads, isSpam)).filter(u => u.address !== chain.wrappedNative).map(u => ({ ...u, handled })));
       }
+      if (!anchor.nativeTracked.has(network)) e.gasNative = 0;
       if (!anchor.nativeTracked.has(network)) for (const k of [...e.deltas.keys()]) if (splitKey(k).token === 'native') e.deltas.delete(k);
       events.push(e);
     }

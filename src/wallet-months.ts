@@ -26,7 +26,15 @@ export function parseRebuildProgress(value: unknown): RebuildProgress | null {
   return v && v.version === 1 && typeof v.address === 'string' && ['running', 'done', 'failed'].includes(v.status) && Array.isArray(v.networks) && typeof v.percent === 'number' ? v : null;
 }
 export interface MonthIncome { interestEarned: number; interestPaid: number; savingsYield: number; rewards: number; swapsAndGas: number; bridgeCosts: number; total: number }
+/** Signed USD amounts. Absent on legacy reports until the next rebuild. */
+export interface MonthlyPnl {
+  operatingIncome: number; operatingExpenses: number; netOperating: number;
+  gas: number; execution: number; liquidation: number; released: number;
+  closedPools: number; openPools: number; realized: number; unrealized: number; total: number;
+  deposits: number; withdrawals: number; internalVolume: number; unresolved: number;
+}
 export interface MonthRow {
+  pnl?: MonthlyPnl;
   month: string; days: number; partial: boolean; netValueStart: number; netValueEnd: number;
   moneyInOut: number; market: number; income: MonthIncome; unexplained: number; aprPct: number | null;
   /** Forecast on the 1st (balances × that day's rates, no rewards), for the days in the row. */
@@ -79,6 +87,7 @@ export interface WalletMonthsReport {
   };
 }
 export interface LedgerFileRow {
+  realizedUsd?: number; gasUsd?: number; incomplete?: boolean;
   time: string; network: NetworkId; hash: string; category: string; valueUsd: number; changes: string; notes: string;
   /** One plain sentence: what the wallet paid and received and which positions changed (gas left out). */
   description?: string;

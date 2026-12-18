@@ -195,6 +195,10 @@ describe('transaction history engine', () => {
     const { pairs, unmatched } = matchBridges(rows, () => 'USDT');
     expect(pairs.map(p => p.how)).toEqual(['guid', 'amount+time']);
     expect(unmatched.map(r => r.valueUsd)).toEqual([574]);
+    const collision = matchBridges([row('ethereum', 10, -100), row('ethereum', 20, -100, 'a'),
+      row('plasma', 30, 100, 'a')], () => 'USDT');
+    expect(collision.pairs.map(p => p.how)).toEqual(['guid']);
+    expect(matchBridges([row('ethereum', 10, -100, 'a'), row('plasma', 20, 100, 'b')], () => 'USDT').pairs).toHaveLength(0);
   });
 });
 
@@ -244,5 +248,33 @@ describe('Alchemy endpoints', () => {
     const logs = await alchemyWalletTransactions(rpc, 'base', W, 1, 100);
     expect(logs.map(l => l.transactionHash)).toEqual(['0xa', '0xb']);
     expect(calls).toHaveLength(3);
+  });
+});
+
+describe('borrower liquidation events', () => {
+  it('combines Compound debt relief and collateral seizure', async () => {
+    const c = ctx();
+    c.reads = { ...reads, cometBase: async () => USDC } as ChainReads;
+    const types = [{ type:'uint256' }, { type:'uint256' }];
+    const result = await interpretTransaction(tx([
+      log('AbsorbDebt', { absorber:POOL, borrower:W }, POOL, { types, values:[100000000n, 0n] }),
+      log('AbsorbCollateral', { absorber:POOL, borrower:W, asset:WSTETH }, POOL, { types, values:[10n**18n, 0n] }),
+    ], POOL), c);
+    expect(result.notes).toContain('Liquidation');
+    expect(result.deltas.get(holdingKey('ethereum', `comet:${POOL}`, USDC))).toBe(100);
+    expect(result.deltas.get(holdingKey('ethereum', `comet:${POOL}`, WSTETH))).toBe(-1);
+  });
+  it('uses restored assets and removed collateral on Aave v4, excluding share counts', async () => {
+    const c = ctx();
+    c.reads = { ...reads, aaveV4Reserve: async (_: string,id: bigint) =>
+      ({ underlying:id===1n ? WSTETH : USDC, decimals:id===1n ? 18 : 6 }) } as unknown as ChainReads;
+    const event = log('Transfer', { from:W, to:POOL }, POOL, { types:[{type:'uint256'}], values:[0n] });
+    event.topics = [keccak256(toHex('LiquidationCall(uint256,uint256,address,address,bool,uint256,uint256,(int256,int256,uint256),uint256,uint256,uint256)')), pad('0x01'), pad('0x02'), pad(W)];
+    event.data = encodeAbiParameters([{type:'address'}, {type:'bool'}, ...Array(8).fill({type:'uint256'})],
+      [POOL,false,100000000n,1n,0n,0n,0n,10n**18n,2n,3n]);
+    const result = await interpretTransaction(tx([event], POOL), c);
+    expect(result.notes).toContain('Liquidation');
+    expect(result.deltas.get(holdingKey('ethereum', `aave4:${POOL}`, USDC))).toBe(100);
+    expect(result.deltas.get(holdingKey('ethereum', `aave4:${POOL}`, WSTETH))).toBe(-1);
   });
 });

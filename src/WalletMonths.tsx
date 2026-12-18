@@ -1,3 +1,4 @@
+import { HistoryPnl, pnlMoney } from './HistoryPnl';
 import { useEffect, useMemo, useState } from 'react';
 import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
@@ -63,6 +64,7 @@ export function MonthsReport({ report }: { report: WalletMonthsReport }) {
       <KpiCard label="Market price change" value={money(total.market, true)} className={tone(total.market)}><small>Price moves of what you held. Savings-token yield is not in here.</small></KpiCard>
       <KpiCard label="Net income" value={money(total.income, true)} className={tone(total.income)}><small>{totalApr === null ? '' : `≈ ${pctText(totalApr, false)} APR · `}what positions earned minus borrowing costs, swaps, gas and bridge fees</small></KpiCard>
     </div>
+    <HistoryPnl months={months} />
     <Waterfall report={report} />
     <section className="history-log" aria-label="Months">
       <div className="section-label"><h2>Months</h2><span>Each row adds up: start + money in/out + market + net income + unexplained = end</span></div>
@@ -198,7 +200,7 @@ function Holdings({ report }: { report: WalletMonthsReport }) {
             return [<tr key={id} className="months-position"><th scope="row"><button type="button" className="link-button" aria-expanded={shown} onClick={() => setOpen(o => o === id ? null : id)}>{label}</button></th>{posUsd.map((v, i) => <td key={i} className="numeric">{Math.abs(v) < 0.5 ? '—' : money(v)}</td>)}</tr>,
               ...(shown ? rows.map(r => <tr key={`${id}|${r.token}`} className="months-token"><th scope="row">{r.symbol}</th>{r.amounts.map((a, i) => <td key={i} className="numeric">{a === null || Math.abs(a) < 1e-9 ? '—' : <>{money(r.usd[i])}<small className="months-sub">{amountText(a)} {r.symbol}</small></>}</td>)}</tr>) : [])];
           })}
-          {other.some(v => Math.abs(v) >= 0.5) && <tr className="months-position"><th scope="row">Other<small className="months-sub">swaps settling in a later transaction, money in transit</small></th>{other.map((v, i) => <td key={i} className="numeric">{Math.abs(v) < 0.5 ? '—' : money(v)}</td>)}</tr>}
+          {other.some(v => Math.abs(v) >= 0.5) && <tr className="months-position"><th scope="row">Other<small className="months-sub">money in transit</small></th>{other.map((v, i) => <td key={i} className="numeric">{Math.abs(v) < 0.5 ? '—' : money(v)}</td>)}</tr>}
         </tbody>;
       })}
       <tfoot><tr><th scope="row">Whole wallet</th>{report.columns.map((_, i) => <td key={i} className="numeric">{money(report.netValueByChain.reduce((s, c) => s + (c.values[i] ?? 0), 0))}</td>)}</tr></tfoot>
@@ -254,7 +256,9 @@ function ProtocolsUsed({ report }: { report: WalletMonthsReport }) {
   </section>;
 }
 function TxRow({ r }: { r: LedgerFileRow }) {
-  return <tr><td>{r.time.slice(0, 16).replace('T', ' ')}</td><td>{chain(r.network)}</td><td><span className={`months-type ${typeTone(r.category)}`}>{r.category}</span></td><td className="numeric">{money(r.valueUsd, true)}</td><td>{r.description ?? r.changes}{!r.description && r.notes && <small className="months-sub">{r.notes}</small>}{r.events && r.events.length > 0 && <details className="months-sub"><summary>{r.events.length} events{r.method ? ` · method ${r.method}` : ''}</summary><ul>{r.events.map(e => <li key={e}>{e}</li>)}</ul></details>}<small className="months-sub months-hash">{r.hash}</small></td></tr>;
+  return <tr><td>{r.time.slice(0, 16).replace('T', ' ')}</td><td>{chain(r.network)}</td><td><span className={`months-type ${typeTone(r.category)}`}>{r.category}</span></td><td className="numeric">{r.incomplete ? 'Incomplete' : money(r.valueUsd, true)}
+    {r.realizedUsd !== undefined && <small className="months-sub">Realized {pnlMoney(r.realizedUsd)}</small>}
+    {r.gasUsd !== undefined && <small className="months-sub">Gas {pnlMoney(-r.gasUsd)}</small>}</td><td>{r.description ?? r.changes}{(r.incomplete || !r.description) && r.notes && <small className="months-sub">{r.notes}</small>}{r.events && r.events.length > 0 && <details className="months-sub"><summary>{r.events.length} events{r.method ? ` · method ${r.method}` : ''}</summary><ul>{r.events.map(e => <li key={e}>{e}</li>)}</ul></details>}<small className="months-sub months-hash">{r.hash}</small></td></tr>;
 }
 type Recent = { since: string; checkedAt: string; rows: LedgerFileRow[]; failedNetworks: NetworkId[]; failures?: { network: NetworkId; reason: string }[] };
 /**

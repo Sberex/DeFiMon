@@ -9,13 +9,18 @@ export interface MonthBuckets {
   interestEarned: number; interestPaid: number; savingsYield: number; market: number; moneyInOut: number; rewards: number; swaps: number; gas: number;
   /** Native-token balance difference found when checking the rebuilt balance against the chain at a month start. */
   nativeCheck: number;
+  liquidationUsd: number;
+  unresolved: number;
+  poolAdjustments: { location: string; change: number; closed: boolean }[];
   /** Fluid smart (DEX) vaults: trading fees and pool moves, found by reading the position on chain at month starts. */
   smartVault: number;
   counts: Record<string, number>; liquidations: number;
 }
-const emptyMonth = (): MonthBuckets => ({ interestEarned: 0, interestPaid: 0, savingsYield: 0, market: 0, moneyInOut: 0, rewards: 0, swaps: 0, gas: 0, nativeCheck: 0, smartVault: 0, counts: {}, liquidations: 0 });
+const emptyMonth = (): MonthBuckets => ({ interestEarned: 0, interestPaid: 0, savingsYield: 0, market: 0, moneyInOut: 0, rewards: 0, swaps: 0, gas: 0, liquidationUsd: 0, unresolved: 0, poolAdjustments: [], nativeCheck: 0, smartVault: 0, counts: {}, liquidations: 0 });
 export interface HoldingsSnapshot { time: number; holdings: Record<string, number>; valueUsd: number; unpriced: string[] }
-export interface LedgerRow { network: NetworkId; hash: string; time: number; category: string; valueUsd: number; changes: { location: string; token: string; amount: number }[]; notes: string[]; bridgeGuid?: string }
+/** Net exposure immediately before the trade, and price P&L since the last movement. */
+export interface BasisChange { token: string; before: number; delta: number; marketSinceLastMove: number }
+export interface LedgerRow { basis?: BasisChange[]; gasUsd?: number; principalUsd?: number; incomplete?: boolean; network: NetworkId; hash: string; time: number; category: string; valueUsd: number; changes: { location: string; token: string; amount: number }[]; notes: string[]; bridgeGuid?: string }
 /** Per month, position and token: USD-seconds held (signed: debt negative) and USD earned (+) or paid (−). */
 export interface PositionUsage { month: string; network: NetworkId; location: string; token: string; usdSeconds: number; earnedUsd: number; yieldUsd: number }
 export interface RebuildInput {
@@ -48,6 +53,7 @@ type Obs = { t: number; supply: number | null; borrow: number | null };
 export function rebuildNetwork(input: RebuildInput): RebuildResult {
   const { network: net, prices } = input, H = new Map(input.holdings), M: Record<string, MonthBuckets> = {};
   const month = (t: number) => (M[monthOf(t)] ??= emptyMonth());
+  const laterMarket = new Map<string, number>();
   const obs = new Map<string, Obs[]>();
   const push = (k: string, o: Obs) => { const l = obs.get(k) ?? []; l.push(o); obs.set(k, l); };
   for (const e of input.events) for (const r of e.rates) push(`${r.location}|${r.token}`, { t: e.timestamp, supply: r.side === 'supply' ? r.apr : null, borrow: r.side === 'borrow' ? r.apr : null });
@@ -120,7 +126,9 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
           if (p0 !== null) {
             const k1 = prices.rate(net, token, t), k0 = prices.rate(net, token, ta);
             if (k1 && k0) yieldPart = vb * p1 * (1 - k0 / k1);
-            m.savingsYield += yieldPart; m.market += vb * (p1 - p0) - yieldPart;
+            const change = vb * (p1 - p0) - yieldPart;
+            m.savingsYield += yieldPart; m.market += change;
+            laterMarket.set(token, (laterMarket.get(token) ?? 0) + change);
           }
           if (location !== 'wallet' && location !== 'pending') {
             const u = usage.get(`${mo}|${location}|${token}`) ?? { month: mo, network: net, location, token, usdSeconds: 0, earnedUsd: 0, yieldUsd: 0 };
@@ -137,7 +145,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
   let tcur = input.anchorTime, bi = 0;
   snap(input.anchorTime);
   const closeTime = new Map<string, number>(), snapped: RebuildResult['snapped'] = [], ledger: LedgerRow[] = [];
-  const pendingKey = holdingKey(net, 'pending', 'usd');
+
   const atBoundary = (b: number) => {
     stepBack(tcur, b); tcur = b;
     const actual = input.nativeAt?.get(b), nk = holdingKey(net, 'wallet', 'native');
@@ -150,7 +158,9 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       let diff = 0, priced = true;
       for (const token of tokens) { const k = holdingKey(net, location, token), p = price(token, b), d = (H.get(k) ?? 0) - (real.get(token) ?? 0); if (p === null) { if (Math.abs(d) > 1e-9) priced = false; } else diff += d * p; }
       if (!priced) continue;
-      // Uniswap liquidity is mostly range orders here: what it did is a trade, so it counts with swaps.
+      const closing = snapshots.at(-1)!.holdings;
+      const closed = !Object.keys(closing).some(key => splitKey(key).location === location);
+      month(b).poolAdjustments.push({ location, change: diff, closed });
       if (location.startsWith('univ')) month(b).swaps += diff; else month(b).smartVault += diff;
       for (const k of keys) H.delete(k);
       for (const [token, amount] of real) H.set(holdingKey(net, location, token), amount);
@@ -166,15 +176,21 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     while (bi < boundaries.length && boundaries[bi]! > e.timestamp) atBoundary(boundaries[bi++]!);
     if (e.timestamp < oldest) break;
     stepBack(tcur, e.timestamp); tcur = e.timestamp;
-    let dv = 0;
+    let dv = 0, missing = e.notes.includes('Unresolved liquidation reserves');
+    const netMoves = new Map<string, number>();
+    const gasPrice = e.gasNative ? price('native', e.timestamp) : 0;
+    const gasUsd = (e.gasNative ?? 0) * (gasPrice ?? 0);
+    if (gasPrice === null) missing = true;
     for (const [k, v] of e.deltas) {
       const { location, token } = splitKey(k), p = price(token, e.timestamp);
       if (p !== null) dv += v * p;
+      else missing = true;
+      netMoves.set(token, (netMoves.get(token) ?? 0) + v);
       const before = H.get(k) ?? 0;
       if (Math.abs(before) < 1e-9 && !closeTime.has(k)) closeTime.set(k, e.timestamp);
       const after = before - v; H.set(k, after);
       // A lending position opened here: what is left is interest the rate model missed; spread it over the position's life.
-      if (location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
+      if (!e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
         const others = [...H].filter(([key]) => splitKey(key).location === location);
         const collateralLeft = others.filter(([key, x]) => x > 0 && rate(key, e.timestamp, x) === 0);
         if (collateralLeft.every(([, x]) => Math.abs(x) < 1e-6) && [...e.deltas].some(([key, x]) => splitKey(key).location === location && x < 0) && p !== null) {
@@ -192,20 +208,42 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       for (const key of keys) H.set(key, 0);
     }
     const m = month(e.timestamp), c = e.category;
-    if (c === 'Transfer in' || c === 'Transfer out' || c === 'Bridge') m.moneyInOut += dv;
-    else if (c === 'Reward') m.rewards += dv;
-    else if (c === 'Swap' || c === 'Position') {
-      // A swap or order that settles in another transaction leaves value in flight. Keep it as a pending holding so Net
-      // value does not jump; when the other leg is undone and pending returns near zero, the rest is the swap's gain or loss.
-      if (Math.abs(dv) > 50) {
-        const before = H.get(pendingKey) ?? 0, after = before + dv; H.set(pendingKey, after);
-        if (Math.abs(before) > 50 && Math.abs(after) < 0.03 * Math.abs(dv)) { m.swaps += after; H.set(pendingKey, 0); }
-      } else m.swaps += dv;
-    } else m.gas += dv;
+    const principalUsd = dv + gasUsd;
+    m.gas -= gasUsd;
+    // Preserve both legs of real position transfers, but never fabricate an offsetting pending asset.
+    const moves = [...netMoves.entries()];
+    if (e.gasNative) netMoves.set('native', (netMoves.get('native') ?? 0) + e.gasNative);
+    const signs = c === 'Position' ? [...e.deltas].map(([key, value]) =>
+      value + (key === holdingKey(net, 'wallet', 'native') ? e.gasNative ?? 0 : 0)) : [...netMoves.values()];
+    const liquidation = e.notes.includes('Liquidation');
+    const oneSided = (c === 'Swap' || (c === 'Position' && !liquidation)) && !(signs.some(x => x > 1e-12) && signs.some(x => x < -1e-12));
+    const incomplete = missing || (oneSided && Math.abs(principalUsd) > 1e-8);
+    if (incomplete) {
+      m.unresolved++;
+      e.notes.push(missing ? 'Incomplete valuation. Excluded from attributed P&L.' : 'One-sided settlement. No verified offsetting leg, excluded from attributed P&L.');
+    } else if (liquidation) m.liquidationUsd += principalUsd;
+    else if (c === 'Transfer in' || c === 'Transfer out' || c === 'Bridge') m.moneyInOut += principalUsd;
+    else if (c === 'Reward') m.rewards += principalUsd;
+    else if (c === 'Swap' || c === 'Position') m.swaps += principalUsd;
+
+    const basis = moves.filter(([, delta]) => Math.abs(delta) > 1e-12).map(([token, delta]) => ({
+      token, delta, before: 0, marketSinceLastMove: laterMarket.get(token) ?? 0,
+    }));
+    if (basis.length) for (const [key, amount] of H) {
+      const token = splitKey(key).token;
+      const move = basis.find(b => b.token === token);
+      if (move) move.before += amount;
+    }
     m.counts[c] = (m.counts[c] ?? 0) + 1;
     if (e.notes.includes('Liquidation')) m.liquidations++;
-    ledger.push({ network: net, hash: e.hash, time: e.timestamp, category: c, valueUsd: dv, changes: [...e.deltas].map(([k, amount]) => { const s = splitKey(k); return { location: s.location, token: s.token, amount }; }), notes: e.notes, ...(e.bridgeGuid ? { bridgeGuid: e.bridgeGuid } : {}) });
+    ledger.push({ network: net, hash: e.hash, time: e.timestamp, category: c, basis, incomplete, principalUsd, gasUsd, valueUsd: dv, changes: [...e.deltas].map(([k, amount]) => { const s = splitKey(k); return { location: s.location, token: s.token, amount }; }), notes: e.notes, ...(e.bridgeGuid ? { bridgeGuid: e.bridgeGuid } : {}) });
   }
   while (bi < boundaries.length) atBoundary(boundaries[bi++]!);
-  return { network: net, snapshots: snapshots.sort((a, b) => a.time - b.time), months: M, expected, ledger: ledger.reverse(), usage: [...usage.values()], unmodeledRates: unmodeled, snapped, unpricedTokens: [...unpriced] };
+  // Convert reverse cumulative marks into forward increments between successive changes of exposure.
+  for (const row of ledger.reverse()) for (const b of row.basis ?? []) {
+    const later = b.marketSinceLastMove;
+    b.marketSinceLastMove = (laterMarket.get(b.token) ?? 0) - later;
+    laterMarket.set(b.token, later);
+  }
+  return { network: net, snapshots: snapshots.sort((a, b) => a.time - b.time), months: M, expected, ledger, usage: [...usage.values()], unmodeledRates: unmodeled, snapped, unpricedTokens: [...unpriced] };
 }

@@ -23,6 +23,7 @@ export interface RateObservation { location: string; token: string; side: 'suppl
 export interface InterpretedTx {
   network: NetworkId; hash: string; block: number; index: number; timestamp: number; category: TxCategory;
   /** Signed amount changes in token units: positive = more supplied / held, negative = more debt / less held. */
+  gasNative?: number;
   deltas: Map<HoldingKey, number>;
   rates: RateObservation[];
   /** Location ids of positions that this transaction opened (e.g. a Fluid NFT minted to the wallet). */

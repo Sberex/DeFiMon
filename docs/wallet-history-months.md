@@ -52,12 +52,33 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
    tokens (sUSDai, wstETH, …) are valued by their **on-chain exchange rate** × the underlying's price, because
    DefiLlama's price lags the rate; the rate's growth counts as yield, the rest as market. BTC and ETH variants use one
    BTC or ETH series, so a cbBTC→WBTC swap is not a fake gain.
-7. **Swaps that settle later** (an order filled in a later transaction) are held as *Other* until they settle; what
-   is left then is swap gain or loss.
-8. **Bridges** between rebuilt networks are paired (LayerZero guid, else same token and amount within hours) and
-   count as internal moves; the pair's difference is the bridge cost. Money in transit at a month start is added to
-   the sending network.
-9. **Checks.** The native balance is read on chain at each month start; any difference shows as unexplained.
+7. **Swaps and positions.** A priced exchange records proceeds less the value surrendered at execution.
+   Gas is a separate expense where native balances are tracked. An internal deposit or repayment at equal
+   value has zero execution impact. Incomplete prices and one-sided orders are flagged. Their known residual
+   stays unexplained. Unrelated orders never offset each other through a synthetic pending balance.
+8. **Bridges.** Matching uses the LayerZero message ID or a cross-network amount and time comparison.
+   Each matched leg is excluded from external capital in its own month. In-transit principal stays on the
+   sending network until arrival. The signed difference in USD is booked on arrival and can include price
+   changes. Unmatched bridge legs remain external flows until paired.
+9. **Liquidations.** The difference between debt relieved and collateral removed is recognized immediately
+   for decoded borrower liquidations. The price gain or loss on the disposed exposure is also released.
+10. **Reconciliation.** Closing value minus opening value equals external capital plus total P&L plus
+    unexplained differences. Native balance checks at month starts can contribute to unexplained differences.
+
+## Profit and loss
+
+- Operating income includes supply interest, savings yield and identified rewards. Subtract borrowing
+  interest and gas and apply the signed bridge settlement difference to obtain net operating income.
+- Realized P&L combines execution, liquidation differences, price changes released on disposal and closed
+  pool adjustments. A sale releases the fraction sold of accumulated market gains on the net token
+  exposure across locations on that chain. Single-asset matched bridges carry that gain across chains.
+  Opening inventory and external deposits start at observed market value. This is weighted-average
+  economic reporting within the rebuilt window, not lifetime purchase cost or tax reporting.
+- Unrealized change includes market movement less gains released, plus the change in open pool adjustments.
+  Pool snapshots combine fees, trading and inventory changes, so no separate fee income is inferred.
+  Closing a pool moves accumulated adjustments into realized results once.
+- Total P&L sums net operating income, realized P&L and unrealized change. The Months table groups the same
+  total into market and net income. Selecting a single month keeps the basis from the whole rebuild.
 
 ## Live progress on History
 

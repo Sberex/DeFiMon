@@ -72,14 +72,14 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       }
     }
   }
-  // Uniswap v4 liquidity NFTs: tokens in the position plus fees not yet collected (read on chain at month starts too).
+  // Uniswap v3 and v4 liquidity NFTs: tokens in the position plus fees not yet collected (read on chain at month starts too).
   for (const u of portfolio.uniswap ?? []) {
     const network = u.network as NetworkId;
-    if (u.version !== 4 || !networksWanted.includes(network)) continue;
+    if ((u.version !== 3 && u.version !== 4) || !networksWanted.includes(network)) continue;
     for (const p of u.positions) {
       if (!p.tokenId) continue;
-      const location = `univ4:${p.tokenId}`;
-      locations.set(location, { id: location, label: `Uniswap v4 ${p.tokens.map(t => t.symbol).join('/')} #${p.tokenId}`, protocol: 'Uniswap v4', kind: 'lp' });
+      const location = `univ${u.version}:${p.tokenId}`;
+      locations.set(location, { id: location, label: `Uniswap v${u.version} ${p.tokens.map(t => t.symbol).join('/')} #${p.tokenId}`, protocol: `Uniswap v${u.version}`, kind: 'lp' });
       for (const t of p.tokens) {
         const token = /^0x0{40}$/i.test(t.address) || t.address === 'native' ? lc(networks[network].wrappedNative) : lc(t.address);
         add(holdingKey(network, location, token), (t.balance ?? 0) + (t.fees ?? 0));

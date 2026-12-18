@@ -91,6 +91,9 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       if (underlying) {
         // aToken / debt token: mints and burns mirror Pool events, which are read below. Transfers between wallets move the position.
         if (other === ZERO) continue;
+        // The liquidation event already includes collateral delivered in aTokens, including the protocol fee.
+        if (from === W && logs.some(l => l.d?.name === 'LiquidationCall' && lc(l.d.args.user) === W &&
+          l.d.args.collateralAsset && lc(l.d.args.collateralAsset) === underlying)) continue;
         const pool = await reads.aavePool(token), info = await reads.token(token);
         if (pool) { add(loc(`aave3:${pool}`, contractLabel(net, pool, 'Aave v3 pool'), 'Aave v3'), underlying, sign * (/debt/i.test(info.symbol) ? -1 : 1) * Number(BigInt(d.args.value as bigint)) / 10 ** info.decimals); kinds.add('position'); }
         continue;
@@ -128,6 +131,15 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         kinds.add('position'); continue;
       }
       if (name === 'LiquidationCall' && lc(args.user) === W) {
+        if ('collateralReserveId' in args) {
+          const [collateral, debt] = await Promise.all([args.collateralReserveId, args.debtReserveId].map(r => reads.aaveV4Reserve(a, BigInt(r as bigint))));
+          kinds.add('position'); notes.push('Liquidation');
+          if (!collateral || !debt) { notes.push('Unresolved liquidation reserves'); continue; }
+          const id = loc(`aave4:${a}`, contractLabel(net, a, 'Aave v4 Spoke'), 'Aave v4');
+          add(id, debt.underlying, Number(args.debtAmountRestored) / 10 ** debt.decimals);
+          add(id, collateral.underlying, -Number(args.collateralAmountRemoved) / 10 ** collateral.decimals);
+          continue;
+        }
         const id = loc(`aave3:${a}`, contractLabel(net, a, 'Aave v3 pool'), 'Aave v3'), c = lc(args.collateralAsset), db = lc(args.debtAsset);
         add(id, db, await units(db, args.debtToCover)); add(id, c, -await units(c, args.liquidatedCollateralAmount)); notes.push('Liquidation'); kinds.add('position'); continue;
       }
@@ -153,7 +165,13 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         if (name === 'SupplyCollateral' && lc(args.dst) === W) add(id, x, v); else if (name === 'WithdrawCollateral' && lc(args.src) === W) add(id, x, -v); else continue;
         kinds.add('position'); continue;
       }
-      if ((name === 'AbsorbDebt' || name === 'AbsorbCollateral') && lc(args.borrower) === W) { notes.push('Liquidation'); kinds.add('position'); continue; }
+      if ((name === 'AbsorbDebt' || name === 'AbsorbCollateral') && lc(args.borrower) === W) {
+        const base = await reads.cometBase(a); if (!base) continue;
+        const id = loc(`comet:${a}`, contractLabel(net, a, 'Compound v3'), 'Compound v3');
+        if (name === 'AbsorbDebt') add(id, base, await units(base, args.basePaidOut));
+        else add(id, lc(args.asset), -await units(lc(args.asset), args.collateralAbsorbed));
+        notes.push('Liquidation'); kinds.add('position'); continue;
+      }
       // Morpho Blue and Lido Lend
       if ('id' in args && typeof args.id === 'string' && args.id.length === 66 && ['Supply', 'Withdraw', 'Borrow', 'Repay', 'SupplyCollateral', 'WithdrawCollateral', 'Liquidate'].includes(name)) {
         const mid = lc(args.id), market = await reads.morphoMarket(a, mid);
@@ -166,7 +184,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         if (name === 'Supply') add(id, L, await units(L, args.assets)); else if (name === 'Withdraw') add(id, L, -await units(L, args.assets));
         else if (name === 'Borrow') add(id, L, -await units(L, args.assets)); else if (name === 'Repay') add(id, L, await units(L, args.assets));
         else if (name === 'SupplyCollateral') add(id, C, await units(C, args.assets)); else if (name === 'WithdrawCollateral') add(id, C, -await units(C, args.assets));
-        else if (name === 'Liquidate') { add(id, L, await units(L, args.repaidAssets)); add(id, C, -await units(C, args.seizedAssets)); notes.push('Liquidation'); }
+        else if (name === 'Liquidate') { add(id, L, await units(L, args.repaidAssets) + await units(L, args.badDebtAssets)); add(id, C, -await units(C, args.seizedAssets)); notes.push('Liquidation'); }
         kinds.add('position'); continue;
       }
       // Fluid vault (T1: tokens from the Liquidity layer; smart vaults: DEX shares, so the position takes the wallet's token flows)
@@ -229,9 +247,10 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     && ![...deltas].some(([k, v]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native' && v < 0; })) kinds.add('reward');
   // Gas and native value
   const fromWallet = item.tx.from === W;
+  let gasNative = 0;
   if (fromWallet) {
-    const fee = Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0')) / 1e18;
-    add('wallet', 'native', -fee);
+    gasNative = Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0')) / 1e18;
+    add('wallet', 'native', -gasNative);
     if (!failed && BigInt(item.tx.value) > 0n && item.tx.to !== W) add('wallet', 'native', -Number(BigInt(item.tx.value)) / 1e18);
   } else if (!failed && item.tx.to === W && BigInt(item.tx.value) > 0n) add('wallet', 'native', Number(BigInt(item.tx.value)) / 1e18);
   for (const [k, v] of deltas) if (Math.abs(v) < 1e-12) deltas.delete(k);
@@ -255,5 +274,5 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   else if (nativeOut) category = 'Transfer out';
   else if (spamSeen) category = 'Spam';
   else category = 'Gas only';
-  return { network: net, hash: item.hash, block: item.block, index: item.index, timestamp: item.timestamp, category, deltas, rates, opened, notes, ...(bridgeGuid ? { bridgeGuid } : {}), ...(category === 'Spam' ? { spam: 'Only spam tokens moved' } : {}) };
+  return { network: net, hash: item.hash, block: item.block, index: item.index, timestamp: item.timestamp, category, gasNative, deltas, rates, opened, notes, ...(bridgeGuid ? { bridgeGuid } : {}), ...(category === 'Spam' ? { spam: 'Only spam tokens moved' } : {}) };
 }

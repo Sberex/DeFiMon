@@ -1,7 +1,8 @@
 import type { NetworkId } from '../../src/types.js';
 import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type ProtocolUseRow, type WalletMonthsReport } from '../../src/wallet-months.js';
 import { describe, type TxDetail } from './tx-detail.js';
-import type { BridgePair } from './bridges.js';
+import { attributeTrades } from './pnl.js';
+import { principal, type BridgePair } from './bridges.js';
 import type { PriceBook } from './prices.js';
 import { monthOf, type LedgerRow, type RebuildResult } from './rebuild.js';
 import { splitKey, type Location } from './types.js';
@@ -24,19 +25,60 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   const columns = [...input.boundaries, input.anchorTime], { results } = input;
   const legRole = new Map<LedgerRow, 'out' | 'in'>(); for (const p of input.pairs) { legRole.set(p.out, 'out'); legRole.set(p.in, 'in'); }
   // Money on a bridge at a month start belongs to the wallet: add it to the sending network.
-  const inTransit = (t: number, network: NetworkId) => input.pairs.filter(p => p.out.network === network && p.out.time < t && t <= p.in.time).reduce((s, p) => s - p.out.valueUsd, 0);
+  const inTransit = (t: number, network: NetworkId) => input.pairs.filter(p => p.out.network === network && p.out.time < t && t <= p.in.time).reduce((s, p) => s - principal(p.out), 0);
   const nvAt = (r: RebuildResult, t: number) => r.snapshots.find(s => s.time === t)?.valueUsd ?? 0;
   const netValueByChain = results.map(r => ({ network: r.network, values: columns.map(t => round(nvAt(r, t) + inTransit(t, r.network))), other: columns.map(t => { const s = r.snapshots.find(x => x.time === t); return round((s?.holdings[`${r.network}|pending|usd`] ?? 0) + inTransit(t, r.network)); }) }));
   const total = (i: number) => netValueByChain.reduce((s, c) => s + c.values[i]!, 0);
   const months: MonthRow[] = [];
+  const trades = attributeTrades(results, input.pairs);
+  const pools = new Map<string, number>();
   for (let i = 0; i < columns.length - 1; i++) {
     const a = columns[i]!, b = columns[i + 1]!, m = monthOf(a), days = (b - a) / 86_400, partial = i === columns.length - 2 && monthOf(b - 1) === m && new Date(b * 1000).getUTCDate() !== 1;
     const sum = (f: (x: RebuildResult['months'][string]) => number) => results.reduce((s, r) => s + (r.months[m] ? f(r.months[m]!) : 0), 0);
-    let bridgeCosts = 0, internal = 0;
-    for (const [row] of legRole) if (monthOf(row.time) === m) { bridgeCosts += row.valueUsd; internal += row.valueUsd; }
-    const income = { interestEarned: sum(x => x.interestEarned), interestPaid: sum(x => x.interestPaid), savingsYield: sum(x => x.savingsYield), rewards: sum(x => x.rewards + (x.smartVault ?? 0)), swapsAndGas: sum(x => x.swaps + x.gas), bridgeCosts, total: 0 };
+    // Remove each leg from external capital in its own month. Only the net
+    // settlement difference belongs to income, once, on arrival.
+    let bridgeCosts = 0, internal = 0, internalVolume = 0, deposits = 0, withdrawals = 0;
+    for (const pair of input.pairs) {
+      if (monthOf(pair.out.time) === m) {
+        internal += principal(pair.out);
+        internalVolume -= principal(pair.out);
+      }
+      if (monthOf(pair.in.time) === m) {
+        internal += principal(pair.in);
+        bridgeCosts += principal(pair.out) + principal(pair.in);
+      }
+    }
+    let closedPools = 0, poolChange = 0;
+    for (const result of results) {
+      for (const row of result.ledger) {
+        if (monthOf(row.time) !== m || legRole.has(row) || row.incomplete || !['Bridge', 'Transfer in', 'Transfer out'].includes(row.category)) continue;
+        deposits += Math.max(0, principal(row));
+        withdrawals += Math.min(0, principal(row));
+      }
+      for (const pool of result.months[m]?.poolAdjustments ?? []) {
+        const key = `${result.network}:${pool.location}`;
+        poolChange += pool.change;
+        const accrued = (pools.get(key) ?? 0) + pool.change;
+        if (pool.closed) closedPools += accrued;
+        pools.set(key, pool.closed ? 0 : accrued);
+      }
+    }
+    const liquidation = sum(x => x.liquidationUsd), gas = sum(x => x.gas);
+    const income = { interestEarned: sum(x => x.interestEarned), interestPaid: sum(x => x.interestPaid), savingsYield: sum(x => x.savingsYield), rewards: sum(x => x.rewards + (x.smartVault ?? 0)), swapsAndGas: sum(x => x.swaps + x.gas) + liquidation, bridgeCosts, total: 0 };
     income.total = income.interestEarned + income.interestPaid + income.savingsYield + income.rewards + income.swapsAndGas + income.bridgeCosts;
     const moneyInOut = sum(x => x.moneyInOut) - internal, market = sum(x => x.market), start = total(i), end = total(i + 1);
+    // The legacy income/market view and the new P&L view partition the same total.
+    const operatingIncome = income.interestEarned + income.savingsYield + sum(x => x.rewards);
+    const operatingExpenses = income.interestPaid + gas + bridgeCosts;
+    const netOperating = operatingIncome + operatingExpenses;
+    const released = trades.byMonth.get(m) ?? 0;
+    const execution = income.swapsAndGas - gas - liquidation + sum(x => x.smartVault) - poolChange;
+    const realized = execution + released + liquidation + closedPools;
+    const openPools = poolChange - closedPools;
+    const unrealized = market - released + openPools;
+    const pnl = { operatingIncome, operatingExpenses, netOperating, gas, execution, liquidation, released,
+      closedPools, openPools, realized, unrealized, total: netOperating + realized + unrealized,
+      deposits, withdrawals, internalVolume, unresolved: sum(x => x.unresolved) };
     const base = start + moneyInOut / 2;
     const exp = results.reduce((s, r) => { const e = r.expected[m]; return e ? s + e.supply + e.borrow + e.yield : s; }, 0);
     const hasExp = results.some(r => r.expected[m]);
@@ -46,6 +88,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
       income: Object.fromEntries(Object.entries(income).map(([k, v]) => [k, round(v)])) as unknown as MonthRow['income'],
       unexplained: round(end - start - moneyInOut - market - income.total), aprPct: base > 0 ? round(income.total * 365 / days / base * 100) : null,
       expected: hasExp ? round(exp * days / 365) : null, earnedFromRates: round(income.interestEarned + income.interestPaid + income.savingsYield),
+      pnl: Object.fromEntries(Object.entries(pnl).map(([k, v]) => [k, round(v)])) as unknown as typeof pnl,
       counts, liquidations: sum(x => x.liquidations),
     });
   }
@@ -98,6 +141,9 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     // The sentence leaves out the gas the wallet paid (it is in gasFee).
     const said = changes.map(c => ({ label: label(c.location), symbol: input.symbol(r.network, c.token), wallet: c.location === 'wallet', amount: c.location === 'wallet' && c.token === 'native' && d ? c.amount + d.gasFee : c.amount })).filter(c => Math.abs(c.amount) > 1e-12);
     return {
+      ...(trades.realized.has(r) ? { realizedUsd: round(principal(r) + trades.realized.get(r)!) } : {}),
+      ...(r.incomplete ? { incomplete: true } : {}),
+      ...(r.gasUsd ? { gasUsd: round(r.gasUsd) } : {}),
       time: iso(r.time), network: r.network, hash: r.hash, category, valueUsd: round(r.valueUsd),
       changes: changes.map(c => `${label(c.location)}: ${input.symbol(r.network, c.token)} ${c.amount > 0 ? '+' : ''}${Number(c.amount.toPrecision(6))}`).join('; '), notes: r.notes.join('; '),
       description: describe(category, said, r.notes),
@@ -112,7 +158,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, months, holdings, positionRates,
     ...(input.protocols ? { protocols: input.protocols } : {}),
     transactions: { total: ledger.filter(r => r.category !== 'Spam').length, byCategory, spamRemoved: input.spamRemoved, byNetwork },
-    bridges: { pairs: input.pairs.length, byMethod, costUsd: round(input.pairs.reduce((s, p) => s + p.out.valueUsd + p.in.valueUsd, 0)), unmatched: input.unmatched.filter(r => r.time >= input.from).map(r => ({ network: r.network, hash: r.hash, time: iso(r.time), valueUsd: round(r.valueUsd) })) },
+    bridges: { pairs: input.pairs.length, byMethod, costUsd: round(input.pairs.reduce((s, p) => s + principal(p.out) + principal(p.in), 0)), unmatched: input.unmatched.filter(r => r.time >= input.from).map(r => ({ network: r.network, hash: r.hash, time: iso(r.time), valueUsd: round(r.valueUsd) })) },
     coverage: {
       notRebuilt: input.notRebuilt, priceGaps: input.prices.gaps.map(g => ({ token: g.token, from: iso(g.from), to: iso(g.to), filledWith: g.filledWith })), rateSources: input.prices.rateSources,
       unmodeledRates: [...new Set(results.flatMap(r => Object.keys(r.unmodeledRates)))], unpricedTokens: [...new Set(results.flatMap(r => r.unpricedTokens.map(t => `${r.network}:${t}`)))],
