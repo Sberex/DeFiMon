@@ -9,8 +9,8 @@ const DAY = 86_400, start = Date.UTC(2026, 4, 1) / 1000, end = Date.UTC(2026, 6,
 const vault = (t: number) => 1.08 * (1 + 0.07 * (t - start) / (365 * DAY));
 
 describe('exchange rate before its Chainlink feed existed', () => {
-  it('lists the token vault on each network as a fallback for sUSDai', () => {
-    expect(rateFallbacksFor('plasma', SUSDAI).map(s => s.network)).toEqual(expect.arrayContaining(['arbitrum', 'ethereum', 'plasma']));
+  it('uses the configured Arbitrum sUSDai vault as the earlier source', () => {
+    expect(rateFallbacksFor('plasma', SUSDAI).map(s => [s.network, s.kind, s.address])).toEqual([['arbitrum', 'erc4626', SUSDAI]]);
   });
   it('fills the days before the feed from the Arbitrum vault, joined without a jump', async () => {
     const reads = (n: NetworkId) => ({
@@ -24,6 +24,6 @@ describe('exchange rate before its Chainlink feed existed', () => {
     expect(may * 365 / 31 * 100).toBeCloseTo(6.6, 0); // ≈ 7%/yr, not 0
     const before = book.rate('plasma', SUSDAI, feedFrom - DAY)!, at = book.rate('plasma', SUSDAI, feedFrom)!;
     expect(at / before - 1).toBeGreaterThan(0); expect(at / before - 1).toBeLessThan(0.0005);
-    expect(book.rateSources[`plasma:${SUSDAI}`]).toMatch(/before 2026-06-18: sUSDai vault convertToAssets on arbitrum/);
+    expect(book.rateSources[`plasma:${SUSDAI}`]).toMatch(/before 2026-06-18: sUSDai\/USDai vault redemption rate on Arbitrum/);
   });
 });

@@ -38,16 +38,16 @@ export function rateSourceFor(network: NetworkId, address: string): RateSource |
   return null;
 }
 /**
- * Earlier exchange-rate sources for when the configured one did not exist yet (sUSDai's Chainlink exchange-rate feed was
- * deployed on 18 Jun 2026): the token itself read as an ERC-4626 vault, on each network it is listed on. The home vault
- * answers `convertToAssets`; bridged copies revert and are skipped.
+ * Earlier exchange-rate sources for when the first configured one did not exist yet (sUSDai's Chainlink exchange-rate
+ * feed was deployed on 18 Jun 2026): the token's other `_intrinsicOracles` that read a plain ERC-4626 vault
+ * (`convertToAssets`), such as the sUSDai vault on Arbitrum.
  */
 export function rateFallbacksFor(network: NetworkId, address: string): RateSource[] {
   const entry = registryEntry(network, address), primary = rateSourceFor(network, address);
-  if (!entry || !primary || primary.kind !== 'chainlink') return [];
-  return (Object.entries(entry.token.addresses) as [NetworkId, string | undefined][])
-    .filter(([, a]) => a)
-    .map(([n, a]) => ({ network: n, kind: 'erc4626' as const, address: a!.toLowerCase(), decimals: 18, label: `${entry.group} vault convertToAssets on ${n}` }));
+  if (!entry || !primary) return [];
+  return (entry.token.intrinsicOracles ?? [])
+    .filter(o => o.kind === 'erc4626' && !o.vaultPath && !o.underlyingOracle && !(o.network === primary.network && o.address.toLowerCase() === primary.address))
+    .map(o => ({ network: o.network, kind: 'erc4626' as const, address: o.address.toLowerCase(), decimals: 18, label: o.label }));
 }
 export function seriesKey(network: NetworkId, address: string): string {
   const entry = registryEntry(network, address);
