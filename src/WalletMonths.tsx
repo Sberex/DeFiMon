@@ -67,6 +67,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
   const largestUnexplained = Math.max(0, ...full.months.map(m => Math.abs(m.unexplained)));
   return <div className="months">
     <section className="months-coverage" aria-label="Coverage">
+      <div><strong>Last successful fresh valuation</strong> · {full.anchor.file === 'fresh wallet check' && !fallback ? utcTime(valuedAt) : 'Unavailable for this report'}</div>
       {fallback && <p className="notice" role="alert">{full.anchor.file?.startsWith('google-drive:') && 'Fresh wallet check failed. '}History uses an older saved snapshot valued at {utcTime(valuedAt)}. Later activity is excluded from the closing balance.</p>}
       {closing && <div><strong>Wallet Overview reconciliation</strong> · {utcTime(valuedAt)} · {closing.partial ? 'Known subtotal' : 'Net value'} {money(closing.overviewUsd)} · Difference {money(closing.differenceUsd,true)}
         <p>Historical prices and replayed balances give {money(closing.replayUsd)}. The adjustment to Wallet Overview includes pricing and coverage differences and stays outside P&amp;L. A newer wallet check can differ.</p>

@@ -55,7 +55,7 @@ export function RebuildTracker({ address, onBusy, onFinished }: { address: strin
   }, [running, waiting, tick]);
   if (waitingSince !== null && !waiting && !running) return <p role="alert" className="notice">No progress update received in 20 minutes. Check History again later.</p>;
   const recent = progress && progress.status !== 'running' && progress.finishedAt && Date.now() - Date.parse(progress.finishedAt) < SHOW_FINISHED_MS;
-  if (!running && !waiting && !recent) return null;
+  if (!running && !waiting && !recent && progress?.status !== 'failed') return null;
   const from = progress ? new Date(progress.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;
   return <section className="protocol rebuild-tracker" aria-label="History rebuild progress">
     {waiting && !running ? <>
@@ -64,7 +64,7 @@ export function RebuildTracker({ address, onBusy, onFinished }: { address: strin
       <div className="rebuild-bar" role="progressbar" aria-label="Rebuild progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}><span style={{ width: '2%' }} /></div>
     </> : progress && <>
       <div className="section-label"><h2>{progress.status === 'running' ? 'Rebuild in progress' : progress.status === 'done' ? 'Rebuild finished' : 'Rebuild failed'}</h2>
-        <span>{progress.status === 'running' ? `started ${time(progress.startedAt)} · updated ${time(progress.updatedAt)} · checks every 15 seconds` : `finished ${time(progress.finishedAt!)}`}</span></div>
+        <span>{progress.status === 'failed' ? new Date(progress.finishedAt ?? progress.updatedAt).toUTCString() : progress.status === 'running' ? `started ${time(progress.startedAt)} · updated ${time(progress.updatedAt)} · checks every 15 seconds` : `finished ${time(progress.finishedAt!)}`}</span></div>
       <p className="history-schedule-note">{progress.status === 'running' ? `${progress.step} · history from ${from}` : progress.status === 'done' ? `The months below now reach back to ${from}.` : progress.error ?? 'The rebuild stopped with an error.'}</p>
       <div className={`rebuild-bar ${progress.status}`} role="progressbar" aria-label="Rebuild progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}><span style={{ width: `${Math.max(2, progress.percent)}%` }} /></div>
       <ul className="rebuild-networks">{progress.networks.map(n => <li key={n.network} className={n.step}>

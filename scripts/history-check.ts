@@ -6,7 +6,8 @@ export type Anchor = { savedAt: string; portfolio: Portfolio; rewards?: MerklRew
 /** Try the actual read on alternate servers. Health checks alone cannot confirm a portfolio read. */
 export async function freshCheck(address: string, fetcher = fetch,
   origins = apiOrigins(process.env.WALLET_HISTORY_API_BASE_URL, DEFAULT_API_ORIGINS),
-  wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))) {
+  wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)),
+  minimumTime = -Infinity, now = Date.now) {
   let partial: Anchor | null = null;
   for (let i = 0; i < Math.max(3, origins.length); i++) {
     if (i) await wait(2000 * i);
@@ -24,6 +25,12 @@ export async function freshCheck(address: string, fetcher = fetch,
       const portfolio = p as Portfolio;
       if (portfolio?.address?.toLowerCase() !== address.toLowerCase() || !Array.isArray(portfolio.protocols) ||
           !Number.isFinite(Date.parse(portfolio.updatedAt)) || (portfolio.networks?.length && !portfolio.networks.some(n => n.status === 'ok'))) continue;
+      // A cached HTTP 200 can still be older than the last published valuation.
+      const at = Date.parse(portfolio.updatedAt), received = now();
+      if (at < Math.max(minimumTime, received - 15 * 60_000) || at > received + 60_000) {
+        console.warn(`Rejected stale or future wallet valuation on attempt ${i + 1}: ${portfolio.updatedAt}`);
+        continue;
+      }
       if (!portfolio.wallets?.some(w => Number.isFinite(w.pricedValueUsd)) &&
           !portfolio.protocols.some(p => p.status === 'ok' || p.status === 'partial') &&
           !portfolio.uniswap?.some(u => u.positions.length)) continue;

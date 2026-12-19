@@ -1,4 +1,5 @@
 import { closeAtOverview } from '../server/tx-history/closing';
+import { dailyDeadline, needsRebuild, publishHistory } from '../scripts/history-publication';
 import { freshCheck } from '../scripts/history-check';
 import type { Portfolio } from '../src/types';
 import { incomeParts, periodTotals, selectPeriod } from '../src/history-period';
@@ -140,20 +141,66 @@ describe('Wallet Overview closing valuation', () => {
     for (const changed of [{address:'different'}, {updatedAt:'2026-12-17'}, {wallets:[]}])
       expect(() => closeAtOverview(report(),{...portfolio,...changed},null)).toThrow();
   });
+  it('retries stale API successes and rejects a cached check older than the published balance', async () => {
+    const now = Date.parse('2026-12-18T10:27:00Z');
+    const stamps = ['2026-12-17T09:59:21Z', '2026-12-18T10:22:00Z', '2026-12-18T10:27:00Z'];
+    const fetcher: typeof fetch = async input => Response.json(String(input).includes('rewards')
+      ? { address, status:'ok', networks:[] } : {...portfolio, updatedAt: stamps.shift()});
+    const result = await freshCheck(address,fetcher,['https://one.test'],async()=>{},now - 60_000,()=>now);
+    expect(result?.savedAt).toBe('2026-12-18T10:27:00Z');
+    expect(stamps).toHaveLength(0);
+  });
+  it('protects both Drive files even when a later job generates an older valuation', async () => {
+    const candidate = report();
+    candidate.anchor.file = 'fresh wallet check';
+    candidate.anchor.savedAt = '2026-12-17T09:59:21.000Z';
+    candidate.generatedAt = '2026-12-18T10:39:40.829Z';
+    closeAtOverview(candidate, {...portfolio, updatedAt:candidate.anchor.savedAt}, null);
+    const previous = report();
+    previous.anchor.savedAt = '2026-12-18T07:28:07.000Z';
+    const store = {
+      find: async (name:string) => ({ id:name, version:'1' }),
+      download: async () => JSON.stringify(previous),
+      upload: vi.fn(async () => ({id:'unused'})), update: vi.fn(async () => {}),
+    };
+    const ledger = { version:1 as const, address, generatedAt:candidate.generatedAt, rows:[] };
+    await expect(publishHistory(store, candidate, ledger)).rejects.toThrow('newer History');
+    candidate.anchor.file = 'google-drive:old.json';
+    await expect(publishHistory(store, candidate, ledger)).rejects.toThrow('fresh');
+    expect(store.update).not.toHaveBeenCalled();
+    expect(store.upload).not.toHaveBeenCalled();
+    candidate.anchor.file = 'fresh wallet check';
+    previous.anchor.savedAt = '2026-12-16T07:28:07.000Z';
+    await publishHistory(store, candidate, ledger);
+    expect(store.update).toHaveBeenCalledTimes(2);
+    expect(renderToStaticMarkup(createElement(MonthsReport,{report:candidate}))).toContain('Last successful fresh valuation</strong> · 2026-12-17 09:59:21 UTC');
+  });
+  it('watchdog catches missed and fallback runs, and skips wallets already refreshed for this UTC day', () => {
+    const r = report(), start = Date.parse(r.from);
+    const due = dailyDeadline(Date.parse('2026-12-16T19:17:00Z'));
+    expect(due).toBe(Date.parse('2026-12-16T01:17:00Z'));
+    expect(dailyDeadline(Date.parse('2026-12-17T00:30:00Z'))).toBe(due);
+    expect(needsRebuild(undefined,due,start)).toBe(true);
+    expect(needsRebuild(r,due,start)).toBe(true);
+    r.anchor.file = 'fresh wallet check';
+    expect(needsRebuild(r,due,start)).toBe(false);
+    expect(needsRebuild(r,due,start-1)).toBe(true);
+    expect(needsRebuild(r,due+86_400_000,start)).toBe(true);
+  });
   it('tries alternate servers and keeps rewards from the successful attempt', async () => {
     const urls: string[] = [];
     const fetcher: typeof fetch = async input => {
       const url = new URL(String(input));
       if (url.pathname.includes('rewards')) return Response.json({address,status:'ok',networks:[],source:url.host});
       urls.push(url.host);
-      return urls.length === 1 ? new Response(null,{status:503}) : Response.json(portfolio);
+      return urls.length === 1 ? new Response(null,{status:503}) : Response.json({...portfolio, updatedAt:new Date().toISOString()});
     };
     const result = await freshCheck(address,fetcher,['https://one.test','https://two.test'],async()=>{});
     expect(urls).toEqual(['one.test','two.test']);
     expect(result?.rewards).toMatchObject({source:'two.test'});
   });
-  it('exhausts retries before allowing a saved snapshot', async () => {
-    const fetcher = vi.fn(async () => Response.json({...portfolio,wallets:[]}));
+  it('exhausts retries and returns no valuation when all reads fail', async () => {
+    const fetcher = vi.fn(async () => Response.json({...portfolio,updatedAt:new Date().toISOString(),wallets:[]}));
     expect(await freshCheck(address,fetcher,['https://one.test'],async()=>{})).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(6);
   });

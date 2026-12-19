@@ -5,6 +5,8 @@ name: Rebuild wallet history from transactions
 on:
   schedule:
     - cron: '17 1 * * *'
+    # Watchdog: catch missed schedules and retry only wallets still due.
+    - cron: '17 7,13,19 * * *'
   workflow_dispatch:
     inputs:
       wallet:
@@ -53,7 +55,11 @@ jobs:
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
       - name: Rebuild and save to Google Drive
-        run: npm run rebuild:wallet-history -- --publish --cache .tx-cache ${WALLET:+--wallet "$WALLET"}
+        run: |
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then args+=(--due-only); fi
+          if [[ -n "$WALLET" ]]; then args+=(--wallet "$WALLET"); fi
+          npm run rebuild:wallet-history -- --publish --cache .tx-cache "${args[@]}"
         env:
           WALLET: ${{ inputs.wallet }}
           # The fresh wallet check each rebuild starts from (preferred server first).

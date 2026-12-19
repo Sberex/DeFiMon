@@ -80,8 +80,9 @@ After replay, `closeAtOverview()` reconciles the final network column against th
 
 `scripts/rebuild-wallet-history.ts` → `freshCheck(address)` calls the public API (the preferred server from
 `WALLET_HISTORY_API_BASE_URL`, then the defaults) for the full wallet check, exactly what Check wallet shows, with
-Merkl campaigns. After retries across servers, if no usable check is available, the newest snapshot saved before snapshots were retired is used, and the report
-names it. A local run can pass `--anchor <file>` (a saved `/api/portfolio` response or a snapshot).
+Merkl campaigns. If retries yield no fresh valuation, the job records a failure and keeps the existing report and ledger.
+The publisher reads the current Drive valuation again after replay and rejects older results before writing either file.
+A local run can pass `--anchor <file>` for offline analysis only. See [closing valuation](wallet-history-months.md#closing-valuation).
 
 `anchorFromPortfolio()` (`anchor.ts`) turns the check into holdings:
 

@@ -37,9 +37,12 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
 ## Closing valuation
 
 History displays the UTC time of the Wallet Overview check. A later Overview refresh can have different prices,
-balances or coverage. After at least three unsuccessful attempts across configured servers, the rebuild uses
-the best readable partial check, or warns when it falls back to a saved snapshot. A snapshot's valuation time
-is independent of when the report was generated.
+balances or coverage. History tries the configured servers at least three times if needed. Each response must
+be at most 15 minutes old on receipt, at most one minute ahead of the runner clock, and at least as recent
+as the published valuation. The best fresh partial check can supply a known subtotal. If none qualifies,
+the rebuild fails and leaves the previous report and ledger intact. Legacy snapshot reports show a warning
+and no confirmed fresh timestamp. Before publication the job compares valuation times again in Drive.
+The report generation time never determines which balance is newer.
 
 The final column uses the same screened positions, wallet token totals, Uniswap liquidity and fees, and pending
 and unclaimed Merkl balances as Wallet Overview. A network with a failed replay can still contribute its checked
@@ -227,8 +230,11 @@ paid + savings yield).
 
 - Daily at 01:17 UTC by the workflow [Rebuild wallet history from transactions](../.github/workflows/wallet-history-rebuild.yml)
   (also by hand, optionally for one wallet). It needs the `GDRIVE_*` secrets.
+- The watchdog runs at 07:17, 13:17 and 19:17 UTC. All scheduled jobs use `--due-only` to check
+  each enabled wallet against the latest 01:17 UTC deadline. They retry missing, stale or snapshot-based
+  reports and requested extensions. Manual requests bypass the daily deadline. GitHub can delay scheduled jobs.
 - Locally: `npm run rebuild:wallet-history -- --wallet 0x… [--anchor portfolio.json] [--networks ethereum,plasma]
-  [--from 2026-09-01] [--out dir] [--cache dir] [--publish]`. `--anchor` takes a saved snapshot or a
+  [--from 2026-09-01] [--out dir] [--cache dir] [--publish]`. `--anchor` cannot be published. It takes a saved snapshot or a
   `/api/portfolio/<wallet>?chain=all` response; `--cache` keeps logs and receipts between runs.
 - RPCs (override with `<CHAIN>_LOGS_RPC_URL`, `<CHAIN>_ARCHIVE_RPC_URL`, `<CHAIN>_LOGS_MAX_RANGE`): logs from
   rpc.mevblocker.io (Ethereum, 10k blocks), rpc.plasma.to, arb1.arbitrum.io; archive reads from eth.drpc.org and

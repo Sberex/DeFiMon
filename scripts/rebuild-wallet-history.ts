@@ -2,14 +2,14 @@ import 'dotenv/config';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { createDriveClient, driveCredentials } from '../server/google-drive.js';
-import { defaultFrom, rebuildWalletHistory } from '../server/tx-history/engine.js';
+import { rebuildWalletHistory } from '../server/tx-history/engine.js';
 import { defaultTxHistoryNetworks } from '../server/tx-history/chains.js';
 import { driveScanStore, fileScanStore } from '../server/tx-history/scan-state.js';
 import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName, walletProgressName, type RebuildProgress } from '../src/wallet-months.js';
 import { createProgressTracker } from '../server/tx-history/progress.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
 import { historyStart } from '../src/history-schedule.js';
-import { isSnapshotFileFor } from '../src/history-summary.js';
+import { dailyDeadline, needsRebuild, publishHistory, savedReport, valuationTime } from './history-publication.js';
 import { freshCheck, type Anchor } from './history-check.js';
 import type { NetworkId } from '../src/types.js';
 import type { NameCache } from '../server/tx-history/protocols.js';
@@ -46,7 +46,7 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
  * Rebuilds wallet history from transactions (History → Months). For every wallet with the history box checked
  * (analysis/wallet-history.json historySchedule.enabled), or the one given with --wallet, it first runs a fresh full
  * wallet check through the public DeFiMon API (all networks + Merkl rewards, as pressing Check wallet) and starts from
- * it (or from --anchor <file>; if the check fails, from the newest snapshot saved before snapshots were retired), reads
+ * it (or from --anchor <file> for local analysis only), reads
  * every transaction since the 1st of the month three months
  * back, and writes "<wallet>-months.json" and "<wallet>-ledger.json" to the Drive folder "DeFiMon wallet history months"
  * (with --publish) or to --out. Scanned logs are kept as "<wallet>-scan-<network>.json" in the same Drive folder (with
@@ -57,10 +57,17 @@ const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); ret
 async function main() {
   const publish = process.argv.includes('--publish'), out = arg('out'), cache = arg('cache');
   const networks = (arg('networks')?.split(',') ?? defaultTxHistoryNetworks()) as NetworkId[];
-  const credentials = driveCredentials(), drive = credentials ? createDriveClient(credentials) : null;
+  const credentials = driveCredentials();
+  if (publish && !credentials) throw new Error('Publishing History requires Google Drive credentials');
+  if (publish && arg('anchor')) throw new Error('--anchor is for local analysis only');
+  const dueOnly = process.argv.includes('--due-only');
+  const deadline = dailyDeadline(Date.now());
   const months = credentials ? createDriveClient(credentials, fetch, WALLET_MONTHS_FOLDER) : null;
   // Saved preferences: which wallets have the daily rebuild on, and how far back each one reaches ("Add one more month").
-  const saved = await readFile('analysis/wallet-history.json', 'utf8').then(text => parseWalletHistory(JSON.parse(text)).wallets).catch(() => []);
+  const saved = await readFile('analysis/wallet-history.json', 'utf8').then(text => parseWalletHistory(JSON.parse(text)).wallets).catch(error => {
+    if (publish || !arg('wallet')) throw error;
+    return [];
+  });
   const scheduleOf = (address: string) => saved.find(w => w.address.toLowerCase() === address)?.historySchedule ?? null;
   let wallets: string[];
   if (arg('wallet')) wallets = [arg('wallet')!.toLowerCase()];
@@ -69,26 +76,37 @@ async function main() {
   for (const address of wallets) {
     let onFail: ((message: string) => Promise<unknown>) | null = null;
     try {
-      let snapshot: Anchor | null, file: string | null = null;
-      if (arg('anchor')) { const raw = JSON.parse(await readFile(arg('anchor')!, 'utf8')); snapshot = raw.portfolio ? raw : { savedAt: raw.updatedAt, portfolio: raw }; file = arg('anchor')!; }
-      else if ((snapshot = await freshCheck(address))) file = 'fresh wallet check';
-      else {
-        console.warn(`${address}: the fresh wallet check failed; starting from the newest saved snapshot`);
-        if (!drive) throw new Error('Google Drive secrets are not configured, and no --anchor file was given.');
-        const files = (await drive.listContaining(address)).filter(f => isSnapshotFileFor(address, f.name)).sort((a, b) => b.name.localeCompare(a.name));
-        if (!files[0]) throw new Error('no saved snapshot to start from');
-        snapshot = JSON.parse(await drive.download(files[0].id)) as Anchor; file = `google-drive:${files[0].name}`;
+      const previous = publish && months ? await savedReport(months, address) : null;
+      const start = historyStart(Date.now(), scheduleOf(address));
+      if (dueOnly && !needsRebuild(previous?.report, deadline, start)) {
+        console.log(`${address}: already refreshed for this daily run`);
+        continue;
       }
-      if (!snapshot) throw new Error('no wallet state to start from');
+      if (dueOnly) console.log(`${address}: missing fresh History since ${new Date(deadline).toISOString()} or earlier months requested`);
+      const writer = progressWriter(publish ? months : null, address);
+      const tracker = createProgressTracker(address, networks, Math.floor(start / 1000));
+      onFail = message => { tracker.finish(false, message); return writer.now(tracker.snapshot()); };
+      await writer.now({ ...tracker.snapshot(), step: 'Checking Wallet Overview' });
+      let snapshot: Anchor | null;
+      const file = arg('anchor') ?? 'fresh wallet check';
+      if (arg('anchor')) {
+        const raw = JSON.parse(await readFile(file, 'utf8'));
+        snapshot = raw.portfolio ? raw : { savedAt: raw.updatedAt, portfolio: raw };
+      } else {
+        const minimum = Math.max(previous ? valuationTime(previous.report) : -Infinity, dueOnly ? deadline : -Infinity);
+        snapshot = await freshCheck(address, fetch, undefined, undefined, minimum);
+      }
+      if (!snapshot) {
+        await onFail('No fresh Wallet Overview valuation after retries. Any previous report is unchanged.');
+        onFail = null;
+        throw new Error('No fresh wallet valuation after retries');
+      }
       if (snapshot.portfolio.address.toLowerCase() !== address) throw new Error('Snapshot belongs to a different wallet');
       snapshot.portfolio.updatedAt ??= snapshot.savedAt;
       const anchorTime = Math.floor(Date.parse(snapshot.portfolio.updatedAt ?? snapshot.savedAt) / 1000);
       const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : Math.floor(historyStart(anchorTime * 1000, scheduleOf(address)) / 1000);
       console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
       const started = Date.now();
-      const tracker = createProgressTracker(address, networks, from), writer = progressWriter(publish ? months : null, address);
-      await writer.now(tracker.snapshot());
-      onFail = message => { tracker.finish(false, message); return writer.now(tracker.snapshot()); };
       const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => console.log(`  ${m}`) });
       console.log('Wallet Overview reconciliation', report.closing);
       const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
@@ -96,10 +114,7 @@ async function main() {
       console.log(`  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);
       if (out) { await mkdir(out, { recursive: true }); await writeFile(`${out}/${walletMonthsName(address)}`, `${JSON.stringify(report)}\n`); await writeFile(`${out}/${walletLedgerName(address)}`, `${JSON.stringify(ledgerFile)}\n`); }
       if (publish && months) {
-        for (const [name, body] of [[walletMonthsName(address), report], [walletLedgerName(address), ledgerFile]] as const) {
-          const existing = await months.find(name), text = `${JSON.stringify(body)}\n`;
-          if (existing) await months.update(existing.id, text); else await months.upload(name, text);
-        }
+        await publishHistory(months, report, ledgerFile);
         console.log(`  saved to Google Drive folder "${WALLET_MONTHS_FOLDER}"`);
         tracker.finish(true); await writer.now(tracker.snapshot());
       }

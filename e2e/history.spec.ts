@@ -162,3 +162,17 @@ test('manual rebuild works with daily scheduling off and refreshes months only f
   await expect(control.getByRole('checkbox')).not.toBeChecked();
   await expect(button).toBeEnabled();
 });
+
+test('failed refresh leaves the last successful fresh valuation visible after the progress window', async ({ page }) => {
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...example, walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: report() }));
+  const stamp = new Date(Date.now() - 3_600_000).toISOString();
+  await page.route('**/api/wallet-history/*/progress', route => route.fulfill({ json: {
+    version: 1, address, status: 'failed', from: report().from, networks: [], percent: 0,
+    startedAt: stamp, updatedAt: stamp, finishedAt: stamp, error: 'No fresh Wallet Overview valuation after retries.',
+  } }));
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  await expect(page.getByRole('heading', { name: 'Rebuild failed' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Coverage' })).toContainText('Last successful fresh valuation · 2026-12-16 21:34:35 UTC');
+  await expect(page.getByRole('button', { name: 'Rebuild History now' })).toBeEnabled();
+});
