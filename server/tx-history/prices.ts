@@ -1,3 +1,4 @@
+import { openPriceCache, steps, type Period, type PriceCache, type PriceStore } from './price-cache.js';
 import type { NetworkId } from '../../src/types.js';
 import { configuredTokenRegistry, type RegistryToken } from '../token-registry.js';
 import type { ChainReads } from './chain-reads.js';
@@ -57,21 +58,67 @@ export function seriesKey(network: NetworkId, address: string): string {
   if (entry?.token.peg === 'ETH') return WETH;
   return `${llamaChain[network] ?? network}:${address.toLowerCase()}`;
 }
-async function llamaChart(keys: string[], start: number, end: number, period: '1h' | '4h' | '1d', fetcher: Fetcher): Promise<Map<string, PricePoint[]>> {
-  const out = new Map<string, PricePoint[]>(), step = { '1h': 3600, '4h': 14400, '1d': 86400 }[period];
-  for (let i = 0; i < keys.length; i += 15) {
-    const batch = keys.slice(i, i + 15);
+async function llamaChart(keys: string[], start: number, end: number, period: Period, fetcher: Fetcher, cache: PriceCache) {
+  const out = new Map<string, PricePoint[]>(), step = steps[period];
+  const ranges = new Map<string, { from: number; until: number; keys: string[] }>();
+  // Group identical missing intervals so new tokens never force a refetch of existing ones.
+  const until = start + (Math.ceil((end - start) / step) + 1) * step;
+  for (const key of keys) {
+    const list: PricePoint[] = [];
+    out.set(key, list);
+    let from: number | undefined;
+    for (let t = start; t <= until; t += step) {
+      if (t < until) {
+        const item = cache.get(period, key, t);
+        if (!item) { from ??= t; continue; }
+        if (item[1] !== null) list.push({ t: item[0], p: item[1] });
+      }
+      if (from !== undefined) {
+        const id = from + ':' + t;
+        const range = ranges.get(id) ?? { from, until: t, keys: [] };
+        range.keys.push(key);
+        ranges.set(id, range);
+        from = undefined;
+      }
+    }
+  }
+  for (const range of ranges.values()) for (let i = 0; i < range.keys.length; i += 15) {
+    const batch = range.keys.slice(i, i + 15);
     // DefiLlama caps one request at 500 points in total, across all coins in it.
     const perCoin = Math.floor(500 / batch.length);
-    for (let s = start; s < end; s += step * perCoin) {
-      const span = Math.min(perCoin, Math.ceil((end - s) / step) + 1);
+    for (let s = range.from; s < range.until; s += step * perCoin) {
+      const span = Math.min(perCoin, (range.until - s) / step);
       const url = `https://coins.llama.fi/chart/${batch.join(',')}?start=${s}&span=${span}&period=${period}&searchWidth=600`;
-      let body: { coins?: Record<string, { prices: { timestamp: number; price: number }[] }> } = {};
+      let coins: Record<string, { prices: { timestamp: number; price: number }[] }> | undefined;
       for (let attempt = 0; attempt < 4; attempt++) {
-        try { const r = await fetcher(url, { signal: AbortSignal.timeout(30_000) }); if (r.ok) { body = await r.json() as typeof body; break; } } catch { /* retry */ }
-        await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
+        try {
+          const response = await fetcher(url, { signal: AbortSignal.timeout(30_000) });
+          if (response.ok) {
+            const body = await response.json();
+            if (body?.coins && typeof body.coins === 'object' && !Array.isArray(body.coins)) { coins = body.coins; break; }
+          }
+        } catch { /* retry */ }
+        if (attempt < 3) await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
       }
-      for (const [k, v] of Object.entries(body.coins ?? {})) { const list = out.get(k) ?? []; list.push(...v.prices.map(x => ({ t: x.timestamp, p: x.price }))); out.set(k, list); }
+      if (!coins) continue; // Never cache failed requests as empty history.
+      for (const key of batch) {
+        // DefiLlama omits unsupported coins from successful chart responses.
+        const prices = Object.hasOwn(coins, key) ? coins[key]?.prices : [];
+        if (!Array.isArray(prices)) continue;
+        const slots = new Map<number, [number, number]>();
+        let valid = true;
+        for (const point of prices) {
+          const t = s + Math.round((point?.timestamp - s) / step) * step;
+          if (!Number.isInteger(point?.timestamp) || !Number.isFinite(point.price) || point.price <= 0 ||
+              t < s || t >= s + span * step || Math.abs(t - point.timestamp) > 600) { valid = false; continue; }
+          slots.set(t, [point.timestamp, point.price]);
+        }
+        for (let t = s; t < s + span * step; t += step) {
+          const point = slots.get(t);
+          if (point) out.get(key)!.push({ t: point[0], p: point[1] });
+          if (point || valid) cache.put(period, key, t, point ?? null);
+        }
+      }
     }
   }
   for (const list of out.values()) list.sort((a, b) => a.t - b.t);
@@ -93,11 +140,13 @@ export interface PriceBook {
   rateSources: Record<string, string>;
 }
 /** Downloads every series the rebuild needs. `tokens` are [network, address] pairs ("native" = wrapped native). */
-export async function loadPrices(tokens: [NetworkId, string][], start: number, end: number, options: { wrappedNative: (n: NetworkId) => string; readsFor: (n: NetworkId) => ChainReads; blockAt: (n: NetworkId, t: number) => Promise<number>; fetcher?: Fetcher }): Promise<PriceBook> {
+export async function loadPrices(tokens: [NetworkId, string][], start: number, end: number, options: { wrappedNative: (n: NetworkId) => string; readsFor: (n: NetworkId) => ChainReads; blockAt: (n: NetworkId, t: number) => Promise<number>; fetcher?: Fetcher; priceStore?: PriceStore; log?: (message: string) => void }): Promise<PriceBook> {
   const fetcher = options.fetcher ?? fetch;
   const norm = (n: NetworkId, a: string) => a === 'native' ? options.wrappedNative(n) : a.toLowerCase();
   const keys = [...new Set(tokens.map(([n, a]) => seriesKey(n, norm(n, a))))];
-  const [hourly, coarse4, daily] = await Promise.all([llamaChart(keys, start - 86400, end + 3600, '1h', fetcher), llamaChart(keys, start - 86400, end + 3600, '4h', fetcher), llamaChart(keys, start - 31 * 86400, end + 86400, '1d', fetcher)]);
+  const cache = await openPriceCache(options.priceStore, start - 31 * 86400, end + 2 * 86400, options.log ?? console.warn);
+  const [hourly, coarse4, daily] = await Promise.all([llamaChart(keys, start - 86400, end + 3600, '1h', fetcher, cache), llamaChart(keys, start - 86400, end + 3600, '4h', fetcher, cache), llamaChart(keys, start - 31 * 86400, end + 86400, '1d', fetcher, cache)]);
+  await cache.flush();
   const gaps: PriceBook['gaps'] = [], merged = new Map<string, PricePoint[]>();
   for (const key of keys) {
     const h = hourly.get(key) ?? [], f = [...(coarse4.get(key) ?? []), ...(daily.get(key) ?? [])].sort((a, b) => a.t - b.t);

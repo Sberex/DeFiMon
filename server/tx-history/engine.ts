@@ -10,6 +10,7 @@ import { matchBridges } from './bridges.js';
 import { createChainReads, type ChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
+import { filePriceStore, type PriceStore } from './price-cache.js';
 import { loadPrices } from './prices.js';
 import { alchemyWalletTransactions } from './alchemy.js';
 import { blockscoutNativeMoves, type NativeMoves } from './blockscout.js';
@@ -34,6 +35,7 @@ export interface RebuildOptions {
   from: number; cacheDir?: string;
   /** Where the scanned wallet logs are kept between runs (Google Drive in the daily job, a local folder otherwise). */
   scanStore?: ScanStore;
+  priceStore?: PriceStore;
   /** Names of contracts identified in earlier runs (`network:address` → identity), read and written back so each contract is looked up once. */
   nameCache?: { read(): Promise<NameCache | null>; write(cache: NameCache): Promise<void> };
   log?: (message: string) => void;
@@ -213,7 +215,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   for (const p of perNetwork) for (const e of p.events) for (const k of e.deltas.keys()) { const s = splitKey(k); tokens.set(`${s.network}:${s.token}`, [s.network, s.token]); }
   log(`prices for ${tokens.size} tokens`);
   progress({ stage: 'prices' });
-  const prices = await loadPrices([...tokens.values()], options.from, options.anchorTime, { wrappedNative: n => txHistoryChain(n).wrappedNative, readsFor: n => rpcFor(n).reads, blockAt, fetcher });
+  const prices = await loadPrices([...tokens.values()], options.from, options.anchorTime, { wrappedNative: n => txHistoryChain(n).wrappedNative, readsFor: n => rpcFor(n).reads, blockAt, fetcher, log,
+    priceStore: options.priceStore ?? (options.cacheDir ? filePriceStore(options.cacheDir) : undefined) });
   const results: RebuildResult[] = [];
   for (const { network, events } of perNetwork) {
     const reads = rpcFor(network).reads;

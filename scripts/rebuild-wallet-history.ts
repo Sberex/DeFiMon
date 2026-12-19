@@ -4,6 +4,7 @@ import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { createDriveClient, driveCredentials } from '../server/google-drive.js';
 import { rebuildWalletHistory } from '../server/tx-history/engine.js';
 import { defaultTxHistoryNetworks } from '../server/tx-history/chains.js';
+import { drivePriceStore } from '../server/tx-history/price-cache.js';
 import { driveScanStore, fileScanStore } from '../server/tx-history/scan-state.js';
 import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName, walletProgressName, type RebuildProgress } from '../src/wallet-months.js';
 import { createProgressTracker } from '../server/tx-history/progress.js';
@@ -107,7 +108,9 @@ async function main() {
       const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : Math.floor(historyStart(anchorTime * 1000, scheduleOf(address)) / 1000);
       console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
       const started = Date.now();
-      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache, nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => console.log(`  ${m}`) });
+      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache,
+        priceStore: publish && months ? drivePriceStore(months) : undefined,
+        nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => console.log(`  ${m}`) });
       console.log('Wallet Overview reconciliation', report.closing);
       const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
       for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);

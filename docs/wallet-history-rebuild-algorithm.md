@@ -251,6 +251,23 @@ are listed in the report). One chart request is capped at about 500 points acros
 batches are sized by coins × span. Daily prices are not enough: a swap between two hourly-moving tokens priced at
 different times of day shows a fake gain or loss.
 
+**Reusing historical prices.** Published rebuilds share monthly files named
+`defillama-usd-v1-YYYY-MM.json` in the Google Drive folder **DeFiMon wallet history months**.
+Local runs use the same files under `--cache`. Each series is keyed by interval and DefiLlama chain
+and contract after the usual wrapper mapping. Slots use UTC request times in seconds. A quote stores
+the actual observation timestamp and positive USD price. Interpolation still happens during replay.
+The files contain no wallet balances or addresses of wallet owners.
+
+- Fetch only missing ranges per series, including earlier months and newly discovered tokens.
+  The most recent 24 hours stay live so unfinished periods can change.
+- If a successful chart omits a historical quote, store a gap with a seven-day retry time.
+  Gaps remain unpriced for that series. HTTP failures and malformed quotes remain eligible for retry.
+- Save changed months after fetching the charts. An unreadable file is left intact and its data
+  is requested from the provider. The shared workflow concurrency group serializes writers.
+- Log cache hits and requested slots for each wallet. The counts include gap markers.
+  The cache applies to DefiLlama charts only. Daily on-chain exchange rates, current-price checks
+  and Wallet Overview closing valuations remain independent.
+
 - **Savings tokens** (sUSDai, wstETH, sUSDe, stUSDS…) are valued by their **on-chain exchange rate** (ERC-4626
   `convertToAssets`, Lido `stEthPerToken` on Ethereum for wstETH on every network) × the underlying's price. DefiLlama's
   price of such tokens lags the rate (in Oct 2026 sUSDai grew 0.34% on DefiLlama vs 0.57% on chain).
