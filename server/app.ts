@@ -33,6 +33,7 @@ import { emptyCookbook } from '../src/cookbook.js';
 import { applyMerklApr } from '../src/merkl-rates.js';
 import express from 'express';
 import { apiCors } from './cors.js';
+import { securityHeaders } from './security-headers.js';
 import { searchMarkets } from './market-search.js';
 import type { ComparisonTarget } from '../src/market-comparison.js';
 import { getAddress, isAddress, type Address } from 'viem';
@@ -45,6 +46,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use(securityHeaders);
   app.use('/api', apiCors);
   let activeVaultActions=0;
   app.get('/api/morpho-vaults/:network/:vault', async(req,res)=>{
