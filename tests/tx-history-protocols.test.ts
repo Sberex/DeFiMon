@@ -7,7 +7,7 @@ import type { ChainTx } from '../server/tx-history/types';
 import { MonthsReport } from '../src/WalletMonths';
 import { WALLET_MONTHS_VERSION, type WalletMonthsReport } from '../src/wallet-months';
 
-const W = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8', pad = (a: string) => `0x${a.slice(2).padStart(64, '0')}`;
+const W = '0x5ca1ab1e0000000000000000000000000000beef', pad = (a: string) => `0x${a.slice(2).padStart(64, '0')}`;
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', VAULT = '0x1111111111111111111111111111111111111111', ROUTER = '0x2222222222222222222222222222222222222222';
 const reads = { token: async () => ({ address: USDC, symbol: 'USDC', decimals: 6 }) } as unknown as ChainReads;

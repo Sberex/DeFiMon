@@ -21,7 +21,7 @@ import type { WalletMonthsReport } from '../src/wallet-months.js';
 import { publicUnsupportedProtocols, type UnsupportedProtocolsFile } from '../src/unsupported-protocols.js';
 import type { HistorySummaryStore } from './history-summary-store.js';
 import type { WalletMonthsStore } from './wallet-months-store.js';
-import { DATA_FILES, GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
+import { GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
 import { historyStart, oneMonthEarlier, parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { githubRebuildDispatcher, type RebuildDispatcher } from './history-rebuild-dispatch.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
@@ -34,6 +34,7 @@ import { applyMerklApr } from '../src/merkl-rates.js';
 import express from 'express';
 import { apiCors } from './cors.js';
 import { securityHeaders } from './security-headers.js';
+import { walletMonitorState } from '../src/liquidity-monitor-status.js';
 import { searchMarkets } from './market-search.js';
 import type { ComparisonTarget } from '../src/market-comparison.js';
 import { getAddress, isAddress, type Address } from 'viem';
@@ -47,6 +48,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(securityHeaders);
+  const validHistoryWallet = (address: string) => isAddress(address, { strict: true }) && !/^0x0{40}$/i.test(address);
   app.use('/api', apiCors);
   let activeVaultActions=0;
   app.get('/api/morpho-vaults/:network/:vault', async(req,res)=>{
@@ -111,22 +113,32 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try { res.json(await loadSafetyGrades()); }
     catch { res.status(503).json({ error: 'Pharos safety grades are temporarily unavailable. Assets are shown as Not Rated until grades can be checked.' }); }
   });
-  // Public read-only copies of DeFiMon's shared data files (kept in Google Drive). 30-second cache.
-  const dataCache = new Map<string, { until: number; body: unknown }>();
-  app.get('/api/data/:name', async (req, res) => {
+  // Only the public Cookbook is served by name (from GitHub, so downloads do not use the API's bandwidth). The other
+  // data files (wallet history, test cases, alert state and notifications, Telegram receipts) list every saved wallet
+  // with its alert settings, so they stay private in Google Drive and are never served whole.
+  app.get('/api/data/:name', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const name = req.params.name;
-    if (!(DATA_FILES as readonly string[]).includes(name) || Object.keys(req.query).some(k => k !== 'minute')) { res.status(404).json({ error: 'Unknown data file.' }); return; }
-    // Files kept on GitHub are served from there, so their downloads do not use the API's bandwidth.
-    if ((GITHUB_DATA_FILES as readonly string[]).includes(name)) { res.redirect(302, githubDataFileUrl(name as DataFileName)); return; }
-    const cached = dataCache.get(name);
-    if (cached && cached.until > Date.now()) { res.json(cached.body); return; }
+    if (!(GITHUB_DATA_FILES as readonly string[]).includes(name) || Object.keys(req.query).some(k => k !== 'minute')) { res.status(404).json({ error: 'Unknown data file.' }); return; }
+    res.redirect(302, githubDataFileUrl(name as DataFileName));
+  });
+  // Alerts page: monitor status for one wallet. Only the tracker's run times and this wallet's own watches are returned.
+  const monitorCache = new Map<string, { until: number; body: unknown }>();
+  app.get('/api/monitor-status/:kind/:address', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const kind = req.params.kind;
+    if (!['liquidity', 'utilization'].includes(kind) || !validHistoryWallet(req.params.address) || Object.keys(req.query).some(k => k !== 'minute')) { res.status(400).json({ error: 'Choose a monitor and a valid wallet address.' }); return; }
+    const name = `${kind}-alert-state.json`, cached = monitorCache.get(name);
     try {
-      let body: unknown;
-      if (dataFiles) { const file = await dataFiles.read(`analysis/${name}`); if (!file) { res.status(404).json({ error: 'This data file has not been created yet.' }); return; } body = file.data; }
-      else { const { readFile } = await import('node:fs/promises'); body = JSON.parse(await readFile(new URL(`../analysis/${name}`, import.meta.url), 'utf8')); }
-      dataCache.set(name, { until: Date.now() + 30_000, body }); res.json(body);
-    } catch { res.status(503).json({ error: 'This data file is temporarily unavailable.' }); }
+      let state = cached && cached.until > Date.now() ? cached.body : undefined;
+      if (state === undefined) {
+        if (dataFiles) { const file = await dataFiles.read(`analysis/${name}`); state = file ? file.data : null; }
+        else { const { readFile } = await import('node:fs/promises'); state = await readFile(new URL(`../analysis/${name}`, import.meta.url), 'utf8').then(JSON.parse, () => null); }
+        monitorCache.set(name, { until: Date.now() + 30_000, body: state });
+      }
+      if (!state) { res.status(404).json({ error: 'The monitor has not recorded a run yet.' }); return; }
+      res.json(walletMonitorState(state, req.params.address));
+    } catch { res.status(503).json({ error: 'The monitor status is temporarily unavailable.' }); }
   });
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', ethereumConfigured: Boolean(process.env.ETHEREUM_RPC_URL), plasmaConfigured: Boolean(process.env.PLASMA_RPC_URL || networks.plasma.defaultRpc), arbitrumConfigured: Boolean(process.env.ARBITRUM_RPC_URL || networks.arbitrum.defaultRpc), baseConfigured: Boolean(process.env.BASE_RPC_URL || networks.base.defaultRpc), bscConfigured: Boolean(process.env.BSC_RPC_URL || networks.bsc.defaultRpc), arcConfigured: Boolean(process.env.ARC_RPC_URL || networks.arc.defaultRpc), monadConfigured: Boolean(process.env.MONAD_RPC_URL || networks.monad.defaultRpc), avalancheConfigured: Boolean(process.env.AVALANCHE_RPC_URL || networks.avalanche.defaultRpc), hyperevmConfigured: Boolean(process.env.HYPEREVM_RPC_URL || networks.hyperevm.defaultRpc), alchemyConfigured: alchemyKey() !== null }));
   app.get('/api/cookbook', async (_req, res) => {
@@ -236,7 +248,6 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     finally { activeMarkets--; }
   });
   let activeHistoryWrites = 0;
-  const validHistoryWallet = (address: string) => isAddress(address, { strict: true }) && !/^0x0{40}$/i.test(address);
   app.get('/api/wallet-history/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }

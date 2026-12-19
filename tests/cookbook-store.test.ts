@@ -130,3 +130,18 @@ it('uploads compact JSON', async () => {
   const put = (g.fetcher as any).mock.calls.find((c: any[]) => c[1]?.method === 'PUT');
   expect(Buffer.from(JSON.parse(put[1].body).content, 'base64').toString()).not.toContain('\n  ');
 });
+it('keeps private wallets out of the public Cookbook and removes copies already shared', async () => {
+  const secret = snapshot(), other = snapshot(.3, '2026-11-20T12:00:00.000Z', '0x4444444444444444444444444444444444444444');
+  const g = github(updateCookbook(emptyCookbook(), secret));
+  const hidden = new Set([secret.address.toLowerCase()]);
+  const store = createCookbookStore({ path: await path(), token: () => 'test-cookbook-token', fetcher: g.fetcher, privateWallets: () => hidden });
+  await store.record(secret);
+  expect((await store.read()).data.wallets).toEqual([]);
+  await store.record(other);
+  expect(g.read().wallets.map(w => w.address.toLowerCase())).toEqual(['0x4444444444444444444444444444444444444444']);
+});
+it('reads private wallets from PRIVATE_WALLETS only as valid addresses', async () => {
+  const { privateWalletsFromEnv } = await import('../server/cookbook-store');
+  expect([...privateWalletsFromEnv(' 0xAbCdEf0123456789abcdef0123456789ABCDEF01 , nonsense,,')]).toEqual(['0xabcdef0123456789abcdef0123456789abcdef01']);
+  expect(privateWalletsFromEnv(undefined).size).toBe(0);
+});

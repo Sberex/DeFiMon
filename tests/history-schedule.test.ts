@@ -10,7 +10,7 @@ import { createWalletSnapshotStore, type WalletSnapshot } from '../server/wallet
 import { createApp } from '../server/app';
 import { example } from '../src/example';
 const t = (v: string) => Date.parse(v);
-const wallet = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8';
+const wallet = '0x5ca1ab1e0000000000000000000000000000beef';
 const schedule = (over: Partial<HistorySchedule> = {}): HistorySchedule => ({ enabled: true, intervalHours: 3, enabledAt: '2026-12-14T08:23:00.000Z', updatedAt: '2026-12-14T08:23:00.000Z', lastSavedAt: '2026-12-14T08:23:05.000Z', ...over });
 const dirs: string[] = [];
 afterEach(async () => { await Promise.all(dirs.splice(0).map(d => rm(d, { recursive: true, force: true }))); });
@@ -46,7 +46,7 @@ it('keeps the newer user choice and the latest save independently when merging',
   const scheduler = schedule({ lastSavedAt: '2026-12-14T09:02:00.000Z', lastSavedFile: snapshotPath(wallet, '2026-12-14T09:02:00.000Z') });
   const merged = mergeHistorySchedule(scheduler, user)!;
   expect(merged.enabled).toBe(false); expect(merged.lastSavedAt).toBe('2026-12-14T09:02:00.000Z');
-  expect(merged.lastSavedFile).toBe('analysis/wallet-history/0x5929d94eb4c41d91955154465a58a531ad4cf7b8-2026-12-14T09-02-00-000Z.json');
+  expect(merged.lastSavedFile).toBe('analysis/wallet-history/0x5ca1ab1e0000000000000000000000000000beef-2026-12-14T09-02-00-000Z.json');
   const file = parseWalletHistory({ version: 1, wallets: [{ address: wallet, lastCheckedAt: '2026-12-14T08:00:00.000Z', manualLiquidationPrices: [], historySchedule: merged }] });
   expect(file.wallets[0].historySchedule).toEqual(merged);
   expect(() => parseWalletHistory({ version: 1, wallets: [{ address: wallet, lastCheckedAt: '2026-12-14T08:00:00.000Z', manualLiquidationPrices: [], historySchedule: { ...merged, intervalHours: 0 } }] })).toThrow();
@@ -73,7 +73,7 @@ it('writes one public JSON file per save through GitHub without the embedded wal
   const store = createWalletSnapshotStore({ token: () => 'secret', fetcher: fetcher as unknown as typeof fetch, drive: null });
   const portfolio = { ...structuredClone(example), address: wallet, walletHistory: { wallet: null } } as any;
   const result = await store.save({ version: 3, address: wallet, savedAt: '2026-12-14T09:02:00.000Z', reason: 'scheduled', scheduledFor: '2026-12-14T09:00:00.000Z', intervalHours: 3, source: 'fresh-check', portfolio, rewards: null });
-  expect(result).toMatchObject({ file: 'analysis/wallet-history/0x5929d94eb4c41d91955154465a58a531ad4cf7b8-2026-12-14T09-02-00-000Z.json', synced: true, location: 'github' });
+  expect(result).toMatchObject({ file: 'analysis/wallet-history/0x5ca1ab1e0000000000000000000000000000beef-2026-12-14T09-02-00-000Z.json', synced: true, location: 'github' });
   const [url, init] = fetcher.mock.calls[0];
   expect(url).toBe(`https://api.github.com/repos/Sberex/DeFiMon/contents/${result.file}`);
   const body = JSON.parse(init.body); expect(body.message).toContain('[skip ci] [skip render]'); expect(body.sha).toBeUndefined();
@@ -138,7 +138,7 @@ describe('history schedule API', () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
   it('requests a one-off rebuild with daily scheduling off, retries dispatch failures and limits duplicates', async () => {
-    const address = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8';
+    const address = '0x5ca1ab1e0000000000000000000000000000beef';
     const rebuild = (key: string = address, query = '') => fetch(`${base}/api/wallet-history/${key}/rebuild${query}`, { method: 'POST' });
     const saved = current;
     current = { address, lastCheckedAt: new Date().toISOString(), manualLiquidationPrices: [] };

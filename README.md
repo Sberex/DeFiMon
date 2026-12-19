@@ -147,7 +147,7 @@ Euler deposits and loans participate in Recommendations with the existing manual
 This integration covers **EVK**, not legacy Euler V1 or Euler Earn strategy aggregators. Passive deposits in subaccounts without enabled collateral/controller, operator-linked smart wallets, and non-EVK collateral wrappers are outside the discovery/valuation scope. These exclusions are shown in the Euler card coverage. No history or transaction submission is required.
 
 ```sh
-npm run check:euler -- 0x5929D94eb4C41D91955154465a58a531Ad4CF7b8 ethereum
+npm run check:euler -- 0xYourWallet ethereum
 npm run check:euler -- 0xWalletAddress arbitrum
 npm run check:euler -- 0xWalletAddress plasma
 ```
@@ -277,7 +277,7 @@ The overview shows the readable NPL subtotal even when some chains, protocols, t
 To diagnose the same wallet on the computer hosting the app, run:
 
 ```sh
-npm run diagnose:npl -- 0x5929D94eb4C41D91955154465a58a531Ad4CF7b8
+npm run diagnose:npl -- 0xYourWallet
 ```
 
 This checks native lending interest and intrinsic yield across the configured networks, prints the missing inputs, and excludes Merkl incentives. It does not print provider URLs, keys or `.env` contents. Cloud network restrictions can differ from those on the host computer; a cloud lookup cannot establish which source failed locally. The page's explanation uses its currently displayed data, including any applied Merkl APR.
@@ -639,7 +639,9 @@ The existing server-only `COOKBOOK_GITHUB_TOKEN` saves new addresses to GitHub. 
 
 With `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` set (GitHub Actions secrets **and** the Render service environment), these JSON files live in the **"DeFiMon data"** folder of the owner's Google Drive instead of `analysis/` on GitHub: `wallet-history.json`, `test-cases.json`, `liquidity-alert-state.json`, `liquidity-alert-notifications.json`, `utilization-alert-state.json`, `utilization-alert-notifications.json`, `position-alert-state.json`, `position-alert-notifications.json` and `telegram-deliveries.json`. Paths elsewhere in this README (`analysis/<name>`) refer to the same files.
 
-- **Reading.** The website reads them through `GET /api/data/<name>` (allowlisted names only, 30-second cache). The Alerts and Cookbook "JSON" links point there; the Drive folder itself stays private.
+- **Reading.** These files are private: they list every saved wallet with its alert settings, manual prices and alert history, so the API never serves them whole and the Drive folder stays private. `GET /api/data/<name>` serves only the public Cookbook (a redirect to GitHub); every other name answers 404. The Alerts page reads `GET /api/monitor-status/<liquidity|utilization>/<wallet>` instead: the tracker's run times plus that wallet's own watches only (30-second cache). Telegram alerts no longer link to the notification files.
+- **Private wallets.** `PRIVATE_WALLETS` (comma-separated addresses, set only in the Render dashboard, never in Git) keeps wallets out of the public Cookbook on GitHub: their positions are not recorded, and a copy already in the shared file is removed at the next upload. The hidden `/protocols` list shows shortened wallet addresses without example transaction hashes, since one hash reveals the full address.
+- **Old branches.** Actions → **Delete merged branches** → Run workflow deletes every branch whose pull request was merged (old copies of data files on those branches go with them). It keeps `main`, branches with an open pull request and branches never merged; tick "Only list" to preview. Turn on Settings → General → "Automatically delete head branches" so new merged branches are removed automatically.
 - **Writing.** The server (wallet history, Cookbook, test cases) and the monitor workflow (alert state, notifications, Telegram receipts) write through `server/data-files.ts`. Drive has no atomic multi-file commit, so each write checks the file's Drive `version` first and retries on a change; tracker runs write notifications before the baseline, and notification IDs are deterministic, so an interrupted run never duplicates or loses an alert.
 - **Sync step.** The monitor workflow first runs `npm run sync:data-files -- --publish`: a copy still on GitHub (from before the move, or written by a server without Drive secrets) is merged into Drive (wallet history, Cookbook and test cases entry by entry; for alert and Telegram files the Drive copy wins) and deleted from GitHub with a `[skip ci] [skip render]` commit. The Drive copies are then written to `analysis/` in the runner's checkout so the tracker scripts read current data. Without `--publish` it only reports what it would copy and downloads the Drive copies locally.
 - Without Drive secrets everything works as before, on GitHub or in local files.

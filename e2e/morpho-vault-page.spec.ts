@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {encodeFunctionData,encodeFunctionResult,zeroAddress,type Address} from 'viem';
 import {vaultDeployments,vaultActionAbi,type VaultActionSnapshot,type VaultActionQuote} from '../src/morpho-vault-actions';
-const vault='0xF03F45AFB809412649Bfb879105517e39e28d406',account='0x5929D94eb4C41D91955154465a58a531Ad4CF7b8',asset='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',d=vaultDeployments.ethereum!;
+const vault='0xF03F45AFB809412649Bfb879105517e39e28d406',account='0x5cA1ab1e0000000000000000000000000000beef',asset='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',d=vaultDeployments.ethereum!;
 const start=Math.floor(Date.now()/1000);
 const base:VaultActionSnapshot={network:'ethereum',chainId:1,vault,version:1,factory:d.v1[0],bundle:d.bundle,name:'Sberex USDC',asset,symbol:'USDC',decimals:6,shareDecimals:18,owner:account,curator:account,block:'100',timestamp:start,account:zeroAddress,totalAssets:'100000000',totalSupply:String(100n*10n**18n),shares:String(10n*10n**18n),userAssets:'10000000',walletAssets:'100000000',maxDeposit:'1000000000',maxWithdraw:'10000000',depositAllowed:true,withdrawAllowed:true,apr:0,rateNote:'Current verified vault lending APR.'};
 async function setup(page:any,version:1|2=1){
@@ -103,12 +103,12 @@ test('wallet chooser deduplicates installed providers, connects only after selec
  await page.setViewportSize({width:390,height:844});expect(await menu.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);await menu.screenshot({path:'/tmp/vault-wallet-account-mobile.png'});
  await menu.getByRole('button',{name:'Disconnect wallet',exact:true}).click();await expect(page.getByRole('button',{name:'Connect wallet',exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Transaction review'})).toHaveCount(0);await expect(page.getByLabel('Amount (USDC)',{exact:true})).toHaveValue('');await expect(page.getByRole('button',{name:'Max',exact:true})).toBeDisabled();expect(await page.evaluate(()=>(window as any).sent)).toEqual([]);
  // The fixture's original provider can still emit account events after local disconnect.
- await page.evaluate(()=>{(window as any).emitWallet('accountsChanged',['0x5929D94eb4C41D91955154465a58a531Ad4CF7b8']);});await expect(page.getByRole('button',{name:/Wallet account/})).toHaveCount(0);
+ await page.evaluate(()=>{(window as any).emitWallet('accountsChanged',['0x5cA1ab1e0000000000000000000000000000beef']);});await expect(page.getByRole('button',{name:/Wallet account/})).toHaveCount(0);
  await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await expect(page.getByRole('dialog',{name:'Connect wallet',exact:true})).toBeVisible();await page.screenshot({path:'/tmp/vault-wallet-chooser-mobile.png',fullPage:true});
 });
 test('wallet connection can be retried after rejection and a closed pending request cannot reconnect the page',async({page})=>{
  await setup(page);
- await page.evaluate(()=>{const w=window as any,original=w.ethereum.request;w.rejectConnection=true;w.delayConnection=false;w.ethereum.request=async(args:any)=>{if(args.method==='eth_requestAccounts'){if(w.rejectConnection)throw {code:4001};if(w.delayConnection)return new Promise(resolve=>{w.finishConnection=()=>resolve(['0x5929D94eb4C41D91955154465a58a531Ad4CF7b8']);});}return original(args);};});
+ await page.evaluate(()=>{const w=window as any,original=w.ethereum.request;w.rejectConnection=true;w.delayConnection=false;w.ethereum.request=async(args:any)=>{if(args.method==='eth_requestAccounts'){if(w.rejectConnection)throw {code:4001};if(w.delayConnection)return new Promise(resolve=>{w.finishConnection=()=>resolve(['0x5cA1ab1e0000000000000000000000000000beef']);});}return original(args);};});
  await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:'Connect Browser wallet',exact:true}).click();
  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Connection declined');await page.evaluate(()=>{(window as any).rejectConnection=false;});await page.getByRole('button',{name:'Try again',exact:true}).click();await expect(page.getByRole('button',{name:/Wallet account/})).toBeVisible();
  await page.getByRole('button',{name:/Wallet account/}).click();await page.getByRole('button',{name:'Disconnect wallet',exact:true}).click();

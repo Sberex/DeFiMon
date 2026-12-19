@@ -15,7 +15,7 @@ test('hidden protocols page lists unsupported protocols once and shows resolved 
   await expect(table.getByRole('rowheader', { name: /VaultBundlesV1/ })).toBeVisible();
   await expect(table.getByText('now Morpho, rebuilt in History')).toBeVisible();
   await table.locator('summary', { hasText: '2' }).first().click();
-  await expect(table.getByText(/0x5929…f7b8/)).toBeVisible();
+  await expect(table.getByText(/0x5ca1…beef/)).toBeVisible();
   await page.getByRole('button', { name: 'All' }).click();
   await page.getByRole('searchbox', { name: 'Search protocols' }).fill('insurance');
   await expect(table.locator('tbody tr')).toHaveCount(1);
