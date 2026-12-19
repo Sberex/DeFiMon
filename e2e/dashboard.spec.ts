@@ -13,8 +13,8 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/pendle-safety-assets/*', route => { const chain = new URL(route.request().url()).pathname.split('/').at(-1)!; return route.fulfill({ json: { chainId: ({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143} as Record<string,number>)[chain], markets: [] } }); });
   await page.route('**/analysis/pharos-safety-grades.json*', route => route.fulfill({ status: 503, json: { error: 'Snapshot unavailable in this fixture' }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.route('**/api/safety-grades', route => route.fulfill({ json: { schemaVersion: 1, asOfSec: Math.floor(Date.now() / 1000), publicationStatus: 'current', methodologyVersion: '10.57', grades: [{ id: 'usdc-circle', grade: 'A+', score: 91, ratingStatus: 'rated' }] } }));
-  await page.route('**/api/data/utilization-alert-state.json*', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
-  await page.route('**/api/data/liquidity-alert-state.json*', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
+  await page.route('**/api/monitor-status/utilization/**', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
+  await page.route('**/api/monitor-status/liquidity/**', route => route.fulfill({ json: { version: 1, lastRunAt: null, watches: [] } }));
   await page.route('**/api/rewards/*', route => route.fulfill({ json: { address: new URL(route.request().url()).pathname.split('/').at(-1), updatedAt: new Date().toISOString(), status: 'ok', networks: [] } }));
 });
 test('sorts valuable Pendle PT/YT and collapses expired, zero and absent holdings without changing wallet value', async ({ page }) => {
@@ -1065,7 +1065,7 @@ test('shows partial total NPL and Portfolio APR with protocol, network, vault an
     return route.fulfill({ json: fixture });
   });
   await page.goto('/');
-  await page.getByLabel('Wallet address', { exact: true }).fill('0x5929D94eb4C41D91955154465a58a531Ad4CF7b8');
+  await page.getByLabel('Wallet address', { exact: true }).fill('0x5cA1ab1e0000000000000000000000000000beef');
   await page.getByRole('button', { name: 'Check wallet' }).click();
   const issues = page.getByRole('region', { name: 'Missing interest data', exact: true });
   await expect(issues.getByText(/Fluid · Plasma/)).toBeVisible();
@@ -1084,7 +1084,7 @@ test('shows partial total NPL and Portfolio APR with protocol, network, vault an
 
 test('keeps total NPL and Portfolio APR available when only Arbitrum managed-vault discovery fails', async ({ page }) => {
   const fixture = structuredClone(example);
-  fixture.address = '0x5929D94eb4C41D91955154465a58a531Ad4CF7b8';
+  fixture.address = '0x5cA1ab1e0000000000000000000000000000beef';
   fixture.protocols = [fixture.protocols[0], {
     id: 'morpho', name: 'Morpho', chain: 'Arbitrum', status: 'partial', coverage: 'Arbitrum Morpho vaults',
     balanceDiscoveryComplete: true, positions: [],
@@ -2351,7 +2351,7 @@ test('Alerts shows fresh external-triggered monitoring separately from GitHub cr
   const rule = { network: 'ethereum', protocol: fixture.protocols[0].id, positionId: position.id, updatedAt: now, rules: { ...defaultAlertRules(), newLiquidityAdded: true, utilizationAbove: { enabled: true, thresholdPercent: 90 } } };
   const wallet = { address: fixture.address.toLowerCase(), lastCheckedAt: now, manualLiquidationPrices: [], alerts: [rule] };
   const state = { version: 1, lastRunAt: now, lastRunEvent: 'external_scheduler', lastScheduledRunAt: null, lastExternalRunAt: now, watches: [{ watch: { address: wallet.address, network: rule.network, protocol: rule.protocol, positionId: rule.positionId, ruleUpdatedAt: now }, checkedAt: now, status: 'ok' }] };
-  await page.route('**/api/data/*-alert-state.json*', route => route.fulfill({ json: state }));
+  await page.route('**/api/monitor-status/**', route => route.fulfill({ json: state }));
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...fixture, walletHistory: { wallet, persistence: { mode: 'github', synced: true } } } }));
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   await navigate(page, 'Alerts');

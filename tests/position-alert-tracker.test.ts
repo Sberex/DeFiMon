@@ -5,7 +5,7 @@ import type { Asset, Portfolio, Position } from '../src/types';
 import { MERKL_GAP_GRACE_MS, advancePositionAlerts, emptyPositionAlertState, emptyPositionNotifications, enabledPositionWatches, evaluatePosition, parsePositionAlertState, parsePositionNotifications, type PositionWatch } from '../server/position-alert-tracker';
 import { telegramAlertEnabled, telegramAlertText } from '../server/telegram-alerts';
 const time = (i: number) => new Date(Date.parse('2026-12-14T06:00:00.000Z') + i * 300000).toISOString();
-const address = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8', positionId = 'lido-lend-market-0xe4af8961b4e5a779b85d8c461be1007e4b78a7933976e0a5f23121682020de29';
+const address = '0x5ca1ab1e0000000000000000000000000000beef', positionId = 'lido-lend-market-0xe4af8961b4e5a779b85d8c461be1007e4b78a7933976e0a5f23121682020de29';
 const history = (rules = { borrow: true, hf: true, apr: 3 as number | null }, updatedAt = time(0)): WalletHistoryFile => ({ version: 1, wallets: [{ address, lastCheckedAt: time(0), manualLiquidationPrices: [], alerts: [{ network: 'ethereum', protocol: 'lido-lend', positionId, updatedAt, rules: { ...defaultAlertRules(), borrowAprAboveSupplyApr: rules.borrow, healthFactorBelow: { enabled: rules.hf, threshold: 1.01 }, positionAprBelow: { enabled: rules.apr !== null, thresholdPercent: rules.apr } } }] }] });
 const rate = (apr: number) => ({ apr, apy: apr, source: { kind: 'protocol' } }) as unknown as Asset['supplyRate'];
 // The owner's Lido Lend wstETH / WETH position from the 14 Dec 2026 screenshot.

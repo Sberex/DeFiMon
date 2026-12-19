@@ -116,31 +116,33 @@ it('records Telegram deliveries in Google Drive without touching other files', a
   expect(result.sent).toBe(2);
   expect(new Set(m.writes)).toEqual(new Set([TELEGRAM_DELIVERIES_PATH]));
   expect(m.data(TELEGRAM_DELIVERIES_PATH).deliveries.every((d: any) => d.status === 'sent')).toBe(true);
-  expect(send.mock.calls.some(([text]) => text.includes('https://defimon-api-2.onrender.com/api/data/utilization-alert-notifications.json'))).toBe(true);
+  expect(send.mock.calls.every(([text]) => !text.includes('/api/data/'))).toBe(true);
 });
 
-it('links Telegram utilization alerts to the configured API server', () => {
-  const previous = process.env.ALERT_API_BASE_URL;
-  process.env.ALERT_API_BASE_URL = 'https://defimon-api-3.example/, https://defimon-api.onrender.com';
-  try {
-    expect(telegramAlertText(utilization)).toContain('https://defimon-api-3.example/api/data/utilization-alert-notifications.json');
-  } finally {
-    if (previous === undefined) delete process.env.ALERT_API_BASE_URL; else process.env.ALERT_API_BASE_URL = previous;
-  }
+it('does not link Telegram alerts to private data files', () => {
+  expect(telegramAlertText(utilization)).not.toContain('/api/data/');
 });
 
-it('serves allowlisted data files from Google Drive through the API', async () => {
-  const m = memoryDrive({ 'analysis/liquidity-alert-state.json': { version: 1, watches: [] } });
+it('never serves private data files, and serves one wallet its own monitor status only', async () => {
+  const mine = '0x1111111111111111111111111111111111111111', other = '0x2222222222222222222222222222222222222222';
+  const watch = (address: string) => ({ watch: { address, network: 'ethereum', protocol: 'aave-v3', positionId: 'p', ruleUpdatedAt: '2026-12-01T00:00:00.000Z', extra: 'x' }, checkedAt: '2026-12-01T00:00:00.000Z', status: 'ok' });
+  const m = memoryDrive({ 'analysis/liquidity-alert-state.json': { version: 1, lastRunAt: null, watches: [watch(mine), watch(other)] }, 'analysis/wallet-history.json': { version: 1, wallets: [{ address: mine }] } });
   const server = createApp(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, m.drive).listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
   const a = server.address(); if (!a || typeof a === 'string') throw Error();
-  const get = (path: string) => fetch(`http://127.0.0.1:${a.port}${path}`);
+  const get = (path: string) => fetch(`http://127.0.0.1:${a.port}${path}`, { redirect: 'manual' });
   try {
-    const ok = await get('/api/data/liquidity-alert-state.json?minute=5');
-    expect(ok.status).toBe(200); expect(await ok.json()).toEqual({ version: 1, watches: [] });
-    expect((await get('/api/data/utilization-alert-state.json')).status).toBe(404);
-    expect((await get('/api/data/secrets.json')).status).toBe(404);
+    for (const name of ['wallet-history.json', 'test-cases.json', 'liquidity-alert-state.json', 'liquidity-alert-notifications.json', 'utilization-alert-state.json', 'utilization-alert-notifications.json', 'position-alert-state.json', 'position-alert-notifications.json', 'telegram-deliveries.json', 'secrets.json'])
+      expect((await get(`/api/data/${name}`)).status).toBe(404);
     expect((await get('/api/data/cookbook.json?token=x')).status).toBe(404);
+    const ok = await get(`/api/monitor-status/liquidity/${mine}?minute=5`);
+    expect(ok.status).toBe(200);
+    const body = await ok.json();
+    expect(body.watches).toEqual([{ watch: { address: mine, network: 'ethereum', protocol: 'aave-v3', positionId: 'p', ruleUpdatedAt: '2026-12-01T00:00:00.000Z' }, checkedAt: '2026-12-01T00:00:00.000Z', status: 'ok' }]);
+    expect(JSON.stringify(body)).not.toContain(other);
+    expect((await get(`/api/monitor-status/utilization/${mine}`)).status).toBe(404);
+    expect((await get(`/api/monitor-status/position/${mine}`)).status).toBe(400);
+    expect((await get('/api/monitor-status/liquidity/not-a-wallet')).status).toBe(400);
   } finally { await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve())); }
 });
 it('keeps the Cookbook on GitHub when a token is set, seeding the first GitHub copy from Google Drive', async () => {

@@ -10,7 +10,7 @@ import { createDriveClient, driveCredentials, type DriveCredentials } from './go
  * the time between the version check and the upload (well under a second).
  */
 export const DATA_FOLDER_NAME = 'DeFiMon data';
-/** Files served publicly by GET /api/data/:name and moved from GitHub to Drive. */
+/** DeFiMon's shared data files, kept in Drive (private). Only GITHUB_DATA_FILES are served by GET /api/data/:name. */
 export const DATA_FILES = ['wallet-history.json', 'cookbook.json', 'test-cases.json', 'liquidity-alert-state.json', 'liquidity-alert-notifications.json', 'utilization-alert-state.json', 'utilization-alert-notifications.json', 'position-alert-state.json', 'position-alert-notifications.json', 'telegram-deliveries.json'] as const;
 export type DataFileName = typeof DATA_FILES[number];
 /**

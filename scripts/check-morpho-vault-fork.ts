@@ -13,7 +13,7 @@ const anchor=await makeClient('ethereum').getBlockNumber();
 const child=spawn(process.env.ANVIL_PATH??'anvil',['--host','127.0.0.1','--port','18545','--chain-id','1','--fork-url',forkUrl,'--fork-block-number',String(anchor),'--silent'],{stdio:'ignore'});
 let startupFailed=false;child.on('error',()=>{startupFailed=true;});
 const endpoint='http://127.0.0.1:18545',client=createPublicClient({transport:http(endpoint),cacheTime:0}),walletClient=createWalletClient({transport:http(endpoint),cacheTime:0});
-const user='0x5929D94eb4C41D91955154465a58a531Ad4CF7b8',whale='0x37305B1cD40574E4C5Ce33f8e8306Be057fD7341',vault='0xF03F45AFB809412649Bfb879105517e39e28d406',asset='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+const user='0x5cA1ab1e0000000000000000000000000000beef',whale='0x37305B1cD40574E4C5Ce33f8e8306Be057fD7341',vault='0xF03F45AFB809412649Bfb879105517e39e28d406',asset='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
 const abi=parseAbi(['function balanceOf(address) view returns(uint256)','function transfer(address,uint256) returns(bool)']);
 const request=(method:string,params:any[]=[])=>client.request({method,params} as any);
 try{

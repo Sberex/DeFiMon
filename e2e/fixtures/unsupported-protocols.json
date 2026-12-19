@@ -3,7 +3,7 @@
  "generatedAt": "2026-12-17T15:13:36.033Z",
  "wallets": [
   {
-   "address": "0x5929\u2026f7b8",
+   "address": "0x5ca1\u2026beef",
    "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
    "windowFrom": "2026-07-01T00:00:00.000Z",
    "windowTo": "2026-12-17T13:11:12.000Z"
@@ -45,7 +45,7 @@
    },
    "wallets": [
     {
-     "address": "0x5929\u2026f7b8",
+     "address": "0x5ca1\u2026beef",
      "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
      "windowFrom": "2026-07-01T00:00:00.000Z",
      "windowTo": "2026-12-17T13:11:12.000Z",
@@ -58,8 +58,8 @@
      "unpricedFlows": 0,
      "firstTime": "2026-07-01T07:38:43.000Z",
      "lastTime": "2026-12-03T15:26:34.000Z",
-     "exampleHash": "0x276ab4568447df4d28ea0da51b38779b38a866b5d6ac37d76ea857d482b02f9d",
-     "exampleNetwork": "plasma"
+     "exampleHash": "",
+     "exampleNetwork": null
     }
    ]
   },
@@ -92,7 +92,7 @@
    },
    "wallets": [
     {
-     "address": "0x5929\u2026f7b8",
+     "address": "0x5ca1\u2026beef",
      "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
      "windowFrom": "2026-07-01T00:00:00.000Z",
      "windowTo": "2026-12-17T13:11:12.000Z",
@@ -105,8 +105,8 @@
      "unpricedFlows": 0,
      "firstTime": "2026-07-09T19:25:35.000Z",
      "lastTime": "2026-10-30T08:01:26.000Z",
-     "exampleHash": "0x233866b42268be3ad53a7c33cdb50683216d53b7dcb1181ef0ca104bff770b88",
-     "exampleNetwork": "plasma"
+     "exampleHash": "",
+     "exampleNetwork": null
     }
    ]
   },
@@ -139,7 +139,7 @@
    },
    "wallets": [
     {
-     "address": "0x5929\u2026f7b8",
+     "address": "0x5ca1\u2026beef",
      "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
      "windowFrom": "2026-07-01T00:00:00.000Z",
      "windowTo": "2026-12-17T13:11:12.000Z",
@@ -152,8 +152,8 @@
      "unpricedFlows": 0,
      "firstTime": "2026-09-17T21:16:11.000Z",
      "lastTime": "2026-10-14T03:30:10.000Z",
-     "exampleHash": "0xfa1f0e711b8947e8e36533ae585aaed3b806e63a6a5231f81f59dd77892afac0",
-     "exampleNetwork": "plasma"
+     "exampleHash": "",
+     "exampleNetwork": null
     }
    ]
   },
@@ -211,7 +211,7 @@
      "unpricedFlows": 0,
      "firstTime": "2026-09-24T20:46:56.000Z",
      "lastTime": "2026-12-03T16:09:31.000Z",
-     "exampleHash": "0x371e7f1e26ae88d43b338936cec88658c6aea1520510881cfe202f703b7ae78c",
+     "exampleHash": "",
      "exampleNetwork": null
     }
    ]
@@ -258,8 +258,8 @@
      "unpricedFlows": 0,
      "firstTime": "2026-09-19T15:53:11.000Z",
      "lastTime": "2026-10-13T17:24:23.000Z",
-     "exampleHash": "0x2fccdf8b07c53e60465891b458c019e5376b2a18b61da5cece1f7086fa18e27a",
-     "exampleNetwork": "ethereum"
+     "exampleHash": "",
+     "exampleNetwork": null
     }
    ]
   },
@@ -308,11 +308,11 @@
      "unpricedFlows": 0,
      "firstTime": "2026-09-25T09:56:35.000Z",
      "lastTime": "2026-12-02T14:06:35.000Z",
-     "exampleHash": "0x403c3af475be3c2619cda335aa50809a2b7b76f79c1702ba52e15cde84ab2eb5",
-     "exampleNetwork": "ethereum"
+     "exampleHash": "",
+     "exampleNetwork": null
     },
     {
-     "address": "0x5929\u2026f7b8",
+     "address": "0x5ca1\u2026beef",
      "reportGeneratedAt": "2026-12-17T13:24:02.458Z",
      "windowFrom": "2026-07-01T00:00:00.000Z",
      "windowTo": "2026-12-17T13:11:12.000Z",
@@ -325,8 +325,8 @@
      "unpricedFlows": 0,
      "firstTime": "2026-10-04T12:58:59.000Z",
      "lastTime": "2026-10-10T17:19:11.000Z",
-     "exampleHash": "0xc88d939b1c619cef514e53b5cf8eb68bb27cefd299925f3764d88ef06d363023",
-     "exampleNetwork": "ethereum"
+     "exampleHash": "",
+     "exampleNetwork": null
     }
    ]
   }

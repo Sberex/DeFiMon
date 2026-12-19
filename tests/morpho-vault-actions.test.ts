@@ -4,7 +4,7 @@ import {readVaultActionSnapshot,quoteVaultAction,vaultActionIdentity} from '../s
 import {vaultActionAbi,vaultBundleAbi,vaultDeployments,buildVaultAction,parseVaultPage,vaultPageHref,UINT256_MAX} from '../src/morpho-vault-actions';
 import {validateVaultQuote,sendVaultTransaction,checkWalletContext,type VaultWalletProvider} from '../src/vault-wallet';
 import type {ChainClient} from '../server/rpc';
-const vault='0xF03F45AFB809412649Bfb879105517e39e28d406',account='0x5929D94eb4C41D91955154465a58a531Ad4CF7b8',asset='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+const vault='0xF03F45AFB809412649Bfb879105517e39e28d406',account='0x5cA1ab1e0000000000000000000000000000beef',asset='0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
 const d=vaultDeployments.ethereum!;
 function fixture(version:1|2=1,options:{denied?:boolean;unregistered?:boolean;cap?:bigint;allowance?:bigint}={}){
  const calls:any[]=[];

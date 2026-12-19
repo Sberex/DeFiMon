@@ -1,6 +1,6 @@
 # Spam filter for transaction history
 
-Used by the wallet history rebuild (history rebuilt from transactions). Code: `server/spam-tokens.ts`; tests: `tests/spam-tokens.test.ts`, with every token wallet 0x5929… moved on Ethereum, Plasma and Arbitrum from 1 Sep to 16 Dec 2026.
+Used by the wallet history rebuild (history rebuilt from transactions). Code: `server/spam-tokens.ts`; tests: `tests/spam-tokens.test.ts`, with every token the test wallet moved on Ethereum, Plasma and Arbitrum from 1 Sep to 16 Dec 2026.
 
 ## Rule: priced or known token
 
@@ -17,4 +17,4 @@ A domain-like project name alone (for example "Merchs.fun") is not spam; its pri
 
 A transaction the wallet did not send is spam when it only moved zero amounts of the wallet's tokens (address poisoning: a third party calls `transferFrom(wallet, look-alike address, 0)`) or only moved spam tokens. Transactions the wallet sent are never spam, because their gas is real.
 
-On wallet 0x5929… this removes 64 fake tokens and about 76 poisoning transactions on Ethereum alone, which would otherwise show over $300,000 leaving the wallet.
+On the test wallet this removes 64 fake tokens and about 76 poisoning transactions on Ethereum alone, which would otherwise show over $300,000 leaving the wallet.

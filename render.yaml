@@ -16,6 +16,9 @@ services:
         value: https://sberex.github.io,https://app.sberex.com
       - key: ETHEREUM_RPC_URL
         sync: false
+      # Wallets kept out of the public Cookbook (comma-separated). Set in the Render dashboard only.
+      - key: PRIVATE_WALLETS
+        sync: false
       - key: PLASMA_RPC_URL
         value: https://rpc.plasma.to
       - key: ARBITRUM_RPC_URL
