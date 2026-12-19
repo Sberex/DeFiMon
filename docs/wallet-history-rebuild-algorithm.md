@@ -429,7 +429,7 @@ description and events. Networks that cannot be read come back in `failedNetwork
 
 ## 15. How we know it is right
 
-1. **The identity.** Not classified per month should be small against the month's flows. On 0x5929 (owner's wallet,
+1. **The identity.** Not classified per month should be small against the month's flows. On a test wallet (
    Ethereum + Plasma + Arbitrum, about 2,000 transactions) it is within tens of dollars once Fluid smart vaults are read
    at month starts.
 2. **Archive reads at month starts.** Compare replayed holdings with on-chain balances at the boundary block:
@@ -464,7 +464,7 @@ description and events. Networks that cannot be read come back in `failedNetwork
   returns "block not found". Blockscout for Base and Arbitrum is behind Cloudflare from cloud machines.
 - **Euler sub-accounts look like other addresses.** Before Dec 2026 a deposit into an EVC sub-account (…cf7b9 for
   wallet …cf7b8) was booked as a Transfer out and the withdrawal minutes later as one-sided swaps, leaving a phantom
-  pending value: 0x5929 July 2026 showed money in/out −$23,666 instead of about −$2,779.
+  pending value: the test wallet in July 2026 showed money in/out −$23,666 instead of about −$2,779.
 - **Fluid smart-vault events carry DEX shares (1e18), not tokens.** Only the month-start read values them.
 - **Uniswap v4 `ModifyLiquidity` in a swap transaction** can be a third party's just-in-time liquidity; only the
   wallet's own transactions with no pool Swap count.

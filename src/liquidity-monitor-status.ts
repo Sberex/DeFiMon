@@ -19,3 +19,14 @@ export function liquidityMonitorStatus(value: unknown, wallet: SavedWallet, now 
   if (matched.some(w => w?.status !== 'ok')) return { ...common, warning: true, text: `One or more enabled ${kind} alerts could not be verified or are inactive.` };
   return { ...common, warning: false, text: automaticAt === s.lastExternalRunAt ? `Recent externally triggered ${kind} checks are recorded for your enabled positions.` : `Recent scheduled ${kind} checks are confirmed for your enabled positions.` };
 }
+/** The part of a monitor state file one wallet may see: run times and that wallet's own watches only. */
+export function walletMonitorState(value: unknown, address: string): unknown {
+  const s = value as Partial<MonitorState> | null;
+  if (!s || typeof s !== 'object' || !Array.isArray(s.watches)) return { version: s?.version ?? null, lastRunAt: s?.lastRunAt ?? null, watches: [] };
+  const own = address.toLowerCase();
+  return {
+    version: s.version, lastRunAt: s.lastRunAt ?? null, lastScheduledRunAt: s.lastScheduledRunAt ?? null, lastExternalRunAt: s.lastExternalRunAt ?? null,
+    watches: s.watches.filter(w => typeof w?.watch?.address === 'string' && w.watch.address.toLowerCase() === own)
+      .map(w => ({ watch: { address: w.watch.address, network: w.watch.network, protocol: w.watch.protocol, positionId: w.watch.positionId, ruleUpdatedAt: w.watch.ruleUpdatedAt }, checkedAt: w.checkedAt, status: w.status })),
+  };
+}

@@ -1,6 +1,6 @@
 import { expect,it,vi } from 'vitest';
 import { readMerklBalances } from '../server/merkl';
-const wallet='0x5929D94eb4C41D91955154465a58a531Ad4CF7b8',token='0x2222222222222222222222222222222222222222',at=Date.parse('2026-12-09T09:00:00.000Z');
+const wallet='0x5cA1ab1e0000000000000000000000000000beef',token='0x2222222222222222222222222222222222222222',at=Date.parse('2026-12-09T09:00:00.000Z');
 const row=(chainId=1)=>({chain:{id:chainId},rewards:[{token:{chainId,address:token,symbol:'RWD',type:'TOKEN',decimals:6,verified:true,price:1,updatedAt:at/1000},amount:'10000000',claimed:'4000000',pending:'2000000'}]});
 const options={now:()=>at,wait:async()=>{}};
 it('recovers a transient summary connection failure without querying or inventing individual-chain balances',async()=>{

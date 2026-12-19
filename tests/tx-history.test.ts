@@ -20,7 +20,7 @@ import { keccak256, toHex } from 'viem';
 import type { PriceBook } from '../server/tx-history/prices.js';
 import { rebuildNetwork, type LedgerRow } from '../server/tx-history/rebuild.js';
 import { holdingKey, type ChainTx, type InterpretedTx, type Location } from '../server/tx-history/types.js';
-const W = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8', POOL = '0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2';
+const W = '0x5ca1ab1e0000000000000000000000000000beef', POOL = '0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2';
 const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', WSTETH = '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0';
 const reads = { token: async (a: string) => ({ address: a, symbol: a === USDC ? 'USDC' : 'TKN', decimals: a === USDC ? 6 : 18 }), aaveUnderlying: async () => null, aavePool: async () => null, cometBase: async () => null, eulerVault: async () => null, eulerDebtVault: async () => null } as unknown as ChainReads;
 function log(eventName: string, args: Record<string, unknown>, address: string, data: { types: { type: string }[]; values: unknown[] }) {
@@ -59,7 +59,7 @@ describe('transaction history engine', () => {
     // 30 Jul 2026 on Plasma: 19,000 sUSDai deposited into esUSDai-1 for sub-account 1, a USDT0 loan, then shares moved back.
     const SUSDAI = '0x0b2b2b2076d95dda7817e785989fe353fe955ef9', USDT0 = '0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb';
     const ES = '0x767d33217e7d2670695ffe2a104548b780f4f5d8', EU = '0x141a6f77ca186861bfb323b07012e80ef4e09041', DEBT = '0xed9dd687ed00000000000000000000000000f032';
-    const SUB = '0x5929d94eb4c41d91955154465a58a531ad4cf7b9', ZERO = '0x0000000000000000000000000000000000000000', E18 = 10n ** 18n;
+    const SUB = '0x5ca1ab1e0000000000000000000000000000beee', ZERO = '0x0000000000000000000000000000000000000000', E18 = 10n ** 18n;
     const r = { ...reads, token: async (a: string) => ({ address: a, symbol: 'TKN', decimals: a === USDT0 ? 6 : 18 }),
       eulerVault: async (a: string) => a === ES ? { asset: SUSDAI, fee: 0.1 } : a === EU ? { asset: USDT0, fee: 0.1 } : null,
       eulerDebtVault: async (a: string) => a === DEBT ? EU : null, convertToAssets: async (_v: string, shares: bigint) => shares * 101n / 100n } as unknown as ChainReads;
@@ -207,7 +207,7 @@ describe('transaction history engine', () => {
 });
 
 describe('Incremental scans', () => {
-  const wallet = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8';
+  const wallet = '0x5ca1ab1e0000000000000000000000000000beef';
   const log = (block: number) => ({ address: '0xa', topics: [], data: '0x', logIndex: '0x0', transactionHash: `0x${block.toString(16)}`, blockNumber: `0x${block.toString(16)}` });
   const saved = { version: 1 as const, wallet, network: 'ethereum' as const, fromBlock: 100, toBlock: 200, scannedAt: '', logs: [log(100), log(150), log(200)] };
   it('reuses saved logs and scans only blocks after the saved finalized block', () => {

@@ -12,7 +12,7 @@ import { createWalletMonthsStore } from '../server/wallet-months-store';
 import { MonthsReport } from '../src/WalletMonths';
 import { WALLET_MONTHS_VERSION, parseWalletMonths, walletMonthsName, type WalletMonthsReport } from '../src/wallet-months';
 
-const address = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8';
+const address = '0x5ca1ab1e0000000000000000000000000000beef';
 const month = (m: string, start: number, end: number, partial = false) => ({ month: m, days: partial ? 16 : 30, partial, netValueStart: start, netValueEnd: end, moneyInOut: -100, market: end - start + 100 - 50, income: { interestEarned: 80, interestPaid: -40, savingsYield: 20, rewards: 0, swapsAndGas: -10, bridgeCosts: 0, total: 50 }, unexplained: 0, aprPct: 6.1, expected: 45, earnedFromRates: 60, counts: { Position: 3 }, liquidations: 0 });
 const report = (): WalletMonthsReport => ({
   version: WALLET_MONTHS_VERSION, address, generatedAt: '2026-12-16T22:00:00.000Z', from: '2026-11-01T00:00:00.000Z', to: '2026-12-16T21:34:35.000Z',
@@ -53,7 +53,7 @@ describe('GET /api/wallet-history/:address/months and /ledger', () => {
   });
   afterAll(() => new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
   it('returns the report, caches it, 404s for wallets not rebuilt, and rejects invalid wallets', async () => {
-    const r = await fetch(`${base}/api/wallet-history/0x5929D94eb4C41D91955154465a58a531Ad4CF7b8/months`);
+    const r = await fetch(`${base}/api/wallet-history/0x5cA1ab1e0000000000000000000000000000beef/months`);
     expect(r.status).toBe(200);
     expect((await r.json()).months).toHaveLength(2);
     await fetch(`${base}/api/wallet-history/${address}/months`);

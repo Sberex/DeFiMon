@@ -56,6 +56,7 @@ export function publicUnsupportedProtocols(file: UnsupportedProtocolsFile): Unsu
   return {
     ...file,
     wallets: file.wallets.map(w => ({ ...w, address: short(w.address) })),
-    protocols: file.protocols.map(p => ({ ...p, wallets: p.wallets.map(w => ({ ...w, address: short(w.address) })) })),
+    // No transaction hashes: one hash leads straight to the full wallet address on an explorer.
+    protocols: file.protocols.map(p => ({ ...p, wallets: p.wallets.map(w => ({ ...w, address: short(w.address), exampleHash: '', exampleNetwork: null })) })),
   };
 }

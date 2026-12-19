@@ -1,6 +1,6 @@
 import type { MerklOpportunity, MerklRewards, Portfolio } from '../../src/types';
 // Public identities/rates supplied by the user from Merkl. Campaign windows below are synthetic.
-export const wallet = '0x5929D94eb4C41D91955154465a58a531Ad4CF7b8';
+export const wallet = '0x5cA1ab1e0000000000000000000000000000beef';
 export const vault = '0x6E0cDB09eb33cD3894C905E0DFF9289b95a86FFF';
 export const hub = '0xCca852Bc40e560adC3b1Cc58CA5b55638ce826c9';
 export const usdc = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';

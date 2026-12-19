@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkTransaction, checkTransferToken, tickerSkeleton, type TokenVerdict } from '../server/spam-tokens';
 
-/** Every token wallet 0x5929… moved on Ethereum, Plasma and Arbitrum from 1 Sep to 16 Dec 2026 (Blockscout token transfers). */
+/** Every token the test wallet moved on Ethereum, Plasma and Arbitrum from 1 Sep to 16 Dec 2026 (Blockscout token transfers). */
 const fixture: { network: string; address: string; symbol: string; name: string; priced: boolean }[] =
-  JSON.parse(readFileSync(new URL('./fixtures/spam-tokens-0x5929.json', import.meta.url), 'utf8'));
+  JSON.parse(readFileSync(new URL('./fixtures/spam-tokens-wallet.json', import.meta.url), 'utf8'));
 /** Aave receipt/debt tokens and the Fluid position NFT: recognised by protocol readers, not by the token list. */
 const readerTokens = new Set([
   'ethereum:0xa700b4eb416be35b2911fd5dee80678ff64ff6c9', 'ethereum:0x5ee5bf7ae06d1be5997a1a72006fe6c607ec6de8', 'ethereum:0x4d5f47fa6a74757f35c14fd3a6ef8e3c9bc514e8',
@@ -26,7 +26,7 @@ describe('spam token filter ("priced or known token")', () => {
     expect(tickerSkeleton('U⁯S⁯Dꓚ')).toBe('USDC');
   });
 
-  it('keeps every real token of wallet 0x5929 and drops every fake one', () => {
+  it('keeps every real token of the test wallet and drops every fake one', () => {
     const at = (network: string, address: string) => verdicts.get(`${network}:${address}`);
     // Real tokens: token list, protocol readers, or a verified price.
     expect(at('ethereum', '0xdac17f958d2ee523a2206206994597c13d831ec7')).toBe('known'); // USDT
@@ -59,7 +59,7 @@ describe('spam token filter ("priced or known token")', () => {
 });
 
 describe('spam transactions', () => {
-  const wallet = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8', other = '0x00000000000000000000000000000000000000aa';
+  const wallet = '0x5ca1ab1e0000000000000000000000000000beef', other = '0x00000000000000000000000000000000000000aa';
   const usdt = { network: 'ethereum', address: '0xdac17f958d2ee523a2206206994597c13d831ec7', symbol: 'USDT' };
   const fake = { network: 'ethereum', address: '0xc752348f9d2e7f6325b7a0b39794e3fa9da592f6', symbol: 'U⁯S⁯DΤ' };
 

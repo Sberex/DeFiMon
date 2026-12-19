@@ -65,7 +65,7 @@ The audited VaultBundlesV1 supports Vault V2 adapters from the `MorphoMarketV1Ad
 
 ## Validation
 
-Automated tests cover amount precision, factory provenance, V1 capacity, V2 zero maximums and gates, deposit share bounds, withdrawal approval bounds, arbitrary spender rejection, simulations before signing, account changes, oversized allowance resets, wallet rejection, static-host routes and mobile layout. Live RPC checks use the reference vaults and test address `0x5929D94eb4C41D91955154465a58a531Ad4CF7b8`; no mainnet funds are moved by those checks.
+Automated tests cover amount precision, factory provenance, V1 capacity, V2 zero maximums and gates, deposit share bounds, withdrawal approval bounds, arbitrary spender rejection, simulations before signing, account changes, oversized allowance resets, wallet rejection, static-host routes and mobile layout. Live RPC checks use the reference vaults and test address `0x5cA1ab1e0000000000000000000000000000beef`; no mainnet funds are moved by those checks.
 
 
 The reference vault's real approve/deposit/withdraw path was also executed on a local Anvil fork: 1 USDC deposited, 0.5 USDC withdrawn, with token and share balances reconciled and **zero mainnet transactions**. To repeat, install Anvil and run `npm run check:morpho-vault-fork` with `ETHEREUM_RPC_URL` configured (`ANVIL_PATH` may point to the executable). The script starts only a localhost fork, verifies Anvil identity before any mutation and stops it after the test. It never sends a mutation through the upstream provider.

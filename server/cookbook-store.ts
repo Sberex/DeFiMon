@@ -5,12 +5,25 @@ import type { Portfolio } from '../src/types.js';
 import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 import { emptyCookbook, mergeCookbooks, parseCookbook, updateCookbook, type CookbookFile, type CookbookResponse } from '../src/cookbook.js';
 export interface CookbookStore { read(): Promise<CookbookResponse>; record(portfolio: Portfolio, options?: { positionOnly?: boolean }): Promise<void>; /** Uploads queued changes now (used before the server stops). */ flush?(): Promise<void> }
+/**
+ * Wallets kept out of the public Cookbook (it is a public file on GitHub): PRIVATE_WALLETS, comma-separated, set only
+ * in the server and workflow settings, never in the code. Their positions are not recorded, and any copy already in
+ * the shared file is removed at the next upload.
+ */
+export function privateWalletsFromEnv(value = process.env.PRIVATE_WALLETS): Set<string> {
+  return new Set((value ?? '').split(',').map(v => v.trim().toLowerCase()).filter(v => /^0x[0-9a-f]{40}$/.test(v)));
+}
+export function withoutPrivateWallets(file: CookbookFile, hidden: ReadonlySet<string>): CookbookFile {
+  return hidden.size && file.wallets.some(w => hidden.has(w.address.toLowerCase())) ? { ...file, wallets: file.wallets.filter(w => !hidden.has(w.address.toLowerCase())) } : file;
+}
 export const defaultCookbookPath = fileURLToPath(new URL('../analysis/cookbook.json', import.meta.url));
-export function createCookbookStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; syncDelayMs?: number } = {}): CookbookStore {
+export function createCookbookStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; syncDelayMs?: number; privateWallets?: () => ReadonlySet<string> } = {}): CookbookStore {
   // The shared Cookbook is ~1.3 MB and every upload counts against the Render plan's outbound bandwidth.
   // With a delay, changes are saved locally at once and uploaded together once the delay has passed.
   const syncDelayMs = Math.max(0, options.syncDelayMs ?? 0);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const hidden = options.privateWallets ?? (() => privateWalletsFromEnv());
+  const strip = (file: CookbookFile) => withoutPrivateWallets(file, hidden());
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
   const path = options.path ?? defaultCookbookPath, token = options.token ?? (() => process.env.COOKBOOK_GITHUB_TOKEN);
   const repository = options.repository ?? 'Sberex/DeFiMon', branch = options.branch ?? 'main', fetcher = options.fetcher ?? fetch, now = options.now ?? Date.now;
@@ -21,7 +34,7 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
   const headers = () => ({ Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(token() ? { Authorization: `Bearer ${token()}` } : {}) });
   async function load() {
     loaded ??= (async () => {
-      try { current = parseCookbook(JSON.parse(await readFile(path, 'utf8'))); }
+      try { current = strip(parseCookbook(JSON.parse(await readFile(path, 'utf8')))); }
       catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') current = emptyCookbook(); else throw new Error('Cookbook JSON could not be read. Existing data was not replaced.'); }
     })();
     await loaded;
@@ -37,7 +50,11 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
   const useDrive = () => !!drive && !token();
   const remoteOn = () => !!drive || !!token();
   async function driveCopy() { const file = drive ? await drive.read('analysis/cookbook.json').catch(() => null) : null; return file ? { data: parseCookbook(file.data), sha: file.version } : null; }
-  async function remote(): Promise<{ data: CookbookFile; sha: string | undefined }> {
+  async function remote(): Promise<{ data: CookbookFile; sha: string | undefined; hadPrivate?: boolean }> {
+    const raw = await remoteRaw(), data = strip(raw.data);
+    return { ...raw, data, hadPrivate: data !== raw.data };
+  }
+  async function remoteRaw(): Promise<{ data: CookbookFile; sha: string | undefined }> {
     if (useDrive()) return (await driveCopy()) ?? { data: emptyCookbook(), sha: undefined };
     const response = await fetcher(`${endpoint}?ref=${encodeURIComponent(branch)}`, { headers: headers(), signal: AbortSignal.timeout(8000), cache: 'no-store' });
     if (response.status === 404) { const seed = await driveCopy(); return { data: seed?.data ?? emptyCookbook(), sha: undefined }; }
@@ -54,14 +71,14 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
     if (content.encoding !== 'base64' || typeof content.content !== 'string') throw new Error('Invalid GitHub Cookbook response');
     return { data: parseCookbook(JSON.parse(Buffer.from(content.content, 'base64').toString('utf8'))), sha: body.sha };
   }
-  async function sync(initialRemote?: { data: CookbookFile; sha: string | undefined }) {
+  async function sync(initialRemote?: { data: CookbookFile; sha: string | undefined; hadPrivate?: boolean }) {
     if (!pending || !remoteOn()) return;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const base = attempt === 0 && initialRemote ? initialRemote : await remote();
         const merged = mergeCookbooks(base.data, current!);
         // A missing file (sha undefined) is always written, so a copy seeded from Drive reaches GitHub.
-        if (base.sha !== undefined && JSON.stringify(merged) === JSON.stringify(base.data)) { await save(merged); pending = false; warning = undefined; return; }
+        if (base.sha !== undefined && !base.hadPrivate && JSON.stringify(merged) === JSON.stringify(base.data)) { await save(merged); pending = false; warning = undefined; return; }
         if (useDrive()) {
           if (await drive!.write('analysis/cookbook.json', merged, base.sha ?? null) === 'conflict') continue;
           await save(merged); pending = false; lastRemoteRead = now(); warning = undefined; return;
@@ -83,7 +100,7 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
       await load();
       if (now() - lastRemoteRead > 300000) {
         const refresh = async () => {
-          try { const base = await remote(); await save(mergeCookbooks(base.data, current!)); remoteLoaded = true; }
+          try { const base = await remote(); await save(mergeCookbooks(base.data, current!)); remoteLoaded = true; if (base.hadPrivate) pending = true; }
           catch { warning = 'The latest GitHub Cookbook could not be fetched. Showing the saved JSON snapshot.'; }
         };
         lastRemoteRead = now();
@@ -96,6 +113,7 @@ export function createCookbookStore(options: { path?: string; token?: () => stri
     }),
     record: (portfolio, options) => serial(async () => {
       await load();
+      if (hidden().has(portfolio.address.toLowerCase())) return;
       let initialRemote: Awaited<ReturnType<typeof remote>> | undefined;
       try {
         if (remoteOn() || now() - lastRemoteRead > 300000) {

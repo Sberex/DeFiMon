@@ -52,10 +52,6 @@ function positionAlertText(n: PositionNotification, at: string) {
     : [`Position APR: ${pct(n.positionApr)}`, `Net value: ${usd(n.netValueUsd)}`, `Monthly NPL: ${usd(n.monthlyNplUsd)}`];
   return clip([title, `Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${market}`, ...values, `Observed: ${at} (Kyiv)`].join('\n'), 3800);
 }
-/** Public API origin for alert links: the first (preferred) of the servers the site uses. */
-function alertApiBase() {
-  return (process.env.ALERT_API_BASE_URL || 'https://defimon-api-2.onrender.com').split(',')[0].trim().replace(/\/+$/, '');
-}
 export function telegramAlertText(n: TelegramAlert) {
   const borrowApr = `Borrow APR: ${n.borrowApr != null && Number.isFinite(n.borrowApr) ? `${(n.borrowApr * 100).toFixed(2)}%` : 'Unavailable'}`;
   const at = new Date(n.timestamp).toLocaleString('en-GB', { timeZone: 'Europe/Kiev', timeZoneName: 'short', hour12: false });
@@ -69,8 +65,7 @@ export function telegramAlertText(n: TelegramAlert) {
   }
   const common = [`Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${clip(n.marketLabel, 200)}`, `Market ID: ${clip(n.market, 512)}`, `Market contract: ${n.marketAddress}`, `Asset: ${n.symbol} (${n.token})`, borrowApr];
   const values = ['DeFiMon · Utilization above threshold', `Threshold: ${n.thresholdPercent}%`, `Utilization: ${n.utilizationPercent}%`, `Previous: ${n.previousUtilizationPercent === null ? 'unknown (first observation)' : `${n.previousUtilizationPercent}%`}`, `Change: ${n.utilizationChangePercentagePoints === null ? 'unknown (first observation)' : `${n.utilizationChangePercentagePoints >= 0 ? '+' : ''}${n.utilizationChangePercentagePoints} percentage points`}`];
-  const path = 'utilization';
-  return clip([values[0], ...common, ...values.slice(1), `Observed: ${at} (Kyiv)`, `UTC: ${n.timestamp}`, `Block: ${n.blockNumber}`, `Alert ID: ${n.id}`, `${alertApiBase()}/api/data/${path}-alert-notifications.json`].join('\n'), 3800);
+  return clip([values[0], ...common, ...values.slice(1), `Observed: ${at} (Kyiv)`, `UTC: ${n.timestamp}`, `Block: ${n.blockNumber}`, `Alert ID: ${n.id}`].join('\n'), 3800);
 }
 /** Never return Telegram descriptions or transport exceptions: they may contain credentials or chat data. */
 export async function sendTelegramMessage(token: string, chatId: string, text: string, fetcher: typeof fetch = fetch): Promise<TelegramResult> {
