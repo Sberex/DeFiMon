@@ -185,3 +185,46 @@ test('failed refresh leaves the last successful fresh valuation visible after th
   await expect(page.getByRole('region', { name: 'Coverage' })).toContainText('Last successful fresh valuation · 2026-12-16 21:34:35 UTC');
   await expect(page.getByRole('button', { name: 'Rebuild History now' })).toBeEnabled();
 });
+
+test('History keeps polling through a quiet pricing stage and loads the added month once', async ({ page }) => {
+  let finishedAt: string | undefined, reads = 0;
+  const startedAt = new Date().toISOString();
+  const from = '2026-10-01T00:00:00.000Z';
+  await page.clock.install();
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...example, walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/months', route => {
+    reads++;
+    const result = report();
+    if (finishedAt) {
+      result.from = from;
+      result.columns.unshift(from);
+      result.months.unshift(month('2026-10', 900, 1000));
+      result.netValueByChain[0].values.unshift(900);
+      result.netValueByChain[0].other.unshift(0);
+    }
+    return route.fulfill({ json: result });
+  });
+  await page.route('**/api/wallet-history/*/progress', route => route.fulfill({ json: {
+    version: 1, address, startedAt, from, networks: [],
+    ...(finishedAt ? { status: 'done', updatedAt: finishedAt, finishedAt, percent: 100 }
+      : { status: 'running', updatedAt: startedAt, step: 'Loading hourly prices', percent: 85 }),
+  } }));
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  const button = page.getByRole('button', { name: 'Rebuild History now' });
+  const october = page.getByRole('button', { name: 'Oct 2026', exact: true });
+  await expect(page.getByText(/Loading hourly prices/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nov 2026', exact: true })).toBeVisible();
+  const before = reads;
+  await page.clock.fastForward(45 * 60_000);
+  await expect(page.getByText(/still checking for completion/)).toBeVisible();
+  await expect(button).toBeDisabled();
+  await expect(october).toHaveCount(0);
+  // The simulated workflow finishes on the same clock as the browser.
+  finishedAt = await page.evaluate(() => new Date().toISOString());
+  await page.clock.fastForward(16_000);
+  await expect(page.getByRole('heading', { name: 'Rebuild finished' })).toBeVisible();
+  await expect(october).toBeVisible();
+  await expect(button).toBeEnabled();
+  await page.clock.fastForward(60_000);
+  expect(reads).toBe(before + 1);
+});

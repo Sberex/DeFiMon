@@ -155,8 +155,10 @@ counts, the history start date, and an overall percent (each network an equal sh
 /api/wallet-history/:address/progress` serves it (kept 10 s; 404 before the first tracked run); once a rebuild has
 finished after the cached report was read, the cached report and ledger are dropped. History shows the **Rebuild
 starting / in progress / finished / failed** panel while a rebuild runs, while a manual request
-waits for a GitHub runner (up to 20 minutes), and for 30 minutes after it ended; it
-checks every 15 seconds only while there is something to watch and reloads the months when the rebuild finishes.
+waits for a GitHub runner, and for 30 minutes after success. It checks every 15 seconds while waiting or running
+and reloads the months once the job reports success. During long steps the job updates its timestamp every
+minute even when the percentage stays unchanged. After six hours without an update, History warns that
+completion is unconfirmed and allows a new request. This covers the 350-minute workflow limit.
 
 ## Alchemy
 

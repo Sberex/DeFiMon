@@ -75,6 +75,7 @@ async function main() {
   else wallets = saved.filter(w => w.historySchedule?.enabled).map(w => w.address.toLowerCase());
   let failed = 0;
   for (const address of wallets) {
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
     let onFail: ((message: string) => Promise<unknown>) | null = null;
     try {
       const previous = publish && months ? await savedReport(months, address) : null;
@@ -87,7 +88,14 @@ async function main() {
       const writer = progressWriter(publish ? months : null, address);
       const tracker = createProgressTracker(address, networks, Math.floor(start / 1000));
       onFail = message => { tracker.finish(false, message); return writer.now(tracker.snapshot()); };
-      await writer.now({ ...tracker.snapshot(), step: 'Checking Wallet Overview' });
+      // Price downloads and archive reads may not emit any new progress counts for a long time.
+      let checkingWallet = true;
+      const currentProgress = () => checkingWallet ? { ...tracker.snapshot(), step: 'Checking Wallet Overview' } : tracker.snapshot();
+      await writer.now(currentProgress());
+      if (publish) heartbeat = setInterval(() => {
+        const progress = currentProgress();
+        if (progress.status === 'running') writer.maybe(progress);
+      }, 60_000);
       let snapshot: Anchor | null;
       const file = arg('anchor') ?? 'fresh wallet check';
       if (arg('anchor')) {
@@ -108,6 +116,7 @@ async function main() {
       const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : Math.floor(historyStart(anchorTime * 1000, scheduleOf(address)) / 1000);
       console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
       const started = Date.now();
+      checkingWallet = false;
       const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache,
         priceStore: publish && months ? drivePriceStore(months) : undefined,
         nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => console.log(`  ${m}`) });
@@ -122,6 +131,7 @@ async function main() {
         tracker.finish(true); await writer.now(tracker.snapshot());
       }
     } catch (error) { failed++; console.error(`${address}: history not rebuilt (${error instanceof Error ? error.message : "error"})`); await onFail?.('The rebuild stopped with an error; the previous history stays on the page.'); if (process.env.DEBUG) console.error(error); }
+    finally { clearInterval(heartbeat); }
   }
   if (failed) process.exitCode = 1;
 }

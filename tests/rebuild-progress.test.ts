@@ -1,7 +1,16 @@
+import { isRebuildActive } from '../src/wallet-months';
 import { describe, expect, it } from 'vitest';
 import { createProgressTracker } from '../server/tx-history/progress';
 
 describe('rebuild progress tracker', () => {
+  it('keeps quiet jobs active through the workflow limit and releases abandoned runs', () => {
+    const tracker = createProgressTracker('0xabc', ['ethereum'], 0, () => 0);
+    tracker.event({ stage: 'prices' });
+    expect(isRebuildActive(tracker.snapshot(), 350 * 60_000)).toBe(true);
+    expect(isRebuildActive(tracker.snapshot(), 360 * 60_000)).toBe(false);
+    tracker.finish(true);
+    expect(isRebuildActive(tracker.snapshot(), 1000)).toBe(false);
+  });
   it('moves through networks, prices, rebuild and report, and reaches 100% only when finished', () => {
     let now = Date.parse('2026-12-17T13:00:00.000Z');
     const t = createProgressTracker('0xABC', ['ethereum', 'plasma'], Date.parse('2026-08-01T00:00:00.000Z') / 1000, () => now);

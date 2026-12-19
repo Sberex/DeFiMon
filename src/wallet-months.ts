@@ -21,6 +21,13 @@ export interface RebuildProgress {
   networks: RebuildNetworkProgress[];
   error?: string;
 }
+// A workflow can run for 350 minutes. A long step with no new counts is still active.
+// Leave a margin for publishing and polling, but release abandoned jobs.
+export const REBUILD_WATCH_MS = 6 * 60 * 60_000;
+export function isRebuildActive(progress: RebuildProgress | null | undefined, now = Date.now()) {
+  return progress?.status === 'running' && now - Date.parse(progress.updatedAt) < REBUILD_WATCH_MS;
+}
+
 export function parseRebuildProgress(value: unknown): RebuildProgress | null {
   const v = value as RebuildProgress;
   return v && v.version === 1 && typeof v.address === 'string' && ['running', 'done', 'failed'].includes(v.status) && Array.isArray(v.networks) && typeof v.percent === 'number' ? v : null;

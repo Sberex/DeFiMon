@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl } from './api';
 import { networkNames } from './networks';
-import { parseRebuildProgress, type RebuildProgress } from './wallet-months';
+import { isRebuildActive, REBUILD_WATCH_MS, parseRebuildProgress, type RebuildProgress } from './wallet-months';
 
 /** Fired by the manual and extra-month controls when a rebuild was started, so the tracker starts watching at once. */
 export const REBUILD_STARTED_EVENT = 'defimon:history-rebuild-started';
-const POLL_MS = 15_000, WAIT_FOR_START_MS = 20 * 60_000, SHOW_FINISHED_MS = 30 * 60_000;
+const POLL_MS = 15_000, SHOW_FINISHED_MS = 30 * 60_000;
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' GMT';
 const stepText: Record<RebuildProgress['networks'][number]['step'], string> = { waiting: 'waiting', scan: 'finding transactions', receipts: 'downloading', decode: 'decoding', done: 'done' };
 
@@ -45,15 +45,17 @@ export function RebuildTracker({ address, onBusy, onFinished }: { address: strin
       .catch(() => { /* keep the last state; the next poll tries again */ });
     return () => controller.abort();
   }, [address, tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const running = progress?.status === 'running' && Date.now() - Date.parse(progress.updatedAt) < 30 * 60_000;
-  const waiting = waitingSince !== null && Date.now() - waitingSince < WAIT_FOR_START_MS;
+  const running = isRebuildActive(progress);
+  const waiting = waitingSince !== null && Date.now() - waitingSince < REBUILD_WATCH_MS;
   useEffect(() => { onBusy(running || waiting); }, [running, waiting, onBusy]);
   useEffect(() => {
     if (!running && !waiting) return;
     const id = window.setTimeout(() => setTick(t => t + 1), POLL_MS);
     return () => window.clearTimeout(id);
   }, [running, waiting, tick]);
-  if (waitingSince !== null && !waiting && !running) return <p role="alert" className="notice">No progress update received in 20 minutes. Check History again later.</p>;
+  if (!running && !waiting && (waitingSince !== null || progress?.status === 'running')) {
+    return <p role="alert" className="notice">No rebuild update for six hours. Completion is unconfirmed. You can request another rebuild.</p>;
+  }
   const recent = progress && progress.status !== 'running' && progress.finishedAt && Date.now() - Date.parse(progress.finishedAt) < SHOW_FINISHED_MS;
   if (!running && !waiting && !recent && progress?.status !== 'failed') return null;
   const from = progress ? new Date(progress.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;
@@ -66,6 +68,8 @@ export function RebuildTracker({ address, onBusy, onFinished }: { address: strin
       <div className="section-label"><h2>{progress.status === 'running' ? 'Rebuild in progress' : progress.status === 'done' ? 'Rebuild finished' : 'Rebuild failed'}</h2>
         <span>{progress.status === 'failed' ? new Date(progress.finishedAt ?? progress.updatedAt).toUTCString() : progress.status === 'running' ? `started ${time(progress.startedAt)} · updated ${time(progress.updatedAt)} · checks every 15 seconds` : `finished ${time(progress.finishedAt!)}`}</span></div>
       <p className="history-schedule-note">{progress.status === 'running' ? `${progress.step} · history from ${from}` : progress.status === 'done' ? `The months below now reach back to ${from}.` : progress.error ?? 'The rebuild stopped with an error.'}</p>
+      {running && Date.now() - Date.parse(progress.updatedAt) >= 30 * 60_000 &&
+        <p className="history-schedule-note">This step is taking longer than usual. History is still checking for completion and will refresh automatically.</p>}
       <div className={`rebuild-bar ${progress.status}`} role="progressbar" aria-label="Rebuild progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}><span style={{ width: `${Math.max(2, progress.percent)}%` }} /></div>
       <ul className="rebuild-networks">{progress.networks.map(n => <li key={n.network} className={n.step}>
         <strong>{networkNames[n.network] ?? n.network}</strong> {stepText[n.step]}{n.total && n.total > 1 && n.step !== 'done' ? ` ${(n.done ?? 0).toLocaleString('en-US')} of ${n.total.toLocaleString('en-US')}` : ''}

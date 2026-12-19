@@ -17,7 +17,7 @@ import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDi
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
 import { recentTransactions, type RecentTransactions } from './tx-history/recent.js';
-import type { WalletMonthsReport } from '../src/wallet-months.js';
+import { isRebuildActive, type WalletMonthsReport } from '../src/wallet-months.js';
 import { publicUnsupportedProtocols, type UnsupportedProtocolsFile } from '../src/unsupported-protocols.js';
 import type { HistorySummaryStore } from './history-summary-store.js';
 import type { WalletMonthsStore } from './wallet-months-store.js';
@@ -421,7 +421,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       const { wallet } = await history.readWallet(address);
       if (wallet?.address.toLowerCase() !== key) { res.status(409).json({ error: 'Check this wallet in Wallet Overview first.' }); return; }
       const progress = await walletMonths?.progress?.(key);
-      if (progress?.status === 'running' && Date.now() - Date.parse(progress.updatedAt) < 1_800_000) {
+      if (isRebuildActive(progress)) {
         res.status(409).json({ error: 'A rebuild is already running for this wallet.' }); return;
       }
       const rebuild = await startRebuild(key);
