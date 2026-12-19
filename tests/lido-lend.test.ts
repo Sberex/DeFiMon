@@ -43,16 +43,16 @@ beforeEach(()=>{
  mocks.rates.mockResolvedValue({supplyRate:{apr:.05,note:'Morpho supply'},borrowRate:{apr:.1,note:'Morpho borrow'}});
  mocks.prices.mockResolvedValue(new Map([[d.loan.toLowerCase(),2000],[d.collateral.toLowerCase(),2500]]));
 });
-it('counts every collateral bucket once but uses only eligible collateral for health and liquidation',async()=>{
+it('counts every collateral bucket once and uses all deposited collateral for health and liquidation',async()=>{
  const r=await readLidoLend(fixture(),wallet,123n);
  expect(r).toMatchObject({id:'lido-lend',status:'ok',balanceDiscoveryComplete:true});
  expect(r.positions).toHaveLength(1);
  const p=r.positions[0];
- expect(p.assets[1]).toMatchObject({supplied:125,collateralSupplied:100,liquidationThreshold:.784});
+ expect(p.assets[1]).toMatchObject({supplied:125,collateralSupplied:100,liquidationThreshold:.98});
  expect(p.suppliedUsd).toBe(312500);expect(p.debtUsd).toBe(160000);
- expect(p.healthFactor).toBeCloseTo(100*1.25*.98/80);
- expect(p.liquidationQuote?.threshold).toBeCloseTo(80/100/.98);
- expect(p.assets[1].liquidationPriceUsd).toBeCloseTo(80/100/.98*2000);
+ expect(p.healthFactor).toBeCloseTo(125*1.25*.98/80);
+ expect(p.liquidationQuote?.threshold).toBeCloseTo(80/125/.98);
+ expect(p.assets[1].liquidationPriceUsd).toBeCloseTo(80/125/.98*2000);
  expect(protocolMonthlyInterest(r).paidUsd).toBeCloseTo(160000*.1/12);
  expect(positionLinks('lido-lend','Ethereum',p)[0].url).toBe(d.url);
 });
@@ -79,11 +79,11 @@ it('keeps vault balances when loan discovery fails, and keeps loan balances when
  expect(JSON.stringify([r,v])).not.toContain('secret-key');
 });
 it('does not fabricate health or prices during oracle, activation or USD source failures',async()=>{
- for(const options of [{failOracle:true},{failActivation:true}]){
-  const r=await readLidoLend(fixture(options),wallet,123n);
-  expect(r.status).toBe('partial');expect(r.balanceDiscoveryComplete).toBe(true);expect(r.positions[0].healthFactor).toBeNull();expect(r.positions[0].liquidationQuote).toBeUndefined();expect(r.positions[0].suppliedUsd).toBe(312500);
- }
+ const oracle=await readLidoLend(fixture({failOracle:true}),wallet,123n);
+ expect(oracle.status).toBe('partial');expect(oracle.balanceDiscoveryComplete).toBe(true);expect(oracle.positions[0].healthFactor).toBeNull();expect(oracle.positions[0].liquidationQuote).toBeUndefined();expect(oracle.positions[0].suppliedUsd).toBe(312500);
+ // Activation only gates borrow capacity; health still counts every deposited token.
  const activation=await readLidoLend(fixture({failActivation:true}),wallet,123n);
+ expect(activation.status).toBe('partial');expect(activation.positions[0].healthFactor).toBeCloseTo(125*1.25*.98/80);expect(activation.positions[0].assets[1].collateralSupplied).toBeUndefined();
  expect(overviewProtocols([activation])[0].positions).toHaveLength(1);
  mocks.prices.mockResolvedValue(new Map());
  const r=await readLidoLend(fixture(),wallet,123n);
