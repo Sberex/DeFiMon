@@ -1,0 +1,54 @@
+name: Delete merged branches
+# One-click cleanup (Actions → "Delete merged branches" → Run workflow). Deletes every branch whose pull request was
+# merged, so old copies of files kept on those branches disappear from the branch list. Never deletes main, a branch
+# with an open pull request, or a branch that never had a merged pull request (unfinished work).
+# Choose "Only list" to see what would be deleted without deleting anything.
+on:
+  workflow_dispatch:
+    inputs:
+      only_list:
+        description: Only list the branches, delete nothing
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pull-requests: read
+concurrency:
+  group: delete-merged-branches
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Delete branches of merged pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          ONLY_LIST: ${{ inputs.only_list }}
+        run: |
+          set -euo pipefail
+          default=$(gh api "repos/$REPO" --jq .default_branch)
+          deleted=0; kept=0; page=1
+          : > branches.txt
+          while :; do
+            names=$(gh api "repos/$REPO/branches?per_page=100&page=$page" --jq '.[].name')
+            [ -z "$names" ] && break
+            printf '%s\n' "$names" >> branches.txt; page=$((page+1))
+          done
+          echo "## Delete merged branches" >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r branch; do
+            [ -z "$branch" ] || [ "$branch" = "$default" ] && continue
+            enc=$(jq -rn --arg b "$OWNER:$branch" '$b|@uri')
+            prs=$(gh api "repos/$REPO/pulls?state=all&per_page=100&head=$enc" | jq --arg b "$branch" '[.[]|select(.head.ref==$b)]')
+            open=$(jq '[.[]|select(.state=="open")]|length' <<<"$prs")
+            merged=$(jq '[.[]|select(.merged_at!=null)]|length' <<<"$prs")
+            if [ "$open" -gt 0 ] || [ "$merged" -eq 0 ]; then kept=$((kept+1)); echo "- kept \`$branch\` (open or never merged)" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            if [ "$ONLY_LIST" = "true" ]; then echo "- would delete \`$branch\`" >> "$GITHUB_STEP_SUMMARY"; deleted=$((deleted+1)); continue; fi
+            ref=$(jq -rn --arg b "$branch" '$b|@uri')
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$ref" && { deleted=$((deleted+1)); echo "- deleted \`$branch\`" >> "$GITHUB_STEP_SUMMARY"; }
+          done < branches.txt
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ONLY_LIST" = "true" ]; then verb="would be deleted"; else verb="deleted"; fi
+          echo "**$deleted $verb, $kept kept.**" >> "$GITHUB_STEP_SUMMARY"
