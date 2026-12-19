@@ -68,23 +68,28 @@ export function HistoryScheduleControl({ busy, address, schedule, available, onS
   }
   return <section className="protocol history-schedule" aria-label="History rebuild">
     <div className="alert-form">
-      <fieldset disabled={!available || saving !== null}>
-        <legend>History rebuild</legend>
-        <div className="history-extend">
-          <button type="button" disabled={busy || requesting || extending} onClick={rebuildNow}>
-            {requesting ? 'Requesting rebuild…' : 'Rebuild History now'}
-          </button>
-          <small className="history-schedule-note">Refresh this wallet once without changing the daily schedule or adding earlier months.</small>
+      <div className="history-rebuild-header">
+        <div>
+          <h2>History rebuild</h2>
+          <p className="history-schedule-note">Refresh this wallet once. Your daily schedule and history range stay the same.</p>
         </div>
-        <div className="alert-option"><label><input type="checkbox" checked={saving ?? enabled} onChange={e => { void change(e.target.checked); }} />Rebuild this wallet’s history every day from its transactions</label></div>
-      </fieldset>
-      {!available ? <p className="history-schedule-note">Check a wallet address to use this option.</p> : <p className="history-schedule-note">When checked, DeFiMon checks the wallet once a day (about 01:17 GMT), reads every new transaction on the rebuilt networks and rebuilds the history from the 1st of the month three months back, or from the earlier month you added. When you check this wallet on the site, the transactions made since the last daily rebuild are loaded too and listed below; they join the month figures at the next daily rebuild.</p>}
+        <button type="button" className="history-rebuild-now" disabled={!available || saving !== null || busy || requesting || extending} onClick={rebuildNow}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 4v6h-6M3 20v-6h6M21 10a9.25 9.25 0 0 0-16.7-3M3 14a9.25 9.25 0 0 0 16.7 3" />
+          </svg>
+          {requesting ? 'Requesting rebuild…' : 'Rebuild History now'}
+        </button>
+      </div>
+      <div className="alert-option"><label><input type="checkbox" disabled={!available || saving !== null} checked={saving ?? enabled} onChange={e => { void change(e.target.checked); }} />Rebuild this wallet’s history every day from its transactions</label></div>
+      <p className="history-schedule-note">{available
+        ? 'The daily rebuild runs around 01:17 UTC and includes any earlier months you added. New transactions appear below and enter the monthly totals after the next rebuild.'
+        : 'Check a wallet address to use this option.'}</p>
       {available && schedule && enabled && <p className="alert-saved-at">Daily rebuild on since {time(schedule.enabledAt)}.</p>}
       <div className="history-extend">
         <button type="button" className="secondary" disabled={!available || !enabled || requesting || extending || earlier === null} onClick={() => { void extend(); }}>
           {extending ? 'Adding…' : earlier === null ? 'History reaches back 24 months (the limit)' : `Add one more month: ${monthText(earlier)}`}
         </button>
-        <small className="history-schedule-note">{!enabled ? 'Turn on the daily rebuild to add earlier months.' : `History reaches back to ${dayText(start)}. Each added month downloads and analyses that month's transactions; the daily rebuild keeps it.`}</small>
+        <small className="history-schedule-note">{!enabled ? 'Turn on the daily rebuild to add earlier months.' : `History reaches back to ${dayText(start)}.`}</small>
       </div>
       {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
     </div>

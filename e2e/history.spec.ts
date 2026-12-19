@@ -41,6 +41,13 @@ test('History sits under Wallet Overview, shows the rebuilt months, and the dail
   const control = page.getByRole('region', { name: 'History rebuild', exact: true });
   const box = control.getByRole('checkbox', { name: /Rebuild this wallet.s history every day/ });
   await expect(box).toBeEnabled(); await expect(box).not.toBeChecked();
+  const rebuild = control.getByRole('button', { name: 'Rebuild History now' });
+  const gap = async () => {
+    const button = (await rebuild.boundingBox())!;
+    return (await box.boundingBox())!.y - button.y - button.height;
+  };
+  expect(await gap()).toBeGreaterThanOrEqual(32);
+  await control.screenshot({ path: 'test-results/history-rebuild-desktop.png' });
   await box.check();
   await expect(control.getByRole('status')).toContainText('Daily rebuild is on.');
   expect(writes).toEqual([{ enabled: true, intervalHours: 24 }]);
@@ -60,6 +67,8 @@ test('History sits under Wallet Overview, shows the rebuilt months, and the dail
   await expect(add).toBeDisabled();
   expect(writes.at(-1)).toEqual({ enabled: false, intervalHours: 24 });
   await page.setViewportSize({ width: 390, height: 1600 });
+  expect(await gap()).toBeGreaterThanOrEqual(32);
+  await control.screenshot({ path: 'test-results/history-rebuild-mobile.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 test('History shows the live progress of a running rebuild', async ({ page }) => {
