@@ -137,6 +137,27 @@ describe('history schedule API', () => {
     expect(second).toMatchObject({ historyFrom: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 5, 1)).toISOString(), rebuild: 'already-started' });
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
+  it('requests a one-off rebuild with daily scheduling off, retries dispatch failures and limits duplicates', async () => {
+    const address = '0x5929d94eb4c41d91955154465a58a531ad4cf7b8';
+    const rebuild = (key: string = address, query = '') => fetch(`${base}/api/wallet-history/${key}/rebuild${query}`, { method: 'POST' });
+    const saved = current;
+    current = { address, lastCheckedAt: new Date().toISOString(), manualLiquidationPrices: [] };
+    const before = structuredClone(current);
+    const calls = dispatch.mock.calls.length;
+    expect((await rebuild('bad')).status).toBe(400);
+    expect((await rebuild(address, '?all=true')).status).toBe(400);
+    expect((await rebuild(example.address)).status).toBe(409);
+    dispatch.mockResolvedValueOnce(false);
+    expect((await rebuild()).status).toBe(503);
+    const accepted = await rebuild();
+    expect(accepted.status).toBe(202);
+    expect(await accepted.json()).toMatchObject({ rebuild: 'started', requestedAt: expect.any(Number) });
+    expect((await rebuild()).status).toBe(429);
+    expect(dispatch).toHaveBeenCalledTimes(calls + 2);
+    expect(dispatch).toHaveBeenLastCalledWith(address);
+    expect(current).toEqual(before);
+    current = saved;
+  });
   it('rejects intervals below one hour or fractional hours without saving', async () => {
     const count = snapshots.length;
     for (const intervalHours of [0, 0.5, -2]) expect((await post({ enabled: true, intervalHours })).status).toBe(400);

@@ -3,7 +3,7 @@ import { apiUrl } from './api';
 import { networkNames } from './networks';
 import { parseRebuildProgress, type RebuildProgress } from './wallet-months';
 
-/** Fired by "Add one more month" when a rebuild was started, so the tracker starts watching at once. */
+/** Fired by the manual and extra-month controls when a rebuild was started, so the tracker starts watching at once. */
 export const REBUILD_STARTED_EVENT = 'defimon:history-rebuild-started';
 const POLL_MS = 15_000, WAIT_FOR_START_MS = 20 * 60_000, SHOW_FINISHED_MS = 30 * 60_000;
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' GMT';
@@ -14,39 +14,46 @@ const stepText: Record<RebuildProgress['networks'][number]['step'], string> = { 
  * shown while a rebuild runs, while one that was just started is still queued, and for a while after it finished.
  * Polls every 15 seconds only while there is something to watch; reloads the months when the rebuild finishes.
  */
-export function RebuildTracker({ address, enabled, onFinished }: { address: string; enabled: boolean; onFinished: () => void }) {
+export function RebuildTracker({ address, onBusy, onFinished }: { address: string; onBusy: (busy: boolean) => void; onFinished: () => void }) {
   const [progress, setProgress] = useState<RebuildProgress | null>(null);
   const [waitingSince, setWaitingSince] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
   const lastStatus = useRef<string | null>(null);
-  useEffect(() => { setProgress(null); setWaitingSince(null); lastStatus.current = null; }, [address]);
   useEffect(() => {
-    const start = (e: Event) => { if ((e as CustomEvent<string>).detail?.toLowerCase() === address.toLowerCase()) { setWaitingSince(Date.now()); setTick(t => t + 1); } };
+    const start = (e: Event) => {
+      const detail = (e as CustomEvent<{address: string; requestedAt: number}>).detail;
+      if (detail.address.toLowerCase() !== address.toLowerCase()) return;
+      setWaitingSince(detail.requestedAt);
+      setTick(t => t + 1);
+    };
     window.addEventListener(REBUILD_STARTED_EVENT, start);
     return () => window.removeEventListener(REBUILD_STARTED_EVENT, start);
   }, [address]);
   useEffect(() => {
-    if (!enabled) return;
     const controller = new AbortController();
     fetch(apiUrl(`/api/wallet-history/${address}/progress`), { signal: controller.signal, cache: 'no-store' })
       .then(async r => r.ok ? parseRebuildProgress(await r.json()) : null)
       .then(p => {
+        if (controller.signal.aborted || !p || p.address.toLowerCase() !== address.toLowerCase()) return;
+        // Drive can still return the previous job while the requested workflow is queued.
+        if (waitingSince !== null && Date.parse(p.startedAt) < waitingSince) return;
         setProgress(p);
-        if (p && lastStatus.current === 'running' && p.status === 'done') onFinished();
-        if (p) lastStatus.current = p.status;
-        if (p && waitingSince && Date.parse(p.startedAt) >= waitingSince - 120_000) setWaitingSince(null);
+        if (p.status === 'done' && (lastStatus.current === 'running' || waitingSince !== null)) onFinished();
+        lastStatus.current = p.status;
+        setWaitingSince(null);
       })
       .catch(() => { /* keep the last state; the next poll tries again */ });
     return () => controller.abort();
-  }, [address, enabled, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [address, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const running = progress?.status === 'running' && Date.now() - Date.parse(progress.updatedAt) < 30 * 60_000;
   const waiting = waitingSince !== null && Date.now() - waitingSince < WAIT_FOR_START_MS;
+  useEffect(() => { onBusy(running || waiting); }, [running, waiting, onBusy]);
   useEffect(() => {
-    if (!enabled || (!running && !waiting)) return;
+    if (!running && !waiting) return;
     const id = window.setTimeout(() => setTick(t => t + 1), POLL_MS);
     return () => window.clearTimeout(id);
-  }, [enabled, running, waiting, tick]);
-  if (!enabled) return null;
+  }, [running, waiting, tick]);
+  if (waitingSince !== null && !waiting && !running) return <p role="alert" className="notice">No progress update received in 20 minutes. Check History again later.</p>;
   const recent = progress && progress.status !== 'running' && progress.finishedAt && Date.now() - Date.parse(progress.finishedAt) < SHOW_FINISHED_MS;
   if (!running && !waiting && !recent) return null;
   const from = progress ? new Date(progress.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;

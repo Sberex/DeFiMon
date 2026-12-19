@@ -127,3 +127,38 @@ test('a single period controls profit, waterfall, monthly results and network ba
     }
   }
 });
+
+test('manual rebuild works with daily scheduling off and refreshes months only for the new run', async ({ page }) => {
+  let requests = 0, reads = 0, done = false;
+  const old = Date.now() - 60_000;
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...example, walletHistory: { wallet: wallet(false), persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/months', route => { reads++; return route.fulfill({ json: report() }); });
+  await page.route('**/api/wallet-history/*/progress', route => {
+    const now = new Date(done ? Date.now() : old).toISOString();
+    return route.fulfill({ json: { version: 1, address, status: 'done', startedAt: now, updatedAt: now, finishedAt: now, from: report().from, networks: [], percent: 100 } });
+  });
+  await page.route('**/api/wallet-history/*/rebuild', route => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().url().toLowerCase()).toContain(address);
+    return ++requests === 1 ? route.fulfill({ status: 503, json: { error: 'Dispatch unavailable' } })
+      : route.fulfill({ status: 202, json: { rebuild: 'started', requestedAt: Date.now() } });
+  });
+  await page.clock.install();
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  const control = page.getByRole('region', { name: 'History rebuild' });
+  const button = control.getByRole('button', { name: 'Rebuild History now' });
+  await expect(page.getByRole('heading', { name: 'Rebuild finished' })).toBeVisible();
+  await button.click();
+  await expect(control.getByRole('alert')).toHaveText('Dispatch unavailable');
+  const before = reads;
+  await button.click();
+  await expect(page.getByRole('heading', { name: 'Rebuild starting' })).toBeVisible();
+  await expect(button).toBeDisabled();
+  expect(reads).toBe(before);
+  done = true;
+  await page.clock.fastForward(16_000);
+  await expect(page.getByRole('heading', { name: 'Rebuild finished' })).toBeVisible();
+  await expect.poll(() => reads).toBe(before + 1);
+  await expect(control.getByRole('checkbox')).not.toBeChecked();
+  await expect(button).toBeEnabled();
+});

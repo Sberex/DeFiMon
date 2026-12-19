@@ -381,7 +381,46 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   });
   // History → "Add one more month": the rebuild reaches one month further back, and a rebuild of this wallet starts now
   // (GitHub Actions) when the server may start it; otherwise the month is added at the next daily rebuild.
-  const lastExtendDispatch = new Map<string, number>();
+  // Manual and extension requests share the same per-wallet dispatch and cooldown.
+  const lastDispatch = new Map<string, number>();
+  const pending = new Map<string, Promise<boolean>>();
+  async function startRebuild(key: string) {
+    const now = Date.now();
+    for (const [wallet, at] of lastDispatch) if (now - at >= 600_000) lastDispatch.delete(wallet);
+    if (lastDispatch.has(key)) return 'already-started';
+    const existing = pending.get(key);
+    if (existing) return await existing ? 'already-started' : 'next-daily';
+    const request = dispatchRebuild(key).catch(() => false);
+    pending.set(key, request);
+    try {
+      if (!await request) return 'next-daily';
+      lastDispatch.set(key, now);
+      progressCache.delete(key);
+      return 'started';
+    } finally { pending.delete(key); }
+  }
+  app.post('/api/wallet-history/:address/rebuild', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Check a valid wallet address first.' }); return; }
+    if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
+    const address = getAddress(req.params.address), key = address.toLowerCase();
+    try {
+      const { wallet } = await history.readWallet(address);
+      if (wallet?.address.toLowerCase() !== key) { res.status(409).json({ error: 'Check this wallet in Wallet Overview first.' }); return; }
+      const progress = await walletMonths?.progress?.(key);
+      if (progress?.status === 'running' && Date.now() - Date.parse(progress.updatedAt) < 1_800_000) {
+        res.status(409).json({ error: 'A rebuild is already running for this wallet.' }); return;
+      }
+      const rebuild = await startRebuild(key);
+      if (rebuild === 'already-started') {
+        const seconds = Math.max(1, Math.ceil(((lastDispatch.get(key) ?? Date.now()) + 600_000 - Date.now()) / 1000));
+        res.setHeader('Retry-After', String(seconds));
+        res.status(429).json({ error: `A rebuild was requested recently. Try again in ${Math.ceil(seconds / 60)} min.` }); return;
+      }
+      if (rebuild === 'next-daily') { res.status(503).json({ error: 'GitHub could not start the rebuild. Check the server’s Actions write permission and try again.' }); return; }
+      res.status(202).json({ rebuild, requestedAt: lastDispatch.get(key) });
+    } catch { res.status(503).json({ error: 'Could not check this wallet’s rebuild status. Try again.' }); }
+  });
   app.post('/api/wallet-history/:address/extend-history', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Check a valid wallet address first.' }); return; }
@@ -395,11 +434,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       const next = oneMonthEarlier(start, now);
       if (next === null) { res.status(409).json({ error: 'History already reaches back the furthest it can (24 months).' }); return; }
       const saved = await history.extendHistory(address, new Date(next).toISOString());
-      // One rebuild start per wallet per 10 minutes; later clicks are queued for the same run.
-      let rebuild: 'started' | 'next-daily' | 'already-started' = 'next-daily';
-      if (now - (lastExtendDispatch.get(key) ?? 0) < 600_000) rebuild = 'already-started';
-      else if (await dispatchRebuild(key)) { rebuild = 'started'; lastExtendDispatch.set(key, now); }
-      res.json({ ...saved, historyFrom: new Date(next).toISOString(), rebuild });
+      const rebuild = await startRebuild(key);
+      res.json({ ...saved, historyFrom: new Date(next).toISOString(), rebuild, requestedAt: lastDispatch.get(key) });
     } catch { res.status(503).json({ error: 'The extra month could not be saved. Try again.' }); }
   });
   app.get('/api/portfolio/:address', async (req, res) => {

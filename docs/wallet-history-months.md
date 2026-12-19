@@ -16,7 +16,11 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
 
 ## Which wallets, how far back
 
-- Only wallets with **Rebuild this wallet's history every day** checked at the top of History
+- **Rebuild History now** sends `POST /api/wallet-history/:address/rebuild` for one previously checked wallet.
+  It leaves the daily preference and history start unchanged. The server needs GitHub Actions write access
+  through the same token as **Add one more month**. Both buttons share a ten-minute cooldown per wallet on each server.
+  A successful request means GitHub accepted the job. History reloads the months when the job reports completion.
+- Daily runs include only wallets with **Rebuild this wallet's history every day** checked at the top of History
   (`historySchedule.enabled` in `wallet-history.json`; owner decisions 16 and 17 Dec 2026).
 - From the **1st of the month three months back** (on 16 Dec: from 1 Sep) to the time of the daily run's wallet check.
 - **Add one more month** (button at the top of History, only with the daily rebuild on) reaches one month further back
@@ -147,8 +151,8 @@ counts, the history start date, and an overall percent (each network an equal sh
 30%, decoding 20% of it; prices, rebuild and saving the rest; 100% only when saved). `GET
 /api/wallet-history/:address/progress` serves it (kept 10 s; 404 before the first tracked run); once a rebuild has
 finished after the cached report was read, the cached report and ledger are dropped. History shows the **Rebuild
-starting / in progress / finished / failed** panel for wallets with the daily rebuild on while a rebuild runs, while one
-started with Add one more month waits for a GitHub runner (up to 20 minutes), and for 30 minutes after it ended; it
+starting / in progress / finished / failed** panel while a rebuild runs, while a manual request
+waits for a GitHub runner (up to 20 minutes), and for 30 minutes after it ended; it
 checks every 15 seconds only while there is something to watch and reloads the months when the rebuild finishes.
 
 ## Alchemy
