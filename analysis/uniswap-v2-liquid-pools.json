@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-18T09:33:49.218Z",
+ "updatedAt": "2026-12-19T09:11:28.952Z",
  "minimumLiquidityUsd": 1000,
  "networks": {
   "avalanche": {
@@ -99,9 +99,9 @@
   },
   "bsc": {
    "factory": "0x8909dc15e40173ff4699343b6eb8132c65e18ec6",
-   "block": "140041946",
-   "totalPairs": 9838,
-   "pricedPairs": 8661,
+   "block": "140230851",
+   "totalPairs": 9859,
+   "pricedPairs": 8677,
    "pairs": [
     "0x42f8d5b05a9A113342C1e00C8974e57DC6125A3C",
     "0x3f9045E9826051F4C039fd2b78815307A7Bc38B7",
@@ -154,15 +154,15 @@
     "0x56b6CfA1775D525d9d18ac4bbcC5caeC300eD767",
     "0x93b3677C4f7aE10fd8E6FAB12711f6f97664a19F",
     "0x0543167F6DAc50d2Ef254D0723C6853Bb60cFD89",
-    "0x0Ac7Fc652E3698A019475De8f9D01BE280b1bc7e",
-    "0x0A860bc5cc11cD79bcC98827305f863Aa724E738"
+    "0xBA4F0968b1C84FB00F1B025E27AbF83158A1DF2c",
+    "0x056FB71135F588A26331A1cfB21029bcD1C53d4f"
    ]
   },
   "monad": {
    "factory": "0x182a927119d56008d921126764bf884221b10f59",
-   "block": "131834420",
-   "totalPairs": 35142,
-   "pricedPairs": 35063,
+   "block": "132116373",
+   "totalPairs": 35680,
+   "pricedPairs": 35601,
    "pairs": [
     "0x117bcf7F67A92BC24C75B71c92E7EAf713d8783A",
     "0x86dBF00485871C901C5129bD525348Db96c2eB2d",
@@ -173,7 +173,7 @@
   },
   "arc": {
    "factory": "0x89e5db8b5aa49aa85ac63f691524311aeb649eba",
-   "block": "36986653",
+   "block": "37156735",
    "totalPairs": 893,
    "pricedPairs": 737,
    "pairs": [
