@@ -80,144 +80,157 @@ export async function readRysk(
     const rows = await Promise.allSettled(ids.map((id) => vault(client, c.Controller, owner, id, blockNumber)));
     signal.throwIfAborted();
     const historyLimit = config.rysk.receiptVaults;
-    await Promise.allSettled(
-      rows
-        .map(async (row, i): Promise<RyskPosition> => {
-          if (row.status === 'rejected') throw Error();
-          const [v, kind, updated] = row.value,
-            id = ids[i];
-          const cleared = !v.shorts.length && !v.collateral.length && !v.quantities.length && !v.balances.length;
-          if (
-            kind !== 2n ||
-            v.longs.length ||
-            v.longAmounts.length ||
-            (!cleared && [v.shorts, v.quantities, v.balances, v.collateral].some((a) => a.length !== 1))
-          )
-            throw Error();
-          const open =
-            i < historyLimit ? await receipts.opening(id, Number(updated)).catch(() => undefined) : undefined;
-          signal.throwIfAborted();
-          const series = v.shorts[0] ?? open?.series;
-          if (!series || series === zeroAddress) throw Error();
-          const [details, decimals] = await Promise.all([
-            client.readContract({ address: series, abi, functionName: 'getOtokenDetails', blockNumber }),
-            client.readContract({ address: series, abi, functionName: 'decimals', blockNumber }),
-          ]);
-          const [asset, base, quote, k, end, put, physical] = details;
-          if (
-            !physical ||
-            decimals !== 8 ||
-            !k ||
-            !end ||
-            (!cleared && (asset !== v.collateral[0] || !v.quantities[0] || !v.balances[0]))
-          )
-            throw Error();
-          const [canonical, collateral, underlying, strikeAsset] = await Promise.all([
-            client.readContract({
-              address: c.OtokenFactory,
-              abi,
-              functionName: 'getOtoken',
-              args: [base, quote, asset, k, end, put, true],
-              blockNumber,
-            }),
-            token(asset),
-            token(base),
-            token(quote),
-          ]);
-          if (canonical !== series) throw Error();
-          const expiry = Number(end),
-            qty = v.quantities[0] ?? 0n,
-            locked = v.balances[0] ?? 0n;
-          const p: RyskPosition = {
-            id: [network, owner.toLowerCase(), id, series.toLowerCase()].join(':'),
-            owner,
-            vault: String(id),
-            series,
-            put,
-            expiry,
-            underlying,
-            collateral,
-            strikeAsset,
-            strike: Number(formatUnits(k, 8)),
-            strikeRaw: String(k),
-            quantity: Number(formatUnits(qty, decimals)),
-            quantityRaw: String(qty),
-            locked: Number(formatUnits(locked, collateral.decimals)),
-            lockedRaw: String(locked),
-            state: cleared ? 'unknown' : now >= expiry ? 'pending' : 'active',
-            strikeUsd: null,
-            finalUsd: null,
-            intrinsicUsd: null,
-            grossUsd: null,
-            liabilityUsd: null,
-            netUsd: null,
-            proceeds: [],
-          };
-          if (open?.series === series && open.amount >= qty && open.deposit.asset === asset) {
-            p.originalRaw = String(open.amount);
-            p.opened = Number(updated);
-            if (open.payment?.address.toLowerCase() === quote.toLowerCase()) {
-              const amount = open.payment.args.value;
-              p.premium = {
-                token: strikeAsset,
-                raw: String(amount),
-                amount: Number(formatUnits(amount, strikeAsset.decimals)),
-                tx: open.tx,
-                block: open.block,
-              };
-              const at = p.opened;
-              const prices = await entryPrices(asset, quote, at, BigInt(open.block)).catch(() => undefined);
-              if (prices?.usd && prices.capital) {
-                const { usd, capital } = prices;
-                const capitalUsd = Number(formatUnits(open.deposit.amount, collateral.decimals)) * capital,
-                  netUsd = p.premium.amount * usd;
-                const rates = premiumReturn([{ netUsd, capitalUsd, seconds: expiry - at }]);
-                if (rates)
-                  Object.assign(p, {
-                    entryBlock: prices.block,
-                    capitalUsd,
-                    premiumUsd: netUsd,
-                    premiumApr: rates.apr,
-                    premiumYield: rates.yield,
-                  });
+    // A live vault already identifies its series. Only cleared vaults need a
+    // historical receipt before their series can be verified.
+    const history: Promise<void>[] = [];
+    async function discover(row: (typeof rows)[number], i: number) {
+      try {
+        if (row.status === 'rejected') throw Error();
+        const [v, kind, updated] = row.value,
+          id = ids[i];
+        const cleared = !v.shorts.length && !v.collateral.length && !v.quantities.length && !v.balances.length;
+        if (
+          kind !== 2n ||
+          v.longs.length ||
+          v.longAmounts.length ||
+          (!cleared && [v.shorts, v.quantities, v.balances, v.collateral].some((a) => a.length !== 1))
+        )
+          throw Error();
+        const lookup = () =>
+          i < historyLimit ? receipts.opening(id, Number(updated)).catch(() => undefined) : undefined;
+        const opening = cleared ? await lookup() : undefined;
+        signal.throwIfAborted();
+        const series = v.shorts[0] ?? opening?.series;
+        if (!series || series === zeroAddress) throw Error();
+        const [details, decimals] = await Promise.all([
+          client.readContract({ address: series, abi, functionName: 'getOtokenDetails', blockNumber }),
+          client.readContract({ address: series, abi, functionName: 'decimals', blockNumber }),
+        ]);
+        const [asset, base, quote, k, end, put, physical] = details;
+        if (
+          !physical ||
+          decimals !== 8 ||
+          !k ||
+          !end ||
+          (!cleared && (asset !== v.collateral[0] || !v.quantities[0] || !v.balances[0]))
+        )
+          throw Error();
+        const [canonical, collateral, underlying, strikeAsset] = await Promise.all([
+          client.readContract({
+            address: c.OtokenFactory,
+            abi,
+            functionName: 'getOtoken',
+            args: [base, quote, asset, k, end, put, true],
+            blockNumber,
+          }),
+          token(asset),
+          token(base),
+          token(quote),
+        ]);
+        if (canonical !== series) throw Error();
+        const expiry = Number(end),
+          qty = v.quantities[0] ?? 0n,
+          locked = v.balances[0] ?? 0n;
+        const p: RyskPosition = {
+          id: [network, owner.toLowerCase(), id, series.toLowerCase()].join(':'),
+          owner,
+          vault: String(id),
+          series,
+          put,
+          expiry,
+          underlying,
+          collateral,
+          strikeAsset,
+          strike: Number(formatUnits(k, 8)),
+          strikeRaw: String(k),
+          quantity: Number(formatUnits(qty, decimals)),
+          quantityRaw: String(qty),
+          locked: Number(formatUnits(locked, collateral.decimals)),
+          lockedRaw: String(locked),
+          state: cleared ? 'unknown' : now >= expiry ? 'pending' : 'active',
+          strikeUsd: null,
+          finalUsd: null,
+          intrinsicUsd: null,
+          grossUsd: null,
+          liabilityUsd: null,
+          netUsd: null,
+          proceeds: [],
+        };
+        signal.throwIfAborted();
+        result.positions.push(p);
+        history.push(
+          (async () => {
+            const open = cleared ? opening : await lookup();
+            signal.throwIfAborted();
+            if (open?.series === series && open.amount >= qty && open.deposit.asset === asset) {
+              p.originalRaw = String(open.amount);
+              p.opened = Number(updated);
+              if (open.payment?.address.toLowerCase() === quote.toLowerCase()) {
+                const amount = open.payment.args.value;
+                p.premium = {
+                  token: strikeAsset,
+                  raw: String(amount),
+                  amount: Number(formatUnits(amount, strikeAsset.decimals)),
+                  tx: open.tx,
+                  block: open.block,
+                };
+                const at = p.opened;
+                const prices = await entryPrices(asset, quote, at, BigInt(open.block)).catch(() => undefined);
+                if (prices?.usd && prices.capital) {
+                  const { usd, capital } = prices;
+                  const capitalUsd = Number(formatUnits(open.deposit.amount, collateral.decimals)) * capital,
+                    netUsd = p.premium.amount * usd;
+                  const rates = premiumReturn([{ netUsd, capitalUsd, seconds: expiry - at }]);
+                  if (rates)
+                    Object.assign(p, {
+                      entryBlock: prices.block,
+                      capitalUsd,
+                      premiumUsd: netUsd,
+                      premiumApr: rates.apr,
+                      premiumYield: rates.yield,
+                    });
+                }
               }
             }
-          }
-          if (!p.premium) warn('Some opening receipts or premiums could not be verified.');
-          if (now >= expiry) {
-            const fixing = await client
-              .readContract({
-                address: c.Oracle,
-                abi,
-                functionName: 'getExpiryPrice',
-                args: [base, end],
-                blockNumber,
-              })
-              .catch(() => null);
-            if (!fixing) warn('Expiry oracle unavailable.');
-            else if (fixing[1] && fixing[0] > 0n) p.finalUsd = Number(formatUnits(fixing[0], 8));
-            if (cleared) {
-              const evidence = await receipts.settlement(p).catch(() => undefined);
-              if (evidence)
-                Object.assign(p, evidence, { state: 'settled', netUsd: 0, grossUsd: 0, liabilityUsd: 0 });
+            if (!p.premium) warn('Some opening receipts or premiums could not be verified.');
+            if (now >= expiry) {
+              const fixing = await client
+                .readContract({
+                  address: c.Oracle,
+                  abi,
+                  functionName: 'getExpiryPrice',
+                  args: [base, end],
+                  blockNumber,
+                })
+                .catch(() => null);
+              if (!fixing) warn('Expiry oracle unavailable.');
+              else if (fixing[1] && fixing[0] > 0n) p.finalUsd = Number(formatUnits(fixing[0], 8));
+              if (cleared) {
+                const evidence = await receipts.settlement(p).catch(() => undefined);
+                if (evidence)
+                  Object.assign(p, evidence, { state: 'settled', netUsd: 0, grossUsd: 0, liabilityUsd: 0 });
+              }
             }
-          }
-          if (p.state === 'unknown')
-            warn('Cleared vaults without verified settlement receipts remain unresolved.');
-          return p;
-        })
-        .map(async (task, i) => {
-          try {
-            result.positions.push(await task);
-          } catch {
-            result.unknownVaults.push(String(ids[i]));
-          }
-        }),
+            if (p.state === 'unknown')
+              warn('Cleared vaults without verified settlement receipts remain unresolved.');
+          })().catch(() => warn('Rysk payment history is incomplete.')),
+        );
+      } catch {
+        result.unknownVaults.push(String(ids[i]));
+      }
+    }
+    const closed: number[] = [];
+    await Promise.all(
+      rows.map((row, i) => {
+        if (row.status === 'fulfilled' && !row.value[0].shorts.length) {
+          closed.push(i);
+          return;
+        }
+        return discover(row, i);
+      }),
     );
     signal.throwIfAborted();
-    result.positions.sort((a, b) => a.expiry - b.expiry || a.id.localeCompare(b.id));
-    if (result.unknownVaults.length)
-      warn('Some vaults could not be verified. Complex or older positions may be missing.');
+    const closedReads = closed.map((i) => discover(rows[i], i));
     const live = result.positions.filter((p) => p.state === 'active' || p.state === 'pending');
     if (live.length) {
       const assets = [...new Set(live.flatMap((p) => [p.underlying, p.collateral, p.strikeAsset]))];
@@ -241,13 +254,22 @@ export async function readRysk(
       }
       warn('No verified option marks. Gross collateral is shown separately and excluded from net value.');
     }
+    await Promise.all(closedReads);
+    await Promise.all(history);
+    result.positions.sort((a, b) => a.expiry - b.expiry || a.id.localeCompare(b.id));
+    if (result.unknownVaults.length)
+      warn('Some vaults could not be verified. Complex or older positions may be missing.');
     return result;
   }
   const timeout = new Promise<RyskResult>((resolve) =>
     signal.addEventListener(
       'abort',
       () => {
-        warn('Rysk check timed out. Coverage is incomplete.');
+        warn(
+          result.positions.length
+            ? 'Rysk check timed out. Verified positions are shown. Some prices, payments or vaults may be missing.'
+            : 'Rysk check timed out. Holdings are unknown.',
+        );
         resolve(structuredClone(result));
       },
       { once: true },

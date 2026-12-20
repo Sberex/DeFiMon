@@ -1,4 +1,5 @@
-import { expect, it, describe } from 'vitest';
+import { expect, it, describe, vi } from 'vitest';
+import * as walletPrices from '../server/wallet-prices';
 import { getAddress } from 'viem';
 import { ryskFixture as r } from '../e2e/fixtures/rysk';
 import { ryskTotals } from '../src/rysk';
@@ -42,7 +43,7 @@ describe('Rysk direct options', () => {
     expect(ryskTotals([r])).toMatchObject({ valueUsd: 0, missing: 1, partial: true });
     expect(ryskTotals([{ ...r, positions: [{ ...p, state: 'settled', netUsd: 0 }] }]).open).toBe(0);
   });
-  it('only declares empty after verified deployment and native counter', async () => {
+  function verifiedClient() {
     const d = deployments.ethereum,
       c = d.contracts;
     const client = {
@@ -70,7 +71,83 @@ describe('Rysk direct options', () => {
         );
       },
     } as unknown as ChainClient;
-    const read = () => readRysk(client, getAddress(p.owner), BigInt(d.block), 'ethereum');
+    return client;
+  }
+  it('keeps the verified WBTC put and its valuation when opening logs stall', async () => {
+    const client = verifiedClient();
+    const owner = getAddress('0x5929d94eb4c41d91955154465a58a531ad4cf7b8');
+    const series = getAddress('0x618688881265705f3a46ad7fed08e7b61d0d1626');
+    const collateral = getAddress('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
+    const underlying = getAddress('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599');
+    const logs = vi.fn(() => new Promise<never>(() => {}));
+    const slow = {
+      ...client,
+      getBlock: async () => ({ timestamp: 1797789023n }),
+      getLogs: logs,
+      readContract: async (call: Parameters<ChainClient['readContract']>[0]) => {
+        switch (call.functionName) {
+          case 'getAccountVaultCounter':
+            return 1n;
+          case 'getVaultWithDetails':
+            return [
+              {
+                shorts: [series],
+                collateral: [collateral],
+                quantities: [5000000n],
+                balances: [2000000000n],
+                longs: [],
+                longAmounts: [],
+              },
+              2n,
+              1797749615n,
+            ];
+          case 'getOtokenDetails':
+            return [collateral, underlying, collateral, 4000000000000n, 1798185600n, true, true];
+          case 'getOtoken':
+            return series;
+          case 'decimals':
+            return call.address === collateral ? 6 : 8;
+          case 'symbol':
+            return call.address === collateral ? 'USDC' : 'WBTC';
+          default:
+            return client.readContract(call);
+        }
+      },
+    } as unknown as ChainClient;
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(walletPrices, 'walletPrices').mockResolvedValue(
+        new Map([
+          [collateral.toLowerCase(), 0.99987],
+          [underlying.toLowerCase(), 46808.6],
+        ]),
+      );
+      const pending = readRysk(slow, owner, 26673194n, 'ethereum');
+      await vi.runAllTimersAsync();
+      const result = await pending;
+      expect(logs).toHaveBeenCalled();
+      expect(result.status).toBe('partial');
+      expect(result.positions).toHaveLength(1);
+      expect(result.positions[0]).toMatchObject({
+        series,
+        owner,
+        put: true,
+        locked: 2000,
+        quantity: 0.05,
+        strike: 40000,
+        grossUsd: 1999.74,
+        netUsd: null,
+      });
+      expect(result.positions[0].premium).toBeUndefined();
+      expect(result.warnings.join(' ')).toContain('Verified positions');
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+  it('only declares empty after verified deployment and native counter', async () => {
+    const client = verifiedClient();
+    const read = () => readRysk(client, getAddress(p.owner), BigInt(deployments.ethereum.block), 'ethereum');
     expect((await read()).status).toBe('ok');
     client.getChainId = async () => 999;
     expect((await read()).status).toBe('error');

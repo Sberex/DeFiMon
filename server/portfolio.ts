@@ -176,14 +176,16 @@ export async function getPortfolio(
         failure,
       ),
   };
-  const [protocolResults, initialPendle, rysk, uniswap] = await Promise.all([
+  const [protocolResults, initialPendle, uniswap] = await Promise.all([
     Promise.all(deployment.protocolIds.filter(id => !only || only.includes(id)).map((id) => readers[id]())),
     only || !hasNativePendle(network)
       ? Promise.resolve(null)
       : readPendle(client, address, blockNumber, network),
-    only || !supportsRysk(network) ? null : readRysk(client, address, blockNumber, network),
     only ? Promise.resolve([] as UniswapResult[]) : readUniswap(client, address, blockNumber, network).catch(() => unavailableUniswap(network)),
   ]);
+  // Start the bounded options read after the bulk RPC fan-out drains. Overlap it
+  // with rate enrichment and wallet processing at the same pinned block.
+  const optionsRead = !only && supportsRysk(network) ? readRysk(client, address, blockNumber, network) : null;
   const protocolTokens = protocolResults.flatMap(p => p.positions.flatMap(p => p.assets.filter(a => a.supplied > 0 || a.borrowed > 0).map(a => a.address)));
   let discovered = false;
   if(network !== 'arc' && !only) try { discovered = await discoverPendleAssets(client,network,blockNumber,protocolTokens); } catch { /* Registry persistence does not discard wallet balances. */ }
@@ -236,6 +238,7 @@ export async function getPortfolio(
   let identify = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
   if(network !== 'arc')try{const file=await pendleRegistry.read();identify=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
   const walletResult = await applyWalletInterest(await applyWalletUsdPrices(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,{ client, blockNumber }),network,protocols);
+  const rysk = await optionsRead;
   return {
     uniswap,
     ...(rysk ? {rysk:[rysk]} : {}),
