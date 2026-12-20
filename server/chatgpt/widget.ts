@@ -10,7 +10,7 @@ h1{font-size:clamp(23px,6vw,34px);margin:4px 0;overflow-wrap:anywhere}
 section{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 4px}
 b{display:block;overflow-wrap:anywhere}summary{font-weight:600;cursor:pointer;padding:12px 4px}
 article{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:10px 4px;overflow-wrap:anywhere}
-strong{white-space:nowrap}time{display:block;margin:10px 4px}
+.risk{text-align:right;flex:0 0 42%}.risk strong{display:block}time{display:block;margin:10px 4px}
 </style></head><body>
 <header><small id="owner">SBEREX / DeFiMon</small><h1 id="net">Checking portfolio…</h1><span id="coverage"></span></header>
 <section id="metrics"></section><details open><summary id="title">Lending positions</summary><div id="rows"></div></details>
@@ -42,7 +42,11 @@ function render(d){
     const cell=add(row,'div','');
     add(cell,'b',p.market);
     add(cell,'small',p.protocol+' · '+p.network);
-    add(row,'strong','HF '+(Number.isFinite(p.healthFactor)?p.healthFactor.toFixed(2):'—'));
+    const status=add(row,'div','');
+    status.className='risk';
+    add(status,'strong',p.riskLabel);
+    add(status,'small','HF '+(Number.isFinite(p.healthFactor)?p.healthFactor.toFixed(4):'—'));
+    if(p.riskBands==='pegged') add(status,'small',' · '+(p.pegFamily||'')+' pegged');
   }
   el('stamp').textContent='As of '+d.asOf+' · '+d.excludedBadDebtCount+' bad debt positions excluded';
 }
@@ -56,6 +60,6 @@ window.addEventListener('message',event=>{
     else render(m.params?.structuredContent);
   }
 });
-send({id:1,method:'ui/initialize',params:{appInfo:{name:'DeFiMon',version:'0.1.0'},appCapabilities:{},protocolVersion:'2026-01-26'}});
+send({id:1,method:'ui/initialize',params:{appInfo:{name:'DeFiMon',version:'0.2.0'},appCapabilities:{},protocolVersion:'2026-01-26'}});
 render(window.openai?.toolOutput);
 </script></body></html>`;

@@ -5,10 +5,49 @@ import { once } from 'node:events';
 import { createApp } from '../server/app.js';
 import { emptyCookbook } from '../src/cookbook.js';
 import { networkNames, networkOrder } from '../src/networks.js';
-import type { NetworkId, Portfolio, MerklRewards } from '../src/types.js';
+import { applyPeggedRisk, riskLevel } from '../server/risk.js';
+import { overview } from '../server/chatgpt/plugin.js';
+import type { NetworkId, Portfolio, Position, MerklRewards } from '../src/types.js';
 
 const address = '0x5929D94eb4C41D91955154465a58a531Ad4CF7b8';
 const updatedAt = '2026-01-01T00:00:00Z';
+
+function pair(healthFactor: number, mixed = false): Position {
+  const base = { priceUsd: 1, liquidationThreshold: null, liquidationPriceUsd: null };
+  return {
+    id:'test', label: mixed ? 'WETH / USDC' : 'sUSDe / USDC', suppliedUsd:120, debtUsd:80,
+    healthFactor, risk:riskLevel(80, healthFactor), notes:[],
+    assets: [
+      { ...base, supplied:120, borrowed:0, collateral:true, symbol:mixed ? 'WETH' : 'sUSDe',
+        address:mixed ? '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2' : '0x9d39a5de30e57443bff2a8307a4256c8797a3497' },
+      { ...base, supplied:0, borrowed:80, collateral:false, symbol:'USDC', address:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' },
+    ],
+  };
+}
+
+test('MCP preserves the dashboard classification at full precision across both risk bands', () => {
+  function check(position: Position) {
+    return overview({ address, updatedAt, chain:'Ethereum', blockNumber:'1',
+      protocols:[{id:'morpho',name:'Morpho',coverage:'',status:'ok',positions:[applyPeggedRisk(position,'ethereum')]}]
+    }, {address,updatedAt,status:'ok',networks:[]}).positions[0];
+  }
+  expect(check(pair(1.05))).toMatchObject({
+    riskLabel:'Lower risk',risk:'lower',pegFamily:'USD',riskBands:'pegged',
+    riskThresholds:{liquidatableAtOrBelow:1, highBelow:1.01, watchBelow:1.03},
+    suppliedAssets:[{symbol:'sUSDe',collateral:true}],borrowedAssets:[{symbol:'USDC'}],
+  });
+  expect(check(pair(1.05,true))).toMatchObject({
+    riskLabel:'High risk',pegFamily:null,riskBands:'standard',riskThresholds:{highBelow:1.1, watchBelow:1.3},
+  });
+  expect([1,1.00999,1.01,1.02999,1.03].map(hf=>check(pair(hf)).risk))
+    .toEqual(['liquidatable','high','watch','watch','lower']);
+  expect([1.09999,1.1,1.29999,1.3].map(hf=>check(pair(hf,true)).risk))
+    .toEqual(['high','watch','watch','lower']);
+  expect(check({...pair(1.05),healthFactor:null,risk:'unknown'})).toMatchObject({
+    riskLabel:'Risk unavailable',riskBands:null,riskThresholds:null,pegFamily:null,
+  });
+});
+
 test('public plugin uses the overview readers without recording the lookup', async () => {
   const write = vi.fn();
   const load = vi.fn(async (_owner: string, network: NetworkId): Promise<Portfolio> => {
@@ -21,7 +60,11 @@ test('public plugin uses the overview readers without recording the lookup', asy
   });
   const rewards = vi.fn(async ():Promise<MerklRewards> => ({address, updatedAt, status:'ok',aprStatus:'ok',
     networks:[{chain:'Ethereum',status:'ok',unclaimedUsd:2,pendingUsd:1,rewards:[]}]}));
-  const cookbook = { read:async()=>({data:emptyCookbook(),persistence:{mode:'local' as const,synced:true}}),record:write };
+  const data = emptyCookbook();
+  data.wallets.push({address, scopes:[{chain:'Ethereum',protocolId:'morpho',protocolName:'Morpho',
+    checkedAt:updatedAt,blockNumber:'1',complete:true,positions:[{position:pair(1.05),apr:0.4,netValueUsd:40,
+      monthlyNplUsd:1,verification:'verified',snapshotAt:updatedAt}]}]});
+  const cookbook = { read:async()=>({data,persistence:{mode:'local' as const,synced:true}}),record:write };
   vi.stubEnv('DEFIMON_MCP_ENABLED','true');
   const http = createApp(load,rewards,undefined,cookbook,{record:write},undefined,undefined,async () => ({
     schemaVersion:1, asOfSec:1767225600, publicationStatus:'current', methodologyVersion:'test',
@@ -38,7 +81,7 @@ test('public plugin uses the overview readers without recording the lookup', asy
     expect((await fetch(url)).status).toBe(405);
     await client.connect(new StreamableHTTPClientTransport(url));
     expect((await client.listTools()).tools.map(t=>t.name).sort()).toEqual(['get_cookbook','get_portfolio','get_rewards','get_safety_score']);
-    const widget = await client.readResource({uri:'ui://defimon/portfolio-v1.html'});
+    const widget = await client.readResource({uri:'ui://defimon/portfolio-v2.html'});
     expect(widget.contents[0].mimeType).toContain('mcp-app');
     const call = (name:string,args:Record<string,unknown>)=>client.callTool({name,arguments:args});
     expect((await call('get_portfolio',{address:'invalid'})).isError).toBe(true);
@@ -49,7 +92,10 @@ test('public plugin uses the overview readers without recording the lookup', asy
     expect(JSON.stringify(result)).not.toContain('private');
     expect(load).toHaveBeenCalledTimes(networkOrder.length);
     expect((await call('get_rewards',{address})).structuredContent).toMatchObject({pendingUsd:1,unclaimedUsd:2});
-    expect((await call('get_cookbook',{})).structuredContent).toMatchObject({matches:0});
+    expect((await call('get_cookbook',{})).structuredContent).toMatchObject({
+      matches:1,positions:[{riskLabel:'Lower risk',pegFamily:'USD',riskBands:'pegged'}],
+    });
+    expect(client.getInstructions()).toContain('riskLabel');
     const contract='0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
     expect((await call('get_safety_score',{network:'ethereum',contract})).structuredContent)
       .toMatchObject({supported:true,grade:'A+',score:91});

@@ -9,7 +9,7 @@ import { Alerts } from './Alerts';
 import { savedManualPrices, parseManualPriceInput, mergeWalletHistory, type WalletHistoryResponse } from './wallet-history';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { InterestRate, IntrinsicRate, MerklAprQuote, MerklRewards, ChainName, NetworkId, Portfolio, Position, ProtocolResult, Risk, WalletBalances } from './types';
+import type { InterestRate, IntrinsicRate, MerklAprQuote, MerklRewards, ChainName, NetworkId, Portfolio, Position, ProtocolResult, WalletBalances } from './types';
 import { assetMonthlyInterest, positionMonthlyInterest, protocolMonthlyInterest, supplyApr, borrowApr, annualizedNplApr } from './monthly-interest';
 import { networkNames, networkOrder, combinedNetworkName, portfolioNetwork, networkExplorers } from './networks';
 import { orderOverviewMarkets } from './overview-order';
@@ -34,7 +34,7 @@ import { ExposureBreakdown } from './components/institutional/ExposureBreakdown'
 import { RiskWatch } from './components/institutional/RiskWatch';
 import { PositionsTable } from './components/institutional/PositionsTable';
 import { DataQuality } from './components/institutional/DataQuality';
-import { positionRows, healthFactorText } from './components/institutional/position-rows';
+import { positionRows, healthFactorText, riskNames } from './components/institutional/position-rows';
 import { interestBearingToken, walletTableToken, walletTableWallets, walletTokenInterest, walletCategoryInterest } from './wallet-interest';
 import { positionLinks } from './position-links';
 import { apiUrl, liveApiMissing, liveApiMessage } from './api';
@@ -53,7 +53,6 @@ const MarketDiscovery = React.lazy(() => import('./MarketDiscovery').then(module
 const Cookbook = React.lazy(() => import('./Cookbook').then(module => ({ default: module.Cookbook })));
 const money = (value: number | null) => value === null ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value);
 const quantity = (value: number) => new Intl.NumberFormat('en-US', { maximumSignificantDigits: 6 }).format(value);
-const riskNames: Record<Risk, string> = { 'no-debt': 'No borrowing', lower: 'Lower risk', watch: 'Watch closely', high: 'High risk', liquidatable: 'Liquidation threshold reached', unknown: 'Risk unavailable' };
 const names = [['aave-v3', 'Aave v3'], ['aave-v4', 'Aave v4'], ['morpho', 'Morpho'], ['compound', 'Compound'], ['fluid', 'Fluid'], ['euler', 'Euler'], ['spark', 'Spark'], ['lido-lend', 'Lido Lend'], ['sky', 'Sky'], ['ethena', 'Ethena'], ['re-protocol', 'Re Protocol'], ['axis', 'Axis'], ['3jane', '3Jane'], ['lista', 'Lista DAO'], ['curve-llamalend', 'Curve LlamaLend'], ['uniswap', 'Uniswap v2 / v3 / v4'], ['pendle', 'Pendle']];
 function Arrow() { return <svg className="arrow-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>; }
 function RateView({ quote, active }: { quote?: InterestRate; active: boolean }) {

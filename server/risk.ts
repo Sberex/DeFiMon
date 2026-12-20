@@ -25,7 +25,7 @@ const networkByChainId = new Map(Object.entries(evmChains).map(([network, chain]
  * USD = Stablecoin or Savings stablecoin; ETH = `_peg` ETH or Savings ETH; BTC = `_peg` BTC or Savings BTC.
  * Pendle tokens inherit their registry underlying asset's class. Unconfigured or mixed assets are not pegged.
  */
-export function isPeggedPosition(assets: Asset[], network: NetworkId, registry: TokenRegistry = configuredTokenRegistry): boolean {
+function positionPegFamily(assets: Asset[], network: NetworkId, registry: TokenRegistry = configuredTokenRegistry): PegFamily | null {
   const index = new Map<string, RegistryToken>();
   for (const token of Object.values(registry)) for (const [net, address] of Object.entries(token.addresses)) if (address) index.set(`${net}:${address.toLowerCase()}`, token);
   const familyOfAsset = (asset: Asset) => {
@@ -35,16 +35,20 @@ export function isPeggedPosition(assets: Asset[], network: NetworkId, registry: 
   const positive = (n: number) => Number.isFinite(n) && n > 0;
   const pledged = assets.some(a => a.collateral && positive(a.supplied));
   const supplies = assets.filter(a => positive(a.supplied) && (!pledged || a.collateral)), borrows = assets.filter(a => positive(a.borrowed));
-  if (!supplies.length || !borrows.length) return false;
+  if (!supplies.length || !borrows.length) return null;
   const families = new Set([...supplies, ...borrows].map(familyOfAsset));
-  return families.size === 1 && !families.has(null);
+  return families.size === 1 ? [...families][0] : null;
+}
+export function isPeggedPosition(assets: Asset[], network: NetworkId, registry?: TokenRegistry): boolean {
+  return positionPegFamily(assets, network, registry) !== null;
 }
 /** Re-band a health-factor position with the tighter pegged thresholds. Native-model positions without a health factor keep their label. */
 export function applyPeggedRisk<T extends Pick<Position, 'assets' | 'healthFactor' | 'risk' | 'notes'>>(position: T, network: NetworkId, registry?: TokenRegistry): T {
   if (position.risk === 'no-debt' || position.risk === 'unknown' || position.healthFactor === null || !Number.isFinite(position.healthFactor)) return position;
-  if (!isPeggedPosition(position.assets, network, registry)) return position;
+  const pegFamily = positionPegFamily(position.assets, network, registry);
+  if (!pegFamily) return position;
   const { highBelow, watchBelow } = riskLevelBands.pegged;
-  return { ...position, risk: riskLevel(1, position.healthFactor, riskLevelBands.pegged), riskBands: 'pegged' as const,
+  return { ...position, risk: riskLevel(1, position.healthFactor, riskLevelBands.pegged), riskBands: 'pegged' as const, pegFamily,
     notes: [...position.notes, `Supplied and borrowed assets are pegged to each other, so tighter risk levels apply: health factor 1 or below is liquidatable, below ${highBelow} high risk, below ${watchBelow} watch, otherwise lower risk.`] };
 }
 /** One asset's price moves; every other price and balance is fixed.
