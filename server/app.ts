@@ -49,6 +49,12 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(securityHeaders);
+  app.get('/.well-known/openai-apps-challenge', (_req, res) => {
+    const token = process.env.OPENAI_APPS_CHALLENGE?.trim();
+    res.set('Cache-Control', 'no-store').type('text/plain');
+    if (!token) return void res.sendStatus(404);
+    res.send(token);
+  });
   const validHistoryWallet = (address: string) => isAddress(address, { strict: true }) && !/^0x0{40}$/i.test(address);
   app.use('/api', apiCors);
   let activeVaultActions=0;

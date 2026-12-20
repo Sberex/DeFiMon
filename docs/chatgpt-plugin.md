@@ -1,6 +1,6 @@
 # Sberex DeFiMon for ChatGPT
 
-This development version exposes four read-only tools through a stateless Streamable HTTP MCP server. It is disabled by default. Enabling it allows anyone who can reach the endpoint to invoke the tools.
+This version exposes four read-only tools through a stateless Streamable HTTP MCP server. It is disabled by default. Enabling it allows anyone who can reach the endpoint to invoke the tools.
 
 ## Run and verify
 
@@ -24,7 +24,24 @@ Try “Show Ethereum USDC’s safety score for contract 0xa0b86991c6218b36c1d19d
 - The plugin bypasses the dashboard's wallet recording, test-case and Cookbook writes. Shared provider caches and normal Pendle registry maintenance still operate. No tool reads private saved history, schedules rebuilds, changes alerts, signs messages or submits transactions.
 - Keep unknown amounts separate from zero. When coverage is partial, display known subtotals and the affected networks. Inspect per-network timestamps and block numbers before comparing with Wallet Overview.
 - The backend assumes one trusted proxy hop. Verify forwarding headers and enforce shared quotas at ingress before public access. Per process the endpoint allows two simultaneous reads, 60 POSTs per IP per minute and four portfolio calls per IP per minute. Verify costs and timeouts with a large wallet. ChatGPT may share outbound IPs.
-- Serve only the MCP route on a dedicated public plugin domain. Verify the sandbox UI in ChatGPT, configure its dedicated widget domain for publication, and complete privacy, support, financial policy and review requirements. This version has no directory listing.
+- Serve only the MCP route on a dedicated public plugin domain. Verify the sandbox UI in ChatGPT, confirm the app.sberex.com widget origin and complete privacy, support, financial policy and review requirements. This version has no directory listing.
 - Add authenticated account ownership checks before exposing stored History and P&L. A wallet address alone authenticates nobody.
 
 [OpenAI plugin quickstart](https://developers.openai.com/plugins/build/app-quickstart/) · [Submission guide](https://developers.openai.com/plugins/deploy/submission/)
+
+## Directory package 1.0.1
+
+Run `python3 scripts/package-chatgpt.py` to rebuild the ZIP in `public/plugin`. The archive uses OpenAI's Codex plugin format. Screenshots, support, terms, privacy and the silent video walkthrough live at [the plugin guide](https://app.sberex.com/plugin/index.html). The walkthrough displays MCP responses and a rendered widget with illustrative positions. It does not record a signed-in ChatGPT session.
+
+Upload the ZIP at [OpenAI Plugins](https://platform.openai.com/plugins) with the verified Sberex identity. For the domain challenge, set the public verification token as `OPENAI_APPS_CHALLENGE` on the Render service serving mcp.sberex.com. Verify that `https://mcp.sberex.com/.well-known/openai-apps-challenge` returns the exact token, then verify the domain in the portal. Keep the endpoint on that host while verification is required.
+
+### Tool annotations for review
+
+| Tool | Read only | Open world | Destructive |
+|---|---|---|---|
+| get_portfolio | Reads balances without saving a wallet | Reads public blockchain providers and protocols | No signing or position changes |
+| get_rewards | Looks up balances | Queries public Merkl data | Cannot claim or transfer rewards |
+| get_safety_score | Reads a grade | Queries Pharos for public asset information | Cannot edit ratings |
+| get_cookbook | Filters existing observations | Reads a public GitHub-backed dataset | Cannot save or delete entries |
+
+Run the eight manifest cases inside ChatGPT, confirm the tool scan and review the legal pages, publishing identity, country availability and policy attestations before submitting. No OAuth credentials are needed.

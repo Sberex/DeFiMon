@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "defimon": {
+      "url": "https://mcp.sberex.com/mcp",
+      "extensions": {
+        "com.openai": { "auth": { "type": "none" } }
+      }
+    }
+  }
+}

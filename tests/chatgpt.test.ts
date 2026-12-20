@@ -82,6 +82,14 @@ test('public plugin uses the overview readers without recording the lookup', asy
     await client.connect(new StreamableHTTPClientTransport(url));
     expect((await client.listTools()).tools.map(t=>t.name).sort()).toEqual(['get_cookbook','get_portfolio','get_rewards','get_safety_score']);
     const widget = await client.readResource({uri:'ui://defimon/portfolio-v2.html'});
+    expect(widget.contents[0]._meta).toMatchObject({ui:{domain:'https://app.sberex.com'}});
+    const challenge = new URL('/.well-known/openai-apps-challenge',url);
+    try {
+      vi.stubEnv('OPENAI_APPS_CHALLENGE','');
+      expect((await fetch(challenge)).status).toBe(404);
+      vi.stubEnv('OPENAI_APPS_CHALLENGE','test-verification');
+      expect(await (await fetch(challenge)).text()).toBe('test-verification');
+    } finally { vi.unstubAllEnvs(); }
     expect(widget.contents[0].mimeType).toContain('mcp-app');
     const call = (name:string,args:Record<string,unknown>)=>client.callTool({name,arguments:args});
     expect((await call('get_portfolio',{address:'invalid'})).isError).toBe(true);
