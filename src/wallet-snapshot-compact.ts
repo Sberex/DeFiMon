@@ -52,7 +52,7 @@ export function compactPortfolio(portfolio: Portfolio): Portfolio {
   const wallets = portfolio.wallets?.map(compactWallet).filter((w): w is WalletBalances => !!w);
   const uniswap = portfolio.uniswap?.map(compactUniswap).filter((u): u is UniswapResult => !!u);
   // Keep a network's block only where something was kept on it, or where the network read failed.
-  const used = new Set<string>([...protocols.map(p => p.chain ?? ''), ...(wallets ?? []).map(w => w.chain), ...(uniswap ?? []).map(u => u.chain)]);
+  const used = new Set<string>([...protocols.map(p => p.chain ?? ''), ...(wallets ?? []).map(w => w.chain), ...(portfolio.rysk ?? []).map(r => r.chain), ...(uniswap ?? []).map(u => u.chain)]);
   return {
     ...rest,
     protocols,

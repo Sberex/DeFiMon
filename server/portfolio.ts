@@ -9,6 +9,7 @@ import { readEthena } from './adapters/ethena.js';
 import { ETHENA_COVERAGE } from './deployments/ethena.js';
 import { readSky } from './adapters/sky.js';
 import { SKY_COVERAGE } from './deployments/sky.js';
+import { readRysk, supportsRysk, unavailableRysk } from './rysk/reader.js';
 import { readUniswap, unavailableUniswap } from './uniswap/reader.js';
 import type { UniswapResult } from '../src/uniswap.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
@@ -175,11 +176,12 @@ export async function getPortfolio(
         failure,
       ),
   };
-  const [protocolResults, initialPendle, uniswap] = await Promise.all([
+  const [protocolResults, initialPendle, rysk, uniswap] = await Promise.all([
     Promise.all(deployment.protocolIds.filter(id => !only || only.includes(id)).map((id) => readers[id]())),
     only || !hasNativePendle(network)
       ? Promise.resolve(null)
       : readPendle(client, address, blockNumber, network),
+    only || !supportsRysk(network) ? null : readRysk(client, address, blockNumber, network),
     only ? Promise.resolve([] as UniswapResult[]) : readUniswap(client, address, blockNumber, network).catch(() => unavailableUniswap(network)),
   ]);
   const protocolTokens = protocolResults.flatMap(p => p.positions.flatMap(p => p.assets.filter(a => a.supplied > 0 || a.borrowed > 0).map(a => a.address)));
@@ -236,6 +238,7 @@ export async function getPortfolio(
   const walletResult = await applyWalletInterest(await applyWalletUsdPrices(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,{ client, blockNumber }),network,protocols);
   return {
     uniswap,
+    ...(rysk ? {rysk:[rysk]} : {}),
     wallets: [{...walletResult,tokens:walletResult.tokens.map(t=>({...t,...(identify(t.address)?{pendleReference:identify(t.address)}:{})}))}],
     address,
     chain: deployment.name,
@@ -264,6 +267,7 @@ export async function getCombinedPortfolio(
   const snapshots: NonNullable<Portfolio['networks']> = [];
   const protocols: ProtocolResult[] = [];
   const wallets: WalletBalances[] = [];
+  const rysk: NonNullable<Portfolio['rysk']> = [];
   const uniswap: UniswapResult[] = [];
   const readers = [
     ['aave-v3', 'Aave v3'],
@@ -284,6 +288,7 @@ export async function getCombinedPortfolio(
     const network = networkIds[i];
     const chain = networks[network].name;
     if (result.status === 'fulfilled') {
+      rysk.push(...(result.value.rysk ?? []));
       uniswap.push(...(result.value.uniswap ?? []));
       wallets.push(...(result.value.wallets ?? []));
       snapshots.push({
@@ -296,6 +301,7 @@ export async function getCombinedPortfolio(
         ...result.value.protocols.map((protocol) => ({ ...protocol, chain })),
       );
     } else {
+      if (supportsRysk(network)) rysk.push(unavailableRysk(network));
       uniswap.push(...unavailableUniswap(network));
       wallets.push(
         !hasNativePendle(network)
@@ -340,6 +346,7 @@ export async function getCombinedPortfolio(
     blockNumber: null,
     updatedAt: new Date().toISOString(),
     networks: snapshots,
+    ...(rysk.length ? {rysk} : {}),
     ...(uniswap.length ? {uniswap} : {}),
     protocols,
     wallets,

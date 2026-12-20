@@ -3,7 +3,7 @@ import { networkNames } from '../src/networks.js';
 import type { LiquidityNotification } from './liquidity-alert-tracker.js';
 import type { UtilizationNotification } from './utilization-alert-tracker.js';
 import type { PositionNotification } from './position-alert-tracker.js';
-export type TelegramAlert = LiquidityNotification | UtilizationNotification | PositionNotification;
+export type TelegramAlert = import('./rysk/alerts.js').RyskAlert | LiquidityNotification | UtilizationNotification | PositionNotification;
 const isPositionAlert = (n: TelegramAlert): n is PositionNotification => n.type.startsWith('position-');
 export type DeliveryError = 'unauthorized' | 'forbidden' | 'invalid_request' | 'rate_limited' | 'telegram_unavailable' | 'invalid_response' | 'network_error' | 'preference_changed';
 export interface TelegramReceipt {
@@ -35,6 +35,7 @@ export function telegramAlertEnabled(n: TelegramAlert, history: WalletHistoryFil
   const wallet = history.wallets.find(w => w.address.toLowerCase() === n.address.toLowerCase());
   const rule = wallet?.alerts?.find(a => a.network === n.network && a.protocol === n.protocol && a.positionId.toLowerCase() === n.positionId.toLowerCase());
   if (!rule || rule.updatedAt > n.timestamp) return false;
+  if (n.type === 'rysk') return !!rule.rules.rysk?.enabled;
   if (isPositionAlert(n)) return n.type === 'position-borrow-apr-above-supply-apr' ? rule.rules.borrowAprAboveSupplyApr : n.type === 'position-health-factor-below' ? rule.rules.healthFactorBelow.enabled : rule.rules.positionAprBelow.enabled && rule.rules.positionAprBelow.thresholdPercent === n.thresholdPercent;
   if (n.type === 'utilization-above-threshold') return rule.rules.utilizationAbove.enabled && rule.rules.utilizationAbove.thresholdPercent === n.thresholdPercent;
   return n.type === 'available-liquidity-increased' ? rule.rules.newLiquidityAdded : rule.rules.liquidityWithdrawn;
@@ -53,6 +54,7 @@ function positionAlertText(n: PositionNotification, at: string) {
   return clip([title, `Wallet: ${n.address}`, `Chain: ${networkNames[n.network]}`, `Market: ${market}`, ...values, `Observed: ${at} (Kyiv)`].join('\n'), 3800);
 }
 export function telegramAlertText(n: TelegramAlert) {
+  if (n.type === 'rysk') return clip(n.text, 3800);
   const borrowApr = `Borrow APR: ${n.borrowApr != null && Number.isFinite(n.borrowApr) ? `${(n.borrowApr * 100).toFixed(2)}%` : 'Unavailable'}`;
   const at = new Date(n.timestamp).toLocaleString('en-GB', { timeZone: 'Europe/Kiev', timeZoneName: 'short', hour12: false });
   if (isPositionAlert(n)) return positionAlertText(n, at);
@@ -83,7 +85,7 @@ export async function deliverTelegramAlerts(options: { store: TelegramStore; sen
   if (!/^[\w-]{1,128}$/.test(owner) || options.testId !== undefined && !id(options.testId)) throw Error('Invalid delivery run identifier.');
   const start = now(), initial = await store.read();
   const initialReceipts = new Map(initial.state.deliveries.map(r => [r.notificationId, r]));
-  const candidates: { id: string; kind: TelegramReceipt['kind'] }[] = initial.notifications.filter(n => n.timestamp >= initial.state.enabledAt).sort((a,b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id)).map(n => ({ id: n.id, kind: isPositionAlert(n) ? 'position' as const : n.type !== 'utilization-above-threshold' ? 'liquidity' as const : 'utilization' as const }));
+  const candidates: { id: string; kind: TelegramReceipt['kind'] }[] = initial.notifications.filter(n => n.timestamp >= initial.state.enabledAt).sort((a,b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id)).map(n => ({ id: n.id, kind: n.type === 'rysk' || isPositionAlert(n) ? 'position' as const : n.type !== 'utilization-above-threshold' ? 'liquidity' as const : 'utilization' as const }));
   if (options.testId) candidates.unshift({ id: options.testId, kind: 'test' });
   let sent = 0, failed = 0, skipped = 0, attempted = 0, lastSendAt = -Infinity;
   const failureCodes: DeliveryError[] = [];

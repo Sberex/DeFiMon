@@ -10,6 +10,7 @@ export function NetPosition({portfolio, loading}: {portfolio: Portfolio | null; 
   const chains = [...new Set(summary?.rows.map(row => row.chain))].sort().join('|');
   useEffect(() => { if (!loading) for (const chain of chains.split('|').filter(Boolean)) void ensurePendle(chain as ChainName); }, [chains, ensurePendle, loading]);
   return <section className="net-position" aria-label="Net Position"><div className="section-label"><h2>Net Position</h2></div>
+    {portfolio?.rysk?.some(r => r.positions.some(p => p.state !== 'settled')) && <p className="notice">Rysk options are shown separately in Wallet Overview. Locked collateral and possible delivery are excluded from stablecoin exposure.</p>}
     <p>Net stablecoin position = Supplied stablecoins + Supplied savings stablecoins − Supplied other assets − Borrowed stablecoins − Borrowed savings stablecoins + Borrowed other assets + Wallet stablecoins + Wallet savings stablecoins − Wallet other assets.</p>
     <p>Stablecoin leverage = Supplied stablecoins + Supplied savings stablecoins − Borrowed stablecoins − Borrowed savings stablecoins + Wallet stablecoins + Wallet savings stablecoins.</p>
     <p>Net LBS position = Supplied savings stablecoins + Supplied stablecoins − Borrowed savings stablecoins − Borrowed stablecoins, only for positions whose supplied collateral is entirely stablecoins or savings stablecoins, including Pendle assets with a verified base in those categories. Wallet balances and positions without collateral are excluded.</p>

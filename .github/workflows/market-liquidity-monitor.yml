@@ -122,6 +122,15 @@ jobs:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      - name: Check opted-in Rysk V12 options
+        if: ${{ !cancelled() }}
+        run: npx tsx scripts/track-rysk.ts
+        env:
+          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL || 'https://eth.drpc.org' }}
+          HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL || 'https://hyperliquid.drpc.org' }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
       - name: Deliver new and retryable alerts to Telegram
         if: ${{ !cancelled() }}
         run: npm run deliver:telegram -- --publish

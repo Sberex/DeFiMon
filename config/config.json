@@ -1,4 +1,19 @@
 {
+  "rysk": {
+    "ethereum": true,
+    "hyperevm": true,
+    "deadlineMs": 10000,
+    "maxVaults": 128,
+    "expiryHours": [
+      48,
+      24,
+      2
+    ],
+    "overdueHours": 3,
+    "proximityPercent": 5,
+    "hysteresisPercent": 0.25,
+    "receiptVaults": 8
+  },
   "cookbook": {
     "minimumAprPercent": 14,
     "savingsEthMinimumAprPercent": 5,

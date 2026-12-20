@@ -1,3 +1,4 @@
+import { RyskView } from './Rysk';
 import { LiquidityMonitorStatus } from './LiquidityMonitorStatus';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiUrl } from './api';
@@ -61,6 +62,7 @@ export function Alerts({ portfolio, sourcePortfolio, savedWallet, persistence, s
       {!demo && savedWallet && <><LiquidityMonitorStatus wallet={savedWallet} /><LiquidityMonitorStatus wallet={savedWallet} kind="utilization" /></>}
       {demo && <p className="notice">Example positions are shown for illustration. Check a wallet address to save alerts.</p>}
       {persistence && !persistence.synced && persistence.message && <p className="notice">{persistence.message}</p>}
+      {!demo && portfolio.rysk?.some(r=>r.positions.length) && <RyskView results={portfolio.rysk} alerts={savedAlerts} onSaved={onSaved} />}
       {!entries.length && !retained.length && <p className="recommendations-empty">No active lending or deposit positions were found in Wallet Overview.</p>}
       <div className="protocol-list">{entries.map(entry => {
         const scope = { network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id };

@@ -4,6 +4,8 @@ A read-only Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, A
 
 ## Current scope
 
+- [Rysk Finance](docs/rysk-finance.md) — read-only V12 covered calls and cash-secured puts on Ethereum and HyperEVM. Wallet Overview separates collateral, premiums and settlements from lending. Unmarked shorts are excluded from known net value.
+
 Token metadata includes a [Pharos comparison audit](config/token-matches.pharos.json), optional **Safety Score** page links, and verified 30-day ERC-4626 rate sources. See [config documentation](config/README.md#pharos-comparison-and-safety-score-links) for identity rules and source coverage.
 
 ### HyperEVM (Hyperliquid)

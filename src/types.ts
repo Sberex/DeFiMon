@@ -100,6 +100,7 @@ export interface ProtocolResult {
   chain?: ChainName;
 }
 export interface Portfolio {
+  rysk?: import('./rysk').RyskResult[];
   uniswap?: import('./uniswap').UniswapResult[];
   walletHistory?: import('./wallet-history').WalletHistoryResponse;
   address: string; chain: ChainName | 'Ethereum + Plasma' | 'Ethereum + Plasma + Arbitrum' | 'Ethereum + Plasma + Arbitrum + Base' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM'; blockNumber: string | null; updatedAt: string;

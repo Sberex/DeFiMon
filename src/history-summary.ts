@@ -82,6 +82,7 @@ export function summarizeSnapshot(snapshot: SnapshotInput, file: string, merklRe
   if (t.missingValuations > 0) issues.push(`${t.missingValuations} position${t.missingValuations === 1 ? '' : 's'} without a USD price`);
   if (t.missingWalletValues > 0) issues.push(`${t.missingWalletValues} wallet token${t.missingWalletValues === 1 ? '' : 's'} without a USD price`);
   if (t.rewardBalances.partial) issues.push('Merkl rewards: not fully checked');
+  if (t.options.partial) issues.push('Rysk: options coverage or valuation incomplete');
   if (t.liquidity.partial) issues.push('Uniswap: not fully valued');
   if (t.totalInterest?.nplUsd === null) issues.push('Monthly NPL unavailable');
   // Snapshots saved before 16 Dec 2026 (version 2) dropped the Merkl reward campaigns, so their Merkl APR, and with it

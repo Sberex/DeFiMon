@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "check:rysk": "tsx scripts/check-rysk.ts",
     "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 0.0.0.0\"",
     "build": "npm run check:config && tsc --noEmit && vite build",
     "check:config": "tsx scripts/check-config.ts",

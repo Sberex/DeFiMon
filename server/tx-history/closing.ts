@@ -87,6 +87,10 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
       } else for (const {a,balance} of parts) put(n,loc,label,a.address,a.symbol,balance,balance * (a.priceUsd ?? 0));
     }
   }
+  for (const r of portfolio.rysk ?? []) for (const p of r.positions) {
+    if (p.state === 'settled' || p.netUsd === null) continue;
+    put(r.network, 'rysk:' + p.id, 'Rysk V12 · ' + p.underlying.symbol, 'usd', 'USD', p.netUsd, p.netUsd);
+  }
   for (const u of portfolio.uniswap ?? []) for (const p of u.positions) {
     if (p.netValueUsd === null) continue;
     const loc = 'univ' + u.version + ':' + (p.tokenId ?? p.id);

@@ -11,7 +11,7 @@ import { createDriveClient, driveCredentials, type DriveCredentials } from './go
  */
 export const DATA_FOLDER_NAME = 'DeFiMon data';
 /** DeFiMon's shared data files, kept in Drive (private). Only GITHUB_DATA_FILES are served by GET /api/data/:name. */
-export const DATA_FILES = ['wallet-history.json', 'cookbook.json', 'test-cases.json', 'liquidity-alert-state.json', 'liquidity-alert-notifications.json', 'utilization-alert-state.json', 'utilization-alert-notifications.json', 'position-alert-state.json', 'position-alert-notifications.json', 'telegram-deliveries.json'] as const;
+export const DATA_FILES = ['wallet-history.json', 'cookbook.json', 'test-cases.json', 'liquidity-alert-state.json', 'liquidity-alert-notifications.json', 'utilization-alert-state.json', 'utilization-alert-notifications.json', 'position-alert-state.json', 'position-alert-notifications.json', 'telegram-deliveries.json', 'rysk-alerts.json'] as const;
 export type DataFileName = typeof DATA_FILES[number];
 /**
  * Data files kept on GitHub even when Drive is configured. cookbook.json (~1.3 MB) moved back on 2026-12-15:

@@ -3,6 +3,7 @@ import { overviewProtocols } from './risk-assessment';
 import type { Portfolio, Position, ProtocolResult } from './types';
 export interface PercentageAlert { enabled: boolean; thresholdPercent: number | null }
 export interface AlertRules {
+  rysk?: { enabled: boolean; proximityPercent?: number; overdueHours?: number };
   borrowAprAboveSupplyApr: boolean;
   newLiquidityAdded: boolean;
   liquidityWithdrawn: boolean;
@@ -20,6 +21,16 @@ export function parsePositionAlertInput(value: unknown): PositionAlertInput {
   const fail = () => { throw new Error('Choose valid alert rules. Utilization must be 0–100%; enabled percentage rules need a finite threshold.'); };
   if (!object(value) || !keys(value, ['network', 'protocol', 'positionId', 'rules']) || !isNetworkId(value.network) || typeof value.protocol !== 'string' || !/^[a-z][a-z0-9-]{0,39}$/.test(value.protocol) || typeof value.positionId !== 'string' || !value.positionId.trim() || value.positionId.length > 512 || /[\x00-\x1f]/.test(value.positionId) || !object(value.rules)) return fail();
   const r = value.rules;
+  if (value.protocol === 'rysk') {
+    if (!/^(ethereum|hyperevm):0x[a-f0-9]{40}:[1-9][0-9]{0,76}:0x[a-f0-9]{40}$/.test(value.positionId) ||
+        !value.positionId.startsWith(value.network + ':') || !object(r.rysk) || !keys(r.rysk, ['enabled','proximityPercent','overdueHours']) || typeof r.rysk.enabled !== 'boolean') return fail();
+    const { proximityPercent, overdueHours } = r.rysk;
+    if (proximityPercent !== undefined && (typeof proximityPercent !== 'number' || !Number.isFinite(proximityPercent) || proximityPercent < 0 || proximityPercent > 100)) return fail();
+    if (overdueHours !== undefined && (typeof overdueHours !== 'number' || !Number.isInteger(overdueHours) || overdueHours < 1 || overdueHours > 720)) return fail();
+    const disabled = defaultAlertRules();
+    if (!keys(r, ['rysk', ...Object.keys(disabled)]) || Object.entries(disabled).some(([k,v]) => k in r && JSON.stringify(r[k]) !== JSON.stringify(v))) return fail();
+    return { network: value.network, protocol: 'rysk', positionId: value.positionId, rules: { ...disabled, rysk: { enabled: r.rysk.enabled, proximityPercent, overdueHours } } };
+  }
   if (!keys(r, ['borrowAprAboveSupplyApr', 'newLiquidityAdded', 'liquidityWithdrawn', 'utilizationAbove', 'healthFactorBelow', 'positionAprBelow']) || typeof r.borrowAprAboveSupplyApr !== 'boolean' || r.newLiquidityAdded !== undefined && typeof r.newLiquidityAdded !== 'boolean' || r.liquidityWithdrawn !== undefined && typeof r.liquidityWithdrawn !== 'boolean' || !object(r.healthFactorBelow) || !keys(r.healthFactorBelow, ['enabled', 'threshold']) || typeof r.healthFactorBelow.enabled !== 'boolean' || r.healthFactorBelow.threshold !== 1.01) return fail();
   const percentage = (v: unknown, utilization: boolean): PercentageAlert => {
     if (!object(v) || !keys(v, ['enabled', 'thresholdPercent']) || typeof v.enabled !== 'boolean' || !(v.thresholdPercent === null || typeof v.thresholdPercent === 'number' && Number.isFinite(v.thresholdPercent)) || v.enabled && v.thresholdPercent === null || utilization && typeof v.thresholdPercent === 'number' && (v.thresholdPercent < 0 || v.thresholdPercent > 100)) return fail();

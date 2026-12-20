@@ -51,9 +51,11 @@ export function createTelegramStore(options: { token: string; repository: string
 function createDriveTelegramStore(files: DataFiles): TelegramStore {
   async function snapshot() {
     const [state, history, liquidity, utilization, position] = await Promise.all([TELEGRAM_DELIVERIES_PATH, 'analysis/wallet-history.json', 'analysis/liquidity-alert-notifications.json', 'analysis/utilization-alert-notifications.json', POSITION_NOTIFICATIONS_PATH].map(path => files.read(path)));
+    const options = history && parseWalletHistory(history.data).wallets.some(w => w.alerts?.some(a => a.rules.rysk?.enabled))
+      ? (await files.read('rysk-alerts.json'))?.data as import('./rysk/alerts.js').RyskStore | undefined : undefined;
     if (!state || !history || !liquidity || !utilization) throw Error('Telegram source file unavailable.');
     // Position alerts were added later; the file appears after their first saved notification.
-    const notifications = [...parseLiquidityNotifications(liquidity.data).notifications, ...parseUtilizationNotifications(utilization.data).notifications, ...parsePositionNotifications(position?.data ?? emptyPositionNotifications()).notifications];
+    const notifications = [...(options?.notifications ?? []), ...parseLiquidityNotifications(liquidity.data).notifications, ...parseUtilizationNotifications(utilization.data).notifications, ...parsePositionNotifications(position?.data ?? emptyPositionNotifications()).notifications];
     if (new Set(notifications.map(n => n.id)).size !== notifications.length) throw Error('Duplicate alert identifiers.');
     return { version: state.version, snapshot: { state: parseTelegramState(state.data), history: parseWalletHistory(history.data), notifications } as TelegramSnapshot };
   }

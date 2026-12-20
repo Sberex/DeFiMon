@@ -372,6 +372,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try {
       if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) throw new Error();
       input = parsePositionAlertInput(req.body);
+      if (input.protocol === 'rysk' && input.positionId.split(':')[1] !== req.params.address.toLowerCase()) throw new Error();
     } catch { res.status(400).json({ error: 'Provide a valid position and alert rules. Utilization must be 0–100%; enabled percentage rules require a threshold.' }); return; }
     if (!marketAlertsSupported(input.network, input.protocol, input.positionId) && (input.rules.newLiquidityAdded || input.rules.liquidityWithdrawn || input.rules.utilizationAbove.enabled)) {
       res.status(400).json({ error: 'Market liquidity and utilization alerts are not available for this position: DeFiMon has no verified reading of its market.' }); return;

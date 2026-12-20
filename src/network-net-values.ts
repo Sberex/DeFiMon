@@ -1,6 +1,7 @@
 import { merklBalanceTotals } from './merkl-totals';
 import type { Portfolio, ChainName, MerklRewards } from './types';
 import { networkNames, portfolioNetwork } from './networks';
+import { ryskTotals } from './rysk';
 import { uniswapTotals } from './uniswap';
 
 /** Use the same checked balances as the Wallet Overview Net value summary. */
@@ -17,6 +18,7 @@ export function networkNetValues(portfolio: Portfolio, rewards?: MerklRewards | 
   // Wallet pricedValueUsd already excludes protocol receipt tokens and includes Pendle once.
   for (const wallet of portfolio.wallets ?? []) add(wallet.chain, wallet.pricedValueUsd ?? 0);
   for (const result of portfolio.uniswap ?? []) add(result.chain, uniswapTotals([result]).valueUsd);
+  for (const result of portfolio.rysk ?? []) add(result.chain, ryskTotals([result]).valueUsd);
   for (const reward of merklBalanceTotals(rewards, portfolio.address).networks) add(reward.chain, reward.unclaimedUsd + reward.pendingUsd);
   return [...values].map(([chain, netValueUsd]) => ({ chain, netValueUsd }))
     .filter(row => row.netValueUsd !== 0)
