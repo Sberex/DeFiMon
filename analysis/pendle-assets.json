@@ -31028,6 +31028,11 @@
         "proName": "syzUSD"
       },
       "expiry": "2026-01-29T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xc8a8df9b210243c55d31c73090f06787ad0a1bf6"
+      ],
+      "redemptionVerifiedBlock": "40793394",
+      "yieldToken": "0xc8a8df9b210243c55d31c73090f06787ad0a1bf6",
       "address": "0xea9b070db9a823148d6d75d0875c25d5e51436ba"
     },
     {
