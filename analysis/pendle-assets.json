@@ -21081,6 +21081,11 @@
         "proName": "savUSD"
       },
       "expiry": "2026-05-14T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xb8d89678e75a973e74698c976716308abb8a46a4"
+      ],
+      "redemptionVerifiedBlock": "26671606",
+      "yieldToken": "0xb8d89678e75a973e74698c976716308abb8a46a4",
       "address": "0xfb6a09634a3c1ac05318f85321980d1208372793"
     },
     {
