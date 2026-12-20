@@ -1,3 +1,4 @@
+import { chatGptRouter } from './chatgpt/plugin.js';
 import { alchemyKey } from './tx-history/alchemy.js';
 import { loadPendleStrategyAssets } from './pendle-strategy-assets.js';
 import { activePendlePtAssets, type PendlePtStrategyAsset } from '../src/pendle-strategy-assets.js';
@@ -161,6 +162,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     });
     rewardRequests.set(key,entry);return entry.value;
   }
+  if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, rewardsFor, cookbook, loadSafetyGrades }));
   // Bound concurrent work. Qualifying lending snapshots are saved to Cookbook.
   let active = 0;
   let activeRewards = 0;
