@@ -1,7 +1,7 @@
 import { formatUnits, zeroAddress, type Address } from 'viem';
 import config from '../../config/config.json' with { type: 'json' };
 import type { RyskNetwork, RyskPosition, RyskResult, RyskToken } from '../../src/rysk.js';
-import type { ChainClient } from '../rpc.js';
+import { makeClient, type ChainClient } from '../rpc.js';
 import { walletPrices } from '../wallet-prices.js';
 import { abi } from './abis.js';
 import { deployments } from './deployments.js';
@@ -64,7 +64,13 @@ export async function readRysk(
       Array.from({ length: Math.min(Number(count), config.rysk.maxVaults) }, (_, i) => count - BigInt(i));
     if (!selected && count > BigInt(ids.length)) warn('Vault limit reached. Older positions are unchecked.');
     const entryPrices = entryPriceReader(network, client, signal);
-    const receipts = receiptReader(client, network, owner, blockNumber, now);
+    const backup =
+      network === 'ethereum'
+        ? makeClient('ethereum', process.env.ETHEREUM_LOGS_RPC_URL || 'https://rpc.mevblocker.io', signal, {
+            retryCount: 1,
+          })
+        : undefined;
+    const receipts = receiptReader(client, network, owner, blockNumber, now, backup);
     const tokens = new Map<Address, Promise<RyskToken>>();
     function token(address: Address) {
       if (!tokens.has(address))

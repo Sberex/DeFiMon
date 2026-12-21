@@ -32,6 +32,7 @@ for (const width of [1440, 390])
     await expect(card).toContainText('60 USDC');
     await expect(card).toContainText('Net value $3,100');
     await expect(card).toContainText('3,200 USDC per WETH');
+    await expect(card).toContainText('Options seller · Call · European');
     await expect(card).toContainText('At or below strike: valued as 1 WETH returned');
     await expect(card.getByText(/HyperEVM · Block/)).toBeHidden();
     await card.getByText('Position details').click();

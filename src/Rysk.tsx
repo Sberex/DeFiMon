@@ -175,6 +175,7 @@ export function RyskView({
                     <strong>
                       {p.underlying.symbol} {p.put ? 'cash-secured put' : 'covered call'}
                     </strong>
+                    <small>Options seller · {p.put ? 'Put' : 'Call'} · European</small>
                     <small>
                       {r.chain} · Vault {p.vault}
                     </small>
