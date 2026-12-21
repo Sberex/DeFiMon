@@ -91,8 +91,23 @@ export function overview(raw: Portfolio, rewards: MerklRewards) {
       suppliedUsd: pos.suppliedUsd, borrowedUsd: pos.debtUsd, ...positionDetails(pos),
     })) : []).sort((a,b) => (a.healthFactor ?? Infinity) - (b.healthFactor ?? Infinity));
   const known = t.pricedPositions.length > 0 || (t.hasKnownTotals && !t.missingValuations);
+  // Plain reasons behind partial, so the assistant can say what is missing instead of only "partial".
+  const partialReasons = [...new Set([
+    ...(raw.networks ?? []).filter(n => n.status !== 'ok').map(n => `${n.chain}: network not checked`),
+    ...protocols.filter(p => p.status !== 'ok' || p.balanceDiscoveryComplete === false).map(p => `${p.name} · ${p.chain ?? raw.chain}: not fully checked`),
+    ...(raw.wallets ?? []).filter(w => w.status !== 'ok').map(w => `Wallet tokens · ${w.chain}: not fully checked`),
+    ...(raw.wallets ?? []).filter(w => w.pendle && w.pendle.status !== 'ok').map(w => `Pendle wallet tokens · ${w.chain}: not fully checked`),
+    ...(t.missingValuations ? [`${t.missingValuations} position(s) without a USD price`] : []),
+    ...(t.missingWalletValues ? [`${t.missingWalletValues} wallet token(s) without a USD price`] : []),
+    ...(t.hasLiquidityPositions ? ['Uniswap liquidity income not included in APR'] : []),
+    ...(rewards.aprStatus !== 'ok' ? ['Merkl reward rates unavailable'] : []),
+    ...(matched.unapplied.length ? [`${matched.unapplied.length} Merkl campaign(s) not applied`] : []),
+  ])].slice(0, 12);
+  const partial = t.partialCoverage || rewards.aprStatus !== 'ok' || !!matched.unapplied.length;
+  if (partial && !partialReasons.length) partialReasons.push('Some interest or reward estimates are incomplete');
   return {
-    address: raw.address, asOf: raw.updatedAt, partial: t.partialCoverage || rewards.aprStatus !== 'ok' || !!matched.unapplied.length,
+    address: raw.address, asOf: raw.updatedAt, partial,
+    partialReasons,
     netValueUsd: t.netPortfolioValue, suppliedUsd: known ? t.supplied : null, borrowedUsd: known ? t.borrowed : null,
     estimatedMonthlyNplUsd: t.totalInterest?.nplUsd ?? null,
     merklIncluded: rewardsSummary(rewards, raw.address),

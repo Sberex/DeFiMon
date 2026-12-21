@@ -31,7 +31,7 @@ Supported networks: Ethereum, Arbitrum, Base, BNB Chain, Avalanche, Plasma, Arc,
 /plugin install defimon@sberex
 ```
 
-**Claude Desktop, Cowork or claude.ai**: download [defimon-claude-plugin-1.0.2.zip](https://app.sberex.com/plugin/defimon-claude-plugin-1.0.2.zip) and upload it as a custom plugin, or add `https://mcp.sberex.com/mcp` as a custom connector (Settings → Connectors → Add custom connector, no authentication).
+**Claude Desktop, Cowork or claude.ai**: download [defimon-claude-plugin-1.0.3.zip](https://app.sberex.com/plugin/defimon-claude-plugin-1.0.3.zip) and upload it as a custom plugin, or add `https://mcp.sberex.com/mcp` as a custom connector (Settings → Connectors → Add custom connector, no authentication).
 
 ## Privacy and safety
 

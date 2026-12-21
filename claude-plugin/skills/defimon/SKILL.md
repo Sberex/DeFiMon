@@ -19,7 +19,7 @@ DeFiMon (by Sberex, https://app.sberex.com) is a read-only DeFi intelligence ter
 1. **Ask for a wallet address** if the user did not give one. Only public EVM addresses (`0x` + 40 hex characters). Never ask for seed phrases, private keys, signatures or exchange logins.
 2. **Lead with the result**: net value, monthly NPL and the riskiest position, then the details. Keep the language plain; many users are not developers.
 3. **Always report the valuation time** (and blocks if returned) so the user knows how fresh the numbers are.
-4. **Unknown is not zero.** `null` means unknown. Partial totals are known subtotals: say they are partial and name the networks or protocols that could not be checked.
+4. **Unknown is not zero.** `null` means unknown. Partial totals are known subtotals: say they are partial and give the reasons from `partialReasons` (networks, protocols or wallet tokens that could not be fully checked).
 5. **Risk labels come from DeFiMon.** Show the returned `riskLabel` next to every health factor (HF). Use the returned `riskBands` and `riskThresholds`, never generic cutoffs, and do not round HF in a way that changes the label. HF order shows closeness to liquidation, not overall risk. Explain depeg and oracle risks separately without changing the label.
 6. **Count rewards once.** Net value already includes known Merkl balances; do not add `get_rewards` totals to it again. Keep pending and unclaimed separate.
 7. **Best positions are history, not promises.** They are dated observations that may be stale. Show each date and health factor, and do not present the APR as a guaranteed return.
