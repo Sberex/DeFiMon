@@ -4,7 +4,7 @@ import { closeAtOverview } from './closing.js';
 import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import { applyMerklApr } from '../../src/merkl-rates.js';
 import type { LedgerFileRow, WalletMonthsReport } from '../../src/wallet-months.js';
-import { checkTransaction, checkTransferToken, type HistoryTransfer, type TokenVerdict } from '../spam-tokens.js';
+import { checkTransaction, checkTransferToken, markUnsolicitedTokens, type HistoryTransfer, type TokenVerdict } from '../spam-tokens.js';
 import { anchorFromPortfolio } from './anchor.js';
 import { matchBridges } from './bridges.js';
 import { createChainReads, type ChainReads } from './chain-reads.js';
@@ -142,12 +142,15 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const known = new Set([...anchor.holdings.keys()].map(k => splitKey(k)).filter(k => k.network === network).map(k => `${network}:${k.token}`));
     const verdicts = new Map<string, TokenVerdict>();
     for (const token of moved) { const info = await reads.token(token); verdicts.set(`${network}:${token}`, checkTransferToken({ network, address: token, symbol: info.symbol, name: info.name ?? null }, current.get(token) ?? null, known).verdict); }
+    const transfersOf = (t: (typeof txs)[number]): HistoryTransfer[] => t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
+    const airdrops = markUnsolicitedTokens(wallet, txs.map(t => ({ sender: t.tx.from, transfers: transfersOf(t) })), verdicts);
+    if (airdrops.length) log(`${network}: ${airdrops.length} unpriced tokens only ever pushed to the wallet by others, treated as spam`);
     const isSpam = (t: string) => verdicts.get(`${network}:${t}`) === 'spam';
     const events: InterpretedTx[] = []; let spam = 0;
     let decoded = 0;
     for (const t of txs.sort((a, b) => a.block - b.block || a.index - b.index)) {
       if (++decoded % 20 === 0 || decoded === txs.length) progress({ stage: 'decode', network, done: decoded, total: txs.length });
-      const transfers: HistoryTransfer[] = t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
+      const transfers = transfersOf(t);
       const check = checkTransaction(wallet, t.tx.from, transfers, verdicts);
       if (t.timestamp >= options.from && t.timestamp <= options.anchorTime) details.set(`${network}:${t.hash}`, await txDetail(t, network, wallet, reads));
       const spamRow = async (reason: string) => {

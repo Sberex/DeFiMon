@@ -73,8 +73,8 @@ Reports generated before this change require a rebuild to reconcile.
 2. **Transactions.** Every log with the wallet in an indexed topic (`eth_getLogs`, windows that shrink when a provider
    refuses the range), then each transaction's receipt. Top-level calls are not used: smart-wallet batches and bundlers
    hide what happened, the event logs do not.
-3. **Spam.** Look-alike and unpriced unknown tokens (`server/spam-tokens.ts`) are dropped, with address-poisoning
-   transactions.
+3. **Spam.** Look-alike tokens and unsolicited airdrops of unpriced tokens the wallet never used
+   (`server/spam-tokens.ts`) are dropped, with address-poisoning transactions.
 4. **Interpretation.** Each transaction becomes changes per position and token: transfers, wrap/unwrap, Aave v3/v4
    supply/withdraw/borrow/repay/liquidation, Compound v3, Morpho/Lido Lend, Fluid vaults (from the Liquidity layer
    events), ERC‑7540 redemption requests (kept as a *redemption pending* position, valued as the savings token), bridge

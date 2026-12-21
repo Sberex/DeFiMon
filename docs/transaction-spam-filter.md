@@ -13,6 +13,8 @@ A token transfer counts in history only when the token is **known** (contract in
 
 A domain-like project name alone (for example "Merchs.fun") is not spam; its price decides.
 
+**Unsolicited airdrops.** An unpriced token becomes spam when, across the scanned transactions, it only ever reached the wallet in transactions other addresses sent (often minted straight to the wallet or pushed through a multisender) and the wallet never sent it on (`markUnsolicitedTokens()`). On BSC the owner's wallet received over 440 such tokens with Chinese or emoji names (`🔥龙财富`, `属牛爸爸🐰`, `MINI`); before this rule they were listed as unpriced, marked totals partial and showed as negative balances in "Wallet rebuilt at each month start", because today's check does not hold them. An unpriced token the wallet itself sent, or that arrived in a transaction the wallet sent, stays unpriced.
+
 ## Spam transactions
 
 A transaction the wallet did not send is spam when it only moved zero amounts of the wallet's tokens (address poisoning: a third party calls `transferFrom(wallet, look-alike address, 0)`) or only moved spam tokens. Transactions the wallet sent are never spam, because their gas is real.

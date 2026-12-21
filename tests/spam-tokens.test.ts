@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkTransaction, checkTransferToken, tickerSkeleton, type TokenVerdict } from '../server/spam-tokens';
+import { checkTransaction, checkTransferToken, markUnsolicitedTokens, tickerSkeleton, type TokenVerdict } from '../server/spam-tokens';
 
 /** Every token the test wallet moved on Ethereum, Plasma and Arbitrum from 1 Sep to 16 Dec 2026 (Blockscout token transfers). */
 const fixture: { network: string; address: string; symbol: string; name: string; priced: boolean }[] =
@@ -72,5 +72,31 @@ describe('spam transactions', () => {
   it('keeps real incoming transfers and every transaction the wallet sent', () => {
     expect(checkTransaction(wallet, other, [{ token: usdt, from: other, to: wallet, amount: 5_000_000n }], verdicts).spam).toBe(false);
     expect(checkTransaction(wallet, wallet, [{ token: fake, from: wallet, to: other, amount: 0n }], verdicts).spam).toBe(false);
+  });
+});
+
+describe('unsolicited airdrops (BSC, Chinese and emoji names)', () => {
+  const wallet = '0x5ca1ab1e0000000000000000000000000000beef', other = '0x00000000000000000000000000000000000000aa', multisender = '0x291c362b9ccea6328aec4cf13fe78e458815bd8c';
+  const dragon = { network: 'bsc', address: '0x5d453134b051ebac6648a82e8b328dfee8d42b48', symbol: '🔥龙财富', name: '🔥龙财富' };
+  const mini = { network: 'bsc', address: '0x3f21f4abc46878c3bbd9ee13e0f8d7ec7fdbc149', symbol: 'MINI', name: 'MINI' };
+  const kept = { network: 'bsc', address: '0x00000000000000000000000000000000000000c1', symbol: 'NEWDAO', name: 'New DAO' };
+
+  it('labels unpriced tokens that only ever arrived from others as spam, and keeps tokens the wallet used', () => {
+    const v = new Map<string, TokenVerdict>([dragon, mini, kept].map(t => [`bsc:${t.address}`, checkTransferToken(t, null).verdict]));
+    expect([...v.values()]).toEqual(['unpriced', 'unpriced', 'unpriced']);
+    const txs = [
+      { sender: other, transfers: [{ token: dragon, from: '0x0000000000000000000000000000000000000000', to: wallet, amount: 52_057n }] },
+      { sender: other, transfers: [{ token: mini, from: multisender, to: wallet, amount: 142n }] },
+      { sender: other, transfers: [{ token: kept, from: other, to: wallet, amount: 10n }] },
+      { sender: wallet, transfers: [{ token: kept, from: wallet, to: other, amount: 5n }] },
+    ];
+    expect(markUnsolicitedTokens(wallet, txs, v).sort()).toEqual([`bsc:${mini.address}`, `bsc:${dragon.address}`].sort());
+    expect(v.get(`bsc:${kept.address}`)).toBe('unpriced');
+    expect(checkTransaction(wallet, other, txs[0]!.transfers, v).spam).toBe(true);
+  });
+  it('never relabels priced or known tokens', () => {
+    const usdt = { network: 'bsc', address: '0x55d398326f99059ff775485246999027b3197955', symbol: 'USDT' };
+    const v = new Map<string, TokenVerdict>([[`bsc:${usdt.address}`, 'known']]);
+    expect(markUnsolicitedTokens(wallet, [{ sender: other, transfers: [{ token: usdt, from: other, to: wallet, amount: 1n }] }], v)).toEqual([]);
   });
 });
