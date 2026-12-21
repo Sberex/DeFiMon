@@ -23,7 +23,7 @@ import { publicUnsupportedProtocols, type UnsupportedProtocolsFile } from '../sr
 import type { HistorySummaryStore } from './history-summary-store.js';
 import type { WalletMonthsStore } from './wallet-months-store.js';
 import { GITHUB_DATA_FILES, dataFilesFromEnv, githubDataFileUrl, type DataFileName, type DataFiles } from './data-files.js';
-import { historyStart, oneMonthEarlier, parseHistoryScheduleInput } from '../src/history-schedule.js';
+import { firstHistoryStart, historyStart, oneMonthEarlier, parseHistoryScheduleInput } from '../src/history-schedule.js';
 import { githubRebuildDispatcher, type RebuildDispatcher } from './history-rebuild-dispatch.js';
 import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
@@ -452,10 +452,13 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const address = getAddress(req.params.address), key = address.toLowerCase();
     try {
       const { wallet } = await history.readWallet(address);
-      if (!wallet?.historySchedule?.enabled) { res.status(409).json({ error: 'Turn on the daily history rebuild for this wallet first.' }); return; }
+      if (wallet?.address.toLowerCase() !== key) { res.status(409).json({ error: 'Check this wallet in Wallet Overview first.' }); return; }
       const now = Date.now(), report = walletMonths ? await walletMonths.months(key).catch(() => null) : null;
-      const start = Math.min(historyStart(now, wallet.historySchedule), report ? Date.parse(report.from) : Infinity);
-      const next = oneMonthEarlier(start, now);
+      const reportFrom = report ? Date.parse(report.from) : Infinity, schedule = wallet.historySchedule;
+      // A wallet without the daily rebuild: the first press turns it on and downloads from the 1st of the previous
+      // month (or keeps any earlier months already rebuilt). Later presses add one month each.
+      const next = schedule?.enabled ? oneMonthEarlier(Math.min(historyStart(now, schedule), reportFrom), now)
+        : Math.min(firstHistoryStart(now), reportFrom, schedule?.historyFrom ? Date.parse(schedule.historyFrom) : Infinity);
       if (next === null) { res.status(409).json({ error: 'History already reaches back the furthest it can (24 months).' }); return; }
       const saved = await history.extendHistory(address, new Date(next).toISOString());
       const rebuild = await startRebuild(key);

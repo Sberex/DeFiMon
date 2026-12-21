@@ -20,16 +20,21 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
   It leaves the daily preference and history start unchanged. The server needs GitHub Actions write access
   through the same token as **Add one more month**. Both buttons share a ten-minute cooldown per wallet on each server.
   A successful request means GitHub accepted the job. History reloads the months when the job reports completion.
-- Daily runs include only wallets with **Rebuild this wallet's history every day** checked at the top of History
-  (`historySchedule.enabled` in `wallet-history.json`; owner decisions 16 and 17 Dec 2026).
-- From the **1st of the month three months back** (on 16 Dec: from 1 Sep) to the time of the daily run's wallet check.
-- **Add one more month** (button at the top of History, only with the daily rebuild on) reaches one month further back
-  each time (up to 24 months): `POST /api/wallet-history/:address/extend-history` saves `historySchedule.historyFrom`
-  (the 1st of the added month; when two copies of the preference merge, the earlier start wins) and starts the
-  rebuild workflow for that wallet at once when the server's GitHub token may run workflows
+- Daily runs include only wallets whose history collection is on (`historySchedule.enabled` in `wallet-history.json`).
+  There is no checkbox any more (owner decision 21 Dec 2026): the history is turned on with **Add one more month**.
+- **Add one more month: <month>** (button at the top of History). On a wallet whose history is off, the first press
+  turns the daily rebuild on and downloads the history from the **1st of the previous month** (on 21 Dec: from 1 Nov;
+  it was three months before 21 Dec 2026). Each later press reaches one month further back (up to 24 months).
+  `POST /api/wallet-history/:address/extend-history` saves `historySchedule.historyFrom` (the 1st of the added month;
+  when two copies of the preference merge, the earlier start wins; months already rebuilt are never dropped) and
+  starts the rebuild workflow for that wallet at once when the server's GitHub token may run workflows
   (`WALLET_HISTORY_DISPATCH_TOKEN`, else `COOKBOOK_GITHUB_TOKEN`; at most once per wallet per 10 minutes); otherwise
-  the month is added at the next daily rebuild. The rebuild then starts at the earlier of that date and the 1st of the
-  month three months back, and the saved scan is extended backwards: only the added month's blocks are scanned.
+  the month is added at the next daily rebuild. The saved scan is extended backwards: only the added month's blocks
+  are scanned.
+- **Stop rebuild** (shown while the daily rebuild is on) turns it off; months already rebuilt and `historyFrom` stay
+  saved, and the next Add one more month turns it on again from that start.
+- Wallets turned on with the old checkbox before 21 Dec 2026 have no `historyFrom` saved and keep the old window:
+  from the 1st of the month three months back, or the earlier month they added.
 - History supports Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche and HyperEVM.
   Base replay requires an Alchemy key or `BASE_LOGS_RPC_URL`. Use `<NETWORK>_LOGS_RPC_URL` and
   `<NETWORK>_ARCHIVE_RPC_URL` when public log ranges or archive access are insufficient.

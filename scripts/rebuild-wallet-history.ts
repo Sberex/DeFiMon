@@ -44,12 +44,12 @@ function nameCacheStore(drive: ReturnType<typeof createDriveClient> | null, cach
 }
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
- * Rebuilds wallet history from transactions (History → Months). For every wallet with the history box checked
+ * Rebuilds wallet history from transactions (History → Months). For every wallet with its history on
  * (analysis/wallet-history.json historySchedule.enabled), or the one given with --wallet, it first runs a fresh full
  * wallet check through the public DeFiMon API (all networks + Merkl rewards, as pressing Check wallet) and starts from
  * it (or from --anchor <file> for local analysis only), reads
- * every transaction since the 1st of the month three months
- * back, and writes "<wallet>-months.json" and "<wallet>-ledger.json" to the Drive folder "DeFiMon wallet history months"
+ * every transaction since the history start (src/history-schedule.ts historyStart: the 1st of the previous month or the earlier month added),
+ * and writes "<wallet>-months.json" and "<wallet>-ledger.json" to the Drive folder "DeFiMon wallet history months"
  * (with --publish) or to --out. Scanned logs are kept as "<wallet>-scan-<network>.json" in the same Drive folder (with
  * --publish) or in --cache, up to each network's finalized block, so the next run scans only newer blocks.
  * Usage: npm run rebuild:wallet-history -- [--wallet 0x…] [--anchor snapshot.json] [--networks ethereum,plasma] [--out dir] [--cache dir] [--publish]

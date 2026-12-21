@@ -51,7 +51,7 @@ transaction itself says.
 | Location | Where a holding sits: `wallet`, or one isolated position (table in section 7). |
 | Delta | A transaction's signed change to one holding, in token units. |
 | Boundary | 00:00 UTC on the 1st of a month. Holdings are captured there. |
-| Window | From the 1st of the month three months before the anchor's month (or the earlier `historySchedule.historyFrom` added with "Add one more month"), to the anchor (on 16 Dec: 1 Sep to 16 Dec). |
+| Window | From `historySchedule.historyFrom` (set to the 1st of the previous month by the first "Add one more month" press, earlier with each later press) to the anchor (on 21 Dec: 1 Nov to 21 Dec). Wallets turned on before 21 Dec 2026 without `historyFrom` keep the 1st of the month three months back. Without any saved schedule, the 1st of the previous month. |
 | Bucket | One of the month's money categories (section 11). |
 
 ## 4. Pipeline overview

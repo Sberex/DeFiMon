@@ -21,14 +21,16 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/rewards/*', route => route.fulfill({ json: { address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] } }));
   await page.route('**/api/wallet-history/*/recent', route => route.fulfill({ json: { address, since: '2026-12-16T21:34:35.000Z', checkedAt: '2026-12-17T08:00:00.000Z', rows: [], failedNetworks: [] } }));
 });
-test('History sits under Wallet Overview, shows the rebuilt months, and the daily rebuild box saves only the preference', async ({ page }) => {
-  let current = wallet(false); const writes: unknown[] = [];
+test('History sits under Wallet Overview; with no checkbox, “Add one more month” turns the history on and reaches back', async ({ page }) => {
+  let current = wallet(false); const extended: string[] = [];
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: current, persistence: { mode: 'github', synced: true } } } }));
   await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: report() }));
-  await page.route('**/api/wallet-history/*/history-schedule', async route => {
-    const input = route.request().postDataJSON(); writes.push(input);
-    current = { ...current, historySchedule: { ...current.historySchedule, enabled: input.enabled } };
-    await route.fulfill({ json: { wallet: current, persistence: { mode: 'github', synced: true } } });
+  const d = new Date(), monthsBack = (n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - n, 1));
+  const label = (t: Date) => t.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  await page.route('**/api/wallet-history/*/extend-history', async route => {
+    const from = monthsBack(current.historySchedule.enabled ? 2 : 1).toISOString(); extended.push(from);
+    current = { ...current, historySchedule: { ...current.historySchedule, enabled: true, historyFrom: from } };
+    await route.fulfill({ json: { wallet: current, persistence: { mode: 'github', synced: true }, historyFrom: from, rebuild: 'started', requestedAt: Date.now() } });
   });
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const portfolio = page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('group', { name: 'Portfolio', exact: true }).getByRole('button');
@@ -39,33 +41,44 @@ test('History sits under Wallet Overview, shows the rebuilt months, and the dail
   await expect(months.getByRole('heading', { name: 'Months', exact: true })).toBeVisible();
   await expect(months.getByText('1–16 Dec 2026').first()).toBeVisible();
   const control = page.getByRole('region', { name: 'History rebuild', exact: true });
-  const box = control.getByRole('checkbox', { name: /Rebuild this wallet.s history every day/ });
-  await expect(box).toBeEnabled(); await expect(box).not.toBeChecked();
+  await expect(control.getByRole('checkbox')).toHaveCount(0);
+  await expect(control.getByRole('button', { name: 'Stop rebuild' })).toHaveCount(0);
   const rebuild = control.getByRole('button', { name: 'Rebuild History now' });
+  const add = control.getByRole('button', { name: /^Add one more month: / });
+  // A new wallet: the first press starts the history at the 1st of the previous month and turns the daily rebuild on.
+  await expect(add).toHaveText(`Add one more month: ${label(monthsBack(1))}`);
+  await expect(add).toBeEnabled();
   const gap = async () => {
     const button = (await rebuild.boundingBox())!;
-    return (await box.boundingBox())!.y - button.y - button.height;
+    return (await add.boundingBox())!.y - button.y - button.height;
   };
   expect(await gap()).toBeGreaterThanOrEqual(32);
   await control.screenshot({ path: 'test-results/history-rebuild-desktop.png' });
-  await box.check();
-  await expect(control.getByRole('status')).toContainText('Daily rebuild is on.');
-  expect(writes).toEqual([{ enabled: true, intervalHours: 24 }]);
-  // Add one more month: on only with the daily rebuild on; the server saves the earlier start and starts a rebuild.
-  let extended = 0;
-  await page.route('**/api/wallet-history/*/extend-history', async route => { extended++; current = { ...current, historySchedule: { ...current.historySchedule, historyFrom: '2026-08-01T00:00:00.000Z' } } as typeof current; await route.fulfill({ json: { wallet: current, persistence: { mode: 'github', synced: true }, historyFrom: '2026-08-01T00:00:00.000Z', rebuild: 'started' } }); });
-  const add = control.getByRole('button', { name: /^Add one more month: / });
-  await expect(add).toBeEnabled();
   await add.click();
-  await expect(control.getByRole('status')).toContainText('August 2026 added. A rebuild of this wallet has started');
-  expect(extended).toBe(1);
-  await expect(control).toContainText('History reaches back to 1 Aug 2026');
+  await expect(control.getByRole('status')).toContainText(`${label(monthsBack(1))} added. Daily rebuild is on. The history download has started`);
+  await expect(control).toContainText(`History reaches back to ${monthsBack(1).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`);
   await expect(page.getByRole('region', { name: 'History rebuild progress' }).getByRole('heading', { name: 'Rebuild starting' })).toBeVisible();
+  // With the history on, each press reaches one month further back.
+  await expect(add).toHaveText(`Add one more month: ${label(monthsBack(2))}`);
+  await add.click();
+  await expect(control.getByRole('status')).toContainText(`${label(monthsBack(2))} added. The history download has started`);
+  expect(extended).toEqual([monthsBack(1).toISOString(), monthsBack(2).toISOString()]);
+  await expect(control.getByRole('checkbox')).toHaveCount(0);
   await control.screenshot({ path: 'test-results/history-extend.png' });
-  await box.uncheck();
-  await expect(control.getByRole('status')).toContainText('Daily rebuild is off.');
-  await expect(add).toBeDisabled();
-  expect(writes.at(-1)).toEqual({ enabled: false, intervalHours: 24 });
+  // Stop rebuild: turns the daily rebuild off; the button disappears and Add one more month turns it on again.
+  const writes: unknown[] = [];
+  await page.route('**/api/wallet-history/*/history-schedule', async route => {
+    const input = route.request().postDataJSON(); writes.push(input);
+    current = { ...current, historySchedule: { ...current.historySchedule, enabled: input.enabled } };
+    await route.fulfill({ json: { wallet: current, persistence: { mode: 'github', synced: true } } });
+  });
+  const stop = control.getByRole('button', { name: 'Stop rebuild' });
+  await stop.click();
+  await expect(control.getByRole('status')).toContainText('Daily rebuild stopped.');
+  expect(writes).toEqual([{ enabled: false, intervalHours: 24 }]);
+  await expect(stop).toHaveCount(0);
+  await expect(add).toHaveText(`Add one more month: ${label(monthsBack(2))}`);
+  await control.screenshot({ path: 'test-results/history-stopped.png' });
   await page.setViewportSize({ width: 390, height: 1600 });
   expect(await gap()).toBeGreaterThanOrEqual(32);
   await control.screenshot({ path: 'test-results/history-rebuild-mobile.png' });
@@ -89,8 +102,8 @@ test('History explains that the first rebuild is still to come', async ({ page }
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));
   await page.route('**/api/wallet-history/*/months', route => route.fulfill({ status: 404, json: { error: 'not rebuilt' } }));
   await page.goto(`/?wallet=${example.address}&section=history`);
-  await expect(page.getByText(/has not been rebuilt from its transactions yet\. The first rebuild runs at the next daily run/)).toBeVisible();
-  await expect(page.getByRole('region', { name: 'History rebuild' }).getByRole('checkbox')).toBeChecked();
+  await expect(page.getByText(/has not been rebuilt from its transactions yet\. The months appear here when the first rebuild finishes/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'History rebuild' }).getByRole('checkbox')).toHaveCount(0);
 });
 test('Transactions can be narrowed to one month', async ({ page }) => {
   const row = (time: string, hash: string) => ({ time, network: 'ethereum', hash, category: 'Position', valueUsd: 100, changes: '', notes: '', description: `Deposit ${hash}` });
@@ -168,7 +181,7 @@ test('manual rebuild works with daily scheduling off and refreshes months only f
   await page.clock.fastForward(16_000);
   await expect(page.getByRole('heading', { name: 'Rebuild finished' })).toBeVisible();
   await expect.poll(() => reads).toBe(before + 1);
-  await expect(control.getByRole('checkbox')).not.toBeChecked();
+  await expect(control.getByRole('checkbox')).toHaveCount(0);
   await expect(button).toBeEnabled();
 });
 

@@ -21,7 +21,8 @@ export interface HistorySchedule {
   lastManualSavedAt?: string;
   /**
    * First day the history rebuild reaches back to (00:00 UTC on the 1st of a month), set by "Add one more month" on
-   * History. Without it (or when it is later), the rebuild starts on the 1st of the month three months back.
+   * History. Pressing that button on a wallet without the daily rebuild turns the rebuild on and sets this to the 1st
+   * of the previous month. Wallets turned on before 21 Dec 2026 have no value here and keep the old three-month window.
    */
   historyFrom?: string;
 }
@@ -40,14 +41,22 @@ export function parseHistoryScheduleInput(value: unknown): HistoryScheduleInput 
   return { enabled: v.enabled, intervalHours: v.intervalHours };
 }
 const monthStart = (v: unknown): v is string => iso(v) && /^\d{4}-\d{2}-01T00:00:00\.000Z$/.test(v);
-/** Months the daily rebuild reaches back by default (owner decision, 16 Dec 2026). */
-export const DEFAULT_HISTORY_MONTHS = 3;
+/** Months the first history download reaches back: the 1st of the previous month (owner decision, 21 Dec 2026). */
+export const DEFAULT_HISTORY_MONTHS = 1;
+/** Window of wallets turned on before 21 Dec 2026 (no `historyFrom` saved), kept so their months are not cut. */
+export const LEGACY_HISTORY_MONTHS = 3;
 /** Furthest the "Add one more month" button can reach back, in months before now (each month adds scanning time). */
 export const MAX_HISTORY_MONTHS = 24;
 const firstOfMonth = (t: number, monthsBack: number) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - monthsBack, 1); };
-/** Where the rebuild starts (ms): the 1st of the month three months back, or the earlier start the person added. */
+/** The first download of a new wallet's history starts here: the 1st of the previous month. */
+export const firstHistoryStart = (now: number) => firstOfMonth(now, DEFAULT_HISTORY_MONTHS);
+/**
+ * Where the rebuild starts (ms): the 1st of the previous month, or the earlier start the person added. A schedule
+ * saved without `historyFrom` (turned on with the old checkbox) keeps the old window: the 1st of the month three
+ * months back.
+ */
 export function historyStart(now: number, schedule?: Pick<HistorySchedule, 'historyFrom'> | null): number {
-  const rolling = firstOfMonth(now, DEFAULT_HISTORY_MONTHS), added = schedule?.historyFrom ? Date.parse(schedule.historyFrom) : Infinity;
+  const rolling = firstOfMonth(now, schedule && !schedule.historyFrom ? LEGACY_HISTORY_MONTHS : DEFAULT_HISTORY_MONTHS), added = schedule?.historyFrom ? Date.parse(schedule.historyFrom) : Infinity;
   return Math.min(rolling, added);
 }
 /** The start one month earlier than `start`, or null past the limit. */

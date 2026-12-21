@@ -9,7 +9,7 @@ import './styles/history.css';
 type HistoryProps = { address: string | null; demo: boolean; loading: boolean; schedule: HistorySchedule | null | undefined; onSaved: (response: WalletHistoryResponse) => void };
 /**
  * History: the wallet rebuilt month by month from its own transactions (WalletMonths.tsx), with the daily-rebuild
- * checkbox at the top. Saved wallet snapshots are retired; the history is built only from transactions.
+ * “Add one more month” button at the top (it replaced the daily-rebuild checkbox). Saved wallet snapshots are retired; the history is built only from transactions.
  */
 export function History({ address, demo, loading, schedule, onSaved }: HistoryProps) {
   const available = !!address && !demo && !loading;
