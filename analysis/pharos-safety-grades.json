@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797833904,
+  "asOfSec": 1797837503,
   "publicationStatus": "current",
   "methodologyVersion": "10.69",
   "grades": [
@@ -25,7 +25,7 @@
     {
       "id": "alusd-alchemix",
       "grade": "F",
-      "score": 31,
+      "score": 30,
       "ratingStatus": "rated"
     },
     {
@@ -373,12 +373,12 @@
     {
       "id": "dusd-dialectic",
       "grade": "D",
-      "score": 45,
+      "score": 44,
       "ratingStatus": "rated"
     },
     {
       "id": "dusd-standx",
-      "grade": "C-",
+      "grade": "C+",
       "score": 60,
       "ratingStatus": "rated"
     },
@@ -919,7 +919,7 @@
     {
       "id": "msusd-metronome",
       "grade": "F",
-      "score": 0,
+      "score": 10,
       "ratingStatus": "rated"
     },
     {
@@ -949,7 +949,7 @@
     {
       "id": "myrc-blox",
       "grade": "B+",
-      "score": 75,
+      "score": 65,
       "ratingStatus": "rated"
     },
     {
@@ -1092,7 +1092,7 @@
     },
     {
       "id": "satusd-river",
-      "grade": "C-",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -1519,12 +1519,12 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
-      "grade": "C-",
+      "grade": "C",
       "score": 56,
       "ratingStatus": "rated"
     },
@@ -2088,7 +2088,7 @@
     },
     {
       "id": "xsgd-straitsx",
-      "grade": "B+",
+      "grade": "B",
       "score": 74,
       "ratingStatus": "rated"
     },
@@ -2172,7 +2172,7 @@
     },
     {
       "id": "zchf-frankencoin",
-      "grade": "B+",
+      "grade": "A-",
       "score": 80,
       "ratingStatus": "rated"
     },
