@@ -1,0 +1,15 @@
+{
+  "name": "sberex",
+  "owner": { "name": "Sberex", "url": "https://www.sberex.com/" },
+  "metadata": {
+    "description": "Sberex plugins for Claude."
+  },
+  "plugins": [
+    {
+      "name": "defimon",
+      "source": "./claude-plugin",
+      "description": "Multi-chain DeFi portfolio analytics, liquidation risks, rewards and yield intelligence.",
+      "category": "finance"
+    }
+  ]
+}

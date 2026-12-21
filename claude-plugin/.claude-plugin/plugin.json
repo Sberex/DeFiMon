@@ -1,0 +1,11 @@
+{
+  "name": "defimon",
+  "version": "1.0.0",
+  "description": "Multi-chain DeFi portfolio analytics, liquidation risks, rewards and yield intelligence.",
+  "author": { "name": "Sberex", "url": "https://www.sberex.com/" },
+  "homepage": "https://app.sberex.com/plugin/index.html",
+  "repository": "https://github.com/Sberex/DeFiMon",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://app.sberex.com/plugin/privacy.html",
+  "keywords": ["defi", "portfolio", "lending", "liquidation", "health-factor", "merkl", "stablecoins", "yield"]
+}
