@@ -8,13 +8,13 @@ const time = (value: string | number) => { const date = new Date(value); return 
  * History rebuild controls. "Add one more month: <month>" replaced the daily-rebuild checkbox (21 Dec 2026): on a new
  * wallet the first press turns the daily rebuild on and downloads the history from the 1st of the previous month;
  * each later press reaches one month further back. The daily job (.github/workflows/wallet-history-rebuild.yml)
- * then checks the wallet every day and adds its new transactions. The checkbox is gone; the old on/off
- * endpoint (POST /history-schedule) stays for compatibility.
+ * then checks the wallet every day and adds its new transactions. "Stop rebuild" (shown while it is
+ * on) turns the daily rebuild off through POST /history-schedule; the months already rebuilt stay.
  */
 export function HistoryScheduleControl({ busy, address, schedule, available, onSaved }: { busy: boolean; address: string | null; schedule?: HistorySchedule; available: boolean; onSaved: (response: WalletHistoryResponse) => void }) {
   const [message, setMessage] = useState(''), [error, setError] = useState('');
   const enabled = !!schedule?.enabled;
-  const [extending, setExtending] = useState(false);
+  const [extending, setExtending] = useState(false), [stopping, setStopping] = useState(false);
   const now = Date.now(), start = historyStart(now, schedule);
   // Without the daily rebuild the button starts the history at the 1st of the previous month (or keeps an earlier start).
   const earlier = enabled ? oneMonthEarlier(start, now) : Math.min(firstHistoryStart(now), schedule?.historyFrom ? Date.parse(schedule.historyFrom) : Infinity);
@@ -55,6 +55,20 @@ export function HistoryScheduleControl({ busy, address, schedule, available, onS
     } catch (e) { setError(e instanceof Error && e.message ? e.message : 'The extra month could not be added. Try again.'); }
     finally { setExtending(false); }
   }
+  /** "Stop rebuild": turns the daily rebuild off. The months already rebuilt and the history start stay saved. */
+  async function stop() {
+    if (!address || !available || !enabled || stopping || extending) return;
+    setStopping(true); setError(''); setMessage('');
+    try {
+      const response = await fetch(apiUrl(`/api/wallet-history/${address}/history-schedule`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: false, intervalHours: 24 }) });
+      const result: WalletHistoryResponse & { error?: string } = await response.json().catch(() => ({}));
+      if (!response.ok || !result.wallet || result.wallet.address.toLowerCase() !== address.toLowerCase()) throw new Error(result.error);
+      result.wallet = parseWalletHistory({ version: 1, wallets: [result.wallet] }).wallets[0];
+      onSaved(result);
+      setMessage('Daily rebuild stopped. The history already rebuilt stays below; press “Add one more month” to turn it on again.');
+    } catch (e) { setError(e instanceof Error && e.message ? e.message : 'The daily rebuild could not be stopped. Try again.'); }
+    finally { setStopping(false); }
+  }
   return <section className="protocol history-schedule" aria-label="History rebuild">
     <div className="alert-form">
       <div className="history-rebuild-header">
@@ -70,9 +84,10 @@ export function HistoryScheduleControl({ busy, address, schedule, available, onS
         </button>
       </div>
       <div className="history-extend">
-        <button type="button" className="secondary history-add-month" disabled={!available || requesting || extending || earlier === null} onClick={() => { void extend(); }}>
+        <button type="button" className="secondary history-add-month" disabled={!available || requesting || extending || stopping || earlier === null} onClick={() => { void extend(); }}>
           {extending ? 'Adding…' : earlier === null ? 'History reaches back 24 months (the limit)' : `Add one more month: ${monthText(earlier)}`}
         </button>
+        {available && enabled && <button type="button" className="secondary history-stop" disabled={stopping || extending || requesting} onClick={() => { void stop(); }}>{stopping ? 'Stopping…' : 'Stop rebuild'}</button>}
       </div>
       <p className="history-schedule-note">{!available ? 'Check a wallet address to use this option.'
         : enabled ? `History reaches back to ${dayText(start)}. DeFiMon rebuilds it every day around 01:17 GMT; new transactions appear below and enter the monthly totals after the next rebuild.`

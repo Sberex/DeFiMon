@@ -42,6 +42,7 @@ test('History sits under Wallet Overview; with no checkbox, “Add one more mont
   await expect(months.getByText('1–16 Dec 2026').first()).toBeVisible();
   const control = page.getByRole('region', { name: 'History rebuild', exact: true });
   await expect(control.getByRole('checkbox')).toHaveCount(0);
+  await expect(control.getByRole('button', { name: 'Stop rebuild' })).toHaveCount(0);
   const rebuild = control.getByRole('button', { name: 'Rebuild History now' });
   const add = control.getByRole('button', { name: /^Add one more month: / });
   // A new wallet: the first press starts the history at the 1st of the previous month and turns the daily rebuild on.
@@ -64,6 +65,20 @@ test('History sits under Wallet Overview; with no checkbox, “Add one more mont
   expect(extended).toEqual([monthsBack(1).toISOString(), monthsBack(2).toISOString()]);
   await expect(control.getByRole('checkbox')).toHaveCount(0);
   await control.screenshot({ path: 'test-results/history-extend.png' });
+  // Stop rebuild: turns the daily rebuild off; the button disappears and Add one more month turns it on again.
+  const writes: unknown[] = [];
+  await page.route('**/api/wallet-history/*/history-schedule', async route => {
+    const input = route.request().postDataJSON(); writes.push(input);
+    current = { ...current, historySchedule: { ...current.historySchedule, enabled: input.enabled } };
+    await route.fulfill({ json: { wallet: current, persistence: { mode: 'github', synced: true } } });
+  });
+  const stop = control.getByRole('button', { name: 'Stop rebuild' });
+  await stop.click();
+  await expect(control.getByRole('status')).toContainText('Daily rebuild stopped.');
+  expect(writes).toEqual([{ enabled: false, intervalHours: 24 }]);
+  await expect(stop).toHaveCount(0);
+  await expect(add).toHaveText(`Add one more month: ${label(monthsBack(2))}`);
+  await control.screenshot({ path: 'test-results/history-stopped.png' });
   await page.setViewportSize({ width: 390, height: 1600 });
   expect(await gap()).toBeGreaterThanOrEqual(32);
   await control.screenshot({ path: 'test-results/history-rebuild-mobile.png' });

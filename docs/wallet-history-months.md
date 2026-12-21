@@ -31,6 +31,8 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
   (`WALLET_HISTORY_DISPATCH_TOKEN`, else `COOKBOOK_GITHUB_TOKEN`; at most once per wallet per 10 minutes); otherwise
   the month is added at the next daily rebuild. The saved scan is extended backwards: only the added month's blocks
   are scanned.
+- **Stop rebuild** (shown while the daily rebuild is on) turns it off; months already rebuilt and `historyFrom` stay
+  saved, and the next Add one more month turns it on again from that start.
 - Wallets turned on with the old checkbox before 21 Dec 2026 have no `historyFrom` saved and keep the old window:
   from the 1st of the month three months back, or the earlier month they added.
 - History supports Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche and HyperEVM.
