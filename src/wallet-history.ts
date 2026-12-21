@@ -12,7 +12,7 @@ export interface SavedWallet { address: string; lastCheckedAt: string; manualLiq
 export interface WalletHistoryFile { version: 1; wallets: SavedWallet[] }
 export interface WalletHistoryResponse {
   wallet: SavedWallet | null;
-  persistence: { mode: 'github' | 'local'; synced: boolean; message?: string };
+  persistence: { mode: 'drive' | 'github' | 'local'; synced: boolean; message?: string };
 }
 const validAddress = (v: unknown): v is string => typeof v === 'string' && /^0x[0-9a-f]{40}$/i.test(v) && !/^0x0{40}$/i.test(v);
 const iso = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;

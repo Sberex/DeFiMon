@@ -11,3 +11,5 @@ __pycache__/
 
 analysis/*.tmp
 .tx-cache/
+
+/analysis/wallet-history.json

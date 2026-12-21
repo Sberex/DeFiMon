@@ -22,7 +22,9 @@ export interface WalletHistoryStore {
 export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null } = {}): WalletHistoryStore {
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
   const path = options.path ?? fileURLToPath(new URL('../analysis/wallet-history.json', import.meta.url));
-  const token = options.token ?? (() => process.env.COOKBOOK_GITHUB_TOKEN), fetcher = options.fetcher ?? fetch, now = options.now ?? Date.now;
+  // Only an explicitly supplied GitHub transport can use the legacy backend.
+  // Production must never reuse the public Cookbook credential for private history.
+  const token = (options.fetcher && options.token) || (() => undefined), fetcher = options.fetcher ?? fetch, now = options.now ?? Date.now;
   const repository = options.repository ?? 'Sberex/DeFiMon', branch = options.branch ?? 'main';
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository)) throw new Error('Invalid wallet history repository.');
   const endpoint = `https://api.github.com/repos/${repository}/contents/analysis/wallet-history.json`;
@@ -57,13 +59,13 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
   function serial<T>(run: () => Promise<T>): Promise<T> { const result = queue.then(run); queue = result.then(() => {}, () => {}); return result; }
   function result(address: string): WalletHistoryResponse {
     const remoteOn = !!drive || !!token();
-    return { wallet: structuredClone(current!.wallets.find(w => w.address === address) ?? null), persistence: { mode: remoteOn ? 'github' : 'local', synced: remoteOn && !pending && !warning, message: !remoteOn ? 'Wallet history is saved on this server; GitHub sync is not configured.' : warning ?? (pending ? 'Wallet history is saved locally; GitHub sync will retry on the next check or calculation.' : undefined) } };
+    return { wallet: structuredClone(current!.wallets.find(w => w.address === address) ?? null), persistence: { mode: drive ? 'drive' : remoteOn ? 'github' : 'local', synced: remoteOn && !pending && !warning, message: !remoteOn ? 'Wallet history is saved locally. Google Drive sync is not configured.' : warning ?? (pending ? 'Wallet history is saved locally. Cloud sync will retry on the next check or calculation.' : undefined) } };
   }
   async function update(address: string, change?: (wallet: SavedWallet | undefined) => SavedWallet) {
     const key = walletKey(address); await load();
     let base: Awaited<ReturnType<typeof remote>> | undefined;
-    try { base = await remote(); const merged = mergeWalletHistory(base.data, current!); if (JSON.stringify(merged) !== JSON.stringify(base.data)) pending = true; await save(merged); warning = undefined; }
-    catch { warning = 'Saved wallet history could not be downloaded from GitHub. Using the server copy.'; }
+    if (drive || token()) try { base = await remote(); const merged = mergeWalletHistory(base.data, current!); if (JSON.stringify(merged) !== JSON.stringify(base.data)) pending = true; await save(merged); warning = undefined; }
+    catch { warning = 'Saved wallet history could not be downloaded from remote storage. Using the server copy.'; }
     if (change) {
       const wallet = change(current!.wallets.find(w => w.address === key));
       await save(mergeWalletHistory(current!, { version: 1, wallets: [wallet] })); pending = true;
@@ -84,7 +86,7 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
         await save(merged); pending = false; warning = undefined; return result(key);
       } catch { break; }
     }
-    warning = 'Wallet history is saved locally; GitHub sync failed and will retry on the next check or calculation.';
+    warning = 'Wallet history is saved locally. Cloud sync failed and will retry on the next check or calculation.';
     return result(key);
   }
   const timestamp = () => { clock = Math.max(now(), clock + 1); return new Date(clock).toISOString(); };

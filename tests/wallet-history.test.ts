@@ -155,3 +155,17 @@ it('keeps concurrent alert edits and price updates when a GitHub write conflicts
   expect(result.persistence.synced).toBe(true);
   expect(result.wallet?.alerts).toHaveLength(2); expect(result.wallet?.manualLiquidationPrices[0].updatedAt).toBe(later);
 });
+
+it('keeps history local when Drive is missing even with a public Cookbook credential', async () => {
+  vi.stubEnv('COOKBOOK_GITHUB_TOKEN', 'test');
+  const request = vi.fn(async () => new Response(null, {status:404}));
+  vi.stubGlobal('fetch', request);
+  try {
+    const store = createWalletHistoryStore({path: await path(), dataFiles:null});
+    expect((await store.recordCheck(a)).persistence).toMatchObject({mode:'local', synced:false});
+    expect(request).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});

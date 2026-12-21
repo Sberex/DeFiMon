@@ -39,7 +39,7 @@ const walletLookup = {
   ...readOnly,
   annotations: { ...readOnly.annotations, readOnlyHint: false, idempotentHint: false },
 };
-const historyNotice = 'DeFiMon saves the address and latest check time in wallet history, which may be public. ';
+const historyNotice = 'DeFiMon saves the address and latest check time in private wallet history. ';
 
 async function recordLookup(readers: Readers, owner: Address) {
   try {
