@@ -99,6 +99,7 @@ export function overview(raw: Portfolio, rewards: MerklRewards) {
     ...(raw.wallets ?? []).filter(w => w.pendle && w.pendle.status !== 'ok').map(w => `Pendle wallet tokens · ${w.chain}: not fully checked`),
     ...(t.missingValuations ? [`${t.missingValuations} position(s) without a USD price`] : []),
     ...(t.missingWalletValues ? [`${t.missingWalletValues} wallet token(s) without a USD price`] : []),
+    ...(raw.uniswap ?? []).filter(u => u.status !== 'ok').map(u => `Uniswap v${u.version} liquidity · ${u.chain}: not fully checked`),
     ...(t.hasLiquidityPositions ? ['Uniswap liquidity income not included in APR'] : []),
     ...(rewards.aprStatus !== 'ok' ? ['Merkl reward rates unavailable'] : []),
     ...(matched.unapplied.length ? [`${matched.unapplied.length} Merkl campaign(s) not applied`] : []),

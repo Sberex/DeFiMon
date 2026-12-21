@@ -62,6 +62,10 @@ test('MCP explains why a wallet result is partial', () => {
   expect(overview({ ...base, wallets:[wallet] }, rewards)).toMatchObject({
     partial:true, partialReasons:['Wallet tokens · Base: not fully checked'],
   });
+  const v2 = { network:'ethereum', chain:'Ethereum', version:2, status:'error', positions:[], coverage:'', message:'' };
+  expect(overview({ ...base, uniswap:[v2] } as never, rewards)).toMatchObject({
+    partial:true, partialReasons:['Uniswap v2 liquidity · Ethereum: not fully checked'],
+  });
 });
 
 test('public plugin records wallet checks once per address without saving positions or test cases', async ({ onTestFinished }) => {
