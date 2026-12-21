@@ -87,7 +87,14 @@ test('public plugin uses the overview readers without recording the lookup', asy
     try {
       vi.stubEnv('OPENAI_APPS_CHALLENGE','');
       expect((await fetch(challenge)).status).toBe(404);
+      const origin = { headers: { 'X-Forwarded-Host': 'mcp.sberex.com' } };
+      const proof = await fetch(challenge, origin);
+      expect(proof.status).toBe(200);
+      expect(proof.headers.get('content-type')).toMatch(/^text\/plain/);
+      expect(proof.headers.get('cache-control')).toBe('no-store');
+      expect(await proof.text()).toBe('3Azssh_wTCUr7wtke7sdE4E3buD0t2S2TlCMOaQ8fmA');
       vi.stubEnv('OPENAI_APPS_CHALLENGE','test-verification');
+      expect(await (await fetch(challenge, origin)).text()).toBe('test-verification');
       expect(await (await fetch(challenge)).text()).toBe('test-verification');
     } finally { vi.unstubAllEnvs(); }
     expect(widget.contents[0].mimeType).toContain('mcp-app');
