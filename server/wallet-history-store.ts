@@ -16,7 +16,10 @@ export interface WalletHistoryStore {
   recordHistorySave(address: string, savedAt: string, file: string): Promise<WalletHistoryResponse>;
   /** Records an extra save from a person's Check wallet / Refresh, used to space those saves out. */
   recordManualSave(address: string, savedAt: string): Promise<WalletHistoryResponse>;
-  /** "Add one more month" on History: the rebuild reaches back to `historyFrom` (only for wallets with the daily rebuild on). */
+  /**
+   * "Add one more month" on History: the rebuild reaches back to `historyFrom`. On a wallet without the daily rebuild
+   * it also turns the daily rebuild on (the button replaced the checkbox, 21 Dec 2026).
+   */
   extendHistory(address: string, historyFrom: string): Promise<WalletHistoryResponse>;
 }
 export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null } = {}): WalletHistoryStore {
@@ -110,9 +113,11 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       });
     }),
     extendHistory: (address, historyFrom) => serial(() => update(address, old => {
-      if (!old?.historySchedule?.enabled) throw new Error('Turn on the daily history rebuild for this wallet first.');
-      const earlier = !old.historySchedule.historyFrom || historyFrom < old.historySchedule.historyFrom ? historyFrom : old.historySchedule.historyFrom;
-      return { ...old, historySchedule: { ...old.historySchedule, historyFrom: earlier } };
+      if (!old) throw new Error('Check this wallet in Wallet Overview first.');
+      const previous = old.historySchedule, earlier = !previous?.historyFrom || historyFrom < previous.historyFrom ? historyFrom : previous.historyFrom;
+      if (previous?.enabled) return { ...old, historySchedule: { ...previous, historyFrom: earlier } };
+      const at = timestamp();
+      return { ...old, historySchedule: { ...previous, historyFrom: earlier, enabled: true, intervalHours: previous?.intervalHours ?? 24, enabledAt: at, updatedAt: at } };
     })),
     recordHistorySave: (address, savedAt, file) => serial(() => update(address, old => {
       if (!old?.historySchedule) throw new Error('No wallet history schedule is saved for this wallet.');

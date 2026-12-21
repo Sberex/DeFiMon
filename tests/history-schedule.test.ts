@@ -103,7 +103,7 @@ describe('history schedule API', () => {
     readWallet: vi.fn(async () => response()), recordCheck: vi.fn(async () => response()), saveAlerts: vi.fn(async () => response()), savePrices: vi.fn(async () => response()),
     saveHistorySchedule: vi.fn(async (address: string, input: { enabled: boolean; intervalHours: number }) => { const at = new Date().toISOString(); current = { address: address.toLowerCase(), lastCheckedAt: at, manualLiquidationPrices: [], historySchedule: { ...current?.historySchedule, enabled: input.enabled, intervalHours: input.intervalHours, enabledAt: input.enabled ? at : current!.historySchedule!.enabledAt, updatedAt: at } }; return response(); }),
     recordHistorySave: vi.fn(async (_address: string, savedAt: string, file: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastSavedAt: savedAt, lastSavedFile: file } }; return response(); }),
-    extendHistory: vi.fn(async (_address: string, historyFrom: string) => { if (!current?.historySchedule?.enabled) throw new Error('off'); current = { ...current!, historySchedule: { ...current!.historySchedule!, historyFrom } }; return response(); }),
+    extendHistory: vi.fn(async (_address: string, historyFrom: string) => { const at = new Date().toISOString(), old = current!.historySchedule; current = { ...current!, historySchedule: old?.enabled ? { ...old, historyFrom } : { ...old, intervalHours: 24, historyFrom, enabled: true, enabledAt: at, updatedAt: at } }; return response(); }),
     recordManualSave: vi.fn(async (_address: string, savedAt: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastManualSavedAt: savedAt } }; return response(); }),
   };
   const dispatch = vi.fn(async () => true);
@@ -123,18 +123,16 @@ describe('history schedule API', () => {
     expect(off.wallet.historySchedule.enabled).toBe(false);
     expect(snapshots).toHaveLength(0); expect(history.recordHistorySave).not.toHaveBeenCalled(); expect(history.recordManualSave).not.toHaveBeenCalled();
   });
-  it('adds one month back only when the daily rebuild is on, and starts a rebuild at most once per 10 minutes', async () => {
+  it('on a wallet without the daily rebuild, the first press turns it on from the 1st of the previous month; later presses add a month', async () => {
     const extend = () => fetch(`${base}/api/wallet-history/${example.address}/extend-history`, { method: 'POST' });
     await post({ enabled: false, intervalHours: 24 });
-    expect((await extend()).status).toBe(409);
-    await post({ enabled: true, intervalHours: 24 });
+    const d = new Date(), monthsBack = (n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - n, 1)).toISOString();
     const first = await (await extend()).json();
-    const d = new Date(), rolling = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 4, 1);
-    expect(first).toMatchObject({ historyFrom: new Date(rolling).toISOString(), rebuild: 'started' });
-    expect(first.wallet.historySchedule.historyFrom).toBe(new Date(rolling).toISOString());
+    expect(first).toMatchObject({ historyFrom: monthsBack(1), rebuild: 'started' });
+    expect(first.wallet.historySchedule).toMatchObject({ enabled: true, historyFrom: monthsBack(1) });
     expect(dispatch).toHaveBeenCalledWith(example.address.toLowerCase());
     const second = await (await extend()).json();
-    expect(second).toMatchObject({ historyFrom: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 5, 1)).toISOString(), rebuild: 'already-started' });
+    expect(second).toMatchObject({ historyFrom: monthsBack(2), rebuild: 'already-started' });
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
   it('requests a one-off rebuild with daily scheduling off, retries dispatch failures and limits duplicates', async () => {
@@ -231,8 +229,11 @@ it('spaces manual saves by the configured minutes since the last manual save', a
 describe('history start ("Add one more month")', async () => {
   const { historyStart, oneMonthEarlier, mergeHistorySchedule, parseHistorySchedule } = await import('../src/history-schedule');
   const now = Date.parse('2026-12-17T12:00:00.000Z');
-  it('starts three months back from the 1st, or earlier where the person added months, never past 24 months', () => {
-    expect(new Date(historyStart(now, null)).toISOString()).toBe('2026-09-01T00:00:00.000Z');
+  it('starts on the 1st of the previous month, or earlier where the person added months, never past 24 months', () => {
+    expect(new Date(historyStart(now, null)).toISOString()).toBe('2026-11-01T00:00:00.000Z');
+    expect(new Date(historyStart(now, { historyFrom: '2026-11-01T00:00:00.000Z' })).toISOString()).toBe('2026-11-01T00:00:00.000Z');
+    // Turned on with the old checkbox (no historyFrom saved): the old three-month window stays.
+    expect(new Date(historyStart(now, { enabled: true } as never)).toISOString()).toBe('2026-09-01T00:00:00.000Z');
     expect(new Date(historyStart(now, { historyFrom: '2026-07-01T00:00:00.000Z' })).toISOString()).toBe('2026-07-01T00:00:00.000Z');
     expect(new Date(oneMonthEarlier(Date.parse('2026-01-01T00:00:00.000Z'), now)!).toISOString()).toBe('2025-12-01T00:00:00.000Z');
     expect(oneMonthEarlier(Date.parse('2024-12-01T00:00:00.000Z'), now)).toBeNull();

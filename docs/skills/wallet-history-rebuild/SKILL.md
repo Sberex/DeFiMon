@@ -38,7 +38,7 @@ npm run rebuild:wallet-history -- --wallet <wallet> --anchor /tmp/anchor.json \
 ```
 
 - Without `--anchor` the script makes the fresh check itself (`WALLET_HISTORY_API_BASE_URL`, then defaults).
-- `--from 2026-09-01` overrides the window start (default: the 1st of the month three months back).
+- `--from 2026-09-01` overrides the window start (default: the wallet's `historyFrom`, else the 1st of the previous month; old-checkbox wallets without `historyFrom` keep three months).
 - `--cache` keeps scan state and receipts: the second run takes seconds per network. Keep it outside the repo or in
   an ignored folder.
 - Output: `/tmp/rebuild/<wallet>-months.json` and `<wallet>-ledger.json`.

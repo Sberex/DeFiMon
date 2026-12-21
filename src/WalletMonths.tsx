@@ -42,7 +42,7 @@ export function WalletMonths({ address, enabled = true }: { address: string; ena
   }, [address, retry]);
   if (!load || load.address !== address) return <div className="loading" role="status"><span className="spinner" />Loading the rebuilt months…</div>;
   if ('error' in load) return <><p className="error" role="alert">{load.error}</p><button type="button" className="secondary" onClick={() => setRetry(n => n + 1)}>Try again</button></>;
-  if (!load.report) return <p className="notice">{enabled ? 'This wallet has not been rebuilt from its transactions yet. The first rebuild runs at the next daily run (about 01:17 GMT); the months appear here after it.' : 'This wallet has not been rebuilt from its transactions yet. Choose “Rebuild History now” above or turn on daily rebuilds.'}</p>;
+  if (!load.report) return <p className="notice">{enabled ? 'This wallet has not been rebuilt from its transactions yet. The months appear here when the first rebuild finishes (it starts at once where possible, otherwise at the next daily run, about 01:17 GMT).' : 'This wallet has not been rebuilt from its transactions yet. Press “Add one more month” above to start collecting its history.'}</p>;
   return <MonthsReport key={address} report={load.report} />;
 }
 

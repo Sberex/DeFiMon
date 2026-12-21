@@ -1,6 +1,6 @@
 name: Rebuild wallet history from transactions
-# History: for every wallet with "Rebuild history daily" checked, run a fresh wallet check, read its transactions since the 1st of the month
-# three months back, rebuild positions and Net value at each month start, and save "<wallet>-months.json" and
+# History: for every wallet with its history on ("Add one more month" on History), run a fresh wallet check, read its
+# transactions since the history start (the 1st of the previous month, or the earlier month added), rebuild positions and Net value at each month start, and save "<wallet>-months.json" and
 # "<wallet>-ledger.json" to the Google Drive folder "DeFiMon wallet history months" (scripts/rebuild-wallet-history.ts).
 on:
   schedule:
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       wallet:
-        description: One wallet only (leave empty for every wallet with the history box checked)
+        description: One wallet only (leave empty for every wallet with its history on)
         required: false
         default: ''
 permissions:
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   rebuild:
     runs-on: ubuntu-latest
-    # The first run scans three months per wallet (Arbitrum alone takes about 80 minutes); later runs scan only new blocks.
+    # The first run scans one month for a new wallet (three for older wallets) (Arbitrum alone takes about 80 minutes); later runs scan only new blocks.
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
