@@ -1,6 +1,6 @@
 # Sberex DeFiMon for ChatGPT
 
-This version exposes four read-only tools through a stateless Streamable HTTP MCP server. It is disabled by default. Enabling it allows anyone who can reach the endpoint to invoke the tools.
+This version exposes four tools through a stateless Streamable HTTP MCP server. It is disabled by default. Enabling it allows anyone who can reach the endpoint to invoke the tools.
 
 ## Run and verify
 
@@ -21,7 +21,7 @@ Try “Show Ethereum USDC’s safety score for contract 0xa0b86991c6218b36c1d19d
 ## Public release checks
 
 - Use only public EVM addresses. The server sends lookup data to existing blockchain and market data providers. Review provider retention, hosting logs and the privacy policy before release. Avoid logging MCP request bodies.
-- The plugin bypasses the dashboard's wallet recording, test-case and saved position writes. Shared provider caches and normal Pendle registry maintenance still operate. No tool reads private saved history, schedules rebuilds, changes alerts, signs messages or submits transactions.
+- Accepted `get_portfolio` and `get_rewards` requests call the dashboard’s `recordCheck` once per lookup, even on cache hits or partial results. The shared store merges by lowercase address in `analysis/wallet-history.json` and updates `lastCheckedAt`. GitHub sync may make the record public. Failed writes do not block analytics. The plugin skips test-case and saved position writes. Shared provider caches and normal Pendle registry maintenance still operate. No tool returns private saved history, schedules rebuilds, changes alerts, signs messages or submits transactions.
 - Keep unknown amounts separate from zero. When coverage is partial, display known subtotals and the affected networks. Inspect per-network timestamps and block numbers before comparing with Wallet Overview.
 - The backend assumes one trusted proxy hop. Verify forwarding headers and enforce shared quotas at ingress before public access. Per process the endpoint allows two simultaneous reads, 60 POSTs per IP per minute and four portfolio calls per IP per minute. Verify costs and timeouts with a large wallet. ChatGPT may share outbound IPs.
 - Serve only the MCP route on a dedicated public plugin domain. Verify the sandbox UI in ChatGPT, confirm the app.sberex.com widget origin and complete privacy, support, financial policy and review requirements. This version has no directory listing.
@@ -29,7 +29,7 @@ Try “Show Ethereum USDC’s safety score for contract 0xa0b86991c6218b36c1d19d
 
 [OpenAI plugin quickstart](https://developers.openai.com/plugins/build/app-quickstart/) · [Submission guide](https://developers.openai.com/plugins/deploy/submission/)
 
-## Directory package 1.0.2
+## Directory package 1.0.3
 
 Run `python3 scripts/package-chatgpt.py` to rebuild the ZIP in `public/plugin`. The archive uses OpenAI's Codex plugin format. Screenshots, support, terms, privacy and the silent video walkthrough live at [the plugin guide](https://app.sberex.com/plugin/index.html). The walkthrough displays MCP responses and a rendered widget with illustrative positions. It does not record a signed-in ChatGPT session.
 
@@ -39,8 +39,8 @@ Upload the ZIP at [OpenAI Plugins](https://platform.openai.com/plugins) with the
 
 | Tool | Read only | Open world | Destructive |
 |---|---|---|---|
-| get_portfolio | Reads balances without saving a wallet | Reads public blockchain providers and protocols | No signing or position changes |
-| get_rewards | Looks up balances | Queries public Merkl data | Cannot claim or transfer rewards |
+| get_portfolio | No. Updates wallet check time | Reads public blockchain providers and protocols | No signing or position changes |
+| get_rewards | No. Updates wallet check time | Queries public Merkl data | Cannot claim or transfer rewards |
 | get_safety_score | Reads a grade | Queries Pharos for public asset information | Cannot edit ratings |
 | get_best_positions | Filters existing observations | Reads a public GitHub-backed dataset | Cannot save or delete entries |
 

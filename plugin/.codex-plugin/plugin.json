@@ -1,6 +1,6 @@
 {
   "name": "defimon",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Read public DeFi wallet balances, lending risk, Merkl rewards, token safety grades and observed lending rates.",
   "author": { "name": "Sberex", "url": "https://www.sberex.com/" },
   "homepage": "https://www.sberex.com/",
@@ -12,7 +12,7 @@
     "developerName": "Sberex",
     "category": "Finance",
     "shortDescription": "DeFi portfolio and risk",
-    "longDescription": "Check the net value of a public EVM wallet across nine supported networks. View supplied and borrowed amounts, estimated monthly net income and up to 30 lending positions ordered by health factor. DeFiMon shows which risk thresholds apply to pegged assets and flags incomplete results.\n\nLook up pending and unclaimed Merkl rewards, check a stablecoin’s Pharos grade by network and contract, or use Best positions to compare saved lending positions by observed APR. Rates and risk labels are informational estimates. The plugin cannot access private wallet history, sign transactions or move funds.",
+    "longDescription": "Check the net value of a public EVM wallet across nine supported networks. View supplied and borrowed amounts, estimated monthly net income and up to 30 lending positions ordered by health factor. DeFiMon shows which risk thresholds apply to pegged assets and flags incomplete results.\n\nLook up pending and unclaimed Merkl rewards, check a stablecoin’s Pharos grade by network and contract, or use Best positions to compare saved lending positions by observed APR. Rates and risk labels are informational estimates. Portfolio and rewards checks save the wallet address and latest check time in DeFiMon’s wallet history. These records may be public on GitHub. The plugin cannot return private wallet history, sign transactions or move funds.",
     "capabilities": ["Check public wallet balances and lending health factors", "Read Merkl reward balances", "Check stablecoin safety grades", "Compare saved lending positions by observed APR"],
     "websiteURL": "https://www.sberex.com/",
     "supportURL": "https://app.sberex.com/plugin/index.html",
@@ -72,10 +72,10 @@
         },
         "demo_recording_url": "https://app.sberex.com/plugin/walkthrough.mp4",
         "commerce": false,
-        "commerce_description": "The plugin provides read-only analytics and processes no orders or payments."
+        "commerce_description": "The plugin provides analytics and processes no orders or payments."
       },
       "publication": {
-        "release_notes": "Initial directory release with cross-network wallet summaries, pegged risk labels, Merkl balances, Pharos grades and Best positions ranked by observed APR."
+        "release_notes": "Portfolio and rewards checks now share one history record per wallet and update the latest check time."
       }
     }
   }

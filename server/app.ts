@@ -170,7 +170,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     });
     rewardRequests.set(key,entry);return entry.value;
   }
-  if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, rewardsFor, cookbook, loadSafetyGrades }));
+  if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, rewardsFor, cookbook, loadSafetyGrades, history }));
   // Bound concurrent work. Qualifying lending snapshots are saved to Cookbook.
   let active = 0;
   let activeRewards = 0;

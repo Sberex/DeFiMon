@@ -1,3 +1,7 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createWalletHistoryStore } from '../server/wallet-history-store.js';
 import { expect, test, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -48,7 +52,13 @@ test('MCP preserves the dashboard classification at full precision across both r
   });
 });
 
-test('public plugin uses the overview readers without recording the lookup', async () => {
+test('public plugin records wallet checks once per address without saving positions or test cases', async ({ onTestFinished }) => {
+  const dir = await mkdtemp(join(tmpdir(), 'mcp-history-'));
+  onTestFinished(() => rm(dir, { recursive:true, force:true }));
+  const path = join(dir, 'wallet-history.json');
+  const history = createWalletHistoryStore({ path, token:()=>undefined, fetcher:async()=>new Response(null,{status:404}) });
+  const record = vi.spyOn(history, 'recordCheck');
+  const wallets = async () => JSON.parse(await readFile(path,'utf8')).wallets;
   const write = vi.fn();
   const load = vi.fn(async (_owner: string, network: NetworkId): Promise<Portfolio> => {
     if (network === 'base') throw Error('private provider error');
@@ -66,7 +76,7 @@ test('public plugin uses the overview readers without recording the lookup', asy
       monthlyNplUsd:1,verification:'verified',snapshotAt:updatedAt}]}]});
   const cookbook = { read:async()=>({data,persistence:{mode:'local' as const,synced:true}}),record:write };
   vi.stubEnv('DEFIMON_MCP_ENABLED','true');
-  const http = createApp(load,rewards,undefined,cookbook,{record:write},undefined,undefined,async () => ({
+  const http = createApp(load,rewards,undefined,cookbook,{record:write},history,undefined,async () => ({
     schemaVersion:1, asOfSec:1767225600, publicationStatus:'current', methodologyVersion:'test',
     grades:[{id:'usdc-circle', grade:'A+', score:91, ratingStatus:'rated'}],
   })).listen(0,'127.0.0.1');
@@ -102,13 +112,17 @@ test('public plugin uses the overview readers without recording the lookup', asy
     expect(widget.contents[0].mimeType).toContain('mcp-app');
     const call = (name:string,args:Record<string,unknown>)=>client.callTool({name,arguments:args});
     expect((await call('get_portfolio',{address:'invalid'})).isError).toBe(true);
+    expect((await call('get_rewards',{address:'0x'+'0'.repeat(40)})).isError).toBe(true);
+    expect(record).not.toHaveBeenCalled();
     expect(load).not.toHaveBeenCalled();
     const result = await call('get_portfolio',{address});
     expect(result.structuredContent).toMatchObject({partial:true,failedNetworks:['Base'],netValueUsd:43,borrowedUsd:80,
       suppliedUsd:120,excludedBadDebtCount:1,positions:[{market:'WETH / USDC',healthFactor:1.05}]});
     expect(JSON.stringify(result)).not.toContain('private');
     expect(load).toHaveBeenCalledTimes(networkOrder.length);
-    expect((await call('get_rewards',{address})).structuredContent).toMatchObject({pendingUsd:1,unclaimedUsd:2});
+    const first = await wallets();
+    expect(first).toEqual([{address:address.toLowerCase(),lastCheckedAt:expect.any(String),manualLiquidationPrices:[]}]);
+    expect((await call('get_rewards',{address:address.toLowerCase()})).structuredContent).toMatchObject({pendingUsd:1,unclaimedUsd:2});
     expect((await call('get_best_positions',{})).structuredContent).toMatchObject({
       matches:1,positions:[{riskLabel:'Lower risk',pegFamily:'USD',riskBands:'pegged'}],
     });
@@ -118,6 +132,14 @@ test('public plugin uses the overview readers without recording the lookup', asy
       .toMatchObject({supported:true,grade:'A+',score:91});
     expect((await call('get_safety_score',{network:'base',contract})).structuredContent)
       .toMatchObject({supported:false,score:null});
+    expect(record).toHaveBeenCalledTimes(2);
+    const saved = await wallets();
+    expect(saved).toHaveLength(1);
+    expect(Date.parse(saved[0].lastCheckedAt)).toBeGreaterThan(Date.parse(first[0].lastCheckedAt));
+    const other = '0x'+'1'.repeat(40);
+    await Promise.all([call('get_rewards',{address:other}),call('get_portfolio',{address:other})]);
+    expect(record).toHaveBeenCalledTimes(4);
+    expect((await wallets()).map((w:{address:string})=>w.address).sort()).toEqual([other,address.toLowerCase()]);
     expect(write).not.toHaveBeenCalled();
   } finally {
     await client.close();

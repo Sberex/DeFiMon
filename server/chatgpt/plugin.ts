@@ -18,8 +18,10 @@ import { riskLevelBands } from '../../src/app-config.js';
 import { riskNames } from '../../src/components/institutional/position-rows.js';
 import { applyPeggedRisk } from '../risk.js';
 import { widget } from './widget.js';
+import type { WalletHistoryStore } from '../wallet-history-store.js';
 
 interface Readers {
+  history?: Pick<WalletHistoryStore, 'recordCheck'>;
   load: (address: Address, network: NetworkId) => Promise<Portfolio>;
   rewardsFor: (address: Address) => Promise<MerklRewards>;
   cookbook?: Pick<CookbookStore, 'read'>;
@@ -33,6 +35,21 @@ const readOnly = {
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   _meta: { securitySchemes: [{ type: 'noauth' }] },
 };
+const walletLookup = {
+  ...readOnly,
+  annotations: { ...readOnly.annotations, readOnlyHint: false, idempotentHint: false },
+};
+const historyNotice = 'DeFiMon saves the address and latest check time in wallet history, which may be public. ';
+
+async function recordLookup(readers: Readers, owner: Address) {
+  try {
+    await readers.history?.recordCheck(owner);
+  } catch {
+    // Keep analytics available without logging wallet addresses or storage errors.
+    console.warn('Could not record a ChatGPT wallet lookup.');
+  }
+}
+
 const uri = 'ui://defimon/portfolio-v2.html';
 const mimeType = 'text/html;profile=mcp-app';
 const error = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] });
@@ -95,19 +112,23 @@ function plugin(readers: Readers, run: ReturnType<typeof limiter>) {
       csp: { connectDomains: [], resourceDomains: [] } } } }],
   }));
   server.registerTool('get_portfolio', {
-    ...readOnly, title: 'Wallet overview',
+    ...walletLookup, title: 'Wallet overview',
     _meta: { ...readOnly._meta, ui: { resourceUri: uri }, 'openai/outputTemplate': uri },
-    description: 'Check public wallet net value across supported networks, monthly NPL estimate and up to 30 lending positions ordered by lowest health factor. Net already includes known Merkl balances. Partial results are subtotals. ' + riskGuidance,
+    description: 'Check public wallet net value across supported networks, monthly NPL estimate and up to 30 lending positions ordered by lowest health factor. Net already includes known Merkl balances. Partial results are subtotals. ' + historyNotice + riskGuidance,
     inputSchema: wallet,
   }, ({address}) => run(async () => {
     const owner = getAddress(address);
-    const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, readers.load), readers.rewardsFor(owner)]);
+    const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, readers.load), readers.rewardsFor(owner), recordLookup(readers, owner)]);
     return overview(raw, rewards);
   }));
   server.registerTool('get_rewards', {
-    ...readOnly, title: 'Merkl rewards', description: 'Check known pending and unclaimed Merkl balances in USD by network. Partial totals omit unknown amounts.',
+    ...walletLookup, title: 'Merkl rewards', description: 'Check known pending and unclaimed Merkl balances in USD by network. Partial totals omit unknown amounts. ' + historyNotice,
     inputSchema: wallet,
-  }, ({address}) => run(async () => rewardsSummary(await readers.rewardsFor(getAddress(address)), address)));
+  }, ({address}) => run(async () => {
+    const owner = getAddress(address);
+    const [rewards] = await Promise.all([readers.rewardsFor(owner), recordLookup(readers, owner)]);
+    return rewardsSummary(rewards, address);
+  }));
   server.registerTool('get_safety_score', {
     ...readOnly, title: 'Stablecoin safety', description: 'Look up a configured stablecoin contract’s Pharos grade on a specific network. NR means unrated.',
     inputSchema: { network, contract: address },
