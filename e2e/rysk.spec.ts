@@ -9,7 +9,12 @@ for (const width of [1440, 390])
         json: {
           ...example,
           rysk: [
-            ryskFixture,
+            {
+              ...ryskFixture,
+              status: 'ok',
+              warnings: [],
+              positions: [{ ...ryskFixture.positions[0], netUsd: 3100, liabilityUsd: 0, exercised: false }],
+            },
             { ...ryskFixture, network: 'hyperevm', chain: 'HyperEVM', status: 'ok', warnings: [], positions: [] },
           ],
         },
@@ -25,7 +30,9 @@ for (const width of [1440, 390])
     const card = page.getByRole('region', { name: 'Rysk Finance' });
     await expect(card).toContainText('WETH covered call');
     await expect(card).toContainText('60 USDC');
-    await expect(card).toContainText('Net value Unavailable');
+    await expect(card).toContainText('Net value $3,100');
+    await expect(card).toContainText('3,200 USDC per WETH');
+    await expect(card).toContainText('At or below strike: valued as 1 WETH returned');
     await expect(card.getByText(/HyperEVM · Block/)).toBeHidden();
     await card.getByText('Position details').click();
     await expect(card.getByText(/Full exercise/)).toBeVisible();

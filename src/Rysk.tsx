@@ -237,7 +237,10 @@ export function RyskView({
                     <small>{usd(p.grossUsd)}</small>
                   </td>
                   <td>
-                    {amount(p.strike)} {p.strikeAsset.symbol}
+                    {amount(p.strike)} {p.strikeAsset.symbol} per {p.underlying.symbol}
+                    <small>
+                      {amount(p.quantity * p.strike)} {p.strikeAsset.symbol} notional
+                    </small>
                   </td>
                   <td>
                     {usd(spot)}
@@ -264,7 +267,16 @@ export function RyskView({
                   </td>
                   <td>{p.premium ? payment(p.premium) : 'Unavailable'}</td>
                   <td>{p.premiumApr === undefined ? 'Unavailable' : (100 * p.premiumApr).toFixed(2) + '%'}</td>
-                  <td>{usd(p.netUsd)}</td>
+                  <td>
+                    {usd(p.netUsd)}
+                    {p.netUsd !== null && p.state !== 'settled' && p.exercised != null && (
+                      <small>
+                        {p.exercised
+                          ? `${p.put ? 'Below' : 'Above'} strike: valued as ${amount(p.put ? p.quantity : p.quantity * p.strike)} ${p.put ? p.underlying.symbol : p.strikeAsset.symbol}`
+                          : `${p.put ? 'At or above' : 'At or below'} strike: valued as ${amount(p.locked)} ${p.collateral.symbol} returned`}
+                      </small>
+                    )}
+                  </td>
                 </tr>
               );
             })}
@@ -292,7 +304,7 @@ export function RyskView({
           <div className="protocol-interest-totals">
             <strong>{open.length} open or unresolved</strong>
             <span>Gross collateral {usd(totals.gross)}</span>
-            <span>Option liability {usd(totals.liability)}</span>
+            <span>Intrinsic liability {usd(totals.liability)}</span>
             <span>Net value {usd(totals.missing ? null : totals.valueUsd)}</span>
             <span>
               Verified premiums received ·{' '}
@@ -304,7 +316,7 @@ export function RyskView({
           <p>
             {risk
               ? 'Collateral stays locked until settlement. Strike crossings indicate possible assignment. Consider downside, changes in option value, depegs, oracle delays and contract risk. No lending health factor or liquidation price applies.'
-              : 'Upfront premiums and settled proceeds are wallet cash flows. They are excluded from monthly income and never added again to net value. Premium APR needs verified entry prices.'}
+              : 'Net value is the intrinsic outcome at the current price: a put at or above its strike is worth the locked collateral, below it the underlying it would buy (calls mirror this). Time value is not included. Upfront premiums and settled proceeds are wallet cash flows, excluded from monthly income and never added again to net value. Premium APR = Premium ÷ Collateral × seconds in a year ÷ (Expiry − Deal time).'}
           </p>
         </div>
       )}

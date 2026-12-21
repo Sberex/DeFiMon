@@ -24,6 +24,8 @@ export interface RyskPosition {
   intrinsicUsd: number | null;
   liabilityUsd: number | null;
   netUsd: number | null;
+  /** Valued as exercised (put below / call above the strike) under the intrinsic rule. */
+  exercised?: boolean | null;
   finalUsd: number | null;
   premium?: Payment;
   opened?: number;

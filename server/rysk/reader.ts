@@ -176,9 +176,15 @@ export async function readRysk(
                 };
                 const at = p.opened;
                 const prices = await entryPrices(asset, quote, at, BigInt(open.block)).catch(() => undefined);
+                const deposit = Number(formatUnits(open.deposit.amount, collateral.decimals));
+                // Premium and collateral in the same token need no historical price.
+                if (!(prices?.usd && prices.capital) && quote.toLowerCase() === asset.toLowerCase()) {
+                  const rates = premiumReturn([{ netUsd: p.premium.amount, capitalUsd: deposit, seconds: expiry - at }]);
+                  if (rates) Object.assign(p, { premiumApr: rates.apr, premiumYield: rates.yield });
+                }
                 if (prices?.usd && prices.capital) {
                   const { usd, capital } = prices;
-                  const capitalUsd = Number(formatUnits(open.deposit.amount, collateral.decimals)) * capital,
+                  const capitalUsd = deposit * capital,
                     netUsd = p.premium.amount * usd;
                   const rates = premiumReturn([{ netUsd, capitalUsd, seconds: expiry - at }]);
                   if (rates)
@@ -219,6 +225,23 @@ export async function readRysk(
         result.unknownVaults.push(String(ids[i]));
       }
     }
+    // Owner rule: net value is the intrinsic outcome (see valueShort); time value is excluded.
+    function value(p: RyskPosition) {
+      const standard = p.collateral.address === (p.put ? p.strikeAsset : p.underlying).address;
+      const v = valueShort(
+        p.put,
+        p.quantity,
+        p.locked,
+        p.collateral.priceUsd,
+        p.underlying.priceUsd,
+        p.strikeUsd,
+        p.strikeAsset.priceUsd,
+        p.state === 'pending' && p.finalUsd !== null ? p.finalUsd : p.underlying.priceUsd,
+      );
+      Object.assign(p, v, standard ? {} : { intrinsicUsd: null, liabilityUsd: null, netUsd: null, exercised: null });
+      if (!standard) warn('Some options use non-standard collateral and have no net value.');
+      else if (p.netUsd === null) warn('Some option prices are unavailable, so their net value is unknown.');
+    }
     const closed: number[] = [];
     await Promise.all(
       rows.map((row, i) => {
@@ -246,16 +269,13 @@ export async function readRysk(
         warn('Some underlying, collateral or strike prices are unavailable.');
       for (const p of live) {
         p.strikeUsd = p.strikeAsset.priceUsd === null ? null : p.strike * p.strikeAsset.priceUsd;
-        Object.assign(
-          p,
-          valueShort(p.put, p.quantity, p.locked, p.collateral.priceUsd, p.underlying.priceUsd, p.strikeUsd),
-        );
-        if (p.collateral.address !== (p.put ? p.strikeAsset : p.underlying).address) p.intrinsicUsd = null;
+        value(p);
       }
-      warn('No verified option marks. Gross collateral is shown separately and excluded from net value.');
     }
     await Promise.all(closedReads);
     await Promise.all(history);
+    // Expired positions with a posted final price are re-valued against that price.
+    for (const p of live) if (p.state === 'pending' && p.finalUsd !== null && p.strikeUsd !== null) value(p);
     result.positions.sort((a, b) => a.expiry - b.expiry || a.id.localeCompare(b.id));
     if (result.unknownVaults.length)
       warn('Some vaults could not be verified. Complex or older positions may be missing.');
