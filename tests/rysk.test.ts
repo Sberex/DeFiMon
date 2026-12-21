@@ -205,7 +205,15 @@ it.each(receipts.map((receipt, i) => ({ receipt, i })))(
       getLogs: async () => events,
       getTransactionReceipt: async () => receipt,
     } as unknown as ChainClient;
-    const reader = receiptReader(client, network, owner, BigInt(receipt.blockNumber), 100);
+    // The primary provider rejects log and receipt reads (e.g. a capped getLogs range); the backup answers.
+    const capped = {
+      getLogs: async () => Promise.reject(Error('block range too large')),
+      getTransactionReceipt: async () => Promise.reject(Error('unavailable')),
+    } as unknown as ChainClient;
+    const reader =
+      i % 2
+        ? receiptReader(capped, network, owner, BigInt(receipt.blockNumber), 100, client)
+        : receiptReader(client, network, owner, BigInt(receipt.blockNumber), 100);
     if (receipt.kind === 'open') {
       const opening = await reader.opening(vault, 100);
       expect(opening?.payment?.args.value).toBe([13084928n, 20292612n, 129360000n][i]);

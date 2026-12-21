@@ -10,9 +10,21 @@ export function receiptReader(
   owner: Address,
   blockNumber: bigint,
   now: number,
+  backup?: ChainClient,
 ) {
   const d = deployments[network],
     c = d.contracts;
+  // Some paid providers cap eth_getLogs ranges or archive receipts; retry once on a logs-capable backup.
+  // An empty answer is also retried: receipts are only searched where a vault says one exists.
+  const getLogs: ChainClient['getLogs'] = ((params: Parameters<ChainClient['getLogs']>[0]) =>
+    client.getLogs(params).then(
+      (logs) => (logs.length || !backup ? logs : backup.getLogs(params)),
+      (e) => (backup ? backup.getLogs(params) : Promise.reject(e)),
+    )) as never;
+  const getReceipt = (hash: `0x${string}`) =>
+    client
+      .getTransactionReceipt({ hash })
+      .catch((e) => (backup ? backup.getTransactionReceipt({ hash }) : Promise.reject(e)));
   // Timestamp hints only narrow the receipt lookup. A miss never determines ownership or closure.
   async function range(timestamp: number) {
     let b = Number(blockNumber),
@@ -32,7 +44,7 @@ export function receiptReader(
     };
   }
   async function opening(id: bigint, time: number) {
-    const logs = await client.getLogs({
+    const logs = await getLogs({
       address: c.ControllerLogic,
       event: minted,
       args: { owner, recipient: c.operator },
@@ -42,7 +54,7 @@ export function receiptReader(
     const matches = logs.filter((l) => l.args.vault === id);
     if (matches.length !== 1) return;
     const log = matches[0],
-      receipt = await client.getTransactionReceipt({ hash: log.transactionHash });
+      receipt = await getReceipt(log.transactionHash);
     if (
       receipt.blockHash !== log.blockHash ||
       receipt.status !== 'success' ||
@@ -81,7 +93,7 @@ export function receiptReader(
   async function settlement(p: RyskPosition) {
     const args = { owner, series: p.series as Address };
     const find = (fromBlock: bigint, toBlock: bigint) =>
-      client.getLogs({ address: c.ControllerLogic, event: settled, args, strict: true, fromBlock, toBlock });
+      getLogs({ address: c.ControllerLogic, event: settled, args, strict: true, fromBlock, toBlock });
     const logs = await find(BigInt(d.created), blockNumber).catch(async () => {
       const r = await range(Math.min(now, p.expiry + 3600));
       const found = [];
@@ -102,7 +114,7 @@ export function receiptReader(
     );
     if (matches.length !== 1) return;
     const log = matches[0],
-      receipt = await client.getTransactionReceipt({ hash: log.transactionHash });
+      receipt = await getReceipt(log.transactionHash);
     if (receipt.blockHash !== log.blockHash || receipt.status !== 'success') return;
     const payments: Payment[] = [];
     const transfers = parseEventLogs({ abi: [transfer], logs: receipt.logs });
