@@ -53,10 +53,24 @@ export function receiptReader(
     });
     const matches = logs.filter((l) => l.args.vault === id);
     if (matches.length !== 1) return;
-    const log = matches[0],
-      receipt = await getReceipt(log.transactionHash);
+    return check(await getReceipt(matches[0].transactionHash), id, matches[0].blockHash);
+  }
+  // A saved opening transaction: one receipt read, verified exactly like a searched one.
+  async function openingFromTx(hash: `0x${string}`, id: bigint) {
+    return check(await getReceipt(hash), id);
+  }
+  async function check(receipt: Awaited<ReturnType<typeof getReceipt>>, id: bigint, blockHash?: `0x${string}`) {
+    const mints = parseEventLogs({ abi: [minted], logs: receipt.logs }).filter(
+      (l) =>
+        l.address.toLowerCase() === c.ControllerLogic &&
+        l.args.vault === id &&
+        l.args.owner.toLowerCase() === owner.toLowerCase() &&
+        l.args.recipient.toLowerCase() === c.operator,
+    );
+    if (mints.length !== 1) return;
+    const log = mints[0];
     if (
-      receipt.blockHash !== log.blockHash ||
+      (blockHash && receipt.blockHash !== blockHash) ||
       receipt.status !== 'success' ||
       receipt.to?.toLowerCase() !== c.operator
     )
@@ -142,5 +156,5 @@ export function receiptReader(
     paid(p.put ? p.underlying : p.strikeAsset, log.args.strikePayout);
     return { proceeds: payments, settlementTx: log.transactionHash };
   }
-  return { opening, settlement };
+  return { opening, openingFromTx, settlement };
 }

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { parsePositionAlertInput, type PositionAlertInput } from '../src/alert-rules.js';
 import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 import { parseHistoryScheduleInput, type HistoryScheduleInput } from '../src/history-schedule.js';
-import { mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type ManualPriceInput, type SavedWallet, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
+import { mergeRyskOpenings, mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type ManualPriceInput, type SavedWallet, type RyskOpening, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
 export interface WalletHistoryStore {
   readWallet(address: string): Promise<WalletHistoryResponse>;
   recordCheck(address: string): Promise<WalletHistoryResponse>;
@@ -21,6 +21,10 @@ export interface WalletHistoryStore {
    * it also turns the daily rebuild on (the button replaced the checkbox, 21 Dec 2026).
    */
   extendHistory(address: string, historyFrom: string): Promise<WalletHistoryResponse>;
+  /** Saved Rysk opening transactions, or null when the wallet's history is off. Reads the server copy only. */
+  ryskOpenings?(address: string): Promise<RyskOpening[] | null>;
+  /** Saves newly verified Rysk opening transactions, only for wallets with history on. */
+  saveRyskOpenings?(address: string, openings: RyskOpening[]): Promise<void>;
 }
 export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null } = {}): WalletHistoryStore {
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
@@ -95,6 +99,19 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
   const timestamp = () => { clock = Math.max(now(), clock + 1); return new Date(clock).toISOString(); };
   return {
     readWallet: address => serial(() => update(address)),
+    ryskOpenings: address => serial(async () => {
+      await load();
+      const w = current!.wallets.find(x => x.address === walletKey(address));
+      return w?.historySchedule?.enabled ? structuredClone(w.ryskOpenings ?? []) : null;
+    }),
+    saveRyskOpenings: (address, openings) => serial(async () => {
+      await load();
+      const w = current!.wallets.find(x => x.address === walletKey(address));
+      if (!w?.historySchedule?.enabled) return;
+      const next = mergeRyskOpenings(w.ryskOpenings, openings);
+      if (JSON.stringify(next) === JSON.stringify(w.ryskOpenings ?? [])) return;
+      await update(address, old => ({ ...old!, ryskOpenings: mergeRyskOpenings(old?.ryskOpenings, openings) }));
+    }),
     recordCheck: address => serial(() => update(address, old => ({ ...old, address: walletKey(address), lastCheckedAt: timestamp(), manualLiquidationPrices: old?.manualLiquidationPrices ?? [] }))),
     saveAlerts: (address, input) => serial(() => {
       const parsed = parsePositionAlertInput(input);
@@ -109,7 +126,7 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       return update(address, old => {
         const at = timestamp(), previous = old?.historySchedule;
         const historySchedule = { ...previous, enabled: parsed.enabled, intervalHours: parsed.intervalHours, enabledAt: parsed.enabled && !previous?.enabled ? at : previous?.enabledAt ?? at, updatedAt: at };
-        return { address: walletKey(address), lastCheckedAt: old?.lastCheckedAt ?? at, manualLiquidationPrices: old?.manualLiquidationPrices ?? [], ...(old?.alerts ? { alerts: old.alerts } : {}), historySchedule };
+        return { address: walletKey(address), lastCheckedAt: old?.lastCheckedAt ?? at, manualLiquidationPrices: old?.manualLiquidationPrices ?? [], ...(old?.alerts ? { alerts: old.alerts } : {}), historySchedule, ...(old?.ryskOpenings ? { ryskOpenings: old.ryskOpenings } : {}) };
       });
     }),
     extendHistory: (address, historyFrom) => serial(() => update(address, old => {

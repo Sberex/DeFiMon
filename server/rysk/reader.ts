@@ -8,6 +8,7 @@ import { deployments } from './deployments.js';
 import { verify, vault } from './discovery.js';
 import { receiptReader } from './receipts.js';
 import { entryPriceReader } from './entry-prices.js';
+import { rememberOpenings, savedOpenings } from './saved-openings.js';
 import { premiumReturn, valueShort } from './valuation.js';
 
 export const supportsRysk = (n: string): n is RyskNetwork =>
@@ -45,7 +46,7 @@ export async function readRysk(
   };
   const c = deployments[network].contracts;
   async function run() {
-    const [block, , count] = await Promise.all([
+    const [block, , count, saved] = await Promise.all([
       client.getBlock({ blockNumber }),
       verify(client, network, blockNumber),
       client.readContract({
@@ -55,7 +56,14 @@ export async function readRysk(
         args: [owner],
         blockNumber,
       }),
+      savedOpenings(owner),
     ]);
+    // Saved openings for this owner and network, by vault number.
+    const savedByVault = new Map(
+      [...saved.values()]
+        .filter((o) => o.positionId.startsWith(network + ':' + owner.toLowerCase() + ':'))
+        .map((o) => [o.positionId.split(':')[2], o]),
+    );
     signal.throwIfAborted();
     const now = Number(block.timestamp);
     Object.assign(result, { timestamp: now, counter: String(count), status: 'ok', warnings: [] });
@@ -102,8 +110,12 @@ export async function readRysk(
           (!cleared && [v.shorts, v.quantities, v.balances, v.collateral].some((a) => a.length !== 1))
         )
           throw Error();
-        const lookup = () =>
-          i < historyLimit ? receipts.opening(id, Number(updated)).catch(() => undefined) : undefined;
+        const known = savedByVault.get(String(id));
+        const lookup = async () =>
+          (known
+            ? await receipts.openingFromTx(known.tx as `0x${string}`, id).catch(() => undefined)
+            : undefined) ??
+          (i < historyLimit ? await receipts.opening(id, Number(updated)).catch(() => undefined) : undefined);
         const opening = cleared ? await lookup() : undefined;
         signal.throwIfAborted();
         const series = v.shorts[0] ?? opening?.series;
@@ -181,7 +193,10 @@ export async function readRysk(
                   block: open.block,
                 };
                 const at = p.opened;
-                const prices = await entryPrices(asset, quote, at, BigInt(open.block)).catch(() => undefined);
+                const entry = known?.positionId === p.id && known.tx === open.tx.toLowerCase() ? known.entry : undefined;
+                const prices = entry
+                  ? { usd: entry.premiumUsd / p.premium.amount, capital: entry.capitalUsd / Number(formatUnits(open.deposit.amount, collateral.decimals)), block: entry.block }
+                  : await entryPrices(asset, quote, at, BigInt(open.block)).catch(() => undefined);
                 const deposit = Number(formatUnits(open.deposit.amount, collateral.decimals));
                 // Premium and collateral in the same token need no historical price.
                 if (!(prices?.usd && prices.capital) && quote.toLowerCase() === asset.toLowerCase()) {
@@ -280,6 +295,24 @@ export async function readRysk(
     }
     await Promise.all(closedReads);
     await Promise.all(history);
+    rememberOpenings(
+      owner,
+      result.positions.flatMap((p) =>
+        p.premium && p.opened
+          ? [
+              {
+                positionId: p.id,
+                tx: p.premium.tx.toLowerCase(),
+                block: p.premium.block,
+                opened: p.opened,
+                ...(p.entryBlock && p.capitalUsd && p.premiumUsd
+                  ? { entry: { block: p.entryBlock, capitalUsd: p.capitalUsd, premiumUsd: p.premiumUsd } }
+                  : {}),
+              },
+            ]
+          : [],
+      ),
+    );
     // Expired positions with a posted final price are re-valued against that price.
     for (const p of live) if (p.state === 'pending' && p.finalUsd !== null && p.strikeUsd !== null) value(p);
     result.positions.sort((a, b) => a.expiry - b.expiry || a.id.localeCompare(b.id));
