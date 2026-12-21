@@ -1,6 +1,6 @@
 {
   "name": "defimon",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Multi-chain DeFi portfolio analytics, liquidation risks, rewards and yield intelligence.",
   "author": { "name": "Sberex", "url": "https://www.sberex.com/" },
   "homepage": "https://app.sberex.com/plugin/index.html",
