@@ -1,6 +1,6 @@
 import type { NetworkId } from '../../src/types.js';
 import type { LedgerFileRow, WalletMonthsReport } from '../../src/wallet-months.js';
-import { checkTransaction, checkTransferToken, type HistoryTransfer, type TokenVerdict } from '../spam-tokens.js';
+import { checkTransaction, checkTransferToken, markUnsolicitedTokens, type HistoryTransfer, type TokenVerdict } from '../spam-tokens.js';
 import { alchemyWalletTransactions } from './alchemy.js';
 import { createChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
@@ -50,11 +50,13 @@ export async function recentTransactions(report: Pick<WalletMonthsReport, 'addre
       const prices = await currentPrices(chain.llama, [...moved, chain.wrappedNative], fetcher);
       const verdicts = new Map<string, TokenVerdict>();
       for (const token of moved) { const info = await reads.token(token); verdicts.set(`${network}:${token}`, checkTransferToken({ network, address: token, symbol: info.symbol, name: info.name ?? null }, prices.get(token) ?? null, new Set([...known].filter(k => k.startsWith(`${network}:`)))).verdict); }
+      const transfersOf = (t: (typeof txs)[number]): HistoryTransfer[] => t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
+      markUnsolicitedTokens(wallet, txs.map(t => ({ sender: t.tx.from, transfers: transfersOf(t) })), verdicts);
       const locations = new Map<string, Location>(report.holdings.map(h => [h.location, { id: h.location, label: h.label, protocol: '', kind: 'lending' as const }]));
       const symbol = async (t: string) => t === 'native' ? chain.nativeSymbol : (await reads.token(t)).symbol;
       const price = (t: string) => t === 'native' ? prices.get(chain.wrappedNative) ?? null : prices.get(t) ?? null;
       for (const t of txs) {
-        const transfers: HistoryTransfer[] = t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
+        const transfers = transfersOf(t);
         const check = checkTransaction(wallet, t.tx.from, transfers, verdicts);
         const detail = await txDetail(t, network, wallet, reads);
         const e = check.spam ? null : await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam: x => verdicts.get(`${network}:${x}`) === 'spam', locations, rateLinks: new Map() });

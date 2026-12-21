@@ -24649,5 +24649,17 @@
   "beHYPE": {
     "_category": "Other",
     "hyperevm": "0xd8fc8f0b03eba61f64d08b0bef69d80916e5dda9"
+  },
+  "SBX": {
+    "_category": "Other",
+    "ethereum": "0xbb057b406adfbf0930d71f8bac0413132e30bbc3"
+  },
+  "CHOG": {
+    "_category": "Other",
+    "monad": "0x9c529f105c90400d50f9ca9ec4faa37496158684"
+  },
+  "DAK": {
+    "_category": "Other",
+    "monad": "0xfc303a96f7264ff1396628061c9ca17985bf6cde"
   }
 }

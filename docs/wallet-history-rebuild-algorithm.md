@@ -128,7 +128,8 @@ For each network in `chains.ts` (Ethereum, Plasma, Arbitrum, Base, BSC, Arc, Mon
 
 `server/spam-tokens.ts` gives each token moved to or from the wallet a verdict: **known** (in DeFiMon's registry or
 held at the anchor), **priced** (DefiLlama has a current price), **spam** (look-alike symbol of a known token, or
-unknown and unpriced), **unpriced**. `checkTransaction()` also marks address-poisoning transactions (a third party
+unknown and unpriced), **unpriced**. Unpriced tokens that only ever arrived in transactions other addresses sent, and
+that the wallet never sent on, become **spam** (unsolicited airdrops, `markUnsolicitedTokens()`). `checkTransaction()` also marks address-poisoning transactions (a third party
 sends zero or dust of a look-alike token to make a fake entry in the wallet's history).
 
 Spam transactions are **left out of the rebuild** but **kept in the ledger** with category `Spam` and the reason, so a
