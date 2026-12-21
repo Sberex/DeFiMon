@@ -38,12 +38,5 @@
   },
   "walletHistory": {
     "manualSaveMinimumIntervalMinutes": 60
-  },
-  "spamFilter": {
-    "keepTokens": [
-      "ethereum:0xbb057b406adfbf0930d71f8bac0413132e30bbc3",
-      "monad:0x9c529f105c90400d50f9ca9ec4faa37496158684",
-      "monad:0xfc303a96f7264ff1396628061c9ca17985bf6cde"
-    ]
   }
 }

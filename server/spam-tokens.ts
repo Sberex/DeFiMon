@@ -1,9 +1,6 @@
 import { configuredTokenRegistry, configuredTokenCategory } from './token-registry.js';
 import type { NetworkId } from '../src/types.js';
-import appConfig from '../config/config.json' with { type: 'json' };
 
-/** Tokens the owner chose to keep (config/config.json `spamFilter.keepTokens`, `network:address`): never labelled spam. */
-const keptTokens = new Set(((appConfig as { spamFilter?: { keepTokens?: string[] } }).spamFilter?.keepTokens ?? []).map(k => k.toLowerCase()));
 
 /**
  * Spam filter for wallet transaction history ("priced or known token" rule).
@@ -50,7 +47,6 @@ const protectedTickers = new Set([...Object.keys(configuredTokenRegistry).map(gr
  */
 export function checkTransferToken(token: TransferToken, priceUsd: number | null, knownContracts: ReadonlySet<string> = new Set()): TokenCheck {
   const key = `${token.network}:${token.address.toLowerCase()}`;
-  if (keptTokens.has(key)) return { verdict: priceUsd !== null && Number.isFinite(priceUsd) && priceUsd > 0 ? 'priced' : 'unpriced', reason: 'Kept by the owner (config/config.json spamFilter.keepTokens).' };
   if (configuredTokenCategory(token.network as NetworkId, token.address) || knownContracts.has(key)) return { verdict: 'known', reason: 'Contract is in DeFiMon’s token list or a protocol reader recognises it.' };
   const label = `${token.symbol ?? ''} ${token.name ?? ''}`;
   if (scamLabel(label)) return { verdict: 'spam', reason: 'Token name carries a web address or emoji, a common scam pattern.' };
@@ -78,7 +74,7 @@ export function markUnsolicitedTokens(wallet: string, txs: { sender: string; tra
     if (from === W || t.sender.toLowerCase() === W) used.add(key); else received.add(key);
   }
   const marked: string[] = [];
-  for (const key of received) if (!used.has(key) && verdicts.get(key) === 'unpriced' && !keptTokens.has(key)) { verdicts.set(key, 'spam'); marked.push(key); }
+  for (const key of received) if (!used.has(key) && verdicts.get(key) === 'unpriced') { verdicts.set(key, 'spam'); marked.push(key); }
   return marked;
 }
 export interface TransactionCheck { spam: boolean; reason?: string }

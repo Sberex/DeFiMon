@@ -94,11 +94,8 @@ describe('unsolicited airdrops (BSC, Chinese and emoji names)', () => {
     expect(v.get(`bsc:${kept.address}`)).toBe('unpriced');
     expect(checkTransaction(wallet, other, txs[0]!.transfers, v).spam).toBe(true);
   });
-  it('keeps tokens the owner listed in config (SBX on Ethereum, CHOG and DAK on Monad)', () => {
-    const chog = { network: 'monad', address: '0x9C529F105C90400D50F9CA9EC4FAA37496158684', symbol: 'CHOG' };
-    const v = new Map<string, TokenVerdict>([[`monad:${chog.address.toLowerCase()}`, checkTransferToken(chog, null).verdict]]);
-    expect(markUnsolicitedTokens(wallet, [{ sender: other, transfers: [{ token: chog, from: other, to: wallet, amount: 1n }] }], v)).toEqual([]);
-    expect(v.get(`monad:${chog.address.toLowerCase()}`)).toBe('unpriced');
+  it('keeps SBX, CHOG and DAK, which the owner put in the token list', () => {
+    for (const t of [{ network: 'ethereum', address: '0xbb057b406adfbf0930d71f8bac0413132e30bbc3', symbol: 'SBX' }, { network: 'monad', address: '0x9c529f105c90400d50f9ca9ec4faa37496158684', symbol: 'CHOG' }, { network: 'monad', address: '0xfc303a96f7264ff1396628061c9ca17985bf6cde', symbol: 'DAK' }]) expect(checkTransferToken(t, null).verdict).toBe('known');
   });
   it('never relabels priced or known tokens', () => {
     const usdt = { network: 'bsc', address: '0x55d398326f99059ff775485246999027b3197955', symbol: 'USDT' };
