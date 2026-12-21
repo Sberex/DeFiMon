@@ -219,6 +219,16 @@ it.each(receipts.map((receipt, i) => ({ receipt, i })))(
       expect(opening?.payment?.args.value).toBe([13084928n, 20292612n, 129360000n][i]);
       expect(opening?.deposit.amount).toBe([4000000000n, 700000000n, 14000000000000000000n][i]);
       expect(opening?.amount).toBe([10000000n, 50000000n, 1400000000n][i]);
+      // A saved opening transaction is verified from its receipt alone, without any log search.
+      const saved = receiptReader(
+        { ...client, getLogs: async () => Promise.reject(Error('no search')) } as unknown as ChainClient,
+        network,
+        owner,
+        BigInt(receipt.blockNumber),
+        100,
+      );
+      expect(await saved.openingFromTx(receipt.transactionHash as `0x${string}`, vault)).toEqual(opening);
+      expect(await saved.openingFromTx(receipt.transactionHash as `0x${string}`, vault + 1n)).toBeUndefined();
     } else {
       const collateral = { ...p.collateral, address: receipt.logs[0].address, decimals: i === 3 ? 8 : 6 };
       const closed = await reader.settlement({ ...p, series, vault: String(vault), owner, collateral });

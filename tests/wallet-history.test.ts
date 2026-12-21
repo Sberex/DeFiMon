@@ -169,3 +169,22 @@ it('keeps history local when Drive is missing even with a public Cookbook creden
     vi.unstubAllEnvs();
   }
 });
+it('keeps verified Rysk opening transactions only for wallets with history on, and validates them', async () => {
+  const opening = { positionId: `ethereum:${a}:1:${token}`, tx: '0x' + 'ab'.repeat(32), block: '26669921', opened: 1797749615 };
+  const withEntry = { ...opening, entry: { block: '26669921', capitalUsd: 1999.6, premiumUsd: 6.288 } };
+  expect(() => parseWalletHistory({ version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], ryskOpenings: [{ ...opening, tx: '0x12' }] }] })).toThrow();
+  const merged = mergeWalletHistory(parseWalletHistory({ version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], ryskOpenings: [opening] }] }),
+    { version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], ryskOpenings: [withEntry] }] });
+  expect(merged.wallets[0].ryskOpenings).toEqual([withEntry]);
+  const g = github(), store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(day) });
+  await store.recordCheck(a);
+  await store.saveRyskOpenings!(a, [opening]);
+  expect(await store.ryskOpenings!(a)).toBeNull();
+  expect(g.get().wallets[0].ryskOpenings).toBeUndefined();
+  await store.saveHistorySchedule(a, { enabled: true, intervalHours: 24 });
+  await store.saveRyskOpenings!(a, [withEntry]);
+  expect(await store.ryskOpenings!(a)).toEqual([withEntry]);
+  expect(g.get().wallets[0].ryskOpenings).toEqual([withEntry]);
+  await store.saveHistorySchedule(a, { enabled: true, intervalHours: 12 });
+  expect(g.get().wallets[0].ryskOpenings).toEqual([withEntry]);
+});

@@ -8,7 +8,16 @@ export interface ManualLiquidationPrices {
   pricesUsd: Record<string, number>;
 }
 export type ManualPriceInput = Omit<ManualLiquidationPrices, 'updatedAt'>;
-export interface SavedWallet { address: string; lastCheckedAt: string; manualLiquidationPrices: ManualLiquidationPrices[]; alerts?: PositionAlerts[]; historySchedule?: HistorySchedule }
+/**
+ * A verified Rysk opening transaction (premium payment), saved for wallets with history on so later
+ * checks read this one receipt instead of searching event logs. On-chain facts only; re-verified on read.
+ */
+export interface RyskOpening {
+  positionId: string; tx: string; block: string; opened: number;
+  /** Chainlink USD prices at opening, when they were verified. */
+  entry?: { block: string; capitalUsd: number; premiumUsd: number };
+}
+export interface SavedWallet { address: string; lastCheckedAt: string; manualLiquidationPrices: ManualLiquidationPrices[]; alerts?: PositionAlerts[]; historySchedule?: HistorySchedule; ryskOpenings?: RyskOpening[] }
 export interface WalletHistoryFile { version: 1; wallets: SavedWallet[] }
 export interface WalletHistoryResponse {
   wallet: SavedWallet | null;
@@ -22,6 +31,21 @@ export function walletKey(value: unknown): string {
   return value.toLowerCase();
 }
 export const manualPriceKey = (v: Pick<ManualLiquidationPrices, 'network' | 'protocol' | 'positionId'>) => JSON.stringify([v.network, v.protocol, v.positionId.toLowerCase()]);
+export function parseRyskOpening(value: unknown): RyskOpening {
+  const fail = () => { throw new Error('Invalid Rysk opening record.'); };
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();
+  const v = value as Record<string, unknown>, e = v.entry as Record<string, unknown> | undefined;
+  const usd = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+  if (!only(v, ['positionId', 'tx', 'block', 'opened', 'entry']) || typeof v.positionId !== 'string' || !/^(ethereum|hyperevm):0x[0-9a-f]{40}:\d{1,20}:0x[0-9a-f]{40}$/.test(v.positionId)
+    || typeof v.tx !== 'string' || !/^0x[0-9a-f]{64}$/i.test(v.tx) || typeof v.block !== 'string' || !/^\d{1,20}$/.test(v.block) || !Number.isSafeInteger(v.opened) || (v.opened as number) <= 0
+    || e !== undefined && (!e || typeof e !== 'object' || Array.isArray(e) || !only(e, ['block', 'capitalUsd', 'premiumUsd']) || typeof e.block !== 'string' || !/^\d{1,20}$/.test(e.block) || !usd(e.capitalUsd) || !usd(e.premiumUsd))) return fail();
+  return { positionId: v.positionId, tx: v.tx.toLowerCase(), block: v.block, opened: v.opened as number, ...(e ? { entry: { block: e.block as string, capitalUsd: e.capitalUsd as number, premiumUsd: e.premiumUsd as number } } : {}) };
+}
+export function mergeRyskOpenings(a: RyskOpening[] = [], b: RyskOpening[] = []) {
+  const rows = new Map(a.map(o => [o.positionId, o]));
+  for (const o of b) { const old = rows.get(o.positionId); if (!old || !old.entry && o.entry) rows.set(o.positionId, o); }
+  return [...rows.values()].sort((x, y) => x.positionId.localeCompare(y.positionId));
+}
 export function parseManualPriceInput(value: unknown): ManualPriceInput {
   const fail = () => { throw new Error('Provide a valid network, protocol, position ID and collateral contract prices in USD (zero or greater).'); };
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();
@@ -47,7 +71,7 @@ function mergeWallet(a: SavedWallet, b: SavedWallet): SavedWallet {
     const old = alerts.get(alertScopeKey(p));
     if (!old || p.updatedAt >= old.updatedAt) alerts.set(alertScopeKey(p), p);
   }
-  return { address: walletKey(a.address), lastCheckedAt: a.lastCheckedAt > b.lastCheckedAt ? a.lastCheckedAt : b.lastCheckedAt, manualLiquidationPrices: [...rows.values()].sort((a, b) => manualPriceKey(a).localeCompare(manualPriceKey(b))), ...(a.alerts || b.alerts ? { alerts: [...alerts.values()].sort((a, b) => alertScopeKey(a).localeCompare(alertScopeKey(b))) } : {}), ...(a.historySchedule || b.historySchedule ? { historySchedule: mergeHistorySchedule(a.historySchedule, b.historySchedule) } : {}) };
+  return { address: walletKey(a.address), lastCheckedAt: a.lastCheckedAt > b.lastCheckedAt ? a.lastCheckedAt : b.lastCheckedAt, manualLiquidationPrices: [...rows.values()].sort((a, b) => manualPriceKey(a).localeCompare(manualPriceKey(b))), ...(a.alerts || b.alerts ? { alerts: [...alerts.values()].sort((a, b) => alertScopeKey(a).localeCompare(alertScopeKey(b))) } : {}), ...(a.historySchedule || b.historySchedule ? { historySchedule: mergeHistorySchedule(a.historySchedule, b.historySchedule) } : {}), ...(a.ryskOpenings || b.ryskOpenings ? { ryskOpenings: mergeRyskOpenings(a.ryskOpenings, b.ryskOpenings) } : {}) };
 }
 export function mergeWalletHistory(a: WalletHistoryFile, b: WalletHistoryFile): WalletHistoryFile {
   const wallets = new Map<string, SavedWallet>();
@@ -63,7 +87,7 @@ export function parseWalletHistory(value: unknown): WalletHistoryFile {
   const v = value as Record<string, unknown>;
   if (!only(v, ['version', 'wallets']) || v.version !== 1 || !Array.isArray(v.wallets)) return fail();
   const wallets = v.wallets.map(w => {
-    if (!w || typeof w !== 'object' || Array.isArray(w) || !only(w, ['address', 'lastCheckedAt', 'manualLiquidationPrices', 'alerts', 'historySchedule']) || !validAddress(w.address) || !iso(w.lastCheckedAt) || !Array.isArray(w.manualLiquidationPrices) || w.alerts !== undefined && !Array.isArray(w.alerts)) return fail();
+    if (!w || typeof w !== 'object' || Array.isArray(w) || !only(w, ['address', 'lastCheckedAt', 'manualLiquidationPrices', 'alerts', 'historySchedule', 'ryskOpenings']) || w.ryskOpenings !== undefined && (!Array.isArray(w.ryskOpenings) || w.ryskOpenings.length > 500) || !validAddress(w.address) || !iso(w.lastCheckedAt) || !Array.isArray(w.manualLiquidationPrices) || w.alerts !== undefined && !Array.isArray(w.alerts)) return fail();
     const manualLiquidationPrices = w.manualLiquidationPrices.map((p: any) => {
       if (!p || typeof p !== 'object' || !iso(p.updatedAt)) return fail();
       const { updatedAt, ...input } = p;
@@ -75,7 +99,8 @@ export function parseWalletHistory(value: unknown): WalletHistoryFile {
       return { ...parsePositionAlertInput(input), updatedAt };
     });
     const historySchedule = w.historySchedule === undefined ? undefined : parseHistorySchedule(w.historySchedule);
-    return { address: walletKey(w.address), lastCheckedAt: w.lastCheckedAt, manualLiquidationPrices, ...(alerts ? { alerts } : {}), ...(historySchedule ? { historySchedule } : {}) };
+    const ryskOpenings = w.ryskOpenings === undefined ? undefined : mergeRyskOpenings([], w.ryskOpenings.map(parseRyskOpening));
+    return { address: walletKey(w.address), lastCheckedAt: w.lastCheckedAt, manualLiquidationPrices, ...(alerts ? { alerts } : {}), ...(historySchedule ? { historySchedule } : {}), ...(ryskOpenings ? { ryskOpenings } : {}) };
   });
   return mergeWalletHistory({ version: 1, wallets: [] }, { version: 1, wallets });
 }
