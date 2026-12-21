@@ -52,6 +52,18 @@ test('MCP preserves the dashboard classification at full precision across both r
   });
 });
 
+test('MCP explains why a wallet result is partial', () => {
+  const rewards = {address,updatedAt,status:'ok' as const,aprStatus:'ok' as const,networks:[]};
+  const base = { address, updatedAt, chain:'Ethereum' as const, blockNumber:'1',
+    protocols:[{id:'morpho',name:'Morpho',coverage:'',status:'ok' as const,positions:[]}] };
+  const clean = overview(base, rewards);
+  expect(clean).toMatchObject({ partial:false, partialReasons:[] });
+  const wallet = { chain:'Base' as const, status:'partial' as const, tokens:[], pricedValueUsd:3, unpricedCount:0, coverage:'' };
+  expect(overview({ ...base, wallets:[wallet] }, rewards)).toMatchObject({
+    partial:true, partialReasons:['Wallet tokens · Base: not fully checked'],
+  });
+});
+
 test('public plugin records wallet checks once per address without saving positions or test cases', async ({ onTestFinished }) => {
   const dir = await mkdtemp(join(tmpdir(), 'mcp-history-'));
   onTestFinished(() => rm(dir, { recursive:true, force:true }));
