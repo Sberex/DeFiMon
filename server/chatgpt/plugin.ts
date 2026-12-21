@@ -117,9 +117,9 @@ function plugin(readers: Readers, run: ReturnType<typeof limiter>) {
     return { network, contract, asOf: new Date(feed.asOfSec * 1000).toISOString(),
       supported: !!result, grade: result?.grade ?? null, score: result?.score ?? null };
   }));
-  server.registerTool('get_cookbook', {
-    ...readOnly, title: 'Cookbook snapshots',
-    description: 'Browse saved DeFiMon positions by descending observed APR. Historical estimates may be stale. No wallet addresses returned. ' + riskGuidance,
+  server.registerTool('get_best_positions', {
+    ...readOnly, title: 'Best positions',
+    description: 'List saved DeFiMon lending positions ranked by observed APR, highest first. Historical estimates may be stale. No wallet addresses returned. ' + riskGuidance,
     inputSchema: { minimumAprPercent: z.number().min(0).optional(), limit: z.number().int().min(1).max(20).optional() },
   }, ({minimumAprPercent = 0, limit = 10}) => run(async () => {
     if (!readers.cookbook) throw Error();

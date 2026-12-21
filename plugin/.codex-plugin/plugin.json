@@ -1,6 +1,6 @@
 {
   "name": "defimon",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Read public DeFi wallet balances, lending risk, Merkl rewards, token safety grades and observed lending rates.",
   "author": { "name": "Sberex", "url": "https://www.sberex.com/" },
   "homepage": "https://www.sberex.com/",
@@ -12,8 +12,8 @@
     "developerName": "Sberex",
     "category": "Finance",
     "shortDescription": "DeFi portfolio and risk",
-    "longDescription": "Check the net value of a public EVM wallet across nine supported networks. View supplied and borrowed amounts, estimated monthly net income and up to 30 lending positions ordered by health factor. DeFiMon shows which risk thresholds apply to pegged assets and flags incomplete results.\n\nLook up pending and unclaimed Merkl rewards, check a stablecoin’s Pharos grade by network and contract, or compare dated Cookbook snapshots. Rates and risk labels are informational estimates. The plugin cannot access private wallet history, sign transactions or move funds.",
-    "capabilities": ["Check public wallet balances and lending health factors", "Read Merkl reward balances", "Check stablecoin safety grades", "Compare historical Cookbook snapshots"],
+    "longDescription": "Check the net value of a public EVM wallet across nine supported networks. View supplied and borrowed amounts, estimated monthly net income and up to 30 lending positions ordered by health factor. DeFiMon shows which risk thresholds apply to pegged assets and flags incomplete results.\n\nLook up pending and unclaimed Merkl rewards, check a stablecoin’s Pharos grade by network and contract, or use Best positions to compare saved lending positions by observed APR. Rates and risk labels are informational estimates. The plugin cannot access private wallet history, sign transactions or move funds.",
+    "capabilities": ["Check public wallet balances and lending health factors", "Read Merkl reward balances", "Check stablecoin safety grades", "Compare saved lending positions by observed APR"],
     "websiteURL": "https://www.sberex.com/",
     "supportURL": "https://app.sberex.com/plugin/index.html",
     "privacyPolicyURL": "https://app.sberex.com/plugin/privacy.html",
@@ -21,7 +21,7 @@
     "defaultPrompt": [
       "Ask me for a public wallet address, then show its net value and lending risks.",
       "Check the Pharos grade for Ethereum USDC at 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.",
-      "Show three Cookbook snapshots above 14% APR with their dates and health factors."
+      "Use Best positions to show three saved positions above 14% APR with their dates and health factors."
     ],
     "brandColor": "#142D58",
     "brandColorDark": "#7DA7FF",
@@ -58,9 +58,9 @@
               "expected_behavior": "Return the current available grade, score and observation time or indicate an unavailable assessment."
             },
             {
-              "description": "Browse saved rates",
-              "prompt": "Show three Cookbook snapshots above 14% APR, with dates and health factors.",
-              "tools_triggered": "get_cookbook",
+              "description": "Best positions",
+              "prompt": "Use Best positions to show three saved positions above 14% APR, with dates and health factors.",
+              "tools_triggered": "get_best_positions",
               "expected_behavior": "Return up to three dated observations in descending APR order. Do not describe historical rates as guaranteed returns."
             }
           ],
@@ -75,7 +75,7 @@
         "commerce_description": "The plugin provides read-only analytics and processes no orders or payments."
       },
       "publication": {
-        "release_notes": "Initial directory release with cross-network wallet summaries, pegged risk labels, Merkl balances, Pharos grades and dated Cookbook snapshots."
+        "release_notes": "Initial directory release with cross-network wallet summaries, pegged risk labels, Merkl balances, Pharos grades and Best positions ranked by observed APR."
       }
     }
   }

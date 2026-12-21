@@ -80,7 +80,9 @@ test('public plugin uses the overview readers without recording the lookup', asy
     expect((await fetch(url,{method:'POST',headers:{Origin:'https://example.org'}})).status).toBe(403);
     expect((await fetch(url)).status).toBe(405);
     await client.connect(new StreamableHTTPClientTransport(url));
-    expect((await client.listTools()).tools.map(t=>t.name).sort()).toEqual(['get_cookbook','get_portfolio','get_rewards','get_safety_score']);
+    const { tools } = await client.listTools();
+    expect(tools.find(t=>t.name === 'get_best_positions')?.title).toBe('Best positions');
+    expect(tools.map(t=>t.name).sort()).toEqual(['get_best_positions','get_portfolio','get_rewards','get_safety_score']);
     const widget = await client.readResource({uri:'ui://defimon/portfolio-v2.html'});
     expect(widget.contents[0]._meta).toMatchObject({ui:{domain:'https://app.sberex.com'}});
     const challenge = new URL('/.well-known/openai-apps-challenge',url);
@@ -107,7 +109,7 @@ test('public plugin uses the overview readers without recording the lookup', asy
     expect(JSON.stringify(result)).not.toContain('private');
     expect(load).toHaveBeenCalledTimes(networkOrder.length);
     expect((await call('get_rewards',{address})).structuredContent).toMatchObject({pendingUsd:1,unclaimedUsd:2});
-    expect((await call('get_cookbook',{})).structuredContent).toMatchObject({
+    expect((await call('get_best_positions',{})).structuredContent).toMatchObject({
       matches:1,positions:[{riskLabel:'Lower risk',pegFamily:'USD',riskBands:'pegged'}],
     });
     expect(client.getInstructions()).toContain('riskLabel');
