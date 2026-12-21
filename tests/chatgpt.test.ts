@@ -127,6 +127,7 @@ test('public plugin records wallet checks once per address without saving positi
       matches:1,positions:[{riskLabel:'Lower risk',pegFamily:'USD',riskBands:'pegged'}],
     });
     expect(client.getInstructions()).toContain('riskLabel');
+    expect(client.getServerVersion()?.icons?.[0]?.src).toMatch(/^data:image\/png;base64,/);
     const contract='0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
     expect((await call('get_safety_score',{network:'ethereum',contract})).structuredContent)
       .toMatchObject({supported:true,grade:'A+',score:91});
