@@ -15,13 +15,20 @@ import type { ChainClient } from '../server/rpc';
 import { deployments } from '../server/rysk/deployments';
 const p = r.positions[0];
 describe('Rysk direct options', () => {
-  it('uses capital days, and never treats intrinsic as a fair mark', () => {
-    expect(valueShort(false, 1, 1, 3100, 3100, 3200, 90).netUsd).toBe(3010);
-    expect(valueShort(true, 1, 2800, 0.99, 2400, 2800 * 0.99)).toMatchObject({
-      netUsd: null,
-      intrinsicUsd: 372,
-      grossUsd: 2772,
-    });
+  it('values shorts at their intrinsic outcome and uses capital days', () => {
+    // Put: 0.05 WBTC, strike 40,000 USDC, 2,000 USDC locked.
+    expect(valueShort(true, 0.05, 2000, 1, 44815, 40000, 1)).toMatchObject({ netUsd: 2000, exercised: false });
+    expect(valueShort(true, 0.05, 2000, 1, 40000, 40000, 1)).toMatchObject({ netUsd: 2000, exercised: false });
+    expect(valueShort(true, 0.05, 2000, 1, 38000, 40000, 1)).toMatchObject({ netUsd: 1900, liabilityUsd: 100 });
+    // Covered call: 1 ETH, strike 3,200 USDC.
+    expect(valueShort(false, 1, 1, 3100, 3100, 3200 * 0.999, 0.999)).toMatchObject({ netUsd: 3100, exercised: false });
+    expect(valueShort(false, 1, 1, 3500, 3500, 3200, 1)).toMatchObject({ netUsd: 3200, liabilityUsd: 300 });
+    // Expired: the final oracle decides exercise, the delivered asset is valued at spot.
+    expect(valueShort(true, 1, 2800, 1, 2500, 2800, 1, 2700).netUsd).toBe(2500);
+    expect(valueShort(true, 1, 2800, null, 2400, 2800, 1).netUsd).toBeNull();
+    expect(valueShort(true, 1, 2800, 1, null, 2800, 1).netUsd).toBeNull();
+    // Premium / Collateral × seconds per year / (Expiry − Deal time): 6.28929 / 2000 over 435,985 s.
+    expect(premiumReturn([{ netUsd: 6.28929, capitalUsd: 2000, seconds: 1798185600 - 1797749615 }])?.apr).toBeCloseTo(0.22746, 4);
     const rate = (netUsd: number, capitalUsd: number, d: number) => ({ capitalUsd, netUsd, seconds: d * 86400 });
     expect(premiumReturn([rate(60, 3000, 14)])?.apr).toBeCloseTo(0.5214, 4);
     expect(premiumReturn([rate(50, 2800, 7)])?.apr).toBeCloseTo(0.93112, 4);
@@ -136,7 +143,7 @@ describe('Rysk direct options', () => {
         quantity: 0.05,
         strike: 40000,
         grossUsd: 1999.74,
-        netUsd: null,
+        netUsd: 1999.74,
       });
       expect(result.positions[0].premium).toBeUndefined();
       expect(result.warnings.join(' ')).toContain('Verified positions');

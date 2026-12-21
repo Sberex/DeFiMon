@@ -12,7 +12,13 @@ export function premiumReturn(fills: { netUsd: number; capitalUsd: number; secon
     apr: (premium * 365 * 86400) / fills.reduce((a, f) => a + f.capitalUsd * f.seconds, 0),
   };
 }
-// A mark must be for this exact short and settlement basis. No production mark provider yet.
+export const secondsPerYear = 365 * 86400;
+// Owner rule (2026-12-21): option net value is the intrinsic (exercise) outcome at the
+// reference price. Puts: price >= strike returns the locked collateral, below the strike
+// the writer ends up with the underlying (plus any surplus collateral). Calls mirror this:
+// price <= strike returns the locked underlying, above it the writer receives the strike.
+// Time value is deliberately not included. `reference` is spot before expiry and the
+// finalized oracle price once posted; delivered assets are valued at today's spot.
 export function valueShort(
   put: boolean,
   quantity: number,
@@ -20,17 +26,41 @@ export function valueShort(
   collateralPrice: number | null,
   spot: number | null,
   strikeUsd: number | null,
-  unitMark: number | null = null,
+  strikePrice: number | null = null,
+  reference: number | null = spot,
 ) {
   const grossUsd = collateralPrice === null ? null : locked * collateralPrice;
-  const liabilityUsd =
-    unitMark === null || unitMark < 0 || !Number.isFinite(unitMark) ? null : quantity * unitMark;
+  if (
+    grossUsd === null ||
+    spot === null ||
+    strikeUsd === null ||
+    reference === null
+  )
+    return {
+      grossUsd,
+      liabilityUsd: null,
+      intrinsicUsd: null,
+      netUsd: null,
+      exercised: null,
+    };
+  const exercised = put ? reference < strikeUsd : reference > strikeUsd;
+  const strike = strikePrice ? strikeUsd / strikePrice : null; // strike in strike-asset units
+  let netUsd: number | null = grossUsd;
+  if (exercised)
+    netUsd = put
+      ? strike === null
+        ? null
+        : (locked - quantity * strike) * collateralPrice! + quantity * spot
+      : strike === null
+        ? null
+        : (locked - quantity) * spot + quantity * strike * strikePrice!;
   const intrinsicUsd =
-    spot === null || strikeUsd === null ? null : quantity * Math.max(0, put ? strikeUsd - spot : spot - strikeUsd);
+    quantity * Math.max(0, put ? strikeUsd - spot : spot - strikeUsd);
   return {
     grossUsd,
-    liabilityUsd,
     intrinsicUsd,
-    netUsd: grossUsd === null || liabilityUsd === null ? null : grossUsd - liabilityUsd,
+    liabilityUsd: netUsd === null ? null : grossUsd - netUsd,
+    netUsd,
+    exercised,
   };
 }

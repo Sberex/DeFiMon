@@ -20,7 +20,7 @@ npm run check:rysk -- ethereum 0x7a9573D86c0C0A8f75BBA886Ed3292907ffE795b
 npm run check:rysk -- hyperevm 0x3943Ab5EB6a7eF2b306a9C0b46C9571473904184
 ```
 
-A failed deployment check or incomplete native enumeration exits nonzero. Missing option marks can produce partial valuation even with full native coverage. The following observations on 20 December 2026 are reproducible from [receipt excerpts](../tests/fixtures/rysk-receipts.json). Current positions will change.
+A failed deployment check or incomplete native enumeration exits nonzero. Missing prices can produce partial valuation even with full native coverage. The following observations on 20 December 2026 are reproducible from [receipt excerpts](../tests/fixtures/rysk-receipts.json). Current positions will change.
 
 | Chain and wallet | Block and evidence | Raw quantities and result |
 |---|---|---|
@@ -39,10 +39,21 @@ The owner counter enumerates vault IDs. Type 2 physical vaults must match the se
 
 Opening timestamps narrow indexed event searches. Premium attribution requires one owner opening, collateral deposit, matching short mint to the operator and a unique MMarket transfer to the seller. Settlement requires cleared vault state, the owner's settlement event and matching payouts. A narrow fallback search around expiry plus one hour is only a receipt locator when providers reject broad filters. An unsuccessful search leaves settlement unresolved. Mixed collateral and exercise proceeds can occur in a single final settlement. No assumption of partial assignment is made from market prices or pooled redemptions.
 
-Gross value uses actual outstanding collateral and Wallet Overview prices. Intrinsic exposure uses the positive spot-minus-strike difference for calls or strike-minus-spot for puts, multiplied by quantity. A finalized Rysk expiry oracle price is separate from spot. Net value requires a compatible fair mark or verified final entitlement. No such live mark feed has been approved. Open gross collateral stays outside known net value. Payments already received are wallet cash flows. Premium APR uses net premium divided by opening capital and annualized by original tenor, only with verified historical Chainlink prices. HyperEVM uses a matching configured asset on Ethereum and a reference block at or up to 11 seconds before opening. Missing prices leave premiums in token units. Derivatives do not increase monthly lending income. Older snapshots without Rysk have unknown coverage.
+Gross value uses actual outstanding collateral and Wallet Overview prices. **Net value is the intrinsic outcome** (owner decision, 21 December 2026), counted once in the portfolio total:
+
+| Option | Reference price vs strike | Net value |
+|---|---|---|
+| Put | at or above strike | Locked collateral × collateral price (e.g. 2,000 USDC) |
+| Put | below strike | Quantity × underlying price (e.g. 0.05 WBTC × WBTC price), plus any collateral above quantity × strike |
+| Call | at or below strike | Locked underlying × underlying price |
+| Call | above strike | Quantity × strike × strike-asset price, plus any locked underlying above quantity |
+
+The reference price is spot before expiry and the finalized Rysk expiry oracle price once it is posted; delivered assets are valued at spot. Time value is not included, so an out-of-the-money short shows no liability before expiry. Non-standard collateral or a missing price leaves net value unavailable. Settled positions are zero because proceeds are already in the wallet. Payments already received are wallet cash flows.
+
+**Premium APR** = Premium ÷ Collateral × 31,536,000 (seconds in a 365-day year) ÷ (Expiry − Deal time). It uses verified historical Chainlink prices at opening, or token amounts directly when premium and collateral are the same token (e.g. USDC puts). HyperEVM uses a matching configured asset on Ethereum and a reference block at or up to 11 seconds before opening. Missing prices leave premiums in token units. Derivatives do not increase monthly lending income. Older snapshots without Rysk have unknown coverage.
 
 ## Monitoring and exclusions
 
 Enable alerts in the option details. Scheduled checks use saved position IDs and private Google Drive state with the existing Telegram delivery workflow. A shared Telegram destination is required. Preferences include proximity (zero disables it) and overdue hours. Default expiry reminders are 48, 24 and 2 hours. Crossings use a hysteresis band. Two consecutive observations confirm outages and recoveries. Scheduling is best effort.
 
-Managed Premium and Accumulator products await verified deployment rosters, NAV and receipt rules. Legacy Arbitrum, long options, market-maker inventory, linked accounts, trading, points, modeled marks, full historical upgrade indexing and options P&L are outside current coverage.
+Managed Premium and Accumulator products await verified deployment rosters, NAV and receipt rules. Legacy Arbitrum, long options, market-maker inventory, linked accounts, trading, points, option time value and modeled marks, full historical upgrade indexing and options P&L are outside current coverage.
