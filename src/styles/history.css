@@ -75,21 +75,35 @@
 .months-method p{margin:8px 0 0;font-size:13px}
 @media (max-width:640px){.months-bar{grid-template-columns:90px minmax(0,1fr) max-content;gap:6px;font-size:12px}}
 .history-log table.months-rates{font-size:12px}.months-rates th,.months-rates td{padding:8px 8px}
-/* Months tables have many columns: size them to their content instead of the even 13% split used by the snapshot log,
-   keep every figure (last column included) on one line, and start each cell at the top of its row. */
-.months .history-log th,.months .history-log td{width:auto;vertical-align:top}
+/* Months tables have many columns: size them to their content instead of the even 13% split used by the snapshot log.
+   The global overflow-wrap:anywhere lets a browser shrink a cell to one character per line, which squeezed the last
+   column of every wide table into a vertical strip. Every figure and date stays on one line; the table scrolls inside
+   its frame instead. Headings wrap between words only; long names wrap in their own (fixed minimum) column. */
+.months .history-log th,.months .history-log td{width:auto;vertical-align:top;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .months .history-log th:last-child,.months .history-log td:last-child{padding-left:12px}
-.months-rates th:last-child,.months-rates td:last-child{white-space:nowrap;overflow-wrap:normal}
-.months-rates tbody th[scope="row"]{white-space:normal;min-width:180px}
-.months-rates thead th{vertical-align:bottom;white-space:normal;min-width:72px}
+.months .history-log thead th{vertical-align:bottom;white-space:normal;min-width:100px}
+.months .history-log thead th:first-child{min-width:0}
+/* Short headings (dates, protocol and transaction lists) stay on one line, like the figures under them. */
+.months .history-log .months-dates thead th,.months .history-log .months-holdings thead th,.months .history-log .months-protocols thead th,.months .history-log .months-tx thead th{white-space:nowrap;min-width:0}
+.months-rates tbody th[scope="row"],.months-protocols tbody th[scope="row"]{white-space:normal;min-width:180px}
+.months-holdings tbody th[scope="row"],.months-holdings tbody th[scope="rowgroup"]{white-space:normal;min-width:200px;max-width:280px}
+.months-rates td[colspan]{white-space:normal;min-width:260px}
+@media(max-width:767px){.months-rates tbody th[scope="row"],.months-protocols tbody th[scope="row"],.months-holdings tbody th[scope="row"],.months-holdings tbody th[scope="rowgroup"]{min-width:150px}}
+/* Keep the row name visible while the months scroll sideways (wide screens). */
+@media(min-width:768px){
+  .months .history-log tbody th:first-child,.months .history-log tfoot th:first-child,.months .history-log thead th:first-child{position:sticky;left:0;z-index:1;background:var(--dm-surface);box-shadow:1px 0 0 var(--dm-border)}
+  .months .history-log thead th:first-child,.months .history-log tbody .months-group th:first-child{background:var(--dm-surface-alt)}
+}
 /* Transaction type labels (approved Months design). */
 .months-type{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap;background:#EDF1F6;color:#52647B}
 .months-type.position{background:#EAF0FF;color:#142D58}.months-type.swap{background:#EDF1F6;color:#142239}
 .months-type.in{background:#E7F5EE;color:#087952}.months-type.out{background:#FCECEF;color:#B52F43}
 .months-type.internal{background:#F1ECFB;color:#4F2D8F}.months-type.spam{background:#FFF4E0;color:#8A5A00}
-.months-tx td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:360px}
+.months .history-log .months-tx td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:360px}
 .months-tx details ul{margin:4px 0 0;padding-left:16px}
-.months-protocols td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:200px}
+.months .history-log .months-protocols td:last-child,.months .history-log .months-protocols td:nth-child(3){white-space:normal;overflow-wrap:anywhere;min-width:200px}
+.months .history-log .months-protocols td:nth-child(3){min-width:140px}
+.months .history-log .months-protocols td:last-child{min-width:240px}
 .months-protocols td:last-child a{color:var(--dm-accent, inherit)}
 .months-protocols tbody th[scope="row"]{white-space:normal;min-width:160px}
 .history-extend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}

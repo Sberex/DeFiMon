@@ -208,7 +208,7 @@ function ByNetwork({ report }: { report: WalletMonthsReport }) {
   const totals = report.columns.map((_, i) => report.netValueByChain.reduce((s, c) => s + (c.values[i] ?? 0), 0));
   return <section className="history-log" aria-label="Net value by network">
     <div className="section-label"><h2>Net value by network</h2><span>Monthly openings include transfers in transit on the sending network. The final check uses available Overview balances.</span></div>
-    <div className="table-scroll" role="region" aria-label="Net value by network table" tabIndex={0}><table>
+    <div className="table-scroll" role="region" aria-label="Net value by network table" tabIndex={0}><table className="months-dates">
       <thead><tr><th scope="col">Network</th>{report.columns.map((c, i) => <th key={c} scope="col" className="numeric">{c === report.anchor.savedAt ? `${dayText(c)} (latest check)` : dayText(c)}</th>)}</tr></thead>
       <tbody>{report.netValueByChain.map(c => <tr key={c.network}><th scope="row">{chain(c.network)}</th>{c.values.map((v, i) => <td key={i} className="numeric">{networkValue(report,c.network,i,v)}</td>)}</tr>)}</tbody>
       <tfoot><tr><th scope="row">Whole wallet</th>{totals.map((v, i) => <td key={i} className="numeric">{money(v)}</td>)}</tr></tfoot>
