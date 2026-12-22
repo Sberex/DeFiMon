@@ -1,6 +1,6 @@
 # Hyperliquid in DeFiMon
 
-Wallet Overview shows what a wallet holds on Hyperliquid's own exchange (HyperCore): open positions, vault deposits, coins, lending and staked HYPE. Risk Assessment shows the open positions and loans, and Simple view counts the money too. HyperEVM, Hyperliquid's EVM chain, is read as a normal network: see [hyperevm-support.md](hyperevm-support.md).
+Wallet overview shows what a wallet holds on Hyperliquid's own exchange (HyperCore): open positions, vault deposits, coins, lending and staked HYPE. Risk assessment shows the open positions and loans, and Simple view counts the money too. HyperEVM, Hyperliquid's EVM chain, is read as a normal network: see [hyperevm-support.md](hyperevm-support.md).
 
 ## Source
 
@@ -39,8 +39,8 @@ Net value = trading and coins + lending after loans + vaults + staked HYPE. Each
 - The five largest sub-accounts are read; more are named as not counted. Details (name, APR) are read for the eight largest vaults; the value of every vault is counted.
 - Hyperliquid allows 1,200 points a minute from one server. A wallet that never used it costs 40, an active one about 200. A refused question is asked once more, then the card says "Unavailable".
 - The health factor of loans is Hyperliquid's own. It counts pledged coins at the share that can be borrowed against them.
-- Risk Assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
-- Alerts, Net Position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. In History, money sent there stays on the line "Moved where DeFiMon can't look".
+- Risk assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
+- Alerts, Net position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. In History, money sent there stays on the line "Moved where DeFiMon can't look".
 
 ## Reproduce a check
 

@@ -17,7 +17,7 @@ async function ownerAt(client: PublicClient, nftId: bigint, blockNumber: bigint)
 /**
  * Token amounts of a Fluid smart (DEX) vault position at a past block. Smart vaults hold DEX pool shares, whose token
  * value moves with pool trades and fees, so transactions alone cannot say what the position held: it is read on chain,
- * the same way Wallet Overview reads it (vault resolver position, DEX resolver tokens per share). Supply is positive,
+ * the same way Wallet overview reads it (vault resolver position, DEX resolver tokens per share). Supply is positive,
  * debt negative; token addresses lower-case. Empty when the wallet did not own the position then: it was not opened yet,
  * or someone else had it. Null when the read fails (then the replay keeps its own figure).
  */

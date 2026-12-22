@@ -132,11 +132,11 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       });
     }),
     saveLimitAlerts: (address, enabled) => serial(() => update(address, old => {
-      if (!old) throw new Error('Check this wallet in Wallet Overview first.');
+      if (!old) throw new Error('Check this wallet in Wallet overview first.');
       return old.limitAlerts?.enabled === enabled ? old : { ...old, limitAlerts: { enabled, updatedAt: timestamp() } };
     })),
     extendHistory: (address, historyFrom) => serial(() => update(address, old => {
-      if (!old) throw new Error('Check this wallet in Wallet Overview first.');
+      if (!old) throw new Error('Check this wallet in Wallet overview first.');
       const previous = old.historySchedule, earlier = !previous?.historyFrom || historyFrom < previous.historyFrom ? historyFrom : previous.historyFrom;
       if (previous?.enabled) return { ...old, historySchedule: { ...previous, historyFrom: earlier } };
       const at = timestamp();

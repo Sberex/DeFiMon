@@ -13,7 +13,7 @@ export interface Anchor { holdings: Map<string, number>; rates: Map<string, Anch
 const lc = (s: string) => s.toLowerCase();
 const networkOfChain = (chain: string | undefined): NetworkId | null => (Object.entries(networks).find(([, n]) => n.name === chain)?.[0] as NetworkId | undefined) ?? null;
 /**
- * Turns a Wallet Overview result (a saved snapshot) into the engine's holdings: one entry per position and token, in
+ * Turns a Wallet overview result (a saved snapshot) into the engine's holdings: one entry per position and token, in
  * token units (supply positive, debt negative). Vault and fToken deposits become the share tokens the wallet holds,
  * because their share transfers are what transactions show. Positions the engine cannot replay are listed in
  * `notRebuilt` and kept out of the rebuild (the report says so). Merkl rewards earned but not claimed yet (claimable

@@ -39,7 +39,7 @@ it('does not manufacture zero when no active component can be verified and prese
   expect(availableMonthlyInterest([], [wallet({ tokens: [] })]).nplUsd).toBeNull();
   expect(availableMonthlyInterest([{ ...protocol([]), positions: [], status: 'ok' }])).toMatchObject({ nplUsd: 0, partial: false });
 });
-it('excludes Bad Debt and receipt tokens, preserves losses, and uses only priced readable components', () => {
+it('excludes Bad debt and receipt tokens, preserves losses, and uses only priced readable components', () => {
   const bad = protocol(); bad.id = 'morpho'; bad.positions[0].collateralOracleChecks = [{ asset: 'ETH', oracle: '', status: 'unavailable' }];
   const loss = protocol([asset({ supplyRate: { apr: -.06, note: '' } }), asset({ priceUsd: null })]);
   const result = availableMonthlyInterest([bad, loss], [wallet({ tokens: [{ ...wallet().tokens[0], excludedReason: 'Already counted in lending' }] })]);

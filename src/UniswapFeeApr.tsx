@@ -41,7 +41,7 @@ export function UniswapFeeApr({ position, result, wallet }: { position: UniswapP
       {quote?.startTimestamp != null && quote.endTimestamp != null && <p>Window: {new Date(quote.startTimestamp * 1000).toLocaleString()} – {new Date(quote.endTimestamp * 1000).toLocaleString()}.{quote.samples != null && ` ${quote.samples} capital observations.`}</p>}
       {quote?.endBlock && <p>As of block {quote.endBlock}. APR = trading fees × 365 × 86400 ÷ deployed-capital USD-seconds.</p>}
       <a href={FEE_APR_METHODOLOGY} target="_blank" rel="noreferrer">Fee APR methodology ↗</a>
-      {(error || quote?.apr === null) && wallet && <p><button type="button" onClick={() => setRetry(n => n + 1)}>Retry Fee APR</button></p>}
+      {(error || quote?.apr === null) && wallet && <p><button type="button" onClick={() => setRetry(n => n + 1)}>Retry fee APR</button></p>}
     </details>
   </div>;
 }

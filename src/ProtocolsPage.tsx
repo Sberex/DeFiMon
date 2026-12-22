@@ -15,7 +15,7 @@ const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-G
 const chain = (n: NetworkId) => networkNames[n] ?? n;
 const explorer = (n: NetworkId) => networkExplorers[networkNames[n] as keyof typeof networkExplorers] ?? null;
 const supportText: Record<NonNullable<UnsupportedProtocolEntry['supportedAs']>['status'], string> = {
-  rebuilt: 'rebuilt in History', overview: 'shown in Wallet Overview', route: 'a swap or bridge route', infrastructure: 'wallet plumbing (not a protocol)',
+  rebuilt: 'rebuilt in History', overview: 'shown in Wallet overview', route: 'a swap or bridge route', infrastructure: 'wallet plumbing (not a protocol)',
 };
 type Filter = 'unsupported' | 'resolved' | 'all';
 

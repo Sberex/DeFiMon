@@ -296,7 +296,7 @@ export function RyskView({
             </a>
           </h3>
           <small>
-            {risk ? 'Options risk' : 'Options / Volatility Yield'} · Direct V12 only · Managed vaults excluded
+            {risk ? 'Options risk' : 'Options / volatility yield'} · Direct V12 only · Managed vaults excluded
           </small>
         </div>
       </div>

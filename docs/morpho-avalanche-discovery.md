@@ -6,7 +6,7 @@ Avalanche C-Chain RPC was healthy and the configured Morpho Blue contract had de
 
 ## Native reader
 
-Wallet Overview now discovers Avalanche Morpho positions directly from the configured Blue contract and official Vault V2 factory. Other networks retain their existing discovery path; injected discovery callbacks still work.
+Wallet overview now discovers Avalanche Morpho positions directly from the configured Blue contract and official Vault V2 factory. Other networks retain their existing discovery path; injected discovery callbacks still work.
 
 - Blue: `0x895383274303AA19fe978AFB4Ac55C7f094f982C`, deployment block **75313888**, native receipt `0xe1f4324c9f39198d94d7b6349d88417da0ea84ef9bef59a081a2afa54cf9e8a1`.
 - Vault V2 factory: `0xf7b1d9e43BAeA3705f2B303693766ACbcfec6A55`, deployment block **75315994**, native receipt `0x846d14297390ea29fd39f0588eb557bb9d4f20a2c99ea7bfb84b4213abd380b0`.

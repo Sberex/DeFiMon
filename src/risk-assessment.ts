@@ -1,6 +1,6 @@
 import type { Position, ProtocolResult } from './types';
 const finite = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
-/** User-defined Bad Debt rules, independent of liquidation LTV or display APR. */
+/** User-defined Bad debt rules, independent of liquidation LTV or display APR. */
 export function badDebtReasons(protocol: string, position: Position): string[] {
   const reasons: string[] = [];
   if (protocol === 'morpho' || protocol === 'lido-lend' || protocol === 'lista' || protocol === 'euler' || protocol === 'spark' && !!position.morphoMarket) for (const check of position.collateralOracleChecks ?? []) {

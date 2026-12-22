@@ -225,7 +225,7 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
     : strategy
       ? { supply: 'Any asset includes every eligible Stablecoin, Savings stablecoin and active Pendle PT. Add one or more assets to narrow the search.', borrow: 'Any asset includes every Stablecoin. Add one or more assets to narrow the search.' }
       : { supply: 'Any asset includes every configured token. Add one or more assets to narrow the search.', borrow: 'Any asset includes every configured token and deposit-only markets. Add one or more assets to narrow the search.' };
-  const title = pegged ? pegged.title : strategy ? 'Leveraged Borrowing Strategy Search' : 'Market Discovery';
+  const title = pegged ? pegged.title : strategy ? 'Leveraged borrowing strategy search' : 'Market discovery';
   const [supply, setSupply] = useState<string[]>([]),
     [borrow, setBorrow] = useState<string[]>([]),
     [result, setResult] = useState<(Omit<DiscoveryResult, 'query'> & { query: DiscoveryResult['query'] | PeggedMarketsQuery }) | null>(null),
@@ -341,12 +341,12 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
             <thead>
               <tr>
                 <th>Market</th>
-                <th>Supply Asset</th>
+                <th>Supply asset</th>
                 <th>Supply APR</th>
-                <th>Borrow Asset</th>
+                <th>Borrow asset</th>
                 <th>Borrow APR</th>
                 <th aria-sort={strategy ? undefined : 'descending'}>
-                  Available Liquidity{!strategy && ' ↓'}
+                  Available liquidity{!strategy && ' ↓'}
                 </th>
                 <th>LLTV</th>
                 {strategy && <th aria-sort="descending">APR ↓</th>}

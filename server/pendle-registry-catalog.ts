@@ -28,7 +28,7 @@ export function createPersistentPendleCatalog(load:(network:NetworkId)=>Promise<
   return pending;
  }
  async function catalog(network:NetworkId):Promise<PendleMarket[]>{
-  // Triggered by Wallet Overview before its protocol readers; also safe for standalone readers.
+  // Triggered by Wallet overview before its protocol readers; also safe for standalone readers.
   const update=refresh().catch(()=>{});let file=await store.read();
   if(!file.catalogs.some(c=>c.chainId===networks[network].id)){await update;file=await store.read();}
   if(!file.catalogs.some(c=>c.chainId===networks[network].id)){await bootstrap(network);file=await store.read();}

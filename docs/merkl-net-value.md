@@ -1,4 +1,4 @@
-# Merkl rewards in Wallet Overview
+# Merkl rewards in Wallet overview
 
 “Net value · checked assets” includes the current verified USD value of unclaimed and pending Merkl rewards. Networks breakdown adds the same amounts to their respective chains.
 

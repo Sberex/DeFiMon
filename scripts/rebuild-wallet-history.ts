@@ -94,7 +94,7 @@ async function main() {
       onFail = message => { tracker.finish(false, message); return writer.now(tracker.snapshot()); };
       // Price downloads and archive reads may not emit any new progress counts for a long time.
       let checkingWallet = true;
-      const currentProgress = () => checkingWallet ? { ...tracker.snapshot(), step: 'Checking Wallet Overview' } : tracker.snapshot();
+      const currentProgress = () => checkingWallet ? { ...tracker.snapshot(), step: 'Checking Wallet overview' } : tracker.snapshot();
       await writer.now(currentProgress());
       if (publish) heartbeat = setInterval(() => {
         const progress = currentProgress();
@@ -110,7 +110,7 @@ async function main() {
         snapshot = await freshCheck(address, fetch, undefined, undefined, minimum);
       }
       if (!snapshot) {
-        await onFail('No fresh Wallet Overview valuation after retries. Any previous report is unchanged.');
+        await onFail('No fresh Wallet overview valuation after retries. Any previous report is unchanged.');
         onFail = null;
         throw new Error('No fresh wallet valuation after retries');
       }
@@ -124,7 +124,7 @@ async function main() {
       const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache,
         priceStore: publish && months ? drivePriceStore(months) : undefined,
         nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => say(`  ${m}`) });
-      if (!publish) console.log('Wallet Overview reconciliation', report.closing);
+      if (!publish) console.log('Wallet overview reconciliation', report.closing);
       const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
       if (!publish) for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);
       say(publish ? `  ${report.months.length} months rebuilt in ${Math.round((Date.now() - started) / 1000)} s` : `  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);

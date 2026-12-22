@@ -5,7 +5,7 @@ Implements the [attached specification](institutional-ui-specification.md), usin
 ## Presentation and behavior
 
 - Persistent wallet toolbar, grouped Portfolio / Research / Monitoring navigation, accessible mobile drawer and skip link. All eight panel IDs, lazy sections and original data orchestration remain intact.
-- Six wallet-wide metrics: checked Net value, monthly net income, portfolio APR, native liquidation risk, supplied assets and borrowed assets. Signed values, known subtotal warnings, Bad Debt exclusions and independent reward/LP coverage remain visible.
+- Six wallet-wide metrics: checked Net value, monthly net income, portfolio APR, native liquidation risk, supplied assets and borrowed assets. Signed values, known subtotal warnings, Bad debt exclusions and independent reward/LP coverage remain visible.
 - Assets/debt and earned/paid/net-income comparisons, plus signed network USD bars using the original `networkNetValues()` arithmetic. No allocation percentages or invented history.
 - Default lending positions table: exact raw numeric sorting, nulls last both ways, stable row identities, network/protocol/risk facets, borrowing/deposit filter, address/asset search, optional columns, 50-row pagination and original expandable position details. Filters do not change wallet totals. Protocol view is retained and renders instead of the table detail tree.
 - Optional columns, layout and sort preferences use `defimon.ui.institutional.v1`. Stored data is validated; no wallet address, balance, history or credential is added to browser storage. Expansion is cleared when the wallet changes or the row leaves the current filtered page.
@@ -16,7 +16,7 @@ Implements the [attached specification](institutional-ui-specification.md), usin
 
 The specification's file tree is illustrative. `AppShell` owns the small grouped sidebar/drawer; the existing form remains in `main.tsx` as its toolbar slot to preserve search orchestration. `KpiCard` and `PortfolioSummary` share a module. Row adaptation/sort/filter helpers are pure and covered by tests. The existing `PositionView`, `MorphoVaultView` and `ProtocolOverview` are reused through render callbacks; no liquidation/rate engine was copied.
 
-Historical snapshots and chart libraries remain out of scope. All specialized sources, full/raw/Bad Debt-filtered portfolio paths and existing lazy sections are preserved. Native Fluid/Curve boundaries are not shown as ordinary health factors. Unknown rates are not rendered as zero.
+Historical snapshots and chart libraries remain out of scope. All specialized sources, full/raw/Bad debt-filtered portfolio paths and existing lazy sections are preserved. Native Fluid/Curve boundaries are not shown as ordinary health factors. Unknown rates are not rendered as zero.
 
 ## Validation
 
@@ -31,7 +31,7 @@ Historical snapshots and chart libraries remain out of scope. All specialized so
 
 Wallet: `0xB47c72BE8a2968Dec42D3b9d8c6f464224605bFD`.
 
-Read-only Wallet Overview readers ran directly in staging from 2026-12-12 13:59:23 to 14:00:26 Europe/Kyiv (11:59:23–12:00:26 UTC). No Cookbook, wallet-history or test-case stores were invoked. The frontend was then verified against those exact real snapshots, with example mode off. Temporary source snapshots stayed outside the repository.
+Read-only Wallet overview readers ran directly in staging from 2026-12-12 13:59:23 to 14:00:26 Europe/Kyiv (11:59:23–12:00:26 UTC). No Cookbook, wallet-history or test-case stores were invoked. The frontend was then verified against those exact real snapshots, with example mode off. Temporary source snapshots stayed outside the repository.
 
 All eight network connections returned pinned blocks: Ethereum 26614008; Plasma 40101084; Arbitrum 532661860; Base 69431943; Binance Smart Chain 138910251; Arc 35970791; Monad 130147873; Avalanche 102923029. Of 42 protocol readers, 39 completed; Fluid on Ethereum and Plasma were partial, and Morpho on Avalanche was unavailable; unreadable holdings remain explicitly unknown. The frontend displayed 15 active positions and partial coverage, with checked Net value **$4,698,371.81** and estimated monthly net income **$26,753.24**, matching the same source snapshot and existing calculations. Merkl balances were readable. These values are a time-bound partial smoke check, not a full-wallet valuation or present-day quote.
 

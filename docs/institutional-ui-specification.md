@@ -30,7 +30,7 @@ Baseline inspected on 12 December 2026. Re-check the current branch before codin
 | `src/NetworksBreakdown.tsx` | `networkNetValues()` and existing network totals | Restyle and add signed visual breakdown; preserve existing arithmetic |
 | `src/monthly-interest.ts` | `availableMonthlyInterest`, `positionMonthlyInterest`, `annualizedNplApr`, supply/borrow rates | No semantic changes |
 | `src/overview-order.ts` | `orderOverviewMarkets`, active and zero-supply grouping | Reuse for grouping and unknown-market handling |
-| `src/risk-assessment.ts`, `src/liquidation.ts` | Bad Debt rules and protocol liquidation models | No semantic changes |
+| `src/risk-assessment.ts`, `src/liquidation.ts` | Bad debt rules and protocol liquidation models | No semantic changes |
 | `src/merkl-rates.ts`, `src/merkl-totals.ts` | Matched incentives and checked reward balances | Preserve deduplication and unknown-data behavior |
 | `src/Uniswap.tsx`, `src/Pendle.tsx`, `src/MerklRewards.tsx` | Specialized holdings, fee APR, PT/YT, reward details | Adapt styling and disclosure; retain all fields and async requests |
 | `src/Alerts.tsx`, `src/NetPosition.tsx`, `src/Cookbook.tsx`, `src/MarketDiscovery.tsx`, `src/SavingsStablecoins.tsx` | Existing dashboard sections | Shared shell and consistent UI primitives; maintain functions and filters |
@@ -38,7 +38,7 @@ Baseline inspected on 12 December 2026. Re-check the current branch before codin
 | `e2e/dashboard.spec.ts` | Browser regression tests | Extend and migrate brittle layout selectors without weakening assertions |
 | `package.json` | React 19, TypeScript, Vite, Vitest, Playwright, Node 24 | Keep current stack |
 
-Existing `App()` derives `fullData` from `applyMerklApr(rawData, rewards)`, then derives `data` with `overviewProtocols(fullData.protocols)` (excluding Bad Debt). Overview and recommendations use the appropriate existing portfolio paths; risk and alert views retain their original sources. Do not accidentally pass filtered data where the full or raw snapshot is required.
+Existing `App()` derives `fullData` from `applyMerklApr(rawData, rewards)`, then derives `data` with `overviewProtocols(fullData.protocols)` (excluding Bad debt). Overview and recommendations use the appropriate existing portfolio paths; risk and alert views retain their original sources. Do not accidentally pass filtered data where the full or raw snapshot is required.
 
 ## 3. Visual design tokens
 
@@ -104,14 +104,14 @@ Create `src/styles/tokens.css` and import it before component styles. All new co
 ┌──────────────────┬───────────────────────────────────────────────────────────────┐
 │ DeFiMon          │ Wallet [0xB47c…5bFD / input] [Check wallet] [Refresh] [Status]  │
 │                  ├───────────────────────────────────────────────────────────────┤
-│ PORTFOLIO        │ Wallet Overview                              [View details]    │
-│ ▸ Wallet Overview│ [Net value     ] [Monthly net income] [Portfolio APR] [Risk]  │
-│   Net Position   │ [Total supplied] [Total borrowed]                            │
-│   Risk Assessment│ [Assets & debt / monthly income] [Network net exposure]       │
+│ PORTFOLIO        │ Wallet overview                              [View details]    │
+│ ▸ Wallet overview│ [Net value     ] [Monthly net income] [Portfolio APR] [Risk]  │
+│   Net position   │ [Total supplied] [Total borrowed]                            │
+│   Risk assessment│ [Assets & debt / monthly income] [Network net exposure]       │
 │                  │ [Priority risk items / coverage warnings]                    │
 │ RESEARCH         │ Positions [tabs] [Network] [Protocol] [Risk] [Search] [Columns]│
 │   Recommendations│ Protocol / Market  Network  Supply  Debt  Net  APR  NPL  Risk│
-│   Market Discovery│ ▸ Position ...                                               │
+│   Market discovery│ ▸ Position ...                                               │
 │   Cookbook       │ ▸ Position ...                                               │
 │   Savings stablec.│ ▸ Expand existing position details                           │
 │                  │ Other holdings: Uniswap | Pendle | Wallet tokens | Merkl      │
@@ -122,7 +122,7 @@ Create `src/styles/tokens.css` and import it before component styles. All new co
 
 - Sidebar width 232px; sticky/fixed within the app shell, scroll independently if necessary. Main workspace `min-width: 0`, no existing 1224px cap; content padding 24–32px. Topbar 68px, sticky without obscuring focused content. Preserve document scrolling and keyboard navigation.
 - Logo: existing `DeFiMon` wordmark and `dm` monogram, re-colored navy/white/blue. Keep Early Build label unobtrusive. No new product name or external logo dependency.
-- Sidebar group labels: Portfolio (Wallet Overview, Net Position, Risk Assessment); Research (Recommendations, Market Discovery, Cookbook, Savings stablecoins, Pegged assets); Monitoring (Alerts). Data quality is a contextual disclosure accessible from the header, not an unimplemented new page.
+- Sidebar group labels: Portfolio (Wallet overview, Net position, Risk assessment); Research (Recommendations, Market discovery, Cookbook, Savings stablecoins, Pegged assets); Monitoring (Alerts). Data quality is a contextual disclosure accessible from the header, not an unimplemented new page.
 - Preserve the existing `activeSection` union and panel IDs: `wallet-overview-panel`, `net-position-panel`, `risk-assessment-panel`, `recommendations-panel`, `market-discovery-panel`, `cookbook-panel`, `savings-stablecoins-panel`, `pegged-assets-panel`, `alerts-panel`. Keep `aria-controls`, active state, and lazy component loading. Do not create dead nav items. `Leveraged Strategies` is deferred unless an existing route can be verified and connected.
 - Selected section: pale blue background, dark blue text, 3px left accent, 600 font weight; inactive text is slate. Provide a skip-to-content link. No oversized promotional heading after wallet/example lookup.
 - Topbar stays available across all sections. Include editable wallet input (label, full address on focus, copy button when a wallet is loaded), existing Check wallet action, refresh action for a loaded live wallet, coverage status, and last completed snapshot time. Avoid showing another wallet's data under a newly typed address; clearly distinguish input from loaded address.
@@ -140,7 +140,7 @@ Create `src/styles/tokens.css` and import it before component styles. All new co
 
 At 320, 375, 768, 1024, 1440 and 1920px, no page-level horizontal overflow. Table overflow must be confined to its labeled scroll wrapper. Do not hide a risk warning or financial metric just to fit smaller screens. Drawer must return focus to trigger on close and support Escape. Interactive controls have a minimum 24×24 CSS-pixel target, preferably 40–44px.
 
-## 5. Wallet Overview — cards and data mapping
+## 5. Wallet overview — cards and data mapping
 
 ### 5.1 Primary KPI cards (exact order)
 
@@ -149,7 +149,7 @@ At 320, 375, 768, 1024, 1440 and 1920px, no page-level horizontal overflow. Tabl
 | Net portfolio value | `netPortfolioValue` | Navy card, white value, “Checked assets”; negative value remains signed |
 | Monthly net income (NPL) | `totalInterest?.nplUsd` | Estimated value, signed; earned and paid as secondary figures; partial status inline |
 | Portfolio APR | `annualizedNplApr(totalInterest?.nplUsd ?? null, netPortfolioValue)` | Percent, estimated marker, partial status inline; signed-ratio explanation when equity is negative |
-| Liquidation risk | Native `Position.risk` and coverage; excluded Bad Debt count from `fullData` | Highest known risk, counts of critical/high/unknown positions; separate missing-reader indicator |
+| Liquidation risk | Native `Position.risk` and coverage; excluded Bad debt count from `fullData` | Highest known risk, counts of critical/high/unknown positions; separate missing-reader indicator |
 
 Secondary cards: Total supplied (`supplied`, with existing known-value guard) and Total borrowed (`borrowed`, same guard). Do not relabel supplied as total assets. Optionally show “Gross checked assets” only as the sum of the same priced components already included in net value; not an independent balance claim.
 
@@ -173,7 +173,7 @@ Use the existing `hasKnownTotals`, `missingValuations`, `missingWalletValues`, `
 
 **Income breakdown:** initial release displays existing earned, paid and NPL values. Optional intrinsic yield / lending interest / incentive segments only if extracted from existing verified component accounting and reconciled to the existing NPL; never infer the split from total APR. Unknown breakdown must not fabricate values. No time series unless historical data is implemented separately.
 
-**Risk watch:** show most severe known items first, including Bad Debt summary with link to Risk Assessment, liquidatable/high/watch positions, unknown-risk count and reader coverage gaps. Use existing `Risk` values (`no-debt`, `lower`, `watch`, `high`, `liquidatable`, `unknown`). Show native numeric health factors only where meaningful; Fluid oracle-ratio and Curve LLAMMA risk use native labels/details. Do not apply new universal numeric thresholds, reinterpret protocol liquidation models or claim that high health factor guarantees safety. For debt-bearing unknown risk, never show “All safe”.
+**Risk watch:** show most severe known items first, including Bad debt summary with link to Risk assessment, liquidatable/high/watch positions, unknown-risk count and reader coverage gaps. Use existing `Risk` values (`no-debt`, `lower`, `watch`, `high`, `liquidatable`, `unknown`). Show native numeric health factors only where meaningful; Fluid oracle-ratio and Curve LLAMMA risk use native labels/details. Do not apply new universal numeric thresholds, reinterpret protocol liquidation models or claim that high health factor guarantees safety. For debt-bearing unknown risk, never show “All safe”.
 
 ## 6. Consolidated positions workspace
 
@@ -215,7 +215,7 @@ Uniswap: preserve v2/v3/v4 pool details, NFT identity, underlying amounts, uncla
 
 ## 7. Data quality, loading and error states
 
-Compact header status: “Checked”, “Partial coverage”, “Checking”, or “Unavailable”; always scoped to the real sources (e.g. `x/y protocol readers completed`) and show wallet/Uniswap/Pendle/Merkl failures independently. Avoid presenting reader completion as proof of full wallet coverage. An always-visible warning near affected KPI is required when known subtotal/partial results are displayed. Clicking “Data details” opens an accessible inline disclosure or dialog with existing complete diagnostics, including network blocks and timestamps, reader coverage/status, missing USD values, rate issues, source error messages, Merkl state and receipt-deduplication context as applicable. Include current existing unsupported-protocol disclosures. Bad Debt exclusion warning and link stay prominent.
+Compact header status: “Checked”, “Partial coverage”, “Checking”, or “Unavailable”; always scoped to the real sources (e.g. `x/y protocol readers completed`) and show wallet/Uniswap/Pendle/Merkl failures independently. Avoid presenting reader completion as proof of full wallet coverage. An always-visible warning near affected KPI is required when known subtotal/partial results are displayed. Clicking “Data details” opens an accessible inline disclosure or dialog with existing complete diagnostics, including network blocks and timestamps, reader coverage/status, missing USD values, rate issues, source error messages, Merkl state and receipt-deduplication context as applicable. Include current existing unsupported-protocol disclosures. Bad debt exclusion warning and link stay prominent.
 
 | State | Expected behavior |
 |---|---|
@@ -235,10 +235,10 @@ Use `aria-live="polite"` for loading/coverage updates; `role="alert"` for releva
 
 Apply shared layout, typography, status components and form styles without rewriting business logic.
 
-- Net Position: existing stablecoin, leverage, LBS net/NPL/APR metrics; compact KPI cards, signed exposure and source breakdown. Preserve definitions and incomplete warnings.
-- Risk Assessment: prominent Bad Debt and asset safety breakdown, native risk statuses, source details; do not merge these into one simplistic numeric risk score.
+- Net position: existing stablecoin, leverage, LBS net/NPL/APR metrics; compact KPI cards, signed exposure and source breakdown. Preserve definitions and incomplete warnings.
+- Risk assessment: prominent Bad debt and asset safety breakdown, native risk statuses, source details; do not merge these into one simplistic numeric risk score.
 - Recommendations: same existing eligible markets and comparison logic, sortable/compact comparison tables where possible. Show rate delta as percentage points, capacity and source verification status if provided. Migration costs, payback and realized savings are **future features** unless real user-entered or verified inputs and sufficient capacity are available; never supply invented cost estimates as live data.
-- Market Discovery / Cookbook / Savings stablecoins: align headings, filters, tables and action styles; preserve existing snapshots, discovery scopes, sorting and source links.
+- Market discovery / Cookbook / Savings stablecoins: align headings, filters, tables and action styles; preserve existing snapshots, discovery scopes, sorting and source links.
 - Alerts: preserve enabled rule controls, persistence, public settings disclosure, existing monitor state, Telegram delivery status and all warnings. Distinguish unsupported monitoring rules from active ones. No new notification logic.
 - Morpho standalone transaction page: regression test the existing URL and route, preserve explicit wallet connection, approvals, simulations, deposit capacity and withdrawal constraints. Apply shared tokens only if scope and safety are unaffected.
 
@@ -309,7 +309,7 @@ No API, config schema or server change is needed for the v1 UI. Do not introduce
 |---|---|---|
 | 1 | Design tokens, base components, typography, scoped institutional styling | Existing UI and financial tests green; no unrelated CSS regressions |
 | 2 | App shell, navigation, persistent wallet toolbar, responsive layout | All 8 current sections accessible; demo/live search, custom token, refresh and disclosure preserved |
-| 3 | KPI cards, signed exposure bars, coverage and risk watch | Snapshot values match previous UI; unknown/partial data and Bad Debt remain visible |
+| 3 | KPI cards, signed exposure bars, coverage and risk watch | Snapshot values match previous UI; unknown/partial data and Bad debt remain visible |
 | 4 | Unified positions table, optional protocol view, expandable details, filters and sort | Position counts/values reconcile; native detail controls and links preserved |
 | 5 | Shared styling for other sections, mobile/accessibility, regression suite | Existing + new tests pass; manual visual review and wallet smoke test documented |
 
@@ -342,7 +342,7 @@ Use installed Playwright browsers per repository setup. Tests should use determi
 | DATA-05 | Merkl pending/unclaimed included once; matched incentives included only once; receipt token and Pendle/Uniswap balances not duplicated |
 | DATA-06 | Portfolio APR preserves negative-equity and zero-denominator handling; historical Fee APR not added to estimated NPL |
 | RISK-01 | Native risk and HF preserved; unknown-risk position not shown as safe; Fluid oracle-ratio and Curve health not coerced to ordinary HF |
-| RISK-02 | Bad Debt stays excluded from overview and recommendations under existing rules, counted with visible Risk Assessment link and full details there |
+| RISK-02 | Bad debt stays excluded from overview and recommendations under existing rules, counted with visible Risk assessment link and full details there |
 | TABLE-01 | Numeric sort ascending/descending, nulls last both directions, stable order; filter combinations and reset work, top KPIs stay wallet-wide |
 | TABLE-02 | Expanded rows preserve rate sources, contract links, token quantities, manual price controls and applicable Morpho vault actions |
 | TABLE-03 | Verified empty and zero-supply markets accessible; zero-deposit owner/curator vaults retained; failed readers remain discoverable |
@@ -354,7 +354,7 @@ Use installed Playwright browsers per repository setup. Tests should use determi
 | PERF-01 | No additional portfolio/API requests caused by sort/filter/expansion; no duplicate detail trees; compare render/bundle footprint before and after, investigate material regressions |
 | LIVE-01 | Staging test wallet lookup: review actual figures, cross-check against existing baseline or same snapshot, record partial coverage and any unsupported fields; screenshot desktop/mobile |
 
-Use deterministic fixture coverage for multi-chain same-symbol assets, multi-asset lending, deposit-only vaults, zero balances, negative net equity, unavailable rates/prices, Bad Debt, partial rewards and LP positions. Extend existing `e2e/dashboard.spec.ts`, including the already present supplied-wallet fixtures; maintain existing semantic assertions (including accounting, not only screenshot snapshots). If a CSS selector such as `.summary.primary strong` changes, update the test to a semantic label or stable `data-testid` and keep the same numerical assertion.
+Use deterministic fixture coverage for multi-chain same-symbol assets, multi-asset lending, deposit-only vaults, zero balances, negative net equity, unavailable rates/prices, Bad debt, partial rewards and LP positions. Extend existing `e2e/dashboard.spec.ts`, including the already present supplied-wallet fixtures; maintain existing semantic assertions (including accounting, not only screenshot snapshots). If a CSS selector such as `.summary.primary strong` changes, update the test to a semantic label or stable `data-testid` and keep the same numerical assertion.
 
 **Definition of done:** all current functionality and accounting tests pass; new acceptance tests pass; actual live wallet test is documented with data limitations; design reviewed on desktop and mobile; no secrets, provider credentials, or additional public data persistence introduced; production deployment requires a separate decision.
 

@@ -23,7 +23,7 @@ function useHistory(address: string | null): History {
 }
 const tone = (n: number) => n < 0 ? 'simple-down' : undefined;
 
-export interface SimpleViewProps { /** Without Bad Debt, as in net value. */ portfolio: Portfolio; netValue: number | null; interest: MonthlyInterest | null; demo: boolean; /** Rewards change the portfolio once more, so the ways out are tested after them. */ settled: boolean; onSection: (section: Section) => void }
+export interface SimpleViewProps { /** Without Bad debt, as in net value. */ portfolio: Portfolio; netValue: number | null; interest: MonthlyInterest | null; demo: boolean; /** Rewards change the portfolio once more, so the ways out are tested after them. */ settled: boolean; onSection: (section: Section) => void }
 /** Four questions on one page (Manifest, "What people see"). The detailed pages are one click away. */
 export function SimpleView({ portfolio, netValue, interest, demo, settled, onSection }: SimpleViewProps) {
   /** Its income is not read, so nothing is said about whether the income pays for the risk. */

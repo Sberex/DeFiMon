@@ -156,7 +156,7 @@ describe('History period reconciliation', () => {
   });
 });
 
-describe('Wallet Overview closing valuation', () => {
+describe('Wallet overview closing valuation', () => {
   const portfolio = {
     address, updatedAt: report().anchor.savedAt, protocols: [],
     wallets: ['Ethereum','Avalanche'].map((chain,i) => ({
@@ -174,7 +174,7 @@ describe('Wallet Overview closing valuation', () => {
     const html = renderToStaticMarkup(createElement(MonthsReport,{report:r}));
     expect(html).toContain('older saved snapshot');
     expect(html).toContain('2026-12-16 21:34:35 UTC');
-    expect(html).toContain('Wallet Overview reconciliation');
+    expect(html).toContain('Wallet overview reconciliation');
   });
   it('rejects another wallet, another valuation time or an unknown total', () => {
     for (const changed of [{address:'different'}, {updatedAt:'2026-12-17'}, {wallets:[]}])

@@ -1,6 +1,6 @@
 # Rysk Finance in DeFiMon
 
-Wallet Overview and Risk Assessment show direct V12 short options on Ethereum and HyperEVM. Use **Position details** to inspect a series, the owner, a payment receipt and the two possible exercise outcomes. The dashboard never requests a wallet signature. Options do not enter lending health factors, stablecoin exposure, liquidation scenarios, Cookbook or leverage searches.
+Wallet overview and Risk assessment show direct V12 short options on Ethereum and HyperEVM. Use **Position details** to inspect a series, the owner, a payment receipt and the two possible exercise outcomes. The dashboard never requests a wallet signature. Options do not enter lending health factors, stablecoin exposure, liquidation scenarios, Cookbook or leverage searches.
 
 ## Scope and evidence
 
@@ -39,7 +39,7 @@ The owner counter enumerates vault IDs. Type 2 physical vaults must match the se
 
 Opening timestamps narrow indexed event searches. Premium attribution requires one owner opening, collateral deposit, matching short mint to the operator and a unique MMarket transfer to the seller. Settlement requires cleared vault state, the owner's settlement event and matching payouts. For wallets with history on, each verified opening transaction (hash, block, opening time and verified entry prices) is saved in private wallet history; later checks re-verify that one receipt instead of searching logs, and fall back to the search if it no longer verifies. On Ethereum, a failed or empty receipt search is retried once on ETHEREUM_LOGS_RPC_URL (default rpc.mevblocker.io), because some paid providers cap eth_getLogs ranges. A narrow fallback search around expiry plus one hour is only a receipt locator when providers reject broad filters. An unsuccessful search leaves settlement unresolved. Mixed collateral and exercise proceeds can occur in a single final settlement. No assumption of partial assignment is made from market prices or pooled redemptions.
 
-Gross value uses actual outstanding collateral and Wallet Overview prices. **Net value is the intrinsic outcome** (owner decision, 21 December 2026), counted once in the portfolio total:
+Gross value uses actual outstanding collateral and Wallet overview prices. **Net value is the intrinsic outcome** (owner decision, 21 December 2026), counted once in the portfolio total:
 
 | Option | Reference price vs strike | Net value |
 |---|---|---|

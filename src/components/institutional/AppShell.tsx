@@ -1,7 +1,7 @@
 import { CookieSettingsButton } from '../../ConsentBanner';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 export type Section = 'simple' | 'overview' | 'history' | 'alerts' | 'net-position' | 'recommendations' | 'cookbook' | 'discovery' | 'savings' | 'pegged' | 'risk';
-export const sectionNames: Record<Section, string> = { simple: 'Simple view', overview: 'Wallet Overview', history: 'History', alerts: 'Alerts', 'net-position': 'Net Position', recommendations: 'Recommendations', cookbook: 'Cookbook', discovery: 'Market Discovery', savings: 'Savings stablecoins', pegged: 'Pegged assets', risk: 'Risk Assessment' };
+export const sectionNames: Record<Section, string> = { simple: 'Simple view', overview: 'Wallet overview', history: 'History', alerts: 'Alerts', 'net-position': 'Net position', recommendations: 'Recommendations', cookbook: 'Cookbook', discovery: 'Market discovery', savings: 'Savings stablecoins', pegged: 'Pegged assets', risk: 'Risk assessment' };
 const panels: Record<Section, string> = { simple: 'simple-view-panel', overview: 'wallet-overview-panel', history: 'history-panel', alerts: 'alerts-panel', 'net-position': 'net-position-panel', recommendations: 'recommendations-panel', cookbook: 'cookbook-panel', discovery: 'market-discovery-panel', savings: 'savings-stablecoins-panel', pegged: 'pegged-assets-panel', risk: 'risk-assessment-panel' };
 const groups: [
     string,

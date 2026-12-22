@@ -18,7 +18,7 @@ const snapshot = (portfolio: Portfolio = structuredClone(combinedExample), saved
 const point = (savedAt: string, netValueUsd: number | null, partial = false): HistoryPoint => ({ file: `${address}-${savedAt.replace(/:/g, '-').replace('.', '-')}.json`, savedAt, reason: 'scheduled', netValueUsd, suppliedUsd: null, borrowedUsd: null, monthlyNplUsd: null, apr: null, lowestHealthFactor: null, partial, issues: partial ? ['Euler · Base: not fully checked'] : [], positions: [] });
 
 describe('History summary points', () => {
-  it('uses exactly the Wallet Overview arithmetic for Net value, NPL and APR', () => {
+  it('uses exactly the Wallet overview arithmetic for Net value, NPL and APR', () => {
     const p = summarizeSnapshot(snapshot(), 'a.json');
     const full = applyMerklApr(structuredClone(combinedExample), merklExample).portfolio;
     const totals = portfolioTotals({ ...full, protocols: overviewProtocols(full.protocols) }, merklExample);
@@ -28,7 +28,7 @@ describe('History summary points', () => {
     expect(p.positions.length).toBeGreaterThan(0);
     expect(p.positions.every(x => x.key.includes(':'))).toBe(true);
   });
-  it('keeps Merkl APR in a saved (compact) snapshot, so NPL matches Wallet Overview', () => {
+  it('keeps Merkl APR in a saved (compact) snapshot, so NPL matches Wallet overview', () => {
     const live = summarizeSnapshot({ version: 3, address: aprPortfolio.address, savedAt: '2026-12-16T05:00:00.000Z', reason: 'manual', portfolio: structuredClone(aprPortfolio), rewards: structuredClone(aprRewards) }, 'live.json');
     const saved = summarizeSnapshot({ version: 3, address: aprPortfolio.address, savedAt: '2026-12-16T05:00:00.000Z', reason: 'manual', portfolio: compactPortfolio(structuredClone(aprPortfolio)), rewards: compactRewards(structuredClone(aprRewards)) }, 'saved.json');
     expect(aprRewards.opportunities?.length).toBeGreaterThan(0);

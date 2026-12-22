@@ -3,8 +3,8 @@ import { HealthView } from './HealthView';
 import { LossView } from './LossView';
 import { PlannedStepView } from './PlannedStep';
 import type { Portfolio } from './types';
-/** The part of Risk Assessment in dollars: is something wrong today, what could you lose, can you get out, and what a planned step would change. */
-export function RiskDetails({ portfolio, overview, netValue, demo }: { portfolio: Portfolio; /** Without Bad Debt, as in net value. */ overview: Portfolio; netValue: number | null; demo: boolean }) {
+/** The part of Risk assessment in dollars: is something wrong today, what could you lose, can you get out, and what a planned step would change. */
+export function RiskDetails({ portfolio, overview, netValue, demo }: { portfolio: Portfolio; /** Without Bad debt, as in net value. */ overview: Portfolio; netValue: number | null; demo: boolean }) {
   const exits = useExits(portfolio, !demo);
   return <>{!demo && <HealthView portfolio={overview} netValue={netValue} exits={exits} />}<LossView portfolio={overview} netValue={netValue} />{!demo && <ExitCheck portfolio={portfolio} exits={exits} />}<PlannedStepView portfolio={overview} netValue={netValue} /></>;
 }

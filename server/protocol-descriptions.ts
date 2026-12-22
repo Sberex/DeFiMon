@@ -59,7 +59,7 @@ export interface ProtocolRisk {
 export interface ProtocolDescription {
   protocol: string; name: string; version: number;
   risk: ProtocolRisk;
-  /** The ids this protocol has in Wallet Overview. */
+  /** The ids this protocol has in Wallet overview. */
   overview?: string[];
   instruments: Instrument[];
   /** The functions people call to collect this protocol's rewards. */

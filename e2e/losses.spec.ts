@@ -8,7 +8,7 @@ const position = (id: string, label: string, suppliedUsd: number, debtUsd: numbe
 const portfolio = { address, chain: 'Ethereum', updatedAt: new Date().toISOString(), blockNumber: '1', wallets: [], protocols: [{ id: 'aave-v3', name: 'Aave v3', chain: 'Ethereum', status: 'ok', coverage: '', positions: [
   position('loop', 'USD3 / USDC', 100_000, 88_000, 1.0398, [asset('USD3', usd3, 100_000, 0, 0.915, 0.07), asset('USDC', usdc, 0, 88_000, null, 0.075)]),
   position('btc', 'WBTC / USDC', 40_000, 20_000, 1.6, [asset('WBTC', wbtc, 40_000, 0, 0.8, 0), asset('USDC', usdc, 0, 20_000, null, 0.05)]) ] }] };
-for (const width of [1440, 390]) test(`Risk Assessment shows possible losses in dollars, ${width}px wide`, async ({ page }) => {
+for (const width of [1440, 390]) test(`Risk assessment shows possible losses in dollars, ${width}px wide`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await page.route('**/api/portfolio/*', r => r.fulfill({ json: portfolio })); await page.route('**/api/rewards/*', r => r.fulfill({ json: { address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] } })); await page.route('**/api/safety-grades', r => r.fulfill({ status: 503, json: {} })); await page.route('**/api/exits', r => r.fulfill({ status: 503, json: {} }));
   await page.goto(`/?wallet=${address}&section=risk`);

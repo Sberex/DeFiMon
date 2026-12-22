@@ -25,7 +25,7 @@ export interface UnsupportedProtocolEntry {
   status: 'unsupported' | 'resolved';
   /** When DeFiMon first recorded it, and when its support was first seen (resolved only). */
   firstRecordedAt: string; resolvedAt: string | null;
-  /** What DeFiMon now reads it as, once resolved: the protocol name and how (rebuilt, Wallet Overview only, route, plumbing). */
+  /** What DeFiMon now reads it as, once resolved: the protocol name and how (rebuilt, Wallet overview only, route, plumbing). */
   supportedAs: { protocol: string; status: 'rebuilt' | 'overview' | 'route' | 'infrastructure' } | null;
   networks: NetworkId[];
   contracts: { network: NetworkId; address: string; name: string | null }[];

@@ -5,9 +5,9 @@ import { uniswapTotals } from './uniswap';
 import { merklBalanceTotals } from './merkl-totals';
 import { availableMonthlyInterest } from './monthly-interest';
 /**
- * Wallet Overview headline totals: Net value, supplied, borrowed, Monthly NPL inputs and partial flags.
- * Shared by the Wallet Overview page and the History summaries, so both use exactly the same arithmetic.
- * `data` is the overview portfolio (Merkl APR applied, Bad Debt excluded).
+ * Wallet overview headline totals: Net value, supplied, borrowed, Monthly NPL inputs and partial flags.
+ * Shared by the Wallet overview page and the History summaries, so both use exactly the same arithmetic.
+ * `data` is the overview portfolio (Merkl APR applied, Bad debt excluded).
  */
 export function portfolioTotals(data: Portfolio | null, rewards: MerklRewards | null) {
   const positions = data?.protocols.filter(p => p.status === 'ok' || p.status === 'partial').flatMap(p => p.positions) || [];

@@ -22,7 +22,7 @@ Market ID: `0xe4af8961b4e5a779b85d8c461be1007e4b78a7933976e0a5f23121682020de29`.
 
 ## Accounting and risk
 
-Wallet Overview checks direct vault shares, direct core supply shares and the controller's borrower view at the wallet snapshot block. ERC-4626 shares are converted to underlying WETH. The vault receipt is excluded from wallet-token totals even when its protocol read fails; a failed protocol family stays unknown instead of becoming zero. Deposits, debt and income enter the existing wallet and network/protocol summaries once.
+Wallet overview checks direct vault shares, direct core supply shares and the controller's borrower view at the wallet snapshot block. ERC-4626 shares are converted to underlying WETH. The vault receipt is excluded from wallet-token totals even when its protocol read fails; a failed protocol family stays unknown instead of becoming zero. Deposits, debt and income enter the existing wallet and network/protocol summaries once.
 
 Controller collateral is **active + activating + dust**. The total is valued once and receives the existing wstETH intrinsic staking APR once. Borrow capacity uses active collateral only; eligible matured activating collateral is recognized using the official application's time/frozen/quorum-frontier rule. Dust never contributes to capacity. Controller `debtAssets` is authoritative for borrowing. If activation checks fail, borrow capacity is unknown but health and liquidation estimates remain; if the native price oracle fails, balances remain visible while health and liquidation estimates are unavailable. Controller ban/settlement flags are shown as position notes.
 
@@ -30,7 +30,7 @@ Health factor uses the native oracle ratio, **all deposited collateral (active +
 
 Lending APR comes from the on-chain interest-rate router after simulated accrual; supplier APR deducts the protocol fee. Vault APR is explicitly an estimate using the current market lending rate, not historical vault performance. Lido staking APR is added separately to wstETH collateral, never to WETH deposits. Unclaimed protocol incentives, linked wallets and third-party wrapped positions are outside this reader's coverage.
 
-Market Discovery/Strategy Search and market comparison include the native market, with accrued WETH supply-minus-debt liquidity. Activation/permissions still constrain actual execution; displayed liquidity is not a deposit or borrowing guarantee. Management links open https://lend.lido.fi/markets/eth. No transaction execution is added.
+Market discovery/Strategy Search and market comparison include the native market, with accrued WETH supply-minus-debt liquidity. Activation/permissions still constrain actual execution; displayed liquidity is not a deposit or borrowing guarantee. Management links open https://lend.lido.fi/markets/eth. No transaction execution is added.
 
 ## Check a wallet
 
@@ -44,4 +44,4 @@ A separate live vault-holder check at block **26615496** for public wallet `0xfc
 
 ## Validation
 
-The integration passes the production build/type check, **1,041 unit tests** and **149 browser tests**. Focused tests cover activation eligibility, oracle/price failures, independent vault/loan failures, exact receipt accounting, staking-versus-lending yield, native-core market and borrower routing, and the visible vault value/management link in Wallet Overview. Native borrower loading reconciles core debt shares and uses Lido-specific position IDs; it does not query the main Morpho catalog for this deployment.
+The integration passes the production build/type check, **1,041 unit tests** and **149 browser tests**. Focused tests cover activation eligibility, oracle/price failures, independent vault/loan failures, exact receipt accounting, staking-versus-lending yield, native-core market and borrower routing, and the visible vault value/management link in Wallet overview. Native borrower loading reconciles core debt shares and uses Lido-specific position IDs; it does not query the main Morpho catalog for this deployment.

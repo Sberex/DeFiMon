@@ -53,7 +53,7 @@ export function retainedAlertPositions(portfolio: Portfolio, alerts: PositionAle
     const chain = networkNames[saved.network];
     const protocol = portfolio.protocols.find(p => p.id === saved.protocol && portfolioNetwork(p.chain ?? portfolio.chain) === saved.network);
     const existing = protocol?.positions.find(p => p.id.toLowerCase() === saved.positionId.toLowerCase());
-    // An active risk-excluded position belongs in Risk Assessment, not a zero-balance card.
+    // An active risk-excluded position belongs in Risk assessment, not a zero-balance card.
     if (existing?.assets.some(a => a.supplied > 0 || a.borrowed > 0) || existing?.suppliedUsd && existing.suppliedUsd > 0 || existing?.debtUsd && existing.debtUsd > 0) return [];
     const checked = !!protocol && (protocol.status === 'ok' && protocol.balanceDiscoveryComplete !== false || protocol.status === 'partial' && protocol.balanceDiscoveryComplete === true) && !portfolio.networks?.some(n => n.chain === chain && n.status === 'error');
     const closed = checked && (!existing || existing.suppliedUsd === 0 && existing.debtUsd === 0 && existing.assets.every(a => a.supplied === 0 && a.borrowed === 0));

@@ -8,7 +8,7 @@ import type { WalletMonthsReport } from './wallet-months';
  */
 export interface PeriodStatement {
   opening: number; closing: number; days: number; lines: Lines; evidence: Partial<Record<StatementLine, Evidence>>; totals: StatementTotals;
-  unclassifiedIn: number; unclassifiedOut: number; /** Wallet Overview's value of the closing day minus the rebuilt one. */ adjustment: number; rounding: number;
+  unclassifiedIn: number; unclassifiedOut: number; /** Wallet overview's value of the closing day minus the rebuilt one. */ adjustment: number; rounding: number;
   /** The owner's own money at work: the opening value plus what moved in or out, each payment for the days it was there. */
   ownMoney: number | null;
   /** Total P&L over that money (the Modified Dietz method), in percent for the period. Null when the own money is zero or less. */
@@ -78,9 +78,9 @@ export function reportChecks(full: WalletMonthsReport, report: WalletMonthsRepor
   const have: Check = (() => {
     const question = 'What you have';
     if (!atEnd) return !counted ? { question, state: 'partly', why: 'The balances of that day were calculated, not counted on chain.' } : counted.failed ? { question, state: 'partly', why: `${counted.failed} balance${counted.failed === 1 ? '' : 's'} could not be read on chain and use the calculated figure.` } : { question, state: 'checked', why: 'Balances were counted on chain that day.' };
-    if (!closing) return { question, state: 'unavailable', why: 'This report was not compared with Wallet Overview.' };
+    if (!closing) return { question, state: 'unavailable', why: 'This report was not compared with Wallet overview.' };
     const missing = [older && 'it uses an older saved check', closing.unavailable.length > 0 && 'some networks could not be read', closing.partial && 'some coins or positions have no known value'].filter(Boolean);
-    return missing.length ? { question, state: 'partly', why: `It equals Wallet Overview, but ${missing.join(', and ')}.` } : { question, state: 'checked', why: 'It equals Wallet Overview.' };
+    return missing.length ? { question, state: 'partly', why: `It equals Wallet overview, but ${missing.join(', and ')}.` } : { question, state: 'checked', why: 'It equals Wallet overview.' };
   })();
   const earned: Check = (() => {
     const question = 'What you earned', problems = reportProblems({ statement, positionStatements: report.positionStatements }), off = problems.filter(p => p.kind === 'unexplained'), apart = problems.filter(p => p.kind === 'positions');
@@ -93,5 +93,5 @@ export function reportChecks(full: WalletMonthsReport, report: WalletMonthsRepor
       !!closing?.closingOnly.length && 'some networks have a closing balance only'].filter(Boolean);
     return gaps.length ? { question, state: 'partly', why: `${gaps.join('; ')}.`.replace(/^[a-z]/, c => c.toUpperCase()) } : { question, state: 'checked', why: `Every month is explained to within ${money(MOST_UNEXPLAINED.usd)} or ${MOST_UNEXPLAINED.percentOfNetValue}% of net value.` };
   })();
-  return [have, earned, { question: 'What you could lose', state: 'unavailable', why: 'History looks back. Risk Assessment shows what you could lose from here.' }];
+  return [have, earned, { question: 'What you could lose', state: 'unavailable', why: 'History looks back. Risk assessment shows what you could lose from here.' }];
 }

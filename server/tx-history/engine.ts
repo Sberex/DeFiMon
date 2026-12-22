@@ -258,7 +258,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       const coin = anchor.nativeTracked.has(network) ? await reads.balance(wallet, block).then(v => Number(v) / 1e18).catch(() => null) : null;
       marks.push({ time, block, wallet: held.get('wallet') ?? new Map(), native: coin });
     }
-    // The replay starts from what the wallet holds on chain at the closing time. Wallet Overview shows some coins as
+    // The replay starts from what the wallet holds on chain at the closing time. Wallet overview shows some coins as
     // positions (sUSD3 at 3Jane) and leaves unlisted coins out; every one of them is a wallet coin here.
     for (const [token, { amount }] of marks.at(-1)?.wallet ?? []) if (amount !== null) { const key = holdingKey(network, 'wallet', token); if (amount) anchor.holdings.set(key, amount); else anchor.holdings.delete(key); }
     const worth = await currentPrices(network, [...walletTokens, chain.wrappedNative], fetcher), minimumUsd = config.manifest.minimumGapUsd;
@@ -354,7 +354,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   for (const { network, events, marks, reader } of perNetwork) {
     const reads = rpcFor(network).reads;
     const holdings = new Map([...anchor.holdings].filter(([k]) => splitKey(k).network === network));
-    // Tokens still inside a farm, a lock or a crvUSD loan today: Wallet Overview does not list them, so they are read on chain.
+    // Tokens still inside a farm, a lock or a crvUSD loan today: Wallet overview does not list them, so they are read on chain.
     const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => /^(held|monad-stake|curve-loan|redeem|rysk):/.test(k.location));
     const today = marks.at(-1);
     if (heldKeys.length && today) for (const [location, amounts] of await reader.at(today.block, heldKeys)) for (const [token, { amount }] of amounts) if (amount) holdings.set(holdingKey(network, location, token), amount);

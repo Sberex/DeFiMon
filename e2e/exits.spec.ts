@@ -6,7 +6,7 @@ const portfolio = { address, chain: 'Ethereum', updatedAt: new Date().toISOStrin
   { id: 'deposit', label: 'stUSDy', suppliedUsd: 10_000, debtUsd: 0, risk: 'no-debt', healthFactor: null, notes: [], marketAddress: lender, assets: [asset('stUSDy', '0x5000000000000000000000000000000000000005', 10_000)] }] }] };
 const reading = (token: string, redemption: object, sale: object) => ({ network: 'ethereum', token, checkedAt: '2026-12-22T18:00:00.000Z', redemption, sale });
 const answers = [reading('0x3000000000000000000000000000000000000003', { state: 'part', amount: 8, paidIn: 'USDC' }, { state: 'quoted', usd: 30_000 }), reading('0x5000000000000000000000000000000000000005', { state: 'wait', amount: 10_000, days: 7, paidIn: 'USDY' }, { state: 'none', usd: null })];
-for (const width of [1440, 390]) test(`Risk Assessment shows what can be out today and why the rest cannot, ${width}px wide`, async ({ page }) => {
+for (const width of [1440, 390]) test(`Risk assessment shows what can be out today and why the rest cannot, ${width}px wide`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 }); const sent: unknown[] = []; let fail = true;
   await page.route('**/api/portfolio/*', r => r.fulfill({ json: portfolio })); await page.route('**/api/rewards/*', r => r.fulfill({ json: { address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] } })); await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
   await page.route('**/api/exits', r => { sent.push(r.request().postDataJSON()); return fail ? r.fulfill({ status: 503, json: { error: 'The exit check is unavailable. Your balances are unchanged.' } }) : r.fulfill({ json: { exits: answers } }); });

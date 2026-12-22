@@ -77,7 +77,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 
 1. **Moving is not earning.** Deposits, withdrawals, borrowing, repaying, bridging and wrapping change net value only by their cost.
 2. **Every dollar lands on one line, once.** The lines add up to the change in net value; the remainder is shown as Not classified.
-3. **A contract is never "money out".** Money sent to a contract DeFiMon does not know is shown on its own line, with the place and the amount at the day's price (`unseen`), until it is explained. It is not added to net value, because net value must equal Wallet Overview.
+3. **A contract is never "money out".** Money sent to a contract DeFiMon does not know is shown on its own line, with the place and the amount at the day's price (`unseen`), until it is explained. It is not added to net value, because net value must equal Wallet overview.
 4. **Interest is measured from the balance:** closing minus opening, minus new borrowing, plus repayments. Posted rates only spread it over the days, or fill a gap and are then marked estimated.
 5. **Built-in growth is income, price is not.** Growth of a redemption rate is yield, valued at the new price; any other price move is a price result.
 6. **Bought yield is a cost,** charged evenly to its expiry, beside the income it collects.
@@ -96,17 +96,17 @@ to it: the result without rewards, because rewards can stop at any time, and the
 19. **Coins add up.** For every coin on every network: opening amount, plus received, minus sent, equals the balance. This includes ETH and other native coins, which can arrive without an event log.
 20. **The opening balance is counted on chain,** including locked and staked positions.
 21. **An account you control is you.** Sub-accounts, position NFTs and a stake on top of a deposit are looked through to the money inside.
-22. **Locked money is worth what leaving pays,** with its unlock date. *(Risk Assessment shows what leaving pays; net value still counts the issuer's value)*
+22. **Locked money is worth what leaving pays,** with its unlock date. *(Risk assessment shows what leaving pays; net value still counts the issuer's value)*
 23. **A shared debt can change by itself,** and that change is a pool result, never interest.
 24. **No price means no result.** Such coins stay listed as unpriced and are never income.
 25. **Gas belongs to the strategy that needed it,** also for a failed transaction, and only when the wallet paid it.
 26. **A swap inside a loan move is still a swap.** Its cost against the market price goes to swap cost. Money lost to a bot trading right before and after it is shown as "Lost to MEV attacks". History lists what single transactions cost, cause by cause (see [the loss log](#the-loss-log)).
 27. **One claim is counted once, in its own units.** A receipt coin and the deposit behind it are the same money.
-28. **Three prices are never mixed:** what the issuer says a coin is worth, what a sale pays today, and what the lender uses. *(Risk Assessment shows the first two; whose price the lender uses is told per protocol, `loanPrice`)*
+28. **Three prices are never mixed:** what the issuer says a coin is worth, what a sale pays today, and what the lender uses. *(Risk assessment shows the first two; whose price the lender uses is told per protocol, `loanPrice`)*
 29. **Every entry has two sides.** An entry that does not balance goes to Not classified.
 30. **Gaps that cancel are still gaps.** Unexplained money in and unexplained money out are kept apart, month by month (`unclassifiedIn`, `unclassifiedOut`).
 31. **Every report says what it covers:** wallet, networks, period in UTC, what was left out, and the version of the rules.
-32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. A correct balance today does not prove the earnings. The third is on Risk Assessment, for today; History looks back.
+32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. A correct balance today does not prove the earnings. The third is on Risk assessment, for today; History looks back.
 33. **An exit is tested, not assumed.** Every coin shows how much of the wallet's real amount could be out now and within 7 days.
 34. **A finished month does not change in silence.** If a later rebuild finds other figures under the same rules, the report says which figure changed, from what, to what, and since when.
 
@@ -121,7 +121,7 @@ time), **Estimated** (from a price source or a model) or **Unknown**.
 |---|---|---|
 | Each month's lines lead from its first value to its last | $1 (rounding) | The new report is not saved; the last good one stays |
 | Each month starts where the one before ended | $1 | The same |
-| The end is Wallet Overview's net value | $1 | The same |
+| The end is Wallet overview's net value | $1 | The same |
 | The positions add up to the wallet | `manifest.positionGapUsd` ($20) | "What you earned" is Partly checked |
 | Money in, result and value of each position agree | `manifest.positionGapUsd` | The position is marked in the list |
 | The loss log adds up to the statement, cause by cause | $1 | `check:history` reports it |
@@ -222,7 +222,7 @@ issuers with their own redemption rules (sUSDai, reUSD, etrUSD, aHYPER) are test
 
 ### Is something wrong today?
 
-`src/health.ts`, first in the dollar part of Risk Assessment. Every position worth $1,000 or more of your own money gets one state.
+`src/health.ts`, first in the dollar part of Risk assessment. Every position worth $1,000 or more of your own money gets one state.
 It uses the answer of the exit check, so nothing is asked twice. The risk labels do not change.
 
 | State | When |
@@ -239,7 +239,7 @@ out, and whether a safety grade was cut.
 
 ### What could you lose?
 
-`src/losses.ts`, shown on Risk Assessment (`src/LossView.tsx`). Everything is worked out from the wallet snapshot, so it needs no
+`src/losses.ts`, shown on Risk assessment (`src/LossView.tsx`). Everything is worked out from the wallet snapshot, so it needs no
 request of its own. Possible losses stand beside the risk labels and never enter the statement.
 
 1. **Three numbers for every position.** *An average year*: chance of failure × share lost × your own money, for broken coins
@@ -322,7 +322,7 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
 | Field | Meaning |
 |---|---|
 | `protocol`, `name`, `version` | The file's id (also its file name), the name people see, a number raised when the meaning changes |
-| `overview` | The ids this protocol has in Wallet Overview |
+| `overview` | The ids this protocol has in Wallet overview |
 | `risk` | Three facts for the person whose money is there, in short plain sentences: `behind` (who can lose or block it), `loanPrice` (whose price decides when a loan is closed by force; `null` where nothing can be borrowed) and `wayOut`. `alsoNamed`: other names the app shows. `checked` is the day the facts were read, `evidence` the links |
 | `block`, `labels` | One of the nine blocks; `locked` and `shared` |
 | `position` | The kind of place History keeps it in: `wallet`, or a position family such as `aave3`, `morpho`, `euler`, `fluid-nft`, `held` |
@@ -355,7 +355,7 @@ covers is reported as not described. It is never guessed.
 
 `tests/manifest-protocols.test.ts` runs each protocol through the same six checks: a deposit; a part taken out and then all
 of it with interest; a failed transaction; a coin without a price; a contract whose events changed; and its description.
-It also fails when a position kind or a protocol in Wallet Overview has no description.
+It also fails when a position kind or a protocol in Wallet overview has no description.
 
 ## Described protocols
 
@@ -374,7 +374,7 @@ It also fails when a position kind or a protocol in Wallet Overview has no descr
 | Fluid | `fluid` | Money lent or pledged (deposit); Loan (debt); Pool share pledged for a loan (pool share); Loan taken as a pool share (debt); Rewards collected (reward) |
 | Frax farm | `frax-farm` | Farm stake (deposit, locked) |
 | Fraxlend | `fraxlend` | Lending share (deposit) |
-| Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (option); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). Wallet Overview only: History does not replay it |
+| Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (option); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). Wallet overview only: History does not replay it |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
 | Lido | `lido` | Staked ETH (deposit) |
 | Lista DAO | `lista` | Money lent or pledged (deposit); Loan (debt) |

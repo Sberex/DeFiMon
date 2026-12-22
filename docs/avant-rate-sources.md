@@ -25,7 +25,7 @@ Intrinsic APR = (end rate / start rate - 1) × 365 / 30
 
 This is simple annualized historical growth. It preserves negative growth and excludes lending interest, incentives, compounding and market-price changes. It differs from Avant’s advertised forward-looking daily APY for staked tokens and realized weekly APY for boosted tokens ([Avant APY definitions](https://docs.avantprotocol.com/yield-strategies-and-revenue/apy-metrics)). Weekly observations can predate the exact sample boundaries; the displayed rate is sampled at those blocks. Reported exchange-rate growth does not remove redemption cooldowns or fees, nor does it measure a bridged token’s market-price deviation.
 
-Avalanche is enabled as a rate-source chain, independently of the networks supported for Wallet Overview position discovery. The default RPC is `https://api.avax.network/ext/bc/C/rpc`. Optional server variables `AVALANCHE_RPC_URL` and `AVALANCHE_ARCHIVE_RPC_URL` override it. Failed identity, history or freshness checks return unavailable yield rather than zero or an assumed USD peg.
+Avalanche is enabled as a rate-source chain, independently of the networks supported for Wallet overview position discovery. The default RPC is `https://api.avax.network/ext/bc/C/rpc`. Optional server variables `AVALANCHE_RPC_URL` and `AVALANCHE_ARCHIVE_RPC_URL` override it. Failed identity, history or freshness checks return unavailable yield rather than zero or an assumed USD peg.
 
 ## Reproduce verification
 

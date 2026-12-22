@@ -42,7 +42,7 @@ export interface StatementMonth {
   month: string; opening: number; closing: number; lines: Lines; evidence: Partial<Record<StatementLine, Evidence>>; totals: StatementTotals;
   /** The parts of Not classified that go in and out, so two gaps never hide each other. */
   unclassifiedIn: number; unclassifiedOut: number;
-  /** Last month only: Wallet Overview's value of the closing day minus the replay's. */
+  /** Last month only: Wallet overview's value of the closing day minus the replay's. */
   valuationAdjustment?: number;
   /** Money moved in or out (and out of view), each payment times the days left until the month's end. For the return. */
   flowDays?: number;

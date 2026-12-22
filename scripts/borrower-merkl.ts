@@ -1,4 +1,4 @@
-/** Bounded batch lookup using the same reward, campaign and USD readers as Wallet Overview. */
+/** Bounded batch lookup using the same reward, campaign and USD readers as Wallet overview. */
 import type{Address}from'viem';
 import type{NetworkId}from'../src/types.js';
 import{readMerklBalances}from'../server/merkl.js';

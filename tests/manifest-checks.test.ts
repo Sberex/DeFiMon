@@ -17,7 +17,7 @@ const months = (edit: (m: ReturnType<typeof statement>) => void) => { const s = 
 
 describe('what must hold in every report', () => {
   it('finds nothing in a report that adds up', () => { expect(reportProblems(report())).toEqual([]); });
-  it('a line that is missing, a month that does not follow the one before, an end that is not Wallet Overview', () => {
+  it('a line that is missing, a month that does not follow the one before, an end that is not Wallet overview', () => {
     expect(kinds(report({ statement: months(s => { s[0]!.lines.price = 125; }) }))).toEqual(['lines 2026-11']);
     expect(kinds(report({ statement: months(s => { s[1]!.opening = 1300; s[1]!.lines.price = -195; }) }))).toEqual(['months 2026-12', 'positions 2026-12']);
     expect(kinds(report({ closing: { ...report().closing!, overviewUsd: 1150 } }))).toEqual(['overview 2026-12']);

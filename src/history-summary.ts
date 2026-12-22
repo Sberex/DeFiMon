@@ -9,11 +9,11 @@ import { networkNames, portfolioNetwork } from './networks';
 
 /**
  * History section data. Each saved wallet snapshot (Google Drive "DeFiMon wallet history") becomes one small
- * summary point: the Wallet Overview headline figures plus one line per position, computed with the same code
- * as Wallet Overview (portfolioTotals, positionRows). The page loads only these points (a few hundred bytes
+ * summary point: the Wallet overview headline figures plus one line per position, computed with the same code
+ * as Wallet overview (portfolioTotals, positionRows). The page loads only these points (a few hundred bytes
  * per snapshot), never the full snapshots.
  *
- * Unknown is never zero: a figure that Wallet Overview would show as Unavailable is null here. A snapshot whose
+ * Unknown is never zero: a figure that Wallet overview would show as Unavailable is null here. A snapshot whose
  * check was incomplete is kept with `partial: true` and the reasons in `issues`; charts and changes skip it.
  */
 export interface HistoryPositionPoint {
@@ -24,7 +24,7 @@ export interface HistoryPositionPoint {
   label: string;
   netUsd: number | null;
   monthlyNplUsd: number | null;
-  /** Fraction (0.05 = 5%), as Wallet Overview's position APR. */
+  /** Fraction (0.05 = 5%), as Wallet overview's position APR. */
   apr: number | null;
   healthFactor: number | null;
   risk: Risk;

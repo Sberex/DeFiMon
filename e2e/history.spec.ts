@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/rewards/*', route => route.fulfill({ json: { address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] } }));
   await page.route('**/api/wallet-history/*/recent', route => route.fulfill({ json: { address, since: '2026-12-16T21:34:35.000Z', checkedAt: '2026-12-17T08:00:00.000Z', rows: [], failedNetworks: [] } }));
 });
-test('History sits under Wallet Overview; with no checkbox, “Add one more month” turns the history on and reaches back', async ({ page }) => {
+test('History sits under Wallet overview; with no checkbox, “Add one more month” turns the history on and reaches back', async ({ page }) => {
   let current = wallet(false); const extended: string[] = [];
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: current, persistence: { mode: 'github', synced: true } } } }));
   await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: report() }));
@@ -231,7 +231,7 @@ test('failed refresh leaves the last successful fresh valuation visible after th
   const stamp = new Date(Date.now() - 3_600_000).toISOString();
   await page.route('**/api/wallet-history/*/progress', route => route.fulfill({ json: {
     version: 1, address, status: 'failed', from: report().from, networks: [], percent: 0,
-    startedAt: stamp, updatedAt: stamp, finishedAt: stamp, error: 'No fresh Wallet Overview valuation after retries.',
+    startedAt: stamp, updatedAt: stamp, finishedAt: stamp, error: 'No fresh Wallet overview valuation after retries.',
   } }));
   await page.goto(`/?wallet=${example.address}&section=history`);
   await expect(page.getByRole('heading', { name: 'Rebuild failed' })).toBeVisible();

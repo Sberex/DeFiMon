@@ -19,7 +19,7 @@ test('loaded wallet and section survive section switches and a page reload', asy
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
     await expect(page.locator('.consolidated-positions')).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`wallet=${combinedExample.address}`));
-    for (const section of ['Alerts', 'Cookbook', 'Risk Assessment', 'Wallet Overview']) await sidebar(page).getByRole('button', { name: section, exact: true }).click();
+    for (const section of ['Alerts', 'Cookbook', 'Risk assessment', 'Wallet overview']) await sidebar(page).getByRole('button', { name: section, exact: true }).click();
     await expect(page.locator('.consolidated-positions')).toBeVisible();
     expect(reads()).toBe(1);
     await sidebar(page).getByRole('button', { name: 'Alerts', exact: true }).click();
@@ -27,7 +27,7 @@ test('loaded wallet and section survive section switches and a page reload', asy
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alerts');
     await expect(page.getByLabel('Wallet address', { exact: true })).toHaveValue(combinedExample.address);
-    await sidebar(page).getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+    await sidebar(page).getByRole('button', { name: 'Wallet overview', exact: true }).click();
     await expect(page.locator('.consolidated-positions')).toBeVisible();
     await expect(page).toHaveURL(/section=overview/);
     await sidebar(page).getByRole('button', { name: 'Simple view', exact: true }).click();
@@ -48,9 +48,9 @@ test('a section removed by a new deploy shows a reload notice and keeps the wall
     await page.route('**/assets/NetPosition-*.js', r => r.fulfill({ status: 404, body: '' }));
     await page.goto(`/?wallet=${combinedExample.address}&section=overview`);
     await expect(page.locator('.consolidated-positions')).toBeVisible();
-    await sidebar(page).getByRole('button', { name: 'Net Position', exact: true }).click();
+    await sidebar(page).getByRole('button', { name: 'Net position', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'DeFiMon was updated' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reload page' })).toBeVisible();
-    await sidebar(page).getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+    await sidebar(page).getByRole('button', { name: 'Wallet overview', exact: true }).click();
     await expect(page.locator('.consolidated-positions')).toBeVisible();
 });

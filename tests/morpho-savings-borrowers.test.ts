@@ -21,7 +21,7 @@ it('deduplicates repeated and shared Spark/Morpho holdings but counts different-
   expect(borrowingPositionCount(p)).toBe(2);
   p.protocols.push(structuredClone(p.protocols[0])); expect(borrowingPositionCount(p)).toBe(2);
 });
-it('uses Wallet Overview NPL/net-value APR and a strict greater-than-14-percent threshold', () => {
+it('uses Wallet overview NPL/net-value APR and a strict greater-than-14-percent threshold', () => {
   const high = portfolio(1); expect(walletPositionSummary(high)[0].qualifies).toBe(true);
   const exact = snapshot(.14, '2026-12-08T12:00:00.000Z', high.address);
   expect(walletPositionSummary(exact)[0].qualifies).toBe(false);

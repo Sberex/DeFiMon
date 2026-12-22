@@ -84,7 +84,7 @@ export function Alerts({ portfolio, sourcePortfolio, savedWallet, persistence, s
       {persistence && !persistence.synced && persistence.message && <p className="notice">{persistence.message}</p>}
       {!demo && portfolio.rysk?.some(r=>r.positions.length) && <RyskView results={portfolio.rysk} alerts={savedAlerts} onSaved={onSaved} />}
       {!demo && savedWallet?.address.toLowerCase() === portfolio.address.toLowerCase() && <LimitSwitch address={portfolio.address} wallet={savedWallet} onSaved={onSaved} />}
-      {!entries.length && !retained.length && <p className="recommendations-empty">No active lending or deposit positions were found in Wallet Overview.</p>}
+      {!entries.length && !retained.length && <p className="recommendations-empty">No active lending or deposit positions were found in Wallet overview.</p>}
       <div className="protocol-list">{entries.map(entry => {
         const scope = { network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id };
         const key = alertScopeKey(scope), saved = savedWallet?.alerts?.find(a => alertScopeKey(a) === key);
