@@ -1805,7 +1805,9 @@
           "heartbeatSeconds": 86400
         }
       }
-    ]
+    ],
+    "bsc": "0x26c5e01524d2e6280a48f2c50ff6de7e52e9611c",
+    "plasma": "0xe48d935e6c9e735463cccf29a7f11e32bc09136e"
   },
   "WBTC": {
     "_issuer": "BitGo",
@@ -9351,7 +9353,8 @@
     "_category": "Stablecoin",
     "celo": "0xd2ab3c9a02dbbab236bfec45d1d755df4267f771",
     "ethereum": "0x07041776f5007aca2a54844f50503a18a72a8b68",
-    "Safety Score": "https://pharos.watch/stablecoin/usat-tether/"
+    "Safety Score": "https://pharos.watch/stablecoin/usat-tether/",
+    "avalanche": "0x9a5926fd88f747c357738b1e82afb46ab80f0a6b"
   },
   "WFI": {
     "_category": "Other",
@@ -12032,7 +12035,8 @@
     "sonic": "0x2117e8b79e8e176a670c9fcf945d4348556bffad",
     "swellchain": "0x80ccfbec4b8c82265abdc226ad3df84c0726e7a3",
     "tac": "0x38c043856a109066d64a60c82e07848a1c58e7dc",
-    "unichain": "0xe9c43e09c5fa733bcc2aeaa96063a4a60147aa09"
+    "unichain": "0xe9c43e09c5fa733bcc2aeaa96063a4a60147aa09",
+    "monad": "0xdef72af3fc69e1dd5a094f7dda08ba203cd0438b"
   },
   "WHITE": {
     "_category": "Other",
@@ -20063,8 +20067,19 @@
         "label": "Hastra PRIME/wYLDS raw exchange-rate oracle",
         "evidence": "https://sourcify.dev/server/v2/contract/1/0x335e5718bC20028d5e357473a3736C187Ca6b07e?fields=all",
         "note": "Hastra PRIME is distinct from the Echelon PRIME governance token. This is growth in wYLDS per PRIME from the market’s direct base feed; lending APR, incentives and market-price changes are separate."
+      },
+      {
+        "network": "base",
+        "kind": "erc4626",
+        "address": "0x91cea5ee73eed4fa2bede28c1f86128d725e523c",
+        "token": "0x91cea5ee73eed4fa2bede28c1f86128d725e523c",
+        "underlying": "0x85adb3fdc2b052cd178089df87b79fbfdafe3cf4",
+        "label": "Hastra PRIME vault wYLDS per share on Base",
+        "note": "Growth in wYLDS per PRIME. Vault exchange rate. Market-price changes, lending interest and rewards are separate."
       }
-    ]
+    ],
+    "base": "0x91cea5ee73eed4fa2bede28c1f86128d725e523c",
+    "avalanche": "0x19ebb35279a16207ec4ba82799cc64715065f7f6"
   },
   "KRAQX": {
     "hyperevm": "0x0ebe5fad0998765187fc695b75d4115c27c953a1",
@@ -21643,7 +21658,9 @@
     "conflux": "0x47a365e29697c700c75d58936b3d93a8a20a43c9",
     "xdc-network": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
     "redbelly-network": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
-    "base": "0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+    "base": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+    "arbitrum": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+    "bsc": "0xd687759f35bb747a29246a4b9495c8f52c49e00c"
   },
   "VGBP": {
     "_issuer": "VNX",
@@ -24825,7 +24842,9 @@
   "tETH": {
     "_category": "Other",
     "_peg": "Savings ETH",
-    "arbitrum": "0xd09acb80c1e8f2291862c4978a008791c9167003"
+    "arbitrum": "0xd09acb80c1e8f2291862c4978a008791c9167003",
+    "ethereum": "0xd11c452fc99cf405034ee446803b6f6c1f6d5ed8",
+    "base": "0xd09acb80c1e8f2291862c4978a008791c9167003"
   },
   "yoBTC": {
     "_category": "Other",
@@ -25190,7 +25209,7 @@
         "feedPath": "solvbtc-btc",
         "identityEvidence": [
           "https://api.coingecko.com/api/v3/coins/solv-btc",
-            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
         ],
         "quoteFeed": {
           "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
@@ -25213,7 +25232,7 @@
         "feedPath": "solvbtc-btc-exchange-rate",
         "identityEvidence": [
           "https://api.coingecko.com/api/v3/coins/solv-btc",
-            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
         ],
         "quoteFeed": {
           "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
@@ -25236,7 +25255,7 @@
         "feedPath": "solvbtc-btc-exchange-rate",
         "identityEvidence": [
           "https://api.coingecko.com/api/v3/coins/solv-btc",
-            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
         ],
         "quoteFeed": {
           "address": "0x6ce185860a4963106506C203335A2910413708e9",
@@ -25259,7 +25278,7 @@
         "feedPath": "solvbtc-btc",
         "identityEvidence": [
           "https://api.coingecko.com/api/v3/coins/solv-btc",
-            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
         ],
         "quoteFeed": {
           "address": "0xb2Fc37a370F002A3e5F5953D7bF805D674855852",
@@ -25282,7 +25301,7 @@
         "feedPath": "solvbtc-btc-exchange-rate",
         "identityEvidence": [
           "https://api.coingecko.com/api/v3/coins/solv-btc",
-            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
         ],
         "quoteFeed": {
           "address": "0xb2Fc37a370F002A3e5F5953D7bF805D674855852",
@@ -25305,7 +25324,7 @@
         "feedPath": "solvbtc-btc-exchange-rate",
         "identityEvidence": [
           "https://api.coingecko.com/api/v3/coins/solv-btc",
-            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
         ],
         "quoteFeed": {
           "address": "0xc1d4C3331635184fA4C3c22fb92211B2Ac9E0546",
@@ -25328,7 +25347,7 @@
         "feedPath": "solvbtc-btc",
         "identityEvidence": [
           "https://api.coingecko.com/api/v3/coins/solv-btc",
-            "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
+          "Verified Solv Protocol SolvBTC deployments; official Chainlink SolvBTC/BTC quote multiplied by BTC/USD. Excludes xSolvBTC and proof-of-reserve feeds."
         ],
         "quoteFeed": {
           "address": "0x2779D32d5166BAaa2B2b658333bA7e6Ec0C65743",
@@ -25444,5 +25463,687 @@
   "DAK": {
     "_category": "Other",
     "monad": "0xfc303a96f7264ff1396628061c9ca17985bf6cde"
+  },
+  "WBTC.e": {
+    "_issuer": "BitGo",
+    "_category": "Other",
+    "_peg": "BTC",
+    "avalanche": "0x50b7545627a5162f82a992c33b87adc75187b218"
+  },
+  "WAVAX": {
+    "_category": "Other",
+    "avalanche": "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7"
+  },
+  "sAVAX": {
+    "_category": "Other",
+    "avalanche": "0x2b2c81e08f1af8835a78bb2a90ae924ace0ea4be"
+  },
+  "WHYPE": {
+    "_category": "Other",
+    "hyperevm": "0x5555555555555555555555555555555555555555"
+  },
+  "WBNB": {
+    "_category": "Other",
+    "bsc": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c"
+  },
+  "USDbC": {
+    "_issuer": "Circle",
+    "_backing": "cash",
+    "_category": "Stablecoin",
+    "base": "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca"
+  },
+  "wrsETH": {
+    "_issuer": "Kelp",
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "base": "0xedfa23602d0ec14714057867a78d01e94176bea0",
+    "avalanche": "0x7bfd4ca2a6cf3a3fddd645d10b323031afe47ff0",
+    "plasma": "0xe561fe05c39075312aa9bc6af79ddae981461359"
+  },
+  "WFRAX": {
+    "_category": "Other",
+    "ethereum": "0x04acaf8d2865c0714f79da09645c13fd2888977f",
+    "base": "0x0ceac003b0d2479bebec9f4b2ebad0a803759bbf",
+    "avalanche": "0x64445f0aecc51e94ad52d8ac56b7190e764e561a",
+    "arbitrum": "0x64445f0aecc51e94ad52d8ac56b7190e764e561a",
+    "bsc": "0x64445f0aecc51e94ad52d8ac56b7190e764e561a"
+  },
+  "MKR": {
+    "_category": "Other",
+    "ethereum": "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2",
+    "avalanche": "0x88128fd4b259552a9a1d457f435a6527aab72d42"
+  },
+  "REPv2": {
+    "_category": "Other",
+    "ethereum": "0x221657776846890989a759ba2973e427dff5c9bb"
+  },
+  "KNC#cg-kyber-network": {
+    "_category": "Other",
+    "ethereum": "0xdd974d5c2e2928dea5f71b9825b8b646686bd200"
+  },
+  "REN": {
+    "_category": "Other",
+    "ethereum": "0x408e41876cccdc0f92210600ef50372656052a38"
+  },
+  "NU": {
+    "_category": "Other",
+    "ethereum": "0x4fe83213d56308330ec302a8bd641f1d0113a4cc"
+  },
+  "AERGO": {
+    "_category": "Other",
+    "ethereum": "0x91af0fbb28aba7e31403cb457106ce79397fd4e6"
+  },
+  "BOND": {
+    "_category": "Other",
+    "ethereum": "0x0391d2021f89dc339f60fff84546ea23e337750f",
+    "arbitrum": "0x0d81e50bc677fa67341c44d7eaa9228dee64a4e1"
+  },
+  "FORTH": {
+    "_category": "Other",
+    "ethereum": "0x77fba179c79de5b7653f68b5039af940ada60ce0"
+  },
+  "CLV": {
+    "_category": "Other",
+    "ethereum": "0x80c62fe4487e1351b47ba49809ebd60ed085bf52",
+    "bsc": "0x09e889bb4d5b474f561db0491c38702f367a4e4d"
+  },
+  "PLU": {
+    "_category": "Other",
+    "ethereum": "0xd8912c10681d8b21fd3742244f44658dba12264e"
+  },
+  "RAI": {
+    "_issuer": "Reflexer",
+    "_backing": "crypto-loans",
+    "_category": "Other",
+    "ethereum": "0x03ab458634910aad20ef5f1c8ee96f1d6ac54919",
+    "avalanche": "0x97cd1cfe2ed5712660bb6c14053c0ecb031bff7d"
+  },
+  "SOL#cg-sol-wormhole": {
+    "_category": "Other",
+    "ethereum": "0xd31a59c85ae9d8edefec411d448f90841571b89c",
+    "avalanche": "0xfe6b19286885a4f7f55adad09c3cd1f906d2478f",
+    "arbitrum": "0x2bcc6d6cdbbdc0a4071e48bb3b969b06b3330c07",
+    "bsc": "0xfa54ff1a158b5189ebba6ae130ced6bbd3aea76e"
+  },
+  "TRU": {
+    "_category": "Other",
+    "ethereum": "0x4c19596f5aaff459fa38b0f7ed92f11ae6543784"
+  },
+  "DDX": {
+    "_category": "Other",
+    "ethereum": "0x3a880652f47bfaa771908c07dd8673a787daed3a"
+  },
+  "YFII": {
+    "_category": "Other",
+    "ethereum": "0xa1d0e215a23d7030842fc67ce582a6afa3ccab83"
+  },
+  "TOKE": {
+    "_category": "Other",
+    "ethereum": "0x2e9d63788249371f1dfc918a52f8d799f4a38c94"
+  },
+  "ERN": {
+    "_category": "Other",
+    "ethereum": "0xbbc2ae13b23d715c30720f079fcd9b4a74093505"
+  },
+  "GFI": {
+    "_category": "Other",
+    "ethereum": "0xdab396ccf3d84cf2d07c4454e10c8a6f5b008d2b"
+  },
+  "HIGH": {
+    "_category": "Other",
+    "ethereum": "0x71ab77b7dbb4fa7e017bc15090b2163221420282",
+    "bsc": "0x5f4bde007dc06b867f86ebfe4802e34a1ffeed63"
+  },
+  "IDEX": {
+    "_category": "Other",
+    "ethereum": "0xb705268213d593b8fd88d3fdeff93aff5cbdcfae"
+  },
+  "MIR": {
+    "_category": "Other",
+    "ethereum": "0x09a3ecafa817268f77be1283176b946c4ff2e608",
+    "bsc": "0x5b6dcf557e2abe2323c48445e8cc948910d8c2c9"
+  },
+  "ORN": {
+    "_category": "Other",
+    "ethereum": "0x0258f474786ddfd37abce6df6bbb1dd5dfc4434a",
+    "bsc": "0xe4ca1f75eca6214393fce1c1b316c237664eaa8e"
+  },
+  "PERP": {
+    "_category": "Other",
+    "ethereum": "0xbc396689893d065f41bc2c6ecbee5e0085233447",
+    "arbitrum": "0x753d224bcf9aafacd81558c32341416df61d3dac",
+    "bsc": "0x4e7f408be2d4e9d60f49a64b89bb619c84c7c6f5"
+  },
+  "POLY": {
+    "_category": "Other",
+    "ethereum": "0x9992ec3cf6a55b00978cddf2b27bc6882d88d1ec"
+  },
+  "QUICK": {
+    "_category": "Other",
+    "ethereum": "0x6c28aef8977c9b773996d0e8376d2ee379446f2f"
+  },
+  "RLY": {
+    "_category": "Other",
+    "ethereum": "0xf1f955016ecbcd7321c7266bccfb96c68ea5e49b"
+  },
+  "RARI": {
+    "_category": "Other",
+    "ethereum": "0xfca59cd816ab1ead66534d82bc21e7515ce441cf",
+    "base": "0xc61f9663e05fccd84d4d6c56a373093437ecb899"
+  },
+  "RBN": {
+    "_category": "Other",
+    "ethereum": "0x6123b0049f904d730db3c36a31167d9d4121fa6b"
+  },
+  "SHPING": {
+    "_category": "Other",
+    "ethereum": "0x7c84e62859d0715eb77d1b1c4154ecd6abb21bec"
+  },
+  "UNFI": {
+    "_category": "Other",
+    "ethereum": "0x441761326490cacf7af299725b6292597ee822c2",
+    "bsc": "0x728c5bac3c3e370e372fc4671f9ef6916b814d8b"
+  },
+  "KP3R": {
+    "_category": "Other",
+    "ethereum": "0x1ceb5cb57c4d4e2b2433641b95dd330a33185a44"
+  },
+  "FTM": {
+    "_category": "Other",
+    "ethereum": "0x4e15361fd6b4bb609fa63c81a2be19d873717870",
+    "bsc": "0xad29abb318791d579433d831ed122afeaf29dcfe"
+  },
+  "MIM": {
+    "_issuer": "Abracadabra",
+    "_backing": "crypto-loans",
+    "_category": "Other",
+    "ethereum": "0x99d8a9c45b2eca8864373a26d1459e3dff1e17f3"
+  },
+  "MC": {
+    "_category": "Other",
+    "ethereum": "0x949d48eca67b17269629c7194f4b727d4ef9e5d6",
+    "bsc": "0x949d48eca67b17269629c7194f4b727d4ef9e5d6"
+  },
+  "CUBE": {
+    "_category": "Other",
+    "ethereum": "0xdf801468a808a32656d2ed2d2d80b72a129739f4"
+  },
+  "ALPHA#cg-alpha-finance": {
+    "_category": "Other",
+    "ethereum": "0xa1faa113cbe53436df28ff0aee54275c13b40975",
+    "avalanche": "0x2147efff675e4a4ee1c2f918d181cdbd7a8e208f",
+    "bsc": "0xa1faa113cbe53436df28ff0aee54275c13b40975"
+  },
+  "AST": {
+    "_category": "Other",
+    "ethereum": "0x27054b13b1b798b345b591a4d22e6562d47ea75a"
+  },
+  "ATA": {
+    "_category": "Other",
+    "ethereum": "0xa2120b9e674d3fc3875f415a7df52e382f141225",
+    "bsc": "0xa2120b9e674d3fc3875f415a7df52e382f141225"
+  },
+  "BIT": {
+    "_category": "Other",
+    "ethereum": "0x1a4b46696b2bb4794eb3d4c26f1c55f9170fa4c5"
+  },
+  "DAR": {
+    "_category": "Other",
+    "ethereum": "0x081131434f93063751813c619ecca9c4dc7862a3",
+    "bsc": "0x23ce9e926048273ef83be0a3a8ba9cb6d45cd978"
+  },
+  "DYP": {
+    "_category": "Other",
+    "ethereum": "0x961c8c0b1aad0c0b10a51fef6a867e3091bcef17",
+    "avalanche": "0x961c8c0b1aad0c0b10a51fef6a867e3091bcef17",
+    "bsc": "0x961c8c0b1aad0c0b10a51fef6a867e3091bcef17"
+  },
+  "FIS": {
+    "_category": "Other",
+    "ethereum": "0xef3a930e1ffffacd2fc13434ac81bd278b0ecc8d"
+  },
+  "GHST": {
+    "_category": "Other",
+    "ethereum": "0x3f382dbd960e3a9bbceae22651e88158d2791550",
+    "base": "0xcd2f22236dd9dfe2356d7c543161d4d260fd9bcb"
+  },
+  "INDEX#cg-index-cooperative": {
+    "_category": "Other",
+    "ethereum": "0x0954906da0bf32d5479e25f46056d22f08464cab"
+  },
+  "JUP#cg-jupiter": {
+    "_category": "Other",
+    "ethereum": "0x4b1e80cac91e2216eeb63e29b957eb91ae9c2be8",
+    "bsc": "0x0231f91e02debd20345ae8ab7d71a41f8e140ce7"
+  },
+  "MONA": {
+    "_category": "Other",
+    "ethereum": "0x275f5ad03be0fa221b4c6649b8aee09a42d9412a"
+  },
+  "MUSE": {
+    "_category": "Other",
+    "ethereum": "0xb6ca7399b4f9ca56fc27cbff44f4d2e4eef1fc81"
+  },
+  "PRQ": {
+    "_category": "Other",
+    "ethereum": "0x362bc847a3a9637d3af6624eec853618a43ed7d2",
+    "bsc": "0xd21d29b38374528675c34936bf7d5dd693d2a577"
+  },
+  "REVV": {
+    "_category": "Other",
+    "ethereum": "0x557b933a7c2c45672b610f8954a3deb39a51a8ca",
+    "bsc": "0x833f307ac507d47309fd8cdd1f835bef8d702a93"
+  },
+  "ROOK": {
+    "_category": "Other",
+    "ethereum": "0xfa5047c9c78b8877af97bdcb85db743fd7313d4a"
+  },
+  "SXP": {
+    "_category": "Other",
+    "ethereum": "0x8ce9137d39326ad0cd6491fb5cc0cba0e089b6a9",
+    "bsc": "0x47bead2563dcbf3bf2c9407fea4dc236faba485a"
+  },
+  "SYLO": {
+    "_category": "Other",
+    "ethereum": "0xf293d23bf2cdc05411ca0eddd588eb1977e8dcd4"
+  },
+  "TIME": {
+    "_category": "Other",
+    "ethereum": "0x485d17a6f1b8780392d53d64751824253011a260",
+    "bsc": "0x3b198e26e473b8fab2085b37978e36c9de5d7f68"
+  },
+  "WAMPL": {
+    "_category": "Other",
+    "ethereum": "0xedb171c18ce90b633db442f2a6f72874093b49ef",
+    "base": "0x489fe42c267fe0366b16b0c39e7aeef977e841ef"
+  },
+  "SOCKS": {
+    "_category": "Other",
+    "ethereum": "0x23b608675a2b2fb1890d3abbd85c5775c51691d5"
+  },
+  "EURA": {
+    "_issuer": "Angle",
+    "_category": "Stablecoin",
+    "ethereum": "0x1a7e4e63778b4f12a199c062f3efdd288afcbce8",
+    "arbitrum": "0xfa5ed56a203466cbbc2430a43c66b9d8723528e7",
+    "bsc": "0x12f31b73d812c6bb0d735a218c086d44d5fe5f89",
+    "base": "0xa61beb4a3d02decb01039e378237032b351125b4"
+  },
+  "PDA": {
+    "_category": "Other",
+    "ethereum": "0x0d3cbed3f69ee050668adf3d9ea57241cba33a2b"
+  },
+  "A8": {
+    "_category": "Other",
+    "ethereum": "0x3e5a19c91266ad8ce2477b91585d1856b84062df"
+  },
+  "LRDS": {
+    "_category": "Other",
+    "ethereum": "0xd0a6053f087e87a25dc60701ba6e663b1a548e85",
+    "base": "0xb676f87a6e701f0de8de5ab91b56b66109766db1"
+  },
+  "CXT": {
+    "_category": "Other",
+    "ethereum": "0x7abc8a5768e6be61a6c693a6e4eacb5b60602c4d",
+    "base": "0xb1e1f3cc2b6fe4420c1ac82022b457018eb628ff"
+  },
+  "IMU": {
+    "_category": "Other",
+    "ethereum": "0xb48c6b24f36307c7a1f2a9281e978a9ef2902ba5"
+  },
+  "PTB": {
+    "_category": "Other",
+    "ethereum": "0x30a25cc9c9eade4d4d9e9349be6e68c3411367d3",
+    "bsc": "0x95c9b514566fbd224dc2037f5914eb8ab91c9201"
+  },
+  "TEL#cg-telcoin": {
+    "_category": "Other",
+    "ethereum": "0x467bccd9d29f223bce8043b84e8c8b282827790f",
+    "base": "0x09be1692ca16e06f536f0038ff11d1da8524adb1",
+    "arbitrum": "0x0419e8bfbbb2623728c3a6129090da4ff4e48113"
+  },
+  "ES": {
+    "_category": "Other",
+    "ethereum": "0x6055dc6ff1077eebe5e6d2ba1a1f53d7ef8430de"
+  },
+  "COOK": {
+    "_category": "Other",
+    "ethereum": "0x9f0c013016e8656bc256f948cd4b79ab25c7b94d"
+  },
+  "K": {
+    "_category": "Other",
+    "ethereum": "0xfb072b42907da2bf7a8e8cb5dcaa790d45fd81a8",
+    "bsc": "0x0a73d885cdd66adf69c6d64c0609e55c527db2be"
+  },
+  "MEZO": {
+    "_category": "Other",
+    "ethereum": "0x8e4cbbcc33db6c0a18561fde1f6ba35906d4848b",
+    "base": "0x8e4cbbcc33db6c0a18561fde1f6ba35906d4848b"
+  },
+  "CHECK": {
+    "_category": "Other",
+    "ethereum": "0x9126236476efba9ad8ab77855c60eb5bf37586eb",
+    "base": "0x9126236476efba9ad8ab77855c60eb5bf37586eb"
+  },
+  "SYND": {
+    "_category": "Other",
+    "ethereum": "0x1bab804803159ad84b8854581aa53ac72455614e",
+    "base": "0x11dc28d01984079b7efe7763b533e6ed9e3722b9"
+  },
+  "NATG": {
+    "_category": "Other",
+    "ethereum": "0x59c323346f4f62ae18289f346501389392cf5939"
+  },
+  "TMX": {
+    "_category": "Other",
+    "ethereum": "0x3c2f61f2e27c865981d2e7aaf6b2cdf823030039",
+    "bsc": "0x3c2f61f2e27c865981d2e7aaf6b2cdf823030039"
+  },
+  "PNT": {
+    "_category": "Other",
+    "ethereum": "0x02d54e48ea4dd76a408a7175d466bb8f578c0e93"
+  },
+  "ALMANAK": {
+    "_category": "Other",
+    "ethereum": "0xdefa1d21c5f1cbeac00eeb54b44c7d86467cc3a3",
+    "base": "0xdefa1d21c5f1cbeac00eeb54b44c7d86467cc3a3",
+    "bsc": "0xdefa1d21c5f1cbeac00eeb54b44c7d86467cc3a3",
+    "arbitrum": "0xdefa1d21c5f1cbeac00eeb54b44c7d86467cc3a3"
+  },
+  "BDXN": {
+    "_category": "Other",
+    "ethereum": "0xbdbdbdd0c22888e63cb9098ad6d68439197cb091",
+    "bsc": "0x1036b2379f506761f237fba7463857924ef21ce3"
+  },
+  "BOS": {
+    "_category": "Other",
+    "ethereum": "0x13239c268beddd88ad0cb02050d3ff6a9d00de6d",
+    "bsc": "0xae1e85c3665b70b682defd778e3dafdf09ed3b0f"
+  },
+  "CAMP": {
+    "_category": "Other",
+    "ethereum": "0x84eaac1b2dc3f84d92ff84c3ec205b1fa74671fc"
+  },
+  "ELX": {
+    "_category": "Other",
+    "ethereum": "0x89a8c847f41c0dfa6c8b88638bacca8a0b777da7"
+  },
+  "elizaOS": {
+    "_category": "Other",
+    "ethereum": "0xea17df5cf6d172224892b5477a16acb111182478",
+    "base": "0xea17df5cf6d172224892b5477a16acb111182478",
+    "bsc": "0xea17df5cf6d172224892b5477a16acb111182478"
+  },
+  "GAIA": {
+    "_category": "Other",
+    "ethereum": "0x2ee7097bfdd98fce2ac08a1896038a7cd9aaed81",
+    "base": "0x6fbf03efa4363ca0afe0c9c3906f7d610890b683",
+    "bsc": "0xd715cc968c288740028be20685263f43ed1e4837"
+  },
+  "NODE": {
+    "_category": "Other",
+    "ethereum": "0x2f714d7b9a035d4ce24af8d9b6091c07e37f43fb",
+    "bsc": "0x2f714d7b9a035d4ce24af8d9b6091c07e37f43fb",
+    "arbitrum": "0x2f714d7b9a035d4ce24af8d9b6091c07e37f43fb"
+  },
+  "OBOL": {
+    "_category": "Other",
+    "ethereum": "0x0b010000b7624eb9b3dfbc279673c76e9d29d5f7"
+  },
+  "RAILS": {
+    "_category": "Other",
+    "ethereum": "0x19645c760affdd9cac0b805a80de227cbe506538"
+  },
+  "ST": {
+    "_category": "Other",
+    "ethereum": "0x70be40667385500c5da7f108a022e21b606045dd",
+    "bsc": "0x70be40667385500c5da7f108a022e21b606045dd"
+  },
+  "U2U": {
+    "_category": "Other",
+    "ethereum": "0x558e7139800f8bc119f68d23a6126fffd43a66a6"
+  },
+  "UXLINK": {
+    "_category": "Other",
+    "ethereum": "0x3991b07b2951a4300da8c76e7d2c7edde861fef3"
+  },
+  "VOOI": {
+    "_category": "Other",
+    "ethereum": "0xb31561f0e2aac72406103b1926356d756f07a481",
+    "bsc": "0x876cecb73c9ed1b1526f8e35c6a5a51a31bcf341"
+  },
+  "XL1": {
+    "_category": "Other",
+    "ethereum": "0xf72ae3e0da743033abd7a407557d684c1ae66aed"
+  },
+  "U#cg-union-2": {
+    "_category": "Other",
+    "ethereum": "0xba5ed44733953d79717f6269357c77718c8ba5ed",
+    "bsc": "0xba5ed44733953d79717f6269357c77718c8ba5ed"
+  },
+  "W0G": {
+    "_category": "Other",
+    "ethereum": "0x4c1dab3be86347977f3dfc4b9688224ef2272939",
+    "base": "0x23cd099eb438cca50349ee2bc809196b1ae00861",
+    "bsc": "0x2c2d4d99f95643c8ec2ebd1d73a6fd0273068b1e"
+  },
+  "IDOS": {
+    "_category": "Other",
+    "arbitrum": "0x68731d6f14b827bbcffbebb62b19daa18de1d79c"
+  },
+  "MATIC": {
+    "_category": "Other",
+    "ethereum": "0x7d1afa7b718fb893db30a3abc0cfc608aacfebb0"
+  },
+  "RBC": {
+    "_category": "Other",
+    "ethereum": "0xa4eed63db85311e22df4473f87ccfc3dadcfa3e3"
+  },
+  "LCX#ethereum-037a54aa": {
+    "_category": "Other",
+    "ethereum": "0x037a54aab062628c9bbae1fdb1583c195585fe41"
+  },
+  "MTL#ethereum-f4330893": {
+    "_category": "Other",
+    "ethereum": "0xf433089366899d83a9f26a773d59ec7ecf30355e"
+  },
+  "KITE#ethereum-90456725": {
+    "_category": "Other",
+    "ethereum": "0x904567252d8f48555b7447c67dca23f0372e16be"
+  },
+  "WRON": {
+    "_category": "Other",
+    "ethereum": "0x09b6a9e1dd102bd95b3dd5025bca3540ebf77982"
+  },
+  "DEBIT#ethereum-66661c72": {
+    "_category": "Other",
+    "ethereum": "0x66661c7229901f568f16bd1551b3ba826f83ce49"
+  },
+  "PROS#ethereum-b197e024": {
+    "_category": "Other",
+    "ethereum": "0xb197e02499e6502733c6bce2eb39013c39a03147"
+  },
+  "eUSDe": {
+    "_issuer": "Ethereal",
+    "_backing": "hedged-trades",
+    "_category": "Stablecoin",
+    "ethereum": "0x90d2af7d622ca3141efa4d8f1f24d86e5974cc8f"
+  },
+  "AAVE.e": {
+    "_category": "Other",
+    "avalanche": "0x63a72806098bd3d9520cc43356dd78afe5d386d9"
+  },
+  "USDC.e": {
+    "_issuer": "Circle",
+    "_backing": "cash",
+    "_category": "Stablecoin",
+    "arbitrum": "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8"
+  },
+  "USDC.e#cg-usd-coin-avalanche-bridged-usdc-e": {
+    "_issuer": "Circle",
+    "_backing": "cash",
+    "_category": "Stablecoin",
+    "avalanche": "0xa7d7079b0fead91f3e65f86e8915cb59c1a4c664"
+  },
+  "USDT.e": {
+    "_issuer": "Tether",
+    "_backing": "cash",
+    "_category": "Stablecoin",
+    "avalanche": "0xc7198437980c041c805a1edcba50c1ce5db95118"
+  },
+  "msETH": {
+    "_issuer": "Metronome",
+    "_backing": "crypto-loans",
+    "_category": "Other",
+    "ethereum": "0x64351fc9810adad17a690e4e1717df5e7e085160",
+    "base": "0x7ba6f01772924a82d9626c126347a28299e98c98"
+  },
+  "jEUR": {
+    "_issuer": "Jarvis Network",
+    "_category": "Stablecoin",
+    "base": "0x4154550f4db74dc38d1fe98e1f3f28ed6dad627d",
+    "ethereum": "0x0f17bc9a994b87b5225cfb6a2cd4d667adb4f20b",
+    "bsc": "0x23b8683ff98f9e4781552dfe6f12aa32814924e8"
+  },
+  "wUSDL": {
+    "_issuer": "Paxos",
+    "_backing": "cash",
+    "_category": "Stablecoin",
+    "ethereum": "0x7751e2f4b8ae93ef6b79d86419d42fe3295a4559"
+  },
+  "verUSDC": {
+    "_category": "Stablecoin",
+    "base": "0x59aaf835d34b1e3df2170e4872b785f11e2a964b"
+  },
+  "AAPLc": {
+    "_category": "Other",
+    "base": "0xb200000000000000000000c2e324d24d7eecd1fb"
+  },
+  "lstHYPE": {
+    "_category": "Other",
+    "hyperevm": "0x81e064d0eb539de7c3170edf38c1a42cbd752a76"
+  },
+  "vaSTETH": {
+    "_category": "Other",
+    "ethereum": "0x4dbe3f01abe271d3e65432c74851625a8c30aa7b"
+  },
+  "GM market": {
+    "_category": "Other",
+    "arbitrum": "0x70d95587d40a2caf56bd97485ab3eec10bee6336"
+  },
+  "RZR": {
+    "_category": "Other",
+    "ethereum": "0xb4444468e444f89e1c2cac2f1d3ee7e336cbd1f5",
+    "base": "0xb4444468e444f89e1c2cac2f1d3ee7e336cbd1f5",
+    "arbitrum": "0xb4444468e444f89e1c2cac2f1d3ee7e336cbd1f5"
+  },
+  "XAUE": {
+    "_backing": "commodity",
+    "_category": "Other",
+    "ethereum": "0xd5d6840ed95f58faf537865dca15d5f99195f87a"
+  },
+  "HEX": {
+    "_category": "Other",
+    "ethereum": "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39"
+  },
+  "ynETHx": {
+    "_issuer": "YieldNest",
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0x657d9aba1dbb59e53f9f3ecaa878447dcfc96dcb",
+        "token": "0x657d9aba1dbb59e53f9f3ecaa878447dcfc96dcb",
+        "underlying": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+        "label": "ynETHx vault WETH per share",
+        "note": "Vault exchange rate. Market-price changes, lending interest and rewards are separate."
+      }
+    ],
+    "ethereum": "0x657d9aba1dbb59e53f9f3ecaa878447dcfc96dcb",
+    "base": "0xe231db5f348d709239ef1741ea30961b3b635a61",
+    "arbitrum": "0xe231db5f348d709239ef1741ea30961b3b635a61",
+    "bsc": "0xe231db5f348d709239ef1741ea30961b3b635a61"
+  },
+  "stakedao-PYcrvUSD": {
+    "_category": "Stablecoin",
+    "ethereum": "0x980c1f6f47493fe4b75e97fe80fe71b610fa0f32"
+  },
+  "stakedao-USD3frxUSD": {
+    "_category": "Stablecoin",
+    "ethereum": "0x3009e8e60ee13eccc3234406571e33664c2ecad7"
+  },
+  "aFXArbUSDTRY": {
+    "_issuer": "Morini",
+    "_category": "Savings stablecoin",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0x99351baed3d8ab544ccb08af96a105910fda71e7",
+        "token": "0x99351baed3d8ab544ccb08af96a105910fda71e7",
+        "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "label": "aFXArbUSDTRY vault USDC per share",
+        "note": "Vault exchange rate. Market-price changes, lending interest and rewards are separate."
+      }
+    ],
+    "ethereum": "0x99351baed3d8ab544ccb08af96a105910fda71e7"
+  },
+  "yoUSD Edge": {
+    "_issuer": "Yield Optimizer",
+    "_category": "Savings stablecoin",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0x5dd8bfa6c5c68d05d25ef6143e05c11e26c4cdb7",
+        "token": "0x5dd8bfa6c5c68d05d25ef6143e05c11e26c4cdb7",
+        "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "label": "yoUSD Edge vault USDC per share",
+        "note": "Vault exchange rate. Market-price changes, lending interest and rewards are separate."
+      }
+    ],
+    "ethereum": "0x5dd8bfa6c5c68d05d25ef6143e05c11e26c4cdb7"
+  },
+  "upSBRWA": {
+    "_issuer": "SharpByte",
+    "_category": "Savings stablecoin",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x7078c547046647758dd4e7a30772382625eff75c",
+        "token": "0x494591984f0a6ccfe40774bcf7bc58c9036ecd0f",
+        "description": "upSBRWA Share Price Oracle",
+        "decimals": 6,
+        "label": "upSBRWA share price feed",
+        "evidence": "Direct base feed of the live Morpho upSBRWA/USDnr market oracle. Compatible interface; not a claim that Chainlink operates it.",
+        "note": "Vault exchange rate. Market-price changes, lending interest and rewards are separate."
+      }
+    ],
+    "ethereum": "0x494591984f0a6ccfe40774bcf7bc58c9036ecd0f"
+  },
+  "ONyc": {
+    "_issuer": "OnRe",
+    "_category": "Savings stablecoin",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x4954b12ce9347cdffc8bc399c4627f5ba9208b6d",
+        "token": "0xad6cbfc79da040713bffb939f16927c15badc837",
+        "description": "ONyc / USD (OnRe pricer, 15% APR cap)",
+        "decimals": 9,
+        "label": "ONyc / USD value feed (OnRe)",
+        "evidence": "Direct base feed of the live Morpho ONyc/USDC market oracle. Compatible interface; not a claim that Chainlink operates it.",
+        "note": "The feed is younger than 30 days, so the yield stays unknown until it has a full month. Vault exchange rate. Market-price changes, lending interest and rewards are separate."
+      }
+    ],
+    "ethereum": "0xad6cbfc79da040713bffb939f16927c15badc837"
+  },
+  "stakedao-frxsUSDe": {
+    "_category": "Savings stablecoin",
+    "ethereum": "0xa7b4fe3a7b2a0357e4cc8e128597b94d2e7ddf3e"
   }
 }

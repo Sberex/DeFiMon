@@ -42,8 +42,8 @@ describe('spam token filter ("priced or known token")', () => {
     expect(at('plasma', '0xf1d0432060369c5a88c1ced9d5bac6f1a7706b05')).toBe('spam'); // plain "USDT0", wrong contract, no price
     expect(at('ethereum', '0x4045fcf533c84578e754be939821d26a087fc7c9')).toBe('spam'); // "USD Coin (wrapped)"
     expect(at('plasma', '0x2f7e9b6ec2d39a29c1ce921e018d3c1b36d611d7')).toBe('spam'); // www.pbase.cfd ✅
-    expect(count('known')).toBe(35);
-    expect(count('priced')).toBe(10);
+    expect(count('known')).toBe(36);
+    expect(count('priced')).toBe(9);
     expect(count('spam')).toBe(64);
     expect(count('unpriced')).toBe(1); // aPlaGHO "(wrapped)" copy: unknown, listed without a value
   });

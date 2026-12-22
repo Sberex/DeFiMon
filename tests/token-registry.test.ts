@@ -113,7 +113,7 @@ it('reads _peg metadata without treating it as a contract match', () => {
 
 it('tags configured BTC-pegged groups by contract', () => {
   const btc = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'BTC').map(([name]) => name).sort();
-  expect(btc).toEqual(['BGBTC', 'WBTC', 'avBTC', 'cbBTC', 'cirBTC', 'kBTC', 'tBTC', 'uniBTC', 'BTCB', 'BTC.b', 'FBTC', 'SolvBTC', 'UBTC'].sort());
+  expect(btc).toEqual(['BGBTC', 'WBTC', 'avBTC', 'cbBTC', 'cirBTC', 'kBTC', 'tBTC', 'uniBTC', 'BTCB', 'BTC.b', 'WBTC.e', 'FBTC', 'SolvBTC', 'UBTC'].sort());
   expect(configuredTokenRegistry.WBTC.addresses.ethereum).toBe('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599');
   expect(configuredTokenRegistry.cbBTC.addresses.base).toBe('0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf');
   const savings = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'Savings BTC').map(([name]) => name).sort();
@@ -138,7 +138,7 @@ it('tags configured ETH-pegged groups by contract, including stETH on every Lido
   expect(configuredTokenRegistry.stETH.priceOracles?.[0]).toMatchObject({ network: 'ethereum', feedPath: 'steth-usd', quoteAsset: 'USD' });
   // Yield-bearing ETH rises against ETH, so it is tagged Savings ETH, never 1:1 ETH.
   const savings = Object.entries(configuredTokenRegistry).filter(([, token]) => token.peg === 'Savings ETH').map(([name]) => name).sort();
-  expect(savings).toEqual(['wstETH', 'weETH', 'rETH', 'rswETH', 'cbETH', 'LsETH', 'pufETH', 'osETH', 'savETH', 'avETHx', 'wsuperOETHb', 'yoETH', 'bsdETH', 'tETH', 'AGETH', 'MRE7ETH', 'sfrxETH', 'ezETH', 'rsETH', 'mETH', 'wBETH', 'ETHx', 'cmETH'].sort());
+  expect(savings).toEqual(['wstETH', 'weETH', 'rETH', 'rswETH', 'cbETH', 'LsETH', 'pufETH', 'osETH', 'savETH', 'avETHx', 'wsuperOETHb', 'yoETH', 'bsdETH', 'tETH', 'AGETH', 'MRE7ETH', 'sfrxETH', 'ezETH', 'rsETH', 'mETH', 'wBETH', 'ETHx', 'cmETH', 'wrsETH', 'ynETHx'].sort());
   expect(configuredTokenRegistry.wBETH.addresses).toEqual({ ethereum: '0xa2e3356610840701bdf5611a53974510ae27e2e1', bsc: '0xa2e3356610840701bdf5611a53974510ae27e2e1' });
   for (const name of ['ezETH', 'rsETH', 'mETH', 'ETHx']) expect(configuredTokenRegistry[name].priceOracles?.[0]).toMatchObject({ network: 'ethereum', quoteAsset: 'ETH' });
   expect(parseTokenRegistry({ VAULT: { _peg: 'Savings ETH', ethereum: first } }).VAULT.peg).toBe('Savings ETH');
