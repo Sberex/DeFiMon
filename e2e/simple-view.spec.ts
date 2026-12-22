@@ -23,3 +23,12 @@ for (const width of [1440, 390]) test(`the simple view answers four questions, $
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await view.getByRole('button', { name: 'See all risks' }).click(); await expect(page.getByRole('region', { name: 'What could you lose?', exact: true })).toBeVisible(); await expect(page).toHaveURL(/section=risk/);
 });
+test('DeFiMon opens on the simple view, and a wallet is checked from there', async ({ page }) => {
+  await page.route('**/api/portfolio/*', async r => { await new Promise(done => setTimeout(done, 400)); await r.fulfill({ json: portfolio }); }); await page.route('**/api/rewards/*', r => r.fulfill({ json: { address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] } }));
+  await page.route('**/api/wallet-history/*/months', r => r.fulfill({ status: 404, json: {} })); await page.route('**/api/exits', r => r.fulfill({ status: 503, json: {} }));
+  await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Simple view'); await expect(page.getByRole('heading', { name: 'Your DeFi money in plain words.' })).toBeVisible();
+  await page.getByRole('button', { name: /Explore an example/ }).click(); await expect(page.getByRole('region', { name: 'Simple view', exact: true })).toContainText('An example with made-up amounts.');
+  await page.getByLabel('Wallet address', { exact: true }).fill(address); await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
+  await expect(page.locator('#simple-view-panel .loading')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Simple view', exact: true }).getByRole('region', { name: 'You have', exact: true })).toContainText('$100,000'); await expect(page).toHaveURL(new RegExp(`wallet=${address}$`));
+});

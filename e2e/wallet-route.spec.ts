@@ -14,7 +14,7 @@ const sidebar = (page: Page) => page.locator('.institutional-sidebar');
 
 test('loaded wallet and section survive section switches and a page reload', async ({ page }) => {
     const reads = await mockApi(page);
-    await page.goto('/');
+    await page.goto('/?section=overview');
     await page.getByLabel('Wallet address', { exact: true }).fill(combinedExample.address);
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
     await expect(page.locator('.consolidated-positions')).toBeVisible();
@@ -29,13 +29,15 @@ test('loaded wallet and section survive section switches and a page reload', asy
     await expect(page.getByLabel('Wallet address', { exact: true })).toHaveValue(combinedExample.address);
     await sidebar(page).getByRole('button', { name: 'Wallet Overview', exact: true }).click();
     await expect(page.locator('.consolidated-positions')).toBeVisible();
+    await expect(page).toHaveURL(/section=overview/);
+    await sidebar(page).getByRole('button', { name: 'Simple view', exact: true }).click();
     await expect(page).not.toHaveURL(/section=/);
     expect(reads()).toBe(2);
 });
 
 test('example mode does not put a wallet in the page address', async ({ page }) => {
     await mockApi(page);
-    await page.goto(`/?wallet=${combinedExample.address}`);
+    await page.goto(`/?wallet=${combinedExample.address}&section=overview`);
     await expect(page.locator('.consolidated-positions')).toBeVisible();
     await page.getByRole('button', { name: /Explore an example/ }).click();
     await expect(page).not.toHaveURL(/wallet=/);
@@ -44,7 +46,7 @@ test('example mode does not put a wallet in the page address', async ({ page }) 
 test('a section removed by a new deploy shows a reload notice and keeps the wallet overview', async ({ page }) => {
     await mockApi(page);
     await page.route('**/assets/NetPosition-*.js', r => r.fulfill({ status: 404, body: '' }));
-    await page.goto(`/?wallet=${combinedExample.address}`);
+    await page.goto(`/?wallet=${combinedExample.address}&section=overview`);
     await expect(page.locator('.consolidated-positions')).toBeVisible();
     await sidebar(page).getByRole('button', { name: 'Net Position', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'DeFiMon was updated' })).toBeVisible();

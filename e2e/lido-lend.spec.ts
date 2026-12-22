@@ -9,7 +9,7 @@ test('Lido Lend vault appears in overview totals and protocol details with its n
  await page.route('**/api/portfolio/*',r=>r.fulfill({json:data}));
  await page.route('**/api/rewards/*',r=>r.fulfill({json:{address:data.address,status:'ok',aprStatus:'ok',networks:[]}}));
  await page.route('**/api/safety-grades',r=>r.fulfill({json:{schemaVersion:1,grades:[]}}));
- await page.goto('/');await page.getByLabel('Wallet address',{exact:true}).fill(data.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ await page.goto('/?section=overview');await page.getByLabel('Wallet address',{exact:true}).fill(data.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
  await expect(page.locator('.summary.primary>strong')).toHaveText('$110,000.00');
  const card=page.locator('.protocol.lido-lend');
  await expect(card).toBeVisible();await expect(card).toContainText('Lido Lend');

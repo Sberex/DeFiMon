@@ -24,7 +24,7 @@ for (const width of [1440, 390])
       r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }),
     );
     await page.route('**/api/safety-grades', (r) => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
-    await page.goto('/');
+    await page.goto('/?section=overview');
     await page.getByLabel('Wallet address', { exact: true }).fill(example.address);
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
     const card = page.getByRole('region', { name: 'Rysk Finance' });
