@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { hyperliquidFixture as fixture } from '../e2e/fixtures/hyperliquid';
-import { createInfo, type InfoRequest } from '../server/hyperliquid/client';
+import { createInfo, HyperliquidBusy, type Info, type InfoRequest } from '../server/hyperliquid/client';
 import { createHyperliquidReader, spotPrices, unavailableHyperliquid } from '../server/hyperliquid/reader';
 import { getCombinedPortfolio } from '../server/portfolio';
 import { example } from '../src/example';
@@ -75,8 +75,21 @@ describe('Hyperliquid reader', () => {
   it('prices coins that trade only against another coin', () => {
     const p = spotPrices({ tokens: [], universe: [{ name: 'B', tokens: [2, 1] }, { name: 'A', tokens: [1, 0] }] }, [{ coin: 'A', markPx: '2' }, { coin: 'B', markPx: '3' }]); expect(p.get(2)).toBe(6);
   });
-  it('asks once more after a refusal', async () => {
-    const f = vi.fn().mockResolvedValueOnce(new Response('', { status: 429 })).mockResolvedValueOnce(Response.json([])); expect(await createInfo(f as never, 0)({ type: 'x' })).toEqual([]); expect(f).toHaveBeenCalledTimes(2);
+  it('waits and asks again while Hyperliquid gets too many requests', async () => {
+    const f = vi.fn().mockImplementation(async () => f.mock.calls.length < 4 ? new Response('', { status: 429 }) : Response.json([])); expect(await createInfo(f as never, [0, 0, 0])({ type: 'x' })).toEqual([]); expect(f).toHaveBeenCalledTimes(4);
+  });
+  it('stops asking in the end, and at once when the question itself is refused', async () => {
+    const busy = vi.fn(async () => new Response('', { status: 429 })); await expect(createInfo(busy as never, [0, 0])({ type: 'x' })).rejects.toBeInstanceOf(HyperliquidBusy); expect(busy).toHaveBeenCalledTimes(3);
+    const wrong = vi.fn(async () => new Response('', { status: 422 })); await expect(createInfo(wrong as never, [0, 0])({ type: 'x' })).rejects.toThrow('422'); expect(wrong).toHaveBeenCalledTimes(1);
+  });
+  it('holds other requests back after a refusal', async () => {
+    const at: number[] = [], f = vi.fn(async () => { at.push(Date.now()); return at.length === 1 ? new Response('', { status: 429 }) : Response.json([]); }), info = createInfo(f as never, [80]);
+    const first = info({ type: 'a' }); await new Promise(r => setTimeout(r, 20)); await Promise.all([first, info({ type: 'b' })]); expect(at).toHaveLength(3); expect(at[1]! - at[0]!).toBeGreaterThanOrEqual(75);
+  });
+  it('says why it is unknown, and does not hold the wallet check up for long', async () => {
+    const reader = (info: Info, giveUpMs?: number) => createHyperliquidReader({ info, usdcPrice: async () => 1, giveUpMs })('0x00000000219ab540356cBB839Cbe05303d7705Fa');
+    const busy = await reader(async () => { throw new HyperliquidBusy(); }); expect(busy).toMatchObject({ status: 'error', accounts: [] }); expect(busy.warnings[0]).toContain('too many requests');
+    expect(await reader(() => new Promise(() => {}), 10)).toMatchObject({ status: 'error', accounts: [] });
   });
 });
 

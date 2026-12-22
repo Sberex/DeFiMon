@@ -1,7 +1,7 @@
 import { configuredTokenRegistry } from '../token-registry.js';
 import { chainlinkPrices } from '../price-oracles.js';
 import { accountUsdc, type HyperliquidAccount, type HyperliquidBalance, type HyperliquidLoan, type HyperliquidMode, type HyperliquidPerp, type HyperliquidResult, type HyperliquidVault } from '../../src/hyperliquid.js';
-import { createInfo, remember, type Info } from './client.js';
+import { createInfo, HyperliquidBusy, remember, type Info } from './client.js';
 /**
  * Reads one wallet's accounts on Hyperliquid's exchange. Nothing is signed and no key is needed.
  *
@@ -43,10 +43,10 @@ export function spotPrices(meta: SpotMeta, contexts: Context[]): Map<number, num
   return prices;
 }
 
-export interface ReaderOptions { info?: Info; now?: () => number; usdcPrice?: () => Promise<number | null> }
+export interface ReaderOptions { info?: Info; now?: () => number; usdcPrice?: () => Promise<number | null>; giveUpMs?: number }
 const usdcFromChainlink = async () => { const address = configuredTokenRegistry.USDC?.addresses.ethereum; return address ? (await chainlinkPrices.read('ethereum', [address])).get(address.toLowerCase())?.priceUsd ?? null : null; };
 
-export function createHyperliquidReader({ info = createInfo(), now = Date.now, usdcPrice = usdcFromChainlink }: ReaderOptions = {}) {
+export function createHyperliquidReader({ info = createInfo(), now = Date.now, usdcPrice = usdcFromChainlink, giveUpMs = 45_000 }: ReaderOptions = {}) {
   const MINUTE = 60_000, HOUR = 60 * MINUTE;
   const markets = remember(HOUR, async () => {
     const [dexes, metas] = await Promise.all([info<({ name: string } | null)[]>({ type: 'perpDexs' }), info<{ collateralToken: number }[]>({ type: 'allPerpMetas' })]);
@@ -146,7 +146,7 @@ export function createHyperliquidReader({ info = createInfo(), now = Date.now, u
     return { ...parts, netUsdc: accountUsdc(parts), unpriced, officialUsdc };
   }
 
-  return async function readHyperliquid(wallet: string): Promise<HyperliquidResult> {
+  async function read(wallet: string): Promise<HyperliquidResult> {
     const user = wallet.toLowerCase(), warnings: string[] = [], updatedAt = () => new Date(now()).toISOString();
     try {
       const [official, subs] = await Promise.all([officialTotal(user), info<SubAccount[] | null>({ type: 'subAccounts', user })]);
@@ -158,8 +158,8 @@ export function createHyperliquidReader({ info = createInfo(), now = Date.now, u
       if (!wanted.length) return { status: warnings.length ? 'partial' : 'ok', updatedAt: updatedAt(), warnings, usdcUsd: null, accounts: [] };
       // A vault's own address trades with its depositors' money, which is nobody's net value.
       if (official && await info<VaultDetails | null>({ type: 'vaultDetails', vaultAddress: user, user: ZERO })) return { status: 'ok', updatedAt: updatedAt(), warnings: ['This address is a Hyperliquid vault. Its money belongs to the depositors, so it is not counted here.'], usdcUsd: null, accounts: [] };
-      const [price, ...read] = await Promise.all([usdcPrice().catch(() => null), ...wanted.map(a => readAccount(a.address, a.name, a.official!, warnings).catch(() => null))]);
-      const accounts = read.filter(a => a !== null), who = (a: HyperliquidAccount) => a.name ? `Sub-account ${a.name}` : 'The main account', failed = read.length - accounts.length;
+      const [price, ...answers] = await Promise.all([usdcPrice().catch(() => null), ...wanted.map(a => readAccount(a.address, a.name, a.official!, warnings).catch(() => null))]);
+      const accounts = answers.filter(a => a !== null), who = (a: HyperliquidAccount) => a.name ? `Sub-account ${a.name}` : 'The main account', failed = answers.length - accounts.length;
       if (failed) warnings.push(`${failed} account${failed === 1 ? '' : 's'} could not be read and ${failed === 1 ? 'is' : 'are'} not in the total.`);
       if (price === null) warnings.push('The dollar price of USDC could not be read, so nothing here is in the net value.');
       let off = false;
@@ -170,8 +170,17 @@ export function createHyperliquidReader({ info = createInfo(), now = Date.now, u
       }
       if (!accounts.length) return { status: 'error', updatedAt: updatedAt(), warnings, usdcUsd: price, accounts: [] };
       return { status: off || failed || unread || skipped.length || price === null || accounts.some(a => a.unpriced) ? 'partial' : 'ok', updatedAt: updatedAt(), warnings: [...new Set(warnings)], usdcUsd: price, accounts };
-    } catch { return unavailableHyperliquid(now()); }
+    } catch (error) { return unavailableHyperliquid(now(), error instanceof HyperliquidBusy); }
+  }
+
+  /** The rest of the wallet check waits for this read, so it gives up after a while. */
+  return async function readHyperliquid(wallet: string): Promise<HyperliquidResult> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tooLong = new Promise<HyperliquidResult>(resolve => { timer = setTimeout(() => resolve(unavailableHyperliquid(now())), giveUpMs); });
+    try { return await Promise.race([read(wallet), tooLong]); } finally { clearTimeout(timer); }
   };
 }
-export const unavailableHyperliquid = (at = Date.now()): HyperliquidResult => ({ status: 'error', updatedAt: new Date(at).toISOString(), warnings: ['Hyperliquid could not be read. What this wallet holds there is unknown. Refresh to try again.'], usdcUsd: null, accounts: [] });
+const UNREAD = 'Hyperliquid could not be read. What this wallet holds there is unknown. Refresh to try again.';
+const BUSY = 'Hyperliquid is getting too many requests and did not answer. What this wallet holds there is unknown. Refresh in a minute to try again.';
+export const unavailableHyperliquid = (at = Date.now(), busy = false): HyperliquidResult => ({ status: 'error', updatedAt: new Date(at).toISOString(), warnings: [busy ? BUSY : UNREAD], usdcUsd: null, accounts: [] });
 export const readHyperliquid = createHyperliquidReader();

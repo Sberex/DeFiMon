@@ -37,7 +37,7 @@ Net value = trading and coins + lending after loans + vaults + staked HYPE. Each
 ## Limits
 
 - The five largest sub-accounts are read; more are named as not counted. Details (name, APR) are read for the eight largest vaults; the value of every vault is counted.
-- Hyperliquid allows 1,200 points a minute from one server. A wallet that never used it costs 40, an active one about 200. A refused question is asked once more, then the card says "Unavailable".
+- Hyperliquid allows 1,200 points a minute from one server. A wallet that never used it costs 40, an active one about 200. The live server shares its internet address with other sites, so Hyperliquid can refuse it even on the first question. After "too many requests" every question waits 1, 2, 4, 8 and then 12 seconds and is asked again, for up to 30 seconds. After 45 seconds the card says "Unavailable" and why.
 - The health factor of loans is Hyperliquid's own. It counts pledged coins at the share that can be borrowed against them.
 - Risk Assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
 - Alerts, Net Position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. In History, money sent there stays on the line "Moved where DeFiMon can't look".
