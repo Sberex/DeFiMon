@@ -13,9 +13,12 @@ it('uses the explicit USDT/USDT0 match in both directions without relying on mat
 });
 it('keeps unlisted chain deployments and different USDC wrappers out of cross-network searches', () => {
   expect(correspondingTokens('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', 'ethereum', 'plasma')).toEqual(['0x2d661c89d812261039af9764eceaaee884f5f67f']);
-  expect(correspondingTokens('0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', 'ethereum', 'plasma')).toEqual([]);
+  expect(correspondingTokens('0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', 'ethereum', 'plasma')).toEqual(['0xe48d935e6c9e735463cccf29a7f11e32bc09136e']);
+  expect(correspondingTokens('0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', 'ethereum', 'arc')).toEqual([]);
   expect(correspondingTokens('0xaf88d065e77c8cc2239327c5edb3a432268e5831', 'arbitrum', 'ethereum')).toEqual(['0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48']);
   expect(correspondingTokens('0xff970a61a04b1ca14834a43f5de4533ebddb5cc8', 'arbitrum', 'ethereum')).toEqual([]);
+  // Two USDC.e coins come from two different bridges, so they are never the same asset.
+  expect(correspondingTokens('0xff970a61a04b1ca14834a43f5de4533ebddb5cc8', 'arbitrum', 'avalanche')).toEqual([]);
 });
 it('expands same-address sUSDai plus USDT debt and GHO debt to the correct Plasma contracts', () => {
   const expanded = expandTargets([{ id: 'loan', network: 'ethereum', supplied: susdai, borrowed: usdt }, { id: 'gho', network: 'arbitrum', supplied: susdai, borrowed: '0x7dff72693f6a4149b17e7c6314655f6a9f7c8b33' }], 'plasma');

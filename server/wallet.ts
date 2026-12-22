@@ -14,7 +14,6 @@ import type {
 } from '../src/types.js';
 import type { ChainClient } from './rpc.js';
 import { networks } from './networks.js';
-import { walletTokenCatalog } from './deployments/wallet-tokens.js';
 import {
   configuredWalletTokens,
   configuredSavingsGroup,
@@ -42,7 +41,7 @@ const lendingAbi = parseAbi([
   'function getAllFTokens() view returns (address[])',
 ]);
 const coverage =
-  'Native currency, configured CoinMarketCap/CoinGecko EVM token contracts, the supported token list, and added token contracts. This is not automatic discovery of every token. Lending receipt tokens already represented by protocol readers are excluded from wallet totals.';
+  'Native currency, the coins in DeFiMon’s token list, and added token contracts. This is not automatic discovery of every token. Lending receipt tokens already represented by protocol readers are excluded from wallet totals.';
 export function unavailableWallet(network: NetworkId): WalletBalances {
   return {
     chain: networks[network].name,
@@ -64,13 +63,8 @@ export async function readWallet(
   network: NetworkId,
   protocols: ProtocolResult[],
   extraTokens: string[] = [],
-  catalog = [
-    ...walletTokenCatalog[network],
-    ...configuredWalletTokens(network),
-    ...(LIDO_WSTETH[network]
-      ? [{ address: LIDO_WSTETH[network] as Address, symbol: 'wstETH' }]
-      : []),
-  ],
+  // The only coin list: config/token-matches.json. Pendle parts come from analysis/pendle-assets.json (server/pendle.ts).
+  catalog: { address: Address; symbol: string }[] = configuredWalletTokens(network),
   priceReader = walletPrices,
   excludedLiquidityTokens: string[] = [],
 ): Promise<WalletBalances> {
