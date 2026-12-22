@@ -1927,7 +1927,9 @@
         ]
       }
     ],
-    "avalanche": "0x408d4cd0adb7cebd1f1a1c33a0ba2098e1295bab"
+    "avalanche": "0x408d4cd0adb7cebd1f1a1c33a0ba2098e1295bab",
+    "bsc": "0x0555e30da8f98308edb960aa94c0db47230d2b9c",
+    "base": "0x0555e30da8f98308edb960aa94c0db47230d2b9c"
   },
   "cbBTC": {
     "_issuer": "Coinbase",
@@ -10588,7 +10590,8 @@
   "NXPC": {
     "_category": "Other",
     "avalanche": "0x5e0e90e268bc247cc850c789a0db0d5c7621fb59",
-    "bsc": "0xf2b51cc1850fed939658317a22d73d3482767591"
+    "bsc": "0xf2b51cc1850fed939658317a22d73d3482767591",
+    "monad": "0xd33f18d8d48cbbb2f8b47063de97f94de0d49b99"
   },
   "BIO": {
     "_category": "Other",
@@ -14384,7 +14387,8 @@
   },
   "DAG": {
     "_category": "Other",
-    "base": "0xecff4d80f54cf55c626e52f304a8891645961e72"
+    "base": "0xecff4d80f54cf55c626e52f304a8891645961e72",
+    "ethereum": "0x2e3cfe45e3ee7c017277f22e35d2f29edc99d570"
   },
   "sUSDe": {
     "_issuer": "Ethena",
@@ -14676,7 +14680,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/xaut-tether/",
     "arbitrum": "0x40461291347e1ecbb09499f3371d3f17f10d7159",
     "monad": "0x01bff41798a0bcf287b996046ca68b395dbc1071",
-    "plasma": "0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193"
+    "plasma": "0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193",
+    "avalanche": "0x2775d5105276781b4b85ba6ea6a6653beed1dd32"
   },
   "reUSD": {
     "_issuer": "Re",
@@ -17098,7 +17103,8 @@
   },
   "MARB": {
     "_category": "Other",
-    "ethereum": "0xee53ee4c6532cf81b63ea49be4bbdb0c2ab398be"
+    "ethereum": "0xee53ee4c6532cf81b63ea49be4bbdb0c2ab398be",
+    "monad": "0x19d1b398c195c429db145b7ad75be29f9913b5c9"
   },
   "IDRT": {
     "_issuer": "Rupiah Token",
@@ -22002,7 +22008,8 @@
     "bsc": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
     "polygon": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
     "gnosis": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
-    "celo": "0x8a1d45e102e886510e891d2ec656a708991e2d76"
+    "celo": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+    "arc": "0x8a1d45e102e886510e891d2ec656a708991e2d76"
   },
   "WPEN": {
     "_issuer": "Ripio",
@@ -22016,7 +22023,8 @@
     "polygon": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
     "gnosis": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
     "celo": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
-    "hyperevm": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+    "hyperevm": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+    "arc": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
   },
   "CJPY": {
     "_issuer": "Yamato",
@@ -24280,7 +24288,8 @@
           "heartbeatSeconds": 1200
         }
       }
-    ]
+    ],
+    "arbitrum": "0x1debd73e752beaf79865fd6446b0c970eae7732f"
   },
   "cbHYPE": {
     "_category": "Other",
@@ -24580,7 +24589,8 @@
   },
   "wbCOIN": {
     "_category": "Other",
-    "base": "0xdec933e2392ad908263e70a386fbf34e703ffe8f"
+    "base": "0xdec933e2392ad908263e70a386fbf34e703ffe8f",
+    "avalanche": "0xdec933e2392ad908263e70a386fbf34e703ffe8f"
   },
   "wsuperOETHb": {
     "_issuer": "Origin",
@@ -24958,7 +24968,8 @@
   },
   "AMCon": {
     "_category": "Other",
-    "bsc": "0x1d7b5e06fdbe4fd33f5c64c081e32b5d539751d0"
+    "bsc": "0x1d7b5e06fdbe4fd33f5c64c081e32b5d539751d0",
+    "ethereum": "0x592643a667633bca51cb2387c98b6de6ce549a45"
   },
   "AMDon": {
     "_category": "Other",
@@ -25075,7 +25086,8 @@
   "wNVDAx": {
     "hyperevm": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5",
     "_category": "Other",
-    "monad": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5"
+    "monad": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5",
+    "ethereum": "0x93e62845c1dd5822ebc807ab71a5fb750decd15a"
   },
   "wQQQx": {
     "hyperevm": "0x4c1ae29c159838fc1b224636e28e086eb69101f7",
@@ -26037,7 +26049,8 @@
     "_backing": "crypto-loans",
     "_category": "Other",
     "ethereum": "0x64351fc9810adad17a690e4e1717df5e7e085160",
-    "base": "0x7ba6f01772924a82d9626c126347a28299e98c98"
+    "base": "0x7ba6f01772924a82d9626c126347a28299e98c98",
+    "plasma": "0x7230a9d42d622e18fdf7207041eca18465f9f1be"
   },
   "jEUR": {
     "_issuer": "Jarvis Network",
@@ -26252,7 +26265,8 @@
   },
   "LMTS": {
     "_category": "Other",
-    "base": "0x9eadbe35f3ee3bf3e28180070c429298a1b02f93"
+    "base": "0x9eadbe35f3ee3bf3e28180070c429298a1b02f93",
+    "hyperevm": "0x588efaeea621b2fb8f2612fdb0ed7528d579c1fe"
   },
   "CELL": {
     "_category": "Other",
@@ -26511,7 +26525,8 @@
     "_issuer": "Swell",
     "_category": "Other",
     "_peg": "Savings ETH",
-    "ethereum": "0xf951e335afb289353dc249e82926178eac7ded78"
+    "ethereum": "0xf951e335afb289353dc249e82926178eac7ded78",
+    "arbitrum": "0xbc011a12da28e8f0f528d9ee5e7039e22f91cf18"
   },
   "wNXM": {
     "_category": "Other",
@@ -26563,5 +26578,177 @@
       }
     ],
     "ethereum": "0xefe3c772c7020f14d5f6b9d7436f1b8dfa8fb5af"
+  },
+  "liquidETH": {
+    "_issuer": "ether.fi",
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xf0bb20865277abd641a307ece5ee04e79073416c"
+  },
+  "enzoBTC": {
+    "_issuer": "Lorenzo",
+    "_category": "Other",
+    "bsc": "0x6a9a65b84843f5fd4ac9a0471c4fc11afffbce4a"
+  },
+  "BBTC": {
+    "_issuer": "Binance",
+    "_category": "Other",
+    "_peg": "BTC",
+    "ethereum": "0x9be89d2a4cd102d8fecc6bf9da793be995c22541"
+  },
+  "earnETH": {
+    "_issuer": "Lido",
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xbbfc8683c8fe8cf73777fede7ab9574935fea0a4"
+  },
+  "SOL#cg-binance-peg-sol": {
+    "_issuer": "Binance",
+    "_category": "Other",
+    "bsc": "0x570a5d26f7765ecb712c0924e4de545b89fd43df"
+  },
+  "wXRP": {
+    "_issuer": "Hex Trust",
+    "_category": "Other",
+    "ethereum": "0xb73ee5488647a6302ebf5fee8af3152f6960ae4c"
+  },
+  "kmHYPE": {
+    "_issuer": "Kinetiq",
+    "_category": "Other",
+    "hyperevm": "0x360c140e5344a1a0593d44b4ea6fc7c3daf0c473"
+  },
+  "NEAR#cg-binance-peg-near-protocol": {
+    "_issuer": "Binance",
+    "_category": "Other",
+    "bsc": "0x1fa4a73a3f0133f0025378af00236f3abdee5d63"
+  },
+  "cvxCRV": {
+    "_issuer": "Convex",
+    "_category": "Other",
+    "ethereum": "0x62b9c7356a2dc64a1969e19c23e4f579f9810aa7"
+  },
+  "wYLDS": {
+    "_issuer": "Hastra",
+    "_backing": "treasuries",
+    "_category": "Stablecoin",
+    "base": "0x85adb3fdc2b052cd178089df87b79fbfdafe3cf4",
+    "avalanche": "0xda962f7a0308e9d4f2f60c5aab94f173c26d1a1d"
+  },
+  "WXRP#cg-wrapped-xrp": {
+    "_category": "Other",
+    "ethereum": "0x39fbbabf11738317a448031930706cd3e612e1b9"
+  },
+  "alETH": {
+    "_issuer": "Alchemix",
+    "_backing": "crypto-loans",
+    "_category": "Other",
+    "ethereum": "0x0100546f2cd4c9d97f798ffc9755e47865ff7ee6",
+    "arbitrum": "0x17573150d67d820542efb24210371545a4868b03"
+  },
+  "mArbBTC": {
+    "_issuer": "Midas",
+    "_category": "Other",
+    "ethereum": "0xf44bcadd42f1dace4e2e52fe3bda082148bcbfd3"
+  },
+  "WPEARL": {
+    "_category": "Other",
+    "ethereum": "0x07696dcab55e62cfef953666b29fe1970518cb00"
+  },
+  "ETH+": {
+    "_issuer": "Reserve",
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xe72b141df173b999ae7c1adcbf60cc9833ce56a8",
+    "arbitrum": "0x18c14c2d707b2212e17d1579789fc06010cfca23"
+  },
+  "HYPE#cg-wormhole-bridged-hype": {
+    "_category": "Other",
+    "base": "0x15d0e0c55a3e7ee67152ad7e89acf164253ff68d"
+  },
+  "USOL": {
+    "_issuer": "Unit",
+    "_category": "Other",
+    "hyperevm": "0x068f321fa8fb9f0d135f290ef6a3e2813e1c8a29"
+  },
+  "TOWNS": {
+    "_category": "Other",
+    "ethereum": "0x000000fa00b200406de700041cfc6b19bbfb4d13",
+    "base": "0x00000000a22c618fd6b4d7e9a335c4b96b189a38",
+    "bsc": "0x00000000bca93b25a6694ca3d2109d545988b13b"
+  },
+  "幸运羊": {
+    "_category": "Other",
+    "bsc": "0x72eff1574f9042adaea5a9832a182735fcd97777"
+  },
+  "aeon#cg-aeon-2": {
+    "_category": "Other",
+    "base": "0xbf8e8f0e8866a7052f948c16508644347c57aba3"
+  },
+  "LFI": {
+    "_category": "Other",
+    "base": "0x3722264ab15a1dfce5a5af89e6547f7949a8aba3"
+  },
+  "奶蛙": {
+    "_category": "Other",
+    "bsc": "0xa184d5ad47c9e756117c6590371bee0d0d477777"
+  },
+  "COSA": {
+    "_category": "Other",
+    "bsc": "0x5f980533b994c93631a639deda7892fc49995839"
+  },
+  "XAUH": {
+    "_category": "Other",
+    "ethereum": "0xa9b17f572341219703bc951725bdb3ca756b1a65"
+  },
+  "BOB#cg-build-on-bnb": {
+    "_category": "Other",
+    "bsc": "0x51363f073b1e4920fda7aa9e9d84ba97ede1560e"
+  },
+  "RAM": {
+    "_category": "Other",
+    "hyperevm": "0x555570a286f15ebdfe42b66ede2f724aa1ab5555"
+  },
+  "PIRATE": {
+    "_category": "Other",
+    "ethereum": "0xb990d93c308a31c737aa91839e8ba8eaf4017d7a",
+    "bsc": "0xafcc12e4040615e7afe9fb4330eb3d9120acac05"
+  },
+  "GM": {
+    "_category": "Other",
+    "bsc": "0x13920fe6467e9e3c852b8d365a036c995f0f7777"
+  },
+  "DGUY": {
+    "_category": "Other",
+    "base": "0xe34356dcd3d7bb991248f322e4ec31b5d60bc54e"
+  },
+  "MOODENG": {
+    "_category": "Other",
+    "ethereum": "0x28561b8a2360f463011c16b6cc0b0cbef8dbbcad"
+  },
+  "STONKEX": {
+    "_category": "Other",
+    "base": "0x5ab000ff9b9ffe0349ce5ffa5fd86f217c3680f5"
+  },
+  "SNDKc": {
+    "_category": "Other",
+    "base": "0xb200000000000000000000397293cb8cda9a10c5"
+  },
+  "CRCLc": {
+    "_category": "Other",
+    "base": "0xb20000000000000000000019f6e7c675b73c2e4d"
+  },
+  "wSPCXx": {
+    "_category": "Other",
+    "monad": "0x8e2eed8b8b5e13ea7bf38e50d7821d2c57309072"
+  },
+  "wMUx": {
+    "_category": "Other",
+    "monad": "0xe2047ee3bddb5c99ae428ab83df63f8730698e30"
+  },
+  "WBTC#cg-wrapped-bitcoin": {
+    "_issuer": "BitGo",
+    "_category": "Other",
+    "_peg": "BTC",
+    "avalanche": "0x0555e30da8f98308edb960aa94c0db47230d2b9c"
   }
 }
