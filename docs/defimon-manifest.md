@@ -15,10 +15,11 @@ not new accounting.
 | 4 | Money in and out: known contracts recognised, orders in transit | built, except the monthly questions |
 | 5 | The statement on the History page, with the three checks, the return and every position | built |
 | 6 | Checks on every rebuild, finished months that may not change in silence, a made-up wallet worked out on paper | built |
-| 7 | Possible losses | the exit check is built ("Can you get out today?" on Risk Assessment); the losses are not |
-| 8–9 | Checks per transaction, the simple view | not built |
+| 7 | Possible losses: what each position can lose, exits, limits and alerts, three risk facts per protocol | built |
+| 8 | The loss log, and a check of a step before it is taken | built |
+| 9 | The simple view: one page in everyday words | built |
 
-A rule marked *(planned)* below is part of the standard, and the step that builds it has not been done.
+The monthly questions of step 4 are the only part of the plan that is not built. The owner decides when they are.
 
 ## The nine blocks
 
@@ -263,6 +264,26 @@ by cash. `_crashFallPercent` marks stable coins that fell in crypto's worst mont
 
 Limits: the lender's price is assumed to fall with the coin, though many lenders use the issuer's own value; currencies other than
 the dollar are treated as steady; the chance that a wrapped BTC or staked ETH coin breaks has not been measured.
+
+### What people see: the simple view
+
+`src/simple-view.ts` works out the figures, `src/SimpleView.tsx` shows them. The page answers four questions in everyday words
+and links to the detailed page behind each answer. It adds no rule of its own: every figure comes from the wallet snapshot, the
+saved History or `src/losses.ts`.
+
+1. **You have.** Net value now, and why it changed over the last twelve finished months of History at most. The five lines are the
+   statement's lines put together: earned after costs, prices and sales, moved in or out, moved where DeFiMon can't look, and not
+   explained yet. They add up to closing minus opening. When large unexplained amounts cancel each other, both are shown.
+2. **Is it earning?** Operating income, operating expenses and what is left. A pace for a year appears only after 28 days of
+   History, also without rewards, beside the average yearly cost of hacks and failing coins. A wallet with no saved History gets
+   the same three lines for a month, from today's rates, and the page says so.
+3. **What could go wrong?** At most three dangers, largest first: crypto prices, one company, coins that are hard to sell, loans
+   with little room. A danger is shown from 1% of net value and at least `manifest.losses.minimumUsd`. The dangers overlap, so they
+   are never added up. What could not be tested is said in words, never shown as zero.
+4. **What if prices fall?** What would be left after a fall of 10, 20, 30 or 50%, and whether a forced sale starts.
+
+**Where is the money?** names positions by their coins, because market names mean nothing to most people. Positions under 1% of net
+value share one line. The switch **Expert words** adds the exact terms, risk labels and health factors without changing a figure.
 
 ## Protocol descriptions
 

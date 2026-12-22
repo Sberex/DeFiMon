@@ -36,8 +36,8 @@ test('History sits under Wallet Overview; with no checkbox, “Add one more mont
   });
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const portfolio = page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('group', { name: 'Portfolio', exact: true }).getByRole('button');
-  await expect(portfolio.nth(1)).toHaveAccessibleName('History');
-  await portfolio.nth(1).click();
+  await expect(portfolio.nth(2)).toHaveAccessibleName('History');
+  await portfolio.nth(2).click();
   await expect(page).toHaveURL(/section=history/);
   const months = page.getByRole('region', { name: 'History months' });
   await expect(months.getByRole('heading', { name: 'Months', exact: true })).toBeVisible();

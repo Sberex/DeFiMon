@@ -147,8 +147,8 @@ test('separates Bad Debt from overview, totals and recommendation requests, and 
   await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const nav = page.getByRole('navigation', { name: 'Dashboard sections' });
   const topLevel = nav.getByRole('group', {name:'Portfolio',exact:true}).getByRole('button');
-  await expect(topLevel).toHaveCount(4);
-  for (const [i, name] of ['Wallet Overview', 'History', 'Net Position', 'Risk Assessment'].entries()) await expect(topLevel.nth(i)).toHaveAccessibleName(name);
+  await expect(topLevel).toHaveCount(5);
+  for (const [i, name] of ['Simple view', 'Wallet Overview', 'History', 'Net Position', 'Risk Assessment'].entries()) await expect(topLevel.nth(i)).toHaveAccessibleName(name);
   await expect(nav.getByRole('group', { name: 'Research' }).getByRole('button', { name: 'Cookbook' })).toBeVisible();
   await expect(page.locator('.summary.primary strong')).toHaveText('$1,100.00');
   await expect(page.getByRole('region', { name: 'Total supplied', exact: true }).locator('strong')).toHaveText('$1,000.00');
@@ -2828,7 +2828,7 @@ test('Net Position appears in the Portfolio group and applies the six-term USD f
  fixture.protocols=[{id:'aave-v3',name:'Aave v3',chain:'Ethereum',status:'ok',coverage:'',positions:[{id:'net-test',label:'Test market',suppliedUsd:350,debtUsd:110,healthFactor:2,risk:'lower',notes:[],assets:[asset('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48','USDC',100,80),asset('0x0b2b2b2076d95dda7817e785989fe353fe955ef9','sUSDai',200,20),asset('0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2','WETH',50,10)]}]}];
  fixture.wallets=[{chain:'Ethereum',status:'ok',coverage:'',pricedValueUsd:500,unpricedCount:0,tokens:[{address:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',symbol:'USDC',balance:500,priceUsd:1,valueUsd:500}]}];
  await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));await page.goto('/');
- const nav=page.getByRole('group',{name:'Portfolio',exact:true});await expect(nav.getByRole('button').nth(0)).toHaveAccessibleName('Wallet Overview');await expect(nav.getByRole('button').nth(1)).toHaveAccessibleName('History');await expect(nav.getByRole('button').nth(2)).toHaveAccessibleName('Net Position');
+ const nav=page.getByRole('group',{name:'Portfolio',exact:true});await expect(nav.getByRole('button').nth(0)).toHaveAccessibleName('Simple view');await expect(nav.getByRole('button').nth(1)).toHaveAccessibleName('Wallet Overview');await expect(nav.getByRole('button').nth(2)).toHaveAccessibleName('History');await expect(nav.getByRole('button').nth(3)).toHaveAccessibleName('Net Position');
  await navigate(page, 'Net Position');const section=page.getByRole('region',{name:'Net Position',exact:true});await expect(section).toContainText('Check a wallet address');
  await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
  await expect(section.getByLabel('Net stablecoin position',{exact:true}).locator('strong')).toHaveText('$660.00');await expect(section.getByLabel('Stablecoin leverage',{exact:true}).locator('strong')).toHaveText('$700.00');await expect(section.locator('.net-position-total small').filter({hasText:/^Stablecoin leverage =/})).toHaveCount(0);await expect(section.locator('p').nth(1)).toContainText('Stablecoin leverage =');const table=section.getByRole('table',{name:'All assets and classifications',exact:true});await expect(table.locator('tbody tr')).toHaveCount(3);await expect(table).toContainText('Savings stablecoin');await expect(table).toContainText('$500.00');await expect(table).toContainText('-$40.00');

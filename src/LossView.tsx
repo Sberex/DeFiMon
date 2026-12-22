@@ -1,9 +1,9 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { money } from './history-format';
 import { LOSSES, RISK_RATES, cashBacked, forcedSaleAt, isCrypto, lossSummary, totalFall, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk } from './losses';
-import { useSafetyScores } from './SafetyScore';
 import { protocolRisk } from './protocol-risks';
-import type { ChainName, Portfolio } from './types';
+import type { Portfolio } from './types';
+import { usePendleBases } from './use-pendle-bases';
 import './styles/losses.css';
 
 const whole = (n: number) => money(Math.round(n)).replace(/\.00$/, ''), lost = (n: number) => Math.round(n) ? `−${whole(n)}` : '$0';
@@ -91,8 +91,7 @@ function Chances() {
 
 /** "What could you lose?" (Manifest, section Risk): possible losses in dollars. None of them enters the statement. */
 export function LossView({ portfolio, netValue }: { portfolio: Portfolio; netValue: number | null }) {
-  const { pendleBases, ensurePendle } = useSafetyScores(false), chains = [...new Set((portfolio.wallets ?? []).filter(w => w.tokens.some(t => t.pendle || t.pendleLp)).map(w => w.chain).concat(portfolio.protocols.filter(p => p.chain && p.positions.some(x => x.assets.some(a => a.pendleReference))).map(p => p.chain!)))].join('|');
-  useEffect(() => { for (const c of chains.split('|').filter(Boolean)) void ensurePendle(c as ChainName); }, [chains, ensurePendle]);
+  const pendleBases = usePendleBases(portfolio);
   const s = useMemo(() => netValue !== null && netValue > 0 ? lossSummary(portfolio, netValue, pendleBases) : null, [portfolio, netValue, pendleBases]);
   if (!s || !s.pieces.length) return null;
   const all = s.pieces.map(r => r.piece), behind = [...s.issuers, ...s.protocols].sort((a, b) => b.own - a.own), issuer = s.scenarios.find(x => x.name.endsWith(' breaks')), over = [...s.issuers, ...s.protocols].filter(c => c.overLimit), limit = LOSSES.limits;
