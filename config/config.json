@@ -53,6 +53,20 @@
       "stuckBelowPercent": 50,
       "cacheMinutes": 5
     },
+    "losses": {
+      "minimumUsd": 1000,
+      "smallSharePercent": 5,
+      "forcedSalePercent": 5,
+      "rateJumpPoints": 20,
+      "limits": {
+        "oneIssuerPercent": 25,
+        "slowExitPercent": 15,
+        "badMonthPercent": 25,
+        "oneBridgeTransferPercent": 10,
+        "daysToReact": 30,
+        "peggedSlippagePercent": 0.001
+      }
+    },
     "unexplained": {
       "usd": 100,
       "percentOfNetValue": 0.1

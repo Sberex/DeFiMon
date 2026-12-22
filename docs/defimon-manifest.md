@@ -170,6 +170,30 @@ The quote services get the coin and an amount rounded to three figures, never th
 `manifest.exits.cacheMinutes`. Limits: each coin is priced alone, so several coins of one issuer sold together would bring less;
 issuers with their own redemption rules (sUSDai, reUSD, etrUSD, aHYPER) are tested by sale only.
 
+### What could you lose?
+
+`src/losses.ts`, shown on Risk Assessment (`src/LossView.tsx`). Everything is worked out from the wallet snapshot, so it needs no
+request of its own. Possible losses stand beside the risk labels and never enter the statement.
+
+1. **Three numbers for every position.** *An average year*: chance of failure × share lost × your own money, for broken coins
+   (`moves: stable`) and, when the money sits in a protocol, for hacks. *A bad case*: the larger of the coin breaking and a bad
+   month for crypto. *The most*: your own money in the position, because a lender cannot take more than the collateral of that loan.
+2. **A broken coin** loses 60% for a holder. A loan backed by it loses all of your own money once the fall is larger than your
+   cushion. Bought yield (YT) loses everything.
+3. **By issuer and protocol.** Your own money, loans taken off, grouped by `_issuer` in `config/token-matches.json`. Above
+   `manifest.losses.limits.oneIssuerPercent` (25%) it is marked.
+4. **Price falls.** Collateral and debt fall by the chosen share and the health factor moves with them. Below 1 the loan counts
+   as closed in full: on Morpho at the market's own discount, elsewhere at `manifest.losses.forcedSalePercent` (5%, an estimate).
+5. **Loan rates.** How far a rate can rise before the loan costs more than its coins earn, before rewards, and how many days are
+   left if it jumps by `manifest.losses.rateJumpPoints` (20 points). An unknown rate is shown as not known, never as zero.
+
+Chances live in `config/risk-rates.json` with their date and sample. A chance that rests on fewer than ten events is shown as a
+range. They are averages for a type of coin, not a forecast for one coin. A coin whose backing is not known counts as not backed
+by cash. `_crashFallPercent` marks stable coins that fell in crypto's worst month (November to December 2026).
+
+Limits: the lender's price is assumed to fall with the coin, though many lenders use the issuer's own value; currencies other than
+the dollar are treated as steady; the chance that a wrapped BTC or staked ETH coin breaks has not been measured.
+
 ## Protocol descriptions
 
 One file per protocol: `config/protocols/<protocol>.json`. `npm run check:config` (part of the build and of every pull
