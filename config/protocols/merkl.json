@@ -1,0 +1,14 @@
+{
+  "protocol": "merkl",
+  "name": "Merkl",
+  "version": 1,
+  "instruments": [
+    {
+      "id": "unclaimed",
+      "name": "Rewards not claimed yet",
+      "block": "reward",
+      "position": "merkl",
+      "evidence": "https://docs.merkl.xyz/"
+    }
+  ]
+}

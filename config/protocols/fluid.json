@@ -1,0 +1,42 @@
+{
+  "protocol": "fluid",
+  "name": "Fluid",
+  "version": 1,
+  "overview": ["fluid"],
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "fluid-nft",
+      "side": "supplied",
+      "evidence": "https://docs.fluid.instadapp.io/"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "fluid-nft",
+      "side": "borrowed",
+      "evidence": "https://docs.fluid.instadapp.io/"
+    },
+    {
+      "id": "smart-collateral",
+      "name": "Pool share pledged for a loan",
+      "block": "pool-share",
+      "position": "fluid-nft",
+      "kind": "smart-vault",
+      "side": "supplied",
+      "evidence": "https://docs.fluid.instadapp.io/"
+    },
+    {
+      "id": "smart-debt",
+      "name": "Loan taken as a pool share",
+      "block": "debt",
+      "position": "fluid-nft",
+      "kind": "smart-vault",
+      "side": "borrowed",
+      "evidence": "https://docs.fluid.instadapp.io/"
+    }
+  ]
+}

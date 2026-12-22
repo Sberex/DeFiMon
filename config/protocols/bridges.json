@@ -1,0 +1,14 @@
+{
+  "protocol": "bridges",
+  "name": "Bridges",
+  "version": 1,
+  "instruments": [
+    {
+      "id": "in-transit",
+      "name": "On the way between networks",
+      "block": "in-transit",
+      "position": "pending",
+      "evidence": "https://docs.layerzero.network/v2"
+    }
+  ]
+}

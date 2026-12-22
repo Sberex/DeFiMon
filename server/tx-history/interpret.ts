@@ -2,9 +2,10 @@ import { decodeEventLog, toEventSelector, keccak256, toHex, type Hex } from 'vie
 import type { NetworkId } from '../../src/types.js';
 import { eventsByTopic, historyAbi } from './abi.js';
 import type { ChainReads } from './chain-reads.js';
-import { FLUID_VAULT_FACTORY, contractLabel, isLidoLendCore } from './labels.js';
+import { FLUID_VAULT_FACTORY, contractLabel, protocolOf } from './labels.js';
 import { v3Deployments } from '../uniswap/deployments.js';
 import { heldInstrument } from './held.js';
+import { stakingMoves } from './monad-staking.js';
 import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
 /** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
  * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed. */
@@ -67,6 +68,10 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     else if (d.name === 'LogOperate' && 'exchangePricesAndConfig' in d.args) {
       let token = lc(d.args.token); if (token === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee') token = ctx.wrappedNative;
       rates.push({ location: `fluidliq:${token}`, token, side: 'borrow', apr: Number(BigInt(d.args.exchangePricesAndConfig as bigint) & 0xffffn) / 1e4 });
+    } else if (d.name === 'SetRate') {
+      // Curve: the loan market's AMM publishes the rate (per second, scaled by 1e18) before the controller changes the loan.
+      const controller = logs.find(l => l.d?.name === 'UserState')?.d?.address;
+      if (controller) rates.push({ location: `curve-loan:${controller}`, token: '*', side: 'borrow', apr: Number(d.args.rate as bigint) / 1e18 * 31_536_000 });
     } else if (d.name === 'VaultStatus') {
       // Euler v2: interestRate is per second, scaled by 1e27. Lenders get it × utilization × (1 − interest fee).
       const vault = await reads.eulerVault(d.address); if (!vault) continue;
@@ -113,7 +118,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         if (from === W && logs.some(l => l.d?.name === 'LiquidationCall' && lc(l.d.args.user) === W &&
           l.d.args.collateralAsset && lc(l.d.args.collateralAsset) === underlying)) continue;
         const pool = await reads.aavePool(token), info = await reads.token(token);
-        if (pool) { add(loc(`aave3:${pool}`, contractLabel(net, pool, 'Aave v3 pool'), 'Aave v3'), underlying, sign * (/debt/i.test(info.symbol) ? -1 : 1) * Number(BigInt(d.args.value as bigint)) / 10 ** info.decimals); kinds.add('position'); }
+        if (pool) { add(loc(`aave3:${pool}`, contractLabel(net, pool, 'Aave v3 pool'), protocolOf(net, `aave3:${pool}`, 'Aave v3')), underlying, sign * (/debt/i.test(info.symbol) ? -1 : 1) * Number(BigInt(d.args.value as bigint)) / 10 ** info.decimals); kinds.add('position'); }
         continue;
       }
       if (other === ZERO && await reads.cometBase(token)) continue; // Compound v3 base supply receipt
@@ -131,6 +136,21 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       const mentions = Object.values(args).some(v => typeof v === 'string' && isOwnSubAccount(W, v.toLowerCase()));
       const fluidNft = name === 'LogOperate' && 'nftId_' in args && (lc(args.user_) === W || fluidNfts.some(m => m.id === String(args.nftId_) && (m.from === W || m.to === W))) ? String(args.nftId_) : null;
       if (!mentions && !fluidNft) continue;
+      // Curve loan (crvUSD, LlamaLend): collateral sits in the market's bands, the loan is owed to the controller.
+      if (('collateral_increase' in args || 'collateral_decrease' in args || 'collateral_received' in args) && lc(args.user) === W) {
+        const market = item.tx.from === W || name === 'Liquidate' ? await reads.curveLoan(a) : null; if (!market) continue;
+        const id = loc(`curve-loan:${a}`, `Curve ${(await reads.token(market.collateral)).symbol}/${(await reads.token(market.borrowed)).symbol}`, 'Curve LlamaLend and crvUSD');
+        if (name === 'Liquidate') {
+          // Coins already traded into the borrowed coin repay part of the loan first.
+          add(id, market.collateral, -await units(market.collateral, args.collateral_received));
+          add(id, market.borrowed, await units(market.borrowed, args.debt) - await units(market.borrowed, args.stablecoin_received)); notes.push('Liquidation');
+        } else {
+          const opens = name === 'Borrow', sign = opens ? 1 : -1;
+          add(id, market.collateral, sign * await units(market.collateral, opens ? args.collateral_increase : args.collateral_decrease));
+          if (name !== 'RemoveCollateral') add(id, market.borrowed, -sign * await units(market.borrowed, opens ? args.loan_increase : args.loan_decrease));
+        }
+        kinds.add('position'); continue;
+      }
       // Euler v2 EVault: one position per EVC account (the wallet or one of its sub-accounts), holding the vault's asset.
       if (['Deposit', 'Withdraw', 'Borrow', 'Repay'].includes(name) && ('owner' in args || ('account' in args && Object.keys(args).length === 2))) {
         const vault = await reads.eulerVault(a);
@@ -145,7 +165,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       }
       // Aave v3 Pool
       if ('reserve' in args && ['Supply', 'Withdraw', 'Borrow', 'Repay'].includes(name)) {
-        const id = loc(`aave3:${a}`, contractLabel(net, a, 'Aave v3 pool'), 'Aave v3'), r = lc(args.reserve), v = await units(r, args.amount);
+        const id = loc(`aave3:${a}`, contractLabel(net, a, 'Aave v3 pool'), protocolOf(net, `aave3:${a}`, 'Aave v3')), r = lc(args.reserve), v = await units(r, args.amount);
         if (name === 'Supply' && lc(args.onBehalfOf) === W) add(id, r, v);
         else if (name === 'Withdraw' && lc(args.user) === W) add(id, r, -v);
         else if (name === 'Borrow' && lc(args.onBehalfOf) === W) add(id, r, -v);
@@ -163,7 +183,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
           add(id, collateral.underlying, -Number(args.collateralAmountRemoved) / 10 ** collateral.decimals);
           continue;
         }
-        const id = loc(`aave3:${a}`, contractLabel(net, a, 'Aave v3 pool'), 'Aave v3'), c = lc(args.collateralAsset), db = lc(args.debtAsset);
+        const id = loc(`aave3:${a}`, contractLabel(net, a, 'Aave v3 pool'), protocolOf(net, `aave3:${a}`, 'Aave v3')), c = lc(args.collateralAsset), db = lc(args.debtAsset);
         add(id, db, await units(db, args.debtToCover)); add(id, c, -await units(c, args.liquidatedCollateralAmount)); notes.push('Liquidation'); kinds.add('position'); continue;
       }
       // Aave v4 Spoke
@@ -199,9 +219,9 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       if ('id' in args && typeof args.id === 'string' && args.id.length === 66 && ['Supply', 'Withdraw', 'Borrow', 'Repay', 'SupplyCollateral', 'WithdrawCollateral', 'Liquidate'].includes(name)) {
         const mid = lc(args.id), market = await reads.morphoMarket(a, mid);
         if (!market) { notes.push(`Morpho market ${mid} could not be read`); continue; }
-        const lido = isLidoLendCore(net, a), [L, C] = [market.loan, market.collateral];
+        const owner = protocolOf(net, `morpho:${a}`, 'Morpho'), [L, C] = [market.loan, market.collateral];
         const [ls, cs] = await Promise.all([reads.token(L), reads.token(C)]);
-        const id = loc(`morpho:${a}:${mid}`, `${lido ? 'Lido Lend' : 'Morpho'} ${cs.symbol}/${ls.symbol}`, lido ? 'Lido Lend' : 'Morpho');
+        const id = loc(`morpho:${a}:${mid}`, `${owner} ${cs.symbol}/${ls.symbol}`, owner);
         const onBehalf = lc(args.onBehalf ?? args.borrower);
         if (onBehalf !== W) continue;
         if (name === 'Supply') add(id, L, await units(L, args.assets)); else if (name === 'Withdraw') add(id, L, -await units(L, args.assets));
@@ -292,6 +312,11 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       kinds.add('position');
     }
   }
+  if (!failed && net === 'monad') {
+    const staking = stakingMoves(item.receipt.logs, W, item.tx.from === W ? Number(BigInt(item.tx.value)) / 1e18 : 0);
+    for (const m of staking) { if (m.stake) add(loc(`monad-stake:${m.validator}`, `Staked MON, validator ${m.validator}`, 'Monad staking'), ctx.wrappedNative, m.stake); add('wallet', 'native', m.coin); }
+    if (staking.length) kinds.add(staking.some(m => m.reward) ? 'reward' : 'position');
+  }
   // Reward claims: a claim event that names the wallet, in a transaction where the wallet pays nothing out.
   const padded = `0x${W.slice(2).padStart(64, '0')}`;
   if (!failed && logs.some(({ raw }) => REWARD_TOPICS.has((raw.topics[0] ?? '0x') as Hex) && raw.topics.slice(1).includes(padded))
@@ -323,6 +348,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   let category: TxCategory;
   if (failed) category = 'Failed';
   else if (kinds.has('bridge')) category = 'Bridge';
+  else if (kinds.has('reward') && ![...deltas].some(([k, v]) => v < -1e-12 && !(k === holdingKey(net, 'wallet', 'native') && v + gasNative > -1e-12))) category = 'Reward'; // also when it is paid as a deposit receipt (aUSDe from Merkl)
   else if (kinds.has('position')) category = 'Position';
   else if (kinds.has('reward')) category = 'Reward';
   else if ((ins.length || nativeIn) && (outs.length || nativeOut)) category = 'Swap';

@@ -1,0 +1,30 @@
+{
+  "protocol": "wallet",
+  "name": "Wallet",
+  "version": 1,
+  "instruments": [
+    {
+      "id": "coin",
+      "name": "Coin in the wallet",
+      "block": "cash",
+      "position": "wallet",
+      "evidence": "https://eips.ethereum.org/EIPS/eip-20"
+    },
+    {
+      "id": "savings-coin",
+      "name": "Savings coin",
+      "block": "deposit",
+      "position": "wallet",
+      "category": ["Savings stablecoin", "Savings ETH", "Savings BTC"],
+      "evidence": "https://eips.ethereum.org/EIPS/eip-4626"
+    },
+    {
+      "id": "share",
+      "name": "Vault share",
+      "block": "deposit",
+      "position": "wallet",
+      "share": true,
+      "evidence": "https://eips.ethereum.org/EIPS/eip-4626"
+    }
+  ]
+}

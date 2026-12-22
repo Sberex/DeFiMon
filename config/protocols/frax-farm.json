@@ -5,11 +5,13 @@
   "instruments": [
     {
       "id": "stake",
+      "name": "Farm stake",
       "block": "deposit",
       "labels": ["locked"],
-      "heldIn": { "ethereum": ["0x73e1e624c6d3e027b8674e6c72f104f1429fc17e"] },
-      "holds": { "ethereum": ["0xdbe88dbac39263c47629ebba02b3ef4cf0752a72"] },
-      "balance": "lockedLiquidityOf(address)",
+      "position": "held",
+      "heldIn": {"ethereum": ["0x73e1e624c6d3e027b8674e6c72f104f1429fc17e"]},
+      "holds": {"ethereum": ["0xdbe88dbac39263c47629ebba02b3ef4cf0752a72"]},
+      "balance": {"read": "lockedLiquidityOf(address)", "args": ["wallet"], "take": [0], "values": 1},
       "evidence": "https://etherscan.io/address/0x73e1e624c6d3e027b8674e6c72f104f1429fc17e#readContract"
     }
   ]

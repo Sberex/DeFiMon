@@ -1,0 +1,24 @@
+{
+  "protocol": "curve-lending",
+  "name": "Curve LlamaLend and crvUSD",
+  "version": 1,
+  "overview": ["curve-llamalend"],
+  "instruments": [
+    {
+      "id": "collateral-band",
+      "name": "Collateral traded in a band",
+      "block": "pool-share",
+      "position": "curve-loan",
+      "side": "supplied",
+      "evidence": "https://docs.curve.finance/lending/overview/"
+    },
+    {
+      "id": "loan",
+      "name": "Loan",
+      "block": "debt",
+      "position": "curve-loan",
+      "side": "borrowed",
+      "evidence": "https://docs.curve.finance/lending/overview/"
+    }
+  ]
+}

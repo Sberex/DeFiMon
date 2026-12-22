@@ -1,0 +1,15 @@
+{
+  "protocol": "redemptions",
+  "name": "Exit queues",
+  "version": 1,
+  "instruments": [
+    {
+      "id": "pending",
+      "name": "Waiting to be paid out",
+      "block": "in-transit",
+      "labels": ["locked"],
+      "position": "redeem",
+      "evidence": "https://eips.ethereum.org/EIPS/eip-7540"
+    }
+  ]
+}

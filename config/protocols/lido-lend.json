@@ -1,0 +1,26 @@
+{
+  "protocol": "lido-lend",
+  "name": "Lido Lend",
+  "version": 1,
+  "overview": ["lido-lend"],
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "morpho",
+      "core": {"ethereum": ["0x026a770badc7126c7252ef8d407e5b9c56147491"]},
+      "side": "supplied",
+      "evidence": "https://github.com/lidofinance"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "morpho",
+      "core": {"ethereum": ["0x026a770badc7126c7252ef8d407e5b9c56147491"]},
+      "side": "borrowed",
+      "evidence": "https://github.com/lidofinance"
+    }
+  ]
+}

@@ -134,7 +134,15 @@ describe('protocol descriptions', () => {
     for (const d of protocolDescriptions) expect(descriptionProblems(d)).toEqual([]);
     const good = structuredClone(protocolDescriptions[0]!);
     expect(descriptionProblems({ ...good, instruments: [{ ...good.instruments[0]!, block: 'savings' }] })[0]).toMatch(/unknown block/);
-    expect(descriptionProblems({ ...good, instruments: [{ id: 'x', block: 'deposit', evidence: 'https://x' }] })[0]).toMatch(/tokens or heldIn/);
+    const base = { id: 'x', name: 'X', block: 'deposit', position: 'wallet', evidence: 'https://x' }, problems = (extra: object) => descriptionProblems({ ...good, instruments: [{ ...base, ...extra }] }).join(' | ');
+    expect(problems({})).toBe('');
+    expect(problems({ name: '' })).toMatch(/name is missing/);
+    expect(problems({ position: 'held' })).toMatch(/heldIn goes with position held/);
+    expect(problems({ position: 'held', heldIn: { ethereum: [`0x${'a'.repeat(40)}`] } })).toMatch(/heldIn needs holds.*heldIn needs a balance read/);
+    expect(problems({ position: 'held', heldIn: { ethereum: [`0x${'a'.repeat(40)}`] }, holds: { ethereum: [`0x${'b'.repeat(40)}`] }, balance: { read: 'balanceOf(address)', args: ['token'], take: [0], values: 1 } })).toMatch(/must name the wallet/);
+    expect(problems({ tokens: { ethereum: ['0xABC'] } })).toMatch(/lower-case addresses/);
+    expect(problems({ evidence: 'checked by hand' })).toMatch(/must be a link/);
+    expect(problems({ yields: 5 })).toMatch(/unknown field yields/);
   });
   it('value staked AAVE and Fraxlend shares through their underlying token', () => {
     expect(describedShare('ethereum', '0x4da27a545c0c5b758a6ba100e3a049001de870f5')).toMatchObject({ read: 'previewRedeem(uint256)', underlying: '0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9' });

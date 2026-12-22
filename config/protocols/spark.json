@@ -1,0 +1,26 @@
+{
+  "protocol": "spark",
+  "name": "Spark",
+  "version": 1,
+  "overview": ["spark"],
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "aave3",
+      "core": {"ethereum": ["0xc13e21b648a5ee794902342038ff3adab66be987"]},
+      "side": "supplied",
+      "evidence": "https://docs.spark.fi/dev/deployments"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "aave3",
+      "core": {"ethereum": ["0xc13e21b648a5ee794902342038ff3adab66be987"]},
+      "side": "borrowed",
+      "evidence": "https://docs.spark.fi/dev/deployments"
+    }
+  ]
+}

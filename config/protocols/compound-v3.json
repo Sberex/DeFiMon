@@ -1,0 +1,24 @@
+{
+  "protocol": "compound-v3",
+  "name": "Compound v3",
+  "version": 1,
+  "overview": ["compound"],
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "comet",
+      "side": "supplied",
+      "evidence": "https://docs.compound.finance/"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "comet",
+      "side": "borrowed",
+      "evidence": "https://docs.compound.finance/"
+    }
+  ]
+}

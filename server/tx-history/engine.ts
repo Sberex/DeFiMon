@@ -328,8 +328,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   for (const { network, events, marks, reader } of perNetwork) {
     const reads = rpcFor(network).reads;
     const holdings = new Map([...anchor.holdings].filter(([k]) => splitKey(k).network === network));
-    // Tokens still inside a farm or lock today: Wallet Overview does not list them, so they are read on chain.
-    const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => k.location.startsWith('held:'));
+    // Tokens still inside a farm, a lock or a crvUSD loan today: Wallet Overview does not list them, so they are read on chain.
+    const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => /^(held|monad-stake|curve-loan):/.test(k.location));
     const today = marks.at(-1);
     if (heldKeys.length && today) for (const [location, amounts] of await reader.at(today.block, heldKeys)) for (const [token, { amount }] of amounts) if (amount) holdings.set(holdingKey(network, location, token), amount);
     // Compound v3 rates are not in its logs: read them on chain once a week.

@@ -1,0 +1,15 @@
+{
+  "protocol": "lido",
+  "name": "Lido",
+  "version": 1,
+  "instruments": [
+    {
+      "id": "staked-eth",
+      "name": "Staked ETH",
+      "block": "deposit",
+      "position": "wallet",
+      "tokens": {"ethereum": ["0xae7ab96520de3a18e5e111b5eaab095312d7fe84", "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0"]},
+      "evidence": "https://docs.lido.fi/deployed-contracts/"
+    }
+  ]
+}

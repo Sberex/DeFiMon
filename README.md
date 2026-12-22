@@ -702,6 +702,8 @@ Aave v3 on Ethereum also checks **Aave Horizon** through its own addresses provi
 
 **History P&L.** The [profit and loss guide](docs/wallet-history-months.md#profit-and-loss) explains how to reconcile changes in wallet value, separate capital flows from earnings, and interpret partial sales, liquidations and cross-month bridges. The detailed breakdown requires a report rebuilt with the updated accounting engine.
 
+The accounting rules, the nine building blocks and how to describe a new protocol: [The DeFiMon Manifest](docs/defimon-manifest.md). Every protocol has a description file in `config/protocols/`.
+
 How the rebuild works, step by step: [docs/wallet-history-rebuild-algorithm.md](docs/wallet-history-rebuild-algorithm.md). Procedure for AI agents running or extending it: [docs/skills/wallet-history-rebuild/SKILL.md](docs/skills/wallet-history-rebuild/SKILL.md).
 
 **History** (Portfolio group, right below Wallet Overview; `?section=history`) shows a wallet rebuilt month by month from its own transactions. Wallet snapshots are retired (owner decision, 17 Dec 2026): nothing is saved on a schedule or on Check / Refresh any more. Snapshot files already in the Drive folder "DeFiMon wallet history" are left untouched, and the old summary endpoint `GET /api/wallet-history/:address/summary` still answers, but the page no longer uses them.

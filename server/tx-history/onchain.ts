@@ -6,6 +6,7 @@ import { MULTICALL3, decodeAggregate3, encodeAggregate3, type LeanCall, type Lea
 import type { ChainReads } from './chain-reads.js';
 import { smartVaultAt } from './fluid-smart.js';
 import { heldInstrument } from './held.js';
+import { stakeAmount, stakeCalls } from './monad-staking.js';
 import type { Rpc } from './rpc.js';
 /**
  * What a position or wallet token really held at a past block (DeFiMon Manifest rules 4, 18, 19 and 20). The rebuild
@@ -22,7 +23,7 @@ export interface MeasureRequest { location: string; token: string }
 const abi = parseAbi([
   'function balanceOf(address) view returns (uint256)', 'function borrowBalanceOf(address) view returns (uint256)',
   'function collateralBalanceOf(address, address) view returns (uint128)', 'function debtOf(address) view returns (uint256)',
-  'function convertToAssets(uint256) view returns (uint256)',
+  'function convertToAssets(uint256) view returns (uint256)', 'function user_state(address) view returns (uint256[4])',
   // Aave v3 Pool: the legacy reserve struct, still returned by v3.4 and later (aave-dao/aave-v3-origin IPool).
   'function getReserveData(address asset) view returns ((uint256 configuration, uint128 liquidityIndex, uint128 currentLiquidityRate, uint128 variableBorrowIndex, uint128 currentVariableBorrowRate, uint128 currentStableBorrowRate, uint40 lastUpdateTimestamp, uint16 id, address aTokenAddress, address stableDebtTokenAddress, address variableDebtTokenAddress, address interestRateStrategyAddress, uint128 accruedToTreasury, uint128 unbacked, uint128 isolationModeTotalDebt))',
 ]);
@@ -91,9 +92,19 @@ export function createOnchainReader(ctx: OnchainContext) {
         return parts.some(p => p.shares === null || p.debt === null) ? null : parts as { vault: string; shares: bigint; debt: bigint }[];
       });
     }
+    if (location.startsWith('curve-loan:')) {
+      const controller = location.slice('curve-loan:'.length), market = await reads.curveLoan(controller); if (!market) return null;
+      // [collateral, collateral already traded into the borrowed coin, debt with interest, bands]
+      return simple(token === market.borrowed, [call(controller, 'user_state', [wallet])], r => {
+        const x = r[0]; if (!x?.success) return null; if (x.data === '0x') return 0n;
+        const [collateral, converted, debt] = decodeFunctionResult({ abi, functionName: 'user_state', data: x.data });
+        return token === market.borrowed ? converted - debt : token === market.collateral ? collateral : 0n;
+      });
+    }
+    if (location.startsWith('monad-stake:')) return simple(true, stakeCalls(location.slice('monad-stake:'.length), wallet), stakeAmount);
     if (location.startsWith('held:')) {
-      const instrument = heldInstrument(network, location.slice(5)); if (!instrument?.balance) return null;
-      return simple(false, [call(location.slice(5), instrument.balance.name, [wallet], instrument.balance.abi as never)], r => amountOf(r[0]));
+      const balance = heldInstrument(network, location.slice(5))?.balance; if (!balance) return null;
+      return simple(false, [call(location.slice(5), balance.name, balance.args(wallet, token), balance.abi as never)], r => !r[0]?.success ? null : r[0].data === '0x' ? 0n : balance.amount(r[0].data));
     }
     return null;
   }

@@ -1,4 +1,5 @@
 import type { NetworkId } from '../../src/types.js';
+import { describeHolding } from '../protocol-descriptions.js';
 /** Display names for known lending contracts (addresses from the protocols' address books, as in server/networks.ts). */
 const known: Partial<Record<NetworkId, Record<string, string>>> = {
   ethereum: {
@@ -15,5 +16,6 @@ const known: Partial<Record<NetworkId, Record<string, string>>> = {
 };
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const contractLabel = (network: NetworkId, address: string, fallback: string) => known[network]?.[address.toLowerCase()] ?? `${fallback} ${short(address)}`;
-export const isLidoLendCore = (network: NetworkId, address: string) => known[network]?.[address.toLowerCase()] === 'Lido Lend';
+/** The protocol a position belongs to: Spark uses Aave's code, Lido Lend and Lista use Morpho's, each at its own address. */
+export const protocolOf = (network: NetworkId, location: string, fallback: string) => describeHolding({ network, location, token: '', amount: 1 })?.name ?? fallback;
 export const FLUID_VAULT_FACTORY = '0x324c5dc1fc42c7a4d43d92df1eba58a54d13bf2d';

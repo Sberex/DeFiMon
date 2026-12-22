@@ -1,0 +1,25 @@
+{
+  "protocol": "3jane",
+  "name": "3Jane",
+  "version": 1,
+  "overview": ["3jane"],
+  "instruments": [
+    {
+      "id": "usd3",
+      "name": "Savings coin",
+      "block": "deposit",
+      "position": "wallet",
+      "tokens": {"ethereum": ["0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc"]},
+      "evidence": "https://etherscan.io/address/0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc#readContract"
+    },
+    {
+      "id": "susd3",
+      "name": "Staked savings coin",
+      "block": "deposit",
+      "labels": ["locked"],
+      "position": "wallet",
+      "tokens": {"ethereum": ["0xf689555121e529ff0463e191f9bd9d1e496164a7"]},
+      "evidence": "https://etherscan.io/address/0xf689555121e529ff0463e191f9bd9d1e496164a7#readContract"
+    }
+  ]
+}

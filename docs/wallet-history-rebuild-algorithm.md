@@ -152,7 +152,7 @@ Events are decoded with the ABI in `abi.ts`. The rules, in the order they run:
 |---|---|---|
 | Aave v3 | `ReserveDataUpdated(reserve, liquidityRate, …, variableBorrowRate, …)` | supply = liquidityRate / 1e27, borrow = variableBorrowRate / 1e27, for `aave3:<pool>` and that reserve |
 | Aave v4 | hub `UpdateAsset(assetId, …, drawnRate)` | borrow = drawnRate / 1e27, for `aave4hub:<hub>:<assetId>`; Spoke holdings are linked to it (`rateLinks`) |
-| Morpho Blue, Lido Lend | `AccrueInterest(id, prevBorrowRate, …)` | borrow = prevBorrowRate × 31,536,000 / 1e18 |
+| Morpho Blue, Lido Lend, Lista | `AccrueInterest(id, prevBorrowRate, …)` | borrow = prevBorrowRate × 31,536,000 / 1e18 |
 | Fluid Liquidity | `LogOperate(user, token, …, exchangePricesAndConfig)` | borrow = (exchangePricesAndConfig & 0xFFFF) / 1e4, for `fluidliq:<token>` |
 | Euler v2 EVault | `VaultStatus(…, totalBorrows, …, cash, …, interestRate, …)` | borrow = interestRate / 1e27 × 31,536,000; supply = borrow × utilization (totalBorrows / (totalBorrows + cash)) × (1 − interestFee), for `euler:<vault>`; account holdings are linked to it (`rateLinks`) |
 | Compound v3 | none in logs | read on chain once a week (`cometRates`), only the base token earns |
@@ -178,12 +178,17 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 | Aave v3 Pool | Supply (onBehalfOf), Withdraw (user), Borrow (onBehalfOf), Repay (user; `useATokens` repays from supply), LiquidationCall | `aave3:<pool>` | supply +, withdraw −, borrow − (debt), repay +; liquidation: debt +debtToCover, collateral −seized, note "Liquidation" |
 | Aave v4 Spoke | Supply / Withdraw / Borrow / Repay with `reserveId` (suppliedAmount, withdrawnAmount, drawnAmount, totalAmountRepaid) | `aave4:<spoke>` | reserve read on chain gives the underlying token, decimals and hub |
 | Compound v3 | Supply / Withdraw (base), SupplyCollateral / WithdrawCollateral, AbsorbDebt / AbsorbCollateral | `comet:<market>` | as above; absorb = liquidation |
-| Morpho Blue, Lido Lend | Supply, Withdraw, Borrow, Repay, SupplyCollateral, WithdrawCollateral, Liquidate (onBehalf or borrower = wallet) | `morpho:<core>:<marketId>` | market params read on chain give loan and collateral tokens |
+| Morpho Blue, Lido Lend, Lista | Supply, Withdraw, Borrow, Repay, SupplyCollateral, WithdrawCollateral, Liquidate (onBehalf or borrower = wallet) | `morpho:<core>:<marketId>` | market params read on chain give loan and collateral tokens |
 | Fluid T1 vault | vault `LogOperate(user_, nftId_, …)` plus Liquidity `LogOperate` with user = vault | `fluid-nft-<id>` (lending) | token amounts from the Liquidity layer events (supplyAmount, borrowAmount) |
 | Fluid smart (DEX) vault | vault `LogOperate` without a Liquidity event | `fluid-nft-<id>` (smart-vault) | the vault's amounts are DEX shares, not tokens, so the wallet's token flows in the transaction move into the position; corrected at month starts (section 10) |
 | Euler v2 EVault | ERC-4626 `Deposit` / `Withdraw` (owner), `Borrow` / `Repay` (account), where the account is the wallet or one of its EVC sub-accounts | `euler:<account>` | the vault's `asset()` is the token; deposit/repay +, withdraw/borrow −. A sub-account is the wallet address with only the last byte changed (wallet XOR 0–255): it belongs to the wallet, so money moved there is a position, never a transfer out |
+| Monad staking (`monad-staking.ts`) | `Delegate`, `Withdraw`, `ClaimRewards` of the built-in contract `0x…1000` (no token event) | `monad-stake:<validator>` | MON sent along becomes the stake; a paid-out withdrawal comes back to the wallet; a claimed reward is income once, also when it is staked again in the same transaction. Read on chain (active, starting, asked back) at month starts and today |
+| Curve loans: crvUSD and LlamaLend v1 | the controller's `Borrow`, `Repay`, `RemoveCollateral`, `Liquidate`, only in a transaction the wallet sent (or a liquidation) | `curve-loan:<controller>` | collateral pledged +, loan −. The rate is the AMM's `SetRate` in the same transaction. Read on chain (`user_state`) at month starts and today. When the market traded collateral in its price band, the difference on that loan is a pool result, not interest |
 | Farms and locks with a description (`config/protocols/`, `heldIn`) | the token `Transfer` to or from the farm | `held:<contract>` | the tokens stay the wallet's: a stake is a position, not a transfer out; read on chain at month starts and today, because Wallet Overview does not list them |
 | ERC-7540 redemption (sUSDai unstake queue) | `RedeemRequest(owner = wallet, shares)`, later `Withdraw` | `redeem:<token>` | the shares wait in the queue and keep their value as the savings token |
+
+Spark runs Aave's code, Lido Lend and Lista run Morpho's. The events are the same; the contract's address says whose the
+position is (`core` in `config/protocols/`, read by `protocolOf` in `labels.ts`).
 
 A Fluid NFT minted to the wallet marks a new position (`opened`). Apps often open or change a loan through a helper contract
 that mints or takes the NFT and hands it over in the same transaction. The position is then the wallet's too: every

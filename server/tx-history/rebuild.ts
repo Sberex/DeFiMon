@@ -190,7 +190,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     // Loans, deposits and wallet tokens: the chain's balance replaces the replayed one. On a loan or a deposit the
     // difference is interest the posted rates missed (interest = closing − opening − what was moved). A coin that can
     // only move in a transaction, or an amount no interest rate can explain, is left as Not classified.
-    for (const [location, real] of input.measuredAt?.get(b) ?? []) for (const [token, { amount, accrues }] of real) {
+    for (const [location, real] of input.measuredAt?.get(b) ?? []) if (!tradedInBands(location, real, b)) for (const [token, { amount, accrues }] of real) {
       const key = holdingKey(net, location, token), replayed = H.get(key) ?? 0;
       if (amount === null) { if (Math.abs(replayed) > 1e-9) measured.failed++; continue; }
       if (Math.abs(replayed) > 1e-9 || Math.abs(amount) > 1e-9) measured.read++;
@@ -206,6 +206,19 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     accrued.clear();
     snap(b);
   };
+  /**
+   * A Curve loan's collateral is traded in price bands while it is pledged, without a transaction of the wallet. When the
+   * chain shows less or more of it than the replay, the whole difference on that loan is a pool result, not interest.
+   */
+  function tradedInBands(location: string, real: Map<string, MeasuredAmount>, b: number) {
+    if (!location.startsWith('curve-loan:')) return false;
+    const parts = [...real].map(([token, m]) => ({ key: holdingKey(net, location, token), amount: m.amount, accrues: m.accrues, price: price(token, b) })).map(p => ({ ...p, replayed: H.get(p.key) ?? 0 }));
+    if (parts.some(p => p.amount === null || p.price === null) || !parts.some(p => !p.accrues && p.amount! > 0 && Math.abs(p.replayed - p.amount!) > 1e-6 * p.amount!)) return false;
+    const change = parts.reduce((s, p) => s + (p.replayed - p.amount!) * p.price!, 0), closed = !Object.keys(snapshots.at(-1)!.holdings).some(k => splitKey(k).location === location);
+    for (const p of parts) { if (p.amount) H.set(p.key, p.amount); else H.delete(p.key); measured.read++; }
+    month(b).smartVault += change; month(b).poolAdjustments.push({ location, change, closed });
+    return true;
+  }
   /** Whether a balance difference can be interest: right direction (or a rounding-sized amount) and a believable rate. */
   function isInterest(usd: number, run: { interest: number; usdSeconds: number }) {
     const total = run.interest + usd, size = Math.abs(run.usdSeconds), small = Math.max(1, 0.0005 * size / (30 * DAY));

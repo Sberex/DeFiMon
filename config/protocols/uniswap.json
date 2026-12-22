@@ -1,0 +1,30 @@
+{
+  "protocol": "uniswap",
+  "name": "Uniswap",
+  "version": 1,
+  "overview": ["uniswap"],
+  "instruments": [
+    {
+      "id": "v4",
+      "name": "Uniswap v4 pool share",
+      "block": "pool-share",
+      "position": "univ4",
+      "evidence": "https://docs.uniswap.org/contracts/v4/overview"
+    },
+    {
+      "id": "v3",
+      "name": "Uniswap v3 pool share",
+      "block": "pool-share",
+      "position": "univ3",
+      "evidence": "https://docs.uniswap.org/contracts/v3/overview"
+    },
+    {
+      "id": "v2",
+      "name": "Uniswap v2 pool share",
+      "block": "pool-share",
+      "position": "wallet",
+      "symbol": "^UNI-V2$",
+      "evidence": "https://docs.uniswap.org/contracts/v2/overview"
+    }
+  ]
+}

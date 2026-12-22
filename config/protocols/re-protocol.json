@@ -1,0 +1,16 @@
+{
+  "protocol": "re-protocol",
+  "name": "Re Protocol",
+  "version": 1,
+  "overview": ["re-protocol"],
+  "instruments": [
+    {
+      "id": "reusd",
+      "name": "Savings coin",
+      "block": "deposit",
+      "position": "wallet",
+      "tokens": {"ethereum": ["0x5086bf358635b81d8c47c66d1c8b9e567db70c72"]},
+      "evidence": "https://etherscan.io/address/0x5086bf358635b81d8c47c66d1c8b9e567db70c72#readContract"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "protocol": "pendle",
+  "name": "Pendle",
+  "version": 1,
+  "overview": ["pendle"],
+  "instruments": [
+    {
+      "id": "pt",
+      "name": "Fixed-yield token (PT)",
+      "block": "fixed-claim",
+      "position": "wallet",
+      "symbol": "^PT-",
+      "evidence": "https://docs.pendle.finance/ProtocolMechanics/YieldTokenization/PT"
+    },
+    {
+      "id": "yt",
+      "name": "Bought yield (YT)",
+      "block": "bought-yield",
+      "position": "wallet",
+      "symbol": "^YT-",
+      "evidence": "https://docs.pendle.finance/ProtocolMechanics/YieldTokenization/PT"
+    },
+    {
+      "id": "lp",
+      "name": "Pendle pool share",
+      "block": "pool-share",
+      "position": "wallet",
+      "symbol": "^(PLP|LPT|PENDLE-LPT)",
+      "evidence": "https://docs.pendle.finance/ProtocolMechanics/YieldTokenization/PT"
+    }
+  ]
+}
