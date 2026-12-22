@@ -3,6 +3,16 @@
   "name": "Aave v3",
   "version": 1,
   "overview": ["aave-v3", "aave"],
+  "risk": {
+    "behind": "Aave’s token holders set the rules. Your money is lent to borrowers who pledge more than they borrow.",
+    "loanPrice": "Chainlink’s market price, capped for dollar coins and staked coins. On Ethereum, USDe counts as much as USDT, so a fall of USDe alone doesn’t close a loan.",
+    "wayOut": "At any time, as long as the pool has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://aave.com/docs/aave-v3/smart-contracts/oracles",
+      "https://etherscan.io/address/0xC26D4a1c46d884cfF6dE9800B6aE7A8Cf48B4Ff8#readContract"
+    ]
+  },
   "instruments": [
     {
       "id": "supplied",

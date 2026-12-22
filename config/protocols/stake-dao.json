@@ -2,6 +2,15 @@
   "protocol": "stake-dao",
   "name": "Stake DAO",
   "version": 1,
+  "risk": {
+    "behind": "Stake DAO and the pool where it puts the money to work.",
+    "loanPrice": null,
+    "wayOut": "Rewards are yours once you claim them.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.stakedao.org/index.md"
+    ]
+  },
   "instruments": [],
   "claims": [
     {"call": "claim(address[],bytes[])", "paidBy": {"ethereum": ["0x93b4b9bd266ffa8af68e39edfa8cfe2a62011ce0"]}, "evidence": "https://repo.sourcify.dev/1/0x93b4b9bd266ffa8af68e39edfa8cfe2a62011ce0"}

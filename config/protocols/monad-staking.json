@@ -2,6 +2,16 @@
   "protocol": "monad-staking",
   "name": "Monad staking",
   "version": 1,
+  "risk": {
+    "behind": "The validator you chose and the Monad network. You earn only while the validator works.",
+    "loanPrice": null,
+    "wayOut": "Ask, then wait until the network’s next period (epoch) has passed. After that, collect it yourself.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.monad.xyz/monad-arch/consensus/staking.md",
+      "https://docs.monad.xyz/reference/staking/api.md"
+    ]
+  },
   "instruments": [
     {
       "id": "stake",

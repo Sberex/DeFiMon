@@ -3,6 +3,15 @@
   "name": "Lista DAO",
   "version": 1,
   "overview": ["lista"],
+  "risk": {
+    "behind": "Each market stands alone. In a vault, its curator chooses the markets. If the collateral of a market becomes worthless, its lenders lose.",
+    "loanPrice": "One price source for each market, chosen by its curator and not by Lista.",
+    "wayOut": "At any time, as long as the market has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.bsc.lista.org/introduction/lista-lending/oracle.md"
+    ]
+  },
   "instruments": [
     {
       "id": "supplied",

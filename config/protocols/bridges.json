@@ -2,6 +2,16 @@
   "protocol": "bridges",
   "name": "Bridges",
   "version": 1,
+  "risk": {
+    "behind": "The bridge and those who confirm its messages. If they fail, money on the way can be lost.",
+    "loanPrice": null,
+    "wayOut": "Wait until it arrives. Most transfers take minutes, a few official bridges take 7 days.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.layerzero.network/v2/concepts/modular-security/security-stack-dvns",
+      "https://docs.arbitrum.io/arbitrum-bridge/quickstart"
+    ]
+  },
   "instruments": [
     {
       "id": "in-transit",

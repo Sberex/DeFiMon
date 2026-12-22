@@ -2,6 +2,15 @@
   "protocol": "frax-farm",
   "name": "Frax farm",
   "version": 1,
+  "risk": {
+    "behind": "Frax’s farm holds your lending shares. They are worth what the Fraxlend pair behind them can pay.",
+    "loanPrice": null,
+    "wayOut": "When the lock you chose ends (one day at least). Earlier only if Frax opens all locks.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://etherscan.io/address/0x73e1e624c6d3e027b8674e6c72f104f1429fc17e#readContract"
+    ]
+  },
   "instruments": [
     {
       "id": "stake",

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { encodeAbiParameters, encodeEventTopics, parseAbiItem, toFunctionSelector, type AbiEvent } from 'viem';
 import { describe, expect, it } from 'vitest';
+import { protocolRisk } from '../src/protocol-risks.js';
 import { describeHolding, descriptionProblems, POSITIONS, protocolDescriptions, rewardClaim } from '../server/protocol-descriptions.js';
 import type { ChainReads } from '../server/tx-history/chain-reads.js';
 import { heldInstrument } from '../server/tx-history/held.js';
@@ -192,8 +193,21 @@ describe('collecting rewards', () => {
     const portal = '0x36cb65c1967a0fb0eee11569c51c2f2aa1ca6f6d'; expect((await run('ethereum', portal, '0x8c3152e9', [move(COIN, portal, W, 5n * UNIT), log(portal, 'event WithdrawalFinalized(bytes32 indexed withdrawalHash, bool success)', { withdrawalHash: ID, success: true })])).category).toBe('Bridge');
   });
   it('refuses a claim without a function or without proof', () => {
-    const with_ = (claims: unknown) => descriptionProblems({ protocol: 'x', name: 'X', version: 1, instruments: [], claims });
+    const with_ = (claims: unknown) => descriptionProblems({ protocol: 'x', name: 'X', version: 1, risk: protocolDescriptions[0]!.risk, instruments: [], claims });
     expect(with_([{ call: 'claim()', evidence: 'https://example.com' }])).toEqual([]); expect(with_([{ call: 'claim', evidence: 'https://example.com' }])).toHaveLength(1);
     expect(with_([{ call: '0x8132b321', evidence: 'https://example.com' }])).toHaveLength(1); expect(with_([{ call: 'claim()', evidence: 'me' }])).toHaveLength(1); expect(with_([])).toEqual(['instruments are missing']);
+  });
+});
+describe('the three risk facts', () => {
+  const morpho = protocolDescriptions.find(d => d.protocol === 'morpho')!, problems = (risk: object | undefined) => descriptionProblems({ ...morpho, risk }).join();
+  it('every protocol says who stands behind the money, whose price decides, and how to get out', () => {
+    expect(problems(undefined)).toMatch(/risk is missing/);
+    expect(problems({ ...morpho.risk, behind: '' })).toMatch(/who stands behind/); expect(problems({ ...morpho.risk, wayOut: 'Sell it' })).toMatch(/how the money gets out/);
+    expect(problems({ ...morpho.risk, loanPrice: null })).toMatch(/with loans must say whose price/); expect(problems({ ...morpho.risk, checked: 'yesterday' })).toMatch(/must be a date/);
+    expect(problems({ ...morpho.risk, evidence: [] })).toMatch(/list links/); expect(problems({ ...morpho.risk, note: 'x' })).toMatch(/unknown field note/);
+  });
+  it('are found by every name the app shows', () => {
+    for (const name of ['Aave v3', 'SparkLend', 'Compound', 'Curve LlamaLend', 'Re', 'Re Protocol', '3Jane', 'Lista DAO', 'Euler', 'Sky']) expect([name, protocolRisk(name)?.wayOut.length]).toEqual([name, expect.any(Number)]);
+    expect(protocolRisk('Some new protocol')).toBeNull();
   });
 });

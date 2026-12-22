@@ -3,6 +3,16 @@
   "name": "Aave v4",
   "version": 1,
   "overview": ["aave-v4"],
+  "risk": {
+    "behind": "Aave’s token holders set the rules. Several markets share one pool of money, the hub.",
+    "loanPrice": "Each market has its own price source for a coin, set by Aave. The same coin can have another source in another market.",
+    "wayOut": "At any time, as long as the hub has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://aave.com/docs/aave-v4",
+      "https://governance.aave.com/t/aave-v4-new-features-and-risk-parameter-analysis/23443"
+    ]
+  },
   "instruments": [
     {
       "id": "supplied",

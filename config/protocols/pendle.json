@@ -3,6 +3,16 @@
   "name": "Pendle",
   "version": 1,
   "overview": ["pendle"],
+  "risk": {
+    "behind": "The coin inside and its issuer. Pendle only splits it into a fixed part (PT) and its yield (YT).",
+    "loanPrice": "Where a PT is pledged, the lender chooses: a price that rises evenly until the end date, or an average of the market.",
+    "wayOut": "PT: wait for the end date and get the full amount, or sell earlier at the market price. YT: sell it before the end date, then it is worth nothing. Pool share: at any time.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/YieldTokenization/PT",
+      "https://docs.pendle.finance/pendle-v2-dev/Oracles/OracleOverview"
+    ]
+  },
   "instruments": [
     {
       "id": "pt",

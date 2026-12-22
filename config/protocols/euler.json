@@ -3,6 +3,16 @@
   "name": "Euler",
   "version": 1,
   "overview": ["euler"],
+  "risk": {
+    "behind": "Each vault has its own governor, who can change its rules, unless the governor gave that up.",
+    "loanPrice": "The price source that the vault’s governor chose, and can change.",
+    "wayOut": "At any time, as long as the vault has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.euler.finance/learn/price-oracles.md",
+      "https://docs.euler.finance/learn/vault-types.md"
+    ]
+  },
   "instruments": [
     {
       "id": "supplied",

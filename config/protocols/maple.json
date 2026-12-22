@@ -2,6 +2,16 @@
   "protocol": "maple",
   "name": "Maple",
   "version": 1,
+  "risk": {
+    "behind": "Maple lends the money to companies, against collateral. If a borrower fails and the collateral isn’t enough, everyone in the pool loses.",
+    "loanPrice": null,
+    "wayOut": "Ask, then wait in a queue, first come, first served. Most are paid within a day, but it can take up to 30 days.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.maple.finance/syrupusdc-usdt-usdg-for-lenders/risk.md",
+      "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"
+    ]
+  },
   "instruments": [
     {
       "id": "syrup",

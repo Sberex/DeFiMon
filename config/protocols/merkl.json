@@ -2,6 +2,15 @@
   "protocol": "merkl",
   "name": "Merkl",
   "version": 1,
+  "risk": {
+    "behind": "The project that pays the reward. Merkl counts it and hands it out.",
+    "loanPrice": null,
+    "wayOut": "Claim it. New rewards usually appear within 8 hours.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.merkl.xyz/merkl-mechanisms/technical-overview"
+    ]
+  },
   "instruments": [
     {
       "id": "unclaimed",

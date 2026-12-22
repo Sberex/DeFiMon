@@ -2,6 +2,15 @@
   "protocol": "aave-safety-module",
   "name": "Aave safety module",
   "version": 1,
+  "risk": {
+    "behind": "Aave. Staked AAVE can be used to cover Aave’s losses, up to a share its token holders set. When checked, the share was zero.",
+    "loanPrice": null,
+    "wayOut": "Ask, wait 2 days, and take it out within the next 2 days. After that you must ask again.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://etherscan.io/address/0x4da27a545c0c5b758a6ba100e3a049001de870f5#readProxyContract"
+    ]
+  },
   "instruments": [
     {
       "id": "stkaave",

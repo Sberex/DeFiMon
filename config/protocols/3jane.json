@@ -3,6 +3,16 @@
   "name": "3Jane",
   "version": 1,
   "overview": ["3jane"],
+  "risk": {
+    "behind": "3Jane lends the money out as credit, to crypto holders and through lending companies. Losses hit sUSD3 first, then USD3.",
+    "loanPrice": null,
+    "wayOut": "USD3: 3Jane pays it back only while it has cash. When the cash runs out, selling is the only way. sUSD3: ask first, then wait 30 days.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.3jane.xyz/risks.md",
+      "https://etherscan.io/address/0xf689555121e529ff0463e191f9bd9d1e496164a7#readContract"
+    ]
+  },
   "instruments": [
     {
       "id": "usd3",
