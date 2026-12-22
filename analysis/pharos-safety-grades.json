@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797920208,
+  "asOfSec": 1797923942,
   "publicationStatus": "current",
   "methodologyVersion": "10.69",
   "grades": [
@@ -433,7 +433,7 @@
     {
       "id": "eure-monerium",
       "grade": "C",
-      "score": 59,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -474,7 +474,7 @@
     },
     {
       "id": "eusd-electronic-usd",
-      "grade": "C+",
+      "grade": "B-",
       "score": 69,
       "ratingStatus": "rated"
     },
@@ -733,7 +733,7 @@
     {
       "id": "iusd-indigo-protocol",
       "grade": "D",
-      "score": 42,
+      "score": 41,
       "ratingStatus": "rated"
     },
     {
@@ -1555,7 +1555,7 @@
     {
       "id": "usd3-3jane",
       "grade": "C-",
-      "score": 54,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -1825,7 +1825,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 54,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -2035,7 +2035,7 @@
     {
       "id": "xauh-herculis",
       "grade": "C",
-      "score": 59,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -2089,7 +2089,7 @@
     {
       "id": "xsgd-straitsx",
       "grade": "B+",
-      "score": 76,
+      "score": 65,
       "ratingStatus": "rated"
     },
     {
@@ -2179,7 +2179,7 @@
     {
       "id": "zchf-frankencoin",
       "grade": "A-",
-      "score": 82,
+      "score": 80,
       "ratingStatus": "rated"
     },
     {
