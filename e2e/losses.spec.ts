@@ -24,3 +24,22 @@ for (const width of [1440, 390]) test(`Risk Assessment shows possible losses in 
   await section.getByText('Where these chances come from').click(); await expect(table('Measured chances')).toContainText(`${broken.percentAYear}%, likely ${broken.low}% to ${broken.high}%`); await expect(section).toContainText(`measured on ${new Date(rates.measured).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+for (const width of [1440, 390]) test(`A planned step is tested with and without it, ${width}px wide`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: portfolio })); await page.route('**/api/rewards/*', r => r.fulfill({ json: { address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] } })); await page.route('**/api/safety-grades', r => r.fulfill({ json: {} }));
+  await page.goto(`/?wallet=${address}&section=risk`);
+  const section = page.getByRole('region', { name: 'Try a step before you take it', exact: true }), rows = section.getByRole('region', { name: 'If you don’t and if you do' }).locator('tbody tr'), answer = section.getByRole('status'), field = (name: string) => section.getByLabel(name, { exact: true });
+  await field('Loan').selectOption({ index: 1 }); await field('Borrow').fill('10,000');
+  // 40,000 of WBTC at 80% against 20,000, then 30,000: a 20% fall is close to the limit, a 30% fall is over it.
+  await expect(rows.nth(0)).toContainText('1.600'); await expect(rows.nth(0)).toContainText('1.067'); await expect(rows.nth(1)).toContainText('37.5%'); await expect(rows.nth(1)).toContainText('6.3%');
+  await expect(answer).toContainText('After this step, a 20% fall would lead to a forced sale. With a 20% fall you would lose $1,500 more in this loan.');
+  await expect(rows.nth(3)).toContainText('$10,308');
+  await field('Borrow').fill('15000'); await expect(answer).toContainText('The lender would refuse this'); await expect(rows).toHaveCount(0);
+  await field('Borrow').fill(''); await expect(answer).toContainText('Enter an amount');
+  await field('What you plan').selectOption('Repay part of the loan'); await field('Repay').fill('20000'); await expect(answer).toContainText('there is no loan left');
+  await field('What you plan').selectOption('Move money to another network'); await expect(answer).toContainText('All $20,000 is at risk on the way: 62.5% of your net value. Your limit is 10%, so send it in 7 parts of up to $3,200');
+  await field('What you plan').selectOption('Swap one coin for another'); await field('Slippage limit').fill('0.1'); await expect(answer).toContainText('This swap could cost you up to $20.00.'); await expect(answer).toContainText('at most $0.20');
+  await field('What you plan').selectOption('Borrow more'); await field('Borrow').fill('10000');
+  await section.screenshot({ path: `test-results/planned-step-${width}.png` });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

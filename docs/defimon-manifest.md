@@ -138,6 +138,21 @@ time), **Estimated** (from a price source or a model) or **Unknown**.
   loan, a deposit, a savings coin, a PT, a bridge, a sale, payments, money sent out of view), rebuilds it backward and
   compares every line.
 
+### Try a step before you take it
+
+`src/planned-step.ts` tests a planned step twice with the same fall in prices: as if you take it, and as if you don't. It runs in
+the browser on the last wallet check. Nothing is sent or saved.
+
+- **On a loan:** borrow more, borrow and add it as collateral (a loop), repay, add collateral, take collateral out. The page
+  compares the health factor and its label, the fall that starts a forced sale, the loss after the fall, what must then be
+  repaid, interest a year, and the days left if the loan rate jumps by `rateJumpPoints`.
+- **To repay** = debt − collateral after the fall × the lender's limit ÷ the wanted health factor. The wanted one is where the
+  "Lower risk" label starts (`riskLevels` in `config/config.json`).
+- The collateral falls and the debt keeps its price; the loan is closed in full, as in *What could you lose?*. A step the lender
+  would refuse is called that. Loans without a readable health factor are not offered.
+- **A swap** can lose its amount times the slippage limit. **A bridge** puts the whole amount at risk; above
+  `oneBridgeTransferPercent` of net value the page says in how many parts to send it.
+
 ### The loss log
 
 `server/tx-history/loss-log.ts` writes the report's `losses`: what single transactions cost. Price moves are not in it.

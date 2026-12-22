@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import type { Piece } from '../src/losses.js';
+import { afterStep, bridgeRisk, planStep, safeHealth, steppable, swapRisk, testStep } from '../src/planned-step.js';
+// The Manifest's example: $100,000 of collateral, $70,000 owed, the lender counts 90% and a buyer gets 5% in a forced sale.
+const coin = (symbol: string, usd: number, limit = 0) => ({ coin: symbol, issuer: null, backing: null, moves: 'ETH' as const, symbol, usd, limit });
+const loan = (change: Partial<Piece> = {}): Piece => ({ id: 'Ethereum:loan', chain: 'Ethereum', protocol: 'Aave v3', label: 'WETH / USDC', kind: 'loan', tokens: [], coins: [coin('WETH', 100_000, 0.9)], owed: [{ ...coin('USDC', 70_000), moves: 'stable' }], owned: 100_000, debt: 70_000, own: 30_000, healthFactor: 90 / 70, saleCost: 0.05, earns: 3_000, costs: 3_500, ...change });
+
+describe('a planned step is tested twice', () => {
+  it('borrowing more: the same fall, once with it and once without', () => {
+    const { without, with: then, refused } = planStep(loan(), 'borrow', 15_000, 0.08, 1);
+    expect(refused).toBeNull(); expect(without.saleAt).toBeCloseTo(0.2222, 4); expect(then.saleAt).toBeCloseTo(0.0556, 4);
+    expect(without).toMatchObject({ loss: 8_000, forcedSale: false }); expect(without.repay).toBe(0);
+    // Closed in full: 5% of 85,000 on top of the fall.
+    expect(then.loss).toBeCloseTo(8_000 + 4_250, 6); expect(then.saleLoss).toBeCloseTo(4_250, 6); expect(then.forcedSale).toBe(true);
+    // 85,000 − 92,000 × 90%.
+    expect(then.repay).toBeCloseTo(2_200, 6);
+  });
+  it('the amount to repay follows the health factor you want', () => {
+    // 70,000 − 80,000 × 90% ÷ 1.3
+    expect(testStep(loan(), 0.2, 1.3).repay).toBeCloseTo(70_000 - 80_000 * 0.9 / 1.3, 6);
+  });
+  it('repaying, adding, taking out and looping move the limits the way a lender counts them', () => {
+    expect(afterStep(loan(), 'repay', 20_000).healthFactor).toBeCloseTo(90 / 50, 9); expect(afterStep(loan(), 'add', 10_000).healthFactor).toBeCloseTo(99 / 70, 9);
+    expect(afterStep(loan(), 'take', 10_000)).toMatchObject({ owned: 90_000, own: 20_000 }); expect(afterStep(loan(), 'loop', 50_000).healthFactor).toBeCloseTo(135 / 120, 9);
+    expect(afterStep(loan(), 'loop', 50_000).own).toBe(30_000);
+    // Coins that do not back the loan are not touched, and interest follows the amounts.
+    const mixed = afterStep(loan({ coins: [coin('WETH', 100_000, 0.9), coin('GHO', 5_000)], owned: 105_000, own: 35_000 }), 'add', 100_000);
+    expect(mixed.coins.map(c => c.usd)).toEqual([200_000, 5_000]); expect(afterStep(loan(), 'borrow', 70_000).costs).toBe(7_000);
+  });
+  it('paying it all back leaves nothing to sell', () => {
+    const { with: then } = planStep(loan(), 'repay', 70_000, 0.5); expect(then).toMatchObject({ healthFactor: null, risk: 'no-debt', saleAt: null, forcedSale: false, repay: 0, days: null }); expect(then.loss).toBe(50_000);
+  });
+  it('says when a lender would refuse, and when there is less than that', () => {
+    expect(planStep(loan(), 'borrow', 20_000, 0.1).refused).toContain('refuse'); expect(planStep(loan(), 'take', 30_000, 0.1).refused).toContain('refuse');
+    expect(planStep(loan(), 'repay', 80_000, 0.1).refused).toContain('owe less'); expect(planStep(loan(), 'take', 120_000, 0.1).refused).toContain('less collateral');
+    // Saving a loan that is over its limit is never refused.
+    expect(planStep(loan({ healthFactor: 0.99 }), 'add', 10, 0.1).refused).toBeNull();
+  });
+  it('uses the tighter bands for coins with the same peg, and only offers loans it can test', () => {
+    expect(safeHealth(loan())).toBe(1.3); expect(safeHealth(loan({ pegged: true }))).toBe(1.03);
+    expect(testStep(loan({ healthFactor: 1.05, pegged: true }), 0, 1).risk).toBe('lower'); expect(testStep(loan({ healthFactor: 1.05 }), 0, 1).risk).toBe('high');
+    expect(steppable(loan())).toBe(true); expect(steppable(loan({ healthFactor: null }))).toBe(false); expect(steppable(loan({ debt: 0 }))).toBe(false); expect(steppable(loan({ coins: [coin('WETH', 1)] }))).toBe(false);
+  });
+});
+describe('steps without a loan', () => {
+  it('a swap can lose its amount times the limit, a bridge all of it', () => {
+    expect(swapRisk(1_780_000, 0.1)).toEqual({ canLose: 1_780, atRule: 17.8 });
+    expect(bridgeRisk(60_000, 200_000)).toEqual({ share: 0.3, most: 20_000, parts: 3 }); expect(bridgeRisk(20_000, 200_000).parts).toBe(1);
+  });
+});

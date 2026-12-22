@@ -31,8 +31,20 @@
   .loss-view tbody td::before{content:attr(data-label);display:block;font-size:11px;font-weight:400;color:var(--dm-muted)}
   .loss-view tbody td:empty{display:none}
 }
+/* A planned step: what you plan on the left, the amounts beside it, the answer in one sentence under them. */
+.step-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.step-field{display:flex;flex-direction:column;gap:6px;min-width:150px;flex:0 1 180px;font-size:12px;font-weight:600;color:var(--dm-muted)}
+.step-field.wide{flex:1 1 280px;max-width:460px}
+.step-field select,.step-input{min-height:44px;width:100%;box-sizing:border-box;border:1px solid var(--dm-border);border-radius:var(--dm-radius-md);background:var(--dm-surface);color:var(--dm-text);font-size:14px;font-weight:500}
+.step-field select{padding:0 12px;text-overflow:ellipsis}
+.step-input{display:flex;align-items:center;gap:6px;padding:0 12px}.step-input i{font-style:normal;color:var(--dm-muted)}
+.step-input input{border:0;background:none;color:inherit;font:inherit;width:100%;min-width:0;padding:0;outline:none;font-variant-numeric:tabular-nums}
+.step-input input:focus,.step-input input:focus-visible{outline:none!important;box-shadow:none!important}
+.step-input:focus-within,.step-field select:focus-visible{outline:2px solid var(--dm-primary);outline-offset:1px}
+.step-answer{font-size:14px}
 .health-state{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--dm-warning-soft);color:var(--dm-warning)}
 .health-state.impaired{background:var(--dm-negative-soft);color:var(--dm-negative)}
 .health-state.unknown{background:var(--dm-unknown-soft);color:var(--dm-unknown)}
 .health-reasons{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-weight:400}
+@media(max-width:640px){.step-field{flex:1 1 130px;min-width:130px}.step-field.wide{max-width:none}}
 @media(max-width:640px){.health-view tbody td:last-child{grid-column:1/-1}}
