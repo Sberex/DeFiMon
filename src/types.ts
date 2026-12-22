@@ -101,6 +101,8 @@ export interface ProtocolResult {
 }
 export interface Portfolio {
   rysk?: import('./rysk').RyskResult[];
+  /** Hyperliquid's own exchange, read once for a check of all networks. */
+  hyperliquid?: import('./hyperliquid').HyperliquidResult;
   uniswap?: import('./uniswap').UniswapResult[];
   walletHistory?: import('./wallet-history').WalletHistoryResponse;
   address: string; chain: ChainName | 'Ethereum + Plasma' | 'Ethereum + Plasma + Arbitrum' | 'Ethereum + Plasma + Arbitrum + Base' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM'; blockNumber: string | null; updatedAt: string;

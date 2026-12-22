@@ -2,7 +2,7 @@
 
 HyperEVM is the EVM execution layer of the Hyperliquid L1 (chain ID **999**, native currency **HYPE**, wrapped native WHYPE `0x5555555555555555555555555555555555555555`). DefiLlama's "Hyperliquid L1" chain page aggregates the same chain. DeFiMon uses the network key `hyperevm`, matching the existing `config/evm-chains.json` and `config/token-matches.json` key, so the 98 token groups that already listed HyperEVM contracts are active without renaming.
 
-HyperCore balances (perpetuals, spot order-book accounts, HLP, staking) live outside EVM state and are not read.
+HyperCore balances (perpetuals, spot order-book accounts, HLP, staking) live outside EVM state. They are read separately: see [hyperliquid.md](hyperliquid.md).
 
 ## RPC
 

@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test';
+import { example } from '../src/example';
+import { hyperliquidFixture } from './fixtures/hyperliquid';
+for (const width of [1440, 390]) test(`Hyperliquid positions and vaults at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...example, hyperliquid: hyperliquidFixture } }));
+  await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
+  await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
+  await page.goto('/?section=overview');
+  await page.getByLabel('Wallet address', { exact: true }).fill(example.address);
+  await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
+  const card = page.getByRole('region', { name: 'Hyperliquid' });
+  await expect(card).toContainText('Net value $120,500');
+  const positions = card.getByRole('table', { name: 'Open positions on Hyperliquid' });
+  await expect(positions).toContainText('Long · 10× cross');
+  await expect(positions).toContainText('50.00% away');
+  await expect(positions).toContainText('pays 10.95% a year');
+  const vaults = card.getByRole('table', { name: 'Vaults on Hyperliquid' });
+  await expect(vaults).toContainText('Hyperliquidity Provider (HLP)');
+  await expect(vaults).toContainText('$71,000');
+  await expect(vaults).toContainText('Locked until');
+  await expect(card).toContainText('1 balance under $0.01 not listed');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.SHOT) await card.screenshot({ path: `${process.env.SHOT}-${width}.png` });
+});
+test('Simple view counts Hyperliquid and does not judge income it cannot see', async ({ page }) => {
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...example, protocols: [], wallets: [], hyperliquid: hyperliquidFixture } }));
+  await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
+  await page.goto(`/?section=simple&wallet=${example.address}`);
+  const simple = page.locator('#simple-view-panel');
+  await expect(simple).toContainText('$120,500');
+  await expect(simple).toContainText('What Hyperliquid pays or costs is not in here.');
+  await expect(simple).not.toContainText('costs more than it earns');
+});

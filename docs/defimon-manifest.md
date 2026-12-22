@@ -374,6 +374,7 @@ It also fails when a position kind or a protocol in Wallet Overview has no descr
 | Fluid | `fluid` | Money lent or pledged (deposit); Loan (debt); Pool share pledged for a loan (pool share); Loan taken as a pool share (debt); Rewards collected (reward) |
 | Frax farm | `frax-farm` | Farm stake (deposit, locked) |
 | Fraxlend | `fraxlend` | Lending share (deposit) |
+| Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (option); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). Wallet Overview only: History does not replay it |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
 | Lido | `lido` | Staked ETH (deposit) |
 | Lista DAO | `lista` | Money lent or pledged (deposit); Loan (debt) |

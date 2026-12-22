@@ -1,4 +1,5 @@
 import type { MerklRewards, Portfolio } from './types';
+import { hyperliquidTotals } from './hyperliquid';
 import { ryskTotals } from './rysk';
 import { uniswapTotals } from './uniswap';
 import { merklBalanceTotals } from './merkl-totals';
@@ -20,13 +21,14 @@ export function portfolioTotals(data: Portfolio | null, rewards: MerklRewards | 
   const checked = data?.protocols.filter(p => p.status === 'ok').length || 0;
   const hasKnownTotals = checked > 0 || pricedPositions.length > 0 || !!data?.protocols.some(p => p.status === 'partial' && p.balanceDiscoveryComplete === true);
   const options = ryskTotals(data?.rysk);
+  const exchange = hyperliquidTotals(data?.hyperliquid);
   const liquidity = uniswapTotals(data?.uniswap);
   const rewardBalances = merklBalanceTotals(rewards, data?.address);
-  const netPortfolioValue = options.hasKnown || rewardBalances.hasKnown || liquidity.hasKnown || hasKnownWallet || (hasKnownTotals && (pricedPositions.length > 0 || !missingValuations)) ? supplied - borrowed + walletValue + options.valueUsd + liquidity.valueUsd + rewardBalances.valueUsd : null;
+  const netPortfolioValue = options.hasKnown || exchange.open && exchange.hasKnown || rewardBalances.hasKnown || liquidity.hasKnown || hasKnownWallet || (hasKnownTotals && (pricedPositions.length > 0 || !missingValuations)) ? supplied - borrowed + walletValue + options.valueUsd + exchange.valueUsd + liquidity.valueUsd + rewardBalances.valueUsd : null;
   const totalInterest = data ? availableMonthlyInterest(data.protocols, data.wallets) : null;
   const hasLiquidityPositions = !!data?.uniswap?.some(r => r.positions.length > 0);
-  const partialApr = !!(options.open || options.partial || rewardBalances.partial || liquidity.partial || hasLiquidityPositions || totalInterest?.partial || missingValuations > 0 || missingWalletValues > 0 || data?.wallets?.some(w => w.status !== 'ok'));
+  const partialApr = !!(options.open || options.partial || exchange.open || exchange.partial || rewardBalances.partial || liquidity.partial || hasLiquidityPositions || totalInterest?.partial || missingValuations > 0 || missingWalletValues > 0 || data?.wallets?.some(w => w.status !== 'ok'));
   const missingReaders = data?.protocols.filter(p => p.status !== 'ok' || p.balanceDiscoveryComplete === false).length ?? 0;
   const partialCoverage = !!data && !!(missingReaders > 0 || partialApr || data.networks?.some(n => n.status !== 'ok') || data.wallets?.some(w => w.pendle?.status !== 'ok' && !!w.pendle));
-  return { options, missingReaders, partialCoverage, positions, pricedPositions, missingValuations, walletValue, hasKnownWallet, missingWalletValues, supplied, borrowed, checked, hasKnownTotals, liquidity, rewardBalances, netPortfolioValue, totalInterest, hasLiquidityPositions, partialApr };
+  return { options, exchange, missingReaders, partialCoverage, positions, pricedPositions, missingValuations, walletValue, hasKnownWallet, missingWalletValues, supplied, borrowed, checked, hasKnownTotals, liquidity, rewardBalances, netPortfolioValue, totalInterest, hasLiquidityPositions, partialApr };
 }

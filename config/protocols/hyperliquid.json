@@ -1,0 +1,25 @@
+{
+  "protocol": "hyperliquid",
+  "name": "Hyperliquid",
+  "version": 1,
+  "overview": ["hyperliquid"],
+  "risk": {
+    "behind": "Hyperliquid’s own network and its validators hold the coins. In a vault, the vault’s trading can lose your money.",
+    "loanPrice": "Hyperliquid’s mark price. It mixes prices from outside exchanges with its own order book.",
+    "wayOut": "Trading money leaves any time. Vaults lock a deposit for 1 day, the HLP vault for 4 days. Staked HYPE takes 7 days.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations",
+      "https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/vaults/for-vault-depositors-legacy",
+      "https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/staking"
+    ]
+  },
+  "instruments": [
+    { "id": "balance", "name": "Money in the trading account", "block": "cash", "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/account-abstraction-modes" },
+    { "id": "perp", "name": "Open trading position", "block": "option", "position": "hypercore", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations" },
+    { "id": "vault", "name": "Share of a trading vault", "block": "pool-share", "labels": ["locked", "shared"], "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/vaults/for-vault-depositors-legacy" },
+    { "id": "stake", "name": "Staked HYPE", "block": "deposit", "labels": ["locked"], "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/staking" },
+    { "id": "lent", "name": "Money lent", "block": "deposit", "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/portfolio-margin" },
+    { "id": "loan", "name": "Loan", "block": "debt", "position": "hypercore", "side": "borrowed", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/portfolio-margin" }
+  ]
+}

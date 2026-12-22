@@ -10,6 +10,7 @@ export function NetPosition({portfolio, loading}: {portfolio: Portfolio | null; 
   const chains = [...new Set(summary?.rows.map(row => row.chain))].sort().join('|');
   useEffect(() => { if (!loading) for (const chain of chains.split('|').filter(Boolean)) void ensurePendle(chain as ChainName); }, [chains, ensurePendle, loading]);
   return <section className="net-position" aria-label="Net Position"><div className="section-label"><h2>Net Position</h2></div>
+    {!!portfolio?.hyperliquid?.accounts.length && <p className="notice">Money on Hyperliquid is shown separately in Wallet Overview. Its trading positions, vaults and coins are not in these figures.</p>}
     {portfolio?.rysk?.some(r => r.positions.some(p => p.state !== 'settled')) && <p className="notice">Rysk options are shown separately in Wallet Overview. Locked collateral and possible delivery are excluded from stablecoin exposure.</p>}
     <p>Net stablecoin position = Supplied stablecoins + Supplied savings stablecoins − Supplied other assets − Borrowed stablecoins − Borrowed savings stablecoins + Borrowed other assets + Wallet stablecoins + Wallet savings stablecoins − Wallet other assets.</p>
     <p>Stablecoin leverage = Supplied stablecoins + Supplied savings stablecoins − Borrowed stablecoins − Borrowed savings stablecoins + Wallet stablecoins + Wallet savings stablecoins.</p>
