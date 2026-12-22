@@ -154,6 +154,8 @@ export function withoutSpikes(points: PricePoint[]): PricePoint[] {
   const off = (a: number, b: number, limit: number) => Math.max(a, b) / Math.min(a, b) > limit;
   return points.filter((p, i) => { const a = points[i - 1], b = points[i + 1]; return !(a && b && off(p.p, a.p, 1.5) && off(p.p, b.p, 1.5) && !off(a.p, b.p, 1.1)); });
 }
+/** Tokens the wallet itself exchanged for each other (`<network>:<token>` → counter-token → the rates it got): the only ones a share value is read for. */
+export type Exchanged = Map<string, Map<string, PricePoint[]>>;
 /** A share token without a market price, valued by what one share is worth in its underlying token. */
 interface ShareSource { network: NetworkId; token: string; underlying: string; read: string; label: string }
 export function describedShare(network: NetworkId, token: string): ShareSource | null {
@@ -180,8 +182,7 @@ export interface PriceBook {
 }
 /** Downloads every series the rebuild needs. `tokens` are [network, address] pairs ("native" = wrapped native). */
 export async function loadPrices(tokens: [NetworkId, string][], start: number, end: number, options: { wrappedNative: (n: NetworkId) => string; readsFor: (n: NetworkId) => ChainReads; blockAt: (n: NetworkId, t: number) => Promise<number>; fetcher?: Fetcher; priceStore?: PriceStore; log?: (message: string) => void;
-  /** Tokens the wallet itself exchanged for each other (`<network>:<token>` → counter-tokens): the only ones a share value is read for. */
-  exchanged?: Map<string, Set<string>> }): Promise<PriceBook> {
+  exchanged?: Exchanged }): Promise<PriceBook> {
   const fetcher = options.fetcher ?? fetch;
   const norm = (n: NetworkId, a: string) => a === 'native' ? options.wrappedNative(n) : a.toLowerCase();
   const described = new Map(tokens.flatMap(([n, a]) => { const s = describedShare(n, norm(n, a)); return s ? [[`${n}:${s.token}`, s] as const] : []; }));
@@ -189,12 +190,14 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
   const keys = [...new Set(tokens.map(([n, a]) => seriesKey(n, norm(n, a))))];
   const cache = await openPriceCache(options.priceStore, start - 31 * 86400, end + 2 * 86400, options.log ?? console.warn);
   const [hourly, coarse4, daily] = await Promise.all([llamaChart(keys, start - 86400, end + 3600, '1h', fetcher, cache), llamaChart(keys, start - 86400, end + 3600, '4h', fetcher, cache), llamaChart(keys, start - 31 * 86400, end + 86400, '1d', fetcher, cache)]);
-  // Shares nobody quotes (a lending pool's receipt, for example): worth what the contract pays per share. Only for a token
-  // the wallet itself exchanged for that underlying, so an airdropped token cannot name its own price.
+  // Shares nobody quoted when the wallet got them (a lending vault's receipt, for example): worth what the contract pays per
+  // share. Only for a token the wallet itself exchanged for that underlying, so an airdropped token cannot name its own price.
   const shares = new Map<string, ShareSource>(described);
   for (const [n, a] of tokens) {
     const token = norm(n, a), id = `${n}:${token}`, counter = options.exchanged?.get(id);
-    if (!counter || shares.has(id) || rateSourceFor(n, token) || hourly.get(seriesKey(n, token))?.length || daily.get(seriesKey(n, token))?.length) continue;
+    if (!counter || shares.has(id) || rateSourceFor(n, token)) continue;
+    const quotedFrom = Math.min(...[hourly, daily].map(s => s.get(seriesKey(n, token))?.[0]?.t ?? Infinity)), usedFrom = Math.min(...[...counter.values()].flat().map(p => p.t), end);
+    if (quotedFrom <= Math.max(start, usedFrom)) continue;
     const reads = options.readsFor(n), underlying = await reads.erc4626Asset(token).catch(() => null);
     if (!underlying || !counter.has(underlying)) continue;
     for (const read of SHARE_READS) if (await reads.shareAssets(token, read, 10n ** 18n, 'latest').catch(() => null)) { shares.set(id, { network: n, token, underlying, read, label: `${read} × underlying price` }); break; }
@@ -243,7 +246,8 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
     rates.set(id, points); labels.set(id, label); rateSources[`${n}:${token}`] = label;
   }
   await cache.flush();
-  // Share values change slowly: one sample a week, and the first and last day.
+  // Share values change slowly: one sample a week, the first and last day, and what the wallet itself got per share. A small
+  // vault's value per share can double when its only depositor leaves and comes back; the wallet's own rate proves that.
   const shareRates = new Map<string, PricePoint[]>();
   for (const [id, s] of shares) {
     const reads = options.readsFor(s.network), unit = 10 ** ((await reads.token(s.token)).decimals), assetUnit = 10 ** ((await reads.token(s.underlying)).decimals), points: PricePoint[] = [];
@@ -251,7 +255,8 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
       const time = Math.min(t, end), block = await options.blockAt(s.network, time).catch(() => null); if (block === null) continue;
       const raw = await reads.shareAssets(s.token, s.read, BigInt(unit), block).catch(() => null); if (raw) points.push({ t: time, p: Number(raw) / assetUnit });
     }
-    if (points.length) { shareRates.set(id, believableRates(points)); rateSources[id] = s.label; }
+    const own = options.exchanged?.get(id)?.get(s.underlying) ?? [], series = own.length ? [...points, ...own].sort((a, b) => a.t - b.t) : believableRates(points);
+    if (series.length) { shareRates.set(id, series); rateSources[id] = s.label; }
   }
   const rateOf = (n: NetworkId, token: string) => { const share = shareRates.get(`${n}:${token}`); if (share) return share; const s = rateSourceFor(n, token); return s ? rates.get(`${s.network}:${s.address}`) ?? null : null; };
   /** What a Savings ETH or BTC token's rate is counted in; dollar tokens need none. */

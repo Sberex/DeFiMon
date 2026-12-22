@@ -304,6 +304,10 @@ The files contain no wallet balances or addresses of wallet owners.
 - **Chainlink feeds that refuse `latestAnswer`** (reUSD's rate feed) are read with `latestRoundData`.
 - **Shares without a market price** are valued through their underlying token when a protocol description says how
   (`shareOf` in `config/protocols/`), or when the wallet itself exchanged the share for that underlying token.
+  The second kind also covers a share that got a market price only after the wallet had used it. Its value comes from a
+  weekly read and from the rate the wallet itself got at each deposit and withdrawal. That rate is never treated as an
+  impossible jump: in a small vault the value per share doubles when its only depositor leaves and comes back, because the
+  vault keeps one unit behind.
 
 **Month-start reads**, at the last block before each boundary (`lastBlockBefore()`, exact, so every transaction falls on
 the right side of the balance):

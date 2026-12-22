@@ -42,3 +42,27 @@ describe('market level of a savings token', () => {
     expect(book.price('ethereum', USD3, from)).toBeCloseTo(1.19, 3); expect(book.price('ethereum', USD3, to)).toBeCloseTo(rate(to), 3);
   });
 });
+
+describe('vault shares without a market price', () => {
+  const VAULT = `0x${'a1'.repeat(20)}`, QUOTED = `0x${'b2'.repeat(20)}`, EURC = '0x1abaea1f7c830bd89acc67ec4af516284b1bc33c', from = Date.UTC(2026, 5, 1) / 1000, to = Date.UTC(2026, 7, 1) / 1000, day = (n: number) => from + n * DAY;
+  // The wallet is the vault's only depositor: each time it leaves, one unit stays behind and the value per share doubles.
+  const value = (b: number) => b < day(20) ? 2 : 4, units = (a: string) => a === EURC ? 6 : 18;
+  const reads = () => ({ erc4626Asset: async (a: string) => a === EURC ? null : EURC, shareAssets: async (a: string, _r: string, s: bigint, b: number | 'latest') => s * BigInt(a === VAULT ? value(b === 'latest' ? to : b) : 1) / 10n ** 12n,
+    convertToAssets: async () => null, latestAnswer: async () => null, stEthPerToken: async () => null, token: async (a: string) => ({ address: a, symbol: 'T', decimals: units(a) }) }) as unknown as ChainReads;
+  const fetcher = (async (url: string) => {
+    const u = new URL(url), step = { '1h': 3600, '4h': 14_400, '1d': DAY }[u.searchParams.get('period')!]!, first = Number(u.searchParams.get('start')), span = Number(u.searchParams.get('span'));
+    // EURC is always quoted; the second share only from day 50.
+    const coins = decodeURIComponent(u.pathname.split('/chart/')[1]!).split(',').filter(k => !k.endsWith(VAULT)).map(k => [k, { prices: Array.from({ length: span }, (_, i) => first + i * step).filter(t => t <= to && (k.endsWith(EURC) || t > day(50))).map(t => ({ timestamp: t, price: 1.15 })) }]);
+    return Response.json({ coins: Object.fromEntries(coins) });
+  }) as unknown as typeof fetch;
+  const load = (exchanged: Map<string, Map<string, { t: number; p: number }[]>>) => loadPrices([['ethereum', VAULT], ['ethereum', QUOTED], ['ethereum', EURC]], from, to, { wrappedNative: () => '0x', readsFor: reads, blockAt: async (_n, t) => t, fetcher, exchanged });
+  it('are worth what the wallet itself paid and got, also when the value per share doubled in between', async () => {
+    const book = await load(new Map([[`ethereum:${VAULT}`, new Map([[EURC, [{ t: day(3), p: 2 }, { t: day(8), p: 2.001 }, { t: day(24), p: 4 }, { t: day(26), p: 4.002 }]]])]]));
+    expect(book.price('ethereum', VAULT, day(3))).toBeCloseTo(2 * 1.15, 6); expect(book.price('ethereum', VAULT, day(24))).toBeCloseTo(4 * 1.15, 6); expect(book.price('ethereum', VAULT, day(26))).toBeCloseTo(4.002 * 1.15, 6);
+  });
+  it('are read from the contract when a market price began only after the wallet used them', async () => {
+    const book = await load(new Map([[`ethereum:${QUOTED}`, new Map([[EURC, [{ t: day(3), p: 1 }]]])]]));
+    expect(book.price('ethereum', QUOTED, day(3))).toBeCloseTo(1.15, 6);
+  });
+  it('stay unpriced when the wallet never exchanged them: an airdropped coin cannot name its own price', async () => { expect((await load(new Map())).price('ethereum', VAULT, day(10))).toBeNull(); });
+});

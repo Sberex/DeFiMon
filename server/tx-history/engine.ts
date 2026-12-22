@@ -11,7 +11,7 @@ import { createChainReads, type ChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
 import { filePriceStore, type PriceStore } from './price-cache.js';
-import { loadPrices } from './prices.js';
+import { loadPrices, type Exchanged, type PricePoint } from './prices.js';
 import { alchemyUrl, alchemyWalletTransactions } from './alchemy.js';
 import { blockscoutNativeMoves, type NativeMoves } from './blockscout.js';
 import { smartVaultAt } from './fluid-smart.js';
@@ -109,8 +109,9 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   // Transactions the wallet indexes left out, found because a balance did not add up.
   let recovered = 0;
   const unidentified: NonNullable<WalletMonthsReport['coverage']['unidentifiedMoves']> = [];
-  // Tokens the wallet exchanged for each other in its own transactions: a share token's value is read only for these.
-  const exchanged = new Map<string, Set<string>>();
+  // Tokens the wallet exchanged for each other in its own transactions, and the rate it got when only those two moved: a
+  // share token's value is read only for these.
+  const exchanged: Exchanged = new Map();
   // Kept for the ledger file: each transaction's detail, and spam transactions (left out of the rebuild) with their reason.
   const details = new Map<string, TxDetail>(), spamRows: LedgerRow[] = [];
   // Contracts the wallet dealt with in each (non-spam) transaction, for the list of protocols it used.
@@ -207,7 +208,11 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       if (!anchor.nativeTracked.has(network)) for (const k of [...e.deltas.keys()]) if (splitKey(k).token === 'native') e.deltas.delete(k);
       if (t.tx.from === wallet) {
         const flows = [...e.deltas].map(([k, v]) => ({ ...splitKey(k), v })).filter(f => f.location === 'wallet' && f.token.startsWith('0x'));
-        for (const f of flows) for (const g of flows) if (f.v * g.v < 0) exchanged.set(`${network}:${f.token}`, (exchanged.get(`${network}:${f.token}`) ?? new Set()).add(g.token));
+        for (const f of flows) for (const g of flows) if (f.v * g.v < 0) {
+          const id = `${network}:${f.token}`, counters = exchanged.get(id) ?? new Map<string, PricePoint[]>(), points = counters.get(g.token) ?? [];
+          if (flows.length === 2) points.push({ t: t.timestamp, p: Math.abs(g.v / f.v) });
+          counters.set(g.token, points); exchanged.set(id, counters);
+        }
       }
       events.push(e);
       return e;
