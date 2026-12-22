@@ -2,6 +2,15 @@
   "protocol": "wallet",
   "name": "Wallet",
   "version": 1,
+  "risk": {
+    "behind": "Whoever issues the coin. Only you can move it.",
+    "loanPrice": null,
+    "wayOut": "Send it at any time. Selling needs someone who buys.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://eips.ethereum.org/EIPS/eip-20"
+    ]
+  },
   "instruments": [
     {
       "id": "coin",

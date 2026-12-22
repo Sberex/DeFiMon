@@ -3,6 +3,19 @@
   "name": "Curve LlamaLend and crvUSD",
   "version": 1,
   "overview": ["curve-llamalend"],
+  "risk": {
+    "behind": "Each market stands alone. If its collateral becomes worthless, the lenders of that market lose.",
+    "loanPrice": "One price source for each market. When the price falls, the market sells your collateral bit by bit and buys it back if the price recovers. Each round costs a little.",
+    "wayOut": "A lender: as long as the market has money that nobody has borrowed. A borrower: repay, at any time.",
+    "alsoNamed": [
+      "Curve LlamaLend"
+    ],
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.curve.finance/protocol/lending/oracles-and-parameters",
+      "https://docs.curve.finance/developer/integration/llamma"
+    ]
+  },
   "instruments": [
     {
       "id": "collateral-band",

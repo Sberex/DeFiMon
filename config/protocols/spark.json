@@ -3,6 +3,19 @@
   "name": "Spark",
   "version": 1,
   "overview": ["spark"],
+  "risk": {
+    "behind": "Sky’s token holders set the rules. Your money is lent to borrowers who pledge more than they borrow.",
+    "loanPrice": "Chronicle, Chainlink and RedStone together for ETH and BTC. Some other coins have a fixed price or count by their exchange rate.",
+    "wayOut": "At any time, as long as the pool has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "alsoNamed": [
+      "SparkLend"
+    ],
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.spark.fi/products/sparklend/guides/oracles",
+      "https://etherscan.io/address/0x2750e4CB635aF1FCCFB10C0eA54B5b5bfC2759b6#readContract"
+    ]
+  },
   "instruments": [
     {
       "id": "supplied",

@@ -3,6 +3,19 @@
   "name": "Compound v3",
   "version": 1,
   "overview": ["compound"],
+  "risk": {
+    "behind": "Compound’s token holders set the rules. One coin of each market is lent out. Pledged coins stay in the contract.",
+    "loanPrice": "One price source for each coin, set by Compound’s token holders.",
+    "wayOut": "At any time, as long as the market has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "alsoNamed": [
+      "Compound"
+    ],
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.compound.xyz/collateral-and-borrowing/",
+      "https://etherscan.io/address/0xc3d688B66703497DAA19211EEdff47f25384cdc3#readProxyContract"
+    ]
+  },
   "instruments": [
     {
       "id": "supplied",

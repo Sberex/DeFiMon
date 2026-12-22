@@ -95,13 +95,13 @@ to it: the result without rewards, because rewards can stop at any time, and the
 19. **Coins add up.** For every coin on every network: opening amount, plus received, minus sent, equals the balance. This includes ETH and other native coins, which can arrive without an event log.
 20. **The opening balance is counted on chain,** including locked and staked positions.
 21. **An account you control is you.** Sub-accounts, position NFTs and a stake on top of a deposit are looked through to the money inside.
-22. **Locked money is worth what leaving pays,** with its unlock date. *(planned, step 7)*
+22. **Locked money is worth what leaving pays,** with its unlock date. *(Risk Assessment shows what leaving pays; net value still counts the issuer's value)*
 23. **A shared debt can change by itself,** and that change is a pool result, never interest.
 24. **No price means no result.** Such coins stay listed as unpriced and are never income.
 25. **Gas belongs to the strategy that needed it,** also for a failed transaction, and only when the wallet paid it.
 26. **A swap inside a loan move is still a swap.** Its cost against the market price goes to swap cost. Money lost to a bot trading right before and after it is shown as "Lost to MEV attacks". History lists what single transactions cost, cause by cause (see [the loss log](#the-loss-log)).
 27. **One claim is counted once, in its own units.** A receipt coin and the deposit behind it are the same money.
-28. **Three prices are never mixed:** what the issuer says a coin is worth, what a sale pays today, and what the lender uses. *(planned, step 7)*
+28. **Three prices are never mixed:** what the issuer says a coin is worth, what a sale pays today, and what the lender uses. *(Risk Assessment shows the first two; whose price the lender uses is told per protocol, `loanPrice`)*
 29. **Every entry has two sides.** An entry that does not balance goes to Not classified.
 30. **Gaps that cancel are still gaps.** Unexplained money in and unexplained money out are kept apart, month by month (`unclassifiedIn`, `unclassifiedOut`).
 31. **Every report says what it covers:** wallet, networks, period in UTC, what was left out, and the version of the rules.
@@ -248,6 +248,8 @@ request of its own. Possible losses stand beside the risk labels and never enter
    cushion. Bought yield (YT) loses everything.
 3. **By issuer and protocol.** Your own money, loans taken off, grouped by `_issuer` in `config/token-matches.json`. Above
    `manifest.losses.limits.oneIssuerPercent` (25%) it is marked.
+   Under it, **How each of them works, and how you get out** shows the three risk facts of the protocol descriptions for the
+   names this wallet depends on (`src/protocol-risks.ts`).
 4. **Price falls.** Collateral and debt fall by the chosen share and the health factor moves with them. Below 1 the loan counts
    as closed in full: on Morpho at the market's own discount, elsewhere at `manifest.losses.forcedSalePercent` (5%, an estimate).
 5. **Loan rates.** How far a rate can rise before the loan costs more than its coins earn, before rewards, and how many days are
@@ -273,6 +275,13 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
   "protocol": "frax-farm",
   "name": "Frax farm",
   "version": 1,
+  "risk": {
+    "behind": "Frax’s farm holds your lending shares. They are worth what the Fraxlend pair behind them can pay.",
+    "loanPrice": null,
+    "wayOut": "When the lock you chose ends (one day at least). Earlier only if Frax opens all locks.",
+    "checked": "2026-12-22",
+    "evidence": ["https://etherscan.io/address/0x73e1e624c6d3e027b8674e6c72f104f1429fc17e#readContract"]
+  },
   "instruments": [
     {
       "id": "stake",
@@ -293,6 +302,7 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
 |---|---|
 | `protocol`, `name`, `version` | The file's id (also its file name), the name people see, a number raised when the meaning changes |
 | `overview` | The ids this protocol has in Wallet Overview |
+| `risk` | Three facts for the person whose money is there, in short plain sentences: `behind` (who can lose or block it), `loanPrice` (whose price decides when a loan is closed by force; `null` where nothing can be borrowed) and `wayOut`. `alsoNamed`: other names the app shows. `checked` is the day the facts were read, `evidence` the links |
 | `block`, `labels` | One of the nine blocks; `locked` and `shared` |
 | `position` | The kind of place History keeps it in: `wallet`, or a position family such as `aave3`, `morpho`, `euler`, `fluid-nft`, `held` |
 | `core` | Only these contracts of the family. Spark runs Aave's code, Lido Lend and Lista run Morpho's, each at its own address |
@@ -312,6 +322,8 @@ covers is reported as not described. It is never guessed.
 
 1. Find what it is made of. If a user can lend and borrow, it is a Deposit and a Debt. If money waits, it is In transit.
 2. Write the file, with a link that proves each address. One contract or coin belongs to one protocol only.
+   Read the three `risk` facts from the contracts where you can: a waiting time or a price source often differs from what the
+   documents say. Leave out figures that change; where one is needed, say "when checked".
 3. If its money waits before it is paid out, give the `queue` its events: the shares then stay the wallet's until somebody else's transaction pays.
 4. If the coins sit in a contract without a receipt coin, give `heldIn`, `holds` and `balance`: History then counts them on chain and follows every payment in and out, with no code.
 5. If the protocol has its own events (a new lending core), teach `server/tx-history/interpret.ts` to read them and add a position family.

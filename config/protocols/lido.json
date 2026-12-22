@@ -2,6 +2,15 @@
   "protocol": "lido",
   "name": "Lido",
   "version": 1,
+  "risk": {
+    "behind": "Lido and the operators who stake its ETH. Penalties for them make stETH worth less.",
+    "loanPrice": null,
+    "wayOut": "Ask Lido for ETH and wait in a queue, first come, first served. Or sell stETH at once at the market price.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.lido.fi/guides/oracle-spec/accounting-oracle.md"
+    ]
+  },
   "instruments": [
     {
       "id": "staked-eth",

@@ -3,6 +3,16 @@
   "name": "Morpho",
   "version": 1,
   "overview": ["morpho"],
+  "risk": {
+    "behind": "Each market stands alone, with rules nobody can change. In a vault, its curator chooses the markets. If the collateral of a market becomes worthless, its lenders lose.",
+    "loanPrice": "One price source for each market, fixed for good. It can be the market price, the issuer’s own exchange rate, or a fixed price. With the last two, a cheaper coin on the market doesn’t close a loan, but a write-down by the issuer does.",
+    "wayOut": "At any time, as long as the market has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.morpho.org/learn/concepts/oracle/",
+      "https://docs.morpho.org/learn/resources/risks.md"
+    ]
+  },
   "instruments": [
     {
       "id": "supplied",

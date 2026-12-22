@@ -3,6 +3,16 @@
   "name": "Axis",
   "version": 1,
   "overview": ["axis"],
+  "risk": {
+    "behind": "Axis. The backing of its dollar lies at crypto exchanges, where Axis trades with it.",
+    "loanPrice": null,
+    "wayOut": "sUSDx: ask, then wait (7 days when checked). Early-access deposits: ask, then wait until Axis pays.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md",
+      "https://docs.axis.to/susdx-the-rewards-vault/stake-and-unstake.md"
+    ]
+  },
   "instruments": [
     {
       "id": "susdx",

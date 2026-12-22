@@ -3,6 +3,19 @@
   "name": "Re Protocol",
   "version": 1,
   "overview": ["re-protocol"],
+  "risk": {
+    "behind": "Re uses the money to back insurance companies. If they must pay out far more than expected, the coin is worth less. reUSDe takes such losses before reUSD.",
+    "loanPrice": null,
+    "wayOut": "At once, up to a daily limit and for a small fee. When Re’s reserve is used up, you wait in a queue.",
+    "alsoNamed": [
+      "Re"
+    ],
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.re.xyz/minting-and-redemptions/redemptions.md",
+      "https://docs.re.xyz/products/risks.md"
+    ]
+  },
   "instruments": [
     {
       "id": "reusd",

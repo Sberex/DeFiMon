@@ -3,6 +3,15 @@
   "name": "Uniswap",
   "version": 1,
   "overview": ["uniswap"],
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. You get the mix of the two coins that your share holds at that moment.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.uniswap.org/contracts/v3/overview"
+    ]
+  },
   "instruments": [
     {
       "id": "v4",

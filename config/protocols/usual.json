@@ -2,6 +2,15 @@
   "protocol": "usual",
   "name": "Usual",
   "version": 1,
+  "risk": {
+    "behind": "Usual. Its dollar is backed by government paper held by other companies.",
+    "loanPrice": null,
+    "wayOut": "Rewards are yours once you claim them.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.usual.money/usual-products/usd0-stablecoin/usd0/flow-and-architecture.md"
+    ]
+  },
   "instruments": [],
   "claims": [
     {"call": "claimRewards(uint64,address,uint256,bytes32[])", "paidBy": {"ethereum": ["0xb3911c121909736a9c1a76e5cf078d19a3e7d233"]}, "evidence": "https://repo.sourcify.dev/1/0xb3911c121909736a9c1a76e5cf078d19a3e7d233"}

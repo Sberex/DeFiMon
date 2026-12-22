@@ -16,6 +16,8 @@ for (const width of [1440, 390]) test(`Risk Assessment shows possible losses in 
   const summary = section.locator('.loss-summary'); await expect(summary).toContainText(`In a bad month for crypto$${(400 * btcFall).toLocaleString('en-US')}${Math.round(400 * btcFall / 320)}% of your net value`); await expect(summary).toContainText('If 3Jane breaks$12,000'); await expect(summary).toContainText('Over 25% in one place3BitGo 63%, 3Jane 38%, Aave v3 100%');
   await expect(table('Scenarios').locator('tbody tr')).toHaveCount(4); await expect(table('Scenarios')).toContainText('3Jane breaks');
   const behind = table('Your money by issuer and protocol').locator('tbody tr'); await expect(behind.filter({ hasText: '3Jane' })).toContainText('Loans to companies'); await expect(behind.filter({ hasText: 'BitGo' })).toContainText('Not measured');
+  await section.getByText('How each of them works, and how you get out').click(); const works = table('How each protocol works').locator('tbody tr'); await expect(works.filter({ hasText: '3Jane' })).toContainText('No loans here');
+  await expect(works.filter({ hasText: 'Aave v3' })).toContainText('Chainlink’s market price'); await expect(works.getByRole('link', { name: 'Source for Aave v3' })).toHaveAttribute('href', /aave\.com/);
   const falls = table('Losses if crypto prices fall').locator('tbody tr'); await expect(falls.first()).toContainText('−$4,000'); await expect(falls.first()).toContainText('Falls 38%');
   await expect(section).toContainText('Of every $100 behind these loans, $88 is borrowed. A $2 fall comes out of your $12.');
   await expect(table('Losses if the coins behind dollar loans fall').locator('tbody tr').nth(1)).toContainText('−$1,000');

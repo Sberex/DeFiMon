@@ -2,6 +2,15 @@
   "protocol": "redemptions",
   "name": "Exit queues",
   "version": 1,
+  "risk": {
+    "behind": "The issuer you asked for your money. Until it pays, you depend on it.",
+    "loanPrice": null,
+    "wayOut": "Wait until the issuer pays. Some need one more step from you to collect.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://eips.ethereum.org/EIPS/eip-7540"
+    ]
+  },
   "instruments": [
     {
       "id": "pending",

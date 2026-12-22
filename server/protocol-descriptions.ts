@@ -45,8 +45,20 @@ export interface Instrument {
   /** Where the addresses and reads above were checked. */
   evidence: string;
 }
+/** Three facts for the person whose money is there, in plain words. `loanPrice` is null where nothing can be borrowed. */
+export interface ProtocolRisk {
+  /** Who can lose or block the money. */
+  behind: string;
+  /** Whose price decides when a loan is closed by force. */
+  loanPrice: string | null;
+  wayOut: string;
+  /** Other names the app shows for it. */
+  alsoNamed?: string[];
+  checked: string; evidence: string[];
+}
 export interface ProtocolDescription {
   protocol: string; name: string; version: number;
+  risk: ProtocolRisk;
   /** The ids this protocol has in Wallet Overview. */
   overview?: string[];
   instruments: Instrument[];
@@ -60,6 +72,20 @@ const ADDRESS = /^0x[0-9a-f]{40}$/, SIGNATURE = /^[a-zA-Z_]\w*\([a-z0-9,]*\)$/, 
 /** One amount in, one amount out: the reads a description may name. `getSharePrice()` answers with the worth of one share. */
 export const SHARE_READS = ['convertToAssets(uint256)', 'previewRedeem(uint256)', 'toAssetAmount(uint256,bool)', 'getSharePrice()'] as const;
 const FIELDS = new Set(['id', 'name', 'block', 'labels', 'position', 'core', 'side', 'kind', 'tokens', 'symbol', 'category', 'share', 'heldIn', 'holds', 'balance', 'shareOf', 'queue', 'evidence']);
+const RISK_FIELDS = new Set(['behind', 'loanPrice', 'wayOut', 'alsoNamed', 'checked', 'evidence']), MAX_FACT = 260;
+function riskProblems(d: ProtocolDescription): string[] {
+  const r = d.risk, problems: string[] = [], fact = (x: unknown) => typeof x === 'string' && x.trim() === x && x.length > 10 && x.length <= MAX_FACT && x.endsWith('.');
+  if (!r || typeof r !== 'object') return ['risk is missing'];
+  for (const field of Object.keys(r)) if (!RISK_FIELDS.has(field)) problems.push(`risk: unknown field ${field}`);
+  if (!fact(r.behind)) problems.push('risk: behind must say in short sentences who stands behind the money');
+  if (!fact(r.wayOut)) problems.push('risk: wayOut must say in short sentences how the money gets out');
+  if (r.loanPrice !== null && !fact(r.loanPrice)) problems.push('risk: loanPrice must say whose price decides, or be null');
+  if (r.loanPrice === null && d.instruments?.some(i => i.block === 'debt')) problems.push('risk: a protocol with loans must say whose price decides');
+  if (r.alsoNamed && (!Array.isArray(r.alsoNamed) || !r.alsoNamed.length || r.alsoNamed.some(n => typeof n !== 'string' || !n))) problems.push('risk: alsoNamed must list names');
+  if (typeof r.checked !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(r.checked) || Number.isNaN(Date.parse(r.checked))) problems.push('risk: checked must be a date');
+  if (!Array.isArray(r.evidence) || !r.evidence.length || r.evidence.some(e => typeof e !== 'string' || !e.startsWith('https://'))) problems.push('risk: evidence must list links');
+  return problems;
+}
 /** Every problem in a description, in words (empty when it is valid). */
 export function descriptionProblems(value: unknown): string[] {
   const d = value as ProtocolDescription, problems: string[] = [];
@@ -68,6 +94,7 @@ export function descriptionProblems(value: unknown): string[] {
   if (typeof d.name !== 'string' || !d.name) problems.push('name is missing');
   if (!Number.isInteger(d.version) || d.version < 1) problems.push('version must be a whole number from 1');
   if (d.overview && (!Array.isArray(d.overview) || d.overview.some(o => typeof o !== 'string' || !o))) problems.push('overview must list ids');
+  problems.push(...riskProblems(d));
   if (!Array.isArray(d.instruments) || !(d.instruments.length || d.claims?.length)) return [...problems, 'instruments are missing'];
   for (const c of d.claims ?? []) {
     if (typeof c.call !== 'string' || !(CALL.test(c.call) || SELECTOR.test(c.call))) problems.push(`claim ${String(c.call)}: call must be a function`);

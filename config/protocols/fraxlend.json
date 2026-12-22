@@ -2,6 +2,16 @@
   "protocol": "fraxlend",
   "name": "Fraxlend",
   "version": 1,
+  "risk": {
+    "behind": "Each pair stands alone: one coin is lent, one is pledged. If the pledged coin becomes worthless, the lenders of that pair lose.",
+    "loanPrice": "The price source that was set for the pair.",
+    "wayOut": "As long as the pair has money that nobody has borrowed.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://docs.frax.com/protocol/subprotocols/fraxlend/overview",
+      "https://etherscan.io/address/0xdbe88dbac39263c47629ebba02b3ef4cf0752a72#readContract"
+    ]
+  },
   "instruments": [
     {
       "id": "lending-shares-v1",

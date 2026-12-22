@@ -2,6 +2,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { money } from './history-format';
 import { LOSSES, RISK_RATES, cashBacked, forcedSaleAt, isCrypto, lossSummary, totalFall, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk } from './losses';
 import { useSafetyScores } from './SafetyScore';
+import { protocolRisk } from './protocol-risks';
 import type { ChainName, Portfolio } from './types';
 import './styles/losses.css';
 
@@ -59,6 +60,16 @@ function Behind({ rows, netValue }: { rows: Concentration[]; netValue: number })
     <Table name="Your money by issuer and protocol" columns={[{ label: 'Issuer or protocol' }, { label: 'What stands behind it' }, { label: 'Your money', numeric: true }, { label: 'Share', numeric: true }, { label: 'Lost if it fails', numeric: true }]}
       rows={large.map(r => ({ key: `${r.kind}:${r.name}`, cells: [<Named name={r.name} note={r.kind === 'issuer' ? `Issues ${r.coins.join(', ')}` : 'Protocol'} />, r.kind === 'protocol' ? 'Its contracts hold your money' : r.backing ? BACKED[r.backing] : r.moves === 'BTC' ? 'BTC it holds for you' : r.moves === 'ETH' ? 'ETH it holds or stakes' : 'Not known', whole(r.own), <>{percent(r.share)}{r.overLimit && <small className="loss-over">Over {limit}%</small>}</>, r.kind === 'issuer' && !r.ifBreaks ? 'Not measured' : lost(r.ifBreaks)] }))} /></>;
 }
+/** The three risk facts of the protocol descriptions, for the names this wallet depends on. */
+function Dependence({ rows, netValue }: { rows: Concentration[]; netValue: number }) {
+  const named = [...new Set(rows.filter(r => r.own >= Math.max(LOSSES.minimumUsd, netValue * LOSSES.smallSharePercent / 100)).map(r => r.name))].flatMap(name => { const risk = protocolRisk(name); return risk ? [{ name, risk }] : []; });
+  if (!named.length) return null;
+  const checked = named.map(n => n.risk.checked).sort()[0]!;
+  return <details className="loss-facts"><summary>How each of them works, and how you get out</summary>
+    <Table name="How each protocol works" columns={[{ label: 'Name' }, { label: 'Who can lose or block your money' }, { label: 'Whose price decides about a loan' }, { label: 'How you get out' }]}
+      rows={named.map(({ name, risk }) => ({ key: name, cells: [<Named name={name} note={<a href={risk.evidence[0]} target="_blank" rel="noreferrer" aria-label={`Source for ${name}`}>Source</a>} />, risk.behind, risk.loanPrice ?? 'No loans here', risk.wayOut] }))} />
+    <p className="loss-note">From the protocols’ own documents and contracts, checked on {new Date(checked).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Rules can change. “Can you get out today?” tests it for your coins now.</p></details>;
+}
 function Positions({ risks }: { risks: PieceRisk[] }) {
   const large = risks.filter(r => r.piece.own >= LOSSES.minimumUsd), rest = risks.filter(r => r.piece.own < LOSSES.minimumUsd), sum = (f: (r: PieceRisk) => number) => rest.reduce((s, r) => s + f(r), 0);
   const rows = large.map(r => ({ key: r.piece.id, cells: [<Named name={r.piece.label} note={place(r.piece)} />, whole(r.piece.own), lost(r.usual.value), <Named name={lost(r.badCase.loss)} note={r.badCase.loss ? r.badCase.event : 'No bad case known'} />, lost(r.most)] }));
@@ -84,7 +95,7 @@ export function LossView({ portfolio, netValue }: { portfolio: Portfolio; netVal
   useEffect(() => { for (const c of chains.split('|').filter(Boolean)) void ensurePendle(c as ChainName); }, [chains, ensurePendle]);
   const s = useMemo(() => netValue !== null && netValue > 0 ? lossSummary(portfolio, netValue, pendleBases) : null, [portfolio, netValue, pendleBases]);
   if (!s || !s.pieces.length) return null;
-  const all = s.pieces.map(r => r.piece), issuer = s.scenarios.find(x => x.name.endsWith(' breaks')), over = [...s.issuers, ...s.protocols].filter(c => c.overLimit), limit = LOSSES.limits;
+  const all = s.pieces.map(r => r.piece), behind = [...s.issuers, ...s.protocols].sort((a, b) => b.own - a.own), issuer = s.scenarios.find(x => x.name.endsWith(' breaks')), over = [...s.issuers, ...s.protocols].filter(c => c.overLimit), limit = LOSSES.limits;
   const tile = (label: string, value: string, note: string, bad = false) => <div><span>{label}</span><strong className={bad ? 'loss-over' : undefined}>{value}</strong><small>{note}</small></div>;
   const nonCash = s.issuers.some(i => i.ifBreaks && !cashBacked({ coin: '', issuer: i.name, backing: i.backing, moves: 'stable' }));
   return <section className="loss-view" aria-label="What could you lose?">
@@ -99,7 +110,7 @@ export function LossView({ portfolio, netValue }: { portfolio: Portfolio; netVal
     {s.unknown > 0 && <p className="notice">{s.unknown === 1 ? 'One position or coin has' : `${s.unknown} positions or coins have`} no readable price or debt, so nothing here covers {s.unknown === 1 ? 'it' : 'them'}.</p>}
     <h4>What if…</h4>
     <Table name="Scenarios" columns={[{ label: 'What happens' }, { label: 'You would lose', numeric: true }, { label: 'Share of your net value', numeric: true }, { label: 'Forced sales', numeric: true }]} rows={s.scenarios.map(x => ({ key: x.name, cells: [<Named name={x.name} note={x.detail} />, lost(x.loss), percent(x.share), loans(x.forcedSales)] }))} />
-    <Behind rows={[...s.issuers, ...s.protocols].sort((a, b) => b.own - a.own)} netValue={s.netValue} />
+    <Behind rows={behind} netValue={s.netValue} /><Dependence rows={behind} netValue={s.netValue} />
     <PriceFalls all={all} netValue={s.netValue} /><SmallFalls all={all} /><LoanRates rooms={s.rooms.filter(r => r.piece.own >= LOSSES.minimumUsd)} />
     <Positions risks={s.pieces} /><Chances />
     <p className="loss-note">Falls assume the lender’s price falls with the coin, that each loan is closed in full, and that you do nothing. Many lenders use the issuer’s own value, so for them a write-down is more dangerous than a market dip.</p>

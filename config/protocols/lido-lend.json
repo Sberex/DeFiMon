@@ -3,6 +3,16 @@
   "name": "Lido Lend",
   "version": 1,
   "overview": ["lido-lend"],
+  "risk": {
+    "behind": "Lido runs this market. It lends ETH against staked ETH (wstETH) only.",
+    "loanPrice": "Lido’s own exchange rate of wstETH, not the market price. A cheaper stETH on the market doesn’t close a loan, losses in Lido’s staking would.",
+    "wayOut": "At any time, as long as the market has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-22",
+    "evidence": [
+      "https://lend.lido.fi/",
+      "https://etherscan.io/address/0x20a078F9940dC05C46De4153D1bCbd54D2b5b151#readContract"
+    ]
+  },
   "instruments": [
     {
       "id": "supplied",
