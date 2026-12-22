@@ -1,6 +1,6 @@
-import config from '../config/config.json' with { type: 'json' };
-import { cents, money, monthName } from './history-format';
+import { cents, dateText, money, monthName } from './history-format';
 import { statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth, type StatementTotals } from './manifest';
+import { FINISHED_FIGURES, MOST_UNEXPLAINED, reportProblems } from './manifest-checks';
 import type { WalletMonthsReport } from './wallet-months';
 /**
  * The History page's figures for the chosen period, from the saved statement (docs/defimon-manifest.md). Saved amounts are
@@ -71,7 +71,6 @@ export function periodPositions(rows: PositionStatement[], months: string[]): Pe
 }
 /** How far one question about the report can be trusted (Manifest rule 32). */
 export interface Check { question: string; state: 'checked' | 'partly' | 'unavailable'; why: string }
-export const MOST_UNEXPLAINED = config.manifest.unexplained, POSITION_GAP = config.manifest.positionGapUsd;
 export function reportChecks(full: WalletMonthsReport, report: WalletMonthsReport): Check[] {
   const atEnd = report.columns.at(-1) === full.anchor.savedAt, closing = full.closing, counted = full.coverage.measured, statement = report.statement ?? [];
   const older = closing?.fallback ?? !!full.anchor.file?.startsWith('google-drive:');
@@ -83,11 +82,15 @@ export function reportChecks(full: WalletMonthsReport, report: WalletMonthsRepor
     return missing.length ? { question, state: 'partly', why: `It equals Wallet Overview, but ${missing.join(', and ')}.` } : { question, state: 'checked', why: 'It equals Wallet Overview.' };
   })();
   const earned: Check = (() => {
-    const question = 'What you earned', off = statement.filter(m => m.unclassifiedIn - m.unclassifiedOut > Math.max(MOST_UNEXPLAINED.usd, Math.abs(m.closing) * MOST_UNEXPLAINED.percentOfNetValue / 100));
+    const question = 'What you earned', problems = reportProblems({ statement, positionStatements: report.positionStatements }), off = problems.filter(p => p.kind === 'unexplained'), apart = problems.filter(p => p.kind === 'positions');
+    const changed = (full.changedMonths ?? []).filter(c => statement.some(m => m.month === c.month)), one = changed.find(c => c.figure === 'netIncome') ?? changed[0], months = new Set(changed.map(c => c.month)).size;
     if (!statement.length) return { question, state: 'unavailable', why: 'The statement appears after the next rebuild.' };
     if (!counted) return { question, state: 'unavailable', why: 'The opening balance was not counted on chain.' };
-    const gaps = [off.length > 0 && `${off.map(m => `${money(m.unclassifiedIn - m.unclassifiedOut)} in ${monthName(m.month)}`).slice(0, 3).join(', ')}${off.length > 3 ? ` and ${off.length - 3} more months` : ''} could not be explained`, !!closing?.closingOnly.length && 'some networks have a closing balance only'].filter(Boolean);
-    return gaps.length ? { question, state: 'partly', why: `${gaps.join('; ')}.`.replace(/^s/, 'S') } : { question, state: 'checked', why: `Every month is explained to within ${money(MOST_UNEXPLAINED.usd)} or ${MOST_UNEXPLAINED.percentOfNetValue}% of net value.` };
+    const gaps = [off.length > 0 && `${off.map(m => `${money(m.amount)} in ${monthName(m.month)}`).slice(0, 3).join(', ')}${off.length > 3 ? ` and ${off.length - 3} more months` : ''} could not be explained`,
+      apart.length > 0 && `the positions do not add up to the wallet in ${apart.map(p => monthName(p.month)).slice(0, 3).join(', ')}`,
+      one && `${FINISHED_FIGURES[one.figure]} of ${monthName(one.month)} changed from ${money(one.before, true)} to ${money(one.after, true)} since it was first saved on ${dateText(one.firstSaved)}${months > 1 ? `, and ${months - 1} more month${months > 2 ? 's' : ''} changed` : ''}`,
+      !!closing?.closingOnly.length && 'some networks have a closing balance only'].filter(Boolean);
+    return gaps.length ? { question, state: 'partly', why: `${gaps.join('; ')}.`.replace(/^[a-z]/, c => c.toUpperCase()) } : { question, state: 'checked', why: `Every month is explained to within ${money(MOST_UNEXPLAINED.usd)} or ${MOST_UNEXPLAINED.percentOfNetValue}% of net value.` };
   })();
   return [have, earned, { question: 'What you could lose', state: 'unavailable', why: 'History does not work this out yet. Risk Assessment shows how close each loan is to a forced sale.' }];
 }

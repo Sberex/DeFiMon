@@ -12,7 +12,7 @@ import { parseWalletHistory } from '../src/wallet-history.js';
 import { historyStart } from '../src/history-schedule.js';
 import { dailyDeadline, needsRebuild, publishHistory, savedReport, valuationTime } from './history-publication.js';
 import { freshCheck, type Anchor } from './history-check.js';
-import { publicText } from './public-log.js';
+import { checksLine, publicText } from './public-log.js';
 import type { NetworkId } from '../src/types.js';
 import type { NameCache } from '../server/tx-history/protocols.js';
 /** Contract names identified so far (one file for all wallets): in the Drive folder with --publish, else in --cache. */
@@ -129,6 +129,7 @@ async function main() {
       if (out) { await mkdir(out, { recursive: true }); await writeFile(`${out}/${walletMonthsName(address)}`, `${JSON.stringify(report)}\n`); await writeFile(`${out}/${walletLedgerName(address)}`, `${JSON.stringify(ledgerFile)}\n`); }
       if (publish && months) {
         await publishHistory(months, report, ledgerFile);
+        console.log(`  ${checksLine(report)}`);
         console.log(`  saved to Google Drive folder "${WALLET_MONTHS_FOLDER}"`);
         tracker.finish(true); await writer.now(tracker.snapshot());
       }

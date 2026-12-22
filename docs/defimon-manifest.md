@@ -14,7 +14,7 @@ not new accounting.
 | 3 | Every transaction, position and month on the statement's lines, with evidence labels | built |
 | 4 | Money in and out: known contracts recognised, orders in transit | built, except the monthly questions |
 | 5 | The statement on the History page, with the three checks, the return and every position | built |
-| 6 | Regression checks that keep it true | not built |
+| 6 | Checks on every rebuild, finished months that may not change in silence, a made-up wallet worked out on paper | built |
 | 7–9 | Possible losses, checks per transaction, the simple view | not built |
 
 A rule marked *(planned)* below is part of the standard, and the step that builds it has not been done.
@@ -106,9 +106,35 @@ to it: the result without rewards, because rewards can stop at any time, and the
 31. **Every report says what it covers:** wallet, networks, period in UTC, what was left out, and the version of the rules.
 32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. A correct balance today does not prove the earnings. *(the third: planned, step 7)*
 33. **An exit is tested, not assumed.** Every position shows how much could be taken out now, within 24 hours and within 7 days. *(planned, step 7)*
+34. **A finished month does not change in silence.** If a later rebuild finds other figures under the same rules, the report says which figure changed, from what, to what, and since when.
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
+
+### How the figures stay right
+
+`src/manifest-checks.ts` holds what must be true in every report. The rebuild, the History page and the tests use the same checks:
+
+| Check | Most it may be off | When it fails |
+|---|---|---|
+| Each month's lines lead from its first value to its last | $1 (rounding) | The new report is not saved; the last good one stays |
+| Each month starts where the one before ended | $1 | The same |
+| The end is Wallet Overview's net value | $1 | The same |
+| The positions add up to the wallet | `manifest.positionGapUsd` ($20) | "What you earned" is Partly checked |
+| Money in, result and value of each position agree | `manifest.positionGapUsd` | The position is marked in the list |
+| What stays unexplained, in plus out | `manifest.unexplained`: $100 or 0.1% of net value, whichever is larger | "What you earned" is Partly checked |
+| A finished month has the figures it was first saved with | The same $100 or 0.1% | "What you earned" says what changed |
+
+- **Finished months.** The report carries `finishedMonths`, each month's main figures as first saved, from one rebuild to the
+  next. The comparison is always with the first figures, so small changes cannot add up unseen. `changedMonths` lists the
+  differences. Raise `RULES_VERSION` in `src/manifest.ts` when a change is meant to alter finished months: their figures then
+  start afresh.
+- **Private wallets as a test.** Keep a wallet's rebuilt report outside the repository, and compare after every change of the
+  engine: `npm run check:history -- <new months.json> <earlier months.json>`. It prints amounts, so it is for your own
+  computer only.
+- **A made-up wallet.** `tests/manifest-golden.test.ts` plays a wallet forward with figures that can be worked out on paper (a
+  loan, a deposit, a savings coin, a PT, a bridge, a sale, payments, money sent out of view), rebuilds it backward and
+  compares every line.
 
 ### Money in, money out, and what DeFiMon can't look at
 
