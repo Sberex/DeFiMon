@@ -7,6 +7,8 @@ async function navigate(page: import('@playwright/test').Page, name: string) {
   await page.getByRole('button', {name, exact:true}).click();
 }
 test.beforeEach(async ({ page }) => {
+  // Every coin is out at its value; e2e/exits.spec.ts looks at the exit check itself.
+  await page.route('**/api/exits', route => route.fulfill({ json: { exits: (route.request().postDataJSON() as { coins: { network: string; token: string }[] }).coins.map(({ network, token }) => ({ network, token, checkedAt: new Date().toISOString(), redemption: { state: 'unknown', amount: null }, sale: { state: 'dollars', usd: null } })) } }));
   // Legacy protocol-detail assertions also verify the supported Protocol view fallback.
   await page.addInitScript(() => localStorage.setItem('defimon.ui.institutional.v1', JSON.stringify({view:'protocol',columns:[]})));
   await page.route('**/api/uniswap/fee-apr?*', route => route.fulfill({ json: { status: 'complete', quote: { apr: null, estimated: true, note: 'Historical fee data unavailable in this fixture.' } } }));

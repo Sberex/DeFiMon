@@ -37,6 +37,7 @@ import { apiCors } from './cors.js';
 import { securityHeaders } from './security-headers.js';
 import { walletMonitorState } from '../src/liquidity-monitor-status.js';
 import { searchMarkets } from './market-search.js';
+import { exitService, parseExitQueries } from './exits.js';
 import type { ComparisonTarget } from '../src/market-comparison.js';
 import { getAddress, isAddress, type Address } from 'viem';
 import { getCombinedPortfolio, getPortfolio } from './portfolio.js';
@@ -45,7 +46,7 @@ import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
 import { useSavedRyskOpenings } from './rysk/saved-openings.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher()) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[] }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher(), checkExits = exitService()) {
   const app = express();
   // Wallets with history on reuse their verified Rysk premium transactions instead of searching logs.
   useSavedRyskOpenings(history ?? null);
@@ -261,6 +262,18 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try { res.json(await loadMarkets(targets as ComparisonTarget[])); }
     catch { res.status(503).json({ error: 'Market search is unavailable. Current wallet balances are unchanged.' }); }
     finally { activeMarkets--; }
+  });
+  // "Can you get out today?" (Manifest rule 33): the ways out of up to `manifest.exits.mostCoins` coins at the wallet's amounts.
+  let activeExits = 0;
+  app.post('/api/exits', express.json({ limit: '32kb' }), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    let queries; try { if (Object.keys(req.query).length) throw Error(); queries = parseExitQueries(req.body); }
+    catch { res.status(400).json({ error: 'Provide the coins to check, with their network, contract address and amount.' }); return; }
+    if (activeExits >= 3) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Exit checks are busy. Try again shortly.' }); return; }
+    activeExits++;
+    try { res.json({ exits: await checkExits(queries) }); }
+    catch { res.status(503).json({ error: 'The exit check is unavailable. Your balances are unchanged.' }); }
+    finally { activeExits--; }
   });
   let activeHistoryWrites = 0;
   app.get('/api/wallet-history/:address', async (req, res) => {

@@ -1,0 +1,72 @@
+import config from '../config/config.json' with { type: 'json' };
+import { networkNames, networkOrder } from './networks';
+import type { NetworkId, Portfolio } from './types';
+/**
+ * "Can you get out today?" (DeFiMon Manifest rule 33: an exit is tested, not assumed). A coin can leave in two ways: its
+ * issuer or vault redeems it, or somebody buys it. The server tests both for the wallet's real amount (server/exits.ts).
+ */
+export const EXITS = config.manifest.exits;
+/** One coin the wallet would have to turn into dollars: every place it sits in on one network, added up. */
+export interface ExitCoin { network: NetworkId; token: string; symbol: string; amount: number; /** `amount` counts what the vault holds for the wallet, not the vault's own shares. */ inVault: boolean; /** Value at DeFiMon's price. */ usd: number; /** Contracts that hold it for the wallet, then the wallet itself. */ holders: string[] }
+/**
+ * What the vault does with a redemption today: `open` pays all of it, `part` pays `amount` coins, `wait` pays after `days`,
+ * `closed` pays nothing, `unknown` could not be tested (most coins are not standard vaults).
+ */
+export interface Redemption { state: 'open' | 'part' | 'wait' | 'closed' | 'unknown'; amount: number | null; days?: number; /** The coin it pays in. */ paidIn?: string }
+/** What selling the whole amount at once pays today, in dollars; null when no buyer was found or the check failed. */
+export interface Sale { state: 'quoted' | 'none' | 'unknown' | /** It is a dollar coin already. */ 'dollars'; usd: number | null; source?: string; /** The price is within the usual cost of a sale. */ fair?: boolean }
+export interface ExitReading {
+  network: NetworkId; token: string; checkedAt: string; redemption: Redemption; sale: Sale;
+  /** Where the same coin sells better, when it sells badly or not at all here. It has to be moved there first. */
+  elsewhere?: { network: NetworkId; usd: number };
+}
+
+/** The coins worth testing, largest first. Loan collateral counts in full: closing the loan means selling all of it. */
+export function exitCoins(portfolio: Portfolio): ExitCoin[] {
+  const coins = new Map<string, ExitCoin>();
+  const add = (chain: string, token: string, symbol: string, amount: number, usd: number | null, holder?: string, inVault = false) => {
+    const network = networkOf(chain); if (!network || !(amount > 0) || usd === null || !(usd > 0) || token !== 'native' && !ADDRESS.test(token)) return;
+    const key = `${network}:${token.toLowerCase()}:${inVault}`, c = coins.get(key) ?? { network, token: token.toLowerCase(), symbol, amount: 0, usd: 0, holders: [], inVault };
+    c.amount += amount; c.usd += usd; if (holder && ADDRESS.test(holder) && !c.holders.includes(holder.toLowerCase())) c.holders.push(holder.toLowerCase());
+    coins.set(key, c);
+  };
+  for (const protocol of portfolio.protocols) for (const position of protocol.positions) for (const a of position.assets) {
+    const usd = a.priceUsd === null ? null : a.supplied * a.priceUsd, vault = position.marketAddress;
+    // A deposit in a savings vault leaves through the vault, whatever coin the deposit is counted in.
+    if (vault && position.receiptTokens?.some(r => r.toLowerCase() === vault.toLowerCase()) && a.address.toLowerCase() !== vault.toLowerCase()) add(protocol.chain ?? portfolio.chain, vault, `${position.label}`, a.supplied, usd, portfolio.address, true);
+    else add(protocol.chain ?? portfolio.chain, a.address, a.symbol, a.supplied, usd, vault ?? portfolio.address);
+  }
+  for (const w of portfolio.wallets ?? []) for (const t of w.tokens) if (!t.excludedReason) add(w.chain, t.address, t.symbol, t.balance ?? 0, t.valueUsd, portfolio.address);
+  return [...coins.values()].filter(c => c.usd >= EXITS.minimumUsd).sort((a, b) => b.usd - a.usd).slice(0, EXITS.mostCoins);
+}
+const ADDRESS = /^0x[0-9a-f]{40}$/i, networkOf = (chain: string) => networkOrder.find(n => networkNames[n] === chain);
+
+export interface Exit extends ExitCoin {
+  reading: ExitReading | null;
+  /** Dollars that can be out now, and within seven days. Null = not known, which is never the same as nothing. */
+  now: number | null; week: number | null;
+  /** What selling everything today would cost against DeFiMon's value. */
+  saleLoss: number | null;
+  verdict: 'open' | 'costly' | 'move' | 'late' | 'stuck' | 'unknown';
+}
+/**
+ * The better of the two ways out, never their sum. A redemption is counted at DeFiMon's value of the coin; a sale at what
+ * it pays. What needs a wait or a move to another network is late, not lost.
+ */
+export function readExit(coin: ExitCoin, reading: ExitReading | null): Exit {
+  const r = reading?.redemption, sold = reading?.sale, sale = sold?.state === 'quoted' ? sold.usd : sold?.state === 'dollars' ? coin.usd : sold?.state === 'none' ? 0 : null;
+  const share = (amount: number | null) => amount === null || !coin.amount ? null : coin.usd * Math.min(1, amount / coin.amount);
+  const redeemed = !r || r.state === 'unknown' ? null : r.state === 'open' ? coin.usd : r.state === 'part' ? share(r.amount) : 0;
+  const best = (a: number | null, b: number | null) => a === null ? b : b === null ? a : Math.max(a, b);
+  const now = best(redeemed, sale), later = r?.state === 'wait' && (r.days ?? Infinity) <= 7 ? coin.usd : null, moved = reading?.elsewhere?.usd ?? null, week = best(best(now, later), moved);
+  const saleLoss = sale === null || sold?.state === 'none' ? null : Math.max(0, coin.usd - sale), limit = coin.usd * (1 - EXITS.costlyPercent / 100);
+  const verdict = now !== null && now >= limit ? 'open' : moved !== null && moved >= limit ? 'move' : week !== null && week >= limit ? 'late'
+    // Nothing is called stuck while one of the two ways could not be tested.
+    : redeemed === null && sale === null || sold?.state === 'unknown' ? 'unknown' : (now ?? 0) >= coin.usd * EXITS.stuckBelowPercent / 100 ? 'costly' : 'stuck';
+  return { ...coin, reading, now, week, saleLoss, verdict };
+}
+export interface ExitSummary { value: number; now: number; week: number; unknown: number; exits: Exit[] }
+export function exitSummary(exits: Exit[]): ExitSummary {
+  const sum = (f: (e: Exit) => number) => exits.reduce((s, e) => s + f(e), 0);
+  return { exits, value: sum(e => e.usd), now: sum(e => e.now ?? 0), week: sum(e => e.week ?? 0), unknown: sum(e => e.verdict === 'unknown' ? e.usd : 0) };
+}

@@ -15,7 +15,8 @@ not new accounting.
 | 4 | Money in and out: known contracts recognised, orders in transit | built, except the monthly questions |
 | 5 | The statement on the History page, with the three checks, the return and every position | built |
 | 6 | Checks on every rebuild, finished months that may not change in silence, a made-up wallet worked out on paper | built |
-| 7–9 | Possible losses, checks per transaction, the simple view | not built |
+| 7 | Possible losses | the exit check is built ("Can you get out today?" on Risk Assessment); the losses are not |
+| 8–9 | Checks per transaction, the simple view | not built |
 
 A rule marked *(planned)* below is part of the standard, and the step that builds it has not been done.
 
@@ -105,7 +106,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 30. **Gaps that cancel are still gaps.** Unexplained money in and unexplained money out are kept apart, month by month (`unclassifiedIn`, `unclassifiedOut`).
 31. **Every report says what it covers:** wallet, networks, period in UTC, what was left out, and the version of the rules.
 32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. A correct balance today does not prove the earnings. *(the third: planned, step 7)*
-33. **An exit is tested, not assumed.** Every position shows how much could be taken out now, within 24 hours and within 7 days. *(planned, step 7)*
+33. **An exit is tested, not assumed.** Every coin shows how much of the wallet's real amount could be out now and within 7 days.
 34. **A finished month does not change in silence.** If a later rebuild finds other figures under the same rules, the report says which figure changed, from what, to what, and since when.
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
@@ -147,6 +148,27 @@ When coins only came in or only went out, `server/tx-history/unseen.ts` asks who
 - **An exit queue:** the shares wait at `redeem:<queue>` and stay the wallet's until the queue pays.
 - **Anything else,** a contract nobody has described or a network DeFiMon does not read (Solana, Sui, X Layer): the line
   `unseen`. The report's `unseen` list names each place, what was sent there and what came back.
+
+### Can you get out today?
+
+`POST /api/exits` (`server/exits.ts`, `src/exits.ts`) tests every coin worth `manifest.exits.minimumUsd` or more, at the wallet's
+whole amount. Loan collateral counts in full, because closing the loan means selling all of it.
+
+1. **Redemption.** For a standard vault (ERC-4626) DeFiMon asks how many shares the holder may redeem, then tries the redemption
+   as a call that changes nothing, from the contract that holds the coins. The try decides, not what the vault says about
+   itself: strUSD says everything can be redeemed, but refuses and asks for a wait of 7 days.
+2. **Sale.** The whole amount is priced at KyberSwap, in USDC and then USDT. While the price is more than
+   `manifest.exits.costlyPercent` under the coin's worth, Pendle is asked too (it sells its own PT, YT and pool shares).
+3. **Another network.** A coin that sells badly on its network, and exists on Ethereum, Arbitrum or Base as well, is priced there.
+
+The two ways overlap, so the better one counts and they are never added up. States: **Open**; **Open, at a cost** (over 1%);
+**After moving it**; **After a wait** (7 days at most); **Mostly stuck** (under half can be out); **Hard to sell** (the same, but
+whether the issuer pays the coin back could not be tested); **Not known** when a service did not answer. Money that is late is not lost,
+and a failed check is never shown as nothing.
+
+The quote services get the coin and an amount rounded to three figures, never the wallet. Answers are kept for
+`manifest.exits.cacheMinutes`. Limits: each coin is priced alone, so several coins of one issuer sold together would bring less;
+issuers with their own redemption rules (sUSDai, reUSD, etrUSD, aHYPER) are tested by sale only.
 
 ## Protocol descriptions
 
