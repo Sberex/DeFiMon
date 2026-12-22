@@ -240,6 +240,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     }
   };
   const events = [...input.events].sort((a, b) => b.block - a.block || b.index - a.index);
+  const firstUse = new Map<string, InterpretedTx>(); for (const e of events) for (const k of e.deltas.keys()) firstUse.set(splitKey(k).location, e);
   for (const e of events) {
     if (e.timestamp > input.anchorTime) continue;
     while (bi < boundaries.length && boundaries[bi]! > e.timestamp) atBoundary(boundaries[bi++]!);
@@ -258,8 +259,8 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       const before = H.get(k) ?? 0;
       if (Math.abs(before) < 1e-9 && !closeTime.has(k)) closeTime.set(k, e.timestamp);
       const after = before - v; H.set(k, after);
-      // A lending position opened here: what is left is interest the rate model missed; spread it over the position's life.
-      if (!/^univ[34]:/.test(location) && input.locations.get(location)?.kind !== 'smart-vault' && !e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
+      // A lending position opened here (no earlier transaction touched it): what is left is interest the rate model missed; spread it over the position's life.
+      if (firstUse.get(location) === e && !/^univ[34]:/.test(location) && input.locations.get(location)?.kind !== 'smart-vault' && !e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
         const others = [...H].filter(([key]) => key !== k && splitKey(key).location === location);
         const collateralLeft = others.filter(([key, x]) => x > 0 && rate(key, e.timestamp, x) === 0);
         if (collateralLeft.every(([, x]) => Math.abs(x) < 1e-6) && [...e.deltas].some(([key, x]) => splitKey(key).location === location && x < 0) && p !== null) {
@@ -302,7 +303,8 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       value + (key === holdingKey(net, 'wallet', 'native') ? e.gasNative ?? 0 : 0)) : [...netMoves.values()];
     const liquidation = e.notes.includes('Liquidation');
     const oneSided = (c === 'Swap' || (c === 'Position' && !liquidation)) && !(signs.some(x => x > 1e-12) && signs.some(x => x < -1e-12));
-    const incomplete = missing || (oneSided && Math.abs(principalUsd) > 1e-8);
+    // Every coin of a reward stands on its own: one without a price does not hide the others (it is listed as unpriced).
+    const incomplete = (missing && !(c === 'Reward' && gasPrice !== null && moves.some(([token, v]) => v > 0 && price(token, e.timestamp) !== null))) || (oneSided && Math.abs(principalUsd) > 1e-8);
     if (incomplete) {
       m.unresolved++;
       e.notes.push(missing ? 'Incomplete valuation. Excluded from attributed P&L.' : 'One-sided settlement. No verified offsetting leg, excluded from attributed P&L.');

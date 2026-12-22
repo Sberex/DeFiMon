@@ -180,7 +180,7 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 | Compound v3 | Supply / Withdraw (base), SupplyCollateral / WithdrawCollateral, AbsorbDebt / AbsorbCollateral | `comet:<market>` | as above; absorb = liquidation |
 | Morpho Blue, Lido Lend, Lista | Supply, Withdraw, Borrow, Repay, SupplyCollateral, WithdrawCollateral, Liquidate (onBehalf or borrower = wallet) | `morpho:<core>:<marketId>` | market params read on chain give loan and collateral tokens |
 | Fluid T1 vault | vault `LogOperate(user_, nftId_, …)` plus Liquidity `LogOperate` with user = vault | `fluid-nft-<id>` (lending) | token amounts from the Liquidity layer events (supplyAmount, borrowAmount) |
-| Fluid smart (DEX) vault | vault `LogOperate` without a Liquidity event | `fluid-nft-<id>` (smart-vault) | the vault's amounts are DEX shares, not tokens, so the wallet's token flows in the transaction move into the position; corrected at month starts (section 10) |
+| Fluid smart (DEX) vault | vault `LogOperate` whose collateral or debt has no Liquidity event under the vault's name | `fluid-nft-<id>` (smart-vault) | that side is a number of pool shares. The pool is the contract whose own event in the transaction carries exactly that number, and its Liquidity `LogOperate` events before it give the coins (its later trades are left out). When no pool matches, the wallet's token flows in the transaction, ETH included, move into the position. ETH paid straight to the wallet is read from the Liquidity event's `withdrawTo` / `borrowTo` |
 | Euler v2 EVault | ERC-4626 `Deposit` / `Withdraw` (owner), `Borrow` / `Repay` (account), where the account is the wallet or one of its EVC sub-accounts | `euler:<account>` | the vault's `asset()` is the token; deposit/repay +, withdraw/borrow −. A sub-account is the wallet address with only the last byte changed (wallet XOR 0–255): it belongs to the wallet, so money moved there is a position, never a transfer out |
 | Monad staking (`monad-staking.ts`) | `Delegate`, `Withdraw`, `ClaimRewards` of the built-in contract `0x…1000` (no token event) | `monad-stake:<validator>` | MON sent along becomes the stake; a paid-out withdrawal comes back to the wallet; a claimed reward is income once, also when it is staked again in the same transaction. Read on chain (active, starting, asked back) at month starts and today |
 | Curve loans: crvUSD and LlamaLend v1 | the controller's `Borrow`, `Repay`, `RemoveCollateral`, `Liquidate`, only in a transaction the wallet sent (or a liquidation) | `curve-loan:<controller>` | collateral pledged +, loan −. The rate is the AMM's `SetRate` in the same transaction. Read on chain (`user_state`) at month starts and today. When the market traded collateral in its price band, the difference on that loan is a pool result, not interest |
@@ -223,7 +223,8 @@ with `keccak256` from these signatures in code; never type them by hand.
 
 A call to a reward function listed in a protocol's description (`claims` in `config/protocols/`: Fluid's and Stake DAO's
 distributors, Aave's staked AAVE, Compound, Ethena, Curve's minter, Usual) is a Reward too when the wallet pays nothing.
-Before, such a claim was a swap with one side missing and stayed out of the P&L.
+Before, such a claim was a swap with one side missing and stayed out of the P&L. When a reward is paid in several coins
+and one has no price, the others still count.
 
 **Merkl rewards not claimed yet** (claimable plus pending, from the anchor's `/api/rewards` result) are part of Net
 value: the anchor holds them in USD at location `merkl` on each network. Going back in time they shrink at the rate
@@ -393,7 +394,7 @@ yield part. The rates table is built from it (section 13).
 
 `H[k] = H[k] − v` for every delta. Then:
 
-- **Position opened in this transaction.** If, after the undo, a lending position holds a small leftover
+- **Position opened in this transaction** (no earlier one touched it). If, after the undo, a lending position holds a small leftover
   (< 3% of the amount moved) and no collateral, that leftover is interest the rate model missed. It is spread evenly
   over the position's life (to its close time, or the anchor) as interest earned or paid, and the holding is set to 0
   (`snapped` lists these). The same is done for locations in `opened` (Fluid and Uniswap NFTs minted here). What is left
