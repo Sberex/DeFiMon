@@ -169,6 +169,12 @@ python3 -m unittest discover -s tests -p test_coingecko_import.py
 
 A live archive check on 2026-11-26 read **1.1107387223563252** crvUSD per scrvUSD at block **26285350** and **1.1160429730597246** at block **26500676**, exactly 30 days later, giving **5.8101017751%** simple annualized intrinsic APR. This is a dated validation result; the app recalculates the rate rather than fixing that percentage in configuration. Repeat with `npm run check:savings-apr -- scrvUSD ethereum`. An Ethereum archive provider is needed for historical redemption reads; the existing public fallback can be used when applicable. Sources: [CoinGecko](https://www.coingecko.com/en/coins/savings-crvusd), [Curve vault documentation](https://docs.curve.finance/developer/scrvusd/overview) and the evidence URLs inside the token's `_intrinsicOracles` entry.
 
+### CoinMarketCap and CoinGecko review — 2026-12-22
+
+A manual review of all 7,637 CoinMarketCap listings (primary source) and the CoinGecko top 3,996 added 81 coins and 41 more networks of listed coins (141 contracts). `analysis/cmc-coingecko-review-2026-12-22.json` holds the selection rules, the source record of every added contract and the reason for every skipped coin. Existing entries were not changed. A ticker that was already taken gets the CoinMarketCap ID as suffix (`FUN#38647`), or `#cg-<id>` for a coin that only CoinGecko lists.
+
+Do not rerun `scripts/import-cmc-tokens.py` to repeat this review: it takes every top-1,000 coin without these checks and overwrites the categories of the groups it matches.
+
 ### Savings oracle audit — 2026-11-26
 
 The missing-source audit covered **48 of 60 Savings stablecoin groups** and added **29 source entries for 27 tokens**. All 27 produced usable current/month-old quotes through the application reader during the live check. Existing contracts, categories and the 12 previously configured groups were preserved. The full per-token record, dated observations, provider references and reasons for the 21 unresolved groups are in [analysis/savings-oracle-audit.json](../analysis/savings-oracle-audit.json). “Unconfigured” means no suitable source was established in this audit, not proof that no oracle exists.
