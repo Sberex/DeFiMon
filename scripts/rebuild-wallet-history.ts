@@ -12,6 +12,8 @@ import { parseWalletHistory } from '../src/wallet-history.js';
 import { historyStart } from '../src/history-schedule.js';
 import { dailyDeadline, needsRebuild, publishHistory, savedReport, valuationTime } from './history-publication.js';
 import { freshCheck, type Anchor } from './history-check.js';
+import { checkLimits } from './limit-check.js';
+import { dataFilesFromEnv } from '../server/data-files.js';
 import { checksLine, publicText } from './public-log.js';
 import type { NetworkId } from '../src/types.js';
 import type { NameCache } from '../server/tx-history/protocols.js';
@@ -132,6 +134,9 @@ async function main() {
         console.log(`  ${checksLine(report)}`);
         console.log(`  saved to Google Drive folder "${WALLET_MONTHS_FOLDER}"`);
         tracker.finish(true); await writer.now(tracker.snapshot());
+        // The person asked to be told when a limit is crossed. A fault here never undoes the saved History.
+        const alert = saved.find(w => w.address.toLowerCase() === address)?.limitAlerts, files = alert?.enabled ? dataFilesFromEnv() : null;
+        if (alert && files && report.closing) await checkLimits(files, { address, since: alert.updatedAt }, snapshot.portfolio, report.closing.overviewUsd).then(() => console.log('  limits checked'), () => console.log('  limits could not be checked'));
       }
     } catch (error) { failed++; console.error(publicText(`${address}: history not rebuilt (${error instanceof Error ? error.message : 'error'})`, address, name)); await onFail?.('The rebuild stopped with an error; the previous history stays on the page.'); if (process.env.DEBUG) console.error(error); }
     finally { clearInterval(heartbeat); }

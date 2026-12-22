@@ -1,0 +1,21 @@
+import type { ExitSummary } from './exits';
+import { positionHealth } from './health';
+import { LOSSES, concentrations, pieces, scenarios } from './losses';
+import type { Portfolio } from './types';
+/** A limit of `manifest.losses.limits` that is crossed today, or a position with something wrong. `id` stays the same from check to check. */
+export interface Crossing { id: string; text: string }
+const percent = (part: number) => `${Math.round(part * 100)}%`;
+/** Everything that is over a limit in one wallet check. `exits` is null when the ways out were not tested: then nothing is said about them. */
+export function crossings(portfolio: Portfolio, netValue: number, exits: ExitSummary | null): Crossing[] {
+  if (!(netValue > 0)) return [];
+  const all = pieces(portfolio), limits = LOSSES.limits, out: Crossing[] = [];
+  for (const c of concentrations(all, netValue)) if (c.overLimit && c.own >= LOSSES.minimumUsd) out.push({ id: `${c.kind}:${c.name}`, text: `${c.kind === 'issuer' ? `Coins of ${c.name} are` : `${c.name} holds`} ${percent(c.share)} of your net value. Your limit is ${limits.oneIssuerPercent}%.` });
+  const bad = scenarios(all, netValue)[0];
+  if (bad && bad.share * 100 > limits.badMonthPercent) out.push({ id: 'bad-month', text: `A bad month for crypto would cost ${percent(bad.share)} of your net value. Your limit is ${limits.badMonthPercent}%.` });
+  // What could not be tested counts as neither fast nor slow.
+  const slow = exits && exits.value > 0 ? exits.exits.reduce((s, e) => s + (e.verdict === 'unknown' ? 0 : Math.max(0, e.usd - (e.week ?? 0))), 0) / exits.value : 0;
+  if (slow * 100 > limits.slowExitPercent) out.push({ id: 'slow-exit', text: `${percent(slow)} of your coins can’t be turned into dollars within 7 days. Your limit is ${limits.slowExitPercent}%.` });
+  for (const h of positionHealth(all, exits?.exits ?? null)) if ((h.state === 'weakened' || h.state === 'impaired') && h.piece.own >= LOSSES.minimumUsd)
+    out.push({ id: `${h.state}:${h.piece.id}`, text: `${h.piece.label} (${h.piece.protocol ?? 'your wallet'}, ${h.piece.chain}): ${h.reasons[0]}.` });
+  return out;
+}

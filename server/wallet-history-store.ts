@@ -12,6 +12,8 @@ export interface WalletHistoryStore {
   saveAlerts(address: string, input: PositionAlertInput): Promise<WalletHistoryResponse>;
   /** Saves the "Save wallet history every N hours" preference. Checking the box re-anchors the schedule. */
   saveHistorySchedule(address: string, input: HistoryScheduleInput): Promise<WalletHistoryResponse>;
+  /** Turns the alert about crossed limits on or off. */
+  saveLimitAlerts(address: string, enabled: boolean): Promise<WalletHistoryResponse>;
   /** Records a completed snapshot without changing the user's preference. */
   recordHistorySave(address: string, savedAt: string, file: string): Promise<WalletHistoryResponse>;
   /** Records an extra save from a person's Check wallet / Refresh, used to space those saves out. */
@@ -126,9 +128,13 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       return update(address, old => {
         const at = timestamp(), previous = old?.historySchedule;
         const historySchedule = { ...previous, enabled: parsed.enabled, intervalHours: parsed.intervalHours, enabledAt: parsed.enabled && !previous?.enabled ? at : previous?.enabledAt ?? at, updatedAt: at };
-        return { address: walletKey(address), lastCheckedAt: old?.lastCheckedAt ?? at, manualLiquidationPrices: old?.manualLiquidationPrices ?? [], ...(old?.alerts ? { alerts: old.alerts } : {}), historySchedule, ...(old?.ryskOpenings ? { ryskOpenings: old.ryskOpenings } : {}) };
+        return { address: walletKey(address), lastCheckedAt: old?.lastCheckedAt ?? at, manualLiquidationPrices: old?.manualLiquidationPrices ?? [], ...(old?.alerts ? { alerts: old.alerts } : {}), historySchedule, ...(old?.ryskOpenings ? { ryskOpenings: old.ryskOpenings } : {}), ...(old?.limitAlerts ? { limitAlerts: old.limitAlerts } : {}) };
       });
     }),
+    saveLimitAlerts: (address, enabled) => serial(() => update(address, old => {
+      if (!old) throw new Error('Check this wallet in Wallet Overview first.');
+      return old.limitAlerts?.enabled === enabled ? old : { ...old, limitAlerts: { enabled, updatedAt: timestamp() } };
+    })),
     extendHistory: (address, historyFrom) => serial(() => update(address, old => {
       if (!old) throw new Error('Check this wallet in Wallet Overview first.');
       const previous = old.historySchedule, earlier = !previous?.historyFrom || historyFrom < previous.historyFrom ? historyFrom : previous.historyFrom;

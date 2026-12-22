@@ -104,6 +104,7 @@ describe('history schedule API', () => {
     saveHistorySchedule: vi.fn(async (address: string, input: { enabled: boolean; intervalHours: number }) => { const at = new Date().toISOString(); current = { address: address.toLowerCase(), lastCheckedAt: at, manualLiquidationPrices: [], historySchedule: { ...current?.historySchedule, enabled: input.enabled, intervalHours: input.intervalHours, enabledAt: input.enabled ? at : current!.historySchedule!.enabledAt, updatedAt: at } }; return response(); }),
     recordHistorySave: vi.fn(async (_address: string, savedAt: string, file: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastSavedAt: savedAt, lastSavedFile: file } }; return response(); }),
     extendHistory: vi.fn(async (_address: string, historyFrom: string) => { const at = new Date().toISOString(), old = current!.historySchedule; current = { ...current!, historySchedule: old?.enabled ? { ...old, historyFrom } : { ...old, intervalHours: 24, historyFrom, enabled: true, enabledAt: at, updatedAt: at } }; return response(); }),
+    saveLimitAlerts: vi.fn(async (_address: string, enabled: boolean) => { current = { ...current!, limitAlerts: { enabled, updatedAt: new Date().toISOString() } }; return response(); }),
     recordManualSave: vi.fn(async (_address: string, savedAt: string) => { current = { ...current!, historySchedule: { ...current!.historySchedule!, lastManualSavedAt: savedAt } }; return response(); }),
   };
   const dispatch = vi.fn(async () => true);

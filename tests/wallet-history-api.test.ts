@@ -11,6 +11,7 @@ const store: WalletHistoryStore = {
   readWallet: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   saveHistorySchedule: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   recordHistorySave: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
+  saveLimitAlerts: vi.fn(async (address, enabled) => ({ wallet: { ...saved, address: address.toLowerCase(), limitAlerts: { enabled, updatedAt: '2026-12-22T11:00:00.000Z' } }, persistence: { mode: 'github' as const, synced: true } })),
   recordManualSave: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   extendHistory: vi.fn(async () => ({ wallet: saved, persistence: { mode: 'github' as const, synced: true } })),
   savePrices: vi.fn(async (address, input) => { saves.push({ address, input }); return { wallet: { ...saved, address: address.toLowerCase(), manualLiquidationPrices: [{ ...input, updatedAt: '2026-11-21T11:00:00.000Z' }] }, persistence: { mode: 'github' as const, synced: true } }; }),
@@ -73,4 +74,10 @@ it('saves scoped alert rules with timestamps and rejects invalid thresholds with
   expect(vi.mocked(store.saveAlerts)).toHaveBeenCalledTimes(count);
   vi.mocked(store.saveAlerts).mockRejectedValueOnce(new Error('private-github-key'));
   const failed = await send(body); expect(failed.status).toBe(503); expect(await failed.text()).not.toContain('private-github-key');
+});
+it('turns the limit alert on or off with one exact field', async () => {
+  const post = (body: unknown, address = example.address as string) => fetch(`${base}/api/wallet-history/${address}/limit-alerts`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const ok = await post({ enabled: true }); expect(ok.status).toBe(200); expect((await ok.json()).wallet.limitAlerts.enabled).toBe(true);
+  for (const bad of [{}, { enabled: 'yes' }, { enabled: true, more: 1 }, []]) expect((await post(bad)).status).toBe(400);
+  expect((await post({ enabled: true }, '0x12')).status).toBe(400); expect(store.saveLimitAlerts).toHaveBeenCalledTimes(1);
 });

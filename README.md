@@ -789,6 +789,8 @@ The same [monitoring workflow](.github/workflows/market-liquidity-monitor.yml) c
 - `analysis/position-alert-state.json` holds the last result per saved position; `analysis/position-alert-notifications.json` holds `position-borrow-apr-above-supply-apr`, `position-health-factor-below` and `position-apr-below` notifications with supply/borrow APR, health factor, position APR, supplied, borrowed, net value, monthly NPL and the observation time. Both live in the Google Drive data folder like the other alert files.
 - Telegram messages use the short format: title, Wallet, Chain, Market, the values that matter for the rule, and the observed time in Kyiv.
 
+**Tell me when a limit is crossed or a position weakens** is one switch for the whole wallet on Alerts. It is checked after the daily History rebuild, and each crossing is told once ([how it works](docs/defimon-manifest.md#when-a-limit-is-crossed)).
+
 ### Telegram alert delivery
 
 Liquidity messages contain only the title, wallet, chain, readable protocol/market name, asset symbol, available-liquidity change, increase or decrease, and Kyiv observation time. Morpho/Lista market names use their on-chain collateral and loan-token symbols. Full contracts, IDs, blocks and UTC timestamps remain in the JSON records.

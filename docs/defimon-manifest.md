@@ -153,6 +153,21 @@ the browser on the last wallet check. Nothing is sent or saved.
 - **A swap** can lose its amount times the slippage limit. **A bridge** puts the whole amount at risk; above
   `oneBridgeTransferPercent` of net value the page says in how many parts to send it.
 
+### When a limit is crossed
+
+Alerts has one switch for the whole wallet: **Tell me when a limit is crossed or a position weakens** (`limitAlerts` in the
+saved wallet, `POST /api/wallet-history/<wallet>/limit-alerts`). It needs the daily History rebuild.
+
+- After each rebuild `scripts/limit-check.ts` tests the ways out and `src/limits.ts` lists what is over a limit: an issuer or
+  protocol above `oneIssuerPercent`, a bad month above `badMonthPercent`, coins that can't be out within 7 days above
+  `slowExitPercent`, and positions that are Weakened or Impaired (closed withdrawals, a price under the value DeFiMon counts,
+  fewer than `daysToReact` days if the loan rate jumps). What could not be read is never reported.
+- `server/limit-alerts.ts` remembers what was told in `limit-alerts.json` on Google Drive. **One message per crossing:** a limit
+  crossed again within 7 days is the same crossing. Turning the switch off and on starts afresh.
+- The alert monitor sends the message to Telegram and checks the switch again right before it does.
+- One transfer over `oneBridgeTransferPercent` and swaps over `peggedSlippagePercent` are over when they are seen, so they stand
+  in the loss log instead.
+
 ### The loss log
 
 `server/tx-history/loss-log.ts` writes the report's `losses`: what single transactions cost. Price moves are not in it.

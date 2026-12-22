@@ -2249,6 +2249,24 @@ test('shows Ethereum Horizon alongside the Aave main market with its own balance
   await expect(page.locator('#recommendations-panel')).toContainText('Ethereum Horizon market');
 });
 
+test('Alerts has one switch for the limits of the whole wallet, once the daily History rebuild is on', async ({ page }) => {
+  const schedule = { enabled: true, intervalHours: 24, enabledAt: '2026-12-14T00:00:00.000Z', updatedAt: '2026-12-14T00:00:00.000Z' }, sent: unknown[] = [];
+  let wallet: Record<string, unknown> = { address: example.address.toLowerCase(), lastCheckedAt: '2026-12-22T10:00:00.000Z', manualLiquidationPrices: [] }, broken = true;
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet, persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/limit-alerts', async route => {
+    sent.push(route.request().postDataJSON()); if (broken) { broken = false; return route.fulfill({ status: 503, json: { error: 'busy' } }); }
+    wallet = { ...wallet, limitAlerts: { ...route.request().postDataJSON(), updatedAt: '2026-12-22T11:00:00.000Z' } }; await route.fulfill({ json: { wallet, persistence: { mode: 'github', synced: true } } });
+  });
+  await page.goto(`/?wallet=${example.address}&section=alerts`);
+  const card = page.getByRole('article', { name: 'Limits of the whole wallet' }), box = card.getByRole('checkbox', { name: 'Tell me when a limit is crossed or a position weakens' });
+  await expect(box).toBeDisabled(); await expect(card).toContainText('press “Add one more month” on History');
+  wallet = { ...wallet, historySchedule: schedule }; await page.reload();
+  await expect(box).toBeEnabled(); await expect(box).not.toBeChecked(); await box.click();
+  await expect(card.getByRole('alert')).toHaveText('The setting could not be saved. Try again.'); await expect(box).not.toBeChecked();
+  await box.click(); await expect(box).toBeChecked(); await expect(card.getByRole('alert')).toHaveCount(0); expect(sent).toEqual([{ enabled: true }, { enabled: true }]);
+  await card.screenshot({ path: 'test-results/limit-switch.png' });
+});
+
 test('Alerts saves and restores active loan and deposit preferences independently of other wallet data', async ({ page }) => {
   const { mergeWalletHistory } = await import('../src/wallet-history');
   const fixture = structuredClone(example); fixture.wallets = [];
