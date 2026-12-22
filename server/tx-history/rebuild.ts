@@ -190,7 +190,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     // Loans, deposits and wallet tokens: the chain's balance replaces the replayed one. On a loan or a deposit the
     // difference is interest the posted rates missed (interest = closing − opening − what was moved). A coin that can
     // only move in a transaction, or an amount no interest rate can explain, is left as Not classified.
-    for (const [location, real] of input.measuredAt?.get(b) ?? []) for (const [token, { amount, accrues }] of real) {
+    for (const [location, real] of input.measuredAt?.get(b) ?? []) if (!tradedInBands(location, real, b)) for (const [token, { amount, accrues }] of real) {
       const key = holdingKey(net, location, token), replayed = H.get(key) ?? 0;
       if (amount === null) { if (Math.abs(replayed) > 1e-9) measured.failed++; continue; }
       if (Math.abs(replayed) > 1e-9 || Math.abs(amount) > 1e-9) measured.read++;
@@ -206,6 +206,19 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     accrued.clear();
     snap(b);
   };
+  /**
+   * A Curve loan's collateral is traded in price bands while it is pledged, without a transaction of the wallet. When the
+   * chain shows less or more of it than the replay, the whole difference on that loan is a pool result, not interest.
+   */
+  function tradedInBands(location: string, real: Map<string, MeasuredAmount>, b: number) {
+    if (!location.startsWith('curve-loan:')) return false;
+    const parts = [...real].map(([token, m]) => ({ key: holdingKey(net, location, token), amount: m.amount, accrues: m.accrues, price: price(token, b) })).map(p => ({ ...p, replayed: H.get(p.key) ?? 0 }));
+    if (parts.some(p => p.amount === null || p.price === null) || !parts.some(p => !p.accrues && p.amount! > 0 && Math.abs(p.replayed - p.amount!) > 1e-6 * p.amount!)) return false;
+    const change = parts.reduce((s, p) => s + (p.replayed - p.amount!) * p.price!, 0), closed = !Object.keys(snapshots.at(-1)!.holdings).some(k => splitKey(k).location === location);
+    for (const p of parts) { if (p.amount) H.set(p.key, p.amount); else H.delete(p.key); measured.read++; }
+    month(b).smartVault += change; month(b).poolAdjustments.push({ location, change, closed });
+    return true;
+  }
   /** Whether a balance difference can be interest: right direction (or a rounding-sized amount) and a believable rate. */
   function isInterest(usd: number, run: { interest: number; usdSeconds: number }) {
     const total = run.interest + usd, size = Math.abs(run.usdSeconds), small = Math.max(1, 0.0005 * size / (30 * DAY));
@@ -227,6 +240,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     }
   };
   const events = [...input.events].sort((a, b) => b.block - a.block || b.index - a.index);
+  const firstUse = new Map<string, InterpretedTx>(); for (const e of events) for (const k of e.deltas.keys()) firstUse.set(splitKey(k).location, e);
   for (const e of events) {
     if (e.timestamp > input.anchorTime) continue;
     while (bi < boundaries.length && boundaries[bi]! > e.timestamp) atBoundary(boundaries[bi++]!);
@@ -245,8 +259,8 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       const before = H.get(k) ?? 0;
       if (Math.abs(before) < 1e-9 && !closeTime.has(k)) closeTime.set(k, e.timestamp);
       const after = before - v; H.set(k, after);
-      // A lending position opened here: what is left is interest the rate model missed; spread it over the position's life.
-      if (!/^univ[34]:/.test(location) && input.locations.get(location)?.kind !== 'smart-vault' && !e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
+      // A lending position opened here (no earlier transaction touched it): what is left is interest the rate model missed; spread it over the position's life.
+      if (firstUse.get(location) === e && !/^univ[34]:/.test(location) && input.locations.get(location)?.kind !== 'smart-vault' && !e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
         const others = [...H].filter(([key]) => key !== k && splitKey(key).location === location);
         const collateralLeft = others.filter(([key, x]) => x > 0 && rate(key, e.timestamp, x) === 0);
         if (collateralLeft.every(([, x]) => Math.abs(x) < 1e-6) && [...e.deltas].some(([key, x]) => splitKey(key).location === location && x < 0) && p !== null) {
@@ -289,7 +303,8 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       value + (key === holdingKey(net, 'wallet', 'native') ? e.gasNative ?? 0 : 0)) : [...netMoves.values()];
     const liquidation = e.notes.includes('Liquidation');
     const oneSided = (c === 'Swap' || (c === 'Position' && !liquidation)) && !(signs.some(x => x > 1e-12) && signs.some(x => x < -1e-12));
-    const incomplete = missing || (oneSided && Math.abs(principalUsd) > 1e-8);
+    // Every coin of a reward stands on its own: one without a price does not hide the others (it is listed as unpriced).
+    const incomplete = (missing && !(c === 'Reward' && gasPrice !== null && moves.some(([token, v]) => v > 0 && price(token, e.timestamp) !== null))) || (oneSided && Math.abs(principalUsd) > 1e-8);
     if (incomplete) {
       m.unresolved++;
       e.notes.push(missing ? 'Incomplete valuation. Excluded from attributed P&L.' : 'One-sided settlement. No verified offsetting leg, excluded from attributed P&L.');

@@ -1,0 +1,24 @@
+{
+  "protocol": "aave-v3",
+  "name": "Aave v3",
+  "version": 1,
+  "overview": ["aave-v3", "aave"],
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "aave3",
+      "side": "supplied",
+      "evidence": "https://aave.com/docs/aave-v3/smart-contracts/pool"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "aave3",
+      "side": "borrowed",
+      "evidence": "https://aave.com/docs/aave-v3/smart-contracts/pool"
+    }
+  ]
+}

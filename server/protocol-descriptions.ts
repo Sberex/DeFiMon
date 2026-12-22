@@ -1,35 +1,61 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { toFunctionSelector } from 'viem';
 import type { NetworkId } from '../src/types.js';
 /**
  * Protocol descriptions (config/protocols/*.json): how each protocol is put together from the DeFiMon Manifest's
- * building blocks, and where on chain its numbers are read. The accounting comes with the block, so a new protocol
- * needs a description and no new accounting.
+ * building blocks (docs/defimon-manifest.md), and where on chain its numbers are read. The accounting comes with the
+ * block, so a new protocol needs a description and no new accounting.
  */
 export const BLOCKS = ['cash', 'deposit', 'debt', 'fixed-claim', 'bought-yield', 'pool-share', 'option', 'reward', 'in-transit'] as const;
 export type Block = typeof BLOCKS[number];
 export const LABELS = ['locked', 'shared'] as const;
 export type BlockLabel = typeof LABELS[number];
+/** Where History keeps a holding: the first part of a location id (`aave3:<pool>` belongs to the family `aave3`). */
+export const POSITIONS = ['wallet', 'aave3', 'aave4', 'comet', 'morpho', 'euler', 'fluid-nft', 'univ3', 'univ4', 'held', 'redeem', 'merkl', 'pending', 'curve-loan', 'monad-stake', 'rysk'] as const;
+export type PositionFamily = typeof POSITIONS[number];
 type ByNetwork<T> = Partial<Record<NetworkId, T>>;
+/** A read that returns the wallet's amount: `take` adds up the named return values out of `values`. */
+export interface BalanceRead { read: string; args: ('wallet' | 'token')[]; take: number[]; values: number }
 export interface Instrument {
   id: string; block: Block; labels?: BlockLabel[];
-  /** Tokens that are this instrument (a receipt or share token the wallet holds). */
+  /** What it is in plain words, as shown to people. */
+  name: string;
+  position: PositionFamily;
+  /** Only these contracts of the family (Lido Lend and Lista use Morpho's code at their own address). */
+  core?: ByNetwork<string[]>;
+  /** What is owned or what is owed. Left out: both. */
+  side?: 'supplied' | 'borrowed';
+  /** Only positions of this kind (Fluid vaults that hold pool shares). */
+  kind?: 'smart-vault';
+  /** Wallet coins that are this instrument: by address, by symbol, by the category in token-matches.json, or any coin with an exchange rate. */
   tokens?: ByNetwork<string[]>;
-  /** Contracts that keep the wallet's tokens without giving a receipt token (farms, stakes, locks). */
+  symbol?: string;
+  category?: string[];
+  share?: true;
+  /** Contracts that keep the wallet's tokens without giving a receipt token (farms, stakes, locks), the tokens they keep, and the read of the wallet's amount. */
   heldIn?: ByNetwork<string[]>;
-  /** For `heldIn`: the tokens such a contract keeps. */
   holds?: ByNetwork<string[]>;
-  /** For `heldIn`: the read that returns the wallet's amount, taking the wallet address. */
-  balance?: string;
+  balance?: BalanceRead;
   /** For `tokens` with no market price: what one share is worth, in the underlying token. */
   shareOf?: { underlying: ByNetwork<string>; perShare: string };
   /** Where the addresses and reads above were checked. */
   evidence: string;
 }
-export interface ProtocolDescription { protocol: string; name: string; version: number; instruments: Instrument[] }
+export interface ProtocolDescription {
+  protocol: string; name: string; version: number;
+  /** The ids this protocol has in Wallet Overview. */
+  overview?: string[];
+  instruments: Instrument[];
+  /** The functions people call to collect this protocol's rewards. */
+  claims?: RewardClaim[];
+}
+/** `call`: the function, or its four-byte id where the contract's code is not public. `paidBy`: only these contracts; left out when no other contract uses such a function. */
+export interface RewardClaim { call: string; paidBy?: ByNetwork<string[]>; evidence: string }
 const NETWORKS = new Set<string>(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm']);
-const ADDRESS = /^0x[0-9a-f]{40}$/, SIGNATURE = /^[a-zA-Z_]\w*\([a-z0-9,]*\)$/;
+const ADDRESS = /^0x[0-9a-f]{40}$/, SIGNATURE = /^[a-zA-Z_]\w*\([a-z0-9,]*\)$/, CALL = /^[a-zA-Z_]\w*\([a-z0-9,[\]]*\)$/, SELECTOR = /^0x[0-9a-f]{8}$/;
 /** One address in, one amount out: the reads a description may name. */
 export const SHARE_READS = ['convertToAssets(uint256)', 'previewRedeem(uint256)', 'toAssetAmount(uint256,bool)'] as const;
+const FIELDS = new Set(['id', 'name', 'block', 'labels', 'position', 'core', 'side', 'kind', 'tokens', 'symbol', 'category', 'share', 'heldIn', 'holds', 'balance', 'shareOf', 'evidence']);
 /** Every problem in a description, in words (empty when it is valid). */
 export function descriptionProblems(value: unknown): string[] {
   const d = value as ProtocolDescription, problems: string[] = [];
@@ -37,37 +63,93 @@ export function descriptionProblems(value: unknown): string[] {
   if (typeof d.protocol !== 'string' || !/^[a-z0-9-]+$/.test(d.protocol)) problems.push('protocol must be a lower-case id');
   if (typeof d.name !== 'string' || !d.name) problems.push('name is missing');
   if (!Number.isInteger(d.version) || d.version < 1) problems.push('version must be a whole number from 1');
-  if (!Array.isArray(d.instruments) || !d.instruments.length) return [...problems, 'instruments are missing'];
+  if (d.overview && (!Array.isArray(d.overview) || d.overview.some(o => typeof o !== 'string' || !o))) problems.push('overview must list ids');
+  if (!Array.isArray(d.instruments) || !(d.instruments.length || d.claims?.length)) return [...problems, 'instruments are missing'];
+  for (const c of d.claims ?? []) {
+    if (typeof c.call !== 'string' || !(CALL.test(c.call) || SELECTOR.test(c.call))) problems.push(`claim ${String(c.call)}: call must be a function`);
+    if (SELECTOR.test(c.call) && !c.paidBy) problems.push(`claim ${c.call}: a function without a name needs paidBy`);
+    for (const [n, list] of Object.entries(c.paidBy ?? {})) if (!NETWORKS.has(n) || !Array.isArray(list) || !list.length || list.some(a => !ADDRESS.test(a))) problems.push(`claim ${c.call}: paidBy needs lower-case addresses by network`);
+    if (typeof c.evidence !== 'string' || !c.evidence.startsWith('https://')) problems.push(`claim ${c.call}: evidence must be a link`);
+  }
   const ids = new Set<string>();
   for (const i of d.instruments) {
-    const at = `instrument ${i.id ?? '?'}`;
-    if (typeof i.id !== 'string' || !i.id || ids.has(i.id)) problems.push(`${at}: id is missing or repeated`);
+    const at = `instrument ${i.id ?? '?'}`, say = (text: string) => problems.push(`${at}: ${text}`);
+    if (typeof i.id !== 'string' || !i.id || ids.has(i.id)) say('id is missing or repeated');
     ids.add(i.id);
-    if (!BLOCKS.includes(i.block)) problems.push(`${at}: unknown block ${String(i.block)}`);
-    if (i.labels?.some(l => !LABELS.includes(l))) problems.push(`${at}: unknown label`);
-    for (const field of ['tokens', 'heldIn', 'holds'] as const) for (const [n, list] of Object.entries(i[field] ?? {})) {
-      if (!NETWORKS.has(n)) problems.push(`${at}: unknown network ${n}`);
-      if (!Array.isArray(list) || !list.length || list.some(a => !ADDRESS.test(a))) problems.push(`${at}: ${field} needs lower-case addresses`);
+    for (const field of Object.keys(i)) if (!FIELDS.has(field)) say(`unknown field ${field}`);
+    if (typeof i.name !== 'string' || !i.name) say('name is missing');
+    if (!BLOCKS.includes(i.block)) say(`unknown block ${String(i.block)}`);
+    if (!POSITIONS.includes(i.position)) say(`unknown position ${String(i.position)}`);
+    if (i.labels?.some(l => !LABELS.includes(l))) say('unknown label');
+    if (i.side !== undefined && i.side !== 'supplied' && i.side !== 'borrowed') say('side must be supplied or borrowed');
+    if (i.kind !== undefined && i.kind !== 'smart-vault') say('unknown kind');
+    for (const field of ['core', 'tokens', 'heldIn', 'holds'] as const) for (const [n, list] of Object.entries(i[field] ?? {})) {
+      if (!NETWORKS.has(n)) say(`unknown network ${n}`);
+      if (!Array.isArray(list) || !list.length || list.some(a => !ADDRESS.test(a))) say(`${field} needs lower-case addresses`);
     }
-    if (!i.tokens && !i.heldIn) problems.push(`${at}: needs tokens or heldIn`);
-    if (i.heldIn && (!i.holds || Object.keys(i.heldIn).some(n => !i.holds?.[n as NetworkId]))) problems.push(`${at}: heldIn needs holds on the same networks`);
-    if (i.balance !== undefined && !(SIGNATURE.test(i.balance) && i.balance.endsWith('(address)'))) problems.push(`${at}: balance must be a read that takes one address`);
+    if (i.position !== 'wallet' && (i.tokens || i.symbol || i.category || i.share)) say('tokens, symbol, category and share are for wallet coins');
+    if (i.symbol !== undefined) try { new RegExp(i.symbol); } catch { say('symbol is not a valid pattern'); }
+    if ((i.position === 'held') !== !!i.heldIn) say('heldIn goes with position held');
+    if (i.heldIn && (!i.holds || Object.keys(i.heldIn).some(n => !i.holds?.[n as NetworkId]))) say('heldIn needs holds on the same networks');
+    if (i.heldIn && !i.balance) say('heldIn needs a balance read');
+    if (i.balance) {
+      const b = i.balance, inputs = typeof b.read === 'string' && SIGNATURE.test(b.read) ? b.read.slice(b.read.indexOf('(') + 1, -1).split(',').filter(Boolean) : null;
+      if (!inputs || inputs.length !== b.args?.length || inputs.some(x => x !== 'address')) say('balance must be a read that takes the wallet and token addresses');
+      else if (b.args.some(a => a !== 'wallet' && a !== 'token') || !b.args.includes('wallet')) say('balance must name the wallet');
+      if (!Number.isInteger(b.values) || !Array.isArray(b.take) || !b.take.length || b.take.some(x => !Number.isInteger(x) || x < 0 || x >= b.values)) say('balance must take values the read returns');
+    }
     if (i.shareOf) {
-      if (!(SHARE_READS as readonly string[]).includes(i.shareOf.perShare)) problems.push(`${at}: unknown perShare read`);
-      for (const n of Object.keys(i.tokens ?? {})) if (!ADDRESS.test(i.shareOf.underlying?.[n as NetworkId] ?? '')) problems.push(`${at}: shareOf needs an underlying token on ${n}`);
+      if (!(SHARE_READS as readonly string[]).includes(i.shareOf.perShare)) say('unknown perShare read');
+      for (const n of Object.keys(i.tokens ?? {})) if (!ADDRESS.test(i.shareOf.underlying?.[n as NetworkId] ?? '')) say(`shareOf needs an underlying token on ${n}`);
     }
-    if (typeof i.evidence !== 'string' || !i.evidence.startsWith('https://')) problems.push(`${at}: evidence must be a link`);
+    if (typeof i.evidence !== 'string' || !i.evidence.startsWith('https://')) say('evidence must be a link');
   }
   return problems;
 }
 export function readDescriptions(directory = new URL('../config/protocols/', import.meta.url)): ProtocolDescription[] {
-  const files = readdirSync(directory).filter(f => f.endsWith('.json')).sort(), out: ProtocolDescription[] = [];
+  const files = readdirSync(directory).filter(f => f.endsWith('.json')).sort(), out: ProtocolDescription[] = [], owner = new Map<string, string>();
   for (const file of files) {
     const value = JSON.parse(readFileSync(new URL(file, directory), 'utf8')) as ProtocolDescription, problems = descriptionProblems(value);
     if (problems.length) throw new Error(`config/protocols/${file}: ${problems.join('; ')}`);
     if (file !== `${value.protocol}.json`) throw new Error(`config/protocols/${file}: the file must be named ${value.protocol}.json`);
+    // One coin or contract belongs to one protocol.
+    for (const i of value.instruments) for (const field of ['tokens', 'heldIn', 'core'] as const) for (const [n, list] of Object.entries(i[field] ?? {})) for (const a of list) {
+      const key = `${field}:${n}:${a}`, other = owner.get(key);
+      if (other && other !== value.protocol) throw new Error(`config/protocols/${file}: ${a} on ${n} is already described in ${other}.json`);
+      owner.set(key, value.protocol);
+    }
     out.push(value);
   }
   return out;
 }
 export const protocolDescriptions = readDescriptions();
+/** The protocol whose rewards a call collects, or null. */
+export function rewardClaim(network: NetworkId, to: string | null | undefined, input: string, descriptions: readonly ProtocolDescription[] = protocolDescriptions): ProtocolDescription | null {
+  const call = input.slice(0, 10).toLowerCase(), contract = (to ?? '').toLowerCase(); if (call.length < 10 || !contract) return null;
+  return descriptions.find(d => d.claims?.some(c => (SELECTOR.test(c.call) ? c.call : toFunctionSelector(`function ${c.call}`)) === call && (!c.paidBy || c.paidBy[network]?.includes(contract)))) ?? null;
+}
+
+export interface Holding { network: NetworkId; location: string; token: string; symbol?: string; amount: number; kind?: string; category?: string | null; hasRate?: boolean }
+export interface Described { protocol: string; name: string; instrument: Instrument }
+/**
+ * Which building block a holding is. The most exact match wins: a named contract, then the kind of position, then the
+ * family; for wallet coins a named token, then the symbol, the category, an exchange rate, and else a plain coin.
+ * Null for a holding no description covers: it is shown as such, never guessed.
+ */
+export function describeHolding(h: Holding, descriptions: readonly ProtocolDescription[] = protocolDescriptions): Described | null {
+  const cut = h.location.indexOf(':'), family = /^fluid-nft-/.test(h.location) ? 'fluid-nft' : cut < 0 ? h.location : h.location.slice(0, cut), contract = cut < 0 ? '' : h.location.slice(cut + 1).split(':')[0]!.toLowerCase();
+  const side = h.amount < 0 ? 'borrowed' : 'supplied', token = h.token.toLowerCase();
+  let best: { score: number; found: Described } | null = null;
+  for (const d of descriptions) for (const i of d.instruments) {
+    if (i.position !== family || (i.side && i.side !== side) || (i.kind && i.kind !== h.kind)) continue;
+    let score = i.kind ? 2 : 1;
+    if (i.core) { if (!i.core[h.network]?.includes(contract)) continue; score = 4; }
+    if (i.heldIn) { if (!i.heldIn[h.network]?.includes(contract)) continue; score = 4; }
+    if (family === 'wallet') {
+      const matches = [!!i.tokens?.[h.network]?.includes(token) && 6, !!i.symbol && !!h.symbol && new RegExp(i.symbol, 'i').test(h.symbol) && 5, !!h.category && !!i.category?.includes(h.category) && 4, !!i.share && !!h.hasRate && 3].filter((x): x is number => !!x);
+      if (i.tokens || i.symbol || i.category || i.share) { if (!matches.length) continue; score = Math.max(...matches); }
+    }
+    if (!best || score > best.score) best = { score, found: { protocol: d.protocol, name: d.name, instrument: i } };
+  }
+  return best?.found ?? null;
+}

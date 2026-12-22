@@ -1,0 +1,190 @@
+# The DeFiMon Manifest: one standard for reading DeFi transactions
+
+The Manifest is the accounting standard behind DeFiMon's History. It says what every transaction means for a wallet's
+money: did it earn, did it cost, or did it only move something. Any protocol is described with the same nine building
+blocks, and each block has one fixed way to count earnings and losses. A new protocol therefore needs a description,
+not new accounting.
+
+**Status.** Step by step, one pull request each:
+
+| Step | What | State |
+|---|---|---|
+| 1 | Balances counted on chain, interest measured from the balance | built |
+| 2 | This page, a description file for every protocol, the same tests for each | built |
+| 3 | Every transaction classified by block, statement line and evidence label | not built |
+| 4 | Money in and out: known contracts recognised, orders in transit | not built |
+| 5 | The statement on the History page | not built |
+| 6 | Regression checks that keep it true | not built |
+| 7–9 | Possible losses, checks per transaction, the simple view | not built |
+
+A rule marked *(planned)* below is part of the standard, and the step that builds it has not been done.
+
+## The nine blocks
+
+| Block | Id | What it is | Where value is earned | Where value is lost |
+|---|---|---|---|---|
+| Cash | `cash` | Coins in the wallet | Nothing | Price |
+| Deposit | `deposit` | A claim that grows | Interest, or a growing redemption rate | Bad debt, exit fee |
+| Debt | `debt` | Something you owe | Nothing | Loan interest, liquidation |
+| Fixed claim | `fixed-claim` | Pays a set amount on a set date | The locked-in yield, day by day | Selling early at a worse rate |
+| Bought yield | `bought-yield` | A right that expires | Yield and rewards collected | Its purchase price, used up by the expiry |
+| Pool share | `pool-share` | Part of a trading pool | A result better than holding the same coins | A result worse than holding them |
+| Option | `option` | A promise to buy or sell | The premium received | Settlement against you |
+| Reward | `reward` | A claimable incentive | Its value when it becomes claimable | Its price after that |
+| In transit | `in-transit` | On a bridge or in an exit queue | Yield, if it still grows | The bridge's or queue's cost |
+
+Two labels can sit on any block. **Locked** means you cannot leave before a date or without a cost. **Shared** means the
+amount can change because of what other people do.
+
+A loop (deposit a coin, borrow against it, buy more of the coin) is a Deposit and a Debt read as one position.
+
+## The statement
+
+| Line | What is in it |
+|---|---|
+| Operating income | Deposit interest, savings-coin yield, fixed yield, pool result, rewards, option premiums |
+| Operating expenses | Loan interest, cost of bought yield, gas, bridge costs |
+| **Net operating income** | Income minus expenses |
+| Realized result | Gains and losses on coins that were sold, swap cost, liquidations, option settlement |
+| **Net income** | Net operating income plus the realized result |
+| Unrealized change | Price moves of coins still held |
+| **Total P&L** | Net income plus the unrealized change |
+| External capital | Money that came from outside or left. Never income, never a cost |
+| Not classified | What the lines above do not explain, always shown |
+
+Net income includes gains on sold coins, in line with how international accounting (IAS 38, cost model) treats an
+intangible asset that is sold. The History page shows this definition from step 5; until then its P&L section keeps
+the earlier one, described in [wallet-history-months.md](wallet-history-months.md#profit-and-loss).
+
+## The rules
+
+1. **Moving is not earning.** Deposits, withdrawals, borrowing, repaying, bridging and wrapping change net value only by their cost.
+2. **Every dollar lands on one line, once.** The lines add up to the change in net value; the remainder is shown as Not classified.
+3. **A contract is never "money out".** Money sent to a contract DeFiMon does not know stays in net value, marked unverified, until it is explained. *(planned, step 4)*
+4. **Interest is measured from the balance:** closing minus opening, minus new borrowing, plus repayments. Posted rates only spread it over the days, or fill a gap and are then marked estimated.
+5. **Built-in growth is income, price is not.** Growth of a redemption rate is yield, valued at the new price; any other price move is a price result.
+6. **Bought yield is a cost,** charged evenly to its expiry, beside the income it collects. *(planned, step 3)*
+7. **Rewards are income once,** at their value when they become claimable. Later price moves are price results.
+8. **A discount is not yield.** A coin bought below its redemption value is booked at the market price.
+9. **Pools are compared with holding** the same coins. This covers fees and impermanent loss together. *(planned, step 3)*
+10. **Like-for-like swaps are not sales:** one BTC wrapper for another, or splitting a coin into PT and YT. *(planned, step 3)*
+11. **Every position passes a cash check:** its result equals cash taken out, minus cash put in, plus what is still inside. *(planned, step 3)*
+12. **Impossible numbers are stopped.** A yield, an interest rate or a rate jump outside the limits in `config/config.json` (`manifest`) is held back and listed.
+13. **Unknown is never zero, and $1 is never assumed.**
+14. **Every position shows what it could lose,** beside what it earns. *(planned, step 7)*
+15. **Possible losses stay out of the statement.** Only a loss that has happened is booked. *(planned, step 7)*
+16. **Risk is added up by who stands behind the coin,** across the coin, its PT, YT, pool shares and loans. *(planned, step 7)*
+17. **Every chance shows its source, sample and range.** An unknown risk is Unknown, never low. *(planned, step 7)*
+18. **Nothing exists before it was opened.** If the calculation needs an earlier balance, the amount goes to Not classified.
+19. **Coins add up.** For every coin on every network: opening amount, plus received, minus sent, equals the balance. This includes ETH and other native coins, which can arrive without an event log.
+20. **The opening balance is counted on chain,** including locked and staked positions.
+21. **An account you control is you.** Sub-accounts, position NFTs and a stake on top of a deposit are looked through to the money inside.
+22. **Locked money is worth what leaving pays,** with its unlock date. *(planned, step 7)*
+23. **A shared debt can change by itself,** and that change has its own line. *(planned, step 3)*
+24. **No price means no result.** Such coins stay listed as unpriced and are never income.
+25. **Gas belongs to the strategy that needed it,** also for a failed transaction, and only when the wallet paid it. *(planned, step 3)*
+26. **A swap inside a loan move is still a swap.** Its cost against the market price goes to swap cost. Money lost to a bot trading right before and after it is shown as "Lost to MEV attacks". *(planned, step 8)*
+27. **One claim is counted once, in its own units.** A receipt coin and the deposit behind it are the same money.
+28. **Three prices are never mixed:** what the issuer says a coin is worth, what a sale pays today, and what the lender uses. *(planned, step 7)*
+29. **Every entry has two sides.** An entry that does not balance goes to Not classified. *(planned, step 3)*
+30. **Gaps that cancel are still gaps.** Unexplained money in and unexplained money out are shown apart, month by month. *(planned, step 5)*
+31. **Every report says what it covers:** wallet, networks, period in UTC, what was left out, and the version of the rules. *(planned, step 5)*
+32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. *(planned, step 5)*
+33. **An exit is tested, not assumed.** Every position shows how much could be taken out now, within 24 hours and within 7 days. *(planned, step 7)*
+
+Every number carries an evidence label *(planned, step 3)*: **Measured** (read on chain), **Calculated** (from rates and
+time), **Estimated** (from a price source or a model) or **Unknown**.
+
+## Protocol descriptions
+
+One file per protocol: `config/protocols/<protocol>.json`. `npm run check:config` (part of the build and of every pull
+request's checks) refuses a file that breaks the format. `server/protocol-descriptions.ts` reads them, and
+`describeHolding()` answers one question for the whole app: *which block is this holding, and whose is it?*
+
+```json
+{
+  "protocol": "frax-farm",
+  "name": "Frax farm",
+  "version": 1,
+  "instruments": [
+    {
+      "id": "stake",
+      "name": "Farm stake",
+      "block": "deposit",
+      "labels": ["locked"],
+      "position": "held",
+      "heldIn": {"ethereum": ["0x73e1e624c6d3e027b8674e6c72f104f1429fc17e"]},
+      "holds": {"ethereum": ["0xdbe88dbac39263c47629ebba02b3ef4cf0752a72"]},
+      "balance": {"read": "lockedLiquidityOf(address)", "args": ["wallet"], "take": [0], "values": 1},
+      "evidence": "https://etherscan.io/address/0x73e1e624c6d3e027b8674e6c72f104f1429fc17e#readContract"
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `protocol`, `name`, `version` | The file's id (also its file name), the name people see, a number raised when the meaning changes |
+| `overview` | The ids this protocol has in Wallet Overview |
+| `block`, `labels` | One of the nine blocks; `locked` and `shared` |
+| `position` | The kind of place History keeps it in: `wallet`, or a position family such as `aave3`, `morpho`, `euler`, `fluid-nft`, `held` |
+| `core` | Only these contracts of the family. Spark runs Aave's code, Lido Lend and Lista run Morpho's, each at its own address |
+| `side`, `kind` | Only what is owned or only what is owed; only Fluid vaults that hold pool shares (`smart-vault`) |
+| `tokens`, `symbol`, `category`, `share` | For wallet coins: by address, by symbol pattern, by category in `token-matches.json`, or any coin with an exchange rate |
+| `heldIn`, `holds`, `balance` | A contract that keeps the wallet's coins without giving a receipt coin, the coins it keeps, and the read that returns the wallet's amount |
+| `shareOf` | For a coin without a market price: the coin behind one share and the read that converts it |
+| `evidence` | A link to where the addresses and reads were checked |
+| `claims` | The functions people call to collect the protocol's rewards: `call`, the contracts that pay (`paidBy`, left out when no other contract uses such a function) and `evidence`. What such a call pays is a Reward, not one half of a swap |
+
+When several instruments fit, the most exact one wins: a named contract before a kind of position before the family; for
+wallet coins a named address, then the symbol, the category, an exchange rate, and else a plain coin. A holding no file
+covers is reported as not described. It is never guessed.
+
+### Adding a protocol
+
+1. Find what it is made of. If a user can lend and borrow, it is a Deposit and a Debt. If money waits, it is In transit.
+2. Write the file, with a link that proves each address. One contract or coin belongs to one protocol only.
+3. If the coins sit in a contract without a receipt coin, give `heldIn`, `holds` and `balance`: History then counts them on chain and follows every payment in and out, with no code.
+4. If the protocol has its own events (a new lending core), teach `server/tx-history/interpret.ts` to read them and add a position family.
+5. If it pays rewards through its own function, list it under `claims`.
+6. Add it to `tests/manifest-protocols.test.ts`. A `heldIn` contract is tested automatically.
+
+### The same tests for every protocol
+
+`tests/manifest-protocols.test.ts` runs each protocol through the same six checks: a deposit; a part taken out and then all
+of it with interest; a failed transaction; a coin without a price; a contract whose events changed; and its description.
+It also fails when a position kind or a protocol in Wallet Overview has no description.
+
+## Described protocols
+
+| Protocol | File | Built from |
+|---|---|---|
+| 3Jane | `3jane` | Savings coin (deposit); Staked savings coin (deposit, locked) |
+| Aave safety module | `aave-safety-module` | Staked AAVE (deposit, locked); Rewards collected (reward) |
+| Aave v3 | `aave-v3` | Money lent or pledged (deposit); Loan (debt) |
+| Aave v4 | `aave-v4` | Money lent or pledged (deposit); Loan (debt) |
+| Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked) |
+| Bridges | `bridges` | On the way between networks (in transit) |
+| Compound v3 | `compound-v3` | Money lent or pledged (deposit); Loan (debt); Rewards collected (reward) |
+| Curve LlamaLend and crvUSD | `curve-lending` | Collateral traded in a band (pool share); Loan (debt); Rewards collected (reward) |
+| Ethena | `ethena` | Staked coin (deposit); Locked coin (deposit, locked); Rewards collected (reward) |
+| Euler | `euler` | Money lent or pledged (deposit); Loan (debt) |
+| Fluid | `fluid` | Money lent or pledged (deposit); Loan (debt); Pool share pledged for a loan (pool share); Loan taken as a pool share (debt); Rewards collected (reward) |
+| Frax farm | `frax-farm` | Farm stake (deposit, locked) |
+| Fraxlend | `fraxlend` | Lending share (deposit) |
+| Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
+| Lido | `lido` | Staked ETH (deposit) |
+| Lista DAO | `lista` | Money lent or pledged (deposit); Loan (debt) |
+| Merkl | `merkl` | Rewards not claimed yet (reward) |
+| Monad staking | `monad-staking` | Staked MON (deposit, locked) |
+| Morpho | `morpho` | Money lent or pledged (deposit); Loan (debt) |
+| Pendle | `pendle` | Fixed-yield token (PT) (fixed claim); Bought yield (YT) (bought yield); Pendle pool share (pool share) |
+| Re Protocol | `re-protocol` | Savings coin (deposit) |
+| Exit queues | `redemptions` | Waiting to be paid out (in transit, locked) |
+| Rysk | `rysk` | Money locked behind options (cash, locked); Sold option (option) |
+| Sky | `sky` | Savings coin (deposit); USDS in a reward pool (deposit) |
+| Spark | `spark` | Money lent or pledged (deposit); Loan (debt) |
+| Stake DAO | `stake-dao` | Rewards collected (reward) |
+| Uniswap | `uniswap` | Uniswap v4 pool share (pool share); Uniswap v3 pool share (pool share); Uniswap v2 pool share (pool share) |
+| Usual | `usual` | Rewards collected (reward) |
+| Wallet | `wallet` | Coin in the wallet (cash); Savings coin (deposit); Vault share (deposit) |

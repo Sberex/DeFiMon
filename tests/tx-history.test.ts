@@ -123,6 +123,21 @@ describe('transaction history engine', () => {
     expect(describeTx('Swap', [{ label: 'Wallet', symbol: 'USD3', amount: -352_689, wallet: true }, { label: 'Wallet', symbol: 'YT-USD3', amount: 208_491, wallet: true }, { label: 'Morpho USD3', symbol: 'USDC', amount: -1000, wallet: false }], ['Note.']))
       .toBe('Swap; paid 352,689 USD3; received 208,491 YT-USD3; Morpho USD3: −1,000 USDC. Note.');
   });
+  it('anchors SparkLend, Lista and Curve vault positions where the replay books them', async () => {
+    const SPARK = '0xc13e21b648a5ee794902342038ff3adab66be987', ID = `0x${'7'.repeat(64)}`, VAULT = '0x4a7999c55d3a93daf72ea112985e57c2e3b9e95d';
+    const position = (id: string, marketAddress: string | undefined, supplied: number, borrowed: number) => ({ id, label: id, marketAddress, suppliedUsd: supplied, debtUsd: borrowed, assets: [{ address: USDC, symbol: 'USDC', supplied, borrowed, priceUsd: 1, collateral: true, supplyRate: { apr: 0.04 } }] });
+    const portfolio = { address: W, wallets: [], uniswap: [], protocols: [
+      { id: 'spark', name: 'Spark', chain: 'Ethereum', positions: [position('spark-main', SPARK, 1_000, 400)] },
+      { id: 'lista', name: 'Lista DAO', chain: 'Ethereum', positions: [position(`lista-market-${ID}`, undefined, 500, 0)] },
+      { id: 'curve-llamalend', name: 'Curve', chain: 'Ethereum', positions: [position(`curve-vault-0x${'c'.repeat(40)}`, VAULT, 300, 0)] },
+    ] } as never;
+    const a = await anchorFromPortfolio(portfolio, ['ethereum'], () => ({ ...reads, token: async (x: string) => ({ address: x, symbol: 'X', decimals: 6 }), convertToShares: async (_: string, assets: bigint) => assets / 2n }) as unknown as ChainReads);
+    expect(a.notRebuilt).toEqual([]);
+    expect(a.holdings.get(holdingKey('ethereum', `aave3:${SPARK}`, USDC))).toBe(600);
+    expect(a.locations.get(`aave3:${SPARK}`)).toMatchObject({ protocol: 'Spark', kind: 'lending' });
+    expect(a.holdings.get(holdingKey('ethereum', `morpho:0xf820fb4680712cd7263a0d3d024d5b5aea82fd70:${ID}`, USDC))).toBe(500);
+    expect(a.holdings.get(holdingKey('ethereum', 'wallet', VAULT))).toBe(150);
+  });
   it('anchors Uniswap v4 liquidity with its fees, and does not flag a position the wallet holds as a token', async () => {
     const STUSDS = '0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9';
     const portfolio = {

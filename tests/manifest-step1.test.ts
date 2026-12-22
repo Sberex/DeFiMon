@@ -21,6 +21,17 @@ const unexplained = (r: ReturnType<typeof run>, month = '2026-09') => { const m 
 
 describe('balances counted on chain at month starts', () => {
   const loan = `morpho:0xcore:0xid`;
+  it('a small first deposit before a big one is a deposit, not interest', () => {
+    // 1,000 supplied and 860 borrowed on day 3, then 39,000 and 33,000 on day 4.
+    const r = run({ events: [event(SEP + 3 * DAY, 1, [['wallet', USDC, -1_000], [loan, USDC, 1_000], [loan, GHO, -860], ['wallet', GHO, 860]]), event(SEP + 4 * DAY, 2, [['wallet', USDC, -39_000], [loan, USDC, 39_000], [loan, GHO, -33_000], ['wallet', GHO, 33_000]])],
+      holdings: new Map([[holdingKey('ethereum', loan, USDC), 40_000], [holdingKey('ethereum', loan, GHO), -33_860], [holdingKey('ethereum', 'wallet', GHO), 33_860]]), measuredAt: measured([[loan, USDC, { amount: 0, accrues: true }], [loan, GHO, { amount: 0, accrues: true }]]) });
+    const m = r.months['2026-09']!; expect(r.gaps).toEqual([]); expect(m.interestEarned).toBeCloseTo(0, 6); expect(m.interestPaid).toBeCloseTo(0, 6); expect(unexplained(r)).toBeCloseTo(0, 6);
+  });
+  it('a reward paid in several coins counts what has a price', () => {
+    const prices: PriceBook = { ...flat, price: (_n, t) => t === GHO ? null : 1 }, r = run({ prices, events: [event(SEP + DAY, 1, [['wallet', USDC, 900], ['wallet', GHO, 3]], { category: 'Reward' })], holdings: new Map([[holdingKey('ethereum', 'wallet', USDC), 900], [holdingKey('ethereum', 'wallet', GHO), 3]]) });
+    expect(r.months['2026-09']!.rewards).toBe(900); expect(r.months['2026-09']!.unresolved).toBe(0);
+    const none = run({ prices: { ...flat, price: () => null }, events: [event(SEP + DAY, 1, [['wallet', GHO, 3]], { category: 'Reward' })], holdings: new Map([[holdingKey('ethereum', 'wallet', GHO), 3]]) }); expect(none.months['2026-09']!.unresolved).toBe(1);
+  });
   it('takes loan interest from the debt itself, not from the last rate seen', () => {
     // The last rate seen was 24.9% a year; the debt on chain grew by 700 in the month.
     const r = run({ holdings: new Map([[holdingKey('ethereum', loan, USDC), -100_700]]), anchorRates: new Map([[holdingKey('ethereum', loan, USDC), { supply: null, borrow: 0.249 }]]), measuredAt: measured([[loan, USDC, { amount: -100_000, accrues: true }]]) });
@@ -134,7 +145,15 @@ describe('protocol descriptions', () => {
     for (const d of protocolDescriptions) expect(descriptionProblems(d)).toEqual([]);
     const good = structuredClone(protocolDescriptions[0]!);
     expect(descriptionProblems({ ...good, instruments: [{ ...good.instruments[0]!, block: 'savings' }] })[0]).toMatch(/unknown block/);
-    expect(descriptionProblems({ ...good, instruments: [{ id: 'x', block: 'deposit', evidence: 'https://x' }] })[0]).toMatch(/tokens or heldIn/);
+    const base = { id: 'x', name: 'X', block: 'deposit', position: 'wallet', evidence: 'https://x' }, problems = (extra: object) => descriptionProblems({ ...good, instruments: [{ ...base, ...extra }] }).join(' | ');
+    expect(problems({})).toBe('');
+    expect(problems({ name: '' })).toMatch(/name is missing/);
+    expect(problems({ position: 'held' })).toMatch(/heldIn goes with position held/);
+    expect(problems({ position: 'held', heldIn: { ethereum: [`0x${'a'.repeat(40)}`] } })).toMatch(/heldIn needs holds.*heldIn needs a balance read/);
+    expect(problems({ position: 'held', heldIn: { ethereum: [`0x${'a'.repeat(40)}`] }, holds: { ethereum: [`0x${'b'.repeat(40)}`] }, balance: { read: 'balanceOf(address)', args: ['token'], take: [0], values: 1 } })).toMatch(/must name the wallet/);
+    expect(problems({ tokens: { ethereum: ['0xABC'] } })).toMatch(/lower-case addresses/);
+    expect(problems({ evidence: 'checked by hand' })).toMatch(/must be a link/);
+    expect(problems({ yields: 5 })).toMatch(/unknown field yields/);
   });
   it('value staked AAVE and Fraxlend shares through their underlying token', () => {
     expect(describedShare('ethereum', '0x4da27a545c0c5b758a6ba100e3a049001de870f5')).toMatchObject({ read: 'previewRedeem(uint256)', underlying: '0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9' });

@@ -1,6 +1,7 @@
 import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import { networks } from '../networks.js';
 import { AAVE_HORIZON } from '../deployments/aave-horizon.js';
+import { listaDeployments } from '../deployments/lista.js';
 import type { ChainReads } from './chain-reads.js';
 import { contractLabel } from './labels.js';
 import { MERKL_LOCATION, holdingKey, type Location } from './types.js';
@@ -34,13 +35,17 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       if (protocol.id === 'aave-v3' || protocol.id === 'aave') {
         const pool = p.id.startsWith('aave-horizon') ? lc(AAVE_HORIZON.pool) : market && market !== lc(networks[network].aaveProvider) ? market : await reads.providerPool(networks[network].aaveProvider);
         if (pool) { location = `aave3:${pool}`; locations.set(location, { id: location, label: contractLabel(network, pool, 'Aave v3 pool'), protocol: 'Aave v3', kind: 'lending' }); }
+      } else if (protocol.id === 'spark' && p.id === 'spark-main' && market) {
+        location = `aave3:${market}`; locations.set(location, { id: location, label: contractLabel(network, market, 'SparkLend'), protocol: 'Spark', kind: 'lending' });
       } else if (protocol.id === 'aave-v4' && p.id.startsWith('aave-v4-0x')) {
         const spoke = lc(p.id.slice('aave-v4-'.length)); location = `aave4:${spoke}`; locations.set(location, { id: location, label: contractLabel(network, spoke, 'Aave v4 Spoke'), protocol: 'Aave v4', kind: 'lending' });
       } else if (protocol.id === 'compound' && /^0x[0-9a-fA-F]{40}$/.test(p.id)) {
         location = `comet:${lc(p.id)}`; locations.set(location, { id: location, label: contractLabel(network, p.id, 'Compound v3'), protocol: 'Compound v3', kind: 'lending' });
-      } else if (/^(morpho|lido-lend)-market-0x[0-9a-f]{64}$/i.test(p.id)) {
-        const core = market ?? lc(networks[network].morphoBlue ?? ''), id = lc(p.id.slice(p.id.lastIndexOf('-') + 1));
-        location = `morpho:${core}:${id}`; locations.set(location, { id: location, label: `${protocol.id === 'lido-lend' ? 'Lido Lend' : 'Morpho'} ${p.assets.filter(a => a.collateral).map(a => a.symbol).join('/') || p.label}`, protocol: protocol.name, kind: 'lending' });
+      } else if (/^(morpho|lido-lend|lista)-market-0x[0-9a-f]{64}$/i.test(p.id)) {
+        const core = protocol.id === 'lista' ? lc(listaDeployments[network]?.core ?? '') : market ?? lc(networks[network].morphoBlue ?? ''), id = lc(p.id.slice(p.id.lastIndexOf('-') + 1));
+        location = `morpho:${core}:${id}`; locations.set(location, { id: location, label: `${protocol.id === 'lido-lend' ? 'Lido Lend' : protocol.id === 'lista' ? 'Lista' : 'Morpho'} ${p.assets.filter(a => a.collateral).map(a => a.symbol).join('/') || p.label}`, protocol: protocol.name, kind: 'lending' });
+      } else if (/^curve-loan-0x[0-9a-f]{40}$/i.test(p.id)) {
+        location = `curve-loan:${lc(p.id.slice('curve-loan-'.length))}`; locations.set(location, { id: location, label: `Curve ${p.assets.map(a => a.symbol).join('/')}`, protocol: 'Curve LlamaLend and crvUSD', kind: 'lending' });
       } else if (protocol.id === 'euler' && /^euler-0x[0-9a-f]{40}-/i.test(p.id)) {
         // Euler v2: one position per EVC account (the wallet or a sub-account), in underlying tokens, as the rebuild books it.
         const account = lc(p.id.slice('euler-'.length, 'euler-'.length + 42)), sub = parseInt(account.slice(40), 16) ^ parseInt(lc(portfolio.address).slice(40), 16);
@@ -48,7 +53,8 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       } else if (/^fluid-nft-\d+$/.test(p.id)) {
         const smart = p.liquidationModel === 'oracle-ratio';
         location = p.id; locations.set(location, { id: location, label: p.label, protocol: 'Fluid', kind: smart ? 'smart-vault' : 'lending' });
-      } else if (/^(morpho-vault|lido-lend-vault|spark-vault|fluid-lending)-0x[0-9a-f]{40}$/i.test(p.id)) shares = lc(p.id.slice(p.id.lastIndexOf('-') + 1));
+      } else if (/^(morpho-vault|lido-lend-vault|spark-vault|lista-vault|fluid-lending)-0x[0-9a-f]{40}$/i.test(p.id)) shares = lc(p.id.slice(p.id.lastIndexOf('-') + 1));
+      else if (/^curve-vault-/.test(p.id) && market) shares = market;
       if (shares) {
         // Deposit held as vault shares in the wallet: convert the snapshot's asset amount back to shares.
         const asset = p.assets[0]!, info = await reads.token(lc(asset.address)), vault = await reads.token(shares);

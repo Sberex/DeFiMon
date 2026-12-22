@@ -1,0 +1,25 @@
+{
+  "protocol": "rysk",
+  "name": "Rysk",
+  "version": 1,
+  "overview": ["rysk"],
+  "instruments": [
+    {
+      "id": "margin",
+      "name": "Money locked behind options",
+      "block": "cash",
+      "labels": ["locked"],
+      "position": "rysk",
+      "side": "supplied",
+      "evidence": "https://docs.rysk.finance/resources/important-contracts.md"
+    },
+    {
+      "id": "option",
+      "name": "Sold option",
+      "block": "option",
+      "position": "rysk",
+      "side": "borrowed",
+      "evidence": "https://docs.rysk.finance/resources/important-contracts.md"
+    }
+  ]
+}

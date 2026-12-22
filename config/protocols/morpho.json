@@ -1,0 +1,24 @@
+{
+  "protocol": "morpho",
+  "name": "Morpho",
+  "version": 1,
+  "overview": ["morpho"],
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "morpho",
+      "side": "supplied",
+      "evidence": "https://docs.morpho.org/get-started/resources/contracts/morpho/"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "morpho",
+      "side": "borrowed",
+      "evidence": "https://docs.morpho.org/get-started/resources/contracts/morpho/"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "protocol": "compound-v3",
+  "name": "Compound v3",
+  "version": 1,
+  "overview": ["compound"],
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "comet",
+      "side": "supplied",
+      "evidence": "https://docs.compound.finance/"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "comet",
+      "side": "borrowed",
+      "evidence": "https://docs.compound.finance/"
+    }
+  ],
+  "claims": [
+    {"call": "claim(address,address,bool)", "paidBy": {"ethereum": ["0x1b0e765f6224c21223aea2af16c1c46e38885a40"], "base": ["0x123964802e6ababbe1bc9547d72ef1b69b00a6b1"], "arbitrum": ["0x88730d254a2f7e6ac8388c3198afd694ba9f7fae"]}, "evidence": "https://repo.sourcify.dev/1/0x1b0e765f6224c21223aea2af16c1c46e38885a40"}
+  ]
+}

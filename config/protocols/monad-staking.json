@@ -1,0 +1,15 @@
+{
+  "protocol": "monad-staking",
+  "name": "Monad staking",
+  "version": 1,
+  "instruments": [
+    {
+      "id": "stake",
+      "name": "Staked MON",
+      "block": "deposit",
+      "labels": ["locked"],
+      "position": "monad-stake",
+      "evidence": "https://docs.monad.xyz/developer-intro/staking/staking-precompile"
+    }
+  ]
+}

@@ -52,6 +52,13 @@ export const historyAbi = parseAbi([
   'event Borrow(address indexed account, uint256 assets)',
   'event Repay(address indexed account, uint256 assets)',
   'event VaultStatus(uint256 totalShares, uint256 totalBorrows, uint256 accumulatedFees, uint256 cash, uint256 interestAccumulator, uint256 interestRate, uint256 timestamp)',
+  // Curve loan controllers (crvUSD and LlamaLend v1, curvefi/curve-stablecoin contracts/Controller.vy) and their AMM's rate
+  'event UserState(address indexed user, uint256 collateral, uint256 debt, int256 n1, int256 n2, uint256 liquidation_discount)',
+  'event Borrow(address indexed user, uint256 collateral_increase, uint256 loan_increase)',
+  'event Repay(address indexed user, uint256 collateral_decrease, uint256 loan_decrease)',
+  'event RemoveCollateral(address indexed user, uint256 collateral_decrease)',
+  'event Liquidate(address indexed liquidator, address indexed user, uint256 collateral_received, uint256 stablecoin_received, uint256 debt)',
+  'event SetRate(uint256 rate, uint256 rate_mul, uint256 time)',
   // Bridges and rewards
   'event OFTSent(bytes32 indexed guid, uint32 dstEid, address indexed fromAddress, uint256 amountSentLD, uint256 amountReceivedLD)',
   'event OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD)',

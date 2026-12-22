@@ -1,0 +1,9 @@
+{
+  "protocol": "usual",
+  "name": "Usual",
+  "version": 1,
+  "instruments": [],
+  "claims": [
+    {"call": "claimRewards(uint64,address,uint256,bytes32[])", "paidBy": {"ethereum": ["0xb3911c121909736a9c1a76e5cf078d19a3e7d233"]}, "evidence": "https://repo.sourcify.dev/1/0xb3911c121909736a9c1a76e5cf078d19a3e7d233"}
+  ]
+}

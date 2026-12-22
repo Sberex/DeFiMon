@@ -1,0 +1,26 @@
+{
+  "protocol": "sky",
+  "name": "Sky",
+  "version": 1,
+  "overview": ["sky"],
+  "instruments": [
+    {
+      "id": "savings",
+      "name": "Savings coin",
+      "block": "deposit",
+      "position": "wallet",
+      "tokens": {"ethereum": ["0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9", "0x83f20f44975d03b1b09e64809b757c47f942beea"]},
+      "evidence": "https://chainlog.sky.money/"
+    },
+    {
+      "id": "reward-pool",
+      "name": "USDS in a reward pool",
+      "block": "deposit",
+      "position": "held",
+      "heldIn": {"ethereum": ["0x0650caf159c5a49f711e8169d4336ecb9b950275", "0x173e314c7635b45322cd8cb14f44b312e079f3af", "0x4e41488c19cd35eb4de3083fc3e204854c75c86a", "0x10ab606b067c9c461d8893c47c7512472e19e2ce"]},
+      "holds": {"ethereum": ["0xdc035d45d973e3ec169d2276ddab16f1e407384f"]},
+      "balance": {"read": "balanceOf(address)", "args": ["wallet"], "take": [0], "values": 1},
+      "evidence": "https://chainlog.sky.money/"
+    }
+  ]
+}

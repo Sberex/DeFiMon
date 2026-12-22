@@ -15,7 +15,8 @@ import { loadPrices, type Exchanged, type PricePoint } from './prices.js';
 import { alchemyUrl, alchemyWalletTransactions } from './alchemy.js';
 import { blockscoutNativeMoves, type NativeMoves } from './blockscout.js';
 import { smartVaultAt } from './fluid-smart.js';
-import { nativeTransactionIn, tokenTransactionsIn, unexplainedBlocks, type Mark } from './missing.js';
+import { nativeTransactionIn, tokenTransactionsIn, stakeTransactionsIn, unexplainedBlocks, type Mark } from './missing.js';
+import { MONAD_STAKING } from './monad-staking.js';
 import { createOnchainReader, type MeasuredAmount, type OnchainReader } from './onchain.js';
 import { uniswapV3At, uniswapV4At } from './uniswap-v4.js';
 import { txDetail, type TxDetail } from './tx-detail.js';
@@ -24,7 +25,7 @@ import type { LedgerRow } from './rebuild.js';
 import { rebuildNetwork, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
 import { createRpc, type Rpc } from './rpc.js';
-import { blockAtTime, loadTransactions, walletLogs } from './scan.js';
+import { blockAtTime, createBlockClock, loadTransactions, walletLogs } from './scan.js';
 import { SCAN_STATE_VERSION, planScan, type ScanStore } from './scan-state.js';
 import { holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, type RawLog } from './types.js';
 import config from '../../config/config.json' with { type: 'json' };
@@ -61,6 +62,8 @@ export function monthStarts(from: number, to: number): number[] {
   for (let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000; t < to; ) { out.push(t); const n = new Date(t * 1000); t = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 1) / 1000; }
   return out;
 }
+/** A stake that changed by more than this share of itself, beyond its known moves, changed in a transaction and not by its rewards. */
+const STAKE_JUMP = 0.1;
 /** First day of the month `months` months before the anchor's month (owner's rule: 3 months back from the 1st). */
 export const defaultFrom = (anchorTime: number, months = 3) => { const d = new Date(anchorTime * 1000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - months, 1) / 1000; };
 /**
@@ -72,17 +75,9 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const boundaries = monthStarts(options.from, options.anchorTime);
   const rpcs = new Map<NetworkId, { logs: Rpc; archive: Rpc; reads: ChainReads }>();
   const rpcFor = (n: NetworkId) => { if (!rpcs.has(n)) { const c = txHistoryChain(n); const archive = createRpc(c.archiveRpc, { fetcher }); rpcs.set(n, { logs: createRpc(c.logsRpc, { fetcher }), archive, reads: createChainReads(archive) }); } return rpcs.get(n)!; };
-  // Block numbers for past times: linear between two known blocks (exact enough for daily rate samples and month starts).
-  const estimators = new Map<NetworkId, Promise<(t: number) => number>>();
-  const blockAt = (n: NetworkId, t: number) => {
-    if (!estimators.has(n)) estimators.set(n, (async () => {
-      const rpc = rpcFor(n).archive, latest = parseInt(await rpc.call<string>('eth_blockNumber', []), 16);
-      const timeOf = async (b: number) => parseInt((await rpc.call<{ timestamp: string }>('eth_getBlockByNumber', [`0x${b.toString(16)}`, false])).timestamp, 16);
-      const lt = await timeOf(latest), early = await blockAtTime(rpc, options.from - 31 * 86_400, { latest, latestTime: lt, blockTime: txHistoryChain(n).blockTime }), et = await timeOf(early);
-      return (time: number) => Math.min(latest, Math.max(0, Math.round(early + (time - et) * (latest - early) / (lt - et))));
-    })());
-    return estimators.get(n)!.then(f => f(t));
-  };
+  // Block numbers for past times, within half an hour: enough for daily rate samples and as a first guess for month starts.
+  const clocks = new Map<NetworkId, (t: number) => Promise<number>>();
+  const blockAt = (n: NetworkId, t: number) => { if (!clocks.has(n)) clocks.set(n, createBlockClock(rpcFor(n).archive)); return clocks.get(n)!(t); };
   // The last block before a time, exactly: balances read there must sit on the right side of every transaction.
   const exact = new Map<string, Promise<number>>();
   const lastBlockBefore = (n: NetworkId, t: number) => {
@@ -279,6 +274,17 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
         if (blocks.length) log(`${network}: ${(await reads.token(token)).symbol} did not add up in ${blocks.length} blocks`);
       } catch (error) { log(`${network}: ${token} balances not checked between month starts (${error instanceof Error ? error.message : 'error'})`); }
     }
+    // A stake can be paid back by a transaction somebody else sent for the wallet, which moves no token and is in no index.
+    // It grows by its rewards between transactions, so only a jump is looked for.
+    for (const location of new Set(events.flatMap(e => [...e.deltas.keys()].map(k => splitKey(k).location)).filter(l => l.startsWith('monad-stake:')))) {
+      const stakeAt = async (block: number) => (await reader.at(block, [{ location, token: chain.wrappedNative }])).get(location)?.get(chain.wrappedNative)?.amount ?? null;
+      try {
+        // Months before the staking contract existed cannot be read and are left out.
+        const series = (await Promise.all(marks.map(async m => ({ block: m.block, amount: await stakeAt(m.block) })))).filter((m): m is Mark => m.amount !== null);
+        for (const { block } of await unexplainedBlocks(series, movesOf(holdingKey(network, location, chain.wrappedNative)), stakeAt, STAKE_JUMP * Math.max(...series.map(m => m.amount), 1)))
+          for (const hash of (await stakeTransactionsIn(logs, MONAD_STAKING, wallet, block)).filter(h => !events.some(e => e.hash === h))) if (await ingest(await load(hash))) { recovered++; log(`${network}: found a missing staking transaction in block ${block} (${hash})`); }
+      } catch (error) { log(`${network}: ${location} not checked between month starts (${error instanceof Error ? error.message : 'error'})`); }
+    }
     const coinUsd = worth.get(chain.wrappedNative);
     if (coinUsd && network !== 'arc' && marks.length && marks.every(m => m.native !== null)) {
       const key = holdingKey(network, 'wallet', 'native');
@@ -328,8 +334,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   for (const { network, events, marks, reader } of perNetwork) {
     const reads = rpcFor(network).reads;
     const holdings = new Map([...anchor.holdings].filter(([k]) => splitKey(k).network === network));
-    // Tokens still inside a farm or lock today: Wallet Overview does not list them, so they are read on chain.
-    const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => k.location.startsWith('held:'));
+    // Tokens still inside a farm, a lock or a crvUSD loan today: Wallet Overview does not list them, so they are read on chain.
+    const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => /^(held|monad-stake|curve-loan):/.test(k.location));
     const today = marks.at(-1);
     if (heldKeys.length && today) for (const [location, amounts] of await reader.at(today.block, heldKeys)) for (const [token, { amount }] of amounts) if (amount) holdings.set(holdingKey(network, location, token), amount);
     // Compound v3 rates are not in its logs: read them on chain once a week.

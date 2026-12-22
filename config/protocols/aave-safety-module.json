@@ -5,11 +5,17 @@
   "instruments": [
     {
       "id": "stkaave",
+      "name": "Staked AAVE",
       "block": "deposit",
       "labels": ["locked"],
-      "tokens": { "ethereum": ["0x4da27a545c0c5b758a6ba100e3a049001de870f5"] },
-      "shareOf": { "underlying": { "ethereum": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9" }, "perShare": "previewRedeem(uint256)" },
+      "position": "wallet",
+      "tokens": {"ethereum": ["0x4da27a545c0c5b758a6ba100e3a049001de870f5"]},
+      "shareOf": {"underlying": {"ethereum": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9"}, "perShare": "previewRedeem(uint256)"},
       "evidence": "https://etherscan.io/address/0x4da27a545c0c5b758a6ba100e3a049001de870f5#readProxyContract"
     }
+  ],
+  "claims": [
+    {"call": "claimRewards(address,uint256)", "paidBy": {"ethereum": ["0x4da27a545c0c5b758a6ba100e3a049001de870f5"]}, "evidence": "https://repo.sourcify.dev/1/0x0fE58FE1CaA69951dC924A8c222bE19013B89476"},
+    {"call": "claimRewardsAndStake(address,uint256)", "paidBy": {"ethereum": ["0x4da27a545c0c5b758a6ba100e3a049001de870f5"]}, "evidence": "https://repo.sourcify.dev/1/0x0fE58FE1CaA69951dC924A8c222bE19013B89476"}
   ]
 }

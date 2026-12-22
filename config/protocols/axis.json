@@ -1,0 +1,25 @@
+{
+  "protocol": "axis",
+  "name": "Axis",
+  "version": 1,
+  "overview": ["axis"],
+  "instruments": [
+    {
+      "id": "susdx",
+      "name": "Savings coin",
+      "block": "deposit",
+      "position": "wallet",
+      "tokens": {"ethereum": ["0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4"]},
+      "evidence": "https://etherscan.io/address/0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4#readContract"
+    },
+    {
+      "id": "origin",
+      "name": "Early-access deposit",
+      "block": "deposit",
+      "labels": ["locked"],
+      "position": "wallet",
+      "tokens": {"ethereum": ["0x29e0fd0771bfab37897e7f9ae8c5eba7caaf0bfd"]},
+      "evidence": "https://etherscan.io/address/0x29e0fd0771bfab37897e7f9ae8c5eba7caaf0bfd#readContract"
+    }
+  ]
+}

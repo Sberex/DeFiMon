@@ -1,0 +1,24 @@
+{
+  "protocol": "euler",
+  "name": "Euler",
+  "version": 1,
+  "overview": ["euler"],
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "euler",
+      "side": "supplied",
+      "evidence": "https://docs.euler.finance/developers/evk/"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "euler",
+      "side": "borrowed",
+      "evidence": "https://docs.euler.finance/developers/evk/"
+    }
+  ]
+}

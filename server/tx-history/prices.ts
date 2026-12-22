@@ -219,7 +219,7 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
     let label = src.label;
     // A past day's exchange rate never changes, so it is kept with the shared price files.
     const sample = async (s: RateSource, time: number) => {
-      const key = `rate:${s.network}:${s.address}`, whole = time % 86400 === 0, saved = whole ? cache.get('1d', key, time) : undefined; if (saved) return saved[1];
+      const key = `rate@checked-block:${s.network}:${s.address}`, whole = time % 86400 === 0, saved = whole ? cache.get('1d', key, time) : undefined; if (saved) return saved[1];
       const reads = options.readsFor(s.network), block = await options.blockAt(s.network, time).catch(() => null); if (block === null) return null;
       const raw = s.kind === 'chainlink' ? await reads.latestAnswer(s.address, block) : s.kind === 'steth' ? await reads.stEthPerToken(s.address, block) : await reads.convertToAssets(s.address, 10n ** 18n, block);
       const value = raw !== null && raw > 0n ? Number(raw) / 10 ** s.decimals : null;

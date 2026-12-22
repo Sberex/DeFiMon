@@ -152,7 +152,7 @@ Events are decoded with the ABI in `abi.ts`. The rules, in the order they run:
 |---|---|---|
 | Aave v3 | `ReserveDataUpdated(reserve, liquidityRate, …, variableBorrowRate, …)` | supply = liquidityRate / 1e27, borrow = variableBorrowRate / 1e27, for `aave3:<pool>` and that reserve |
 | Aave v4 | hub `UpdateAsset(assetId, …, drawnRate)` | borrow = drawnRate / 1e27, for `aave4hub:<hub>:<assetId>`; Spoke holdings are linked to it (`rateLinks`) |
-| Morpho Blue, Lido Lend | `AccrueInterest(id, prevBorrowRate, …)` | borrow = prevBorrowRate × 31,536,000 / 1e18 |
+| Morpho Blue, Lido Lend, Lista | `AccrueInterest(id, prevBorrowRate, …)` | borrow = prevBorrowRate × 31,536,000 / 1e18 |
 | Fluid Liquidity | `LogOperate(user, token, …, exchangePricesAndConfig)` | borrow = (exchangePricesAndConfig & 0xFFFF) / 1e4, for `fluidliq:<token>` |
 | Euler v2 EVault | `VaultStatus(…, totalBorrows, …, cash, …, interestRate, …)` | borrow = interestRate / 1e27 × 31,536,000; supply = borrow × utilization (totalBorrows / (totalBorrows + cash)) × (1 − interestFee), for `euler:<vault>`; account holdings are linked to it (`rateLinks`) |
 | Compound v3 | none in logs | read on chain once a week (`cometRates`), only the base token earns |
@@ -178,12 +178,17 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 | Aave v3 Pool | Supply (onBehalfOf), Withdraw (user), Borrow (onBehalfOf), Repay (user; `useATokens` repays from supply), LiquidationCall | `aave3:<pool>` | supply +, withdraw −, borrow − (debt), repay +; liquidation: debt +debtToCover, collateral −seized, note "Liquidation" |
 | Aave v4 Spoke | Supply / Withdraw / Borrow / Repay with `reserveId` (suppliedAmount, withdrawnAmount, drawnAmount, totalAmountRepaid) | `aave4:<spoke>` | reserve read on chain gives the underlying token, decimals and hub |
 | Compound v3 | Supply / Withdraw (base), SupplyCollateral / WithdrawCollateral, AbsorbDebt / AbsorbCollateral | `comet:<market>` | as above; absorb = liquidation |
-| Morpho Blue, Lido Lend | Supply, Withdraw, Borrow, Repay, SupplyCollateral, WithdrawCollateral, Liquidate (onBehalf or borrower = wallet) | `morpho:<core>:<marketId>` | market params read on chain give loan and collateral tokens |
+| Morpho Blue, Lido Lend, Lista | Supply, Withdraw, Borrow, Repay, SupplyCollateral, WithdrawCollateral, Liquidate (onBehalf or borrower = wallet) | `morpho:<core>:<marketId>` | market params read on chain give loan and collateral tokens |
 | Fluid T1 vault | vault `LogOperate(user_, nftId_, …)` plus Liquidity `LogOperate` with user = vault | `fluid-nft-<id>` (lending) | token amounts from the Liquidity layer events (supplyAmount, borrowAmount) |
-| Fluid smart (DEX) vault | vault `LogOperate` without a Liquidity event | `fluid-nft-<id>` (smart-vault) | the vault's amounts are DEX shares, not tokens, so the wallet's token flows in the transaction move into the position; corrected at month starts (section 10) |
+| Fluid smart (DEX) vault | vault `LogOperate` whose collateral or debt has no Liquidity event under the vault's name | `fluid-nft-<id>` (smart-vault) | that side is a number of pool shares. The pool is the contract whose own event in the transaction carries exactly that number, and its Liquidity `LogOperate` events before it give the coins (its later trades are left out). When no pool matches, the wallet's token flows in the transaction, ETH included, move into the position. ETH paid straight to the wallet is read from the Liquidity event's `withdrawTo` / `borrowTo` |
 | Euler v2 EVault | ERC-4626 `Deposit` / `Withdraw` (owner), `Borrow` / `Repay` (account), where the account is the wallet or one of its EVC sub-accounts | `euler:<account>` | the vault's `asset()` is the token; deposit/repay +, withdraw/borrow −. A sub-account is the wallet address with only the last byte changed (wallet XOR 0–255): it belongs to the wallet, so money moved there is a position, never a transfer out |
+| Monad staking (`monad-staking.ts`) | `Delegate`, `Withdraw`, `ClaimRewards` of the built-in contract `0x…1000` (no token event) | `monad-stake:<validator>` | MON sent along becomes the stake; a paid-out withdrawal comes back to the wallet; a claimed reward is income once, also when it is staked again in the same transaction. Read on chain (active, starting, asked back) at month starts and today |
+| Curve loans: crvUSD and LlamaLend v1 | the controller's `Borrow`, `Repay`, `RemoveCollateral`, `Liquidate`, only in a transaction the wallet sent (or a liquidation) | `curve-loan:<controller>` | collateral pledged +, loan −. The rate is the AMM's `SetRate` in the same transaction. Read on chain (`user_state`) at month starts and today. When the market traded collateral in its price band, the difference on that loan is a pool result, not interest |
 | Farms and locks with a description (`config/protocols/`, `heldIn`) | the token `Transfer` to or from the farm | `held:<contract>` | the tokens stay the wallet's: a stake is a position, not a transfer out; read on chain at month starts and today, because Wallet Overview does not list them |
 | ERC-7540 redemption (sUSDai unstake queue) | `RedeemRequest(owner = wallet, shares)`, later `Withdraw` | `redeem:<token>` | the shares wait in the queue and keep their value as the savings token |
+
+Spark runs Aave's code, Lido Lend and Lista run Morpho's. The events are the same; the contract's address says whose the
+position is (`core` in `config/protocols/`, read by `protocolOf` in `labels.ts`).
 
 A Fluid NFT minted to the wallet marks a new position (`opened`). Apps often open or change a loan through a helper contract
 that mints or takes the NFT and hands it over in the same transaction. The position is then the wallet's too: every
@@ -216,6 +221,11 @@ Pendle `RedeemRewards(address,uint256[])` and `RedeemInterest(address,uint256)`,
 `RewardsClaimed(address,address,address,address,uint256)`, and Merkl `Claimed(user, …)`. Topic hashes are computed
 with `keccak256` from these signatures in code; never type them by hand.
 
+A call to a reward function listed in a protocol's description (`claims` in `config/protocols/`: Fluid's and Stake DAO's
+distributors, Aave's staked AAVE, Compound, Ethena, Curve's minter, Usual) is a Reward too when the wallet pays nothing.
+Before, such a claim was a swap with one side missing and stayed out of the P&L. When a reward is paid in several coins
+and one has no price, the others still count.
+
 **Merkl rewards not claimed yet** (claimable plus pending, from the anchor's `/api/rewards` result) are part of Net
 value: the anchor holds them in USD at location `merkl` on each network. Going back in time they shrink at the rate
 the rewarded positions earn (each position's Merkl campaign APR × what it supplies), down to zero, and what they shrink
@@ -231,7 +241,7 @@ Transfer in, a plain ETH payment to another address is Transfer out (not Gas onl
 
 ### 8.8 Category
 
-First match wins: Failed (receipt status 0) → Bridge → Position → Reward → Swap (wallet tokens both in and out; or
+First match wins: Failed (receipt status 0) → Bridge (a bridge's own event, or `WithdrawalFinalized` of an OP Stack network's portal: money that left that network days ago) → Reward (a claim, nothing paid, also when it arrives as a deposit receipt) → Position → Reward → Swap (wallet tokens both in and out; or
 out only to the zero address or a token it then holds, i.e. wrap, unwrap, share burn) → Bridge (tokens minted to the
 wallet by a relayer) → Transfer out → Swap (tokens in, transaction sent by the wallet: an earlier order filled) →
 Transfer in → Transfer out (native value only) → Spam (only spam moved) → Gas only.
@@ -258,6 +268,10 @@ found, and the transaction in that block is read like any other: by its `Transfe
 transaction sent to or by the wallet, or the only one whose call data names it. `coverage.recoveredTransactions`
 counts the ones found this way. A block whose transaction cannot be named is listed in `coverage.unidentifiedMoves`
 and its amount stays Not classified. Differences under `manifest.minimumGapUsd` (`config/config.json`) are ignored.
+
+Staked MON is checked the same way, with the stake read from the staking contract. A smart account's transaction can be
+sent by somebody else and moves no token, so no index lists it. A stake grows by its rewards between transactions, so
+only a jump of more than a tenth of the stake is looked for.
 
 ## 10. Step 6: prices and on-chain month-start reads
 
@@ -294,6 +308,10 @@ The files contain no wallet balances or addresses of wallet owners.
 - The market level of a savings token (its DefiLlama price divided by its exchange rate) is the middle value of the last
   `manifest.savingsPriceDays` days, not the closing sample. DefiLlama jumps between the redemption value and a thin
   pool's price from hour to hour (USD3 in Dec 2026: $1.197 and $1.176), which moved the whole history by 2%.
+- **The block of a past day** (`createBlockClock` in `scan.ts`) is checked against that block's own time and corrected to
+  within half an hour. It used to be a straight line between two blocks. Base changed its block time and Plasma's first
+  block carries the time 0, so 2025 rates came from blocks months later: syrupUSDC was priced 1.6% and syrupUSDT 5% too
+  high. Rates saved with the shared prices under the old key (`rate:`) are not used any more.
 - **BTC and ETH variants** use one BTC or ETH series, so a cbBTC→WBTC swap is not a fake gain.
 - Unknown is never zero: an unpriced token is listed as unpriced, not valued at $0 or $1.
 
@@ -376,7 +394,7 @@ yield part. The rates table is built from it (section 13).
 
 `H[k] = H[k] − v` for every delta. Then:
 
-- **Position opened in this transaction.** If, after the undo, a lending position holds a small leftover
+- **Position opened in this transaction** (no earlier one touched it). If, after the undo, a lending position holds a small leftover
   (< 3% of the amount moved) and no collateral, that leftover is interest the rate model missed. It is spread evenly
   over the position's life (to its close time, or the anchor) as interest earned or paid, and the holding is set to 0
   (`snapped` lists these). The same is done for locations in `opened` (Fluid and Uniswap NFTs minted here). What is left

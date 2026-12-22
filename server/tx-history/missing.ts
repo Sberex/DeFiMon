@@ -39,9 +39,13 @@ export async function unexplainedBlocks(marks: Mark[], known: KnownMove[], balan
 }
 /** Transactions in one block that moved this token to or from the wallet. */
 export async function tokenTransactionsIn(rpc: Rpc, token: string, wallet: string, block: number, transferTopic: string): Promise<string[]> {
-  const range = { address: token, fromBlock: hex(block), toBlock: hex(block) }, w = PADDED(wallet);
-  const [out, into] = await Promise.all([[transferTopic, w], [transferTopic, null, w]].map(topics => rpc.call<RawLog[]>('eth_getLogs', [{ ...range, topics }])));
-  return [...new Set([...out!, ...into!].map(l => l.transactionHash.toLowerCase()))];
+  const w = PADDED(wallet); return eventTransactionsIn(rpc, token, block, [[transferTopic, w], [transferTopic, null, w]]);
+}
+/** Transactions in one block in which a contract named the wallet as the owner of a stake (second indexed value). */
+export const stakeTransactionsIn = (rpc: Rpc, contract: string, wallet: string, block: number) => eventTransactionsIn(rpc, contract, block, [[null, null, PADDED(wallet)]]);
+async function eventTransactionsIn(rpc: Rpc, address: string, block: number, filters: (string | null)[][]): Promise<string[]> {
+  const found = await Promise.all(filters.map(topics => rpc.call<RawLog[]>('eth_getLogs', [{ address, fromBlock: hex(block), toBlock: hex(block), topics }])));
+  return [...new Set(found.flat().map(l => l.transactionHash.toLowerCase()))];
 }
 type BlockTx = { hash: string; from: string; to: string | null; value: string; input: string };
 /**

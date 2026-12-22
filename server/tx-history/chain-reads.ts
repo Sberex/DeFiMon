@@ -12,6 +12,7 @@ const probes = parseAbi([
   'function getUtilization() view returns (uint64)', 'function getSupplyRate(uint256 utilization) view returns (uint64)', 'function getBorrowRate(uint256 utilization) view returns (uint64)',
   'function latestAnswer() view returns (int256)', 'function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)',
   'function balanceOf(address) view returns (uint256)', 'function previewRedeem(uint256) view returns (uint256)', 'function toAssetAmount(uint256, bool) view returns (uint256)', 'function getPool() view returns (address)', 'function stEthPerToken() view returns (uint256)',
+  'function collateral_token() view returns (address)', 'function borrowed_token() view returns (address)', 'function factory() view returns (address)', 'function stablecoin() view returns (address)',
   'function EVC() view returns (address)', 'function eVault() view returns (address)', 'function interestFee() view returns (uint16)',
 ]);
 export type Block = number | 'latest';
@@ -78,6 +79,13 @@ export function createChainReads(rpc: Rpc) {
     morphoMarket: (core: string, id: string) => once(`morpho:${core}:${id}`, async () => {
       const m = await call<{ loanToken: string; collateralToken: string }>(morphoCoreAbi as Abi, core, 'idToMarketParams', [id]);
       return m ? { loan: m.loanToken.toLowerCase(), collateral: m.collateralToken.toLowerCase() } : null;
+    }),
+    /** Curve loan controller: the coin pledged and the coin owed, or null. The first crvUSD controllers name the coin owed only through their factory. */
+    curveLoan: (controller: string) => once(`curve:${controller}`, async () => {
+      const collateral = await call<string>(probes, controller, 'collateral_token'); if (!collateral) return null;
+      let borrowed = await call<string>(probes, controller, 'borrowed_token');
+      if (!borrowed) { const factory = await call<string>(probes, controller, 'factory'); borrowed = factory && await call<string>(probes, factory, 'stablecoin'); }
+      return borrowed ? { collateral: collateral.toLowerCase(), borrowed: borrowed.toLowerCase() } : null;
     }),
     aaveV4Reserve: (spoke: string, reserveId: bigint) => once(`v4:${spoke}:${reserveId}`, async () => {
       const r = await call<{ underlying: string; hub: string; assetId: number; decimals: number }>(aaveV4SpokeAbi as Abi, spoke, 'getReserve', [reserveId]);

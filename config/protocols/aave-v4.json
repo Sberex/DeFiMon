@@ -1,0 +1,24 @@
+{
+  "protocol": "aave-v4",
+  "name": "Aave v4",
+  "version": 1,
+  "overview": ["aave-v4"],
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "aave4",
+      "side": "supplied",
+      "evidence": "https://github.com/bgd-labs/aave-address-book"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "aave4",
+      "side": "borrowed",
+      "evidence": "https://github.com/bgd-labs/aave-address-book"
+    }
+  ]
+}
