@@ -78,7 +78,8 @@ In `<wallet>-ledger.json`: filter by month and category; sort by |valueUsd|; rea
 
 ## 3. Debug a Not classified amount
 
-Work from the biggest number down.
+Work from the biggest number down. `npm run check:history -- <new months.json> [earlier months.json]` lists what does not add up
+and every finished month that changed; run it after each change of the engine, on reports kept outside the repository.
 
 1. **Find the month and network.** Per-network results are in `netValueByChain`; a local run also prints them.
 2. **Check the anchor.** Is every position of the wallet check in the holdings, or in `notRebuilt`? A position that

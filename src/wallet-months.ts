@@ -1,5 +1,6 @@
 import type { NetworkId } from './types';
 import type { PositionStatement, StatementLine, StatementMonth, UnseenPlace } from './manifest';
+import type { ChangedMonth, FinishedMonth } from './manifest-checks';
 /**
  * History "Months" report: the wallet rebuilt from its transactions (server/tx-history). Written to Google Drive by the
  * monitor workflow (scripts/rebuild-wallet-history.ts) and read by the History page through
@@ -87,6 +88,8 @@ export interface WalletMonthsReport {
   statement?: StatementMonth[]; positionStatements?: PositionStatement[];
   /** Money that went where DeFiMon can't look, or came back from there. Largest first. */
   unseen?: UnseenPlace[];
+  /** Finished months as they were first saved, and those a later rebuild no longer finds the same. */
+  finishedMonths?: FinishedMonth[]; changedMonths?: ChangedMonth[];
   anchor: { savedAt: string; file: string | null };
   networks: NetworkId[];
   /** Times (ISO) of the columns in `netValueByChain` and `holdings`: each month start, then the anchor. */

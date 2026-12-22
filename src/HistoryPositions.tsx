@@ -1,7 +1,8 @@
 import { Fragment, useState } from 'react';
 import { chain, money, tone } from './history-format';
 import type { Ledger } from './history-ledger';
-import { POSITION_GAP, type PeriodPosition } from './history-period';
+import type { PeriodPosition } from './history-period';
+import { POSITION_GAP } from './manifest-checks';
 import { TxHead, TxRow } from './HistoryTxRow';
 import { STATEMENT_LINES, type StatementLine } from './manifest';
 

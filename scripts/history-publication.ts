@@ -1,4 +1,5 @@
 import type { createDriveClient } from '../server/google-drive.js';
+import { BROKEN, compareFinishedMonths, reportProblems } from '../src/manifest-checks.js';
 import { parseWalletMonths, walletMonthsName, walletLedgerName, type WalletMonthsReport, type WalletLedgerFile } from '../src/wallet-months.js';
 
 type Store = Pick<ReturnType<typeof createDriveClient>, 'find' | 'download' | 'upload' | 'update'>;
@@ -37,6 +38,10 @@ export async function publishHistory(store: Store, report: WalletMonthsReport, l
   const time = valuationTime(report);
   const previous = await savedReport(store, address);
   if (previous && time < valuationTime(previous.report)) throw new Error('Refusing to replace a newer History valuation');
+  // A statement that does not add up is a fault of the program: the last good report stays.
+  const broken = reportProblems(report).filter(p => BROKEN.includes(p.kind));
+  if (broken.length) throw new Error(`The statement does not add up (${[...new Set(broken.map(p => p.kind))].join(', ')}), so the last saved report stays`);
+  if (report.statement) Object.assign(report, compareFinishedMonths(report, previous?.report));
   const ledgerName = walletLedgerName(address);
   const oldLedger = await store.find(ledgerName);
   const write = async (name: string, id: string | undefined, body: unknown) => {

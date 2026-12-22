@@ -52,6 +52,7 @@
     "compact:wallet-history": "tsx scripts/compact-wallet-history.ts",
     "move:wallet-history": "tsx scripts/move-wallet-history-to-drive.ts",
     "summarize:wallet-history": "tsx scripts/summarize-wallet-history.ts",
+    "check:history": "tsx scripts/check-history.ts",
     "rebuild:wallet-history": "tsx scripts/rebuild-wallet-history.ts",
     "refresh:unsupported-protocols": "tsx scripts/refresh-unsupported-protocols.ts",
     "check:google-drive": "tsx scripts/check-google-drive.ts",
