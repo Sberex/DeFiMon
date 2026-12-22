@@ -1926,7 +1926,8 @@
           "Reviewed canonical token/wrapped-native identity in config/token-matches.json"
         ]
       }
-    ]
+    ],
+    "avalanche": "0x408d4cd0adb7cebd1f1a1c33a0ba2098e1295bab"
   },
   "cbBTC": {
     "_issuer": "Coinbase",
@@ -6549,7 +6550,8 @@
   },
   "GT": {
     "_category": "Other",
-    "ethereum": "0xe66747a101bff2dba3697199dcce5b743b454759"
+    "ethereum": "0xe66747a101bff2dba3697199dcce5b743b454759",
+    "bsc": "0x00000000eb7080cd447674962292248f3b6663b6"
   },
   "RENDER": {
     "_category": "Other",
@@ -10190,7 +10192,8 @@
   },
   "ALEO": {
     "_category": "Other",
-    "bsc": "0x6cfffa5bfd4277a04d83307feedfe2d18d944dd2"
+    "bsc": "0x6cfffa5bfd4277a04d83307feedfe2d18d944dd2",
+    "ethereum": "0x33fbc08bd84e61e04e51ea0f32885aa77f7d5eca"
   },
   "AIOT": {
     "_category": "Other",
@@ -11584,7 +11587,8 @@
   },
   "ASSET": {
     "_category": "Other",
-    "ethereum": "0x99e980265bf36516c442be982df1772a6ccb3233"
+    "ethereum": "0x99e980265bf36516c442be982df1772a6ccb3233",
+    "avalanche": "0xee0064a1fecef1afa02371b711b2076409d17415"
   },
   "RAIL": {
     "_category": "Other",
@@ -12695,7 +12699,8 @@
   "AI#39883": {
     "_category": "Other",
     "ethereum": "0x4d7078ddd6ccfed2f85db5b7d3ff16828d378d48",
-    "gensyn": "0x4e742319f6b0fec4afa504fc8ed3ceab0fb751a2"
+    "gensyn": "0x4e742319f6b0fec4afa504fc8ed3ceab0fb751a2",
+    "base": "0xed2138f9799fa07e9815b9d0fcd570a9a1cfa212"
   },
   "IQ": {
     "_category": "Other",
@@ -14940,7 +14945,8 @@
     "base": "0xfcc9cc1209651ed8867332d6f664cf82743a2584",
     "ethereum": "0x1dd91a111606382b77a917633ed90feaf25e0f76",
     "optimism": "0x1eaf7cceaa5dc6d605760718722fbcc58579b3ff",
-    "robinhood": "0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096"
+    "robinhood": "0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096",
+    "monad": "0x785175a1ae5a8bcd3230e01178ba375f5f2125fe"
   },
   "USTBL": {
     "_issuer": "Spiko",
@@ -15122,7 +15128,9 @@
   },
   "AUTO": {
     "_category": "Other",
-    "ethereum": "0x997e2efbce91d170b00ea402e35a66c887ee1da9"
+    "ethereum": "0x997e2efbce91d170b00ea402e35a66c887ee1da9",
+    "avalanche": "0xed58fd2cd2c5081c59da3b179512f3b2137c04c6",
+    "base": "0xcb7787e319691e0993103929cf7199bf9dfa4ec8"
   },
   "PC0000085": {
     "_category": "Other",
@@ -16936,7 +16944,8 @@
   },
   "NVHOME": {
     "_category": "Other",
-    "ethereum": "0xdc1c0534109e2db74fe800c84096547541607859"
+    "ethereum": "0xdc1c0534109e2db74fe800c84096547541607859",
+    "base": "0xb7d903083bb5129062daee518731a9a08491c46c"
   },
   "USUALX": {
     "_category": "Other",
@@ -16990,7 +16999,8 @@
   "LAVA": {
     "_category": "Other",
     "arbitrum": "0x11e969e9b3f89cb16d686a03cd8508c9fc0361af",
-    "base": "0x11e969e9b3f89cb16d686a03cd8508c9fc0361af"
+    "base": "0x11e969e9b3f89cb16d686a03cd8508c9fc0361af",
+    "bsc": "0xffeb8287de7dc756067e171e9919c730f0636680"
   },
   "THOR": {
     "_category": "Other",
@@ -17180,7 +17190,8 @@
   },
   "EL": {
     "_category": "Other",
-    "ethereum": "0x2781246fe707bb15cee3e5ea354e2154a2877b16"
+    "ethereum": "0x2781246fe707bb15cee3e5ea354e2154a2877b16",
+    "bsc": "0x5357e9c3488c7680e710b46b744e706e484b4ad7"
   },
   "67": {
     "_category": "Other",
@@ -17354,7 +17365,8 @@
   },
   "DIAM": {
     "_category": "Other",
-    "bsc": "0x1fa0f5ed24a1a2b43741e88f8fec19633e67082b"
+    "bsc": "0x1fa0f5ed24a1a2b43741e88f8fec19633e67082b",
+    "hyperevm": "0x5bbf7f38d743def47ce113b82103c5783c4a6141"
   },
   "COOKIE": {
     "_category": "Other",
@@ -17412,7 +17424,8 @@
   "BKN": {
     "_category": "Other",
     "bsc": "0xfc209eeba3d744aa741cc5c2a73ebf9c977b5f82",
-    "ethereum": "0xfc209eeba3d744aa741cc5c2a73ebf9c977b5f82"
+    "ethereum": "0xfc209eeba3d744aa741cc5c2a73ebf9c977b5f82",
+    "base": "0xfc209eeba3d744aa741cc5c2a73ebf9c977b5f82"
   },
   "RECALL": {
     "_category": "Other",
@@ -17585,7 +17598,8 @@
   "AMDX": {
     "hyperevm": "0x3522513e5f146a2006e2901b05f16b2821485e19",
     "_category": "Other",
-    "ethereum": "0x3522513e5f146a2006e2901b05f16b2821485e19"
+    "ethereum": "0x3522513e5f146a2006e2901b05f16b2821485e19",
+    "bsc": "0x3522513e5f146a2006e2901b05f16b2821485e19"
   },
   "ADX": {
     "_category": "Other",
@@ -18802,7 +18816,9 @@
   },
   "MDT": {
     "_category": "Other",
-    "ethereum": "0x814e0908b12a99fecf5bc101bb5d0b8b5cdf7d26"
+    "ethereum": "0x814e0908b12a99fecf5bc101bb5d0b8b5cdf7d26",
+    "base": "0x327e0869845d77fa6de70ed05613ac5724ef694f",
+    "bsc": "0x668db7aa38eac6b40c9d13dbe61361dc4c4611d1"
   },
   "TRUNK": {
     "_category": "Other",
@@ -18995,7 +19011,8 @@
   "BMNRX": {
     "hyperevm": "0xaeb681b69e5094e04d11bcef51a71358a374c3ed",
     "_category": "Other",
-    "ethereum": "0xaeb681b69e5094e04d11bcef51a71358a374c3ed"
+    "ethereum": "0xaeb681b69e5094e04d11bcef51a71358a374c3ed",
+    "bsc": "0xaeb681b69e5094e04d11bcef51a71358a374c3ed"
   },
   "APM": {
     "_category": "Other",
@@ -19145,7 +19162,8 @@
   },
   "TRUST#cg-trust-3": {
     "_category": "Other",
-    "hedera-hashgraph": "0x0000000000000000000000000000000000a1db33"
+    "hedera-hashgraph": "0x0000000000000000000000000000000000a1db33",
+    "base": "0xfd11543f42c7b72240066dcec560a20227d2cc4f"
   },
   "NEST": {
     "_category": "Other",
@@ -19313,7 +19331,8 @@
   "CTX": {
     "_category": "Other",
     "base": "0xbb22ff867f8ca3d5f2251b4084f6ec86d4666e14",
-    "ethereum": "0x321c2fe4446c7c963dc41dd58879af648838f98d"
+    "ethereum": "0x321c2fe4446c7c963dc41dd58879af648838f98d",
+    "arbitrum": "0x84f5c2cfba754e76dd5ae4fb369cfc920425e12b"
   },
   "BERASTONE": {
     "_category": "Other",
@@ -19343,7 +19362,8 @@
   },
   "GALEON": {
     "_category": "Other",
-    "bsc": "0x1d0ac23f03870f768ca005c84cbb6fb82aa884fd"
+    "bsc": "0x1d0ac23f03870f768ca005c84cbb6fb82aa884fd",
+    "ethereum": "0x478d742e1c7ed2a8883da95e6a5d6b41f2b8545d"
   },
   "HDN": {
     "_category": "Other",
@@ -19860,7 +19880,8 @@
   "SUKU": {
     "_category": "Other",
     "ethereum": "0x0763fdccf1ae541a5961815c0872a8c5bc6de4d7",
-    "polygon": "0x60ea918fc64360269da4efbda11d8fc6514617c6"
+    "polygon": "0x60ea918fc64360269da4efbda11d8fc6514617c6",
+    "bsc": "0x2c961ff9b386b597abc58a56f3ec63e313cada76"
   },
   "MUSD#cg-musd": {
     "_category": "Stablecoin",
@@ -21486,7 +21507,8 @@
     "plasma": "0xc2f8b5d893217462ae9c9879c9285a5a3aabcb8f",
     "katana": "0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
     "fraxtal": "0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-    "hemi": "0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+    "hemi": "0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
+    "hyperevm": "0xbe65f0f410a72bec163dc65d46c83699e957d588"
   },
   "TRYB": {
     "_issuer": "BiLira",
@@ -21687,7 +21709,8 @@
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/qcad-stablecorp/",
     "ethereum": "0x3fa142dd3f384414e05e71ad0939274edc82ec0a",
-    "base": "0xa15705e6fc8b3e08e7253f3758de1a754baa0761"
+    "base": "0xa15705e6fc8b3e08e7253f3758de1a754baa0761",
+    "arc": "0xd70c2fa4232e054b373efaea98e4138511c2a309"
   },
   "CADD": {
     "_issuer": "Tetra Trust",
@@ -24550,7 +24573,10 @@
   "uniBTC": {
     "_category": "Other",
     "_peg": "BTC",
-    "base": "0x93919784c523f39cacaa98ee0a9d96c3f32b593e"
+    "base": "0x93919784c523f39cacaa98ee0a9d96c3f32b593e",
+    "arbitrum": "0x6b2a01a5f79deb4c2f3c0eda7b01df456fbd726a",
+    "bsc": "0x6b2a01a5f79deb4c2f3c0eda7b01df456fbd726a",
+    "ethereum": "0x004e9c3ef86bc1ca1f0bb5c7662861ee93350568"
   },
   "wbCOIN": {
     "_category": "Other",
@@ -24936,19 +24962,23 @@
   },
   "AMDon": {
     "_category": "Other",
-    "bsc": "0x9f16e46c73b43bdb70861247d537bee4ea18f639"
+    "bsc": "0x9f16e46c73b43bdb70861247d537bee4ea18f639",
+    "ethereum": "0x0c1f3412a44ff99e40bf14e06e5ea321ae7b3938"
   },
   "BABAon": {
     "_category": "Other",
-    "bsc": "0xd5964f3fcee8d649995ab88f04b8982539c282d2"
+    "bsc": "0xd5964f3fcee8d649995ab88f04b8982539c282d2",
+    "ethereum": "0x41765f0fcddc276309195166c7a62ae522fa09ef"
   },
   "CRWVon": {
     "_category": "Other",
-    "bsc": "0x76e39171cb665a35981e744e2ceb7012f76caeac"
+    "bsc": "0x76e39171cb665a35981e744e2ceb7012f76caeac",
+    "ethereum": "0x66908813cd7676269494b2c6f6dbab8b4f9e95df"
   },
   "EWYon": {
     "_category": "Other",
-    "bsc": "0x12b7adc48416a103f63e7e6210f62c81dfb91fd0"
+    "bsc": "0x12b7adc48416a103f63e7e6210f62c81dfb91fd0",
+    "ethereum": "0xbd660e96d45e7c175512d1ed0ccc119cb980b81a"
   },
   "IAUon": {
     "_category": "Other",
@@ -24986,27 +25016,33 @@
           "Reviewed canonical token/wrapped-native identity in config/token-matches.json"
         ]
       }
-    ]
+    ],
+    "ethereum": "0x4f0ca3df1c2e6b943cf82e649d576ffe7b2fabcf"
   },
   "IONQon": {
     "_category": "Other",
-    "bsc": "0x40d8e1fbaf69173c47fa493feb50a84eec6b57ee"
+    "bsc": "0x40d8e1fbaf69173c47fa493feb50a84eec6b57ee",
+    "ethereum": "0x2f2e4b09b99fbf018f600e031aafd9da6347cc75"
   },
   "NBISon": {
     "_category": "Other",
-    "bsc": "0xee268780473e7a0e47bac41547c6e01512555a16"
+    "bsc": "0xee268780473e7a0e47bac41547c6e01512555a16",
+    "ethereum": "0xe4babaa960ba7d37860f3fe00d7b95d3868e8edc"
   },
   "NFLXon": {
     "_category": "Other",
-    "bsc": "0x7048f5227b032326cc8dbc53cf3fddd947a2c757"
+    "bsc": "0x7048f5227b032326cc8dbc53cf3fddd947a2c757",
+    "ethereum": "0x032dec3372f25c41ea8054b4987a7c4832cdb338"
   },
   "OKLOon": {
     "_category": "Other",
-    "bsc": "0xaf6c03acf72355ce98d0741302b78870b376428c"
+    "bsc": "0xaf6c03acf72355ce98d0741302b78870b376428c",
+    "ethereum": "0xf0372e226553af4f343b44111a789f87a9fa427a"
   },
   "RKLBon": {
     "_category": "Other",
-    "bsc": "0xb4d695569236273745b4cd54b539b1b9cc1513af"
+    "bsc": "0xb4d695569236273745b4cd54b539b1b9cc1513af",
+    "ethereum": "0x36e3b8d9aad0e51ac08e56a75a8f6005bf68535b"
   },
   "FXRP#monad-ce6170ea": {
     "_category": "Other",
@@ -25484,7 +25520,9 @@
   },
   "WBNB": {
     "_category": "Other",
-    "bsc": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c"
+    "bsc": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+    "avalanche": "0x442f7f22b1ee2c842beaff52880d4573e9201158",
+    "ethereum": "0x418d75f65a02b3d53b2418fb8e1fe493759c7605"
   },
   "USDbC": {
     "_issuer": "Circle",
@@ -25511,7 +25549,8 @@
   "MKR": {
     "_category": "Other",
     "ethereum": "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2",
-    "avalanche": "0x88128fd4b259552a9a1d457f435a6527aab72d42"
+    "avalanche": "0x88128fd4b259552a9a1d457f435a6527aab72d42",
+    "bsc": "0x5f0da599bb2cccfcf6fdfd7d81743b6020864350"
   },
   "REPv2": {
     "_category": "Other",
@@ -25563,7 +25602,8 @@
     "ethereum": "0xd31a59c85ae9d8edefec411d448f90841571b89c",
     "avalanche": "0xfe6b19286885a4f7f55adad09c3cd1f906d2478f",
     "arbitrum": "0x2bcc6d6cdbbdc0a4071e48bb3b969b06b3330c07",
-    "bsc": "0xfa54ff1a158b5189ebba6ae130ced6bbd3aea76e"
+    "bsc": "0xfa54ff1a158b5189ebba6ae130ced6bbd3aea76e",
+    "monad": "0xea17e5a9efebf1477db45082d67010e2245217f1"
   },
   "TRU": {
     "_category": "Other",
@@ -25672,7 +25712,8 @@
     "_category": "Other",
     "ethereum": "0xa1faa113cbe53436df28ff0aee54275c13b40975",
     "avalanche": "0x2147efff675e4a4ee1c2f918d181cdbd7a8e208f",
-    "bsc": "0xa1faa113cbe53436df28ff0aee54275c13b40975"
+    "bsc": "0xa1faa113cbe53436df28ff0aee54275c13b40975",
+    "arbitrum": "0xc9cbf102c73fb77ec14f8b4c8bd88e050a6b2646"
   },
   "AST": {
     "_category": "Other",
@@ -26145,5 +26186,382 @@
   "stakedao-frxsUSDe": {
     "_category": "Savings stablecoin",
     "ethereum": "0xa7b4fe3a7b2a0357e4cc8e128597b94d2e7ddf3e"
+  },
+  "CC": {
+    "_category": "Other",
+    "bsc": "0x7d73496d792fa2c8144788e88217fa4e9a7e18ea",
+    "hyperevm": "0x7d73496d792fa2c8144788e88217fa4e9a7e18ea"
+  },
+  "Surplus#cg-surplus-intelligence": {
+    "_category": "Other",
+    "base": "0x5f29bf1588ad90060a5fa99950da88ca60b9f03b"
+  },
+  "CLEAR": {
+    "_category": "Other",
+    "ethereum": "0x5200f539478f58d9aea962095ba3b16b5e550e00"
+  },
+  "X": {
+    "_category": "Other",
+    "bsc": "0x0510101ec6c49d24ed911f0011e22a0d697ee776"
+  },
+  "雪球": {
+    "_category": "Other",
+    "bsc": "0x36f2fd027f5f27c59b8c6d64df64bcc8e8c97777"
+  },
+  "REPPO": {
+    "_category": "Other",
+    "base": "0xff8104251e7761163fac3211ef5583fb3f8583d6"
+  },
+  "BB": {
+    "_category": "Other",
+    "bsc": "0xe0620abea429a66ba69d9a0cde9ab93dc15bb9c4"
+  },
+  "OVR": {
+    "_category": "Other",
+    "ethereum": "0x21bfbda47a0b4b5b1248c767ee49f7caa9b23697",
+    "bsc": "0x7e35d0e9180bf3a1fc47b0d110be7a21a10b41fe",
+    "base": "0x27e3bc3a66e24cad043ac3d93a12a8070e3897ba"
+  },
+  "FUN#38647": {
+    "_category": "Other",
+    "base": "0x16ee7ecac70d1028e7712751e2ee6ba808a7dd92"
+  },
+  "ARGUS": {
+    "_category": "Other",
+    "arc": "0xece5ca8bf9220718e5727754026757512212cb3c"
+  },
+  "MANYU": {
+    "_category": "Other",
+    "ethereum": "0x95af4af910c28e8ece4512bfe46f1f33687424ce"
+  },
+  "CON": {
+    "_category": "Other",
+    "ethereum": "0x7ad1a8fc42ac150b04ded5825d21a0c90b6d28d8"
+  },
+  "LOT": {
+    "_category": "Other",
+    "bsc": "0xbfe78de7d1c51e0868501d5fa3e88e674c79acdd"
+  },
+  "GROK": {
+    "_category": "Other",
+    "ethereum": "0x8390a1da07e376ef7add4be859ba74fb83aa02d5"
+  },
+  "FEG": {
+    "_category": "Other",
+    "bsc": "0xf3c7cecf8cbc3066f9a87b310cebe198d00479ac"
+  },
+  "LMTS": {
+    "_category": "Other",
+    "base": "0x9eadbe35f3ee3bf3e28180070c429298a1b02f93"
+  },
+  "CELL": {
+    "_category": "Other",
+    "ethereum": "0x26c8afbbfe1ebaca03c2bb082e69d0476bffe099",
+    "bsc": "0xd98438889ae7364c7e2a3540547fad042fb24642"
+  },
+  "BLUECHIP": {
+    "_category": "Other",
+    "base": "0xb200000000000000000000cfbdf64a8706a94a01"
+  },
+  "客服小何": {
+    "_category": "Other",
+    "bsc": "0x3ac8e2c113d5d7824ac6ebe82a3c60b1b9d64444"
+  },
+  "XSWAP": {
+    "_category": "Other",
+    "ethereum": "0x8fe815417913a93ea99049fc0718ee1647a2a07c",
+    "base": "0x8fe815417913a93ea99049fc0718ee1647a2a07c"
+  },
+  "GOATED": {
+    "_category": "Other",
+    "bsc": "0x5d7909f951436d4e6974d841316057df3a622962"
+  },
+  "MIGGLES": {
+    "_category": "Other",
+    "base": "0xb1a03eda10342529bbf8eb700a06c60441fef25d"
+  },
+  "RWA": {
+    "_category": "Other",
+    "bsc": "0x9c8b5ca345247396bdfac0395638ca9045c6586e"
+  },
+  "XTER": {
+    "_category": "Other",
+    "bsc": "0x103071da56e7cd95b415320760d6a0ddc4da1ca5"
+  },
+  "ANTB": {
+    "_category": "Other",
+    "bsc": "0x38dd26788cf2d901e3abf04efe3007d459d0fc53"
+  },
+  "ANTon": {
+    "_category": "Other",
+    "ethereum": "0x43a0943893474f246aa58e9921d975ad60adee59",
+    "bsc": "0x343ccbc9f8409f862008b7abebfff20ecf935c75"
+  },
+  "BIG5on": {
+    "_category": "Other",
+    "ethereum": "0x6f866bdee4b603bc907098ad596552a7af0f1de3",
+    "bsc": "0xba4530bf12ee2741154685d857b99fee2b9b538b"
+  },
+  "COHRB": {
+    "_category": "Other",
+    "bsc": "0x5131859a059b2446abeefe0f5d313b3c54ff3d36"
+  },
+  "rSKHY": {
+    "_category": "Other",
+    "arbitrum": "0x8c61758c719780d62d17470ec94362433bdfd8d5"
+  },
+  "METAB": {
+    "_category": "Other",
+    "bsc": "0x7425889fe94f9d693e8daefe88bcced6acfef4c0"
+  },
+  "IRENB": {
+    "_category": "Other",
+    "bsc": "0xfdc2f2cab77b28f7ef6c819a404706cfa9bca33b"
+  },
+  "FXIon": {
+    "_category": "Other",
+    "bsc": "0x9b8e987e6fec8cf1380c4dca7071e2c7853aeea1",
+    "ethereum": "0x2dd57b497c777d9825a5902114be81df98ede958"
+  },
+  "CSCOon": {
+    "_category": "Other",
+    "ethereum": "0x980a1001ee94e54142b231f44c7ca7c9df71fbe1",
+    "bsc": "0x34304f2f7cc487eb4186e6d69f5905a613474aa2"
+  },
+  "MRNAB": {
+    "_category": "Other",
+    "bsc": "0x5fd86da9b05abe396fe9d02a4a213a7c00556503"
+  },
+  "TSLAc": {
+    "_category": "Other",
+    "base": "0xb2000000000000000000001e800a7f5189430cd0"
+  },
+  "AMZNc": {
+    "_category": "Other",
+    "base": "0xb200000000000000000000d9192b6b456483c2e8"
+  },
+  "LITEB": {
+    "_category": "Other",
+    "bsc": "0x64748bea17b6d19e242adf20425de2440c656142"
+  },
+  "MSTRc": {
+    "_category": "Other",
+    "base": "0xb2000000000000000000004884b426556b92883d"
+  },
+  "ANTc": {
+    "_category": "Other",
+    "base": "0xb20000000000000000000016e38fd364d271ba28"
+  },
+  "SMHB": {
+    "_category": "Other",
+    "bsc": "0xbe1fced7047fdce935f45700727845df2c76877a"
+  },
+  "rAMD": {
+    "_category": "Other",
+    "arbitrum": "0x3fde83d2d577f21f1c0f61c7a53f4f578f8d800f"
+  },
+  "ASTSB": {
+    "_category": "Other",
+    "bsc": "0x58b6f5feeb8436489f5bf4a56619092b1fa8e777"
+  },
+  "AXTIB": {
+    "_category": "Other",
+    "bsc": "0x9bdc8b470dbf89dbcb123587c6f5e49cca3463be"
+  },
+  "PLTRB": {
+    "_category": "Other",
+    "bsc": "0x0ca5d51d0277bd006fd9607d3e560785ebad8222"
+  },
+  "NFLXB": {
+    "_category": "Other",
+    "bsc": "0xd6829ea836b6fa224d099d40e54b31262f874631"
+  },
+  "NOKB": {
+    "_category": "Other",
+    "bsc": "0x7c4d7a180d737dd5a70d8065a90e6746a69c37ea"
+  },
+  "IBMB": {
+    "_category": "Other",
+    "bsc": "0xfa273b076feb8c0fb34e554ae341082323d016a3"
+  },
+  "ARMB": {
+    "_category": "Other",
+    "bsc": "0xd42a79ebb7f527f40faecd196ffb47ad5e8d6f8c"
+  },
+  "AMATB": {
+    "_category": "Other",
+    "bsc": "0xa304bd78e739c0f777202b3eb73ac3736d1df801"
+  },
+  "MSFTc": {
+    "_category": "Other",
+    "base": "0xb200000000000000000000ab99cfa739e253872b"
+  },
+  "QNTB": {
+    "_category": "Other",
+    "bsc": "0xd721c192d612db77621df57a9fab38418033c02e"
+  },
+  "MUc": {
+    "_category": "Other",
+    "base": "0xb200000000000000000000fd2f87532b90095211"
+  },
+  "USARB": {
+    "_category": "Other",
+    "bsc": "0xcd345d4450e04cdef422a60b97d9265d24e0bcee"
+  },
+  "EWJB": {
+    "_category": "Other",
+    "bsc": "0x26e32dab9f844d7256db4195b3a43750272a51e9"
+  },
+  "GSB": {
+    "_category": "Other",
+    "bsc": "0x20cce6656e5f7f79f280e2d0f5db55b401bdbfce"
+  },
+  "DELLB": {
+    "_category": "Other",
+    "bsc": "0x0e7a51966c66648999d506e1372efdea1b78cb0b"
+  },
+  "ALABB": {
+    "_category": "Other",
+    "bsc": "0x1282493ede6a22753d45cb2c0fdbd8d35e97555a"
+  },
+  "AMDc": {
+    "_category": "Other",
+    "base": "0xb2000000000000000000000d8ce462e99ee7a47b"
+  },
+  "TTWOc": {
+    "_category": "Other",
+    "base": "0xb200000000000000000000f720c26062bc3067da"
+  },
+  "ORCLc": {
+    "_category": "Other",
+    "base": "0xb200000000000000000000347afba223d7b6b63c"
+  },
+  "HOODc": {
+    "_category": "Other",
+    "base": "0xb2000000000000000000006f944897540579d3f2"
+  },
+  "HIMSc": {
+    "_category": "Other",
+    "base": "0xb20000000000000000000043a599976181bcf336"
+  },
+  "INTCc": {
+    "_category": "Other",
+    "base": "0xb2000000000000000000004aff16039ba04bdfbc"
+  },
+  "ANTx": {
+    "_category": "Other",
+    "ethereum": "0x909369940f22dc1c143ac78753a33f41597138b1",
+    "bsc": "0x909369940f22dc1c143ac78753a33f41597138b1",
+    "arbitrum": "0x909369940f22dc1c143ac78753a33f41597138b1",
+    "hyperevm": "0x909369940f22dc1c143ac78753a33f41597138b1",
+    "monad": "0x909369940f22dc1c143ac78753a33f41597138b1"
+  },
+  "slisBNB": {
+    "_issuer": "Lista",
+    "_category": "Other",
+    "bsc": "0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b"
+  },
+  "gtBTC": {
+    "_issuer": "Gate",
+    "_category": "Other",
+    "ethereum": "0xc2d09cf86b9ff43cb29ef8ddca57a4eb4410d5f3",
+    "bsc": "0xc2d09cf86b9ff43cb29ef8ddca57a4eb4410d5f3",
+    "base": "0xc2d09cf86b9ff43cb29ef8ddca57a4eb4410d5f3"
+  },
+  "BETH": {
+    "_issuer": "Binance",
+    "_category": "Other",
+    "bsc": "0x250632378e573c6be1ac2f97fcdf00515d0aa91b"
+  },
+  "RBTC": {
+    "_issuer": "Rootstock",
+    "_category": "Other",
+    "_peg": "BTC",
+    "arbitrum": "0x441fcb23dfe8289cf572126fedcf450974adc891",
+    "base": "0x441fcb23dfe8289cf572126fedcf450974adc891"
+  },
+  "eETH": {
+    "_issuer": "ether.fi",
+    "_category": "Other",
+    "_peg": "ETH",
+    "ethereum": "0x35fa164735182de50811e8e2e824cfb9b6118ac2"
+  },
+  "asBNB": {
+    "_issuer": "Aster",
+    "_category": "Other",
+    "bsc": "0x77734e70b6e88b4d82fe632a168edf6e700912b6"
+  },
+  "wTAO": {
+    "_category": "Other",
+    "ethereum": "0x77e06c9eccf2e797fd462a92b6d7642ef85b0a44"
+  },
+  "CDCETH": {
+    "_issuer": "Crypto.com",
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xfe18ae03741a5b84e39c295ac9c856ed7991c38e"
+  },
+  "uniETH": {
+    "_issuer": "Bedrock",
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xf1376bcef0f78459c0ed0ba5ddce976f1ddf51f4"
+  },
+  "swETH": {
+    "_issuer": "Swell",
+    "_category": "Other",
+    "_peg": "Savings ETH",
+    "ethereum": "0xf951e335afb289353dc249e82926178eac7ded78"
+  },
+  "wNXM": {
+    "_category": "Other",
+    "ethereum": "0x0d438f3b5175bebc262bf23753c1e53d03432bde"
+  },
+  "axlUSDC": {
+    "_issuer": "Axelar",
+    "_backing": "cash",
+    "_category": "Stablecoin",
+    "bsc": "0x4268b8f0b87b6eae5d897996e6b845ddbd99adf3",
+    "avalanche": "0xfab550568c688d5d8a52c7d794cb93edc26ec0ec",
+    "arbitrum": "0xeb466342c4d449bc9f53a865d5cb90586f405215",
+    "base": "0xeb466342c4d449bc9f53a865d5cb90586f405215"
+  },
+  "USST": {
+    "_issuer": "STBL",
+    "_category": "Stablecoin",
+    "ethereum": "0xf9d82660828d8f5d121b14a9dc9c677d91f60065"
+  },
+  "VAI": {
+    "_issuer": "Venus",
+    "_backing": "crypto-loans",
+    "_category": "Stablecoin",
+    "bsc": "0x4bd17003473389a42daf6a0a729f6fdb328bbbd7"
+  },
+  "PAR": {
+    "_issuer": "Parallel",
+    "_backing": "crypto-loans",
+    "_category": "Stablecoin",
+    "ethereum": "0x68037790a0229e9ce6eaa8a99ea92964106c4703"
+  },
+  "USDs#17285": {
+    "_issuer": "Sperax",
+    "_category": "Stablecoin",
+    "arbitrum": "0xd74f5255d557944cf7dd0e45ff521520002d5748"
+  },
+  "wemUSD": {
+    "_issuer": "Brix",
+    "_category": "Savings stablecoin",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "erc4626",
+        "address": "0xefe3c772c7020f14d5f6b9d7436f1b8dfa8fb5af",
+        "token": "0xefe3c772c7020f14d5f6b9d7436f1b8dfa8fb5af",
+        "underlying": "0x61a075979fd5d9fc3b4f3db8ac77b710b03ecdc2",
+        "label": "wemUSD vault emUSD per share",
+        "note": "Vault exchange rate. Market-price changes, lending interest and rewards are separate."
+      }
+    ],
+    "ethereum": "0xefe3c772c7020f14d5f6b9d7436f1b8dfa8fb5af"
   }
 }
