@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { hyperliquidFixture as fixture } from '../e2e/fixtures/hyperliquid';
-import { createInfo, HyperliquidBusy, type Info, type InfoRequest } from '../server/hyperliquid/client';
+import { chainSpotPrices } from '../server/hyperliquid/chain-prices';
+import { createInfo, createNodeInfo, HyperliquidBusy, type Info, type InfoRequest } from '../server/hyperliquid/client';
 import { createHyperliquidReader, spotPrices, unavailableHyperliquid } from '../server/hyperliquid/reader';
 import { getCombinedPortfolio } from '../server/portfolio';
+import { alchemyHyperliquid } from '../server/tx-history/alchemy';
 import { example } from '../src/example';
 import { accountUsdc, hyperliquidTotals, liquidationDistance } from '../src/hyperliquid';
 import { breakLoss, forcedSaleAt, pieces, RISK_RATES, totalFall } from '../src/losses';
@@ -34,7 +36,7 @@ function api(options: { mode?: string; official?: number; subs?: object[] | null
     return usual[r.type];
   });
 }
-const read = (info: ReturnType<typeof api>, usdc: number | null = 1) => createHyperliquidReader({ info: info as never, now: () => NOW, usdcPrice: async () => usdc })(WALLET);
+const read = (info: ReturnType<typeof api>, usdc: number | null = 1) => createHyperliquidReader({ info: info as never, node: null, now: () => NOW, usdcPrice: async () => usdc })(WALLET);
 
 describe('Hyperliquid reader', () => {
   // Coins 4,000 + 500 + 40, lending 1,000 − 300, vault 700, staked 150. Trading equity 3,000 only when it is kept apart.
@@ -76,20 +78,70 @@ describe('Hyperliquid reader', () => {
     const p = spotPrices({ tokens: [], universe: [{ name: 'B', tokens: [2, 1] }, { name: 'A', tokens: [1, 0] }] }, [{ coin: 'A', markPx: '2' }, { coin: 'B', markPx: '3' }]); expect(p.get(2)).toBe(6);
   });
   it('waits and asks again while Hyperliquid gets too many requests', async () => {
-    const f = vi.fn().mockImplementation(async () => f.mock.calls.length < 4 ? new Response('', { status: 429 }) : Response.json([])); expect(await createInfo(f as never, [0, 0, 0])({ type: 'x' })).toEqual([]); expect(f).toHaveBeenCalledTimes(4);
+    const f = vi.fn().mockImplementation(async () => f.mock.calls.length < 4 ? new Response('', { status: 429 }) : Response.json([])); expect(await createInfo(f as never, { waits: [0, 0, 0] })({ type: 'x' })).toEqual([]); expect(f).toHaveBeenCalledTimes(4);
   });
   it('stops asking in the end, and at once when the question itself is refused', async () => {
-    const busy = vi.fn(async () => new Response('', { status: 429 })); await expect(createInfo(busy as never, [0, 0])({ type: 'x' })).rejects.toBeInstanceOf(HyperliquidBusy); expect(busy).toHaveBeenCalledTimes(3);
-    const wrong = vi.fn(async () => new Response('', { status: 422 })); await expect(createInfo(wrong as never, [0, 0])({ type: 'x' })).rejects.toThrow('422'); expect(wrong).toHaveBeenCalledTimes(1);
+    const busy = vi.fn(async () => new Response('', { status: 429 })); await expect(createInfo(busy as never, { waits: [0, 0] })({ type: 'x' })).rejects.toBeInstanceOf(HyperliquidBusy); expect(busy).toHaveBeenCalledTimes(3);
+    const wrong = vi.fn(async () => new Response('', { status: 422 })); await expect(createInfo(wrong as never, { waits: [0, 0] })({ type: 'x' })).rejects.toThrow('422'); expect(wrong).toHaveBeenCalledTimes(1);
   });
   it('holds other requests back after a refusal', async () => {
-    const at: number[] = [], f = vi.fn(async () => { at.push(Date.now()); return at.length === 1 ? new Response('', { status: 429 }) : Response.json([]); }), info = createInfo(f as never, [80]);
+    const at: number[] = [], f = vi.fn(async () => { at.push(Date.now()); return at.length === 1 ? new Response('', { status: 429 }) : Response.json([]); }), info = createInfo(f as never, { waits: [80] });
     const first = info({ type: 'a' }); await new Promise(r => setTimeout(r, 20)); await Promise.all([first, info({ type: 'b' })]); expect(at).toHaveLength(3); expect(at[1]! - at[0]!).toBeGreaterThanOrEqual(75);
   });
   it('says why it is unknown, and does not hold the wallet check up for long', async () => {
     const reader = (info: Info, giveUpMs?: number) => createHyperliquidReader({ info, usdcPrice: async () => 1, giveUpMs })('0x00000000219ab540356cBB839Cbe05303d7705Fa');
     const busy = await reader(async () => { throw new HyperliquidBusy(); }); expect(busy).toMatchObject({ status: 'error', accounts: [] }); expect(busy.warnings[0]).toContain('too many requests');
     expect(await reader(() => new Promise(() => {}), 10)).toMatchObject({ status: 'error', accounts: [] });
+  });
+});
+
+describe('Hyperliquid through a data provider', () => {
+  const refused = () => vi.fn(async () => { throw new HyperliquidBusy(); });
+  const chainPrices = async (markets: { name: string }[]) => markets.map(m => ({ coin: m.name, markPx: m.name === '@107' ? '50' : null }));
+  const spotMeta = { tokens: [{ index: 0, name: 'USDC', szDecimals: 8, evmContract: null }, { index: 150, name: 'HYPE', szDecimals: 2, evmContract: null }], universe: [{ name: '@107', index: 107, tokens: [150, 0] }] };
+  const coins = { balances: [{ coin: 'USDC', token: 0, total: '4000' }, { coin: 'HYPE', token: 150, total: '10' }] };
+  const at = (node: ReturnType<typeof api>, info: unknown, usdc = 1) => createHyperliquidReader({ node: node as never, info: info as never, chainPrices, now: () => NOW, usdcPrice: async () => usdc })(WALLET);
+  const user = { spotMeta, userRole: { role: 'user' }, spotClearinghouseState: coins };
+  it('gives the whole value while Hyperliquid itself refuses, and says what is missing', async () => {
+    const r = await at(api({ user }), refused()), a = r.accounts[0]!;
+    // Coins 4,000 + 500, trading 3,000, lending 1,000 − 300, vault 700, staked 150.
+    expect(r.status).toBe('ok'); expect(a.netUsdc).toBeCloseTo(9050, 6); expect(a.officialUsdc).toBeNull(); expect(a.vaults[0]).toMatchObject({ name: 'Hyperliquidity Provider (HLP)', equityUsdc: 700, apr: null });
+    expect(r.warnings).toEqual(['Not read this time: current funding rates, vault details and Hyperliquid’s own total to compare with. The value is not affected.']);
+    expect(hyperliquidTotals(r)).toMatchObject({ hasKnown: true, partial: false, valueUsd: 9050 });
+  });
+  it('compares with Hyperliquid’s own total when it is given', async () => {
+    const node = api({ user }); expect(await at(node, api({ official: 9050 }))).toMatchObject({ status: 'ok', warnings: [] }); expect(node).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'portfolio' }));
+    expect((await at(api({ user }), api({ official: 12_000 }))).status).toBe('partial');
+  });
+  it('asks Hyperliquid when the provider fails, and stays unknown when both do', async () => {
+    const down = vi.fn(async () => { throw new Error('down'); });
+    const r = await at(down as never, api({ official: 9090 })); expect(r.status).toBe('ok'); expect(r.accounts[0]!.netUsdc).toBeCloseTo(9090, 6);
+    expect(await at(down as never, refused())).toMatchObject({ status: 'error', accounts: [] });
+  });
+  it('knows an unused wallet and a vault from their role, without Hyperliquid’s service', async () => {
+    const info = refused(), unused = await at(api({ user: { ...user, userRole: { role: 'missing' } } }), info); expect(unused).toMatchObject({ status: 'ok', accounts: [], warnings: [] }); expect(info).not.toHaveBeenCalled();
+    expect((await at(api({ user: { ...user, userRole: { role: 'vault' } } }), refused())).warnings[0]).toContain('is a Hyperliquid vault');
+  });
+  it('reads sub-accounts without their totals, and leaves unused ones out', async () => {
+    const subs = [{ name: 'Second', subAccountUser: SUB, clearinghouseState: { marginSummary: { accountValue: '3000' } } }], r = await at(api({ user, subs }), refused());
+    expect(r.accounts.map(a => a.name)).toEqual([null, 'Second']); expect(r.status).toBe('ok');
+    const none = { ...user, spotClearinghouseState: { balances: [] }, borrowLendUserState: { tokenToState: [], healthFactor: null }, userVaultEquities: [], delegatorSummary: { delegated: '0', undelegated: '0', totalPendingWithdrawal: '0' } }, plain = api({ user: none });
+    const flat = vi.fn(async (q: InfoRequest) => q.type === 'clearinghouseState' ? { marginSummary: { accountValue: '0' }, crossMarginSummary: { accountValue: '0' }, crossMaintenanceMarginUsed: '0', assetPositions: [] } : plain(q));
+    expect(await at(flat as never, refused())).toMatchObject({ status: 'ok', accounts: [], warnings: [] });
+  });
+  it('keeps a coin without a price on chain unknown', async () => {
+    const extra = { ...coins, balances: [...coins.balances, { coin: 'X', token: 7, total: '5' }] }, r = await at(api({ user: { ...user, spotClearinghouseState: extra } }), refused());
+    expect(r.status).toBe('partial'); expect(r.accounts[0]!.unpriced).toBe(1);
+  });
+  it('does not use an answer from a node that is behind', async () => {
+    const f = vi.fn(async () => Response.json({ time: NOW - 600_000 })); await expect(createNodeInfo('https://node.example/info', f as never, () => NOW)({ type: 'clearinghouseState' })).rejects.toThrow('behind');
+  });
+  it('scales prices read on chain, and never turns a missing answer into zero', async () => {
+    const word = (n: number) => `0x${n.toString(16).padStart(64, '0')}`, readContract = vi.fn(async () => [{ success: true, returnData: word(68_587_000) }, { success: false, returnData: '0x' }, { success: true, returnData: word(0) }]);
+    expect(await chainSpotPrices([{ name: '@107', index: 107, sizeDecimals: 2 }, { name: 'B', index: 1, sizeDecimals: 0 }, { name: 'C', index: 2, sizeDecimals: 0 }], { readContract } as never)).toEqual([{ coin: '@107', markPx: '68.587' }, { coin: 'B', markPx: null }, { coin: 'C', markPx: null }]);
+  });
+  it('is found through the owner’s Alchemy key only', () => {
+    expect(alchemyHyperliquid({ ALCHEMY_API_KEY: 'test-key-123' })).toBe('https://hyperliquid-mainnet.g.alchemy.com/v2/test-key-123/info'); expect(alchemyHyperliquid({})).toBeNull();
   });
 });
 

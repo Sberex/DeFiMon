@@ -27,7 +27,7 @@ export interface HyperliquidAccount {
   perps: HyperliquidPerp[]; balances: HyperliquidBalance[]; loans: HyperliquidLoan[]; loanHealthFactor: number | null;
   vaults: HyperliquidVault[]; staked: { amount: number; leaving: number; valueUsdc: number | null } | null;
   /** Hyperliquid may start closing cross positions when `ratio` reaches `limit`. */ margin: { ratio: number; limit: number } | null;
-  netUsdc: number; unpriced: number; /** Hyperliquid's own total for the account, read to check ours. */ officialUsdc: number;
+  netUsdc: number; unpriced: number; /** Hyperliquid's own total for the account, read to check ours. Null when it was not given. */ officialUsdc: number | null;
 }
 export interface HyperliquidResult { status: 'ok' | 'partial' | 'error'; updatedAt: string; warnings: string[]; usdcUsd: number | null; accounts: HyperliquidAccount[] }
 
