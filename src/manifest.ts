@@ -18,7 +18,9 @@ export const STATEMENT_LINES = {
   'bridge-cost': { group: 'expense', name: 'Bridge cost' },
   sold: { group: 'realized', name: 'Gains and losses on coins sold' },
   'swap-cost': { group: 'realized', name: 'Swap cost' },
+  mev: { group: 'realized', name: 'Lost to MEV attacks' },
   liquidation: { group: 'realized', name: 'Liquidations' },
+  'option-settlement': { group: 'realized', name: 'Option settlements' },
   price: { group: 'unrealized', name: 'Price moves on what is still held' },
   'money-in': { group: 'external', name: 'Money in' },
   'money-out': { group: 'external', name: 'Money out' },
@@ -49,6 +51,17 @@ export interface StatementMonth {
 export interface UnseenPlace {
   kind: 'network' | 'contract'; /** The network's name, or the contract's published name when it has one. */ name: string; /** Where the money left from or came back to. */ network: NetworkId; address?: string;
   sentUsd: number; receivedUsd: number; transactions: number; first: string; last: string;
+}
+/** The lines that a single transaction can lose money on. Price moves are not here: nobody can avoid them by doing a transaction better. */
+export const LOSS_LINES = ['mev', 'swap-cost', 'liquidation', 'option-settlement', 'bridge-cost', 'gas'] as const satisfies readonly StatementLine[];
+export type LossLine = typeof LOSS_LINES[number];
+/** One kind of cost in one month. `lost` (negative) + `gained` = the statement's line. */
+export interface LossKind { month: string; line: LossLine; /** Transactions that lost money. */ losses: number; lost: number; gained: number }
+export interface LossEvent { month: string; line: LossLine; usd: number; time: string; network: NetworkId; hash: string; /** What was done, in one sentence. */ what: string; /** How much less a swap between pegged coins would still have accepted. */ allowedPercent?: number }
+export interface LossLog {
+  kinds: LossKind[]; /** The largest losses of every month, largest first. */ events: LossEvent[];
+  /** All swaps, those checked for a bot trading around them; of the swaps between pegged coins, those whose limit could be read, those that allowed more than the rule, and what these could have lost. */ swaps: { month: string; swaps: number; checked: number; read: number; loose: number; couldLoseUsd: number }[];
+  /** The largest amount on a bridge at once in each month: all of it was at risk on the way. */ bridges: { month: string; usd: number; percentOfNetValue: number | null; network: NetworkId; hash: string }[];
 }
 /** What one position did in one month. Its lines, plus the money put in and taken out, explain its change in value. */
 export interface PositionStatement {

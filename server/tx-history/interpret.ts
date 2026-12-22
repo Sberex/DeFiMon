@@ -9,6 +9,7 @@ import { heldInstrument } from './held.js';
 import { exitQueues } from './queues.js';
 import { rewardClaim } from '../protocol-descriptions.js';
 import { stakingMoves } from './monad-staking.js';
+import { optionMoves } from './rysk-options.js';
 import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
 /** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
  * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed, and
@@ -357,6 +358,18 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     for (const m of staking) { if (m.stake) add(loc(`monad-stake:${m.validator}`, `Staked MON, validator ${m.validator}`, 'Monad staking'), ctx.wrappedNative, m.stake); add('wallet', 'native', m.coin); }
     if (staking.length) kinds.add(staking.some(m => m.reward) ? 'reward' : 'position');
   }
+  // Options sold at Rysk: the coins behind them are locked in the seller's own vault until the option ends. What the vault
+  // kept and did not give back went to the buyer.
+  let option: InterpretedTx['option'];
+  for (const m of failed ? [] : optionMoves(net, item.receipt.logs, W)) {
+    const id = loc(`rysk:${m.vault}`, `Money locked behind option ${m.vault}`, 'Rysk', 'held');
+    if (m.kind === 'locked') { add(id, m.token, await units(m.token, m.amount)); option ??= 'sold'; }
+    else {
+      const kept = await reads.optionVault(net, W, m.vault, item.block - 1); option = 'ended';
+      if (kept) for (const [token, raw] of kept) add(id, token, -await units(token, raw)); else notes.push('The money behind the option could not be read');
+    }
+    kinds.add('position');
+  }
   // Reward claims: a claim event that names the wallet, or a claim function from a protocol's description, in a transaction where the wallet pays nothing out.
   const padded = `0x${W.slice(2).padStart(64, '0')}`;
   if (!failed && (rewardClaim(net, item.tx.to, item.tx.input) || logs.some(({ raw }) => REWARD_TOPICS.has((raw.topics[0] ?? '0x') as Hex) && raw.topics.slice(1).includes(padded)))
@@ -411,6 +424,6 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   else if (nativeOut) category = 'Transfer out';
   else if (spamSeen) category = 'Spam';
   else category = 'Gas only';
-  return { network: net, hash: item.hash, block: item.block, index: item.index, timestamp: item.timestamp, category, gasNative, deltas, rates, opened, notes, ...(bridgeGuid ? { bridgeGuid } : {}), ...(otherNetwork ? { otherNetwork } : {}),
+  return { network: net, hash: item.hash, block: item.block, index: item.index, timestamp: item.timestamp, category, gasNative, deltas, rates, opened, notes, ...(bridgeGuid ? { bridgeGuid } : {}), ...(otherNetwork ? { otherNetwork } : {}), ...(option ? { option } : {}),
     parties: [...counterparties].filter(c => c !== ZERO), ...(category === 'Spam' ? { spam: 'Only spam tokens moved' } : {}) };
 }

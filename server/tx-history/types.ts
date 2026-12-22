@@ -40,5 +40,11 @@ export interface InterpretedTx {
   /** For money that only came in or only went out: the other side, and whether that is a contract nobody has described. */
   party?: Party;
   spam?: string;
+  /** An option of the wallet was sold (what came in is its premium) or ended (what is missing went to the buyer). */
+  option?: 'sold' | 'ended';
+  /** What was found out about the swap in it (attacks.ts): a bot trading around it, and how much worse it could have ended. */
+  attack?: { bot: string; before: string; after: string; lost: { token: string; amount: number }[] };
+  allowed?: number;
+  /** Set for a swap: whether the trades around it could be looked at. */ looked?: boolean;
 }
 export interface TokenInfo { address: string; symbol: string; decimals: number; name?: string }

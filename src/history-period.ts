@@ -49,6 +49,7 @@ export function selectPeriod(report: WalletMonthsReport, period: string): Wallet
   return { ...report, months: [report.months[i]], columns: pair(report.columns),
     ...(report.statement ? { statement: report.statement.filter(m => m.month === period) } : {}),
     ...(report.positionStatements ? { positionStatements: report.positionStatements.filter(p => p.month === period) } : {}),
+    ...(report.losses ? { losses: { kinds: report.losses.kinds.filter(k => k.month === period), events: report.losses.events.filter(e => e.month === period), swaps: report.losses.swaps.filter(s => s.month === period), bridges: report.losses.bridges.filter(b => b.month === period) } } : {}),
     positionRates: report.positionRates.filter(r => r.month === period),
     netValueByChain: report.netValueByChain.map(c => ({ ...c, values: pair(c.values), other: pair(c.other) })),
     holdings: report.holdings.map(h => ({ ...h, amounts: pair(h.amounts), usd: pair(h.usd) })) };
@@ -92,5 +93,5 @@ export function reportChecks(full: WalletMonthsReport, report: WalletMonthsRepor
       !!closing?.closingOnly.length && 'some networks have a closing balance only'].filter(Boolean);
     return gaps.length ? { question, state: 'partly', why: `${gaps.join('; ')}.`.replace(/^[a-z]/, c => c.toUpperCase()) } : { question, state: 'checked', why: `Every month is explained to within ${money(MOST_UNEXPLAINED.usd)} or ${MOST_UNEXPLAINED.percentOfNetValue}% of net value.` };
   })();
-  return [have, earned, { question: 'What you could lose', state: 'unavailable', why: 'History does not work this out yet. Risk Assessment shows how close each loan is to a forced sale.' }];
+  return [have, earned, { question: 'What you could lose', state: 'unavailable', why: 'History looks back. Risk Assessment shows what you could lose from here.' }];
 }

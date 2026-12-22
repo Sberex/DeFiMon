@@ -136,15 +136,17 @@ the other $250. Coins held on the first day of the report start at that day's pr
 1. **Three checks** (Manifest rule 32). *What you have* compares the closing value with Wallet Overview (for an earlier month:
    were the balances counted on chain that day). *What you earned* needs a counted opening balance and every month explained to
    within `manifest.unexplained` in `config/config.json` ($100 or 0.1% of net value, whichever is larger; money in and out of
-   Not classified add up, they never cancel). *What you could lose* stays "Not available" until the Manifest's step 7. A check
+   Not classified add up, they never cancel). *What you could lose* is "Not available" here: Risk Assessment works it out for today. A check
    that is not passed says why. Under them, **What this report covers** (rule 31).
 2. **Four cards** and the **statement**, each line with a plain name, one sentence, its size as a bar and how it is known. The
    exact terms (Operating income, Realized result, Total P&L) stand under the plain ones.
 3. **Positions**, from the one that earned most to the one that lost most, over the chosen period, with the coins held and owed.
    A position opens to its lines and its own transactions. "Adds up" means closing − opening − put in − result is under
    `manifest.positionGapUsd`. The bridge cost belongs to no single position and has its own row.
-4. **What moved Net value**, **Months**, and **Where DeFiMon can't look** (the report's `unseen` list).
-5. Expected and earned from rates, rates by position, net value by network, the wallet at each month start, transactions,
+4. **What single transactions cost you** ([the loss log](defimon-manifest.md#the-loss-log)): six causes that add up to the statement,
+   the largest losses, swaps that allowed too much slippage, and the largest amount on a bridge.
+5. **What moved Net value**, **Months**, and **Where DeFiMon can't look** (the report's `unseen` list).
+6. Expected and earned from rates, rates by position, net value by network, the wallet at each month start, transactions,
    protocols DeFiMon does not support, transactions since the rebuild, and how it is built.
 
 The period buttons drive everything except the lists named "Whole report".
@@ -251,6 +253,8 @@ the rules) and three more parts. Reports without `rules` are older and are repla
   total P&L + not classified + valuation adjustment = closing`.
 - `unseen`: the places DeFiMon can't look at (a network it does not read, a contract nobody has described), each with what was
   sent there and what came back, at the day's prices.
+- `losses`: what single transactions cost, cause by cause and month by month, and the largest ones
+  ([the loss log](defimon-manifest.md#the-loss-log)).
 - `positionStatements`: the same lines per position and month, with the building blocks it is made of, what was put in
   (`paidIn`) and `difference` (closing − opening − paid in − result, 0 when the position adds up). Gas and swap cost sit
   with the position the transaction was for. `result` leaves out money in, money out and Not classified; gains on coins

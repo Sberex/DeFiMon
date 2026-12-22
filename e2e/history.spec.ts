@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { example } from '../src/example';
-import { ledger, positionStatements, statement, unseen } from '../tests/fixtures/history-report';
+import { ledger, losses, positionStatements, statement, unseen } from '../tests/fixtures/history-report';
 import { WALLET_MONTHS_VERSION, type WalletMonthsReport } from '../src/wallet-months';
 
 const address = example.address.toLowerCase();
@@ -16,7 +16,7 @@ const report = (): WalletMonthsReport => ({
   transactions: { total: 3, byCategory: { Position: 3 }, spamRemoved: 0, byNetwork: { ethereum: 3 } },
   bridges: { pairs: 0, byMethod: {}, costUsd: 0, unmatched: [] },
   coverage: { notRebuilt: [], priceGaps: [], rateSources: {}, unmodeledRates: [], unpricedTokens: [], nativeCheck: {}, notes: [], measured: { read: 12, failed: 0 } },
-  rules: 'DM-1 0.4', statement: statement(), positionStatements: positionStatements(), unseen: unseen(),
+  rules: 'DM-1 0.4', statement: statement(), positionStatements: positionStatements(), unseen: unseen(), losses: losses(),
 });
 const wallet = (enabled: boolean): { address: string; lastCheckedAt: string; manualLiquidationPrices: never[]; historySchedule: Record<string, unknown> } => ({ address, lastCheckedAt: '2026-12-15T16:00:00.000Z', manualLiquidationPrices: [], historySchedule: { enabled, intervalHours: 24, enabledAt: '2026-12-14T00:00:00.000Z', updatedAt: '2026-12-14T00:00:00.000Z' } });
 test.beforeEach(async ({ page }) => {
@@ -171,6 +171,19 @@ test('a position opens to its lines and its own transactions, and the checks say
   await expect(page.getByRole('region', { name: 'Transactions', exact: true }).getByText('1 shown, newest first')).toBeVisible();
   expect(reads).toBe(1);
   await expect(page.getByRole('region', { name: 'Where DeFiMon can’t look', exact: true })).toContainText('Solana');
+  // The loss log follows the period, and its causes add up to the statement above.
+  const costs = page.getByRole('region', { name: 'What single transactions cost you' }), causes = page.getByRole('region', { name: 'Costs by cause table' }), largest = page.getByRole('region', { name: 'Largest losses table' });
+  await expect(causes.locator('tbody tr')).toHaveCount(2);
+  await expect(causes.getByRole('row', { name: /^Swap cost/ })).toContainText('−$7.00+$2.00−$5.00');
+  await expect(largest.locator('tbody tr')).toHaveCount(1);
+  await expect(largest).toContainText('It would have accepted 6.5% less');
+  await expect(largest.getByRole('link', { name: 'See it on Ethereum' })).toHaveAttribute('href', 'https://etherscan.io/tx/0xnov2');
+  await expect(costs).toContainText('1 of 2 would have accepted more than 0.001% less than they got. Together that could have cost $6.50.');
+  await expect(costs).toContainText('3 of 4 swaps could be checked');
+  await page.getByRole('group', { name: 'Report period' }).getByRole('button', { name: 'Whole period' }).click();
+  await expect(causes.locator('tbody tr').first().locator('td')).toHaveText(['2', '−$7.00', '+$2.00', '−$5.00']);
+  await expect(costs).toContainText('Largest amount on a bridge at once: $240.00 in December 2026, 20% of your net value then. Your limit is 10%: send large amounts in parts.');
+  await costs.screenshot({ path: 'test-results/history-losses.png' });
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -8,6 +8,7 @@ import { smartVaultAt } from './fluid-smart.js';
 import { heldInstrument, queueBalance } from './held.js';
 import { stakeAmount, stakeCalls } from './monad-staking.js';
 import type { Rpc } from './rpc.js';
+import { vaultCall, vaultCoins } from './rysk-options.js';
 /**
  * What a position or wallet token really held at a past block (DeFiMon Manifest rules 4, 18, 19 and 20). The rebuild
  * works backwards from today with interest rates seen in logs, so its balances drift; at every month start they are
@@ -102,6 +103,7 @@ export function createOnchainReader(ctx: OnchainContext) {
       });
     }
     if (location.startsWith('monad-stake:')) return simple(true, stakeCalls(location.slice('monad-stake:'.length), wallet), stakeAmount);
+    if (location.startsWith('rysk:')) { const c = vaultCall(network, wallet, location.slice(5)); return c && simple(false, [c], r => { const coins = vaultCoins(r[0]); return coins && (coins.get(token) ?? 0n); }); }
     if (location.startsWith('held:')) {
       const balance = heldInstrument(network, location.slice(5))?.balance; if (!balance) return null;
       return simple(false, [call(location.slice(5), balance.name, balance.args(wallet, token), balance.abi as never)], r => !r[0]?.success ? null : r[0].data === '0x' ? 0n : balance.amount(r[0].data));

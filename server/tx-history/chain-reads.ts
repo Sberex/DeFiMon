@@ -1,5 +1,8 @@
 import { decodeFunctionResult, encodeFunctionData, hexToString, parseAbi, type Abi } from 'viem';
+import type { Hex } from 'viem';
+import type { NetworkId } from '../../src/types.js';
 import type { Rpc } from './rpc.js';
+import { vaultCall, vaultCoins } from './rysk-options.js';
 import type { TokenInfo } from './types.js';
 import { MULTICALL3, decodeAggregate3, encodeAggregate3, type LeanResult } from '../lean-multicall.js';
 import { aaveV4SpokeAbi } from '../abis/aave-v4.js';
@@ -122,6 +125,11 @@ export function createChainReads(rpc: Rpc) {
     }),
     /** What a transaction asked for, in full (the saved transactions keep only the function). Null when it could not be read. */
     callData: (hash: string) => rpc.call<{ input: string } | null>('eth_getTransactionByHash', [hash]).then(t => t?.input ?? null).catch(() => null),
+    /** The coins a Rysk vault keeps, raw amounts by token. */
+    optionVault: async (network: NetworkId, owner: string, vault: string, block: Block) => {
+      const c = vaultCall(network, owner, vault); if (!c) return null;
+      return rpc.call<Hex>('eth_call', [{ to: c.target, data: c.data }, block === 'latest' ? 'latest' : `0x${block.toString(16)}`]).then(data => vaultCoins({ success: true, data }), () => null);
+    },
     balance: async (address: string, block: Block) => BigInt(await rpc.call<string>('eth_getBalance', [address, block === 'latest' ? 'latest' : `0x${block.toString(16)}`])),
   };
 }

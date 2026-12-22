@@ -12,7 +12,7 @@ const round = (v: number) => Math.round(v * 100) / 100 || 0;
 const rounded = (lines: Lines) => Object.fromEntries((Object.keys(STATEMENT_LINES) as StatementLine[]).flatMap(l => { const v = round(lines[l] ?? 0); return v ? [[l, v]] : []; })) as Lines;
 const EVIDENCE: Record<StatementLine, Evidence> = {
   'deposit-interest': 'calculated', 'loan-interest': 'calculated', 'savings-yield': 'calculated', 'fixed-yield': 'calculated', 'bought-yield': 'calculated', 'pool-result': 'estimated', rewards: 'measured', 'option-premium': 'measured',
-  gas: 'measured', 'bridge-cost': 'measured', sold: 'estimated', 'swap-cost': 'estimated', liquidation: 'estimated', price: 'estimated', 'money-in': 'measured', 'money-out': 'measured', unseen: 'measured', 'not-classified': 'unknown',
+  gas: 'measured', 'bridge-cost': 'measured', sold: 'estimated', 'swap-cost': 'estimated', mev: 'estimated', liquidation: 'estimated', 'option-settlement': 'measured', price: 'estimated', 'money-in': 'measured', 'money-out': 'measured', unseen: 'measured', 'not-classified': 'unknown',
 };
 /** Money that changed how much of the owner's own money DeFiMon was looking at. */
 const FLOWS = new Set<StatementLine>(['money-in', 'money-out', 'unseen']);

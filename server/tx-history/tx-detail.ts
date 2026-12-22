@@ -74,10 +74,10 @@ export function describe(category: string, changes: { label: string; symbol: str
   const fmt = (c: { symbol: string; amount: number }) => { const a = Math.abs(c.amount); return `${a < 0.001 ? String(Number(a.toPrecision(3))) : Number(a.toPrecision(6)).toLocaleString('en-US', { maximumFractionDigits: 6 })} ${c.symbol}`; };
   const wallet = changes.filter(c => c.wallet), positions = changes.filter(c => !c.wallet);
   const paid = wallet.filter(c => c.amount < 0), got = wallet.filter(c => c.amount > 0);
-  const parts = [category];
+  const parts = category ? [category] : [], said = [...new Set(notes)];
   if (paid.length) parts.push(`paid ${paid.map(fmt).join(', ')}`);
   if (got.length) parts.push(`received ${got.map(fmt).join(', ')}`);
   const byLabel = new Map<string, typeof positions>(); for (const c of positions) byLabel.set(c.label, [...(byLabel.get(c.label) ?? []), c]);
   for (const [label, list] of byLabel) parts.push(`${label}: ${list.map(c => `${c.amount > 0 ? '+' : '−'}${fmt(c)}`).join(', ')}`);
-  return `${parts.join('; ')}.${notes.length ? ` ${notes.join(' ')}` : ''}`;
+  const text = parts.join('; ') || 'No coins moved'; return `${text[0]!.toUpperCase()}${text.slice(1)}.${said.length ? ` ${said.join(' ')}` : ''}`;
 }

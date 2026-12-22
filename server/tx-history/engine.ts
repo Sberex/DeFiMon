@@ -19,6 +19,8 @@ import { alchemyUrl, alchemyWalletTransactions } from './alchemy.js';
 import { blockscoutNativeMoves, type NativeMoves } from './blockscout.js';
 import { smartVaultAt } from './fluid-smart.js';
 import { nativeTransactionIn, tokenTransactionsIn, stakeTransactionsIn, unexplainedBlocks, type Mark } from './missing.js';
+import { peggedTo } from '../../src/losses.js';
+import { checkSwap } from './attacks.js';
 import { MONAD_STAKING } from './monad-staking.js';
 import { createOnchainReader, type MeasuredAmount, type OnchainReader } from './onchain.js';
 import { uniswapV3At, uniswapV4At } from './uniswap-v4.js';
@@ -179,7 +181,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const airdrops = markUnsolicitedTokens(wallet, txs.map(t => ({ sender: t.tx.from, transfers: transfersOf(t) })), verdicts);
     if (airdrops.length) log(`${network}: ${airdrops.length} unpriced tokens only ever pushed to the wallet by others, treated as spam`);
     const isSpam = (t: string) => verdicts.get(`${network}:${t}`) === 'spam';
-    const events: InterpretedTx[] = [], queued = new Map<string, number[]>(), calls = new Map<string, ChainTx['tx']>(); let spam = 0;
+    const events: InterpretedTx[] = [], queued = new Map<string, number[]>(), calls = new Map<string, ChainTx>(); let spam = 0;
     /** Reads one transaction into the ledger. Null when it is spam. */
     const ingest = async (t: ChainTx): Promise<InterpretedTx | null> => {
       const transfers = transfersOf(t);
@@ -197,7 +199,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       };
       if (check.spam) { spam++; await spamRow(check.reason ?? 'Spam'); return null; }
       const e = await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam, locations, rateLinks, eulerVaults, queued });
-      calls.set(t.hash, t.tx);
+      calls.set(t.hash, t);
       if (e.category === 'Spam') { spam++; await spamRow(e.spam ?? 'Only spam tokens moved.'); return null; }
       if (t.timestamp >= options.from && t.timestamp <= options.anchorTime) {
         const handled = [...e.deltas.keys()].some(k => { const l = splitKey(k).location; return l !== 'wallet' && l !== 'pending'; });
@@ -310,7 +312,16 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     }
     // Money that only came in or only went out: a person or an exchange on the other side, or a contract.
     const single = events.filter(e => e.timestamp >= options.from);
-    await Promise.all(Array.from({ length: 4 }, async () => { for (let e = single.shift(); e; e = single.shift()) { const party = await partyOf(e, calls.get(e.hash)!, wallet, reads.isContract); if (party) e.party = party; } }));
+    await Promise.all(Array.from({ length: 4 }, async () => { for (let e = single.shift(); e; e = single.shift()) { const party = await partyOf(e, calls.get(e.hash)!.tx, wallet, reads.isContract); if (party) e.party = party; } }));
+    // Swaps: did a bot trade around it, and how much worse could it have ended (rule 26)?
+    const swaps = events.filter(e => e.timestamp >= options.from && (e.category === 'Swap' || e.category === 'Position') && !e.option), looked = { swaps: 0, pools: 0, failed: 0 };
+    const pegged = (a: string, b: string) => { const [x, y] = [a, b].map(token => peggedTo(networkNames[network], token)); return x !== null && x === y; };
+    await Promise.all(Array.from({ length: 6 }, async () => { for (let e = swaps.shift(); e; e = swaps.shift()) try {
+      const nets = new Map<string, number>(); for (const [k, v] of e.deltas) { const { token } = splitKey(k); nets.set(token, (nets.get(token) ?? 0) + (token === 'native' ? v + (e.gasNative ?? 0) : v)); }
+      const found = await checkSwap(calls.get(e.hash)!, [...nets].filter(([, v]) => Math.abs(v) > 1e-9).map(([token, amount]) => ({ token, amount })), { network, wallet, rpc: archive, wrappedNative: chain.wrappedNative, callData: reads.callData, units: async (token, raw) => Number(raw) / 10 ** (await reads.token(token)).decimals, pegged });
+      if (!found) continue; e.looked = found.looked; looked.swaps++; if (found.looked) looked.pools++; if (found.attack) e.attack = found.attack; if (found.allowed !== undefined) e.allowed = found.allowed;
+    } catch { looked.failed++; } }));
+    if (looked.swaps) log(`${network}: ${looked.pools} of ${looked.swaps} swaps checked for attacks${looked.failed ? `, ${looked.failed} could not be read` : ''}`);
     perNetwork.push({ network, events, spam, marks, reader });
   }
   const failures: string[] = [];
@@ -344,7 +355,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const reads = rpcFor(network).reads;
     const holdings = new Map([...anchor.holdings].filter(([k]) => splitKey(k).network === network));
     // Tokens still inside a farm, a lock or a crvUSD loan today: Wallet Overview does not list them, so they are read on chain.
-    const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => /^(held|monad-stake|curve-loan|redeem):/.test(k.location));
+    const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => /^(held|monad-stake|curve-loan|redeem|rysk):/.test(k.location));
     const today = marks.at(-1);
     if (heldKeys.length && today) for (const [location, amounts] of await reader.at(today.block, heldKeys)) for (const [token, { amount }] of amounts) if (amount) holdings.set(holdingKey(network, location, token), amount);
     // Compound v3 rates are not in its logs: read them on chain once a week.

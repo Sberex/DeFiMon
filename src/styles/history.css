@@ -147,12 +147,17 @@
 .position-lines{margin:0;display:flex;flex-wrap:wrap;gap:8px 28px}.position-lines dt{font-size:12px;color:var(--dm-muted)}.position-lines dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .position-lines .positive{color:var(--dm-positive)}.position-lines .negative{color:var(--dm-negative)}
 .position-more button{position:sticky;left:16px}
+/* The loss log: what to do next stands under each cause. */
+.history-log table.history-losses{min-width:0}
+.months .history-log .history-losses tbody th[scope="row"]{white-space:normal;position:static;box-shadow:none;background:none;color:var(--dm-text);max-width:none}
 .months .months-type{padding:2px 8px;border:0}
 @media(max-width:1199px){.position-open{max-width:calc(100vw - 100px)}}
 @media(max-width:767px){.history-checks{grid-template-columns:1fr}.history-covers>div{grid-template-columns:1fr}
   .statement th:nth-child(2),.statement td:nth-child(2){display:none}.statement td:last-child{width:auto}
   .months .history-log .statement th,.months .history-log .statement td{padding:8px}.months .history-log .statement tbody th[scope="row"]{padding-left:16px}
-  .months .history-log .history-positions tbody th[scope="row"]{min-width:180px}}
+  .months .history-log .history-positions tbody th[scope="row"]{min-width:180px}
+  .history-losses.causes th:nth-child(2),.history-losses.causes td:nth-child(2),.history-losses.causes th:nth-child(4),.history-losses.causes td:nth-child(4){display:none}
+  .months .history-log .history-losses th,.months .history-log .history-losses td{padding:8px}.months .history-log .history-losses td:nth-child(2):not(.numeric){white-space:normal}}
 
 .history-rebuild-header {
   display: flex;
