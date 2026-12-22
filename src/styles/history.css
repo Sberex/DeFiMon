@@ -115,14 +115,44 @@
 .rebuild-networks li.percent{margin-left:auto;font-weight:700;color:var(--dm-text,#142239)}
 .rebuild-tracker{padding:16px 20px}
 
-.pnl-head,.pnl-grid dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.pnl-head{background:var(--dm-primary-soft);padding:14px 16px;border-radius:var(--dm-radius-sm);font-size:18px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
-.pnl-head .positive{color:var(--dm-positive)}.pnl-head .negative{color:var(--dm-negative)}
-.pnl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 28px}
-.pnl-grid dl{margin:0;min-width:0;font-size:13px;color:var(--dm-muted)}
-.pnl-grid dl>div{padding:5px 0;flex-wrap:wrap;gap:4px 12px}
-.pnl-grid dd{margin:0 0 0 auto;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.pnl-grid .pnl-subtotal{font-weight:700;color:var(--dm-navy);border-top:1px solid var(--dm-border);padding:9px 0}
+/* Money on the cards stays on one line, also in the millions; the navy card needs light text for its change. */
+.history .summary-grid.history-kpis .summary>strong{font-size:clamp(20px,2vw,28px);white-space:nowrap;overflow-wrap:normal}
+.history .summary-grid.history-kpis .summary.primary small{color:var(--dm-navy-muted)}
+.history-log a{color:var(--dm-primary);text-decoration:underline;text-underline-offset:2px}
+/* The three checks (Manifest rule 32). */
+.history-checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}
+.history-checks li{align-content:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px}
+.history-checks small{flex-basis:100%;font-size:12px;color:var(--dm-muted)}
+.history-badge.partly{background:var(--dm-warning-soft);color:var(--dm-warning)}
+.history-badge.unavailable{background:var(--dm-unknown-soft);color:var(--dm-unknown)}
+.months-coverage details{margin:0;font-size:13px}.history-covers{margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+.history-covers>div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 16px}.history-covers dt{color:var(--dm-muted)}.history-covers dd{margin:0;overflow-wrap:anywhere}
+/* The statement: one plain name per line, the exact term under it, a bar for its size. */
+.history-log table.statement{min-width:0;font-size:14px}
+.months .history-log .statement th,.months .history-log .statement td{white-space:normal;vertical-align:middle;padding:8px 12px}
+.months .history-log .statement tbody th[scope="row"]{position:static;box-shadow:none;background:none;color:var(--dm-text);font-size:14px;font-weight:500;padding-left:28px}
+.months .history-log .statement td:last-child{white-space:nowrap}
+.statement th small,.statement td small{display:block;margin:0;font-size:12px;font-weight:400;color:var(--dm-muted)}
+.statement td:nth-child(2){width:34%}.statement td:last-child{width:190px}
+.months .history-log .statement .statement-group th[scope="row"],.months .history-log .statement .statement-total th[scope="row"],.months .history-log .statement .statement-balance th[scope="row"],.months .history-log .statement .statement-other th[scope="row"]{padding-left:12px;font-weight:650}
+.statement .statement-total th,.statement .statement-total td{background:var(--dm-primary-soft)!important;border-top:1px solid var(--dm-border)}
+.statement .statement-balance th,.statement .statement-balance td{background:var(--dm-surface-alt)!important}
+.statement td strong{font-size:15px;font-weight:650}
+.statement-bar{position:relative;height:12px;min-width:80px}.statement-bar::before{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--dm-border)}
+.statement-bar i{position:absolute;top:0;bottom:0}.statement-bar i.up{background:var(--dm-positive);border-radius:0 3px 3px 0}.statement-bar i.down{background:var(--dm-negative);border-radius:3px 0 0 3px}
+/* Positions: the coins stand under the name; an opened one shows its lines and its transactions. */
+.months .history-log .history-positions tbody th[scope="row"]{white-space:normal;min-width:240px;max-width:320px}
+.months .history-log .position-detail>td{white-space:normal;background:var(--dm-surface-alt);padding:16px 20px}
+.position-open{display:flex;flex-direction:column;gap:12px;align-items:flex-start;max-width:min(1100px,calc(100vw - 340px))}
+.position-lines{margin:0;display:flex;flex-wrap:wrap;gap:8px 28px}.position-lines dt{font-size:12px;color:var(--dm-muted)}.position-lines dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.position-lines .positive{color:var(--dm-positive)}.position-lines .negative{color:var(--dm-negative)}
+.position-more button{position:sticky;left:16px}
+.months .months-type{padding:2px 8px;border:0}
+@media(max-width:1199px){.position-open{max-width:calc(100vw - 100px)}}
+@media(max-width:767px){.history-checks{grid-template-columns:1fr}.history-covers>div{grid-template-columns:1fr}
+  .statement th:nth-child(2),.statement td:nth-child(2){display:none}.statement td:last-child{width:auto}
+  .months .history-log .statement th,.months .history-log .statement td{padding:8px}.months .history-log .statement tbody th[scope="row"]{padding-left:16px}
+  .months .history-log .history-positions tbody th[scope="row"]{min-width:180px}}
 
 .history-rebuild-header {
   display: flex;

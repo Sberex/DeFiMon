@@ -1,6 +1,6 @@
 # History → Months: wallet history rebuilt from transactions
 
-> **Report versions.** Steps 7–10 and the P&L breakdown below describe the updated accounting engine. Check for the `pnl` object in each entry of `months` in the saved report. Older reports lack these fields and can include a shared pending balance for swap or position differences over $50. They require a fresh rebuild after the accounting update is deployed.
+> **Report versions.** The page shows the statement of the [DeFiMon Manifest](defimon-manifest.md) (`rules`, `statement` and `positionStatements` in the saved report). A report without them was made with the earlier rules: the page says so and shows only its balances, rates and transactions until the next rebuild.
 
 History's **Months** view shows, for each calendar month, how a wallet's Net value moved: money in and out, market
 moves, income (interest, savings-token yield, rewards, swaps, gas and bridge costs) and what is left not classified. It is
@@ -109,53 +109,53 @@ Reports generated before this change require a rebuild to reconcile.
 
 ## Profit and loss
 
-**Total P&L = net operating income + realized P&L + change in unrealized P&L.**
+The lines, their order and what belongs on each are the Manifest's ([the statement](defimon-manifest.md#the-statement)). The page
+adds nothing to them. `src/history-period.ts` sums the saved months of the chosen period and works out the return and the
+three checks.
 
-To reconcile the wallet, start with opening net value, add net external capital and total P&L, then add the signed Not classified difference. The result should match closing net value within rounding. Investigate a large Not classified amount before relying on the result.
+**Opening value + money moved in and out + total profit or loss + not classified + Wallet Overview adjustment + rounding =
+closing value.** Every term is on the page.
 
-| Example | Treatment | Impact on total P&L |
+| Example | Where it goes | Total profit or loss |
 |---|---|---|
-| Deposit $20,000 from another wallet and pay $5 gas | $20,000 external capital and $5 operating expense | −$5 |
-| Borrow $10,000 and receive $10,000 in the wallet | Cash and debt increase equally | $0 before interest and gas |
-| Swap $100,000 for assets worth $99,945 and pay $5 gas | $55 execution loss and $5 operating expense, assuming no prior appreciation | −$60 |
-| Bridge $100,000 in January, pay $5 gas, receive $99,970 in February | The January closing balance includes $100,000 in transit. Neither leg counts as external capital | January −$5, February −$30 |
-| Lose $10,500 of collateral to clear $10,000 of debt | Recognize a $500 liquidation loss immediately | −$500 before gas |
-| Receive only one observed leg of a swap | Flag the transaction and leave its known residual Not classified | No attributed trading result |
+| Deposit $20,000 from another wallet and pay $5 gas | $20,000 Money in, $5 Gas | −$5 |
+| Borrow $10,000 and receive $10,000 in the wallet | Cash and debt grow equally | $0 before interest and gas |
+| Swap $100,000 for coins worth $99,945 and pay $5 gas | $55 Swap cost, $5 Gas | −$60 |
+| Bridge $100,000 in January, pay $5 gas, receive $99,970 in February | January's closing value holds the $100,000 on its way. Neither leg is money in or out | January −$5, February −$30 Bridge cost |
+| Send $100,000 to Solana | Moved where DeFiMon can't look | $0 |
+| Lose $10,500 of collateral to clear $10,000 of debt | $500 Liquidations | −$500 before gas |
+| Only one side of a swap can be found | Not classified, on the in or the out side | $0 |
 
-**Partial sale example.** One token bought for $2,000 rises to $2,500 in January. January records a $500 unrealized gain. In February the wallet buys a second token at $2,500, then sells one at $2,500. Average cost is $2,250. February shows $250 realized and −$250 in unrealized change, so February P&L is zero before fees. The remaining token still carries $250 of unrealized gain.
+**Partial sale.** One coin bought for $2,000 rises to $2,500 in January: January shows a $500 price move. In February the
+wallet buys a second coin at $2,500, then sells one at $2,500. The average cost is $2,250, so February shows $250 under Gains
+and losses on coins sold and −$250 under Price moves: Net income is +$250 and the total is zero. The coin still held carries
+the other $250. Coins held on the first day of the report start at that day's price; what they cost earlier is unknown.
 
-### Comparing the tables
+### What the page shows
 
-The report period applies to the summary, waterfall, monthly results, forecasts, rates, network balances,
-holdings, CSV export and transaction month filter. Protocol coverage describes the entire rebuild.
-Recent transactions after the rebuild fall outside the report.
+1. **Three checks** (Manifest rule 32). *What you have* compares the closing value with Wallet Overview (for an earlier month:
+   were the balances counted on chain that day). *What you earned* needs a counted opening balance and every month explained to
+   within `manifest.unexplained` in `config/config.json` ($100 or 0.1% of net value, whichever is larger; money in and out of
+   Not classified add up, they never cancel). *What you could lose* stays "Not available" until the Manifest's step 7. A check
+   that is not passed says why. Under them, **What this report covers** (rule 31).
+2. **Four cards** and the **statement**, each line with a plain name, one sentence, its size as a bar and how it is known. The
+   exact terms (Operating income, Realized result, Total P&L) stand under the plain ones.
+3. **Positions**, from the one that earned most to the one that lost most, over the chosen period, with the coins held and owed.
+   A position opens to its lines and its own transactions. "Adds up" means closing − opening − put in − result is under
+   `manifest.positionGapUsd`. The bridge cost belongs to no single position and has its own row.
+4. **What moved Net value**, **Months**, and **Where DeFiMon can't look** (the report's `unseen` list).
+5. Expected and earned from rates, rates by position, net value by network, the wallet at each month start, transactions,
+   protocols DeFiMon does not support, transactions since the rebuild, and how it is built.
 
-- **What moved Net value** uses the saved Total P&L once. Market and net income explain that total.
-  The display sums the monthly P&L and market amounts in cents and computes net income as their difference.
-  Independently rounded fields in older exports can differ by a cent per month.
-- **Net operating income** covers interest, savings yield, rewards, gas and bridge settlement differences.
-  **Net income** also includes execution, liquidation and pool changes. A pool adjustment appears once,
-  outside rewards. Reclassifying prior appreciation on disposal leaves total P&L unchanged.
-- **Expected and earned** compares the forecast with interest and yield after borrowing interest.
-  Position rates are estimates for qualifying positions. They can include estimated incentives and do
-  not represent a second source of wallet earnings.
-- **Rounding and differences** remain visible. Amounts marked “Not classified” are separate from rounding.
-  A balanced equation does not establish that all transactions were fully decoded.
+The period buttons drive everything except the lists named "Whole report".
 
-### What each section includes
+**Return.** Total profit or loss ÷ (opening value + every payment in or out × the part of the period it was there). This is the
+Modified Dietz method. Money moved out of DeFiMon's view counts as a payment. The saved months carry `flowDays` (each payment ×
+the days left in its month) for it. It is the return of the period, not a yearly rate, and it is not shown when the owner's own
+money is zero or less. The yearly rate beside "You keep" is net operating income over the same money.
 
-- Operating income includes supply interest, savings yield and identified rewards. Subtract borrowing
-  interest and gas and apply the signed bridge settlement difference to obtain net operating income.
-- Realized P&L combines execution, liquidation differences, price changes released on disposal and closed
-  pool adjustments. A sale releases the fraction sold of accumulated market gains on the net token
-  exposure across locations on that chain. Single-asset matched bridges carry that gain across chains.
-  Opening inventory and external deposits start at observed market value. This is weighted-average
-  economic reporting within the rebuilt window, not lifetime purchase cost or tax reporting.
-- Unrealized change includes market movement less gains released, plus the change in open pool adjustments.
-  Pool snapshots combine fees, trading and inventory changes, so no separate fee income is inferred.
-  Closing a pool moves accumulated adjustments into realized results once.
-- Total P&L sums net operating income, realized P&L and unrealized change. The Months table groups the same
-  total into market and net income. Selecting a single month keeps the basis from the whole rebuild.
+**The earlier Net income** left out every price move, also of coins that were sold. The method notes at the bottom of the page
+lead from that figure to today's; the total is the same under both.
 
 ## Live progress on History
 
@@ -257,8 +257,10 @@ the rules) and three more parts. Reports without `rules` are older and are repla
   sold are known for the wallet as a whole, so per position they are still part of `price`.
 - `line` on every ledger row (`moved` when money only changed place) and `block` on every token of it.
 
-The older fields stay as they are: `market` still contains fixed yield and bought yield, `pnl` still uses the earlier
-definitions. The page shows the statement from step 5 of the Manifest's plan.
+- `coins` on every position (held and owed), and `flowDays` on every month, for the page's labels and return.
+
+The older fields stay in the file: `market` still contains fixed yield and bought yield, `pnl` still uses the earlier
+definitions. The page uses them only for the step from the earlier Net income to today's.
 
 Per month: `end = start + money in/out + market + income + not classified + Overview adjustment`. APR = income × 365 / days /
 (start + money in/out ÷ 2). **Expected** is the forecast made on the 1st (balances × that day's rates, savings tokens

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { example } from '../src/example';
+import { ledger, positionStatements, statement, unseen } from '../tests/fixtures/history-report';
 import { WALLET_MONTHS_VERSION, type WalletMonthsReport } from '../src/wallet-months';
 
 const address = example.address.toLowerCase();
@@ -14,7 +15,8 @@ const report = (): WalletMonthsReport => ({
   holdings: [], positionRates: [],
   transactions: { total: 3, byCategory: { Position: 3 }, spamRemoved: 0, byNetwork: { ethereum: 3 } },
   bridges: { pairs: 0, byMethod: {}, costUsd: 0, unmatched: [] },
-  coverage: { notRebuilt: [], priceGaps: [], rateSources: {}, unmodeledRates: [], unpricedTokens: [], nativeCheck: {}, notes: [] },
+  coverage: { notRebuilt: [], priceGaps: [], rateSources: {}, unmodeledRates: [], unpricedTokens: [], nativeCheck: {}, notes: [], measured: { read: 12, failed: 0 } },
+  rules: 'DM-1 0.4', statement: statement(), positionStatements: positionStatements(), unseen: unseen(),
 });
 const wallet = (enabled: boolean): { address: string; lastCheckedAt: string; manualLiquidationPrices: never[]; historySchedule: Record<string, unknown> } => ({ address, lastCheckedAt: '2026-12-15T16:00:00.000Z', manualLiquidationPrices: [], historySchedule: { enabled, intervalHours: 24, enabledAt: '2026-12-14T00:00:00.000Z', updatedAt: '2026-12-14T00:00:00.000Z' } });
 test.beforeEach(async ({ page }) => {
@@ -125,28 +127,53 @@ test('Transactions can be narrowed to one month', async ({ page }) => {
   await log.screenshot({ path: 'test-results/history-month-filter.png' });
 });
 
-test('a single period controls profit, waterfall, monthly results and network balances', async ({ page }) => {
-  const data = report();
-  for (const m of data.months) {
-    m.pnl = { operatingIncome: 100, operatingExpenses: -50, netOperating: 50, gas: -10, execution: 0,
-      realized: 0, released: 0, liquidation: 0, openPools: 0, closedPools: 0, unrealized: m.market,
-      total: m.market + 50, deposits: 0, withdrawals: -100, internalVolume: 0, unresolved: 0 };
-  }
+test('a single period controls the statement, positions, waterfall, months and balances', async ({ page }) => {
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));
-  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: data }));
+  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: report() }));
   await page.goto(`/?wallet=${example.address}&section=history`);
-  const periods = page.getByRole('group', { name: 'Report period' });
-  for (const [label, pnl, closing] of [['Nov 2026', '+$300.00', '$1,200.00'], ['1–16 Dec 2026', '$0.00', '$1,100.00'], ['Whole period', '+$300.00', '$1,100.00']]) {
+  const periods = page.getByRole('group', { name: 'Report period' }), lines = page.getByRole('region', { name: 'Statement table' }), positions = page.getByRole('region', { name: 'Positions table' });
+  for (const [label, keep, income, pnl, closing, best] of [['Nov 2026', '+$65.00', '+$75.00', '+$300.00', '$1,200.00', '+$270.00'], ['1–16 Dec 2026', '+$18.00', '+$18.00', '−$77.00', '$1,100.00', '$0.00'], ['Whole period', '+$83.00', '+$93.00', '+$223.00', '$1,100.00', '+$193.00']]) {
     await periods.getByRole('button', { name: label }).click();
-    await expect(page.locator('.pnl-head strong').last()).toHaveText(pnl);
-    const income = label === 'Whole period' ? '+$100.00' : '+$50.00';
-    await expect(page.getByLabel('Net income calculation').locator('.pnl-subtotal dd')).toHaveText(income);
-    await expect(page.getByRole('region', { name: 'What moved Net value' })).toContainText('net income ' + income);
-    await expect(page.locator('.months-bar').filter({ hasText: 'Total P&L' }).locator('strong')).toHaveText(pnl);
+    await expect(lines.getByRole('row', { name: /^You keep/ }).locator('td').last()).toHaveText(keep);
+    await expect(lines.getByRole('row', { name: /^Net income/ }).locator('td').last()).toHaveText(income);
+    await expect(lines.getByRole('row', { name: /^Total profit or loss/ }).locator('td').last()).toHaveText(pnl);
+    await expect(lines.locator('tr').last().locator('td').last()).toHaveText(closing);
+    await expect(page.getByRole('region', { name: 'Net income', exact: true }).locator('strong')).toHaveText(income);
+    await expect(positions.locator('tbody tr').first().locator('td').first()).toHaveText(best);
+    await expect(page.locator('.months-bar').filter({ hasText: 'You keep' }).locator('strong')).toHaveText(keep);
     await expect(page.getByLabel('Months table', {exact:true}).locator('tr').last().locator('strong')).toHaveText(pnl);
     for (const name of ['Net value by network table', 'Wallet rebuilt table']) {
       await expect(page.getByLabel(name, {exact:true}).locator('tfoot td').last()).toHaveText(closing);
     }
+  }
+});
+
+test('a position opens to its lines and its own transactions, and the checks say what is missing', async ({ page }) => {
+  let reads = 0;
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: report() }));
+  await page.route('**/api/wallet-history/*/ledger', route => { reads++; return route.fulfill({ json: { rows: ledger() } }); });
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  const checks = page.getByRole('region', { name: 'Coverage' }).getByRole('listitem');
+  await expect(checks).toHaveCount(3);
+  await expect(checks.nth(1)).toContainText('What you earnedChecked');
+  await expect(checks.nth(2)).toContainText('What you could loseNot available');
+  const positions = page.getByRole('region', { name: 'Positions, most earned first' }), aave = positions.getByRole('button', { name: 'Aave v3 Core' });
+  await expect(positions).toContainText('held wstETH · owed USDC, USDT');
+  await aave.click();
+  await expect(aave).toHaveAttribute('aria-expanded', 'true');
+  await expect(positions).toContainText('2 transactions in this period, newest first');
+  await expect(positions.getByText('Deposited 1 wstETH')).toBeVisible();
+  await expect(positions.getByText('Sent 30 USDT')).toHaveCount(0);
+  await page.getByRole('group', { name: 'Report period' }).getByRole('button', { name: 'Nov 2026' }).click();
+  await expect(positions).toContainText('1 transaction in this period, newest first');
+  // The list below uses the same transactions, read once.
+  await expect(page.getByRole('region', { name: 'Transactions', exact: true }).getByText('1 shown, newest first')).toBeVisible();
+  expect(reads).toBe(1);
+  await expect(page.getByRole('region', { name: 'Where DeFiMon can’t look', exact: true })).toContainText('Solana');
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
 });
 
@@ -212,6 +239,7 @@ test('History keeps polling through a quiet pricing stage and loads the added mo
       result.from = from;
       result.columns.unshift(from);
       result.months.unshift(month('2026-10', 900, 1000));
+      result.statement!.unshift({ ...result.statement![0], month: '2026-10', opening: 900, closing: 1000 });
       result.netValueByChain[0].values.unshift(900);
       result.netValueByChain[0].other.unshift(0);
     }

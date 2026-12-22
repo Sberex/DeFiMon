@@ -42,6 +42,8 @@ export interface StatementMonth {
   unclassifiedIn: number; unclassifiedOut: number;
   /** Last month only: Wallet Overview's value of the closing day minus the replay's. */
   valuationAdjustment?: number;
+  /** Money moved in or out (and out of view), each payment times the days left until the month's end. For the return. */
+  flowDays?: number;
 }
 /** Money that left DeFiMon's view, by place: a network it does not read, or a contract nobody has described yet. Sent and received at the day's prices. */
 export interface UnseenPlace {
@@ -51,6 +53,8 @@ export interface UnseenPlace {
 /** What one position did in one month. Its lines, plus the money put in and taken out, explain its change in value. */
 export interface PositionStatement {
   month: string; network: NetworkId; location: string; label: string; protocol: string; blocks: string[];
+  /** The coins it held and the coins it owed during the month (left out for the wallet's own coins). */
+  coins?: { owned: string[]; owed: string[] };
   opening: number; closing: number; /** Money put in minus money taken out, at the day's prices. */ paidIn: number;
   lines: Lines; /** What it earned or lost: every line but money in, money out, money out of view and Not classified. Gains on coins sold are known for the wallet as a whole, so here they are still in `price`. */ result: number; /** closing − opening − paid in − result: 0 when the position's cash check passes. */ difference: number;
 }

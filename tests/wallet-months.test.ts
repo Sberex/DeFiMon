@@ -2,7 +2,8 @@ import { closeAtOverview } from '../server/tx-history/closing';
 import { dailyDeadline, needsRebuild, publishHistory } from '../scripts/history-publication';
 import { freshCheck } from '../scripts/history-check';
 import type { Portfolio } from '../src/types';
-import { incomeParts, periodTotals, selectPeriod } from '../src/history-period';
+import { earlierNetIncome, periodPositions, periodStatement, reportChecks, selectPeriod } from '../src/history-period';
+import { positionStatements, statement, unseen } from './fixtures/history-report';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Server } from 'node:http';
 import { createElement } from 'react';
@@ -28,15 +29,58 @@ const report = (): WalletMonthsReport => ({
 });
 
 describe('History → Months page', () => {
-  it('shows every approved section with the report figures', () => {
-    const html = renderToStaticMarkup(createElement(MonthsReport, { report: report() }));
-    for (const heading of ['What moved Net value', 'Months', 'Expected and earned, by month', 'Rates by position, each month', 'Net value by network', 'Wallet rebuilt at each month start', 'Transactions']) expect(html).toContain(heading);
+  const full = (): WalletMonthsReport => ({ ...report(), rules: 'DM-1 0.4', statement: statement(), positionStatements: positionStatements(), unseen: unseen(), coverage: { ...report().coverage, measured: { read: 40, failed: 0 } } });
+  const show = (r: WalletMonthsReport) => renderToStaticMarkup(createElement(MonthsReport, { report: r }));
+  it('shows every section with the report figures', () => {
+    const html = show(full());
+    for (const heading of ['What you earned and what it cost', 'What each position earned or lost', 'What moved Net value', 'Months', 'Where DeFiMon can’t look', 'Expected and earned from rates', 'Rates by position, each month', 'Net value by network', 'Wallet rebuilt at each month start', 'Transactions']) expect(html).toContain(heading);
     expect(html).toContain('Nov 2026');
     expect(html).toContain('1–16 Dec 2026');
     expect(html).toContain('$1,100');
     expect(html).toContain('Other');
     // Unpriced is shown as Unavailable, never as $0.
     expect(html).not.toContain('wstETH</small></td><td class="numeric">$0');
+    // Every line has its evidence; lines without an amount are left out.
+    expect(html).toContain('Estimated from prices'); expect(html).not.toContain('Option premiums');
+    expect(html).toContain('Without rewards, which can stop at any time: +$73.00');
+  });
+  it('says so when a report was made before the statement existed', () => {
+    const html = show(report());
+    expect(html).toContain('made with the earlier rules'); expect(html).not.toContain('What you earned and what it cost'); expect(html).toContain('Net value by network');
+  });
+  it('adds the months up, line by line, and keeps cancelling gaps apart', () => {
+    const r = full(), p = periodStatement(r.statement!, r.columns);
+    expect(p).toMatchObject({ opening: 1000, closing: 1100, rounding: 0, unclassifiedIn: 2, unclassifiedOut: -5, lines: { 'deposit-interest': 120, price: 130 }, evidence: { 'deposit-interest': 'calculated', gas: 'measured' } });
+    expect(p.totals).toMatchObject({ operatingIncome: 150, operatingExpenses: -67, netOperating: 83, realized: 10, netIncome: 93, unrealized: 130, totalPnl: 223, external: -80, unseen: -40, notClassified: -3 });
+    r.statement![1]!.closing = 1099.97; expect(periodStatement(r.statement!, r.columns).rounding).toBe(-0.03);
+  });
+  it('weighs money moved in or out by the days it was there', () => {
+    const r = full(), nov = selectPeriod(r, '2026-11'), one = periodStatement(nov.statement!, nov.columns);
+    // $100 left 15 days before the end of a month of 30 days: 1,000 − 1,500 dollar-days / 30 = $950 at work.
+    expect(one.ownMoney).toBeCloseTo(950, 6); expect(one.returnPct).toBeCloseTo(300 / 950 * 100, 6); expect(one.earnedApr).toBeCloseTo(65 * 365 / 30 / 950 * 100, 6);
+    const all = periodStatement(r.statement!, r.columns), days = (Date.parse(r.columns[2]!) - Date.parse(r.columns[0]!)) / 86_400_000;
+    expect(all.ownMoney).toBeCloseTo(1000 + (-1500 - 100 * (days - 30) - 200) / days, 6);
+    // No percentage without own money, or when an older report does not say when the money moved.
+    expect(periodStatement([{ ...r.statement![0]!, opening: -50 }], nov.columns).returnPct).toBeNull();
+    const { flowDays: _, ...old } = r.statement![0]!; expect(periodStatement([old], nov.columns).returnPct).toBeNull();
+  });
+  it('lists positions from most earned to most lost, over the whole period', () => {
+    const [first, second] = periodPositions(positionStatements(), ['2026-11', '2026-12']);
+    expect(first).toMatchObject({ label: 'Aave v3 Core', result: 193, opening: 600, closing: 793, earned: 130, costs: -67, prices: 130, coins: { owned: ['wstETH'], owed: ['USDC', 'USDT'] } });
+    expect(second).toMatchObject({ location: 'wallet', result: 30, paidIn: -120, difference: -3 });
+    // A position that was closed before the period ended has no closing value.
+    expect(periodPositions(positionStatements().filter(p => p.month === '2026-11'), ['2026-11', '2026-12'])[0]!.closing).toBe(0);
+  });
+  it('checks what the wallet has and what it earned apart', () => {
+    const r = full(), states = (x: WalletMonthsReport, period = 'all') => reportChecks(x, selectPeriod(x, period)).map(c => c.state);
+    expect(states(r)).toEqual(['unavailable', 'checked', 'unavailable']);
+    r.closing = { overviewUsd: 1100, replayUsd: 1100, differenceUsd: 0, valuedAt: r.anchor.savedAt, fallback: false, partial: false, closingOnly: [], unavailable: [] };
+    expect(states(r)).toEqual(['checked', 'checked', 'unavailable']);
+    // A correct balance does not prove the earnings: two gaps that cancel still count.
+    Object.assign(r.statement![0]!, { unclassifiedIn: 400, unclassifiedOut: -400 });
+    expect(states(r)).toEqual(['checked', 'partly', 'unavailable']); expect(states(r, '2026-12')).toEqual(['checked', 'checked', 'unavailable']); expect(reportChecks(r, r)[1]!.why).toBe('$800.00 in Nov 2026 could not be explained.');
+    r.closing.partial = true; expect(states(r)[0]).toBe('partly');
+    delete r.coverage.measured; expect(states(r)[1]).toBe('unavailable');
   });
 });
 
@@ -98,22 +142,17 @@ describe('Wallet months store', () => {
 });
 
 describe('History period reconciliation', () => {
-  it('separates closed pool results from rewards and keeps independent rounding visible', () => {
-    const data = report();
-    const m = data.months[0];
-    m.income.rewards = 25;
-    m.income.swapsAndGas = -35;
-    m.pnl = { operatingIncome: 105, operatingExpenses: -45, netOperating: 60, gas: -5,
-      execution: -30, liquidation: 0, released: 10, closedPools: 20, openPools: 0,
-      realized: 0, unrealized: 240, total: 300, deposits: 0, withdrawals: -100, internalVolume: 0, unresolved: 0 };
-    expect(incomeParts(m)).toEqual({rates:60, rewards:5, costs:-5, trading:-10, difference:0, income:50});
-    data.months[1].netValueEnd = 1099.97;
-    expect(periodTotals(data.months)).toMatchObject({pnl:300, income:100, market:200, difference:-0.03});
+  it('cuts every table to the chosen month, and still knows the earlier Net income', () => {
+    const data = { ...report(), statement: statement(), positionStatements: positionStatements() };
     const dec = selectPeriod(data,'2026-12');
     expect(dec.positionRates).toHaveLength(0);
+    expect(dec.statement!.map(m => m.month)).toEqual(['2026-12']); expect(dec.positionStatements).toHaveLength(2);
     expect(dec.holdings[0].usd).toEqual([1175,null]);
     expect(dec.netValueByChain[0].other).toEqual([25,0]);
     expect(dec.columns).toEqual(data.columns.slice(1));
+    expect(earlierNetIncome(data)).toBeNull();
+    for (const m of data.months) m.pnl = { operatingIncome: 105, operatingExpenses: -45, netOperating: 60, gas: -5, execution: -30, liquidation: 0, released: 10, closedPools: 20, openPools: 0, realized: 0, unrealized: 240, total: m.market + 50, deposits: 0, withdrawals: -100, internalVolume: 0, unresolved: 0 };
+    expect(earlierNetIncome(data)).toBe(100);
   });
 });
 
@@ -126,9 +165,9 @@ describe('Wallet Overview closing valuation', () => {
     })),
   } as unknown as Portfolio;
   it('changes only the closing valuation and keeps changes of coverage out of performance', () => {
-    const r = report(), before = periodTotals(r.months);
+    const r: WalletMonthsReport = { ...report(), statement: statement() }, before = periodStatement(r.statement!, r.columns);
     closeAtOverview(r,portfolio,null);
-    expect(periodTotals(r.months)).toMatchObject({end:1200,adjustment:100,pnl:before.pnl,income:before.income,difference:0});
+    expect(periodStatement(r.statement!, r.columns)).toMatchObject({closing:1200,adjustment:100,totals:before.totals,rounding:0});
     expect(r.closing).toMatchObject({differenceUsd:0,closingOnly:['avalanche'],fallback:true});
     expect(r.holdings.find(h => h.symbol === 'AVAX')?.usd).toEqual([null,null,50]);
     expect(selectPeriod(r,'2026-11').months).toEqual([report().months[0]]);

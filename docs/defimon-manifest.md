@@ -13,7 +13,7 @@ not new accounting.
 | 2 | This page, a description file for every protocol, the same tests for each | built |
 | 3 | Every transaction, position and month on the statement's lines, with evidence labels | built |
 | 4 | Money in and out: known contracts recognised, orders in transit | built, except the monthly questions |
-| 5 | The statement on the History page | not built |
+| 5 | The statement on the History page, with the three checks, the return and every position | built |
 | 6 | Regression checks that keep it true | not built |
 | 7–9 | Possible losses, checks per transaction, the simple view | not built |
 
@@ -67,8 +67,9 @@ where a price move ends up:
   on with the new coin.
 
 Net income includes gains on sold coins, in line with how international accounting (IAS 38, cost model) treats an
-intangible asset that is sold. The History page shows this definition from step 5; until then its P&L section keeps
-the earlier one, described in [wallet-history-months.md](wallet-history-months.md#profit-and-loss).
+intangible asset that is sold. The History page shows it everywhere, and says how to get there from the earlier definition
+([what the page shows](wallet-history-months.md#what-the-page-shows)). Two figures stand beside the statement and are never added
+to it: the result without rewards, because rewards can stop at any time, and the return on the owner's own money.
 
 ## The rules
 
@@ -102,8 +103,8 @@ the earlier one, described in [wallet-history-months.md](wallet-history-months.m
 28. **Three prices are never mixed:** what the issuer says a coin is worth, what a sale pays today, and what the lender uses. *(planned, step 7)*
 29. **Every entry has two sides.** An entry that does not balance goes to Not classified.
 30. **Gaps that cancel are still gaps.** Unexplained money in and unexplained money out are kept apart, month by month (`unclassifiedIn`, `unclassifiedOut`).
-31. **Every report says what it covers:** wallet, networks, period in UTC, what was left out, and the version of the rules. *(planned, step 5)*
-32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. *(planned, step 5)*
+31. **Every report says what it covers:** wallet, networks, period in UTC, what was left out, and the version of the rules.
+32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. A correct balance today does not prove the earnings. *(the third: planned, step 7)*
 33. **An exit is tested, not assumed.** Every position shows how much could be taken out now, within 24 hours and within 7 days. *(planned, step 7)*
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and

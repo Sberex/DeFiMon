@@ -1,39 +1,93 @@
-import type { MonthRow, WalletMonthsReport } from './wallet-months';
-
-// Saved reports round each field independently. Preserve the reported totals and
-// expose any residual instead of changing a reward, transfer or unexplained amount.
-export const cents = (n: number) => Math.round(n * 100);
-export function periodTotals<T extends MonthRow>(rows: T[]) {
-  const sum = (f: (m: T) => number) => rows.reduce((s,m) => s + cents(f(m)), 0) / 100;
-  const start = rows[0]?.netValueStart ?? 0, end = rows.at(-1)?.netValueEnd ?? 0;
-  const market = sum(m => m.market), flows = sum(m => m.moneyInOut), unexplained = sum(m => m.unexplained);
-  const detailed = rows.length > 0 && rows.every(m => m.pnl);
-  const pnl = sum(m => m.pnl?.total ?? m.market + m.income.total);
-  const income = (cents(pnl) - cents(market)) / 100;
-  const adjustment = sum(m => m.valuationAdjustment ?? 0);
-  const difference = (cents(end) - cents(start) - cents(flows) - cents(pnl) - cents(unexplained) - cents(adjustment)) / 100;
-  const days = rows.reduce((s,m) => s + m.days, 0);
-  const apr = days && start + flows/2 > 0 ? income * 365 / days / (start + flows/2) * 100 : null;
-  return { start, end, flows, market, income, pnl, unexplained, adjustment, difference, detailed, apr, sum };
+import config from '../config/config.json' with { type: 'json' };
+import { cents, money, monthName } from './history-format';
+import { statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth, type StatementTotals } from './manifest';
+import type { WalletMonthsReport } from './wallet-months';
+/**
+ * The History page's figures for the chosen period, from the saved statement (docs/defimon-manifest.md). Saved amounts are
+ * rounded one by one; what rounding leaves is shown on its own line and never put into a real one.
+ */
+export interface PeriodStatement {
+  opening: number; closing: number; days: number; lines: Lines; evidence: Partial<Record<StatementLine, Evidence>>; totals: StatementTotals;
+  unclassifiedIn: number; unclassifiedOut: number; /** Wallet Overview's value of the closing day minus the rebuilt one. */ adjustment: number; rounding: number;
+  /** The owner's own money at work: the opening value plus what moved in or out, each payment for the days it was there. */
+  ownMoney: number | null;
+  /** Total P&L over that money (the Modified Dietz method), in percent for the period. Null when the own money is zero or less. */
+  returnPct: number | null;
+  /** Net operating income over that money, per year, looking back. */
+  earnedApr: number | null;
 }
+const LEAST: Evidence[] = ['measured', 'calculated', 'estimated', 'unknown'], sum = (values: number[]) => values.reduce((s, v) => s + cents(v), 0) / 100;
+const DAY = 86_400_000;
+/** The months of the period as one statement. `columns` are the period's month starts and its end. */
+export function periodStatement(months: StatementMonth[], columns: string[]): PeriodStatement {
+  const lines: Lines = {}, evidence: PeriodStatement['evidence'] = {};
+  for (const m of months) for (const l of Object.keys(m.lines) as StatementLine[]) {
+    lines[l] = sum([lines[l] ?? 0, m.lines[l] ?? 0]);
+    const now = m.evidence[l], before = evidence[l]; if (now) evidence[l] = before && LEAST.indexOf(before) > LEAST.indexOf(now) ? before : now;
+  }
+  const raw = statementTotals(lines), totals = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, cents(v) / 100])) as unknown as StatementTotals;
+  const opening = months[0]?.opening ?? 0, closing = months.at(-1)?.closing ?? 0, adjustment = sum(months.map(m => m.valuationAdjustment ?? 0));
+  const ends = columns.map(c => Date.parse(c)), finish = ends.at(-1) ?? 0, days = ends.length > 1 ? (finish - ends[0]!) / DAY : 0;
+  const timed = months.every(m => m.flowDays !== undefined);
+  // Every payment counts for the days from the day it was made to the end of the period.
+  const flowDays = months.reduce((s, m, i) => s + (m.flowDays ?? 0) + (m.totals.external + m.totals.unseen) * (finish - (ends[i + 1] ?? finish)) / DAY, 0);
+  const ownMoney = timed && days ? opening + flowDays / days : null, usable = ownMoney !== null && ownMoney > 0;
+  return {
+    opening, closing, days, lines, evidence, totals, adjustment,
+    unclassifiedIn: sum(months.map(m => m.unclassifiedIn)), unclassifiedOut: sum(months.map(m => m.unclassifiedOut)),
+    rounding: (cents(closing) - cents(opening) - cents(totals.external) - cents(totals.unseen) - cents(totals.totalPnl) - cents(totals.notClassified) - cents(adjustment)) / 100,
+    ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, earnedApr: usable ? totals.netOperating * 365 / days / ownMoney * 100 : null,
+  };
+}
+/** Net income as History counted it before the Manifest: every price move left out, those of sold coins too. */
+export const earlierNetIncome = (report: Pick<WalletMonthsReport, 'months'>) => report.months.every(m => m.pnl) ? sum(report.months.map(m => m.pnl!.total - m.market)) : null;
 
 export function selectPeriod(report: WalletMonthsReport, period: string): WalletMonthsReport {
   const i = report.months.findIndex(m => m.month === period);
   if (i < 0) return report;
   const pair = <T,>(a: T[]) => a.slice(i, i + 2);
   return { ...report, months: [report.months[i]], columns: pair(report.columns),
+    ...(report.statement ? { statement: report.statement.filter(m => m.month === period) } : {}),
+    ...(report.positionStatements ? { positionStatements: report.positionStatements.filter(p => p.month === period) } : {}),
     positionRates: report.positionRates.filter(r => r.month === period),
     netValueByChain: report.netValueByChain.map(c => ({ ...c, values: pair(c.values), other: pair(c.other) })),
     holdings: report.holdings.map(h => ({ ...h, amounts: pair(h.amounts), usd: pair(h.usd) })) };
 }
-
-export function incomeParts(m: MonthRow) {
-  const p = m.pnl, i = m.income;
-  const rates = cents(i.interestEarned) + cents(i.interestPaid) + cents(i.savingsYield);
-  const rewards = p ? cents(p.operatingIncome) - cents(i.interestEarned) - cents(i.savingsYield) : cents(i.rewards);
-  const costs = cents(i.bridgeCosts) + (p ? cents(p.gas) : 0);
-  const trading = p ? cents(p.execution) + cents(p.liquidation) + cents(p.closedPools) + cents(p.openPools) : cents(i.swapsAndGas);
-  const income = p ? cents(p.total) - cents(m.market) : cents(i.total);
-  return { rates: rates/100, rewards: rewards/100, costs: costs/100, trading: trading/100,
-    difference: (income - rates - rewards - costs - trading)/100, income: income/100 };
+/** One position over the whole period. */
+export interface PeriodPosition extends Omit<PositionStatement, 'month' | 'coins'> { key: string; coins: { owned: string[]; owed: string[] }; earned: number; costs: number; prices: number }
+/** Positions of the period, from the one that earned most to the one that lost most. */
+export function periodPositions(rows: PositionStatement[], months: string[]): PeriodPosition[] {
+  const out = new Map<string, PeriodPosition>(), merge = (a: string[], b: string[] = []) => [...new Set([...a, ...b])];
+  for (const r of [...rows].sort((a, b) => a.month.localeCompare(b.month))) {
+    const key = `${r.network}|${r.location}`; let p = out.get(key);
+    if (!p) out.set(key, p = { key, network: r.network, location: r.location, label: r.label, protocol: r.protocol, blocks: [], coins: { owned: [], owed: [] }, opening: r.month === months[0] ? r.opening : 0, closing: 0, paidIn: 0, lines: {}, result: 0, difference: 0, earned: 0, costs: 0, prices: 0 });
+    p.label = r.label; p.blocks = merge(p.blocks, r.blocks); p.coins = { owned: merge(p.coins.owned, r.coins?.owned), owed: merge(p.coins.owed, r.coins?.owed) };
+    p.closing = r.month === months.at(-1) ? r.closing : 0;
+    p.paidIn = sum([p.paidIn, r.paidIn]); p.result = sum([p.result, r.result]); p.difference = sum([p.difference, r.difference]);
+    for (const l of Object.keys(r.lines) as StatementLine[]) p.lines[l] = sum([p.lines[l] ?? 0, r.lines[l] ?? 0]);
+  }
+  for (const p of out.values()) { const t = statementTotals(p.lines); p.earned = cents(t.operatingIncome) / 100; p.costs = cents(t.operatingExpenses) / 100; p.prices = sum([t.realized, t.unrealized]); }
+  return [...out.values()].sort((a, b) => b.result - a.result || a.label.localeCompare(b.label));
+}
+/** How far one question about the report can be trusted (Manifest rule 32). */
+export interface Check { question: string; state: 'checked' | 'partly' | 'unavailable'; why: string }
+export const MOST_UNEXPLAINED = config.manifest.unexplained, POSITION_GAP = config.manifest.positionGapUsd;
+export function reportChecks(full: WalletMonthsReport, report: WalletMonthsReport): Check[] {
+  const atEnd = report.columns.at(-1) === full.anchor.savedAt, closing = full.closing, counted = full.coverage.measured, statement = report.statement ?? [];
+  const older = closing?.fallback ?? !!full.anchor.file?.startsWith('google-drive:');
+  const have: Check = (() => {
+    const question = 'What you have';
+    if (!atEnd) return !counted ? { question, state: 'partly', why: 'The balances of that day were calculated, not counted on chain.' } : counted.failed ? { question, state: 'partly', why: `${counted.failed} balance${counted.failed === 1 ? '' : 's'} could not be read on chain and use the calculated figure.` } : { question, state: 'checked', why: 'Balances were counted on chain that day.' };
+    if (!closing) return { question, state: 'unavailable', why: 'This report was not compared with Wallet Overview.' };
+    const missing = [older && 'it uses an older saved check', closing.unavailable.length > 0 && 'some networks could not be read', closing.partial && 'some coins or positions have no known value'].filter(Boolean);
+    return missing.length ? { question, state: 'partly', why: `It equals Wallet Overview, but ${missing.join(', and ')}.` } : { question, state: 'checked', why: 'It equals Wallet Overview.' };
+  })();
+  const earned: Check = (() => {
+    const question = 'What you earned', off = statement.filter(m => m.unclassifiedIn - m.unclassifiedOut > Math.max(MOST_UNEXPLAINED.usd, Math.abs(m.closing) * MOST_UNEXPLAINED.percentOfNetValue / 100));
+    if (!statement.length) return { question, state: 'unavailable', why: 'The statement appears after the next rebuild.' };
+    if (!counted) return { question, state: 'unavailable', why: 'The opening balance was not counted on chain.' };
+    const gaps = [off.length > 0 && `${off.map(m => `${money(m.unclassifiedIn - m.unclassifiedOut)} in ${monthName(m.month)}`).slice(0, 3).join(', ')}${off.length > 3 ? ` and ${off.length - 3} more months` : ''} could not be explained`, !!closing?.closingOnly.length && 'some networks have a closing balance only'].filter(Boolean);
+    return gaps.length ? { question, state: 'partly', why: `${gaps.join('; ')}.`.replace(/^s/, 'S') } : { question, state: 'checked', why: `Every month is explained to within ${money(MOST_UNEXPLAINED.usd)} or ${MOST_UNEXPLAINED.percentOfNetValue}% of net value.` };
+  })();
+  return [have, earned, { question: 'What you could lose', state: 'unavailable', why: 'History does not work this out yet. Risk Assessment shows how close each loan is to a forced sale.' }];
 }

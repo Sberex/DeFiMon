@@ -1,7 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { createElement } from 'react';
-import { HistoryPnl } from '../src/HistoryPnl';
 import { rebuildNetwork } from '../server/tx-history/rebuild';
 import { matchBridges } from '../server/tx-history/bridges';
 import { buildReport } from '../server/tx-history/report';
@@ -48,8 +45,8 @@ describe('economic history',()=>{
       [feb+2,'Position',{coin:-1,'pool|coin':1}],[feb+3,'Swap',{coin:-1,cash:2500}]],{cash:2500,'pool|coin':1}));
     expect(r.months[0].pnl).toMatchObject({realized:0,unrealized:500,total:500});
     expect(r.months[1].pnl).toMatchObject({realized:250,unrealized:-250,total:0});
-    const html=renderToStaticMarkup(createElement(HistoryPnl,{months:r.months}));
-    expect(html).toContain('Realized trading P&amp;L'); expect(html).toContain('+$500.00');
+    // The statement counts the sold coin's gain in Net income, and what is still held stays a price move.
+    expect(r.statement![1]).toMatchObject({lines:{sold:250,price:-250},totals:{netIncome:250,totalPnl:0}});
   });
   it('records liquidation loss and treats a large external withdrawal as capital plus gas',()=>{
     const {report:r}=report(network([[start+1,'Position',{'pool|cash':10000,'pool|collateral':-10500},0,'Liquidation'],
