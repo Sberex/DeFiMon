@@ -1,14 +1,51 @@
 {
-  "measured": "2026-12-21",
+  "measured": "2026-12-22",
   "source": "Calculated by DeFiMon from DefiLlama’s stablecoin, hack and price data",
-  "links": { "coins": "https://defillama.com/stablecoins", "hacks": "https://defillama.com/hacks", "prices": "https://defillama.com/" },
+  "links": {
+    "coins": "https://defillama.com/stablecoins",
+    "hacks": "https://defillama.com/hacks",
+    "prices": "https://defillama.com/"
+  },
   "coinBreak": {
     "meaning": "The coin’s price stays under $0.80 for 30 days in a row",
     "lostPercent": 60,
-    "cash": { "percentAYear": 1, "low": 0.1, "high": 5.7, "events": 1, "coins": 57, "coinYears": 97 },
-    "other": { "percentAYear": 8.9, "low": 5, "high": 15, "events": 14, "coins": 92, "coinYears": 157 }
+    "cash": {
+      "percentAYear": 1,
+      "low": 0,
+      "high": 5.7,
+      "events": 1,
+      "coins": 57,
+      "coinYears": 97
+    },
+    "other": {
+      "percentAYear": 8.9,
+      "low": 4.9,
+      "high": 15,
+      "events": 14,
+      "coins": 92,
+      "coinYears": 157
+    }
   },
-  "hack": { "percentAYear": 1.6, "low": 0.6, "high": 2.9, "years": "2021 to 2026" },
-  "badMonth": { "meaning": "The average of the worst 2.5% of all 30-day periods in six years", "fallPercent": { "BTC": 33, "ETH": 41, "other": 45 } },
-  "worstMonth": { "meaning": "The worst 30 days in six years", "fallPercent": { "BTC": 43, "ETH": 49, "other": 55 } }
+  "hack": {
+    "percentAYear": 1.6,
+    "low": 0.6,
+    "high": 2.9,
+    "years": "2021 to 2026"
+  },
+  "badMonth": {
+    "meaning": "The average of the worst 2.5% of all 30-day periods in six years",
+    "fallPercent": {
+      "BTC": 33,
+      "ETH": 41,
+      "other": 45
+    }
+  },
+  "worstMonth": {
+    "meaning": "Each coin’s worst 30 days in six years",
+    "fallPercent": {
+      "BTC": 43,
+      "ETH": 54,
+      "other": 54
+    }
+  }
 }

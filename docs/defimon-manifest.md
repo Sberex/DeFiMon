@@ -170,6 +170,23 @@ The quote services get the coin and an amount rounded to three figures, never th
 `manifest.exits.cacheMinutes`. Limits: each coin is priced alone, so several coins of one issuer sold together would bring less;
 issuers with their own redemption rules (sUSDai, reUSD, etrUSD, aHYPER) are tested by sale only.
 
+### Is something wrong today?
+
+`src/health.ts`, first in the dollar part of Risk Assessment. Every position worth $1,000 or more of your own money gets one state.
+It uses the answer of the exit check, so nothing is asked twice. The risk labels do not change.
+
+| State | When |
+| --- | --- |
+| Impaired | The vault pays under `manifest.losses.frozenBelowPercent` (1%) of a coin's redemption, or the lender can sell the collateral now. An issuer that stops paying reaches the coin on every network and inside every pool share |
+| Weakened | Even a sale of about $1,000 brings 1% or more under DeFiMon's value; the whole amount is hard to sell; or interest alone leads to a forced sale in under 30 days if the loan's rate jumps by 20 points |
+| Can't be checked | The way out, or the distance to a forced sale, could not be read. A danger already found stays visible |
+| Healthy | Nothing of the above |
+
+A low price alone never makes a coin impaired, because one reading can be a short dip. When a sale of about $1,000 already loses
+half, there is no market to take a price from, and only "hard to sell" is said. If impaired coins were found, the page shows what
+net value would be if they were sold today; net value itself does not change. Not seen yet: whether a lending market is fully lent
+out, and whether a safety grade was cut.
+
 ### What could you lose?
 
 `src/losses.ts`, shown on Risk Assessment (`src/LossView.tsx`). Everything is worked out from the wallet snapshot, so it needs no
@@ -187,7 +204,9 @@ request of its own. Possible losses stand beside the risk labels and never enter
 5. **Loan rates.** How far a rate can rise before the loan costs more than its coins earn, before rewards, and how many days are
    left if it jumps by `manifest.losses.rateJumpPoints` (20 points). An unknown rate is shown as not known, never as zero.
 
-Chances live in `config/risk-rates.json` with their date and sample. A chance that rests on fewer than ten events is shown as a
+Chances live in `config/risk-rates.json` with their date and sample. `.github/workflows/risk-rates.yml` measures them again on
+the first of every month (`scripts/refresh-risk-rates.ts`, arithmetic in `server/risk-rates.ts`). A figure that moves by more than
+half, or a sample that shrinks, is not stored: the job fails and a person looks first. A chance that rests on fewer than ten events is shown as a
 range. They are averages for a type of coin, not a forecast for one coin. A coin whose backing is not known counts as not backed
 by cash. `_crashFallPercent` marks stable coins that fell in crypto's worst month (November to December 2026).
 

@@ -31,3 +31,8 @@
   .loss-view tbody td::before{content:attr(data-label);display:block;font-size:11px;font-weight:400;color:var(--dm-muted)}
   .loss-view tbody td:empty{display:none}
 }
+.health-state{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--dm-warning-soft);color:var(--dm-warning)}
+.health-state.impaired{background:var(--dm-negative-soft);color:var(--dm-negative)}
+.health-state.unknown{background:var(--dm-unknown-soft);color:var(--dm-unknown)}
+.health-reasons{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-weight:400}
+@media(max-width:640px){.health-view tbody td:last-child{grid-column:1/-1}}

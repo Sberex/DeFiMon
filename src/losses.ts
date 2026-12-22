@@ -41,6 +41,7 @@ export type PieceKind = 'loan' | 'deposit' | 'wallet' | 'pool' | 'option';
 /** One position, or one coin in the wallet itself. */
 export interface Piece {
   id: string; chain: ChainName; protocol: string | null; label: string; kind: PieceKind;
+  /** Contracts that have to be sold or redeemed to leave, in the order of `coins`; one for a vault deposit or a pool share. */ tokens: string[];
   coins: HeldCoin[]; owed: HeldCoin[]; owned: number; debt: number; own: number;
   healthFactor: number | null; /** Lost in a forced sale, as a share of the debt that is closed. */ saleCost: number;
   /** Put sold: what the buyer may still demand if the coin falls. */ put?: { coin: CoinFacts; quantity: number; strike: number; price: number };
@@ -65,9 +66,10 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
     // A deposit in a savings vault carries the vault's risk, whatever coin the deposit is counted in.
     const receipts = position.debtUsd > 0 || priced.length !== 1 ? [] : [...new Set((position.receiptTokens ?? []).map(r => byContract.get(`${chain}:${r.toLowerCase()}`)).filter(f => f !== undefined))];
     const coins = priced.filter(a => a.supplied > 0).map(a => ({ ...held(chain, a.address, a.symbol, a.supplied * a.priceUsd!, a.collateral ? a.liquidationThreshold ?? 0 : 0), ...(receipts.length === 1 ? receipts[0] : {}) })), owed = priced.filter(a => a.borrowed > 0).map(a => held(chain, a.address, a.symbol, a.borrowed * a.priceUsd!));
+    const market = position.marketAddress, vault = market && position.receiptTokens?.some(r => r.toLowerCase() === market.toLowerCase()) ? market : null;
     const yearly = (list: Asset[], amount: (a: Asset) => number, rate: (a: Asset) => number | null) => list.reduce<number | null>((s, a) => { const r = rate(a); return s === null || r === null ? null : s + amount(a) * a.priceUsd! * r; }, 0);
     out.push({
-      id: `${chain}:${position.id}`, chain, protocol: protocol.name, label: position.label, kind: position.debtUsd > 0 ? 'loan' : 'deposit', coins, owed, owned: position.suppliedUsd, debt: position.debtUsd, own: position.suppliedUsd - position.debtUsd,
+      id: `${chain}:${position.id}`, chain, protocol: protocol.name, label: position.label, kind: position.debtUsd > 0 ? 'loan' : 'deposit', tokens: vault ? [vault.toLowerCase()] : priced.filter(a => a.supplied > 0).map(a => a.address.toLowerCase()), coins, owed, owned: position.suppliedUsd, debt: position.debtUsd, own: position.suppliedUsd - position.debtUsd,
       healthFactor: position.debtUsd > 0 ? position.healthFactor : null, saleCost: saleCost(protocol.id, position),
       earns: yearly(priced.filter(a => a.supplied > 0), a => a.supplied, apr), costs: yearly(priced.filter(a => a.borrowed > 0), a => a.borrowed, a => a.borrowRate?.apr ?? null),
     });
@@ -77,14 +79,14 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
     if (t.excludedReason || !finite(t.valueUsd) || !(t.valueUsd > 0)) continue;
     const lp = t.pendleLp?.assets.filter(a => finite(a.valueUsd) && a.valueUsd > 0) ?? [], parts = lp.reduce((s, a) => s + a.valueUsd!, 0);
     const coins = parts > 0 ? lp.map(a => held(wallet.chain, a.address, a.symbol, a.valueUsd! / parts * t.valueUsd!)) : [held(wallet.chain, t.address, t.symbol, t.valueUsd)];
-    out.push({ ...plain, id: `${wallet.chain}:${t.address}`, chain: wallet.chain, protocol: t.pendleLp || t.pendle ? 'Pendle' : null, label: t.symbol, kind: t.pendleLp ? 'pool' : t.pendle ? 'deposit' : 'wallet', coins, owned: t.valueUsd, own: t.valueUsd });
+    out.push({ ...plain, id: `${wallet.chain}:${t.address}`, chain: wallet.chain, protocol: t.pendleLp || t.pendle ? 'Pendle' : null, label: t.symbol, kind: t.pendleLp ? 'pool' : t.pendle ? 'deposit' : 'wallet', tokens: [t.address.toLowerCase()], coins, owned: t.valueUsd, own: t.valueUsd });
   }
-  for (const r of portfolio.uniswap ?? []) for (const p of r.positions) if (finite(p.netValueUsd) && p.netValueUsd > 0) out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: 'Uniswap', label: p.tokens.map(t => t.symbol).join(' / '), kind: 'pool', coins: p.tokens.filter(t => finite(t.valueUsd)).map(t => held(r.chain, t.address, t.symbol, t.valueUsd! + (t.feesUsd ?? 0))), owned: p.netValueUsd, own: p.netValueUsd });
+  for (const r of portfolio.uniswap ?? []) for (const p of r.positions) if (finite(p.netValueUsd) && p.netValueUsd > 0) out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: 'Uniswap', label: p.tokens.map(t => t.symbol).join(' / '), kind: 'pool', tokens: p.tokens.map(t => t.address.toLowerCase()), coins: p.tokens.filter(t => finite(t.valueUsd)).map(t => held(r.chain, t.address, t.symbol, t.valueUsd! + (t.feesUsd ?? 0))), owned: p.netValueUsd, own: p.netValueUsd });
   const seen = new Set<string>();
   for (const r of portfolio.rysk ?? []) for (const p of r.positions) {
     if (p.state === 'settled' || seen.has(p.id) || !finite(p.netUsd) || !(p.netUsd > 0)) continue; seen.add(p.id);
     const facts = coinFacts(r.chain, p.underlying.address, p.underlying.symbol);
-    out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: 'Rysk', label: `${p.underlying.symbol} ${p.put ? 'put' : 'call'} sold`, kind: 'option', coins: [held(r.chain, p.collateral.address, p.collateral.symbol, p.netUsd)], owned: p.netUsd, own: p.netUsd,
+    out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: 'Rysk', label: `${p.underlying.symbol} ${p.put ? 'put' : 'call'} sold`, kind: 'option', tokens: [p.collateral.address.toLowerCase()], coins: [held(r.chain, p.collateral.address, p.collateral.symbol, p.netUsd)], owned: p.netUsd, own: p.netUsd,
       ...(p.put && finite(p.strikeUsd) && finite(p.underlying.priceUsd) ? { put: { coin: facts, quantity: p.quantity, strike: p.strikeUsd, price: p.underlying.priceUsd } } : {}) });
   }
   return out;
@@ -183,7 +185,7 @@ export interface Scenario { name: string; detail: string; loss: number; share: n
 export function scenarios(all: Piece[], netValue: number): Scenario[] {
   const issuers = concentrations(all, netValue).filter(c => c.kind === 'issuer' && c.ifBreaks >= LOSSES.minimumUsd).sort((a, b) => b.ifBreaks - a.ifBreaks), row = (name: string, detail: string, loss: number, forcedSales = 0): Scenario => ({ name, detail, loss, forcedSales, share: netValue > 0 ? loss / netValue : 0 });
   const list = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`, out: Scenario[] = [];
-  const falls = (m: typeof rates.badMonth) => `BTC −${m.fallPercent.BTC}%, ETH −${m.fallPercent.ETH}%, other coins −${m.fallPercent.other}%`;
+  const falls = (m: Month) => `BTC −${m.fallPercent.BTC}%, ETH −${m.fallPercent.ETH}%, other coins −${m.fallPercent.other}%`;
   const crashed = [...new Map(all.flatMap(p => p.coins).filter(c => c.crashFall).map(c => [c.coin, `${c.coin} −${c.crashFall}%`])).values()];
   const bad = totalFall(all, monthFall(rates.badMonth)), worst = totalFall(all, monthFall(rates.worstMonth));
   out.push(row('A bad month for crypto', falls(rates.badMonth), bad.loss, bad.forcedSales), row('Crypto’s worst month in six years', [falls(rates.worstMonth), ...crashed].join(', '), worst.loss, worst.forcedSales));

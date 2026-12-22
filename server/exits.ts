@@ -20,7 +20,7 @@ const SHARED_HOLDERS: Partial<Record<NetworkId, Address[]>> = {
 const KYBER: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', base: 'base', arbitrum: 'arbitrum', plasma: 'plasma', monad: 'monad', bsc: 'bsc', avalanche: 'avalanche', hyperevm: 'hyperevm' };
 /** Where most coins have their buyers, tried in this order. */
 const SELL_ON: NetworkId[] = ['ethereum', 'arbitrum', 'base'];
-const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE', NOBODY = '0x1000000000000000000000000000000000000001', DAY = 86_400;
+const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE', NOBODY = '0x1000000000000000000000000000000000000001', DAY = 86_400, SMALL_SALE = 1_000, /** The quote service refuses a burst of questions for about a second. */ RETRY_MS = 1_200;
 /** Services that answer with a price for a coin: rounded to three figures, so the amount says little about anyone. */
 const rounded = (n: number) => Number(n.toPrecision(3));
 const units = (n: number, decimals: number) => parseUnits(n.toFixed(Math.min(decimals, 18)), decimals);
@@ -30,7 +30,7 @@ const dollarCoins = (network: NetworkId) => [configuredTokenRegistry.USDC, confi
 type Reads = Pick<ChainClient, 'readContract' | 'call'>;
 const tried = async <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 /** A read that every coin must answer is asked again when the network's server refused it. */
-const twice = async <T,>(read: () => Promise<T | null>): Promise<T | null> => await read() ?? (await new Promise(r => setTimeout(r, 400)), await read());
+const twice = async <T,>(read: () => Promise<T | null>): Promise<T | null> => await read() ?? (await new Promise(r => setTimeout(r, RETRY_MS)), await read());
 /** Which holder has the coins, how many may leave, and whether a redemption really goes through. */
 export async function readRedemption(client: Reads, q: ExitQuery): Promise<{ redemption: Redemption; decimals: number | null; shares: number }> {
   const token = q.token as Address, read = <T,>(functionName: string, args: unknown[] = [], address = token) => tried(client.readContract({ address, abi, functionName, args } as never) as Promise<T>);
@@ -80,8 +80,12 @@ export async function quoteSale(fetcher: typeof fetch, q: ExitQuery, amount: num
   const best = () => answers.reduce<Exclude<Answer, 'none' | null> | null>((b, a) => a && a !== 'none' && (!b || a.usd > b.usd) ? a : b, null);
   const worth = () => answers.reduce((w, a) => a && a !== 'none' && a.worth !== null ? Math.max(w, a.worth) : w, 0), poor = () => { const b = best(); return !b || !worth() || b.usd < worth() * (1 - EXITS.costlyPercent / 100); };
   for (const out of dollars) { if (poor()) answers.push(await twice(() => askKyber(fetcher, chain, q.token, amountIn, out))); }
+  // The whole amount sells badly: is the coin itself worth less, or is there only too much of it? A small sale tells.
+  const each = Math.max(worth(), (() => { const b = best(); return b ? b.usd : 0; })()) / asked, small = each > 0 ? rounded(SMALL_SALE / each) : 0;
+  let little = 0;
+  if (poor() && small > 0 && small < asked) for (const out of dollars) { const a = little ? null : await twice(() => askKyber(fetcher, chain, q.token, units(small, decimals).toString(), out)); if (a && a !== 'none') little = a.usd; }
   if (q.token !== 'native') for (const out of dollars) { if (poor() && best()?.source !== 'Pendle') answers.push(await askPendle(fetcher, chainId, q.token, amountIn, out, await readDecimals(out))); }
-  const found = best(); if (found) return { state: 'quoted', usd: found.usd * amount / asked, source: found.source, fair: !poor() };
+  const found = best(); if (found) return { state: 'quoted', usd: found.usd * amount / asked, source: found.source, fair: !poor(), ...(little ? { price: little / small * amount / q.amount } : {}) };
   return { state: answers.length && answers.every(a => a === 'none') ? 'none' : 'unknown', usd: null };
 }
 

@@ -11,9 +11,9 @@ const percent = (part: number, digits = 1) => { const p = part * 100; return p >
 const about = (n: number) => whole(n < 1000 ? Math.round(n / 10) * 10 : Number(n.toPrecision(2)));
 const BACKED: Record<Backing, string> = { cash: 'Cash and bank deposits', treasuries: 'Government paper', fund: 'A regulated fund', credit: 'Loans to companies', 'crypto-loans': 'Loans against crypto', 'hedged-trades': 'Hedged crypto trades', defi: 'Other DeFi positions', reserve: 'A shared reserve', commodity: 'Gold or another commodity', algorithmic: 'Nothing but a formula' };
 const crypto: (x: number) => Fall = x => c => isCrypto(c) ? x : 0;
-interface Column { label: string; numeric?: boolean }
+export interface Column { label: string; numeric?: boolean }
 /** One table that turns into cards on a phone. The first cell of a row is its name. */
-function Table({ name, columns, rows }: { name: string; columns: Column[]; rows: { key: string; cells: ReactNode[] }[] }) {
+export function Table({ name, columns, rows }: { name: string; columns: Column[]; rows: { key: string; cells: ReactNode[] }[] }) {
   return <div className="table-scroll" role="region" aria-label={name} tabIndex={0}><table>
     <thead><tr>{columns.map(c => <th scope="col" key={c.label} className={c.numeric ? 'numeric' : undefined}>{c.label}</th>)}</tr></thead>
     <tbody>{rows.map(r => <tr key={r.key}>{r.cells.map((cell, i) => i ? <td key={columns[i].label} data-label={columns[i].label} className={columns[i].numeric ? 'numeric' : undefined}>{cell}</td> : <th scope="row" key="name">{cell}</th>)}</tr>)}</tbody>

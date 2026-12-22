@@ -15,7 +15,7 @@ Stablecoin and savings labels appear in Wallet tokens. Categories are never trea
 
 ## Pegs
 
-An optional **`_issuer`** names the company or protocol behind a coin, and **`_backing`** what stands behind it: `cash`, `treasuries`, `fund`, `credit` (loans to companies), `crypto-loans`, `hedged-trades`, `defi`, `reserve`, `commodity` or `algorithmic`. They were taken from the Pharos catalogue named in `token-matches.pharos.json`, and by hand for wrapped BTC and ETH. **`_crashFallPercent`** is how far a stable coin fell in crypto's worst month. All three are used only for “What could you lose?”; `config/risk-rates.json` holds the measured chances.
+An optional **`_issuer`** names the company or protocol behind a coin, and **`_backing`** what stands behind it: `cash`, `treasuries`, `fund`, `credit` (loans to companies), `crypto-loans`, `hedged-trades`, `defi`, `reserve`, `commodity` or `algorithmic`. They were taken from the Pharos catalogue named in `token-matches.pharos.json`, and by hand for wrapped BTC and ETH. **`_crashFallPercent`** is how far a stable coin fell in crypto's worst month. All three are used only for “What could you lose?”; `config/risk-rates.json` holds the measured chances, refreshed monthly by `npm run refresh:risk-rates`.
 
 An optional **`_peg`** field names the asset whose value a group tracks one-to-one. Accepted values are `"BTC"`, `"Savings BTC"`, `"ETH"` and `"Savings ETH"`. It is a label: it never acts as a contract match and never sets a price, so balances are still valued from verified oracles.
 

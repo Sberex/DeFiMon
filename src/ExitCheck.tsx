@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiUrl } from './api';
-import { EXITS, exitCoins, exitSummary, readExit, type Exit, type ExitReading } from './exits';
+import { EXITS, exitCoins, exitSummary, readExit, type Exit, type ExitReading, type ExitSummary } from './exits';
 import { chain, money, utcTime } from './history-format';
 import type { Portfolio } from './types';
 import './styles/exits.css';
@@ -18,14 +18,16 @@ export function exitText(e: Exit): string {
   const redemption = r?.state === 'open' ? `Its vault pays all of it now${paid}.` : r?.state === 'part' ? `Its vault can pay ${(r.amount ?? 0) < e.amount / 1000 ? 'almost nothing' : `only ${share(r.amount ?? 0, e.amount)}`} of it now${paid}.` : r?.state === 'wait' ? `Its vault pays after ${days(r.days ?? 0)}${paid}.` : r?.state === 'closed' ? 'Its vault pays nothing today.' : null;
   const loss = e.saleLoss ?? 0, cheap = loss < e.usd * EXITS.costlyPercent / 100;
   const sold = sale?.state === 'quoted' && sale.usd !== null ? `Sold all at once it brings ${whole(sale.usd)}${cheap ? '' : `, ${share(loss, e.usd)} under its value`}.` : sale?.state === 'none' ? `No buyer was found on ${chain(e.network)}.` : 'The price of a sale could not be read.';
+  const market = !cheap && e.gap !== null && e.gap >= EXITS.costlyPercent / 100 && e.gap < 0.5 ? `Even a small sale brings ${share(e.gap, 1)} less than its value.` : null;
   const elsewhere = e.reading?.elsewhere && e.verdict !== 'open' ? `Moved to ${chain(e.reading.elsewhere.network)}, it would sell for ${whole(e.reading.elsewhere.usd)}.` : null;
   const untested = e.verdict === 'stuck' && !redemption ? 'Whether its issuer pays it back could not be tested.' : null;
-  return [r?.state === 'open' ? null : sold, redemption, elsewhere, untested].filter(Boolean).join(' ');
+  return [r?.state === 'open' ? null : sold, market, redemption, elsewhere, untested].filter(Boolean).join(' ');
 }
 
-/** "Can you get out today?": every larger coin tested at the wallet's real amount (Manifest rule 33). */
-export function ExitCheck({ portfolio }: { portfolio: Portfolio }) {
-  const coins = useMemo(() => exitCoins(portfolio), [portfolio]), [readings, setReadings] = useState<ExitReading[] | null>(null), [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
+export interface ExitState { coins: number; summary: ExitSummary | null; error: string | null; busy: boolean; check: () => void }
+/** Tests every larger coin at the wallet's real amount once per wallet check. Two sections of the page use the answer. */
+export function useExits(portfolio: Portfolio, enabled = true): ExitState {
+  const coins = useMemo(() => enabled ? exitCoins(portfolio) : [], [portfolio, enabled]), [readings, setReadings] = useState<ExitReading[] | null>(null), [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const check = useCallback((signal?: AbortSignal) => {
     if (!coins.length) return;
     setBusy(true); setError(null);
@@ -35,14 +37,18 @@ export function ExitCheck({ portfolio }: { portfolio: Portfolio }) {
       .finally(() => { if (!signal?.aborted) setBusy(false); });
   }, [coins]);
   useEffect(() => { const c = new AbortController(); setReadings(null); check(c.signal); return () => c.abort(); }, [check]);
-  const summary = useMemo(() => readings ? exitSummary(coins.map((c, i) => readExit(c, readings[i] ?? null))) : null, [coins, readings]);
-  const owed = portfolio.protocols.reduce((s, p) => s + p.positions.reduce((t, x) => t + (x.debtUsd ?? 0), 0), 0);
-  if (!coins.length) return null;
+  const summary = useMemo(() => readings?.length === coins.length ? exitSummary(coins.map((c, i) => readExit(c, readings[i] ?? null))) : null, [coins, readings]);
+  return { coins: coins.length, summary, error, busy, check: useCallback(() => check(), [check]) };
+}
+/** "Can you get out today?": every larger coin tested at the wallet's real amount (Manifest rule 33). */
+export function ExitCheck({ portfolio, exits }: { portfolio: Portfolio; exits: ExitState }) {
+  const { coins, summary, error, busy, check } = exits, owed = portfolio.protocols.reduce((s, p) => s + p.positions.reduce((t, x) => t + (x.debtUsd ?? 0), 0), 0);
+  if (!coins) return null;
   const tile = (label: string, value: number, note: string) => <div><span>{label}</span><strong>{whole(value)}</strong><small>{note}</small></div>;
   return <section className="exit-check" aria-label="Can you get out today?">
     <div className="section-label"><h3>Can you get out today?</h3><button type="button" className="text-button" disabled={busy} onClick={() => check()}>Check again</button></div>
     <p>What your coins would bring if you closed your loans and turned everything over {whole(EXITS.minimumUsd)} into dollars. DeFiMon asks each coin’s vault, and the exchanges for the price of your whole amount.</p>
-    {busy && !summary && <div className="loading" role="status"><span className="spinner" />Testing {coins.length} coin{coins.length === 1 ? '' : 's'}…</div>}
+    {busy && !summary && <div className="loading" role="status"><span className="spinner" />Testing {coins} coin{coins === 1 ? '' : 's'}…</div>}
     {error && <p className="notice" role="alert">{error}</p>}
     {summary && <>
       <div className="exit-summary">
