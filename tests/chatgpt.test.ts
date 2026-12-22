@@ -13,7 +13,7 @@ import { applyPeggedRisk, riskLevel } from '../server/risk.js';
 import { overview } from '../server/chatgpt/plugin.js';
 import type { NetworkId, Portfolio, Position, MerklRewards } from '../src/types.js';
 
-const address = '0x5929D94eb4C41D91955154465a58a531Ad4CF7b8';
+const address = '0x5cA1ab1e0000000000000000000000000000beef';
 const updatedAt = '2026-01-01T00:00:00Z';
 
 function pair(healthFactor: number, mixed = false): Position {

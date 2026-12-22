@@ -54,6 +54,10 @@ gh api "repos/sberex/defimon/actions/workflows/wallet-history-rebuild.yml/runs?p
 gh api repos/sberex/defimon/actions/jobs/<job_id>/logs     # per-network progress and coverage notes
 ```
 
+The job log is public, because the repository is. With `--publish` the script names wallets as "Wallet 2 of 5" and prints no
+address, amount, transaction or block (`scripts/public-log.ts`); a wallet given as an input is masked. Keep it that way in every
+script a workflow runs, and read the figures in the saved report or in a local run.
+
 ## 2. Read the result
 
 In `<wallet>-months.json`:
@@ -76,7 +80,7 @@ In `<wallet>-ledger.json`: filter by month and category; sort by |valueUsd|; rea
 
 Work from the biggest number down.
 
-1. **Find the month and network.** Per-network results are in the job log and in `netValueByChain`.
+1. **Find the month and network.** Per-network results are in `netValueByChain`; a local run also prints them.
 2. **Check the anchor.** Is every position of the wallet check in the holdings, or in `notRebuilt`? A position that
    is neither is invisible to the rebuild.
 3. **Check holdings at the boundary against the chain.** Read balances, debts and positions at the boundary block

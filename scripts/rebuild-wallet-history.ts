@@ -12,6 +12,7 @@ import { parseWalletHistory } from '../src/wallet-history.js';
 import { historyStart } from '../src/history-schedule.js';
 import { dailyDeadline, needsRebuild, publishHistory, savedReport, valuationTime } from './history-publication.js';
 import { freshCheck, type Anchor } from './history-check.js';
+import { publicText } from './public-log.js';
 import type { NetworkId } from '../src/types.js';
 import type { NameCache } from '../server/tx-history/protocols.js';
 /** Contract names identified so far (one file for all wallets): in the Drive folder with --publish, else in --cache. */
@@ -74,17 +75,18 @@ async function main() {
   if (arg('wallet')) wallets = [arg('wallet')!.toLowerCase()];
   else wallets = saved.filter(w => w.historySchedule?.enabled).map(w => w.address.toLowerCase());
   let failed = 0;
-  for (const address of wallets) {
+  for (const [index, address] of wallets.entries()) {
+    const name = publish ? `Wallet ${index + 1} of ${wallets.length}` : address, say = (text: string) => console.log(publish ? publicText(text, address, name) : text);
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     let onFail: ((message: string) => Promise<unknown>) | null = null;
     try {
       const previous = publish && months ? await savedReport(months, address) : null;
       const start = historyStart(Date.now(), scheduleOf(address));
       if (dueOnly && !needsRebuild(previous?.report, deadline, start)) {
-        console.log(`${address}: already refreshed for this daily run`);
+        say(`${address}: already refreshed for this daily run`);
         continue;
       }
-      if (dueOnly) console.log(`${address}: missing fresh History since ${new Date(deadline).toISOString()} or earlier months requested`);
+      if (dueOnly) say(`${address}: missing fresh History since ${new Date(deadline).toISOString()} or earlier months requested`);
       const writer = progressWriter(publish ? months : null, address);
       const tracker = createProgressTracker(address, networks, Math.floor(start / 1000));
       onFail = message => { tracker.finish(false, message); return writer.now(tracker.snapshot()); };
@@ -114,23 +116,23 @@ async function main() {
       snapshot.portfolio.updatedAt ??= snapshot.savedAt;
       const anchorTime = Math.floor(Date.parse(snapshot.portfolio.updatedAt ?? snapshot.savedAt) / 1000);
       const from = arg('from') ? Math.floor(Date.parse(arg('from')!) / 1000) : Math.floor(historyStart(anchorTime * 1000, scheduleOf(address)) / 1000);
-      console.log(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
+      say(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
       const started = Date.now();
       checkingWallet = false;
       const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache,
         priceStore: publish && months ? drivePriceStore(months) : undefined,
-        nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => console.log(`  ${m}`) });
-      console.log('Wallet Overview reconciliation', report.closing);
+        nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => say(`  ${m}`) });
+      if (!publish) console.log('Wallet Overview reconciliation', report.closing);
       const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
-      for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);
-      console.log(`  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);
+      if (!publish) for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);
+      say(publish ? `  ${report.months.length} months rebuilt in ${Math.round((Date.now() - started) / 1000)} s` : `  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);
       if (out) { await mkdir(out, { recursive: true }); await writeFile(`${out}/${walletMonthsName(address)}`, `${JSON.stringify(report)}\n`); await writeFile(`${out}/${walletLedgerName(address)}`, `${JSON.stringify(ledgerFile)}\n`); }
       if (publish && months) {
         await publishHistory(months, report, ledgerFile);
         console.log(`  saved to Google Drive folder "${WALLET_MONTHS_FOLDER}"`);
         tracker.finish(true); await writer.now(tracker.snapshot());
       }
-    } catch (error) { failed++; console.error(`${address}: history not rebuilt (${error instanceof Error ? error.message : "error"})`); await onFail?.('The rebuild stopped with an error; the previous history stays on the page.'); if (process.env.DEBUG) console.error(error); }
+    } catch (error) { failed++; console.error(publicText(`${address}: history not rebuilt (${error instanceof Error ? error.message : 'error'})`, address, name)); await onFail?.('The rebuild stopped with an error; the previous history stays on the page.'); if (process.env.DEBUG) console.error(error); }
     finally { clearInterval(heartbeat); }
   }
   if (failed) process.exitCode = 1;

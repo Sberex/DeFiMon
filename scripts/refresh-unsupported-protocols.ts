@@ -25,7 +25,7 @@ async function main() {
     : (await readdir(reportsDir!)).map(name => ({ name, read: () => readFile(`${reportsDir}/${name}`, 'utf8') }));
   const reports: WalletMonthsReport[] = [];
   for (const f of files.filter(f => /^0x[0-9a-f]{40}-months\.json$/i.test(f.name))) {
-    try { reports.push(parseWalletMonths(JSON.parse(await f.read()))); } catch { console.warn(`${f.name}: not a readable months report, skipped`); }
+    try { reports.push(parseWalletMonths(JSON.parse(await f.read()))); } catch { console.warn(drive ? 'One months report could not be read and was skipped' : `${f.name}: not a readable months report, skipped`); }
   }
   const namesFile = files.find(f => f.name === 'contract-names.json'), previousFile = files.find(f => f.name === UNSUPPORTED_PROTOCOLS_FILE);
   const names = namesFile ? JSON.parse(await namesFile.read()) as NameCache : {};
@@ -33,7 +33,7 @@ async function main() {
   const merged = mergeUnsupportedProtocols(previous, reports, supportFromNames(names));
   const open = merged.protocols.filter(p => p.status === 'unsupported'), resolved = merged.protocols.length - open.length;
   console.log(`${reports.length} rebuilt wallets: ${open.length} protocols not supported, ${resolved} resolved`);
-  for (const p of open.slice(0, 15)) console.log(`  ${p.protocol} (${p.networks.join(', ')}): ${p.totals.wallets} wallet(s), ${p.totals.transactions} txs, sent $${p.totals.sentUsd.toFixed(0)}, received $${p.totals.receivedUsd.toFixed(0)}`);
+  for (const p of open.slice(0, 15)) console.log(`  ${p.protocol} (${p.networks.join(', ')}): ${p.totals.wallets} wallet(s)${drive ? '' : `, ${p.totals.transactions} txs, sent $${p.totals.sentUsd.toFixed(0)}, received $${p.totals.receivedUsd.toFixed(0)}`}`);
   const text = `${JSON.stringify(merged, null, 1)}\n`;
   if (out) { await mkdir(out, { recursive: true }); await writeFile(`${out}/${UNSUPPORTED_PROTOCOLS_FILE}`, text); }
   if (publish && drive) {
