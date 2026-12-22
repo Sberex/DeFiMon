@@ -210,15 +210,25 @@ else's liquidity change is not mistaken for the wallet's own.
 
 ### 8.5 Bridges
 
-LayerZero `OFTSent` / `OFTReceived` (the `guid` is kept for pairing), CCTP `DepositForBurn`, CCIP `MintAndWithdraw` →
-category Bridge. Tokens minted to the wallet from zero in a transaction a relayer sent are also a bridge arrival.
+LayerZero `OFTSent` / `OFTReceived`, Circle CCTP `DepositForBurn` / `MintAndWithdraw`, and Chainlink CCIP's sent and
+executed messages (v1.5, v1.6 and v2) → category Bridge, when the wallet's coins only left or only came in. An app that
+bridges for the wallet counts too: the message is looked for in the whole transaction, and when one transaction delivers
+several, the one written right after the wallet's own transfer is taken. `bridge-messages.ts` returns the message number
+(`bridgeGuid`, the same on both networks; CCTP v2 writes it on one side only) and the network at the other end
+(`otherNetwork`, from `config/bridge-networks.json`). Tokens minted to the wallet from zero in a transaction a relayer sent
+are also a bridge arrival. An order can only pass through its first network (PYUSD sent to Arbitrum, sUSDai sent on to
+Solana): when nothing arrived there, the call is read once more for a second LayerZero network number (`onwardNetwork`).
+
+**Exit queues.** ERC-7540 `RedeemRequest`, and the queues described in `config/protocols` (`queue`), move the shares to
+`redeem:<queue>`. The payment, usually sent by somebody else, takes them out again. A queue whose event does not say how
+many shares it paid for takes the oldest request; when that request is older than the history, what was paid is what waited.
 
 ### 8.6 Rewards
 
 A transaction is a Reward when a claim event names the wallet in an indexed topic and the wallet pays no token out:
 Pendle `RedeemRewards(address,uint256[])` and `RedeemInterest(address,uint256)`, `Claimed(uint256,address,address,uint256)`
 (Spark rewards), `Claimed(address,address,address,uint256)` (rewards distributors), Aave-style
-`RewardsClaimed(address,address,address,address,uint256)`, and Merkl `Claimed(user, …)`. Topic hashes are computed
+`RewardsClaimed(address,address,address,address,uint256)`, Sablier's airdrop `ClaimInstant(…)`, and Merkl `Claimed(user, …)`. Topic hashes are computed
 with `keccak256` from these signatures in code; never type them by hand.
 
 A call to a reward function listed in a protocol's description (`claims` in `config/protocols/`: Fluid's and Stake DAO's
@@ -314,6 +324,8 @@ The files contain no wallet balances or addresses of wallet owners.
   high. Rates saved with the shared prices under the old key (`rate:`) are not used any more.
 - **BTC and ETH variants** use one BTC or ETH series, so a cbBTC→WBTC swap is not a fake gain.
 - Unknown is never zero: an unpriced token is listed as unpriced, not valued at $0 or $1.
+- A token marked `Stablecoin` that the wallet held before anyone quoted it uses its first quote, when that came within
+  `manifest.stablecoinFirstPriceDays` days (Axis USDx: first quoted on 3 Sep 2026). Other coins stay unpriced until then.
 
 - **Feeds that were not live yet.** A daily exchange rate that jumps by more than `manifest.maxRateJumpPercent` in one
   day and comes back, or a leading stretch far from what follows (a feed that returned almost zero before it went live),
@@ -429,14 +441,20 @@ yield part. The rates table is built from it (section 13).
 
 `matchBridges()` (`bridges.ts`) pairs ledger rows across networks, using principal excluding tracked gas:
 
-1. Reserve exact LayerZero `guid` pairs before matching by amount.
+1. The same message number on both sides (LayerZero, Chainlink CCIP, CCTP v1). Exact pairs come before any amount.
 2. Bridge out and bridge in of the same value (±2% or $5) within 6 hours. Two different known message IDs cannot match by amount.
-3. A bridge leg whose other side looks like a plain transfer (e.g. CCIP GHO): ±1% or $5 within 3 hours, one to one,
-   with a token of the same symbol.
+3. An order filled on another network: what comes back arrives where it was sent from, from the network it was sent to, often as
+   another coin (PYUSD sent to Arbitrum returns as sUSDai): ±2% or $5 within 6 hours, the closest in time.
+4. A bridge leg whose other side looks like a plain transfer: ±1% or $5 within 3 hours, one to one, with a token of the same symbol.
+5. A relay (Across and others): coins go to a contract on one network, and somebody pays the same coin out on another within an
+   hour: ±1% or $3.
+
+Where a leg names the network at its other end, only that network fits.
 
 Paired legs are internal moves: each principal is removed from money in/out in its own month. Their sum is booked at arrival. Money
 in transit at a month start (sent before, received after) is added to the sending network's Net value. Unpaired
-bridge legs stay as money in/out and are listed.
+bridge legs stay in the older `moneyInOut` and are listed; on the Manifest's statement they are on the line `unseen`, except coins that
+arrive from a network DeFiMon reads and this wallet sent nothing from: somebody else sent those (money in).
 
 ## 13. Step 9: the report
 

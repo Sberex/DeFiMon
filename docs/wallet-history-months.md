@@ -91,7 +91,8 @@ Reports generated before this change require a rebuild to reconcile.
    Gas is a separate expense where native balances are tracked. An internal deposit or repayment at equal
    value has zero execution impact. Incomplete prices and one-sided orders are flagged. Their known residual
    stays not classified. Unrelated orders never offset each other through a synthetic pending balance.
-8. **Bridges.** Matching uses the LayerZero message ID or a cross-network amount and time comparison.
+8. **Bridges.** Matching uses the bridge's message number (LayerZero, Chainlink CCIP, Circle CCTP v1), else amount, time and
+   the network the message names.
    Each matched leg is excluded from external capital in its own month. In-transit principal stays on the
    sending network until arrival. The signed difference in USD is booked on arrival and can include price
    changes. Unmatched bridge legs remain external flows until paired.
@@ -246,8 +247,10 @@ Each wallet gets two files in the Drive folder **"DeFiMon wallet history months"
 the rules) and three more parts. Reports without `rules` are older and are replaced by the next rebuild.
 
 - `statement` in the months file: per month the opening and closing value, the amount on every statement line (`lines`),
-  the evidence label of each line, the totals, and the unexplained money in and out apart. `opening + external + total P&L
-  + not classified + valuation adjustment = closing`.
+  the evidence label of each line, the totals, and the unexplained money in and out apart. `opening + external + unseen +
+  total P&L + not classified + valuation adjustment = closing`.
+- `unseen`: the places DeFiMon can't look at (a network it does not read, a contract nobody has described), each with what was
+  sent there and what came back, at the day's prices.
 - `positionStatements`: the same lines per position and month, with the building blocks it is made of, what was put in
   (`paidIn`) and `difference` (closing − opening − paid in − result, 0 when the position adds up). Gas and swap cost sit
   with the position the transaction was for. `result` leaves out money in, money out and Not classified; gains on coins

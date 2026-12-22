@@ -43,6 +43,7 @@
     "maxInterestAprPercent": 200,
     "maxRateJumpPercent": 5,
     "minimumGapUsd": 1,
-    "savingsPriceDays": 7
+    "savingsPriceDays": 7,
+    "stablecoinFirstPriceDays": 14
   }
 }

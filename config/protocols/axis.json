@@ -19,7 +19,22 @@
       "labels": ["locked"],
       "position": "wallet",
       "tokens": {"ethereum": ["0x29e0fd0771bfab37897e7f9ae8c5eba7caaf0bfd"]},
-      "evidence": "https://etherscan.io/address/0x29e0fd0771bfab37897e7f9ae8c5eba7caaf0bfd#readContract"
+      "shareOf": {"underlying": {"ethereum": "0xa1fa7777974312f7d801a8880714a218f76233f8"}, "perShare": "getSharePrice()", "at": {"ethereum": "0xad958c4c0c90bf0216e0f5472f074a9ab30f595f"}},
+      "evidence": "https://etherscan.io/address/0xad958c4c0c90bf0216e0f5472f074a9ab30f595f#readProxyContract"
+    },
+    {
+      "id": "origin-queue",
+      "name": "Waiting to be paid out",
+      "block": "in-transit",
+      "labels": ["locked"],
+      "position": "redeem",
+      "core": {"ethereum": ["0xad958c4c0c90bf0216e0f5472f074a9ab30f595f"]},
+      "holds": {"ethereum": ["0x29e0fd0771bfab37897e7f9ae8c5eba7caaf0bfd"]},
+      "queue": {
+        "asked": [{"event": "WithdrawalRequested(uint256 shares, address indexed holderAddr, address indexed receiverAddr)", "owner": "receiverAddr", "shares": "shares"}],
+        "paid": [{"event": "WithdrawalProcessed(uint256 assetsAmount, address indexed receiverAddr)", "owner": "receiverAddr"}]
+      },
+      "evidence": "https://repo.sourcify.dev/1/0xeb5f80acea6060764e91c185be93752ab40f01c2"
     }
   ]
 }

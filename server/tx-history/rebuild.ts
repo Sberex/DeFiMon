@@ -4,7 +4,8 @@ import type { AnchorRate } from './anchor.js';
 import { MAX_INTEREST_APR } from './limits.js';
 import type { MeasuredAmount } from './onchain.js';
 import type { PriceBook } from './prices.js';
-import { MERKL_LOCATION as MERKL, holdingKey, splitKey, type InterpretedTx, type Location } from './types.js';
+import { MERKL_LOCATION as MERKL, holdingKey, splitKey, type InterpretedTx, type Location, type Party } from './types.js';
+import { moneyLine } from './unseen.js';
 const YEAR = 31_536_000, DAY = 86_400;
 export const monthOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 7);
 /** Money buckets per month (USD). Positive = gain. */
@@ -31,7 +32,7 @@ export interface BalanceGap { time: number; network: NetworkId; location: string
 export interface HoldingsSnapshot { time: number; holdings: Record<string, number>; valueUsd: number; unpriced: string[] }
 /** Net exposure immediately before the trade, and price P&L since the last movement. */
 export interface BasisChange { token: string; before: number; delta: number; marketSinceLastMove: number }
-export interface LedgerRow { basis?: BasisChange[]; gasUsd?: number; principalUsd?: number; incomplete?: boolean; network: NetworkId; hash: string; time: number; category: string; valueUsd: number; changes: { location: string; token: string; amount: number; /** Which side of the position moved: owned (+) or owed (−). */ side?: number }[]; notes: string[]; bridgeGuid?: string }
+export interface LedgerRow { basis?: BasisChange[]; gasUsd?: number; principalUsd?: number; incomplete?: boolean; network: NetworkId; hash: string; time: number; category: string; valueUsd: number; changes: { location: string; token: string; amount: number; /** Which side of the position moved: owned (+) or owed (−). */ side?: number }[]; notes: string[]; bridgeGuid?: string; otherNetwork?: string; party?: Party; /** The statement line this row's amount was booked on (its gas has its own line). */ line?: StatementLine }
 /** One statement line of one position or wallet coin in one month (DeFiMon Manifest). `inside`: it changed the value of what is held there. */
 export interface BookedLine { month: string; network: NetworkId; location: string; token: string; line: StatementLine; usd: number; inside: boolean }
 /** Per month, position and token: USD-seconds held (signed: debt negative) and USD earned (+) or paid (−). */
@@ -341,8 +342,8 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     // The position this transaction was for: its gas and swap cost belong there, not to the wallet's coins (rule 25).
     const place = placeOf(e), here = (line: StatementLine, usd: number) => book(e.timestamp, place, '', line, usd, false);
     here('gas', -gasUsd);
-    if (incomplete) here('not-classified', principalUsd);
-    else here(liquidation ? 'liquidation' : c === 'Transfer in' || c === 'Transfer out' || c === 'Bridge' ? principalUsd > 0 ? 'money-in' : 'money-out' : c === 'Reward' ? 'rewards' : 'swap-cost', principalUsd);
+    const line: StatementLine = incomplete ? !missing && c === 'Swap' && e.party?.contract ? 'unseen' : 'not-classified' : liquidation ? 'liquidation' : c === 'Transfer in' || c === 'Transfer out' || c === 'Bridge' ? moneyLine(e, principalUsd) : c === 'Reward' ? 'rewards' : 'swap-cost';
+    here(line, principalUsd);
     for (const [k, v] of e.deltas) { const { location, token } = splitKey(k), p = price(token, e.timestamp); if (p !== null) paid.set(`${monthOf(e.timestamp)}|${location}`, (paid.get(`${monthOf(e.timestamp)}|${location}`) ?? 0) + v * p); }
     if (incomplete) {
       m.unresolved++;
@@ -362,7 +363,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     }
     m.counts[c] = (m.counts[c] ?? 0) + 1;
     if (e.notes.includes('Liquidation')) m.liquidations++;
-    ledger.push({ network: net, hash: e.hash, time: e.timestamp, category: c, basis, incomplete, principalUsd, gasUsd, valueUsd: dv, changes: [...e.deltas].map(([k, amount]) => { const s = splitKey(k); return { location: s.location, token: s.token, amount, side: sides.get(k) ?? amount }; }), notes: e.notes, ...(e.bridgeGuid ? { bridgeGuid: e.bridgeGuid } : {}) });
+    ledger.push({ network: net, hash: e.hash, time: e.timestamp, category: c, basis, incomplete, principalUsd, gasUsd, valueUsd: dv, changes: [...e.deltas].map(([k, amount]) => { const s = splitKey(k); return { location: s.location, token: s.token, amount, side: sides.get(k) ?? amount }; }), notes: e.notes, line, ...(e.bridgeGuid ? { bridgeGuid: e.bridgeGuid } : {}), ...(e.otherNetwork ? { otherNetwork: e.otherNetwork } : {}), ...(e.party ? { party: e.party } : {}) });
   }
   while (bi < boundaries.length) atBoundary(boundaries[bi++]!);
   // Convert reverse cumulative marks into forward increments between successive changes of exposure.

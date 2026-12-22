@@ -5,7 +5,7 @@ import { morphoCoreAbi } from '../abis/morpho.js';
 import { MULTICALL3, decodeAggregate3, encodeAggregate3, type LeanCall, type LeanResult } from '../lean-multicall.js';
 import type { ChainReads } from './chain-reads.js';
 import { smartVaultAt } from './fluid-smart.js';
-import { heldInstrument } from './held.js';
+import { heldInstrument, queueBalance } from './held.js';
 import { stakeAmount, stakeCalls } from './monad-staking.js';
 import type { Rpc } from './rpc.js';
 /**
@@ -105,6 +105,11 @@ export function createOnchainReader(ctx: OnchainContext) {
     if (location.startsWith('held:')) {
       const balance = heldInstrument(network, location.slice(5))?.balance; if (!balance) return null;
       return simple(false, [call(location.slice(5), balance.name, balance.args(wallet, token), balance.abi as never)], r => !r[0]?.success ? null : r[0].data === '0x' ? 0n : balance.amount(r[0].data));
+    }
+    if (location.startsWith('redeem:')) {
+      // The shares waiting in an exit queue, where the queue says how many are the wallet's.
+      const balance = queueBalance(network, location.slice(7)); if (!balance || balance.token !== token) return null;
+      return simple(false, [call(location.slice(7), balance.name, balance.args(wallet, token), balance.abi as never)], r => !r[0]?.success ? null : r[0].data === '0x' ? 0n : balance.amount(r[0].data));
     }
     return null;
   }

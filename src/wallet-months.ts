@@ -1,5 +1,5 @@
 import type { NetworkId } from './types';
-import type { PositionStatement, StatementLine, StatementMonth } from './manifest';
+import type { PositionStatement, StatementLine, StatementMonth, UnseenPlace } from './manifest';
 /**
  * History "Months" report: the wallet rebuilt from its transactions (server/tx-history). Written to Google Drive by the
  * monitor workflow (scripts/rebuild-wallet-history.ts) and read by the History page through
@@ -85,6 +85,8 @@ export interface WalletMonthsReport {
   rules?: string;
   /** The statement by month, and the same lines by position. */
   statement?: StatementMonth[]; positionStatements?: PositionStatement[];
+  /** Money that went where DeFiMon can't look, or came back from there. Largest first. */
+  unseen?: UnseenPlace[];
   anchor: { savedAt: string; file: string | null };
   networks: NetworkId[];
   /** Times (ISO) of the columns in `netValueByChain` and `holdings`: each month start, then the anchor. */
@@ -121,7 +123,7 @@ export interface LedgerFileRow {
   tokens?: { location: string; label: string; token: string; symbol: string; amount: number; /** The Manifest's building block, null when no protocol description covers it. */ block?: string | null }[];
   /** Statement line of this transaction; `moved` = money only changed place. */
   line?: StatementLine | 'moved';
-  bridgeGuid?: string;
+  bridgeGuid?: string; /** The network at the other end of a bridge: DeFiMon's id, or a name when DeFiMon does not read it. */ otherNetwork?: string;
   /** From the receipt: block, sender, contract called, 4-byte method, gas paid in the native coin, status. */
   block?: number; from?: string; to?: string | null; method?: string; gasFee?: number; status?: 'ok' | 'failed';
   /** Every event the transaction emitted (contract: event name; wallet token transfers with amount and direction). */
