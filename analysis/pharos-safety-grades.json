@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797963423,
+  "asOfSec": 1797967109,
   "publicationStatus": "current",
   "methodologyVersion": "10.70",
   "grades": [
@@ -294,7 +294,7 @@
     },
     {
       "id": "crvusd-curve",
-      "grade": "B-",
+      "grade": "C+",
       "score": 62,
       "ratingStatus": "rated"
     },
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 51,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -409,7 +409,7 @@
     {
       "id": "eur0-usual",
       "grade": "C",
-      "score": 59,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -462,7 +462,7 @@
     },
     {
       "id": "eurs-stasis",
-      "grade": "C",
+      "grade": "D",
       "score": 47,
       "ratingStatus": "rated"
     },
@@ -733,7 +733,7 @@
     {
       "id": "iusd-indigo-protocol",
       "grade": "D",
-      "score": 42,
+      "score": 41,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 56,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1116,7 +1116,7 @@
     },
     {
       "id": "scrvusd-curve",
-      "grade": "C+",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -1146,7 +1146,7 @@
     },
     {
       "id": "sdola-inverse-finance",
-      "grade": "C-",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     },
@@ -1362,9 +1362,9 @@
     },
     {
       "id": "susdat-saturn",
-      "grade": "NR",
-      "score": null,
-      "ratingStatus": "pipeline-gap"
+      "grade": "D",
+      "score": 48,
+      "ratingStatus": "rated"
     },
     {
       "id": "susdc-spark",
@@ -1423,7 +1423,7 @@
     {
       "id": "svzchf-frankencoin",
       "grade": "B-",
-      "score": 68,
+      "score": 67,
       "ratingStatus": "rated"
     },
     {
@@ -1519,13 +1519,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1549,7 +1549,7 @@
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 68,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1825,7 +1825,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 60,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -2034,7 +2034,7 @@
     },
     {
       "id": "xauh-herculis",
-      "grade": "C-",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -2107,7 +2107,7 @@
     {
       "id": "ybold-yearn",
       "grade": "B+",
-      "score": 74,
+      "score": 75,
       "ratingStatus": "rated"
     },
     {
@@ -2179,7 +2179,7 @@
     {
       "id": "zchf-frankencoin",
       "grade": "A-",
-      "score": 80,
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
