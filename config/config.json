@@ -57,6 +57,7 @@
       "minimumUsd": 1000,
       "smallSharePercent": 5,
       "forcedSalePercent": 5,
+      "frozenBelowPercent": 1,
       "rateJumpPoints": 20,
       "limits": {
         "oneIssuerPercent": 25,

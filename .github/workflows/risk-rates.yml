@@ -1,0 +1,38 @@
+name: Measure the chances behind possible losses
+# Once a month: how often stablecoins broke, how much hacks took and how far crypto fell, from DefiLlama's public data.
+# The result goes into config/risk-rates.json with its date. A figure that changes a lot is not stored: the job fails and
+# a person looks first (npm run refresh:risk-rates -- --accept).
+on:
+  schedule:
+    - cron: '37 4 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: risk-rates
+  cancel-in-progress: false
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run refresh:risk-rates
+      - name: Check that the page still works with the new figures
+        run: npx vitest run tests/losses.test.ts tests/risk-rates.test.ts
+      - name: Store the figures
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add config/risk-rates.json
+          if git diff --cached --quiet; then echo 'No change'; exit 0; fi
+          git commit -m 'Measure the chances behind possible losses again [skip ci]'
+          for attempt in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1

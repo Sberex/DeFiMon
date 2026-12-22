@@ -14,7 +14,7 @@ export interface ExitCoin { network: NetworkId; token: string; symbol: string; a
  */
 export interface Redemption { state: 'open' | 'part' | 'wait' | 'closed' | 'unknown'; amount: number | null; days?: number; /** The coin it pays in. */ paidIn?: string }
 /** What selling the whole amount at once pays today, in dollars; null when no buyer was found or the check failed. */
-export interface Sale { state: 'quoted' | 'none' | 'unknown' | /** It is a dollar coin already. */ 'dollars'; usd: number | null; source?: string; /** The price is within the usual cost of a sale. */ fair?: boolean }
+export interface Sale { state: 'quoted' | 'none' | 'unknown' | /** It is a dollar coin already. */ 'dollars'; usd: number | null; source?: string; /** The price is within the usual cost of a sale. */ fair?: boolean; /** What one coin brings when only about $1,000 of it is sold: its market price. Read when the whole amount sells badly. */ price?: number }
 export interface ExitReading {
   network: NetworkId; token: string; checkedAt: string; redemption: Redemption; sale: Sale;
   /** Where the same coin sells better, when it sells badly or not at all here. It has to be moved there first. */
@@ -47,6 +47,8 @@ export interface Exit extends ExitCoin {
   now: number | null; week: number | null;
   /** What selling everything today would cost against DeFiMon's value. */
   saleLoss: number | null;
+  /** How far the market price is under DeFiMon's value, as a fraction; negative when it is above. Null = no market price was read. */
+  gap: number | null;
   verdict: 'open' | 'costly' | 'move' | 'late' | 'stuck' | 'unknown';
 }
 /**
@@ -63,7 +65,8 @@ export function readExit(coin: ExitCoin, reading: ExitReading | null): Exit {
   const verdict = now !== null && now >= limit ? 'open' : moved !== null && moved >= limit ? 'move' : week !== null && week >= limit ? 'late'
     // Nothing is called stuck while one of the two ways could not be tested.
     : redeemed === null && sale === null || sold?.state === 'unknown' ? 'unknown' : (now ?? 0) >= coin.usd * EXITS.stuckBelowPercent / 100 ? 'costly' : 'stuck';
-  return { ...coin, reading, now, week, saleLoss, verdict };
+  const price = sold?.state === 'quoted' ? sold.price ?? (sold.fair && sold.usd !== null ? sold.usd / coin.amount : null) : null, gap = sold?.state === 'dollars' ? 0 : price === null || !coin.usd ? null : 1 - price * coin.amount / coin.usd;
+  return { ...coin, reading, now, week, saleLoss, gap, verdict };
 }
 export interface ExitSummary { value: number; now: number; week: number; unknown: number; exits: Exit[] }
 export function exitSummary(exits: Exit[]): ExitSummary {

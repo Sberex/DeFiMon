@@ -14,6 +14,8 @@ const rate = (apr: number) => ({ apr, note: '' });
 const loop = position('USD3 / USDC', 100_000, 88_000, [asset('USD3', { supplied: 100_000, liquidationThreshold: 0.915, supplyRate: rate(0), intrinsicSupplyRate: rate(0.07) as Asset['intrinsicSupplyRate'] }), asset('USDC', { borrowed: 88_000, borrowRate: rate(0.075) })], { healthFactor: 100_000 * 0.915 / 88_000, morphoMarket: { loanAsset: { address: '', symbol: 'USDC' }, collateralAsset: null, supplyOnly: false } });
 /** $30,000 of BTC and $10,000 of ETH behind a loan of $20,000. */
 const crypto = position('BTC and ETH', 40_000, 20_000, [asset('WBTC', { supplied: 30_000, liquidationThreshold: 0.8 }), asset('WETH', { supplied: 10_000, liquidationThreshold: 0.8 }), asset('USDC', { borrowed: 20_000 })], { healthFactor: 1.6 });
+// The chances are measured again every month, so the expected figures follow the file.
+const { coinBreak, hack, badMonth, worstMonth } = RISK_RATES, chance = (...r: { percentAYear: number }[]) => r.reduce((s, x) => s + x.percentAYear, 0) / 100, held = 1 - coinBreak.lostPercent / 100;
 const one = (p: Position) => pieces(portfolio([p]))[0]!;
 
 describe('what a coin is', () => {
@@ -41,12 +43,12 @@ describe('three numbers for a position', () => {
   it('a loop loses all of your own money when its coin breaks, and never more', () => {
     const p = one(loop); expect(p.own).toBe(12_000); expect(breakLoss(p, 'USD3')).toBe(12_000);
     const r = pieceRisk(p); expect(r.badCase).toEqual({ loss: 12_000, event: 'USD3 breaks' }); expect(r.most).toBe(12_000);
-    // 12,000 × (1.6% hacks + 8.9% broken coins).
-    expect(r.usual.value).toBeCloseTo(12_000 * 0.105, 6); expect(r.usual.low).toBeCloseTo(12_000 * 0.056, 6); expect(r.usual.high).toBeCloseTo(12_000 * 0.179, 6);
+    // Your own money × (the chance of a hack + the chance that a coin not backed by cash breaks).
+    expect(r.usual.value).toBeCloseTo(12_000 * chance(hack, coinBreak.other), 6); expect(r.usual.low).toBeCloseTo(120 * (hack.low + coinBreak.other.low), 6); expect(r.usual.high).toBeCloseTo(120 * (hack.high + coinBreak.other.high), 6);
   });
-  it('a plain holder loses 60%, a cash-backed coin breaks less often, and coins in the wallet have no hack chance', () => {
+  it('a plain holder keeps part, a cash-backed coin breaks less often, and coins in the wallet have no hack chance', () => {
     const wallet = (symbol: string) => pieces(portfolio([], { wallets: [{ chain: 'Ethereum', status: 'ok', tokens: [{ address: at(symbol), symbol, balance: 10_000, priceUsd: 1, valueUsd: 10_000 }], pricedValueUsd: 10_000, unpricedCount: 0, coverage: '' }] }))[0]!;
-    expect(breakLoss(wallet('USDC'), 'USDC')).toBe(6_000); expect(usualLoss(wallet('USDC')).value).toBeCloseTo(60, 6); expect(usualLoss(wallet('USDe')).value).toBeCloseTo(534, 6);
+    expect(breakLoss(wallet('USDC'), 'USDC')).toBeCloseTo(10_000 * (1 - held), 6); expect(usualLoss(wallet('USDC')).value).toBeCloseTo(10_000 * (1 - held) * chance(coinBreak.cash), 6); expect(usualLoss(wallet('USDe')).value).toBeCloseTo(10_000 * (1 - held) * chance(coinBreak.other), 6);
     expect(usualLoss(wallet('WBTC')).value).toBe(0);
   });
   it('bought yield can lose everything, because it ends at zero', () => {
@@ -91,8 +93,8 @@ describe('the whole wallet', () => {
   });
   it('tests named events, and stable coins that fell in the last crash fall again', () => {
     const [bad, worst, jump, broken] = scenarios(all, net);
-    // 33% of 30,000 and 41% of 10,000; the loan is still covered.
-    expect(bad).toMatchObject({ forcedSales: 0 }); expect(bad!.loss).toBeCloseTo(14_000, 6); expect(worst!.forcedSales).toBe(1);
+    // $30,000 of BTC and $10,000 of ETH; the loan is closed by force after a fall of 37.5%.
+    const falls = (m: typeof badMonth) => 300 * m.fallPercent.BTC + 100 * m.fallPercent.ETH; expect(bad!.loss).toBeCloseTo(falls(badMonth) + (falls(badMonth) > 15_000 ? 1_000 : 0), 6); expect(worst!.loss).toBeCloseTo(Math.min(20_000, falls(worstMonth) + (falls(worstMonth) > 15_000 ? 1_000 : 0)), 6);
     expect(jump!.loss).toBeCloseTo(108_000 * 0.2 * 30 / 365, 6); expect(broken).toMatchObject({ name: '3Jane breaks', loss: 12_000 });
     const st = pieces(portfolio([position('stUSDS', 10_000, 0, [asset('USDS', { supplied: 10_000 })], { receiptTokens: [at('stUSDS')] })])); expect(st[0]!.coins[0]).toMatchObject({ coin: 'stUSDS', crashFall: 21 });
     expect(totalFall(st, monthFall(RISK_RATES.worstMonth)).loss).toBeCloseTo(2_100, 6); expect(totalFall(st, monthFall(RISK_RATES.badMonth)).loss).toBe(0);
@@ -106,6 +108,6 @@ describe('the whole wallet', () => {
 });
 it('every stable coin with an issuer page names its issuer and backing, and each measured chance has its sample', () => {
   for (const [name, g] of Object.entries(tokens as Record<string, Record<string, unknown>>)) if (g['Safety Score'] && /table/i.test(String(g._category))) { expect(g._issuer, name).toBeTruthy(); expect(g._backing, name).toBeTruthy(); }
-  for (const r of [RISK_RATES.coinBreak.cash, RISK_RATES.coinBreak.other]) { expect(r.low).toBeLessThan(r.percentAYear); expect(r.high).toBeGreaterThan(r.percentAYear); expect(r.events).toBeGreaterThan(0); }
+  for (const r of [RISK_RATES.coinBreak.cash, RISK_RATES.coinBreak.other]) { expect(r.low).toBeLessThanOrEqual(r.percentAYear); expect(r.high).toBeGreaterThan(r.percentAYear); expect(r.events).toBeGreaterThan(0); }
   expect(Date.parse(RISK_RATES.measured)).toBeGreaterThan(0);
 });

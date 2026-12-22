@@ -17,6 +17,9 @@ for (const width of [1440, 390]) test(`Risk Assessment shows what can be out tod
   const rows = section.locator('tbody tr'); await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('Mostly stuck'); await expect(rows.nth(0)).toContainText('Sold all at once it brings $30,000, 67% under its value. Its vault can pay almost nothing of it now, in USDC.');
   await expect(rows.nth(1)).toContainText('After a wait'); await expect(rows.nth(1)).toContainText('No buyer was found on Ethereum. Its vault pays after 7 days, in USDY.');
+  // The same test tells which positions have something wrong today; it is asked for once.
+  const health = page.getByRole('region', { name: 'Is something wrong today?', exact: true }); await expect(health.locator('.loss-summary')).toContainText('Impaired1$30,000 of your money.');
+  await expect(health.locator('tbody tr').first()).toContainText('Withdrawals of sUSDx are closed: its vault pays almost nothing today.');
   // Only coins and amounts are sent, and the page never scrolls sideways.
   expect(sent.at(-1)).toEqual({ coins: [{ network: 'ethereum', token: '0x3000000000000000000000000000000000000003', amount: 90_000, inVault: false, holders: [lender] }, { network: 'ethereum', token: '0x5000000000000000000000000000000000000005', amount: 10_000, inVault: false, holders: [lender] }] });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

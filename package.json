@@ -39,6 +39,7 @@
     "check:sky": "tsx scripts/check-sky.ts",
     "check:ethena": "tsx scripts/check-ethena.ts",
     "refresh:cookbook": "tsx scripts/refresh-cookbook.ts",
+    "refresh:risk-rates": "tsx scripts/refresh-risk-rates.ts",
     "refresh:uniswap-v2-pools": "tsx scripts/refresh-uniswap-v2-pools.ts",
     "check:avalanche": "tsx scripts/check-network.ts avalanche",
     "check:monad": "tsx scripts/check-network.ts monad",
