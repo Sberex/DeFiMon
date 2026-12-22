@@ -1,0 +1,2099 @@
+{
+ "schemaVersion": 1,
+ "reviewedOn": "2026-12-23",
+ "rule": "Owner, 2026-12-23: do the same review with the coins listed on CoinGecko.",
+ "methodology": "docs/asset-classification-methodology.md",
+ "sources": [
+  "CoinGecko: every listed coin with a contract on a network DeFiMon supports (about 12,600 of 20,648 coins)",
+  "DefiLlama: price of the exact contract now, 7 and 30 days ago, and 90 daily prices for wrapped and stable coins",
+  "DexScreener: on-chain liquidity of the exact contract"
+ ],
+ "identityRule": "Exact network and contract address, never the ticker. Each contract was read on chain (symbol, decimals, supply above zero). A contract that is already in the registry or in the Pendle registry was left where it is.",
+ "selection": {
+  "all": "Reliable price at least 30 days old and within 10% of CoinGecko; not a position in a protocol; not in the Pendle registry.",
+  "traded": "Market value of $1M or more, $100,000 of on-chain liquidity and $50,000 traded a day.",
+  "large": "Market value of $1M or more and more than $1M traded a day, with at least $50,000 of on-chain liquidity.",
+  "stock": "Tokenized stock with $1M or more traded a day. Leveraged and inverse funds are left out.",
+  "wrapped": "Wrapped, bridged or staked form of a larger coin, or a fund share in it: $1M or more on supported networks, and either $10M or more of market value or $50,000 traded a day.",
+  "stable": "Stable coin that passes the price-history test of the methodology."
+ },
+ "summary": {
+  "addedContracts": 57,
+  "newCoins": 35,
+  "networksAddedToListedCoins": 15,
+  "secondContractsOfListedCoins": 1,
+  "byCategory": {
+   "Other": 53,
+   "Stablecoin": 4
+  },
+  "byRule": {
+   "wrapped": 16,
+   "traded": 13,
+   "stock": 4,
+   "stable": 1,
+   "large": 1
+  },
+  "skipped": 98
+ },
+ "notes": [
+  "Market values, volumes, liquidity and prices are observations at review time, not guarantees.",
+  "The skipped list holds coins of at least $5M market value, $1M liquidity or $1M daily trading, plus some smaller ones worth explaining.",
+  "liquidETH, earnETH and ETH+ grow against ETH, but DeFiMon has no yield source for them yet: their yield shows as unknown, never as zero."
+ ],
+ "added": [
+  {
+   "group": "WBTC",
+   "network": "bsc",
+   "address": "0x0555e30da8f98308edb960aa94c0db47230d2b9c",
+   "symbol": "WBTC",
+   "name": "Wrapped BTC",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-bitcoin",
+    "url": "https://www.coingecko.com/en/coins/wrapped-bitcoin"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "WBTC",
+   "network": "base",
+   "address": "0x0555e30da8f98308edb960aa94c0db47230d2b9c",
+   "symbol": "WBTC",
+   "name": "Wrapped BTC",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-bitcoin",
+    "url": "https://www.coingecko.com/en/coins/wrapped-bitcoin"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "XAUT0",
+   "network": "avalanche",
+   "address": "0x2775d5105276781b4b85ba6ea6a6653beed1dd32",
+   "symbol": "XAUt0",
+   "name": "XAUt0",
+   "decimals": 6,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "tether-gold-tokens",
+    "url": "https://www.coingecko.com/en/coins/tether-gold-tokens"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "AMCon",
+   "network": "ethereum",
+   "address": "0x592643a667633bca51cb2387c98b6de6ce549a45",
+   "symbol": "AMCon",
+   "name": "AMC Entertainment (Ondo Tokenized)",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "amc-entertainment-ondo-tokenized-stocks",
+    "url": "https://www.coingecko.com/en/coins/amc-entertainment-ondo-tokenized-stocks"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "msETH",
+   "network": "plasma",
+   "address": "0x7230a9d42d622e18fdf7207041eca18465f9f1be",
+   "symbol": "msETH",
+   "name": "Metronome Synth ETH",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "metronome-synth-eth",
+    "url": "https://www.coingecko.com/en/coins/metronome-synth-eth"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "LMTS",
+   "network": "hyperevm",
+   "address": "0x588efaeea621b2fb8f2612fdb0ed7528d579c1fe",
+   "symbol": "LMTS",
+   "name": "Limitless Official Token",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "limitless-3",
+    "url": "https://www.coingecko.com/en/coins/limitless-3"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "wCOP",
+   "network": "arc",
+   "address": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+   "symbol": "wCOP",
+   "name": "Peso Colombiano",
+   "decimals": 18,
+   "category": "Stablecoin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "colombian-peso",
+    "url": "https://www.coingecko.com/en/coins/colombian-peso"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "WPEN",
+   "network": "arc",
+   "address": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+   "symbol": "wPEN",
+   "name": "Sol Peruano",
+   "decimals": 18,
+   "category": "Stablecoin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "peruvian-sol",
+    "url": "https://www.coingecko.com/en/coins/peruvian-sol"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "NXPC",
+   "network": "monad",
+   "address": "0xd33f18d8d48cbbb2f8b47063de97f94de0d49b99",
+   "symbol": "NXPC",
+   "name": "NXPC",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "bridged-nxpc",
+    "url": "https://www.coingecko.com/en/coins/bridged-nxpc"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "swETH",
+   "network": "arbitrum",
+   "address": "0xbc011a12da28e8f0f528d9ee5e7039e22f91cf18",
+   "symbol": "swETH",
+   "name": "swETH",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "sweth",
+    "url": "https://www.coingecko.com/en/coins/sweth"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "cbETH",
+   "network": "arbitrum",
+   "address": "0x1debd73e752beaf79865fd6446b0c970eae7732f",
+   "symbol": "cbETH",
+   "name": "Coinbase Wrapped Staked ETH",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "coinbase-wrapped-staked-eth",
+    "url": "https://www.coingecko.com/en/coins/coinbase-wrapped-staked-eth"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "DAG",
+   "network": "ethereum",
+   "address": "0x2e3cfe45e3ee7c017277f22e35d2f29edc99d570",
+   "symbol": "wDAG",
+   "name": "Wrapped DAG",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-dag",
+    "url": "https://www.coingecko.com/en/coins/wrapped-dag"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "wNVDAx",
+   "network": "ethereum",
+   "address": "0x93e62845c1dd5822ebc807ab71a5fb750decd15a",
+   "symbol": "wNVDAx",
+   "name": "Wrapped NVIDIA xStock",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-nvidia-xstock",
+    "url": "https://www.coingecko.com/en/coins/wrapped-nvidia-xstock"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "wbCOIN",
+   "network": "avalanche",
+   "address": "0xdec933e2392ad908263e70a386fbf34e703ffe8f",
+   "symbol": "wbCOIN",
+   "name": "Wrapped Backed Coinbase Global",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-bcoin",
+    "url": "https://www.coingecko.com/en/coins/wrapped-bcoin"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "MARB",
+   "network": "monad",
+   "address": "0x19d1b398c195c429db145b7ad75be29f9913b5c9",
+   "symbol": "mArb",
+   "name": "Midas Hyperithm Arbitrage",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "marb",
+    "url": "https://www.coingecko.com/en/coins/marb"
+   },
+   "kind": "network added to a listed coin"
+  },
+  {
+   "group": "liquidETH",
+   "network": "ethereum",
+   "address": "0xf0bb20865277abd641a307ece5ee04e79073416c",
+   "symbol": "liquidETH",
+   "name": "Ether.Fi Liquid ETH",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "ether-fi-liquid-eth",
+    "url": "https://www.coingecko.com/en/coins/ether-fi-liquid-eth"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 1727.74,
+   "marketCapUsd": 208119279,
+   "volume24hUsd": 2,
+   "onChainLiquidityUsd": 7361,
+   "note": "Its own on-chain rate (0x0d05d94a5f1e76c18fbeb7a13d17c8a314088198) grew 0.29% in 30 days, but that contract is an older version DeFiMon cannot read yet, so the yield shows as unknown."
+  },
+  {
+   "group": "enzoBTC",
+   "network": "bsc",
+   "address": "0x6a9a65b84843f5fd4ac9a0471c4fc11afffbce4a",
+   "symbol": "enzoBTC",
+   "name": "Lorenzo Wrapped Bitcoin",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "lorenzo-wrapped-bitcoin",
+    "url": "https://www.coingecko.com/en/coins/lorenzo-wrapped-bitcoin"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 48825.1,
+   "marketCapUsd": 199146157,
+   "volume24hUsd": 0,
+   "onChainLiquidityUsd": 0,
+   "note": "No daily trading, so it carries no BTC tag."
+  },
+  {
+   "group": "BBTC",
+   "network": "ethereum",
+   "address": "0x9be89d2a4cd102d8fecc6bf9da793be995c22541",
+   "symbol": "BBTC",
+   "name": "Binance Wrapped BTC",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "binance-wrapped-btc",
+    "url": "https://www.coingecko.com/en/coins/binance-wrapped-btc"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 48811.6,
+   "marketCapUsd": 140211072,
+   "volume24hUsd": 90016,
+   "onChainLiquidityUsd": 48022
+  },
+  {
+   "group": "earnETH",
+   "network": "ethereum",
+   "address": "0xbbfc8683c8fe8cf73777fede7ab9574935fea0a4",
+   "symbol": "earnETH",
+   "name": "Lido Earn ETH",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "lido-earn-eth",
+    "url": "https://www.coingecko.com/en/coins/lido-earn-eth"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 1616.4,
+   "marketCapUsd": 133129648,
+   "volume24hUsd": 0,
+   "onChainLiquidityUsd": 2208
+  },
+  {
+   "group": "SOL#cg-binance-peg-sol",
+   "network": "bsc",
+   "address": "0x570a5d26f7765ecb712c0924e4de545b89fd43df",
+   "symbol": "SOL",
+   "name": "SOLANA",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "binance-peg-sol",
+    "url": "https://www.coingecko.com/en/coins/binance-peg-sol"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 61.7876,
+   "marketCapUsd": 67371670,
+   "volume24hUsd": 1789433,
+   "onChainLiquidityUsd": 887122
+  },
+  {
+   "group": "wXRP",
+   "network": "ethereum",
+   "address": "0xb73ee5488647a6302ebf5fee8af3152f6960ae4c",
+   "symbol": "wXRP",
+   "name": "Wrapped XRP",
+   "decimals": 6,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "hex-trust-wrapped-xrp",
+    "url": "https://www.coingecko.com/en/coins/hex-trust-wrapped-xrp"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 0.791752,
+   "marketCapUsd": 39238559,
+   "volume24hUsd": 244376,
+   "onChainLiquidityUsd": 0
+  },
+  {
+   "group": "kmHYPE",
+   "network": "hyperevm",
+   "address": "0x360c140e5344a1a0593d44b4ea6fc7c3daf0c473",
+   "symbol": "kmHYPE",
+   "name": "Kinetiq Markets LST",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "kinetiq-markets-lst",
+    "url": "https://www.coingecko.com/en/coins/kinetiq-markets-lst"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 70.6081,
+   "marketCapUsd": 32766877,
+   "volume24hUsd": 8234,
+   "onChainLiquidityUsd": 19262
+  },
+  {
+   "group": "NEAR#cg-binance-peg-near-protocol",
+   "network": "bsc",
+   "address": "0x1fa4a73a3f0133f0025378af00236f3abdee5d63",
+   "symbol": "NEAR",
+   "name": "NEAR Protocol",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "binance-peg-near-protocol",
+    "url": "https://www.coingecko.com/en/coins/binance-peg-near-protocol"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 2.26939,
+   "marketCapUsd": 29356800,
+   "volume24hUsd": 408416,
+   "onChainLiquidityUsd": 231177
+  },
+  {
+   "group": "cvxCRV",
+   "network": "ethereum",
+   "address": "0x62b9c7356a2dc64a1969e19c23e4f579f9810aa7",
+   "symbol": "cvxCRV",
+   "name": "Convex CRV",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "convex-crv",
+    "url": "https://www.coingecko.com/en/coins/convex-crv"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 0.0562861,
+   "marketCapUsd": 0,
+   "volume24hUsd": 31582,
+   "onChainLiquidityUsd": 3449927,
+   "note": "Trades at about 0.41 CRV."
+  },
+  {
+   "group": "wYLDS",
+   "network": "base",
+   "address": "0x85adb3fdc2b052cd178089df87b79fbfdafe3cf4",
+   "symbol": "wYLDS",
+   "name": "Hastra wYLDS",
+   "decimals": 6,
+   "category": "Stablecoin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "hastra-wrapped-ylds",
+    "url": "https://www.coingecko.com/en/coins/hastra-wrapped-ylds"
+   },
+   "kind": "new coin",
+   "rule": "stable",
+   "priceUsd": 0.999571,
+   "marketCapUsd": 227058003,
+   "volume24hUsd": 0,
+   "onChainLiquidityUsd": 0,
+   "note": "92 daily prices between $0.9992 and $1.0001."
+  },
+  {
+   "group": "wYLDS",
+   "network": "avalanche",
+   "address": "0xda962f7a0308e9d4f2f60c5aab94f173c26d1a1d",
+   "symbol": "wYLDS",
+   "name": "Hastra wYLDS",
+   "decimals": 6,
+   "category": "Stablecoin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "hastra-wrapped-ylds",
+    "url": "https://www.coingecko.com/en/coins/hastra-wrapped-ylds"
+   },
+   "kind": "new coin",
+   "rule": "stable",
+   "priceUsd": 0.999571,
+   "marketCapUsd": 227058003,
+   "volume24hUsd": 0,
+   "onChainLiquidityUsd": 0,
+   "note": "92 daily prices between $0.9992 and $1.0001."
+  },
+  {
+   "group": "WXRP#cg-wrapped-xrp",
+   "network": "ethereum",
+   "address": "0x39fbbabf11738317a448031930706cd3e612e1b9",
+   "symbol": "WXRP",
+   "name": "Wrapped XRP",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-xrp",
+    "url": "https://www.coingecko.com/en/coins/wrapped-xrp"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 0.786337,
+   "marketCapUsd": 13994324,
+   "volume24hUsd": 1785,
+   "onChainLiquidityUsd": 134166
+  },
+  {
+   "group": "alETH",
+   "network": "ethereum",
+   "address": "0x0100546f2cd4c9d97f798ffc9755e47865ff7ee6",
+   "symbol": "alETH",
+   "name": "Alchemix ETH",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "alchemix-eth",
+    "url": "https://www.coingecko.com/en/coins/alchemix-eth"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 1536.74,
+   "marketCapUsd": 13057743,
+   "volume24hUsd": 8635,
+   "onChainLiquidityUsd": 2371071,
+   "note": "Traded at 0.92-0.99 ETH over 90 days, so it carries no ETH tag."
+  },
+  {
+   "group": "alETH",
+   "network": "arbitrum",
+   "address": "0x17573150d67d820542efb24210371545a4868b03",
+   "symbol": "alETH",
+   "name": "Alchemix ETH",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "alchemix-eth",
+    "url": "https://www.coingecko.com/en/coins/alchemix-eth"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 1536.74,
+   "marketCapUsd": 13057743,
+   "volume24hUsd": 8635,
+   "onChainLiquidityUsd": 2371071,
+   "note": "Traded at 0.92-0.99 ETH over 90 days, so it carries no ETH tag."
+  },
+  {
+   "group": "mArbBTC",
+   "network": "ethereum",
+   "address": "0xf44bcadd42f1dace4e2e52fe3bda082148bcbfd3",
+   "symbol": "mArbBTC",
+   "name": "Midas Hyperithm Arbitrage BTC",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "midas-hyperithm-arbitrage-btc",
+    "url": "https://www.coingecko.com/en/coins/midas-hyperithm-arbitrage-btc"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 49973.1,
+   "marketCapUsd": 12480678,
+   "volume24hUsd": 0,
+   "onChainLiquidityUsd": 0,
+   "note": "Fund share whose yield DeFiMon cannot read yet, so it carries no BTC tag."
+  },
+  {
+   "group": "WPEARL",
+   "network": "ethereum",
+   "address": "0x07696dcab55e62cfef953666b29fe1970518cb00",
+   "symbol": "WPEARL",
+   "name": "Wrapped Pearl",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-pearl",
+    "url": "https://www.coingecko.com/en/coins/wrapped-pearl"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 1.51016,
+   "marketCapUsd": 6737831,
+   "volume24hUsd": 292556,
+   "onChainLiquidityUsd": 1371777
+  },
+  {
+   "group": "ETH+",
+   "network": "ethereum",
+   "address": "0xe72b141df173b999ae7c1adcbf60cc9833ce56a8",
+   "symbol": "ETH+",
+   "name": "ETHPlus",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "reserve-protocol-eth-plus",
+    "url": "https://www.coingecko.com/en/coins/reserve-protocol-eth-plus"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 1726.65,
+   "marketCapUsd": 5519384,
+   "volume24hUsd": 59080,
+   "onChainLiquidityUsd": 6111679
+  },
+  {
+   "group": "ETH+",
+   "network": "arbitrum",
+   "address": "0x18c14c2d707b2212e17d1579789fc06010cfca23",
+   "symbol": "ETH+",
+   "name": "ETHPlus",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "reserve-protocol-eth-plus",
+    "url": "https://www.coingecko.com/en/coins/reserve-protocol-eth-plus"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 1726.65,
+   "marketCapUsd": 5519384,
+   "volume24hUsd": 59080,
+   "onChainLiquidityUsd": 6111679
+  },
+  {
+   "group": "HYPE#cg-wormhole-bridged-hype",
+   "network": "base",
+   "address": "0x15d0e0c55a3e7ee67152ad7e89acf164253ff68d",
+   "symbol": "HYPE",
+   "name": "HYPE",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wormhole-bridged-hype",
+    "url": "https://www.coingecko.com/en/coins/wormhole-bridged-hype"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 68.53,
+   "marketCapUsd": 59083752,
+   "volume24hUsd": 30604016,
+   "onChainLiquidityUsd": 12528
+  },
+  {
+   "group": "USOL",
+   "network": "hyperevm",
+   "address": "0x068f321fa8fb9f0d135f290ef6a3e2813e1c8a29",
+   "symbol": "USOL",
+   "name": "Unit Solana",
+   "decimals": 9,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "unit-solana",
+    "url": "https://www.coingecko.com/en/coins/unit-solana"
+   },
+   "kind": "new coin",
+   "rule": "wrapped",
+   "priceUsd": 61.7974,
+   "marketCapUsd": 1779984,
+   "volume24hUsd": 4713834,
+   "onChainLiquidityUsd": 390717
+  },
+  {
+   "group": "TOWNS",
+   "network": "ethereum",
+   "address": "0x000000fa00b200406de700041cfc6b19bbfb4d13",
+   "symbol": "TOWNS",
+   "name": "Towns",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "towns",
+    "url": "https://www.coingecko.com/en/coins/towns"
+   },
+   "kind": "new coin",
+   "rule": "large",
+   "priceUsd": 0.0006465,
+   "marketCapUsd": 1355865,
+   "volume24hUsd": 14261968,
+   "onChainLiquidityUsd": 61839,
+   "note": "Below $100,000 of on-chain liquidity, but it trades about $14M a day on exchanges."
+  },
+  {
+   "group": "TOWNS",
+   "network": "base",
+   "address": "0x00000000a22c618fd6b4d7e9a335c4b96b189a38",
+   "symbol": "TOWNS",
+   "name": "Towns",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "towns",
+    "url": "https://www.coingecko.com/en/coins/towns"
+   },
+   "kind": "new coin",
+   "rule": "large",
+   "priceUsd": 0.0006465,
+   "marketCapUsd": 1355865,
+   "volume24hUsd": 14261968,
+   "onChainLiquidityUsd": 61839,
+   "note": "Below $100,000 of on-chain liquidity, but it trades about $14M a day on exchanges."
+  },
+  {
+   "group": "TOWNS",
+   "network": "bsc",
+   "address": "0x00000000bca93b25a6694ca3d2109d545988b13b",
+   "symbol": "TOWNS",
+   "name": "Towns",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "towns",
+    "url": "https://www.coingecko.com/en/coins/towns"
+   },
+   "kind": "new coin",
+   "rule": "large",
+   "priceUsd": 0.0006465,
+   "marketCapUsd": 1355865,
+   "volume24hUsd": 14261968,
+   "onChainLiquidityUsd": 61839,
+   "note": "Below $100,000 of on-chain liquidity, but it trades about $14M a day on exchanges."
+  },
+  {
+   "group": "幸运羊",
+   "network": "bsc",
+   "address": "0x72eff1574f9042adaea5a9832a182735fcd97777",
+   "symbol": "幸运羊 ",
+   "name": " Burn Lucky Sheep",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "burn-lucky-sheep",
+    "url": "https://www.coingecko.com/en/coins/burn-lucky-sheep"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 0.00884915,
+   "marketCapUsd": 4202659,
+   "volume24hUsd": 68049,
+   "onChainLiquidityUsd": 253496
+  },
+  {
+   "group": "aeon#cg-aeon-2",
+   "network": "base",
+   "address": "0xbf8e8f0e8866a7052f948c16508644347c57aba3",
+   "symbol": "aeon",
+   "name": "aeon",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "aeon-2",
+    "url": "https://www.coingecko.com/en/coins/aeon-2"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 4.101e-05,
+   "marketCapUsd": 4121350,
+   "volume24hUsd": 1129065,
+   "onChainLiquidityUsd": 517800
+  },
+  {
+   "group": "LFI",
+   "network": "base",
+   "address": "0x3722264ab15a1dfce5a5af89e6547f7949a8aba3",
+   "symbol": "LFI",
+   "name": "LienFi",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "lienfi",
+    "url": "https://www.coingecko.com/en/coins/lienfi"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 4.10485e-05,
+   "marketCapUsd": 2619944,
+   "volume24hUsd": 421207,
+   "onChainLiquidityUsd": 254989
+  },
+  {
+   "group": "奶蛙",
+   "network": "bsc",
+   "address": "0xa184d5ad47c9e756117c6590371bee0d0d477777",
+   "symbol": "奶蛙",
+   "name": "奶蛙",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "chubby-frog",
+    "url": "https://www.coingecko.com/en/coins/chubby-frog"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 0.00208962,
+   "marketCapUsd": 2096448,
+   "volume24hUsd": 141798,
+   "onChainLiquidityUsd": 172983
+  },
+  {
+   "group": "COSA",
+   "network": "bsc",
+   "address": "0x5f980533b994c93631a639deda7892fc49995839",
+   "symbol": "COSA",
+   "name": "Cosanta",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "cosanta",
+    "url": "https://www.coingecko.com/en/coins/cosanta"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 0.437823,
+   "marketCapUsd": 1966249,
+   "volume24hUsd": 63912,
+   "onChainLiquidityUsd": 452482
+  },
+  {
+   "group": "XAUH",
+   "network": "ethereum",
+   "address": "0xa9b17f572341219703bc951725bdb3ca756b1a65",
+   "symbol": "XAUH",
+   "name": "Herculis Gold Coin",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "herculis-gold-coin",
+    "url": "https://www.coingecko.com/en/coins/herculis-gold-coin"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 115.5,
+   "marketCapUsd": 1793874,
+   "volume24hUsd": 146329,
+   "onChainLiquidityUsd": 338492
+  },
+  {
+   "group": "BOB#cg-build-on-bnb",
+   "network": "bsc",
+   "address": "0x51363f073b1e4920fda7aa9e9d84ba97ede1560e",
+   "symbol": "BOB",
+   "name": "Build On BNB",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "build-on-bnb",
+    "url": "https://www.coingecko.com/en/coins/build-on-bnb"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 3.95892e-09,
+   "marketCapUsd": 1675449,
+   "volume24hUsd": 388122,
+   "onChainLiquidityUsd": 514356
+  },
+  {
+   "group": "RAM",
+   "network": "hyperevm",
+   "address": "0x555570a286f15ebdfe42b66ede2f724aa1ab5555",
+   "symbol": "RAM",
+   "name": "Ramses",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "ramses",
+    "url": "https://www.coingecko.com/en/coins/ramses"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 0.0162657,
+   "marketCapUsd": 1593023,
+   "volume24hUsd": 1000215,
+   "onChainLiquidityUsd": 126598
+  },
+  {
+   "group": "PIRATE",
+   "network": "ethereum",
+   "address": "0xb990d93c308a31c737aa91839e8ba8eaf4017d7a",
+   "symbol": "PIRATE",
+   "name": "PirateCash",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "piratecash",
+    "url": "https://www.coingecko.com/en/coins/piratecash"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 0.0199213,
+   "marketCapUsd": 1394225,
+   "volume24hUsd": 729515,
+   "onChainLiquidityUsd": 1199485
+  },
+  {
+   "group": "PIRATE",
+   "network": "bsc",
+   "address": "0xafcc12e4040615e7afe9fb4330eb3d9120acac05",
+   "symbol": "PIRATE",
+   "name": "PirateCash",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "piratecash",
+    "url": "https://www.coingecko.com/en/coins/piratecash"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 0.0199213,
+   "marketCapUsd": 1394225,
+   "volume24hUsd": 729515,
+   "onChainLiquidityUsd": 1199485
+  },
+  {
+   "group": "GM",
+   "network": "bsc",
+   "address": "0x13920fe6467e9e3c852b8d365a036c995f0f7777",
+   "symbol": "GM",
+   "name": "GREEN MORNING",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "green-morning",
+    "url": "https://www.coingecko.com/en/coins/green-morning"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 0.00129475,
+   "marketCapUsd": 1347604,
+   "volume24hUsd": 1087484,
+   "onChainLiquidityUsd": 148319
+  },
+  {
+   "group": "DGUY",
+   "network": "base",
+   "address": "0xe34356dcd3d7bb991248f322e4ec31b5d60bc54e",
+   "symbol": "DGUY",
+   "name": "Delivery Guy",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "delivery-guy",
+    "url": "https://www.coingecko.com/en/coins/delivery-guy"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 0.00129801,
+   "marketCapUsd": 1292129,
+   "volume24hUsd": 67522,
+   "onChainLiquidityUsd": 149562
+  },
+  {
+   "group": "MOODENG",
+   "network": "ethereum",
+   "address": "0x28561b8a2360f463011c16b6cc0b0cbef8dbbcad",
+   "symbol": "MOODENG",
+   "name": "MOO DENG",
+   "decimals": 9,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "moo-deng-2",
+    "url": "https://www.coingecko.com/en/coins/moo-deng-2"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 2.66572e-06,
+   "marketCapUsd": 1128527,
+   "volume24hUsd": 50139,
+   "onChainLiquidityUsd": 332163
+  },
+  {
+   "group": "STONKEX",
+   "network": "base",
+   "address": "0x5ab000ff9b9ffe0349ce5ffa5fd86f217c3680f5",
+   "symbol": "STONKEX",
+   "name": "The Stonks Exchange",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "the-stonks-exchange",
+    "url": "https://www.coingecko.com/en/coins/the-stonks-exchange"
+   },
+   "kind": "new coin",
+   "rule": "traded",
+   "priceUsd": 0.00107463,
+   "marketCapUsd": 1071897,
+   "volume24hUsd": 54737,
+   "onChainLiquidityUsd": 133950
+  },
+  {
+   "group": "SNDKc",
+   "network": "base",
+   "address": "0xb200000000000000000000397293cb8cda9a10c5",
+   "symbol": "SNDKc",
+   "name": "Sandisk Corporation",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "sandisk-coinbase-tokenized-stock",
+    "url": "https://www.coingecko.com/en/coins/sandisk-coinbase-tokenized-stock"
+   },
+   "kind": "new coin",
+   "rule": "stock",
+   "priceUsd": 693.057,
+   "marketCapUsd": 2065616,
+   "volume24hUsd": 14326005,
+   "onChainLiquidityUsd": 1208422
+  },
+  {
+   "group": "CRCLc",
+   "network": "base",
+   "address": "0xb20000000000000000000019f6e7c675b73c2e4d",
+   "symbol": "CRCLc",
+   "name": "Circle Internet Group Inc.",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "circle-internet-group-inc-coinbase-tokenized-stock",
+    "url": "https://www.coingecko.com/en/coins/circle-internet-group-inc-coinbase-tokenized-stock"
+   },
+   "kind": "new coin",
+   "rule": "stock",
+   "priceUsd": 45.3149,
+   "marketCapUsd": 369596,
+   "volume24hUsd": 1015513,
+   "onChainLiquidityUsd": 10175
+  },
+  {
+   "group": "wSPCXx",
+   "network": "monad",
+   "address": "0x8e2eed8b8b5e13ea7bf38e50d7821d2c57309072",
+   "symbol": "wSPCXx",
+   "name": "Wrapped SpaceX xStock",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-spacex-xstock",
+    "url": "https://www.coingecko.com/en/coins/wrapped-spacex-xstock"
+   },
+   "kind": "new coin",
+   "rule": "stock",
+   "priceUsd": 151.533,
+   "marketCapUsd": 2671285,
+   "volume24hUsd": 1441263,
+   "onChainLiquidityUsd": 0
+  },
+  {
+   "group": "wMUx",
+   "network": "monad",
+   "address": "0xe2047ee3bddb5c99ae428ab83df63f8730698e30",
+   "symbol": "wMUx",
+   "name": "Wrapped Micron Technology xStock",
+   "decimals": 18,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-micron-technology-xstock",
+    "url": "https://www.coingecko.com/en/coins/wrapped-micron-technology-xstock"
+   },
+   "kind": "new coin",
+   "rule": "stock",
+   "priceUsd": 790.907,
+   "marketCapUsd": 800956,
+   "volume24hUsd": 1092865,
+   "onChainLiquidityUsd": 0
+  },
+  {
+   "group": "WBTC#cg-wrapped-bitcoin",
+   "network": "avalanche",
+   "address": "0x0555e30da8f98308edb960aa94c0db47230d2b9c",
+   "symbol": "WBTC",
+   "name": "Wrapped BTC",
+   "decimals": 8,
+   "category": "Other",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-bitcoin",
+    "url": "https://www.coingecko.com/en/coins/wrapped-bitcoin"
+   },
+   "kind": "second contract of a listed coin",
+   "note": "BitGo has two WBTC contracts on Avalanche. WBTC keeps the one CoinMarketCap lists; this one is the cross-network contract that CoinGecko lists."
+  }
+ ],
+ "skipped": [
+  {
+   "symbol": "aweth",
+   "name": "Aave v3 WETH",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "aave-v3-weth",
+    "url": "https://www.coingecko.com/en/coins/aave-v3-weth"
+   },
+   "reason": "Position in a supported protocol."
+  },
+  {
+   "symbol": "aave0",
+   "name": "Hybridge Bridged AAVE",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "hybridge-bridged-aave",
+    "url": "https://www.coingecko.com/en/coins/hybridge-bridged-aave"
+   },
+   "reason": "No reliable price."
+  },
+  {
+   "symbol": "clbtc",
+   "name": "clBTC",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "clbtc",
+    "url": "https://www.coingecko.com/en/coins/clbtc"
+   },
+   "reason": "No reliable price."
+  },
+  {
+   "symbol": "m-btc",
+   "name": "Merlin's Seal BTC",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "merlin-s-seal-btc",
+    "url": "https://www.coingecko.com/en/coins/merlin-s-seal-btc"
+   },
+   "reason": "Price moved between 0.60 and 1.29 BTC in 90 days with no trading."
+  },
+  {
+   "symbol": "vusdt",
+   "name": "Venus USDT",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "venus-usdt",
+    "url": "https://www.coingecko.com/en/coins/venus-usdt"
+   },
+   "reason": "Position in a supported protocol."
+  },
+  {
+   "symbol": "stkaave",
+   "name": "Staked Aave",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "staked-aave",
+    "url": "https://www.coingecko.com/en/coins/staked-aave"
+   },
+   "reason": "Position in a supported protocol."
+  },
+  {
+   "symbol": "acbeth",
+   "name": "Aave v3 cbETH",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "aave-v3-cbeth",
+    "url": "https://www.coingecko.com/en/coins/aave-v3-cbeth"
+   },
+   "reason": "Position in a supported protocol."
+  },
+  {
+   "symbol": "axyc",
+   "name": "AxyCoin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "axycoin",
+    "url": "https://www.coingecko.com/en/coins/axycoin"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "steakusdc",
+   "name": "Steakhouse USDC (Base) Morpho Vault",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "steakhouse-usdc-base-morpho-vault",
+    "url": "https://www.coingecko.com/en/coins/steakhouse-usdc-base-morpho-vault"
+   },
+   "reason": "Lending vault share: a position, not a coin."
+  },
+  {
+   "symbol": "steakusdc",
+   "name": "Steakhouse USDC Morpho Vault",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "steakhouse-usdc-morpho-vault",
+    "url": "https://www.coingecko.com/en/coins/steakhouse-usdc-morpho-vault"
+   },
+   "reason": "Lending vault share: a position, not a coin."
+  },
+  {
+   "symbol": "rsoxs",
+   "name": "Direxion Daily Semi Bear 3X ETF Tokenized Stock (Reality)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "direxion-daily-semiconductor-bear-3x-shares-etf-rstock",
+    "url": "https://www.coingecko.com/en/coins/direxion-daily-semiconductor-bear-3x-shares-etf-rstock"
+   },
+   "reason": "Leveraged or inverse fund: a short-term trading product."
+  },
+  {
+   "symbol": "xten",
+   "name": "Extended",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "extended-2",
+    "url": "https://www.coingecko.com/en/coins/extended-2"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "wpls",
+   "name": "Wrapped Pulse",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-pulse-wpls",
+    "url": "https://www.coingecko.com/en/coins/wrapped-pulse-wpls"
+   },
+   "reason": "About $0.4M on supported networks."
+  },
+  {
+   "symbol": "vanta",
+   "name": "Vanta Network",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "proprietary-trading-network",
+    "url": "https://www.coingecko.com/en/coins/proprietary-trading-network"
+   },
+   "reason": "Less than $100,000 of on-chain liquidity."
+  },
+  {
+   "symbol": "ceth",
+   "name": "cETH",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "compound-ether",
+    "url": "https://www.coingecko.com/en/coins/compound-ether"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "tac",
+   "name": "Tacit Token",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "tacit-token",
+    "url": "https://www.coingecko.com/en/coins/tacit-token"
+   },
+   "reason": "Less than $100,000 of on-chain liquidity."
+  },
+  {
+   "symbol": "roxusdcy",
+   "name": "RockawayX USDC Yield",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "rockawayx-usdc-yield",
+    "url": "https://www.coingecko.com/en/coins/rockawayx-usdc-yield"
+   },
+   "reason": "Stable or savings coin that failed the first review; see analysis/cmc-coingecko-review-2026-12-22.json."
+  },
+  {
+   "symbol": "gen",
+   "name": "GenLayer",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "genlayer",
+    "url": "https://www.coingecko.com/en/coins/genlayer"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "steaketh",
+   "name": "Steakhouse WETH V2",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "steakhouse-weth",
+    "url": "https://www.coingecko.com/en/coins/steakhouse-weth"
+   },
+   "reason": "Lending vault share: a position, not a coin."
+  },
+  {
+   "symbol": "stbtc",
+   "name": "Lorenzo stBTC",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "lorenzo-stbtc",
+    "url": "https://www.coingecko.com/en/coins/lorenzo-stbtc"
+   },
+   "reason": "No reliable price."
+  },
+  {
+   "symbol": "atv111",
+   "name": "aarna atv111 (Arbitrum)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "aarna-atv111-arbitrum",
+    "url": "https://www.coingecko.com/en/coins/aarna-atv111-arbitrum"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "frvrs",
+   "name": "FOREVERS",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "forevers",
+    "url": "https://www.coingecko.com/en/coins/forevers"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "uncn",
+   "name": "Unicoin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "unicoin-2",
+    "url": "https://www.coingecko.com/en/coins/unicoin-2"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "rserg",
+   "name": "rsERG",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "rserg",
+    "url": "https://www.coingecko.com/en/coins/rserg"
+   },
+   "reason": "Both networks show the full supply, so its real value there is unknown; $5,000 of liquidity."
+  },
+  {
+   "symbol": "pwt",
+   "name": "Permacast",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "permacast",
+    "url": "https://www.coingecko.com/en/coins/permacast"
+   },
+   "reason": "No on-chain liquidity."
+  },
+  {
+   "symbol": "fcusdt",
+   "name": "Flowdesk Confidential High Yield USDT",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "flowdesk-confidential-high-yield-usdt",
+    "url": "https://www.coingecko.com/en/coins/flowdesk-confidential-high-yield-usdt"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "ushp",
+   "name": "U.S. Home Price Token",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "ushp-limited-u-s-home-price-token",
+    "url": "https://www.coingecko.com/en/coins/ushp-limited-u-s-home-price-token"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "ants",
+   "name": "AntSeed",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "antseed",
+    "url": "https://www.coingecko.com/en/coins/antseed"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "hohm",
+   "name": "Origami hOHM",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "origami-hohm",
+    "url": "https://www.coingecko.com/en/coins/origami-hohm"
+   },
+   "reason": "Share of a leveraged vault."
+  },
+  {
+   "symbol": "eqant",
+   "name": "Anthropic (EQX Tokenized Stock)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "anthropic-eqx-tokenized-stock",
+    "url": "https://www.coingecko.com/en/coins/anthropic-eqx-tokenized-stock"
+   },
+   "reason": "No reliable price."
+  },
+  {
+   "symbol": "gtwethp",
+   "name": "Gauntlet WETH PRIME V2",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "gauntlet-weth-prime",
+    "url": "https://www.coingecko.com/en/coins/gauntlet-weth-prime"
+   },
+   "reason": "Lending vault share: a position, not a coin."
+  },
+  {
+   "symbol": "hbtc",
+   "name": "Syntetika Bitcoin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "syntetika-bitcoin",
+    "url": "https://www.coingecko.com/en/coins/syntetika-bitcoin"
+   },
+   "reason": "Price sources disagree by more than 10%."
+  },
+  {
+   "symbol": "xgld",
+   "name": "Unitas Gold",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "unitas-gold",
+    "url": "https://www.coingecko.com/en/coins/unitas-gold"
+   },
+   "reason": "No trading and $3,000 of on-chain liquidity."
+  },
+  {
+   "symbol": "ankreth",
+   "name": "Ankr Staked ETH",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "ankreth",
+    "url": "https://www.coingecko.com/en/coins/ankreth"
+   },
+   "reason": "Price sources disagree by 19%."
+  },
+  {
+   "symbol": "kpk_eth_yieldv2",
+   "name": "kpk ETH Yield V2 Morpho Vault (Ethereum)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "kpk-eth-yield",
+    "url": "https://www.coingecko.com/en/coins/kpk-eth-yield"
+   },
+   "reason": "Lending vault share: a position, not a coin."
+  },
+  {
+   "symbol": "cwbtc",
+   "name": "cWBTC",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "compound-wrapped-btc",
+    "url": "https://www.coingecko.com/en/coins/compound-wrapped-btc"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "wtic",
+   "name": "Energy Substantiation WTI Crude Oil",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "energy-substantiation-wti-crude-oil",
+    "url": "https://www.coingecko.com/en/coins/energy-substantiation-wti-crude-oil"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "emusd",
+   "name": "Brix emUSD",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "brix-emusd",
+    "url": "https://www.coingecko.com/en/coins/brix-emusd"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "armusdts",
+   "name": "Wintermute USDT Select",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wintermute-usdt-select",
+    "url": "https://www.coingecko.com/en/coins/wintermute-usdt-select"
+   },
+   "reason": "Stable or savings coin that failed the first review; see analysis/cmc-coingecko-review-2026-12-22.json."
+  },
+  {
+   "symbol": "svbtc",
+   "name": "Svalbard BTC",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "svalbard-btc",
+    "url": "https://www.coingecko.com/en/coins/svalbard-btc"
+   },
+   "reason": "About $0.4M on supported networks and no trading."
+  },
+  {
+   "symbol": "lcai",
+   "name": "Lightchain AI",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "lightchain-ai",
+    "url": "https://www.coingecko.com/en/coins/lightchain-ai"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "cusdc",
+   "name": "Compound USDC",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "compound-usd-coin",
+    "url": "https://www.coingecko.com/en/coins/compound-usd-coin"
+   },
+   "reason": "Position in a supported protocol."
+  },
+  {
+   "symbol": "aweth",
+   "name": "Aave WETH",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "aave-weth",
+    "url": "https://www.coingecko.com/en/coins/aave-weth"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "strn",
+   "name": "Saturn",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "saturn",
+    "url": "https://www.coingecko.com/en/coins/saturn"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "yzpp",
+   "name": "Yuzu Protection Pool",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "yuzu-protection-pool",
+    "url": "https://www.coingecko.com/en/coins/yuzu-protection-pool"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "splus",
+   "name": "Sierra OpenTrade Prime Plus Yield",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "sierra-opentrade-prime-plus-yield",
+    "url": "https://www.coingecko.com/en/coins/sierra-opentrade-prime-plus-yield"
+   },
+   "reason": "No reliable price."
+  },
+  {
+   "symbol": "cdai",
+   "name": "cDAI",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "cdai",
+    "url": "https://www.coingecko.com/en/coins/cdai"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "stnxm",
+   "name": "Ease Staked NXM",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "ease-staked-nxm",
+    "url": "https://www.coingecko.com/en/coins/ease-staked-nxm"
+   },
+   "reason": "No trading."
+  },
+  {
+   "symbol": "arm-weth",
+   "name": "WETH ARM LP Token",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "weth-arm-lp-token",
+    "url": "https://www.coingecko.com/en/coins/weth-arm-lp-token"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "wegld",
+   "name": "Wrapped EGLD",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-elrond",
+    "url": "https://www.coingecko.com/en/coins/wrapped-elrond"
+   },
+   "reason": "About $0.7M on supported networks."
+  },
+  {
+   "symbol": "steaketh",
+   "name": "Steakhouse ETH Morpho Vault",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "steakhouse-eth-morpho-vault",
+    "url": "https://www.coingecko.com/en/coins/steakhouse-eth-morpho-vault"
+   },
+   "reason": "Lending vault share: a position, not a coin."
+  },
+  {
+   "symbol": "susd",
+   "name": "Staked USD Coin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "staked-usd-coin",
+    "url": "https://www.coingecko.com/en/coins/staked-usd-coin"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "quil",
+   "name": "Wrapped QUIL",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "wrapped-quil",
+    "url": "https://www.coingecko.com/en/coins/wrapped-quil"
+   },
+   "reason": "About $2,000 of trading a day."
+  },
+  {
+   "symbol": "compute.r",
+   "name": "COMPUTE.r",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "compute-r",
+    "url": "https://www.coingecko.com/en/coins/compute-r"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "sdlr",
+   "name": "SDollar",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "sdollar",
+    "url": "https://www.coingecko.com/en/coins/sdollar"
+   },
+   "reason": "The name suggests a dollar coin, but the price fell from $2.16 to $1.40 in 90 days and CoinMarketCap does not confirm its market value."
+  },
+  {
+   "symbol": "switch",
+   "name": "Switch Token",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "switch-token",
+    "url": "https://www.coingecko.com/en/coins/switch-token"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "win",
+   "name": "Win",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "win-3",
+    "url": "https://www.coingecko.com/en/coins/win-3"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "minimaxb",
+   "name": "Minimax (bStocks Tokenized Stock)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "minimax-bstocks-tokenized-stock",
+    "url": "https://www.coingecko.com/en/coins/minimax-bstocks-tokenized-stock"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "hemibtc",
+   "name": "Hemi Bitcoin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "hemi-bitcoin",
+    "url": "https://www.coingecko.com/en/coins/hemi-bitcoin"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "lqdm",
+   "name": "LiquidManzana",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "liquidmanzana",
+    "url": "https://www.coingecko.com/en/coins/liquidmanzana"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "rsnxx",
+   "name": "Tradr 2X Long SNDK Daily ETF Tokenized Stock (Reality)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "tradr-2x-long-sndk-daily-etf-rstock",
+    "url": "https://www.coingecko.com/en/coins/tradr-2x-long-sndk-daily-etf-rstock"
+   },
+   "reason": "Leveraged or inverse fund: a short-term trading product."
+  },
+  {
+   "symbol": "rsqqq",
+   "name": "ProShares UltraPro Short QQQ Tokenized Stock (Reality)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "proshares-ultrapro-short-qqq-etf-rstock",
+    "url": "https://www.coingecko.com/en/coins/proshares-ultrapro-short-qqq-etf-rstock"
+   },
+   "reason": "Leveraged or inverse fund: a short-term trading product."
+  },
+  {
+   "symbol": "gdlr",
+   "name": "GDollar",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "gdollar",
+    "url": "https://www.coingecko.com/en/coins/gdollar"
+   },
+   "reason": "The name suggests a dollar coin, but the price fell from $1.40 to $1.21 in 90 days; listed on CoinMarketCap for less than 30 days."
+  },
+  {
+   "symbol": "muub",
+   "name": "Direxion MU Bull 2X ETF (bStocks Tokenized ETF)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "direxion-mu-bull-2x-etf-bstocks-tokenized-stock",
+    "url": "https://www.coingecko.com/en/coins/direxion-mu-bull-2x-etf-bstocks-tokenized-stock"
+   },
+   "reason": "Leveraged or inverse fund: a short-term trading product."
+  },
+  {
+   "symbol": "popmartb",
+   "name": "Pop Mart International Group (bStocks Tokenized Stock)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "pop-mart-international-group-bstocks-tokenized-stock",
+    "url": "https://www.coingecko.com/en/coins/pop-mart-international-group-bstocks-tokenized-stock"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "epic",
+   "name": "Epic Chain",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "epic-chain",
+    "url": "https://www.coingecko.com/en/coins/epic-chain"
+   },
+   "reason": "Less than $100,000 of on-chain liquidity."
+  },
+  {
+   "symbol": "mha",
+   "name": "Magic Hash",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "magic-hash",
+    "url": "https://www.coingecko.com/en/coins/magic-hash"
+   },
+   "reason": "Less than $100,000 of on-chain liquidity."
+  },
+  {
+   "symbol": "faya",
+   "name": "FAYA",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "faya",
+    "url": "https://www.coingecko.com/en/coins/faya"
+   },
+   "reason": "Less than $50,000 of trading a day."
+  },
+  {
+   "symbol": "upump",
+   "name": "Unit Pump",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "unit-pump",
+    "url": "https://www.coingecko.com/en/coins/unit-pump"
+   },
+   "reason": "Market value just under $1M."
+  },
+  {
+   "symbol": "noice",
+   "name": "noice",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "noice",
+    "url": "https://www.coingecko.com/en/coins/noice"
+   },
+   "reason": "Market value under $1M."
+  },
+  {
+   "symbol": "dino",
+   "name": "Coding Dino",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "coding-dino",
+    "url": "https://www.coingecko.com/en/coins/coding-dino"
+   },
+   "reason": "Market value under $1M."
+  },
+  {
+   "symbol": "pump",
+   "name": "PumpBTC",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "pumpbtc-2",
+    "url": "https://www.coingecko.com/en/coins/pumpbtc-2"
+   },
+   "reason": "Market value under $1M."
+  },
+  {
+   "symbol": "vanry",
+   "name": "Vanar",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "vanar-chain-2",
+    "url": "https://www.coingecko.com/en/coins/vanar-chain-2"
+   },
+   "reason": "Market value under $1M."
+  },
+  {
+   "symbol": "auxr",
+   "name": "Auxite Reserve",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "auxite-resrve",
+    "url": "https://www.coingecko.com/en/coins/auxite-resrve"
+   },
+   "reason": "Market value under $1M."
+  },
+  {
+   "symbol": "tea",
+   "name": "Tea Protocol",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "tea-protocol",
+    "url": "https://www.coingecko.com/en/coins/tea-protocol"
+   },
+   "reason": "Market value under $1M."
+  },
+  {
+   "symbol": "soxlon",
+   "name": "Direxion Daily Semi Bull 3X ETF (Ondo Tokenized)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "direxion-daily-semi-bull-3x-etf-ondo-tokenized",
+    "url": "https://www.coingecko.com/en/coins/direxion-daily-semi-bull-3x-etf-ondo-tokenized"
+   },
+   "reason": "Leveraged or inverse fund: a short-term trading product."
+  },
+  {
+   "symbol": "telebtc",
+   "name": "teleBTC",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "telebtc-2",
+    "url": "https://www.coingecko.com/en/coins/telebtc-2"
+   },
+   "reason": "Market value under $1M."
+  },
+  {
+   "symbol": "rram",
+   "name": "Roundhill T-REX 2X Long DRAM Daily Target ETF Tokenized Stock (Reality)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "roundhill-t-rex-2x-long-dram-daily-target-etf-rstock",
+    "url": "https://www.coingecko.com/en/coins/roundhill-t-rex-2x-long-dram-daily-target-etf-rstock"
+   },
+   "reason": "Leveraged or inverse fund: a short-term trading product."
+  },
+  {
+   "symbol": "rnvd",
+   "name": "GraniteShares ETF Trust GraniteShares 2x Short NVDA Daily ETF Tokenized Stock (Reality)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "graniteshares-2x-short-nvda-daily-etf-rstock",
+    "url": "https://www.coingecko.com/en/coins/graniteshares-2x-short-nvda-daily-etf-rstock"
+   },
+   "reason": "Leveraged or inverse fund: a short-term trading product."
+  },
+  {
+   "symbol": "usda",
+   "name": "Atlantis USD",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "atlantis-usd",
+    "url": "https://www.coingecko.com/en/coins/atlantis-usd"
+   },
+   "reason": "No reliable price."
+  },
+  {
+   "symbol": "ark",
+   "name": "ARK",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "ark-3",
+    "url": "https://www.coingecko.com/en/coins/ark-3"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "atc",
+   "name": "Atlantis Coin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "atlantis-coin-2",
+    "url": "https://www.coingecko.com/en/coins/atlantis-coin-2"
+   },
+   "reason": "No reliable price."
+  },
+  {
+   "symbol": "bzr",
+   "name": "Bazaars",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "bazaars",
+    "url": "https://www.coingecko.com/en/coins/bazaars"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "findexy",
+   "name": "FINDEXY",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "findexy",
+    "url": "https://www.coingecko.com/en/coins/findexy"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "fist",
+   "name": "Fistbump",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "fistbump",
+    "url": "https://www.coingecko.com/en/coins/fistbump"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "fpi",
+   "name": "Frax Price Index",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "frax-price-index",
+    "url": "https://www.coingecko.com/en/coins/frax-price-index"
+   },
+   "reason": "About $19,000 of trading a day; market value not confirmed."
+  },
+  {
+   "symbol": "guld",
+   "name": "GULD",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "guld",
+    "url": "https://www.coingecko.com/en/coins/guld"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "mpra",
+   "name": "Maya Preferred PRA",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "maya-preferred-223",
+    "url": "https://www.coingecko.com/en/coins/maya-preferred-223"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "mprd",
+   "name": "Maya Preferred   (MPRD)",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "maya-preferred-mprd",
+    "url": "https://www.coingecko.com/en/coins/maya-preferred-mprd"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "mente",
+   "name": "Mente",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "mente",
+    "url": "https://www.coingecko.com/en/coins/mente"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "mgc",
+   "name": "Meta Games Coin",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "meta-games-coin",
+    "url": "https://www.coingecko.com/en/coins/meta-games-coin"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "p2ps",
+   "name": "P2P solutions foundation",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "p2p-solutions-foundation",
+    "url": "https://www.coingecko.com/en/coins/p2p-solutions-foundation"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "smars",
+   "name": "Safemars Protocol",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "safemars-protocol",
+    "url": "https://www.coingecko.com/en/coins/safemars-protocol"
+   },
+   "reason": "Price sources disagree by more than 10%."
+  },
+  {
+   "symbol": "share",
+   "name": "ShareX",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "sharex-3",
+    "url": "https://www.coingecko.com/en/coins/sharex-3"
+   },
+   "reason": "Less than 30 days of prices."
+  },
+  {
+   "symbol": "tbc",
+   "name": "Ten Best Coins",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "ten-best-coins",
+    "url": "https://www.coingecko.com/en/coins/ten-best-coins"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "unifi",
+   "name": "UNIFI",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "unifi-2",
+    "url": "https://www.coingecko.com/en/coins/unifi-2"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "wxt",
+   "name": "WEEX Token",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "weex-token",
+    "url": "https://www.coingecko.com/en/coins/weex-token"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  },
+  {
+   "symbol": "xla",
+   "name": "Xsolla Gas",
+   "source": {
+    "provider": "CoinGecko",
+    "id": "xsolla-gas",
+    "url": "https://www.coingecko.com/en/coins/xsolla-gas"
+   },
+   "reason": "CoinGecko cannot confirm its market value."
+  }
+ ]
+}

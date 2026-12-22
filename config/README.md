@@ -175,6 +175,10 @@ A manual review of all 7,637 CoinMarketCap listings (primary source) and the Coi
 
 Do not rerun `scripts/import-cmc-tokens.py` to repeat this review: it takes every top-1,000 coin without these checks and overwrites the categories of the groups it matches.
 
+### Full CoinGecko review — 2026-12-23
+
+The same review over every CoinGecko coin with a contract on a supported network (about 12,600) added 35 more coins, 15 networks of listed coins and BitGo's second WBTC contract on Avalanche (57 contracts). Rules, sources and skipped coins are in `analysis/coingecko-review-2026-12-23.json`. `WBTC` keeps the Avalanche contract that CoinMarketCap lists; `WBTC#cg-wrapped-bitcoin` holds the one that CoinGecko lists.
+
 ### Savings oracle audit — 2026-11-26
 
 The missing-source audit covered **48 of 60 Savings stablecoin groups** and added **29 source entries for 27 tokens**. All 27 produced usable current/month-old quotes through the application reader during the live check. Existing contracts, categories and the 12 previously configured groups were preserved. The full per-token record, dated observations, provider references and reasons for the 21 unresolved groups are in [analysis/savings-oracle-audit.json](../analysis/savings-oracle-audit.json). “Unconfigured” means no suitable source was established in this audit, not proof that no oracle exists.
