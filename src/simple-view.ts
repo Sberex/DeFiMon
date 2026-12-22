@@ -1,0 +1,128 @@
+import type { ExitSummary } from './exits';
+import { dateText, dayText, money } from './history-format';
+import { periodStatement } from './history-period';
+import { LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypto, cashBacked, loanRoom, totalFall, type LossSummary, type Piece } from './losses';
+import { riskNames } from './components/institutional/position-rows';
+import { networkNames } from './networks';
+import type { Portfolio, Risk } from './types';
+import type { WalletMonthsReport } from './wallet-months';
+/**
+ * The simple view (DeFiMon Manifest, "What people see"): four questions in plain words. It adds no figure of its own. Every
+ * number comes from the statement on History, or from the loss view and the exit check on Risk Assessment.
+ */
+export const whole = (n: number) => money(Math.round(n) || 0).replace(/\.00$/, ''), signed = (n: number) => `${n > 0 ? '+' : ''}${whole(n)}`;
+/** Averages come from rough chances, so they are rounded to two figures. */
+export const about = (n: number) => whole(Math.abs(n) < 1000 ? Math.round(n / 10) * 10 : Number(n.toPrecision(2)));
+export const share = (part: number) => { const p = part * 100; return p > 0 && p < 1 ? 'under 1%' : `${Math.round(p)}%`; };
+const small = (part: number) => { const p = part * 100; return p >= 10 ? `${Math.round(p)}%` : `${p.toFixed(1)}%`; };
+const list = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+const sum = <T,>(all: T[], f: (x: T) => number) => all.reduce((s, x) => s + f(x), 0);
+/** A plain name, the exact term for the Expert words switch, and the amount. */
+export interface Line { name: string; term: string; usd: number; note?: string }
+
+/** What changed over the last months, up to a year, and what the money earned. */
+export interface Past { from: string; to: string; days: number; opening: number; closing: number; why: Line[]; earned: number; costs: number; keep: number; rewards: number; /** You keep, for a whole year at this pace. Null when the time is too short to say. */ aYear: number | null }
+const MOST_MONTHS = 12, LEAST_DAYS = 28;
+export function past(report: WalletMonthsReport): Past | null {
+  const all = report.statement ?? []; if (!all.length || report.columns.length !== all.length + 1) return null;
+  const months = all.slice(-MOST_MONTHS), columns = report.columns.slice(-months.length - 1), p = periodStatement(months, columns), t = p.totals;
+  // The rebuilt value differs a little from Wallet Overview's. Nobody can say why, so it is not explained either.
+  const unknown = p.adjustment + p.rounding, into = p.unclassifiedIn + Math.max(0, unknown), out = p.unclassifiedOut + Math.min(0, unknown);
+  const lines: Line[] = [
+    { name: t.netOperating < 0 ? 'Costs, after what it earned' : 'Earned, after costs', term: 'Net operating income', usd: t.netOperating },
+    { name: 'Prices and sales', term: 'Realized and unrealized result', usd: t.realized + t.unrealized },
+    { name: t.external < 0 ? 'You moved out' : 'You moved in', term: 'External capital', usd: t.external, ...((p.lines['money-in'] ?? 0) && (p.lines['money-out'] ?? 0) ? { note: `${signed(p.lines['money-in']!)} in, ${signed(p.lines['money-out']!)} out` } : {}) },
+    { name: 'Moved where DeFiMon can’t look', term: 'Unknown contracts and networks', usd: t.unseen },
+    { name: 'Not explained yet', term: 'Not classified', usd: into + out, ...(into >= 1 && out <= -1 ? { note: `${signed(into)} and ${signed(out)}` } : {}) },
+  ];
+  return { from: columns[0]!, to: columns.at(-1)!, days: p.days, opening: p.opening, closing: p.closing, why: lines.filter((l, i) => i < 2 || Math.abs(l.usd) >= 1 || l.note),
+    earned: t.operatingIncome, costs: -t.operatingExpenses, keep: t.netOperating, rewards: p.lines.rewards ?? 0, aYear: p.days >= LEAST_DAYS ? t.netOperating * 365 / p.days : null };
+}
+export const change = (p: Past) => { const d = p.closing - p.opening; return `${d < 0 ? 'Down' : 'Up'} ${whole(Math.abs(d))} from ${dateText(p.from)} to ${dayText(p.to)}`; };
+/** Is the income worth the risk? Compared with what broken coins and hacks cost on average. */
+export function worth(aYear: number, usualLoss: number): string {
+  if (aYear <= 0) return 'Right now it costs more than it earns.';
+  const risk = `Hacks and failing coins would cost about ${about(usualLoss)} a year on average.`;
+  if (usualLoss < 10) return '';
+  return aYear < usualLoss ? `${risk} That is more than you keep, so the income doesn’t pay for the risk.` : aYear < usualLoss * 1.5 ? `${risk} So the income only just pays for the risk.` : risk;
+}
+
+export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'loans'; title: string; usd: number; lead: string; text: string; help: string; term: string }
+/** The fall of what backs a loan, against what is owed, that starts a forced sale. */
+export const roomOf = (p: Piece) => p.healthFactor === null || !p.debt ? null : Math.max(0, 1 - 1 / p.healthFactor);
+const LITTLE_ROOM = 0.05, MOST_DANGERS = 3;
+/** What is too small to speak about: under $1,000, or under 1% of what you have. */
+const least = (s: LossSummary) => Math.max(LOSSES.minimumUsd, s.netValue / 100);
+/** What it is, by its coins: a market's own name says nothing to a person. The exact name comes with the expert words. */
+export function plainName(p: Piece): string {
+  if (p.put) return `A promise to buy ${p.put.coin.coin} at ${whole(p.put.strike)}`;
+  const total = sum(p.coins, c => c.usd), by = new Map<string, number>(); for (const c of p.coins) by.set(c.coin, (by.get(c.coin) ?? 0) + c.usd);
+  const large = [...by].sort((a, b) => b[1] - a[1]).filter(([, usd]) => usd >= total / 20).map(([coin]) => coin), names = large.length > 3 ? `${large.slice(0, 3).join(', ')} and ${large.length - 3} more` : list(large) || p.label;
+  return p.debt > 0 ? `${names}, borrowed against` : p.kind === 'pool' ? `Pool share with ${names}` : p.kind === 'option' ? p.label : p.coins.some(c => c.yieldOnly) ? `Bought yield of ${names}` : names;
+}
+/** Your own money in coins that can't be dollars within seven days, by piece. What could not be tested is left out. */
+function stuck(all: Piece[], exits: ExitSummary | null) {
+  const late = new Map((exits?.exits ?? []).filter(e => e.verdict !== 'unknown' && e.usd > 0).map(e => [`${networkNames[e.network]}:${e.token.toLowerCase()}`, Math.max(0, e.usd - (e.week ?? 0)) / e.usd]));
+  return all.map(p => {
+    const parts = p.tokens.map((t, i) => ({ part: late.get(`${p.chain}:${t.toLowerCase()}`) ?? 0, usd: p.tokens.length === 1 ? p.owned : p.coins[i]?.usd ?? 0, coin: p.tokens.length === 1 ? p.coins.map(c => c.coin) : [p.coins[i]?.coin ?? ''] })).filter(x => x.part > 0.05);
+    return { usd: Math.min(Math.max(0, p.own), sum(parts, x => x.part * x.usd)), coins: parts.flatMap(x => x.coin) };
+  });
+}
+/** At most three, the largest first. They can overlap, so they are never added up. */
+export function dangers(s: LossSummary, exits: ExitSummary | null): Danger[] {
+  const all = s.pieces.map(r => r.piece), out: Danger[] = [], /** Loans that another danger speaks about already. */ told = new Set<Piece>(), of = (usd: number) => `It is ${share(usd / s.netValue)} of what you have.`;
+  const held = sum(all, p => sum(p.coins, c => isCrypto(c) ? c.usd : 0)), backed = all.filter(p => p.debt > 0 && p.coins.some(isCrypto)), fixed = sum(backed, p => sum(p.owed, c => isCrypto(c) ? 0 : c.usd)), sale = forcedSaleAt(all, isCrypto);
+  out.push({ id: 'prices', title: 'Crypto prices fall', usd: s.badMonth.loss, lead: `You could lose this in a bad month. ${of(s.badMonth.loss)}`, term: `Market risk. Stress loss: ${s.badMonth.detail}`,
+    text: fixed >= LOSSES.minimumUsd ? `You hold ${whole(held)} in coins that move with crypto, with ${whole(fixed)} of loans against them. When prices fall, the loans stay the same and the loss is yours.` : `You hold ${whole(held)} in coins that move with crypto.`,
+    help: fixed >= LOSSES.minimumUsd ? `Repay part of the loans, or hold less crypto.${sale ? ` The first forced sale starts after a fall of ${small(sale.fall)}.` : ''}` : 'Keep money you need soon in dollars instead of crypto.' });
+  const issuer = [...s.issuers].filter(i => i.ifBreaks > 0 && (i.overLimit || !cashBacked({ coin: '', issuer: i.name, backing: i.backing, moves: 'stable' }))).sort((a, b) => b.ifBreaks - a.ifBreaks)[0], limit = LOSSES.limits.oneIssuerPercent;
+  if (issuer) {
+    const coins = list(issuer.coins), many = issuer.coins.length > 1, over = issuer.overLimit, against = all.filter(p => p.debt > 0 && p.own >= LOSSES.minimumUsd && p.coins.length > 0 && p.coins.every(c => (c.issuer ?? c.coin) === issuer.name)), near = against.map(p => roomOf(p)).filter(r => r !== null).sort((a, b) => a - b)[0];
+    for (const p of against) told.add(p);
+    out.push({ id: 'issuer', title: over ? 'Too much with one company' : `${coins} ${many ? 'lose' : 'loses'} value`, usd: issuer.ifBreaks, lead: `You could lose this if ${coins} ${many ? 'fail' : 'fails'}. ${of(issuer.ifBreaks)}`,
+      term: `${over ? 'Concentration risk' : 'Depeg risk'}. Issuer ${issuer.name}, ${share(issuer.share)} of net value`,
+      text: `${share(issuer.share).replace(/^u/, 'U')} of your money is with ${issuer.name}, through ${coins}. When such a coin fails, about ${100 - RISK_RATES.coinBreak.lostPercent}% of its value is left on average.${near !== undefined ? ` You also borrowed against ${coins}: a forced sale starts after a fall of ${small(near)}.` : ''}`,
+      help: over ? `Spread the money over more companies. Moving about ${about(issuer.own - limit / 100 * s.netValue)} would bring ${issuer.name} down to ${limit}%.` : `Hold less of ${coins}${against.length ? ', or repay part of the loans against it' : ''}.` });
+  }
+  const late = stuck(all, exits), lateUsd = sum(late, x => x.usd), lateCoins = [...new Set(late.filter(x => x.usd >= LOSSES.minimumUsd).sort((a, b) => b.usd - a.usd).flatMap(x => x.coins))];
+  if (lateCoins.length) out.push({ id: 'stuck', title: 'Hard to sell in a hurry', usd: lateUsd, lead: `This much could get stuck. ${of(lateUsd)}`, term: 'Liquidity risk',
+    text: `DeFiMon tested your whole amount today. ${list(lateCoins.slice(0, 3))}${lateCoins.length > 3 ? ` and ${lateCoins.length - 3} more` : ''} can’t all be turned into dollars within 7 days.`, help: 'Find out how each company pays out, and how long it takes, before you add more.' });
+  const tight = all.filter(p => !told.has(p) && p.debt > 0 && p.own >= LOSSES.minimumUsd).map(p => ({ p, room: roomOf(p), days: loanRoom(p).days })).filter(l => l.room !== null && (l.room <= LITTLE_ROOM || l.days !== null && l.days < LOSSES.limits.daysToReact)).sort((a, b) => a.room! - b.room!);
+  if (tight.length) {
+    const usd = sum(tight, l => l.p.own), one = tight.length === 1, first = tight[0]!, days = tight.flatMap(l => l.days === null ? [] : [l.days]).sort((a, b) => a - b)[0], hf = tight.map(l => l.p.healthFactor!), lo = Math.min(...hf).toFixed(4), hi = Math.max(...hf).toFixed(4);
+    out.push({ id: 'loans', title: one ? 'One loan has little room' : `${tight.length} loans have little room`, usd, lead: `The most you can lose here. ${of(usd)}`, term: `Liquidation and interest rate risk. Health factor ${lo === hi ? lo : `${lo} to ${hi}`}`,
+      text: first.room === 0 ? `The lender can sell the coins behind ${first.p.label} now.` : `If the coins behind ${one ? 'it' : 'the tightest one'} fall ${small(first.room!)} against what you borrowed, a forced sale starts.${days !== undefined && days < LOSSES.limits.daysToReact ? ` If loan rates jump by ${LOSSES.rateJumpPoints} points, the first one follows in ${Math.floor(days)} days.` : ''}`,
+      help: one ? 'Repay part of it.' : `Repay part of them. Start with ${plainName(first.p)} (${first.p.protocol}, ${first.p.chain}), which has the least room.` });
+  }
+  return out.filter(d => d.usd >= least(s)).sort((a, b) => b.usd - a.usd).slice(0, MOST_DANGERS);
+}
+
+export interface WhatIf { name: string; loss: number; note: string }
+/** Falls of 10 to 50% for a wallet with crypto. A wallet of dollar coins has other dangers, so it gets the named events. */
+export function whatIfs(s: LossSummary): { question: string; cases: WhatIf[] } {
+  const all = s.pieces.map(r => r.piece), exposed = sum(all, p => sum(p.coins, c => isCrypto(c) ? c.usd : 0) - sum(p.owed, c => isCrypto(c) ? c.usd : 0)), sale = forcedSaleAt(all, isCrypto);
+  const forced = (n: number) => `${n === 1 ? 'One forced sale' : `${n} forced sales`}: the lender sells the coins behind the loan. If prices recover later, you don’t get those coins back.`;
+  if (exposed >= s.netValue / 10) return { question: 'What if crypto falls by…', cases: [0.1, 0.2, 0.3, 0.5].map(x => {
+    const f = totalFall(all, c => isCrypto(c) ? x : 0), started = all.some(p => afterFall(p, () => 0).forcedSale);
+    return { name: `${x * 100}%`, loss: f.loss, note: f.forcedSales && !started ? forced(f.forcedSales) : f.forcedSales ? `${f.forcedSales === 1 ? 'One loan is' : `${f.forcedSales} loans are`} in a forced sale.` : sale ? `No forced sale. It would start after a fall of ${small(sale.fall)}.` : 'No forced sale.' };
+  }) };
+  return { question: 'What if…', cases: s.scenarios.filter(x => x.loss >= least(s)).sort((a, b) => a.loss - b.loss).slice(0, 4).map(x => ({ name: x.name, loss: x.loss, note: x.forcedSales ? forced(x.forcedSales) : `${x.detail}.` })) };
+}
+
+export interface Place { key: string; name: string; where: string; own: number; room: string; term: string }
+/** Every position from 1% of what you have, the largest first, and the rest in one line. */
+export function places(portfolio: Portfolio, s: LossSummary): Place[] {
+  const risk = new Map<string, Risk>(portfolio.protocols.flatMap(p => p.positions.map(x => [`${p.chain ?? portfolio.chain}:${x.id}`, x.risk] as const)));
+  const all = s.pieces.map(r => r.piece).sort((a, b) => b.own - a.own), large = all.filter(p => p.own >= least(s)), rest = all.filter(p => p.own < least(s));
+  const rows = large.map(p => { const room = roomOf(p), label = risk.get(p.id); return { key: p.id, name: plainName(p), where: `${p.protocol ?? 'In your wallet'}, ${p.chain}`, own: p.own,
+    room: p.kind === 'option' ? 'Set aside for an option' : !p.debt ? 'No loan' : room === null ? 'The distance to a forced sale is not known' : `Forced sale after a ${small(room)} fall`,
+    term: p.debt ? `${riskNames[label ?? 'unknown']}${p.healthFactor === null ? '' : `, health factor ${p.healthFactor.toFixed(4)}`}. ${p.label}` : p.label }; });
+  if (rest.length) rows.push({ key: 'rest', name: rest.length === 1 ? 'One smaller one' : `${rest.length} smaller ones`, where: `Under ${whole(least(s))} each`, own: sum(rest, p => Math.max(0, p.own)), room: '', term: '' });
+  return rows;
+}
+/** What the net value leaves out because it could not be read or priced, in one sentence. */
+export function missing(portfolio: Portfolio): string | null {
+  const unread = portfolio.protocols.filter(p => p.status === 'error').map(p => `${p.name}${p.chain ? ` on ${p.chain}` : ''}`), unpriced = portfolio.protocols.reduce((n, p) => n + p.positions.filter(x => x.suppliedUsd === null || x.debtUsd === null).length, 0);
+  const parts = [unread.length > 0 && (unread.length > 3 ? `${unread.length} protocols could not be read` : `${list(unread)} could not be read`), unpriced > 0 && `${unpriced === 1 ? 'one position has' : `${unpriced} positions have`} no known value`].filter(Boolean);
+  return parts.length ? `This may not be everything: ${parts.join(', and ')}.` : null;
+}

@@ -10,7 +10,8 @@ import { Coverage, EarlierDefinition, Statement, UnseenPlaces } from './HistoryS
 import { TxHead, TxRow } from './HistoryTxRow';
 import { networkExplorers, networkNames } from './networks';
 import type { NetworkId } from './types';
-import { parseWalletMonths, type LedgerFileRow, type MonthRow, type ProtocolUseRow, type WalletMonthsReport } from './wallet-months';
+import { loadWalletMonths } from './load-wallet-months';
+import { type LedgerFileRow, type MonthRow, type ProtocolUseRow, type WalletMonthsReport } from './wallet-months';
 
 /**
  * History → Months: the wallet rebuilt from its own transactions (server/tx-history, docs/wallet-history-months.md).
@@ -30,8 +31,7 @@ export function WalletMonths({ address, enabled = true }: { address: string; ena
   useEffect(() => {
     const controller = new AbortController();
     setLoad(null);
-    fetch(apiUrl(`/api/wallet-history/${address}/months`), { signal: controller.signal, cache: 'no-store' })
-      .then(async r => { if (r.status === 404) return null; const body = await r.json().catch(() => null); if (!r.ok) throw new Error(body?.error || 'Rebuilt history could not be read right now.'); return parseWalletMonths(body); })
+    loadWalletMonths(address, controller.signal)
       .then(report => setLoad({ address, report }))
       .catch(error => { if (!controller.signal.aborted) setLoad({ address, error: error instanceof Error ? error.message : 'Rebuilt history could not be read right now.' }); });
     return () => controller.abort();
