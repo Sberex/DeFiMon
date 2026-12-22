@@ -46,6 +46,13 @@
     "positionGapUsd": 20,
     "savingsPriceDays": 7,
     "stablecoinFirstPriceDays": 14,
+    "exits": {
+      "minimumUsd": 1000,
+      "mostCoins": 30,
+      "costlyPercent": 1,
+      "stuckBelowPercent": 50,
+      "cacheMinutes": 5
+    },
     "unexplained": {
       "usd": 100,
       "percentOfNetValue": 0.1
