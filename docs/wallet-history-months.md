@@ -242,6 +242,21 @@ Each wallet gets two files in the Drive folder **"DeFiMon wallet history months"
   Aave-style `RewardsClaimed`) that name the wallet, in a transaction where the wallet pays nothing out, count as
   Reward.
 
+**The Manifest's statement.** Reports made since the [DeFiMon Manifest](defimon-manifest.md) carry `rules` (the version of
+the rules) and three more parts. Reports without `rules` are older and are replaced by the next rebuild.
+
+- `statement` in the months file: per month the opening and closing value, the amount on every statement line (`lines`),
+  the evidence label of each line, the totals, and the unexplained money in and out apart. `opening + external + total P&L
+  + not classified + valuation adjustment = closing`.
+- `positionStatements`: the same lines per position and month, with the building blocks it is made of, what was put in
+  (`paidIn`) and `difference` (closing − opening − paid in − result, 0 when the position adds up). Gas and swap cost sit
+  with the position the transaction was for. `result` leaves out money in, money out and Not classified; gains on coins
+  sold are known for the wallet as a whole, so per position they are still part of `price`.
+- `line` on every ledger row (`moved` when money only changed place) and `block` on every token of it.
+
+The older fields stay as they are: `market` still contains fixed yield and bought yield, `pnl` still uses the earlier
+definitions. The page shows the statement from step 5 of the Manifest's plan.
+
 Per month: `end = start + money in/out + market + income + not classified + Overview adjustment`. APR = income × 365 / days /
 (start + money in/out ÷ 2). **Expected** is the forecast made on the 1st (balances × that day's rates, savings tokens
 at their 30‑day trailing growth, rewards excluded); compare it with **earned from rates** (interest earned + interest

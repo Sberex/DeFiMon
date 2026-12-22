@@ -1,0 +1,75 @@
+import type { NetworkId } from '../../src/types.js';
+import { STATEMENT_LINES, statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth } from '../../src/manifest.js';
+import { describeHolding } from '../protocol-descriptions.js';
+import { principal, type BridgePair } from './bridges.js';
+import { attributeTrades, sameKind } from './pnl.js';
+import type { PriceBook } from './prices.js';
+import { monthOf, type LedgerRow, type RebuildResult } from './rebuild.js';
+import { splitKey, type Location } from './types.js';
+/** Positions smaller than this all month, with results below a dollar, are left out of the positions list (not of the statement). */
+const SMALL = 1;
+const round = (v: number) => Math.round(v * 100) / 100 || 0;
+const rounded = (lines: Lines) => Object.fromEntries((Object.keys(STATEMENT_LINES) as StatementLine[]).flatMap(l => { const v = round(lines[l] ?? 0); return v ? [[l, v]] : []; })) as Lines;
+const EVIDENCE: Record<StatementLine, Evidence> = {
+  'deposit-interest': 'calculated', 'loan-interest': 'calculated', 'savings-yield': 'calculated', 'fixed-yield': 'calculated', 'bought-yield': 'calculated', 'pool-result': 'estimated', rewards: 'measured', 'option-premium': 'measured',
+  gas: 'measured', 'bridge-cost': 'measured', sold: 'estimated', 'swap-cost': 'estimated', liquidation: 'estimated', price: 'estimated', 'money-in': 'measured', 'money-out': 'measured', 'not-classified': 'unknown',
+};
+export interface StatementInput {
+  months: { month: string; opening: number; closing: number }[]; results: RebuildResult[]; pairs: BridgePair[]; prices: PriceBook;
+  locations: Map<string, Location>; symbol: (network: NetworkId, token: string) => string; category?: (network: NetworkId, token: string) => string | undefined;
+}
+/** The block a holding is, in the Manifest's words, or null when no protocol description covers it. */
+export function blockOf(input: Pick<StatementInput, 'prices' | 'locations' | 'symbol' | 'category'>, network: NetworkId, location: string, token: string, amount: number, time: number) {
+  return describeHolding({ network, location, token, amount, symbol: input.symbol(network, token), kind: input.locations.get(location)?.kind, category: input.category?.(network, token) ?? null, hasRate: input.prices.rate(network, token, time) !== null })?.instrument.block ?? null;
+}
+/**
+ * The DeFiMon Manifest's statement: every month's change in net value on the statement's lines, and the same for every
+ * position. The lines come from the replay's own bookings, so positions add up to the statement; what no line explains is
+ * Not classified, with its ins and outs apart.
+ */
+export function buildStatement(input: StatementInput): { months: StatementMonth[]; positions: PositionStatement[] } {
+  const { results, pairs } = input, legs = new Map<LedgerRow, BridgePair>(); for (const p of pairs) { legs.set(p.out, p); legs.set(p.in, p); }
+  const released = attributeTrades(results, pairs, { sameKind }).byMonth;
+  const months = input.months.map(({ month, opening, closing }): StatementMonth => {
+    const lines: Lines = {}, add = (line: StatementLine, usd: number) => { lines[line] = (lines[line] ?? 0) + usd; };
+    let knownIn = 0, knownOut = 0, counted = 0, interest = 0;
+    for (const r of results) for (const b of r.lines) if (b.month === month) {
+      if (b.line === 'not-classified') { if (b.usd > 0) knownIn += b.usd; else knownOut += b.usd; continue; }
+      if (b.line === 'deposit-interest' || b.line === 'loan-interest') { interest += Math.abs(b.usd); if (r.counted.has(`${month}|${b.location}`)) counted += Math.abs(b.usd); }
+      add(b.line, b.usd);
+    }
+    // A matched bridge transfer is not money in or out: only what it cost is booked, when it arrives.
+    for (const [row, pair] of legs) if (monthOf(row.time) === month && !row.incomplete) { const usd = principal(row); add(usd > 0 ? 'money-in' : 'money-out', -usd); if (row === pair.in) add('bridge-cost', principal(pair.out) + principal(pair.in)); }
+    const sold = released.get(month) ?? 0; add('sold', sold); add('price', -sold);
+    const explained = Object.values(lines).reduce((s, v) => s + v, 0), rest = closing - opening - explained, other = rest - knownIn - knownOut;
+    lines['not-classified'] = rest;
+    const evidence: StatementMonth['evidence'] = {}, shown = rounded(lines);
+    for (const l of Object.keys(shown) as StatementLine[]) evidence[l] = (l === 'deposit-interest' || l === 'loan-interest') && interest && counted / interest > 0.99 ? 'measured' : EVIDENCE[l];
+    return { month, opening: round(opening), closing: round(closing), lines: shown, evidence, totals: Object.fromEntries(Object.entries(statementTotals(lines)).map(([k, v]) => [k, round(v)])) as unknown as StatementMonth['totals'],
+      unclassifiedIn: round(knownIn + Math.max(0, other)), unclassifiedOut: round(knownOut + Math.min(0, other)) };
+  });
+  return { months, positions: positionStatements(input) };
+}
+function positionStatements(input: StatementInput): PositionStatement[] {
+  const out: PositionStatement[] = [], wanted = new Set(input.months.map(m => m.month));
+  for (const r of input.results) {
+    const rows = new Map<string, { lines: Lines; inside: number }>();
+    const row = (month: string, location: string) => { const k = `${month}|${location}`; let x = rows.get(k); if (!x) rows.set(k, x = { lines: {}, inside: 0 }); return x; };
+    for (const b of r.lines) if (wanted.has(b.month)) { const x = row(b.month, b.location); x.lines[b.line] = (x.lines[b.line] ?? 0) + b.usd; if (b.inside) x.inside += b.usd; }
+    for (const k of r.paid.keys()) { const [month, location] = k.split('|') as [string, string]; if (wanted.has(month)) row(month, location); }
+    // The value and the blocks of each position at the month's two ends.
+    r.snapshots.slice(0, -1).forEach((start, i) => {
+      const month = monthOf(start.time), end = r.snapshots[i + 1]!; if (!wanted.has(month)) return;
+      const value = (s: typeof start) => { const v = new Map<string, { usd: number; blocks: Set<string> }>(); for (const [k, amount] of Object.entries(s.holdings)) { const { location, token } = splitKey(k), p = input.prices.price(r.network, token, s.time), x = v.get(location) ?? { usd: 0, blocks: new Set<string>() }; x.usd += amount * (p ?? 0); x.blocks.add(blockOf(input, r.network, location, token, amount, s.time) ?? 'not described'); v.set(location, x); } return v; };
+      const a = value(start), b = value(end);
+      for (const location of new Set([...a.keys(), ...b.keys(), ...[...rows.keys()].filter(k => k.startsWith(`${month}|`)).map(k => k.slice(month.length + 1))])) {
+        if (location === 'pending') continue;
+        const x = row(month, location), opening = a.get(location)?.usd ?? 0, closing = b.get(location)?.usd ?? 0, paidIn = r.paid.get(`${month}|${location}`) ?? 0, lines = rounded(x.lines), loc = input.locations.get(location);
+        if (Math.max(Math.abs(opening), Math.abs(closing), Math.abs(paidIn)) < SMALL && !Object.values(lines).some(v => Math.abs(v) >= SMALL)) continue;
+        out.push({ month, network: r.network, location, label: location === 'wallet' ? 'Wallet' : loc?.label ?? location, protocol: describeHolding({ network: r.network, location, token: '', amount: 1, kind: loc?.kind })?.name ?? loc?.protocol ?? '', blocks: [...new Set([...a.get(location)?.blocks ?? [], ...b.get(location)?.blocks ?? []])].sort(),
+          opening: round(opening), closing: round(closing), paidIn: round(paidIn), lines, result: round(statementTotals(x.lines).totalPnl), difference: round(closing - opening - paidIn - x.inside) });
+      }
+    });
+  }
+  return out.sort((x, y) => x.month.localeCompare(y.month) || Math.abs(y.result) - Math.abs(x.result));
+}

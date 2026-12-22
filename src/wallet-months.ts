@@ -1,4 +1,5 @@
 import type { NetworkId } from './types';
+import type { PositionStatement, StatementLine, StatementMonth } from './manifest';
 /**
  * History "Months" report: the wallet rebuilt from its transactions (server/tx-history). Written to Google Drive by the
  * monitor workflow (scripts/rebuild-wallet-history.ts) and read by the History page through
@@ -80,6 +81,10 @@ export interface WalletMonthsReport {
     overviewUsd: number; replayUsd: number; differenceUsd: number; valuedAt: string;
     fallback: boolean; partial: boolean; closingOnly: NetworkId[]; unavailable: NetworkId[];
   };
+  /** Version of the DeFiMon Manifest the figures follow. Reports without it were made before the Manifest. */
+  rules?: string;
+  /** The statement by month, and the same lines by position. */
+  statement?: StatementMonth[]; positionStatements?: PositionStatement[];
   anchor: { savedAt: string; file: string | null };
   networks: NetworkId[];
   /** Times (ISO) of the columns in `netValueByChain` and `holdings`: each month start, then the anchor. */
@@ -113,7 +118,9 @@ export interface LedgerFileRow {
   /** One plain sentence: what the wallet paid and received and which positions changed (gas left out). */
   description?: string;
   /** The same changes, structured: location id and label, token address and symbol, signed amount. */
-  tokens?: { location: string; label: string; token: string; symbol: string; amount: number }[];
+  tokens?: { location: string; label: string; token: string; symbol: string; amount: number; /** The Manifest's building block, null when no protocol description covers it. */ block?: string | null }[];
+  /** Statement line of this transaction; `moved` = money only changed place. */
+  line?: StatementLine | 'moved';
   bridgeGuid?: string;
   /** From the receipt: block, sender, contract called, 4-byte method, gas paid in the native coin, status. */
   block?: number; from?: string; to?: string | null; method?: string; gasFee?: number; status?: 'ok' | 'failed';

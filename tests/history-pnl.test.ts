@@ -27,7 +27,13 @@ function report(...results: ReturnType<typeof network>[]) {
     const p = m.pnl!;
     expect(p.total).toBeCloseTo(m.netValueEnd-m.netValueStart-m.moneyInOut-m.unexplained, 2);
     expect(p.total).toBeCloseTo(p.netOperating+p.realized+p.unrealized,2);
+    // The Manifest's statement explains the same change in value, from its own bookings.
+    const s = data.report.statement!.find(x=>x.month===m.month)!;
+    expect(s.opening+s.totals.external+s.totals.totalPnl+s.totals.notClassified).toBeCloseTo(s.closing,1);
+    expect(s.totals.external).toBeCloseTo(m.moneyInOut,1); expect(s.totals.notClassified).toBeCloseTo(m.unexplained,1); expect(s.totals.totalPnl).toBeCloseTo(p.total,1);
+    expect(s.unclassifiedIn+s.unclassifiedOut).toBeCloseTo(s.totals.notClassified,1);
   }
+  for (const row of data.ledger) if (row.category!=='Spam') expect(row.line).toBeDefined();
   return data;
 }
 describe('economic history',()=>{

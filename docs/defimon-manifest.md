@@ -11,7 +11,7 @@ not new accounting.
 |---|---|---|
 | 1 | Balances counted on chain, interest measured from the balance | built |
 | 2 | This page, a description file for every protocol, the same tests for each | built |
-| 3 | Every transaction classified by block, statement line and evidence label | not built |
+| 3 | Every transaction, position and month on the statement's lines, with evidence labels | built |
 | 4 | Money in and out: known contracts recognised, orders in transit | not built |
 | 5 | The statement on the History page | not built |
 | 6 | Regression checks that keep it true | not built |
@@ -52,6 +52,19 @@ A loop (deposit a coin, borrow against it, buy more of the coin) is a Deposit an
 | External capital | Money that came from outside or left. Never income, never a cost |
 | Not classified | What the lines above do not explain, always shown |
 
+The code is `src/manifest.ts` (the lines and their groups) and `server/tx-history/statement.ts`. The replay books every
+amount once, at a position or coin (`book()` in `rebuild.ts`), so the positions add up to the statement. Four rules decide
+where a price move ends up:
+
+- **Fixed yield (PT)** grows evenly from the price paid to one accounting asset on the maturity day. Each purchase keeps
+  its own rate, and a sale gives up the same part of every purchase. The rest of the PT's price move is a price move.
+- **Bought yield (YT)** uses up its purchase price evenly to the same day. What the YT collects is income beside it.
+- **Pool result** is what the chain shows at a month start against the same coins simply held: fees and impermanent loss
+  together.
+- **Sold** takes a coin's price moves out of the price line when the coin is sold, by average cost. BTC for another form
+  of BTC, ETH for another form of ETH, and splitting a coin into PT and YT or joining them are not sales: the gain moves
+  on with the new coin.
+
 Net income includes gains on sold coins, in line with how international accounting (IAS 38, cost model) treats an
 intangible asset that is sold. The History page shows this definition from step 5; until then its P&L section keeps
 the earlier one, described in [wallet-history-months.md](wallet-history-months.md#profit-and-loss).
@@ -63,12 +76,12 @@ the earlier one, described in [wallet-history-months.md](wallet-history-months.m
 3. **A contract is never "money out".** Money sent to a contract DeFiMon does not know stays in net value, marked unverified, until it is explained. *(planned, step 4)*
 4. **Interest is measured from the balance:** closing minus opening, minus new borrowing, plus repayments. Posted rates only spread it over the days, or fill a gap and are then marked estimated.
 5. **Built-in growth is income, price is not.** Growth of a redemption rate is yield, valued at the new price; any other price move is a price result.
-6. **Bought yield is a cost,** charged evenly to its expiry, beside the income it collects. *(planned, step 3)*
+6. **Bought yield is a cost,** charged evenly to its expiry, beside the income it collects.
 7. **Rewards are income once,** at their value when they become claimable. Later price moves are price results.
 8. **A discount is not yield.** A coin bought below its redemption value is booked at the market price.
-9. **Pools are compared with holding** the same coins. This covers fees and impermanent loss together. *(planned, step 3)*
-10. **Like-for-like swaps are not sales:** one BTC wrapper for another, or splitting a coin into PT and YT. *(planned, step 3)*
-11. **Every position passes a cash check:** its result equals cash taken out, minus cash put in, plus what is still inside. *(planned, step 3)*
+9. **Pools are compared with holding** the same coins. This covers fees and impermanent loss together.
+10. **Like-for-like swaps are not sales:** one BTC wrapper for another, or splitting a coin into PT and YT.
+11. **Every position passes a cash check:** its result equals cash taken out, minus cash put in, plus what is still inside. The `difference` of each position says how far it is off.
 12. **Impossible numbers are stopped.** A yield, an interest rate or a rate jump outside the limits in `config/config.json` (`manifest`) is held back and listed.
 13. **Unknown is never zero, and $1 is never assumed.**
 14. **Every position shows what it could lose,** beside what it earns. *(planned, step 7)*
@@ -80,19 +93,19 @@ the earlier one, described in [wallet-history-months.md](wallet-history-months.m
 20. **The opening balance is counted on chain,** including locked and staked positions.
 21. **An account you control is you.** Sub-accounts, position NFTs and a stake on top of a deposit are looked through to the money inside.
 22. **Locked money is worth what leaving pays,** with its unlock date. *(planned, step 7)*
-23. **A shared debt can change by itself,** and that change has its own line. *(planned, step 3)*
+23. **A shared debt can change by itself,** and that change is a pool result, never interest.
 24. **No price means no result.** Such coins stay listed as unpriced and are never income.
-25. **Gas belongs to the strategy that needed it,** also for a failed transaction, and only when the wallet paid it. *(planned, step 3)*
-26. **A swap inside a loan move is still a swap.** Its cost against the market price goes to swap cost. Money lost to a bot trading right before and after it is shown as "Lost to MEV attacks". *(planned, step 8)*
+25. **Gas belongs to the strategy that needed it,** also for a failed transaction, and only when the wallet paid it.
+26. **A swap inside a loan move is still a swap.** Its cost against the market price goes to swap cost. Money lost to a bot trading right before and after it is shown as "Lost to MEV attacks" *(planned, step 8)*.
 27. **One claim is counted once, in its own units.** A receipt coin and the deposit behind it are the same money.
 28. **Three prices are never mixed:** what the issuer says a coin is worth, what a sale pays today, and what the lender uses. *(planned, step 7)*
-29. **Every entry has two sides.** An entry that does not balance goes to Not classified. *(planned, step 3)*
-30. **Gaps that cancel are still gaps.** Unexplained money in and unexplained money out are shown apart, month by month. *(planned, step 5)*
+29. **Every entry has two sides.** An entry that does not balance goes to Not classified.
+30. **Gaps that cancel are still gaps.** Unexplained money in and unexplained money out are kept apart, month by month (`unclassifiedIn`, `unclassifiedOut`).
 31. **Every report says what it covers:** wallet, networks, period in UTC, what was left out, and the version of the rules. *(planned, step 5)*
 32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. *(planned, step 5)*
 33. **An exit is tested, not assumed.** Every position shows how much could be taken out now, within 24 hours and within 7 days. *(planned, step 7)*
 
-Every number carries an evidence label *(planned, step 3)*: **Measured** (read on chain), **Calculated** (from rates and
+Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
 
 ## Protocol descriptions

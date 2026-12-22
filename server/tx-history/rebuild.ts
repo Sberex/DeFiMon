@@ -1,12 +1,11 @@
 import type { NetworkId } from '../../src/types.js';
-import config from '../../config/config.json' with { type: 'json' };
+import type { StatementLine } from '../../src/manifest.js';
 import type { AnchorRate } from './anchor.js';
+import { MAX_INTEREST_APR } from './limits.js';
 import type { MeasuredAmount } from './onchain.js';
 import type { PriceBook } from './prices.js';
 import { MERKL_LOCATION as MERKL, holdingKey, splitKey, type InterpretedTx, type Location } from './types.js';
 const YEAR = 31_536_000, DAY = 86_400;
-/** A yearly interest rate above this (percent) is not believed: the amount is shown as Not classified (Manifest rule 12). */
-export const MAX_INTEREST_APR = config.manifest.maxInterestAprPercent / 100;
 export const monthOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 7);
 /** Money buckets per month (USD). Positive = gain. */
 export interface MonthBuckets {
@@ -18,9 +17,11 @@ export interface MonthBuckets {
   poolAdjustments: { location: string; change: number; closed: boolean }[];
   /** Fluid smart (DEX) vaults: trading fees and pool moves, found by reading the position on chain at month starts. */
   smartVault: number;
+  /** Fixed yield of PTs earned day by day, and the cost of YTs used up (negative). Older views count both in `market`. */
+  fixed: number;
   counts: Record<string, number>; liquidations: number;
 }
-const emptyMonth = (): MonthBuckets => ({ interestEarned: 0, interestPaid: 0, savingsYield: 0, market: 0, moneyInOut: 0, rewards: 0, swaps: 0, gas: 0, liquidationUsd: 0, unresolved: 0, poolAdjustments: [], nativeCheck: 0, smartVault: 0, counts: {}, liquidations: 0 });
+const emptyMonth = (): MonthBuckets => ({ interestEarned: 0, interestPaid: 0, savingsYield: 0, market: 0, moneyInOut: 0, rewards: 0, swaps: 0, gas: 0, liquidationUsd: 0, unresolved: 0, poolAdjustments: [], nativeCheck: 0, smartVault: 0, fixed: 0, counts: {}, liquidations: 0 });
 /**
  * A balance the replay could not explain at a month start: the chain says `amount` less (or more, when negative) was
  * held than the transactions add up to. The replay continues from the chain's figure, so the difference is left in
@@ -30,7 +31,9 @@ export interface BalanceGap { time: number; network: NetworkId; location: string
 export interface HoldingsSnapshot { time: number; holdings: Record<string, number>; valueUsd: number; unpriced: string[] }
 /** Net exposure immediately before the trade, and price P&L since the last movement. */
 export interface BasisChange { token: string; before: number; delta: number; marketSinceLastMove: number }
-export interface LedgerRow { basis?: BasisChange[]; gasUsd?: number; principalUsd?: number; incomplete?: boolean; network: NetworkId; hash: string; time: number; category: string; valueUsd: number; changes: { location: string; token: string; amount: number }[]; notes: string[]; bridgeGuid?: string }
+export interface LedgerRow { basis?: BasisChange[]; gasUsd?: number; principalUsd?: number; incomplete?: boolean; network: NetworkId; hash: string; time: number; category: string; valueUsd: number; changes: { location: string; token: string; amount: number; /** Which side of the position moved: owned (+) or owed (−). */ side?: number }[]; notes: string[]; bridgeGuid?: string }
+/** One statement line of one position or wallet coin in one month (DeFiMon Manifest). `inside`: it changed the value of what is held there. */
+export interface BookedLine { month: string; network: NetworkId; location: string; token: string; line: StatementLine; usd: number; inside: boolean }
 /** Per month, position and token: USD-seconds held (signed: debt negative) and USD earned (+) or paid (−). */
 export interface PositionUsage { month: string; network: NetworkId; location: string; token: string; usdSeconds: number; earnedUsd: number; yieldUsd: number }
 export interface RebuildInput {
@@ -46,6 +49,8 @@ export interface RebuildInput {
   smartAt?: Map<number, Map<string, Map<string, number>>>;
   /** Loans, deposits and wallet tokens read on chain at month starts: time → location → token → amount (debt negative). */
   measuredAt?: Map<number, Map<string, Map<string, MeasuredAmount>>>;
+  /** Pendle tokens: USD one token earns (PT) or uses up (YT) between two times, at the rate locked in when it was bought. */
+  fixedYields?: Map<string, { line: 'fixed-yield' | 'bought-yield'; usd(from: number, to: number): number }>;
   /** Merkl campaign APR (percent) on each position's supplied side at the anchor: `${network}|${location}` → APR. */
   rewardsApr?: Map<string, number>;
 }
@@ -55,6 +60,10 @@ export interface RebuildResult {
   expected: Record<string, { supply: number; borrow: number; yield: number }>;
   /** Balances the transactions do not explain, and how many balances were read on chain at month starts. */
   gaps: BalanceGap[]; measured: { read: number; failed: number };
+  /** The statement's lines by month, position and token, and the positions whose month-start balance was read on chain. */
+  lines: BookedLine[]; counted: Set<string>;
+  /** Money put into a position minus money taken out, at the day's prices: `<month>|<location>` → USD. */
+  paid: Map<string, number>;
   unmodeledRates: Record<string, number>; snapped: { location: string; token: string; amount: number; time: number }[]; unpricedTokens: string[];
 }
 type Obs = { t: number; supply: number | null; borrow: number | null };
@@ -68,6 +77,14 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
   const { network: net, prices } = input, H = new Map(input.holdings), M: Record<string, MonthBuckets> = {};
   const month = (t: number) => (M[monthOf(t)] ??= emptyMonth());
   const laterMarket = new Map<string, number>();
+  const booked = new Map<string, BookedLine>(), counted = new Set<string>();
+  /** Adds an amount to a line of the statement, at the position or coin it belongs to. */
+  const book = (t: number, location: string, token: string, line: StatementLine, usd: number, inside = true) => {
+    if (!usd) return;
+    // What stays unexplained keeps its ins and outs apart, so that two gaps can never cancel out of sight.
+    const k = `${monthOf(t)}|${location}|${token}|${line}|${inside}|${line === 'not-classified' ? Math.sign(usd) : ''}`, b = booked.get(k);
+    if (b) b.usd += usd; else booked.set(k, { month: monthOf(t), network: net, location, token, line, usd, inside });
+  };
   const obs = new Map<string, Obs[]>();
   const push = (k: string, o: Obs) => { const l = obs.get(k) ?? []; l.push(o); obs.set(k, l); };
   for (const e of input.events) for (const r of e.rates) push(`${r.location}|${r.token}`, { t: e.timestamp, supply: r.side === 'supply' ? r.apr : null, borrow: r.side === 'borrow' ? r.apr : null });
@@ -134,7 +151,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     while (t > t0) {
       const ta = Math.max(t0, t - DAY), dt = t - ta, m = month(t - 1), mo = monthOf(t - 1);
       const unclaimed = H.get(merklKey) ?? 0;
-      if (unclaimed > 1e-9) { const earned = Math.min(unclaimed, rewardRate(t) * dt); H.set(merklKey, unclaimed - earned); m.rewards += earned; }
+      if (unclaimed > 1e-9) { const earned = Math.min(unclaimed, rewardRate(t) * dt); H.set(merklKey, unclaimed - earned); m.rewards += earned; book(t - 1, MERKL, 'usd', 'rewards', earned); }
       for (const [k, v] of H) {
         if (Math.abs(v) < 1e-12) continue;
         const { location, token } = splitKey(k);
@@ -143,12 +160,15 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
         if (p1 !== null) {
           const interest = (v - vb) * p1;
           if (v > 0) m.interestEarned += interest; else m.interestPaid += interest;
+          book(t - 1, location, token, v > 0 ? 'deposit-interest' : 'loan-interest', interest);
           let yieldPart = 0;
           if (p0 !== null) {
             const k1 = prices.rate(net, token, t), k0 = prices.rate(net, token, ta);
             if (k1 && k0) yieldPart = vb * p1 * (1 - k0 / k1);
-            const change = vb * (p1 - p0) - yieldPart;
-            m.savingsYield += yieldPart; m.market += change;
+            const term = v > 0 ? input.fixedYields?.get(token) : undefined, fixedPart = term ? vb * term.usd(ta, t) : 0;
+            const change = vb * (p1 - p0) - yieldPart - fixedPart;
+            m.savingsYield += yieldPart; m.fixed += fixedPart; m.market += change;
+            book(t - 1, location, token, 'savings-yield', yieldPart); if (term) book(t - 1, location, token, term.line, fixedPart); book(t - 1, location, token, 'price', change);
             laterMarket.set(token, (laterMarket.get(token) ?? 0) + change);
           }
           if (location !== 'wallet' && location !== 'pending') {
@@ -171,7 +191,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
   const atBoundary = (b: number) => {
     stepBack(tcur, b); tcur = b;
     const actual = input.nativeAt?.get(b), nk = holdingKey(net, 'wallet', 'native');
-    if (actual !== undefined) { const diff = (H.get(nk) ?? 0) - actual, p = price('native', b); if (p !== null) month(b).nativeCheck += diff * p; H.set(nk, actual); }
+    if (actual !== undefined) { const diff = (H.get(nk) ?? 0) - actual, p = price('native', b); if (p !== null) { month(b).nativeCheck += diff * p; book(b, 'wallet', 'native', 'not-classified', diff * p); } H.set(nk, actual); }
     // Smart vaults: replace the replayed amounts with the on-chain read. What the replay had above the real position is
     // what the position earned (or lost) in pool trades and fees during the month that starts here.
     for (const [location, real] of input.smartAt?.get(b) ?? []) {
@@ -184,6 +204,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       const closed = !Object.keys(closing).some(key => splitKey(key).location === location);
       month(b).poolAdjustments.push({ location, change: diff, closed });
       if (location.startsWith('univ')) month(b).swaps += diff; else month(b).smartVault += diff;
+      counted.add(`${monthOf(b)}|${location}`); book(b, location, '', 'pool-result', diff);
       for (const k of keys) H.delete(k);
       for (const [token, amount] of real) H.set(holdingKey(net, location, token), amount);
     }
@@ -194,14 +215,16 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       const key = holdingKey(net, location, token), replayed = H.get(key) ?? 0;
       if (amount === null) { if (Math.abs(replayed) > 1e-9) measured.failed++; continue; }
       if (Math.abs(replayed) > 1e-9 || Math.abs(amount) > 1e-9) measured.read++;
+      counted.add(`${monthOf(b)}|${location}`);
       const diff = replayed - amount;
       if (Math.abs(amount) > 1e-12) H.set(key, amount); else H.delete(key);
       if (Math.abs(diff) <= 1e-9 * Math.max(1, Math.abs(replayed), Math.abs(amount))) continue;
       const p = price(token, b), run = accrued.get(key) ?? { interest: 0, usdSeconds: 0 };
       if (p !== null && accrues && isInterest(diff * p, run)) {
-        const m = month(b); if (run.usdSeconds < 0 || (!run.usdSeconds && replayed + amount < 0)) m.interestPaid += diff * p; else m.interestEarned += diff * p;
+        const m = month(b), debt = run.usdSeconds < 0 || (!run.usdSeconds && replayed + amount < 0); if (debt) m.interestPaid += diff * p; else m.interestEarned += diff * p;
+        book(b, location, token, debt ? 'loan-interest' : 'deposit-interest', diff * p);
         earn(monthOf(b), location, token, { interest: diff * p });
-      } else gaps.push({ time: b, network: net, location, token, amount: diff, usd: p === null ? null : diff * p });
+      } else { gaps.push({ time: b, network: net, location, token, amount: diff, usd: p === null ? null : diff * p }); if (p !== null) book(b, location, token, 'not-classified', diff * p); }
     }
     accrued.clear();
     snap(b);
@@ -217,6 +240,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     const change = parts.reduce((s, p) => s + (p.replayed - p.amount!) * p.price!, 0), closed = !Object.keys(snapshots.at(-1)!.holdings).some(k => splitKey(k).location === location);
     for (const p of parts) { if (p.amount) H.set(p.key, p.amount); else H.delete(p.key); measured.read++; }
     month(b).smartVault += change; month(b).poolAdjustments.push({ location, change, closed });
+    counted.add(`${monthOf(b)}|${location}`); book(b, location, '', 'pool-result', change);
     return true;
   }
   /** Whether a balance difference can be interest: right direction (or a rounding-sized amount) and a believable rate. */
@@ -236,8 +260,16 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     for (let t = from; t < Math.max(to, from + 1); t += DAY) {
       const t2 = Math.min(to, t + DAY), part = to > from ? amountUsd * (t2 - t) / (to - from) : amountUsd;
       if (debt) month(t).interestPaid += part; else month(t).interestEarned += part;
+      book(t, location, token, debt ? 'loan-interest' : 'deposit-interest', part);
       earn(monthOf(t), location, token, { interest: part });
     }
+  };
+  const paid = new Map<string, number>();
+  /** Where most of a transaction's money moved, apart from the wallet itself. */
+  const placeOf = (e: InterpretedTx) => {
+    const moved = new Map<string, number>();
+    for (const [k, v] of e.deltas) { const { location, token } = splitKey(k); if (location !== 'wallet' && location !== 'pending') moved.set(location, (moved.get(location) ?? 0) + Math.abs(v * (price(token, e.timestamp) ?? 0))); }
+    return [...moved].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'wallet';
   };
   const events = [...input.events].sort((a, b) => b.block - a.block || b.index - a.index);
   const firstUse = new Map<string, InterpretedTx>(); for (const e of events) for (const k of e.deltas.keys()) firstUse.set(splitKey(k).location, e);
@@ -246,7 +278,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     while (bi < boundaries.length && boundaries[bi]! > e.timestamp) atBoundary(boundaries[bi++]!);
     if (e.timestamp < oldest) break;
     stepBack(tcur, e.timestamp); tcur = e.timestamp;
-    let dv = 0, missing = e.notes.includes('Unresolved liquidation reserves') || e.notes.includes('Unmatched V3 liquidity transfer');
+    const sides = new Map<string, number>(); let dv = 0, missing = e.notes.includes('Unresolved liquidation reserves') || e.notes.includes('Unmatched V3 liquidity transfer');
     const netMoves = new Map<string, number>();
     const gasPrice = e.gasNative ? price('native', e.timestamp) : 0;
     const gasUsd = (e.gasNative ?? 0) * (gasPrice ?? 0);
@@ -256,7 +288,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       if (p !== null) dv += v * p;
       else missing = true;
       netMoves.set(token, (netMoves.get(token) ?? 0) + v);
-      const before = H.get(k) ?? 0;
+      const before = H.get(k) ?? 0; sides.set(k, Math.abs(before) > 1e-9 ? before : before - v);
       if (Math.abs(before) < 1e-9 && !closeTime.has(k)) closeTime.set(k, e.timestamp);
       const after = before - v; H.set(k, after);
       // A lending position opened here (no earlier transaction touched it): what is left is interest the rate model missed; spread it over the position's life.
@@ -283,6 +315,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
           const closed = !Object.keys(snapshots.at(-1)!.holdings).some(k => splitKey(k).location === id);
           month(e.timestamp).poolAdjustments.push({location: id, change: s, closed});
           if (id.startsWith('univ')) month(e.timestamp).swaps += s; else month(e.timestamp).smartVault += s;
+          book(e.timestamp, id, '', 'pool-result', s);
         }
         for (const key of keys) H.delete(key);
         continue;
@@ -305,6 +338,12 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     const oneSided = (c === 'Swap' || (c === 'Position' && !liquidation)) && !(signs.some(x => x > 1e-12) && signs.some(x => x < -1e-12));
     // Every coin of a reward stands on its own: one without a price does not hide the others (it is listed as unpriced).
     const incomplete = (missing && !(c === 'Reward' && gasPrice !== null && moves.some(([token, v]) => v > 0 && price(token, e.timestamp) !== null))) || (oneSided && Math.abs(principalUsd) > 1e-8);
+    // The position this transaction was for: its gas and swap cost belong there, not to the wallet's coins (rule 25).
+    const place = placeOf(e), here = (line: StatementLine, usd: number) => book(e.timestamp, place, '', line, usd, false);
+    here('gas', -gasUsd);
+    if (incomplete) here('not-classified', principalUsd);
+    else here(liquidation ? 'liquidation' : c === 'Transfer in' || c === 'Transfer out' || c === 'Bridge' ? principalUsd > 0 ? 'money-in' : 'money-out' : c === 'Reward' ? 'rewards' : 'swap-cost', principalUsd);
+    for (const [k, v] of e.deltas) { const { location, token } = splitKey(k), p = price(token, e.timestamp); if (p !== null) paid.set(`${monthOf(e.timestamp)}|${location}`, (paid.get(`${monthOf(e.timestamp)}|${location}`) ?? 0) + v * p); }
     if (incomplete) {
       m.unresolved++;
       e.notes.push(missing ? 'Incomplete valuation. Excluded from attributed P&L.' : 'One-sided settlement. No verified offsetting leg, excluded from attributed P&L.');
@@ -323,7 +362,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     }
     m.counts[c] = (m.counts[c] ?? 0) + 1;
     if (e.notes.includes('Liquidation')) m.liquidations++;
-    ledger.push({ network: net, hash: e.hash, time: e.timestamp, category: c, basis, incomplete, principalUsd, gasUsd, valueUsd: dv, changes: [...e.deltas].map(([k, amount]) => { const s = splitKey(k); return { location: s.location, token: s.token, amount }; }), notes: e.notes, ...(e.bridgeGuid ? { bridgeGuid: e.bridgeGuid } : {}) });
+    ledger.push({ network: net, hash: e.hash, time: e.timestamp, category: c, basis, incomplete, principalUsd, gasUsd, valueUsd: dv, changes: [...e.deltas].map(([k, amount]) => { const s = splitKey(k); return { location: s.location, token: s.token, amount, side: sides.get(k) ?? amount }; }), notes: e.notes, ...(e.bridgeGuid ? { bridgeGuid: e.bridgeGuid } : {}) });
   }
   while (bi < boundaries.length) atBoundary(boundaries[bi++]!);
   // Convert reverse cumulative marks into forward increments between successive changes of exposure.
@@ -332,5 +371,5 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     b.marketSinceLastMove = (laterMarket.get(b.token) ?? 0) - later;
     laterMarket.set(b.token, later);
   }
-  return { network: net, snapshots: snapshots.sort((a, b) => a.time - b.time), months: M, expected, ledger, gaps, measured, usage: [...usage.values()], unmodeledRates: unmodeled, snapped, unpricedTokens: [...unpriced] };
+  return { network: net, snapshots: snapshots.sort((a, b) => a.time - b.time), months: M, expected, ledger, lines: [...booked.values()], paid, counted, gaps, measured, usage: [...usage.values()], unmodeledRates: unmodeled, snapped, unpricedTokens: [...unpriced] };
 }

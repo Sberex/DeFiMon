@@ -2,6 +2,9 @@ import type { NetworkId } from '../../src/types.js';
 import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type ProtocolUseRow, type WalletMonthsReport } from '../../src/wallet-months.js';
 import { describe, type TxDetail } from './tx-detail.js';
 import { attributeTrades } from './pnl.js';
+import { blockOf, buildStatement } from './statement.js';
+import { RULES_VERSION, type StatementLine } from '../../src/manifest.js';
+import { configuredTokenCategory } from '../token-registry.js';
 import { principal, type BridgePair } from './bridges.js';
 import type { PriceBook } from './prices.js';
 import { monthOf, type LedgerRow, type RebuildResult } from './rebuild.js';
@@ -22,6 +25,18 @@ export interface ReportInput {
   protocols?: ProtocolUseRow[];
   /** Transactions found only because a balance did not add up, and balance changes no transaction was found for. */
   recovered?: number; unidentified?: WalletMonthsReport['coverage']['unidentifiedMoves'];
+}
+/** The statement line a transaction lands on. Moving money between own places has none: it only costs gas. */
+function rowLine(r: LedgerRow, bridged: boolean): StatementLine | 'moved' {
+  const worth = Math.abs(r.principalUsd ?? 0) >= 0.01;
+  if (r.incomplete) return 'not-classified';
+  if (bridged) return 'bridge-cost';
+  if (r.notes.includes('Liquidation')) return 'liquidation';
+  if (r.category === 'Reward') return 'rewards';
+  if (r.category === 'Transfer in' || r.category === 'Transfer out' || r.category === 'Bridge') return worth ? r.principalUsd! > 0 ? 'money-in' : 'money-out' : 'moved';
+  if (r.category === 'Swap') return 'swap-cost';
+  if (r.category === 'Failed' || r.category === 'Gas only') return 'gas';
+  return worth ? 'swap-cost' : 'moved';
 }
 /** Builds the Months report and the transaction ledger from the per-network rebuilds. */
 export function buildReport(input: ReportInput): { report: WalletMonthsReport; ledger: LedgerFileRow[] } {
@@ -69,7 +84,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     const liquidation = sum(x => x.liquidationUsd), gas = sum(x => x.gas);
     const income = { interestEarned: sum(x => x.interestEarned), interestPaid: sum(x => x.interestPaid), savingsYield: sum(x => x.savingsYield), rewards: sum(x => x.rewards + (x.smartVault ?? 0)), swapsAndGas: sum(x => x.swaps + x.gas) + liquidation, bridgeCosts, total: 0 };
     income.total = income.interestEarned + income.interestPaid + income.savingsYield + income.rewards + income.swapsAndGas + income.bridgeCosts;
-    const moneyInOut = sum(x => x.moneyInOut) - internal, market = sum(x => x.market), start = total(i), end = total(i + 1);
+    const moneyInOut = sum(x => x.moneyInOut) - internal, market = sum(x => x.market + x.fixed), start = total(i), end = total(i + 1);
     // The legacy income/market view and the new P&L view partition the same total.
     const operatingIncome = income.interestEarned + income.savingsYield + sum(x => x.rewards);
     const operatingExpenses = income.interestPaid + gas + bridgeCosts;
@@ -95,6 +110,8 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
       counts, liquidations: sum(x => x.liquidations),
     });
   }
+  const describing = { prices: input.prices, locations: input.locations, symbol: input.symbol, category: configuredTokenCategory };
+  const statement = buildStatement({ ...describing, results, pairs: input.pairs, months: months.map((m, i) => ({ month: m.month, opening: total(i), closing: total(i + 1) })) });
   // Holdings at each month start, per position and token.
   const rows = new Map<string, HoldingRow>();
   for (const r of results) columns.forEach((t, ci) => {
@@ -150,7 +167,8 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
       time: iso(r.time), network: r.network, hash: r.hash, category, valueUsd: round(r.valueUsd),
       changes: changes.map(c => `${label(c.location)}: ${input.symbol(r.network, c.token)} ${c.amount > 0 ? '+' : ''}${Number(c.amount.toPrecision(6))}`).join('; '), notes: r.notes.join('; '),
       description: describe(category, said, r.notes),
-      tokens: changes.map(c => ({ location: c.location, label: label(c.location), token: c.token, symbol: input.symbol(r.network, c.token), amount: c.amount })),
+      tokens: changes.map(c => ({ location: c.location, label: label(c.location), token: c.token, symbol: input.symbol(r.network, c.token), amount: c.amount, ...(category === 'Spam' ? {} : { block: blockOf(describing, r.network, c.location, c.token, c.side ?? c.amount, r.time) }) })),
+      ...(category === 'Spam' ? {} : { line: rowLine(r, !!role) }),
       ...(r.bridgeGuid ? { bridgeGuid: r.bridgeGuid } : {}),
       ...(d ? { block: d.block, from: d.from, to: d.to, method: d.method, gasFee: d.gasFee, status: d.status, events: d.events, counterparties: d.counterparties } : {}),
     };
@@ -158,6 +176,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   const byMethod: Record<string, number> = {}; for (const p of input.pairs) byMethod[p.how] = (byMethod[p.how] ?? 0) + 1;
   const report: WalletMonthsReport = {
     version: WALLET_MONTHS_VERSION, address: input.address.toLowerCase(), generatedAt: new Date().toISOString(), from: iso(input.from), to: iso(input.anchorTime),
+    rules: RULES_VERSION, statement: statement.months, positionStatements: statement.positions,
     anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, months, holdings, positionRates,
     ...(input.protocols ? { protocols: input.protocols } : {}),
     transactions: { total: ledger.filter(r => r.category !== 'Spam').length, byCategory, spamRemoved: input.spamRemoved, byNetwork },
