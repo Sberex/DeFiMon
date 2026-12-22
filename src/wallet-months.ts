@@ -97,6 +97,14 @@ export interface WalletMonthsReport {
     priceGaps: { token: string; from: string; to: string; filledWith: string }[];
     rateSources: Record<string, string>; unmodeledRates: string[]; unpricedTokens: string[];
     nativeCheck: Record<string, number>; notes: string[];
+    /** Balances read on chain at month starts (reports made before 22 Dec 2026 leave out this and the next three). */
+    measured?: { read: number; failed: number };
+    /** Balances the known transactions do not explain, largest first. `amount` = what the replay had above the chain. */
+    gaps?: { month: string; network: NetworkId; location: string; label: string; token: string; symbol: string; amount: number; usd: number | null }[];
+    /** Transactions the wallet indexes left out, found because a balance did not add up. */
+    recoveredTransactions?: number;
+    /** Balance changes with no transaction found for them, at the latest price. */
+    unidentifiedMoves?: { network: NetworkId; block: number; token: string; symbol: string; amount: number; usd: number | null }[];
   };
 }
 export interface LedgerFileRow {

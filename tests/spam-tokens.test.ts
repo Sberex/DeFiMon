@@ -97,6 +97,13 @@ describe('unsolicited airdrops (BSC, Chinese and emoji names)', () => {
   it('keeps SBX, CHOG and DAK, which the owner put in the token list', () => {
     for (const t of [{ network: 'ethereum', address: '0xbb057b406adfbf0930d71f8bac0413132e30bbc3', symbol: 'SBX' }, { network: 'monad', address: '0x9c529f105c90400d50f9ca9ec4faa37496158684', symbol: 'CHOG' }, { network: 'monad', address: '0xfc303a96f7264ff1396628061c9ca17985bf6cde', symbol: 'DAK' }]) expect(checkTransferToken(t, null).verdict).toBe('known');
   });
+  it('labels a fake coin whose event pretends to leave the wallet as spam', () => {
+    const fake = { network: 'ethereum', address: '0x00000000000000000000000000000000000000f1', symbol: 'UCDC', name: 'UCDC' }, sold = { ...fake, address: '0x00000000000000000000000000000000000000f2', symbol: 'NEWDAO' }, usdt = { ...fake, address: '0x00000000000000000000000000000000000000f3', symbol: 'USDT' };
+    const v = new Map<string, TokenVerdict>([[`ethereum:${fake.address}`, 'unpriced'], [`ethereum:${sold.address}`, 'unpriced'], [`ethereum:${usdt.address}`, 'known']]);
+    // The scammer's transaction writes a Transfer "from" the wallet; the other coin really left it, in an order someone else filled.
+    const txs = [{ sender: other, transfers: [{ token: fake, from: wallet, to: other, amount: 495n }] }, { sender: other, transfers: [{ token: sold, from: wallet, to: other, amount: 9n }, { token: usdt, from: other, to: wallet, amount: 5n }] }];
+    expect(markUnsolicitedTokens(wallet, txs, v)).toEqual([`ethereum:${fake.address}`]);
+  });
   it('never relabels priced or known tokens', () => {
     const usdt = { network: 'bsc', address: '0x55d398326f99059ff775485246999027b3197955', symbol: 'USDT' };
     const v = new Map<string, TokenVerdict>([[`bsc:${usdt.address}`, 'known']]);

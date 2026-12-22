@@ -27,3 +27,18 @@ describe('exchange rate before its Chainlink feed existed', () => {
     expect(book.rateSources[`plasma:${SUSDAI}`]).toMatch(/before 2026-06-18: sUSDai\/USDai vault redemption rate on Arbitrum/);
   });
 });
+
+describe('market level of a savings token', () => {
+  it('is not moved by a thin pool price in the closing hour', async () => {
+    // As seen for USD3 on 22 Dec 2026: every fourth sample is a pool price 2% under the redemption value, the closing one too.
+    const USD3 = '0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc', from = Date.UTC(2026, 5, 1) / 1000, to = Date.UTC(2026, 5, 21) / 1000, rate = (t: number) => 1.19 + 0.0002 * (t - from) / DAY;
+    const reads = () => ({ convertToAssets: async (_a: string, _s: bigint, b: number) => BigInt(Math.round(rate(b) * 1e6)), latestAnswer: async () => null, stEthPerToken: async () => null, token: async (a: string) => ({ address: a, symbol: 'T', decimals: 6 }) }) as unknown as ChainReads;
+    const fetcher = (async (url: string) => {
+      const u = new URL(url), step = { '1h': 3600, '4h': 14_400, '1d': DAY }[u.searchParams.get('period')!]!, first = Number(u.searchParams.get('start')), span = Number(u.searchParams.get('span'));
+      const prices = Array.from({ length: span }, (_, i) => first + i * step).filter(t => t <= to).map(t => ({ timestamp: t, price: rate(t) * ((to - t) / 3600 % 4 === 0 ? 0.98 : 1) }));
+      return Response.json({ coins: Object.fromEntries(decodeURIComponent(u.pathname.split('/chart/')[1]!).split(',').map(k => [k, { prices }])) });
+    }) as unknown as typeof fetch;
+    const book = await loadPrices([['ethereum', USD3]], from, to, { wrappedNative: () => '0x', readsFor: reads, blockAt: async (_n, t) => t, fetcher });
+    expect(book.price('ethereum', USD3, from)).toBeCloseTo(1.19, 3); expect(book.price('ethereum', USD3, to)).toBeCloseTo(rate(to), 3);
+  });
+});

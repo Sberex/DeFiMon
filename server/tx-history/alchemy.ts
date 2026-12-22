@@ -21,11 +21,12 @@ type Transfer = { hash: string; blockNum: string };
 /**
  * Every transaction in [fromBlock, toBlock] that moved a token, NFT or the native coin to or from the wallet
  * (alchemy_getAssetTransfers, both directions, all pages). Returned as one stand-in log per transaction, so the
- * rest of the engine (receipts, scan state) works unchanged: the receipt then gives every real log.
+ * rest of the engine (receipts, scan state) works unchanged: the receipt then gives every real log. `only` limits the
+ * list to some kinds of transfer, such as `external` and `internal` for native coin that leaves no log.
  */
-export async function alchemyWalletTransactions(rpc: Rpc, network: NetworkId, wallet: string, fromBlock: number, toBlock: number): Promise<RawLog[]> {
+export async function alchemyWalletTransactions(rpc: Rpc, network: NetworkId, wallet: string, fromBlock: number, toBlock: number, only?: string[]): Promise<RawLog[]> {
   const base = ['external', 'erc20', 'erc721', 'erc1155'];
-  const categories = network === 'ethereum' ? [...base, 'internal'] : base;
+  const categories = only ?? (network === 'ethereum' ? [...base, 'internal'] : base);
   const seen = new Map<string, number>();
   for (const direction of ['fromAddress', 'toAddress'] as const) {
     let pageKey: string | undefined;

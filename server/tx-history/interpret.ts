@@ -4,6 +4,7 @@ import { eventsByTopic, historyAbi } from './abi.js';
 import type { ChainReads } from './chain-reads.js';
 import { FLUID_VAULT_FACTORY, contractLabel, isLidoLendCore } from './labels.js';
 import { v3Deployments } from '../uniswap/deployments.js';
+import { heldInstrument } from './held.js';
 import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
 /** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
  * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed. */
@@ -35,6 +36,8 @@ export interface InterpretContext {
   locations: Map<string, Location>;
   /** Aave v4 position token → hub asset key (`aave4hub:<hub>:<assetId>`) for rates. */
   rateLinks: Map<string, string>;
+  /** Euler v2 vaults seen per holding key, so the balance can be read on chain (filled as transactions are read). */
+  eulerVaults?: Map<string, Set<string>>;
 }
 /** Turns one transaction into signed holding changes, its category, and the interest rates seen in its logs. */
 export async function interpretTransaction(item: ChainTx, ctx: InterpretContext): Promise<InterpretedTx> {
@@ -45,6 +48,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   const kinds = new Set<string>(); const counterparties = new Set<string>(); let spamSeen = false; let bridgeGuid: string | undefined;
   const add = (location: string, token: string, amount: number) => { if (!amount) return; const k = holdingKey(net, location, token); deltas.set(k, (deltas.get(k) ?? 0) + amount); };
   const loc = (id: string, label: string, protocol: string, kind: Location['kind'] = 'lending') => { if (!ctx.locations.has(id)) ctx.locations.set(id, { id, label, protocol, kind }); return id; };
+  const linkEuler = (key: string, vault: string) => { ctx.rateLinks.set(key, `euler:${vault}`); if (ctx.eulerVaults) ctx.eulerVaults.set(key, (ctx.eulerVaults.get(key) ?? new Set()).add(vault)); };
   const units = async (token: string, raw: unknown) => Number(BigInt(raw as bigint)) / 10 ** (await reads.token(token)).decimals;
   // Rates seen in this transaction (they hold until the next one).
   for (const { d } of logs) {
@@ -80,7 +84,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         const assets = await reads.convertToAssets(token, BigInt(d.args.value as bigint), item.block);
         if (assets === null) { notes.push(`Euler ${(await reads.token(token)).symbol} shares could not be converted`); continue; }
         const v = await units(vault.asset, assets), idOf = (acct: string) => { const sub = subAccountId(W, acct); return loc(`euler:${acct}`, sub ? `Euler sub-account ${sub}` : 'Euler account', 'Euler'); };
-        for (const [acct, sign] of [[from, -1], [to, 1]] as const) { const id = idOf(acct); ctx.rateLinks.set(holdingKey(net, id, vault.asset), `euler:${token}`); add(id, vault.asset, sign * v); }
+        for (const [acct, sign] of [[from, -1], [to, 1]] as const) { const id = idOf(acct); linkEuler(holdingKey(net, id, vault.asset), token); add(id, vault.asset, sign * v); }
         kinds.add('position'); continue;
       }
       if (from !== W && to !== W) continue;
@@ -108,7 +112,11 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         continue;
       }
       if (other === ZERO && await reads.cometBase(token)) continue; // Compound v3 base supply receipt
-      add('wallet', token, sign * await units(token, d.args.value));
+      const amount = sign * await units(token, d.args.value);
+      add('wallet', token, amount);
+      // A farm or lock described in config/protocols keeps the tokens for the wallet: they move there, they are not spent.
+      const held = heldInstrument(net, other);
+      if (held?.holds.includes(token)) { add(loc(`held:${other}`, `${held.name} ${other.slice(0, 6)}…${other.slice(-4)}`, held.name, 'held'), token, -amount); kinds.add('position'); }
     }
     for (const { d } of logs) {
       if (!d) continue;
@@ -125,7 +133,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
           if (!isOwnSubAccount(W, account)) continue;
           const sub = subAccountId(W, account), id = loc(`euler:${account}`, sub ? `Euler sub-account ${sub}` : 'Euler account', 'Euler');
           const v = await units(vault.asset, args.assets);
-          ctx.rateLinks.set(holdingKey(net, id, vault.asset), `euler:${a}`);
+          linkEuler(holdingKey(net, id, vault.asset), a);
           add(id, vault.asset, name === 'Deposit' || name === 'Repay' ? v : -v); kinds.add('position'); continue;
         }
       }
@@ -233,6 +241,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       const flows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
       for (const nft of ids) {
         const id = loc(`univ4:${nft}`, `Uniswap v4 liquidity #${nft}`, 'Uniswap v4', 'lp');
+        if (logs.some(({ raw }) => lc(raw.address) === v4.positionManager && raw.topics.length === 4 && raw.topics[0] === NFT_TRANSFER && BigInt(raw.topics[1]!) === 0n && lc(`0x${raw.topics[2]!.slice(26)}`) === W && BigInt(raw.topics[3]!).toString() === nft)) opened.push(id);
         for (const [k, v] of flows) add(id, splitKey(k).token, -v / ids.length);
       }
       kinds.add('position');
@@ -285,7 +294,8 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   let gasNative = 0;
   const arcFlow = net === 'arc' && deltas.has(holdingKey(net, 'wallet', 'native'));
   if (fromWallet) {
-    gasNative = Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0')) / 1e18;
+    // Base (OP Stack) charges the Ethereum data fee apart from the gas used (receipt `l1Fee`).
+    gasNative = Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0') + BigInt(item.receipt.l1Fee ?? '0x0')) / 1e18;
     add('wallet', 'native', -gasNative);
     if (!failed && !arcFlow && BigInt(item.tx.value) > 0n && item.tx.to !== W) add('wallet', 'native', -Number(BigInt(item.tx.value)) / 1e18);
   } else if (!failed && !arcFlow && item.tx.to === W && BigInt(item.tx.value) > 0n) add('wallet', 'native', Number(BigInt(item.tx.value)) / 1e18);

@@ -6,6 +6,7 @@ import { principal, type BridgePair } from './bridges.js';
 import type { PriceBook } from './prices.js';
 import { monthOf, type LedgerRow, type RebuildResult } from './rebuild.js';
 import { splitKey, type Location } from './types.js';
+import config from '../../config/config.json' with { type: 'json' };
 const iso = (t: number) => new Date(t * 1000).toISOString();
 const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 export interface ReportInput {
@@ -19,6 +20,8 @@ export interface ReportInput {
   spamRows?: LedgerRow[];
   /** Protocols the wallet used in the window (server/tx-history/protocols.ts). */
   protocols?: ProtocolUseRow[];
+  /** Transactions found only because a balance did not add up, and balance changes no transaction was found for. */
+  recovered?: number; unidentified?: WalletMonthsReport['coverage']['unidentifiedMoves'];
 }
 /** Builds the Months report and the transaction ledger from the per-network rebuilds. */
 export function buildReport(input: ReportInput): { report: WalletMonthsReport; ledger: LedgerFileRow[] } {
@@ -163,6 +166,10 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
       notRebuilt: input.notRebuilt, priceGaps: input.prices.gaps.map(g => ({ token: g.token, from: iso(g.from), to: iso(g.to), filledWith: g.filledWith })), rateSources: input.prices.rateSources,
       unmodeledRates: [...new Set(results.flatMap(r => Object.keys(r.unmodeledRates)))], unpricedTokens: [...new Set(results.flatMap(r => r.unpricedTokens.map(t => `${r.network}:${t}`)))],
       nativeCheck: Object.fromEntries(results.map(r => [r.network, round(Object.values(r.months).reduce((s, m) => s + m.nativeCheck, 0))])), notes: input.notes,
+      measured: { read: results.reduce((s, r) => s + r.measured.read, 0), failed: results.reduce((s, r) => s + r.measured.failed, 0) },
+      gaps: results.flatMap(r => r.gaps).filter(g => g.usd === null || Math.abs(g.usd) >= config.manifest.minimumGapUsd).sort((a, b) => Math.abs(b.usd ?? 0) - Math.abs(a.usd ?? 0))
+        .map(g => ({ month: monthOf(g.time), network: g.network, location: g.location, label: g.location === 'wallet' ? 'Wallet' : input.locations.get(g.location)?.label ?? g.location, token: g.token, symbol: input.symbol(g.network, g.token), amount: g.amount, usd: g.usd === null ? null : round(g.usd) })),
+      recoveredTransactions: input.recovered ?? 0, unidentifiedMoves: input.unidentified ?? [],
     },
   };
   return { report, ledger };

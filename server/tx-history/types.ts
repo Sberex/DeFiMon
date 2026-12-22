@@ -2,7 +2,7 @@ import type { NetworkId } from '../../src/types.js';
 /** One log as returned by eth_getLogs / receipts (hex strings, lower-case addresses). */
 export interface RawLog { address: string; topics: string[]; data: string; logIndex: string; transactionHash: string; blockNumber: string }
 export interface RawTx { hash: string; from: string; to: string | null; value: string; input: string; transactionIndex: string; blockNumber: string; gasPrice?: string }
-export interface RawReceipt { transactionHash: string; status: string; gasUsed: string; effectiveGasPrice?: string; logs: RawLog[]; blockNumber: string; transactionIndex: string; from: string; to: string | null }
+export interface RawReceipt { transactionHash: string; status: string; gasUsed: string; effectiveGasPrice?: string; /** OP Stack networks only. */ l1Fee?: string; logs: RawLog[]; blockNumber: string; transactionIndex: string; from: string; to: string | null }
 /** Everything the engine needs to read one transaction of the wallet. */
 export interface ChainTx { network: NetworkId; hash: string; block: number; index: number; timestamp: number; tx: RawTx; receipt: RawReceipt }
 /**
@@ -10,7 +10,7 @@ export interface ChainTx { network: NetworkId; hash: string; block: number; inde
  * (Aave pool, Aave v4 Spoke, Compound market, Morpho market, Fluid NFT, a pending redemption…).
  * `id` matches the Wallet Overview position id where one exists, so the rebuild can start from a snapshot.
  */
-export interface Location { id: string; label: string; protocol: string; kind: 'wallet' | 'lending' | 'smart-vault' | 'lp' | 'redemption' | 'pending' | 'rewards' }
+export interface Location { id: string; label: string; protocol: string; kind: 'wallet' | 'lending' | 'smart-vault' | 'lp' | 'redemption' | 'pending' | 'rewards' | 'held' }
 /** Location of Merkl rewards earned but not claimed yet (held in USD). */
 export const MERKL_LOCATION = 'merkl';
 /** Holding key: `${network}|${locationId}|${token}` (token = lower-case address or "native"). */

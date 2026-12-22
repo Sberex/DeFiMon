@@ -61,7 +61,9 @@ export interface HistoryTransfer { token: TransferToken; from: string; to: strin
 
 /**
  * Unsolicited airdrops: an unpriced unknown token that only ever arrived in transactions other addresses sent, and that
- * the wallet never sent on, is spam. Scammers push hundreds of such tokens (often Chinese or emoji names, minted
+ * the wallet never used, is spam. Used means moved in a transaction the wallet sent, or sent on together with a real
+ * token (an order filled by someone else). A lone transfer "from" the wallet in somebody else's transaction is not a
+ * use: fake look-alike tokens (UCDC, UTDC) write such events to plant an address in the wallet's history. Scammers push hundreds of such tokens (often Chinese or emoji names, minted
  * straight to the wallet or sent through a multisender) so that people look them up or try to sell them. They have no
  * price, so keeping them only marks totals partial and, since today's check does not hold them, shows them as negative
  * balances when history is rebuilt backward. Changes `verdicts` in place and returns the tokens it re-labelled.
@@ -71,7 +73,8 @@ export function markUnsolicitedTokens(wallet: string, txs: { sender: string; tra
   for (const t of txs) for (const x of t.transfers) {
     const key = `${x.token.network}:${x.token.address.toLowerCase()}`, from = x.from.toLowerCase(), to = x.to.toLowerCase();
     if (from !== W && to !== W) continue;
-    if (from === W || t.sender.toLowerCase() === W) used.add(key); else received.add(key);
+    const real = () => t.transfers.some(y => (y.from.toLowerCase() === W || y.to.toLowerCase() === W) && ['known', 'priced'].includes(verdicts.get(`${y.token.network}:${y.token.address.toLowerCase()}`) ?? ''));
+    if (t.sender.toLowerCase() === W || (from === W && real())) used.add(key); else received.add(key);
   }
   const marked: string[] = [];
   for (const key of received) if (!used.has(key) && verdicts.get(key) === 'unpriced') { verdicts.set(key, 'spam'); marked.push(key); }

@@ -2,6 +2,8 @@ import { openPriceCache, steps, type Period, type PriceCache, type PriceStore } 
 import type { NetworkId } from '../../src/types.js';
 import { configuredTokenRegistry, type RegistryToken } from '../token-registry.js';
 import type { ChainReads } from './chain-reads.js';
+import config from '../../config/config.json' with { type: 'json' };
+import { SHARE_READS, protocolDescriptions } from '../protocol-descriptions.js';
 /**
  * USD prices for the rebuild.
  * - Market prices: DefiLlama hourly charts; where DefiLlama has no hourly points (it keeps them for a limited time),
@@ -46,9 +48,12 @@ export function rateSourceFor(network: NetworkId, address: string): RateSource |
 export function rateFallbacksFor(network: NetworkId, address: string): RateSource[] {
   const entry = registryEntry(network, address), primary = rateSourceFor(network, address);
   if (!entry || !primary) return [];
-  return (entry.token.intrinsicOracles ?? [])
+  const others = (entry.token.intrinsicOracles ?? [])
     .filter(o => o.kind === 'erc4626' && !o.vaultPath && !o.underlyingOracle && !(o.network === primary.network && o.address.toLowerCase() === primary.address))
     .map(o => ({ network: o.network, kind: 'erc4626' as const, address: o.address.toLowerCase(), decimals: 18, label: o.label }));
+  // Without one, the token's own contract, when it is a vault that says what a share is worth.
+  const own = { network, kind: 'erc4626' as const, address: address.toLowerCase(), decimals: 18, label: 'the token’s own redemption rate' };
+  return others.length || primary.kind === 'steth' || (primary.network === own.network && primary.address === own.address) ? others : [own];
 }
 export function seriesKey(network: NetworkId, address: string): string {
   // Arc gas and the ERC-20 facade both represent native Circle USDC.
@@ -82,11 +87,12 @@ async function llamaChart(keys: string[], start: number, end: number, period: Pe
       }
     }
   }
+  const requests: (() => Promise<void>)[] = [];
   for (const range of ranges.values()) for (let i = 0; i < range.keys.length; i += 15) {
     const batch = range.keys.slice(i, i + 15);
     // DefiLlama caps one request at 500 points in total, across all coins in it.
     const perCoin = Math.floor(500 / batch.length);
-    for (let s = range.from; s < range.until; s += step * perCoin) {
+    for (let s = range.from; s < range.until; s += step * perCoin) requests.push(async () => {
       const span = Math.min(perCoin, (range.until - s) / step);
       const url = `https://coins.llama.fi/chart/${batch.join(',')}?start=${s}&span=${span}&period=${period}&searchWidth=600`;
       let coins: Record<string, { prices: { timestamp: number; price: number }[] }> | undefined;
@@ -100,7 +106,7 @@ async function llamaChart(keys: string[], start: number, end: number, period: Pe
         } catch { /* retry */ }
         if (attempt < 3) await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
       }
-      if (!coins) continue; // Never cache failed requests as empty history.
+      if (!coins) return; // Never cache failed requests as empty history.
       for (const key of batch) {
         // DefiLlama omits unsupported coins from successful chart responses.
         const prices = Object.hasOwn(coins, key) ? coins[key]?.prices : [];
@@ -119,10 +125,43 @@ async function llamaChart(keys: string[], start: number, end: number, period: Pe
           if (point || valid) cache.put(period, key, t, point ?? null);
         }
       }
-    }
+    });
   }
+  // A few at a time: a long history needs thousands of requests.
+  await Promise.all(Array.from({ length: Math.min(4, requests.length) }, async () => { for (let next = requests.shift(); next; next = requests.shift()) await next(); }));
   for (const list of out.values()) list.sort((a, b) => a.t - b.t);
   return out;
+}
+const LEVEL_DAYS = config.manifest.savingsPriceDays;
+const YEAR = 31_536_000, JUMP = config.manifest.maxRateJumpPercent / 100, MAX_APR = config.manifest.maxInterestAprPercent / 100;
+/** Most a rate may rise between two samples: a small step (rates are updated in steps) plus the highest believed yield. */
+const mostGrowth = (seconds: number) => 1 + JUMP + MAX_APR * Math.max(0, seconds) / YEAR;
+/**
+ * Exchange-rate samples a yield can explain (DeFiMon Manifest rule 12). A feed that was not live yet, or one wrong
+ * answer, would otherwise turn into a huge false yield: single spikes are dropped, and going back from the newest
+ * sample, so are samples the rate could not have grown from. A fall is kept, because a write-down is real.
+ */
+export function believableRates(points: PricePoint[]): PricePoint[] {
+  const sorted = points.filter(p => Number.isFinite(p.p) && p.p > 0).sort((a, b) => a.t - b.t);
+  const far = (a: PricePoint, b: PricePoint) => Math.max(a.p, b.p) / Math.min(a.p, b.p) > mostGrowth(b.t - a.t);
+  const calm = sorted.filter((p, i) => { const a = sorted[i - 1], b = sorted[i + 1]; return !(a && b && far(a, p) && far(p, b) && !far(a, b)); });
+  const kept: PricePoint[] = [];
+  for (let i = calm.length - 1; i >= 0; i--) { const p = calm[i]!, next = kept[0]; if (!next || next.p / p.p <= mostGrowth(next.t - p.t)) kept.unshift(p); }
+  return kept;
+}
+/** Market prices without one-sample spikes: a point more than half away from both neighbours, which agree with each other. */
+export function withoutSpikes(points: PricePoint[]): PricePoint[] {
+  const off = (a: number, b: number, limit: number) => Math.max(a, b) / Math.min(a, b) > limit;
+  return points.filter((p, i) => { const a = points[i - 1], b = points[i + 1]; return !(a && b && off(p.p, a.p, 1.5) && off(p.p, b.p, 1.5) && !off(a.p, b.p, 1.1)); });
+}
+/** A share token without a market price, valued by what one share is worth in its underlying token. */
+interface ShareSource { network: NetworkId; token: string; underlying: string; read: string; label: string }
+export function describedShare(network: NetworkId, token: string): ShareSource | null {
+  for (const d of protocolDescriptions) for (const i of d.instruments) {
+    const underlying = i.shareOf?.underlying[network];
+    if (underlying && i.tokens?.[network]?.includes(token)) return { network, token, underlying, read: i.shareOf!.perShare, label: `${d.name}: ${i.shareOf!.perShare} × underlying price` };
+  }
+  return null;
 }
 export function interpolate(points: PricePoint[], t: number): number | null {
   if (!points.length) return null;
@@ -140,19 +179,33 @@ export interface PriceBook {
   rateSources: Record<string, string>;
 }
 /** Downloads every series the rebuild needs. `tokens` are [network, address] pairs ("native" = wrapped native). */
-export async function loadPrices(tokens: [NetworkId, string][], start: number, end: number, options: { wrappedNative: (n: NetworkId) => string; readsFor: (n: NetworkId) => ChainReads; blockAt: (n: NetworkId, t: number) => Promise<number>; fetcher?: Fetcher; priceStore?: PriceStore; log?: (message: string) => void }): Promise<PriceBook> {
+export async function loadPrices(tokens: [NetworkId, string][], start: number, end: number, options: { wrappedNative: (n: NetworkId) => string; readsFor: (n: NetworkId) => ChainReads; blockAt: (n: NetworkId, t: number) => Promise<number>; fetcher?: Fetcher; priceStore?: PriceStore; log?: (message: string) => void;
+  /** Tokens the wallet itself exchanged for each other (`<network>:<token>` → counter-tokens): the only ones a share value is read for. */
+  exchanged?: Map<string, Set<string>> }): Promise<PriceBook> {
   const fetcher = options.fetcher ?? fetch;
   const norm = (n: NetworkId, a: string) => a === 'native' ? options.wrappedNative(n) : a.toLowerCase();
+  const described = new Map(tokens.flatMap(([n, a]) => { const s = describedShare(n, norm(n, a)); return s ? [[`${n}:${s.token}`, s] as const] : []; }));
+  tokens = [...tokens, ...[...described.values()].map(s => [s.network, s.underlying] as [NetworkId, string])];
   const keys = [...new Set(tokens.map(([n, a]) => seriesKey(n, norm(n, a))))];
   const cache = await openPriceCache(options.priceStore, start - 31 * 86400, end + 2 * 86400, options.log ?? console.warn);
   const [hourly, coarse4, daily] = await Promise.all([llamaChart(keys, start - 86400, end + 3600, '1h', fetcher, cache), llamaChart(keys, start - 86400, end + 3600, '4h', fetcher, cache), llamaChart(keys, start - 31 * 86400, end + 86400, '1d', fetcher, cache)]);
+  // Shares nobody quotes (a lending pool's receipt, for example): worth what the contract pays per share. Only for a token
+  // the wallet itself exchanged for that underlying, so an airdropped token cannot name its own price.
+  const shares = new Map<string, ShareSource>(described);
+  for (const [n, a] of tokens) {
+    const token = norm(n, a), id = `${n}:${token}`, counter = options.exchanged?.get(id);
+    if (!counter || shares.has(id) || rateSourceFor(n, token) || hourly.get(seriesKey(n, token))?.length || daily.get(seriesKey(n, token))?.length) continue;
+    const reads = options.readsFor(n), underlying = await reads.erc4626Asset(token).catch(() => null);
+    if (!underlying || !counter.has(underlying)) continue;
+    for (const read of SHARE_READS) if (await reads.shareAssets(token, read, 10n ** 18n, 'latest').catch(() => null)) { shares.set(id, { network: n, token, underlying, read, label: `${read} × underlying price` }); break; }
+  }
   await cache.flush();
   const gaps: PriceBook['gaps'] = [], merged = new Map<string, PricePoint[]>();
   for (const key of keys) {
     const h = hourly.get(key) ?? [], f = [...(coarse4.get(key) ?? []), ...(daily.get(key) ?? [])].sort((a, b) => a.t - b.t);
     const firstHourly = h[0]?.t ?? Infinity, points = [...f.filter(p => p.t < firstHourly - 3600), ...h];
     if (firstHourly > start + 6 * 3600 && f.length) gaps.push({ token: key, from: start, to: Math.min(firstHourly, end), filledWith: '4-hour and daily DefiLlama prices' });
-    merged.set(key, points.sort((a, b) => a.t - b.t));
+    merged.set(key, withoutSpikes(points.sort((a, b) => a.t - b.t)));
   }
   // Exchange rates, sampled once a day on the network of their source.
   const rates = new Map<string, PricePoint[]>(), labels = new Map<string, string>(), rateSources: Record<string, string> = {};
@@ -166,39 +219,66 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
       const raw = s.kind === 'chainlink' ? await reads.latestAnswer(s.address, block) : s.kind === 'steth' ? await reads.stEthPerToken(s.address, block) : await reads.convertToAssets(s.address, 10n ** 18n, block);
       return raw !== null && raw > 0n ? Number(raw) / 10 ** s.decimals : null;
     };
-    const first = start - 30 * 86400, points: PricePoint[] = [];
-    for (let t = first; t <= end + 86400; t += 86400) { const time = Math.min(t, end), p = await sample(src, time); if (p !== null) points.push({ t: time, p }); }
+    // One sample a day, read together (the RPC client limits how many run at once).
+    const daysOf = (from: number, until: number) => Array.from({ length: Math.max(0, Math.ceil((until - from) / 86400)) }, (_, i) => from + i * 86400);
+    const known = async (s: RateSource, times: number[], read = sample) => (await Promise.all(times.map(async t => ({ t, p: await read(s, t) })))).filter((x): x is PricePoint => x.p !== null);
+    const first = start - 30 * 86400;
+    let points = await known(src, [...new Set(daysOf(first, end + 86400 + 1).map(t => Math.min(t, end)))]);
+    const believed = believableRates(points);
+    if (believed.length < points.length) { label = `${label}; ${points.length - believed.length} impossible values left out`; options.log?.(`${n}:${token}: ${points.length - believed.length} exchange-rate values left out (${src.label})`); points = believed; }
     // The source may be younger than the window (it returns nothing before it was deployed): fill the earlier days from
     // the token's own vault, scaled to meet the source on its first day so the joined series has no jump.
     const startsAt = points[0]?.t ?? Infinity;
     if (startsAt > first + 2 * 86400) for (const fb of rateFallbacksFor(n, token)) {
       const joinAt = Math.min(startsAt, end), join = await sample(fb, joinAt).catch(() => null); if (join === null) continue;
-      const scale = points.length ? points[0]!.p / join : 1, early: PricePoint[] = [];
-      for (let t = first; t < joinAt; t += 86400) { const p = await sample(fb, t).catch(() => null); if (p !== null) early.push({ t, p: p * scale }); }
+      const scale = points.length ? points[0]!.p / join : 1, early = (await known(fb, daysOf(first, joinAt), (s, t) => sample(s, t).catch(() => null))).map(x => ({ t: x.t, p: x.p * scale }));
       if (!early.length) continue;
-      points.unshift(...early); label = `${src.label}; before ${iso(startsAt === Infinity ? end : startsAt)}: ${fb.label}`;
+      points = believableRates([...early, ...points]); label = `${src.label}; before ${iso(startsAt === Infinity ? end : startsAt)}: ${fb.label}`;
       break;
     }
     rates.set(id, points); labels.set(id, label); rateSources[`${n}:${token}`] = label;
   }
-  const rateOf = (n: NetworkId, token: string) => { const s = rateSourceFor(n, token); return s ? rates.get(`${s.network}:${s.address}`) ?? null : null; };
-  return {
+  // Share values change slowly: one sample a week, and the first and last day.
+  const shareRates = new Map<string, PricePoint[]>();
+  for (const [id, s] of shares) {
+    const reads = options.readsFor(s.network), unit = 10 ** ((await reads.token(s.token)).decimals), assetUnit = 10 ** ((await reads.token(s.underlying)).decimals), points: PricePoint[] = [];
+    for (let t = start - 7 * 86400; t < end + 7 * 86400; t += 7 * 86400) {
+      const time = Math.min(t, end), block = await options.blockAt(s.network, time).catch(() => null); if (block === null) continue;
+      const raw = await reads.shareAssets(s.token, s.read, BigInt(unit), block).catch(() => null); if (raw) points.push({ t: time, p: Number(raw) / assetUnit });
+    }
+    if (points.length) { shareRates.set(id, believableRates(points)); rateSources[id] = s.label; }
+  }
+  const rateOf = (n: NetworkId, token: string) => { const share = shareRates.get(`${n}:${token}`); if (share) return share; const s = rateSourceFor(n, token); return s ? rates.get(`${s.network}:${s.address}`) ?? null : null; };
+  /** What a Savings ETH or BTC token's rate is counted in; dollar tokens need none. */
+  const pegSeries = (n: NetworkId, token: string) => { const peg = registryEntry(n, token)?.token.peg; return peg === 'Savings ETH' ? merged.get(WETH) ?? [] : peg === 'Savings BTC' ? merged.get(WBTC) ?? [] : null; };
+  /**
+   * How a savings token's market price compares with its exchange rate: the middle value of the last days, not the
+   * closing sample. DefiLlama can jump between the redemption value and a thin pool's price from hour to hour (USD3:
+   * $1.197 and $1.176), and the whole history hangs on this one figure.
+   */
+  const levels = new Map<string, number | null>();
+  const levelOf = (id: string, series: PricePoint[], r: PricePoint[], peg: PricePoint[] | null) => {
+    if (!levels.has(id)) {
+      const ratio = (x: PricePoint) => { const k = interpolate(r, x.t), b = peg ? interpolate(peg, x.t) : 1; return k && b ? x.p / (k * b) : null; };
+      const last = interpolate(series, end), recent = series.filter(x => x.t > end - LEVEL_DAYS * 86_400 && x.t <= end), found = (recent.length ? recent : last ? [{ t: end, p: last }] : []).map(ratio).filter((v): v is number => v !== null).sort((a, b) => a - b);
+      levels.set(id, found.length ? found[Math.floor((found.length - 1) / 2)]! : null);
+    }
+    return levels.get(id)!;
+  };
+  const book: PriceBook = {
     gaps, rateSources,
     rate(n, a, t) { const r = rateOf(n, norm(n, a)); return r ? interpolate(r, t) : null; },
     price(n, a, t) {
       if (a === 'usd') return 1;
-      const token = norm(n, a), series = merged.get(seriesKey(n, token)) ?? [], r = rateOf(n, token);
+      const token = norm(n, a), share = shareRates.get(`${n}:${token}`);
+      if (share) { const k = interpolate(share, t), p = book.price(n, shares.get(`${n}:${token}`)!.underlying, t); return k === null || p === null ? null : k * p; }
+      const series = merged.get(seriesKey(n, token)) ?? [], r = rateOf(n, token);
       if (r?.length) {
-        // Anchor the rate-based price to DefiLlama at the end of the window, where its price is current.
-        const entry = registryEntry(n, token), kEnd = interpolate(r, end), k = interpolate(r, t);
-        if (kEnd && k) {
-          if (entry?.token.peg === 'Savings ETH' || entry?.token.peg === 'Savings BTC') {
-            const peg = merged.get(entry.token.peg === 'Savings ETH' ? WETH : WBTC) ?? [], pegEnd = interpolate(peg, end), pegT = interpolate(peg, t), pEnd = interpolate(series, end);
-            if (pegEnd && pegT && pEnd) return pegT * (pEnd / pegEnd) * (k / kEnd);
-          } else { const pEnd = interpolate(series, end); if (pEnd) return pEnd * k / kEnd; }
-        }
+        const k = interpolate(r, t), peg = pegSeries(n, token), pegT = peg ? interpolate(peg, t) : 1, level = levelOf(`${n}:${token}`, series, r, peg);
+        if (k && pegT && level) return level * k * pegT;
       }
       return interpolate(series, t);
     },
   };
+  return book;
 }

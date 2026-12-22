@@ -1,6 +1,7 @@
 import { decodeFunctionResult, encodeFunctionData, hexToString, parseAbi, type Abi } from 'viem';
 import type { Rpc } from './rpc.js';
 import type { TokenInfo } from './types.js';
+import { MULTICALL3, decodeAggregate3, encodeAggregate3, type LeanResult } from '../lean-multicall.js';
 import { aaveV4SpokeAbi } from '../abis/aave-v4.js';
 import { morphoCoreAbi } from '../abis/morpho.js';
 const erc20 = parseAbi(['function symbol() view returns (string)', 'function decimals() view returns (uint8)', 'function name() view returns (string)']);
@@ -9,7 +10,8 @@ const probes = parseAbi([
   'function UNDERLYING_ASSET_ADDRESS() view returns (address)', 'function POOL() view returns (address)', 'function baseToken() view returns (address)', 'function asset() view returns (address)',
   'function convertToAssets(uint256 shares) view returns (uint256)', 'function convertToShares(uint256 assets) view returns (uint256)',
   'function getUtilization() view returns (uint64)', 'function getSupplyRate(uint256 utilization) view returns (uint64)', 'function getBorrowRate(uint256 utilization) view returns (uint64)',
-  'function latestAnswer() view returns (int256)', 'function getPool() view returns (address)', 'function stEthPerToken() view returns (uint256)',
+  'function latestAnswer() view returns (int256)', 'function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)',
+  'function balanceOf(address) view returns (uint256)', 'function previewRedeem(uint256) view returns (uint256)', 'function toAssetAmount(uint256, bool) view returns (uint256)', 'function getPool() view returns (address)', 'function stEthPerToken() view returns (uint256)',
   'function EVC() view returns (address)', 'function eVault() view returns (address)', 'function interestFee() view returns (uint16)',
 ]);
 export type Block = number | 'latest';
@@ -28,8 +30,27 @@ export function createChainReads(rpc: Rpc) {
     }
   }
   const once = <T>(key: string, load: () => Promise<T>) => { if (!cache.has(key)) cache.set(key, load()); return cache.get(key) as Promise<T>; };
+  /** Decodes a text answer; some old tokens return bytes32. */
+  const text = (data: `0x${string}`): string | null => {
+    try { return decodeFunctionResult({ abi: erc20, functionName: 'symbol', data }); } catch { /* bytes32, or nothing */ }
+    try { return data.length === 66 ? hexToString(data, { size: 32 }).replace(/\0/g, '') : null; } catch { return null; }
+  };
   return {
     call,
+    /** Reads symbol, decimals and name of many contracts together, so that `token` answers from the cache. */
+    primeTokens: async (addresses: string[]) => {
+      const missing = [...new Set(addresses)].filter(a => !cache.has(`t:${a}`)), fields = ['symbol', 'decimals', 'name'] as const;
+      for (let i = 0; i < missing.length; i += 60) {
+        const part = missing.slice(i, i + 60), calls = part.flatMap(target => fields.map(functionName => ({ target: target as `0x${string}`, data: encodeFunctionData({ abi: erc20, functionName }) })));
+        let results: LeanResult[];
+        try { results = decodeAggregate3(await rpc.call<`0x${string}`>('eth_call', [{ to: MULTICALL3, data: encodeAggregate3(calls) }, 'latest']), calls.length); } catch { return; /* each token is then read on its own */ }
+        for (const [n, address] of part.entries()) {
+          const [symbol, decimals, name] = fields.map((_, f) => { const r = results[n * 3 + f]!; return r.success && r.data !== '0x' ? r.data : null; });
+          const label = name ? text(name) : null;
+          cache.set(`t:${address}`, Promise.resolve({ address, symbol: (symbol && text(symbol)) || address.slice(0, 8), decimals: decimals ? Number(BigInt(decimals.slice(0, 66))) : 18, ...(label ? { name: label } : {}) } satisfies TokenInfo));
+        }
+      }
+    },
     token: (address: string): Promise<TokenInfo> => once(`t:${address}`, async () => {
       const [symbol, decimals, name] = await Promise.all([
         call<string>(erc20, address, 'symbol').catch(() => null).then(async s => s ?? (await call<`0x${string}`>(erc20Bytes, address, 'symbol').catch(() => null).then(b => b ? hexToString(b, { size: 32 }).replace(/\0/g, '') : null))),
@@ -68,8 +89,14 @@ export function createChainReads(rpc: Rpc) {
     },
     convertToAssets: (vault: string, shares: bigint, block: Block) => call<bigint>(probes, vault, 'convertToAssets', [shares], block),
     convertToShares: (vault: string, assets: bigint, block: Block) => call<bigint>(probes, vault, 'convertToShares', [assets], block),
-    latestAnswer: (feed: string, block: Block) => call<bigint>(probes, feed, 'latestAnswer', [], block),
+    /** A Chainlink-style feed's answer. Some feeds (reUSD's) answer only the newer `latestRoundData`. */
+    latestAnswer: async (feed: string, block: Block) => await call<bigint>(probes, feed, 'latestAnswer', [], block)
+      ?? (await call<readonly [bigint, bigint, bigint, bigint, bigint]>(probes, feed, 'latestRoundData', [], block))?.[1] ?? null,
+    /** Raw underlying amount behind `shares` of a share token, by the read its description or the contract itself offers. */
+    shareAssets: (token: string, read: string, shares: bigint, block: Block) => read === 'toAssetAmount(uint256,bool)' ? call<bigint>(probes, token, 'toAssetAmount', [shares, false], block)
+      : call<bigint>(probes, token, read === 'previewRedeem(uint256)' ? 'previewRedeem' : 'convertToAssets', [shares], block),
     stEthPerToken: (wsteth: string, block: Block) => call<bigint>(probes, wsteth, 'stEthPerToken', [], block),
+    tokenBalance: (token: string, holder: string, block: Block) => call<bigint>(probes, token, 'balanceOf', [holder], block),
     balance: async (address: string, block: Block) => BigInt(await rpc.call<string>('eth_getBalance', [address, block === 'latest' ? 'latest' : `0x${block.toString(16)}`])),
   };
 }
