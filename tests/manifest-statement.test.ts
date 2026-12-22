@@ -16,7 +16,7 @@ const event = (day: number, category: InterpretedTx['category'], deltas: [string
 const locations = new Map<string, Location>([[LOAN, { id: LOAN, label: 'Morpho WBTC/USDC', protocol: 'Morpho', kind: 'lending' }]]);
 const build = (events: InterpretedTx[], holdings: [string, string, number][], price: PriceBook['price'], extra: Partial<Parameters<typeof rebuildNetwork>[0]> = {}, pairs: BridgePair[] = []) => {
   const prices: PriceBook = { gaps: [], rateSources: {}, price, rate: () => null }, r = rebuildNetwork({ network: 'ethereum', events, holdings: new Map(holdings.map(([l, t, v]) => [key(l, t), v])), anchorTime: OCT, boundaries: [SEP], prices, anchorRates: new Map(), rateLinks: new Map(), locations, ...extra });
-  const s = buildStatement({ months: [{ month: '2026-09', opening: r.snapshots[0]!.valueUsd, closing: r.snapshots.at(-1)!.valueUsd }], results: [r], pairs, prices, locations, symbol: (_n, t) => t === USDC ? 'USDC' : 'BTC' });
+  const s = buildStatement({ months: [{ month: '2026-09', opening: r.snapshots[0]!.valueUsd, closing: r.snapshots.at(-1)!.valueUsd, end: OCT }], results: [r], pairs, prices, locations, symbol: (_n, t) => t === USDC ? 'USDC' : 'BTC' });
   return { r, month: s.months[0]!, positions: s.positions };
 };
 /** Every line of the statement must equal the same line summed over positions, apart from what is only known for the whole wallet. */
@@ -34,7 +34,9 @@ describe('the statement', () => {
     for (const line of ['loan-interest', 'gas', 'price', 'money-out'] as const) expect(sumOf(positions, line)).toBeCloseTo(month.lines[line]!, 1);
     const loan = positions.find(p => p.location === LOAN)!;
     // The gas of opening the loan belongs to the loan. What went in, what it did, and what it is worth agree.
-    expect(loan).toMatchObject({ protocol: 'Morpho', blocks: ['debt', 'deposit'] }); expect(loan.lines.gas).toBeCloseTo(-3, 2); expect(loan.difference).toBeCloseTo(0, 1);
+    expect(loan).toMatchObject({ protocol: 'Morpho', blocks: ['debt', 'deposit'], coins: { owned: ['BTC'], owed: ['USDC'] } }); expect(positions.find(p => p.location === 'wallet')!.coins).toBeUndefined();
+    // $1,000 left on day 4 and was gone for the other 26 days.
+    expect(month.flowDays).toBeCloseTo(-26_000, 0); expect(loan.lines.gas).toBeCloseTo(-3, 2); expect(loan.difference).toBeCloseTo(0, 1);
   });
   it('keeps what it cannot explain apart, in and out, even when the two cancel', () => {
     const { month } = build([event(5, 'Swap', [['wallet', USDC, 700]]), event(9, 'Swap', [['wallet', USDC, -700]])], [['wallet', USDC, 1_000]], () => 1);
@@ -57,7 +59,7 @@ describe('the statement', () => {
   it('a bridge transfer is not money in or out, only its cost is', () => {
     const { r, month } = build([event(5, 'Bridge', [['wallet', USDC, -80_000]]), event(6, 'Bridge', [['wallet', USDC, 79_998]])], [['wallet', USDC, 79_998]], () => 1);
     expect(month.lines.unseen).toBeCloseTo(-2, 2);
-    const [out, back] = [r.ledger.find(x => x.valueUsd < 0)!, r.ledger.find(x => x.valueUsd > 0)!] as [LedgerRow, LedgerRow], paired = buildStatement({ months: [{ month: '2026-09', opening: 80_000, closing: 79_998 }], results: [r], pairs: [{ out, in: back, how: 'guid' } as unknown as BridgePair], prices: { gaps: [], rateSources: {}, price: () => 1, rate: () => null }, locations, symbol: () => 'USDC' }).months[0]!;
+    const [out, back] = [r.ledger.find(x => x.valueUsd < 0)!, r.ledger.find(x => x.valueUsd > 0)!] as [LedgerRow, LedgerRow], paired = buildStatement({ months: [{ month: '2026-09', opening: 80_000, closing: 79_998, end: OCT }], results: [r], pairs: [{ out, in: back, how: 'guid' } as unknown as BridgePair], prices: { gaps: [], rateSources: {}, price: () => 1, rate: () => null }, locations, symbol: () => 'USDC' }).months[0]!;
     expect(paired.lines).toEqual({ 'bridge-cost': -2 }); expect(paired.evidence['bridge-cost']).toBe('measured');
   });
   it('knows the group of every line', () => { expect(statementTotals({ rewards: 10, 'loan-interest': -4, sold: 3, price: -20, 'money-in': 100, 'not-classified': 1 })).toEqual({ operatingIncome: 10, operatingExpenses: -4, netOperating: 6, realized: 3, netIncome: 9, unrealized: -20, totalPnl: -11, external: 100, unseen: 0, notClassified: 1 }); });

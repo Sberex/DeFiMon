@@ -1,0 +1,17 @@
+import { networkNames } from './networks';
+import type { NetworkId } from './types';
+/** How the History page writes money, percentages, dates and networks. */
+export const cents = (n: number) => Math.round(n * 100);
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+export const money = (n: number | null | undefined, signed = false) => {
+  if (n === null || n === undefined) return 'Unavailable';
+  const text = currency.format(Math.abs(cents(n) / 100));
+  return cents(n) < 0 ? `−${text}` : signed && cents(n) > 0 ? `+${text}` : text;
+};
+export const pctText = (n: number | null | undefined, signed = true) => n === null || n === undefined ? '—' : `${n < 0 ? '−' : signed && cents(n) > 0 ? '+' : ''}${Math.abs(n).toFixed(2)}%`;
+export const tone = (n: number | null | undefined) => !n || !cents(n) ? '' : n > 0 ? 'positive' : 'negative';
+export const monthName = (m: string, long = false) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: long ? 'long' : 'short', year: 'numeric', timeZone: 'UTC' });
+export const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+export const dateText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const utcTime = (stamp: string) => !Number.isFinite(Date.parse(stamp)) ? 'Time unavailable' : new Date(stamp).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+export const chain = (n: NetworkId) => networkNames[n] ?? n;

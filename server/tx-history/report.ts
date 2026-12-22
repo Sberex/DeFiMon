@@ -114,7 +114,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     });
   }
   const describing = { prices: input.prices, locations: input.locations, symbol: input.symbol, category: configuredTokenCategory };
-  const statement = buildStatement({ ...describing, results, pairs: input.pairs, months: months.map((m, i) => ({ month: m.month, opening: total(i), closing: total(i + 1) })) });
+  const statement = buildStatement({ ...describing, results, pairs: input.pairs, months: months.map((m, i) => ({ month: m.month, opening: total(i), closing: total(i + 1), end: columns[i + 1]! })) });
   // Holdings at each month start, per position and token.
   const rows = new Map<string, HoldingRow>();
   for (const r of results) columns.forEach((t, ci) => {
