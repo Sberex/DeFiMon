@@ -11,7 +11,8 @@ import { createChainReads, type ChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
 import { filePriceStore, type PriceStore } from './price-cache.js';
-import { loadPrices, type Exchanged, type PricePoint } from './prices.js';
+import { fixedYield, pendleTerm } from './fixed-yield.js';
+import { loadPrices, type Exchanged, type PriceBook, type PricePoint } from './prices.js';
 import { alchemyUrl, alchemyWalletTransactions } from './alchemy.js';
 import { blockscoutNativeMoves, type NativeMoves } from './blockscout.js';
 import { smartVaultAt } from './fluid-smart.js';
@@ -22,7 +23,7 @@ import { uniswapV3At, uniswapV4At } from './uniswap-v4.js';
 import { txDetail, type TxDetail } from './tx-detail.js';
 import { contractUses, identifyContract, protocolsUsed, type ContractUse, type NameCache } from './protocols.js';
 import type { LedgerRow } from './rebuild.js';
-import { rebuildNetwork, type RebuildResult } from './rebuild.js';
+import { rebuildNetwork, type RebuildInput, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
 import { createRpc, type Rpc } from './rpc.js';
 import { blockAtTime, createBlockClock, loadTransactions, walletLogs } from './scan.js';
@@ -323,6 +324,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const tokens = new Map<string, [NetworkId, string]>();
   for (const k of anchor.holdings.keys()) { const s = splitKey(k); if (s.token !== 'usd') tokens.set(`${s.network}:${s.token}`, [s.network, s.token]); }
   for (const p of perNetwork) for (const e of p.events) for (const k of e.deltas.keys()) { const s = splitKey(k); tokens.set(`${s.network}:${s.token}`, [s.network, s.token]); }
+  // What a Pendle token pays at maturity is counted in its accounting asset, so that asset's price is needed too.
+  for (const [n, t] of [...tokens.values()]) { const unit = pendleTerm(n, t)?.unit; if (unit && wanted.includes(unit.network)) tokens.set(`${unit.network}:${unit.token}`, [unit.network, unit.token]); }
   log(`prices for ${tokens.size} tokens`);
   progress({ stage: 'prices' });
   const prices = await loadPrices([...tokens.values()], options.from, options.anchorTime, { wrappedNative: n => txHistoryChain(n).wrappedNative, readsFor: n => rpcFor(n).reads, blockAt, fetcher, log, exchanged,
@@ -379,7 +382,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       const at = smartAt.get(b) ?? new Map(); at.set(id, fixed); smartAt.set(b, at);
     }
     progress({ stage: 'rebuild', network });
-    results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase, smartAt, measuredAt, rewardsApr: anchor.rewardsApr }));
+    results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase, smartAt, measuredAt, rewardsApr: anchor.rewardsApr, fixedYields: fixedYieldsOf(network, events, holdings, prices, options.from) }));
     log(`${network}: rebuilt ${events.length} transactions`);
   }
   for (const r of spamRows) for (const c of r.changes) if (!tokens.has(`${r.network}:${c.token}`)) tokens.set(`${r.network}:${c.token}`, [r.network, c.token]);
@@ -401,6 +404,18 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   });
   closeAtOverview(output.report, overview, options.rewards ?? null);
   return output;
+}
+/** The rate each Pendle token held or moved here locked in, from what the wallet bought and sold in all its places together. */
+function fixedYieldsOf(network: NetworkId, events: InterpretedTx[], holdings: Map<string, number>, prices: PriceBook, from: number): NonNullable<RebuildInput['fixedYields']> {
+  const now = new Map<string, number>(), moves = new Map<string, { t: number; amount: number }[]>(), out: NonNullable<RebuildInput['fixedYields']> = new Map();
+  for (const [k, v] of holdings) { const { token } = splitKey(k); now.set(token, (now.get(token) ?? 0) + v); }
+  for (const e of events) { const net = new Map<string, number>(); for (const [k, v] of e.deltas) { const { token } = splitKey(k); net.set(token, (net.get(token) ?? 0) + v); } for (const [token, amount] of net) if (Math.abs(amount) > 1e-12 && e.timestamp >= from) moves.set(token, [...moves.get(token) ?? [], { t: e.timestamp, amount }]); }
+  for (const token of new Set([...now.keys(), ...moves.keys()])) {
+    const term = pendleTerm(network, token); if (!term) continue;
+    const list = moves.get(token) ?? [], opening = (now.get(token) ?? 0) - list.reduce((s, m) => s + m.amount, 0);
+    out.set(token, { line: term.kind === 'PT' ? 'fixed-yield' : 'bought-yield', usd: fixedYield({ term, opening, from, moves: list, price: t => prices.price(network, token, t), unitPrice: t => prices.price(term.unit.network, term.unit.token, t) }) });
+  }
+  return out;
 }
 async function currentPrices(network: NetworkId, tokens: string[], fetcher: typeof fetch): Promise<Map<string, number>> {
   const chain = txHistoryChain(network).llama, out = new Map<string, number>();

@@ -44,6 +44,7 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   if (actual !== target) throw new Error('Closing network balances differ from Wallet Overview.');
   last.netValueEnd = actual / 100;
   last.valuationAdjustment = (actual - cents(previous)) / 100;
+  const statement = report.statement?.at(-1); if (statement) { statement.closing = last.netValueEnd; statement.valuationAdjustment = last.valuationAdjustment; }
   report.closing = {
     overviewUsd: target / 100, replayUsd: previous, differenceUsd: (actual - target) / 100,
     partial: totals.partialCoverage,
