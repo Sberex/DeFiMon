@@ -1,4 +1,4 @@
-import { networkNames } from '../../src/networks.js';
+import { isNetworkId, networkNames } from '../../src/networks.js';
 import { overviewProtocols } from '../../src/risk-assessment.js';
 import { closeAtOverview } from './closing.js';
 import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
@@ -6,7 +6,9 @@ import { applyMerklApr } from '../../src/merkl-rates.js';
 import type { LedgerFileRow, WalletMonthsReport } from '../../src/wallet-months.js';
 import { checkTransaction, checkTransferToken, markUnsolicitedTokens, type HistoryTransfer, type TokenVerdict } from '../spam-tokens.js';
 import { anchorFromPortfolio } from './anchor.js';
+import { onwardNetwork } from './bridge-messages.js';
 import { matchBridges } from './bridges.js';
+import { partyOf } from './unseen.js';
 import { createChainReads, type ChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
@@ -21,7 +23,7 @@ import { MONAD_STAKING } from './monad-staking.js';
 import { createOnchainReader, type MeasuredAmount, type OnchainReader } from './onchain.js';
 import { uniswapV3At, uniswapV4At } from './uniswap-v4.js';
 import { txDetail, type TxDetail } from './tx-detail.js';
-import { contractUses, identifyContract, protocolsUsed, type ContractUse, type NameCache } from './protocols.js';
+import { contractUses, displayName, identifyContract, protocolsUsed, type ContractUse, type NameCache } from './protocols.js';
 import type { LedgerRow } from './rebuild.js';
 import { rebuildNetwork, type RebuildInput, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
@@ -177,7 +179,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const airdrops = markUnsolicitedTokens(wallet, txs.map(t => ({ sender: t.tx.from, transfers: transfersOf(t) })), verdicts);
     if (airdrops.length) log(`${network}: ${airdrops.length} unpriced tokens only ever pushed to the wallet by others, treated as spam`);
     const isSpam = (t: string) => verdicts.get(`${network}:${t}`) === 'spam';
-    const events: InterpretedTx[] = []; let spam = 0;
+    const events: InterpretedTx[] = [], queued = new Map<string, number[]>(), calls = new Map<string, ChainTx['tx']>(); let spam = 0;
     /** Reads one transaction into the ledger. Null when it is spam. */
     const ingest = async (t: ChainTx): Promise<InterpretedTx | null> => {
       const transfers = transfersOf(t);
@@ -194,7 +196,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
         spamRows.push({ network, hash: t.hash, time: t.timestamp, category: 'Spam', valueUsd: 0, changes, notes: [reason] });
       };
       if (check.spam) { spam++; await spamRow(check.reason ?? 'Spam'); return null; }
-      const e = await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam, locations, rateLinks, eulerVaults });
+      const e = await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam, locations, rateLinks, eulerVaults, queued });
+      calls.set(t.hash, t.tx);
       if (e.category === 'Spam') { spam++; await spamRow(e.spam ?? 'Only spam tokens moved.'); return null; }
       if (t.timestamp >= options.from && t.timestamp <= options.anchorTime) {
         const handled = [...e.deltas.keys()].some(k => { const l = splitKey(k).location; return l !== 'wallet' && l !== 'pending'; });
@@ -305,6 +308,9 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
         }
       } catch (error) { log(`${network}: native balance not checked between month starts (${error instanceof Error ? error.message : 'error'})`); }
     }
+    // Money that only came in or only went out: a person or an exchange on the other side, or a contract.
+    const single = events.filter(e => e.timestamp >= options.from);
+    await Promise.all(Array.from({ length: 4 }, async () => { for (let e = single.shift(); e; e = single.shift()) { const party = await partyOf(e, calls.get(e.hash)!, wallet, reads.isContract); if (party) e.party = party; } }));
     perNetwork.push({ network, events, spam, marks, reader });
   }
   const failures: string[] = [];
@@ -338,7 +344,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const reads = rpcFor(network).reads;
     const holdings = new Map([...anchor.holdings].filter(([k]) => splitKey(k).network === network));
     // Tokens still inside a farm, a lock or a crvUSD loan today: Wallet Overview does not list them, so they are read on chain.
-    const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => /^(held|monad-stake|curve-loan):/.test(k.location));
+    const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => /^(held|monad-stake|curve-loan|redeem):/.test(k.location));
     const today = marks.at(-1);
     if (heldKeys.length && today) for (const [location, amounts] of await reader.at(today.block, heldKeys)) for (const [token, { amount }] of amounts) if (amount) holdings.set(holdingKey(network, location, token), amount);
     // Compound v3 rates are not in its logs: read them on chain once a week.
@@ -396,10 +402,13 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   if (options.nameCache && Object.keys(nameCache).length > before) await options.nameCache.write(nameCache).catch(error => log(`contract names not saved (${error instanceof Error ? error.message : 'error'})`));
   if (protocols) log(`protocols used: ${protocols.length} (${protocols.filter(p => p.status === 'unsupported').length} not in DeFiMon)`);
   const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
+  // Sent to a network DeFiMon reads and never seen there: the order may have gone on to another one.
+  await Promise.all(unmatched.filter(r => r.valueUsd < 0 && isNetworkId(r.otherNetwork)).map(async r => { const call = await rpcFor(r.network).reads.callData(r.hash), next = call && onwardNetwork(call, r.otherNetwork!, r.network); if (next) r.otherNetwork = next; }));
+  const contractName = (n: NetworkId, a: string) => { const id = nameCache[`${n}:${a}`]; return id && (id.name || id.symbol) ? displayName(id, a) : null; };
   progress({ stage: 'report' });
   const output = buildReport({
     address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
-    notRebuilt: anchor.notRebuilt.map(({ receipts: _, ...p }) => p), recovered, unidentified, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}),
+    notRebuilt: anchor.notRebuilt.map(({ receipts: _, ...p }) => p), recovered, unidentified, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}), contractName,
     notes: [...failures, 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as Not classified.'],
   });
   closeAtOverview(output.report, overview, options.rewards ?? null);

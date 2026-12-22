@@ -20,6 +20,8 @@ export const splitKey = (key: HoldingKey) => { const [network, location, token] 
 export type TxCategory = 'Failed' | 'Bridge' | 'Position' | 'Reward' | 'Swap' | 'Transfer out' | 'Transfer in' | 'Spam' | 'Gas only';
 /** Rate observed in a transaction's logs, used for interest between transactions. APR as a fraction. */
 export interface RateObservation { location: string; token: string; side: 'supply' | 'borrow'; apr: number }
+/** The other side of a payment. A person, an exchange or a smart account that people control is not a `contract`. */
+export interface Party { address: string; contract: boolean }
 export interface InterpretedTx {
   network: NetworkId; hash: string; block: number; index: number; timestamp: number; category: TxCategory;
   /** Signed amount changes in token units: positive = more supplied / held, negative = more debt / less held. */
@@ -29,8 +31,14 @@ export interface InterpretedTx {
   /** Location ids of positions that this transaction opened (e.g. a Fluid NFT minted to the wallet). */
   opened: string[];
   notes: string[];
-  /** LayerZero OFT guid when the transaction sent or received an OFT bridge message. */
+  /** The number of the bridge message sent or received (LayerZero, Chainlink CCIP, Circle CCTP v1): the same on both networks. */
   bridgeGuid?: string;
+  /** The network at the other end of the bridge: DeFiMon's id, or the name of a network it does not read. */
+  otherNetwork?: string;
+  /** Who the wallet's coins came from or went to, burns and mints left out. */
+  parties?: string[];
+  /** For money that only came in or only went out: the other side, and whether that is a contract nobody has described. */
+  party?: Party;
   spam?: string;
 }
 export interface TokenInfo { address: string; symbol: string; decimals: number; name?: string }

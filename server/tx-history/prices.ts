@@ -132,7 +132,7 @@ async function llamaChart(keys: string[], start: number, end: number, period: Pe
   for (const list of out.values()) list.sort((a, b) => a.t - b.t);
   return out;
 }
-const LEVEL_DAYS = config.manifest.savingsPriceDays;
+const LEVEL_DAYS = config.manifest.savingsPriceDays, FIRST_DAYS = config.manifest.stablecoinFirstPriceDays;
 const YEAR = 31_536_000, JUMP = config.manifest.maxRateJumpPercent / 100, MAX_APR = config.manifest.maxInterestAprPercent / 100;
 /** Most a rate may rise between two samples: a small step (rates are updated in steps) plus the highest believed yield. */
 const mostGrowth = (seconds: number) => 1 + JUMP + MAX_APR * Math.max(0, seconds) / YEAR;
@@ -157,11 +157,11 @@ export function withoutSpikes(points: PricePoint[]): PricePoint[] {
 /** Tokens the wallet itself exchanged for each other (`<network>:<token>` → counter-token → the rates it got): the only ones a share value is read for. */
 export type Exchanged = Map<string, Map<string, PricePoint[]>>;
 /** A share token without a market price, valued by what one share is worth in its underlying token. */
-interface ShareSource { network: NetworkId; token: string; underlying: string; read: string; label: string }
+interface ShareSource { network: NetworkId; token: string; underlying: string; read: string; /** The contract that knows the worth of a share. */ at: string; label: string }
 export function describedShare(network: NetworkId, token: string): ShareSource | null {
   for (const d of protocolDescriptions) for (const i of d.instruments) {
     const underlying = i.shareOf?.underlying[network];
-    if (underlying && i.tokens?.[network]?.includes(token)) return { network, token, underlying, read: i.shareOf!.perShare, label: `${d.name}: ${i.shareOf!.perShare} × underlying price` };
+    if (underlying && i.tokens?.[network]?.includes(token)) return { network, token, underlying, read: i.shareOf!.perShare, at: i.shareOf!.at?.[network] ?? token, label: `${d.name}: ${i.shareOf!.perShare} × underlying price` };
   }
   return null;
 }
@@ -172,6 +172,13 @@ export function interpolate(points: PricePoint[], t: number): number | null {
   let lo = 0, hi = points.length - 1;
   while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (points[mid]!.t <= t) lo = mid; else hi = mid; }
   const a = points[lo]!, b = points[hi]!; return a.p + (b.p - a.p) * (t - a.t) / (b.t - a.t);
+}
+/**
+ * A dollar coin the wallet held a few days before anyone quoted it: its first quote (never an assumed $1), or null when
+ * that came later than `manifest.stablecoinFirstPriceDays`. Other coins can move a lot before their first quote.
+ */
+export function firstQuote(points: PricePoint[], t: number): number | null {
+  const first = points[0]; return first && t < first.t && first.t - t <= FIRST_DAYS * 86_400 ? first.p : null;
 }
 export interface PriceBook {
   price(network: NetworkId, token: string, t: number): number | null;
@@ -200,7 +207,7 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
     if (quotedFrom <= Math.max(start, usedFrom)) continue;
     const reads = options.readsFor(n), underlying = await reads.erc4626Asset(token).catch(() => null);
     if (!underlying || !counter.has(underlying)) continue;
-    for (const read of SHARE_READS) if (await reads.shareAssets(token, read, 10n ** 18n, 'latest').catch(() => null)) { shares.set(id, { network: n, token, underlying, read, label: `${read} × underlying price` }); break; }
+    for (const read of SHARE_READS) if (await reads.shareAssets(token, read, 10n ** 18n, 'latest').catch(() => null)) { shares.set(id, { network: n, token, underlying, read, at: token, label: `${read} × underlying price` }); break; }
   }
   await cache.flush();
   const gaps: PriceBook['gaps'] = [], merged = new Map<string, PricePoint[]>();
@@ -253,7 +260,7 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
     const reads = options.readsFor(s.network), unit = 10 ** ((await reads.token(s.token)).decimals), assetUnit = 10 ** ((await reads.token(s.underlying)).decimals), points: PricePoint[] = [];
     for (let t = start - 7 * 86400; t < end + 7 * 86400; t += 7 * 86400) {
       const time = Math.min(t, end), block = await options.blockAt(s.network, time).catch(() => null); if (block === null) continue;
-      const raw = await reads.shareAssets(s.token, s.read, BigInt(unit), block).catch(() => null); if (raw) points.push({ t: time, p: Number(raw) / assetUnit });
+      const raw = await reads.shareAssets(s.at, s.read, BigInt(unit), block).catch(() => null); if (raw) points.push({ t: time, p: Number(raw) / assetUnit });
     }
     const own = options.exchanged?.get(id)?.get(s.underlying) ?? [], series = own.length ? [...points, ...own].sort((a, b) => a.t - b.t) : believableRates(points);
     if (series.length) { shareRates.set(id, series); rateSources[id] = s.label; }
@@ -287,7 +294,7 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
         const k = interpolate(r, t), peg = pegSeries(n, token), pegT = peg ? interpolate(peg, t) : 1, level = levelOf(`${n}:${token}`, series, r, peg);
         if (k && pegT && level) return level * k * pegT;
       }
-      return interpolate(series, t);
+      return interpolate(series, t) ?? (registryEntry(n, token)?.token.category === 'Stablecoin' ? firstQuote(series, t) : null);
     },
   };
   return book;

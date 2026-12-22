@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { toFunctionSelector } from 'viem';
+import { parseAbiItem, toFunctionSelector, type AbiEvent } from 'viem';
 import type { NetworkId } from '../src/types.js';
 /**
  * Protocol descriptions (config/protocols/*.json): how each protocol is put together from the DeFiMon Manifest's
@@ -16,6 +16,8 @@ export type PositionFamily = typeof POSITIONS[number];
 type ByNetwork<T> = Partial<Record<NetworkId, T>>;
 /** A read that returns the wallet's amount: `take` adds up the named return values out of `values`. */
 export interface BalanceRead { read: string; args: ('wallet' | 'token')[]; take: number[]; values: number }
+/** `event`: its signature. `owner` and `shares` name its fields; `shares` is left out where the event only says how much was paid. */
+export interface QueueEvent { event: string; owner: string; shares?: string }
 export interface Instrument {
   id: string; block: Block; labels?: BlockLabel[];
   /** What it is in plain words, as shown to people. */
@@ -36,8 +38,10 @@ export interface Instrument {
   heldIn?: ByNetwork<string[]>;
   holds?: ByNetwork<string[]>;
   balance?: BalanceRead;
-  /** For `tokens` with no market price: what one share is worth, in the underlying token. */
-  shareOf?: { underlying: ByNetwork<string>; perShare: string };
+  /** For `tokens` with no market price: what one share is worth, in the underlying token (`at`: the contract to ask, when it is not the share itself). */
+  shareOf?: { underlying: ByNetwork<string>; perShare: string; at?: ByNetwork<string> };
+  /** An exit queue (`core`) that keeps the coin in `holds` until it pays: the events with which a wallet asks and is paid, one for each version of the contract. */
+  queue?: { asked: QueueEvent[]; paid: QueueEvent[] };
   /** Where the addresses and reads above were checked. */
   evidence: string;
 }
@@ -53,9 +57,9 @@ export interface ProtocolDescription {
 export interface RewardClaim { call: string; paidBy?: ByNetwork<string[]>; evidence: string }
 const NETWORKS = new Set<string>(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm']);
 const ADDRESS = /^0x[0-9a-f]{40}$/, SIGNATURE = /^[a-zA-Z_]\w*\([a-z0-9,]*\)$/, CALL = /^[a-zA-Z_]\w*\([a-z0-9,[\]]*\)$/, SELECTOR = /^0x[0-9a-f]{8}$/;
-/** One address in, one amount out: the reads a description may name. */
-export const SHARE_READS = ['convertToAssets(uint256)', 'previewRedeem(uint256)', 'toAssetAmount(uint256,bool)'] as const;
-const FIELDS = new Set(['id', 'name', 'block', 'labels', 'position', 'core', 'side', 'kind', 'tokens', 'symbol', 'category', 'share', 'heldIn', 'holds', 'balance', 'shareOf', 'evidence']);
+/** One amount in, one amount out: the reads a description may name. `getSharePrice()` answers with the worth of one share. */
+export const SHARE_READS = ['convertToAssets(uint256)', 'previewRedeem(uint256)', 'toAssetAmount(uint256,bool)', 'getSharePrice()'] as const;
+const FIELDS = new Set(['id', 'name', 'block', 'labels', 'position', 'core', 'side', 'kind', 'tokens', 'symbol', 'category', 'share', 'heldIn', 'holds', 'balance', 'shareOf', 'queue', 'evidence']);
 /** Every problem in a description, in words (empty when it is valid). */
 export function descriptionProblems(value: unknown): string[] {
   const d = value as ProtocolDescription, problems: string[] = [];
@@ -92,6 +96,14 @@ export function descriptionProblems(value: unknown): string[] {
     if ((i.position === 'held') !== !!i.heldIn) say('heldIn goes with position held');
     if (i.heldIn && (!i.holds || Object.keys(i.heldIn).some(n => !i.holds?.[n as NetworkId]))) say('heldIn needs holds on the same networks');
     if (i.heldIn && !i.balance) say('heldIn needs a balance read');
+    if (i.queue) {
+      if (i.position !== 'redeem' || !i.core || Object.keys(i.core).some(n => i.holds?.[n as NetworkId]?.length !== 1)) say('queue goes with position redeem, core, and one coin in holds on each network');
+      for (const [part, list] of Object.entries(i.queue) as [string, QueueEvent[]][]) for (const q of Array.isArray(list) ? list : []) try {
+        const fields = (parseAbiItem(`event ${q.event}`) as AbiEvent).inputs, typed = (name: string | undefined, type: string) => fields.some(f => f.name === name && f.type === type);
+        if (!typed(q.owner, 'address') || (q.shares !== undefined && !typed(q.shares, 'uint256')) || (part === 'asked' && !q.shares)) say(`queue.${part} must name the owner and the shares`);
+      } catch { say(`queue.${part} is not an event`); }
+      if (!i.queue.asked?.length || !i.queue.paid?.length) say('queue needs asked and paid');
+    }
     if (i.balance) {
       const b = i.balance, inputs = typeof b.read === 'string' && SIGNATURE.test(b.read) ? b.read.slice(b.read.indexOf('(') + 1, -1).split(',').filter(Boolean) : null;
       if (!inputs || inputs.length !== b.args?.length || inputs.some(x => x !== 'address')) say('balance must be a read that takes the wallet and token addresses');
@@ -101,6 +113,7 @@ export function descriptionProblems(value: unknown): string[] {
     if (i.shareOf) {
       if (!(SHARE_READS as readonly string[]).includes(i.shareOf.perShare)) say('unknown perShare read');
       for (const n of Object.keys(i.tokens ?? {})) if (!ADDRESS.test(i.shareOf.underlying?.[n as NetworkId] ?? '')) say(`shareOf needs an underlying token on ${n}`);
+      for (const a of Object.values(i.shareOf.at ?? {})) if (!ADDRESS.test(a)) say('shareOf.at needs lower-case addresses');
     }
     if (typeof i.evidence !== 'string' || !i.evidence.startsWith('https://')) say('evidence must be a link');
   }

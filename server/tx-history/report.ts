@@ -6,6 +6,7 @@ import { blockOf, buildStatement } from './statement.js';
 import { RULES_VERSION, type StatementLine } from '../../src/manifest.js';
 import { configuredTokenCategory } from '../token-registry.js';
 import { principal, type BridgePair } from './bridges.js';
+import { unseenPlaces } from './unseen.js';
 import type { PriceBook } from './prices.js';
 import { monthOf, type LedgerRow, type RebuildResult } from './rebuild.js';
 import { splitKey, type Location } from './types.js';
@@ -23,17 +24,19 @@ export interface ReportInput {
   spamRows?: LedgerRow[];
   /** Protocols the wallet used in the window (server/tx-history/protocols.ts). */
   protocols?: ProtocolUseRow[];
+  /** A contract's published name, or null. */
+  contractName?: (network: NetworkId, address: string) => string | null;
   /** Transactions found only because a balance did not add up, and balance changes no transaction was found for. */
   recovered?: number; unidentified?: WalletMonthsReport['coverage']['unidentifiedMoves'];
 }
 /** The statement line a transaction lands on. Moving money between own places has none: it only costs gas. */
 function rowLine(r: LedgerRow, bridged: boolean): StatementLine | 'moved' {
   const worth = Math.abs(r.principalUsd ?? 0) >= 0.01;
-  if (r.incomplete) return 'not-classified';
   if (bridged) return 'bridge-cost';
+  if (r.line === 'money-in' || r.line === 'money-out' || r.line === 'unseen') return worth ? r.line : 'moved';
+  if (r.incomplete) return 'not-classified';
   if (r.notes.includes('Liquidation')) return 'liquidation';
   if (r.category === 'Reward') return 'rewards';
-  if (r.category === 'Transfer in' || r.category === 'Transfer out' || r.category === 'Bridge') return worth ? r.principalUsd! > 0 ? 'money-in' : 'money-out' : 'moved';
   if (r.category === 'Swap') return 'swap-cost';
   if (r.category === 'Failed' || r.category === 'Gas only') return 'gas';
   return worth ? 'swap-cost' : 'moved';
@@ -169,14 +172,14 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
       description: describe(category, said, r.notes),
       tokens: changes.map(c => ({ location: c.location, label: label(c.location), token: c.token, symbol: input.symbol(r.network, c.token), amount: c.amount, ...(category === 'Spam' ? {} : { block: blockOf(describing, r.network, c.location, c.token, c.side ?? c.amount, r.time) }) })),
       ...(category === 'Spam' ? {} : { line: rowLine(r, !!role) }),
-      ...(r.bridgeGuid ? { bridgeGuid: r.bridgeGuid } : {}),
+      ...(r.bridgeGuid ? { bridgeGuid: r.bridgeGuid } : {}), ...(r.otherNetwork ? { otherNetwork: r.otherNetwork } : {}),
       ...(d ? { block: d.block, from: d.from, to: d.to, method: d.method, gasFee: d.gasFee, status: d.status, events: d.events, counterparties: d.counterparties } : {}),
     };
   });
   const byMethod: Record<string, number> = {}; for (const p of input.pairs) byMethod[p.how] = (byMethod[p.how] ?? 0) + 1;
   const report: WalletMonthsReport = {
     version: WALLET_MONTHS_VERSION, address: input.address.toLowerCase(), generatedAt: new Date().toISOString(), from: iso(input.from), to: iso(input.anchorTime),
-    rules: RULES_VERSION, statement: statement.months, positionStatements: statement.positions,
+    rules: RULES_VERSION, statement: statement.months, positionStatements: statement.positions, unseen: unseenPlaces(allLedger, input.pairs, input.contractName ?? (() => null)),
     anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, months, holdings, positionRates,
     ...(input.protocols ? { protocols: input.protocols } : {}),
     transactions: { total: ledger.filter(r => r.category !== 'Spam').length, byCategory, spamRemoved: input.spamRemoved, byNetwork },

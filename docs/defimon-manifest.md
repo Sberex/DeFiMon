@@ -12,7 +12,7 @@ not new accounting.
 | 1 | Balances counted on chain, interest measured from the balance | built |
 | 2 | This page, a description file for every protocol, the same tests for each | built |
 | 3 | Every transaction, position and month on the statement's lines, with evidence labels | built |
-| 4 | Money in and out: known contracts recognised, orders in transit | not built |
+| 4 | Money in and out: known contracts recognised, orders in transit | built, except the monthly questions |
 | 5 | The statement on the History page | not built |
 | 6 | Regression checks that keep it true | not built |
 | 7–9 | Possible losses, checks per transaction, the simple view | not built |
@@ -49,7 +49,8 @@ A loop (deposit a coin, borrow against it, buy more of the coin) is a Deposit an
 | **Net income** | Net operating income plus the realized result |
 | Unrealized change | Price moves of coins still held |
 | **Total P&L** | Net income plus the unrealized change |
-| External capital | Money that came from outside or left. Never income, never a cost |
+| External capital | Money that came from people, exchanges and payment addresses, or went to them. Never income, never a cost |
+| Moved where DeFiMon can't look | Sent to a contract nobody has described or to a network DeFiMon does not read, less what came back. Not spent and not earned |
 | Not classified | What the lines above do not explain, always shown |
 
 The code is `src/manifest.ts` (the lines and their groups) and `server/tx-history/statement.ts`. The replay books every
@@ -73,7 +74,7 @@ the earlier one, described in [wallet-history-months.md](wallet-history-months.m
 
 1. **Moving is not earning.** Deposits, withdrawals, borrowing, repaying, bridging and wrapping change net value only by their cost.
 2. **Every dollar lands on one line, once.** The lines add up to the change in net value; the remainder is shown as Not classified.
-3. **A contract is never "money out".** Money sent to a contract DeFiMon does not know stays in net value, marked unverified, until it is explained. *(planned, step 4)*
+3. **A contract is never "money out".** Money sent to a contract DeFiMon does not know is shown on its own line, with the place and the amount at the day's price (`unseen`), until it is explained. It is not added to net value, because net value must equal Wallet Overview.
 4. **Interest is measured from the balance:** closing minus opening, minus new borrowing, plus repayments. Posted rates only spread it over the days, or fill a gap and are then marked estimated.
 5. **Built-in growth is income, price is not.** Growth of a redemption rate is yield, valued at the new price; any other price move is a price result.
 6. **Bought yield is a cost,** charged evenly to its expiry, beside the income it collects.
@@ -107,6 +108,18 @@ the earlier one, described in [wallet-history-months.md](wallet-history-months.m
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
+
+### Money in, money out, and what DeFiMon can't look at
+
+When coins only came in or only went out, `server/tx-history/unseen.ts` asks who is on the other side:
+
+- **A person or an exchange:** an address without code, a personal address that borrows a wallet's code (EIP-7702), a Safe,
+  or a smart account (ERC-4337, used by some exchanges). This is money in or money out.
+- **A bridge:** `bridge-messages.ts` reads the message's number and the other network (`config/bridge-networks.json`:
+  LayerZero, Circle CCTP, Chainlink CCIP). The two ends are paired, and only the cost is booked.
+- **An exit queue:** the shares wait at `redeem:<queue>` and stay the wallet's until the queue pays.
+- **Anything else,** a contract nobody has described or a network DeFiMon does not read (Solana, Sui, X Layer): the line
+  `unseen`. The report's `unseen` list names each place, what was sent there and what came back.
 
 ## Protocol descriptions
 
@@ -145,7 +158,8 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
 | `side`, `kind` | Only what is owned or only what is owed; only Fluid vaults that hold pool shares (`smart-vault`) |
 | `tokens`, `symbol`, `category`, `share` | For wallet coins: by address, by symbol pattern, by category in `token-matches.json`, or any coin with an exchange rate |
 | `heldIn`, `holds`, `balance` | A contract that keeps the wallet's coins without giving a receipt coin, the coins it keeps, and the read that returns the wallet's amount |
-| `shareOf` | For a coin without a market price: the coin behind one share and the read that converts it |
+| `shareOf` | For a coin without a market price: the coin behind one share, the read that converts it (`perShare`) and, when it is not the share itself, the contract to ask (`at`) |
+| `queue` | For an exit queue (`position` `redeem`, its contract in `core`, the one coin it keeps in `holds`): the events with which a wallet asks for its money and is paid, one for each version of the contract. `owner` and `shares` name the event's fields; `shares` is left out when the event only says how much was paid. `balance` is optional |
 | `evidence` | A link to where the addresses and reads were checked |
 | `claims` | The functions people call to collect the protocol's rewards: `call`, the contracts that pay (`paidBy`, left out when no other contract uses such a function) and `evidence`. What such a call pays is a Reward, not one half of a swap |
 
@@ -157,10 +171,11 @@ covers is reported as not described. It is never guessed.
 
 1. Find what it is made of. If a user can lend and borrow, it is a Deposit and a Debt. If money waits, it is In transit.
 2. Write the file, with a link that proves each address. One contract or coin belongs to one protocol only.
-3. If the coins sit in a contract without a receipt coin, give `heldIn`, `holds` and `balance`: History then counts them on chain and follows every payment in and out, with no code.
-4. If the protocol has its own events (a new lending core), teach `server/tx-history/interpret.ts` to read them and add a position family.
-5. If it pays rewards through its own function, list it under `claims`.
-6. Add it to `tests/manifest-protocols.test.ts`. A `heldIn` contract is tested automatically.
+3. If its money waits before it is paid out, give the `queue` its events: the shares then stay the wallet's until somebody else's transaction pays.
+4. If the coins sit in a contract without a receipt coin, give `heldIn`, `holds` and `balance`: History then counts them on chain and follows every payment in and out, with no code.
+5. If the protocol has its own events (a new lending core), teach `server/tx-history/interpret.ts` to read them and add a position family.
+6. If it pays rewards through its own function, list it under `claims`.
+7. Add it to `tests/manifest-protocols.test.ts`. A `heldIn` contract is tested automatically.
 
 ### The same tests for every protocol
 
@@ -176,7 +191,7 @@ It also fails when a position kind or a protocol in Wallet Overview has no descr
 | Aave safety module | `aave-safety-module` | Staked AAVE (deposit, locked); Rewards collected (reward) |
 | Aave v3 | `aave-v3` | Money lent or pledged (deposit); Loan (debt) |
 | Aave v4 | `aave-v4` | Money lent or pledged (deposit); Loan (debt) |
-| Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked) |
+| Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked); Waiting to be paid out (in transit, locked) |
 | Bridges | `bridges` | On the way between networks (in transit) |
 | Compound v3 | `compound-v3` | Money lent or pledged (deposit); Loan (debt); Rewards collected (reward) |
 | Curve LlamaLend and crvUSD | `curve-lending` | Collateral traded in a band (pool share); Loan (debt); Rewards collected (reward) |
@@ -188,6 +203,7 @@ It also fails when a position kind or a protocol in Wallet Overview has no descr
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
 | Lido | `lido` | Staked ETH (deposit) |
 | Lista DAO | `lista` | Money lent or pledged (deposit); Loan (debt) |
+| Maple | `maple` | Savings coin (deposit); Waiting to be paid out (in transit, locked) |
 | Merkl | `merkl` | Rewards not claimed yet (reward) |
 | Monad staking | `monad-staking` | Staked MON (deposit, locked) |
 | Morpho | `morpho` | Money lent or pledged (deposit); Loan (debt) |

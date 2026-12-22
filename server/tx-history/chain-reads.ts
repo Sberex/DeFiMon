@@ -13,6 +13,7 @@ const probes = parseAbi([
   'function latestAnswer() view returns (int256)', 'function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)',
   'function balanceOf(address) view returns (uint256)', 'function previewRedeem(uint256) view returns (uint256)', 'function toAssetAmount(uint256, bool) view returns (uint256)', 'function getPool() view returns (address)', 'function stEthPerToken() view returns (uint256)',
   'function collateral_token() view returns (address)', 'function borrowed_token() view returns (address)', 'function factory() view returns (address)', 'function stablecoin() view returns (address)',
+  'function getSharePrice() view returns (uint256)', 'function getThreshold() view returns (uint256)', 'function entryPoint() view returns (address)', 'function getEntryPoint() view returns (address)',
   'function EVC() view returns (address)', 'function eVault() view returns (address)', 'function interestFee() view returns (uint16)',
 ]);
 export type Block = number | 'latest';
@@ -104,10 +105,23 @@ export function createChainReads(rpc: Rpc) {
     latestAnswer: async (feed: string, block: Block) => await call<bigint>(probes, feed, 'latestAnswer', [], block)
       ?? (await call<readonly [bigint, bigint, bigint, bigint, bigint]>(probes, feed, 'latestRoundData', [], block))?.[1] ?? null,
     /** Raw underlying amount behind `shares` of a share token, by the read its description or the contract itself offers. */
-    shareAssets: (token: string, read: string, shares: bigint, block: Block) => read === 'toAssetAmount(uint256,bool)' ? call<bigint>(probes, token, 'toAssetAmount', [shares, false], block)
+    shareAssets: (token: string, read: string, shares: bigint, block: Block) => read === 'getSharePrice()' ? call<bigint>(probes, token, 'getSharePrice', [], block).then(p => p === null ? null : p * shares / 10n ** 18n) : read === 'toAssetAmount(uint256,bool)' ? call<bigint>(probes, token, 'toAssetAmount', [shares, false], block)
       : call<bigint>(probes, token, read === 'previewRedeem(uint256)' ? 'previewRedeem' : 'convertToAssets', [shares], block),
     stEthPerToken: (wsteth: string, block: Block) => call<bigint>(probes, wsteth, 'stEthPerToken', [], block),
     tokenBalance: (token: string, holder: string, block: Block) => call<bigint>(probes, token, 'balanceOf', [holder], block),
+    /**
+     * True for a contract, false for an address that people control: one without code, one that only lends itself a
+     * wallet's code (EIP-7702), a Safe, or a smart account (ERC-4337), which exchanges use too. Null when it could not be read.
+     */
+    isContract: (address: string): Promise<boolean | null> => once(`code:${address}`, async () => {
+      try {
+        const code = await rpc.call<string>('eth_getCode', [address, 'latest']);
+        if (code === '0x' || code.toLowerCase().startsWith('0xef0100')) return false;
+        return (await Promise.all((['getThreshold', 'entryPoint', 'getEntryPoint'] as const).map(read => call(probes, address, read)))).every(answer => answer === null);
+      } catch { return null; }
+    }),
+    /** What a transaction asked for, in full (the saved transactions keep only the function). Null when it could not be read. */
+    callData: (hash: string) => rpc.call<{ input: string } | null>('eth_getTransactionByHash', [hash]).then(t => t?.input ?? null).catch(() => null),
     balance: async (address: string, block: Block) => BigInt(await rpc.call<string>('eth_getBalance', [address, block === 'latest' ? 'latest' : `0x${block.toString(16)}`])),
   };
 }

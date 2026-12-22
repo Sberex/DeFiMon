@@ -12,7 +12,7 @@ const round = (v: number) => Math.round(v * 100) / 100 || 0;
 const rounded = (lines: Lines) => Object.fromEntries((Object.keys(STATEMENT_LINES) as StatementLine[]).flatMap(l => { const v = round(lines[l] ?? 0); return v ? [[l, v]] : []; })) as Lines;
 const EVIDENCE: Record<StatementLine, Evidence> = {
   'deposit-interest': 'calculated', 'loan-interest': 'calculated', 'savings-yield': 'calculated', 'fixed-yield': 'calculated', 'bought-yield': 'calculated', 'pool-result': 'estimated', rewards: 'measured', 'option-premium': 'measured',
-  gas: 'measured', 'bridge-cost': 'measured', sold: 'estimated', 'swap-cost': 'estimated', liquidation: 'estimated', price: 'estimated', 'money-in': 'measured', 'money-out': 'measured', 'not-classified': 'unknown',
+  gas: 'measured', 'bridge-cost': 'measured', sold: 'estimated', 'swap-cost': 'estimated', liquidation: 'estimated', price: 'estimated', 'money-in': 'measured', 'money-out': 'measured', unseen: 'measured', 'not-classified': 'unknown',
 };
 export interface StatementInput {
   months: { month: string; opening: number; closing: number }[]; results: RebuildResult[]; pairs: BridgePair[]; prices: PriceBook;
@@ -39,7 +39,7 @@ export function buildStatement(input: StatementInput): { months: StatementMonth[
       add(b.line, b.usd);
     }
     // A matched bridge transfer is not money in or out: only what it cost is booked, when it arrives.
-    for (const [row, pair] of legs) if (monthOf(row.time) === month && !row.incomplete) { const usd = principal(row); add(usd > 0 ? 'money-in' : 'money-out', -usd); if (row === pair.in) add('bridge-cost', principal(pair.out) + principal(pair.in)); }
+    for (const [row, pair] of legs) if (monthOf(row.time) === month && !row.incomplete) { const usd = principal(row); add(row.line ?? (usd > 0 ? 'money-in' : 'money-out'), -usd); if (row === pair.in) add('bridge-cost', principal(pair.out) + principal(pair.in)); }
     const sold = released.get(month) ?? 0; add('sold', sold); add('price', -sold);
     const explained = Object.values(lines).reduce((s, v) => s + v, 0), rest = closing - opening - explained, other = rest - knownIn - knownOut;
     lines['not-classified'] = rest;

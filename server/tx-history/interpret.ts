@@ -4,13 +4,16 @@ import { eventsByTopic, historyAbi } from './abi.js';
 import type { ChainReads } from './chain-reads.js';
 import { FLUID_VAULT_FACTORY, contractLabel, protocolOf } from './labels.js';
 import { v3Deployments } from '../uniswap/deployments.js';
+import { bridgeMessage } from './bridge-messages.js';
 import { heldInstrument } from './held.js';
+import { exitQueues } from './queues.js';
 import { rewardClaim } from '../protocol-descriptions.js';
 import { stakingMoves } from './monad-staking.js';
 import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
 /** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
- * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed. */
-const REWARD_TOPICS = new Set(['RedeemRewards(address,uint256[])', 'RedeemInterest(address,uint256)', 'Claimed(uint256,address,address,uint256)', 'Claimed(address,address,address,uint256)', 'RewardsClaimed(address,address,address,address,uint256)'].map(sig => keccak256(toHex(sig))));
+ * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed, and
+ * Sablier's airdrop claims (paid at once, two versions). */
+const REWARD_TOPICS = new Set(['RedeemRewards(address,uint256[])', 'RedeemInterest(address,uint256)', 'Claimed(uint256,address,address,uint256)', 'Claimed(address,address,address,uint256)', 'RewardsClaimed(address,address,address,address,uint256)', 'ClaimInstant(uint256,address,uint128,address)', 'ClaimInstant(uint256,address,uint128,address,bool)'].map(sig => keccak256(toHex(sig))));
 import { holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, type RateObservation, type TxCategory } from './types.js';
 /** How Fluid names a network's own coin. */
 const FLUID_ETH = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
@@ -43,6 +46,8 @@ export interface InterpretContext {
   rateLinks: Map<string, string>;
   /** Euler v2 vaults seen per holding key, so the balance can be read on chain (filled as transactions are read). */
   eulerVaults?: Map<string, Set<string>>;
+  /** Shares waiting in each exit queue, oldest first, for queues whose payment does not say how many shares it was for. */
+  queued?: Map<string, number[]>;
 }
 /** Turns one transaction into signed holding changes, its category, and the interest rates seen in its logs. */
 export async function interpretTransaction(item: ChainTx, ctx: InterpretContext): Promise<InterpretedTx> {
@@ -50,7 +55,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   const failed = item.receipt.status !== '0x1';
   const logs = item.receipt.logs.map(l => ({ raw: l, d: decode(l) }));
   const deltas = new Map<string, number>(), rates: RateObservation[] = [], notes: string[] = [], opened: string[] = [];
-  const kinds = new Set<string>(); const counterparties = new Set<string>(); let spamSeen = false; let bridgeGuid: string | undefined;
+  const kinds = new Set<string>(); const counterparties = new Set<string>(); let spamSeen = false; let bridgeGuid: string | undefined, otherNetwork: string | undefined, moved = -1;
   const add = (location: string, token: string, amount: number) => { if (!amount) return; const k = holdingKey(net, location, token); deltas.set(k, (deltas.get(k) ?? 0) + amount); };
   const loc = (id: string, label: string, protocol: string, kind: Location['kind'] = 'lending') => { if (!ctx.locations.has(id)) ctx.locations.set(id, { id, label, protocol, kind }); return id; };
   // Fluid positions are NFTs. Apps open or change one through a helper contract that takes the NFT and hands it over in the
@@ -89,7 +94,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     // NFT mints of Fluid vault positions to the wallet mark a new position, also when a helper contract minted it first.
     for (const id of new Set(fluidNfts.filter(m => m.to === W).map(m => m.id))) if (fluidNfts.some(m => m.id === id && m.from === ZERO)) opened.push(`fluid-nft-${id}`);
     const vaultShareMoves = new Set<string>();
-    for (const { raw, d } of logs) {
+    for (const [at, { raw, d }] of logs.entries()) {
       if (!d || d.name !== 'Transfer' || d.topics !== 3) continue;
       const from = lc(d.args.from), to = lc(d.args.to), token = d.address;
       if (from === to) continue;
@@ -128,10 +133,25 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       }
       if (other === ZERO && await reads.cometBase(token)) continue; // Compound v3 base supply receipt
       const amount = sign * await units(token, d.args.value);
-      add('wallet', token, amount);
+      add('wallet', token, amount); moved = at;
+      // Shares an exit queue hands back (a cancelled request) come out of the queue.
+      if (to === W && exitQueues.keeps(net, from) === token) { add(`redeem:${from}`, token, -amount); kinds.add('position'); }
       // A farm or lock described in config/protocols keeps the tokens for the wallet: they move there, they are not spent.
       const held = heldInstrument(net, other);
       if (held?.holds.includes(token)) { add(loc(`held:${other}`, `${held.name} ${other.slice(0, 6)}…${other.slice(-4)}`, held.name, 'held'), token, -amount); kinds.add('position'); }
+    }
+    // Exit queues described in config/protocols: the shares wait there, and are still the wallet's, until the queue pays.
+    for (const { raw } of logs) {
+      const q = exitQueues.move(net, raw, W); if (!q) continue;
+      const id = loc(`redeem:${q.queue}`, `${(await reads.token(q.token)).symbol} waiting to be paid out`, q.name, 'redemption'), waiting = ctx.queued?.get(id) ?? [];
+      if (q.asked) { const shares = await units(q.token, q.shares); add(id, q.token, shares); ctx.queued?.set(id, [...waiting, shares]); }
+      else {
+        const shares = q.shares === null ? waiting[0] : await units(q.token, q.shares); ctx.queued?.set(id, waiting.slice(1));
+        // Asked before the first transaction read here: what waited is then known only by what was paid.
+        if (shares !== undefined) add(id, q.token, -shares);
+        else for (const [k, v] of [...deltas]) { const s = splitKey(k); if (s.location === 'wallet' && s.token !== 'native' && v > 0) add(id, s.token, -v); }
+      }
+      kinds.add('position');
     }
     for (const [at, { d }] of logs.entries()) {
       if (!d) continue;
@@ -372,6 +392,10 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   const nativeFlow = (deltas.get(holdingKey(net,'wallet','native')) ?? 0) + gasNative;
   const nativeOut = arcFlow ? nativeFlow < 0 : value > 0 && fromWallet && item.tx.to !== W;
   const nativeIn = arcFlow ? nativeFlow > 0 : value > 0 && !fromWallet && item.tx.to === W;
+  // A transaction that only pays out, or only brings in, and carries a bridge message moved the coins between networks.
+  const paysOut = !failed && (outs.length > 0 || nativeOut), bringsIn = !failed && (ins.length > 0 || nativeIn);
+  const message = paysOut === bringsIn && !kinds.has('bridge') ? null : bridgeMessage(logs.map(l => l.raw), bringsIn && !paysOut ? 'delivered' : 'sent', net, moved);
+  if (message) { kinds.add('bridge'); bridgeGuid ??= message.id?.toLowerCase(); otherNetwork = message.other ?? undefined; }
   let category: TxCategory;
   if (failed) category = 'Failed';
   else if (kinds.has('bridge')) category = 'Bridge';
@@ -387,5 +411,6 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   else if (nativeOut) category = 'Transfer out';
   else if (spamSeen) category = 'Spam';
   else category = 'Gas only';
-  return { network: net, hash: item.hash, block: item.block, index: item.index, timestamp: item.timestamp, category, gasNative, deltas, rates, opened, notes, ...(bridgeGuid ? { bridgeGuid } : {}), ...(category === 'Spam' ? { spam: 'Only spam tokens moved' } : {}) };
+  return { network: net, hash: item.hash, block: item.block, index: item.index, timestamp: item.timestamp, category, gasNative, deltas, rates, opened, notes, ...(bridgeGuid ? { bridgeGuid } : {}), ...(otherNetwork ? { otherNetwork } : {}),
+    parties: [...counterparties].filter(c => c !== ZERO), ...(category === 'Spam' ? { spam: 'Only spam tokens moved' } : {}) };
 }

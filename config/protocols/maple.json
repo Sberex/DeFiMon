@@ -1,0 +1,57 @@
+{
+  "protocol": "maple",
+  "name": "Maple",
+  "version": 1,
+  "instruments": [
+    {
+      "id": "syrup",
+      "name": "Savings coin",
+      "block": "deposit",
+      "position": "wallet",
+      "tokens": {"ethereum": ["0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", "0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d"]},
+      "evidence": "https://docs.maple.finance/technical-resources/address-registry"
+    },
+    {
+      "id": "usdc-queue",
+      "name": "Waiting to be paid out",
+      "block": "in-transit",
+      "labels": ["locked"],
+      "position": "redeem",
+      "core": {"ethereum": ["0x1bc47a0dd0fdab96e9ef982fdf1f34dc6207cfe3"]},
+      "holds": {"ethereum": ["0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b"]},
+      "queue": {
+        "asked": [
+          {"event": "RequestCreated(uint128 indexed requestId, address indexed owner, uint256 shares)", "owner": "owner", "shares": "shares"},
+          {"event": "RequestCreated(uint256 indexed requestId, address indexed owner, uint256 shares)", "owner": "owner", "shares": "shares"}
+        ],
+        "paid": [
+          {"event": "RequestProcessed(uint128 indexed requestId, address indexed owner, uint256 shares, uint256 assets)", "owner": "owner", "shares": "shares"},
+          {"event": "RequestProcessed(uint256 indexed requestId, address indexed owner, uint256 shares, uint256 assets)", "owner": "owner", "shares": "shares"}
+        ]
+      },
+      "balance": {"read": "userEscrowedShares(address)", "args": ["wallet"], "take": [0], "values": 1},
+      "evidence": "https://etherscan.io/address/0x1bc47a0dd0fdab96e9ef982fdf1f34dc6207cfe3#readProxyContract"
+    },
+    {
+      "id": "usdt-queue",
+      "name": "Waiting to be paid out",
+      "block": "in-transit",
+      "labels": ["locked"],
+      "position": "redeem",
+      "core": {"ethereum": ["0x86ebdf902d800f2a82038290b6dbb2a5ee29eb8c"]},
+      "holds": {"ethereum": ["0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d"]},
+      "queue": {
+        "asked": [
+          {"event": "RequestCreated(uint128 indexed requestId, address indexed owner, uint256 shares)", "owner": "owner", "shares": "shares"},
+          {"event": "RequestCreated(uint256 indexed requestId, address indexed owner, uint256 shares)", "owner": "owner", "shares": "shares"}
+        ],
+        "paid": [
+          {"event": "RequestProcessed(uint128 indexed requestId, address indexed owner, uint256 shares, uint256 assets)", "owner": "owner", "shares": "shares"},
+          {"event": "RequestProcessed(uint256 indexed requestId, address indexed owner, uint256 shares, uint256 assets)", "owner": "owner", "shares": "shares"}
+        ]
+      },
+      "balance": {"read": "userEscrowedShares(address)", "args": ["wallet"], "take": [0], "values": 1},
+      "evidence": "https://etherscan.io/address/0x86ebdf902d800f2a82038290b6dbb2a5ee29eb8c#readProxyContract"
+    }
+  ]
+}
