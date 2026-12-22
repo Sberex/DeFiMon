@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797974279,
+  "asOfSec": 1797977887,
   "publicationStatus": "current",
   "methodologyVersion": "10.70",
   "grades": [
@@ -102,7 +102,7 @@
     },
     {
       "id": "autousd-auto-finance",
-      "grade": "B",
+      "grade": "C-",
       "score": 53,
       "ratingStatus": "rated"
     },
@@ -162,7 +162,7 @@
     },
     {
       "id": "brlm-mento",
-      "grade": "C-",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -253,7 +253,7 @@
     {
       "id": "cgusd-cygnus-finance",
       "grade": "D",
-      "score": 47,
+      "score": 44,
       "ratingStatus": "rated"
     },
     {
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 60,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -504,7 +504,7 @@
     },
     {
       "id": "feusd-felix",
-      "grade": "C",
+      "grade": "B",
       "score": 70,
       "ratingStatus": "rated"
     },
@@ -733,7 +733,7 @@
     {
       "id": "iusd-indigo-protocol",
       "grade": "D",
-      "score": 41,
+      "score": 42,
       "ratingStatus": "rated"
     },
     {
@@ -1014,7 +1014,7 @@
     },
     {
       "id": "pendleusdc-pendle",
-      "grade": "C+",
+      "grade": "C",
       "score": 59,
       "ratingStatus": "rated"
     },
@@ -1080,7 +1080,7 @@
     },
     {
       "id": "rusd-reservoir",
-      "grade": "C+",
+      "grade": "C-",
       "score": 54,
       "ratingStatus": "rated"
     },
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 56,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1176,7 +1176,7 @@
     },
     {
       "id": "senpyusdpst-sentora",
-      "grade": "C+",
+      "grade": "C",
       "score": 58,
       "ratingStatus": "rated"
     },
@@ -1254,7 +1254,7 @@
     },
     {
       "id": "srusd-reservoir",
-      "grade": "C",
+      "grade": "C-",
       "score": 51,
       "ratingStatus": "rated"
     },
@@ -1278,7 +1278,7 @@
     },
     {
       "id": "steakcusdc-steakhouse",
-      "grade": "B-",
+      "grade": "C+",
       "score": 64,
       "ratingStatus": "rated"
     },
@@ -1393,7 +1393,7 @@
     {
       "id": "susdf-falcon",
       "grade": "C-",
-      "score": 50,
+      "score": 56,
       "ratingStatus": "rated"
     },
     {
@@ -1519,18 +1519,18 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
       "id": "usat-tether",
-      "grade": "B+",
+      "grade": "A-",
       "score": 80,
       "ratingStatus": "rated"
     },
@@ -1543,13 +1543,13 @@
     {
       "id": "usd0-usual",
       "grade": "C-",
-      "score": 51,
+      "score": 50,
       "ratingStatus": "rated"
     },
     {
       "id": "usd1-world-liberty-financial",
       "grade": "C",
-      "score": 68,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1627,7 +1627,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 53,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1825,7 +1825,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 60,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1927,7 +1927,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2016,7 +2016,7 @@
     },
     {
       "id": "wsrusd-reservoir",
-      "grade": "C",
+      "grade": "C-",
       "score": 51,
       "ratingStatus": "rated"
     },
@@ -2035,7 +2035,7 @@
     {
       "id": "xauh-herculis",
       "grade": "C",
-      "score": 59,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -2107,7 +2107,7 @@
     {
       "id": "ybold-yearn",
       "grade": "B+",
-      "score": 75,
+      "score": 74,
       "ratingStatus": "rated"
     },
     {
@@ -2178,7 +2178,7 @@
     },
     {
       "id": "zchf-frankencoin",
-      "grade": "B+",
+      "grade": "A-",
       "score": 82,
       "ratingStatus": "rated"
     },
@@ -2190,7 +2190,7 @@
     },
     {
       "id": "zys-zephyr-protocol",
-      "grade": "C-",
+      "grade": "C",
       "score": 55,
       "ratingStatus": "rated"
     }
