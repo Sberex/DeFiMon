@@ -12101,6 +12101,11 @@
         "proName": "reUSDe"
       },
       "expiry": "2026-12-10T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xddc0f880ff6e4e22e4b74632fbb43ce4df6ccc5a"
+      ],
+      "redemptionVerifiedBlock": "26688769",
+      "yieldToken": "0xddc0f880ff6e4e22e4b74632fbb43ce4df6ccc5a",
       "address": "0x90b70c407f1077f8eb92bf423b44cd92329b737a"
     },
     {
