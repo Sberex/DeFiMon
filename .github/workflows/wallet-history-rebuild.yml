@@ -24,6 +24,10 @@ jobs:
     # The first run scans one month for a new wallet (three for older wallets) (Arbitrum alone takes about 80 minutes); later runs scan only new blocks.
     timeout-minutes: 350
     steps:
+      - name: Keep the wallet address out of this public log
+        # A run started for one wallet carries its address as an input. GitHub then shows it as ***.
+        if: inputs.wallet != ''
+        run: echo "::add-mask::$(jq -r '.inputs.wallet' "$GITHUB_EVENT_PATH")"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main

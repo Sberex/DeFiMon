@@ -82,7 +82,7 @@ describe('Rysk direct options', () => {
   }
   it('keeps the verified WBTC put and its valuation when opening logs stall', async () => {
     const client = verifiedClient();
-    const owner = getAddress('0x5929d94eb4c41d91955154465a58a531ad4cf7b8');
+    const owner = getAddress('0x5ca1ab1e0000000000000000000000000000beef');
     const series = getAddress('0x618688881265705f3a46ad7fed08e7b61d0d1626');
     const collateral = getAddress('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
     const underlying = getAddress('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599');

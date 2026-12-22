@@ -9,6 +9,7 @@ import type { MerklRewards, Portfolio } from '../src/types.js';
 import { advancePositionAlerts, emptyPositionAlertState, emptyPositionNotifications, enabledPositionWatches, evaluatePosition, parsePositionAlertState, parsePositionNotifications, type PositionObservation, type PositionWatch } from '../server/position-alert-tracker.js';
 import { dataFilesFromEnv } from '../server/data-files.js';
 import { POSITION_NOTIFICATIONS_PATH, POSITION_STATE_PATH, publishPositionObservations } from '../server/position-alert-store.js';
+import { publicChecks } from './public-log.js';
 import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
@@ -59,7 +60,8 @@ try {
   const next = advancePositionAlerts(history, state, notifications, observations, runAt, runEvent);
   const summary = publish ? await publishPositionObservations(observations, runAt, { token: process.env.GITHUB_TOKEN ?? '', repository: process.env.GITHUB_REPOSITORY ?? 'Sberex/DeFiMon', branch: process.env.POSITION_TRACKER_BRANCH ?? 'main', eventName: runEvent, dataFiles: dataFilesFromEnv() }) : { committed: false, added: next.added, watches: watches.length };
   const errors = observations.filter(o => o.status === 'error');
-  console.log(JSON.stringify({ mode: publish ? 'publish' : 'dry-run', checkedAt: runAt, ...summary, successful: observations.filter(o => o.status === 'ok').length, inactive: observations.filter(o => o.status === 'inactive').length, errors: errors.map(o => ({ address: o.watch.address, network: o.watch.network, protocol: o.watch.protocol, positionId: o.watch.positionId, message: o.message })), observations: observations.filter(o => o.status === 'ok').map(o => ({ address: o.watch.address, network: o.watch.network, protocol: o.watch.protocol, positionId: o.watch.positionId, metrics: o.metrics })), newNotifications: next.notifications.notifications.slice(notifications.notifications.length) }, null, 2));
+  // The workflow's log is public: wallets, positions and figures are printed only by a dry run.
+  console.log(JSON.stringify({ mode: publish ? 'publish' : 'dry-run', checkedAt: runAt, ...summary, successful: observations.filter(o => o.status === 'ok').length, inactive: observations.filter(o => o.status === 'inactive').length, ...(publish ? publicChecks(observations) : { errors: errors.map(o => ({ address: o.watch.address, network: o.watch.network, protocol: o.watch.protocol, positionId: o.watch.positionId, message: o.message })), observations: observations.filter(o => o.status === 'ok').map(o => ({ address: o.watch.address, network: o.watch.network, protocol: o.watch.protocol, positionId: o.watch.positionId, metrics: o.metrics })), newNotifications: next.notifications.notifications.slice(notifications.notifications.length) }) }, null, 2));
   if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, `### Position alerts (borrow APR, health factor, position APR)\n\nChecked ${watches.length} saved positions: ${observations.filter(o => o.status === 'ok').length} successful, ${errors.length} unavailable, ${summary.added} new notifications.\n`, { flag: 'a' });
   if (errors.length) process.exitCode = 1;
 } catch (error) {

@@ -274,6 +274,8 @@ paid + savings yield).
 - The watchdog runs at 07:17, 13:17 and 19:17 UTC. All scheduled jobs use `--due-only` to check
   each enabled wallet against the latest 01:17 UTC deadline. They retry missing, stale or snapshot-based
   reports and requested extensions. Manual requests bypass the daily deadline. GitHub can delay scheduled jobs.
+- The workflow's log is public, because the repository is: with `--publish` it names wallets by their place in the list and
+  shows no address, amount, transaction or block (`scripts/public-log.ts`). A local run prints every month's figures.
 - Locally: `npm run rebuild:wallet-history -- --wallet 0x… [--anchor portfolio.json] [--networks ethereum,plasma]
   [--from 2026-09-01] [--out dir] [--cache dir] [--publish]`. `--anchor` cannot be published. It takes a saved snapshot or a
   `/api/portfolio/<wallet>?chain=all` response; `--cache` keeps logs and receipts between runs.
