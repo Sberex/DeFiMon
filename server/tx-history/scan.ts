@@ -17,6 +17,35 @@ export async function blockAtTime(rpc: Rpc, timestamp: number, hint?: { latest: 
   while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (await time(mid) <= timestamp) lo = mid; else hi = mid; }
   return lo;
 }
+/** How far from the asked time an estimated block may lie. Rates are sampled once a day, so half an hour changes nothing. */
+const CLOCK_TOLERANCE = 1_800;
+/**
+ * Block numbers for past times. A chain's block time changes (Base, Arbitrum) and a first block can carry the time 0
+ * (Plasma, so the search starts at block 1): a straight line between two known blocks can be months off: every estimate is checked against the block's
+ * own time and corrected until it is within half an hour. Blocks already seen narrow the next search. A time before the
+ * chain started gives block 0, where nothing can be read.
+ */
+export function createBlockClock(rpc: Rpc): (timestamp: number) => Promise<number> {
+  const seen: { t: number; b: number }[] = [], known = new Map<number, Promise<number>>();
+  const timeOf = (b: number) => {
+    if (!known.has(b)) known.set(b, rpc.call<{ timestamp: string }>('eth_getBlockByNumber', [hex(b), false]).then(x => {
+      const t = parseInt(x.timestamp, 16); let i = seen.length; while (i > 0 && seen[i - 1]!.b > b) i--; seen.splice(i, 0, { t, b }); return t;
+    }).catch(error => { known.delete(b); throw error; }));
+    return known.get(b)!;
+  };
+  let ends: Promise<unknown> | null = null;
+  return async timestamp => {
+    await (ends ??= (async () => { await Promise.all([timeOf(1), rpc.call<string>('eth_blockNumber', []).then(x => timeOf(parseInt(x, 16)))]); })().catch(error => { ends = null; throw error; }));
+    for (let step = 0; ; step++) {
+      const at = seen.findIndex(x => x.t > timestamp); if (at === 0) return 0; if (at < 0) return seen[seen.length - 1]!.b;
+      const lo = seen[at - 1]!, hi = seen[at]!;
+      if (timestamp - lo.t <= CLOCK_TOLERANCE || hi.b - lo.b <= 1) return lo.b;
+      // The straight line first; the middle every other time, so a chain with an odd start cannot make it crawl.
+      const line = lo.b + Math.floor((timestamp - lo.t) * (hi.b - lo.b) / (hi.t - lo.t)), guess = Math.min(hi.b - 1, Math.max(lo.b + 1, step % 3 === 2 ? Math.floor((lo.b + hi.b) / 2) : line));
+      if (Math.abs(await timeOf(guess) - timestamp) <= CLOCK_TOLERANCE) return guess;
+    }
+  };
+}
 /**
  * Every log where the wallet is an indexed topic (position 1, 2 or 3), window by window. A provider that refuses a
  * window as too wide makes the window shrink. Returns logs sorted by block and log index.

@@ -5,12 +5,14 @@ import type { ChainReads } from './chain-reads.js';
 import { FLUID_VAULT_FACTORY, contractLabel, protocolOf } from './labels.js';
 import { v3Deployments } from '../uniswap/deployments.js';
 import { heldInstrument } from './held.js';
+import { rewardClaim } from '../protocol-descriptions.js';
 import { stakingMoves } from './monad-staking.js';
 import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
 /** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
  * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed. */
 const REWARD_TOPICS = new Set(['RedeemRewards(address,uint256[])', 'RedeemInterest(address,uint256)', 'Claimed(uint256,address,address,uint256)', 'Claimed(address,address,address,uint256)', 'RewardsClaimed(address,address,address,address,uint256)'].map(sig => keccak256(toHex(sig))));
 import { holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, type RateObservation, type TxCategory } from './types.js';
+const PORTAL_PAID = toEventSelector('WithdrawalFinalized(bytes32,bool)');
 const NFT_TRANSFER = toEventSelector('Transfer(address,address,uint256)');
 const V3_INCREASE = toEventSelector('IncreaseLiquidity(uint256,uint128,uint256,uint256)');
 const V3_COLLECT = toEventSelector('Collect(uint256,address,uint256,uint256)');
@@ -317,9 +319,9 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     for (const m of staking) { if (m.stake) add(loc(`monad-stake:${m.validator}`, `Staked MON, validator ${m.validator}`, 'Monad staking'), ctx.wrappedNative, m.stake); add('wallet', 'native', m.coin); }
     if (staking.length) kinds.add(staking.some(m => m.reward) ? 'reward' : 'position');
   }
-  // Reward claims: a claim event that names the wallet, in a transaction where the wallet pays nothing out.
+  // Reward claims: a claim event that names the wallet, or a claim function from a protocol's description, in a transaction where the wallet pays nothing out.
   const padded = `0x${W.slice(2).padStart(64, '0')}`;
-  if (!failed && logs.some(({ raw }) => REWARD_TOPICS.has((raw.topics[0] ?? '0x') as Hex) && raw.topics.slice(1).includes(padded))
+  if (!failed && (rewardClaim(net, item.tx.to, item.tx.input) || logs.some(({ raw }) => REWARD_TOPICS.has((raw.topics[0] ?? '0x') as Hex) && raw.topics.slice(1).includes(padded)))
     && ![...deltas].some(([k, v]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native' && v < 0; })) kinds.add('reward');
   // Gas and native value
   const fromWallet = item.tx.from === W;
@@ -332,6 +334,8 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     if (!failed && !arcFlow && BigInt(item.tx.value) > 0n && item.tx.to !== W) add('wallet', 'native', -Number(BigInt(item.tx.value)) / 1e18);
   } else if (!failed && !arcFlow && item.tx.to === W && BigInt(item.tx.value) > 0n) add('wallet', 'native', Number(BigInt(item.tx.value)) / 1e18);
   for (const [k, v] of deltas) if (Math.abs(v) < 1e-12) deltas.delete(k);
+  // Money the wallet moved out of a network built on the OP Stack arrives through that network's portal, days later.
+  if (!failed && logs.some(({ raw }) => raw.topics[0] === PORTAL_PAID)) kinds.add('bridge');
   // Every coin the wallet paid or got here, ETH sent along included, moved into or out of the pool-share position.
   for (const [k, v] of poolVaults.size ? [...deltas] : []) {
     const { location, token } = splitKey(k); if (location !== 'wallet') continue;

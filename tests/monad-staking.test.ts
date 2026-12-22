@@ -1,6 +1,8 @@
 import { encodeAbiParameters, encodeEventTopics, parseAbi, type AbiEvent } from 'viem';
 import { describe, expect, it } from 'vitest';
 import { MONAD_STAKING, stakeAmount, stakeCalls, stakingMoves } from '../server/tx-history/monad-staking.js';
+import { stakeTransactionsIn, unexplainedBlocks } from '../server/tx-history/missing.js';
+import type { Rpc } from '../server/tx-history/rpc.js';
 import type { RawLog } from '../server/tx-history/types.js';
 const W = '0x5ca1ab1e0000000000000000000000000000beef', OTHER = '0x5ca1ab1e0000000000000000000000000000cafe', MON = 10n ** 18n;
 const abi = parseAbi(['event Delegate(uint64 indexed validatorId, address indexed delegator, uint256 amount, uint64 activationEpoch)', 'event Withdraw(uint64 indexed validatorId, address indexed delegator, uint8 withdrawId, uint256 amount, uint64 withdrawEpoch)', 'event ClaimRewards(uint64 indexed validatorId, address indexed delegator, uint256 amount, uint64 epoch)']);
@@ -31,4 +33,11 @@ describe('Monad staking', () => {
     expect(stakeAmount(results)).toBe(155n);
   });
   it('a failed read is unknown, never an empty stake', () => { expect(stakeAmount([{ success: false } as never])).toBeNull(); expect(stakeAmount([])).toBeNull(); });
+  it('a stake paid back by a transaction someone else sent is found from the stake itself', async () => {
+    // Staked 24,000 in block 100; it earns until block 900,000, when a helper withdraws all of it for the wallet.
+    const stake = async (b: number) => b < 100 || b >= 900_000 ? 0 : 24_000 + b / 1_000, marks = await Promise.all([1, 300_000, 600_000, 1_000_000].map(async block => ({ block, amount: await stake(block) })));
+    const blocks = await unexplainedBlocks(marks, [{ block: 100, amount: 24_000 }], stake, 2_400); expect(blocks.map(b => b.block)).toEqual([900_000]);
+    const asked: unknown[] = [], rpc = { call: async (_m: string, p: unknown[]) => { asked.push(...p); return [{ transactionHash: '0xAB' }, { transactionHash: '0xab' }]; } } as unknown as Rpc;
+    expect(await stakeTransactionsIn(rpc, MONAD_STAKING, W, 900_000)).toEqual(['0xab']); expect(asked).toEqual([{ address: MONAD_STAKING, fromBlock: '0xdbba0', toBlock: '0xdbba0', topics: [null, null, `0x${'0'.repeat(24)}${W.slice(2)}`] }]);
+  });
 });

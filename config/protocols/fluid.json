@@ -38,5 +38,8 @@
       "side": "borrowed",
       "evidence": "https://docs.fluid.instadapp.io/"
     }
+  ],
+  "claims": [
+    {"call": "claim(address,uint256,uint8,bytes32,uint256,bytes32[],bytes)", "evidence": "https://repo.sourcify.dev/1/0xd833484b198d3d05707832cc1c2d62b520d95b8a"}
   ]
 }

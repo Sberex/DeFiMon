@@ -221,6 +221,10 @@ Pendle `RedeemRewards(address,uint256[])` and `RedeemInterest(address,uint256)`,
 `RewardsClaimed(address,address,address,address,uint256)`, and Merkl `Claimed(user, …)`. Topic hashes are computed
 with `keccak256` from these signatures in code; never type them by hand.
 
+A call to a reward function listed in a protocol's description (`claims` in `config/protocols/`: Fluid's and Stake DAO's
+distributors, Aave's staked AAVE, Compound, Ethena, Curve's minter, Usual) is a Reward too when the wallet pays nothing.
+Before, such a claim was a swap with one side missing and stayed out of the P&L.
+
 **Merkl rewards not claimed yet** (claimable plus pending, from the anchor's `/api/rewards` result) are part of Net
 value: the anchor holds them in USD at location `merkl` on each network. Going back in time they shrink at the rate
 the rewarded positions earn (each position's Merkl campaign APR × what it supplies), down to zero, and what they shrink
@@ -236,7 +240,7 @@ Transfer in, a plain ETH payment to another address is Transfer out (not Gas onl
 
 ### 8.8 Category
 
-First match wins: Failed (receipt status 0) → Bridge → Position → Reward → Swap (wallet tokens both in and out; or
+First match wins: Failed (receipt status 0) → Bridge (a bridge's own event, or `WithdrawalFinalized` of an OP Stack network's portal: money that left that network days ago) → Reward (a claim, nothing paid, also when it arrives as a deposit receipt) → Position → Reward → Swap (wallet tokens both in and out; or
 out only to the zero address or a token it then holds, i.e. wrap, unwrap, share burn) → Bridge (tokens minted to the
 wallet by a relayer) → Transfer out → Swap (tokens in, transaction sent by the wallet: an earlier order filled) →
 Transfer in → Transfer out (native value only) → Spam (only spam moved) → Gas only.
@@ -263,6 +267,10 @@ found, and the transaction in that block is read like any other: by its `Transfe
 transaction sent to or by the wallet, or the only one whose call data names it. `coverage.recoveredTransactions`
 counts the ones found this way. A block whose transaction cannot be named is listed in `coverage.unidentifiedMoves`
 and its amount stays Not classified. Differences under `manifest.minimumGapUsd` (`config/config.json`) are ignored.
+
+Staked MON is checked the same way, with the stake read from the staking contract. A smart account's transaction can be
+sent by somebody else and moves no token, so no index lists it. A stake grows by its rewards between transactions, so
+only a jump of more than a tenth of the stake is looked for.
 
 ## 10. Step 6: prices and on-chain month-start reads
 
@@ -299,6 +307,10 @@ The files contain no wallet balances or addresses of wallet owners.
 - The market level of a savings token (its DefiLlama price divided by its exchange rate) is the middle value of the last
   `manifest.savingsPriceDays` days, not the closing sample. DefiLlama jumps between the redemption value and a thin
   pool's price from hour to hour (USD3 in Dec 2026: $1.197 and $1.176), which moved the whole history by 2%.
+- **The block of a past day** (`createBlockClock` in `scan.ts`) is checked against that block's own time and corrected to
+  within half an hour. It used to be a straight line between two blocks. Base changed its block time and Plasma's first
+  block carries the time 0, so 2025 rates came from blocks months later: syrupUSDC was priced 1.6% and syrupUSDT 5% too
+  high. Rates saved with the shared prices under the old key (`rate:`) are not used any more.
 - **BTC and ETH variants** use one BTC or ETH series, so a cbBTC→WBTC swap is not a fake gain.
 - Unknown is never zero: an unpriced token is listed as unpriced, not valued at $0 or $1.
 

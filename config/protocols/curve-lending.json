@@ -20,5 +20,8 @@
       "side": "borrowed",
       "evidence": "https://docs.curve.finance/lending/overview/"
     }
+  ],
+  "claims": [
+    {"call": "mint(address)", "paidBy": {"ethereum": ["0xd061d61a4d941c39e5453435b6345dc261c2fce0"]}, "evidence": "https://repo.sourcify.dev/1/0xd061d61a4d941c39e5453435b6345dc261c2fce0"}
   ]
 }

@@ -23,5 +23,8 @@
       "balance": {"read": "stakes(address,address)", "args": ["wallet", "token"], "take": [0, 1], "values": 3},
       "evidence": "https://docs.ethena.fi/technical-design/key-addresses"
     }
+  ],
+  "claims": [
+    {"call": "0x8132b321", "paidBy": {"ethereum": ["0xc3b7d4ada2af58e6dc7b4fb303a0de47ade894c9"]}, "evidence": "https://etherscan.io/address/0xc3b7d4ada2af58e6dc7b4fb303a0de47ade894c9"}
   ]
 }

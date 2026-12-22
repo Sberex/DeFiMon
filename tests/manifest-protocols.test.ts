@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { encodeAbiParameters, encodeEventTopics, parseAbiItem, type AbiEvent } from 'viem';
+import { encodeAbiParameters, encodeEventTopics, parseAbiItem, toFunctionSelector, type AbiEvent } from 'viem';
 import { describe, expect, it } from 'vitest';
-import { describeHolding, descriptionProblems, POSITIONS, protocolDescriptions } from '../server/protocol-descriptions.js';
+import { describeHolding, descriptionProblems, POSITIONS, protocolDescriptions, rewardClaim } from '../server/protocol-descriptions.js';
 import type { ChainReads } from '../server/tx-history/chain-reads.js';
 import { heldInstrument } from '../server/tx-history/held.js';
 import { interpretTransaction } from '../server/tx-history/interpret.js';
@@ -177,5 +177,23 @@ describe('every protocol is described', () => {
     const lock = protocolDescriptions.find(d => d.protocol === 'ethena')!.instruments.find(i => i.heldIn)!, h = heldInstrument('ethereum', lock.heldIn!.ethereum![0]!)!;
     const word = (v: number) => v.toString(16).padStart(64, '0');
     expect(h.balance.args(W, COIN)).toEqual([W, COIN]); expect(h.balance.amount(`0x${word(700)}${word(30)}${word(1_800_000_000)}`)).toBe(730n);
+  });
+});
+describe('collecting rewards', () => {
+  const claims = protocolDescriptions.flatMap(d => (d.claims ?? []).map(c => ({ protocol: d.protocol, network: (Object.keys(c.paidBy ?? { ethereum: 1 })[0]) as NetworkId, call: c.call.startsWith('0x') ? c.call : toFunctionSelector(`function ${c.call}`), to: Object.values(c.paidBy ?? {})[0]?.[0] ?? '0x1100000000000000000000000000000000000011', anyone: !c.paidBy })));
+  const run = async (network: NetworkId, to: string, input: string, logs: RawLog[]) => interpretTransaction({ network, hash: '0x1', block: 1, index: 0, timestamp: SEP, tx: { hash: '0x1', from: W, to, value: '0x0', input, transactionIndex: '0x0' }, receipt: { status: '0x1', gasUsed: '0x0', effectiveGasPrice: '0x0', logs } } as unknown as ChainTx,
+    { wallet: W, network, reads: { token: async (a: string) => ({ address: a, symbol: 'COIN', decimals: 18 }), aaveUnderlying: async () => null, aavePool: async () => null, cometBase: async () => null, eulerVault: async () => null, eulerDebtVault: async () => null } as unknown as ChainReads, wrappedNative: NATIVE, isSpam: () => false, locations: new Map(), rateLinks: new Map() });
+  it.each(claims)('$protocol: what its claim function pays is a reward', async ({ protocol, network, call, to, anyone }) => {
+    expect(rewardClaim(network, to, `${call}00`)?.protocol).toBe(protocol); expect((await run(network, to, `${call}00`, [move(COIN, to, W, 5n * UNIT)])).category).toBe('Reward');
+    // The same function of an unknown contract proves nothing, unless only this protocol has such a function; and nothing is a reward when the wallet pays too.
+    expect(!!rewardClaim(network, OTHER, `${call}00`)).toBe(anyone); expect((await run(network, to, `${call}00`, [move(COIN, to, W, 5n * UNIT), move(OTHER, W, to, UNIT)])).category).toBe('Swap');
+  });
+  it('money coming out of another network’s portal is a move between networks, not a trade', async () => {
+    const portal = '0x36cb65c1967a0fb0eee11569c51c2f2aa1ca6f6d'; expect((await run('ethereum', portal, '0x8c3152e9', [move(COIN, portal, W, 5n * UNIT), log(portal, 'event WithdrawalFinalized(bytes32 indexed withdrawalHash, bool success)', { withdrawalHash: ID, success: true })])).category).toBe('Bridge');
+  });
+  it('refuses a claim without a function or without proof', () => {
+    const with_ = (claims: unknown) => descriptionProblems({ protocol: 'x', name: 'X', version: 1, instruments: [], claims });
+    expect(with_([{ call: 'claim()', evidence: 'https://example.com' }])).toEqual([]); expect(with_([{ call: 'claim', evidence: 'https://example.com' }])).toHaveLength(1);
+    expect(with_([{ call: '0x8132b321', evidence: 'https://example.com' }])).toHaveLength(1); expect(with_([{ call: 'claim()', evidence: 'me' }])).toHaveLength(1); expect(with_([])).toEqual(['instruments are missing']);
   });
 });

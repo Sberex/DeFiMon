@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { createDriveClient } from '../google-drive.js';
 
 // Each UTC month is shared across wallets. Only raw DefiLlama observations and past
-// days' on-chain exchange rates (keys `rate:<network>:<contract>`) go here, never interpolated prices, wallet data or the current Overview mark.
+// days' on-chain exchange rates (keys `rate@checked-block:<network>:<contract>`) go here, never interpolated prices, wallet data or the current Overview mark.
 export interface PriceStore {
   read(name: string): Promise<string | null>;
   write(name: string, body: string): Promise<void>;

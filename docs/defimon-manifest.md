@@ -43,9 +43,9 @@ A loop (deposit a coin, borrow against it, buy more of the coin) is a Deposit an
 | Line | What is in it |
 |---|---|
 | Operating income | Deposit interest, savings-coin yield, fixed yield, pool result, rewards, option premiums |
-| Operating expenses | Loan interest, cost of bought yield, gas, swap and bridge costs |
+| Operating expenses | Loan interest, cost of bought yield, gas, bridge costs |
 | **Net operating income** | Income minus expenses |
-| Realized result | Gains and losses on coins that were sold |
+| Realized result | Gains and losses on coins that were sold, swap cost, liquidations, option settlement |
 | **Net income** | Net operating income plus the realized result |
 | Unrealized change | Price moves of coins still held |
 | **Total P&L** | Net income plus the unrealized change |
@@ -134,6 +134,7 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
 | `heldIn`, `holds`, `balance` | A contract that keeps the wallet's coins without giving a receipt coin, the coins it keeps, and the read that returns the wallet's amount |
 | `shareOf` | For a coin without a market price: the coin behind one share and the read that converts it |
 | `evidence` | A link to where the addresses and reads were checked |
+| `claims` | The functions people call to collect the protocol's rewards: `call`, the contracts that pay (`paidBy`, left out when no other contract uses such a function) and `evidence`. What such a call pays is a Reward, not one half of a swap |
 
 When several instruments fit, the most exact one wins: a named contract before a kind of position before the family; for
 wallet coins a named address, then the symbol, the category, an exchange rate, and else a plain coin. A holding no file
@@ -145,7 +146,8 @@ covers is reported as not described. It is never guessed.
 2. Write the file, with a link that proves each address. One contract or coin belongs to one protocol only.
 3. If the coins sit in a contract without a receipt coin, give `heldIn`, `holds` and `balance`: History then counts them on chain and follows every payment in and out, with no code.
 4. If the protocol has its own events (a new lending core), teach `server/tx-history/interpret.ts` to read them and add a position family.
-5. Add it to `tests/manifest-protocols.test.ts`. A `heldIn` contract is tested automatically.
+5. If it pays rewards through its own function, list it under `claims`.
+6. Add it to `tests/manifest-protocols.test.ts`. A `heldIn` contract is tested automatically.
 
 ### The same tests for every protocol
 
@@ -158,16 +160,16 @@ It also fails when a position kind or a protocol in Wallet Overview has no descr
 | Protocol | File | Built from |
 |---|---|---|
 | 3Jane | `3jane` | Savings coin (deposit); Staked savings coin (deposit, locked) |
-| Aave safety module | `aave-safety-module` | Staked AAVE (deposit, locked) |
+| Aave safety module | `aave-safety-module` | Staked AAVE (deposit, locked); Rewards collected (reward) |
 | Aave v3 | `aave-v3` | Money lent or pledged (deposit); Loan (debt) |
 | Aave v4 | `aave-v4` | Money lent or pledged (deposit); Loan (debt) |
 | Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked) |
 | Bridges | `bridges` | On the way between networks (in transit) |
-| Compound v3 | `compound-v3` | Money lent or pledged (deposit); Loan (debt) |
-| Curve LlamaLend and crvUSD | `curve-lending` | Collateral traded in a band (pool share); Loan (debt) |
-| Ethena | `ethena` | Staked coin (deposit); Locked coin (deposit, locked) |
+| Compound v3 | `compound-v3` | Money lent or pledged (deposit); Loan (debt); Rewards collected (reward) |
+| Curve LlamaLend and crvUSD | `curve-lending` | Collateral traded in a band (pool share); Loan (debt); Rewards collected (reward) |
+| Ethena | `ethena` | Staked coin (deposit); Locked coin (deposit, locked); Rewards collected (reward) |
 | Euler | `euler` | Money lent or pledged (deposit); Loan (debt) |
-| Fluid | `fluid` | Money lent or pledged (deposit); Loan (debt); Pool share pledged for a loan (pool share); Loan taken as a pool share (debt) |
+| Fluid | `fluid` | Money lent or pledged (deposit); Loan (debt); Pool share pledged for a loan (pool share); Loan taken as a pool share (debt); Rewards collected (reward) |
 | Frax farm | `frax-farm` | Farm stake (deposit, locked) |
 | Fraxlend | `fraxlend` | Lending share (deposit) |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
@@ -182,5 +184,7 @@ It also fails when a position kind or a protocol in Wallet Overview has no descr
 | Rysk | `rysk` | Money locked behind options (cash, locked); Sold option (option) |
 | Sky | `sky` | Savings coin (deposit); USDS in a reward pool (deposit) |
 | Spark | `spark` | Money lent or pledged (deposit); Loan (debt) |
+| Stake DAO | `stake-dao` | Rewards collected (reward) |
 | Uniswap | `uniswap` | Uniswap v4 pool share (pool share); Uniswap v3 pool share (pool share); Uniswap v2 pool share (pool share) |
+| Usual | `usual` | Rewards collected (reward) |
 | Wallet | `wallet` | Coin in the wallet (cash); Savings coin (deposit); Vault share (deposit) |

@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { toFunctionSelector } from 'viem';
 import type { NetworkId } from '../src/types.js';
 /**
  * Protocol descriptions (config/protocols/*.json): how each protocol is put together from the DeFiMon Manifest's
@@ -45,9 +46,13 @@ export interface ProtocolDescription {
   /** The ids this protocol has in Wallet Overview. */
   overview?: string[];
   instruments: Instrument[];
+  /** The functions people call to collect this protocol's rewards. */
+  claims?: RewardClaim[];
 }
+/** `call`: the function, or its four-byte id where the contract's code is not public. `paidBy`: only these contracts; left out when no other contract uses such a function. */
+export interface RewardClaim { call: string; paidBy?: ByNetwork<string[]>; evidence: string }
 const NETWORKS = new Set<string>(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm']);
-const ADDRESS = /^0x[0-9a-f]{40}$/, SIGNATURE = /^[a-zA-Z_]\w*\([a-z0-9,]*\)$/;
+const ADDRESS = /^0x[0-9a-f]{40}$/, SIGNATURE = /^[a-zA-Z_]\w*\([a-z0-9,]*\)$/, CALL = /^[a-zA-Z_]\w*\([a-z0-9,[\]]*\)$/, SELECTOR = /^0x[0-9a-f]{8}$/;
 /** One address in, one amount out: the reads a description may name. */
 export const SHARE_READS = ['convertToAssets(uint256)', 'previewRedeem(uint256)', 'toAssetAmount(uint256,bool)'] as const;
 const FIELDS = new Set(['id', 'name', 'block', 'labels', 'position', 'core', 'side', 'kind', 'tokens', 'symbol', 'category', 'share', 'heldIn', 'holds', 'balance', 'shareOf', 'evidence']);
@@ -59,7 +64,13 @@ export function descriptionProblems(value: unknown): string[] {
   if (typeof d.name !== 'string' || !d.name) problems.push('name is missing');
   if (!Number.isInteger(d.version) || d.version < 1) problems.push('version must be a whole number from 1');
   if (d.overview && (!Array.isArray(d.overview) || d.overview.some(o => typeof o !== 'string' || !o))) problems.push('overview must list ids');
-  if (!Array.isArray(d.instruments) || !d.instruments.length) return [...problems, 'instruments are missing'];
+  if (!Array.isArray(d.instruments) || !(d.instruments.length || d.claims?.length)) return [...problems, 'instruments are missing'];
+  for (const c of d.claims ?? []) {
+    if (typeof c.call !== 'string' || !(CALL.test(c.call) || SELECTOR.test(c.call))) problems.push(`claim ${String(c.call)}: call must be a function`);
+    if (SELECTOR.test(c.call) && !c.paidBy) problems.push(`claim ${c.call}: a function without a name needs paidBy`);
+    for (const [n, list] of Object.entries(c.paidBy ?? {})) if (!NETWORKS.has(n) || !Array.isArray(list) || !list.length || list.some(a => !ADDRESS.test(a))) problems.push(`claim ${c.call}: paidBy needs lower-case addresses by network`);
+    if (typeof c.evidence !== 'string' || !c.evidence.startsWith('https://')) problems.push(`claim ${c.call}: evidence must be a link`);
+  }
   const ids = new Set<string>();
   for (const i of d.instruments) {
     const at = `instrument ${i.id ?? '?'}`, say = (text: string) => problems.push(`${at}: ${text}`);
@@ -112,6 +123,11 @@ export function readDescriptions(directory = new URL('../config/protocols/', imp
   return out;
 }
 export const protocolDescriptions = readDescriptions();
+/** The protocol whose rewards a call collects, or null. */
+export function rewardClaim(network: NetworkId, to: string | null | undefined, input: string, descriptions: readonly ProtocolDescription[] = protocolDescriptions): ProtocolDescription | null {
+  const call = input.slice(0, 10).toLowerCase(), contract = (to ?? '').toLowerCase(); if (call.length < 10 || !contract) return null;
+  return descriptions.find(d => d.claims?.some(c => (SELECTOR.test(c.call) ? c.call : toFunctionSelector(`function ${c.call}`)) === call && (!c.paidBy || c.paidBy[network]?.includes(contract)))) ?? null;
+}
 
 export interface Holding { network: NetworkId; location: string; token: string; symbol?: string; amount: number; kind?: string; category?: string | null; hasRate?: boolean }
 export interface Described { protocol: string; name: string; instrument: Instrument }
