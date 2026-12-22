@@ -4,18 +4,26 @@ Wallet Overview shows what a wallet holds on Hyperliquid's own exchange (HyperCo
 
 ## Source
 
-Everything comes from Hyperliquid's public read-only API, `https://api.hyperliquid.xyz/info` ([documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint)). No key and no signature are used. The API gives the current state only, so these figures are not tied to a block like the networks are.
+Three read-only sources, asked in this order. No signature is used, and all of them give the current state only, so these figures are not tied to a block like the networks are.
+
+1. **Alchemy's Hyperliquid node**, with the server's own Alchemy key (`BASE_ALCHEMY_URL`, `ALCHEMY_API_KEY`, or an Alchemy URL in `BASE_RPC_URL`). It answers everything a wallet holds. An answer older than two minutes is not used.
+2. **HyperEVM, on chain**, for coin prices: the read-only contract `0x…0808` gives the exchange's own price of each coin market.
+3. **Hyperliquid's public API**, `https://api.hyperliquid.xyz/info` ([documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint)), for what only it knows (marked \* below). It is also asked for everything else when there is no Alchemy key or Alchemy fails.
+
+Hyperliquid's API limits requests per internet address, and the live server shares its address with other sites. It refused most first checks there on 22 December 2026, which is why it comes last. When it refuses, the value stays complete. The card then says what is missing: current funding rates, vault details, and Hyperliquid's own total to compare with. Only yes/no market shares have no other price source; they are then named as not counted.
 
 | What | Request |
 |---|---|
+| Used at all, or a vault's own address | `userRole` (without Alchemy: `portfolio`\*, `vaultDetails`\*) |
 | Account type | `userAbstraction` |
 | Open positions, on Hyperliquid's own and every builder (HIP-3) market | `perpDexs`, `allPerpMetas`, `clearinghouseState` for each market list |
-| Coins and yes/no market shares | `spotClearinghouseState`, `spotMetaAndAssetCtxs`, `allMids` |
-| Vaults | `userVaultEquities`, `vaultDetails` |
+| Coins and yes/no market shares | `spotClearinghouseState`, `spotMeta`, prices on chain or `spotMetaAndAssetCtxs`\*, `allMids`\* |
+| Current funding rates | `metaAndAssetCtxs`\* |
+| Vaults | `userVaultEquities`, `vaultDetails`\* |
 | Lending | `borrowLendUserState`, `allBorrowLendReserveStates` |
 | Staked HYPE, with what is on its way out | `delegatorSummary` |
 | Sub-accounts | `subAccounts` |
-| Hyperliquid's own total | `portfolio` |
+| Hyperliquid's own total | `portfolio`\* |
 
 ## How the value is counted
 
@@ -37,7 +45,8 @@ Net value = trading and coins + lending after loans + vaults + staked HYPE. Each
 ## Limits
 
 - The five largest sub-accounts are read; more are named as not counted. Details (name, APR) are read for the eight largest vaults; the value of every vault is counted.
-- Hyperliquid allows 1,200 points a minute from one server. A wallet that never used it costs 40, an active one about 200. A refused question is asked once more, then the card says "Unavailable".
+- Hyperliquid allows 1,200 points a minute from one internet address. After "too many requests" every question waits 1, 2 and then 4 seconds and is asked again (without an Alchemy key also 8 and 12 seconds). When all tries fail, nothing more is asked for 10 seconds. After 45 seconds in total the card says "Unavailable" and why.
+- Alchemy limits by the second. A wallet with six accounts asks about 100 questions; these wait and are asked again the same way, with shorter waits.
 - The health factor of loans is Hyperliquid's own. It counts pledged coins at the share that can be borrowed against them.
 - Risk Assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
 - Alerts, Net Position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. In History, money sent there stays on the line "Moved where DeFiMon can't look".
@@ -46,6 +55,7 @@ Net value = trading and coins + lending after loans + vaults + staked HYPE. Each
 
 ```sh
 npm run check:hyperliquid -- 0xWallet
+npm run check:hyperliquid -- --refused 0xWallet
 ```
 
-It prints DeFiMon's sum next to Hyperliquid's own total for each account. Set `ETHEREUM_RPC_URL` for the USDC price.
+It prints DeFiMon's sum next to Hyperliquid's own total for each account. `--refused` acts as if Hyperliquid's own API refused every question, so only Alchemy and HyperEVM answer. Set `ETHEREUM_RPC_URL` for the USDC price and `BASE_ALCHEMY_URL` for Alchemy.

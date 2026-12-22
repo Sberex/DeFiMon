@@ -17,6 +17,11 @@ export function alchemyUrl(network: NetworkId, env: NodeJS.ProcessEnv = process.
   const key = alchemyKey(env), host = hosts[network];
   return key && host ? `https://${host}.g.alchemy.com/v2/${key}` : null;
 }
+/** Hyperliquid's exchange (HyperCore) through the same key: Alchemy's node answers the questions listed in server/hyperliquid/client.ts. */
+export function alchemyHyperliquid(env: NodeJS.ProcessEnv = process.env): string | null {
+  const key = alchemyKey(env);
+  return key ? `https://hyperliquid-mainnet.g.alchemy.com/v2/${key}/info` : null;
+}
 type Transfer = { hash: string; blockNum: string };
 /**
  * Every transaction in [fromBlock, toBlock] that moved a token, NFT or the native coin to or from the wallet
