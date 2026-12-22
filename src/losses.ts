@@ -49,7 +49,7 @@ export interface Piece {
   id: string; chain: ChainName; protocol: string | null; label: string; kind: PieceKind;
   /** Contracts that have to be sold or redeemed to leave, in the order of `coins`; one for a vault deposit or a pool share. */ tokens: string[];
   coins: HeldCoin[]; owed: HeldCoin[]; owned: number; debt: number; own: number;
-  healthFactor: number | null; /** Lost in a forced sale, as a share of the debt that is closed. */ saleCost: number;
+  healthFactor: number | null; /** Both sides follow the same thing (two dollar coins, two forms of ETH), so tighter bands apply. */ pegged?: boolean; /** Lost in a forced sale, as a share of the debt that is closed. */ saleCost: number;
   /** Put sold: what the buyer may still demand if the coin falls. */ put?: { coin: CoinFacts; quantity: number; strike: number; price: number };
   /** Interest a year at today's rates, before rewards. Null when a rate is not known. */ earns: number | null; costs: number | null;
 }
@@ -76,7 +76,7 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
     const yearly = (list: Asset[], amount: (a: Asset) => number, rate: (a: Asset) => number | null) => list.reduce<number | null>((s, a) => { const r = rate(a); return s === null || r === null ? null : s + amount(a) * a.priceUsd! * r; }, 0);
     out.push({
       id: `${chain}:${position.id}`, chain, protocol: protocol.name, label: position.label, kind: position.debtUsd > 0 ? 'loan' : 'deposit', tokens: vault ? [vault.toLowerCase()] : priced.filter(a => a.supplied > 0).map(a => a.address.toLowerCase()), coins, owed, owned: position.suppliedUsd, debt: position.debtUsd, own: position.suppliedUsd - position.debtUsd,
-      healthFactor: position.debtUsd > 0 ? position.healthFactor : null, saleCost: saleCost(protocol.id, position),
+      healthFactor: position.debtUsd > 0 ? position.healthFactor : null, ...(position.riskBands === 'pegged' ? { pegged: true } : {}), saleCost: saleCost(protocol.id, position),
       earns: yearly(priced.filter(a => a.supplied > 0), a => a.supplied, apr), costs: yearly(priced.filter(a => a.borrowed > 0), a => a.borrowed, a => a.borrowRate?.apr ?? null),
     });
   }
