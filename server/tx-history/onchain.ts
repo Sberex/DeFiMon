@@ -131,7 +131,7 @@ export function createOnchainReader(ctx: OnchainContext) {
       }
     }
     await Promise.all(fluid.map(async location => {
-      const real = await smartVaultAt(ctx.archive.url, network, BigInt(location.slice('fluid-nft-'.length)), block);
+      const real = await smartVaultAt(ctx.archive.url, network, BigInt(location.slice('fluid-nft-'.length)), block, wallet);
       const amounts = new Map([...real ?? []].map(([t, v]) => [t === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' ? ctx.wrappedNative : t, v]));
       for (const token of new Set([...requests.filter(r => r.location === location).map(r => r.token), ...amounts.keys()])) put({ location, token }, { amount: real ? amounts.get(token) ?? 0 : null, accrues: true });
     }));

@@ -185,7 +185,11 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 | Farms and locks with a description (`config/protocols/`, `heldIn`) | the token `Transfer` to or from the farm | `held:<contract>` | the tokens stay the wallet's: a stake is a position, not a transfer out; read on chain at month starts and today, because Wallet Overview does not list them |
 | ERC-7540 redemption (sUSDai unstake queue) | `RedeemRequest(owner = wallet, shares)`, later `Withdraw` | `redeem:<token>` | the shares wait in the queue and keep their value as the savings token |
 
-A Fluid NFT minted to the wallet marks a new position (`opened`).
+A Fluid NFT minted to the wallet marks a new position (`opened`). Apps often open or change a loan through a helper contract
+that mints or takes the NFT and hands it over in the same transaction. The position is then the wallet's too: every
+`LogOperate` of an NFT that came to or left the wallet in that transaction is booked, each with the Liquidity events that
+stand right before it. At a month start DeFiMon first asks the NFT factory who owned the position: if it did not exist or
+belonged to someone else, it holds nothing.
 
 ### 8.4 Uniswap liquidity
 

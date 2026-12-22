@@ -362,7 +362,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       const real = id.startsWith('univ4:')
         ? await uniswapV4At(archive, network, BigInt(id.slice('univ4:'.length)), block, txHistoryChain(network).wrappedNative)
         : id.startsWith('univ3:') ? await uniswapV3At(archive, network, BigInt(id.slice('univ3:'.length)), block)
-        : await smartVaultAt(archive, network, BigInt(id.slice('fluid-nft-'.length)), block);
+        : await smartVaultAt(archive, network, BigInt(id.slice('fluid-nft-'.length)), block, wallet);
       if (!real) { log(`${network}: ${id} could not be read on chain at ${new Date(b * 1000).toISOString().slice(0, 10)}; its value there comes from transactions only`); continue; }
       const fixed = new Map([...real].map(([t, v]) => [t === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' ? txHistoryChain(network).wrappedNative : t, v]));
       const at = smartAt.get(b) ?? new Map(); at.set(id, fixed); smartAt.set(b, at);
