@@ -61,6 +61,6 @@ export function SimpleView({ portfolio, netValue, interest, demo, settled, onSec
         <div className="simple-bar" aria-hidden="true"><i style={{ width: `${Math.max(1, (1 - now.loss / s.netValue) * 100)}%` }} /></div><p>{now.note}</p></div>
       <p className="simple-quiet">If you did nothing, and the lender’s price fell too.</p></section>}
     {rows.length > 0 && <details className="simple-card simple-places"><summary><h3>Where is the money?</h3></summary><ul>{rows.map(r => <li key={r.key}><span><b>{r.name}</b><small>{r.where}</small></span><span><b>{whole(r.own)} is yours</b>{r.room && <small>{r.room}</small>}{term(r.term)}</span></li>)}</ul>{go('overview', 'See every position in detail')}</details>}
-    <p className="simple-quiet">Checked on {new Date(portfolio.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. Possible losses are estimates, not forecasts. “Forced sale” means the lender sells your coins to get its loan back.</p>
+    <p className="simple-quiet">{demo ? 'An example with made-up amounts.' : `Checked on ${new Date(portfolio.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`} Possible losses are estimates, not forecasts. “Forced sale” means the lender sells your coins to get its loan back.</p>
   </section>;
 }

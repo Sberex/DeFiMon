@@ -11,7 +11,7 @@ async function setup(page: Page) {
     await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
     await page.route('**/api/pendle-safety-assets/*', r => r.fulfill({ json: { markets: [] } }));
     await page.route('**/api/uniswap/fee-apr?*', r => r.fulfill({ json: { status: 'complete', quote: { apr: null, note: 'Not available in fixture' } } }));
-    await page.goto('/');
+    await page.goto('/?section=overview');
     await page.getByLabel('Wallet address', { exact: true }).fill(combinedExample.address);
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
     await expect(page.locator('.consolidated-positions')).toBeVisible();
@@ -93,7 +93,7 @@ test('new wallet lookup does not show the previous balances and draft input is e
 });
 test('invalid preferences fall back safely; example mode stays labeled and never refreshes a fictional wallet', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('defimon.ui.institutional.v1', 'broken'));
-    await page.goto('/');
+    await page.goto('/?section=overview');
     await page.getByRole('button', { name: 'Explore an example' }).click();
     await expect(page.getByText('Illustrative example — fictional balances and rates', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Table view', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -111,7 +111,7 @@ test('unknown and negative values remain visible; zero owned vault links stay in
     f.wallets = [];
     await page.route('**/api/portfolio/*', r => r.fulfill({ json: f }));
     await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: f.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
-    await page.goto('/');
+    await page.goto('/?section=overview');
     await page.getByLabel('Wallet address', { exact: true }).fill(f.address);
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
     await expect(page.locator('.position-data-row')).toHaveCount(2);
@@ -141,7 +141,7 @@ test('KPI figures roll to refreshed values, then settle on the exact text; reduc
     await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
     await page.route('**/api/pendle-safety-assets/*', r => r.fulfill({ json: { markets: [] } }));
     await page.route('**/api/uniswap/fee-apr?*', r => r.fulfill({ json: { status: 'complete', quote: { apr: null, note: 'Not available in fixture' } } }));
-    await page.goto('/');
+    await page.goto('/?section=overview');
     await page.getByLabel('Wallet address', { exact: true }).fill(combinedExample.address);
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
     const primary = page.locator('.summary.primary>strong');
@@ -176,7 +176,7 @@ test('reduced motion shows refreshed KPI values without the rolling animation', 
     await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
     await page.route('**/api/pendle-safety-assets/*', r => r.fulfill({ json: { markets: [] } }));
     await page.route('**/api/uniswap/fee-apr?*', r => r.fulfill({ json: { status: 'complete', quote: { apr: null, note: 'Not available in fixture' } } }));
-    await page.goto('/');
+    await page.goto('/?section=overview');
     await page.getByLabel('Wallet address', { exact: true }).fill(combinedExample.address);
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
     await expect(page.locator('.consolidated-positions')).toBeVisible();

@@ -267,9 +267,9 @@ the dollar are treated as steady; the chance that a wrapped BTC or staked ETH co
 
 ### What people see: the simple view
 
-`src/simple-view.ts` works out the figures, `src/SimpleView.tsx` shows them. The page answers four questions in everyday words
-and links to the detailed page behind each answer. It adds no rule of its own: every figure comes from the wallet snapshot, the
-saved History or `src/losses.ts`.
+`src/simple-view.ts` works out the figures, `src/SimpleView.tsx` shows them. DeFiMon opens on this page. It answers
+four questions in everyday words and links to the detailed page behind each answer. It adds no rule of its own: every figure
+comes from the wallet snapshot, the saved History or `src/losses.ts`.
 
 1. **You have.** Net value now, and why it changed over the last twelve finished months of History at most. The five lines are the
    statement's lines put together: earned after costs, prices and sales, moved in or out, moved where DeFiMon can't look, and not

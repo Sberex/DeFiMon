@@ -34,7 +34,7 @@ test('History sits under Wallet Overview; with no checkbox, “Add one more mont
     current = { ...current, historySchedule: { ...current.historySchedule, enabled: true, historyFrom: from } };
     await route.fulfill({ json: { wallet: current, persistence: { mode: 'github', synced: true }, historyFrom: from, rebuild: 'started', requestedAt: Date.now() } });
   });
-  await page.goto('/'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const portfolio = page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('group', { name: 'Portfolio', exact: true }).getByRole('button');
   await expect(portfolio.nth(2)).toHaveAccessibleName('History');
   await portfolio.nth(2).click();
