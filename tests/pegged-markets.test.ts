@@ -77,7 +77,7 @@ it('offers only ETH and Savings ETH tagged assets in the ETH search', () => {
   expect(ethPegged.choices.find((c) => c.id === 'WETH')?.category).toBe('ETH');
   expect(ethPegged.choices.find((c) => c.id === 'wstETH')?.category).toBe('Savings ETH');
   expect(ethPegged.choices.every((c) => c.category === 'ETH' || c.category === 'Savings ETH')).toBe(true);
-  expect(ethPegged.title).toBe('ETH Pegged Assets Markets Search');
+  expect(ethPegged.title).toBe('ETH pegged assets markets search');
   expect(ethPegged.endpoint).toBe('/api/eth-markets');
 });
 

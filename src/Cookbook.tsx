@@ -47,12 +47,12 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
   const intrinsicApr = (value: number | null) => value === null ? 'Unavailable' : value === 0 ? '0%' : `${(value * 100).toFixed(2)}%`;
   const tokenLink = (asset: { address: string; chain: keyof typeof explorers }) => /^0x[\da-f]{40}$/i.test(asset.address) ? <a href={`${explorers[asset.chain]}/token/${asset.address}`} target="_blank" rel="noreferrer" title={asset.address}>{asset.address.slice(0, 8)}…{asset.address.slice(-6)} <ExternalLinkIcon /></a> : asset.address;
   return <section className="cookbook" aria-label="Cookbook">
-    <div className="section-label"><h2>Cookbook</h2><span>Position APR &gt; {thresholdPercent}% stablecoins · {cookbookSavingsEthMinimumAprPercent}% Savings ETH / ETH · {cookbookSavingsBtcMinimumAprPercent}% Savings BTC / BTC · Health Factor &gt; 1</span></div>
+    <div className="section-label"><h2>Cookbook</h2><span>Position APR &gt; {thresholdPercent}% stablecoins · {cookbookSavingsEthMinimumAprPercent}% Savings ETH / ETH · {cookbookSavingsBtcMinimumAprPercent}% Savings BTC / BTC · Health factor &gt; 1</span></div>
     <section className="summary-grid cookbook-summary" aria-label="Cookbook summary">
       <div className="summary"><span>Number of positions</span><strong>{result ? entries.length.toLocaleString('en-US') : '—'}</strong><small>Saved position snapshots</small></div>
       <div className="summary"><span>Number of collateral assets</span><strong>{result ? suppliedAssets.length.toLocaleString('en-US') : '—'}</strong><small>Unique assets across configured networks</small></div>
       <div className="summary"><span>Number of addresses</span><strong>{result ? addresses.toLocaleString('en-US') : '—'}</strong><small>Unique wallets with saved positions</small></div>
-      <div className="summary cookbook-total-value"><span>Total Net Value</span><strong>{result ? money(totalNetValue) : '—'}</strong><small>Sum of saved position net values</small></div>
+      <div className="summary cookbook-total-value"><span>Total net value</span><strong>{result ? money(totalNetValue) : '—'}</strong><small>Sum of saved position net values</small></div>
       <div className="summary"><span>Highest APR</span><strong>{highestApr === null ? '—' : `${(highestApr * 100).toFixed(2)}%`}</strong><small>Among saved snapshots</small></div>
       <div className="summary"><span>Threshold minimum APR</span><strong>{thresholdPercent}%</strong><small>Stablecoin and savings stablecoin supply; Savings ETH supply with ETH borrow {cookbookSavingsEthMinimumAprPercent}%; Savings BTC supply with BTC borrow {cookbookSavingsBtcMinimumAprPercent}%</small></div>
     </section>
@@ -64,11 +64,11 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
         <td>{asset.chain}</td><td>{asset.positionCount.toLocaleString('en-US')}</td><td title={`Snapshot: ${asset.snapshotAt}`}><strong>{intrinsicApr(asset.intrinsicApr)}</strong></td>
       </tr>)}</tbody></table></div> : <p>No supplied assets in the saved positions.</p>}
     </section>}
-    <p className="recommendations-intro">Snapshots of lending positions from analysed wallets. APR is monthly NPL × 12 ÷ net value, including the verified intrinsic yield and matched rewards shown in the snapshot. Only positions with a known Health Factor strictly above 1 qualify. Rates, balances and risk can change after the snapshot.</p>
+    <p className="recommendations-intro">Snapshots of lending positions from analysed wallets. APR is monthly NPL × 12 ÷ net value, including the verified intrinsic yield and matched rewards shown in the snapshot. Only positions with a known Health factor strictly above 1 qualify. Rates, balances and risk can change after the snapshot.</p>
     <div className="cookbook-toolbar"><button type="button" className="secondary" disabled={loading} onClick={() => setRetry(n => n + 1)}>{loading ? 'Loading snapshots…' : 'Reload snapshots'}</button></div>
     {result?.persistence.message && <p className="notice cookbook-persistence" role="status">{result.persistence.message}</p>}
     {error && <p className="notice" role="alert">{error}</p>}
-    {!loading && !error && !entries.length && <p className="recommendations-empty">No saved positions currently meet the Cookbook threshold. Analyse a wallet to capture positions above {thresholdPercent}% APR with Health Factor above 1.</p>}
+    {!loading && !error && !entries.length && <p className="recommendations-empty">No saved positions currently meet the Cookbook threshold. Analyse a wallet to capture positions above {thresholdPercent}% APR with Health factor above 1.</p>}
     <p className="cookbook-group-help">Grouped by supplied collateral / borrowed assets. Groups and positions are ordered by highest APR first.</p>
     <div className="cookbook-groups">{groups.map(group => <details className="cookbook-position-group" key={group.id} open={openGroups.has(group.id)} onToggle={event => toggleGroup(group.id, event.currentTarget.open)}>
       <summary><span className="cookbook-group-name"><GroupAssets assets={group.supplies} empty="No supplied assets" /> / <GroupAssets assets={group.borrows} empty="No borrowed assets" /></span><span className="cookbook-group-meta">{group.entries.length} position{group.entries.length === 1 ? '' : 's'} · Highest APR {(group.entries[0].apr * 100).toFixed(2)}%</span></summary>

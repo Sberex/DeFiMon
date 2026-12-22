@@ -155,7 +155,7 @@ describe('every protocol is described', () => {
     expect(POSITIONS.filter(p => !described.has(p))).toEqual([]);
     for (const family of ['aave3', 'aave4', 'comet', 'morpho', 'euler', 'held', 'redeem', 'monad-stake', 'curve-loan']) expect(made).toContain(family);
   });
-  it('covers every protocol Wallet Overview reads', () => {
+  it('covers every protocol Wallet overview reads', () => {
     const ids = new Set(protocolDescriptions.flatMap(d => d.overview ?? [])), used = new Set<string>();
     for (const f of readdirSync(new URL('../server/adapters/', import.meta.url))) for (const m of readFileSync(new URL(`../server/adapters/${f}`, import.meta.url), 'utf8').matchAll(/\bid: ?'([a-z0-9-]+)', ?\n? *name: ?'/g)) used.add(m[1]!);
     expect(used.size).toBeGreaterThan(6); expect([...used].filter(id => !ids.has(id))).toEqual([]);

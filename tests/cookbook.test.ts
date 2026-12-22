@@ -36,7 +36,7 @@ it('does not delete confirmed snapshots when discovery, balances or interest inp
     expect(rows).toHaveLength(1); expect(rows[0]).toMatchObject({ snapshotAt: original.updatedAt, blockNumber: '123', verification: 'unavailable' });
   }
 });
-it('excludes Bad Debt and does not turn unknown or zero net value into a qualifying APR', () => {
+it('excludes Bad debt and does not turn unknown or zero net value into a qualifying APR', () => {
   const file = updateCookbook(emptyCookbook(), snapshot());
   const bad = snapshot(.8, '2026-11-20T12:00:00.000Z');
   bad.protocols[0].positions[0].collateralOracleChecks = [{ asset: 'Collateral', oracle: '', status: 'zero' }];
@@ -140,7 +140,7 @@ it('groups configured cross-chain contracts, preserves network rates and sorts i
   expect(cookbookSuppliedAssets(entries.filter(x => x.chain !== 'Ethereum')).find(x => x.id === grouped.id)?.additionalNetworks).toHaveLength(1);
 });
 
-it('requires a known finite Health Factor strictly above one for capture and removes newly ineligible holdings', () => {
+it('requires a known finite Health factor strictly above one for capture and removes newly ineligible holdings', () => {
   const saved = updateCookbook(emptyCookbook(), snapshot());
   for (const healthFactor of [null, undefined, NaN, Infinity, -Infinity, 0, .99, 1]) {
     const current = snapshot(.8, '2026-11-20T13:00:00.000Z');

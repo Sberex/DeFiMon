@@ -7,7 +7,7 @@ import type { WalletMonthsReport } from '../../src/wallet-months.js';
 
 const cents = (v: number) => Math.round(v * 100);
 
-/** The input is the same screened portfolio used by Wallet Overview. Keep replay
+/** The input is the same screened portfolio used by Wallet overview. Keep replay
  * prices in the performance calculation. Only replace the final balance column. */
 export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio, rewards: MerklRewards | null) {
   const last = report.months.at(-1), end = report.columns.length - 1;
@@ -16,12 +16,12 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
     throw new Error('History closing balance requires the matching wallet and valuation time.');
   const totals = portfolioTotals(portfolio, rewards);
   if (totals.netPortfolioValue === null || !Number.isFinite(totals.netPortfolioValue))
-    throw new Error('Wallet Overview has no checked closing value.');
+    throw new Error('Wallet overview has no checked closing value.');
   const target = cents(totals.netPortfolioValue);
   const breakdown = networkNetValues(portfolio, rewards);
   const raw = new Map(breakdown.map(row => [portfolioNetwork(row.chain), row.netValueUsd]));
   const check = cents(breakdown.reduce((sum,row) => sum + row.netValueUsd, 0));
-  if (check !== target) throw new Error('Wallet Overview network values do not reconcile with the checked subtotal.');
+  if (check !== target) throw new Error('Wallet overview network values do not reconcile with the checked subtotal.');
   const previous = last.netValueEnd;
   const networks = networkOrder.filter(n => report.networks.includes(n) || raw.has(n) ||
     portfolio.networks?.some(x => x.chain === networkNames[n]) || portfolio.wallets?.some(x => x.chain === networkNames[n]));
@@ -41,7 +41,7 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
     row.other[end] = 0;
   }
   const actual = report.netValueByChain.reduce((s,r) => s + cents(r.values[end]),0);
-  if (actual !== target) throw new Error('Closing network balances differ from Wallet Overview.');
+  if (actual !== target) throw new Error('Closing network balances differ from Wallet overview.');
   last.netValueEnd = actual / 100;
   last.valuationAdjustment = (actual - cents(previous)) / 100;
   const statement = report.statement?.at(-1); if (statement) { statement.closing = last.netValueEnd; statement.valuationAdjustment = last.valuationAdjustment; }

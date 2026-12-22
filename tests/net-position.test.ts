@@ -60,7 +60,7 @@ it('uses Pendle base classification for LBS collateral and keeps unknown classif
  p.protocols[0].positions[0].assets[1].priceUsd=null as any;expect(netPositionSummary(p,bases)).toMatchObject({netLbsUsd:300,netLbsIncomplete:true});
 });
 
-it('sums the Wallet Overview NPL for eligible positions once with protocol, intrinsic and Merkl rates',()=>{
+it('sums the Wallet overview NPL for eligible positions once with protocol, intrinsic and Merkl rates',()=>{
  const p=fixture();p.protocols[0].positions.push({...structuredClone(p.protocols[0].positions[0]),id:'eligible',assets:[{...asset(savings,1000,0),supplyRate:{apr:.12,note:''},intrinsicSupplyRate:{apr:.06,note:'',source:{chain:'Ethereum',oracle:'',kind:'erc4626'}},merklSupplyRate:{apr:.03,note:''}},{...asset(stable,0,400),borrowRate:{apr:.06,note:''},merklBorrowRate:{apr:.01,note:''}},{...asset(other,100,0),collateral:false,supplyRate:{apr:.12,note:''}}] as any});
  const s=netPositionSummary(p);expect(s.netLbsUsd).toBe(600);expect(s.monthlyLbsNplUsd).toBeCloseTo(16.8333333333);expect(s.lbsApr).toBeCloseTo(s.monthlyLbsNplUsd!*12/600);expect(s.monthlyLbsIncomplete).toBe(false);
 });

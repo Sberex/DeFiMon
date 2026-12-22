@@ -12,7 +12,7 @@ The scanner never requests a wallet, calls the portfolio endpoint, changes token
 
 ## Scope and identities
 
-The scan covers DeFiMon's seven Wallet Overview networks and every borrowing-capable protocol deployment configured for those networks: Aave v3/v4, Aave Horizon, Compound, Fluid, Euler, Spark, Lista DAO and Curve LlamaLend. It inventories native catalogs, including all configured Aave v4 lending Spokes, Comet deployments, Fluid vaults, Curve factories, Lista's paginated official catalog and Euler factory pages. It does not use a wallet's existing positions as the market catalog or apply the interactive search's 45-second time limit.
+The scan covers DeFiMon's seven Wallet overview networks and every borrowing-capable protocol deployment configured for those networks: Aave v3/v4, Aave Horizon, Compound, Fluid, Euler, Spark, Lista DAO and Curve LlamaLend. It inventories native catalogs, including all configured Aave v4 lending Spokes, Comet deployments, Fluid vaults, Curve factories, Lista's paginated official catalog and Euler factory pages. It does not use a wallet's existing positions as the market catalog or apply the interactive search's 45-second time limit.
 
 Morpho-wide market discovery is excluded. Spark's explicitly supported isolated markets remain in scope under Spark and are identified as using Morpho infrastructure. Sky earn products, Pendle products and Uniswap AMM pools have no comparable collateralized borrowing-liquidity measure and are listed as non-applicable in the report.
 

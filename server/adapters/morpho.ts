@@ -99,7 +99,7 @@ export async function readMorpho(client: ChainClient, wallet: Address, blockNumb
       const collateralOracleChecks: NonNullable<Position['collateralOracleChecks']> = [];
       if (ref.collateral) {
         try { oraclePrice = options?.family === 'lista' ? await client.readContract({ address: morphoBlue, abi: coreAbi, functionName: 'getPrice', args: [params], blockNumber }) : await client.readContract({ address: params.oracle, abi: oracleAbi, functionName: 'price', blockNumber }); }
-        catch { warnings.add('Some Morpho collateral oracles could not return a price. Affected positions are listed in Risk Assessment.'); }
+        catch { warnings.add('Some Morpho collateral oracles could not return a price. Affected positions are listed in Risk assessment.'); }
         collateralOracleChecks.push({ asset: ref.collateral.symbol, oracle: params.oracle, status: oraclePrice === null ? 'unavailable' : oraclePrice <= 0n ? 'zero' : 'ok' });
       }
       const health = morphoHealth(position.collateral, borrowRaw, oraclePrice, params.lltv);

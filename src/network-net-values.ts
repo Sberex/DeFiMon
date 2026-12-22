@@ -7,7 +7,7 @@ import { uniswapTotals } from './uniswap';
 
 /** Hyperliquid's exchange is not one of the networks, but money can be there. */
 type Place = ChainName | 'Hyperliquid';
-/** Use the same checked balances as the Wallet Overview Net value summary. */
+/** Use the same checked balances as the Wallet overview Net value summary. */
 export function networkNetValues(portfolio: Portfolio, rewards?: MerklRewards | null) {
   const values = new Map<Place, number>();
   const add = (chain: Place, value: number) => values.set(chain, (values.get(chain) ?? 0) + value);

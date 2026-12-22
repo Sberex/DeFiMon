@@ -11,7 +11,7 @@ export const monthTolerance = (netValue: number) => Math.max(MOST_UNEXPLAINED.us
 /** Saved amounts are rounded one by one, so a sum of many may be off by this much. */
 const ROUNDING = 1;
 
-export type ProblemKind = /** A month's lines do not lead from its first value to its last. */ 'lines' | /** A month does not start where the one before ended. */ 'months' | /** The end is not Wallet Overview's net value. */ 'overview'
+export type ProblemKind = /** A month's lines do not lead from its first value to its last. */ 'lines' | /** A month does not start where the one before ended. */ 'months' | /** The end is not Wallet overview's net value. */ 'overview'
   | /** The positions do not add up to the wallet. */ 'positions' | /** A position's money in, result and value do not agree. */ 'position' | /** More is unexplained than allowed. */ 'unexplained'
   | /** The loss log does not add up to the statement. */ 'losses';
 export interface Problem { kind: ProblemKind; month: string; amount: number }

@@ -59,7 +59,7 @@ export function Statement({ period: p, from, to, closingLabel }: { period: Perio
         <tr className="statement-group"><th scope="row"><span>Moved in and out</span><small>Neither profit nor loss</small></th><td /><td className="numeric"><strong>{money(p.totals.external + p.totals.unseen, true)}</strong></td></tr>
         {(['money-in', 'money-out', 'unseen'] as const).map(id => <Fragment key={id}>{moved(STATEMENT_LINES[id].name, HELP[id], lines[id] ?? 0)}</Fragment>)}
         {moved(STATEMENT_LINES['not-classified'].name, `${HELP['not-classified']}: ${money(p.unclassifiedIn, true)} in and ${money(p.unclassifiedOut, true)} out`, totals.notClassified, p.unclassifiedIn !== 0 || p.unclassifiedOut !== 0, true)}
-        {moved('Wallet Overview adjustment', 'Today’s check uses its own prices and reads more places than the rebuild', p.adjustment, false, true)}
+        {moved('Wallet overview adjustment', 'Today’s check uses its own prices and reads more places than the rebuild', p.adjustment, false, true)}
         {moved('Rounding', 'Every line is rounded to cents', p.rounding, false, true)}
         {balance(closingLabel, p.closing)}
       </tbody>
@@ -83,7 +83,7 @@ export function Coverage({ report, checks }: { report: WalletMonthsReport; check
       <div><dt>Networks rebuilt</dt><dd>{report.networks.map(n => `${chain(n)} (${(tx.byNetwork[n] ?? 0).toLocaleString('en-US')} transactions)`).join(', ')}</dd></div>
       <div><dt>Left out</dt><dd>{report.coverage.notRebuilt.length ? report.coverage.notRebuilt.map(p => `${p.label} (${chain(p.network)})`).join(', ') : 'No position'}. {tx.spamRemoved.toLocaleString('en-US')} spam transaction{tx.spamRemoved === 1 ? '' : 's'}.{report.coverage.unpricedTokens.length > 0 && ` ${report.coverage.unpricedTokens.length} coins had no price at some point; they are never counted as zero or as $1.`}</dd></div>
       <div><dt>Moved between your own networks</dt><dd>{report.bridges.pairs.toLocaleString('en-US')} bridge transfer{report.bridges.pairs === 1 ? '' : 's'}, counted as neither money in nor money out</dd></div>
-      {closing && <div><dt>Wallet Overview reconciliation</dt><dd>{closing.partial ? 'Known subtotal' : 'Net value'} {money(closing.overviewUsd)} at {utcTime(valuedAt)}, difference {money(closing.differenceUsd, true)}. Historical prices and replayed balances give {money(closing.replayUsd)}; the adjustment stays outside the result.</dd></div>}
+      {closing && <div><dt>Wallet overview reconciliation</dt><dd>{closing.partial ? 'Known subtotal' : 'Net value'} {money(closing.overviewUsd)} at {utcTime(valuedAt)}, difference {money(closing.differenceUsd, true)}. Historical prices and replayed balances give {money(closing.replayUsd)}; the adjustment stays outside the result.</dd></div>}
       <div><dt>Rules</dt><dd>{report.rules ? `DeFiMon Manifest ${report.rules}` : 'Made before the DeFiMon Manifest'}</dd></div>
     </dl></details>
   </section>;

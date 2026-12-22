@@ -53,7 +53,7 @@ async function run() {
   if (assets.length !== 21) throw Error('Expected the 21 candidate savings assets with configured verified sources');
   for (const asset of assets) if (!Object.values(configuredTokenRegistry).some(t => t.category === 'Savings stablecoin' && same(t.addresses.ethereum ?? '', asset.address) && t.intrinsicOracles?.length)) throw Error('Savings config identity changed');
   let report: any;
-  try { report = await json(REPORT); } catch { report = { schemaVersion: 1, startedAt: new Date().toISOString(), method: 'Complete current Morpho borrower ranking reconciled to native borrow shares. Top three per market; distinct wallets analysed with the same getCombinedPortfolio/readMerklRewards/applyMerklApr loaders and position APR functions used by Wallet Overview. Only actual borrowing positions count toward the configured test-case position minimum.', thresholdApr: .14, topBorrowersPerMarket: 3, assets: assets.map((a: any) => ({ group: Object.entries(configuredTokenRegistry).find(([, t]) => same(t.addresses.ethereum ?? '', a.address))![0], ethereumAddress: a.address })), catalogs: [], markets: [], wallets: [] }; }
+  try { report = await json(REPORT); } catch { report = { schemaVersion: 1, startedAt: new Date().toISOString(), method: 'Complete current Morpho borrower ranking reconciled to native borrow shares. Top three per market; distinct wallets analysed with the same getCombinedPortfolio/readMerklRewards/applyMerklApr loaders and position APR functions used by Wallet overview. Only actual borrowing positions count toward the configured test-case position minimum.', thresholdApr: .14, topBorrowersPerMarket: 3, assets: assets.map((a: any) => ({ group: Object.entries(configuredTokenRegistry).find(([, t]) => same(t.addresses.ethereum ?? '', a.address))![0], ethereumAddress: a.address })), catalogs: [], markets: [], wallets: [] }; }
   report.testCaseMinimumPositions = testCasesMinimumPositions;
   if (!report.catalogsComplete) {
     report.markets = []; report.catalogs = [];
@@ -82,7 +82,7 @@ async function run() {
   }
   for (const market of report.markets) {
     if (market.status === 'ranked') continue;
-    const m: DiscoveryMarket = { targetId: market.group, protocol: 'Morpho', network: market.network as NetworkId, market: market.marketId, label: `${market.group}/${market.loanAsset.symbol}`, supplyApr: 0, borrowApr: null, lltv: null, block: '', url: `https://app.morpho.org/${market.network}/market/${market.marketId}`, note: 'Borrower ranking only; APR is calculated from each full Wallet Overview snapshot.', supplyAsset: { address: market.collateralAsset.address, name: market.group, category: 'Savings stablecoin' }, borrowAsset: { address: market.loanAsset.address, name: market.loanAsset.symbol, category: 'Other' }, totalSupplyApr: null, liquidityUsd: null };
+    const m: DiscoveryMarket = { targetId: market.group, protocol: 'Morpho', network: market.network as NetworkId, market: market.marketId, label: `${market.group}/${market.loanAsset.symbol}`, supplyApr: 0, borrowApr: null, lltv: null, block: '', url: `https://app.morpho.org/${market.network}/market/${market.marketId}`, note: 'Borrower ranking only; APR is calculated from each full Wallet overview snapshot.', supplyAsset: { address: market.collateralAsset.address, name: market.group, category: 'Savings stablecoin' }, borrowAsset: { address: market.loanAsset.address, name: market.loanAsset.symbol, category: 'Other' }, totalSupplyApr: null, liquidityUsd: null };
     let progress = 'Starting';
     try {
       const index = await indexStrategyBorrowers(m, value => { progress = value; }, AbortSignal.timeout(180000));
@@ -136,7 +136,7 @@ async function run() {
       report.updatedAt = new Date().toISOString(); await save(REPORT, report);
       console.log(address, `${count} borrowing positions; ${qualifying.length} positions above 14%; ${report.summary.analysedWallets}/${report.distinctWallets.length} wallets`);
       });
-    } catch { await persist(async () => { report.wallets = [...report.wallets.filter((w: any) => w.address !== address), { address, status: 'analysisFailed', checkedAt: new Date().toISOString(), reason: 'Full Wallet Overview lookup or verified persistence failed; previous data retained.' }]; await save(REPORT, report); }); console.log(address, 'analysis failed; retry required'); }
+    } catch { await persist(async () => { report.wallets = [...report.wallets.filter((w: any) => w.address !== address), { address, status: 'analysisFailed', checkedAt: new Date().toISOString(), reason: 'Full Wallet overview lookup or verified persistence failed; previous data retained.' }]; await save(REPORT, report); }); console.log(address, 'analysis failed; retry required'); }
   }
   let nextWallet = 0;
   await Promise.all(Array.from({ length: process.argv.includes('--retry-partial') ? 1 : 3 }, async () => { while (nextWallet < report.distinctWallets.length) await analyseWallet(report.distinctWallets[nextWallet++]); }));

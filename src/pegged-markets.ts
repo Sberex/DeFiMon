@@ -3,7 +3,7 @@ import { networkOrder } from './networks';
 import type { DiscoveryMarket, DiscoveryQuery, DiscoveryResult } from './market-discovery';
 
 /**
- * Pegged Assets Markets Search (BTC and ETH): both sides accept only token groups tagged
+ * Pegged assets markets search (BTC and ETH): both sides accept only token groups tagged
  * `_peg: "<family>"` or `"Savings <family>"` in the token configuration.
  */
 export type PegFamily = 'BTC' | 'ETH';
@@ -74,7 +74,7 @@ function peggedFamily<F extends PegFamily>(family: F): PeggedMarketsFamily<F> {
   }
   return {
     family,
-    title: `${family} Pegged Assets Markets Search`,
+    title: `${family} pegged assets markets search`,
     endpoint: `/api/${family.toLowerCase()}-markets`,
     choices,
     queryError,

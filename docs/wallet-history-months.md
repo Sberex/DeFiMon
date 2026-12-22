@@ -41,7 +41,7 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
 
 ## Closing valuation
 
-History displays the UTC time of the Wallet Overview check. A later Overview refresh can have different prices,
+History displays the UTC time of the Wallet overview check. A later Overview refresh can have different prices,
 balances or coverage. History tries the configured servers at least three times if needed. Each response must
 be at most 15 minutes old on receipt, at most one minute ahead of the runner clock, and at least as recent
 as the published valuation. The best fresh partial check can supply a known subtotal. If none qualifies,
@@ -50,7 +50,7 @@ and no confirmed fresh timestamp. Before publication the job compares valuation 
 The report generation time never determines which balance is newer.
 
 The final column uses the same screened positions, wallet token totals, Uniswap liquidity and fees, and pending
-and unclaimed Merkl balances as Wallet Overview. A network with a failed replay can still contribute its checked
+and unclaimed Merkl balances as Wallet overview. A network with a failed replay can still contribute its checked
 closing balance. Missing checks are flagged. If every replay fails, the previous report is retained.
 The rebuild checks wallet identity and timestamp, then reconciles the summed closing network values to the
 Overview total in cents before publication. Earlier monthly columns retain historical pricing.
@@ -113,7 +113,7 @@ The lines, their order and what belongs on each are the Manifest's ([the stateme
 adds nothing to them. `src/history-period.ts` sums the saved months of the chosen period and works out the return and the
 three checks.
 
-**Opening value + money moved in and out + total profit or loss + not classified + Wallet Overview adjustment + rounding =
+**Opening value + money moved in and out + total profit or loss + not classified + Wallet overview adjustment + rounding =
 closing value.** Every term is on the page.
 
 | Example | Where it goes | Total profit or loss |
@@ -133,10 +133,10 @@ the other $250. Coins held on the first day of the report start at that day's pr
 
 ### What the page shows
 
-1. **Three checks** (Manifest rule 32). *What you have* compares the closing value with Wallet Overview (for an earlier month:
+1. **Three checks** (Manifest rule 32). *What you have* compares the closing value with Wallet overview (for an earlier month:
    were the balances counted on chain that day). *What you earned* needs a counted opening balance and every month explained to
    within `manifest.unexplained` in `config/config.json` ($100 or 0.1% of net value, whichever is larger; money in and out of
-   Not classified add up, they never cancel). *What you could lose* is "Not available" here: Risk Assessment works it out for today. A check
+   Not classified add up, they never cancel). *What you could lose* is "Not available" here: Risk assessment works it out for today. A check
    that is not passed says why. Under them, **What this report covers** (rule 31).
 2. **Four cards** and the **statement**, each line with a plain name, one sentence, its size as a bar and how it is known. The
    exact terms (Operating income, Realized result, Total P&L) stand under the plain ones.
@@ -196,7 +196,7 @@ A Uniswap v4 liquidity position is the PositionManager NFT; its id is the `salt`
 event. In a transaction the wallet sent, with a `ModifyLiquidity` from the PositionManager and no pool `Swap`, every
 token the wallet paid in or took out (liquidity and collected fees) moves between the wallet and the position
 `univ4:<id>`. The anchor takes each v4 position from the snapshot (tokens plus fees not yet collected). At every month
-start the position is read on chain the same way Wallet Overview reads it (`getPoolAndPositionInfo`, StateView
+start the position is read on chain the same way Wallet overview reads it (`getPoolAndPositionInfo`, StateView
 `getSlot0`, `getPositionInfo`, `getFeeGrowthInside`) and replaces the replayed amounts, like a smart vault: the
 difference is the fees and price effect of that month and shows under Rewards. Native-coin pools move only their ERC-20
 side through transactions; the month-start read still values both sides. Uniswap v3 positions (NonfungiblePositionManager `IncreaseLiquidity` / `DecreaseLiquidity` / `Collect`, no pool `Swap`
@@ -310,7 +310,7 @@ transactions, money sent to it and received from it (valued at the time), last u
 links), in three groups:
 
 - **Not supported by DeFiMon**: no DeFiMon reader at all (unverified contracts are listed by address).
-- **Shown in Wallet Overview, not yet in this history**: Pendle, Euler, Spark, Sky, Ethena, Lista, Curve LlamaLend.
+- **Shown in Wallet overview, not yet in this history**: Pendle, Euler, Spark, Sky, Ethena, Lista, Curve LlamaLend.
 - **Swap and bridge routes**: CoW, 1inch, 0x, KyberSwap, Curve pools, LayerZero, CCTP, CCIP…; nothing stays there,
   their transactions count as swaps or bridges.
 

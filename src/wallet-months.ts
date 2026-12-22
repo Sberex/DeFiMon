@@ -65,7 +65,7 @@ export interface PositionRateRow {
 }
 /**
  * A protocol the wallet used in the window, found from its transactions. `status`: `unsupported` = DeFiMon does not
- * read it; `overview` = Wallet Overview reads it but the history rebuild does not replay it yet; `route` = a swap or
+ * read it; `overview` = Wallet overview reads it but the history rebuild does not replay it yet; `route` = a swap or
  * bridge route (nothing stays there; its transactions count as swaps or bridges); `rebuilt` = fully replayed.
  */
 export interface ProtocolUseRow {

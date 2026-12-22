@@ -8,7 +8,7 @@ import type { Portfolio, Risk } from './types';
 import type { WalletMonthsReport } from './wallet-months';
 /**
  * The simple view (DeFiMon Manifest, "What people see"): four questions in plain words. It adds no figure of its own. Every
- * number comes from the statement on History, or from the loss view and the exit check on Risk Assessment.
+ * number comes from the statement on History, or from the loss view and the exit check on Risk assessment.
  */
 export const whole = (n: number) => money(Math.round(n) || 0).replace(/\.00$/, ''), signed = (n: number) => `${n > 0 ? '+' : ''}${whole(n)}`;
 /** Averages come from rough chances, so they are rounded to two figures. */
@@ -26,7 +26,7 @@ const MOST_MONTHS = 12, LEAST_DAYS = 28;
 export function past(report: WalletMonthsReport): Past | null {
   const all = report.statement ?? []; if (!all.length || report.columns.length !== all.length + 1) return null;
   const months = all.slice(-MOST_MONTHS), columns = report.columns.slice(-months.length - 1), p = periodStatement(months, columns), t = p.totals;
-  // The rebuilt value differs a little from Wallet Overview's. Nobody can say why, so it is not explained either.
+  // The rebuilt value differs a little from Wallet overview's. Nobody can say why, so it is not explained either.
   const unknown = p.adjustment + p.rounding, into = p.unclassifiedIn + Math.max(0, unknown), out = p.unclassifiedOut + Math.min(0, unknown);
   const lines: Line[] = [
     { name: t.netOperating < 0 ? 'Costs, after what it earned' : 'Earned, after costs', term: 'Net operating income', usd: t.netOperating },

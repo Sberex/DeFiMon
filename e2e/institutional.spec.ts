@@ -75,7 +75,7 @@ test('responsive shell, keyboard drawer and source table have no page overflow a
     await page.keyboard.press('Escape');
     await expect(open).toBeFocused();
     await open.click();
-    await page.getByRole('button', { name: 'Net Position', exact: true }).click();
+    await page.getByRole('button', { name: 'Net position', exact: true }).click();
     await expect(page.locator('#net-position-panel')).toBeVisible();
     await expect(page.getByRole('dialog')).not.toBeVisible();
     await expect(open).toBeFocused();

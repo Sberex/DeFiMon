@@ -229,7 +229,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control','no-store');
     const pegged=peggedFamilies.find(f=>f.endpoint===req.path);
     if(pegged){
-      // BTC / ETH Pegged Assets Markets Search reuse the shared discovery run (cache and concurrency limit) and keep only pairs pegged to that asset.
+      // BTC / ETH pegged assets markets searches reuse the shared discovery run (cache and concurrency limit) and keep only pairs pegged to that asset.
       let query;try{if(Object.keys(req.query).length)throw Error();query=pegged.parse(req.body);}
       catch{res.status(400).json({error:pegged.queryError});return;}
       await runDiscovery(query,res,result=>res.json(pegged.result(discoveryModeResult(result),query)));
@@ -460,7 +460,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const address = getAddress(req.params.address), key = address.toLowerCase();
     try {
       const { wallet } = await history.readWallet(address);
-      if (wallet?.address.toLowerCase() !== key) { res.status(409).json({ error: 'Check this wallet in Wallet Overview first.' }); return; }
+      if (wallet?.address.toLowerCase() !== key) { res.status(409).json({ error: 'Check this wallet in Wallet overview first.' }); return; }
       const progress = await walletMonths?.progress?.(key);
       if (isRebuildActive(progress)) {
         res.status(409).json({ error: 'A rebuild is already running for this wallet.' }); return;
@@ -482,7 +482,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const address = getAddress(req.params.address), key = address.toLowerCase();
     try {
       const { wallet } = await history.readWallet(address);
-      if (wallet?.address.toLowerCase() !== key) { res.status(409).json({ error: 'Check this wallet in Wallet Overview first.' }); return; }
+      if (wallet?.address.toLowerCase() !== key) { res.status(409).json({ error: 'Check this wallet in Wallet overview first.' }); return; }
       const now = Date.now(), report = walletMonths ? await walletMonths.months(key).catch(() => null) : null;
       const reportFrom = report ? Date.parse(report.from) : Infinity, schedule = wallet.historySchedule;
       // A wallet without the daily rebuild: the first press turns it on and downloads from the 1st of the previous

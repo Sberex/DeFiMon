@@ -86,7 +86,7 @@ export function evaluatePosition(portfolio: Portfolio, watch: PositionWatch, che
   const base = { watch, checkedAt, blockNumber: typeof portfolio.blockNumber === 'string' && /^\d+$/.test(portfolio.blockNumber) ? portfolio.blockNumber : null };
   const network = portfolio.networks?.find(n => n.chain === networkNames[watch.network]);
   if (network?.status === 'error') return { ...base, status: 'error', message: `${networkNames[watch.network]} could not be checked.` };
-  // Raw positions, not the overview list: a position that turns into Bad Debt must still raise its alerts.
+  // Raw positions, not the overview list: a position that turns into Bad debt must still raise its alerts.
   const protocol = portfolio.protocols.find(p => p.id === watch.protocol && (!p.chain || p.chain === networkNames[watch.network]));
   if (!protocol || !['ok', 'partial'].includes(protocol.status)) return { ...base, status: 'error', message: 'The protocol could not be checked; the last result is kept.' };
   const position = protocol.positions.find(p => p.id.toLowerCase() === watch.positionId.toLowerCase());

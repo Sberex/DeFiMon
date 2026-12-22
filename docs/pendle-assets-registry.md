@@ -18,7 +18,7 @@ Only the explicitly whitelisted schema is accepted. No current or historical pri
 
 ## Refresh and immediate discovery
 
-Every real Wallet Overview load triggers the refresh service. A catalog-refresh attempt runs at most once per rolling 24 hours across Ethereum, Plasma, Arbitrum, Base, BNB Smart Chain and Monad. Arc currently has no supported native Pendle deployment in DeFiMon.
+Every real Wallet overview load triggers the refresh service. A catalog-refresh attempt runs at most once per rolling 24 hours across Ethereum, Plasma, Arbitrum, Base, BNB Smart Chain and Monad. Arc currently has no supported native Pendle deployment in DeFiMon.
 
 The attempt timestamp is persisted **before** catalog reads. Concurrent wallet loads share one refresh job, and GitHub optimistic concurrency coordinates the lease between server instances. Failed attempts also consume the 24-hour interval. A successful chain catalog is merged independently; a failure does not erase existing references. A failed chain never becomes a verified empty catalog. Expired and delisted market identities remain available for balance discovery.
 

@@ -74,7 +74,7 @@ try {
   await expect(page.getByRole('link', { name: 'DeFiMon home' })).toHaveAttribute('href', basePath);
   await page.getByRole('button', { name: /Explore an example/ }).click();
   await expect(page.getByText(/An example with made-up amounts/)).toBeVisible();
-  await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Wallet Overview', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Wallet overview', exact: true }).click();
   await expect(page.getByText(/Example only — all balances/)).toBeVisible();
   await page.getByLabel('Wallet address', { exact: true }).fill(combinedExample.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
@@ -90,12 +90,12 @@ try {
   }
   if (gaId) {
     expect(new Set(gaScripts)).toEqual(new Set([`https://www.googletagmanager.com/gtag/js?id=${gaId}`]));
-    await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Risk Assessment', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Risk assessment', exact: true }).click();
     const all = await layer();
     const sent = JSON.stringify(all);
     const views = all.filter(entry => entry[0] === 'event' && entry[1] === 'page_view').map(entry => entry[2] as { page_location: string; page_title: string });
-    expect(views.map(view => view.page_title)).toContain('DeFiMon · Risk Assessment');
-    expect(views.find(view => view.page_title === 'DeFiMon · Risk Assessment')!.page_location).toContain('section=risk');
+    expect(views.map(view => view.page_title)).toContain('DeFiMon · Risk assessment');
+    expect(views.find(view => view.page_title === 'DeFiMon · Risk assessment')!.page_location).toContain('section=risk');
     expect(sent.toLowerCase()).not.toContain(combinedExample.address.toLowerCase().slice(2));
   } else expect(gaScripts).toEqual([]);
   expect(assets.length).toBeGreaterThan(0);

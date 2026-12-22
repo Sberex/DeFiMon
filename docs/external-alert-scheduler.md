@@ -45,7 +45,7 @@ Replace `YOUR_DEDICATED_GITHUB_TOKEN` with your token. Keep the token in the hea
 2. Check [DeFiMon monitoring runs](https://github.com/Sberex/DeFiMon/actions/workflows/market-liquidity-monitor.yml). The run appears as `workflow_dispatch`. Open it and confirm both the liquidity and utilization steps pass.
 3. Check `analysis/liquidity-alert-state.json` and `analysis/utilization-alert-state.json`. For metrics with enabled watches, `lastRunEvent` becomes `external_scheduler` and `lastExternalRunAt` advances. `lastScheduledRunAt` continues to mean GitHub's native cron only.
 4. Save/enable the cron job, then verify **at least two unattended runs about five minutes apart**. One Test run confirms dispatch compatibility, not a working recurring schedule.
-5. In **Wallet Overview → Alerts**, each enabled metric displays its latest external-triggered check. It warns if neither GitHub cron nor an external-triggered check has been recorded for 15 minutes, or if an enabled position could not be checked.
+5. In **Wallet overview → Alerts**, each enabled metric displays its latest external-triggered check. It warns if neither GitHub cron nor an external-triggered check has been recorded for 15 minutes, or if an enabled position could not be checked.
 
 The `source` input is trigger attribution supplied by the caller. It is not proof that cron-job.org is configured or that a request came from a particular vendor. Normal manual dispatch defaults to `manual` and never refreshes the external or native-cron heartbeat.
 

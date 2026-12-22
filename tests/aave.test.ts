@@ -103,7 +103,7 @@ it('shows verified eMode LLTV only for category members and keeps native risk', 
     expect(p.assets[0].liquidationPriceUsd).toBeNull();
   }
 });
-it('recognizes eMode collateral with zero ordinary LLTV and uses native collateral value for Bad Debt checks', async () => {
+it('recognizes eMode collateral with zero ordinary LLTV and uses native collateral value for Bad debt checks', async () => {
   const f = fixture(1n);
   for (const mode of ['member', 'not-member', 'unreadable'] as const) {
     const client = { ...f.client, readContract: async (args: any) => {

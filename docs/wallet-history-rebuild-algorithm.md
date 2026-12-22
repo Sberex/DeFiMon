@@ -74,7 +74,7 @@ report (<wallet>-months.json) + ledger (<wallet>-ledger.json) ──► Drive �
 
 Entry point: `rebuildWalletHistory()` in `server/tx-history/engine.ts`.
 
-After replay, `closeAtOverview()` reconciles the final network column against the same Wallet Overview snapshot. The [Overview adjustment](wallet-history-months.md#closing-valuation) is zero for earlier months and excluded from P&L.
+After replay, `closeAtOverview()` reconciles the final network column against the same Wallet overview snapshot. The [Overview adjustment](wallet-history-months.md#closing-valuation) is zero for earlier months and excluded from P&L.
 
 ## 5. Step 1: the anchor
 
@@ -184,7 +184,7 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 | Euler v2 EVault | ERC-4626 `Deposit` / `Withdraw` (owner), `Borrow` / `Repay` (account), where the account is the wallet or one of its EVC sub-accounts | `euler:<account>` | the vault's `asset()` is the token; deposit/repay +, withdraw/borrow −. A sub-account is the wallet address with only the last byte changed (wallet XOR 0–255): it belongs to the wallet, so money moved there is a position, never a transfer out |
 | Monad staking (`monad-staking.ts`) | `Delegate`, `Withdraw`, `ClaimRewards` of the built-in contract `0x…1000` (no token event) | `monad-stake:<validator>` | MON sent along becomes the stake; a paid-out withdrawal comes back to the wallet; a claimed reward is income once, also when it is staked again in the same transaction. Read on chain (active, starting, asked back) at month starts and today |
 | Curve loans: crvUSD and LlamaLend v1 | the controller's `Borrow`, `Repay`, `RemoveCollateral`, `Liquidate`, only in a transaction the wallet sent (or a liquidation) | `curve-loan:<controller>` | collateral pledged +, loan −. The rate is the AMM's `SetRate` in the same transaction. Read on chain (`user_state`) at month starts and today. When the market traded collateral in its price band, the difference on that loan is a pool result, not interest |
-| Farms and locks with a description (`config/protocols/`, `heldIn`) | the token `Transfer` to or from the farm | `held:<contract>` | the tokens stay the wallet's: a stake is a position, not a transfer out; read on chain at month starts and today, because Wallet Overview does not list them |
+| Farms and locks with a description (`config/protocols/`, `heldIn`) | the token `Transfer` to or from the farm | `held:<contract>` | the tokens stay the wallet's: a stake is a position, not a transfer out; read on chain at month starts and today, because Wallet overview does not list them |
 | ERC-7540 redemption (sUSDai unstake queue) | `RedeemRequest(owner = wallet, shares)`, later `Withdraw` | `redeem:<token>` | the shares wait in the queue and keep their value as the savings token |
 
 Spark runs Aave's code, Lido Lend and Lista run Morpho's. The events are the same; the contract's address says whose the
@@ -305,7 +305,7 @@ The files contain no wallet balances or addresses of wallet owners.
   is requested from the provider. The shared workflow concurrency group serializes writers.
 - Log cache hits and requested slots for each wallet. The counts include gap markers.
   The files also keep past days' on-chain exchange rates (`rate:<network>:<contract>`), which never change.
-  Current-price checks and Wallet Overview closing valuations remain independent.
+  Current-price checks and Wallet overview closing valuations remain independent.
 
 - **Savings tokens** (sUSDai, wstETH, sUSDe, stUSDS…) are valued by their **on-chain exchange rate** (ERC-4626
   `convertToAssets`, Lido `stEthPerToken` on Ethereum for wstETH on every network) × the underlying's price. DefiLlama's
@@ -504,7 +504,7 @@ rebuilt position. `identifyContract()` reads `eth_getCode` (no code or an EIP-77
 the token symbol, and the verified source name from Sourcify v2 (`fields=compilation.name,proxyResolution`; the
 implementation name for proxies), with eth.blockscout.com as an Ethereum fallback; names are cached in
 `contract-names.json`. `classifyContract()` maps names and symbols to a protocol and a status by ordered rules:
-`infrastructure` (left out), `overview` (Wallet Overview reads it, the rebuild does not), `route` (swap or bridge),
+`infrastructure` (left out), `overview` (Wallet overview reads it, the rebuild does not), `route` (swap or bridge),
 `rebuilt`, else `unsupported`. Unmatched contracts are dropped when every transaction with them was booked into a
 rebuilt position (bundlers, adapters) or when no money moved with them. The report's `protocols` rows carry networks,
 contracts, transaction count, USD sent and received at the time, unpriced flows, first and last use.

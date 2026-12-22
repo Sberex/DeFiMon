@@ -66,7 +66,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       {full.months.map(m => <button key={m.month} type="button" aria-pressed={period === m.month} onClick={() => setSelected(m.month)}>{rowLabel(m,full.columns)}</button>)}
     </div>
     <div className="summary-grid institutional-kpis history-kpis">
-      <KpiCard label="Closing net value" value={money(end)} primary><small>{utcTime(atCheck ? valuedAt : columns.at(-1)!)} · {atCheck && closing ? (closing.partial ? 'Overview known subtotal' : 'Wallet Overview') : 'Historical valuation'}</small><small className={tone(end - start)}>{money(end - start, true)} since {dayText(columns[0])}</small><small>from {money(start)} on {dayText(columns[0])}</small></KpiCard>
+      <KpiCard label="Closing net value" value={money(end)} primary><small>{utcTime(atCheck ? valuedAt : columns.at(-1)!)} · {atCheck && closing ? (closing.partial ? 'Overview known subtotal' : 'Wallet overview') : 'Historical valuation'}</small><small className={tone(end - start)}>{money(end - start, true)} since {dayText(columns[0])}</small><small>from {money(start)} on {dayText(columns[0])}</small></KpiCard>
       {p && <>
         <KpiCard label="Money in (+) / out (−)" value={money(p.totals.external, true)}><small>{money(lines['money-in'] ?? 0, true)} in, {money(lines['money-out'] ?? 0, true)} out, from and to people and exchanges</small>{!!lines.unseen && <small>{money(lines.unseen, true)} moved where DeFiMon can’t look</small>}</KpiCard>
         <KpiCard label="Net income" value={money(p.totals.netIncome, true)} className={tone(p.totals.netIncome)}><small>You keep {money(p.totals.netOperating, true)} after costs{p.earnedApr === null ? '' : `, ≈ ${pctText(p.earnedApr)} a year`}</small><small>Coins sold and swapped {money(p.totals.realized, true)}</small></KpiCard>
@@ -116,7 +116,7 @@ function MonthsTable({ report, total }: { report: WalletMonthsReport; total: Per
       <tbody>{months.map((m, i) => { const row = statement.find(x => x.month === m.month); return row && line(rowLabel(m, columns), periodStatement([row], columns.slice(i, i + 2))); })}</tbody>
       {months.length > 1 && <tfoot>{line('Whole period', total)}</tfoot>}
     </table></div>
-    <p className="history-footnote">Return is for the month itself, not a yearly rate. Amounts marked “Not classified” stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet Overview adjustment of ${money(total.adjustment, true)}.`}</p>
+    <p className="history-footnote">Return is for the month itself, not a yearly rate. Amounts marked “Not classified” stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}</p>
   </section>;
 }
 
@@ -240,11 +240,11 @@ function Holdings({ report }: { report: WalletMonthsReport }) {
 const explorer = (n: NetworkId) => networkExplorers[networkNames[n] as keyof typeof networkExplorers] ?? null;
 const PROTOCOL_GROUPS: { status: ProtocolUseRow['status']; title: string }[] = [
   { status: 'unsupported', title: 'Not supported by DeFiMon' },
-  { status: 'overview', title: 'Shown in Wallet Overview, not yet in this history' },
+  { status: 'overview', title: 'Shown in Wallet overview, not yet in this history' },
   { status: 'route', title: 'Swap and bridge routes · nothing stays there, counted as swaps or bridges' },
 ];
 /**
- * Protocols this wallet used in the rebuilt period that DeFiMon does not support (or reads only in Wallet Overview),
+ * Protocols this wallet used in the rebuilt period that DeFiMon does not support (or reads only in Wallet overview),
  * found from its transactions: each contract it dealt with, named from its verified source or token symbol.
  */
 function ProtocolsUsed({ report }: { report: WalletMonthsReport }) {

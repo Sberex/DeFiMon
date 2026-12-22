@@ -51,7 +51,7 @@ describe('what could go wrong', () => {
     for (const d of found) { expect(d.help.length).toBeGreaterThan(10); expect(d.lead).toMatch(/of what you have\.$/); expect(`${d.title}${d.lead}${d.text}${d.help}`).not.toMatch(/health factor|liquidat|collateral|leverage|depeg/i); }
     expect(found.map(d => d.id)).toEqual(['issuer', 'stuck', 'prices']); expect(found[0]).toMatchObject({ title: 'Too much with one company', usd: 40_000 }); expect(found[0]!.text).toContain('a forced sale starts after a fall of 33%'); expect(found[1]!.usd).toBe(40_000); expect(found[1]!.text).toContain('USD3 can’t all be turned into dollars');
   });
-  it('the cost of a bad month is the one on Risk Assessment', () => { expect(dangers(s, null).find(d => d.id === 'prices')!.usd).toBe(s.badMonth.loss); });
+  it('the cost of a bad month is the one on Risk assessment', () => { expect(dangers(s, null).find(d => d.id === 'prices')!.usd).toBe(s.badMonth.loss); });
   it('says nothing about coins that were not tested, and speaks about a loan once', () => {
     expect(dangers(s, null).map(d => d.id)).toEqual(['issuer', 'prices', 'loans']); expect(dangers(s, null)[2]).toMatchObject({ title: 'One loan has little room', usd: 6_000 });
     const one = dangers(lossSummary(wallet([loan('usde', ['USDe', USDE], 50_000, 44_000, 1.02)]), 6_000), null); expect(one.map(d => d.id)).toEqual(['issuer']); expect(one[0]!.text).toContain('after a fall of 2.0%');

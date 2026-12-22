@@ -54,7 +54,7 @@ export async function readNativePtMorphoCatalog(client:ChainClient,network:Netwo
   const p=await client.readContract({address:core,abi:morphoCoreAbi,functionName:'idToMarketParams',args:[m.id],blockNumber:block});
   if(Object.entries(m.params).some(([key,value])=>String((p as any)[key]).toLowerCase()!==String(value).toLowerCase()))throw Error('Market params mismatch');
   const [loan,coll]=await Promise.all([metadata(client,network,p.loanToken,block),metadata(client,network,p.collateralToken,block)]);
-  routes.push({targetId:'pendle-pt-batch',network,protocol:'Morpho',market:m.id,label:`${coll.symbol} / ${loan.symbol}`,block:String(block),supplyApr:0,borrowApr:null,totalSupplyApr:null,lltv:Number(p.lltv)/1e18,liquidityUsd:null,url:`https://app.morpho.org/${network}/market/${m.id}`,note:'Native CreateMarket identity and current market params verified. Balances and APR require current Wallet Overview analysis.',supplyAsset:{address:p.collateralToken,name:coll.symbol,category:'Other'},borrowAsset:{address:p.loanToken,name:loan.symbol,category:'Other'}});
+  routes.push({targetId:'pendle-pt-batch',network,protocol:'Morpho',market:m.id,label:`${coll.symbol} / ${loan.symbol}`,block:String(block),supplyApr:0,borrowApr:null,totalSupplyApr:null,lltv:Number(p.lltv)/1e18,liquidityUsd:null,url:`https://app.morpho.org/${network}/market/${m.id}`,note:'Native CreateMarket identity and current market params verified. Balances and APR require current Wallet overview analysis.',supplyAsset:{address:p.collateralToken,name:coll.symbol,category:'Other'},borrowAsset:{address:p.loanToken,name:loan.symbol,category:'Other'}});
  }catch{warn('Some native PT market token metadata could not be verified.');}}));
  return routes;
 }

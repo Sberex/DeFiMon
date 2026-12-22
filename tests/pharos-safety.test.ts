@@ -15,10 +15,10 @@ it('validates current Pharos grades and rejects stale, held, duplicate, malforme
   expect(safetyGrades.indexOf('A+')).toBeLessThan(safetyGrades.indexOf('A'));
   expect(safetyGrades.indexOf('D')).toBeLessThan(safetyGrades.indexOf('F'));
 });
-it('groups gross wallet and supplied exposure by exact contract, counts receipts once, includes Bad Debt and never adds borrowing', () => {
+it('groups gross wallet and supplied exposure by exact contract, counts receipts once, includes Bad debt and never adds borrowing', () => {
   const p = portfolio();
   p.wallets = [{ chain: 'Ethereum', status: 'ok', pricedValueUsd: 4100, unpricedCount: 1, coverage: '', tokens: [token(usdc, 'RENAMED', 100), token('native', 'ETH', 4000, 2), token(unknown, 'USDC', null, 3), { ...token('0x2222222222222222222222222222222222222222', 'aUSDC', 200), excludedReason: 'Counted by lending reader' }] }, { chain: 'Arc', status: 'ok', pricedValueUsd: 50, unpricedCount: 0, coverage: '', tokens: [token('native', 'USDC', 50, 50)] }];
-  p.protocols = [{ id: 'morpho', name: 'Morpho', chain: 'Ethereum', status: 'ok', coverage: '', positions: [position({ debtUsd: 100, assets: [{ ...position().assets[0], borrowed: 100 }] }), position({ id: 'bad', suppliedUsd: 120, debtUsd: 200, riskAssessment: { reasons: ['Bad Debt'] }, assets: [{ ...position().assets[0], address: susdai, symbol: 'sUSDai', supplied: 100, priceUsd: 1.2 }] }), position({ id: 'vault', suppliedUsd: 50, vault: { address: unknown, version: 2, roles: [], totalAssets: 1000000, totalAssetsUsd: 1000000 }, assets: [{ ...position().assets[0], supplied: 50 }] })] }];
+  p.protocols = [{ id: 'morpho', name: 'Morpho', chain: 'Ethereum', status: 'ok', coverage: '', positions: [position({ debtUsd: 100, assets: [{ ...position().assets[0], borrowed: 100 }] }), position({ id: 'bad', suppliedUsd: 120, debtUsd: 200, riskAssessment: { reasons: ['Bad debt'] }, assets: [{ ...position().assets[0], address: susdai, symbol: 'sUSDai', supplied: 100, priceUsd: 1.2 }] }), position({ id: 'vault', suppliedUsd: 50, vault: { address: unknown, version: 2, roles: [], totalAssets: 1000000, totalAssetsUsd: 1000000 }, assets: [{ ...position().assets[0], supplied: 50 }] })] }];
   const s = assetSafetySummary(p, parsePharosGrades(payload(), now));
   expect(s.groups.map(g => g.grade)).toEqual(['A+', 'C-', 'Not Rated']);
   expect(s.knownValueUsd).toBe(4520); expect(s.ratedValueUsd).toBe(520); expect(s.notRatedValueUsd).toBe(4000); expect(s.unpriced).toBe(1);

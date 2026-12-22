@@ -20,7 +20,7 @@ export function uniswapV4Contracts(network: NetworkId): { positionManager: strin
 
 /**
  * Token amounts of a Uniswap v4 liquidity position (PositionManager NFT) at a past block: the liquidity's tokens at that
- * block's pool price plus the fees it had earned but not yet collected, the same way Wallet Overview values it. A position
+ * block's pool price plus the fees it had earned but not yet collected, the same way Wallet overview values it. A position
  * that does not exist at that block (not minted yet, or burned) holds nothing: an empty map. Token addresses lower-case;
  * the native coin (address 0) is returned as `wrappedNative`. Null when the read fails (the replay keeps its own figure).
  */

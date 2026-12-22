@@ -78,7 +78,7 @@ describe('protocols the wallet used', () => {
     const html = renderToStaticMarkup(createElement(MonthsReport, { report }));
     expect(html).toContain('Protocols DeFiMon does not support');
     expect(html).toContain('Not supported by DeFiMon (1)');
-    expect(html).toContain('Shown in Wallet Overview, not yet in this history (1)');
+    expect(html).toContain('Shown in Wallet overview, not yet in this history (1)');
     expect(html).toContain('$1,172,147');
     expect(html).toContain(`https://etherscan.io/address/${VAULT}`);
     expect(html).toContain('Also used and fully rebuilt: Morpho.');

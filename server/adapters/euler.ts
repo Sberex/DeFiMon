@@ -77,7 +77,7 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
       const displayLabel = controllerName ? `Euler · ${controllerName} · account ${account.slice(0, 8)}…${account.slice(-4)}` : !controller && active.length === 1 ? `Euler deposit · ${active[0].info.name} · ${receipts[0].slice(0, 10)}…` : label;
       const heldCollateral = controller ? active.filter(r => r.asset.collateral).map(r => r.info.address) : undefined;
       const collateralOracleChecks = await readEulerCollateralOracles(client, controller ?? receipts[0], heldCollateral, blockNumber, reader.vault);
-      if (collateralOracleChecks.some(c => c.status !== 'ok')) warn('Some Euler collateral oracles could not return a positive price. Affected positions are listed in Risk Assessment.');
+      if (collateralOracleChecks.some(c => c.status !== 'ok')) warn('Some Euler collateral oracles could not return a positive price. Affected positions are listed in Risk assessment.');
       rawPositions.push({ account, controller, receipts, label: displayLabel, health, assets: active.map(r => r.asset), collateralOracleChecks });
     } catch { complete = false; warn('Some Euler holdings could not be verified. Their balances remain unknown.'); unknownPositions.push(unknown(id, label, receipts)); }
   }

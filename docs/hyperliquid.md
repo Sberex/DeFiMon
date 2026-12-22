@@ -1,6 +1,6 @@
 # Hyperliquid in DeFiMon
 
-Wallet Overview shows what a wallet holds on Hyperliquid's own exchange (HyperCore): open positions, vault deposits, coins, lending and staked HYPE. Risk Assessment shows the open positions and loans, and Simple view counts the money too. HyperEVM, Hyperliquid's EVM chain, is read as a normal network: see [hyperevm-support.md](hyperevm-support.md).
+Wallet overview shows what a wallet holds on Hyperliquid's own exchange (HyperCore): open positions, vault deposits, coins, lending and staked HYPE. Risk assessment shows the open positions and loans, and Simple view counts the money too. HyperEVM, Hyperliquid's EVM chain, is read as a normal network: see [hyperevm-support.md](hyperevm-support.md).
 
 ## Source
 
@@ -48,8 +48,8 @@ Net value = trading and coins + lending after loans + vaults + staked HYPE. Each
 - Hyperliquid allows 1,200 points a minute from one internet address. After "too many requests" every question waits 1, 2 and then 4 seconds and is asked again (without an Alchemy key also 8 and 12 seconds). When all tries fail, nothing more is asked for 10 seconds. After 45 seconds in total the card says "Unavailable" and why.
 - Alchemy limits by the second. A wallet with six accounts asks about 100 questions; these wait and are asked again the same way, with shorter waits.
 - The health factor of loans is Hyperliquid's own. It counts pledged coins at the share that can be borrowed against them.
-- Risk Assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
-- Alerts, Net Position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. In History, money sent there stays on the line "Moved where DeFiMon can't look".
+- Risk assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
+- Alerts, Net position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. In History, money sent there stays on the line "Moved where DeFiMon can't look".
 
 ## Reproduce a check
 

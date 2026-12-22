@@ -10,7 +10,7 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
 /**
  * Keeps the History page's per-wallet summaries up to date. For every wallet with saved history, lists its
  * snapshot files in the "DeFiMon wallet history" Drive folder, summarizes the ones not yet in its summary
- * (same arithmetic as Wallet Overview) and writes "<wallet>-summary.json" to the "DeFiMon wallet history
+ * (same arithmetic as Wallet overview) and writes "<wallet>-summary.json" to the "DeFiMon wallet history
  * summaries" folder. The first run fills in all earlier snapshots, at most 150 snapshot downloads per run;
  * the rest follow on later runs. Run by the monitor workflow after the wallet history saves.
  * Usage: npm run summarize:wallet-history [-- --publish]

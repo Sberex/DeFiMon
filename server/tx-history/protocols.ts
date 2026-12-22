@@ -52,7 +52,7 @@ export async function contractUses(item: ChainTx, network: NetworkId, wallet: st
   return [...out.values()];
 }
 
-/** DeFiMon support: rebuilt from transactions, read by Wallet Overview only, a swap or bridge route (nothing is held there), not supported, or plumbing. */
+/** DeFiMon support: rebuilt from transactions, read by Wallet overview only, a swap or bridge route (nothing is held there), not supported, or plumbing. */
 export type ProtocolStatus = ProtocolUseRow['status'];
 interface Rule { test: RegExp; protocol: string; kind: string; status: ProtocolStatus }
 // Contract names (Sourcify, implementation name for proxies) and token symbols. First match wins.

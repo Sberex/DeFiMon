@@ -18,9 +18,9 @@ For each market, the existing DeFiMon borrower indexer pins a block, reads curre
 
 Up to three active borrowers are retained per market. Markets with fewer active borrowers report the smaller count. A wallet selected by several markets is analysed once, with every source ranking retained.
 
-## Wallet Overview analysis and persistence
+## Wallet overview analysis and persistence
 
-The script invokes `getCombinedPortfolio`, `readMerklRewards` and `applyMerklApr`, the same loaders and reward matching used by Wallet Overview, across all seven portfolio-supported networks. It evaluates all discovered lending positions, including positions outside the source Morpho markets.
+The script invokes `getCombinedPortfolio`, `readMerklRewards` and `applyMerklApr`, the same loaders and reward matching used by Wallet overview, across all seven portfolio-supported networks. It evaluates all discovered lending positions, including positions outside the source Morpho markets.
 
 Cookbook eligibility uses the shared `positionMonthlyInterest` and `annualizedNplApr` functions:
 
@@ -28,7 +28,7 @@ Cookbook eligibility uses the shared `positionMonthlyInterest` and `annualizedNp
 Position APR = known monthly net interest × 12 / positive net position value
 ```
 
-Only fully calculable position APRs strictly greater than 14% with a known finite Health Factor strictly greater than 1 qualify. The shared Cookbook policy excludes bad-debt positions and retains unread previous snapshots rather than treating missing data as zero. Each saved position contains its actual asset rows, protocol, network and observation block.
+Only fully calculable position APRs strictly greater than 14% with a known finite Health factor strictly greater than 1 qualify. The shared Cookbook policy excludes bad-debt positions and retains unread previous snapshots rather than treating missing data as zero. Each saved position contains its actual asset rows, protocol, network and observation block.
 
 Test-case eligibility requires at least `testCases.minimumPositions` distinct positions with positive borrowed balances. This setting lives in [`config/config.json`](../config/config.json) and defaults to 3. Several borrowed asset rows in one position still count as one position. Deposit-only and zero-balance curator listings do not count. Shared Spark/Morpho views of one holding are deduplicated; separate chains remain separate positions. Existing test-case addresses are retained without adding duplicates. Resuming a batch re-evaluates saved borrowing-position counts against the configured minimum without repeating completed wallet reads.
 
@@ -42,6 +42,6 @@ npx tsx scripts/analyse-morpho-savings-borrowers.ts
 npx tsx scripts/analyse-morpho-savings-borrowers.ts --retry-partial
 ```
 
-The script resumes the report’s existing batch, skipping verified rankings and completed wallets. A fresh batch needs a separate saved report/checkpoint. Wallet lookups run with three workers; JSON persistence is serialized to preserve concurrent results. The batch uses the local Wallet Overview readers so the test-case rule can count borrowing positions explicitly.
+The script resumes the report’s existing batch, skipping verified rankings and completed wallets. A fresh batch needs a separate saved report/checkpoint. Wallet lookups run with three workers; JSON persistence is serialized to preserve concurrent results. The batch uses the local Wallet overview readers so the test-case rule can count borrowing positions explicitly.
 
 `--retry-partial` rechecks wallets whose protocol coverage is partial or unavailable, using one wallet worker to reduce provider load. Existing test-case additions are retained in the audit. A completed batch means each selected wallet was attempted successfully; remaining partial protocol coverage is reported separately and is not a claim that every holding was discovered.

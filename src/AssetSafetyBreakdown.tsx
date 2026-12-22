@@ -7,9 +7,9 @@ const quantity = (n: number) => new Intl.NumberFormat('en-US', { maximumSignific
 export function AssetSafetyBreakdown({ portfolio, loading }: { portfolio: Portfolio | null; loading: boolean }) {
   const { feed, source, busy, error, refresh, pendleBases } = useSafetyScores(!!portfolio && !loading);
   const summary = useMemo(() => portfolio ? assetSafetySummary(portfolio, feed, pendleBases) : null, [portfolio, feed, pendleBases]);
-  return <section className="asset-safety" aria-label="Assets by Safety Score">
-    <div className="section-label"><h3>Assets by Safety Score</h3>{portfolio && <button className="text-button" disabled={busy || loading} onClick={() => void refresh(true)}>Refresh grades</button>}</div>
-    <p>Wallet tokens and supplied assets, including positions shown in Bad Debt. Borrowings are liabilities and are not added or deducted here. Grades apply to the configured asset, not its lending protocol or position. Receipt tokens already excluded from wallet balances are counted through their supplied assets once.</p>
+  return <section className="asset-safety" aria-label="Assets by safety score">
+    <div className="section-label"><h3>Assets by safety score</h3>{portfolio && <button className="text-button" disabled={busy || loading} onClick={() => void refresh(true)}>Refresh grades</button>}</div>
+    <p>Wallet tokens and supplied assets, including positions shown in Bad debt. Borrowings are liabilities and are not added or deducted here. Grades apply to the configured asset, not its lending protocol or position. Receipt tokens already excluded from wallet balances are counted through their supplied assets once.</p>
     {loading ? <p role="status">Checking wallet assets…</p> : !summary ? <p>Check a wallet address to classify its assets.</p> : <>
       <div className="asset-safety-summary"><div><span>Known asset value</span><strong>{money(summary.knownValueUsd)}</strong></div><div><span>Graded assets</span><strong>{money(summary.ratedValueUsd)}</strong></div><div><span>Not graded</span><strong>{money(summary.notRatedValueUsd)}</strong></div></div>
       {busy && <p role="status">Loading Pharos safety grades…</p>}
