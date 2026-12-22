@@ -43,7 +43,7 @@ try {
   await page.route('https://*.google-analytics.com/**', route => route.abort());
   const url = `http://127.0.0.1:${address.port}${basePath}`;
   await page.goto(url);
-  await expect(page.getByRole('heading', { name: /A clear view of your on-chain portfolio/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your DeFi money in plain words.' })).toBeVisible();
   const layer = async () => JSON.parse(await page.evaluate(() => JSON.stringify(((window as unknown as { dataLayer?: IArguments[] }).dataLayer ?? []).map(entry => Array.from(entry))))) as unknown[][];
   if (gaId) {
     // Consent Mode: both defaults precede 'config'; EEA/UK/CH start denied; the banner asks until the visitor chooses.
@@ -58,7 +58,7 @@ try {
     await expect(banner).toBeHidden();
     expect((await layer()).at(-1)).toEqual(['consent', 'update', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' }]);
     await page.reload();
-    await expect(page.getByRole('heading', { name: /A clear view of your on-chain portfolio/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your DeFi money in plain words.' })).toBeVisible();
     await expect(banner).toBeHidden();
     expect((await layer()).slice(0, 3).map(entry => entry[1])).toEqual(['default', 'default', 'update']);
     await page.getByRole('button', { name: 'Cookie settings' }).click();
@@ -73,6 +73,8 @@ try {
   }
   await expect(page.getByRole('link', { name: 'DeFiMon home' })).toHaveAttribute('href', basePath);
   await page.getByRole('button', { name: /Explore an example/ }).click();
+  await expect(page.getByText(/An example with made-up amounts/)).toBeVisible();
+  await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Wallet Overview', exact: true }).click();
   await expect(page.getByText(/Example only — all balances/)).toBeVisible();
   await page.getByLabel('Wallet address', { exact: true }).fill(combinedExample.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
