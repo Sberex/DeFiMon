@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOfSec": 1797895089,
+  "asOfSec": 1797898731,
   "publicationStatus": "current",
   "methodologyVersion": "10.69",
   "grades": [
@@ -379,7 +379,7 @@
     {
       "id": "dusd-standx",
       "grade": "C-",
-      "score": 60,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -474,7 +474,7 @@
     },
     {
       "id": "eusd-electronic-usd",
-      "grade": "B",
+      "grade": "B-",
       "score": 69,
       "ratingStatus": "rated"
     },
@@ -535,7 +535,7 @@
     {
       "id": "frxusd-frax",
       "grade": "C",
-      "score": 59,
+      "score": 60,
       "ratingStatus": "rated"
     },
     {
@@ -643,7 +643,7 @@
     {
       "id": "gtusdtp-gauntlet",
       "grade": "C",
-      "score": 59,
+      "score": 58,
       "ratingStatus": "rated"
     },
     {
@@ -733,7 +733,7 @@
     {
       "id": "iusd-indigo-protocol",
       "grade": "D",
-      "score": 41,
+      "score": 42,
       "ratingStatus": "rated"
     },
     {
@@ -763,7 +763,7 @@
     {
       "id": "jpyc-jpyc",
       "grade": "C+",
-      "score": 63,
+      "score": 62,
       "ratingStatus": "rated"
     },
     {
@@ -793,7 +793,7 @@
     {
       "id": "jupusd-jupiter",
       "grade": "B",
-      "score": 71,
+      "score": 69,
       "ratingStatus": "rated"
     },
     {
@@ -1033,7 +1033,7 @@
     {
       "id": "pusd-polymarket",
       "grade": "B+",
-      "score": 76,
+      "score": 77,
       "ratingStatus": "rated"
     },
     {
@@ -1093,7 +1093,7 @@
     {
       "id": "satusd-river",
       "grade": "C-",
-      "score": 56,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1195,7 +1195,7 @@
     {
       "id": "sfrxusd-frax",
       "grade": "C-",
-      "score": 54,
+      "score": 55,
       "ratingStatus": "rated"
     },
     {
@@ -1393,7 +1393,7 @@
     {
       "id": "susdf-falcon",
       "grade": "D",
-      "score": 48,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1519,13 +1519,13 @@
     {
       "id": "tusd-trueusd",
       "grade": "C+",
-      "score": 60,
+      "score": 71,
       "ratingStatus": "rated"
     },
     {
       "id": "u-united-stables",
       "grade": "C-",
-      "score": 56,
+      "score": 51,
       "ratingStatus": "rated"
     },
     {
@@ -1591,7 +1591,7 @@
     {
       "id": "usdc-circle",
       "grade": "A+",
-      "score": 88,
+      "score": 87,
       "ratingStatus": "rated"
     },
     {
@@ -1627,7 +1627,7 @@
     {
       "id": "usdf-falcon",
       "grade": "C-",
-      "score": 53,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -1801,7 +1801,7 @@
     {
       "id": "usdso-somnia",
       "grade": "C",
-      "score": 56,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1825,7 +1825,7 @@
     {
       "id": "usdu-unitas",
       "grade": "C-",
-      "score": 61,
+      "score": 54,
       "ratingStatus": "rated"
     },
     {
@@ -1891,7 +1891,7 @@
     {
       "id": "ussd-sonic-labs",
       "grade": "C",
-      "score": 56,
+      "score": 57,
       "ratingStatus": "rated"
     },
     {
@@ -1927,7 +1927,7 @@
     {
       "id": "uusd-anything-labs",
       "grade": "D",
-      "score": 45,
+      "score": 52,
       "ratingStatus": "rated"
     },
     {
@@ -2035,7 +2035,7 @@
     {
       "id": "xauh-herculis",
       "grade": "C-",
-      "score": 51,
+      "score": 59,
       "ratingStatus": "rated"
     },
     {
@@ -2137,7 +2137,7 @@
     {
       "id": "yvusd-yearn",
       "grade": "B-",
-      "score": 67,
+      "score": 68,
       "ratingStatus": "rated"
     },
     {
