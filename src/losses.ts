@@ -36,6 +36,12 @@ export function coinFacts(chain: ChainName, address: string, symbol: string, bas
   return found ? { ...found, coin: found.coin.toLowerCase() === name.toLowerCase() ? name : found.coin } : { coin: name, issuer: null, backing: null, moves: 'other' };
 }
 
+/** What a coin is meant to be worth the same as (a currency, BTC or ETH), or null. Pendle parts have a price of their own. */
+export function peggedTo(chain: ChainName, address: string): string | null {
+  const c = address === 'native' ? coinFacts(chain, 'native', '') : byContract.get(`${chain}:${address.toLowerCase()}`); if (!c || pendlePart(c.coin)) return null;
+  return c.moves === 'BTC' || c.moves === 'ETH' ? c.moves : c.moves === 'stable' ? /EUR|GBP|CHF|JPY|BRL|SGD|AUD|CAD|MXN|TRY|ZAR|COP|KRW|IDR|CNH|XAU/i.exec(c.coin)?.[0].toUpperCase() ?? 'USD' : null;
+}
+
 export interface HeldCoin extends CoinFacts { symbol: string; usd: number; /** Share of its value a lender counts, when it backs a loan. */ limit: number; /** Bought yield ends at zero, so a broken coin takes all of it. */ yieldOnly?: boolean }
 export type PieceKind = 'loan' | 'deposit' | 'wallet' | 'pool' | 'option';
 /** One position, or one coin in the wallet itself. */

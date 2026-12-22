@@ -4,6 +4,7 @@ import { KpiCard } from './components/institutional/PortfolioSummary';
 import { cents, chain, dayText, money, monthName, pctText, tone, utcTime } from './history-format';
 import { useLedger, type Ledger } from './history-ledger';
 import { periodPositions, periodStatement, reportChecks, selectPeriod, type PeriodStatement } from './history-period';
+import { LossLogSection } from './HistoryLosses';
 import { Positions } from './HistoryPositions';
 import { Coverage, EarlierDefinition, Statement, UnseenPlaces } from './HistoryStatement';
 import { TxHead, TxRow } from './HistoryTxRow';
@@ -14,8 +15,9 @@ import { parseWalletMonths, type LedgerFileRow, type MonthRow, type ProtocolUseR
 /**
  * History → Months: the wallet rebuilt from its own transactions (server/tx-history, docs/wallet-history-months.md).
  * In order: the three checks and what the report covers, the period's cards, the statement, the positions from most earned
- * to most lost, what moved Net value, months, where DeFiMon can't look, expected vs earned, rates by position, Net value by
- * network, the wallet rebuilt at each month start, transactions, method. The figures follow docs/defimon-manifest.md.
+ * to most lost, what single transactions cost, what moved Net value, months, where DeFiMon can't look, expected vs earned,
+ * rates by position, Net value by network, the wallet rebuilt at each month start, transactions, method. The figures follow
+ * docs/defimon-manifest.md.
  */
 const amountText = (n: number | null) => n === null ? '—' : Math.abs(n) > 0 && Math.abs(n) < 0.0001 ? '<0.0001' : n.toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) >= 100 ? 2 : 4 });
 const rowLabel = (m: MonthRow, columns: string[]) => m.partial ? `1–${new Date(columns.at(-1)!).getUTCDate()} ${monthName(m.month)}` : monthName(m.month);
@@ -74,6 +76,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
     {p ? <>
       <Statement period={p} from={columns[0]} to={columns.at(-1)!} closingLabel={atCheck ? 'You have now' : `You had on ${dayText(columns.at(-1)!)}`} />
       <Positions positions={positions} bridges={p.totals.totalPnl - positions.reduce((s, x) => s + x.result, 0)} inPeriod={time => period === 'all' ? time >= full.from : time.startsWith(period)} ledger={ledger} />
+      {report.losses && <LossLogSection log={report.losses} period={p} />}
       <Waterfall period={p} />
       <MonthsTable report={report} total={p} />
     </> : <p className="notice">This saved report was made with the earlier rules. What you earned, what it cost and each position’s result appear after the next rebuild.</p>}

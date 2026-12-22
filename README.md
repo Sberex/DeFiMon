@@ -709,6 +709,8 @@ Aave v3 on Ethereum also checks **Aave Horizon** through its own addresses provi
 
 **What you earned and what it cost.** History opens with three checks (what you have, what you earned, what you could lose), then a statement in plain lines from the opening to the closing value, and every position from most earned to most lost, each opening to its transactions. The [profit and loss guide](docs/wallet-history-months.md#profit-and-loss) explains the lines, the return, partial sales, liquidations and cross-month bridges.
 
+**What single transactions cost you.** Under the statement, History lists money lost to MEV bots, swaps, liquidations, bridges and gas, the largest losses one by one, and swaps between pegged coins that allowed more than 0.001% slippage ([how it works](docs/defimon-manifest.md#the-loss-log)).
+
 The accounting rules, the nine building blocks and how to describe a new protocol: [The DeFiMon Manifest](docs/defimon-manifest.md). Every protocol has a description file in `config/protocols/`.
 
 How the rebuild works, step by step: [docs/wallet-history-rebuild-algorithm.md](docs/wallet-history-rebuild-algorithm.md). Procedure for AI agents running or extending it: [docs/skills/wallet-history-rebuild/SKILL.md](docs/skills/wallet-history-rebuild/SKILL.md).

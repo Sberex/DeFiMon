@@ -11,6 +11,7 @@ const [file, earlier] = process.argv.slice(2);
 if (!file) throw new Error('Usage: npm run check:history -- <new months.json> [earlier months.json]');
 const read = async (path: string): Promise<WalletMonthsReport> => parseWalletMonths(JSON.parse(await readFile(path, 'utf8')));
 const SAYS: Record<ProblemKind, string> = {
+  losses: 'the loss log does not add up to the statement',
   lines: 'the lines do not lead from the first value to the last', months: 'the month does not start where the one before ended', overview: 'the end is not Wallet Overview’s net value',
   positions: 'the positions do not add up to the wallet', position: 'one position’s money in, result and value do not agree', unexplained: 'more is unexplained than allowed',
 };

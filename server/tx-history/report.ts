@@ -2,6 +2,7 @@ import type { NetworkId } from '../../src/types.js';
 import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type ProtocolUseRow, type WalletMonthsReport } from '../../src/wallet-months.js';
 import { describe, type TxDetail } from './tx-detail.js';
 import { attributeTrades } from './pnl.js';
+import { lossLog } from './loss-log.js';
 import { blockOf, buildStatement } from './statement.js';
 import { RULES_VERSION, type StatementLine } from '../../src/manifest.js';
 import { configuredTokenCategory } from '../token-registry.js';
@@ -36,6 +37,8 @@ function rowLine(r: LedgerRow, bridged: boolean): StatementLine | 'moved' {
   if (r.line === 'money-in' || r.line === 'money-out' || r.line === 'unseen') return worth ? r.line : 'moved';
   if (r.incomplete) return 'not-classified';
   if (r.notes.includes('Liquidation')) return 'liquidation';
+  if (r.line === 'option-premium' || r.line === 'option-settlement') return worth ? r.line : 'moved';
+  if (r.attack) return 'mev';
   if (r.category === 'Reward') return 'rewards';
   if (r.category === 'Swap') return 'swap-cost';
   if (r.category === 'Failed' || r.category === 'Gas only') return 'gas';
@@ -156,22 +159,26 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   const allLedger = results.flatMap(r => r.ledger).filter(r => r.time >= input.from);
   const byCategory: Record<string, number> = {}, byNetwork: Record<string, number> = {};
   const spamRows = (input.spamRows ?? []).filter(r => r.time >= input.from);
+  const label = (l: string) => l === 'wallet' ? 'Wallet' : input.locations.get(l)?.label ?? l;
+  // The sentence leaves out the gas the wallet paid (it is in gasFee).
+  const sentence = (r: LedgerRow, kind = true) => {
+    const role = legRole.get(r), d = input.details?.get(`${r.network}:${r.hash}`);
+    return describe(!kind ? '' : role ? `Internal move (bridge ${role})` : r.category, r.changes.filter(c => Math.abs(c.amount) > 1e-9).map(c => ({ label: label(c.location), symbol: input.symbol(r.network, c.token), wallet: c.location === 'wallet', amount: c.location === 'wallet' && c.token === 'native' && d ? c.amount + d.gasFee : c.amount })).filter(c => Math.abs(c.amount) > 1e-12), r.notes);
+  };
   const ledger: LedgerFileRow[] = [...allLedger, ...spamRows].sort((a, b) => b.time - a.time).map(r => {
     const role = legRole.get(r), category = role ? `Internal move (bridge ${role})` : r.category, d = input.details?.get(`${r.network}:${r.hash}`);
     if (category !== 'Spam') { byCategory[category] = (byCategory[category] ?? 0) + 1; byNetwork[r.network] = (byNetwork[r.network] ?? 0) + 1; }
-    const label = (l: string) => l === 'wallet' ? 'Wallet' : input.locations.get(l)?.label ?? l;
     const changes = r.changes.filter(c => Math.abs(c.amount) > 1e-9);
-    // The sentence leaves out the gas the wallet paid (it is in gasFee).
-    const said = changes.map(c => ({ label: label(c.location), symbol: input.symbol(r.network, c.token), wallet: c.location === 'wallet', amount: c.location === 'wallet' && c.token === 'native' && d ? c.amount + d.gasFee : c.amount })).filter(c => Math.abs(c.amount) > 1e-12);
     return {
       ...(trades.realized.has(r) ? { realizedUsd: round(principal(r) + trades.realized.get(r)!) } : {}),
       ...(r.incomplete ? { incomplete: true } : {}),
       ...(r.gasUsd ? { gasUsd: round(r.gasUsd) } : {}),
       time: iso(r.time), network: r.network, hash: r.hash, category, valueUsd: round(r.valueUsd),
       changes: changes.map(c => `${label(c.location)}: ${input.symbol(r.network, c.token)} ${c.amount > 0 ? '+' : ''}${Number(c.amount.toPrecision(6))}`).join('; '), notes: r.notes.join('; '),
-      description: describe(category, said, r.notes),
+      description: sentence(r),
       tokens: changes.map(c => ({ location: c.location, label: label(c.location), token: c.token, symbol: input.symbol(r.network, c.token), amount: c.amount, ...(category === 'Spam' ? {} : { block: blockOf(describing, r.network, c.location, c.token, c.side ?? c.amount, r.time) }) })),
       ...(category === 'Spam' ? {} : { line: rowLine(r, !!role) }),
+      ...(r.attack ? { attack: { ...r.attack, usd: round(r.attack.usd) } } : {}), ...(r.allowed !== undefined ? { allowedPercent: Number((r.allowed * 100).toPrecision(3)) } : {}),
       ...(r.bridgeGuid ? { bridgeGuid: r.bridgeGuid } : {}), ...(r.otherNetwork ? { otherNetwork: r.otherNetwork } : {}),
       ...(d ? { block: d.block, from: d.from, to: d.to, method: d.method, gasFee: d.gasFee, status: d.status, events: d.events, counterparties: d.counterparties } : {}),
     };
@@ -179,6 +186,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   const byMethod: Record<string, number> = {}; for (const p of input.pairs) byMethod[p.how] = (byMethod[p.how] ?? 0) + 1;
   const report: WalletMonthsReport = {
     version: WALLET_MONTHS_VERSION, address: input.address.toLowerCase(), generatedAt: new Date().toISOString(), from: iso(input.from), to: iso(input.anchorTime),
+    losses: lossLog(allLedger, input.pairs, r => sentence(r, false), new Map(statement.months.map(m => [m.month, m.opening]))),
     rules: RULES_VERSION, statement: statement.months, positionStatements: statement.positions, unseen: unseenPlaces(allLedger, input.pairs, input.contractName ?? (() => null)),
     anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, months, holdings, positionRates,
     ...(input.protocols ? { protocols: input.protocols } : {}),

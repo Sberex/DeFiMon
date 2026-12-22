@@ -1,5 +1,5 @@
 import config from '../config/config.json' with { type: 'json' };
-import { statementTotals, type StatementMonth } from './manifest';
+import { LOSS_LINES, statementTotals, type StatementMonth } from './manifest';
 import type { WalletMonthsReport } from './wallet-months';
 /**
  * What must hold in every saved report (docs/defimon-manifest.md, "How the figures stay right"). The rebuild runs these
@@ -12,12 +12,13 @@ export const monthTolerance = (netValue: number) => Math.max(MOST_UNEXPLAINED.us
 const ROUNDING = 1;
 
 export type ProblemKind = /** A month's lines do not lead from its first value to its last. */ 'lines' | /** A month does not start where the one before ended. */ 'months' | /** The end is not Wallet Overview's net value. */ 'overview'
-  | /** The positions do not add up to the wallet. */ 'positions' | /** A position's money in, result and value do not agree. */ 'position' | /** More is unexplained than allowed. */ 'unexplained';
+  | /** The positions do not add up to the wallet. */ 'positions' | /** A position's money in, result and value do not agree. */ 'position' | /** More is unexplained than allowed. */ 'unexplained'
+  | /** The loss log does not add up to the statement. */ 'losses';
 export interface Problem { kind: ProblemKind; month: string; amount: number }
 /** Faults of the program, not of the data: a report with one of these is never saved. */
 export const BROKEN: ProblemKind[] = ['lines', 'months', 'overview'];
 
-export function reportProblems(report: Pick<WalletMonthsReport, 'statement' | 'positionStatements' | 'closing'>): Problem[] {
+export function reportProblems(report: Pick<WalletMonthsReport, 'statement' | 'positionStatements' | 'closing' | 'losses'>): Problem[] {
   const months = report.statement ?? [], out: Problem[] = [], last = months.at(-1);
   const off = (kind: ProblemKind, month: string, amount: number, most: number) => { if (Math.abs(amount) > most) out.push({ kind, month, amount }); };
   months.forEach((m, i) => {
@@ -26,6 +27,7 @@ export function reportProblems(report: Pick<WalletMonthsReport, 'statement' | 'p
     if (i) off('months', m.month, m.opening - months[i - 1]!.closing, ROUNDING);
     if (report.positionStatements) off('positions', m.month, positions.reduce((s, p) => s + p.opening, 0) - m.opening, POSITION_GAP);
     for (const p of positions) off('position', m.month, p.difference, POSITION_GAP);
+    if (report.losses) for (const line of LOSS_LINES) off('losses', m.month, report.losses.kinds.filter(k => k.month === m.month && k.line === line).reduce((s, k) => s + k.lost + k.gained, 0) - (m.lines[line] ?? 0), ROUNDING);
     off('unexplained', m.month, m.unclassifiedIn - m.unclassifiedOut, monthTolerance(m.closing));
   });
   if (last && report.closing) off('overview', last.month, last.closing - report.closing.overviewUsd, ROUNDING);

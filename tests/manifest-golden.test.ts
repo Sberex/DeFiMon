@@ -90,6 +90,11 @@ describe('a made-up wallet, worked out on paper', () => {
     expect(october!.unclassifiedIn).toBeCloseTo(7, 1); expect(october!.unclassifiedOut).toBeCloseTo(-4, 1); expect(report.unseen!.map(p => [p.kind, p.sentUsd])).toEqual([['network', 300], ['contract', 200]]);
   });
   it('November, still running: only interest and yield', () => { expect(Object.keys(november!.lines).sort()).toEqual(['deposit-interest', 'fixed-yield', 'loan-interest', 'price', 'savings-yield']); });
+  it('the loss log holds every cost of a transaction, largest first', () => {
+    expect(report.losses!.kinds.map(k => [k.month, k.line, k.losses, Math.round(k.lost), Math.round(k.gained)])).toEqual([['2026-09', 'gas', 1, -3, 0], ['2026-09', 'bridge-cost', 1, -1, 0], ['2026-10', 'swap-cost', 1, -3, 0]]);
+    expect(report.losses!.events.map(e => [e.line, Math.round(e.usd)])).toEqual([['gas', -3], ['swap-cost', -3], ['bridge-cost', -1]]);
+    expect(report.losses!.bridges.map(b => [b.month, b.usd, Math.round(b.percentOfNetValue!)])).toEqual([['2026-09', 2_000, 6]]);
+  });
   it('passes every check: lines, months, positions and what stays unexplained', () => { expect(reportProblems(report)).toEqual([]); });
   it('finds the same finished months again, and says which figures changed when a transaction goes missing', () => {
     const first = compareFinishedMonths(report); expect(first.changedMonths).toEqual([]); expect(first.finishedMonths.map(m => m.month)).toEqual(['2026-09', '2026-10']);

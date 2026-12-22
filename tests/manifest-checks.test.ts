@@ -4,7 +4,7 @@ import { reportChecks, selectPeriod } from '../src/history-period.js';
 import type { WalletLedgerFile, WalletMonthsReport } from '../src/wallet-months.js';
 import { publishHistory } from '../scripts/history-publication.js';
 import { checksLine } from '../scripts/public-log.js';
-import { positionStatements, statement } from './fixtures/history-report.js';
+import { losses, positionStatements, statement } from './fixtures/history-report.js';
 // Manifest step 6: what must hold in every saved report, and finished months that must not change in silence.
 const address = '0x5ca1ab1e0000000000000000000000000000beef';
 const report = (change: Partial<WalletMonthsReport> = {}) => ({ version: 1, address, generatedAt: '2026-12-11T02:00:00.000Z', from: '2026-11-01T00:00:00.000Z', to: '2026-12-11T01:30:00.000Z', rules: 'DM-1 0.4', statement: statement(), positionStatements: positionStatements(),
@@ -21,6 +21,10 @@ describe('what must hold in every report', () => {
     expect(kinds(report({ statement: months(s => { s[0]!.lines.price = 125; }) }))).toEqual(['lines 2026-11']);
     expect(kinds(report({ statement: months(s => { s[1]!.opening = 1300; s[1]!.lines.price = -195; }) }))).toEqual(['months 2026-12', 'positions 2026-12']);
     expect(kinds(report({ closing: { ...report().closing!, overviewUsd: 1150 } }))).toEqual(['overview 2026-12']);
+  });
+  it('a loss log that leaves a cost out', () => {
+    expect(reportProblems(report({ losses: losses() }))).toEqual([]);
+    expect(kinds(report({ losses: { ...losses(), kinds: losses().kinds.slice(1) } }))).toEqual(['losses 2026-11']);
   });
   it('a position that does not add up, positions that do not make the wallet, and too much unexplained', () => {
     expect(kinds(report({ positionStatements: positionStatements().map((p, i) => i ? p : { ...p, difference: 25 }) }))).toEqual(['position 2026-11']);

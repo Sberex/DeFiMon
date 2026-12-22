@@ -19,7 +19,9 @@ const HELP: Record<StatementLine, string> = {
   'bridge-cost': 'What moving between your own networks cost',
   sold: 'Selling price against the average cost of the coin',
   'swap-cost': 'What swaps gave against the market price',
+  mev: 'A bot traded right before and after your swap and took the difference',
   liquidation: 'Coins a lender sold to get its loan back',
+  'option-settlement': 'What buyers of your options were paid when the options ended',
   price: 'Nothing was sold, so this can still change',
   'money-in': 'From people and exchanges',
   'money-out': 'To people and exchanges',
@@ -50,7 +52,7 @@ export function Statement({ period: p, from, to, closingLabel }: { period: Perio
         {(['loan-interest', 'bought-yield', 'gas', 'bridge-cost'] as const).map(line)}
         {total('You keep', 'Net operating income', totals.netOperating, true, rewards ? `Without rewards, which can stop at any time: ${money(totals.netOperating - rewards, true)}` : undefined)}
         {total('Sold and swapped', 'Realized result', totals.realized)}
-        {(['sold', 'swap-cost', 'liquidation'] as const).map(line)}
+        {(['sold', 'swap-cost', 'mev', 'liquidation', 'option-settlement'] as const).map(line)}
         {total('Net income', 'What you keep, plus the result of coins you sold', totals.netIncome, true)}
         {line('price')}
         {total('Total profit or loss', 'Total P&L', totals.totalPnl, true, p.returnPct === null ? undefined : `Return on your own money in this period: ${pctText(p.returnPct)}`)}

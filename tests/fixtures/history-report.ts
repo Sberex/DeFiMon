@@ -1,4 +1,4 @@
-import { statementTotals, type Lines, type PositionStatement, type StatementMonth } from '../../src/manifest';
+import { statementTotals, type Lines, type LossLog, type PositionStatement, type StatementMonth } from '../../src/manifest';
 import type { LedgerFileRow } from '../../src/wallet-months';
 /** A made-up wallet's statement for November and December 2026: it earns interest, borrows, sells a coin and sends some money to Solana. */
 const month = (m: string, opening: number, closing: number, lines: Lines, unclassifiedIn: number, unclassifiedOut: number, flowDays: number): StatementMonth => ({ month: m, opening, closing, lines, totals: statementTotals(lines), unclassifiedIn, unclassifiedOut, flowDays,
@@ -20,3 +20,10 @@ export const ledger = (): LedgerFileRow[] => [
   { time: '2026-11-20T10:00:00.000Z', network: 'ethereum', hash: '0xnov1', category: 'Position', valueUsd: 0, changes: '', notes: '', description: 'Deposited 1 wstETH', line: 'moved', tokens: [{ location: 'aave3:0x8787', label: 'Aave v3 Core', token: '0x7f39', symbol: 'wstETH', amount: 1 }, { location: 'wallet', label: 'Wallet', token: '0x7f39', symbol: 'wstETH', amount: -1 }] },
 ];
 export const unseen = () => [{ kind: 'network' as const, name: 'Solana', network: 'ethereum' as const, sentUsd: 40, receivedUsd: 0, transactions: 1, first: '2026-12-12T09:00:00.000Z', last: '2026-12-12T09:00:00.000Z' }];
+/** The same wallet's loss log: its causes add up to the statement's lines above. */
+export const losses = (): LossLog => ({
+  kinds: [{ month: '2026-11', line: 'gas', losses: 3, lost: -5, gained: 0 }, { month: '2026-11', line: 'swap-cost', losses: 2, lost: -7, gained: 2 }, { month: '2026-12', line: 'gas', losses: 1, lost: -2, gained: 0 }],
+  events: [{ month: '2026-11', line: 'swap-cost', usd: -6, time: '2026-11-21T10:00:00.000Z', network: 'ethereum', hash: '0xnov2', what: 'Swapped 100 USDC for 94 USDT', allowedPercent: 6.5 }, { month: '2026-12', line: 'gas', usd: -2, time: '2026-12-10T10:00:00.000Z', network: 'ethereum', hash: '0xdec1', what: 'Borrowed 30 USDT' }],
+  swaps: [{ month: '2026-11', swaps: 4, checked: 3, read: 2, loose: 1, couldLoseUsd: 6.5 }],
+  bridges: [{ month: '2026-12', usd: 240, percentOfNetValue: 20, network: 'ethereum', hash: '0xdec4' }],
+});

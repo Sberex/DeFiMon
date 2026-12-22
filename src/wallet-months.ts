@@ -1,5 +1,5 @@
 import type { NetworkId } from './types';
-import type { PositionStatement, StatementLine, StatementMonth, UnseenPlace } from './manifest';
+import type { LossLog, PositionStatement, StatementLine, StatementMonth, UnseenPlace } from './manifest';
 import type { ChangedMonth, FinishedMonth } from './manifest-checks';
 /**
  * History "Months" report: the wallet rebuilt from its transactions (server/tx-history). Written to Google Drive by the
@@ -97,6 +97,8 @@ export interface WalletMonthsReport {
   netValueByChain: { network: NetworkId; values: number[]; other: number[] }[];
   months: MonthRow[];
   holdings: HoldingRow[];
+  /** What transactions cost, kind by kind and the largest one by one (reports made before 22 Dec 2026 leave it out). */
+  losses?: LossLog;
   positionRates: PositionRateRow[];
   /** Protocols used in the window (left out by reports made before this list existed). */
   protocols?: ProtocolUseRow[];
@@ -126,6 +128,10 @@ export interface LedgerFileRow {
   tokens?: { location: string; label: string; token: string; symbol: string; amount: number; /** The Manifest's building block, null when no protocol description covers it. */ block?: string | null }[];
   /** Statement line of this transaction; `moved` = money only changed place. */
   line?: StatementLine | 'moved';
+  /** A bot traded right before and right after this swap: its contract, its two transactions, and what that cost (in `valueUsd` already). */
+  attack?: { bot: string; before: string; after: string; usd: number };
+  /** For a swap between pegged coins: how much less than it really brought it would still have accepted, in percent. */
+  allowedPercent?: number;
   bridgeGuid?: string; /** The network at the other end of a bridge: DeFiMon's id, or a name when DeFiMon does not read it. */ otherNetwork?: string;
   /** From the receipt: block, sender, contract called, 4-byte method, gas paid in the native coin, status. */
   block?: number; from?: string; to?: string | null; method?: string; gasFee?: number; status?: 'ok' | 'failed';

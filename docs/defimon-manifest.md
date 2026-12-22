@@ -87,10 +87,10 @@ to it: the result without rewards, because rewards can stop at any time, and the
 11. **Every position passes a cash check:** its result equals cash taken out, minus cash put in, plus what is still inside. The `difference` of each position says how far it is off.
 12. **Impossible numbers are stopped.** A yield, an interest rate or a rate jump outside the limits in `config/config.json` (`manifest`) is held back and listed.
 13. **Unknown is never zero, and $1 is never assumed.**
-14. **Every position shows what it could lose,** beside what it earns. *(planned, step 7)*
-15. **Possible losses stay out of the statement.** Only a loss that has happened is booked. *(planned, step 7)*
-16. **Risk is added up by who stands behind the coin,** across the coin, its PT, YT, pool shares and loans. *(planned, step 7)*
-17. **Every chance shows its source, sample and range.** An unknown risk is Unknown, never low. *(planned, step 7)*
+14. **Every position shows what it could lose,** beside what it earns.
+15. **Possible losses stay out of the statement.** Only a loss that has happened is booked.
+16. **Risk is added up by who stands behind the coin,** across the coin, its PT, YT, pool shares and loans.
+17. **Every chance shows its source, sample and range.** An unknown risk is Unknown, never low.
 18. **Nothing exists before it was opened.** If the calculation needs an earlier balance, the amount goes to Not classified.
 19. **Coins add up.** For every coin on every network: opening amount, plus received, minus sent, equals the balance. This includes ETH and other native coins, which can arrive without an event log.
 20. **The opening balance is counted on chain,** including locked and staked positions.
@@ -99,13 +99,13 @@ to it: the result without rewards, because rewards can stop at any time, and the
 23. **A shared debt can change by itself,** and that change is a pool result, never interest.
 24. **No price means no result.** Such coins stay listed as unpriced and are never income.
 25. **Gas belongs to the strategy that needed it,** also for a failed transaction, and only when the wallet paid it.
-26. **A swap inside a loan move is still a swap.** Its cost against the market price goes to swap cost. Money lost to a bot trading right before and after it is shown as "Lost to MEV attacks" *(planned, step 8)*.
+26. **A swap inside a loan move is still a swap.** Its cost against the market price goes to swap cost. Money lost to a bot trading right before and after it is shown as "Lost to MEV attacks". History lists what single transactions cost, cause by cause (see [the loss log](#the-loss-log)).
 27. **One claim is counted once, in its own units.** A receipt coin and the deposit behind it are the same money.
 28. **Three prices are never mixed:** what the issuer says a coin is worth, what a sale pays today, and what the lender uses. *(planned, step 7)*
 29. **Every entry has two sides.** An entry that does not balance goes to Not classified.
 30. **Gaps that cancel are still gaps.** Unexplained money in and unexplained money out are kept apart, month by month (`unclassifiedIn`, `unclassifiedOut`).
 31. **Every report says what it covers:** wallet, networks, period in UTC, what was left out, and the version of the rules.
-32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. A correct balance today does not prove the earnings. *(the third: planned, step 7)*
+32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. A correct balance today does not prove the earnings. The third is on Risk Assessment, for today; History looks back.
 33. **An exit is tested, not assumed.** Every coin shows how much of the wallet's real amount could be out now and within 7 days.
 34. **A finished month does not change in silence.** If a later rebuild finds other figures under the same rules, the report says which figure changed, from what, to what, and since when.
 
@@ -123,6 +123,7 @@ time), **Estimated** (from a price source or a model) or **Unknown**.
 | The end is Wallet Overview's net value | $1 | The same |
 | The positions add up to the wallet | `manifest.positionGapUsd` ($20) | "What you earned" is Partly checked |
 | Money in, result and value of each position agree | `manifest.positionGapUsd` | The position is marked in the list |
+| The loss log adds up to the statement, cause by cause | $1 | `check:history` reports it |
 | What stays unexplained, in plus out | `manifest.unexplained`: $100 or 0.1% of net value, whichever is larger | "What you earned" is Partly checked |
 | A finished month has the figures it was first saved with | The same $100 or 0.1% | "What you earned" says what changed |
 
@@ -136,6 +137,24 @@ time), **Estimated** (from a price source or a model) or **Unknown**.
 - **A made-up wallet.** `tests/manifest-golden.test.ts` plays a wallet forward with figures that can be worked out on paper (a
   loan, a deposit, a savings coin, a PT, a bridge, a sale, payments, money sent out of view), rebuilds it backward and
   compares every line.
+
+### The loss log
+
+`server/tx-history/loss-log.ts` writes the report's `losses`: what single transactions cost. Price moves are not in it.
+
+- **Six causes:** Lost to MEV attacks, Swap cost, Liquidation, Option settlements, Bridge cost and Gas. For each month and cause it
+  holds how many transactions lost money, what was lost and what was gained. Lost plus gained is that line of the statement.
+- **The largest losses,** up to ten a month from $1, each with its transaction.
+- **Attacks** (`attacks.ts`). For a swap on Ethereum, BNB Chain or Avalanche the block's trades in the same pools are read
+  (Uniswap v2, v3 and v4 and their copies, Curve, Fluid, Balancer). One contract that trades the same way within six places
+  before the swap, and the other way within six after it, is an attack. The loss is the difference between the price it left for
+  the swap and the price once it had traded back. The log says how many swaps could be checked.
+- **Allowed slippage.** Two coins with the same peg need no more than `manifest.losses.limits.peggedSlippagePercent` (0.001%).
+  The limit is read from the numbers sent with the transaction, whatever the router: the least the swap accepts, or the most it
+  pays. Swaps whose limit can't be found are left out of the count, and so are attacked ones, which ended at their limit.
+- **Bridges:** the largest amount on the way at once, against `oneBridgeTransferPercent` of net value.
+- **An option you sold** keeps its locked money in the wallet's value (`rysk:<vault>`). The premium is earned on the day of the
+  sale. What the buyer gets at the end is an Option settlement. Until then an open option counts at its locked money.
 
 ### Money in, money out, and what DeFiMon can't look at
 
