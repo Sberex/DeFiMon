@@ -11,6 +11,7 @@ import { networkNames, networkOrder, portfolioNetwork } from '../../src/networks
 import { tokenSafety, type PharosGrades } from '../../src/pharos-safety.js';
 import { portfolioTotals } from '../../src/portfolio-totals.js';
 import { overviewProtocols } from '../../src/risk-assessment.js';
+import type { HyperliquidResult } from '../../src/hyperliquid.js';
 import type { MerklRewards, NetworkId, Portfolio, Position } from '../../src/types.js';
 import type { CookbookStore } from '../cookbook-store.js';
 import { getCombinedPortfolio } from '../portfolio.js';
@@ -24,6 +25,7 @@ import type { WalletHistoryStore } from '../wallet-history-store.js';
 interface Readers {
   history?: Pick<WalletHistoryStore, 'recordCheck'>;
   load: (address: Address, network: NetworkId) => Promise<Portfolio>;
+  loadHyperliquid?: (address: string) => Promise<HyperliquidResult>;
   rewardsFor: (address: Address) => Promise<MerklRewards>;
   cookbook?: Pick<CookbookStore, 'read'>;
   loadSafetyGrades: () => Promise<PharosGrades>;
@@ -100,6 +102,8 @@ export function overview(raw: Portfolio, rewards: MerklRewards) {
     ...(t.missingValuations ? [`${t.missingValuations} position(s) without a USD price`] : []),
     ...(t.missingWalletValues ? [`${t.missingWalletValues} wallet token(s) without a USD price`] : []),
     ...(raw.uniswap ?? []).filter(u => u.status !== 'ok').map(u => `Uniswap v${u.version} liquidity · ${u.chain}: not fully checked`),
+    ...(t.exchange.partial ? ['Hyperliquid: not fully checked'] : []),
+    ...(t.exchange.open ? ['Hyperliquid funding, vault, lending and staking income not included in NPL or APR'] : []),
     ...(t.hasLiquidityPositions ? ['Uniswap liquidity income not included in APR'] : []),
     ...(rewards.aprStatus !== 'ok' ? ['Merkl reward rates unavailable'] : []),
     ...(matched.unapplied.length ? [`${matched.unapplied.length} Merkl campaign(s) not applied`] : []),
@@ -111,6 +115,7 @@ export function overview(raw: Portfolio, rewards: MerklRewards) {
     partialReasons,
     netValueUsd: t.netPortfolioValue, suppliedUsd: known ? t.supplied : null, borrowedUsd: known ? t.borrowed : null,
     estimatedMonthlyNplUsd: t.totalInterest?.nplUsd ?? null,
+    hyperliquid: raw.hyperliquid ? { status: raw.hyperliquid.status, netValueUsd: t.exchange.hasKnown ? t.exchange.valueUsd : null, vaultsUsd: t.exchange.vaultsUsd, openPositions: t.exchange.positions, exposureUsd: t.exchange.exposureUsd } : null,
     merklIncluded: rewardsSummary(rewards, raw.address),
     networkChecks: raw.networks?.map(({chain, status, updatedAt, blockNumber}) => ({chain, status, updatedAt, blockNumber})),
     failedNetworks: raw.networks?.filter(n => n.status === 'error').map(n => n.chain) ?? [],
@@ -135,7 +140,7 @@ function plugin(readers: Readers, run: ReturnType<typeof limiter>) {
     inputSchema: wallet,
   }, ({address}) => run(async () => {
     const owner = getAddress(address);
-    const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, readers.load), readers.rewardsFor(owner), recordLookup(readers, owner)]);
+    const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, readers.load, {}, readers.loadHyperliquid), readers.rewardsFor(owner), recordLookup(readers, owner)]);
     return overview(raw, rewards);
   }));
   server.registerTool('get_rewards', {

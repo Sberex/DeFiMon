@@ -14,7 +14,7 @@ export const STEPS: Record<StepKind, { name: string; amount: string }> = {
   take: { name: 'Take collateral out', amount: 'Take out' },
 };
 /** Loans whose distance to a forced sale is known. */
-export const steppable = (piece: Piece) => piece.kind === 'loan' && piece.debt > 0 && piece.own > 0 && piece.healthFactor !== null && piece.coins.some(c => c.limit > 0);
+export const steppable = (piece: Piece) => piece.kind === 'loan' && piece.chain !== 'Hyperliquid' && piece.debt > 0 && piece.own > 0 && piece.healthFactor !== null && piece.coins.some(c => c.limit > 0);
 /** The loan as it would stand after the step. Collateral comes in and goes out in the coins that are there now. */
 export function afterStep(piece: Piece, kind: StepKind, usd: number): Piece {
   const debt = Math.max(0, piece.debt + (kind === 'borrow' || kind === 'loop' ? usd : kind === 'repay' ? -usd : 0)), added = kind === 'loop' || kind === 'add' ? usd : kind === 'take' ? -usd : 0;

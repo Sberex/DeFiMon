@@ -1,0 +1,51 @@
+# Hyperliquid in DeFiMon
+
+Wallet Overview shows what a wallet holds on Hyperliquid's own exchange (HyperCore): open positions, vault deposits, coins, lending and staked HYPE. Risk Assessment shows the open positions and loans, and Simple view counts the money too. HyperEVM, Hyperliquid's EVM chain, is read as a normal network: see [hyperevm-support.md](hyperevm-support.md).
+
+## Source
+
+Everything comes from Hyperliquid's public read-only API, `https://api.hyperliquid.xyz/info` ([documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint)). No key and no signature are used. The API gives the current state only, so these figures are not tied to a block like the networks are.
+
+| What | Request |
+|---|---|
+| Account type | `userAbstraction` |
+| Open positions, on Hyperliquid's own and every builder (HIP-3) market | `perpDexs`, `allPerpMetas`, `clearinghouseState` for each market list |
+| Coins and yes/no market shares | `spotClearinghouseState`, `spotMetaAndAssetCtxs`, `allMids` |
+| Vaults | `userVaultEquities`, `vaultDetails` |
+| Lending | `borrowLendUserState`, `allBorrowLendReserveStates` |
+| Staked HYPE, with what is on its way out | `delegatorSummary` |
+| Sub-accounts | `subAccounts` |
+| Hyperliquid's own total | `portfolio` |
+
+## How the value is counted
+
+Net value = trading and coins + lending after loans + vaults + staked HYPE. Each account type keeps its money differently:
+
+| Account type | Trading equity | Loans |
+|---|---|---|
+| Kept apart (`default`, `disabled`, `dexAbstraction`) | Added to the coins | Counted on their own |
+| One balance (`unifiedAccount`) | **Already inside the coin balances**, with unrealized P&L | Counted on their own |
+| Portfolio margin (`portfolioMargin`) | **Already inside the coin balances** | **Already inside the coin balances**, as a negative amount |
+
+- Every account's sum is compared with Hyperliquid's own total. A difference above 2% (or 25 USDC, whichever is larger) marks the card "Partially checked" and shows both figures.
+- Hyperliquid counts in USDC. The Chainlink USDC / USD price turns it into dollars. If that price cannot be read, nothing from Hyperliquid enters the net value and the card says so.
+- A coin without a price is not counted as zero: it is named as missing.
+- A vault's own address is not a wallet. Its money belongs to the depositors, so it is not counted.
+- Funding, vault results, lending interest and staking rewards are shown but do not enter Monthly NPL.
+- The vault APR is Hyperliquid's figure from recent results.
+
+## Limits
+
+- The five largest sub-accounts are read; more are named as not counted. Details (name, APR) are read for the eight largest vaults; the value of every vault is counted.
+- Hyperliquid allows 1,200 points a minute from one server. A wallet that never used it costs 40, an active one about 200. A refused question is asked once more, then the card says "Unavailable".
+- The health factor of loans is Hyperliquid's own. It counts pledged coins at the share that can be borrowed against them.
+- Risk Assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
+- Alerts, Net Position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. In History, money sent there stays on the line "Moved where DeFiMon can't look".
+
+## Reproduce a check
+
+```sh
+npm run check:hyperliquid -- 0xWallet
+```
+
+It prints DeFiMon's sum next to Hyperliquid's own total for each account. Set `ETHEREUM_RPC_URL` for the USDC price.

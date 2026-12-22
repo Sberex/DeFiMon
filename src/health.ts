@@ -37,7 +37,7 @@ export function positionHealth(all: Piece[], exits: Exit[] | null): PositionHeal
     if (piece.healthFactor !== null && piece.healthFactor < 1) found.push({ state: 'impaired', reason: 'The lender can sell the collateral now' });
     const room = piece.debt > 0 ? loanRoom(piece) : null;
     if (room?.days !== null && room?.days !== undefined && room.days < LOSSES.limits.daysToReact) found.push({ state: 'weakened', reason: `If its loan rate jumps by ${LOSSES.rateJumpPoints} points, a forced sale follows in ${Math.floor(room.days)} days` });
-    if (piece.debt > 0 && piece.healthFactor === null) found.push({ state: 'unknown', reason: 'The distance to a forced sale could not be read' });
+    if (piece.debt > 0 && piece.healthFactor === null && piece.closesAfter === undefined) found.push({ state: 'unknown', reason: 'The distance to a forced sale could not be read' });
     const order = { impaired: 0, weakened: 1, unknown: 2 }, sorted = [...found].sort((a, b) => order[a.state] - order[b.state]);
     // Only an impaired coin is counted at what it sells for; the rest keeps the value DeFiMon shows.
     const impaired = own.filter(e => coinFindings(e).some(f => f.state === 'impaired') || piece.coins.some(c => issuerTrouble.has(c.coin))), lost = impaired.reduce((s, e) => s + piece.owned * Math.max(0, e.usd - Math.max(e.now ?? 0, e.week ?? 0)) / e.usd * share(piece, e), 0);

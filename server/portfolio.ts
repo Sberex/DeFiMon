@@ -12,6 +12,8 @@ import { SKY_COVERAGE } from './deployments/sky.js';
 import { readRysk, supportsRysk, unavailableRysk } from './rysk/reader.js';
 import { readUniswap, unavailableUniswap } from './uniswap/reader.js';
 import type { UniswapResult } from '../src/uniswap.js';
+import type { HyperliquidResult } from '../src/hyperliquid.js';
+import { unavailableHyperliquid } from './hyperliquid/reader.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
 import { readCurveLlamalend } from './adapters/curve-llamalend.js';
 import { CURVE_NAME, curveCoverage } from './deployments/curve-llamalend.js';
@@ -259,8 +261,11 @@ export async function getCombinedPortfolio(
     extraTokens?: ExtraTokens,
   ) => Promise<Portfolio> = getPortfolio,
   extraTokens: ExtraTokens = {},
+  /** Hyperliquid's exchange is not a network, so it is read beside them. Left out by the borrower scans. */
+  loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>,
 ): Promise<Portfolio> {
   const address = getAddress(wallet);
+  const exchangeRead = loadHyperliquid?.(address).catch(() => unavailableHyperliquid());
   const networkIds = networkOrder;
   // Each network pins its own block. One failed provider must not discard the
   // other network or turn unchecked positions into a verified empty balance.
@@ -343,6 +348,7 @@ export async function getCombinedPortfolio(
       networkIds.findIndex((id) => networks[id].name === a.chain) -
         networkIds.findIndex((id) => networks[id].name === b.chain),
   );
+  const hyperliquid = await exchangeRead;
   return {
     address,
     chain: combinedNetworkName,
@@ -350,6 +356,7 @@ export async function getCombinedPortfolio(
     updatedAt: new Date().toISOString(),
     networks: snapshots,
     ...(rysk.length ? {rysk} : {}),
+    ...(hyperliquid ? {hyperliquid} : {}),
     ...(uniswap.length ? {uniswap} : {}),
     protocols,
     wallets,

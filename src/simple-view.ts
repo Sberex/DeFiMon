@@ -1,7 +1,7 @@
 import type { ExitSummary } from './exits';
 import { dateText, dayText, money } from './history-format';
 import { periodStatement } from './history-period';
-import { LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypto, cashBacked, loanRoom, totalFall, type LossSummary, type Piece } from './losses';
+import { betsUsd, LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypto, cashBacked, loanRoom, totalFall, type LossSummary, type Piece } from './losses';
 import { riskNames } from './components/institutional/position-rows';
 import { networkNames } from './networks';
 import type { Portfolio, Risk } from './types';
@@ -58,6 +58,7 @@ export function plainName(p: Piece): string {
   if (p.put) return `A promise to buy ${p.put.coin.coin} at ${whole(p.put.strike)}`;
   const total = sum(p.coins, c => c.usd), by = new Map<string, number>(); for (const c of p.coins) by.set(c.coin, (by.get(c.coin) ?? 0) + c.usd);
   const large = [...by].sort((a, b) => b[1] - a[1]).filter(([, usd]) => usd >= total / 20).map(([coin]) => coin), names = large.length > 3 ? `${large.slice(0, 3).join(', ')} and ${large.length - 3} more` : list(large) || p.label;
+  if (p.kind === 'trading') return `Trading with ${names}`;
   return p.debt > 0 ? `${names}, borrowed against` : p.kind === 'pool' ? `Pool share with ${names}` : p.kind === 'option' ? p.label : p.coins.some(c => c.yieldOnly) ? `Bought yield of ${names}` : names;
 }
 /** Your own money in coins that can't be dollars within seven days, by piece. What could not be tested is left out. */
@@ -71,7 +72,7 @@ function stuck(all: Piece[], exits: ExitSummary | null) {
 /** At most three, the largest first. They can overlap, so they are never added up. */
 export function dangers(s: LossSummary, exits: ExitSummary | null): Danger[] {
   const all = s.pieces.map(r => r.piece), out: Danger[] = [], /** Loans that another danger speaks about already. */ told = new Set<Piece>(), of = (usd: number) => `It is ${share(usd / s.netValue)} of what you have.`;
-  const held = sum(all, p => sum(p.coins, c => isCrypto(c) ? c.usd : 0)), backed = all.filter(p => p.debt > 0 && p.coins.some(isCrypto)), fixed = sum(backed, p => sum(p.owed, c => isCrypto(c) ? 0 : c.usd)), sale = forcedSaleAt(all, isCrypto);
+  const held = sum(all, p => sum(p.coins, c => isCrypto(c) ? c.usd : 0) + Math.max(0, betsUsd(p, isCrypto))), backed = all.filter(p => p.debt > 0 && p.coins.some(isCrypto)), fixed = sum(backed, p => sum(p.owed, c => isCrypto(c) ? 0 : c.usd)), sale = forcedSaleAt(all, isCrypto);
   out.push({ id: 'prices', title: 'Crypto prices fall', usd: s.badMonth.loss, lead: `You could lose this in a bad month. ${of(s.badMonth.loss)}`, term: `Market risk. Stress loss: ${s.badMonth.detail}`,
     text: fixed >= LOSSES.minimumUsd ? `You hold ${whole(held)} in coins that move with crypto, with ${whole(fixed)} of loans against them. When prices fall, the loans stay the same and the loss is yours.` : `You hold ${whole(held)} in coins that move with crypto.`,
     help: fixed >= LOSSES.minimumUsd ? `Repay part of the loans, or hold less crypto.${sale ? ` The first forced sale starts after a fall of ${small(sale.fall)}.` : ''}` : 'Keep money you need soon in dollars instead of crypto.' });
@@ -100,7 +101,7 @@ export function dangers(s: LossSummary, exits: ExitSummary | null): Danger[] {
 export interface WhatIf { name: string; loss: number; note: string }
 /** Falls of 10 to 50% for a wallet with crypto. A wallet of dollar coins has other dangers, so it gets the named events. */
 export function whatIfs(s: LossSummary): { question: string; cases: WhatIf[] } {
-  const all = s.pieces.map(r => r.piece), exposed = sum(all, p => sum(p.coins, c => isCrypto(c) ? c.usd : 0) - sum(p.owed, c => isCrypto(c) ? c.usd : 0)), sale = forcedSaleAt(all, isCrypto);
+  const all = s.pieces.map(r => r.piece), exposed = sum(all, p => sum(p.coins, c => isCrypto(c) ? c.usd : 0) - sum(p.owed, c => isCrypto(c) ? c.usd : 0) + betsUsd(p, isCrypto)), sale = forcedSaleAt(all, isCrypto);
   const forced = (n: number) => `${n === 1 ? 'One forced sale' : `${n} forced sales`}: the lender sells the coins behind the loan. If prices recover later, you don’t get those coins back.`;
   if (exposed >= s.netValue / 10) return { question: 'What if crypto falls by…', cases: [0.1, 0.2, 0.3, 0.5].map(x => {
     const f = totalFall(all, c => isCrypto(c) ? x : 0), started = all.some(p => afterFall(p, () => 0).forcedSale);
@@ -115,14 +116,14 @@ export function places(portfolio: Portfolio, s: LossSummary): Place[] {
   const risk = new Map<string, Risk>(portfolio.protocols.flatMap(p => p.positions.map(x => [`${p.chain ?? portfolio.chain}:${x.id}`, x.risk] as const)));
   const all = s.pieces.map(r => r.piece).sort((a, b) => b.own - a.own), large = all.filter(p => p.own >= least(s)), rest = all.filter(p => p.own < least(s));
   const rows = large.map(p => { const room = roomOf(p), label = risk.get(p.id); return { key: p.id, name: plainName(p), where: `${p.protocol ?? 'In your wallet'}, ${p.chain}`, own: p.own,
-    room: p.kind === 'option' ? 'Set aside for an option' : !p.debt ? 'No loan' : room === null ? 'The distance to a forced sale is not known' : `Forced sale after a ${small(room)} fall`,
+    room: p.kind === 'option' ? 'Set aside for an option' : p.kind === 'trading' ? p.closesAfter === undefined ? 'The distance to a forced sale is not known' : `First forced sale after a ${small(p.closesAfter)} move` : !p.debt ? 'No loan' : room === null ? 'The distance to a forced sale is not known' : `Forced sale after a ${small(room)} fall`,
     term: p.debt ? `${riskNames[label ?? 'unknown']}${p.healthFactor === null ? '' : `, health factor ${p.healthFactor.toFixed(4)}`}. ${p.label}` : p.label }; });
   if (rest.length) rows.push({ key: 'rest', name: rest.length === 1 ? 'One smaller one' : `${rest.length} smaller ones`, where: `Under ${whole(least(s))} each`, own: sum(rest, p => Math.max(0, p.own)), room: '', term: '' });
   return rows;
 }
 /** What the net value leaves out because it could not be read or priced, in one sentence. */
 export function missing(portfolio: Portfolio): string | null {
-  const unread = portfolio.protocols.filter(p => p.status === 'error').map(p => `${p.name}${p.chain ? ` on ${p.chain}` : ''}`), unpriced = portfolio.protocols.reduce((n, p) => n + p.positions.filter(x => x.suppliedUsd === null || x.debtUsd === null).length, 0);
+  const unread = portfolio.protocols.filter(p => p.status === 'error').map(p => `${p.name}${p.chain ? ` on ${p.chain}` : ''}`).concat(portfolio.hyperliquid?.status === 'error' ? ['Hyperliquid'] : []), unpriced = portfolio.protocols.reduce((n, p) => n + p.positions.filter(x => x.suppliedUsd === null || x.debtUsd === null).length, 0);
   const parts = [unread.length > 0 && (unread.length > 3 ? `${unread.length} protocols could not be read` : `${list(unread)} could not be read`), unpriced > 0 && `${unpriced === 1 ? 'one position has' : `${unpriced} positions have`} no known value`].filter(Boolean);
   return parts.length ? `This may not be everything: ${parts.join(', and ')}.` : null;
 }

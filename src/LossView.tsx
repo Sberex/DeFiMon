@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { money } from './history-format';
-import { LOSSES, RISK_RATES, cashBacked, forcedSaleAt, isCrypto, lossSummary, totalFall, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk } from './losses';
+import { LOSSES, RISK_RATES, cashBacked, betsUsd, forcedSaleAt, isCrypto, lossSummary, totalFall, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk } from './losses';
 import { protocolRisk } from './protocol-risks';
 import type { Portfolio } from './types';
 import { usePendleBases } from './use-pendle-bases';
@@ -26,9 +26,9 @@ const loans = (n: number) => n ? `${n} loan${n === 1 ? '' : 's'}` : 'None';
 
 function PriceFalls({ all, netValue }: { all: Piece[]; netValue: number }) {
   /** Held less owed: a debt in the same coin falls with it. */
-  const value = (of: (c: Piece['coins'][number]) => boolean) => all.reduce((s, p) => s + p.coins.reduce((t, c) => t + (of(c) ? c.usd : 0), 0) - p.owed.reduce((t, c) => t + (of(c) ? c.usd : 0), 0), 0), total = value(isCrypto);
+  const value = (of: (c: Piece['coins'][number]) => boolean) => all.reduce((s, p) => s + p.coins.reduce((t, c) => t + (of(c) ? c.usd : 0), 0) - p.owed.reduce((t, c) => t + (of(c) ? c.usd : 0), 0) + betsUsd(p, of), 0), total = value(isCrypto);
   if (total < LOSSES.minimumUsd || total < netValue / 100) return null;
-  const others = [...new Set(all.flatMap(p => p.coins).filter(c => c.moves === 'other').map(c => c.coin))].map(coin => ({ name: coin, is: (c: Piece['coins'][number]) => c.moves === 'other' && c.coin === coin }));
+  const others = [...new Set(all.flatMap(p => [...p.coins, ...(p.bets ?? []).map(b => b.coin)]).filter(c => c.moves === 'other').map(c => c.coin))].map(coin => ({ name: coin, is: (c: Piece['coins'][number]) => c.moves === 'other' && c.coin === coin }));
   const lines = [{ name: 'BTC', is: (c: Piece['coins'][number]) => c.moves === 'BTC' }, { name: 'ETH', is: (c: Piece['coins'][number]) => c.moves === 'ETH' }, ...others].map(l => ({ ...l, usd: value(l.is) })).filter(l => l.usd >= Math.max(LOSSES.minimumUsd, total / 100)).sort((a, b) => b.usd - a.usd);
   const steps = [0.1, 0.2, 0.3, 0.5], sale = (is: (c: Piece['coins'][number]) => boolean) => { const at = forcedSaleAt(all, is); return at ? <Named name={`Falls ${percent(at.fall, 0)}`} note={at.piece.label} /> : 'None'; };
   const row = (name: string, is: (c: Piece['coins'][number]) => boolean, usd: number) => ({ key: name, cells: [name, whole(usd), ...steps.map(x => lost(totalFall(all, c => is(c) ? x : 0).loss)), sale(is)] });

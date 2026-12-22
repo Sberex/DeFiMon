@@ -1,0 +1,78 @@
+import type { ReactNode } from 'react';
+import { usd } from './components/institutional/position-rows';
+import { hyperliquidTotals, liquidationDistance, type HyperliquidAccount, type HyperliquidMode, type HyperliquidResult } from './hyperliquid';
+const SMALL_USD = 0.01;
+const amount = (n: number) => n.toLocaleString('en-US', { maximumSignificantDigits: 7 }), price = (n: number | null) => n === null ? 'None' : n.toLocaleString('en-US', { maximumSignificantDigits: 6 });
+const percent = (n: number | null, signed = false) => n === null ? 'Unavailable' : `${signed && n > 0 ? '+' : ''}${(n * 100).toFixed(2)}%`;
+const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const modes: Record<HyperliquidMode, string> = { separate: 'Trading and coins kept apart', unified: 'One balance for trading and coins', 'portfolio-margin': 'Portfolio margin' };
+const vaultUrl = (address: string) => `https://app.hyperliquid.xyz/vaults/${address}`, explorerUrl = (address: string) => `https://app.hyperliquid.xyz/explorer/address/${address}`;
+
+function Table({ name, head, wide = false, children }: { name: string; head: string[]; wide?: boolean; children: ReactNode }) {
+  return <><h4 className="hyperliquid-table-title">{name}</h4>{wide && <p className="table-scroll-hint">Swipe the table to see more</p>}<div className="table-wrap"><table className={`hyperliquid-table${wide ? ' wide' : ''}`}><caption className="sr-only">{name} on Hyperliquid</caption><thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div></>;
+}
+
+function Account({ account: a, usdc, risk }: { account: HyperliquidAccount; usdc: number | null; risk: boolean }) {
+  const dollars = (n: number | null) => usd(n === null || usdc === null ? null : n * usdc);
+  const small = (n: number | null) => n !== null && usdc !== null && Math.abs(n * usdc) < SMALL_USD;
+  const shown = a.balances.filter(b => !small(b.valueUsdc)), hidden = a.balances.length - shown.length, signed = (n: number) => `${n > 0 && usdc !== null ? '+' : ''}${dollars(n)}`;
+  return <div className="position hyperliquid-account">
+    <div className="position-title"><div className="position-identity">
+      <h3>{a.name === null ? 'Main account' : `Sub-account ${a.name}`}</h3>
+      <p className="position-market-links"><a href={explorerUrl(a.address)} target="_blank" rel="noreferrer"><code>{a.address}</code> ↗</a></p>
+    </div><strong>{dollars(a.netUsdc)}</strong></div>
+    <p className="hyperliquid-account-note">{modes[a.mode]}{a.margin && ` · Margin in use ${percent(a.margin.ratio)}; forced closing starts at ${(a.margin.limit * 100).toFixed(0)}%`}</p>
+    {a.perps.length > 0 && <Table name="Open positions" wide head={['Market', 'Size', 'Entry price', 'Price now', 'Forced closing price', 'Unrealized P&L', 'Margin', 'Funding']}>
+      {a.perps.map(p => { const room = liquidationDistance(p); return <tr key={`${p.dex}:${p.coin}`}>
+        <td><strong>{p.coin}</strong><small>{p.side === 'long' ? 'Long' : 'Short'} · {p.leverage}× {p.isolated ? 'isolated' : 'cross'}</small>{p.dex && <small>{p.dex} market</small>}</td>
+        <td>{amount(p.size)} {p.coin}<small>{dollars(p.valueUsdc)}</small></td>
+        <td>{price(p.entryPrice)}</td><td>{price(p.markPrice)}</td>
+        <td>{price(p.liquidationPrice)}{room !== null && <small>{room >= 1 ? `${Math.round(room * 100).toLocaleString('en-US')}%` : percent(room)} away</small>}</td>
+        <td>{signed(p.unrealizedPnlUsdc)}</td><td>{dollars(p.marginUsdc)}</td>
+        <td>{signed(p.fundingUsdc)} since opened<small>{p.fundingApr === null ? 'Current rate unavailable' : `Now ${p.fundingApr < 0 ? 'pays' : 'receives'} ${percent(Math.abs(p.fundingApr))} a year`}</small></td>
+      </tr>; })}
+    </Table>}
+    {!risk && a.vaults.length > 0 && <Table name="Vaults" wide head={['Vault', 'Your money', 'Your P&L, all time', 'APR, recent', 'Withdrawal', 'Whole vault']}>
+      {a.vaults.map(v => <tr key={v.address}>
+        <td><strong><a href={vaultUrl(v.address)} target="_blank" rel="noreferrer">{v.name ?? 'Vault'} ↗</a></strong><small><code>{v.address}</code></small>{v.leads && <small>You lead this vault</small>}{v.closed && <small>Closed to new deposits</small>}</td>
+        <td>{dollars(v.equityUsdc)}{v.since !== null && <small>Since {day(v.since)}</small>}</td>
+        <td>{v.allTimePnlUsdc === null ? 'Unavailable' : signed(v.allTimePnlUsdc)}</td>
+        <td>{percent(v.apr)}{!!v.leaderFee && <small>Leader keeps {percent(v.leaderFee)} of profit</small>}</td>
+        <td>{v.lockedUntil === null ? 'Not locked' : `Locked until ${day(v.lockedUntil)}`}</td>
+        <td>{dollars(v.vaultUsdc)}</td>
+      </tr>)}
+    </Table>}
+    {a.loans.length > 0 && <Table name="Lending" head={['Coin', 'Supplied', 'Supply APR', 'Borrowed', 'Borrow APR']}>
+      {a.loans.map(l => <tr key={l.symbol}><td><strong>{l.symbol}</strong></td><td>{l.supplied ? amount(l.supplied) : '—'}{l.supplied > 0 && <small>{dollars(l.suppliedUsdc)}</small>}</td><td>{l.supplied ? percent(l.supplyApr) : '—'}</td><td>{l.borrowed ? amount(l.borrowed) : '—'}{l.borrowed > 0 && <small>{dollars(l.borrowedUsdc)}</small>}</td><td>{l.borrowed ? percent(l.borrowApr) : '—'}</td></tr>)}
+    </Table>}
+    {a.loanHealthFactor !== null && <p className="hyperliquid-account-note">Health factor of the loans, from Hyperliquid: {a.loanHealthFactor.toFixed(4)}. It counts pledged coins at the share Hyperliquid lends against them.</p>}
+    {!risk && (shown.length > 0 || a.perpUsdc !== 0 || a.staked) && <Table name="Balances" head={['Where', 'Amount', 'Value']}>
+      {a.perpUsdc !== 0 && <tr><td><strong>Trading balance</strong><small>Includes unrealized P&L</small></td><td>—</td><td>{dollars(a.perpUsdc)}</td></tr>}
+      {shown.map((b, i) => <tr key={`${b.symbol}:${i}`}><td><strong>{b.symbol}</strong>{b.outcome && <small>Share in a yes/no market</small>}{b.symbol === 'USDC' && a.mode !== 'separate' && <small>{b.amount < 0 ? 'Borrowed for trading' : 'Includes unrealized P&L'}</small>}</td><td>{amount(b.amount)}</td><td>{dollars(b.valueUsdc)}</td></tr>)}
+      {a.staked && <tr><td><strong>HYPE, staked</strong>{a.staked.leaving > 0 && <small>{amount(a.staked.leaving)} on its way out</small>}</td><td>{amount(a.staked.amount)}</td><td>{dollars(a.staked.valueUsdc)}</td></tr>}
+    </Table>}
+    {!risk && hidden > 0 && <p className="hyperliquid-account-note">{hidden} balance{hidden === 1 ? '' : 's'} under $0.01 not listed.</p>}
+  </div>;
+}
+
+export function HyperliquidView({ result, risk = false }: { result?: HyperliquidResult | null; risk?: boolean }) {
+  if (!result) return null;
+  const t = hyperliquidTotals(result), accounts = result.accounts.filter(a => !risk || a.perps.length > 0 || a.loans.some(l => l.borrowed > 0));
+  if (!accounts.length && (risk || !result.warnings.length)) return null;
+  const parts: [string, number | null][] = [['Trading and coins', t.tradingUsd], ['Vaults', t.vaultsUsd], ['Lending, after loans', t.loansUsd], ['Staked HYPE', t.stakedUsd]];
+  return <section aria-label="Hyperliquid" className="protocol hyperliquid">
+    <div className="protocol-heading"><div><h3><a href="https://app.hyperliquid.xyz/" target="_blank" rel="noreferrer">Hyperliquid ↗</a></h3><small>{risk ? 'Open positions and loans' : 'Trading positions, vaults, coins, lending and staking'}</small></div><span className={`status ${result.status}`}>{result.status === 'ok' ? 'Checked' : result.status === 'partial' ? 'Partially checked' : 'Unavailable'}</span></div>
+    {accounts.length > 0 && <div className="protocol-interest"><div className="protocol-interest-totals">
+      {!risk && <strong>Net value {usd(result.usdcUsd === null ? null : t.valueUsd)}</strong>}
+      {!risk && parts.filter(([, v]) => v === null || Math.abs(v) >= SMALL_USD).map(([name, v]) => <span key={name}>{name} {usd(v)}</span>)}
+      {t.positions > 0 && <><span>{t.positions} open position{t.positions === 1 ? '' : 's'}, size {usd(t.exposureUsd)}</span><span>Unrealized P&L {usd(t.unrealizedUsd)}</span></>}
+    </div><p>{risk ? 'Hyperliquid closes a position by force when the price reaches its forced closing price. For cross positions that price moves with the rest of the account.' : 'Unrealized P&L is already inside the balances and is not added again. Funding, vault results, lending interest and staking rewards are not in Monthly NPL.'}</p></div>}
+    {result.warnings.map(w => <p key={w} className="notice protocol-warning">{w}</p>)}
+    {accounts.map(a => <Account key={a.address} account={a} usdc={result.usdcUsd} risk={risk} />)}
+    {accounts.length > 0 && !risk && <details className="wallet-coverage"><summary>How these figures work</summary>
+      <p>Read from Hyperliquid’s public API at {new Date(result.updatedAt).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC. It always answers with the current state, so these figures are not tied to a block.</p>
+      <p>Hyperliquid counts in USDC. DeFiMon turns that into dollars with the Chainlink USDC price{result.usdcUsd === null ? ', which could not be read' : ` (${result.usdcUsd.toFixed(5)})`}. Coins use the price of their own market on Hyperliquid; a coin that is hardly traded may sell for less.</p>
+      <p>Each account is compared with Hyperliquid’s own total. The vault APR is Hyperliquid’s figure from recent results. It can turn negative and is not a promise.</p>
+    </details>}
+  </section>;
+}
