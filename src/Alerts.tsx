@@ -6,7 +6,9 @@ import { alertPositions, alertScopeKey, defaultAlertRules, parsePositionAlertInp
 import { parseWalletHistory, type SavedWallet, type WalletHistoryResponse } from './wallet-history';
 import { positionLinks } from './position-links';
 import { marketAlertsSupported } from './alert-support';
+import { LOSSES } from './losses';
 import type { Portfolio } from './types';
+const LIMITS = LOSSES.limits;
 type Entry = ReturnType<typeof alertPositions>[number];
 function AlertForm({ entry, address, saved, snapshot, disabled, onSaved }: { entry: Entry; address: string; saved?: PositionAlerts; snapshot: object; disabled: boolean; onSaved: (response: WalletHistoryResponse) => void }) {
   const [rules, setRules] = useState<AlertRules>(() => saved?.rules ?? defaultAlertRules());
@@ -52,6 +54,24 @@ function AlertForm({ entry, address, saved, snapshot, disabled, onSaved }: { ent
     {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
   </form>;
 }
+/** One switch for the whole wallet: a message when a limit is crossed or a position weakens. */
+function LimitSwitch({ address, wallet, onSaved }: { address: string; wallet: SavedWallet; onSaved: (response: WalletHistoryResponse) => void }) {
+  const [saving, setSaving] = useState(false), [error, setError] = useState(''), daily = wallet.historySchedule?.enabled === true, on = wallet.limitAlerts?.enabled === true;
+  async function save(enabled: boolean) {
+    setSaving(true); setError('');
+    try {
+      const response = await fetch(apiUrl(`/api/wallet-history/${address}/limit-alerts`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }) }), result: WalletHistoryResponse = await response.json();
+      if (!response.ok || result.wallet?.address.toLowerCase() !== address.toLowerCase()) throw new Error();
+      result.wallet = parseWalletHistory({ version: 1, wallets: [result.wallet] }).wallets[0]; onSaved(result);
+    } catch { setError('The setting could not be saved. Try again.'); } finally { setSaving(false); }
+  }
+  return <article className="protocol alert-wallet" aria-label="Limits of the whole wallet"><div className="protocol-heading"><h3>The whole wallet</h3></div>
+    <form className="alert-form" onSubmit={e => e.preventDefault()}><fieldset disabled={saving || !daily && !on}><legend>Limits</legend>
+      <label className="alert-option"><input type="checkbox" checked={on} onChange={e => void save(e.target.checked)} />Tell me when a limit is crossed or a position weakens</label>
+      <p className="alert-note">One message per warning: more than {LIMITS.oneIssuerPercent}% with one issuer or protocol, a bad month for crypto costing more than {LIMITS.badMonthPercent}%, more than {LIMITS.slowExitPercent}% that can’t be sold within 7 days, closed withdrawals, or less than {LIMITS.daysToReact} days to react if a loan rate jumps.</p>
+      <p className="alert-note">{daily ? 'Checked once a day, with the daily History rebuild.' : 'It is checked with the daily History rebuild. Turn that on first: press “Add one more month” on History.'}</p>
+    </fieldset>{saving && <p role="status">Saving…</p>}{error && <p role="alert">{error}</p>}</form></article>;
+}
 export function Alerts({ portfolio, sourcePortfolio, savedWallet, persistence, snapshot, demo, loading, onSaved, renderPosition }: { portfolio: Portfolio | null; sourcePortfolio?: Portfolio | null; savedWallet?: SavedWallet | null; persistence?: WalletHistoryResponse['persistence']; snapshot: object | null; demo: boolean; loading: boolean; onSaved: (response: WalletHistoryResponse) => void; renderPosition: (entry: Entry) => ReactNode }) {
   const entries = portfolio ? alertPositions(portfolio) : [];
   const savedAlerts = savedWallet?.address.toLowerCase() === portfolio?.address.toLowerCase() ? savedWallet?.alerts : [];
@@ -63,6 +83,7 @@ export function Alerts({ portfolio, sourcePortfolio, savedWallet, persistence, s
       {demo && <p className="notice">Example positions are shown for illustration. Check a wallet address to save alerts.</p>}
       {persistence && !persistence.synced && persistence.message && <p className="notice">{persistence.message}</p>}
       {!demo && portfolio.rysk?.some(r=>r.positions.length) && <RyskView results={portfolio.rysk} alerts={savedAlerts} onSaved={onSaved} />}
+      {!demo && savedWallet?.address.toLowerCase() === portfolio.address.toLowerCase() && <LimitSwitch address={portfolio.address} wallet={savedWallet} onSaved={onSaved} />}
       {!entries.length && !retained.length && <p className="recommendations-empty">No active lending or deposit positions were found in Wallet Overview.</p>}
       <div className="protocol-list">{entries.map(entry => {
         const scope = { network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id };

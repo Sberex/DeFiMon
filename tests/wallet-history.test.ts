@@ -169,6 +169,12 @@ it('keeps history local when Drive is missing even with a public Cookbook creden
     vi.unstubAllEnvs();
   }
 });
+it('keeps the limit alert when the history schedule or the history start changes', async () => {
+  const g = github(), store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(day) });
+  await store.recordCheck(a); const on = (await store.saveLimitAlerts(a, true)).wallet!.limitAlerts; expect(on!.enabled).toBe(true);
+  await store.saveHistorySchedule(a, { enabled: true, intervalHours: 24 }); await store.extendHistory(a, '2026-08-01T00:00:00.000Z'); expect(g.get().wallets[0].limitAlerts).toEqual(on);
+  expect((await store.saveLimitAlerts(a, false)).wallet!.limitAlerts!.enabled).toBe(false);
+});
 it('keeps verified Rysk opening transactions only for wallets with history on, and validates them', async () => {
   const opening = { positionId: `ethereum:${a}:1:${token}`, tx: '0x' + 'ab'.repeat(32), block: '26669921', opened: 1797749615 };
   const withEntry = { ...opening, entry: { block: '26669921', capitalUsd: 1999.6, premiumUsd: 6.288 } };
