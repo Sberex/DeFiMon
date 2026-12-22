@@ -61,8 +61,11 @@ export function createChainReads(rpc: Rpc) {
     aaveUnderlying: (address: string) => once(`aave:${address}`, () => call<string>(probes, address, 'UNDERLYING_ASSET_ADDRESS').then(a => a?.toLowerCase() ?? null)),
     aavePool: (address: string) => once(`pool:${address}`, () => call<string>(probes, address, 'POOL').then(a => a?.toLowerCase() ?? null)),
     providerPool: (provider: string) => once(`provider:${provider}`, () => call<string>(probes, provider, 'getPool').then(a => a?.toLowerCase() ?? null)),
-    /** Compound v3 Comet: its base token, or null. */
-    cometBase: (address: string) => once(`comet:${address}`, () => call<string>(probes, address, 'baseToken').then(a => a?.toLowerCase() ?? null)),
+    /** Compound v3 Comet: its base token, or null. Other tokens have a `baseToken` too (USDai): only a Comet also has a utilization. */
+    cometBase: (address: string) => once(`comet:${address}`, async () => {
+      const base = await call<string>(probes, address, 'baseToken');
+      return base && await call<bigint>(probes, address, 'getUtilization') !== null ? base.toLowerCase() : null;
+    }),
     erc4626Asset: (address: string) => once(`4626:${address}`, () => call<string>(probes, address, 'asset').then(a => a?.toLowerCase() ?? null)),
     /** Euler v2 EVault: its underlying asset and interest fee (share of interest kept by the vault, 1e4 = 100%), or null when not an EVault. */
     eulerVault: (address: string) => once(`euler:${address}`, async () => {

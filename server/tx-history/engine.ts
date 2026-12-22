@@ -267,9 +267,9 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       try {
         const blocks = await unexplainedBlocks(series as Mark[], movesOf(key), async block => { const v = await reads.tokenBalance(token, wallet, block); return v === null ? null : Number(v) / 10 ** decimals; }, smallest);
         for (const { block, amount } of blocks) {
-          const found = (await tokenTransactionsIn(logs, token, wallet, block, TRANSFER)).filter(h => !events.some(e => e.hash === h));
-          for (const hash of found) if (await ingest(await load(hash))) { recovered++; log(`${network}: found a missing transaction in block ${block} (${hash})`); }
-          if (!found.length) unidentified.push({ network, block, token, symbol: (await reads.token(token)).symbol, amount, usd: usd ? Math.round(amount * usd * 100) / 100 : null });
+          const missing = (await tokenTransactionsIn(logs, token, wallet, block, TRANSFER)).filter(h => !events.some(e => e.hash === h)); let found = 0;
+          for (const hash of missing) if (await ingest(await load(hash))) { found++; recovered++; log(`${network}: found a missing transaction in block ${block} (${hash})`); }
+          if (!found) unidentified.push({ network, block, token, symbol: (await reads.token(token)).symbol, amount, usd: usd ? Math.round(amount * usd * 100) / 100 : null });
         }
         if (blocks.length) log(`${network}: ${(await reads.token(token)).symbol} did not add up in ${blocks.length} blocks`);
       } catch (error) { log(`${network}: ${token} balances not checked between month starts (${error instanceof Error ? error.message : 'error'})`); }

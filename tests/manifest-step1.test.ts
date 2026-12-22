@@ -2,13 +2,13 @@ import { encodeAbiParameters, encodeEventTopics } from 'viem';
 import { describe, expect, it } from 'vitest';
 import { descriptionProblems, protocolDescriptions } from '../server/protocol-descriptions.js';
 import { historyAbi } from '../server/tx-history/abi.js';
-import type { ChainReads } from '../server/tx-history/chain-reads.js';
+import { createChainReads, type ChainReads } from '../server/tx-history/chain-reads.js';
 import { interpretTransaction } from '../server/tx-history/interpret.js';
 import { nativeTransactionIn, unexplainedBlocks } from '../server/tx-history/missing.js';
 import { amountOf, createOnchainReader, type MeasuredAmount } from '../server/tx-history/onchain.js';
 import { believableRates, describedShare, withoutSpikes, type PriceBook } from '../server/tx-history/prices.js';
 import { rebuildNetwork } from '../server/tx-history/rebuild.js';
-import type { Rpc } from '../server/tx-history/rpc.js';
+import { RpcError, type Rpc } from '../server/tx-history/rpc.js';
 import { holdingKey, type ChainTx, type InterpretedTx, type Location } from '../server/tx-history/types.js';
 // Manifest step 1: balances counted on chain, nothing before it was opened, coins that add up, no impossible yield.
 const W = '0x5ca1ab1e0000000000000000000000000000beef', USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', GHO = '0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f';
@@ -101,6 +101,16 @@ describe('coins must add up', () => {
     const naming = `0xabcd${W.slice(2).padStart(64, '0')}`;
     expect(await nativeTransactionIn(rpc([row('0xC', other, other, '0x0', naming)]), W, 1)).toEqual({ hash: '0xc', direct: false });
     expect(await nativeTransactionIn(rpc([row('0xC', other, other, '0x0', naming), row('0xD', other, other, '0x0', naming)]), W, 1)).toBeNull();
+  });
+});
+
+describe('contracts are what they answer', () => {
+  const word = (hex: string) => `0x${hex.padStart(64, '0')}`;
+  it('does not take a coin with a base token (USDai) for a Compound market', async () => {
+    // Both answer baseToken(); only the Comet has a utilization. Taken for a Comet, every bridge arrival of the coin was skipped.
+    const rpc = (comet: boolean) => ({ url: '', call: async (_: string, params: unknown[]) => { const data = (params[0] as { data: string }).data; if (data.startsWith('0xc55dae63')) return word(USDC.slice(2)); if (comet) return word('1'); throw new RpcError('execution reverted'); } }) as unknown as Rpc;
+    expect(await createChainReads(rpc(false)).cometBase(GHO)).toBeNull();
+    expect(await createChainReads(rpc(true)).cometBase(GHO)).toBe(USDC);
   });
 });
 

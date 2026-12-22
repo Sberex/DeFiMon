@@ -276,8 +276,8 @@ The files contain no wallet balances or addresses of wallet owners.
 - Save changed months after fetching the charts. An unreadable file is left intact and its data
   is requested from the provider. The shared workflow concurrency group serializes writers.
 - Log cache hits and requested slots for each wallet. The counts include gap markers.
-  The cache applies to DefiLlama charts only. Daily on-chain exchange rates, current-price checks
-  and Wallet Overview closing valuations remain independent.
+  The files also keep past days' on-chain exchange rates (`rate:<network>:<contract>`), which never change.
+  Current-price checks and Wallet Overview closing valuations remain independent.
 
 - **Savings tokens** (sUSDai, wstETH, sUSDe, stUSDS…) are valued by their **on-chain exchange rate** (ERC-4626
   `convertToAssets`, Lido `stEthPerToken` on Ethereum for wstETH on every network) × the underlying's price. DefiLlama's

@@ -214,10 +214,14 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
     const id = `${src.network}:${src.address}`;
     if (rates.has(id)) { rateSources[`${n}:${token}`] = labels.get(id)!; continue; }
     let label = src.label;
+    // A past day's exchange rate never changes, so it is kept with the shared price files.
     const sample = async (s: RateSource, time: number) => {
+      const key = `rate:${s.network}:${s.address}`, whole = time % 86400 === 0, saved = whole ? cache.get('1d', key, time) : undefined; if (saved) return saved[1];
       const reads = options.readsFor(s.network), block = await options.blockAt(s.network, time).catch(() => null); if (block === null) return null;
       const raw = s.kind === 'chainlink' ? await reads.latestAnswer(s.address, block) : s.kind === 'steth' ? await reads.stEthPerToken(s.address, block) : await reads.convertToAssets(s.address, 10n ** 18n, block);
-      return raw !== null && raw > 0n ? Number(raw) / 10 ** s.decimals : null;
+      const value = raw !== null && raw > 0n ? Number(raw) / 10 ** s.decimals : null;
+      if (whole) cache.put('1d', key, time, value === null ? null : [time, value]);
+      return value;
     };
     // One sample a day, read together (the RPC client limits how many run at once).
     const daysOf = (from: number, until: number) => Array.from({ length: Math.max(0, Math.ceil((until - from) / 86400)) }, (_, i) => from + i * 86400);
@@ -238,6 +242,7 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
     }
     rates.set(id, points); labels.set(id, label); rateSources[`${n}:${token}`] = label;
   }
+  await cache.flush();
   // Share values change slowly: one sample a week, and the first and last day.
   const shareRates = new Map<string, PricePoint[]>();
   for (const [id, s] of shares) {
