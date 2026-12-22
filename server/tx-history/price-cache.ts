@@ -2,8 +2,8 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { createDriveClient } from '../google-drive.js';
 
-// Each UTC month is shared across wallets. Only raw DefiLlama observations go
-// here, never interpolated prices, wallet data or the current Overview mark.
+// Each UTC month is shared across wallets. Only raw DefiLlama observations and past
+// days' on-chain exchange rates (keys `rate:<network>:<contract>`) go here, never interpolated prices, wallet data or the current Overview mark.
 export interface PriceStore {
   read(name: string): Promise<string | null>;
   write(name: string, body: string): Promise<void>;
@@ -95,7 +95,7 @@ export async function openPriceCache(store: PriceStore | undefined, start: numbe
       if (!store) return;
       log(`Historical prices: ${hits} cached slots, ${misses} requested slots`);
       for (const month of dirty) {
-        try { await store.write(name(month), JSON.stringify(months.get(month))); }
+        try { await store.write(name(month), JSON.stringify(months.get(month))); dirty.delete(month); }
         catch { log(`Could not save prices for ${month}. The next rebuild will retry.`); }
       }
     },

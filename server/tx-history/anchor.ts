@@ -6,7 +6,7 @@ import { contractLabel } from './labels.js';
 import { MERKL_LOCATION, holdingKey, type Location } from './types.js';
 /** Current rates read from the snapshot, used where no rate was seen in a transaction. */
 export interface AnchorRate { supply: number | null; borrow: number | null }
-export interface Anchor { holdings: Map<string, number>; rates: Map<string, AnchorRate>; locations: Map<string, Location>; notRebuilt: { network: NetworkId; id: string; label: string; netUsd: number | null }[]; nativeTracked: Set<NetworkId>;
+export interface Anchor { holdings: Map<string, number>; rates: Map<string, AnchorRate>; locations: Map<string, Location>; notRebuilt: { network: NetworkId; id: string; label: string; netUsd: number | null; /** Tokens in the wallet that are this position. */ receipts?: string[] }[]; nativeTracked: Set<NetworkId>;
   /** Merkl campaign APR (percent) on each position's supplied side at the anchor, value-weighted (from the snapshot's saved campaigns). */
   rewardsApr: Map<string, number> }
 const lc = (s: string) => s.toLowerCase();
@@ -59,7 +59,7 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       // A position that is a token the wallet holds (Sky stUSDS, for example) is already counted with the wallet's tokens.
       const heldAs = [market, p.id.match(/0x[0-9a-fA-F]{40}$/)?.[0]].filter((x): x is string => !!x).map(lc);
       if (!location && !shares && heldAs.some(t => walletTokens.has(`${network}|${t}`))) continue;
-      if (!location) { notRebuilt.push({ network, id: p.id, label: p.label, netUsd: p.suppliedUsd === null || p.debtUsd === null ? null : p.suppliedUsd - p.debtUsd }); continue; }
+      if (!location) { notRebuilt.push({ network, id: p.id, label: p.label, netUsd: p.suppliedUsd === null || p.debtUsd === null ? null : p.suppliedUsd - p.debtUsd, ...(p.receiptTokens?.length && !p.debtUsd ? { receipts: p.receiptTokens.map(lc) } : {}) }); continue; }
       let rewardUsd = 0, suppliedUsd = 0;
       for (const a of p.assets) {
         const v = (a.supplied ?? 0) * (a.priceUsd ?? 0); suppliedUsd += v; rewardUsd += v * (a.merklSupplyRate?.apr ?? 0);

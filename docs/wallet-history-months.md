@@ -98,7 +98,13 @@ Reports generated before this change require a rebuild to reconcile.
 9. **Liquidations.** The difference between debt relieved and collateral removed is recognized immediately
    for decoded borrower liquidations. The price gain or loss on the disposed exposure is also released.
 10. **Reconciliation.** Closing value minus opening value equals external capital plus total P&L plus
-    not classified differences. Native balance checks at month starts can contribute to not classified differences.
+    not classified differences.
+11. **Balances are counted, not assumed.** At every month start the balance of every wallet coin, loan and deposit is
+    read on chain and replaces the calculated one, so loan interest is what the debt really grew by, no coin appears
+    before it arrived, and no balance is below zero. A difference that interest cannot explain stays Not classified
+    and is named under "How this is built". Where a coin does not add up between two month starts, the missing
+    transaction is looked for. These are the first rules of the DeFiMon Manifest to be built;
+    see [the algorithm](wallet-history-rebuild-algorithm.md#9-step-5-internal-native-transfers).
 
 ## Profit and loss
 
@@ -172,7 +178,8 @@ cannot be scanned for free. With the owner's Alchemy key (one key serves every n
 `arb-mainnet`, `base-mainnet`, `bnb-mainnet`, … from the Base URL), the wallet's transactions on Base and Arbitrum are
 listed with `alchemy_getAssetTransfers` (every token, NFT and native transfer to or from the wallet, both directions),
 and Alchemy serves their receipts and archive reads. Ethereum keeps its public log scan (fast, and it also finds wallet
-events without a token transfer) and uses Alchemy for archive reads.
+events without a token transfer); Alchemy lists its plain ETH transactions, which leave no log, and serves receipts and
+archive reads.
 
 ## Fluid smart vaults
 
@@ -193,8 +200,14 @@ side through transactions; the month-start read still values both sides. Uniswap
 in the transaction) are handled the same way as `univ3:<id>` and read with `positions`, `slot0` and the fee growth.
 Uniswap v2 liquidity is not replayed yet.
 
-A protocol position that is a token the wallet holds (for example Sky stUSDS) is counted once, with the wallet's tokens,
-and is not listed as not rebuilt.
+A protocol position that is a token the wallet holds (for example Sky stUSDS or 3Jane sUSD3) is counted once, with the
+wallet's tokens, and is not listed as not rebuilt.
+
+## Farms, locks and shares: protocol descriptions
+
+`config/protocols/*.json` describe protocols in the Manifest's building blocks. Coins staked in a described farm stay the
+wallet's position (`held:<contract>`) instead of looking like money sent away, and a described share without a market
+price (staked AAVE, Fraxlend shares) is valued through its underlying coin. `npm run check:config` checks every file.
 
 ## Scanning only new blocks
 

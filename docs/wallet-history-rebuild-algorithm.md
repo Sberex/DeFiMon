@@ -182,9 +182,14 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 | Fluid T1 vault | vault `LogOperate(user_, nftId_, …)` plus Liquidity `LogOperate` with user = vault | `fluid-nft-<id>` (lending) | token amounts from the Liquidity layer events (supplyAmount, borrowAmount) |
 | Fluid smart (DEX) vault | vault `LogOperate` without a Liquidity event | `fluid-nft-<id>` (smart-vault) | the vault's amounts are DEX shares, not tokens, so the wallet's token flows in the transaction move into the position; corrected at month starts (section 10) |
 | Euler v2 EVault | ERC-4626 `Deposit` / `Withdraw` (owner), `Borrow` / `Repay` (account), where the account is the wallet or one of its EVC sub-accounts | `euler:<account>` | the vault's `asset()` is the token; deposit/repay +, withdraw/borrow −. A sub-account is the wallet address with only the last byte changed (wallet XOR 0–255): it belongs to the wallet, so money moved there is a position, never a transfer out |
+| Farms and locks with a description (`config/protocols/`, `heldIn`) | the token `Transfer` to or from the farm | `held:<contract>` | the tokens stay the wallet's: a stake is a position, not a transfer out; read on chain at month starts and today, because Wallet Overview does not list them |
 | ERC-7540 redemption (sUSDai unstake queue) | `RedeemRequest(owner = wallet, shares)`, later `Withdraw` | `redeem:<token>` | the shares wait in the queue and keep their value as the savings token |
 
-A Fluid NFT minted to the wallet marks a new position (`opened`).
+A Fluid NFT minted to the wallet marks a new position (`opened`). Apps often open or change a loan through a helper contract
+that mints or takes the NFT and hands it over in the same transaction. The position is then the wallet's too: every
+`LogOperate` of an NFT that came to or left the wallet in that transaction is booked, each with the Liquidity events that
+stand right before it. At a month start DeFiMon first asks the NFT factory who owned the position: if it did not exist or
+belonged to someone else, it holds nothing.
 
 ### 8.4 Uniswap liquidity
 
@@ -241,9 +246,18 @@ transaction with the note "Native token received inside the transaction", and th
 that got ETH back becomes a Swap, a Gas only row becomes Transfer in or out. If the archive read fails, the
 month-start native check (section 10) shows the difference.
 
-The Ethereum scan reads logs only (no Alchemy there), so transactions without a log naming the wallet (plain ETH
-payments to it) are added from Blockscout's `txlist`. If Blockscout fails the run goes on and the month-start
-native check shows any difference as Not classified.
+The Ethereum scan reads logs only, so transactions without a log naming the wallet (plain ETH payments, ETH paid
+inside a contract) are added from Alchemy's `external` and `internal` lists (the `BASE_ALCHEMY_URL` key serves
+Ethereum too), or from Blockscout's `txlist` / `txlistinternal` when there is no key. If neither answers, the search
+below still finds them.
+
+**Coins must add up** (`missing.ts`). For every wallet coin worth checking and the native coin, the balance is read on
+chain at the last block before each month start. The balance at one month start plus the known moves must equal the
+balance at the next. Where it does not, the interval is halved until the block where the balance stops matching is
+found, and the transaction in that block is read like any other: by its `Transfer` log, or for native coin the
+transaction sent to or by the wallet, or the only one whose call data names it. `coverage.recoveredTransactions`
+counts the ones found this way. A block whose transaction cannot be named is listed in `coverage.unidentifiedMoves`
+and its amount stays Not classified. Differences under `manifest.minimumGapUsd` (`config/config.json`) are ignored.
 
 ## 10. Step 6: prices and on-chain month-start reads
 
@@ -266,8 +280,8 @@ The files contain no wallet balances or addresses of wallet owners.
 - Save changed months after fetching the charts. An unreadable file is left intact and its data
   is requested from the provider. The shared workflow concurrency group serializes writers.
 - Log cache hits and requested slots for each wallet. The counts include gap markers.
-  The cache applies to DefiLlama charts only. Daily on-chain exchange rates, current-price checks
-  and Wallet Overview closing valuations remain independent.
+  The files also keep past days' on-chain exchange rates (`rate:<network>:<contract>`), which never change.
+  Current-price checks and Wallet Overview closing valuations remain independent.
 
 - **Savings tokens** (sUSDai, wstETH, sUSDe, stUSDS…) are valued by their **on-chain exchange rate** (ERC-4626
   `convertToAssets`, Lido `stEthPerToken` on Ethereum for wstETH on every network) × the underlying's price. DefiLlama's
@@ -277,12 +291,32 @@ The files contain no wallet balances or addresses of wallet owners.
   on 18 Jun 2026), the earlier days come from the token's other configured `_intrinsicOracles` entry that reads a plain
   ERC-4626 vault (sUSDai: its home vault on Arbitrum), scaled to meet the feed on its first day. Without
   this, sUSDai showed 0% yield before 18 Jun (May 2026 read 0.00% instead of ≈6.7%). `coverage.rateSources` names both.
+- The market level of a savings token (its DefiLlama price divided by its exchange rate) is the middle value of the last
+  `manifest.savingsPriceDays` days, not the closing sample. DefiLlama jumps between the redemption value and a thin
+  pool's price from hour to hour (USD3 in Dec 2026: $1.197 and $1.176), which moved the whole history by 2%.
 - **BTC and ETH variants** use one BTC or ETH series, so a cbBTC→WBTC swap is not a fake gain.
 - Unknown is never zero: an unpriced token is listed as unpriced, not valued at $0 or $1.
 
-**Month-start reads**, at the block of each boundary (`blockAt()` interpolates block numbers between two known
-blocks):
+- **Feeds that were not live yet.** A daily exchange rate that jumps by more than `manifest.maxRateJumpPercent` in one
+  day and comes back, or a leading stretch far from what follows (a feed that returned almost zero before it went live),
+  is dropped (`believableRates`). A real write-down, which stays, is kept. One-sample price spikes are dropped too
+  (`withoutSpikes`).
+- **Chainlink feeds that refuse `latestAnswer`** (reUSD's rate feed) are read with `latestRoundData`.
+- **Shares without a market price** are valued through their underlying token when a protocol description says how
+  (`shareOf` in `config/protocols/`), or when the wallet itself exchanged the share for that underlying token.
+  The second kind also covers a share that got a market price only after the wallet had used it. Its value comes from a
+  weekly read and from the rate the wallet itself got at each deposit and withdrawal. That rate is never treated as an
+  impossible jump: in a small vault the value per share doubles when its only depositor leaves and comes back, because the
+  vault keeps one unit behind.
 
+**Month-start reads**, at the last block before each boundary (`lastBlockBefore()`, exact, so every transaction falls on
+the right side of the balance):
+
+- **Balances counted on chain** (`onchain.ts`): wallet tokens, Aave v3 and v4, Compound v3, Morpho Blue and Lido Lend
+  (interest accrued to that block included), Euler v2 and the Fluid NFTs, all in one Multicall3 request per block.
+  Tokens inside a described farm or lock are read with the `balance` read of its description. A position is read only
+  between its opening and its last transaction. A contract that did not exist yet holds nothing; a refused read is
+  unknown and leaves the replayed figure in place (`coverage.measured`).
 - **Native balance** on networks where the anchor tracks it (`nativeAt`). The replayed balance is replaced by the
   real one; the difference goes to the bucket `nativeCheck` (part of Not classified).
 - **Fluid smart vaults** (`fluid-smart.ts` → `smartVaultAt`): vault resolver `positionByNftId` + DEX resolver
@@ -327,6 +361,8 @@ market = v_before × (price(t) − price(ta)) − yield   # → market
 H[holding] = v_before
 ```
 
+This gives the split of interest **inside** a month. The month's total comes from the chain (section 11.3).
+
 The rate used is the one observed **at the start** of the step (`lookup` takes the last observation at or before
 `ta`, else the first one after it): the protocol charged that rate over the interval. Rate lookup order: Aave v4
 hub link → `location|token` → `location|*` → Fluid Liquidity rate of the token (for Fluid borrows) → the anchor's
@@ -343,7 +379,8 @@ yield part. The rates table is built from it (section 13).
 - **Position opened in this transaction.** If, after the undo, a lending position holds a small leftover
   (< 3% of the amount moved) and no collateral, that leftover is interest the rate model missed. It is spread evenly
   over the position's life (to its close time, or the anchor) as interest earned or paid, and the holding is set to 0
-  (`snapped` lists these). The same is done for locations in `opened` (Fluid NFTs minted here).
+  (`snapped` lists these). The same is done for locations in `opened` (Fluid and Uniswap NFTs minted here). What is left
+  of a smart vault or a Uniswap position is pool income or loss, never loan interest.
 - **Booking by category:**
   - Transfer in, Transfer out, Bridge → `moneyInOut` (bridge pairs are moved out of it later, section 12).
   - Reward → `rewards`.
@@ -357,6 +394,11 @@ yield part. The rates table is built from it (section 13).
 ### 11.3 At a boundary
 
 - Native balance replaced with the on-chain read; difference → `nativeCheck`.
+- **Every measured balance replaces the replayed one.** For a deposit or a debt the difference is interest the logged
+  rates missed, and is booked as interest when it can be interest: the right sign, and below
+  `manifest.maxInterestAprPercent` a year over the time the position was open. Anything else is a gap: it is listed in
+  `coverage.gaps` and stays Not classified, never income. Wallet coins earn nothing, so a difference there is always a gap.
+  This is why no coin appears before it arrived and no balance goes below zero.
 - Each Fluid smart vault and Uniswap position: replayed amounts replaced with the on-chain read. The difference
   (replayed − real, in USD at the boundary) is what the position did during the month that starts there: for smart
   vaults it goes to `smartVault` (shown under Rewards: trading fees and pool moves); for Uniswap positions it goes to

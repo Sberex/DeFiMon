@@ -14,7 +14,9 @@ try {
   }
   await import('../src/app-config.js');
   const { configuredTokenRegistry } = await import('../server/token-registry.js');
-  console.log(`Configuration valid: ${Object.keys(configuredTokenRegistry).length} token groups; EVM networks and contract identities checked.`);
+  // Reading them checks every protocol description (config/protocols/*.json) and stops at the first invalid one.
+  const { protocolDescriptions } = await import('../server/protocol-descriptions.js');
+  console.log(`Configuration valid: ${Object.keys(configuredTokenRegistry).length} token groups; ${protocolDescriptions.length} protocol descriptions; EVM networks and contract identities checked.`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Configuration validation failed.');
   process.exitCode = 1;

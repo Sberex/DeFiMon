@@ -38,5 +38,11 @@
   },
   "walletHistory": {
     "manualSaveMinimumIntervalMinutes": 60
+  },
+  "manifest": {
+    "maxInterestAprPercent": 200,
+    "maxRateJumpPercent": 5,
+    "minimumGapUsd": 1,
+    "savingsPriceDays": 7
   }
 }

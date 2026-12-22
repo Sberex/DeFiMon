@@ -1,19 +1,34 @@
-import { createPublicClient, http, type Address } from 'viem';
+import { BaseError, ContractFunctionRevertedError, ContractFunctionZeroDataError, createPublicClient, http, parseAbi, type Address, type PublicClient } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 import { dexResolverAbi, vaultResolverAbi } from '../abis/fluid.js';
 import { networks } from '../networks.js';
+import { FLUID_VAULT_FACTORY } from './labels.js';
+const factoryAbi = parseAbi(['function ownerOf(uint256) view returns (address)']);
+/** Who owned the position NFT at a block: null when it did not exist, undefined where the factory is not at its usual address. */
+async function ownerAt(client: PublicClient, nftId: bigint, blockNumber: bigint): Promise<string | null | undefined> {
+  try { return await client.readContract({ address: FLUID_VAULT_FACTORY, abi: factoryAbi, functionName: 'ownerOf', args: [nftId], blockNumber }); }
+  catch (error) {
+    if (!(error instanceof BaseError)) throw error;
+    if (error.walk(e => e instanceof ContractFunctionZeroDataError)) return undefined;
+    if (error.walk(e => e instanceof ContractFunctionRevertedError)) return null;
+    throw error;
+  }
+}
 /**
  * Token amounts of a Fluid smart (DEX) vault position at a past block. Smart vaults hold DEX pool shares, whose token
  * value moves with pool trades and fees, so transactions alone cannot say what the position held: it is read on chain,
  * the same way Wallet Overview reads it (vault resolver position, DEX resolver tokens per share). Supply is positive,
- * debt negative; token addresses lower-case. Null when the read fails (then the replay keeps its own figure).
+ * debt negative; token addresses lower-case. Empty when the wallet did not own the position then: it was not opened yet,
+ * or someone else had it. Null when the read fails (then the replay keeps its own figure).
  */
-export async function smartVaultAt(archiveUrl: string, network: NetworkId, nftId: bigint, block: number): Promise<Map<string, number> | null> {
+export async function smartVaultAt(archiveUrl: string, network: NetworkId, nftId: bigint, block: number, wallet: string): Promise<Map<string, number> | null> {
   const deployment = networks[network]?.fluid;
   if (!deployment || /^0x0{40}$/i.test(deployment.vault)) return null;
   const client = createPublicClient({ transport: http(archiveUrl, { retryCount: 3, timeout: 30_000 }) });
   const blockNumber = BigInt(block);
   try {
+    const owner = await ownerAt(client, nftId, blockNumber);
+    if (owner !== undefined && owner?.toLowerCase() !== wallet.toLowerCase()) return new Map();
     const [position, vault] = await client.readContract({ address: deployment.vault, abi: vaultResolverAbi, functionName: 'positionByNftId', args: [nftId], blockNumber });
     const out = new Map<string, number>();
     const decimals = new Map<string, number>();

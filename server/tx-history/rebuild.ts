@@ -1,8 +1,12 @@
 import type { NetworkId } from '../../src/types.js';
+import config from '../../config/config.json' with { type: 'json' };
 import type { AnchorRate } from './anchor.js';
+import type { MeasuredAmount } from './onchain.js';
 import type { PriceBook } from './prices.js';
 import { MERKL_LOCATION as MERKL, holdingKey, splitKey, type InterpretedTx, type Location } from './types.js';
 const YEAR = 31_536_000, DAY = 86_400;
+/** A yearly interest rate above this (percent) is not believed: the amount is shown as Not classified (Manifest rule 12). */
+export const MAX_INTEREST_APR = config.manifest.maxInterestAprPercent / 100;
 export const monthOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 7);
 /** Money buckets per month (USD). Positive = gain. */
 export interface MonthBuckets {
@@ -17,6 +21,12 @@ export interface MonthBuckets {
   counts: Record<string, number>; liquidations: number;
 }
 const emptyMonth = (): MonthBuckets => ({ interestEarned: 0, interestPaid: 0, savingsYield: 0, market: 0, moneyInOut: 0, rewards: 0, swaps: 0, gas: 0, liquidationUsd: 0, unresolved: 0, poolAdjustments: [], nativeCheck: 0, smartVault: 0, counts: {}, liquidations: 0 });
+/**
+ * A balance the replay could not explain at a month start: the chain says `amount` less (or more, when negative) was
+ * held than the transactions add up to. The replay continues from the chain's figure, so the difference is left in
+ * Not classified for the month that starts at `time`.
+ */
+export interface BalanceGap { time: number; network: NetworkId; location: string; token: string; amount: number; usd: number | null }
 export interface HoldingsSnapshot { time: number; holdings: Record<string, number>; valueUsd: number; unpriced: string[] }
 /** Net exposure immediately before the trade, and price P&L since the last movement. */
 export interface BasisChange { token: string; before: number; delta: number; marketSinceLastMove: number }
@@ -34,6 +44,8 @@ export interface RebuildInput {
   cometBase?: Map<string, string>;
   /** Fluid smart-vault positions read on chain at month starts: time → location → token → amount (debt negative). */
   smartAt?: Map<number, Map<string, Map<string, number>>>;
+  /** Loans, deposits and wallet tokens read on chain at month starts: time → location → token → amount (debt negative). */
+  measuredAt?: Map<number, Map<string, Map<string, MeasuredAmount>>>;
   /** Merkl campaign APR (percent) on each position's supplied side at the anchor: `${network}|${location}` → APR. */
   rewardsApr?: Map<string, number>;
 }
@@ -41,6 +53,8 @@ export interface RebuildResult {
   network: NetworkId; snapshots: HoldingsSnapshot[]; months: Record<string, MonthBuckets>; ledger: LedgerRow[]; usage: PositionUsage[];
   /** Forecast at each month start, as yearly USD: balances × rates that day; yield-bearing tokens at their last-30-day growth. */
   expected: Record<string, { supply: number; borrow: number; yield: number }>;
+  /** Balances the transactions do not explain, and how many balances were read on chain at month starts. */
+  gaps: BalanceGap[]; measured: { read: number; failed: number };
   unmodeledRates: Record<string, number>; snapped: { location: string; token: string; amount: number; time: number }[]; unpricedTokens: string[];
 }
 type Obs = { t: number; supply: number | null; borrow: number | null };
@@ -68,7 +82,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
   };
   function rate(key: string, t: number, v: number): number {
     const { location, token } = splitKey(key);
-    if (location.startsWith('univ3:') || location === 'wallet' || location === 'pending' || location === MERKL || location.startsWith('redeem:')) return 0;
+    if (/^univ[34]:/.test(location) || location.startsWith('held:') || location === 'wallet' || location === 'pending' || location === MERKL || location.startsWith('redeem:')) return 0;
     const side = v > 0 ? 'supply' : 'borrow';
     if (location.startsWith('comet:') && side === 'supply' && input.cometBase?.get(location) !== token) return 0;
     const candidates = [`${location}|${token}`, `${location}|*`];
@@ -108,6 +122,13 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     }
     return usdPerYear > 0 ? usdPerYear / YEAR : merklAtAnchor / Math.max(input.anchorTime - anchorMonthStart, DAY);
   };
+  // Interest booked per holding since the last month start, and the USD-seconds it was earned (or owed) on.
+  const accrued = new Map<string, { interest: number; usdSeconds: number }>();
+  const gaps: BalanceGap[] = [], measured = { read: 0, failed: 0 };
+  const earn = (mo: string, location: string, token: string, part: { usdSeconds?: number; interest?: number; yield?: number }) => {
+    const k = `${mo}|${location}|${token}`, u = usage.get(k) ?? { month: mo, network: net, location, token, usdSeconds: 0, earnedUsd: 0, yieldUsd: 0 };
+    u.usdSeconds += part.usdSeconds ?? 0; u.earnedUsd += (part.interest ?? 0) + (part.yield ?? 0); u.yieldUsd += part.yield ?? 0; usage.set(k, u);
+  };
   function stepBack(t1: number, t0: number) {
     let t = t1;
     while (t > t0) {
@@ -131,8 +152,9 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
             laterMarket.set(token, (laterMarket.get(token) ?? 0) + change);
           }
           if (location !== 'wallet' && location !== 'pending') {
-            const u = usage.get(`${mo}|${location}|${token}`) ?? { month: mo, network: net, location, token, usdSeconds: 0, earnedUsd: 0, yieldUsd: 0 };
-            u.usdSeconds += v * p1 * dt; u.earnedUsd += interest + yieldPart; u.yieldUsd += yieldPart; usage.set(`${mo}|${location}|${token}`, u);
+            earn(mo, location, token, { usdSeconds: v * p1 * dt, interest, yield: yieldPart });
+            const run = accrued.get(k) ?? { interest: 0, usdSeconds: 0 };
+            run.interest += interest; run.usdSeconds += v * p1 * dt; accrued.set(k, run);
           }
         }
         H.set(k, vb);
@@ -165,10 +187,44 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       for (const k of keys) H.delete(k);
       for (const [token, amount] of real) H.set(holdingKey(net, location, token), amount);
     }
+    // Loans, deposits and wallet tokens: the chain's balance replaces the replayed one. On a loan or a deposit the
+    // difference is interest the posted rates missed (interest = closing − opening − what was moved). A coin that can
+    // only move in a transaction, or an amount no interest rate can explain, is left as Not classified.
+    for (const [location, real] of input.measuredAt?.get(b) ?? []) for (const [token, { amount, accrues }] of real) {
+      const key = holdingKey(net, location, token), replayed = H.get(key) ?? 0;
+      if (amount === null) { if (Math.abs(replayed) > 1e-9) measured.failed++; continue; }
+      if (Math.abs(replayed) > 1e-9 || Math.abs(amount) > 1e-9) measured.read++;
+      const diff = replayed - amount;
+      if (Math.abs(amount) > 1e-12) H.set(key, amount); else H.delete(key);
+      if (Math.abs(diff) <= 1e-9 * Math.max(1, Math.abs(replayed), Math.abs(amount))) continue;
+      const p = price(token, b), run = accrued.get(key) ?? { interest: 0, usdSeconds: 0 };
+      if (p !== null && accrues && isInterest(diff * p, run)) {
+        const m = month(b); if (run.usdSeconds < 0 || (!run.usdSeconds && replayed + amount < 0)) m.interestPaid += diff * p; else m.interestEarned += diff * p;
+        earn(monthOf(b), location, token, { interest: diff * p });
+      } else gaps.push({ time: b, network: net, location, token, amount: diff, usd: p === null ? null : diff * p });
+    }
+    accrued.clear();
     snap(b);
   };
-  const spread = (amountUsd: number, from: number, to: number, positive: boolean) => {
-    for (let t = from; t < to; t += DAY) { const t2 = Math.min(to, t + DAY), part = amountUsd * (t2 - t) / Math.max(to - from, 1); if (positive) month(t).interestEarned += part; else month(t).interestPaid += part; }
+  /** Whether a balance difference can be interest: right direction (or a rounding-sized amount) and a believable rate. */
+  function isInterest(usd: number, run: { interest: number; usdSeconds: number }) {
+    const total = run.interest + usd, size = Math.abs(run.usdSeconds), small = Math.max(1, 0.0005 * size / (30 * DAY));
+    if (Math.abs(usd) <= small && Math.abs(total) <= small) return true;
+    if (Math.abs(total) > small && Math.sign(total) !== Math.sign(run.usdSeconds)) return false;
+    return Math.abs(total) <= MAX_INTEREST_APR * size / YEAR + small;
+  }
+  /**
+   * Interest the rates missed on a position that was opened here, booked on the side it belongs to (a loan costs less or
+   * more, a deposit earns more or less). It covers the time up to the next balance counted on chain, else the whole life.
+   */
+  const spread = (key: string, amountUsd: number, from: number, debt: boolean) => {
+    const { location, token } = splitKey(key), counted = boundaries[bi - 1], closed = closeTime.get(key) ?? input.anchorTime;
+    const isCounted = counted !== undefined && typeof input.measuredAt?.get(counted)?.get(location)?.get(token)?.amount === 'number', to = isCounted ? Math.min(counted, closed) : closed;
+    for (let t = from; t < Math.max(to, from + 1); t += DAY) {
+      const t2 = Math.min(to, t + DAY), part = to > from ? amountUsd * (t2 - t) / (to - from) : amountUsd;
+      if (debt) month(t).interestPaid += part; else month(t).interestEarned += part;
+      earn(monthOf(t), location, token, { interest: part });
+    }
   };
   const events = [...input.events].sort((a, b) => b.block - a.block || b.index - a.index);
   for (const e of events) {
@@ -190,11 +246,11 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       if (Math.abs(before) < 1e-9 && !closeTime.has(k)) closeTime.set(k, e.timestamp);
       const after = before - v; H.set(k, after);
       // A lending position opened here: what is left is interest the rate model missed; spread it over the position's life.
-      if (!location.startsWith('univ3:') && !e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
-        const others = [...H].filter(([key]) => splitKey(key).location === location);
+      if (!/^univ[34]:/.test(location) && input.locations.get(location)?.kind !== 'smart-vault' && !e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
+        const others = [...H].filter(([key]) => key !== k && splitKey(key).location === location);
         const collateralLeft = others.filter(([key, x]) => x > 0 && rate(key, e.timestamp, x) === 0);
         if (collateralLeft.every(([, x]) => Math.abs(x) < 1e-6) && [...e.deltas].some(([key, x]) => splitKey(key).location === location && x < 0) && p !== null) {
-          spread(after * p, e.timestamp, closeTime.get(k) ?? input.anchorTime, after > 0);
+          spread(k, after * p, e.timestamp, (accrued.get(k)?.usdSeconds ?? v) < 0);
           snapped.push({ location, token, amount: after, time: e.timestamp }); H.set(k, 0);
         }
       }
@@ -205,21 +261,23 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       if (!keys.length) continue;
       // Before mint, this NFT held no assets. Its residual is a pool
       // adjustment (inventory changes and fees), never lending interest.
-      if (id.startsWith('univ3:')) {
+      if (/^univ[34]:/.test(id) || input.locations.get(id)?.kind === 'smart-vault') {
         const amounts = new Map(keys.map(k => [k, H.get(k)!]));
         const { s, miss } = value(amounts, e.timestamp);
         if (miss.length) missing = true;
         else {
           const closed = !Object.keys(snapshots.at(-1)!.holdings).some(k => splitKey(k).location === id);
           month(e.timestamp).poolAdjustments.push({location: id, change: s, closed});
-          month(e.timestamp).swaps += s;
+          if (id.startsWith('univ')) month(e.timestamp).swaps += s; else month(e.timestamp).smartVault += s;
         }
         for (const key of keys) H.delete(key);
         continue;
       }
-      const val = keys.reduce((s, key) => s + (H.get(key) ?? 0) * (price(splitKey(key).token, e.timestamp) ?? 0), 0), end = Math.max(...keys.map(key => closeTime.get(key) ?? input.anchorTime));
-      spread(val, e.timestamp, end, val > 0); snapped.push({ location: id, token: 'usd', amount: val, time: e.timestamp });
-      for (const key of keys) H.set(key, 0);
+      for (const key of keys) {
+        const val = (H.get(key) ?? 0) * (price(splitKey(key).token, e.timestamp) ?? 0);
+        spread(key, val, e.timestamp, (accrued.get(key)?.usdSeconds ?? e.deltas.get(key) ?? val) < 0);
+        snapped.push({ location: id, token: 'usd', amount: val, time: e.timestamp }); H.set(key, 0);
+      }
     }
     const m = month(e.timestamp), c = e.category;
     const principalUsd = dv + gasUsd;
@@ -259,5 +317,5 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
     b.marketSinceLastMove = (laterMarket.get(b.token) ?? 0) - later;
     laterMarket.set(b.token, later);
   }
-  return { network: net, snapshots: snapshots.sort((a, b) => a.time - b.time), months: M, expected, ledger, usage: [...usage.values()], unmodeledRates: unmodeled, snapped, unpricedTokens: [...unpriced] };
+  return { network: net, snapshots: snapshots.sort((a, b) => a.time - b.time), months: M, expected, ledger, gaps, measured, usage: [...usage.values()], unmodeledRates: unmodeled, snapped, unpricedTokens: [...unpriced] };
 }

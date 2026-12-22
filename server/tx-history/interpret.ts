@@ -4,6 +4,7 @@ import { eventsByTopic, historyAbi } from './abi.js';
 import type { ChainReads } from './chain-reads.js';
 import { FLUID_VAULT_FACTORY, contractLabel, isLidoLendCore } from './labels.js';
 import { v3Deployments } from '../uniswap/deployments.js';
+import { heldInstrument } from './held.js';
 import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
 /** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
  * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed. */
@@ -35,6 +36,8 @@ export interface InterpretContext {
   locations: Map<string, Location>;
   /** Aave v4 position token → hub asset key (`aave4hub:<hub>:<assetId>`) for rates. */
   rateLinks: Map<string, string>;
+  /** Euler v2 vaults seen per holding key, so the balance can be read on chain (filled as transactions are read). */
+  eulerVaults?: Map<string, Set<string>>;
 }
 /** Turns one transaction into signed holding changes, its category, and the interest rates seen in its logs. */
 export async function interpretTransaction(item: ChainTx, ctx: InterpretContext): Promise<InterpretedTx> {
@@ -45,6 +48,13 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   const kinds = new Set<string>(); const counterparties = new Set<string>(); let spamSeen = false; let bridgeGuid: string | undefined;
   const add = (location: string, token: string, amount: number) => { if (!amount) return; const k = holdingKey(net, location, token); deltas.set(k, (deltas.get(k) ?? 0) + amount); };
   const loc = (id: string, label: string, protocol: string, kind: Location['kind'] = 'lending') => { if (!ctx.locations.has(id)) ctx.locations.set(id, { id, label, protocol, kind }); return id; };
+  // Fluid positions are NFTs. Apps open or change one through a helper contract that takes the NFT and hands it over in the
+  // same transaction, so a position is the wallet's when it called the vault itself or its NFT came or left here.
+  const fluidNfts = failed ? [] : logs.filter(({ raw }) => raw.address === FLUID_VAULT_FACTORY && raw.topics.length === 4 && raw.topics[0] === NFT_TRANSFER)
+    .map(({ raw }) => ({ from: lc(`0x${raw.topics[1]!.slice(26)}`), to: lc(`0x${raw.topics[2]!.slice(26)}`), id: BigInt(raw.topics[3]!).toString() }));
+  /** Fluid vaults with a pool share on a side: the logs give pool shares, so the coins come from what the wallet paid and got. */
+  const poolVaults = new Set<string>();
+  const linkEuler = (key: string, vault: string) => { ctx.rateLinks.set(key, `euler:${vault}`); if (ctx.eulerVaults) ctx.eulerVaults.set(key, (ctx.eulerVaults.get(key) ?? new Set()).add(vault)); };
   const units = async (token: string, raw: unknown) => Number(BigInt(raw as bigint)) / 10 ** (await reads.token(token)).decimals;
   // Rates seen in this transaction (they hold until the next one).
   for (const { d } of logs) {
@@ -66,9 +76,8 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     }
   }
   if (!failed) {
-    const fluidVaultOps = logs.filter(l => l.d?.name === 'LogOperate' && 'nftId_' in l.d.args);
-    // NFT mints of Fluid vault positions to the wallet mark a new position.
-    for (const { raw } of logs) if (raw.address === FLUID_VAULT_FACTORY && raw.topics.length === 4 && raw.topics[0] === '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef' && BigInt(raw.topics[1]!) === 0n && lc(`0x${raw.topics[2]!.slice(26)}`) === W) opened.push(`fluid-nft-${BigInt(raw.topics[3]!)}`);
+    // NFT mints of Fluid vault positions to the wallet mark a new position, also when a helper contract minted it first.
+    for (const id of new Set(fluidNfts.filter(m => m.to === W).map(m => m.id))) if (fluidNfts.some(m => m.id === id && m.from === ZERO)) opened.push(`fluid-nft-${id}`);
     const vaultShareMoves = new Set<string>();
     for (const { raw, d } of logs) {
       if (!d || d.name !== 'Transfer' || d.topics !== 3) continue;
@@ -80,7 +89,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         const assets = await reads.convertToAssets(token, BigInt(d.args.value as bigint), item.block);
         if (assets === null) { notes.push(`Euler ${(await reads.token(token)).symbol} shares could not be converted`); continue; }
         const v = await units(vault.asset, assets), idOf = (acct: string) => { const sub = subAccountId(W, acct); return loc(`euler:${acct}`, sub ? `Euler sub-account ${sub}` : 'Euler account', 'Euler'); };
-        for (const [acct, sign] of [[from, -1], [to, 1]] as const) { const id = idOf(acct); ctx.rateLinks.set(holdingKey(net, id, vault.asset), `euler:${token}`); add(id, vault.asset, sign * v); }
+        for (const [acct, sign] of [[from, -1], [to, 1]] as const) { const id = idOf(acct); linkEuler(holdingKey(net, id, vault.asset), token); add(id, vault.asset, sign * v); }
         kinds.add('position'); continue;
       }
       if (from !== W && to !== W) continue;
@@ -108,15 +117,20 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         continue;
       }
       if (other === ZERO && await reads.cometBase(token)) continue; // Compound v3 base supply receipt
-      add('wallet', token, sign * await units(token, d.args.value));
+      const amount = sign * await units(token, d.args.value);
+      add('wallet', token, amount);
+      // A farm or lock described in config/protocols keeps the tokens for the wallet: they move there, they are not spent.
+      const held = heldInstrument(net, other);
+      if (held?.holds.includes(token)) { add(loc(`held:${other}`, `${held.name} ${other.slice(0, 6)}…${other.slice(-4)}`, held.name, 'held'), token, -amount); kinds.add('position'); }
     }
-    for (const { d } of logs) {
+    for (const [at, { d }] of logs.entries()) {
       if (!d) continue;
       const a = d.address, args = d.args, name = d.name;
       if (a === ctx.wrappedNative && name === 'Deposit' && 'wad' in args && lc(args.dst) === W) { const v = Number(args.wad as bigint) / 1e18; add('wallet', a, v); add('wallet', 'native', -v); continue; }
       if (a === ctx.wrappedNative && name === 'Withdrawal' && lc(args.src) === W) { const v = Number(args.wad as bigint) / 1e18; add('wallet', a, -v); add('wallet', 'native', v); continue; }
       const mentions = Object.values(args).some(v => typeof v === 'string' && isOwnSubAccount(W, v.toLowerCase()));
-      if (!mentions) continue;
+      const fluidNft = name === 'LogOperate' && 'nftId_' in args && (lc(args.user_) === W || fluidNfts.some(m => m.id === String(args.nftId_) && (m.from === W || m.to === W))) ? String(args.nftId_) : null;
+      if (!mentions && !fluidNft) continue;
       // Euler v2 EVault: one position per EVC account (the wallet or one of its sub-accounts), holding the vault's asset.
       if (['Deposit', 'Withdraw', 'Borrow', 'Repay'].includes(name) && ('owner' in args || ('account' in args && Object.keys(args).length === 2))) {
         const vault = await reads.eulerVault(a);
@@ -125,7 +139,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
           if (!isOwnSubAccount(W, account)) continue;
           const sub = subAccountId(W, account), id = loc(`euler:${account}`, sub ? `Euler sub-account ${sub}` : 'Euler account', 'Euler');
           const v = await units(vault.asset, args.assets);
-          ctx.rateLinks.set(holdingKey(net, id, vault.asset), `euler:${a}`);
+          linkEuler(holdingKey(net, id, vault.asset), a);
           add(id, vault.asset, name === 'Deposit' || name === 'Repay' ? v : -v); kinds.add('position'); continue;
         }
       }
@@ -197,16 +211,17 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         kinds.add('position'); continue;
       }
       // Fluid vault (T1: tokens from the Liquidity layer; smart vaults: DEX shares, so the position takes the wallet's token flows)
-      if (name === 'LogOperate' && 'nftId_' in args && lc(args.user_) === W) {
-        const nft = String(args.nftId_), liquidity = logs.filter(l => l.d?.name === 'LogOperate' && 'exchangePricesAndConfig' in l.d.args && lc(l.d.args.user) === a);
-        const id = loc(`fluid-nft-${nft}`, `Fluid vault ${a.slice(0, 10)} #${nft}`, 'Fluid', liquidity.length ? 'lending' : 'smart-vault');
+      if (fluidNft) {
+        // The Liquidity events of this change stand between the vault's previous change and this one.
+        let first = at; while (first > 0 && !(logs[first - 1]!.d?.name === 'LogOperate' && logs[first - 1]!.d!.address === a && 'nftId_' in logs[first - 1]!.d!.args)) first--;
+        const liquidity = logs.slice(first, at).filter(l => l.d?.name === 'LogOperate' && 'exchangePricesAndConfig' in l.d.args && lc(l.d.args.user) === a);
+        const id = loc(`fluid-nft-${fluidNft}`, `Fluid vault ${a.slice(0, 10)} #${fluidNft}`, 'Fluid', liquidity.length ? 'lending' : 'smart-vault');
         for (const { d: q } of liquidity) {
-          let token = lc(q!.args.token); if (token === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee') token = 'native';
-          const dec = token === 'native' ? 18 : (await reads.token(token)).decimals;
-          const s = Number(q!.args.supplyAmount as bigint) / 10 ** dec, b = Number(q!.args.borrowAmount as bigint) / 10 ** dec;
-          if (s) add(id, token === 'native' ? ctx.wrappedNative : token, s); if (b) add(id, token === 'native' ? ctx.wrappedNative : token, -b);
+          const coin = lc(q!.args.token), token = coin === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' ? ctx.wrappedNative : coin;
+          const s = await units(token, q!.args.supplyAmount), b = await units(token, q!.args.borrowAmount);
+          if (s) add(id, token, s); if (b) add(id, token, -b);
         }
-        if (!liquidity.length) for (const [k, v] of [...deltas]) { const { location, token } = splitKey(k); if (location === 'wallet' && token !== 'native') add(id, token, -v / fluidVaultOps.length); }
+        if (!liquidity.length) poolVaults.add(id);
         kinds.add('position'); continue;
       }
       // ERC-7540 redemption request (e.g. sUSDai unstake queue): shares wait in the queue and keep their value until paid out.
@@ -233,6 +248,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       const flows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
       for (const nft of ids) {
         const id = loc(`univ4:${nft}`, `Uniswap v4 liquidity #${nft}`, 'Uniswap v4', 'lp');
+        if (logs.some(({ raw }) => lc(raw.address) === v4.positionManager && raw.topics.length === 4 && raw.topics[0] === NFT_TRANSFER && BigInt(raw.topics[1]!) === 0n && lc(`0x${raw.topics[2]!.slice(26)}`) === W && BigInt(raw.topics[3]!).toString() === nft)) opened.push(id);
         for (const [k, v] of flows) add(id, splitKey(k).token, -v / ids.length);
       }
       kinds.add('position');
@@ -285,11 +301,17 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   let gasNative = 0;
   const arcFlow = net === 'arc' && deltas.has(holdingKey(net, 'wallet', 'native'));
   if (fromWallet) {
-    gasNative = Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0')) / 1e18;
+    // Base (OP Stack) charges the Ethereum data fee apart from the gas used (receipt `l1Fee`).
+    gasNative = Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0') + BigInt(item.receipt.l1Fee ?? '0x0')) / 1e18;
     add('wallet', 'native', -gasNative);
     if (!failed && !arcFlow && BigInt(item.tx.value) > 0n && item.tx.to !== W) add('wallet', 'native', -Number(BigInt(item.tx.value)) / 1e18);
   } else if (!failed && !arcFlow && item.tx.to === W && BigInt(item.tx.value) > 0n) add('wallet', 'native', Number(BigInt(item.tx.value)) / 1e18);
   for (const [k, v] of deltas) if (Math.abs(v) < 1e-12) deltas.delete(k);
+  // Every coin the wallet paid or got here, ETH sent along included, moved into or out of the pool-share position.
+  for (const [k, v] of poolVaults.size ? [...deltas] : []) {
+    const { location, token } = splitKey(k); if (location !== 'wallet') continue;
+    for (const id of poolVaults) add(id, token === 'native' ? ctx.wrappedNative : token, -(token === 'native' ? v + gasNative : v) / poolVaults.size);
+  }
   const walletFlows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
   const ins = walletFlows.filter(([, v]) => v > 0), outs = walletFlows.filter(([, v]) => v < 0);
   // Native coin sent with the transaction counts as a flow too (gas does not): a plain ETH payment to or from another
