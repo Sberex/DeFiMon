@@ -70,6 +70,8 @@
     ]
   },
   "USDT": {
+    "_issuer": "Tether",
+    "_backing": "cash",
     "ethereum": "0xdac17f958d2ee523a2206206994597c13d831ec7",
     "plasma": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
     "arbitrum": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
@@ -585,6 +587,8 @@
     ]
   },
   "USDC": {
+    "_issuer": "Circle",
+    "_backing": "cash",
     "ethereum": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     "plasma": "0x2d661C89D812261039AF9764eceaAee884f5F67F",
     "arbitrum": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
@@ -1157,6 +1161,8 @@
     ]
   },
   "GHO": {
+    "_issuer": "Aave",
+    "_backing": "crypto-loans",
     "ethereum": "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f",
     "plasma": "0xb77E872A68C62CfC0dFb02C067Ecc3DA23B4bbf3",
     "arbitrum": "0x7dfF72693f6A4149b17e7C6314655f6A9F7c8B33",
@@ -1326,6 +1332,8 @@
     ]
   },
   "sUSDai": {
+    "_issuer": "USD.AI",
+    "_backing": "credit",
     "ethereum": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
     "plasma": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
     "arbitrum": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
@@ -1375,6 +1383,7 @@
     ]
   },
   "stETH": {
+    "_issuer": "Lido",
     "_category": "Other",
     "_peg": "ETH",
     "ethereum": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
@@ -1401,6 +1410,7 @@
     ]
   },
   "frxETH": {
+    "_issuer": "Frax",
     "_category": "Other",
     "_peg": "ETH",
     "ethereum": "0x5e8422345238f34275888049021821e8e08caa1f",
@@ -1414,6 +1424,7 @@
     "linea": "0xb1afd04774c02ae84692619448b08ba79f19b1ff"
   },
   "sfrxETH": {
+    "_issuer": "Frax",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -1438,6 +1449,7 @@
     "optimism": "0x484c2d6e3cdd945a8b2df735e079178c1036578c"
   },
   "ezETH": {
+    "_issuer": "Renzo",
     "hyperevm": "0x2416092f143378750bb29b79ed961ab195cceea5",
     "_category": "Other",
     "_peg": "Savings ETH",
@@ -1489,6 +1501,7 @@
     ]
   },
   "rsETH": {
+    "_issuer": "Kelp",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -1550,6 +1563,7 @@
     ]
   },
   "mETH": {
+    "_issuer": "Mantle",
     "_category": "Other",
     "_peg": "Savings ETH",
     "ethereum": "0xd5f7838f5c461feff7fe49ea5ebaf7728bb0adfa",
@@ -1580,12 +1594,14 @@
     ]
   },
   "wBETH": {
+    "_issuer": "Binance",
     "_category": "Other",
     "_peg": "Savings ETH",
     "ethereum": "0xa2e3356610840701bdf5611a53974510ae27e2e1",
     "bsc": "0xa2e3356610840701bdf5611a53974510ae27e2e1"
   },
   "ETHx": {
+    "_issuer": "Stader",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -1629,6 +1645,7 @@
     ]
   },
   "wstETH": {
+    "_issuer": "Lido",
     "monad": "0x10aeaf63194db8d453d4d85a06e5efe1dd0b5417",
     "ethereum": "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
     "arbitrum": "0x5979D7b546E38E414F7E9822514be443A4800529",
@@ -1791,6 +1808,7 @@
     ]
   },
   "WBTC": {
+    "_issuer": "BitGo",
     "hyperevm": "0x0555e30da8f98308edb960aa94c0db47230d2b9c",
     "ethereum": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
     "arbitrum": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
@@ -1909,6 +1927,7 @@
     ]
   },
   "cbBTC": {
+    "_issuer": "Coinbase",
     "monad": "0xd18b7ec58cdf4876f6afebd3ed1730e4ce10414b",
     "ethereum": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
     "arbitrum": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
@@ -4358,6 +4377,8 @@
     ]
   },
   "USDe": {
+    "_issuer": "Ethena",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "arbitrum": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
     "avalanche": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
@@ -4528,6 +4549,8 @@
     ]
   },
   "DAI": {
+    "_issuer": "Sky",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "arbitrum": "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
     "aurora": "0xe3520349f477a5f6eb06107066048508498a291b",
@@ -5106,6 +5129,8 @@
     ]
   },
   "USD1": {
+    "_issuer": "World Liberty",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "bsc": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
     "ethereum": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
@@ -5228,6 +5253,8 @@
     "ethereum": "0x582d872a1b094fc48f5de31d3b73f2d9be47def1"
   },
   "XAUt": {
+    "_issuer": "Tether",
+    "_backing": "commodity",
     "_category": "Other",
     "bsc": "0x21caef8a43163eea865baee23b9c2e327696a3bf",
     "ethereum": "0x68749665ff8d2d112fa859aa293f07a622782f38",
@@ -5253,6 +5280,8 @@
     ]
   },
   "RLUSD": {
+    "_issuer": "Ripple",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "base": "0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
     "ethereum": "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
@@ -5315,6 +5344,8 @@
     ]
   },
   "USDG": {
+    "_issuer": "Paxos",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x004b506865409877c9fa29bfb1eba929984b9bbc",
     "ethereum": "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
@@ -5361,6 +5392,8 @@
     ]
   },
   "PYUSD": {
+    "_issuer": "PayPal",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x46850ad61c2b7d64d08c9c754f45254596696984",
     "ethereum": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
@@ -5659,6 +5692,8 @@
     "energi": "0x462b35452e552a66b519ecf70aedb1835d434965"
   },
   "PAXG": {
+    "_issuer": "Paxos",
+    "_backing": "commodity",
     "_category": "Other",
     "ethereum": "0x45804880de22913dafe09f4980848ece6ecbaf78",
     "base": "0xe904aea5e1b110c9174728fa2effc8aed19e98ef",
@@ -5786,6 +5821,8 @@
     ]
   },
   "U": {
+    "_issuer": "United Stables",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "bsc": "0xce24439f2d9c6a2289f741120fe202248b666666",
     "ethereum": "0xce24439f2d9c6a2289f741120fe202248b666666",
@@ -5997,6 +6034,8 @@
     ]
   },
   "USDD": {
+    "_issuer": "TRON DAO",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "bsc": "0x45e51bc23d592eb2dba86da3985299f7895d66ba",
     "ethereum": "0x4f8e5de400de08b164e7421b3ee387f461becd1a",
@@ -6873,6 +6912,8 @@
     ]
   },
   "TUSD": {
+    "_issuer": "TrueUSD",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x4d15a3a2286d883af0aa1b3f21367843fac63e07",
     "avalanche": "0x1c20e891bab6b1727d14da358fae2984ed9b59eb",
@@ -6989,6 +7030,8 @@
     "scroll": "0x056a5fa5da84ceb7f93d36e545c5905607d8bd81"
   },
   "EURC": {
+    "_issuer": "Circle",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arc": "0xbef5f6d51cb62b58e6a8f77868681825c6fe21c1",
     "avalanche": "0xc891eb4cbdeff6e073e859e987815ed1505c2acd",
@@ -7449,6 +7492,8 @@
     "avalanche": "0x6f911b6b39bcc665a463129c94b5380a4387b7eb"
   },
   "FDUSD": {
+    "_issuer": "First Digital",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x93c9932e4afa59201f0b5e63f7d816516f1669fe",
     "bsc": "0xc5f0f7b66764f6ec8c8dff7ba683102295e16409",
@@ -8221,6 +8266,8 @@
     ]
   },
   "syrupUSDT": {
+    "_issuer": "Maple",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "ethereum": "0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d",
     "plasma": "0xc4374775489cb9c56003bf2c9b12495fc64f0771",
@@ -9053,6 +9100,8 @@
     "arbitrum": "0x25118290e6a5f4139381d072181157035864099d"
   },
   "USDY": {
+    "_issuer": "Ondo",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "arbitrum": "0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d",
     "bsc": "0x608593d17a2decbbc4399e4185be4922f97ed32e",
@@ -9064,6 +9113,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/usdy-ondo-finance/"
   },
   "USDf": {
+    "_issuer": "Falcon",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "bsc": "0xb3b02e4a9fb2bd28cc2ff97b0ab3f6b3ec1ee9d2",
     "ethereum": "0xfa2b947eec368f42195f24f36d2af29f7c24cec2",
@@ -9101,12 +9152,16 @@
     "ethereum": "0x3a63de3572c69a1307ff08394f3ee7702c16d25d"
   },
   "USDGO": {
+    "_issuer": "OSL",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5",
     "morph-l2": "0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5",
     "Safety Score": "https://pharos.watch/stablecoin/usdgo-osl/"
   },
   "OUSD": {
+    "_issuer": "Bridge",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "base": "0xb2000000000000000000002feb517dfec7415344",
     "ethereum": "0x9f6f3991d525015a6f8caf062c83b62fd3ac4436",
@@ -9135,6 +9190,8 @@
     "ethereum": "0x6ad12e761b438bea3ea09f6c6266556bb24c2181"
   },
   "USD0": {
+    "_issuer": "Usual",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "arbitrum": "0x35f1c5cb7fb977e669fd244c567da99d8a3a6850",
     "ethereum": "0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5",
@@ -9162,6 +9219,8 @@
     ]
   },
   "USDAI": {
+    "_issuer": "USD.AI",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
     "plasma": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
@@ -9245,6 +9304,8 @@
     "bsc": "0x2c3a8ee94ddd97244a93bc48298f97d2c412f7db"
   },
   "FRAX": {
+    "_issuer": "Frax",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "arbitrum": "0x17fc002b466eec40dae837fc4be5c67993ddbd6f",
     "avalanche": "0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64",
@@ -9270,6 +9331,8 @@
     "ethereum": "0x666d875c600aa06ac1cf15641361dec3b00432ef"
   },
   "EURCV": {
+    "_issuer": "SG-FORGE",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x5f7827fdeb7c20b443265fc2f40845b715385ff2",
     "Safety Score": "https://pharos.watch/stablecoin/eurcv-societe-generale-forge/"
@@ -9283,6 +9346,8 @@
     "ethereum": "0x8881562783028f5c1bcb985d2283d5e170d88888"
   },
   "USAT": {
+    "_issuer": "Tether",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "celo": "0xd2ab3c9a02dbbab236bfec45d1d755df4267f771",
     "ethereum": "0x07041776f5007aca2a54844f50503a18a72a8b68",
@@ -9318,6 +9383,8 @@
     "robinhood": "0x0b7c6c138dc75622f4200d157b13fb93e6bd94fa"
   },
   "AUSD": {
+    "_issuer": "Agora",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
     "avalanche": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
@@ -9440,6 +9507,8 @@
     ]
   },
   "GUSD": {
+    "_issuer": "Gate",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "ethereum": "0xaf6186b3521b60e27396b5d23b48abc34bf585c5",
     "Safety Score": "https://pharos.watch/stablecoin/gusd-gate/"
@@ -9556,6 +9625,8 @@
     "bsc": "0x5d3a12c42e5372b2cc3264ab3cdcf660a1555238"
   },
   "USDon": {
+    "_issuer": "Ondo",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "bsc": "0x1f8955e640cbd9abc3c3bb408c9e2e1f5f20dfe6",
     "ethereum": "0xace8e719899f6e91831b18ae746c9a965c2119f1",
@@ -9570,6 +9641,8 @@
     "ethereum": "0x236eb848c95b231299b4aa9f56c73d6893462720"
   },
   "FRXUSD": {
+    "_issuer": "Frax",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "arbitrum": "0x80eede496655fb9047dd39d9f418d5483ed600df",
     "base": "0xe5020a6d073a794b6e7f05678707de47986fb0b6",
@@ -9665,6 +9738,8 @@
     "monad": "0x90a2a4c76b5d8c0bc892a69ea28aa775a8f2dd48"
   },
   "lisUSD": {
+    "_issuer": "Lista",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "bsc": "0x0782b6d8c4551b9760e74c0545a9bcd90bdc41e5",
     "Safety Score": "https://pharos.watch/stablecoin/lisusd-lista/",
@@ -9713,6 +9788,8 @@
     "ethereum": "0x516d31321928700c6b4fb0db0c8c6bc5d6799787"
   },
   "XAUM": {
+    "_issuer": "Matrixdock",
+    "_backing": "commodity",
     "_category": "Other",
     "arc": "0x178b01f61cbea1d2a5581fe1621be607835ec349",
     "bsc": "0x23ae4fd8e7844cdbc97775496ebd0e8248656028",
@@ -9771,6 +9848,8 @@
     ]
   },
   "FIDD": {
+    "_issuer": "Fidelity",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x7c135549504245b5eae64fc0e99fa5ebabb8e35d",
     "Safety Score": "https://pharos.watch/stablecoin/fidd-fidelity/"
@@ -10512,6 +10591,8 @@
     "bsc": "0x226a2fa2556c48245e57cd1cba4c6c9e67077dd2"
   },
   "XUSD": {
+    "_issuer": "StraitsX",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "bsc": "0xf81ac2e1a0373dde1bce01e2fe694a9b7e3bfcb9",
     "ethereum": "0xc08e7e23c235073c6807c2efe7021304cb7c2815",
@@ -10526,6 +10607,8 @@
     "bsc": "0xd97d097a89113fa59b76c572e5b2eb647e8eefaf"
   },
   "YUSD": {
+    "_issuer": "Aegis",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "bsc": "0xab3dbcd9b096c3ff76275038bf58eac10d22c61f",
     "ethereum": "0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a",
@@ -10679,6 +10762,8 @@
     "ethereum": "0xf8173a39c56a554837c4c7f104153a005d284d11"
   },
   "ZCHF": {
+    "_issuer": "Frankencoin",
+    "_backing": "crypto-loans",
     "_category": "Other",
     "arbitrum": "0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553",
     "avalanche": "0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553",
@@ -10859,6 +10944,8 @@
     "celo": "0x471ece3750da237f93b8e339c536989b8978a438"
   },
   "CUSD": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "celo": "0x765de816845861e75a25fca122bb6898b8b1282a",
     "Safety Score": "https://pharos.watch/stablecoin/cusd-celo/",
@@ -10882,6 +10969,8 @@
     "ethereum": "0x8457ca5040ad67fdebbcc8edce889a335bc0fbfb"
   },
   "GUSD#3306": {
+    "_issuer": "Gemini",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x056fd409e1d7a124bd7017459dfea2f387b6d5cd",
     "Safety Score": "https://pharos.watch/stablecoin/gusd-gemini/"
@@ -10946,6 +11035,8 @@
     "ethereum": "0x2dff88a56767223a5529ea5960da7a3f5f766406"
   },
   "BOLD": {
+    "_issuer": "Liquity",
+    "_backing": "crypto-loans",
     "_category": "Other",
     "arbitrum": "0x03569cc076654f82679c4ba2124d64774781b01d",
     "base": "0x03569cc076654f82679c4ba2124d64774781b01d",
@@ -11049,6 +11140,8 @@
     "polygon": "0xf328b73b6c685831f238c30a23fc19140cb4d8fc"
   },
   "EURI": {
+    "_issuer": "Banking Circle",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "bsc": "0x9d1a7a3191102e9f900faa10540837ba84dcbae7",
     "ethereum": "0x9d1a7a3191102e9f900faa10540837ba84dcbae7",
@@ -11068,6 +11161,7 @@
     "bsc": "0xa37eded373c5cdf88644db7c6b89f222e756afb2"
   },
   "LUSD": {
+    "_issuer": "Liquity",
     "_category": "Stablecoin",
     "bsc": "0x5bb4d589467c25a5ac8db930372dc5da30c3410e",
     "_priceOracles": [
@@ -11357,6 +11451,8 @@
     "ethereum": "0x4d0528598f916fd1d8dc80e5f54a8feedcfd4b18"
   },
   "eUSD": {
+    "_issuer": "Reserve",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f",
     "arbitrum": "0x12275dcb9048680c4be40942ea4d92c74c63b844",
@@ -11421,6 +11517,8 @@
     "polygon": "0x614389eaae0a6821dc49062d56bda3d9d45fa2ff"
   },
   "LUSD#9566": {
+    "_issuer": "Liquity",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "ethereum": "0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
     "arbitrum": "0x93b346b6bc2548da6a1e7d98e9a421b42541425b",
@@ -11490,6 +11588,8 @@
     "ethereum": "0xe76c6c83af64e4c60245d8c7de953df673a7a33d"
   },
   "TGBP": {
+    "_issuer": "BCP Technologies",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x27f6c8289550fce67f6b50bed1f519966afe5287",
     "avalanche": "0x27f6c8289550fce67f6b50bed1f519966afe5287",
@@ -11826,6 +11926,8 @@
     "ethereum": "0x7296eaa225804451a91616b29d040cab05435f0d"
   },
   "USDP": {
+    "_issuer": "Paxos",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x8e870d67f660d95d5be530380d0ec0bd388289e1",
     "Safety Score": "https://pharos.watch/stablecoin/usdp-paxos/",
@@ -11900,6 +12002,8 @@
     "ethereum": "0xb98d4c97425d9908e66e53a6fdf673acca0be986"
   },
   "WUSD": {
+    "_issuer": "WSPN",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x7cd017ca5ddb86861fa983a34b5f495c6f898c41",
     "polygon": "0x7cd017ca5ddb86861fa983a34b5f495c6f898c41",
@@ -12328,6 +12432,8 @@
     "optimism": "0x14778860e937f509e651192a90589de711fb88a9"
   },
   "SLVon": {
+    "_issuer": "Ondo",
+    "_backing": "credit",
     "_category": "Other",
     "bsc": "0x8b872732b07be325a8803cdb480d9d20b6f8d11b",
     "ethereum": "0xf3e4872e6a4cf365888d93b6146a2baa7348f1a4",
@@ -12335,6 +12441,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/slvon-ondo/"
   },
   "CGO": {
+    "_issuer": "Comtech",
+    "_backing": "commodity",
     "_category": "Other",
     "xdc-network": "0x8f9920283470f52128bf11b0c14e798be704fd15",
     "Safety Score": "https://pharos.watch/stablecoin/cgo-comtech/"
@@ -12518,6 +12626,8 @@
     ]
   },
   "mUSD": {
+    "_issuer": "MetaMask",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "ethereum": "0xaca92e438df0b2401ff60da7e4337b687a2435da",
     "linea": "0xaca92e438df0b2401ff60da7e4337b687a2435da",
@@ -13089,6 +13199,8 @@
     "ethereum": "0x5dc60c4d5e75d22588fa17ffeb90a63e535efce0"
   },
   "XSGD": {
+    "_issuer": "StraitsX",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0xe333e7754a2dc1e020a162ecab019254b9dab653",
     "avalanche": "0xb2f85b7ab3c2b6f62df06de6ae7d09c010a5096e",
@@ -13135,6 +13247,8 @@
     "ronin": "0x9f28c9c2da4a833cbfaaacbf7eb62267334d7149"
   },
   "EURR": {
+    "_issuer": "StablR",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x50753cfaf86c094925bf976f218d043f8791e408",
     "plasma": "0xc60bca6bd5790611b8a302d4c5df37d769c81121",
@@ -13372,6 +13486,8 @@
     "bsc": "0x46b30db2c2fdc8925c891aa377e9e6f3bc5fe4f5"
   },
   "USDCV": {
+    "_issuer": "SG-FORGE",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x5422374b27757da72d5265cc745ea906e0446634",
     "Safety Score": "https://pharos.watch/stablecoin/usdcv-societe-generale-forge/"
@@ -13517,6 +13633,8 @@
     ]
   },
   "GYEN": {
+    "_issuer": "GMO Trust",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x589d35656641d6ab57a545f08cf473ecd9b6d5f7",
     "ethereum": "0xc08512927d12348f6620a698105e1baac6ecd911",
@@ -13609,6 +13727,8 @@
     "bsc": "0x86bb94ddd16efc8bc58e6b056e8df71d9e666429"
   },
   "USDR": {
+    "_issuer": "StablR",
+    "_backing": "cash",
     "_category": "Other",
     "ethereum": "0x7b43e3875440b44613dc3bc08e7763e6da63c8f8",
     "plasma": "0x5e2faa288a7334388fba3573712101a5cdcaba97",
@@ -13842,6 +13962,8 @@
     "hyperevm": "0x46fa18ffe2707bbecc46d457d40efbe6b932f711"
   },
   "KGST": {
+    "_issuer": "Kyrgyz Som Stablecoin",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "bsc": "0x94be0bba8e1e303fe998c9360b57b826f1a4f828",
     "Safety Score": "https://pharos.watch/stablecoin/kgst-kyrgyz-som/"
@@ -14126,6 +14248,8 @@
     "sei-v2": "0x81d3a238b02827f62b9f390f947d36d4a5bf89d2"
   },
   "USDQ": {
+    "_issuer": "Quantoz",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0xc83e27f270cce0a3a3a29521173a83f402c1768b",
     "polygon": "0xb291996477504506bf5f583102b5b5ea5d1e40e0",
@@ -14254,6 +14378,8 @@
     "base": "0xecff4d80f54cf55c626e52f304a8891645961e72"
   },
   "sUSDe": {
+    "_issuer": "Ethena",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "arbitrum": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
     "avalanche": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
@@ -14390,6 +14516,8 @@
     ]
   },
   "sDAI": {
+    "_issuer": "Sky",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "base": "0x99ac4484e8a1dbd6a185380b3a811913ac884d87",
     "ethereum": "0x83f20f44975d03b1b09e64809b757c47f942beea",
@@ -14408,6 +14536,8 @@
     "world-chain": "0x859dbe24b90c9f2f7742083d3cf59ca41f55be5d"
   },
   "sUSDS": {
+    "_issuer": "Sky",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "arbitrum": "0xddb46999f8891663a8f2828d25298f70416d7610",
     "base": "0x5875eee11cf8398102fdad704c9e96607675467a",
@@ -14427,6 +14557,8 @@
     "unichain": "0xa06b10db9f390990364a3984c04fadf1c13691b5"
   },
   "USDS": {
+    "_issuer": "Sky",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "arbitrum": "0x6491c05a82219b8d1479057361ff1654749b876b",
     "base": "0x820c137fa70c8691f0e44dc420a5e53c168921dc",
@@ -14528,6 +14660,8 @@
     "hyperevm": "0x9b498c3c8a0b8cd8ba1d9851d40d186f1872b44e"
   },
   "XAUT0": {
+    "_issuer": "Tether",
+    "_backing": "commodity",
     "_category": "Other",
     "hyperevm": "0xf4d9235269a96aadafc9adae454a0618ebe37949",
     "Safety Score": "https://pharos.watch/stablecoin/xaut-tether/",
@@ -14536,6 +14670,8 @@
     "plasma": "0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193"
   },
   "reUSD": {
+    "_issuer": "Re",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "ethereum": "0x5086bf358635b81d8c47c66d1c8b9e567db70c72",
     "arbitrum": "0x76ce01f0ef25aa66cc5f1e546a005e4a63b25609",
@@ -14565,6 +14701,8 @@
     "megaeth": "0xd25f563e12ff616262f8c947fec108db934f8059"
   },
   "strUSD": {
+    "_issuer": "Tori",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "ethereum": "0x280839980a7ed0d7717f64125fe241012e5f5815",
     "monad": "0x683fb58ee77172626d5b49087ddac71ef7825d20",
@@ -14595,6 +14733,8 @@
     "pharos": "0x25419e949b485d481bed4ea0c5a0496f6c7f7c63"
   },
   "USD3": {
+    "_issuer": "3Jane",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "ethereum": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
     "_intrinsicOracles": [
@@ -14633,6 +14773,8 @@
     "ethereum": "0x925206b8a707096ed26ae47c84747fe0bb734f59"
   },
   "USYC": {
+    "_issuer": "Circle",
+    "_backing": "treasuries",
     "_category": "Other",
     "bsc": "0x8d0fa28f221eb5735bc71d3a0da67ee5bc821311",
     "ethereum": "0x136471a34f6ef19fe571effc1ca711fdb8e49f2b",
@@ -14640,6 +14782,8 @@
     "arc": "0x8a5d989bbb96929f689b0200f435f53da42bf490"
   },
   "EURSAFO": {
+    "_issuer": "Spiko",
+    "_backing": "fund",
     "_category": "Savings stablecoin",
     "arbitrum": "0x1412632f2b89e87bfa20c1318a43ced25f1d7b76",
     "base": "0xd879846cbe20751bde8a9342a3cca00a3e56ca47",
@@ -14668,6 +14812,8 @@
     "okex-chain": "0xdf54b6c6195ea4d948d03bfd818d365cf175cfc2"
   },
   "BUIDL": {
+    "_issuer": "BlackRock",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "arbitrum": "0xa6525ae43edcd03dc08e775774dcabd3bb925872",
     "avalanche": "0x53fc82f14f009009b440a706e31c9021e1196a2f",
@@ -14683,12 +14829,16 @@
     "unichain": "0xbe51a5e8fa434f09663e8fb4cce79d0b2381afad"
   },
   "USTB": {
+    "_issuer": "Superstate",
+    "_backing": "treasuries",
     "_category": "Other",
     "ethereum": "0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e",
     "plume-network": "0xe4fa682f94610ccd170680cc3b045d77d9e528a8",
     "Safety Score": "https://pharos.watch/stablecoin/ustb-superstate/"
   },
   "JAAA": {
+    "_issuer": "Janus Henderson",
+    "_backing": "credit",
     "_category": "Other",
     "avalanche": "0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
     "base": "0x5a0f93d040de44e78f251b03c43be9cf317dcf64",
@@ -14702,6 +14852,8 @@
     "arc": "0xad48f183e586e92a591a610397ebf534609df797"
   },
   "EUTBL": {
+    "_issuer": "Spiko",
+    "_backing": "treasuries",
     "_category": "Other",
     "arbitrum": "0xcbeb19549054cc0a6257a77736fc78c367216ce7",
     "base": "0xa0769f7a8fc65e47de93797b4e21c073c117fc80",
@@ -14711,6 +14863,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/eutbl-spiko/"
   },
   "A7A5": {
+    "_issuer": "Old Vector",
+    "_backing": "cash",
     "_category": "Savings stablecoin",
     "ethereum": "0x6fa0be17e4bea2fcfa22ef89bf8ac9aab0ab0fc9",
     "Safety Score": "https://pharos.watch/stablecoin/a7a5-old-vector/"
@@ -14721,22 +14875,30 @@
     "neon-evm": "0x0575dd4afd93b7522fee4e0179f243eca3856137"
   },
   "KAU": {
+    "_issuer": "Kinesis",
+    "_backing": "commodity",
     "_category": "Other",
     "ethereum": "0x14dab79fd7b7b3f748d434812fd6a9aac460ea52",
     "Safety Score": "https://pharos.watch/stablecoin/kau-kinesis/"
   },
   "SOFID": {
+    "_issuer": "SoFi",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e",
     "Safety Score": "https://pharos.watch/stablecoin/sofid-sofi/"
   },
   "OUSG": {
+    "_issuer": "Ondo",
+    "_backing": "treasuries",
     "_category": "Other",
     "ethereum": "0x1b19c19393e2d034d8ff31ff34c81252fcbbee92",
     "polygon": "0xba11c5effa33c4d6f8f593cfa394241cfe925811",
     "Safety Score": "https://pharos.watch/stablecoin/ousg-ondo-finance/"
   },
   "APXUSD": {
+    "_issuer": "Apyx",
+    "_backing": "credit",
     "_category": "Stablecoin",
     "base": "0xd993935e13851dd7517af10687ec7e5022127228",
     "bsc": "0x6b3788fd6604bbf03c5378d24e57bb334baad4af",
@@ -14745,6 +14907,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/apxusd-apyx/"
   },
   "SAFO": {
+    "_issuer": "Spiko",
+    "_backing": "fund",
     "_category": "Other",
     "arbitrum": "0x0c709396739b9cfb72bcea6ac691ce0ddf66479c",
     "base": "0x0bb754d8940e283d9ff6855ab5dafbc14165c059",
@@ -14761,6 +14925,8 @@
     "optimism": "0x060cb087a9730e13aa191f31a6d86bff8dfcdcc0"
   },
   "PC0000031": {
+    "_issuer": "Tradable",
+    "_backing": "credit",
     "_category": "Other",
     "zksync": "0xac4de1e9a9e83524f24af77972dd39d588de8164",
     "Safety Score": "https://pharos.watch/stablecoin/pc0000031-tradable/"
@@ -14773,6 +14939,8 @@
     "robinhood": "0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096"
   },
   "USTBL": {
+    "_issuer": "Spiko",
+    "_backing": "treasuries",
     "_category": "Other",
     "arbitrum": "0x021289588cd81dc1ac87ea91e91607eef68303f5",
     "base": "0xe4880249745eac5f1ed9d8f7df844792d560e750",
@@ -14782,11 +14950,15 @@
     "Safety Score": "https://pharos.watch/stablecoin/ustbl-spiko/"
   },
   "KAG": {
+    "_issuer": "Kinesis",
+    "_backing": "commodity",
     "_category": "Other",
     "ethereum": "0x56ba8b58b7d1f6d384a1c4dd553f39ebc8741b8e",
     "Safety Score": "https://pharos.watch/stablecoin/kag-kinesis/"
   },
   "PC0000033": {
+    "_issuer": "Tradable",
+    "_backing": "credit",
     "_category": "Other",
     "zksync": "0x6ff4fafd8d604614c704a5936d9146c0af19bd1e",
     "Safety Score": "https://pharos.watch/stablecoin/pc0000033-tradable/"
@@ -14796,6 +14968,8 @@
     "ethereum": "0xaeeaa594e7dc112d67b8547fe9767a02c15b5597"
   },
   "APYUSD": {
+    "_issuer": "Apyx",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "base": "0x2c271ddf484ac0386d216eb7eb9ff02d4dc0f6aa",
     "bsc": "0xa14556f13516c53ff035858ffd21e1625e7eadfd",
@@ -14816,6 +14990,8 @@
     "monad": "0xfd957d7e27d239da5455b82303b2f618f73a9c49"
   },
   "CRVUSD": {
+    "_issuer": "Curve",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "arbitrum": "0x498bf2b1e120fed3ad3d42ea2165e9b73f99c1e5",
     "base": "0x417ac0e078398c154edfadd9ef675d30be60af93",
@@ -14877,11 +15053,15 @@
     "bsc": "0x80f1ff15b887cb19295d88c8c16f89d47f6d8888"
   },
   "JPYSC": {
+    "_issuer": "SBI",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x6781d5631bfe47432b089e64e3eab3b6edd26177",
     "Safety Score": "https://pharos.watch/stablecoin/jpysc-sbi-startale/"
   },
   "THBILL": {
+    "_issuer": "Theo",
+    "_backing": "treasuries",
     "_category": "Other",
     "arbitrum": "0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
     "base": "0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
@@ -14945,11 +15125,15 @@
     "zksync": "0xfeafde23fb2364896c297c3fa6628f04601a035b"
   },
   "USDF": {
+    "_issuer": "Aster",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "bsc": "0x5a110fc00474038f6c02e89c707d638602ea44b5",
     "Safety Score": "https://pharos.watch/stablecoin/usdf-astherus/"
   },
   "NOPAL": {
+    "_issuer": "Nest",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "ethereum": "0x119dd7daff816f29d7ee47596ae5e4bdc4299165",
     "plume-network": "0x119dd7daff816f29d7ee47596ae5e4bdc4299165",
@@ -14973,6 +15157,8 @@
     "zksync": "0xd8916e15d351dc728414e99a4883c72010ee11f8"
   },
   "STAC": {
+    "_issuer": "Securitize",
+    "_backing": "credit",
     "_category": "Other",
     "ethereum": "0x51c2d74017390cbbd30550179a16a1c28f7210fc",
     "Safety Score": "https://pharos.watch/stablecoin/stac-securitize/"
@@ -14986,6 +15172,8 @@
     "zksync": "0x18012cb9e1478ef458c8c996f99b8dceca60795c"
   },
   "UUSD": {
+    "_issuer": "Anything Labs",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "base": "0x61a10e8556bed032ea176330e7f17d6a12a10000",
     "bsc": "0x61a10e8556bed032ea176330e7f17d6a12a10000",
@@ -14998,6 +15186,8 @@
     "bsc": "0xba38b3c706f7a515ff7c8db04daa0a134ec46d2b"
   },
   "USDAT": {
+    "_issuer": "Saturn",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "bsc": "0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
     "ethereum": "0x23238f20b894f29041f48d88ee91131c395aaa71",
@@ -15009,11 +15199,14 @@
     "base": "0x583edb23e5149cdad7618ea02e298ada51b6bbd3"
   },
   "BGBTC": {
+    "_issuer": "Bitget",
     "_category": "Other",
     "_peg": "BTC",
     "ethereum": "0x0520930f21b14cafac7a27b102487bee7138a017"
   },
   "JPYC": {
+    "_issuer": "JPYC",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "avalanche": "0xe7c3d8c9a439fede00d2600032d5db0be71c3c29",
     "ethereum": "0xe7c3d8c9a439fede00d2600032d5db0be71c3c29",
@@ -15026,11 +15219,15 @@
     "zksync": "0x1f179a51ab46252f469733dfcbd9115090a91f03"
   },
   "GGBR": {
+    "_issuer": "Goldfish",
+    "_backing": "commodity",
     "_category": "Other",
     "ethereum": "0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a",
     "Safety Score": "https://pharos.watch/stablecoin/ggbr-goldfish-gold/"
   },
   "TRUSD": {
+    "_issuer": "Tori",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "ethereum": "0xd0580192e98ea6ceb9c7b6191ed2e27560911697",
     "monad": "0x770a579ea200784723b31b8668b0773ba80393c9",
@@ -15072,16 +15269,22 @@
     ]
   },
   "USDA": {
+    "_issuer": "Alpha Partner",
+    "_backing": "cash",
     "_category": "Other",
     "bsc": "0x17eafd08994305d8ace37efb82f1523177ec70ee",
     "Safety Score": "https://pharos.watch/stablecoin/usda-alpha-partner/"
   },
   "PC0000101": {
+    "_issuer": "Tradable",
+    "_backing": "credit",
     "_category": "Other",
     "zksync": "0x3d19625bb8e4b52ac4ca28ecec2b5e243ae2ee81",
     "Safety Score": "https://pharos.watch/stablecoin/pc0000101-tradable/"
   },
   "ACRED": {
+    "_issuer": "Apollo",
+    "_backing": "credit",
     "_category": "Other",
     "avalanche": "0x7c64925002bfa705834b118a923e9911bee32875",
     "ethereum": "0x17418038ecf73ba4026c4f428547bf099706f27b",
@@ -15094,6 +15297,8 @@
     "ethereum": "0xd7c49cee7e9188cca6ad8ff264c1da2e69d4cf3b"
   },
   "CGUSD": {
+    "_issuer": "Cygnus Finance",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "base": "0xca72827a3d211cfd8f6b00ac98824872b72cab49",
     "_intrinsicOracles": [
@@ -15111,6 +15316,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/cgusd-cygnus-finance/"
   },
   "FEUSD": {
+    "_issuer": "Felix",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "hyperevm": "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70",
     "Safety Score": "https://pharos.watch/stablecoin/feusd-felix/"
@@ -15120,12 +15327,16 @@
     "bsc": "0xc0214a33480648aa434922992c70473096f286f1"
   },
   "PGOLD": {
+    "_issuer": "Pleasing",
+    "_backing": "commodity",
     "_category": "Other",
     "apechain": "0x64ae250e044688ddd04262f17daca23c28d241c2",
     "arbitrum": "0x3e76bb02286bfeaa89dd35f11253f2cbce634f91",
     "Safety Score": "https://pharos.watch/stablecoin/pgold-pleasing/"
   },
   "IUSD": {
+    "_issuer": "infiniFi",
+    "_backing": "credit",
     "_category": "Stablecoin",
     "ethereum": "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c",
     "_intrinsicOracles": [
@@ -15148,6 +15359,8 @@
     "tempo": "0x20c000000000000000000000ab02d39df30bd17e"
   },
   "MTBILL": {
+    "_issuer": "Midas",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "base": "0xdd629e5241cbc5919847783e6c96b2de4754e438",
     "ethereum": "0xdd629e5241cbc5919847783e6c96b2de4754e438",
@@ -15179,6 +15392,8 @@
     "zksync": "0xe53dbcef6f700536a912c51caea4d0e2be2b1388"
   },
   "WM": {
+    "_issuer": "M0",
+    "_backing": "treasuries",
     "_category": "Other",
     "arbitrum": "0x437cc33344a0b27a429f795ff6b469c72698b291",
     "ethereum": "0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -15199,6 +15414,8 @@
     "fluent": "0x437cc33344a0b27a429f795ff6b469c72698b291"
   },
   "USDX": {
+    "_issuer": "Axis",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "ethereum": "0xa1fa7777974312f7d801a8880714a218f76233f8",
     "Safety Score": "https://pharos.watch/stablecoin/usdx-axis/"
@@ -15208,6 +15425,8 @@
     "base": "0x9e6a46f294bb67c20f1d1e7afb0bbef614403b55"
   },
   "MF-ONE": {
+    "_issuer": "Midas",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "ethereum": "0x238a700ed6165261cf8b2e544ba797bc11e466ba",
     "_intrinsicOracles": [
@@ -15229,6 +15448,8 @@
     "ethereum": "0x470ebf5f030ed85fc1ed4c2d36b9dd02e77cf1b7"
   },
   "BRLV": {
+    "_issuer": "Crown",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "base": "0xd2047ebdb205ee6862b69ae9fb3501652cc97d36",
     "ethereum": "0xd7ca0e2c36d647446b782d1b72308e598373e2f5",
@@ -15236,6 +15457,8 @@
     "tempo": "0x20c000000000000000000000f4371867ae9754ce"
   },
   "DOLA": {
+    "_issuer": "Inverse Finance",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "arbitrum": "0x6a7661795c374c0bfc635934efaddff3a7ee23b6",
     "base": "0x4621b7a9c75199271f773ebd9a499dbd165c3191",
@@ -15266,6 +15489,8 @@
     ]
   },
   "REUR": {
+    "_issuer": "Royal Euro",
+    "_backing": "cash",
     "_category": "Other",
     "bsc": "0x3ed0b3c4c0168a560d34e361b8130dcca4677736",
     "ethereum": "0x3ed0b3c4c0168a560d34e361b8130dcca4677736",
@@ -15288,6 +15513,8 @@
     "zksync": "0xa4b3dc5433ecabdd1498ca7f3f4d890b185c0b0a"
   },
   "GBPSAFO": {
+    "_issuer": "Spiko",
+    "_backing": "fund",
     "_category": "Other",
     "arbitrum": "0xbe023308ac2ef7e1c3799f4e6a3003ee6d342635",
     "base": "0x2f6c0e5e06b43512706a9cdf66cd21f723fe0ec3",
@@ -15305,6 +15532,8 @@
     "bsc": "0x9daf1a070f882d870a8d58d7a27041c752f3b88d"
   },
   "CUSD#cg-cap-usd": {
+    "_issuer": "Cap",
+    "_backing": "credit",
     "_category": "Stablecoin",
     "ethereum": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
     "megaeth": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
@@ -15312,11 +15541,15 @@
     "tempo": "0x20c0000000000000000000000520792dcccccccc"
   },
   "EARNUSD": {
+    "_issuer": "Lido",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "ethereum": "0x4ce1ac8f43e0e5bd7a346a98af777bf8fbea1981",
     "Safety Score": "https://pharos.watch/stablecoin/earnusd-lido/"
   },
   "VBILL": {
+    "_issuer": "VanEck",
+    "_backing": "treasuries",
     "_category": "Other",
     "avalanche": "0x7f4546ef315efc65336187fe3765ea779ac90183",
     "bsc": "0x14d72634328c4d03bba184a48081df65f1911279",
@@ -15332,6 +15565,8 @@
     "bsc": "0x5191b13fc0e90026942da71d619d64f4289ddc69"
   },
   "FXSAVE": {
+    "_issuer": "f(x) Protocol",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "ethereum": "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
     "_intrinsicOracles": [
@@ -15353,6 +15588,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/fxsave-f-x-protocol/"
   },
   "NUSD": {
+    "_issuer": "Neutrl",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "ethereum": "0xe556aba6fe6036275ec1f87eda296be72c811bce",
     "Safety Score": "https://pharos.watch/stablecoin/nusd-neutrl/",
@@ -15364,6 +15601,8 @@
     "polygon": "0x27ab6e82f3458edbc0703db2756391b899ce6324"
   },
   "ACRDX": {
+    "_issuer": "Anemoy",
+    "_backing": "credit",
     "_category": "Other",
     "ethereum": "0x9477724bb54ad5417de8baff29e59df3fb4da74f",
     "monad": "0x2fabf1c784b8583d63c00c5c9c0377d8cf1a3245",
@@ -15371,6 +15610,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/acrdx-anemoy-apollo/"
   },
   "BRSRV": {
+    "_issuer": "BlackRock",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "ethereum": "0x3078bcf707e457d3af2f938a2a478bbeea50a942",
     "Safety Score": "https://pharos.watch/stablecoin/brsrv-blackrock/"
@@ -15380,6 +15621,8 @@
     "ethereum": "0x294559fa758c88d639fd085751e463fee7806eab"
   },
   "USDKG": {
+    "_issuer": "USDKG",
+    "_backing": "credit",
     "_category": "Stablecoin",
     "ethereum": "0xe820c06321e60d36257c666643fa5436643445e3",
     "Safety Score": "https://pharos.watch/stablecoin/usdkg-gold-dollar/"
@@ -15397,11 +15640,15 @@
     "bsc": "0x44fc58faaaca03e5d52e493dae930ffa63e2a664"
   },
   "PMUSD": {
+    "_issuer": "RAAC",
+    "_backing": "crypto-loans",
     "_category": "Other",
     "ethereum": "0xc0c17dd08263c16f6b64e772fb9b723bf1344ddf",
     "Safety Score": "https://pharos.watch/stablecoin/pmusd-precious-metals/"
   },
   "FIUSD": {
+    "_issuer": "Sygnum",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "arbitrum": "0xcded6b899edba762d793f44ed295248049440e1e",
     "zksync": "0x2ab105a3ead22731082b790ca9a00d9a3a7627f9",
@@ -15425,6 +15672,8 @@
     "ethereum": "0xf017d3690346eb8234b85f74cee5e15821fee1f4"
   },
   "BRLA": {
+    "_issuer": "BRLA Digital",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "celo": "0xfecb3f7c54e2caae9dc6ac9060a822d47e053760",
     "gnosis": "0xfecb3f7c54e2caae9dc6ac9060a822d47e053760",
@@ -15433,6 +15682,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/brla-brla-digital/"
   },
   "BRZ": {
+    "_issuer": "Transfero",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "avalanche": "0x491a4eb4f1fc3bff8e1d2fc856a6a46663ad556f",
     "bsc": "0x71be881e9c5d4465b3fff61e89c6f3651e69b5bb",
@@ -15461,6 +15712,8 @@
     "ethereum": "0xa1aa371e450c5aee7fff259cbf5cca9384227272"
   },
   "ARMUSDCS": {
+    "_issuer": "Wintermute",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "ethereum": "0xa2eaad0d586cf9fd73bb2c09cf6a7e3e187d68cd",
     "_intrinsicOracles": [
@@ -15482,11 +15735,15 @@
     "monad": "0xd691b0afed67f96cec28ab6308cbe5b2c103b7e9"
   },
   "USDU": {
+    "_issuer": "Unitas",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "bsc": "0xea953ea6634d55dac6697c436b1e81a679db5882",
     "Safety Score": "https://pharos.watch/stablecoin/usdu-unitas/"
   },
   "MSUSD": {
+    "_issuer": "Metronome",
+    "_backing": "crypto-loans",
     "_category": "Other",
     "base": "0x526728dbc96689597f85ae4cd716d4f7fccbae9d",
     "ethereum": "0xab5eb14c09d416f0ac63661e57edb7aecdb9befa",
@@ -15500,6 +15757,8 @@
     "arbitrum": "0xd3ea09206d4a76361e369e16b4ff37a89838623d"
   },
   "CHFAU": {
+    "_issuer": "AllUnity",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arc": "0xc6df1b92a6ae61a27059c41e541a91ce8dcb1605",
     "base": "0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
@@ -15517,6 +15776,8 @@
     "ethereum": "0x826180541412d574cf1336d22c0c0a287822678a"
   },
   "MSUSD#cg-main-street-usd": {
+    "_issuer": "Main Street",
+    "_backing": "hedged-trades",
     "_category": "Other",
     "ethereum": "0x4ba01f22827018b4772cd326c7627fb4956a7c00",
     "sonic": "0xe5fb2ed6832def99dde57c0b9d9a56537c89121d",
@@ -15561,6 +15822,8 @@
     ]
   },
   "USN": {
+    "_issuer": "Noon",
+    "_backing": "credit",
     "_category": "Stablecoin",
     "ethereum": "0xda67b4284609d2d48e5d10cfac411572727dc1ed",
     "zksync": "0x0469d9d1de0ee58fa1153ef00836b9bbcb84c0b6",
@@ -15569,11 +15832,15 @@
     "tac": "0x51a30e647d33a044967fa3dbb04d6ed6f45455f6"
   },
   "REUSD": {
+    "_issuer": "Resupply",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "ethereum": "0x57ab1e0003f623289cd798b1824be09a793e4bec",
     "Safety Score": "https://pharos.watch/stablecoin/reusd-resupply/"
   },
   "PC0000089": {
+    "_issuer": "Tradable",
+    "_backing": "credit",
     "_category": "Other",
     "zksync": "0xfb3fccdd38a96c3f769c62e578323f22c3bfcbec",
     "Safety Score": "https://pharos.watch/stablecoin/pc0000089-tradable/"
@@ -15587,6 +15854,8 @@
     "ethereum": "0x000c0dee51a14997adc2c7491e4aef428d56d672"
   },
   "MSY": {
+    "_issuer": "Main Street",
+    "_backing": "hedged-trades",
     "_category": "Other",
     "ethereum": "0x890a5122aa1da30fec4286de7904ff808f0bd74a",
     "Safety Score": "https://pharos.watch/stablecoin/msy-main-street/"
@@ -15604,6 +15873,8 @@
     "bsc": "0x59769630b236398c2471eb26e6a529448030d94f"
   },
   "MGLOBAL": {
+    "_issuer": "Midas",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "avalanche": "0x25c2067d8b04931a6e2eb078ea8d65c8b8500031",
     "ethereum": "0x7433806912eae67919e66aea853d46fa0aef98a8",
@@ -15640,6 +15911,8 @@
     "neon-evm": "0x6d12eaa69f8e4902d3f83d546b31f7318717014c"
   },
   "SFRXUSD": {
+    "_issuer": "Frax",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "arbitrum": "0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
     "ethereum": "0xcf62f905562626cfcdd2261162a51fd02fc9c5b6",
@@ -15686,6 +15959,8 @@
     "robinhood": "0x00000000fd8c4b8a413a06821456801295921a71"
   },
   "MHYPER": {
+    "_issuer": "Midas",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "ethereum": "0x9b5528528656dbc094765e2abb79f293c21191b9",
     "monad": "0xd90f6bfed23ffde40106fc4498dd2e9edb95e4e7",
@@ -15705,6 +15980,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/mhyper-midas/"
   },
   "USDU#cg-universal-usd": {
+    "_issuer": "Universal",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0xe4ca6596d2c28014c6f89964f57838e0be9f369b",
     "Safety Score": "https://pharos.watch/stablecoin/usdu-universal/"
@@ -15714,6 +15991,8 @@
     "ethereum": "0x000025b3816630ad283267d4eb3a5fc8b0200000"
   },
   "EURSPKCC": {
+    "_issuer": "Spiko",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "arbitrum": "0x0e389c83bc1d16d86412476f6103027555c03265",
     "base": "0x4f33acf823e6eeb697180d553ce0c710124c8d59",
@@ -15772,6 +16051,8 @@
     "ethereum": "0x35e78b3982e87ecfd5b3f3265b601c046cdbe232"
   },
   "EURE": {
+    "_issuer": "Monerium",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x0c06ccf38114ddfc35e07427b9424adcca9f44f8",
     "ethereum": "0x39b8b6385416f4ca36a20319f70d28621895279d",
@@ -15791,6 +16072,8 @@
     "ethereum": "0xb03eef386a61b5b462051636001485fffdd3d843"
   },
   "JTRSY": {
+    "_issuer": "Anemoy",
+    "_backing": "treasuries",
     "_category": "Other",
     "avalanche": "0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b",
     "base": "0x8c213ee79581ff4984583c6a801e5263418c4b86",
@@ -15833,6 +16116,8 @@
     "ethereum": "0x7575c2e267a1a2ff98ac65bc26d40c948989031b"
   },
   "FILQ-A": {
+    "_issuer": "Fidelity International",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "ethereum": "0x54a4fc78431f9201824643e99bec891bb7462a1d",
     "Safety Score": "https://pharos.watch/stablecoin/filqa-fidelity-international/"
@@ -15871,6 +16156,8 @@
     "evmos": "0xfa3c22c069b9556a4b2f7ece1ee3b467909f4864"
   },
   "STEAKCUSDC": {
+    "_issuer": "Steakhouse",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "ethereum": "0xbeef00a59b577423653a1526c7009bde103f542b",
     "_intrinsicOracles": [
@@ -15910,6 +16197,8 @@
     "ethereum": "0x53c8395465a84955c95159814461466053dedede"
   },
   "USDH": {
+    "_issuer": "Native Markets",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "hyperevm": "0x111111a1a0667d36bd57c0a9f569b98057111111",
     "Safety Score": "https://pharos.watch/stablecoin/usdh-native-markets/"
@@ -15930,12 +16219,16 @@
     "berachain": "0x59a61b8d3064a51a95a5d6393c03e2152b1a2770"
   },
   "USDM": {
+    "_issuer": "MegaETH",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "ethereum": "0xec2af1c8b110a61fd9c3fa6a554a031ca9943926",
     "megaeth": "0xfafddbb3fc7688494971a79cc65dca3ef82079e7",
     "Safety Score": "https://pharos.watch/stablecoin/usdm-mega/"
   },
   "UMINT": {
+    "_issuer": "UBS",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "ethereum": "0xc06036793272219179f846ef6bfc3b16e820df0b",
     "Safety Score": "https://pharos.watch/stablecoin/umint-ubs/"
@@ -15945,6 +16238,8 @@
     "ethereum": "0x178c820f862b14f316509ec36b13123da19a6054"
   },
   "FXUSD": {
+    "_issuer": "f(x) Protocol",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "base": "0x55380fe7a1910dff29a47b622057ab4139da42c5",
     "ethereum": "0x085780639cc2cacd35e474e71f4d000e2405d8f6",
@@ -15969,6 +16264,8 @@
     "ethereum": "0xcc5c22c7a6bcc25e66726aef011dde74289ed203"
   },
   "JPYC#cg-jpyc": {
+    "_issuer": "JPYC",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x2370f9d504c7a6e775bf6e14b3f12846b594cd53",
     "gnosis": "0x417602f4fbdd471a431ae29fb5fe0a681964c11b",
@@ -15981,12 +16278,16 @@
     "ethereum": "0x37f5dad784304ac1911b95046134c1b74e4d72a9"
   },
   "NXUSD": {
+    "_issuer": "Nereus",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "avalanche": "0xf14f4ce569cb3679e99d5059909e23b07bd2f387",
     "Safety Score": "https://pharos.watch/stablecoin/nxusd-nereus/",
     "polygon": "0xf955a6694c6f5629f5ecd514094b3bd450b59000"
   },
   "BIB01": {
+    "_issuer": "Backed",
+    "_backing": "treasuries",
     "_category": "Other",
     "arbitrum": "0xca30c93b02514f86d5c86a6e375e3a330b435fb5",
     "avalanche": "0xca30c93b02514f86d5c86a6e375e3a330b435fb5",
@@ -15998,6 +16299,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/bib01-backed/"
   },
   "MUSD": {
+    "_issuer": "Mezo",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "base": "0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
     "ethereum": "0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
@@ -16088,6 +16391,8 @@
     "ethereum": "0x1cf4592ebffd730c7dc92c1bdffdfc3b9efcf29a"
   },
   "USDSM": {
+    "_issuer": "Stable Mint",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0x26c358f7c5fedb20a6ddef108cd91efb6b8da0cb",
     "base": "0x26c358f7c5fedb20a6ddef108cd91efb6b8da0cb",
@@ -16108,6 +16413,8 @@
     "ethereum": "0x1201dcfc7c0b2ce46c7604bf104234ab42a56bbd"
   },
   "AID": {
+    "_issuer": "GAIB",
+    "_backing": "cash",
     "_category": "Other",
     "ethereum": "0x18f52b3fb465118731d9e0d276d4eb3599d57596",
     "Safety Score": "https://pharos.watch/stablecoin/aid-gaib/",
@@ -16116,6 +16423,8 @@
     "bsc": "0x18f52b3fb465118731d9e0d276d4eb3599d57596"
   },
   "USDX#cg-hex-trust-usdx": {
+    "_issuer": "Hex Trust",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0xf8750b54d86be7ae9e32b4a0c826811198d63313",
     "flare-network": "0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b",
@@ -16187,6 +16496,8 @@
     "hyperevm": "0x29dbf86a8c48ea4331e28b3c1eae824a2a45996a"
   },
   "EUROP": {
+    "_issuer": "Schuman",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "avalanche": "0x8835a2f66a7aaccb297cb985831a616b75e2e16c",
     "ethereum": "0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51",
@@ -16233,6 +16544,8 @@
     "ethereum": "0xc4700ae5a5e6cd6b70e7190a0458e568089e98e2"
   },
   "UTY": {
+    "_issuer": "YieldPoint",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "avalanche": "0xba515304d8153c4b162dc79f867e152df9c127eb",
     "base": "0xba515304d8153c4b162dc79f867e152df9c127eb",
@@ -16246,6 +16559,8 @@
     "harmony-shard-0": "0xbaa0974354680b0e8146d64bb27fb92c03c4a2f2"
   },
   "USDO": {
+    "_issuer": "OpenEden",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "base": "0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0",
     "bsc": "0x302e52aff9815b9d1682473dbfb9c74f9b750aa8",
@@ -16259,6 +16574,8 @@
     "base": "0x21cfcfc3d8f98fc728f48341d10ad8283f6eb7ab"
   },
   "VCRED": {
+    "_issuer": "VCRED",
+    "_backing": "defi",
     "_category": "Stablecoin",
     "hemi": "0x71881974e96152643c74a8e0214b877cfb2a0aa1",
     "Safety Score": "https://pharos.watch/stablecoin/vcred-vcred/"
@@ -16268,6 +16585,8 @@
     "ethereum": "0xd3ddb098a529a14d920203ed5015482c9226f9b9"
   },
   "CHFSAFO": {
+    "_issuer": "Spiko",
+    "_backing": "fund",
     "_category": "Other",
     "arbitrum": "0x97e7962bcd091e7ecfb583fc96289b1e1553ac6e",
     "base": "0xd9aa2300e126869182dfb6ecf54984e4c687f36b",
@@ -16277,6 +16596,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/chfsafo-spiko/"
   },
   "UKTBL": {
+    "_issuer": "Spiko",
+    "_backing": "treasuries",
     "_category": "Other",
     "arbitrum": "0x903d5990119bc799423e9c25c56518ba7dd19474",
     "base": "0xa8de1f55aa0e381cb456e1dcc9ff781ea0079068",
@@ -16334,6 +16655,8 @@
     "ethereum": "0xb59490ab09a0f526cc7305822ac65f2ab12f9723"
   },
   "MIMATIC": {
+    "_issuer": "QiDao",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "aurora": "0xdfa46478f9e5ea86d57387849598dbfb2e964b02",
     "boba": "0x3f56e0c36d275367b8c502090edf38289b3dea0d",
@@ -16362,6 +16685,8 @@
     "linea": "0xf3b001d64c656e30a62fbaaca003b1336b4ce12a"
   },
   "GLDY": {
+    "_issuer": "Streamex",
+    "_backing": "credit",
     "_category": "Other",
     "base": "0x632db1aaace73401a5dc8cde6e9062b8ec0fd819",
     "Safety Score": "https://pharos.watch/stablecoin/gldy-streamex/"
@@ -16399,6 +16724,8 @@
     "polygon": "0xf0059cc2b3e980065a906940fbce5f9db7ae40a7"
   },
   "SBC": {
+    "_issuer": "Brale",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "avalanche": "0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16",
     "base": "0xfdcc3dd6671eab0709a4c0f3f53de9a333d80798",
@@ -16426,11 +16753,15 @@
     "bsc": "0x5ac0c096549d9df6bf2f709d8c169ceb92470267"
   },
   "USDFR": {
+    "_issuer": "Forest Road",
+    "_backing": "credit",
     "_category": "Stablecoin",
     "ethereum": "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d",
     "Safety Score": "https://pharos.watch/stablecoin/usdfr-forest-road/"
   },
   "ETH:GUSDTQ": {
+    "_issuer": "Galaxy",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "ethereum": "0x71ffb6a81786ec285d429d531cf655107b9d878d",
     "_intrinsicOracles": [
@@ -16448,6 +16779,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/gusdtq-galaxy/"
   },
   "YUSD#cg-yieldfi-ytoken": {
+    "_issuer": "YieldFi",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "arbitrum": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
     "base": "0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
@@ -16527,6 +16860,8 @@
     "ethereum": "0xe1b4d34e8754600962cd944b535180bd758e6c2e"
   },
   "ALUSD": {
+    "_issuer": "Alchemix",
+    "_backing": "crypto-loans",
     "_category": "Other",
     "arbitrum": "0xcb8fa9a76b8e203d8c3797bf438d8fb81ea3326a",
     "ethereum": "0xbc6da0fe9ad5f3b0d58160288917aa56653660e9",
@@ -16537,6 +16872,8 @@
     "base": "0x303241e2b3b4aed0bb0f8623e7442368fed8faf3"
   },
   "CUSDO": {
+    "_issuer": "OpenEden",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "base": "0x83db73ef5192de4b6a4c92bd0141ba1a0dc87c65",
     "bsc": "0x64748ea3e31d0b7916f0ff91b017b9f404ded8ef",
@@ -16561,6 +16898,8 @@
     "base": "0x50b95509e8fc9cda3860c2ef80308467ab6534cc"
   },
   "EUSD": {
+    "_issuer": "Telcoin",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "base": "0x14913815bcfde78baead2111f463d038ac9c2949",
     "ethereum": "0x14913815bcfde78baead2111f463d038ac9c2949",
@@ -16568,6 +16907,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/eusd-telcoin/"
   },
   "ETH:GUSDCQ": {
+    "_issuer": "Galaxy",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "ethereum": "0x91600e31fbedc72433d4a57f16639cfe661be7d8",
     "_intrinsicOracles": [
@@ -16602,6 +16943,8 @@
     "hyperevm": "0xbee62d1b61af920098873bd0336b46a5efdc0e83"
   },
   "MONEY": {
+    "_issuer": "defi.money",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "arbitrum": "0x69420f9e38a4e60a62224c489be4bf7a94402496",
     "optimism": "0x69420f9e38a4e60a62224c489be4bf7a94402496",
@@ -16698,6 +17041,8 @@
     "ethereum": "0x0c5d9fae8670cfa0aa5f57b42ccd630c46bbe498"
   },
   "BC3M": {
+    "_issuer": "Backed",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "arbitrum": "0x2f123cf3f37ce3328cc9b5b8415f9ec5109b45e7",
     "avalanche": "0x2f123cf3f37ce3328cc9b5b8415f9ec5109b45e7",
@@ -16717,6 +17062,8 @@
     "robinhood": "0x88ad8ddf1e3898412146a534538d418c6f8a9062"
   },
   "DGLD": {
+    "_issuer": "Gold Token",
+    "_backing": "commodity",
     "_category": "Other",
     "base": "0xe908475f8beb7a138b0dc6eb5a05cb27068ffb9a",
     "ethereum": "0xa9299c296d7830a99414d1e5546f5171fa01e9c8",
@@ -16740,6 +17087,8 @@
     "ethereum": "0xee53ee4c6532cf81b63ea49be4bbdb0c2ab398be"
   },
   "IDRT": {
+    "_issuer": "Rupiah Token",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "bsc": "0x66207e39bb77e6b99aab56795c7c340c08520d83",
     "ethereum": "0x998ffe1e43facffb941dc337dd0468d52ba5b48a",
@@ -16792,6 +17141,8 @@
     "harmony-shard-0": "0xe7e3c4d1cfc722b45a428736845b6aff862842a1"
   },
   "MAPOLLO": {
+    "_issuer": "Midas",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "ethereum": "0x7cf9dec92ca9fd46f8d86e7798b72624bc116c05",
     "_intrinsicOracles": [
@@ -16841,6 +17192,8 @@
     "ethereum": "0xb23d80f5fefcddaa212212f028021b41ded428cf"
   },
   "USDB": {
+    "_issuer": "Blast",
+    "_backing": "defi",
     "_category": "Other",
     "blast": "0x4300000000000000000000000000000000000003",
     "Safety Score": "https://pharos.watch/stablecoin/usdb-blast/"
@@ -16960,6 +17313,8 @@
     "base": "0xe6522a891702cd2e8cc2a5182638c9da1dd44b22"
   },
   "YOUSD": {
+    "_issuer": "Yield Optimizer",
+    "_backing": "cash",
     "hyperevm": "0x0000000f2eb9f69274678c76222b35eec7588a65",
     "_category": "Savings stablecoin",
     "base": "0x0000000f2eb9f69274678c76222b35eec7588a65",
@@ -17092,6 +17447,8 @@
     "mantle": "0x38bac69cbbd28156796e4163b2b6dcb81e336565"
   },
   "SWANUSD": {
+    "_issuer": "Swan",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "ethereum": "0x9bf2b2f57a2968a0e81546ed50cbbbb7c9d6e05e",
     "Safety Score": "https://pharos.watch/stablecoin/swanusd-swan/"
@@ -17101,6 +17458,8 @@
     "ethereum": "0x04c46e830bb56ce22735d5d8fc9cb90309317d0f"
   },
   "USDZ": {
+    "_issuer": "Anzen",
+    "_backing": "credit",
     "_category": "Other",
     "base": "0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938",
     "blast": "0x52056ed29fe015f4ba2e3b079d10c0b87f46e8c6",
@@ -17138,6 +17497,8 @@
     "ethereum": "0x16a3543fa6b32cac3b0a755f64a729e84f89a75c"
   },
   "SPUSD": {
+    "_issuer": "SoulPeg",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "bsc": "0x40ff3dea2eec93a7b71879874dc4407918da77a6",
     "Safety Score": "https://pharos.watch/stablecoin/spusd-soulpeg/"
@@ -17229,6 +17590,8 @@
     "robinhood": "0xf82119ebd01eb6ab67105c9536a713d61a25cf9f"
   },
   "EURS": {
+    "_issuer": "Stasis",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0xdb25f211ab05b1c97d595516f45794528a807ad8",
     "polygon": "0xe111178a87a3bff0c8d18decba5798827539ae99",
@@ -17280,6 +17643,8 @@
     "chiliz": "0x7da0eb973d982ffca095e80437f5e37459a95c67"
   },
   "SPKCC": {
+    "_issuer": "Spiko",
+    "_backing": "hedged-trades",
     "_category": "Other",
     "arbitrum": "0x99f70a0e1786402a6796c6b0aa997ef340a5c6da",
     "base": "0xf695df6c0f3bb45918a7a82e83348fc59517734e",
@@ -17430,6 +17795,8 @@
     "ethereum": "0x3e76dd57e649a263a532cc9bcc58b32a065fb2a4"
   },
   "OUSD#cg-origin-dollar": {
+    "_issuer": "Origin",
+    "_backing": "cash",
     "_category": "Savings stablecoin",
     "ethereum": "0x2a8e1e676ec238d8a992307b495b45b3feaa5e86",
     "Safety Score": "https://pharos.watch/stablecoin/ousd-origin-protocol/"
@@ -17463,6 +17830,8 @@
     "ethereum": "0xc50673edb3a7b94e8cad8a7d4e0cd68864e33edf"
   },
   "BUSD#cg-honey-3": {
+    "_issuer": "Berachain",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "berachain": "0xfcbd14dc51f0a4d49d5e53c2e0950e0bc26d0dce",
     "Safety Score": "https://pharos.watch/stablecoin/honey-berachain/"
@@ -17500,6 +17869,8 @@
     "polygon": "0x61ca155f1660b0af117ed00321d1c3ee264ef943"
   },
   "DUSD": {
+    "_issuer": "StandX",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "bsc": "0xaf44a1e76f56ee12adbb7ba8acd3cbd474888122",
     "Safety Score": "https://pharos.watch/stablecoin/dusd-standx/"
@@ -17615,6 +17986,8 @@
     "bsc": "0xac68931b666e086e9de380cfdb0fb5704a35dc2d"
   },
   "VNXAU": {
+    "_issuer": "VNX",
+    "_backing": "commodity",
     "_category": "Other",
     "base": "0xac3fe22294beaed9d1fd752323a6d06d12ff3098",
     "ethereum": "0x6d57b2e05f26c26b549231c866bdd39779e4a488",
@@ -17640,6 +18013,8 @@
     "ethereum": "0x728f30fa2f100742c7949d1961804fa8e0b1387d"
   },
   "MRE7YIELD": {
+    "_issuer": "Midas",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "ethereum": "0x87c9053c819bb28e0d73d33059e1b3da80afb0cf",
     "etherlink": "0x733d504435a49fc8c4e9759e756c2846c92f0160",
@@ -17696,6 +18071,8 @@
     "avalanche": "0x420fca0121dc28039145009570975747295f2329"
   },
   "BTCUSD": {
+    "_issuer": "BtcFi",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "base": "0xe4b20925d9e9a62f1e492e15a81dc0de62804dd4",
     "Safety Score": "https://pharos.watch/stablecoin/btcusd-btcfi/",
@@ -17924,6 +18301,8 @@
     "ethereum": "0x375abb85c329753b1ba849a601438ae77eec9893"
   },
   "NECT": {
+    "_issuer": "Beraborrow",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "berachain": "0x1ce0a25d13ce4d52071ae7e02cf1f6606f4c79d3",
     "Safety Score": "https://pharos.watch/stablecoin/nect-beraborrow/"
@@ -17950,6 +18329,8 @@
     "optimism": "0x2ed6222cb75e353b8789bec7bb443b7ec9022021"
   },
   "VCHF": {
+    "_issuer": "VNX",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "base": "0x1fca74d9ef54a6ac80ffe7d3b14e76c4330fd5d8",
     "celo": "0xc5ebea9984c485ec5d58ca5a2d376620d93af871",
@@ -17979,6 +18360,8 @@
     "harmony-shard-0": "0x06b19a0ce12dc71f1c7a6dd39e8983e089c40e0d"
   },
   "XGZ": {
+    "_issuer": "GoldZip",
+    "_backing": "commodity",
     "_category": "Other",
     "ethereum": "0x69af64f409c08e9076bf7f3ed9db3a7409717161",
     "Safety Score": "https://pharos.watch/stablecoin/xgz-goldzip/"
@@ -18017,6 +18400,8 @@
     "ethereum": "0x628a3b2e302c7e896acc432d2d0dd22b6cb9bc88"
   },
   "AXCNH": {
+    "_issuer": "AnchorX",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "conflux": "0x70bfd7f7eadf9b9827541272589a6b2bb760ae2e",
     "ethereum": "0x2925ac3be7d585874b88ea51ed50add376ad8239",
@@ -18036,6 +18421,8 @@
     "bsc": "0xa57ac35ce91ee92caefaa8dc04140c8e232c2e50"
   },
   "ZARP": {
+    "_issuer": "ZARP",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "base": "0xb755506531786c8ac63b756bab1ac387bacb0c04",
     "ethereum": "0xb755506531786c8ac63b756bab1ac387bacb0c04",
@@ -18105,6 +18492,8 @@
     "base": "0xc5e4a819113074b5c3b48f1f873cf51ab19fced2"
   },
   "FTUSD": {
+    "_issuer": "Flying Tulip",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "bsc": "0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
     "ethereum": "0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
@@ -18137,6 +18526,8 @@
     "polygon": "0xab5f7a0e20b0d056aed4aa4528c78da45be7308b"
   },
   "USP": {
+    "_issuer": "PikuDAO",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "ethereum": "0x098697ba3fee4ea76294c5d6a466a4e3b3e95fe6",
     "Safety Score": "https://pharos.watch/stablecoin/usp-pikudao/"
@@ -18237,6 +18628,8 @@
     "bsc": "0x1633b7157e7638c4d6593436111bf125ee74703f"
   },
   "AUDD": {
+    "_issuer": "Novatti",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "base": "0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65",
     "ethereum": "0x4cce605ed955295432958d8951d0b176c10720d5",
@@ -18281,6 +18674,8 @@
     "hyperevm": "0x9164fd5f67fe4188ff79675182183512bc37d66d"
   },
   "USDSC": {
+    "_issuer": "Startale",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "soneium": "0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
     "Safety Score": "https://pharos.watch/stablecoin/usdsc-startale/",
@@ -18353,6 +18748,8 @@
     "ethereum": "0x122940c4c5f9ccfae7fa86455a42d3ec140855ce"
   },
   "WBRL": {
+    "_issuer": "Ripio",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arc": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
     "base": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
@@ -18426,6 +18823,8 @@
     "opbnb": "0x9d94a7ff461e83f161c8c040e78557e31d8cba72"
   },
   "EURQ": {
+    "_issuer": "Quantoz",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "ethereum": "0x8df723295214ea6f21026eeeb4382d475f146f9f",
     "polygon": "0xd571edb2ef29df10fcd6200fd6d0ed2389983db3",
@@ -18436,6 +18835,8 @@
     "bsc": "0x77d547256a2cd95f32f67ae0313e450ac200648d"
   },
   "CTUSD": {
+    "_issuer": "Citrea",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "citrea": "0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d",
     "Safety Score": "https://pharos.watch/stablecoin/ctusd-citrea/"
@@ -18472,6 +18873,8 @@
     "polygon": "0x1379e8886a944d2d9d440b3d88df536aea08d9f3"
   },
   "MXNB": {
+    "_issuer": "Juno",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arbitrum": "0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
     "arc": "0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
@@ -18515,6 +18918,8 @@
     "tomochain": "0xe1a9a5fae06696d314994a9d6915c12a63ad055d"
   },
   "USG": {
+    "_issuer": "Tangent",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "ethereum": "0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1",
     "Safety Score": "https://pharos.watch/stablecoin/usg-tangent/"
@@ -18532,6 +18937,8 @@
     "ethereum": "0x63401cdd577478f9389a1683e866a937f072d1c2"
   },
   "NTBILL": {
+    "_issuer": "Nest",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "arbitrum": "0xe72fe64840f4ef80e3ec73a1c749491b5c938cb9",
     "ethereum": "0xe72fe64840f4ef80e3ec73a1c749491b5c938cb9",
@@ -18565,6 +18972,8 @@
     "monad": "0x1001ff13bf368aa4fa85f21043648079f00e1001"
   },
   "HLSCOPE": {
+    "_issuer": "Hamilton Lane",
+    "_backing": "credit",
     "_category": "Other",
     "ethereum": "0xda2ffa104356688e74d9340519b8c17f00d7752e",
     "optimism": "0x720f86f4b5b5d5d0ea3e5718ec43071d4d05134b",
@@ -18743,6 +19152,8 @@
     "bsc": "0x2eb0d0586454f6d4b1bc00e9e79bf8aa2233c258"
   },
   "PHT": {
+    "_issuer": "APACX",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "ethereum": "0xbe370ad45d44eb45174c4ec60b88839fef32c077",
     "polygon": "0xe75220cb014dfb2d354bb59be26d7458bb8d0706",
@@ -18753,6 +19164,8 @@
     "bsc": "0xd7ccd29b6fd1464edb425f24b01115556e737777"
   },
   "AUDF": {
+    "_issuer": "Forte",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "avalanche": "0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
     "base": "0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
@@ -18802,6 +19215,8 @@
     "robinhood": "0x7dbf38976f6d3b9c529e7d9484a71898b409ee6a"
   },
   "XAGM": {
+    "_issuer": "Matrixdock",
+    "_backing": "commodity",
     "_category": "Other",
     "ethereum": "0x123ffe0a3c62878dcbee2742227dc8990058d9e1",
     "Safety Score": "https://pharos.watch/stablecoin/xagm-matrixdock/"
@@ -18819,6 +19234,8 @@
     "robinhood": "0xaf3d76f1834a1d425780943c99ea8a608f8a93f9"
   },
   "GLDON": {
+    "_issuer": "Ondo",
+    "_backing": "credit",
     "_category": "Other",
     "bsc": "0xfa9a1e901085e269f6d428f79cd5252d8b919344",
     "ethereum": "0x423d42e505e64f99b6e277eb7ed324cc5606f139",
@@ -18826,6 +19243,8 @@
     "Safety Score": "https://pharos.watch/stablecoin/gldon-ondo/"
   },
   "USDSO": {
+    "_issuer": "Somnia",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "somnia": "0x00000022da000002656c64d9ea6011ea952d008a",
     "Safety Score": "https://pharos.watch/stablecoin/usdso-somnia/",
@@ -18997,6 +19416,8 @@
     "ethereum": "0x9ac9468e7e3e1d194080827226b45d0b892c77fd"
   },
   "BRL1": {
+    "_issuer": "BRL1",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "polygon": "0x5c067c80c00ecd2345b05e83a3e758ef799c40b5",
     "Safety Score": "https://pharos.watch/stablecoin/brl1-brl1/"
@@ -19054,6 +19475,8 @@
     "peaq": "0x1190fb50226b54958e284bd674eff346936af885"
   },
   "ZARU": {
+    "_issuer": "BlockTower",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "arc": "0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5",
     "base": "0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5",
@@ -19093,6 +19516,8 @@
     "ethereum": "0x736609d310b5f925531b5ad895925cb0586f6241"
   },
   "USDXL": {
+    "_issuer": "Last",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "hyperevm": "0xca79db4b49f608ef54a5cb813fbed3a6387bc645",
     "Safety Score": "https://pharos.watch/stablecoin/usdxl-last/"
@@ -19209,6 +19634,8 @@
     "polygon": "0x3809dcdd5dde24b37abe64a5a339784c3323c44f"
   },
   "CNGN": {
+    "_issuer": "Compliant Naira",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "base": "0xc930784d6e14e2fc2a1f49be1068dc40f24762d3",
     "bsc": "0xa8aea66b361a8d53e8865c62d142167af28af058",
@@ -19409,11 +19836,15 @@
     "ethereum": "0xa117000000f279d81a1d3cc75430faa017fa5a2e"
   },
   "USDM#cg-monetrix-usd": {
+    "_issuer": "Monetrix",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "hyperevm": "0xe2d2959f89b6389deb624bf076fe7d9e5401f377",
     "Safety Score": "https://pharos.watch/stablecoin/usdm-monetrix/"
   },
   "AZND": {
+    "_issuer": "Mu Digital",
+    "_backing": "credit",
     "_category": "Stablecoin",
     "monad": "0x4917a5ec9fcb5e10f47cbb197abe6ab63be81fe8",
     "Safety Score": "https://pharos.watch/stablecoin/aznd-mu-digital/"
@@ -19432,6 +19863,8 @@
     "ethereum": "0xe2f2a5c287993345a840db3b0845fbc70f5935a5"
   },
   "DOC": {
+    "_issuer": "Money On Chain",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "arbitrum": "0x2ad62eb9744c720364f6ac856360a43e8a2229b5",
     "rootstock": "0xe700691da7b9851f2f35f8b8182c69c53ccad9db",
@@ -19452,6 +19885,8 @@
     "ethereum": "0x69cf3091c91eb72db05e45c76e58225177dea742"
   },
   "AUDM": {
+    "_issuer": "Macropod",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "base": "0xeded6ae915b129b67a4ad49901518f2736427063",
     "ethereum": "0x081599e4936d12c46bd48913b2329115cd26cbdd",
@@ -19680,6 +20115,8 @@
     ]
   },
   "scrvUSD": {
+    "_issuer": "Curve",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "ethereum": "0x0655977feb2f289a4ab78af67bab0d17aab84367",
     "_intrinsicOracles": [
@@ -19706,6 +20143,8 @@
     "etherlink": "0xe35a879e5efb4f1bb7f70dcf3250f2e19f096bd8"
   },
   "syrupUSDC": {
+    "_issuer": "Maple",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "ethereum": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
     "base": "0x660975730059246a68521a3e2fbd4740173100f5",
@@ -19791,6 +20230,8 @@
     ]
   },
   "spUSDT": {
+    "_issuer": "Spark",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/susdt-spark/",
     "ethereum": "0xe2e7a17dff93280dec073c995595155283e3c372",
@@ -19810,6 +20251,8 @@
     ]
   },
   "steakUSDT": {
+    "_issuer": "Steakhouse",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/steakusdt-steakhouse/",
     "ethereum": "0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9",
@@ -19827,6 +20270,8 @@
     ]
   },
   "skyMoneyUsdtSavings": {
+    "_issuer": "Sky",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/skymoneyusdtsavings-sky/",
     "ethereum": "0x23f5e9c35820f4bab695ac1f19c203cc3f8e1e11",
@@ -19844,6 +20289,8 @@
     ]
   },
   "sparkUSDTbc": {
+    "_issuer": "Spark",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sparkusdtbc-spark/",
     "ethereum": "0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
@@ -19861,6 +20308,8 @@
     ]
   },
   "spUSDC": {
+    "_issuer": "Spark",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/susdc-spark/",
     "ethereum": "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d",
@@ -19880,6 +20329,8 @@
     ]
   },
   "gtUSDCp": {
+    "_issuer": "Gauntlet",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/gtusdcp-gauntlet/",
     "ethereum": "0x8c106eedad96553e64287a5a6839c3cc78afa3d0",
@@ -19897,6 +20348,8 @@
     ]
   },
   "gtUSDC": {
+    "_issuer": "Gauntlet",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/gtusdc-gauntlet/",
     "ethereum": "0xdd0f28e19c1780eb6396170735d45153d261490d",
@@ -19914,6 +20367,8 @@
     ]
   },
   "krUSDC": {
+    "_issuer": "Keyrock",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/krusdc-keyrock/",
     "arc": "0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123",
@@ -19931,6 +20386,8 @@
     ]
   },
   "arcUSDC": {
+    "_issuer": "Galaxy",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/arcusdc-galaxy/",
     "arc": "0x8e357432cc12ff425c36432f312968aeb16112af",
@@ -19948,6 +20405,8 @@
     ]
   },
   "pendleUSDC": {
+    "_issuer": "Pendle",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/pendleusdc-pendle/",
     "ethereum": "0x55c1b6e461a6334b567baf0feb5d728715446f05",
@@ -19965,6 +20424,8 @@
     ]
   },
   "yvUSDC-1": {
+    "_issuer": "Yearn",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/yvusdc-yearn/",
     "ethereum": "0xbe53a109b494e5c9f97b9cd39fe969be68bf6204",
@@ -19982,6 +20443,8 @@
     ]
   },
   "steakUSDC": {
+    "_issuer": "Steakhouse",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/steakusdc-steakhouse/",
     "ethereum": "0xbeef088055857739c12cd3765f20b7679def0f51",
@@ -19999,6 +20462,8 @@
     ]
   },
   "bbqUSDC": {
+    "_issuer": "Steakhouse",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/bbqusdc-steakhouse/",
     "ethereum": "0xbeefff209270748ddd194831b3fa287a5386f5bc",
@@ -20016,6 +20481,7 @@
     ]
   },
   "aHYPER": {
+    "_issuer": "Hyperithm",
     "_category": "Savings stablecoin",
     "monad": "0x7cd231120a60f500887444a9baf5e1bd753a5e59",
     "_intrinsicOracles": [
@@ -20032,11 +20498,15 @@
     ]
   },
   "hyperUSDCa": {
+    "_issuer": "Hyperithm",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/hyperusdca-hyperithm/",
     "monad": "0x78999cc96d2ba0341588c60ccb0e91c6c33cf371"
   },
   "bbqUSDC#pharos-bbqusdc-steakhouse-v2": {
+    "_issuer": "Steakhouse",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/bbqusdc-steakhouse-v2/",
     "ethereum": "0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757",
@@ -20054,6 +20524,8 @@
     ]
   },
   "CSCBUSDC": {
+    "_issuer": "Clearstar",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/cscbusdc-clearstar/",
     "base": "0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c",
@@ -20071,6 +20543,8 @@
     ]
   },
   "ethenaUSDC": {
+    "_issuer": "Steakhouse",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/ethenausdc-steakhouse/",
     "base": "0xbeeff0be997cca5b1c13a7433c2004637975739e",
@@ -20088,6 +20562,8 @@
     ]
   },
   "sparkUSDC": {
+    "_issuer": "Spark",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sparkusdc-spark/",
     "base": "0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a",
@@ -20105,6 +20581,8 @@
     ]
   },
   "sUSDC": {
+    "_issuer": "Spark",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/susdc-spark-v1/",
     "ethereum": "0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe",
@@ -20126,11 +20604,16 @@
     ]
   },
   "srUSDe": {
+    "_issuer": "Strata",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/srusde-strata/",
     "ethereum": "0x3d7d6fdf07ee548b939a80edbc9b2256d0cdc003"
   },
   "stUSDS": {
+    "_issuer": "Sky",
+    "_backing": "crypto-loans",
+    "_crashFallPercent": 21,
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/stusds-sky/",
     "ethereum": "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9",
@@ -20148,6 +20631,8 @@
     ]
   },
   "skyMoneyUsdsFlagship": {
+    "_issuer": "Sky",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/skymoneyusdsflagship-sky/",
     "ethereum": "0xe15fcc81118895b67b6647bbd393182df44e11e0",
@@ -20165,11 +20650,15 @@
     ]
   },
   "sUSD1+": {
+    "_issuer": "Lorenzo",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/susd1plus-lorenzo/",
     "bsc": "0x4f2760b32720f013e900dc92f65480137391199b"
   },
   "senPYUSDmain": {
+    "_issuer": "Sentora",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/senpyusdmain-sentora/",
     "ethereum": "0xb576765fb15505433af24fee2c0325895c559fb2",
@@ -20187,6 +20676,8 @@
     ]
   },
   "senPYUSDPRIMEv2": {
+    "_issuer": "Sentora",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/senpyusdprimev2-sentora/",
     "ethereum": "0xc21b08c16458202593d4d9b26b9984ee67b38bbd",
@@ -20204,6 +20695,8 @@
     ]
   },
   "senPYUSDPST": {
+    "_issuer": "Sentora",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/senpyusdpst-sentora/",
     "ethereum": "0x8381a156958711e230f325428b5eb4b6555c75d9",
@@ -20221,6 +20714,8 @@
     ]
   },
   "senPYUSDmWIN": {
+    "_issuer": "Sentora",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/senpyusdmwin-sentora/",
     "ethereum": "0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57",
@@ -20238,6 +20733,8 @@
     ]
   },
   "sUSDf": {
+    "_issuer": "Falcon",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/susdf-falcon/",
     "ethereum": "0xc8cf6d7991f15525488b2a83df53468d682ba4b0",
@@ -20255,16 +20752,22 @@
     ]
   },
   "AA_FalconXUSDC": {
+    "_issuer": "Pareto",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/aa-falconx-mev-capital/",
     "ethereum": "0xc26a6fa2c37b38e549a4a1807543801db684f99c"
   },
   "steakUSDG": {
+    "_issuer": "Steakhouse",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/steakusdg-steakhouse/",
     "robinhood": "0xbeeff033f34c046626b8d0a041844c5d1a5409dd"
   },
   "syrupUSDG": {
+    "_issuer": "Maple",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/syrupusdg-maple/",
     "ethereum": "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
@@ -20285,6 +20788,8 @@
     ]
   },
   "senRLUSDv2": {
+    "_issuer": "Sentora",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/senrlusdv2-sentora/",
     "ethereum": "0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf",
@@ -20302,6 +20807,8 @@
     ]
   },
   "sxsRLUSD": {
+    "_issuer": "Sentora",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sxsrlusd-sentora/",
     "ethereum": "0xfc8c624b6080a0a780583799f2a862de936f6e22",
@@ -20319,6 +20826,8 @@
     ]
   },
   "WTGXX": {
+    "_issuer": "WisdomTree",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/wtgxx-wisdomtree/",
     "arbitrum": "0xfeb26f0943c3885b2cb85a9f933975356c81c33d",
@@ -20329,12 +20838,16 @@
     "plume-network": "0xcf7a8813bd3bdaf70a9f46d310ce1ee8d80a4f5a"
   },
   "sUSDD": {
+    "_issuer": "TRON DAO",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/susdd-tron-dao-reserve/",
     "ethereum": "0xc5d6a7b61d18afa11435a889557b068bb9f29930",
     "bsc": "0x8ba9da757d1d66c58b1ae7e2ed6c04087348a82d"
   },
   "USDTB": {
+    "_issuer": "Ethena",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdtb-ethena/",
     "ethereum": "0xc139190f447e929f090edeb554d95abb8b18ac1c",
@@ -20360,6 +20873,8 @@
     ]
   },
   "M#pharos-m-m0": {
+    "_issuer": "M0",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/m-m0/",
     "ethereum": "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
@@ -20380,12 +20895,16 @@
     "0g": "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
   },
   "bUSD0": {
+    "_issuer": "Usual",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/busd0-usual/",
     "ethereum": "0x35d8949372d46b7a3d5a56006ae77b215fc69bc0",
     "arbitrum": "0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f"
   },
   "sGHO": {
+    "_issuer": "Aave",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sgho-aave/",
     "ethereum": "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d",
@@ -20403,11 +20922,15 @@
     ]
   },
   "JLTXX": {
+    "_issuer": "JPMorgan",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/jltxx-jpmorgan/",
     "ethereum": "0x09864f52b035ae22ee739dfa5c748fa080d07bd8"
   },
   "stcUSD": {
+    "_issuer": "Cap",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/stcusd-cap/",
     "ethereum": "0x88887be419578051ff9f4eb6c858a951921d8888",
@@ -20426,6 +20949,8 @@
     ]
   },
   "sUSDx": {
+    "_issuer": "Axis",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/susdx-axis/",
     "ethereum": "0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4",
@@ -20443,6 +20968,8 @@
     ]
   },
   "sFRAX": {
+    "_issuer": "Frax",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sfrax-frax/",
     "ethereum": "0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32",
@@ -20468,6 +20995,8 @@
     ]
   },
   "sDOLA": {
+    "_issuer": "Inverse Finance",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sdola-inverse-finance/",
     "ethereum": "0xb45ad160634c528cc3d2926d9807104fa3157305",
@@ -20489,11 +21018,15 @@
     ]
   },
   "asUSDF": {
+    "_issuer": "Aster",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/asusdf-astherus/",
     "bsc": "0x917af46b3c3c6e1bb7286b9f59637fb7c65851fb"
   },
   "satUSD": {
+    "_issuer": "River",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/satusd-river/",
     "ethereum": "0x1958853a8be062dc4f401750eb233f5850f0d0d2",
@@ -20509,6 +21042,8 @@
     "x-layer": "0xcef6c74ce218c0e1f48ca2430635d0a65cd3737a"
   },
   "THUSD": {
+    "_issuer": "Theo",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/thusd-theo/",
     "ethereum": "0xa3fe5c7596024e6811e14f029937d5bd8ae485b3",
@@ -20516,6 +21051,8 @@
     "arbitrum": "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065"
   },
   "PYUSDx": {
+    "_issuer": "MoonPay",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/pyusdx-moonpay/",
     "ethereum": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
@@ -20525,6 +21062,8 @@
     "0g": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
   },
   "savUSD": {
+    "_issuer": "Avant",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/savusd-avant/",
     "avalanche": "0x06d47f3fb376649c3a9dafe069b3d6e35572219e",
@@ -20553,16 +21092,22 @@
     ]
   },
   "CASH": {
+    "_issuer": "Phantom",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/cash-phantom/",
     "hyperevm": "0x061af032ccf1ce35a39b556e0f442bf2dbe1ed06"
   },
   "PUSD": {
+    "_issuer": "Polymarket",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/pusd-polymarket/",
     "polygon": "0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb"
   },
   "TBILL": {
+    "_issuer": "OpenEden",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/tbill-openeden/",
     "ethereum": "0xdd50c053c096cb04a3e3362e2b622529ec5f2e8a",
@@ -20570,16 +21115,22 @@
     "bsc": "0x5b4681f0d7a01b817675f25892d3ad73572fd1d9"
   },
   "xDAI": {
+    "_issuer": "Gnosis",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/xdai-gnosis/",
     "gnosis": "0xe91d153e0b41518a2ce8dd3d7944fa863463a97d"
   },
   "sDAI#pharos-sdai-gnosis": {
+    "_issuer": "Gnosis",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sdai-gnosis/",
     "gnosis": "0xaf204776c7245bf4147c2612bf6e5972ee483701"
   },
   "steakEURCV": {
+    "_issuer": "Steakhouse",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/steakeurcv-steakhouse/",
     "ethereum": "0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f",
@@ -20597,6 +21148,8 @@
     ]
   },
   "sreUSD": {
+    "_issuer": "Resupply",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sreusd-resupply/",
     "ethereum": "0x557ab1e003951a73c12d16f0fea8490e39c33c35",
@@ -20614,33 +21167,45 @@
     ]
   },
   "ONED": {
+    "_issuer": "Gennius",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/oned-gennius/",
     "base": "0x10ed0050b7a5d5e1e9cc164f77a71d0bf69f64bd"
   },
   "sYUSD": {
+    "_issuer": "Aegis",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/syusd-aegis/",
     "ethereum": "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64",
     "bsc": "0x24db057b19241eefb9b522e8627c293ed8f93af2"
   },
   "sBOLD": {
+    "_issuer": "K3 Capital",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sbold-k3-capital/",
     "ethereum": "0x50bd66d59911f5e086ec87ae43c811e0d059dd11"
   },
   "STBT": {
+    "_issuer": "Matrixdock",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/stbt-matrixdock/",
     "ethereum": "0x530824da86689c9c17cdc2871ff29b058345b44a"
   },
   "COPM": {
+    "_issuer": "Minteo",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/copm-minteo/",
     "polygon": "0x12050c705152931cfee3dd56c52fb09dea816c23",
     "celo": "0xc92e8fc2947e32f2b574cca9f2f12097a71d5606"
   },
   "sUSN": {
+    "_issuer": "Noon",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/susn-noon/",
     "ethereum": "0xe24a3dc889621612422a64e6388927901608b91d",
@@ -20666,16 +21231,22 @@
     ]
   },
   "USDaf": {
+    "_issuer": "Asymmetry",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdaf-asymmetry/",
     "ethereum": "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8"
   },
   "USDQ#pharos-usdq-quill": {
+    "_issuer": "Quill",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdq-quill/",
     "scroll": "0xdb9e8f82d6d45fff803161f2a5f75543972b229a"
   },
   "YZUSD": {
+    "_issuer": "Yuzu",
+    "_backing": "crypto-loans",
     "hyperevm": "0x9dcb0d17edde04d27f387c89fecb78654c373858",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/yzusd-yuzu/",
@@ -20683,6 +21254,8 @@
     "monad": "0x9dcb0d17edde04d27f387c89fecb78654c373858"
   },
   "syzUSD": {
+    "_issuer": "Yuzu",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/syzusd-yuzu/",
     "plasma": "0xc8a8df9b210243c55d31c73090f06787ad0a1bf6",
@@ -20695,17 +21268,24 @@
     "base": "0xa343e5053e26371909fb8a2e9b7b391a49e7d2fd"
   },
   "USDnr": {
+    "_issuer": "Nerona",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdnr-nerona/",
     "ethereum": "0xd48e565561416de59da1050ed70b8d75e8ef28f9",
     "fluent": "0xd48e565561416de59da1050ed70b8d75e8ef28f9"
   },
   "USDR#pharos-usdr-rise": {
+    "_issuer": "Rise",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdr-rise/",
     "rise": "0x62b7f5a5be488ea58f660c5aff465647213bc6e9"
   },
   "sUSDat": {
+    "_issuer": "Saturn",
+    "_backing": "credit",
+    "_crashFallPercent": 14,
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/susdat-saturn/",
     "ethereum": "0xd166337499e176bbc38a1fbd113ab144e5bd2df7",
@@ -20726,17 +21306,23 @@
     ]
   },
   "MXNT": {
+    "_issuer": "Tether",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/mxnt-tether/",
     "ethereum": "0xed03ed872159e199065401b6d0d487d78d9464aa"
   },
   "pUSD": {
+    "_issuer": "Plume",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/pusd-plume/",
     "ethereum": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
     "plume-network": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
   },
   "USBD": {
+    "_issuer": "Bima",
+    "_backing": "crypto-loans",
     "hyperevm": "0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usbd-bima/",
@@ -20748,37 +21334,51 @@
     "nibiru": "0x6bede1c6009a78c222d9bdb7974bb67847fdb68c"
   },
   "DLLR": {
+    "_issuer": "Sovryn",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/dllr-sovryn/",
     "rootstock": "0xc1411567d2670e24d9c4daaa7cda95686e1250aa"
   },
   "XUSD#pharos-xusd-babelfish": {
+    "_issuer": "BabelFish",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/xusd-babelfish/",
     "rootstock": "0xb5999795be0ebb5bab23144aa5fd6a02d080299f"
   },
   "USDRIF": {
+    "_issuer": "RIF",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdrif-rif/",
     "rootstock": "0x3a15461d8ae0f0fb5fa2629e9da7d66a794a6e37",
     "arbitrum": "0x8eef5ed361c6823156d936209e23a8e0349e5c61"
   },
   "USDU#pharos-usdu-usdu-finance": {
+    "_issuer": "USDU Finance",
+    "_backing": "defi",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdu-usdu-finance/",
     "ethereum": "0xdde3ec717f220fc6a29d6a4be73f91da5b718e55"
   },
   "DUSD#pharos-dusd-alto": {
+    "_issuer": "Alto",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/dusd-alto/",
     "ethereum": "0x63d74d22e689c715a04f2c13962b1f77f443d35b"
   },
   "USDFC": {
+    "_issuer": "Secured Finance",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdfc-secured-finance/",
     "filecoin": "0x80b98d3aa09ffff255c3ba4a241111ff1262f045"
   },
   "rUSD": {
+    "_issuer": "Reservoir",
+    "_backing": "credit",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/rusd-reservoir/",
     "ethereum": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
@@ -20800,6 +21400,8 @@
     "pharos": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34"
   },
   "wsrUSD": {
+    "_issuer": "Reservoir",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/wsrusd-reservoir/",
     "ethereum": "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094",
@@ -20836,12 +21438,16 @@
     ]
   },
   "srUSD": {
+    "_issuer": "Reservoir",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/srusd-reservoir/",
     "ethereum": "0x738d1115b90efa71ae468f1287fc864775e23a31",
     "berachain": "0x5475611dffb8ef4d697ae39df9395513b6e947d7"
   },
   "USDp": {
+    "_issuer": "Parallel",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdp-parallel/",
     "ethereum": "0x9b3a8f7cec208e247d97dee13313690977e24459",
@@ -20868,6 +21474,8 @@
     "hemi": "0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
   },
   "TRYB": {
+    "_issuer": "BiLira",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/tryb-bilira/",
     "ethereum": "0x2c537e5624e4af88a7ae4060c022609376c8d0eb",
@@ -20881,12 +21489,16 @@
     "arc": "0xfb0705023603dc86325b83d9ff6b0da7921fec17"
   },
   "iTRY": {
+    "_issuer": "Brix",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/itry-brix/",
     "ethereum": "0xb492b4afd9658093694cf9452d5c272e8230f3b0",
     "megaeth": "0x996ce957408804fec19237d866799d9c7076e48c"
   },
   "EURm": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/ceur-celo/",
     "celo": "0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73",
@@ -20895,12 +21507,16 @@
     "polygon": "0x2f0173dfe97a7dc670d5a10b35c4263cfecfa853"
   },
   "GBPm": {
+    "_issuer": "Mento",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/gbpm-mento/",
     "celo": "0xccf663b1ff11028f0b19058d0f7b674004a40746",
     "monad": "0x39bb4e0a204412bb98e821d25e7d955e69d40fd1"
   },
   "GBPe": {
+    "_issuer": "Monerium",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/gbpe-monerium/",
     "ethereum": "0x7ba92741bf2a568abc6f1d3413c58c6e0244f8fd",
@@ -20911,53 +21527,73 @@
     "polygon": "0x646beea7a02fdada34c8e118949fe32350ab2206"
   },
   "JPYm": {
+    "_issuer": "Mento",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/jpym-mento/",
     "celo": "0xc45ecf20f3cd864b32d9794d6f76814ae8892e20",
     "monad": "0x22f6a6752800eab67b84748fefc3cc658384af72"
   },
   "CHFm": {
+    "_issuer": "Mento",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/chfm-mento/",
     "celo": "0xb55a79f398e759e43c95b979163f30ec87ee131d",
     "monad": "0xf64e91ffef7ef43aa314f0bc2ac39f770797990c"
   },
   "BRLm": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/brlm-mento/",
     "celo": "0xe8537a3d056da446677b9e9d6c5db704eaab4787"
   },
   "KESm": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/kesm-mento/",
     "celo": "0x456a3d042c0dbd3db53d5489e98dfb038553b0d0"
   },
   "COPm": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/copm-mento/",
     "celo": "0x8a567e2ae79ca692bd748ab832081c45de4041ea"
   },
   "CADm": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/cadm-mento/",
     "celo": "0xff4ab19391af240c311c54200a492233052b6325"
   },
   "AUDm": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/audm-mento/",
     "celo": "0x7175504c455076f15c04a2f90a8e352281f492f9"
   },
   "GHSm": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/ghsm-mento/",
     "celo": "0xfaea5f3404bba20d3cc2f8c4b0a888f55a3c7313"
   },
   "ZARm": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/zarm-mento/",
     "celo": "0x4c35853a3b4e647fd266f4de678dcc8fec410bf6"
   },
   "GBPA": {
+    "_issuer": "Agant",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/gbpa-agant/",
     "ethereum": "0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b",
@@ -20966,6 +21602,8 @@
     "tempo": "0x20c0000000000000000000000a6da882d075a4c3"
   },
   "EURAU": {
+    "_issuer": "AllUnity",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/eurau-allunity/",
     "ethereum": "0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
@@ -20977,6 +21615,8 @@
     "bsc": "0x4933a85b5b5466fbaf179f72d3de273c287ec2c2"
   },
   "DEURO": {
+    "_issuer": "dEURO",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/deuro-deuro/",
     "ethereum": "0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea",
@@ -20986,11 +21626,15 @@
     "base": "0x1b5f7fa46ed0f487f049c42f374ca4827d65a264"
   },
   "EURW": {
+    "_issuer": "NewRails",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/eurw-newrails/",
     "monad": "0x1111b3ded9f1fe1801ad4ebef8e2788183a24111"
   },
   "AUDX": {
+    "_issuer": "Aussie Dollar Token",
+    "_backing": "cash",
     "hyperevm": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/audx-aussie-dollar-token/",
@@ -21002,12 +21646,16 @@
     "base": "0xd687759f35bb747a29246a4b9495c8f52c49e00c"
   },
   "VGBP": {
+    "_issuer": "VNX",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/vgbp-vnx/",
     "base": "0xaeb4bb7debd1e5e82266f7c3b5cff56b3a7bf411",
     "celo": "0x7ae4265ecfc1f31bc0e112dfcfe3d78e01f4bb7f"
   },
   "CADC": {
+    "_issuer": "Loon",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/cadc-cad-coin/",
     "ethereum": "0xcadc0acd4b445166f12d2c07eac6e2544fbe2eef",
@@ -21017,12 +21665,16 @@
     "linea": "0xa0b18e70387ba72d1c7038bc0bd3a05e5a2287f6"
   },
   "QCAD": {
+    "_issuer": "Stablecorp",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/qcad-stablecorp/",
     "ethereum": "0x3fa142dd3f384414e05e71ad0939274edc82ec0a",
     "base": "0xa15705e6fc8b3e08e7253f3758de1a754baa0761"
   },
   "CADD": {
+    "_issuer": "Tetra Trust",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/cadd-cad-digital/",
     "ethereum": "0x16f93ebc5320c89efc8701577efe49d14a276a06",
@@ -21030,6 +21682,8 @@
     "tempo": "0x20c000000000000000000000d65b4808c85dbb81"
   },
   "CETES": {
+    "_issuer": "Etherfuse",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/cetes-etherfuse/",
     "base": "0x834df4c1d8f51be24322e39e4766697be015512f",
@@ -21038,6 +21692,8 @@
     "avalanche": "0xa51e029a76c58e102360836193481d41363a8352"
   },
   "FUSD": {
+    "_issuer": "FinChain",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/fusd-finchain/",
     "ethereum": "0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
@@ -21047,11 +21703,15 @@
     "exsat": "0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c"
   },
   "autoUSD": {
+    "_issuer": "Auto Finance",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/autousd-auto-finance/",
     "ethereum": "0xa7569a44f348d3d70d8ad5889e50f78e33d80d35"
   },
   "eEARN": {
+    "_issuer": "Ember",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/eearn-ember/",
     "ethereum": "0x9be9294722f8aad37b11a9792be2c782182cafa2",
@@ -21069,12 +21729,16 @@
     ]
   },
   "DUSD#pharos-dusd-dialectic": {
+    "_issuer": "Dialectic",
+    "_backing": "cash",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/dusd-dialectic/",
     "ethereum": "0x1e33e98af620f1d563fcd3cfd3c75ace841204ef",
     "ink": "0xa95c8ff7be2a1c898fe01b90fdc9621e8ea5c9fc"
   },
   "sAID": {
+    "_issuer": "GAIB",
+    "_backing": "credit",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/said-gaib/",
     "ethereum": "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8",
@@ -21092,6 +21756,8 @@
     ]
   },
   "NUSD#pharos-nusd-nexus": {
+    "_issuer": "Nexus",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/nusd-nexus/",
     "ethereum": "0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f",
@@ -21109,11 +21775,15 @@
     "harmony-shard-0": "0xed2a7edd7413021d440b09d654f3b87712abab66"
   },
   "stUSD": {
+    "_issuer": "StoneYield",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/stusd-stoneyield/",
     "bsc": "0x806dd21af6de051fb811760a5768d04a99160eb9"
   },
   "KPK_USDC_Prime": {
+    "_issuer": "kpk",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/kpkusdcprime-kpk/",
     "ethereum": "0x4ef53d2caa51c447fdfeeedee8f07fd1962c9ee6",
@@ -21131,6 +21801,8 @@
     ]
   },
   "sirloinUSDC": {
+    "_issuer": "Steakhouse",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/sirloinusdc-steakhouse/",
     "base": "0xbeeff2490feffa212fac2f6553682c219e6a8845",
@@ -21148,6 +21820,8 @@
     ]
   },
   "KPK_USDC_Yield": {
+    "_issuer": "kpk",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/kpkusdcyield-kpk/",
     "ethereum": "0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13",
@@ -21166,16 +21840,22 @@
     ]
   },
   "LVUSD": {
+    "_issuer": "LeverUp",
+    "_backing": "algorithmic",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/lvusd-leverup/",
     "monad": "0xfd44b35139ae53fff7d8f2a9869c503d987f00d1"
   },
   "CDP": {
+    "_issuer": "Enosys",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/cdp-enosys/",
     "flare-network": "0x6cd3a5ba46fa254d4d2e3c2b37350ae337e94a0f"
   },
   "USDGLO": {
+    "_issuer": "Glo",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdglo-glo/",
     "ethereum": "0x4f604735c1cf31399c6e711d5962b2b3e0225ad3",
@@ -21187,16 +21867,22 @@
     "vechain": "0x29c630cce4ddb23900f5fe66ab55e488c15b9f5e"
   },
   "pathUSD": {
+    "_issuer": "Tempo",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/pathusd-bridge/",
     "tempo": "0x20c0000000000000000000000000000000000000"
   },
   "senpathUSD": {
+    "_issuer": "Sentora",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/senpathusd-sentora/",
     "tempo": "0x9a044ae05e5e6290dcf56afd69548565e957a626"
   },
   "USSD": {
+    "_issuer": "Sonic Labs",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/ussd-sonic-labs/",
     "sonic": "0x000000000eccff26b795f73fb0a70d48da657fef",
@@ -21207,6 +21893,8 @@
     "scroll": "0x000000000eccff26b795f73fb0a70d48da657fef"
   },
   "FRNT": {
+    "_issuer": "Wyoming",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/frnt-wyoming/",
     "ethereum": "0x5e817f2abccb9095585d26c2a3ce234a440574fc",
@@ -21217,6 +21905,8 @@
     "optimism": "0x5e817f2abccb9095585d26c2a3ce234a440574fc"
   },
   "IDRX": {
+    "_issuer": "IDRX",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/idrx-idrx/",
     "polygon": "0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
@@ -21229,6 +21919,8 @@
     "celo": "0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
   },
   "wARS": {
+    "_issuer": "Ripio",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/wars-argentine-peso/",
     "ethereum": "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
@@ -21243,6 +21935,8 @@
     "tempo": "0x20c0000000000000000000009ebea3d43a08bad1"
   },
   "WCLP": {
+    "_issuer": "Ripio",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/wclp-ripio/",
     "ethereum": "0x61d450a098b6a7f69fc4b98ce68198fe59768651",
@@ -21257,6 +21951,8 @@
     "tempo": "0x20c000000000000000000000f6af9c68e4c4b6e5"
   },
   "wCOP": {
+    "_issuer": "Ripio",
+    "_backing": "cash",
     "hyperevm": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/wcop-ripio/",
@@ -21269,6 +21965,8 @@
     "celo": "0x8a1d45e102e886510e891d2ec656a708991e2d76"
   },
   "WPEN": {
+    "_issuer": "Ripio",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/wpen-ripio/",
     "ethereum": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
@@ -21281,11 +21979,15 @@
     "hyperevm": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
   },
   "CJPY": {
+    "_issuer": "Yamato",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/cjpy-yamato/",
     "ethereum": "0x1cfa5641c01406ab8ac350ded7d735ec41298372"
   },
   "MYRC": {
+    "_issuer": "Blox",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/myrc-blox/",
     "ethereum": "0xbed7d999f1d71ac70c263f64c7c7e009d691be2e",
@@ -21293,6 +21995,8 @@
     "base": "0x3ed03e95dd894235090b3d4a49e0c3239edce59e"
   },
   "KRWQ": {
+    "_issuer": "IQ",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/krwq-iq/",
     "ethereum": "0xc00db6b41473d065027f5ed6fada20fde75f142e",
@@ -21303,16 +22007,22 @@
     "morph-l2": "0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16"
   },
   "EUR0": {
+    "_issuer": "Usual",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/eur0-usual/",
     "ethereum": "0x3c89cd1884e7bef73ca3ef08d2ef6ec338fd8e49"
   },
   "eMXN": {
+    "_issuer": "Telcoin",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/emxn-telcoin/",
     "polygon": "0x68727e573d21a49c767c3c86a92d9f24bd933c99"
   },
   "EUROT": {
+    "_issuer": "Token Teknoloji",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/eurot-token-teknoloji/",
     "avalanche": "0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c",
@@ -21320,17 +22030,23 @@
     "ethereum": "0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c"
   },
   "MXNe": {
+    "_issuer": "Brale",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/mxne-real-mxn/",
     "base": "0x269cae7dc59803e5c596c95756faeebb6030e0af"
   },
   "JPYT": {
+    "_issuer": "Dephaser",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/jpyt-dephaser/",
     "optimism": "0xc47da4cb96ce65a96844a01bfae509f9d5454534",
     "base": "0xc47da4cb96ce65a96844a01bfae509f9d5454534"
   },
   "wMXN": {
+    "_issuer": "Ripio",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/wmxn-ripio/",
     "ethereum": "0x337e7456b420bd3481e7fa61fa9850343d610d34",
@@ -21345,16 +22061,22 @@
     "tempo": "0x20c00000000000000000000032449be232fd987e"
   },
   "XOFm": {
+    "_issuer": "Mento",
+    "_backing": "reserve",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/xofm-mento/",
     "celo": "0x73f93dcc49cb8a239e2032663e9475dd5ef29a08"
   },
   "hbUSDT": {
+    "_issuer": "Hyperbeat",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/hbusdt-hyperbeat/",
     "hyperevm": "0x5e105266db42f78fa814322bce7f388b4c2e61eb"
   },
   "gtUSDTp": {
+    "_issuer": "Gauntlet",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/gtusdtp-gauntlet/",
     "ethereum": "0xf3557ad5e984211ac8a0874a670344f2c3376471",
@@ -21372,6 +22094,8 @@
     ]
   },
   "wiTRY": {
+    "_issuer": "Brix",
+    "_backing": "treasuries",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/witry-brix/",
     "ethereum": "0xe346c29b5b60ef870b9724c57ccfbbc631e47dee",
@@ -21379,12 +22103,16 @@
     "robinhood": "0x15b271d9012b5820fc42b1c495b4c1e206547de5"
   },
   "scUSD": {
+    "_issuer": "Rings",
+    "_backing": "cash",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/scusd-rings/",
     "ethereum": "0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae",
     "sonic": "0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae"
   },
   "WEUSD": {
+    "_issuer": "PicWe",
+    "_backing": "cash",
     "_category": "Other",
     "Safety Score": "https://pharos.watch/stablecoin/weusd-picwe/",
     "bsc": "0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
@@ -21393,41 +22121,57 @@
     "plume-network": "0xdd73ea766b80417c0607a3f08e34a0c415d89d56"
   },
   "JPYdf": {
+    "_issuer": "DeltaForesight",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/jpydf-deltaforesight/",
     "ethereum": "0xb122f4a154f84708407213d6a715181180012f45"
   },
   "tMXN": {
+    "_issuer": "Tenbin",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/tmxn-tenbin/",
     "ethereum": "0x8d015afcb6f437010653352eb1e58152c4e23734"
   },
   "tBRL": {
+    "_issuer": "Tenbin",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/tbrl-tenbin/",
     "ethereum": "0x4c1b46adb8877e389171ec6ef67b385094c0afad"
   },
   "invUSD": {
+    "_issuer": "Inverse Finance",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/invusd-inverse-finance/",
     "ethereum": "0x5377680b5986296aa4f9e684e5315a4f24832e56"
   },
   "USDV#pharos-usdv-delpho": {
+    "_issuer": "Delpho",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdv-delpho/",
     "hyperevm": "0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26"
   },
   "bnbUSD": {
+    "_issuer": "Sigma Money",
+    "_backing": "crypto-loans",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/bnbusd-sigma-money/",
     "bsc": "0x5519a479da8ce3af7f373c16f14870bbeafda265"
   },
   "USDhl": {
+    "_issuer": "Felix",
+    "_backing": "treasuries",
     "_category": "Stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdhl-felix/",
     "hyperevm": "0xb50a96253abdf803d85efcdce07ad8becbc52bd5"
   },
   "gtUSDCp#pharos-gauntlet-base-ee8f4ec5": {
+    "_issuer": "Gauntlet",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/gtusdcp-gauntlet/",
     "base": "0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61",
@@ -21445,6 +22189,8 @@
     ]
   },
   "gtUSDCp#pharos-gauntlet-arbitrum-7c574174": {
+    "_issuer": "Gauntlet",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/gtusdcp-gauntlet/",
     "arbitrum": "0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed",
@@ -21462,6 +22208,8 @@
     ]
   },
   "gtUSDCp#pharos-gauntlet-base-050ce30b": {
+    "_issuer": "Gauntlet",
+    "_backing": "defi",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/gtusdcp-gauntlet/",
     "base": "0x050ce30b927da55177a4914ec73480238bad56f0",
@@ -21479,21 +22227,29 @@
     ]
   },
   "stkGHO.v1": {
+    "_issuer": "Aave",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/stkgho-umbrella-aave/",
     "ethereum": "0x4f827a63755855cdf3e8f3bcd20265c833f15033"
   },
   "yBOLD": {
+    "_issuer": "Yearn",
+    "_backing": "crypto-loans",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/ybold-yearn/",
     "ethereum": "0x9f4330700a36b29952869fac9b33f45eedd8a3d8"
   },
   "USDN": {
+    "_issuer": "SMARDEX",
+    "_backing": "hedged-trades",
     "_category": "Savings stablecoin",
     "Safety Score": "https://pharos.watch/stablecoin/usdn-smardex/",
     "ethereum": "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2"
   },
   "avUSD": {
+    "_issuer": "Avant",
+    "_backing": "hedged-trades",
     "_category": "Stablecoin",
     "avalanche": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
     "ethereum": "0xf4c13d631450de6b12a19829e37c8e2826891dc4",
@@ -21504,6 +22260,7 @@
     "monad": "0x0d9d741fe423cd5419e4bcb6cb2ffa87afa93ba4"
   },
   "avUSDx": {
+    "_issuer": "Avant",
     "_category": "Savings stablecoin",
     "avalanche": "0xdd1cdfa52e7d8474d434cd016fd346701db6b3b9",
     "ethereum": "0xf424a63e4ac41b1fac5074ccc24c7e5048fca25d",
@@ -21525,6 +22282,7 @@
     ]
   },
   "avBTC": {
+    "_issuer": "Avant",
     "_category": "Other",
     "_peg": "BTC",
     "avalanche": "0xfd2c2a98009d0cbed715882036e43d26c4289053",
@@ -21532,6 +22290,7 @@
     "linea": "0x2d4c0d9742cd0f11b3627f103a3ddd9c8ae341b6"
   },
   "savBTC": {
+    "_issuer": "Avant",
     "_category": "Other",
     "_peg": "Savings BTC",
     "_intrinsicOracles": [
@@ -21551,6 +22310,7 @@
     "linea": "0x45cf31af4d67899674b50ab14093b55006fff563"
   },
   "avBTCx": {
+    "_issuer": "Avant",
     "_category": "Other",
     "_peg": "Savings BTC",
     "_intrinsicOracles": [
@@ -21572,6 +22332,7 @@
     "linea": "0x788002eba02a9301008f03bf59c4b233e2272eb7"
   },
   "avETH": {
+    "_issuer": "Avant",
     "_category": "Other",
     "_peg": "ETH",
     "ethereum": "0x9469470c9878bf3d6d0604831d9a3a366156f7ee",
@@ -21579,6 +22340,7 @@
     "linea": "0x3449a9155afc1bab56a572fdfe22a3a2b803aac4"
   },
   "savETH": {
+    "_issuer": "Avant",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -21600,6 +22362,7 @@
     "arbitrum": "0x23e3df1196b3249c9b0a9476f990f105591872de"
   },
   "avETHx": {
+    "_issuer": "Avant",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -21736,6 +22499,7 @@
     "ethereum": "0x270b7748cdf8243bfe68face7230ef0fce695389"
   },
   "kBTC": {
+    "_issuer": "Kraken",
     "_category": "Other",
     "_peg": "BTC",
     "ethereum": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98",
@@ -21744,6 +22508,7 @@
     "ink": "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98"
   },
   "LBTC": {
+    "_issuer": "Lombard",
     "_category": "Other",
     "_peg": "Savings BTC",
     "_intrinsicOracles": [
@@ -21893,6 +22658,7 @@
     ]
   },
   "LsETH": {
+    "_issuer": "Liquid Collective",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -21991,6 +22757,7 @@
     ]
   },
   "OETH": {
+    "_issuer": "Origin",
     "_category": "Other",
     "_peg": "ETH",
     "ethereum": "0x856c4efb76c1d1ae02e20ceb03a2a6a08b0b8dc3",
@@ -22037,6 +22804,7 @@
     ]
   },
   "pufETH": {
+    "_issuer": "Puffer",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -22078,6 +22846,7 @@
     ]
   },
   "rETH": {
+    "_issuer": "Rocket Pool",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -22187,6 +22956,7 @@
     ]
   },
   "rswETH": {
+    "_issuer": "Swell",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -22255,6 +23025,7 @@
     ]
   },
   "siUSD": {
+    "_issuer": "infiniFi",
     "_category": "Savings stablecoin",
     "ethereum": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
     "_intrinsicOracles": [
@@ -22337,6 +23108,7 @@
     ]
   },
   "sUSDfr": {
+    "_issuer": "Forest Road",
     "_category": "Savings stablecoin",
     "ethereum": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
     "_intrinsicOracles": [
@@ -22353,6 +23125,7 @@
     ]
   },
   "tBTC": {
+    "_issuer": "Threshold",
     "_category": "Other",
     "_peg": "BTC",
     "ethereum": "0x18084fba666a33d37592fa2633fd49a74dd93a88",
@@ -22559,6 +23332,7 @@
     "ethereum": "0x7d7f0fc27e53239e8e50de461d2a544917ab4366"
   },
   "weETH": {
+    "_issuer": "ether.fi",
     "hyperevm": "0xa3d68b74bf0528fdd07263c60d6488749044914b",
     "_category": "Other",
     "_peg": "Savings ETH",
@@ -23322,6 +24096,7 @@
     ]
   },
   "cbETH": {
+    "_issuer": "Coinbase",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -23726,6 +24501,7 @@
     ]
   },
   "superOETHb": {
+    "_issuer": "Origin",
     "_category": "Other",
     "_peg": "ETH",
     "base": "0xdbfefd2e8460a6ee4955a68582f85708baea60a3",
@@ -23764,6 +24540,7 @@
     "base": "0xdec933e2392ad908263e70a386fbf34e703ffe8f"
   },
   "wsuperOETHb": {
+    "_issuer": "Origin",
     "_category": "Other",
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
@@ -23935,6 +24712,7 @@
     ]
   },
   "osETH": {
+    "_issuer": "StakeWise",
     "_category": "Other",
     "_peg": "Savings ETH",
     "arbitrum": "0xf7d4e7273e5015c96728a6b02f31c505ee184603",
@@ -24066,6 +24844,7 @@
     "base": "0xbcbc8cb4d1e8ed048a6276a5e94a3e952660bcbc"
   },
   "xSolvBTC": {
+    "_issuer": "Solv",
     "hyperevm": "0xc99f5c922dae05b6e2ff83463ce705ef7c91f077",
     "_category": "Other",
     "_peg": "Savings BTC",
@@ -24090,6 +24869,7 @@
     "monad": "0xc99f5c922dae05b6e2ff83463ce705ef7c91f077"
   },
   "eBTC": {
+    "_issuer": "ether.fi",
     "_category": "Other",
     "_peg": "Savings BTC",
     "_intrinsicOracles": [
@@ -24274,6 +25054,7 @@
     ]
   },
   "BTCB": {
+    "_issuer": "Binance",
     "_category": "Other",
     "_peg": "BTC",
     "bsc": "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c",
@@ -24384,6 +25165,7 @@
     ]
   },
   "SolvBTC": {
+    "_issuer": "Solv",
     "hyperevm": "0xae4efbc7736f963982aacb17efa37fcbab924cb3",
     "_category": "Other",
     "_peg": "BTC",
@@ -24604,6 +25386,7 @@
     ]
   },
   "cmETH": {
+    "_issuer": "Mantle",
     "_category": "Other",
     "_peg": "Savings ETH",
     "ethereum": "0xe6829d9a7ee3040e1276fa75293bde931859e8fa",

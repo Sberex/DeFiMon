@@ -10,6 +10,8 @@ export type TokenRegistry = Record<string, RegistryToken>;
 const categories = new Set<TokenCategory>(['Other', 'Stablecoin', 'Savings stablecoin']);
 /** `_peg`: `BTC` for tokens worth 1:1 BTC (wrapped BTC); `Savings BTC` for yield-bearing BTC vault shares whose price rises against BTC; `ETH` for tokens worth 1:1 ETH (wrapped, bridged, rebasing or liquid-staked ETH); `Savings ETH` for yield-bearing ETH tokens and vault shares whose price rises against ETH. Labels only: prices still come from verified oracles. */
 const pegs = new Set<TokenPeg>(['BTC', 'Savings BTC', 'ETH', 'Savings ETH']);
+/** `_issuer`: who stands behind the coin. `_backing`: what stands behind it. `_crashFallPercent`: how far a stable coin fell in crypto's worst month (Nov-Dec 2026). Used only for "What could you lose?" (src/losses.ts). */
+const backings = new Set(['cash', 'treasuries', 'fund', 'credit', 'crypto-loans', 'hedged-trades', 'defi', 'reserve', 'commodity', 'algorithmic']);
 export const evmChains: Record<string, { chainId: number; name: string }> = JSON.parse(readFileSync(new URL('../config/evm-chains.json', import.meta.url), 'utf8'));
 /** Network names must be explicit EVM registry keys. Categories never act as contract matches. */
 export function parseTokenRegistry(value: unknown): TokenRegistry {
@@ -23,9 +25,13 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
     if (safetyScore !== undefined && (typeof safetyScore !== 'string' || !/^https:\/\/pharos\.watch\/stablecoin\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(safetyScore))) throw new Error(`Invalid Safety Score for ${name}. Use a canonical Pharos stablecoin page URL.`);
     const peg = '_peg' in group ? group._peg : undefined;
     if (peg !== undefined && (typeof peg !== 'string' || !pegs.has(peg as TokenPeg))) throw new Error(`Invalid _peg for ${name}. Use BTC, Savings BTC, ETH or Savings ETH.`);
+    const issuer = '_issuer' in group ? group._issuer : undefined, backing = '_backing' in group ? group._backing : undefined;
+    if (issuer !== undefined && (typeof issuer !== 'string' || !issuer.trim() || issuer.length > 60)) throw new Error(`Invalid _issuer for ${name}. Use the name of the company or protocol behind the coin.`);
+    if (backing !== undefined && (typeof backing !== 'string' || !backings.has(backing))) throw new Error(`Invalid _backing for ${name}. Use ${[...backings].join(', ')}.`);
+    if ('_crashFallPercent' in group && !(typeof group._crashFallPercent === 'number' && group._crashFallPercent > 0 && group._crashFallPercent <= 100)) throw new Error(`Invalid _crashFallPercent for ${name}. Use a percentage above 0.`);
     const addresses: TokenAddresses = Object.create(null);
     for (const [network, address] of Object.entries(group)) {
-      if (network === '_category' || network === '_peg' || network === '_intrinsicOracles' || network === '_priceOracles' || network === 'Safety Score') continue;
+      if (network === '_category' || network === '_peg' || network === '_issuer' || network === '_backing' || network === '_crashFallPercent' || network === '_intrinsicOracles' || network === '_priceOracles' || network === 'Safety Score') continue;
       if (!Object.hasOwn(evmChains, network) || typeof address !== 'string' || !isAddress(address, { strict: false }) || /^0x0{40}$/i.test(address) || /^0x[eE]{40}$/.test(address)) throw new Error(`Invalid EVM network or contract address in token-matches.json for ${name}.`);
       const key = `${network}:${address.toLowerCase()}`;
       if (seen.has(key)) throw new Error(`Duplicate network/address in token-matches.json for ${name}. Each contract must belong to only one token group.`);
