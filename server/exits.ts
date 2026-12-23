@@ -17,7 +17,7 @@ const SHARED_HOLDERS: Partial<Record<NetworkId, Address[]>> = {
   ethereum: ['0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb', '0x52Aa899454998Be5b000Ad077a46Bbe360F4e497'], base: ['0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb', '0x52Aa899454998Be5b000Ad077a46Bbe360F4e497'],
   arbitrum: ['0x6c247b1F6182318877311737BaC0844bAa518F5e', '0x52Aa899454998Be5b000Ad077a46Bbe360F4e497'], plasma: ['0x52Aa899454998Be5b000Ad077a46Bbe360F4e497'],
 };
-const KYBER: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', base: 'base', arbitrum: 'arbitrum', plasma: 'plasma', monad: 'monad', bsc: 'bsc', avalanche: 'avalanche', hyperevm: 'hyperevm', robinhood: 'robinhood' };
+const KYBER: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', base: 'base', arbitrum: 'arbitrum', plasma: 'plasma', monad: 'monad', bsc: 'bsc', avalanche: 'avalanche', hyperevm: 'hyperevm', robinhood: 'robinhood', polygon: 'polygon' };
 /** Where most coins have their buyers, tried in this order. */
 const SELL_ON: NetworkId[] = ['ethereum', 'arbitrum', 'base'];
 const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE', NOBODY = '0x1000000000000000000000000000000000000001', DAY = 86_400, SMALL_SALE = 1_000, /** The quote service refuses a burst of questions for about a second. */ RETRY_MS = 1_200;

@@ -20,6 +20,8 @@ const defaults: Record<NetworkId, Omit<TxHistoryChain, 'network' | 'nativeSymbol
   hyperevm: { logsRpc: 'https://rpc.hyperliquid.xyz/evm', archiveRpc: networks.hyperevm.defaultRpc!, maxLogRange: 1000, llama: 'hyperliquid', blockTime: 1 },
   // Robinhood Chain makes about 9 blocks a second and its official node reads 30,000 per request.
   robinhood: { logsRpc: 'https://rpc.mainnet.chain.robinhood.com', archiveRpc: networks.robinhood.defaultRpc!, maxLogRange: 30_000, llama: 'robinhood', blockTime: 0.11 },
+  // QuickNode's public Polygon node: getLogs up to 10,000 blocks and archive eth_call (checked 2026-12-23).
+  polygon: { logsRpc: 'https://rpc-mainnet.matic.quiknode.pro', archiveRpc: 'https://rpc-mainnet.matic.quiknode.pro', maxLogRange: 10_000, llama: 'polygon', blockTime: 1.5 },
   // rpc.mevblocker.io: getLogs up to 10,000 blocks; eth.drpc.org: archive eth_call (getLogs only 100 blocks free).
   ethereum: { logsRpc: 'https://rpc.mevblocker.io', archiveRpc: 'https://eth.drpc.org', maxLogRange: 10_000, llama: 'ethereum', blockTime: 12 },
   // rpc.plasma.to: getLogs up to 10,000 blocks, archive eth_call.

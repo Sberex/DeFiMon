@@ -35,7 +35,7 @@ it('lists the coins that protocol readers count on, on every network', () => {
   for (const network of networkOrder) {
     const listed = new Set(configuredWalletTokens(network).map(t => t.address.toLowerCase()));
     // Arc's own currency is USDC, listed under its native address.
-    if (!networks[network].nativeTokenAddress) expect(listed.has(networks[network].wrappedNative.toLowerCase()), `wrapped native coin of ${network}`).toBe(true);
+    if (network !== 'arc') expect(listed.has(networks[network].wrappedNative.toLowerCase()), `wrapped native coin of ${network}`).toBe(true);
     if (LIDO_WSTETH[network]) expect(configuredTokenRegistry.wstETH.addresses[network]).toBe(LIDO_WSTETH[network]);
   }
   for (const address of [ETHENA_ENA, ETHENA_USDE, SKY_USDS]) expect(isAsset(address)).toBe(true);

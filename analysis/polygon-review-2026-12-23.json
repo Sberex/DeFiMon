@@ -1,0 +1,745 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-23",
+  "rule": "Owner, 2026-12-23: add Polygon chain support and add relevant new tokens to the token list.",
+  "methodology": "docs/asset-classification-methodology.md",
+  "sources": [
+    "Aave v3, Compound v3, Fluid and Morpho: coins of live markets on Polygon, read on chain",
+    "CoinGecko: all 746 listed coins with a contract on Polygon",
+    "CoinMarketCap: 7,641 listed coins, 146 of them with Polygon as main network",
+    "DefiLlama: price of the exact contract now and 30 days ago",
+    "DexScreener: on-chain liquidity of the exact contract"
+  ],
+  "identityRule": "Exact network and contract address, never the ticker. Each contract was read on chain (symbol, decimals, supply above zero).",
+  "selection": {
+    "lending": "Coin of an Aave v3, Compound, Fluid or Morpho market on Polygon.",
+    "listed": "Polygon contract of a coin that is already in the list: same CoinGecko listing, price within 5% of the other networks, and at least $10,000 of it on Polygon.",
+    "new": "As in the earlier reviews: market value of $1M or more, $100,000 of on-chain liquidity and $50,000 traded a day.",
+    "exchange": "Coin of the largest exchange on the network, although it trades less than $50,000 a day."
+  },
+  "summary": {
+    "addedContracts": 24,
+    "newGroups": 5,
+    "networksAddedToListedCoins": 19,
+    "alreadyListedOnPolygon": 221,
+    "skipped": 28
+  },
+  "notes": [
+    "Prices and liquidity are observations at review time, not guarantees.",
+    "The 221 Polygon contracts that were already in the list were read on chain as well. Each answered with a symbol and decimals; 9 have no supply yet, or none left. Of those with a price, USTC is the only one whose price differs between networks, because two bridges issued different UST.",
+    "MaticX and stMATIC grow against POL. DeFiMon has no yield source for POL staking, so their Supply APR does not include it.",
+    "The skipped list holds only coins that passed a first size filter or belong to a listed coin."
+  ],
+  "added": [
+    {
+      "group": "WPOL",
+      "network": "polygon",
+      "address": "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
+      "symbol": "WPOL",
+      "name": "Wrapped POL",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "wmatic",
+        "url": "https://www.coingecko.com/en/coins/wmatic"
+      },
+      "kind": "new coin",
+      "rule": "lending",
+      "evidence": "Aave v3, Compound and Fluid market",
+      "priceUsd": 0.05609224920929745,
+      "onChainLiquidityUsd": 2487162
+    },
+    {
+      "group": "USDC.e#cg-bridged-usdc-polygon-pos-bridge",
+      "network": "polygon",
+      "address": "0x2791bca1f2de4661ed88a30c99a7a9449aa84174",
+      "symbol": "USDC",
+      "name": "Polygon Bridged USDC (Polygon PoS)",
+      "decimals": 6,
+      "category": "Stablecoin",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "bridged-usdc-polygon-pos-bridge",
+        "url": "https://www.coingecko.com/en/coins/bridged-usdc-polygon-pos-bridge"
+      },
+      "kind": "new coin",
+      "rule": "lending",
+      "evidence": "Aave v3 and Compound market",
+      "priceUsd": 0.999518753551752,
+      "onChainLiquidityUsd": 2259977
+    },
+    {
+      "group": "MaticX",
+      "network": "polygon",
+      "address": "0xfa68fb4628dff1028cfec22b4162fccd0d45efb6",
+      "symbol": "MaticX",
+      "name": "Stader MaticX",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "stader-maticx",
+        "url": "https://www.coingecko.com/en/coins/stader-maticx"
+      },
+      "kind": "new coin",
+      "rule": "lending",
+      "evidence": "Aave v3 and Compound collateral",
+      "priceUsd": 0.06502602052607856,
+      "onChainLiquidityUsd": 12196
+    },
+    {
+      "group": "stMATIC",
+      "network": "polygon",
+      "address": "0x3a58a54c066fdc0f2d55fc9c89f0415c92ebf3c4",
+      "symbol": "stMATIC",
+      "name": "Lido Staked Matic",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "lido-staked-matic",
+        "url": "https://www.coingecko.com/en/coins/lido-staked-matic"
+      },
+      "kind": "new coin",
+      "rule": "lending",
+      "evidence": "Aave v3 and Compound collateral",
+      "priceUsd": 0.06423831726097118,
+      "onChainLiquidityUsd": 14261
+    },
+    {
+      "group": "QUICK#cg-quickswap",
+      "network": "polygon",
+      "address": "0xb5c064f955d8e7f38fe0460c556a72987494ee17",
+      "symbol": "QUICK",
+      "name": "Quickswap",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "quickswap",
+        "url": "https://www.coingecko.com/en/coins/quickswap"
+      },
+      "kind": "new coin",
+      "rule": "exchange",
+      "evidence": "Current coin of QuickSwap, the largest exchange on Polygon. The older QUICK stays in its own group.",
+      "priceUsd": 0.002582058351398431,
+      "onChainLiquidityUsd": 134940
+    },
+    {
+      "group": "WBTC",
+      "network": "polygon",
+      "address": "0x1bfd67037b42cf73acf2047067bd4f2c47d9bfd6",
+      "symbol": "WBTC",
+      "name": "Polygon Bridged WBTC (Polygon POS)",
+      "decimals": 8,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "polygon-bridged-wbtc-polygon-pos",
+        "url": "https://www.coingecko.com/en/coins/polygon-bridged-wbtc-polygon-pos"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "lending",
+      "evidence": "Aave v3 and Compound market; official Polygon bridge of WBTC",
+      "priceUsd": 47144.862354260906,
+      "onChainLiquidityUsd": 5558880
+    },
+    {
+      "group": "wstETH",
+      "network": "polygon",
+      "address": "0x03b54a6e9a984069379fae1a4fc4dbae93b3bccd",
+      "symbol": "wstETH",
+      "name": "Polygon Bridged wstETH (Polygon)",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "polygon-bridged-wsteth-polygon",
+        "url": "https://www.coingecko.com/en/coins/polygon-bridged-wsteth-polygon"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "lending",
+      "evidence": "Lido deployed-contracts page; Aave v3 and Fluid market",
+      "priceUsd": 1902.8622856806662,
+      "onChainLiquidityUsd": 113313
+    },
+    {
+      "group": "GHST",
+      "network": "polygon",
+      "address": "0x385eeac5cb85a38a9a07a70c73e0a3271cfb54a7",
+      "symbol": "GHST",
+      "name": "Aavegotchi",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "aavegotchi",
+        "url": "https://www.coingecko.com/en/coins/aavegotchi"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "lending",
+      "evidence": "Aave v3 market",
+      "priceUsd": 0.04340014198309017,
+      "onChainLiquidityUsd": 95891
+    },
+    {
+      "group": "EURA",
+      "network": "polygon",
+      "address": "0xe0b52e49357fd4daf2c15e02058dce6bc0057db4",
+      "symbol": "EURA",
+      "name": "EURA",
+      "decimals": 18,
+      "category": "Stablecoin",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "ageur",
+        "url": "https://www.coingecko.com/en/coins/ageur"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "lending",
+      "evidence": "Aave v3 market",
+      "priceUsd": 1.0695015426798902,
+      "onChainLiquidityUsd": 1262
+    },
+    {
+      "group": "jEUR",
+      "network": "polygon",
+      "address": "0x4e3decbb3645551b8a19f0ea1678079fcb33fb4c",
+      "symbol": "jEUR",
+      "name": "Jarvis Synthetic Euro",
+      "decimals": 18,
+      "category": "Stablecoin",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "jarvis-synthetic-euro",
+        "url": "https://www.coingecko.com/en/coins/jarvis-synthetic-euro"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "lending",
+      "evidence": "Aave v3 market",
+      "priceUsd": 1.06772,
+      "onChainLiquidityUsd": 77128
+    },
+    {
+      "group": "axlUSDC",
+      "network": "polygon",
+      "address": "0x750e4c4984a9e0f12978ea6742bc1c5d248f40ed",
+      "symbol": "axlUSDC",
+      "name": "Axelar Bridged USDC",
+      "decimals": 6,
+      "category": "Stablecoin",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "axlusdc",
+        "url": "https://www.coingecko.com/en/coins/axlusdc"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 0.9995541357047905,
+      "onChainLiquidityUsd": 129495
+    },
+    {
+      "group": "WBNB",
+      "network": "polygon",
+      "address": "0xecdcb5b88f8e3c15f95c720c51c71c9e2080525d",
+      "symbol": "WBNB",
+      "name": "Wrapped BNB (Wormhole)",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "binance-coin-wormhole",
+        "url": "https://www.coingecko.com/en/coins/binance-coin-wormhole"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 448.30801521667115,
+      "onChainLiquidityUsd": 16
+    },
+    {
+      "group": "cbETH",
+      "network": "polygon",
+      "address": "0x4b4327db1600b8b1440163f667e199cef35385f5",
+      "symbol": "fxcbETH",
+      "name": "Coinbase Wrapped Staked ETH",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "coinbase-wrapped-staked-eth",
+        "url": "https://www.coingecko.com/en/coins/coinbase-wrapped-staked-eth"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 1743.0202247578998,
+      "onChainLiquidityUsd": 0
+    },
+    {
+      "group": "HEX",
+      "network": "polygon",
+      "address": "0x23d29d30e35c5e8d321e1dc9a8a61bfd846d4c5c",
+      "symbol": "HEX",
+      "name": "HEX",
+      "decimals": 8,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "hex",
+        "url": "https://www.coingecko.com/en/coins/hex"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 0.00040300576368541055,
+      "onChainLiquidityUsd": 1337
+    },
+    {
+      "group": "MKR",
+      "network": "polygon",
+      "address": "0x6f7c932e7684666c9fd1d44527765433e01ff61d",
+      "symbol": "MKR",
+      "name": "Maker",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "maker",
+        "url": "https://www.coingecko.com/en/coins/maker"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 996.1681085859897,
+      "onChainLiquidityUsd": 908
+    },
+    {
+      "group": "OVR",
+      "network": "polygon",
+      "address": "0x1631244689ec1fecbdd22fb5916e920dfc9b8d30",
+      "symbol": "OVR",
+      "name": "Ovr",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "ovr",
+        "url": "https://www.coingecko.com/en/coins/ovr"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 0.09829489460090232,
+      "onChainLiquidityUsd": 29022
+    },
+    {
+      "group": "QUICK",
+      "network": "polygon",
+      "address": "0x831753dd7087cac61ab5644b308642cc1c33dc13",
+      "symbol": "QUICK",
+      "name": "Quickswap [OLD]",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "quick",
+        "url": "https://www.coingecko.com/en/coins/quick"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 7.742900973545907,
+      "onChainLiquidityUsd": 192546
+    },
+    {
+      "group": "RAI",
+      "network": "polygon",
+      "address": "0x00e5646f60ac6fb446f621d146b6e1886f002905",
+      "symbol": "RAI",
+      "name": "Rai Reflex Index",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "rai",
+        "url": "https://www.coingecko.com/en/coins/rai"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 1.7408301675299303,
+      "onChainLiquidityUsd": 2264
+    },
+    {
+      "group": "RAMP",
+      "network": "polygon",
+      "address": "0xaecebfcf604ad245eaf0d5bd68459c3a7a6399c2",
+      "symbol": "RAMP",
+      "name": "RAMP [OLD]",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "ramp",
+        "url": "https://www.coingecko.com/en/coins/ramp"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 0.012867673881897242,
+      "onChainLiquidityUsd": 3478
+    },
+    {
+      "group": "REVV",
+      "network": "polygon",
+      "address": "0x70c006878a5a50ed185ac4c87d837633923de296",
+      "symbol": "REVV",
+      "name": "REVV",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "revv",
+        "url": "https://www.coingecko.com/en/coins/revv"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 6.436858195378025e-05,
+      "onChainLiquidityUsd": 5371
+    },
+    {
+      "group": "SOL#cg-sol-wormhole",
+      "network": "polygon",
+      "address": "0xd93f7e271cb87c23aaa73edc008a79646d1f9912",
+      "symbol": "SOL",
+      "name": "Wormhole Bridged WSOL",
+      "decimals": 9,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "sol-wormhole",
+        "url": "https://www.coingecko.com/en/coins/sol-wormhole"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 58.397681998497276,
+      "onChainLiquidityUsd": 2577616
+    },
+    {
+      "group": "TEL#cg-telcoin",
+      "network": "polygon",
+      "address": "0xdf7837de1f2fa4631d716cf2502f8b230f1dcc32",
+      "symbol": "TEL",
+      "name": "Telcoin [OLD]",
+      "decimals": 2,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "telcoin",
+        "url": "https://www.coingecko.com/en/coins/telcoin"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 0.001395422863497141,
+      "onChainLiquidityUsd": 366280
+    },
+    {
+      "group": "XAUT0",
+      "network": "polygon",
+      "address": "0xf1815bd50389c46847f0bda824ec8da914045d14",
+      "symbol": "XAUt0",
+      "name": "Tether Gold Tokens",
+      "decimals": 6,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "tether-gold-tokens",
+        "url": "https://www.coingecko.com/en/coins/tether-gold-tokens"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 3575.2046,
+      "onChainLiquidityUsd": 3489
+    },
+    {
+      "group": "WFRAX",
+      "network": "polygon",
+      "address": "0x64445f0aecc51e94ad52d8ac56b7190e764e561a",
+      "symbol": "WFRAX",
+      "name": "Wrapped FRAX",
+      "decimals": 18,
+      "category": "Other",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "wrapped-frax",
+        "url": "https://www.coingecko.com/en/coins/wrapped-frax"
+      },
+      "kind": "network added to a listed coin",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as the group",
+      "priceUsd": 0.3590111448856887,
+      "onChainLiquidityUsd": 0
+    }
+  ],
+  "skipped": [
+    {
+      "symbol": "AS",
+      "name": "AKAS",
+      "address": "0x6a92b1e99de09f71cd96bc91f934826d96b8b26e",
+      "marketValueUsd": null,
+      "tradedPerDayUsd": 29311,
+      "onChainLiquidityUsd": 5538144,
+      "reason": "Market value not confirmed by CoinGecko or CoinMarketCap; trading may not be real."
+    },
+    {
+      "symbol": "LGNS",
+      "name": "Origin LGNS",
+      "address": "0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01",
+      "marketValueUsd": null,
+      "tradedPerDayUsd": 510588,
+      "onChainLiquidityUsd": 3604027,
+      "reason": "Market value not confirmed by CoinGecko or CoinMarketCap; trading may not be real."
+    },
+    {
+      "symbol": "FBX",
+      "name": "FireBot",
+      "address": "0xd125443f38a69d776177c2b9c041f462936f8218",
+      "marketValueUsd": null,
+      "tradedPerDayUsd": 1754,
+      "onChainLiquidityUsd": 170730,
+      "reason": "Market value not confirmed by CoinGecko or CoinMarketCap; trading may not be real."
+    },
+    {
+      "symbol": "FLOWER",
+      "name": "Flower",
+      "address": "0x3e12b9d6a4d12cd9b4a6d613872d0eb32f68b380",
+      "marketValueUsd": null,
+      "tradedPerDayUsd": 19637,
+      "onChainLiquidityUsd": 133379,
+      "reason": "Market value not confirmed by CoinGecko or CoinMarketCap; trading may not be real."
+    },
+    {
+      "symbol": "SFL",
+      "name": "Sunflower Land",
+      "address": "0xd1f9c58e33933a993a3891f8acfe05a68e1afc05",
+      "marketValueUsd": null,
+      "tradedPerDayUsd": 472,
+      "onChainLiquidityUsd": 144422,
+      "reason": "Market value not confirmed by CoinGecko or CoinMarketCap; trading may not be real."
+    },
+    {
+      "symbol": "CES",
+      "name": "Whalebit",
+      "address": "0x1bdf71ede1a4777db1eebe7232bcda20d6fc1610",
+      "marketValueUsd": null,
+      "tradedPerDayUsd": 603664,
+      "onChainLiquidityUsd": 34750,
+      "reason": "Market value not confirmed by CoinGecko or CoinMarketCap; trading may not be real."
+    },
+    {
+      "symbol": "WPAY",
+      "name": "WPAY",
+      "address": "0x7abe9edf5c544a04da83e9110cf46dbc4759170c",
+      "marketValueUsd": null,
+      "tradedPerDayUsd": 629504,
+      "onChainLiquidityUsd": 0,
+      "reason": "Market value not confirmed by CoinGecko or CoinMarketCap; trading may not be real."
+    },
+    {
+      "symbol": "NODAL",
+      "name": "NodalWaves",
+      "address": "0x1bf6634969eb3877759d31eefe60b974e57a8b28",
+      "marketValueUsd": 1904820,
+      "tradedPerDayUsd": 5767,
+      "onChainLiquidityUsd": 426720,
+      "reason": "Market value above $1M, but less than $50,000 traded a day."
+    },
+    {
+      "symbol": "GT3",
+      "name": "GT3 Finance",
+      "address": "0x06737d16ad9c1e41aa44fee2a952b26723b20673",
+      "marketValueUsd": 1357690,
+      "tradedPerDayUsd": 2282,
+      "onChainLiquidityUsd": 382371,
+      "reason": "Market value above $1M, but less than $50,000 traded a day."
+    },
+    {
+      "symbol": "DCI",
+      "name": "Dynamic Crypto Index",
+      "address": "0xc91953e110ebb0039859304a0d1b64f8450763fc",
+      "marketValueUsd": 1121842,
+      "tradedPerDayUsd": 2053,
+      "onChainLiquidityUsd": 117688,
+      "reason": "Market value above $1M, but less than $50,000 traded a day."
+    },
+    {
+      "symbol": "CTK",
+      "name": "Cortik AI",
+      "address": "0x933479ba627356f7efaba030504bf1c65cffca5a",
+      "marketValueUsd": 241547,
+      "tradedPerDayUsd": 3350,
+      "onChainLiquidityUsd": 712532,
+      "reason": "Market value below $1M."
+    },
+    {
+      "symbol": "NEUY",
+      "name": "NEUY",
+      "address": "0x62a872d9977db171d9e213a5dc2b782e72ca0033",
+      "marketValueUsd": 903240,
+      "tradedPerDayUsd": 35554,
+      "onChainLiquidityUsd": 292739,
+      "reason": "Market value below $1M."
+    },
+    {
+      "symbol": "RWAT",
+      "name": "RWAT",
+      "address": "0x0a55e7248b8e590b1c89d442d27bb30743f83b37",
+      "marketValueUsd": 594659,
+      "tradedPerDayUsd": 1662,
+      "onChainLiquidityUsd": 175319,
+      "reason": "Market value below $1M."
+    },
+    {
+      "symbol": "BOB",
+      "name": "BOB",
+      "address": "0xb0b195aefa3650a6908f15cdac7d92f8a5791b0b",
+      "marketValueUsd": 341612,
+      "tradedPerDayUsd": 800,
+      "onChainLiquidityUsd": 203025,
+      "reason": "Market value below $1M."
+    },
+    {
+      "symbol": "IDEX",
+      "name": "IDEX",
+      "address": "0x9cb74c8032b007466865f060ad2c46145d45553d",
+      "marketValueUsd": 142557,
+      "tradedPerDayUsd": 945,
+      "onChainLiquidityUsd": 7,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    },
+    {
+      "symbol": "ATA",
+      "name": "Automata",
+      "address": "0x0df0f72ee0e5c9b7ca761ecec42754992b2da5bf",
+      "marketValueUsd": 159861,
+      "tradedPerDayUsd": 1668,
+      "onChainLiquidityUsd": 0,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    },
+    {
+      "symbol": "ETH",
+      "name": "Ethereum (Wormhole)",
+      "address": "0x11cd37bb86f65419713f30673a480ea33c826872",
+      "marketValueUsd": null,
+      "tradedPerDayUsd": 12505298,
+      "onChainLiquidityUsd": 2229,
+      "reason": "Second bridged ETH next to the official one; about $2,000 of liquidity."
+    },
+    {
+      "symbol": "ERN",
+      "name": "Ethernity Chain",
+      "address": "0x0e50bea95fe001a370a4f1c220c49aedcb982dec",
+      "marketValueUsd": 80375,
+      "tradedPerDayUsd": 2263,
+      "onChainLiquidityUsd": 48,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    },
+    {
+      "symbol": "INDEX",
+      "name": "Index Cooperative",
+      "address": "0xfbd8a3b908e764dbcd51e27992464b4432a1132b",
+      "marketValueUsd": 1118227,
+      "tradedPerDayUsd": 20176,
+      "onChainLiquidityUsd": 0,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    },
+    {
+      "symbol": "MAUSDC",
+      "name": "Matic Aave Interest Bearing USDC",
+      "address": "0x9719d867a500ef117cc201206b8ab51e794d3f82",
+      "marketValueUsd": 6931187,
+      "tradedPerDayUsd": 6364,
+      "onChainLiquidityUsd": 142606,
+      "reason": "A deposit in a vault, not a coin of its own."
+    },
+    {
+      "symbol": "MONA",
+      "name": "Monavale",
+      "address": "0x6968105460f67c3bf751be7c15f92f5286fd0ce5",
+      "marketValueUsd": 43671,
+      "tradedPerDayUsd": 5,
+      "onChainLiquidityUsd": 0,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    },
+    {
+      "symbol": "PAR",
+      "name": "Parallel",
+      "address": "0xe2aa7db6da1dae97c5f5c6914d285fbfcc32a128",
+      "marketValueUsd": 2545248,
+      "tradedPerDayUsd": 735,
+      "onChainLiquidityUsd": 55160,
+      "reason": "Its price on Polygon differs by more than 5% from the same coin on Ethereum."
+    },
+    {
+      "symbol": "SOLVBTC",
+      "name": "Solv Protocol BTC",
+      "address": "0xae4efbc7736f963982aacb17efa37fcbab924cb3",
+      "marketValueUsd": 273381326,
+      "tradedPerDayUsd": 4572,
+      "onChainLiquidityUsd": 0,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    },
+    {
+      "symbol": "XSOLVBTC",
+      "name": "Solv Protocol Staked BTC",
+      "address": "0xc99f5c922dae05b6e2ff83463ce705ef7c91f077",
+      "marketValueUsd": 40114898,
+      "tradedPerDayUsd": 0,
+      "onChainLiquidityUsd": 0,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    },
+    {
+      "symbol": "CUBE",
+      "name": "Somnium Space CUBEs",
+      "address": "0x276c9cbaa4bdf57d7109a41e67bd09699536fa3d",
+      "marketValueUsd": 1658215,
+      "tradedPerDayUsd": 307,
+      "onChainLiquidityUsd": 0,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    },
+    {
+      "symbol": "UST",
+      "name": "TerraUSD (Wormhole)",
+      "address": "0xe6469ba6d2fd6130788e0ea9c0a0515900563b59",
+      "marketValueUsd": null,
+      "tradedPerDayUsd": 159,
+      "onChainLiquidityUsd": 3931,
+      "reason": "Another bridge of USTC; the group already has its Polygon contract."
+    },
+    {
+      "symbol": "UNI",
+      "name": "Uniswap",
+      "address": "0x06e8bde95be4ce5cb1134bd47ad18a79ffb35822",
+      "marketValueUsd": 2562872613,
+      "tradedPerDayUsd": 199697208,
+      "onChainLiquidityUsd": 0,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    },
+    {
+      "symbol": "WBCOIN",
+      "name": "Wrapped Backed Coinbase Global",
+      "address": "0xdec933e2392ad908263e70a386fbf34e703ffe8f",
+      "marketValueUsd": 14378,
+      "tradedPerDayUsd": 0,
+      "onChainLiquidityUsd": 0,
+      "reason": "Less than $10,000 of it exists on Polygon, or it has no reliable price."
+    }
+  ]
+}

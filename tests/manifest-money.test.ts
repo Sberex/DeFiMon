@@ -87,7 +87,7 @@ describe('a bridge message', () => {
     expect(await read([coins(USDC, W, SHOP, 250), burn])).toMatchObject({ category: 'Bridge', otherNetwork: 'Solana' });
   });
   it('knows every network DeFiMon reads by DeFiMon’s own id', () => {
-    for (const list of [networks.layerzero, networks.cctp, networks.ccip]) for (const name of ['ethereum', 'arbitrum', 'base', 'monad', 'plasma', 'hyperevm', 'avalanche', 'bsc', 'arc']) expect(Object.values(list).filter(v => v === name), name).toHaveLength(1);
+    for (const list of [networks.layerzero, networks.cctp, networks.ccip]) for (const name of ['ethereum', 'arbitrum', 'base', 'monad', 'plasma', 'hyperevm', 'avalanche', 'bsc', 'arc', 'polygon']) expect(Object.values(list).filter(v => v === name), name).toHaveLength(1);
     for (const list of [networks.layerzero, networks.cctp, networks.ccip]) for (const name of Object.values(list)) expect(isNetworkId(name.toLowerCase()) && !isNetworkId(name), name).toBe(false);
   });
 });

@@ -17,6 +17,7 @@ export const sparkVaults: Record<NetworkId, SparkVault[]> = {
   hyperevm: [],
   // sparkdotfi/spark-address-registry, src/Robinhood.sol: SPARK_VAULT_V2_SPUSDG.
   robinhood: [{ address: '0xde770c84FE66E063336b31737cFE9790f18c4087', kind: 'vsr' }],
+  polygon: [],
   ethereum: [
     { address: '0xfE6eb3b609a7C8352A241f7F3A21CEA4e9209B8f', kind: 'vsr' },
     { address: '0x80128DbB9f07b93DDE62A6daeadb69ED14a7D354', kind: 'vsr' },
@@ -40,6 +41,7 @@ export const sparkIsolatedMarkets: Record<NetworkId, Hex[]> = {
   monad: [],
   hyperevm: [],
   robinhood: [],
+  polygon: [],
   ethereum: [], arbitrum: [], plasma: [], bsc: [],
   base: [
     '0x8793cf302b8ffd655ab97bd1c695dbd967807e8367a65cb2f4edaf1380ba1bda',

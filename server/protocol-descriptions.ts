@@ -68,7 +68,7 @@ export interface ProtocolDescription {
 }
 /** `call`: the function, or its four-byte id where the contract's code is not public. `paidBy`: only these contracts; left out when no other contract uses such a function. */
 export interface RewardClaim { call: string; paidBy?: ByNetwork<string[]>; evidence: string }
-const NETWORKS = new Set<string>(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm', 'robinhood']);
+const NETWORKS = new Set<string>(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm', 'robinhood', 'polygon']);
 const ADDRESS = /^0x[0-9a-f]{40}$/, SIGNATURE = /^[a-zA-Z_]\w*\([a-z0-9,]*\)$/, CALL = /^[a-zA-Z_]\w*\([a-z0-9,[\]]*\)$/, SELECTOR = /^0x[0-9a-f]{8}$/;
 /** One amount in, one amount out: the reads a description may name. `getSharePrice()` answers with the worth of one share. */
 export const SHARE_READS = ['convertToAssets(uint256)', 'previewRedeem(uint256)', 'toAssetAmount(uint256,bool)', 'getSharePrice()'] as const;
