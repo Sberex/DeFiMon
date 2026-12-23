@@ -102,6 +102,10 @@ Reports generated before this change require a rebuild to reconcile.
    tokens (sUSDai, wstETH, …) are valued by their **on-chain exchange rate** × the underlying's price, because
    DefiLlama's price lags the rate; the rate's growth counts as yield, the rest as market. BTC and ETH variants use one
    BTC or ETH series, so a cbBTC→WBTC swap is not a fake gain.
+   A price request that fails four times is asked again after the others, with pauses up to a minute; what stays without an
+   answer is listed with the gaps and never kept as "no price". A coin with prices elsewhere and none for over 30 days is
+   asked for that stretch again in every rebuild, because a busy provider can answer with an empty list. The job's log
+   counts both.
 7. **Swaps and positions.** A priced exchange records proceeds less the value surrendered at execution.
    Gas is a separate expense where native balances are tracked. An internal deposit or repayment at equal
    value has zero execution impact. Incomplete prices and one-sided orders are flagged. Their known residual
