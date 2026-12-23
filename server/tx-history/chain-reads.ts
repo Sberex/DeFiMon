@@ -22,6 +22,8 @@ const probes = parseAbi([
   'function EVC() view returns (address)', 'function eVault() view returns (address)', 'function interestFee() view returns (uint16)',
 ]);
 export type Block = number | 'latest';
+/** The contract itself refused or does not know the call, as against a node that did not answer. */
+export const isContractFault = (error: unknown) => /revert|opcode|invalid jump|evm error|execution|out of gas|stack|write protection|not a contract/i.test((error as Error).message);
 /** Read-only contract calls for the history engine; results that never change are cached per contract. */
 export function createChainReads(rpc: Rpc) {
   const cache = new Map<string, Promise<unknown>>();
@@ -30,7 +32,7 @@ export function createChainReads(rpc: Rpc) {
     let out: string;
     try { out = await rpc.call<string>('eth_call', [{ to: address, data }, block === 'latest' ? 'latest' : `0x${block.toString(16)}`]); }
     catch (error) {
-      if (/revert|opcode|invalid jump|evm error|execution|out of gas|stack|write protection|not a contract/i.test((error as Error).message)) return null;
+      if (isContractFault(error)) return null;
       throw error;
     }
     if (!out || out === '0x') return null;

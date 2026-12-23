@@ -3,7 +3,7 @@ import type { NetworkId } from '../../src/types.js';
 import { aaveV4SpokeAbi } from '../abis/aave-v4.js';
 import { morphoCoreAbi } from '../abis/morpho.js';
 import { MULTICALL3, decodeAggregate3, encodeAggregate3, type LeanCall, type LeanResult } from '../lean-multicall.js';
-import type { ChainReads } from './chain-reads.js';
+import { isContractFault, type ChainReads } from './chain-reads.js';
 import { isAaveV2 } from './labels.js';
 import { DAI, vaultAmount, vaultCalls } from './maker-vaults.js';
 import { smartVaultAt } from './fluid-smart.js';
@@ -147,19 +147,23 @@ export function createOnchainReader(ctx: OnchainContext) {
   // before February 2019 also the block number from which Ethereum knows every instruction in it. The balances stay those of
   // the block that was asked for, and so does its time, by which interest is counted.
   let first = Infinity;
-  async function multicallAt(data: Hex, block: number): Promise<Hex> {
+  /** The answer, or null where the node cannot run the contract at that block. */
+  async function multicallAt(data: Hex, block: number): Promise<Hex | null> {
     const at = `0x${block.toString(16)}`, request = { to: MULTICALL3, data };
     if (block >= first) return ctx.archive.call<Hex>('eth_call', [request, at]);
     const result = await ctx.archive.call<Hex>('eth_call', [request, at]).catch(error => { if (network === 'ethereum' && block < CONSTANTINOPLE) return '0x' as Hex; throw error; });
     if (result !== '0x') { first = Math.min(first, block); return result; }
     const code = await cached('multicall', () => ctx.archive.call<Hex>('eth_getCode', [MULTICALL3, 'latest']));
-    return ctx.archive.call<Hex>('eth_call', [request, at, { [MULTICALL3]: { code } }, ...(network === 'ethereum' && block < CONSTANTINOPLE ? [{ number: `0x${CONSTANTINOPLE.toString(16)}` }] : [])]);
+    const given = await ctx.archive.call<Hex>('eth_call', [request, at, { [MULTICALL3]: { code } }, ...(network === 'ethereum' && block < CONSTANTINOPLE ? [{ number: `0x${CONSTANTINOPLE.toString(16)}` }] : [])]).catch(() => '0x' as Hex);
+    return given === '0x' ? null : given;
   }
   async function multicall(calls: LeanCall[], block: number): Promise<LeanResult[]> {
     const out: LeanResult[] = [];
     for (let i = 0; i < calls.length; i += 100) {
       const part = calls.slice(i, i + 100);
-      out.push(...decodeAggregate3(await multicallAt(encodeAggregate3(part), block), part.length));
+      const together = await multicallAt(encodeAggregate3(part), block);
+      out.push(...together ? decodeAggregate3(together, part.length) : await Promise.all(part.map(c => ctx.archive.call<Hex>('eth_call', [{ to: c.target, data: c.data }, `0x${block.toString(16)}`])
+        .then(data => ({ success: true as const, data }), error => { if (isContractFault(error)) return { success: false as const }; throw error; }))));
     }
     return out;
   }
@@ -167,6 +171,8 @@ export function createOnchainReader(ctx: OnchainContext) {
   async function at(block: number, requests: MeasureRequest[]): Promise<Map<string, Map<string, MeasuredAmount>>> {
     const out = new Map<string, Map<string, MeasuredAmount>>();
     const put = (r: MeasureRequest, m: MeasuredAmount) => { const l = out.get(r.location) ?? new Map<string, MeasuredAmount>(); l.set(r.token, m); out.set(r.location, l); };
+    // A network's first block: nobody has anything yet.
+    if (block <= 1) { for (const r of requests) put(r, { amount: 0, accrues: r.location !== 'wallet' }); return out; }
     const fluid = [...new Set(requests.map(r => r.location).filter(l => /^fluid-nft-\d+$/.test(l)))];
     const probes = (await Promise.all(requests.filter(r => !fluid.includes(r.location)).map(probe))).filter((p): p is Probe => !!p);
     let results: LeanResult[] | null = null;

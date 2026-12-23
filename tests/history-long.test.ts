@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { loadPrices, type OwnTrades, type TokenUse } from '../server/tx-history/prices';
 import { createChainReads, type ChainReads } from '../server/tx-history/chain-reads';
 import { firstTransactionTime } from '../server/tx-history/first-transaction';
-import { createRpc } from '../server/tx-history/rpc';
+import { createRpc, type Rpc } from '../server/tx-history/rpc';
+import { createMonthBlocks } from '../server/tx-history/month-blocks';
 import { eventsByTopic } from '../server/tx-history/abi';
 import { interpretTransaction } from '../server/tx-history/interpret';
 import { isAaveV2 } from '../server/tx-history/labels';
@@ -130,4 +131,27 @@ describe('a report of many years on the page', () => {
   });
   it('writes the year where the period runs into another one', () => { expect(dayFormat(['2026-11-01T00:00:00.000Z', '2026-12-16T21:34:35.000Z'])('2026-11-01T00:00:00.000Z')).toBe('1 Nov'); expect(dayFormat(columns)('2024-01-01T00:00:00.000Z')).toBe('1 Jan 2024'); });
   it('says how far back it reaches', () => { const now = Date.UTC(2026, 11, 23); expect(historyLimitText(Date.UTC(2017, 6, 1), now)).toBe('History reaches back to July 2017'); expect(historyLimitText(Date.UTC(2024, 11, 1), now)).toBe('History reaches back 24 months (the limit)'); });
+});
+
+describe('the last block before a month start', () => {
+  // A network that began on 1 March 2024 and whose blocks come at an uneven pace, 20 minutes apart on average.
+  const start = at('2024-03-01T00:00:00Z'), times = [0, start]; for (let i = 2; i < 40_000; i++) times.push(times[i - 1]! + 300 + (i * 7919) % 1801);
+  const network = () => {
+    let reads = 0;
+    const rpc = { url: 'x', call: async (method: string, params: unknown[]) => { if (method === 'eth_blockNumber') return `0x${(times.length - 1).toString(16)}`; reads++; return { timestamp: `0x${times[parseInt(params[0] as string, 16)]!.toString(16)}` }; } } as unknown as Rpc;
+    return { reads: () => reads, network: { rpc, blockTime: 1_200, near: async (t: number) => Math.max(0, times.findIndex(x => x > t) - 20) } };
+  };
+  const last = (t: number) => times.filter(x => x < t).length - 1, months = ['2024-04-01', '2024-09-01', '2025-01-01'].map(d => at(`${d}T00:00:00Z`));
+  it('is found exactly, and is nothing before the network began', async () => {
+    const n = network(), blocks = createMonthBlocks(() => n.network);
+    expect(await Promise.all(months.map(t => blocks.before('arbitrum', t)))).toEqual(months.map(last));
+    const reads = n.reads(); expect(await blocks.before('arbitrum', at('2020-01-01T00:00:00Z'))).toBe(0); expect(n.reads()).toBe(reads);
+  });
+  it('is kept for the next run, but not for a day that has just ended', async () => {
+    const files = new Map<string, string>(), store = { read: async (name: string) => files.get(name) ?? null, write: async (name: string, body: string) => { files.set(name, body); } }, now = () => months[2]! + 3_600;
+    const first = createMonthBlocks(() => network().network, store, now); await Promise.all(months.map(t => first.before('arbitrum', t))); await first.save();
+    const n = network(), second = createMonthBlocks(() => n.network, store, now);
+    expect(await second.before('arbitrum', months[0]!)).toBe(last(months[0]!)); expect(n.reads()).toBe(0);
+    expect(await second.before('arbitrum', months[2]!)).toBe(last(months[2]!)); expect(n.reads()).toBeGreaterThan(0);
+  });
 });

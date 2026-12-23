@@ -9,7 +9,7 @@ import { interpretTransaction } from '../server/tx-history/interpret';
 import { presentAddresses } from '../server/tx-history/labels';
 import { DAI, VAT_ADDRESS, vaultAmount, vaultCalls } from '../server/tx-history/maker-vaults';
 import { createOnchainReader } from '../server/tx-history/onchain';
-import type { Rpc } from '../server/tx-history/rpc';
+import { withEarlyNode, type Rpc } from '../server/tx-history/rpc';
 import { holdingKey, type ChainTx, type Location, type RawLog } from '../server/tx-history/types';
 
 /** Places that wallets used in 2017–2023 and hardly anybody uses now: a full history has to know them. */
@@ -119,6 +119,21 @@ describe('balances before Multicall3 existed', () => {
     };
     return { asked, reader: createOnchainReader({ network: 'ethereum', wallet: W, archive: { url: 'x', call } as unknown as Rpc, reads: reads(), wrappedNative: WETH, eulerVaults: new Map() }) };
   }
+  it('are read one by one where the node cannot run it, and are nothing in a network’s first block', async () => {
+    const TWO = `0x${'bb'.repeat(20)}`, call = async (method: string, params: unknown[]) => {
+      if (method === 'eth_getCode') return '0x6001';
+      const to = (params[0] as { to: string }).to; if (to === MULTICALL3) { if (params[2]) throw new Error('too many arguments'); return '0x'; }
+      if (to === TWO) throw new Error('execution reverted'); return pad(toHex(3n * UNIT));
+    };
+    const reader = createOnchainReader({ network: 'arbitrum', wallet: W, archive: { url: 'x', call } as unknown as Rpc, reads: reads(), wrappedNative: WETH, eulerVaults: new Map() });
+    const read = async (block: number) => [...(await reader.at(block, [TOKEN, TWO].map(token => ({ location: 'wallet', token })))).get('wallet')!.values()].map(x => x.amount);
+    expect(await read(600_000)).toEqual([3, null]); expect(await read(1)).toEqual([0, 0]);
+  });
+  it('blocks a usual node does not have are asked from the node that has them', async () => {
+    const seen: string[] = [], node = (name: string) => ({ url: name, call: async (method: string) => { seen.push(`${name} ${method}`); return '0x'; } }) as unknown as Rpc, rpc = withEarlyNode(node('usual'), { block: 100, rpc: node('early') });
+    await rpc.call('eth_call', [{}, '0x63']); await rpc.call('eth_getBalance', [W, '0x64']); await rpc.call('eth_call', [{}, 'latest']); await rpc.call('eth_getBlockByNumber', ['0x1', false]);
+    expect(seen).toEqual(['early eth_call', 'usual eth_getBalance', 'usual eth_call', 'usual eth_getBlockByNumber']);
+  });
   it('are read with its code given to the node for the one call', async () => {
     const { asked, reader } = node(), amount = async (block: number) => (await reader.at(block, [{ location: 'wallet', token: TOKEN }])).get('wallet')?.get(TOKEN)?.amount;
     expect(await amount(15_000_000)).toBe(15_000_000); expect(await amount(10_000_000)).toBe(10_000_000); expect(await amount(4_200_000)).toBe(4_200_000);

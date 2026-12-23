@@ -13,6 +13,7 @@ import { partyOf } from './unseen.js';
 import { createChainReads, type ChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
+import { createMonthBlocks } from './month-blocks.js';
 import { filePriceStore, type PriceStore } from './price-cache.js';
 import { fixedYield, pendleTerm } from './fixed-yield.js';
 import { loadPrices, type Exchanged, type PriceBook, type PricePoint, type OwnTrades, type TokenUse } from './prices.js';
@@ -34,7 +35,7 @@ import { rebuildExchange, unsavedTimes } from './exchange.js';
 import type { LedgerRow } from './rebuild.js';
 import { rebuildNetwork, type RebuildInput, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
-import { createRpc, type Rpc } from './rpc.js';
+import { createRpc, withEarlyNode, type Rpc } from './rpc.js';
 import { blockAtTime, createBlockClock, loadTransactions, walletLogs } from './scan.js';
 import { SCAN_STATE_VERSION, planScan, type ScanStore } from './scan-state.js';
 import { EXCHANGE, EXCHANGE_ACCOUNT, holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, type RawLog } from './types.js';
@@ -90,26 +91,11 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const log = options.log ?? (() => {}), progress = options.progress ?? (() => {}), wallet = options.address.toLowerCase(), fetcher = options.fetcher ?? fetch;
   const boundaries = monthStarts(options.from, options.anchorTime);
   const rpcs = new Map<NetworkId, { logs: Rpc; archive: Rpc; reads: ChainReads }>();
-  const rpcFor = (n: NetworkId) => { if (!rpcs.has(n)) { const c = txHistoryChain(n); const archive = createRpc(c.archiveRpc, { fetcher }); rpcs.set(n, { logs: createRpc(c.logsRpc, { fetcher }), archive, reads: createChainReads(archive) }); } return rpcs.get(n)!; };
+  const rpcFor = (n: NetworkId) => { if (!rpcs.has(n)) { const c = txHistoryChain(n), usual = createRpc(c.archiveRpc, { fetcher }), archive = c.early ? withEarlyNode(usual, { block: c.early.block, rpc: createRpc(c.early.rpc, { fetcher }) }) : usual; rpcs.set(n, { logs: createRpc(c.logsRpc, { fetcher }), archive, reads: createChainReads(archive) }); } return rpcs.get(n)!; };
   // Block numbers for past times, within half an hour: enough for daily rate samples and as a first guess for month starts.
   const clocks = new Map<NetworkId, (t: number) => Promise<number>>();
   const blockAt = (n: NetworkId, t: number) => { if (!clocks.has(n)) clocks.set(n, createBlockClock(rpcFor(n).archive)); return clocks.get(n)!(t); };
-  // The last block before a time, exactly: balances read there must sit on the right side of every transaction.
-  const exact = new Map<string, Promise<number>>();
-  const lastBlockBefore = (n: NetworkId, t: number) => {
-    const key = `${n}:${t}`;
-    if (!exact.has(key)) exact.set(key, (async () => {
-      const rpc = rpcFor(n).archive, times = new Map<number, number>();
-      const timeOf = async (b: number) => { if (!times.has(b)) times.set(b, parseInt((await rpc.call<{ timestamp: string }>('eth_getBlockByNumber', [`0x${b.toString(16)}`, false])).timestamp, 16)); return times.get(b)!; };
-      const perBlock = txHistoryChain(n).blockTime, guess = Math.max(1, await blockAt(n, t));
-      let lo = guess, hi = guess, step = 64;
-      while (lo > 0 && await timeOf(lo) >= t) { hi = lo; lo = Math.max(0, lo - Math.max(step, Math.ceil((await timeOf(lo) - t) / perBlock))); step *= 4; }
-      if (hi === lo) { step = 64; const latest = parseInt(await rpc.call<string>('eth_blockNumber', []), 16); while (hi < latest && await timeOf(hi) < t) { lo = hi; hi = Math.min(latest, hi + Math.max(step, Math.ceil((t - await timeOf(hi)) / perBlock))); step *= 4; } if (hi === latest && await timeOf(hi) < t) return latest; }
-      while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (await timeOf(mid) < t) lo = mid; else hi = mid; }
-      return lo;
-    })());
-    return exact.get(key)!;
-  };
+  const monthBlocks = createMonthBlocks(n => ({ rpc: rpcFor(n).archive, blockTime: txHistoryChain(n).blockTime, near: t => blockAt(n, t) }), options.cacheDir ? filePriceStore(options.cacheDir) : undefined);
   const enriched = applyMerklApr(options.portfolio, options.rewards ?? null).portfolio;
   const overview = { ...enriched, protocols: overviewProtocols(enriched.protocols) };
   const wanted = [...new Set(options.networks)].filter(n => !overview.networks?.length || overview.networks.some(r => r.chain === networkNames[n] && r.status === 'ok'));
@@ -288,11 +274,12 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const markTimes = [...boundaries.filter(b => b < options.anchorTime), options.anchorTime + 1];
     // Read together (the RPC client limits how many run at once): a history of nine years has more than a hundred month starts.
     const marks: MonthMark[] = !events.length && !walletTokens.length ? [] : await Promise.all(markTimes.map(async time => {
-      const block = Math.min(toBlock, await lastBlockBefore(network, time));
+      const block = Math.min(toBlock, await monthBlocks.before(network, time));
       const held = await reader.at(block, walletTokens.map(token => ({ location: 'wallet', token })));
-      const coin = anchor.nativeTracked.has(network) ? await reads.balance(wallet, block).then(v => Number(v) / 1e18).catch(() => null) : null;
+      const coin = !anchor.nativeTracked.has(network) ? null : block <= 1 ? 0 : await reads.balance(wallet, block).then(v => Number(v) / 1e18).catch(() => null);
       return { time, block, wallet: held.get('wallet') ?? new Map(), native: coin };
     }));
+    await monthBlocks.save().catch(() => log('Month-start blocks were not kept for the next run'));
     // The replay starts from what the wallet holds on chain at the closing time. Wallet overview shows some coins as
     // positions (sUSD3 at 3Jane) and leaves unlisted coins out; every one of them is a wallet coin here.
     for (const [token, { amount }] of marks.at(-1)?.wallet ?? []) if (amount !== null) { const key = holdingKey(network, 'wallet', token); if (amount) anchor.holdings.set(key, amount); else anchor.holdings.delete(key); }

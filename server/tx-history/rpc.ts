@@ -30,3 +30,8 @@ export function createRpc(url: string, options: { concurrency?: number; retries?
   return { call, url };
 }
 export type Rpc = ReturnType<typeof createRpc>;
+/** Sends reads of a block before `block` to another node, and everything else to the usual one. */
+export function withEarlyNode(rpc: Rpc, early: { block: number; rpc: Rpc }): Rpc {
+  const past = (method: string, params: unknown[]) => (method === 'eth_call' || method === 'eth_getBalance' || method === 'eth_getCode') && typeof params[1] === 'string' && params[1].startsWith('0x') && parseInt(params[1], 16) < early.block;
+  return { url: rpc.url, call: <T,>(method: string, params: unknown[]) => (past(method, params) ? early.rpc : rpc).call<T>(method, params) };
+}

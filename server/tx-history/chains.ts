@@ -11,6 +11,8 @@ import { alchemyUrl } from './alchemy.js';
 export interface TxHistoryChain {
   /** Alchemy endpoint when the owner's key is set: wallet transactions are then listed by Alchemy instead of scanned. */
   alchemy: string | null;
+  /** A node that knows balances the usual archive node does not have: those before `block`. */
+  early?: { block: number; rpc: string };
   network: NetworkId; logsRpc: string; archiveRpc: string; maxLogRange: number; llama: string; nativeSymbol: string; wrappedNative: string; blockTime: number }
 const defaults: Record<NetworkId, Omit<TxHistoryChain, 'network' | 'nativeSymbol' | 'wrappedNative' | 'alchemy'>> = {
   bsc: { logsRpc: networks.bsc.defaultRpc!, archiveRpc: networks.bsc.defaultRpc!, maxLogRange: 5000, llama: 'bsc', blockTime: 0.45 },
@@ -27,7 +29,8 @@ const defaults: Record<NetworkId, Omit<TxHistoryChain, 'network' | 'nativeSymbol
   // rpc.plasma.to: getLogs up to 10,000 blocks, archive eth_call.
   plasma: { logsRpc: 'https://rpc.plasma.to', archiveRpc: 'https://rpc.plasma.to', maxLogRange: 10_000, llama: 'plasma', blockTime: 1 },
   // arb1.arbitrum.io: getLogs up to 30,000 blocks; blastapi serves archive eth_call.
-  arbitrum: { logsRpc: 'https://arb1.arbitrum.io/rpc', archiveRpc: 'https://arbitrum-one.public.blastapi.io', maxLogRange: 30_000, llama: 'arbitrum', blockTime: 0.25 },
+  // Arbitrum changed its software (Nitro) at block 22,207,817, on 31 August 2022; most nodes, Alchemy's too, know nothing before it.
+  arbitrum: { logsRpc: 'https://arb1.arbitrum.io/rpc', archiveRpc: 'https://arbitrum-one.public.blastapi.io', early: { block: 22_207_817, rpc: 'https://arbitrum-one.public.blastapi.io' }, maxLogRange: 30_000, llama: 'arbitrum', blockTime: 0.25 },
   // Base makes about 5 blocks a second and its public nodes read 2,000 blocks per request: rebuilt only with Alchemy.
   base: { logsRpc: 'https://mainnet.base.org', archiveRpc: 'https://mainnet.base.org', maxLogRange: 2_000, llama: 'base', blockTime: 0.2 },
 };

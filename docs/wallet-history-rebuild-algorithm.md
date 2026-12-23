@@ -364,7 +364,9 @@ the right side of the balance):
   unknown and leaves the replayed figure in place (`coverage.measured`).
   Multicall3 is on Ethereum since March 2022. For an earlier block the node gets its code for the one call (a state
   override), and before February 2019 also the block number from which Ethereum knows the instructions in it. The balances
-  and the time stay those of the block that was asked for.
+  and the time stay those of the block that was asked for. Where a node cannot do that, each balance is asked on its own.
+  Arbitrum's blocks before 31 August 2022 (Nitro) come from another node (`early` in `chains.ts`), because Alchemy has none.
+  The last block before each month start is kept between runs for all wallets (`month-blocks.ts`).
 - **Native balance** on networks where the anchor tracks it (`nativeAt`). The replayed balance is replaced by the
   real one; the difference goes to the bucket `nativeCheck` (part of Not classified).
 - **Fluid smart vaults** (`fluid-smart.ts` → `smartVaultAt`): vault resolver `positionByNftId` + DEX resolver
