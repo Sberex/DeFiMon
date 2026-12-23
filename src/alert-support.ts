@@ -9,7 +9,7 @@ export function marketAlertsSupported(network: string, protocol: string, positio
   const id = positionId.toLowerCase();
   switch (protocol) {
     case 'morpho': return /^morpho-(market-0x[\da-f]{64}|vault-0x[\da-f]{40})$/.test(id);
-    case 'lista': return ['ethereum', 'bsc'].includes(network) && /^lista-(market-0x[\da-f]{64}|vault-0x[\da-f]{40})$/.test(id);
+    case 'lista': return ['ethereum', 'bsc', 'robinhood'].includes(network) && /^lista-(market-0x[\da-f]{64}|vault-0x[\da-f]{40})$/.test(id);
     case 'lido-lend': return network === 'ethereum' && (id === `lido-lend-market-${LIDO_LEND_MARKET}` || id === `lido-lend-vault-${LIDO_LEND_VAULT}`);
     // SparkLend on Ethereum, and Spark savings vaults that are Morpho vaults (their lending markets); not sUSDS-style savings.
     case 'spark': return network === 'ethereum' && id === 'spark-main' || /^morpho-vault-0x[\da-f]{40}$/.test(id);

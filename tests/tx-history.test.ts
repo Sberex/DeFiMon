@@ -259,7 +259,8 @@ describe('Alchemy endpoints', () => {
     expect(txHistoryChain('arbitrum', env).logsRpc).toContain('arb-mainnet.g.alchemy.com');
     expect(txHistoryChain('ethereum', env).logsRpc).toBe('https://rpc.mevblocker.io');
     expect(txHistoryChain('ethereum', env).archiveRpc).toContain('eth-mainnet.g.alchemy.com');
-    expect(defaultTxHistoryNetworks(env)).toEqual(networkOrder);
+    // Robinhood Chain is shown by its current value only: past prices of its stock tokens are not reliable yet.
+    expect(defaultTxHistoryNetworks(env)).toEqual(networkOrder.filter(n => n !== 'robinhood'));
     expect(defaultTxHistoryNetworks({} as NodeJS.ProcessEnv)).not.toContain('base');
   });
   it('lists wallet transactions in both directions across pages', async () => {

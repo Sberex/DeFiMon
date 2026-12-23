@@ -18,7 +18,7 @@ import { example } from '../src/example';
 import { configuredTokenRegistry } from '../server/token-registry';
 const wallet='0x1111111111111111111111111111111111111111',usdc='0xb88339cb7199b77e23db6e890353e22632ba630f',usdt0='0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb',whype=networks.hyperevm.wrappedNative.toLowerCase();
 it('uses HyperEVM (chain 999) deployments, exact cross-chain tokens and HyperEVMScan links',()=>{
- expect(networkOrder.at(-1)).toBe('hyperevm');expect(networkNames.hyperevm).toBe('HyperEVM');
+ expect(networkOrder).toContain('hyperevm');expect(networkNames.hyperevm).toBe('HyperEVM');
  expect(makeClient('hyperevm').chain).toMatchObject({id:999,nativeCurrency:{symbol:'HYPE',decimals:18}});expect(makeClient('hyperevm').transport.url).toBe('https://hyperliquid.drpc.org');
  expect(networks.hyperevm.protocolIds).toEqual(['morpho','euler']);
  expect(networks.hyperevm.morphoBlue).toBe('0x68e37dE8d93d3496ae143F2E900490f6280C57cD');

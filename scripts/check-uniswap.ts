@@ -9,7 +9,7 @@ const input = process.argv[2],
   selected = process.argv.slice(3);
 if (!input || !isAddress(input, { strict: false }))
   throw Error(
-    "Usage: npm run check:uniswap -- <wallet> [ethereum plasma arbitrum base bsc arc monad avalanche]",
+    "Usage: npm run check:uniswap -- <wallet> [ethereum plasma arbitrum base bsc arc monad avalanche robinhood]",
   );
 const networks = selected.length ? selected : Object.keys(v3Deployments);
 for (const network of networks) {

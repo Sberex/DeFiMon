@@ -4,6 +4,7 @@ import { configuredTokenRegistry, type TokenRegistry } from './token-registry.js
 import { preferredPriceOracle, type PriceFeed, type PriceOracle } from './price-oracle-config.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import { networks } from './networks.js';
+import { feedValidUntil } from './market-hours.js';
 export const priceFeedAbi = parseAbi(['function decimals() view returns (uint8)','function description() view returns (string)','function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)']);
 export interface OracleQuote { priceUsd: number | null; source: UsdPriceSource }
 export interface PriceContext { client: ChainClient; blockNumber: bigint }
@@ -51,7 +52,7 @@ export function createPriceOracleReader(options: { registry?: TokenRegistry; cli
         s.client.readContract({address:f.address,abi:priceFeedAbi,functionName:'latestRoundData',blockNumber:s.block}),
       ]);
       const value = Number(r[1])/10**decimals;
-      if (decimals !== f.decimals || description !== f.description || r[0] <= 0n || r[1] <= 0n || r[2] <= 0n || r[3] < r[2] || r[3] > s.timestamp || s.timestamp-r[3] > BigInt(f.heartbeatSeconds+300) || r[4] < r[0] || !Number.isFinite(value) || value <= 0) throw Error('Chainlink price round could not be verified');
+      if (decimals !== f.decimals || description !== f.description || r[0] <= 0n || r[1] <= 0n || r[2] <= 0n || r[3] < r[2] || r[3] > s.timestamp || Number(s.timestamp) > feedValidUntil(f,Number(r[3])) || r[4] < r[0] || !Number.isFinite(value) || value <= 0) throw Error('Chainlink price round could not be verified');
       return {value,updated:r[3]};
     })();
     if (feeds.size > 4096) feeds.clear();

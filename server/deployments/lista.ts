@@ -1,18 +1,24 @@
-import type { Address } from 'viem';
+import { zeroAddress, type Address } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 // lista-dao/moolah@402a34a948f907a776337972a83eb5a45ea51877;
 // mainnet deployments also confirmed by lista.org's bsc/ethereum app configuration.
 export const listaDeployments: Partial<Record<NetworkId, { core: Address; factory: Address }>> = {
   bsc: { core: '0x8F73b65B4caAf64FBA2aF91cC5D4a2A1318E5D8C', factory: '0x2a0Cb6401FD3c6196750dc6b46702040761D9671' },
   ethereum: { core: '0xf820fB4680712CD7263a0D3D024D5b5aEA82Fd70', factory: '0xa91D9E7343d7EEe8Ed2C8f55e9162827850A7F17' },
+  // Core named by DefiLlama's Lista adapter and by the vault's own MOOLAH(), read on chain 2026-12-23. Lista deployed its one
+  // vault here directly, not through a factory, so it is pinned below and a vault from anywhere else stays unverified.
+  robinhood: { core: '0xE4153Eb04417bE05b8d6B2222E4Cdd8AE674ee76', factory: zeroAddress },
 };
-export const LISTA_COVERAGE = 'Lista DAO Moolah direct market lending/collateral/loans, verified LendingBroker fixed/dynamic loans and registered or pinned-legacy ERC-4626 Earn vault deposits on Ethereum and Binance Smart Chain. Discovery covers the official paginated catalog. Excludes CDP lisUSD minting, other broker types, managed smart accounts, Lista One, staking, and unclaimed incentives.';
+export const LISTA_COVERAGE = 'Lista DAO Moolah direct market lending/collateral/loans, verified LendingBroker fixed/dynamic loans and registered or pinned-legacy ERC-4626 Earn vault deposits on Ethereum, Binance Smart Chain and Robinhood Chain. Discovery covers the official paginated catalog. Excludes CDP lisUSD minting, other broker types, managed smart accounts, Lista One, staking, and unclaimed incentives.';
 export const listaUrl = (network: NetworkId, address: string, vault = false) => `https://lista.org/lending/${vault ? 'vault' : 'market'}/${network}/${address}`;
 
 // Official Lista Earn catalog snapshot 2026-11-20. These vaults predate the factory mapping.
 // Every entry was checked on chain for its exact MOOLAH core and asset; both are checked again at runtime.
 // BSC manager-config and Ethereum vault-config scripts at the revision above also record legacy deployments.
 export const listaLegacyVaults: Partial<Record<NetworkId, { address: Address; asset: Address }[]>> = {
+  robinhood: [
+    { address: '0xb03518022f7845e901F35ea39C64B0904cd36dA8', asset: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168' }, // Lista USDG Vault
+  ],
   ethereum: [
     { address: '0x2E3BbD03DbC6D890c8c7e06BE4e065c5c0EeE7e8', asset: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' }, // Lista WETH Savings
     { address: '0x9651Ae50a5763c6f9B883f9d50e8116281CFcab2', asset: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' }, // Lista USDC Savings

@@ -92,11 +92,11 @@ it('continues offline identity/balance discovery after restart without returning
  expect(await restarted.catalog('ethereum')).toHaveLength(1);await restarted.refresh();expect(load).toHaveBeenCalledTimes(attempts);
 });
 it('refreshes all supported chains once for concurrent wallet requests and does not replace discovery failure with an empty success',async()=>{
- const store=createPendleRegistry({path:await path(),token:()=>undefined,now:()=>at}),loader=vi.fn(async(network:string)=>[market(({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143,hyperevm:999} as any)[network])]);
+ const store=createPendleRegistry({path:await path(),token:()=>undefined,now:()=>at}),loader=vi.fn(async(network:string)=>[market(({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143,hyperevm:999,robinhood:4663} as any)[network])]);
  const catalog=createPersistentPendleCatalog(loader,store,()=>{},()=>at);
  await Promise.all([catalog.catalog('ethereum'),catalog.catalog('base'),catalog.refresh()]);
- expect(loader).toHaveBeenCalledTimes(7);expect((await store.read()).lastRefreshCompletedAt).toBe(new Date(at).toISOString());
- await catalog.refresh();expect(loader).toHaveBeenCalledTimes(7);
+ expect(loader).toHaveBeenCalledTimes(8);expect((await store.read()).lastRefreshCompletedAt).toBe(new Date(at).toISOString());
+ await catalog.refresh();expect(loader).toHaveBeenCalledTimes(8);
  const empty=createPersistentPendleCatalog(async()=>{throw Error();},createPendleRegistry({path:await path(),token:()=>undefined,now:()=>at}),()=>{},()=>at);
  await expect(empty.catalog('ethereum')).rejects.toThrow('unavailable');
 });

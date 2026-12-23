@@ -15,6 +15,8 @@ export const sparkVaults: Record<NetworkId, SparkVault[]> = {
   arc: [],
   monad: [],
   hyperevm: [],
+  // sparkdotfi/spark-address-registry, src/Robinhood.sol: SPARK_VAULT_V2_SPUSDG.
+  robinhood: [{ address: '0xde770c84FE66E063336b31737cFE9790f18c4087', kind: 'vsr' }],
   ethereum: [
     { address: '0xfE6eb3b609a7C8352A241f7F3A21CEA4e9209B8f', kind: 'vsr' },
     { address: '0x80128DbB9f07b93DDE62A6daeadb69ED14a7D354', kind: 'vsr' },
@@ -37,6 +39,7 @@ export const sparkIsolatedMarkets: Record<NetworkId, Hex[]> = {
   arc: [],
   monad: [],
   hyperevm: [],
+  robinhood: [],
   ethereum: [], arbitrum: [], plasma: [], bsc: [],
   base: [
     '0x8793cf302b8ffd655ab97bd1c695dbd967807e8367a65cb2f4edaf1380ba1bda',
@@ -48,4 +51,5 @@ export const sparkCoverage = (network: NetworkId) => network === 'ethereum'
   : network === 'base' ? 'Spark Morpho isolated markets, sUSDC savings and legacy Spark USDC Morpho vault. No SparkLend pool on Base.'
   : network === 'arbitrum' ? 'Spark sUSDC and spUSDT savings vaults. Spark has no borrowing pool or isolated markets on Arbitrum.'
   : network === 'avalanche' ? 'Spark Savings V2 spUSDC vault on Avalanche. No SparkLend borrowing pool on this chain.'
+  : network === 'robinhood' ? 'Spark Savings V2 spUSDG vault on Robinhood Chain. No SparkLend borrowing pool on this chain.'
   : `Spark has no supported deployment on ${networkNames[network]}.`;

@@ -23,6 +23,16 @@ export const uniswapDeployments: Partial<Record<NetworkId, UniswapDeployment>> =
       stateView: '0xc3c9e198c735a4b97e3e683f391ccbdd60b69286',
       logsApi: 'https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api',
     },
+    // Uniswap/sdks@b53374d, sdk-core addresses.ts, ROBINHOOD_ADDRESSES and V2_FACTORY_ADDRESSES.
+    robinhood: {
+      factory: '0x8bceaa40b9acdfaedf85adf4ff01f5ad6517937f',
+      v3Factory: '0x1f7d7550b1b028f7571e69a784071f0205fd2efa',
+      v3Manager: '0x73991a25c818bf1f1128deaab1492d45638de0d3',
+      v4Manager: '0x58daec3116aae6d93017baaea7749052e8a04fa7',
+      poolManager: '0x8366a39cc670b4001a1121b8f6a443a643e40951',
+      stateView: '0xf3334192d15450cdd385c8b70e03f9a6bd9e673b',
+      indexer: 'https://robinhoodchain.blockscout.com',
+    },
     ethereum: {
       factory: "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f",
       v3Factory: "0x1F98431c8aD98523631AE4a59f267346ea31F984",

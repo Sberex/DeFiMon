@@ -3,6 +3,7 @@ import type { NetworkId } from '../src/types.js';
 import type { PriceFeed, PriceOracle } from './price-oracle-config.js';
 import { chainlinkPrices } from './price-oracles.js';
 import { networks } from './networks.js';
+import { feedValidUntil } from './market-hours.js';
 import { makeClient, type ChainClient } from './rpc.js';
 const abi=parseAbi(['function decimals() view returns(uint8)','function description() view returns(string)','function latestRoundData() view returns(uint80,int256,uint256,uint256,uint80)','function getRoundData(uint80) view returns(uint80,int256,uint256,uint256,uint80)']);
 type Round=readonly[bigint,bigint,bigint,bigint,bigint];
@@ -21,7 +22,7 @@ export function createChainlinkHistory(options:{sourceFor?:(network:NetworkId,ad
   function point(r:Round){
    const price=Number(r[1])/10**decimals;
    if(r[0]<=0n||r[1]<=0n||r[2]<=0n||r[3]<r[2]||r[4]<r[0]||!Number.isFinite(price)||price<=0)throw Error('Historical Chainlink round is invalid.');
-   return {timestamp:Number(r[3]),price,source:'chainlink' as const,validUntil:Number(r[3])+source.heartbeatSeconds+300};
+   return {timestamp:Number(r[3]),price,source:'chainlink' as const,validUntil:feedValidUntil(source,Number(r[3]))};
   }
   point(latest);
   const phase=latest[0]>>64n,first=(phase<<64n)|1n;

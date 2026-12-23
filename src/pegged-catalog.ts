@@ -5,9 +5,9 @@ export const peggedKinds: readonly PeggedKind[] = ['Savings ETH', 'Savings BTC']
 export interface PeggedCatalogAsset { id: string; name: string; peg: PeggedKind; networks: string[]; lido: boolean; sources: { network: RateNetworkId; address: string; label: string }[] }
 // Ethereum wstETH (lidofinance/docs deployed contracts): its rate comes from Lido's published staking APR.
 const WSTETH = '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0';
-const labels: Record<string, string> = { bsc: 'Binance Smart Chain', zksync: 'zkSync Era', 'x-layer': 'X Layer', 'manta-pacific': 'Manta Pacific', 'morph-l2': 'Morph L2', tac: 'TAC', hyperevm: 'HyperEVM' };
+const labels: Record<string, string> = { bsc: 'Binance Smart Chain', zksync: 'zkSync Era', 'x-layer': 'X Layer', 'manta-pacific': 'Manta Pacific', 'morph-l2': 'Morph L2', tac: 'TAC', hyperevm: 'HyperEVM', robinhood: 'Robinhood Chain' };
 export const networkLabel = (key: string) => labels[key] ?? key.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join(' ');
-const order = ['ethereum', 'arbitrum', 'base', 'bsc', 'plasma', 'monad', 'avalanche', 'hyperevm'];
+const order = ['ethereum', 'arbitrum', 'base', 'bsc', 'plasma', 'monad', 'avalanche', 'hyperevm', 'robinhood'];
 const rank = (key: string) => { const i = order.indexOf(key); return i < 0 ? order.length : i; };
 export const peggedCatalogAssets: PeggedCatalogAsset[] = Object.entries(config).flatMap(([id, value]) => {
   const entry = value as Record<string, unknown>, peg = entry._peg as PeggedKind | undefined;
