@@ -39,3 +39,7 @@ body:has(.institutional){background:var(--dm-bg)}
 /* Filter and search rows: the action button has the field's height and sits level with the field, like the Add token row. */
 .institutional .savings-catalog-toolbar{align-items:flex-end}.institutional .savings-catalog-toolbar label{margin-bottom:0}.institutional .savings-catalog-toolbar input{height:42px}.institutional .savings-catalog-toolbar button{height:42px;padding:0 18px;white-space:nowrap}
 .institutional .market-discovery-search>button[type=submit]{height:42px;margin-top:26px;padding:0 26px}@media(max-width:700px){.institutional .market-discovery-search>button[type=submit]{margin-top:0}}
+/* Net position: a sum of eight digits with cents stays on one line, however narrow its card. */
+.institutional .net-position-summary>.summary{container-type:inline-size}
+.institutional .net-position-summary>.summary>strong,.institutional .summary-grid.net-position-summary>.summary:not(.primary)>strong{font-size:clamp(16px,11.5cqi,26px);white-space:nowrap;overflow-wrap:normal}
+.institutional .net-position-summary>.summary.primary>strong{font-size:clamp(18px,11.5cqi,40px)}

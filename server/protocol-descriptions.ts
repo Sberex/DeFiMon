@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { parseAbiItem, toFunctionSelector, type AbiEvent } from 'viem';
+import type { HistoryPlace } from '../src/networks.js';
 import type { NetworkId } from '../src/types.js';
 /**
  * Protocol descriptions (config/protocols/*.json): how each protocol is put together from the DeFiMon Manifest's
@@ -169,7 +170,7 @@ export function rewardClaim(network: NetworkId, to: string | null | undefined, i
   return descriptions.find(d => d.claims?.some(c => (SELECTOR.test(c.call) ? c.call : toFunctionSelector(`function ${c.call}`)) === call && (!c.paidBy || c.paidBy[network]?.includes(contract)))) ?? null;
 }
 
-export interface Holding { network: NetworkId; location: string; token: string; symbol?: string; amount: number; kind?: string; category?: string | null; hasRate?: boolean }
+export interface Holding { network: HistoryPlace; location: string; token: string; symbol?: string; amount: number; kind?: string; category?: string | null; hasRate?: boolean }
 export interface Described { protocol: string; name: string; instrument: Instrument }
 /**
  * Which building block a holding is. The most exact match wins: a named contract, then the kind of position, then the
@@ -179,14 +180,15 @@ export interface Described { protocol: string; name: string; instrument: Instrum
 export function describeHolding(h: Holding, descriptions: readonly ProtocolDescription[] = protocolDescriptions): Described | null {
   const cut = h.location.indexOf(':'), family = /^fluid-nft-/.test(h.location) ? 'fluid-nft' : cut < 0 ? h.location : h.location.slice(0, cut), contract = cut < 0 ? '' : h.location.slice(cut + 1).split(':')[0]!.toLowerCase();
   const side = h.amount < 0 ? 'borrowed' : 'supplied', token = h.token.toLowerCase();
+  const here = <T,>(by?: ByNetwork<T>) => h.network === 'hyperliquid' ? undefined : by?.[h.network];
   let best: { score: number; found: Described } | null = null;
   for (const d of descriptions) for (const i of d.instruments) {
     if (i.position !== family || (i.side && i.side !== side) || (i.kind && i.kind !== h.kind)) continue;
     let score = i.kind ? 2 : 1;
-    if (i.core) { if (!i.core[h.network]?.includes(contract)) continue; score = 4; }
-    if (i.heldIn) { if (!i.heldIn[h.network]?.includes(contract)) continue; score = 4; }
+    if (i.core) { if (!here(i.core)?.includes(contract)) continue; score = 4; }
+    if (i.heldIn) { if (!here(i.heldIn)?.includes(contract)) continue; score = 4; }
     if (family === 'wallet') {
-      const matches = [!!i.tokens?.[h.network]?.includes(token) && 6, !!i.symbol && !!h.symbol && new RegExp(i.symbol, 'i').test(h.symbol) && 5, !!h.category && !!i.category?.includes(h.category) && 4, !!i.share && !!h.hasRate && 3].filter((x): x is number => !!x);
+      const matches = [!!here(i.tokens)?.includes(token) && 6, !!i.symbol && !!h.symbol && new RegExp(i.symbol, 'i').test(h.symbol) && 5, !!h.category && !!i.category?.includes(h.category) && 4, !!i.share && !!h.hasRate && 3].filter((x): x is number => !!x);
       if (i.tokens || i.symbol || i.category || i.share) { if (!matches.length) continue; score = Math.max(...matches); }
     }
     if (!best || score > best.score) best = { score, found: { protocol: d.protocol, name: d.name, instrument: i } };

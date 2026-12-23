@@ -1,9 +1,12 @@
-import type { NetworkId } from '../../src/types.js';
+import type { HistoryPlace } from '../../src/networks.js';
 import type { LedgerRow } from './rebuild.js';
+import { EXCHANGE } from './types.js';
 export interface BridgePair { out: LedgerRow; in: LedgerRow; how: 'guid' | 'amount+time' | 'order' | 'transfer-leg' | 'relay' }
 // Gas is an operating expense on its own network, including on an unmatched transfer.
 export const principal = (row: LedgerRow) => row.principalUsd ?? row.valueUsd;
 const HOUR = 3600;
+/** Hyperliquid writes a withdrawal down when it is final, seconds after the money arrived. */
+const waits = (out: LedgerRow) => out.network === 'hyperliquid' ? -120 : 0;
 /**
  * Pairs money leaving one network with money arriving on another, so bridges count as internal moves, not money in/out.
  * 1. The same message number on both sides (LayerZero, Chainlink CCIP, Circle CCTP v1). 2. Bridge legs with the same value
@@ -12,13 +15,15 @@ const HOUR = 3600;
  * ±1% within 3 hours, with a coin of the same symbol. 5. A relay: the coin goes to a contract on one network, and somebody
  * pays the same coin out on another within an hour (±1%, or $3). A named destination must fit, and the closest match wins.
  */
-export function matchBridges(rows: LedgerRow[], symbolOf: (network: NetworkId, token: string) => string): { pairs: BridgePair[]; unmatched: LedgerRow[] } {
+export function matchBridges(rows: LedgerRow[], symbolOf: (network: HistoryPlace, token: string) => string): { pairs: BridgePair[]; unmatched: LedgerRow[] } {
   const legs = rows.filter(r => !r.incomplete && ['Bridge', 'Transfer in', 'Transfer out'].includes(r.category) && Math.abs(principal(r)) >= 1).sort((a, b) => a.time - b.time);
   const bridges = legs.filter(r => r.category === 'Bridge'), outs = bridges.filter(r => principal(r) < 0), ins = bridges.filter(r => principal(r) > 0);
   const used = new Set<LedgerRow>(), pairs: BridgePair[] = [];
   const pair = (out: LedgerRow, back: LedgerRow, how: BridgePair['how']) => { used.add(out); used.add(back); pairs.push({ out, in: back, how }); };
   const free = (list: LedgerRow[]) => list.filter(r => !used.has(r));
-  const fits = (a: LedgerRow, b: LedgerRow) => (!a.otherNetwork || a.otherNetwork === b.network) && (!b.otherNetwork || b.otherNetwork === a.network);
+  // Circle's messages name HyperEVM for Hyperliquid's exchange as well.
+  const named = (network: string | undefined, place: HistoryPlace) => !network || network === place || network === 'hyperevm' && place === 'hyperliquid';
+  const fits = (a: LedgerRow, b: LedgerRow) => named(a.otherNetwork, b.network) && named(b.otherNetwork, a.network);
   const gap = (out: LedgerRow, back: LedgerRow) => Math.abs(principal(back) + principal(out)), near = (out: LedgerRow, back: LedgerRow, share: number, usd: number) => gap(out, back) <= Math.max(share * Math.abs(principal(out)), usd);
   const closest = (to: LedgerRow, list: LedgerRow[]) => list.sort((x, y) => Math.abs(x.time - to.time) - Math.abs(y.time - to.time))[0];
   const byGuid = new Map(ins.filter(r => r.bridgeGuid).map(r => [r.bridgeGuid!, r]));
@@ -28,7 +33,7 @@ export function matchBridges(rows: LedgerRow[], symbolOf: (network: NetworkId, t
   }
   // Reserve exact pairs before any amount-based guess can consume their receipts.
   for (const o of free(outs)) {
-    const best = free(ins).find(i => !(o.bridgeGuid && i.bridgeGuid) && i.network !== o.network && fits(o, i) && i.time >= o.time && i.time - o.time <= 6 * HOUR && near(o, i, 0.02, 5));
+    const best = closest(o, free(ins).filter(i => !(o.bridgeGuid && i.bridgeGuid) && i.network !== o.network && fits(o, i) && i.time - o.time >= waits(o) && i.time - o.time <= 6 * HOUR && near(o, i, 0.02, 5)));
     if (best) pair(o, best, 'amount+time');
   }
   for (const o of free(outs).filter(o => o.otherNetwork)) {
@@ -36,11 +41,11 @@ export function matchBridges(rows: LedgerRow[], symbolOf: (network: NetworkId, t
     if (best) pair(o, best, 'order');
   }
   const plain = legs.filter(r => r.category !== 'Bridge');
-  const symbols = (r: LedgerRow) => { const coins = r.changes.filter(c => c.location === 'wallet' && c.token !== 'native'); return new Set((coins.length ? coins : r.changes.filter(c => c.location === 'wallet')).map(c => symbolOf(r.network, c.token).toLowerCase())); };
+  const symbols = (r: LedgerRow) => { const own = r.changes.filter(c => c.location === 'wallet' || c.location === EXCHANGE), coins = own.filter(c => c.token !== 'native'); return new Set((coins.length ? coins : own).map(c => symbolOf(r.network, c.token).toLowerCase())); };
   const sameCoin = (a: LedgerRow, b: LedgerRow) => { const list = symbols(b); return [...symbols(a)].some(s => list.has(s)); };
   for (const b of free(bridges)) {
     const leaves = principal(b) < 0, best = closest(b, free(plain).filter(p => p.network !== b.network && fits(p, b) && (principal(p) > 0) === leaves
-      && (leaves ? p.time - b.time : b.time - p.time) >= 0 && Math.abs(p.time - b.time) <= 3 * HOUR && near(b, p, 0.01, 5) && sameCoin(p, b)));
+      && (leaves ? p.time - b.time : b.time - p.time) >= waits(leaves ? b : p) && Math.abs(p.time - b.time) <= 3 * HOUR && near(b, p, 0.01, 5) && sameCoin(p, b)));
     if (best) { if (leaves) pair(b, best, 'transfer-leg'); else pair(best, b, 'transfer-leg'); }
   }
   for (const o of free(plain).filter(r => principal(r) < 0 && r.party?.contract)) {

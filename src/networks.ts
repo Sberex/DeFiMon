@@ -6,6 +6,8 @@ export const combinedNetworkName = 'Ethereum + Plasma + Arbitrum + Base + Binanc
 export type HistoryPlace = NetworkId | 'hyperliquid';
 export const historyPlaces: HistoryPlace[] = [...networkOrder, 'hyperliquid'];
 export const placeNames: Record<HistoryPlace, ChainName | 'Hyperliquid'> = { ...networkNames, hyperliquid: 'Hyperliquid' };
+/** Pages for a place's transactions (`/tx/…`) and addresses (`/address/…`). */
+export const placeExplorer = (place: HistoryPlace) => place === 'hyperliquid' ? 'https://app.hyperliquid.xyz/explorer' : networkExplorers[networkNames[place]] ?? null;
 export const isNetworkId = (value: unknown): value is NetworkId => networkOrder.includes(value as NetworkId);
 
 export const portfolioNetwork = (chain: string) => networkOrder.find(network => networkNames[network] === chain) ?? 'ethereum';

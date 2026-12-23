@@ -1,4 +1,5 @@
 import { openPriceCache, steps, type Period, type PriceCache, type PriceStore } from './price-cache.js';
+import type { HistoryPlace } from '../../src/networks.js';
 import type { NetworkId } from '../../src/types.js';
 import { configuredTokenRegistry, type RegistryToken } from '../token-registry.js';
 import type { ChainReads } from './chain-reads.js';
@@ -20,7 +21,7 @@ const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', p
 const WETH = 'ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', WBTC = 'ethereum:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599';
 const byContract = new Map<string, { group: string; token: RegistryToken }>();
 for (const [group, token] of Object.entries(configuredTokenRegistry)) for (const [network, address] of Object.entries(token.addresses)) if (address) byContract.set(`${network}:${address.toLowerCase()}`, { group, token });
-export const registryEntry = (network: NetworkId, address: string) => byContract.get(`${network}:${address.toLowerCase()}`);
+export const registryEntry = (network: HistoryPlace, address: string) => byContract.get(`${network}:${address.toLowerCase()}`);
 /** Exchange-rate source for a yield-bearing token: an on-chain value that only grows with the token's yield. */
 export interface RateSource { network: NetworkId; kind: 'chainlink' | 'erc4626' | 'steth'; address: string; decimals: number; label: string }
 export function rateSourceFor(network: NetworkId, address: string): RateSource | null {
@@ -181,9 +182,9 @@ export function firstQuote(points: PricePoint[], t: number): number | null {
   const first = points[0]; return first && t < first.t && first.t - t <= FIRST_DAYS * 86_400 ? first.p : null;
 }
 export interface PriceBook {
-  price(network: NetworkId, token: string, t: number): number | null;
+  price(network: HistoryPlace, token: string, t: number): number | null;
   /** Exchange rate (grows with yield) for yield-bearing tokens, else null. */
-  rate(network: NetworkId, token: string, t: number): number | null;
+  rate(network: HistoryPlace, token: string, t: number): number | null;
   gaps: { token: string; from: number; to: number; filledWith: string }[];
   rateSources: Record<string, string>;
 }
@@ -284,9 +285,10 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
   };
   const book: PriceBook = {
     gaps, rateSources,
-    rate(n, a, t) { const r = rateOf(n, norm(n, a)); return r ? interpolate(r, t) : null; },
+    rate(n, a, t) { if (n === 'hyperliquid') return null; const r = rateOf(n, norm(n, a)); return r ? interpolate(r, t) : null; },
     price(n, a, t) {
       if (a === 'usd') return 1;
+      if (n === 'hyperliquid') return null;
       const token = norm(n, a), share = shareRates.get(`${n}:${token}`);
       if (share) { const k = interpolate(share, t), p = book.price(n, shares.get(`${n}:${token}`)!.underlying, t); return k === null || p === null ? null : k * p; }
       const series = merged.get(seriesKey(n, token)) ?? [], r = rateOf(n, token);

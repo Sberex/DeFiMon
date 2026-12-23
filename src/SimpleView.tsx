@@ -4,7 +4,7 @@ import { useExits } from './ExitCheck';
 import { loadWalletMonths } from './load-wallet-months';
 import { lossSummary } from './losses';
 import type { MonthlyInterest } from './monthly-interest';
-import { about, change, dangers, leftOut, missing, past, places, share, signed, whatIfs, whole, worth, type Line, type Past } from './simple-view';
+import { about, change, dangers, leftOut, missing, past, places, roughStart, share, signed, whatIfs, whole, worth, type Line, type Past } from './simple-view';
 import { ProtocolIcons, sberexViewNote } from './SupportedProtocols';
 import type { Portfolio } from './types';
 import { usePendleBases } from './use-pendle-bases';
@@ -43,12 +43,12 @@ export function SimpleView({ portfolio, netValue, interest, demo, settled, onSec
     <p className="simple-quiet">{sberexViewNote}</p>
     <section className="simple-have" aria-label="You have">
       <div><h3>You have{term('Net value')}</h3><strong className="simple-large">{netValue === null ? 'Not known' : whole(netValue)}</strong>
-        {p && <p>{change(p)}</p>}{p?.apart && <p>{leftOut(p)}</p>}{moved && <p>At the last history update it was {whole(p.closing)}.</p>}{left && <p>{left}</p>}</div>
+        {p && <p>{change(p)}</p>}{p?.apart && <p>{leftOut(p)}</p>}{p?.rough && <p>{roughStart(p)}</p>}{moved && <p>At the last history update it was {whole(p.closing)}.</p>}{left && <p>{left}</p>}</div>
       <div><h3>Why it changed</h3>{p ? <><ul>{p.why.map(line)}</ul>{go('history', 'See every line')}</> : <p role="status">{history.state === 'loading' ? 'Reading the history…' : history.state === 'error' ? 'The history could not be read right now.' : demo ? 'An example has no history.' : <>There is no history of this wallet yet. {go('history', 'Start one')}</>}</p>}</div>
     </section>
     <section className="simple-card" aria-label="Is it earning?"><h3>Is it earning?</h3>
       {p ? <><div className="simple-figures">{figure('Earned', 'Operating income', whole(p.earned))}{figure('Paid in costs', 'Operating expenses', whole(p.costs))}{figure('You keep', 'Net operating income', whole(p.keep), p.keep < 0 ? 'simple-down' : 'simple-up')}</div>
-        <p>{p.aYear !== null && p.aYear > 0 && `At this pace you keep about ${about(p.aYear)} a year${p.rewards >= 1 && p.keep > 0 ? `, and ${p.keep - p.rewards > 0 ? about((p.keep - p.rewards) * 365 / p.days) : 'nothing'} without rewards` : ''}. `}{p.aYear !== null && s && !exchange && worth(p.aYear, s.usual.value)}</p><p className="simple-quiet">{exchange && 'Hyperliquid is not in the history yet. '}Price changes are not in here. They are under “Why it changed”.</p></>
+        <p>{p.aYear !== null && p.aYear > 0 && `At this pace you keep about ${about(p.aYear)} a year${p.rewards >= 1 && p.keep > 0 ? `, and ${p.keep - p.rewards > 0 ? about((p.keep - p.rewards) * 365 / p.days) : 'nothing'} without rewards` : ''}. `}{p.aYear !== null && s && !exchange && worth(p.aYear, s.usual.value)}</p><p className="simple-quiet">{exchange && !p.exchange && 'Hyperliquid is not in the history yet. '}{p.exchange ? 'What Hyperliquid made or lost and price changes' : 'Price changes'} are not in here. They are under “Why it changed”.</p></>
         : history.state === 'loading' ? <p role="status">Reading the history…</p>
         : interest && interest.nplUsd !== null ? <><div className="simple-figures">{figure('Earns a month', 'Operating income', interest.earnedUsd === null ? 'Not known' : whole(interest.earnedUsd))}{figure('Costs a month', 'Operating expenses', interest.paidUsd === null ? 'Not known' : whole(interest.paidUsd))}{figure('You keep a month', 'Net operating income', whole(interest.nplUsd), interest.nplUsd < 0 ? 'simple-down' : 'simple-up')}</div>
           <p>This is what today’s rates bring, not what you have earned. {exchange ? 'What Hyperliquid pays or costs is not in here.' : s && worth(interest.nplUsd * 12, s.usual.value)}</p></> : <p>The rates could not be read, so this is not known.</p>}

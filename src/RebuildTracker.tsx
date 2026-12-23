@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl } from './api';
-import { networkNames } from './networks';
+import { placeNames } from './networks';
 import { isRebuildActive, REBUILD_WATCH_MS, parseRebuildProgress, type RebuildProgress } from './wallet-months';
 
 /** Fired by the manual and extra-month controls when a rebuild was started, so the tracker starts watching at once. */
@@ -72,7 +72,7 @@ export function RebuildTracker({ address, onBusy, onFinished }: { address: strin
         <p className="history-schedule-note">This step is taking longer than usual. History is still checking for completion and will refresh automatically.</p>}
       <div className={`rebuild-bar ${progress.status}`} role="progressbar" aria-label="Rebuild progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}><span style={{ width: `${Math.max(2, progress.percent)}%` }} /></div>
       <ul className="rebuild-networks">{progress.networks.map(n => <li key={n.network} className={n.step}>
-        <strong>{networkNames[n.network] ?? n.network}</strong> {stepText[n.step]}{n.total && n.total > 1 && n.step !== 'done' ? ` ${(n.done ?? 0).toLocaleString('en-US')} of ${n.total.toLocaleString('en-US')}` : ''}
+        <strong>{placeNames[n.network] ?? n.network}</strong> {n.network === 'hyperliquid' && n.step === 'scan' ? 'reading its records' : stepText[n.step]}{n.total && n.total > 1 && n.step !== 'done' ? ` ${(n.done ?? 0).toLocaleString('en-US')} of ${n.total.toLocaleString('en-US')}` : ''}
       </li>)}<li className="percent">{progress.percent}%</li></ul>
     </>}
   </section>;

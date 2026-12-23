@@ -1,3 +1,4 @@
+import type { HistoryPlace } from '../../src/networks.js';
 import type { NetworkId } from '../../src/types.js';
 /** One log as returned by eth_getLogs / receipts (hex strings, lower-case addresses). */
 export interface RawLog { address: string; topics: string[]; data: string; logIndex: string; transactionHash: string; blockNumber: string }
@@ -10,13 +11,15 @@ export interface ChainTx { network: NetworkId; hash: string; block: number; inde
  * (Aave pool, Aave v4 Spoke, Compound market, Morpho market, Fluid NFT, a pending redemption…).
  * `id` matches the Wallet overview position id where one exists, so the rebuild can start from a snapshot.
  */
-export interface Location { id: string; label: string; protocol: string; kind: 'wallet' | 'lending' | 'smart-vault' | 'lp' | 'redemption' | 'pending' | 'rewards' | 'held' }
+export interface Location { id: string; label: string; protocol: string; kind: 'wallet' | 'lending' | 'smart-vault' | 'lp' | 'redemption' | 'pending' | 'rewards' | 'held' | 'exchange' }
 /** Location of Merkl rewards earned but not claimed yet (held in USD). */
 export const MERKL_LOCATION = 'merkl';
-/** Holding key: `${network}|${locationId}|${token}` (token = lower-case address or "native"). */
+/** The whole account on Hyperliquid's exchange, sub-accounts included (held in USD). */
+export const EXCHANGE = 'hypercore', EXCHANGE_ACCOUNT: Location = { id: EXCHANGE, label: 'Exchange account', protocol: 'Hyperliquid', kind: 'exchange' };
+/** Holding key: `${place}|${locationId}|${token}` (token = lower-case address or "native"). */
 export type HoldingKey = string;
-export const holdingKey = (network: NetworkId, location: string, token: string): HoldingKey => `${network}|${location}|${token}`;
-export const splitKey = (key: HoldingKey) => { const [network, location, token] = key.split('|') as [NetworkId, string, string]; return { network, location, token }; };
+export const holdingKey = (network: HistoryPlace, location: string, token: string): HoldingKey => `${network}|${location}|${token}`;
+export const splitKey = (key: HoldingKey) => { const [network, location, token] = key.split('|') as [HistoryPlace, string, string]; return { network, location, token }; };
 export type TxCategory = 'Failed' | 'Bridge' | 'Position' | 'Reward' | 'Swap' | 'Transfer out' | 'Transfer in' | 'Spam' | 'Gas only';
 /** Rate observed in a transaction's logs, used for interest between transactions. APR as a fraction. */
 export interface RateObservation { location: string; token: string; side: 'supply' | 'borrow'; apr: number }

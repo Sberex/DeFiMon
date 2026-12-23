@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
-import { cents, chain, dayText, money, monthName, pctText, tone, utcTime } from './history-format';
+import { cents, chain, dayText, money, monthName, pctText, roughly, tone, utcTime } from './history-format';
 import { useLedger, type Ledger } from './history-ledger';
-import { closingOnlyPlaces, periodPositions, periodStatement, reportChecks, selectPeriod, type PeriodStatement } from './history-period';
+import { closingOnlyPlaces, periodPositions, periodStatement, reportChecks, roughAt, selectPeriod, type PeriodStatement } from './history-period';
 import { LossLogSection } from './HistoryLosses';
 import { Positions } from './HistoryPositions';
 import { Coverage, EarlierDefinition, Statement, UnseenPlaces } from './HistoryStatement';
 import { TxHead, TxRow } from './HistoryTxRow';
-import { networkExplorers, networkNames, type HistoryPlace } from './networks';
+import { isNetworkId, placeExplorer, type HistoryPlace } from './networks';
 import type { NetworkId } from './types';
 import { loadWalletMonths } from './load-wallet-months';
 import { type LedgerFileRow, type MonthRow, type ProtocolUseRow, type WalletMonthsReport } from './wallet-months';
@@ -59,6 +59,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
   const positions = useMemo(() => periodPositions(report.positionStatements ?? [], months.map(m => m.month)), [report, months]);
   const atCheck = columns.at(-1) === full.anchor.savedAt, valuedAt = closing?.valuedAt ?? full.anchor.savedAt;
   const start = months[0]?.netValueStart ?? 0, end = months.at(-1)?.netValueEnd ?? 0, lines = p?.lines ?? {};
+  const roughStart = roughAt(full, columns[0]), roughEnd = roughAt(full, columns.at(-1));
   const apart = p?.closingOnly ?? 0, change = end - apart - start, noHistory = apart ? closingOnlyPlaces(report).join(', ') : '';
   return <div className="months">
     <Coverage report={full} checks={reportChecks(full, report)} />
@@ -67,16 +68,16 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       {full.months.map(m => <button key={m.month} type="button" aria-pressed={period === m.month} onClick={() => setSelected(m.month)}>{rowLabel(m,full.columns)}</button>)}
     </div>
     <div className="summary-grid institutional-kpis history-kpis">
-      <KpiCard label="Closing net value" value={money(end)} primary><small>{utcTime(atCheck ? valuedAt : columns.at(-1)!)} · {atCheck && closing ? (closing.partial ? 'Overview known subtotal' : 'Wallet overview') : 'Historical valuation'}</small><small className={tone(change)}>{money(change, true)} since {dayText(columns[0])}</small><small>from {money(start)} on {dayText(columns[0])}</small>{!!apart && <small>The change leaves out {money(apart)} without a history: {noHistory}</small>}</KpiCard>
+      <KpiCard label="Closing net value" value={roughly(roughEnd, money(end))} primary><small>{utcTime(atCheck ? valuedAt : columns.at(-1)!)} · {atCheck && closing ? (closing.partial ? 'Overview known subtotal' : 'Wallet overview') : 'Historical valuation'}</small><small className={tone(change)}>{roughly(roughStart ?? roughEnd, money(change, true))} since {dayText(columns[0])}</small><small>from {roughly(roughStart, money(start))} on {dayText(columns[0])}</small>{!!apart && <small>The change leaves out {money(apart)} without a history: {noHistory}</small>}</KpiCard>
       {p && <>
         <KpiCard label="Money in (+) / out (−)" value={money(p.totals.external, true)}><small>{money(lines['money-in'] ?? 0, true)} in, {money(lines['money-out'] ?? 0, true)} out, from and to people and exchanges</small>{!!lines.unseen && <small>{money(lines.unseen, true)} moved where DeFiMon can’t look</small>}</KpiCard>
         <KpiCard label="Net income" value={money(p.totals.netIncome, true)} className={tone(p.totals.netIncome)}><small>You keep {money(p.totals.netOperating, true)} after costs{p.earnedApr === null ? '' : `, ≈ ${pctText(p.earnedApr)} a year`}</small><small>Coins sold and swapped {money(p.totals.realized, true)}</small></KpiCard>
-        <KpiCard label="Total profit or loss" value={money(p.totals.totalPnl, true)} className={tone(p.totals.totalPnl)}><small>{p.returnPct === null ? 'No return is shown: your own money was zero or less, or its timing is not known' : `Return ${pctText(p.returnPct)} on your own money`}</small><small>Prices of what you still hold {money(p.totals.unrealized, true)}</small></KpiCard>
+        <KpiCard label="Total profit or loss" value={roughly(p.totals.exchange && (roughStart ?? roughEnd), money(p.totals.totalPnl, true))} className={tone(p.totals.totalPnl)}><small>{p.returnPct === null ? 'No return is shown: your own money was zero or less, or its timing is not known' : `Return ${roughly(p.totals.exchange && (roughStart ?? roughEnd), pctText(p.returnPct))} on your own money`}</small>{!!p.totals.exchange && <small>On Hyperliquid {roughly(roughStart ?? roughEnd, money(p.totals.exchange, true))}</small>}<small>Prices of what you still hold {money(p.totals.unrealized, true)}</small></KpiCard>
       </>}
     </div>
     {p ? <>
-      <Statement period={p} from={columns[0]} to={columns.at(-1)!} closingLabel={atCheck ? 'You have now' : `You had on ${dayText(columns.at(-1)!)}`} noHistory={noHistory} />
-      <Positions positions={positions} bridges={p.totals.totalPnl - positions.reduce((s, x) => s + x.result, 0)} inPeriod={time => period === 'all' ? time >= full.from : time.startsWith(period)} ledger={ledger} />
+      <Statement period={p} from={columns[0]} to={columns.at(-1)!} closingLabel={atCheck ? 'You have now' : `You had on ${dayText(columns.at(-1)!)}`} noHistory={noHistory} roughStart={roughStart} roughEnd={roughEnd} />
+      <Positions roughStart={!!roughStart} roughEnd={!!roughEnd} positions={positions} bridges={p.totals.totalPnl - positions.reduce((s, x) => s + x.result, 0)} inPeriod={time => period === 'all' ? time >= full.from : time.startsWith(period)} ledger={ledger} />
       {report.losses && <LossLogSection log={report.losses} period={p} />}
       <Waterfall period={p} />
       <MonthsTable report={report} total={p} />
@@ -94,6 +95,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       {p && <EarlierDefinition report={report} period={p} />}
       <p>Coins you held on the first day start at that day’s price; what they cost earlier is unknown. Sold coins are counted at average cost. The return divides the total profit or loss by the opening value plus the money moved in or out, each payment for the days it was there; it is not a yearly rate.</p>
       <p>History starts from the wallet valuation shown above and works backward through the available on-chain transactions. Between transactions, deposits and debts grow at the rate recorded on chain at that time. Savings tokens such as sUSDai and wstETH are valued by their on-chain exchange rate; their growth counts as yield, the rest of their price change as a price move. Bridges between your own networks are paired and count as internal moves. The native balance is checked on chain at every month start.</p>
+      {!!report.exchange && <p>Hyperliquid’s exchange keeps its records apart from every network. Its value at each month start comes from Hyperliquid’s record of the account, and every transfer in and out is counted on its own. What is left is the result of trading, funding, lending and vaults there, in one figure. Hyperliquid keeps close records for 30 days and about one a week before that, so an older month start can be an estimate. DeFiMon marks it with ≈ and keeps every value once it is saved.</p>}
       {report.coverage.priceGaps.length > 0 && <p>Prices filled from coarser data: {report.coverage.priceGaps.map(g => `${g.token} ${dayText(g.from)}–${dayText(g.to)} (${g.filledWith})`).join('; ')}.</p>}
       {report.coverage.unpricedTokens.length > 0 && <p>Tokens missing a historical price at one or more points in the replay: {report.coverage.unpricedTokens.length}.</p>}
       {report.coverage.measured && <p>Balances counted on chain at month starts: {report.coverage.measured.read}{report.coverage.measured.failed > 0 && ` (${report.coverage.measured.failed} could not be read and use the calculated figure)`}.{!!report.coverage.recoveredTransactions && ` ${report.coverage.recoveredTransactions} missing transactions were found because a balance did not add up.`}</p>}
@@ -104,18 +106,18 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
 }
 
 function MonthsTable({ report, total }: { report: WalletMonthsReport; total: PeriodStatement }) {
-  const { months, columns } = report, statement = report.statement ?? [], seen = total.totals.unseen !== 0;
-  const line = (label: string, t: PeriodStatement) => <tr key={label}><th scope="row">{label}</th>
-    <td className="numeric">{money(t.opening)}</td><td className="numeric">{money(t.totals.external, true)}</td>{seen && <td className="numeric">{money(t.totals.unseen, true)}</td>}
-    <td className="numeric">{money(t.totals.netOperating, true)}</td><td className="numeric">{money(t.totals.netIncome, true)}</td><td className="numeric">{money(t.totals.unrealized, true)}</td>
-    <td className={`numeric ${tone(t.totals.totalPnl)}`}><strong>{money(t.totals.totalPnl, true)}</strong></td><td className="numeric">{pctText(t.returnPct)}</td>
-    <td className="numeric">{money(t.totals.notClassified, true)}</td><td className="numeric">{money(t.closing)}</td></tr>;
+  const { months, columns } = report, statement = report.statement ?? [], seen = total.totals.unseen !== 0, exchange = statement.some(m => m.totals.exchange);
+  const line = (label: string, t: PeriodStatement, from: string | undefined, to: string | undefined) => <tr key={label}><th scope="row">{label}</th>
+    <td className="numeric">{roughly(roughAt(report, from), money(t.opening))}</td><td className="numeric">{money(t.totals.external, true)}</td>{seen && <td className="numeric">{money(t.totals.unseen, true)}</td>}
+    <td className="numeric">{money(t.totals.netOperating, true)}</td><td className="numeric">{money(t.totals.netIncome, true)}</td>{exchange && <td className="numeric">{roughly(roughAt(report, from) ?? roughAt(report, to), money(t.totals.exchange, true))}</td>}<td className="numeric">{money(t.totals.unrealized, true)}</td>
+    <td className={`numeric ${tone(t.totals.totalPnl)}`}><strong>{roughly(t.totals.exchange && (roughAt(report, from) ?? roughAt(report, to)), money(t.totals.totalPnl, true))}</strong></td><td className="numeric">{roughly(t.returnPct !== null && t.totals.exchange && (roughAt(report, from) ?? roughAt(report, to)), pctText(t.returnPct))}</td>
+    <td className="numeric">{money(t.totals.notClassified, true)}</td><td className="numeric">{roughly(roughAt(report, to), money(t.closing))}</td></tr>;
   return <section className="history-log" aria-label="Months">
-    <div className="section-label"><h2>Months</h2><span>Net income + price moves = total profit or loss</span></div>
+    <div className="section-label"><h2>Months</h2><span>Net income{exchange && ' + Hyperliquid'} + price moves = total profit or loss</span></div>
     <div className="table-scroll" role="region" aria-label="Months table" tabIndex={0}><table>
-      <thead><tr><th scope="col">Month</th>{['Value at the start', 'Money in or out', ...(seen ? ['Where DeFiMon can’t look'] : []), 'You keep', 'Net income', 'Price moves', 'Total profit or loss', 'Return', 'Not classified', 'Value at the end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
-      <tbody>{months.map((m, i) => { const row = statement.find(x => x.month === m.month); return row && line(rowLabel(m, columns), periodStatement([row], columns.slice(i, i + 2))); })}</tbody>
-      {months.length > 1 && <tfoot>{line('Whole period', total)}</tfoot>}
+      <thead><tr><th scope="col">Month</th>{['Value at the start', 'Money in or out', ...(seen ? ['Where DeFiMon can’t look'] : []), 'You keep', 'Net income', ...(exchange ? ['Hyperliquid'] : []), 'Price moves', 'Total profit or loss', 'Return', 'Not classified', 'Value at the end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
+      <tbody>{months.map((m, i) => { const row = statement.find(x => x.month === m.month); return row && line(rowLabel(m, columns), periodStatement([row], columns.slice(i, i + 2)), columns[i], columns[i + 1]); })}</tbody>
+      {months.length > 1 && <tfoot>{line('Whole period', total, columns[0], columns.at(-1))}</tfoot>}
     </table></div>
     <p className="history-footnote">Return is for the month itself, not a yearly rate. Amounts marked “Not classified” stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}{total.closingOnly !== 0 && ` It also holds ${money(total.closingOnly, true)} without a history (${closingOnlyPlaces(report).join(', ')}).`}</p>
   </section>;
@@ -123,7 +125,7 @@ function MonthsTable({ report, total }: { report: WalletMonthsReport; total: Per
 
 function Waterfall({ period: p }: { period: PeriodStatement }) {
   const steps = [{ name: 'Start', value: p.opening, total: true }, { name: 'Money in or out', value: p.totals.external }, ...(p.totals.unseen ? [{ name: 'Where DeFiMon can’t look', value: p.totals.unseen }] : []),
-    { name: 'You keep', value: p.totals.netOperating }, { name: 'Sold and swapped', value: p.totals.realized }, { name: 'Price moves', value: p.totals.unrealized }, { name: 'Not classified', value: p.totals.notClassified },
+    { name: 'You keep', value: p.totals.netOperating }, { name: 'Sold and swapped', value: p.totals.realized }, ...(p.totals.exchange ? [{ name: 'Result on Hyperliquid', value: p.totals.exchange }] : []), { name: 'Price moves', value: p.totals.unrealized }, { name: 'Not classified', value: p.totals.notClassified },
     ...(p.adjustment ? [{ name: 'Overview adjustment', value: p.adjustment }] : []), ...(p.closingOnly ? [{ name: 'Without a history', value: p.closingOnly }] : []), ...(Math.abs(p.rounding) >= 1 ? [{ name: 'Rounding', value: p.rounding }] : []), { name: 'End', value: p.closing, total: true }];
   let run = 0; const bars = steps.map(s => { const from = s.total ? 0 : run, to = s.total ? s.value : run + s.value; run = s.total ? s.value : to; return { ...s, lo: Math.min(from, to), hi: Math.max(from, to) }; });
   const max = Math.max(1, ...bars.map(b => b.hi)), min = Math.min(0, ...bars.map(b => b.lo)), w = (v: number) => (v - min) / (max - min) * 100;
@@ -189,8 +191,8 @@ function ByNetwork({ report }: { report: WalletMonthsReport }) {
     <div className="section-label"><h2>Net value by network</h2><span>Monthly openings include transfers in transit on the sending network. The final check uses available Overview balances.</span></div>
     <div className="table-scroll" role="region" aria-label="Net value by network table" tabIndex={0}><table className="months-dates">
       <thead><tr><th scope="col">Network</th>{report.columns.map((c, i) => <th key={c} scope="col" className="numeric">{c === report.anchor.savedAt ? `${dayText(c)} (latest check)` : dayText(c)}</th>)}</tr></thead>
-      <tbody>{report.netValueByChain.map(c => <tr key={c.network}><th scope="row">{chain(c.network)}</th>{c.values.map((v, i) => <td key={i} className="numeric">{networkValue(report,c.network,i,v)}</td>)}</tr>)}</tbody>
-      <tfoot><tr><th scope="row">Whole wallet</th>{totals.map((v, i) => <td key={i} className="numeric">{money(v)}</td>)}</tr></tfoot>
+      <tbody>{report.netValueByChain.map(c => <tr key={c.network}><th scope="row">{chain(c.network)}</th>{c.values.map((v, i) => { const rough = c.network === 'hyperliquid' ? roughAt(report, report.columns[i]) : null; return <td key={i} className="numeric">{roughly(rough, networkValue(report,c.network,i,v))}{rough && <small className="months-sub">{money(rough.lowUsd)} to {money(rough.highUsd)}</small>}</td>; })}</tr>)}</tbody>
+      <tfoot><tr><th scope="row">Whole wallet</th>{totals.map((v, i) => <td key={i} className="numeric">{roughly(roughAt(report, report.columns[i]), money(v))}</td>)}</tr></tfoot>
     </table></div>
   </section>;
 }
@@ -220,7 +222,7 @@ function Holdings({ report }: { report: WalletMonthsReport }) {
           return balance/100;
         });
         return <tbody key={network}>
-          <tr className="months-group"><th scope="rowgroup">{chain(network)}</th>{(values?.values ?? []).map((v, i) => <td key={i} className="numeric"><strong>{networkValue(report,network,i,v)}</strong></td>)}</tr>
+          <tr className="months-group"><th scope="rowgroup">{chain(network)}</th>{(values?.values ?? []).map((v, i) => <td key={i} className="numeric"><strong>{roughly(network === 'hyperliquid' && roughAt(report, report.columns[i]), networkValue(report,network,i,v))}</strong></td>)}</tr>
           {[...positions].map(([label, rows]) => {
             const id = `${network}|${label}`, shown = open === id || positions.size <= 3;
             const posUsd = report.columns.map((_, i) => rows.reduce((s, r) => s + (r.usd[i] ?? 0), 0));
@@ -238,7 +240,7 @@ function Holdings({ report }: { report: WalletMonthsReport }) {
   </section>;
 }
 
-const explorer = (n: NetworkId) => networkExplorers[networkNames[n] as keyof typeof networkExplorers] ?? null;
+const explorer = placeExplorer;
 const PROTOCOL_GROUPS: { status: ProtocolUseRow['status']; title: string }[] = [
   { status: 'unsupported', title: 'Not supported by DeFiMon' },
   { status: 'overview', title: 'Shown in Wallet overview, not yet in this history' },
@@ -294,7 +296,7 @@ function RecentTransactions({ report }: { report: WalletMonthsReport }) {
   const rows = state?.recent?.rows ?? [], spam = rows.filter(r => r.category === 'Spam').length, shown = rows.filter(r => showSpam || r.category !== 'Spam');
   return <section className="history-log" aria-label="Since the last daily rebuild">
     <div className="section-label"><h2>Since the last daily rebuild</h2><span>after {since} GMT · not yet in the month figures</span></div>
-    {!state || state.address !== report.address ? <div className="loading" role="status"><span className="spinner" />Reading new transactions on {report.networks.map(chain).join(', ')}… this can take a minute or two.</div>
+    {!state || state.address !== report.address ? <div className="loading" role="status"><span className="spinner" />Reading new transactions on {report.networks.filter(isNetworkId).map(chain).join(', ')}… this can take a minute or two.</div>
       : state.error ? <div><p className="error" role="alert">{state.error}</p><button type="button" className="secondary" onClick={() => setRetry(n => n + 1)}>Try again</button></div>
       : <>
         {state.recent!.failedNetworks.length > 0 && <p className="error" role="alert">Could not read {state.recent!.failedNetworks.map(chain).join(', ')} right now; transactions there are not listed.{(state.recent!.failures ?? []).map(f => <small key={f.network} className="months-sub">{chain(f.network)}: {f.reason}</small>)}</p>}

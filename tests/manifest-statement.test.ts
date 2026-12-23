@@ -62,7 +62,7 @@ describe('the statement', () => {
     const [out, back] = [r.ledger.find(x => x.valueUsd < 0)!, r.ledger.find(x => x.valueUsd > 0)!] as [LedgerRow, LedgerRow], paired = buildStatement({ months: [{ month: '2026-09', opening: 80_000, closing: 79_998, end: OCT }], results: [r], pairs: [{ out, in: back, how: 'guid' } as unknown as BridgePair], prices: { gaps: [], rateSources: {}, price: () => 1, rate: () => null }, locations, symbol: () => 'USDC' }).months[0]!;
     expect(paired.lines).toEqual({ 'bridge-cost': -2 }); expect(paired.evidence['bridge-cost']).toBe('measured');
   });
-  it('knows the group of every line', () => { expect(statementTotals({ rewards: 10, 'loan-interest': -4, sold: 3, price: -20, 'money-in': 100, 'not-classified': 1 })).toEqual({ operatingIncome: 10, operatingExpenses: -4, netOperating: 6, realized: 3, netIncome: 9, unrealized: -20, totalPnl: -11, external: 100, unseen: 0, notClassified: 1 }); });
+  it('knows the group of every line', () => { expect(statementTotals({ rewards: 10, 'loan-interest': -4, sold: 3, 'exchange-result': 7, price: -20, 'money-in': 100, 'not-classified': 1 })).toEqual({ operatingIncome: 10, operatingExpenses: -4, netOperating: 6, realized: 3, netIncome: 9, exchange: 7, unrealized: -20, totalPnl: -4, external: 100, unseen: 0, notClassified: 1 }); });
 });
 
 describe('Pendle tokens', () => {

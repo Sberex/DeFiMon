@@ -1,7 +1,7 @@
 import { encodeAbiParameters, encodeEventTopics, parseAbiItem, type AbiEvent } from 'viem';
 import { describe, expect, it } from 'vitest';
 import networks from '../config/bridge-networks.json' with { type: 'json' };
-import { bridgeMessage, onwardNetwork } from '../server/tx-history/bridge-messages.js';
+import { bridgeMessage, HYPERLIQUID_BRIDGE, onwardNetwork } from '../server/tx-history/bridge-messages.js';
 import { matchBridges } from '../server/tx-history/bridges.js';
 import type { ChainReads } from '../server/tx-history/chain-reads.js';
 import { interpretTransaction } from '../server/tx-history/interpret.js';
@@ -11,6 +11,7 @@ import { holdingKey, type ChainTx, type InterpretedTx, type Location, type RawLo
 import { moneyLine, partyOf, unseenPlaces } from '../server/tx-history/unseen.js';
 import { descriptionProblems, protocolDescriptions } from '../server/protocol-descriptions.js';
 import { isNetworkId } from '../src/networks.js';
+import type { NetworkId } from '../src/types.js';
 // Manifest step 4: only people and exchanges are money in or out. Exit queues and bridges are the wallet's own money on its
 // way, and an unknown contract or an unread network is shown apart.
 const W = '0x5ca1ab1e0000000000000000000000000000beef', BOT = '0x5ca1ab1e0000000000000000000000000000cafe', SHOP = '0x1a1ea23c00000000000000000000000000000001', ZERO = '0x0000000000000000000000000000000000000000';
@@ -25,8 +26,8 @@ const raw = (address: string, topics: string[], words: (bigint | string)[] = [])
 const pad = (v: string | bigint) => `0x${(typeof v === 'bigint' ? v.toString(16) : v.replace('0x', '')).padStart(64, '0')}`;
 const none = async () => null, reads = { token: async (a: string) => ({ address: a, symbol: a === SYRUP ? 'syrupUSDC' : 'T', decimals: 18 }), aaveUnderlying: none, aavePool: none, cometBase: none, eulerVault: none, eulerDebtVault: none, erc4626Asset: none } as unknown as ChainReads;
 const state = () => ({ locations: new Map<string, Location>(), queued: new Map<string, number[]>() });
-const read = (logs: RawLog[], from = W, s = state()) => interpretTransaction({ network: 'ethereum', hash: '0x1', block: 1, index: 0, timestamp: 1, tx: { hash: '0x1', from, to: SHOP, value: '0x0', input: '0x', transactionIndex: '0x0', blockNumber: '0x1' },
-  receipt: { transactionHash: '0x1', status: '0x1', gasUsed: '0x0', effectiveGasPrice: '0x0', logs, blockNumber: '0x1', transactionIndex: '0x0', from, to: SHOP } } as ChainTx, { wallet: W, network: 'ethereum', reads, wrappedNative: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', isSpam: () => false, rateLinks: new Map(), ...s });
+const read = (logs: RawLog[], from = W, s = state(), network: NetworkId = 'ethereum') => interpretTransaction({ network, hash: '0x1', block: 1, index: 0, timestamp: 1, tx: { hash: '0x1', from, to: SHOP, value: '0x0', input: '0x', transactionIndex: '0x0', blockNumber: '0x1' },
+  receipt: { transactionHash: '0x1', status: '0x1', gasUsed: '0x0', effectiveGasPrice: '0x0', logs, blockNumber: '0x1', transactionIndex: '0x0', from, to: SHOP } } as ChainTx, { wallet: W, network, reads, wrappedNative: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', isSpam: () => false, rateLinks: new Map(), ...s });
 const at = (l: string, t: string) => holdingKey('ethereum', l, t);
 
 describe('an exit queue', () => {
@@ -152,5 +153,20 @@ describe('money in and money out', () => {
     const paired = [row('ethereum', 50, 'Bridge', -70, { line: 'unseen', otherNetwork: 'arbitrum' }), row('arbitrum', 51, 'Bridge', 70, { line: 'unseen' })] as const;
     const places = unseenPlaces([row('ethereum', 5, 'Swap', 50_010, shop), row('ethereum', 0, 'Transfer out', -50_000, shop), row('arbitrum', 9, 'Bridge', -300_000, solana), row('ethereum', 12, 'Bridge', -10_000, solana), row('ethereum', 20, 'Transfer out', -9, { line: 'money-out' }), ...paired], [{ out: paired[0], in: paired[1], how: 'guid' }], () => 'TokenSale');
     expect(places).toMatchObject([{ kind: 'network', name: 'Solana', sentUsd: 310_000, receivedUsd: 0, transactions: 2 }, { kind: 'contract', name: 'TokenSale', address: SHOP, sentUsd: 50_000, receivedUsd: 50_010, transactions: 2 }]); expect(places).toHaveLength(2);
+  });
+});
+
+describe('Hyperliquid’s own bridge on Arbitrum', () => {
+  it('is a bridge to the exchange in both directions, and an ordinary address anywhere else', async () => {
+    expect(await read([coins(USDC, HYPERLIQUID_BRIDGE, W, 699)], BOT, state(), 'arbitrum')).toMatchObject({ category: 'Bridge', otherNetwork: 'hyperliquid' });
+    expect(await read([coins(USDC, W, HYPERLIQUID_BRIDGE, 500)], W, state(), 'arbitrum')).toMatchObject({ category: 'Bridge', otherNetwork: 'hyperliquid' });
+    expect((await read([coins(USDC, HYPERLIQUID_BRIDGE, W, 699)], BOT)).category).toBe('Transfer in');
+  });
+  it('pairs with the exchange’s record written seconds later, and leaves an equal transfer over Circle to its own pair', () => {
+    const row = (network: LedgerRow['network'], time: number, usd: number, otherNetwork?: string): LedgerRow => ({ network, hash: `${network}${time}`, time, category: 'Bridge', valueUsd: usd, principalUsd: usd, changes: [{ location: network === 'hyperliquid' ? 'hypercore' : 'wallet', token: 'usdc', amount: usd }], notes: [], ...(otherNetwork ? { otherNetwork } : {}) });
+    const { pairs, unmatched } = matchBridges([row('arbitrum', 1_000, 600_000, 'hyperliquid'), row('hyperliquid', 1_008, -600_001, 'arbitrum'), row('hyperliquid', 4_000, -600_000), row('arbitrum', 4_009, 600_000, 'hyperevm'), row('base', 9_000, -50, 'arbitrum'), row('arbitrum', 8_995, 50, 'base')], () => 'USDC');
+    expect(pairs.map(p => [p.out.time, p.in.time])).toEqual([[1_008, 1_000], [4_000, 4_009]]);
+    // Between two networks nothing arrives before it was sent.
+    expect(unmatched.map(r => r.time).sort()).toEqual([8_995, 9_000]);
   });
 });
