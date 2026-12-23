@@ -3197,6 +3197,25 @@ test('Robinhood Chain stock tokens enter wallet and network totals and name thei
  await expect.poll(()=>requests.some(url=>new URL(url).searchParams.get('tokens')?.toLowerCase().includes(`robinhood:${sndk}`))).toBe(true);
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+test('Polygon holdings enter wallet and network totals and Polygon can be selected for added tokens',async({page})=>{
+ const fixture=structuredClone(example);
+ fixture.chain='Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain + Polygon';
+ const p=fixture.protocols[0].positions[0];p.label='Polygon collateral loan';p.suppliedUsd=1000;p.debtUsd=400;p.healthFactor=1.5;p.risk='lower';
+ p.assets=[{...p.assets[0],address:'0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270',symbol:'WPOL',supplied:50,borrowed:0,priceUsd:20},{...p.assets[1],address:'0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',symbol:'USDC',supplied:0,borrowed:400,priceUsd:1}];
+ fixture.protocols=[{...fixture.protocols[0],chain:'Polygon',positions:[p]}];
+ fixture.networks=[{chain:'Polygon',blockNumber:'99534772',updatedAt:fixture.updatedAt,status:'ok'}];
+ fixture.wallets=[{chain:'Polygon',status:'ok',tokens:[{address:'native',symbol:'POL',balance:2,priceUsd:20,valueUsd:40,category:'Other'},{address:'0x3c499c542cef5e3811e1192ce70d8cc03d5c3359',symbol:'USDC',balance:5,priceUsd:1,valueUsd:5,category:'Stablecoin'}],pricedValueUsd:45,unpricedCount:0,coverage:'Native Polygon fixture'}];
+ const requests:string[]=[];await page.route('**/api/portfolio/*',route=>{requests.push(route.request().url());return route.fulfill({json:fixture});});
+ await page.route('**/api/recommendations',route=>route.fulfill({json:{alternatives:[],coverage:[]}}));
+ await page.goto('/?section=overview');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ await expect(page.locator('.summary.primary strong')).toHaveText('$645.00');
+ const breakdown=page.getByRole('region',{name:'Networks breakdown'});await expect(breakdown).toContainText('Polygon');await expect(breakdown).toContainText('$645.00');
+ await expect(page.getByRole('heading',{name:'Polygon collateral loan',exact:true})).toBeVisible();
+ await page.locator('.custom-tokens > summary').click();await page.getByLabel(/Token network/).selectOption('polygon');
+ await page.getByLabel('Token contract address',{exact:true}).fill('0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359');await page.getByRole('button',{name:'Add token',exact:true}).click();
+ await expect.poll(()=>requests.some(url=>new URL(url).searchParams.get('tokens')?.toLowerCase().includes('polygon:0x3c499c542cef5e3811e1192ce70d8cc03d5c3359'))).toBe(true);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
 test('Avalanche holdings enter wallet and network totals and Avalanche can be selected for added tokens',async({page})=>{
  const fixture=structuredClone(example);
  fixture.chain='Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche';

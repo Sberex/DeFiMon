@@ -33,6 +33,16 @@ export const uniswapDeployments: Partial<Record<NetworkId, UniswapDeployment>> =
       stateView: '0xf3334192d15450cdd385c8b70e03f9a6bd9e673b',
       indexer: 'https://robinhoodchain.blockscout.com',
     },
+    // Uniswap/sdks main (2026-12-23), sdk-core addresses.ts, POLYGON_ADDRESSES (v3 at the default addresses) and V2_FACTORY_ADDRESSES.
+    polygon: {
+      factory: '0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C',
+      v3Factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
+      v3Manager: '0xC36442b4a4522E871399CD717aBDD847Ab11FE88',
+      v4Manager: '0x1ec2ebf4f37e7363fdfe3551602425af0b3ceef9',
+      poolManager: '0x67366782805870060151383f4bbff9dab53e5cd6',
+      stateView: '0x5ea1bd7974c8a611cbab0bdcafcb1d9cc9b3ba5a',
+      indexer: 'https://polygon.blockscout.com',
+    },
     ethereum: {
       factory: "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f",
       v3Factory: "0x1F98431c8aD98523631AE4a59f267346ea31F984",

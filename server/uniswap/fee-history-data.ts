@@ -101,7 +101,7 @@ export class FeeHistory {
     // hourly timestamp is a valid sample; do not scan subsecond block siblings.
     if (low?.timestamp === timestamp || low?.number === end.number) return low;
     if (!low) {
-      const seconds = this.network === 'ethereum' ? 12 : this.network === 'arbitrum' ? .25 : this.network === 'monad' ? .4 : this.network === 'robinhood' ? .11 : 2;
+      const seconds = this.network === 'ethereum' ? 12 : this.network === 'arbitrum' ? .25 : this.network === 'monad' ? .4 : this.network === 'robinhood' ? .11 : this.network === 'polygon' ? 1.5 : 2;
       let step = BigInt(Math.max(1, Math.ceil((high.timestamp - timestamp) / seconds)));
       for (let i = 0; i < 25; i++) {
         const n = high.number > step ? high.number - step : 0n, b = await this.block(n);

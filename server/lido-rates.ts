@@ -5,6 +5,8 @@ import type { IntrinsicRate, NetworkId, ProtocolResult } from '../src/types.js';
 export const LIDO_WSTETH: Partial<Record<NetworkId, string>> & Record<Exclude<NetworkId, 'arc' | 'avalanche' | 'hyperevm' | 'robinhood'>, string> = {
   // AaveV3Monad.sol @6383163, wstETH_UNDERLYING.
   monad: '0x10aeaf63194db8d453d4d85a06e5efe1dd0b5417',
+  // Lido deployed-contracts page (Polygon PoS) and AaveV3Polygon.sol, wstETH_UNDERLYING.
+  polygon: '0x03b54a6e9a984069379fae1a4fc4dbae93b3bccd',
   ethereum: '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0',
   arbitrum: '0x5979d7b546e38e414f7e9822514be443a4800529',
   plasma: '0xe48d935e6c9e735463cccf29a7f11e32bc09136e',

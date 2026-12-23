@@ -35,7 +35,7 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
   saved, and the next Add one more month turns it on again from that start.
 - Wallets turned on with the old checkbox before 21 Dec 2026 have no `historyFrom` saved and keep the old window:
   from the 1st of the month three months back, or the earlier month they added.
-- History supports Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche and HyperEVM.
+- History supports Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche, HyperEVM and Polygon.
   Robinhood Chain is counted at its current value only, without a history.
   Base replay requires an Alchemy key or `BASE_LOGS_RPC_URL`. Use `<NETWORK>_LOGS_RPC_URL` and
   `<NETWORK>_ARCHIVE_RPC_URL` when public log ranges or archive access are insufficient.

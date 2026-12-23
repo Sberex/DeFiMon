@@ -1,8 +1,8 @@
 export type TokenCategory = 'Other' | 'Stablecoin' | 'Savings stablecoin';
-export type NetworkId = 'ethereum' | 'plasma' | 'arbitrum' | 'base' | 'bsc' | 'arc' | 'monad' | 'avalanche' | 'hyperevm' | 'robinhood';
+export type NetworkId = 'ethereum' | 'plasma' | 'arbitrum' | 'base' | 'bsc' | 'arc' | 'monad' | 'avalanche' | 'hyperevm' | 'robinhood' | 'polygon';
 export type RateNetworkId = NetworkId;
 export type RateChainName = ChainName;
-export type ChainName = 'Ethereum' | 'Plasma' | 'Arbitrum' | 'Base' | 'Binance Smart Chain' | 'Arc' | 'Monad' | 'Avalanche' | 'HyperEVM' | 'Robinhood Chain';
+export type ChainName = 'Ethereum' | 'Plasma' | 'Arbitrum' | 'Base' | 'Binance Smart Chain' | 'Arc' | 'Monad' | 'Avalanche' | 'HyperEVM' | 'Robinhood Chain' | 'Polygon';
 export type ExtraTokens = Partial<Record<NetworkId, string[]>>;
 export interface PendleContractReference { kind: 'PT' | 'YT' | 'SY' | 'LP'; chainId: number; ptAddress: string | null; ytAddress: string | null; syAddress: string; marketAddresses: string[]; expiry: string | null; relatedPairs: { ptAddress: string; ytAddress: string; expiry: string }[]; redemptionAssets?: string[];
   /** Pendle's explicit underlying asset (chain + contract) from the registry; PT/YT/SY/LP inherit its token-config category and peg. */
@@ -105,7 +105,7 @@ export interface Portfolio {
   hyperliquid?: import('./hyperliquid').HyperliquidResult;
   uniswap?: import('./uniswap').UniswapResult[];
   walletHistory?: import('./wallet-history').WalletHistoryResponse;
-  address: string; chain: ChainName | 'Ethereum + Plasma' | 'Ethereum + Plasma + Arbitrum' | 'Ethereum + Plasma + Arbitrum + Base' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain'; blockNumber: string | null; updatedAt: string;
+  address: string; chain: ChainName | 'Ethereum + Plasma' | 'Ethereum + Plasma + Arbitrum' | 'Ethereum + Plasma + Arbitrum + Base' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain + Polygon'; blockNumber: string | null; updatedAt: string;
   protocols: ProtocolResult[];
   wallets?: WalletBalances[];
   networks?: { chain: ChainName; blockNumber: string | null; updatedAt: string; status: 'ok' | 'error'; message?: string }[];

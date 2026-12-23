@@ -1807,7 +1807,8 @@
       }
     ],
     "bsc": "0x26c5e01524d2e6280a48f2c50ff6de7e52e9611c",
-    "plasma": "0xe48d935e6c9e735463cccf29a7f11e32bc09136e"
+    "plasma": "0xe48d935e6c9e735463cccf29a7f11e32bc09136e",
+    "polygon": "0x03b54a6e9a984069379fae1a4fc4dbae93b3bccd"
   },
   "WBTC": {
     "_issuer": "BitGo",
@@ -1929,7 +1930,8 @@
     ],
     "avalanche": "0x408d4cd0adb7cebd1f1a1c33a0ba2098e1295bab",
     "bsc": "0x0555e30da8f98308edb960aa94c0db47230d2b9c",
-    "base": "0x0555e30da8f98308edb960aa94c0db47230d2b9c"
+    "base": "0x0555e30da8f98308edb960aa94c0db47230d2b9c",
+    "polygon": "0x1bfd67037b42cf73acf2047067bd4f2c47d9bfd6"
   },
   "cbBTC": {
     "_issuer": "Coinbase",
@@ -13808,7 +13810,8 @@
   "RAMP": {
     "_category": "Other",
     "bsc": "0x8519ea49c997f50ceffa444d240fb655e89248aa",
-    "ethereum": "0x33d0568941c0c64ff7e0fb4fba0b11bd37deed9f"
+    "ethereum": "0x33d0568941c0c64ff7e0fb4fba0b11bd37deed9f",
+    "polygon": "0xaecebfcf604ad245eaf0d5bd68459c3a7a6399c2"
   },
   "APX": {
     "_category": "Other",
@@ -14760,7 +14763,8 @@
     "arbitrum": "0x40461291347e1ecbb09499f3371d3f17f10d7159",
     "monad": "0x01bff41798a0bcf287b996046ca68b395dbc1071",
     "plasma": "0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193",
-    "avalanche": "0x2775d5105276781b4b85ba6ea6a6653beed1dd32"
+    "avalanche": "0x2775d5105276781b4b85ba6ea6a6653beed1dd32",
+    "polygon": "0xf1815bd50389c46847f0bda824ec8da914045d14"
   },
   "reUSD": {
     "_issuer": "Re",
@@ -24538,7 +24542,8 @@
         }
       }
     ],
-    "arbitrum": "0x1debd73e752beaf79865fd6446b0c970eae7732f"
+    "arbitrum": "0x1debd73e752beaf79865fd6446b0c970eae7732f",
+    "polygon": "0x4b4327db1600b8b1440163f667e199cef35385f5"
   },
   "cbHYPE": {
     "_category": "Other",
@@ -25783,7 +25788,8 @@
     "_category": "Other",
     "bsc": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
     "avalanche": "0x442f7f22b1ee2c842beaff52880d4573e9201158",
-    "ethereum": "0x418d75f65a02b3d53b2418fb8e1fe493759c7605"
+    "ethereum": "0x418d75f65a02b3d53b2418fb8e1fe493759c7605",
+    "polygon": "0xecdcb5b88f8e3c15f95c720c51c71c9e2080525d"
   },
   "USDbC": {
     "_issuer": "Circle",
@@ -25805,13 +25811,15 @@
     "base": "0x0ceac003b0d2479bebec9f4b2ebad0a803759bbf",
     "avalanche": "0x64445f0aecc51e94ad52d8ac56b7190e764e561a",
     "arbitrum": "0x64445f0aecc51e94ad52d8ac56b7190e764e561a",
-    "bsc": "0x64445f0aecc51e94ad52d8ac56b7190e764e561a"
+    "bsc": "0x64445f0aecc51e94ad52d8ac56b7190e764e561a",
+    "polygon": "0x64445f0aecc51e94ad52d8ac56b7190e764e561a"
   },
   "MKR": {
     "_category": "Other",
     "ethereum": "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2",
     "avalanche": "0x88128fd4b259552a9a1d457f435a6527aab72d42",
-    "bsc": "0x5f0da599bb2cccfcf6fdfd7d81743b6020864350"
+    "bsc": "0x5f0da599bb2cccfcf6fdfd7d81743b6020864350",
+    "polygon": "0x6f7c932e7684666c9fd1d44527765433e01ff61d"
   },
   "REPv2": {
     "_category": "Other",
@@ -25856,7 +25864,8 @@
     "_backing": "crypto-loans",
     "_category": "Other",
     "ethereum": "0x03ab458634910aad20ef5f1c8ee96f1d6ac54919",
-    "avalanche": "0x97cd1cfe2ed5712660bb6c14053c0ecb031bff7d"
+    "avalanche": "0x97cd1cfe2ed5712660bb6c14053c0ecb031bff7d",
+    "polygon": "0x00e5646f60ac6fb446f621d146b6e1886f002905"
   },
   "SOL#cg-sol-wormhole": {
     "_category": "Other",
@@ -25864,7 +25873,8 @@
     "avalanche": "0xfe6b19286885a4f7f55adad09c3cd1f906d2478f",
     "arbitrum": "0x2bcc6d6cdbbdc0a4071e48bb3b969b06b3330c07",
     "bsc": "0xfa54ff1a158b5189ebba6ae130ced6bbd3aea76e",
-    "monad": "0xea17e5a9efebf1477db45082d67010e2245217f1"
+    "monad": "0xea17e5a9efebf1477db45082d67010e2245217f1",
+    "polygon": "0xd93f7e271cb87c23aaa73edc008a79646d1f9912"
   },
   "TRU": {
     "_category": "Other",
@@ -25921,7 +25931,8 @@
   },
   "QUICK": {
     "_category": "Other",
-    "ethereum": "0x6c28aef8977c9b773996d0e8376d2ee379446f2f"
+    "ethereum": "0x6c28aef8977c9b773996d0e8376d2ee379446f2f",
+    "polygon": "0x831753dd7087cac61ab5644b308642cc1c33dc13"
   },
   "RLY": {
     "_category": "Other",
@@ -26007,7 +26018,8 @@
   "GHST": {
     "_category": "Other",
     "ethereum": "0x3f382dbd960e3a9bbceae22651e88158d2791550",
-    "base": "0xcd2f22236dd9dfe2356d7c543161d4d260fd9bcb"
+    "base": "0xcd2f22236dd9dfe2356d7c543161d4d260fd9bcb",
+    "polygon": "0x385eeac5cb85a38a9a07a70c73e0a3271cfb54a7"
   },
   "INDEX#cg-index-cooperative": {
     "_category": "Other",
@@ -26034,7 +26046,8 @@
   "REVV": {
     "_category": "Other",
     "ethereum": "0x557b933a7c2c45672b610f8954a3deb39a51a8ca",
-    "bsc": "0x833f307ac507d47309fd8cdd1f835bef8d702a93"
+    "bsc": "0x833f307ac507d47309fd8cdd1f835bef8d702a93",
+    "polygon": "0x70c006878a5a50ed185ac4c87d837633923de296"
   },
   "ROOK": {
     "_category": "Other",
@@ -26069,7 +26082,8 @@
     "ethereum": "0x1a7e4e63778b4f12a199c062f3efdd288afcbce8",
     "arbitrum": "0xfa5ed56a203466cbbc2430a43c66b9d8723528e7",
     "bsc": "0x12f31b73d812c6bb0d735a218c086d44d5fe5f89",
-    "base": "0xa61beb4a3d02decb01039e378237032b351125b4"
+    "base": "0xa61beb4a3d02decb01039e378237032b351125b4",
+    "polygon": "0xe0b52e49357fd4daf2c15e02058dce6bc0057db4"
   },
   "PDA": {
     "_category": "Other",
@@ -26102,7 +26116,8 @@
     "_category": "Other",
     "ethereum": "0x467bccd9d29f223bce8043b84e8c8b282827790f",
     "base": "0x09be1692ca16e06f536f0038ff11d1da8524adb1",
-    "arbitrum": "0x0419e8bfbbb2623728c3a6129090da4ff4e48113"
+    "arbitrum": "0x0419e8bfbbb2623728c3a6129090da4ff4e48113",
+    "polygon": "0xdf7837de1f2fa4631d716cf2502f8b230f1dcc32"
   },
   "ES": {
     "_category": "Other",
@@ -26306,7 +26321,8 @@
     "_category": "Stablecoin",
     "base": "0x4154550f4db74dc38d1fe98e1f3f28ed6dad627d",
     "ethereum": "0x0f17bc9a994b87b5225cfb6a2cd4d667adb4f20b",
-    "bsc": "0x23b8683ff98f9e4781552dfe6f12aa32814924e8"
+    "bsc": "0x23b8683ff98f9e4781552dfe6f12aa32814924e8",
+    "polygon": "0x4e3decbb3645551b8a19f0ea1678079fcb33fb4c"
   },
   "wUSDL": {
     "_issuer": "Paxos",
@@ -26347,7 +26363,8 @@
   },
   "HEX": {
     "_category": "Other",
-    "ethereum": "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39"
+    "ethereum": "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39",
+    "polygon": "0x23d29d30e35c5e8d321e1dc9a8a61bfd846d4c5c"
   },
   "ynETHx": {
     "_issuer": "YieldNest",
@@ -26482,7 +26499,8 @@
     "_category": "Other",
     "ethereum": "0x21bfbda47a0b4b5b1248c767ee49f7caa9b23697",
     "bsc": "0x7e35d0e9180bf3a1fc47b0d110be7a21a10b41fe",
-    "base": "0x27e3bc3a66e24cad043ac3d93a12a8070e3897ba"
+    "base": "0x27e3bc3a66e24cad043ac3d93a12a8070e3897ba",
+    "polygon": "0x1631244689ec1fecbdd22fb5916e920dfc9b8d30"
   },
   "FUN#38647": {
     "_category": "Other",
@@ -26788,7 +26806,8 @@
     "bsc": "0x4268b8f0b87b6eae5d897996e6b845ddbd99adf3",
     "avalanche": "0xfab550568c688d5d8a52c7d794cb93edc26ec0ec",
     "arbitrum": "0xeb466342c4d449bc9f53a865d5cb90586f405215",
-    "base": "0xeb466342c4d449bc9f53a865d5cb90586f405215"
+    "base": "0xeb466342c4d449bc9f53a865d5cb90586f405215",
+    "polygon": "0x750e4c4984a9e0f12978ea6742bc1c5d248f40ed"
   },
   "USST": {
     "_issuer": "STBL",
@@ -27713,5 +27732,141 @@
   "JUGGERNAUT": {
     "_category": "Other",
     "robinhood": "0xd7321801caae694090694ff55a9323139f043b88"
+  },
+  "WPOL": {
+    "_category": "Other",
+    "polygon": "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
+    "_priceOracles": [
+      {
+        "network": "ethereum",
+        "kind": "chainlink",
+        "address": "0x7bAC85A8a13A4BcD8abb3eB7d6b4d632c5a57676",
+        "description": "MATIC / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "POL",
+        "quoteAsset": "USD",
+        "label": "Chainlink MATIC / USD on ethereum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+        "feedPath": "matic-usd",
+        "identityEvidence": [
+          "Wrapped POL: the contract gives 1 POL for 1 WPOL (AaveV3Polygon.sol, WPOL_UNDERLYING)"
+        ]
+      },
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "address": "0x52099D4523531f678Dfc568a7B1e5038aadcE1d6",
+        "description": "MATIC / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "POL",
+        "quoteAsset": "USD",
+        "label": "Chainlink MATIC / USD on arbitrum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-arbitrum-1.json",
+        "feedPath": "matic-usd",
+        "identityEvidence": [
+          "Wrapped POL: the contract gives 1 POL for 1 WPOL (AaveV3Polygon.sol, WPOL_UNDERLYING)"
+        ]
+      },
+      {
+        "network": "arbitrum",
+        "kind": "chainlink",
+        "address": "0x82BA56a2fADF9C14f17D08bc51bDA0bDB83A8934",
+        "description": "POL / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "POL",
+        "quoteAsset": "USD",
+        "label": "Chainlink POL / USD on arbitrum",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-arbitrum-1.json",
+        "feedPath": "pol-usd",
+        "identityEvidence": [
+          "Wrapped POL: the contract gives 1 POL for 1 WPOL (AaveV3Polygon.sol, WPOL_UNDERLYING)"
+        ]
+      },
+      {
+        "network": "base",
+        "kind": "chainlink",
+        "address": "0x5E988c11a4f92155C30D9fb69Ed75597f712B113",
+        "description": "POL / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "POL",
+        "quoteAsset": "USD",
+        "label": "Chainlink POL / USD on base",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-base-1.json",
+        "feedPath": "pol-usd",
+        "identityEvidence": [
+          "Wrapped POL: the contract gives 1 POL for 1 WPOL (AaveV3Polygon.sol, WPOL_UNDERLYING)"
+        ]
+      },
+      {
+        "network": "bsc",
+        "kind": "chainlink",
+        "address": "0x081195B56674bb87b2B92F6D58F7c5f449aCE19d",
+        "description": "POL / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 600,
+        "baseAsset": "POL",
+        "quoteAsset": "USD",
+        "label": "Chainlink POL / USD on bsc",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-bsc-mainnet.json",
+        "feedPath": "pol-usd",
+        "identityEvidence": [
+          "Wrapped POL: the contract gives 1 POL for 1 WPOL (AaveV3Polygon.sol, WPOL_UNDERLYING)"
+        ]
+      },
+      {
+        "network": "monad",
+        "kind": "chainlink",
+        "address": "0x519dC0fBb6f4fa37F59Dc17CC60eF4d95cd8D001",
+        "description": "POL / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 3600,
+        "baseAsset": "POL",
+        "quoteAsset": "USD",
+        "label": "Chainlink POL / USD on monad",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-monad-mainnet.json",
+        "feedPath": "pol-usd",
+        "identityEvidence": [
+          "Wrapped POL: the contract gives 1 POL for 1 WPOL (AaveV3Polygon.sol, WPOL_UNDERLYING)"
+        ]
+      },
+      {
+        "network": "avalanche",
+        "kind": "chainlink",
+        "address": "0x7B0e7d292d414788B080EfCa58b04B6372789639",
+        "description": "POL / USD",
+        "decimals": 8,
+        "heartbeatSeconds": 86400,
+        "baseAsset": "POL",
+        "quoteAsset": "USD",
+        "label": "Chainlink POL / USD on avalanche",
+        "catalogUrl": "https://reference-data-directory.vercel.app/feeds-avalanche-mainnet.json",
+        "feedPath": "pol-usd",
+        "identityEvidence": [
+          "Wrapped POL: the contract gives 1 POL for 1 WPOL (AaveV3Polygon.sol, WPOL_UNDERLYING)"
+        ]
+      }
+    ]
+  },
+  "USDC.e#cg-bridged-usdc-polygon-pos-bridge": {
+    "_issuer": "Circle",
+    "_backing": "cash",
+    "_category": "Stablecoin",
+    "polygon": "0x2791bca1f2de4661ed88a30c99a7a9449aa84174"
+  },
+  "MaticX": {
+    "_category": "Other",
+    "polygon": "0xfa68fb4628dff1028cfec22b4162fccd0d45efb6"
+  },
+  "stMATIC": {
+    "_category": "Other",
+    "polygon": "0x3a58a54c066fdc0f2d55fc9c89f0415c92ebf3c4"
+  },
+  "QUICK#cg-quickswap": {
+    "_category": "Other",
+    "polygon": "0xb5c064f955d8e7f38fe0460c556a72987494ee17"
   }
 }

@@ -11,6 +11,7 @@ export const CURVE_FACTORIES: Record<NetworkId, CurveFactory[]> = {
   avalanche: [],
   hyperevm: [],
   robinhood: [],
+  polygon: [],
   arc: [],
   monad: [],
   ethereum: [

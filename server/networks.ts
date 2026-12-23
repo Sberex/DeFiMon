@@ -67,6 +67,40 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     aaveProvider: zeroAddress,
     fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
   },
+  polygon: {
+    id: 137,
+    name: 'Polygon',
+    rpcVariable: 'POLYGON_RPC_URL',
+    // PublicNode refuses historical state and polygon-rpc.com needs a key (checked 2026-12-23); dRPC answers 30 days back.
+    defaultRpc: 'https://polygon.drpc.org',
+    nativeSymbol: 'POL',
+    // The system contract 0x…1010 shows the native POL balance as an ERC-20: one balance, counted once.
+    nativeTokenAddress: '0x0000000000000000000000000000000000001010',
+    // bgd-labs/aave-address-book, src/AaveV3Polygon.sol (WPOL_UNDERLYING and POOL_ADDRESSES_PROVIDER).
+    wrappedNative: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270',
+    aaveProvider: '0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb',
+    // morpho-org/sdks main (2026-12-23), packages/morpho-ts/src/addresses.ts, PolygonMainnet.
+    morphoBlue: '0x1bF0c2541F820E775182832f06c0B7Fc27A25f67',
+    // Instadapp/fluid-contracts-public main (2026-12-23), deployments/polygon/*Resolver.json.
+    fluid: {
+      vault: '0xA5C3E16523eeeDDcC34706b0E6bE88b4c6EA95cC',
+      dex: '0x11D80CfF056Cef4F9E6d23da8672fE9873e5cC07',
+      lending: '0x48D32f49aFeAEC7AE66ad7B9264f446fc11a1569',
+    },
+    // Euler marks its Polygon deployment "unlisted" and holds almost no deposits there; Spark, Lista and Pendle are not deployed.
+    protocolIds: ['aave-v3', 'morpho', 'compound', 'fluid'],
+    // compound-finance/comet main (2026-12-23), deployments/polygon/*/roots.json.
+    compoundMarkets: [
+      {
+        address: '0xF25212E676D1F7F89Cd72fFEe66158f541246445',
+        label: 'USDC.e market',
+      },
+      {
+        address: '0xaeB318360f27748Acb200CE616E389A6C9409a07',
+        label: 'USDT0 market',
+      },
+    ],
+  },
   monad: {
     id: 143,
     name: 'Monad',
