@@ -17,7 +17,7 @@ not new accounting.
 | 6 | Checks on every rebuild, finished months that may not change in silence, a made-up wallet worked out on paper | built |
 | 7 | Possible losses: what each position can lose, exits, limits and alerts, three risk facts per protocol | built |
 | 8 | The loss log, and a check of a step before it is taken | built |
-| 9 | The simple view: one page in everyday words | built |
+| 9 | Sberex view: one page in everyday words | built |
 
 The monthly questions of step 4 are the only part of the plan that is not built. The owner decides when they are.
 
@@ -265,7 +265,7 @@ by cash. `_crashFallPercent` marks stable coins that fell in crypto's worst mont
 Limits: the lender's price is assumed to fall with the coin, though many lenders use the issuer's own value; currencies other than
 the dollar are treated as steady; the chance that a wrapped BTC or staked ETH coin breaks has not been measured.
 
-### What people see: the simple view
+### What people see: Sberex view
 
 `src/simple-view.ts` works out the figures, `src/SimpleView.tsx` shows them. DeFiMon opens on this page. It answers
 four questions in everyday words and links to the detailed page behind each answer. It adds no rule of its own: every figure

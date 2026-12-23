@@ -5,6 +5,7 @@ import { loadWalletMonths } from './load-wallet-months';
 import { lossSummary } from './losses';
 import type { MonthlyInterest } from './monthly-interest';
 import { about, change, dangers, missing, past, places, share, signed, whatIfs, whole, worth, type Line, type Past } from './simple-view';
+import { ProtocolIcons, sberexViewNote } from './SupportedProtocols';
 import type { Portfolio } from './types';
 import { usePendleBases } from './use-pendle-bases';
 import './styles/simple.css';
@@ -37,8 +38,9 @@ export function SimpleView({ portfolio, netValue, interest, demo, settled, onSec
   const line = (l: Line) => <li key={l.name}><span>{l.name}{term(l.term)}{l.note && <small>{l.note}</small>}</span><strong>{signed(l.usd)}</strong></li>;
   const figure = (name: string, exact: string, value: ReactNode, tone?: string) => <div><span>{name}{term(exact)}</span><strong className={tone}>{value}</strong></div>;
   const testing = !demo && !exits.summary && (exits.busy || !settled), untested = !demo && !testing && exits.coins > 0 && !exits.summary;
-  return <section className="simple-view" aria-label="Simple view">
+  return <section className="simple-view" aria-label="Sberex view">
     <div className="simple-head"><h2>Your money in short</h2><button type="button" role="switch" aria-checked={expert} className="simple-switch" onClick={() => setExpert(!expert)}><i aria-hidden="true" />Expert words</button></div>
+    <p className="simple-quiet">{sberexViewNote}</p>
     <section className="simple-have" aria-label="You have">
       <div><h3>You have{term('Net value')}</h3><strong className="simple-large">{netValue === null ? 'Not known' : whole(netValue)}</strong>
         {p && <p>{change(p)}</p>}{moved && <p>At the last history update it was {whole(p.closing)}.</p>}{left && <p>{left}</p>}</div>
@@ -63,6 +65,7 @@ export function SimpleView({ portfolio, netValue, interest, demo, settled, onSec
         <div className="simple-bar" aria-hidden="true"><i style={{ width: `${Math.max(1, (1 - now.loss / s.netValue) * 100)}%` }} /></div><p>{now.note}</p></div>
       <p className="simple-quiet">If you did nothing, and the lender’s price fell too.</p></section>}
     {rows.length > 0 && <details className="simple-card simple-places"><summary><h3>Where is the money?</h3></summary><ul>{rows.map(r => <li key={r.key}><span><b>{r.name}</b><small>{r.where}</small></span><span><b>{whole(r.own)} is yours</b>{r.room && <small>{r.room}</small>}{term(r.term)}</span></li>)}</ul>{go('overview', 'See every position in detail')}</details>}
+    <ProtocolIcons />
     <p className="simple-quiet">{demo ? 'An example with made-up amounts.' : `Checked on ${new Date(portfolio.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`} Possible losses are estimates, not forecasts. “Forced sale” means the lender sells your coins to get its loan back.</p>
   </section>;
 }

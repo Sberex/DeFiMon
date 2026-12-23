@@ -1,6 +1,6 @@
 # Hyperliquid in DeFiMon
 
-Wallet overview shows what a wallet holds on Hyperliquid's own exchange (HyperCore): open positions, vault deposits, coins, lending and staked HYPE. Risk assessment shows the open positions and loans, and Simple view counts the money too. HyperEVM, Hyperliquid's EVM chain, is read as a normal network: see [hyperevm-support.md](hyperevm-support.md).
+Wallet overview shows what a wallet holds on Hyperliquid's own exchange (HyperCore): open positions, vault deposits, coins, lending and staked HYPE. Risk assessment shows the open positions and loans, and Sberex view counts the money too. HyperEVM, Hyperliquid's EVM chain, is read as a normal network: see [hyperevm-support.md](hyperevm-support.md).
 
 ## Source
 

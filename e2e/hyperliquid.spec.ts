@@ -23,7 +23,7 @@ for (const width of [1440, 390]) test(`Hyperliquid positions and vaults at ${wid
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   if (process.env.SHOT) await card.screenshot({ path: `${process.env.SHOT}-${width}.png` });
 });
-test('Simple view counts Hyperliquid and does not judge income it cannot see', async ({ page }) => {
+test('Sberex view counts Hyperliquid and does not judge income it cannot see', async ({ page }) => {
   await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...example, protocols: [], wallets: [], hyperliquid: hyperliquidFixture } }));
   await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
   await page.goto(`/?section=simple&wallet=${example.address}`);
