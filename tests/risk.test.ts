@@ -76,4 +76,10 @@ describe('pegged risk levels', async () => {
     const assets = [...pair(susde, usdc), { ...eth, address: weth, supplied: 1, collateral: false }];
     expect(isPeggedPosition(assets, 'ethereum')).toBe(true);
   });
+  it('goes through the token list once, however many positions are asked', () => {
+    let reads = 0;
+    const registry = { USDC: { category: 'Stablecoin' as const, get addresses() { reads++; return { ethereum: usdc }; } } };
+    for (let i = 0; i < 300; i++) expect(isPeggedPosition(pair(usdc, usdc), 'ethereum', registry)).toBe(true);
+    expect(reads).toBe(1);
+  });
 });
