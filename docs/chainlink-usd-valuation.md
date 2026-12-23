@@ -14,6 +14,8 @@ Matching requires the catalog's base asset and reviewed identity metadata from t
 
 A source records `network`, `kind: "chainlink"`, `address`, live `description`, `decimals`, `heartbeatSeconds`, `baseAsset`, `quoteAsset`, `label`, the official `catalogUrl` and `feedPath`, and `identityEvidence`. A ratio feed also supplies a same-chain `quoteFeed` containing the quote asset's USD feed address, description, units and heartbeat. Primary and secondary/SVR feed contracts are retained as references; a deterministic preferred feed is used for calculation.
 
+An optional `marketHours: "24/5"` marks a stock feed that stops while the US stock market is closed. Weekends and exchange holidays then do not count towards its age (`server/market-hours.ts`). Robinhood stock tokens without a feed use Robinhood's own token price: see [Robinhood Chain support](robinhood-chain.md).
+
 Selection is:
 
 1. If any Ethereum source exists for the group, use an Ethereum source for **all** supported chains.

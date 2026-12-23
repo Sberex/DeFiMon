@@ -37,6 +37,9 @@ export const pendleLpFactories:Partial<Record<NetworkId,readonly string[]>> = {
   "hyperevm": [
     "0x44a2ddf5339ffde8c23af4099a64def59b11b128",
     "0xb5cd902cbef8461b8d6fa852f93784f090fd7beb"
+  ],
+  "robinhood": [
+    "0x544bf81c855ae84c1e8b65d5e38770898d01eee2"
   ]
 };
 
@@ -77,5 +80,8 @@ export const pendlePyFactories: Partial<Record<NetworkId, readonly string[]>> = 
   "hyperevm": [
     "0x523ecb8501c14507bca56d4752da1991c6176758",
     "0x396797c8ebc52b734424001d2d8eb32528fae831"
+  ],
+  "robinhood": [
+    "0xa543bf1ac6441822e95ed408076bb53090a0a9d7"
   ]
 };

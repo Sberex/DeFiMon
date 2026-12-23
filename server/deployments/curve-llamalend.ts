@@ -10,6 +10,7 @@ export interface CurveFactory {
 export const CURVE_FACTORIES: Record<NetworkId, CurveFactory[]> = {
   avalanche: [],
   hyperevm: [],
+  robinhood: [],
   arc: [],
   monad: [],
   ethereum: [

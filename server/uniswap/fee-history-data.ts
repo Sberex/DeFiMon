@@ -2,6 +2,7 @@ import { historicalChainlinkPrices } from '../chainlink-history.js';
 import { isAddress, zeroAddress, type Address, type Hex } from 'viem';
 import { makeClient, type ChainClient } from '../rpc.js';
 import { networks } from '../networks.js';
+import { robinhoodStockPrices } from '../robinhood-stocks.js';
 import type { NetworkId } from '../../src/types.js';
 import { uniswapDeployments } from './deployments.js';
 export type HistoryBlock = { number: bigint; timestamp: number; hash: Hex };
@@ -100,7 +101,7 @@ export class FeeHistory {
     // hourly timestamp is a valid sample; do not scan subsecond block siblings.
     if (low?.timestamp === timestamp || low?.number === end.number) return low;
     if (!low) {
-      const seconds = this.network === 'ethereum' ? 12 : this.network === 'arbitrum' ? .25 : this.network === 'monad' ? .4 : 2;
+      const seconds = this.network === 'ethereum' ? 12 : this.network === 'arbitrum' ? .25 : this.network === 'monad' ? .4 : this.network === 'robinhood' ? .11 : 2;
       let step = BigInt(Math.max(1, Math.ceil((high.timestamp - timestamp) / seconds)));
       for (let i = 0; i < 25; i++) {
         const n = high.number > step ? high.number - step : 0n, b = await this.block(n);
@@ -232,6 +233,8 @@ const priceCache = new Map<string, { at: number; value: Promise<HistoricalPrice[
 export async function historicalPrices(network: NetworkId, address: Address, decimals: number, start: number, end: number, fetcher: typeof fetch = fetch) {
   try { const preferred = await historicalChainlinkPrices(network, address, start, end); if (preferred) return preferred; } catch { throw new HistoryUnavailable('Configured Chainlink USD price history could not be verified. Historical fee APR is unknown; another chain or market-price source was not substituted.'); }
   const native = address.toLowerCase() === zeroAddress;
+  // DefiLlama's past prices are for one share, not for one stock token, which can stand for several.
+  if (network === 'robinhood' && !native && (await robinhoodStockPrices(network, [address])).size) throw new HistoryUnavailable('Past prices of this Robinhood stock token are not available. Historical fee APR is unknown.');
   const key = native && network === 'arc' ? 'coingecko:usd-coin' : `${network === 'avalanche' ? 'avax' : network}:${(native ? networks[network].wrappedNative : address).toLowerCase()}`;
   const first = Math.floor(start / 3600) * 3600 - 3600, span = Math.ceil((end - first) / 3600) + 2, cacheKey = `${key}:${first}:${span}`;
   const cached = priceCache.get(cacheKey); if (cached && Date.now() - cached.at < 600000) return cached.value;

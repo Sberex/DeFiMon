@@ -16,7 +16,7 @@ import { SHARE_READS, protocolDescriptions } from '../protocol-descriptions.js';
 const iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 export interface PricePoint { t: number; p: number }
 type Fetcher = typeof fetch;
-const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', plasma: 'plasma', arbitrum: 'arbitrum', base: 'base', bsc: 'bsc', avalanche: 'avax', monad: 'monad', hyperevm: 'hyperliquid' };
+const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', plasma: 'plasma', arbitrum: 'arbitrum', base: 'base', bsc: 'bsc', avalanche: 'avax', monad: 'monad', hyperevm: 'hyperliquid', robinhood: 'robinhood' };
 const WETH = 'ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', WBTC = 'ethereum:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599';
 const byContract = new Map<string, { group: string; token: RegistryToken }>();
 for (const [group, token] of Object.entries(configuredTokenRegistry)) for (const [network, address] of Object.entries(token.addresses)) if (address) byContract.set(`${network}:${address.toLowerCase()}`, { group, token });

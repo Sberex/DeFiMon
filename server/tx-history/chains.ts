@@ -18,6 +18,8 @@ const defaults: Record<NetworkId, Omit<TxHistoryChain, 'network' | 'nativeSymbol
   monad: { logsRpc: networks.monad.defaultRpc!, archiveRpc: networks.monad.defaultRpc!, maxLogRange: 1000, llama: 'monad', blockTime: 0.4 },
   avalanche: { logsRpc: networks.avalanche.defaultRpc!, archiveRpc: networks.avalanche.defaultRpc!, maxLogRange: 100, llama: 'avax', blockTime: 1 },
   hyperevm: { logsRpc: 'https://rpc.hyperliquid.xyz/evm', archiveRpc: networks.hyperevm.defaultRpc!, maxLogRange: 1000, llama: 'hyperliquid', blockTime: 1 },
+  // Robinhood Chain makes about 9 blocks a second and its official node reads 30,000 per request.
+  robinhood: { logsRpc: 'https://rpc.mainnet.chain.robinhood.com', archiveRpc: networks.robinhood.defaultRpc!, maxLogRange: 30_000, llama: 'robinhood', blockTime: 0.11 },
   // rpc.mevblocker.io: getLogs up to 10,000 blocks; eth.drpc.org: archive eth_call (getLogs only 100 blocks free).
   ethereum: { logsRpc: 'https://rpc.mevblocker.io', archiveRpc: 'https://eth.drpc.org', maxLogRange: 10_000, llama: 'ethereum', blockTime: 12 },
   // rpc.plasma.to: getLogs up to 10,000 blocks, archive eth_call.
@@ -28,8 +30,11 @@ const defaults: Record<NetworkId, Omit<TxHistoryChain, 'network' | 'nativeSymbol
   base: { logsRpc: 'https://mainnet.base.org', archiveRpc: 'https://mainnet.base.org', maxLogRange: 2_000, llama: 'base', blockTime: 0.2 },
 };
 export const txHistoryNetworks = [...networkOrder];
-/** Networks the daily job rebuilds: Base needs an indexer or a configured log endpoint. */
-export const defaultTxHistoryNetworks = (env: NodeJS.ProcessEnv = process.env) => txHistoryNetworks.filter(n => n !== 'base' || !!env.BASE_LOGS_RPC_URL || alchemyUrl(n, env) !== null);
+/**
+ * Networks the daily job rebuilds: Base needs an indexer or a configured log endpoint. Robinhood Chain is not replayed yet:
+ * DefiLlama's past prices of its stock tokens leave out the shares each token stands for. Its latest value is still counted.
+ */
+export const defaultTxHistoryNetworks = (env: NodeJS.ProcessEnv = process.env) => txHistoryNetworks.filter(n => n !== 'robinhood' && (n !== 'base' || !!env.BASE_LOGS_RPC_URL || alchemyUrl(n, env) !== null));
 export function txHistoryChain(network: NetworkId, env: NodeJS.ProcessEnv = process.env): TxHistoryChain {
   const d = defaults[network];
   if (!d) throw new Error(`Transaction history is not set up for ${network} yet.`);

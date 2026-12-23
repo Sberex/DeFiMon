@@ -12,6 +12,8 @@ export const vaultDeployments: Partial<Record<NetworkId,{ chainId:number; bundle
  arc:{chainId:5042,bundle:'0x76c1dEefAe48523E14903085081Bda2999450b68',v1:[],v2:'0x3b0eefaBfa22ec7CF2c73877ac16e78D76749f12'},
  // morpho-org/sdks@1d8e389, morpho-ts/addresses.ts, HyperliquidMainnet.
  hyperevm:{chainId:999,bundle:'0xB5173417e28482c61C14A4C2e217b158fF0db666',v1:['0xec051b19d654C48c357dC974376DeB6272f24e53'],v2:'0xD7217E5687FF1071356C780b5fe4803D9D967da7'},
+ // morpho-org/sdks@f9e59dd, morpho-ts/addresses.ts, RobinhoodMainnet. No Vault V1 factory on this chain.
+ robinhood:{chainId:4663,bundle:'0xcC108538f36242D6E0d6B9255f6D9Ccd137D70Fe',v1:[],v2:'0x0FBad98595b0186dA120E41f77C102beb49f803c'},
  monad:{chainId:143,bundle:'0xcDDc5311A7ccDb2A7Bf97299149bE1D687F3C76e',v1:['0x33f20973275B2F574488b18929cd7DCBf1AbF275'],v2:'0x8B2F922162FBb60A6a072cC784A2E4168fB0bb0c'},
 };
 export const vaultActionAbi = parseAbi([
@@ -67,6 +69,7 @@ export const vaultAdapterFactories: Partial<Record<NetworkId,{market:Address;vau
  base:{market:'0x9a1B378C43BA535cDB89934230F0D3890c51C0EB',vault:'0xF42D9c36b34c9c2CF3Bc30eD2a52a90eEB604642'},
  arbitrum:{market:'0xeF84b1ecEbe43283ec5AF95D7a5c4D7dE0a9859b',vault:'0xD8Fc8a85779551e78B516da9f74061cb3b086793'},
  hyperevm:{market:'0xaEff6Ef4B7bbfbAadB18b634A8F11392CBeB72Be',vault:'0xdf5202e29654e02011611A086f15477880580CAc'},
+ robinhood:{market:'0x79370Ed003CE325C088E530d5e8655c99c2993e1',vault:'0x7a91222F3f7B927bB8fb624593Ca86e111C2F85e'},
  monad:{market:'0xa00666E86C7e2FA8d2c78d9481E687e098340180',vault:'0x9f3c0999425656fD189C69a8aD68cB64986D644A'},
  arc:{market:'0x6C2FF5114E45b50bc7195c2F1f87C98cbdad62Cc',vault:'0x77788033B22CEaB8D51Ec8F9dFD4a40E54F380B0'},
 };

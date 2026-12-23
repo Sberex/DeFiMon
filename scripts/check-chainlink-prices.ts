@@ -3,6 +3,7 @@ import { EnvHttpProxyAgent,setGlobalDispatcher } from 'undici';
 import { priceFeedAbi } from '../server/price-oracles.js';
 import { makeClient } from '../server/rpc.js';
 import { networks } from '../server/networks.js';
+import { feedValidUntil } from '../server/market-hours.js';
 import { networkOrder } from '../src/networks.js';
 import type { PriceOracle } from '../server/price-oracle-config.js';
 if(process.env.HTTPS_PROXY||process.env.HTTP_PROXY)setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -27,7 +28,7 @@ await Promise.all(networkOrder.map(async network=>{
     const s=chunk[j],r=values.slice(j*3,j*3+3),ok=r.every(v=>v.status==='success');
     const [description,decimals,round]=r.map(v=>v.status==='success'?v.result:null) as any[];
     const valid=ok&&typeof description==='string'&&Number.isInteger(decimals)&&decimals===s.decimals&&round[1]>0n&&round[3]>0n&&round[3]<=block.timestamp&&round[4]>=round[0];
-    results.push({network,address:s.address,catalogDescription:s.description,status:valid?'verified':ok?'invalid-round':'unavailable',...(ok?{description,decimals,updatedAt:round[3]>0n?new Date(Number(round[3])*1000).toISOString():null,fresh:valid&&block.timestamp-round[3]<=BigInt(s.heartbeatSeconds+300)}:{}),blockNumber:String(block.number)});
+    results.push({network,address:s.address,catalogDescription:s.description,status:valid?'verified':ok?'invalid-round':'unavailable',...(ok?{description,decimals,updatedAt:round[3]>0n?new Date(Number(round[3])*1000).toISOString():null,fresh:valid&&Number(block.timestamp)<=feedValidUntil(s,Number(round[3]))}:{}),blockNumber:String(block.number)});
    }
   }
   console.log(network,'checked',all.length);

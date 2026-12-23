@@ -21,7 +21,7 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
  */
 const MAX_PAIRS = 60000;
 const PRICED_GROUPS = ['USDC', 'USDT', 'DAI', 'USDC.e', 'USDT0', 'WETH', 'WBTC', 'cbBTC', 'BTCB', 'ETH'];
-const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', arbitrum: 'arbitrum', base: 'base', bsc: 'bsc', avalanche: 'avax', monad: 'monad', arc: 'arc' };
+const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', arbitrum: 'arbitrum', base: 'base', bsc: 'bsc', avalanche: 'avax', monad: 'monad', arc: 'arc', robinhood: 'robinhood' };
 const word = (v: bigint | string) => BigInt(v).toString(16).padStart(64, '0');
 
 async function pricedTokens(network: NetworkId): Promise<Map<string, { price: number; decimals: number }>> {

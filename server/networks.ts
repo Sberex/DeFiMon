@@ -50,6 +50,23 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     aaveProvider: zeroAddress,
     fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
   },
+  robinhood: {
+    id: 4663,
+    name: 'Robinhood Chain',
+    rpcVariable: 'ROBINHOOD_RPC_URL',
+    // The official rpc.mainnet.chain.robinhood.com keeps only the last minutes of state (checked 2026-12-23),
+    // which would leave 30-day rates unknown. dRPC honours historical block numbers.
+    defaultRpc: 'https://robinhood.drpc.org',
+    nativeSymbol: 'ETH',
+    // morpho-org/sdks@f9e59dd, packages/morpho-ts/src/addresses.ts, RobinhoodMainnet.
+    wrappedNative: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73',
+    morphoBlue: '0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010',
+    protocolIds: ['morpho', 'spark', 'lista'],
+    compoundMarkets: [],
+    // Aave, Fluid, Compound and Euler have no official Robinhood Chain deployment; never reuse another chain's contracts.
+    aaveProvider: zeroAddress,
+    fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
+  },
   monad: {
     id: 143,
     name: 'Monad',

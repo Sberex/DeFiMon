@@ -5,7 +5,7 @@ import { listaDeployments, listaLegacyVaults } from './deployments/lista.js';
 import { morphoFactoryAbi } from './abis/morpho.js';
 import { SPARK_LEND, sparkVaults } from './deployments/spark.js';
 import { AAVE_HORIZON } from './deployments/aave-horizon.js';
-import { formatUnits, getAddress, parseAbi, type Address } from 'viem';
+import { formatUnits, getAddress, parseAbi, zeroAddress, type Address } from 'viem';
 import type {
   NetworkId,
   ProtocolResult,
@@ -331,7 +331,8 @@ export async function readWallet(
               }
             }
             const lista = listaDeployments[network];
-            if (!excludedReason && lista) {
+            // Lista has no factory on Robinhood Chain: its one vault there is pinned and already excluded above.
+            if (!excludedReason && lista && lista.factory !== zeroAddress) {
               try {
                 if (
                   await readContract({

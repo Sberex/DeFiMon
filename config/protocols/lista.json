@@ -18,7 +18,7 @@
       "name": "Money lent or pledged",
       "block": "deposit",
       "position": "morpho",
-      "core": {"ethereum": ["0xf820fb4680712cd7263a0d3d024d5b5aea82fd70"], "bsc": ["0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"]},
+      "core": {"ethereum": ["0xf820fb4680712cd7263a0d3d024d5b5aea82fd70"], "bsc": ["0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"], "robinhood": ["0xe4153eb04417be05b8d6b2222e4cdd8ae674ee76"]},
       "side": "supplied",
       "evidence": "https://docs.bsc.lista.org/"
     },
@@ -27,7 +27,7 @@
       "name": "Loan",
       "block": "debt",
       "position": "morpho",
-      "core": {"ethereum": ["0xf820fb4680712cd7263a0d3d024d5b5aea82fd70"], "bsc": ["0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"]},
+      "core": {"ethereum": ["0xf820fb4680712cd7263a0d3d024d5b5aea82fd70"], "bsc": ["0x8f73b65b4caaf64fba2af91cc5d4a2a1318e5d8c"], "robinhood": ["0xe4153eb04417be05b8d6b2222e4cdd8ae674ee76"]},
       "side": "borrowed",
       "evidence": "https://docs.bsc.lista.org/"
     }

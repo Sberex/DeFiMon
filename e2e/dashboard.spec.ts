@@ -3176,6 +3176,27 @@ test('HyperEVM holdings enter wallet and network totals and HyperEVM can be sele
  await expect.poll(()=>requests.some(url=>new URL(url).searchParams.get('tokens')?.toLowerCase().includes('hyperevm:0xb88339cb7199b77e23db6e890353e22632ba630f'))).toBe(true);
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+test('Robinhood Chain stock tokens enter wallet and network totals and name their price source',async({page})=>{
+ const fixture=structuredClone(example),sndk='0xb90a19ff0af67f7779aff50a882a9cff42446400',cost='0x4ea005168d7f09a7a0ba9d1def21a479950e44c2';
+ const source=(kind:'chainlink'|'robinhood',address:string)=>({kind,network:'robinhood' as const,address,description:'SNDK',blockNumber:'144665242',updatedAt:fixture.updatedAt,status:'ok' as const});
+ const p=fixture.protocols[0].positions[0];p.label='Stock collateral loan';p.suppliedUsd=6800;p.debtUsd=2000;p.healthFactor=2.6;p.risk='lower';
+ p.assets=[{...p.assets[0],address:sndk,symbol:'SNDK',supplied:10,borrowed:0,priceUsd:680,usdPriceSource:source('chainlink',sndk)},{...p.assets[1],address:'0x5fc5360d0400a0fd4f2af552add042d716f1d168',symbol:'USDG',supplied:0,borrowed:2000,priceUsd:1}];
+ fixture.chain='Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain';
+ fixture.protocols=[{...fixture.protocols[0],id:'morpho',name:'Morpho',chain:'Robinhood Chain',positions:[p]}];
+ fixture.networks=[{chain:'Robinhood Chain',blockNumber:'144665242',updatedAt:fixture.updatedAt,status:'ok'}];
+ fixture.wallets=[{chain:'Robinhood Chain',status:'ok',tokens:[{address:cost,symbol:'COST',balance:2,priceUsd:1072,valueUsd:2144,category:'Other',usdPriceSource:source('robinhood',cost)}],pricedValueUsd:2144,unpricedCount:0,coverage:'Robinhood Chain fixture'}];
+ const requests:string[]=[];await page.route('**/api/portfolio/*',route=>{requests.push(route.request().url());return route.fulfill({json:fixture});});
+ await page.route('**/api/recommendations',route=>route.fulfill({json:{alternatives:[],coverage:[]}}));
+ await page.goto('/?section=overview');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ await expect(page.locator('.summary.primary strong')).toHaveText('$6,944.00');
+ const breakdown=page.getByRole('region',{name:'Networks breakdown'});await expect(breakdown).toContainText('Robinhood Chain');await expect(breakdown).toContainText('$6,944.00');
+ await expect(page.getByRole('heading',{name:'Stock collateral loan',exact:true})).toBeVisible();
+ await expect(page.locator('.usd-price-source a',{hasText:'Robinhood stock price'}).first()).toHaveAttribute('href',`https://robinhoodchain.blockscout.com/address/${cost}`);
+ await page.locator('.custom-tokens > summary').click();await page.getByLabel(/Token network/).selectOption('robinhood');
+ await page.getByLabel('Token contract address',{exact:true}).fill(sndk);await page.getByRole('button',{name:'Add token',exact:true}).click();
+ await expect.poll(()=>requests.some(url=>new URL(url).searchParams.get('tokens')?.toLowerCase().includes(`robinhood:${sndk}`))).toBe(true);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
 test('Avalanche holdings enter wallet and network totals and Avalanche can be selected for added tokens',async({page})=>{
  const fixture=structuredClone(example);
  fixture.chain='Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche';

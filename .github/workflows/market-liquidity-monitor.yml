@@ -91,6 +91,7 @@ jobs:
           MONAD_RPC_URL: ${{ secrets.MONAD_RPC_URL || 'https://rpc.monad.xyz' }}
           AVALANCHE_RPC_URL: ${{ secrets.AVALANCHE_RPC_URL || 'https://api.avax.network/ext/bc/C/rpc' }}
           HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL || 'https://hyperliquid.drpc.org' }}
+          ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL || 'https://robinhood.drpc.org' }}
       - name: Check enabled utilization thresholds and save crossings
         if: ${{ !cancelled() }}
         run: npm run track:utilization -- --publish
@@ -110,6 +111,7 @@ jobs:
           MONAD_RPC_URL: ${{ secrets.MONAD_RPC_URL || 'https://rpc.monad.xyz' }}
           AVALANCHE_RPC_URL: ${{ secrets.AVALANCHE_RPC_URL || 'https://api.avax.network/ext/bc/C/rpc' }}
           HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL || 'https://hyperliquid.drpc.org' }}
+          ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL || 'https://robinhood.drpc.org' }}
       - name: Check borrow APR, health factor and position APR rules
         # Reads each saved wallet/network through the DeFiMon API (same numbers as the website) without recording a wallet check.
         if: ${{ !cancelled() }}

@@ -45,6 +45,7 @@
     "check:avalanche": "tsx scripts/check-network.ts avalanche",
     "check:monad": "tsx scripts/check-network.ts monad",
     "check:hyperevm": "tsx scripts/check-network.ts hyperevm",
+    "check:robinhood": "tsx scripts/check-network.ts robinhood",
     "check:bsc": "tsx scripts/check-network.ts bsc",
     "check:lista": "tsx scripts/check-lista.ts",
     "track:utilization": "tsx scripts/track-utilization.ts",
