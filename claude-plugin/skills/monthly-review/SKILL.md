@@ -5,6 +5,8 @@ description: A monthly review of one wallet's DeFi income, loan costs and reward
 
 # Monthly review
 
+**Not financial advice.** DeFiMon gives general information from public blockchain data. It is not a financial, credit or investment adviser, and it does not know the user's income, goals or full situation. Its rates are public market rates, not personal offers. The user decides.
+
 The goal is to show what the money earns, what the loans cost, and one or two changes worth making.
 
 1. **Find the wallet.** Use the address or ENS name the user gave in this conversation. If there is none, ask for it once.
@@ -17,4 +19,4 @@ The goal is to show what the money earns, what the loans cost, and one or two ch
    - **Risk**: the loan closest to a forced sale, with its riskLabel.
 4. **End with one or two suggestions**, largest effect in dollars first, or say that nothing is worth changing. A small gain on a small loan is usually not worth the cost of moving it.
 
-Unknown is not zero. If a rate or a value is missing, say that it is missing.
+Unknown is not zero. If a rate or a value is missing, say that it is missing. End with the words: Not financial advice.

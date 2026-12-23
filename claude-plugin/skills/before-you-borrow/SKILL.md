@@ -5,6 +5,8 @@ description: A check before the user takes, raises or changes a DeFi loan, with 
 
 # Before you borrow
 
+**Not financial advice.** DeFiMon gives general information from public blockchain data. It is not a financial, credit or investment adviser, and it does not know the user's income, goals or full situation. Its rates are public market rates, not personal offers. The user decides.
+
 The goal is to show what a loan could cost before it is taken. DeFiMon only calculates: it cannot take the loan.
 
 1. **Ask what is missing**, in one message: the coin and the amount to borrow, the coin that backs the loan, and the wallet address if the user already has loans.
@@ -14,6 +16,6 @@ The goal is to show what a loan could cost before it is taken. DeFiMon only calc
    - mostAmountToStayThereUsd: how much can be borrowed while the loan stays at Lower risk.
 3. **If it is a new loan**, call find_markets with the coin that backs it as supply and the coin to borrow as borrow, and the amount in dollars as amountUsd, so that markets without enough are left out. Show at most three markets: the rate, how much can be borrowed there now, and the liquidation limit.
 4. **Name the risk of the coins.** Give the safety grade of each stablecoin when there is one, and say that a grade is not a promise.
-5. **Finish with a plain summary**: the cost a year, the fall in price that leads to a forced sale, and the smaller amount that would keep the loan at Lower risk. Leave the decision to the user.
+5. **Finish with a plain summary**: the cost a year, the fall in price that leads to a forced sale, and the smaller amount that would keep the loan at Lower risk. Leave the decision to the user, and end with the words: Not financial advice.
 
 Never ask for a seed phrase, a private key or a signature, and never say that a loan is safe.
