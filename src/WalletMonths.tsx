@@ -7,6 +7,7 @@ import { closingOnlyPlaces, periodPositions, periodStatement, isLong, reportChec
 import { LossLogSection } from './HistoryLosses';
 import { Positions } from './HistoryPositions';
 import { useFirstRows } from './HistoryMore';
+import { InterestChange } from './HistoryInterest';
 import { Coverage, EarlierDefinition, Statement, UnseenPlaces } from './HistoryStatement';
 import { TxHead, TxRow } from './HistoryTxRow';
 import { isNetworkId, placeExplorer, type HistoryPlace } from './networks';
@@ -17,7 +18,7 @@ import { type LedgerFileRow, type MonthRow, type ProtocolUseRow, type WalletMont
 /**
  * History → Months: the wallet rebuilt from its own transactions (server/tx-history, docs/wallet-history-months.md).
  * In order: the three checks and what the report covers, the period's cards, the statement, the positions from most earned
- * to most lost, what single transactions cost, what moved Net value, months, where DeFiMon can't look, expected vs earned,
+ * to most lost, what single transactions cost, what moved Net value, months, why loan interest changed, where DeFiMon can't look, expected vs earned,
  * rates by position, Net value by network, the wallet rebuilt at each month start, transactions, method. The figures follow
  * docs/defimon-manifest.md.
  */
@@ -84,6 +85,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       {report.losses && <LossLogSection log={report.losses} period={p} />}
       <Waterfall period={p} />
       <MonthsTable report={report} total={p} />
+      <InterestChange key={period} full={full} report={report} />
     </> : <p className="notice">This saved report was made with the earlier rules. What you earned, what it cost and each position’s result appear after the next rebuild.</p>}
     <UnseenPlaces places={full.unseen ?? []} />
     <ExpectedEarned report={report} />

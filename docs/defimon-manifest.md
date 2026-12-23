@@ -18,7 +18,7 @@ not new accounting.
 | 7 | Possible losses: what each position can lose, exits, limits and alerts, three risk facts per protocol | built |
 | 8 | The loss log, and a check of a step before it is taken | built |
 | 9 | Simple view: one page in everyday words | built |
-| 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built, except the 30-day average beside each rate and the reasons why loan interest changed in History |
+| 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built |
 
 The monthly questions of step 4 are not built. The owner decides when they are.
 
@@ -115,7 +115,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 36. **More borrowing reprices the whole loan.** The new rate applies to everything the wallet owes in that pool. Cost of an extra loan = yearly interest after it, minus yearly interest before it. Repaying a part lowers the rate on the rest in the same way.
 37. **Each loan is tested with its own pool:** its curve, its limits and its speed. One number for every loan is wrong, because some rates have a ceiling and others keep climbing while the pool is full.
 38. **A full pool is one event with two losers.** Borrowers pay more and lenders can't leave. Both are shown, for loans and for deposits.
-39. **One moment's rate is not a forecast.** Today's rate stands beside its average over the last 30 days. *(Not built)*
+39. **One moment's rate is not a forecast.** Today's rate stands beside its average over the last 30 days.
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
@@ -141,6 +141,28 @@ name a limit that a loan would cross, and such a market is never called the best
 
 **Taking a deposit out** of a lending pool is limited by the pool's free coins. The same holds for collateral on Aave, Spark and Fluid, which
 others may borrow. Morpho, Compound and Lido Lend do not lend collateral out.
+
+**The 30-day average** (rule 39, `server/month-rates.ts`) comes from the market itself: every lender keeps a counter that a debt grows with, and
+`ln(counter now / counter 30 days ago) ÷ years` is the average, whatever the rate did in between. It needs one reading of an old block, kept for an
+hour per market. It is not known for a market that had no loan 30 days ago, and for networks whose node keeps no old blocks. Suggested markets do not
+show it: it would need an old reading for each of a few hundred markets.
+
+### Why loan interest changed
+
+History sets the loan interest of a month against the month before (`src/interest-change.ts`). For every loan, with the average debt `D`, the
+yearly rate `r` and the length of the month `t` (0 = the month before, 1 = this month):
+
+| Part | Formula |
+|---|---|
+| Larger or smaller loans | `(D1 − D0) × r0 × t1`. A new loan has no earlier rate, so it counts in full here, at its own |
+| Rate moved by your own borrowing | `own × D1 × t1`, see below |
+| Rate moved by others and time | `(r1 − r0 − own) × D1 × t1` |
+| Number of days and the rest | `D0 × r0 × (t1 − t0)`, plus loans under $1,000 and rounding |
+
+The parts always add up to the change of the line "Loan interest". `own` is read by the rebuild (`server/tx-history/own-borrowing.ts`): the pool's
+rate rule, as it was at the start and at the end of the month, gives the rate with this month's loan and with the loan of the month before. The
+difference is the wallet's own doing, averaged over the two moments. It is an estimate, because a month has many moments. Where the pool can't be
+read, or could no longer have lent the earlier loan because its lenders have left, the part is "Not known" and stands under others, never zero.
 
 ### How the figures stay right
 

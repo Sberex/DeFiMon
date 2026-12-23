@@ -62,7 +62,8 @@ export interface PositionRateRow {
   margin: number | null; netApr: number | null; netUsd: number;
   /** Present when a rewards APR applies: the same figures without the rewards. */
   excludingRewards?: { margin: number | null; netApr: number | null; netUsd: number };
-  assets: { symbol: string; side: 'supply' | 'borrow'; usd: number; apr: number }[];
+  /** Of a loan: the interest of the month, and the points of its rate that came from borrowing more or less than the month before (null: not known). Reports made before 24 Dec 2026 leave both out. */
+  assets: { symbol: string; side: 'supply' | 'borrow'; usd: number; apr: number; paidUsd?: number; ownRate?: number | null }[];
 }
 /**
  * A protocol the wallet used in the window, found from its transactions. `status`: `unsupported` = DeFiMon does not

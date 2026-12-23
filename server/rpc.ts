@@ -49,6 +49,7 @@ export async function capRetryAfter(input: Parameters<typeof fetch>[0], init?: P
   headers.set('Retry-After', String(capped));
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
+export const viemChains = { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad, avalanche, hyperevm: hyperEvm, optimism, polygon, robinhood };
 export function makeClient(
   network: RateNetworkId = 'ethereum',
   overrideUrl?: string,
@@ -85,7 +86,7 @@ export function makeClient(
     return { ...inner, request };
   };
   return createPublicClient({
-    chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad, avalanche, hyperevm: hyperEvm, optimism, polygon, robinhood }[network],
+    chain: viemChains[network],
     transport: limitedTransport,
     ...(options.ccipRequest ? { ccipRead: { request: options.ccipRequest } } : {}),
     batch: { multicall: options.multicallBatchSize ? { batchSize: options.multicallBatchSize } : true },

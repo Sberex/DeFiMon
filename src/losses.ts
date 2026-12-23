@@ -60,12 +60,16 @@ export interface Piece {
   coins: HeldCoin[]; owed: HeldCoin[]; owned: number; debt: number; own: number;
   healthFactor: number | null; /** Both sides follow the same thing (two dollar coins, two forms of ETH), so tighter bands apply. */ pegged?: boolean; /** Lost in a forced sale, as a share of the debt that is closed. */ saleCost: number;
   /** Put sold: what the buyer may still demand if the coin falls. */ put?: { coin: CoinFacts; quantity: number; strike: number; price: number };
-  /** Interest a year at today's rates, before rewards. Null when a rate is not known. */ earns: number | null; costs: number | null; /** The same debt as `owed`, coin by coin with its pool. */ loans?: OwedLoan[];
+  /** Interest a year at today's rates, before rewards. Null when a rate is not known. */ earns: number | null; costs: number | null; /** What the debt cost on average over the last 30 days, as a yearly rate before rewards. Null when that isn't known for every coin owed. */ monthRate?: number | null; /** The same debt as `owed`, coin by coin with its pool. */ loans?: OwedLoan[];
 }
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const apr = (a: Asset): number | null => {
   const lending = a.supplyRate?.apr ?? null, growth = a.intrinsicSupplyRate?.apr ?? null;
   return lending === null && growth === null ? null : (lending ?? 0) + (growth ?? 0);
+};
+const monthRate = (owed: Asset[]): number | null => {
+  const usd = owed.reduce((s, a) => s + a.borrowed * a.priceUsd!, 0);
+  return usd > 0 && owed.every(a => finite(a.borrowRate30d)) ? owed.reduce((s, a) => s + a.borrowed * a.priceUsd! * a.borrowRate30d!, 0) / usd : null;
 };
 /** Morpho sells the whole loan at a set discount; elsewhere the cost is an estimate from the settings. */
 function saleCost(protocol: string, position: Position): number {
@@ -111,7 +115,7 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
       id: `${chain}:${position.id}`, chain, protocol: protocol.name, label: position.label, kind: position.debtUsd > 0 ? 'loan' : 'deposit', tokens: vault ? [vault.toLowerCase()] : priced.filter(a => a.supplied > 0).map(a => a.address.toLowerCase()), coins, owed, owned: position.suppliedUsd, debt: position.debtUsd, own: position.suppliedUsd - position.debtUsd,
       healthFactor: position.debtUsd > 0 ? position.healthFactor : null, ...(position.riskBands === 'pegged' ? { pegged: true } : {}), saleCost: saleCost(protocol.id, position),
       earns: yearly(priced.filter(a => a.supplied > 0), a => a.supplied, apr), costs: yearly(priced.filter(a => a.borrowed > 0), a => a.borrowed, a => a.borrowRate?.apr ?? null),
-      ...(position.debtUsd > 0 ? { loans: priced.filter(a => a.borrowed > 0).map(a => ({ coin: a.symbol, coins: a.borrowed, price: a.priceUsd!, rate: a.borrowRate?.apr ?? null, model: a.loanRate ?? null })) } : {}),
+      ...(position.debtUsd > 0 ? { monthRate: monthRate(priced.filter(a => a.borrowed > 0)), loans: priced.filter(a => a.borrowed > 0).map(a => ({ coin: a.symbol, coins: a.borrowed, price: a.priceUsd!, rate: a.borrowRate?.apr ?? null, model: a.loanRate ?? null })) } : {}),
     });
   }
   const plain = { owed: [], debt: 0, healthFactor: null, saleCost: 0, earns: null, costs: null };

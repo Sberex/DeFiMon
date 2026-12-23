@@ -34,6 +34,8 @@ import { createInfo, type Info } from '../hyperliquid/client.js';
 import { readExchangePast } from '../hyperliquid/past.js';
 import { rebuildExchange, unsavedTimes } from './exchange.js';
 import type { LedgerRow } from './rebuild.js';
+import { networks } from '../networks.js';
+import { ownBorrowing, pastClient, pastPools } from './own-borrowing.js';
 import { rebuildNetwork, type RebuildInput, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
 import { createRpc, withEarlyNode, type Rpc } from './rpc.js';
@@ -471,11 +473,18 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
   // Sent to a network DeFiMon reads and never seen there: the order may have gone on to another one.
   await Promise.all(unmatched.filter(r => r.valueUsd < 0 && isNetworkId(r.otherNetwork)).map(async r => { if (!isNetworkId(r.network)) return; const call = await rpcFor(r.network).reads.callData(r.hash), next = call && onwardNetwork(call, r.otherNetwork!, r.network); if (next) r.otherNetwork = next; }));
+  // Loans that grew or shrank: how much of the rate's move came from that. A failure leaves it "not known" and never stops a rebuild.
+  const ownRates = await ownBorrowing({
+    results, boundaries, anchorTime: options.anchorTime, prices, link: key => { const of = eulerVaults.get(key); return of && of.size > 1 ? undefined : rateLinks.get(key); },
+    blockAt: (n, time) => perNetwork.find(p => p.network === n)?.marks.find(m => m.time >= time)?.block,
+    pools: async (n, block, loans) => pastPools(pastClient(n, rpcFor(n).archive), n, block, loans, loans.some(l => l.location.startsWith('aave3:')) ? await rpcFor(n).reads.providerPool(networks[n].aaveProvider).catch(() => null) : null),
+  }).catch(error => { log(`own effect on loan rates: not known (${error instanceof Error ? error.message : 'error'})`); return undefined; });
+  if (ownRates?.size) log(`own effect on loan rates: ${[...ownRates.values()].filter(v => v !== null).length} of ${ownRates.size} loan months`);
   const contractName = (n: HistoryPlace, a: string) => { const id = nameCache[`${n}:${a}`]; return id && (id.name || id.symbol) ? displayName(id, a) : null; };
   progress({ stage: 'report' });
   const output = buildReport({
     address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
-    notRebuilt: anchor.notRebuilt.map(({ receipts: _, ...p }) => p), recovered, unidentified, rewardsApr: anchor.rewardsApr, spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}), contractName, ...(exchange ? { exchange: exchange.values } : {}),
+    notRebuilt: anchor.notRebuilt.map(({ receipts: _, ...p }) => p), recovered, unidentified, rewardsApr: anchor.rewardsApr, ...(ownRates ? { ownRates } : {}), spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}), contractName, ...(exchange ? { exchange: exchange.values } : {}),
     notes: [...failures, 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as Not classified.'],
   });
   closeAtOverview(output.report, overview, options.rewards ?? null);

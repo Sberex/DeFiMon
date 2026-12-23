@@ -70,6 +70,8 @@ export interface Asset {
   supplyRate?: InterestRate; borrowRate?: InterestRate; intrinsicSupplyRate?: IntrinsicRate;
   /** How the rate of this loan moves with its pool (src/loan-rate.ts). Null when it could not be read, left out without a loan. */
   loanRate?: import('./loan-rate').LoanRateModel | null;
+  /** What this loan's market charged on average over the last 30 days, before rewards. Null when not known, left out without a loan. */
+  borrowRate30d?: number | null;
   /** A deposit that its protocol lends to others: coins the pool has left to pay out now. Null when that could not be read, left out when the deposit is not lent out. */
   poolFree?: number | null;
   /** Native Aave v3 variable debt; receipt-based incentives exclude stable-rate debt. */

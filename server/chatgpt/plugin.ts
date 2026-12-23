@@ -86,7 +86,7 @@ const simpleGuidance = 'For most people, answer from simpleView first and in its
 const riskGuidance = 'Always show the supplied DeFiMon riskLabel alongside HF. Use the returned riskBands and riskThresholds, never generic HF cutoffs or rounded values. HF order measures proximity to liquidation, not risk rank or depeg probability. Explain depeg and oracle risks separately without changing the label.';
 
 /** Said once for the whole server: some assistants may cut a tool's description after 1,024 characters. */
-const figureGuidance = 'aprPercent is monthlyNplUsd × 12 / netValueUsd. supplyAprPercent and borrowAprPercent already include intrinsic yield and Merkl rewards. '
+const figureGuidance = 'aprPercent is monthlyNplUsd × 12 / netValueUsd. supplyAprPercent and borrowAprPercent already include intrinsic yield and Merkl rewards. borrowApr30DayAveragePercent is what the market charged over the last 30 days, before rewards, and null when it is not known. '
   + 'fallToLiquidationPercent is how far all collateral can fall together against the loan before liquidation can begin. liquidationPriceUsd assumes every other price stays the same. Where liquidationRatio is given, judge closeness by it and not by the USD prices, because the lender has its own price source. ';
 
 /** Said first, because a total without a whole network, or without the largest loan, can look like a small or empty wallet. */
