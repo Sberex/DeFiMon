@@ -12,7 +12,7 @@ export type Block = typeof BLOCKS[number];
 export const LABELS = ['locked', 'shared'] as const;
 export type BlockLabel = typeof LABELS[number];
 /** Where History keeps a holding: the first part of a location id (`aave3:<pool>` belongs to the family `aave3`). */
-export const POSITIONS = ['wallet', 'aave3', 'aave4', 'comet', 'morpho', 'euler', 'fluid-nft', 'univ3', 'univ4', 'held', 'redeem', 'merkl', 'pending', 'curve-loan', 'fraxlend-loan', 'maker', 'aave1', 'monad-stake', 'rysk', 'hypercore'] as const;
+export const POSITIONS = ['wallet', 'aave3', 'aave4', 'comet', 'morpho', 'euler', 'fluid-nft', 'univ3', 'univ4', 'held', 'redeem', 'merkl', 'pending', 'curve-loan', 'fraxlend-loan', 'maker', 'aave1', 'synthetix', 'monad-stake', 'rysk', 'hypercore'] as const;
 export type PositionFamily = typeof POSITIONS[number];
 type ByNetwork<T> = Partial<Record<NetworkId, T>>;
 /** A read that returns the wallet's amount: `take` adds up the named return values out of `values`. */
@@ -39,6 +39,8 @@ export interface Instrument {
   heldIn?: ByNetwork<string[]>;
   holds?: ByNetwork<string[]>;
   balance?: BalanceRead;
+  /** For contracts in `heldIn` that cannot say how much is the wallet's: the addresses that pay the coins back. */
+  payer?: ByNetwork<string[]>;
   /** For `tokens` with no market price: what one share is worth, in the underlying token (`at`: the contract to ask, when it is not the share itself). */
   shareOf?: { underlying: ByNetwork<string>; perShare: string; at?: ByNetwork<string> };
   /** An exit queue (`core`) that keeps the coin in `holds` until it pays: the events with which a wallet asks and is paid, one for each version of the contract. */
@@ -68,11 +70,11 @@ export interface ProtocolDescription {
 }
 /** `call`: the function, or its four-byte id where the contract's code is not public. `paidBy`: only these contracts; left out when no other contract uses such a function. */
 export interface RewardClaim { call: string; paidBy?: ByNetwork<string[]>; evidence: string }
-const NETWORKS = new Set<string>(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm', 'robinhood', 'polygon']);
+const NETWORKS = new Set<string>(['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm', 'robinhood', 'polygon', 'optimism']);
 const ADDRESS = /^0x[0-9a-f]{40}$/, SIGNATURE = /^[a-zA-Z_]\w*\([a-z0-9,]*\)$/, CALL = /^[a-zA-Z_]\w*\([a-z0-9,[\]]*\)$/, SELECTOR = /^0x[0-9a-f]{8}$/;
 /** One amount in, one amount out: the reads a description may name. `getSharePrice()` answers with the worth of one share. */
 export const SHARE_READS = ['convertToAssets(uint256)', 'previewRedeem(uint256)', 'toAssetAmount(uint256,bool)', 'getSharePrice()'] as const;
-const FIELDS = new Set(['id', 'name', 'block', 'labels', 'position', 'core', 'side', 'kind', 'tokens', 'symbol', 'category', 'share', 'heldIn', 'holds', 'balance', 'shareOf', 'queue', 'evidence']);
+const FIELDS = new Set(['id', 'name', 'block', 'labels', 'position', 'core', 'side', 'kind', 'tokens', 'symbol', 'category', 'share', 'heldIn', 'holds', 'balance', 'payer', 'shareOf', 'queue', 'evidence']);
 const RISK_FIELDS = new Set(['behind', 'loanPrice', 'wayOut', 'alsoNamed', 'checked', 'evidence']), MAX_FACT = 260;
 function riskProblems(d: ProtocolDescription): string[] {
   const r = d.risk, problems: string[] = [], fact = (x: unknown) => typeof x === 'string' && x.trim() === x && x.length > 10 && x.length <= MAX_FACT && x.endsWith('.');
@@ -115,7 +117,7 @@ export function descriptionProblems(value: unknown): string[] {
     if (i.labels?.some(l => !LABELS.includes(l))) say('unknown label');
     if (i.side !== undefined && i.side !== 'supplied' && i.side !== 'borrowed') say('side must be supplied or borrowed');
     if (i.kind !== undefined && i.kind !== 'smart-vault') say('unknown kind');
-    for (const field of ['core', 'tokens', 'heldIn', 'holds'] as const) for (const [n, list] of Object.entries(i[field] ?? {})) {
+    for (const field of ['core', 'tokens', 'heldIn', 'holds', 'payer'] as const) for (const [n, list] of Object.entries(i[field] ?? {})) {
       if (!NETWORKS.has(n)) say(`unknown network ${n}`);
       if (!Array.isArray(list) || !list.length || list.some(a => !ADDRESS.test(a))) say(`${field} needs lower-case addresses`);
     }
@@ -123,7 +125,8 @@ export function descriptionProblems(value: unknown): string[] {
     if (i.symbol !== undefined) try { new RegExp(i.symbol); } catch { say('symbol is not a valid pattern'); }
     if ((i.position === 'held') !== !!i.heldIn) say('heldIn goes with position held');
     if (i.heldIn && (!i.holds || Object.keys(i.heldIn).some(n => !i.holds?.[n as NetworkId]))) say('heldIn needs holds on the same networks');
-    if (i.heldIn && !i.balance) say('heldIn needs a balance read');
+    if (i.heldIn && !i.balance && !i.payer) say('heldIn needs a balance read or a payer');
+    if (i.payer && (!i.heldIn || Object.keys(i.payer).some(n => !i.heldIn?.[n as NetworkId]))) say('payer goes with heldIn on the same networks');
     if (i.queue) {
       if (i.position !== 'redeem' || !i.core || Object.keys(i.core).some(n => i.holds?.[n as NetworkId]?.length !== 1)) say('queue goes with position redeem, core, and one coin in holds on each network');
       for (const [part, list] of Object.entries(i.queue) as [string, QueueEvent[]][]) for (const q of Array.isArray(list) ? list : []) try {

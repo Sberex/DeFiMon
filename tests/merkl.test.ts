@@ -7,7 +7,7 @@ const reward = (changes: Record<string, unknown> = {}, metadata: Record<string, 
 const chain = (id = 1, rewards: unknown[] = [reward()]) => ({ chain: { id, endOfDisputePeriod: 0 }, rewards });
 it('subtracts cumulative claims, converts token units, and keeps pending separate', () => {
   const result = parseMerklRewards(wallet, [chain()], now);
-  expect(result.networks.map(n => n.chain)).toEqual(['Ethereum', 'Plasma', 'Arbitrum', 'Base', 'Binance Smart Chain', 'Arc', 'Monad', 'Avalanche', 'HyperEVM', 'Robinhood Chain', 'Polygon']);
+  expect(result.networks.map(n => n.chain)).toEqual(['Ethereum', 'Plasma', 'Arbitrum', 'Base', 'Binance Smart Chain', 'Arc', 'Monad', 'Avalanche', 'HyperEVM', 'Robinhood Chain', 'Polygon', 'Optimism']);
   expect(result.networks[0].rewards[0]).toMatchObject({ unclaimed: 6, pending: 2, unclaimedRaw: '6000000', pendingRaw: '2000000', priceUsd: 1.5, unclaimedUsd: 9, pendingUsd: 3 });
   expect(result.networks[0].unclaimedUsd).toBe(9);
   expect(result.networks[1].rewards).toEqual([]);
@@ -19,7 +19,7 @@ it('does not count claimed tokens twice and clamps indexer reconciliation differ
 });
 it('shows confirmed empty reports as empty rather than a failure, and filters unsupported chains and non-token rewards', () => {
   expect(parseMerklRewards(wallet, [], now).status).toBe('ok');
-  const result = parseMerklRewards(wallet, [chain(1, [reward({}, { type: 'POINT' }), reward({}, { type: 'PRETGE' }), reward({}, { isTest: true })]), chain(10, [reward()])], now);
+  const result = parseMerklRewards(wallet, [chain(1, [reward({}, { type: 'POINT' }), reward({}, { type: 'PRETGE' }), reward({}, { isTest: true })]), chain(100, [reward()])], now);
   expect(result.networks.every(n => n.rewards.length === 0 && n.unclaimedUsd === 0)).toBe(true);
 });
 it('requires matching token chain, valid integer amounts, token identity and decimals while retaining good rows', () => {

@@ -62,12 +62,12 @@ it.each(['ethereum', 'arbitrum', 'plasma', 'base'] as const)('discovers configur
 });
 
 it('keeps stored non-dashboard chains out of recommendation reports without requesting external discovery', async () => {
-  const manual = parseTokenMatches({ TEST: { _category: 'Stablecoin', ethereum: first, optimism: second } });
+  const manual = parseTokenMatches({ TEST: { _category: 'Stablecoin', ethereum: first, linea: second } });
   const discovery = createTokenDiscovery({ manual, fetcher: (async () => { throw new Error('Unexpected external request'); }) as typeof fetch });
   const result = await discovery.resolve([{ id: 'deposit', network: 'ethereum', supplied: first }]);
   expect(result.reports[0]).toMatchObject({ status: 'manual', matches: { ethereum: first } });
   expect(Object.keys(result.reports[0].matches)).toEqual(['ethereum']);
-  expect(result.matches.TEST.optimism).toBe(second);
+  expect(result.matches.TEST.linea).toBe(second);
 });
 
 it('validates inline intrinsic oracles as metadata and keeps them out of wallet and cross-chain token addresses', () => {

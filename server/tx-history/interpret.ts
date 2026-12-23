@@ -5,12 +5,13 @@ import type { ChainReads } from './chain-reads.js';
 import { FLUID_VAULT_FACTORY, contractLabel, protocolOf } from './labels.js';
 import { v3Deployments } from '../uniswap/deployments.js';
 import { bridgeMessage, HYPERLIQUID_BRIDGE } from './bridge-messages.js';
-import { heldInstrument } from './held.js';
+import { heldInstrument, paysBackFor } from './held.js';
 import { DAI, vaultChange, vaultLocation } from './maker-vaults.js';
 import { exitQueues } from './queues.js';
 import { rewardClaim } from '../protocol-descriptions.js';
 import { stakingMoves } from './monad-staking.js';
 import { optionMoves } from './rysk-options.js';
+import { loanLocation, synthetixLoans } from './synthetix.js';
 import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
 /** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
  * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed, and
@@ -48,7 +49,8 @@ export interface InterpretContext {
   rateLinks: Map<string, string>;
   /** Euler v2 vaults seen per holding key, so the balance can be read on chain (filled as transactions are read). */
   eulerVaults?: Map<string, Set<string>>;
-  /** Shares waiting in each exit queue, oldest first, for queues whose payment does not say how many shares it was for. */
+  /** Shares waiting in each exit queue, oldest first, for queues whose payment does not say how many shares it was for.
+   * Also, per holding, the coins kept by a contract that cannot say how much is the wallet's. */
   queued?: Map<string, number[]>;
 }
 /** Turns one transaction into signed holding changes, its category, and the interest rates seen in its logs. */
@@ -98,7 +100,8 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   if (!failed) {
     // NFT mints of Fluid vault positions to the wallet mark a new position, also when a helper contract minted it first.
     for (const id of new Set(fluidNfts.filter(m => m.to === W).map(m => m.id))) if (fluidNfts.some(m => m.id === id && m.from === ZERO)) opened.push(`fluid-nft-${id}`);
-    const vaultShareMoves = new Set<string>();
+    const vaultShareMoves = new Set<string>(), synthetix = synthetixLoans(net), debtShares: string[] = [], paidBack = new Map<string, number>();
+    const keep = (key: string, amount: number) => { ctx.queued?.set(key, [(ctx.queued.get(key)?.[0] ?? 0) + amount]); };
     for (const [at, { raw, d }] of logs.entries()) {
       if (!d || d.name !== 'Transfer' || d.topics !== 3) continue;
       const from = lc(d.args.from), to = lc(d.args.to), token = d.address;
@@ -137,13 +140,34 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         continue;
       }
       if (other === ZERO && await reads.cometBase(token)) continue; // Compound v3 base supply receipt
+      // Synthetix debt shares are a loan, not a coin: read below.
+      if (token === synthetix?.shares) { debtShares.push(other); continue; }
       const amount = sign * await units(token, d.args.value);
       add('wallet', token, amount); moved = at;
       // Shares an exit queue hands back (a cancelled request) come out of the queue.
       if (to === W && exitQueues.keeps(net, from) === token) { add(`redeem:${from}`, token, -amount); kinds.add('position'); }
       // A farm or lock described in config/protocols keeps the tokens for the wallet: they move there, they are not spent.
       const held = heldInstrument(net, other);
-      if (held?.holds.includes(token)) { add(loc(`held:${other}`, `${held.name} ${other.slice(0, 6)}…${other.slice(-4)}`, held.name, 'held'), token, -amount); kinds.add('position'); }
+      if (held?.holds.includes(token)) { add(loc(`held:${other}`, `${held.name} ${other.slice(0, 6)}…${other.slice(-4)}`, held.name, 'held'), token, -amount); kinds.add('position'); if (!held.balance && from === W) keep(holdingKey(net, `held:${other}`, token), -amount); }
+      // What such a contract kept comes back from another address. Anything above it was earned there.
+      for (const contract of to === W ? paysBackFor(net, other) ?? [] : []) {
+        const key = holdingKey(net, `held:${contract}`, token), kept = Math.min(ctx.queued?.get(key)?.[0] ?? 0, amount - (paidBack.get(token) ?? 0)); if (!(kept > 0)) continue;
+        add(`held:${contract}`, token, -kept); keep(key, -kept); paidBack.set(token, (paidBack.get(token) ?? 0) + kept); kinds.add('position');
+        // Synthetix gave the stake back and let the loan go.
+        const loan = holdingKey(net, loanLocation(contract), synthetix?.susd ?? ''), owed = contract === synthetix?.pool && token === synthetix.snx ? ctx.queued?.get(loan)?.[0] ?? 0 : 0;
+        if (owed) { add(loanLocation(contract), synthetix!.susd, owed); keep(loan, -owed); notes.push('Synthetix gave the stake back and cancelled the loan.'); }
+      }
+    }
+    // A Synthetix loan changed, or went with the stake to Synthetix's own pool: its size before and after, from the chain.
+    if (synthetix && debtShares.length) {
+      const [before, after] = await Promise.all([item.block - 1, item.block].map(block => reads.synthetixDebt(synthetix.snx, W, block)));
+      const place = (contract: string) => loc(loanLocation(contract), 'Synthetix loan', protocolOf(net, loanLocation(contract), 'Synthetix'));
+      if (before === null || after === null || before === undefined || after === undefined) notes.push('The size of a Synthetix loan could not be read');
+      else {
+        const change = Number(after - before) / 1e18; add(place(synthetix.snx), synthetix.susd, -change);
+        if (debtShares.includes(synthetix.pool)) { add(place(synthetix.pool), synthetix.susd, change); keep(holdingKey(net, loanLocation(synthetix.pool), synthetix.susd), -change); }
+      }
+      kinds.add('position');
     }
     // Exit queues described in config/protocols: the shares wait there, and are still the wallet's, until the queue pays.
     for (const { raw } of logs) {
@@ -405,7 +429,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   let gasNative = 0;
   const arcFlow = net === 'arc' && deltas.has(holdingKey(net, 'wallet', 'native'));
   if (fromWallet) {
-    // Base (OP Stack) charges the Ethereum data fee apart from the gas used (receipt `l1Fee`).
+    // Base and Optimism (OP Stack) charge the Ethereum data fee apart from the gas used (receipt `l1Fee`).
     gasNative = Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0') + BigInt(item.receipt.l1Fee ?? '0x0')) / 1e18;
     add('wallet', 'native', -gasNative);
     if (!failed && !arcFlow && BigInt(item.tx.value) > 0n && item.tx.to !== W) add('wallet', 'native', -Number(BigInt(item.tx.value)) / 1e18);

@@ -3216,6 +3216,25 @@ test('Polygon holdings enter wallet and network totals and Polygon can be select
  await expect.poll(()=>requests.some(url=>new URL(url).searchParams.get('tokens')?.toLowerCase().includes('polygon:0x3c499c542cef5e3811e1192ce70d8cc03d5c3359'))).toBe(true);
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+test('Optimism holdings enter wallet and network totals and Optimism can be selected for added tokens',async({page})=>{
+ const fixture=structuredClone(example);
+ fixture.chain='Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain + Polygon + Optimism';
+ const p=fixture.protocols[0].positions[0];p.label='Optimism collateral loan';p.suppliedUsd=1000;p.debtUsd=400;p.healthFactor=1.5;p.risk='lower';
+ p.assets=[{...p.assets[0],address:'0x4200000000000000000000000000000000000006',symbol:'WETH',supplied:50,borrowed:0,priceUsd:20},{...p.assets[1],address:'0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85',symbol:'USDC',supplied:0,borrowed:400,priceUsd:1}];
+ fixture.protocols=[{...fixture.protocols[0],chain:'Optimism',positions:[p]}];
+ fixture.networks=[{chain:'Optimism',blockNumber:'161218862',updatedAt:fixture.updatedAt,status:'ok'}];
+ fixture.wallets=[{chain:'Optimism',status:'ok',tokens:[{address:'native',symbol:'ETH',balance:2,priceUsd:20,valueUsd:40,category:'Other'},{address:'0x0b2c639c533813f4aa9d7837caf62653d097ff85',symbol:'USDC',balance:5,priceUsd:1,valueUsd:5,category:'Stablecoin'}],pricedValueUsd:45,unpricedCount:0,coverage:'Native Optimism fixture'}];
+ const requests:string[]=[];await page.route('**/api/portfolio/*',route=>{requests.push(route.request().url());return route.fulfill({json:fixture});});
+ await page.route('**/api/recommendations',route=>route.fulfill({json:{alternatives:[],coverage:[]}}));
+ await page.goto('/?section=overview');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet',exact:true}).click();
+ await expect(page.locator('.summary.primary strong')).toHaveText('$645.00');
+ const breakdown=page.getByRole('region',{name:'Networks breakdown'});await expect(breakdown).toContainText('Optimism');await expect(breakdown).toContainText('$645.00');
+ await expect(page.getByRole('heading',{name:'Optimism collateral loan',exact:true})).toBeVisible();
+ await page.locator('.custom-tokens > summary').click();await page.getByLabel(/Token network/).selectOption('optimism');
+ await page.getByLabel('Token contract address',{exact:true}).fill('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85');await page.getByRole('button',{name:'Add token',exact:true}).click();
+ await expect.poll(()=>requests.some(url=>new URL(url).searchParams.get('tokens')?.toLowerCase().includes('optimism:0x0b2c639c533813f4aa9d7837caf62653d097ff85'))).toBe(true);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
 test('Avalanche holdings enter wallet and network totals and Avalanche can be selected for added tokens',async({page})=>{
  const fixture=structuredClone(example);
  fixture.chain='Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche';

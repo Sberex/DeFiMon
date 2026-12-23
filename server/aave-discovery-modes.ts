@@ -12,6 +12,7 @@ import type { ChainClient } from './rpc.js';
 export const AAVE_DISCOVERY_UI: Partial<Record<NetworkId, Address>> = {
   avalanche: '0xFBa4Df643205c5400BC3e05a1E67E0dFaEeeb41F',
   polygon: '0x66E1aBdb06e7363a618D65a910c540dfED23754f',
+  optimism: '0x68100bD5345eA474D93577127C11F39FF8463e93',
   monad: '0xa7D38785be3422c25677A8aa4a44D3a0853A3a17',
   ethereum: '0x2dAd8162A989cd99D673dE4425Bb2298Db1E1aA2',
   plasma: '0x2E549104c516b8657A7D888494DfbAbD7C70b464',

@@ -12,6 +12,8 @@ export const CURVE_FACTORIES: Record<NetworkId, CurveFactory[]> = {
   hyperevm: [],
   robinhood: [],
   polygon: [],
+  // Curve lists LlamaLend on Optimism, with nothing left in it (DefiLlama, 2026-12-23).
+  optimism: [],
   arc: [],
   monad: [],
   ethereum: [

@@ -48,6 +48,7 @@
     "check:hyperevm": "tsx scripts/check-network.ts hyperevm",
     "check:robinhood": "tsx scripts/check-network.ts robinhood",
     "check:polygon": "tsx scripts/check-network.ts polygon",
+    "check:optimism": "tsx scripts/check-network.ts optimism",
     "check:bsc": "tsx scripts/check-network.ts bsc",
     "check:lista": "tsx scripts/check-lista.ts",
     "track:utilization": "tsx scripts/track-utilization.ts",

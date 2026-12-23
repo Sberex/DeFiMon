@@ -94,7 +94,7 @@ Create `src/styles/tokens.css` and import it before component styles. All new co
 - Cards: white surface, 1px border, 12px radius, padding 20px (16px compact), restrained shadow. Avoid gradients, glassmorphism, decorative glows and excessive badges.
 - Primary actions blue with white text. Secondary actions white, outlined. Reserve green/red for economically meaningful positive/negative values and risk statuses; debt principal is not inherently a loss.
 - Risk state always includes a text label; never rely solely on color. Verify contrast (WCAG 2.2 AA target: 4.5:1 normal text, 3:1 large text/UI boundaries). Focus outline 2–3px and offset 2px. Respect `prefers-reduced-motion`.
-- Network chart colors: Ethereum `#587CE4`, Plasma `#2196A8`, Arbitrum `#58A7DB`, Base `#2457D6`, BNB Chain `#B88B29`, Arc `#68768A`, Monad `#9064D4`, Avalanche `#D76370`, HyperEVM `#3F8F7C`, Robinhood Chain `#7F9A1F`, Polygon `#B0529F`. Colors identify networks only; use labels in charts and tables. Use locally hosted, verified brand assets where available; otherwise neutral text/monogram fallback. Do not add third-party icon requests per row.
+- Network chart colors: Ethereum `#587CE4`, Plasma `#2196A8`, Arbitrum `#58A7DB`, Base `#2457D6`, BNB Chain `#B88B29`, Arc `#68768A`, Monad `#9064D4`, Avalanche `#D76370`, HyperEVM `#3F8F7C`, Robinhood Chain `#7F9A1F`, Polygon `#B0529F`, Optimism `#C9663D`. Colors identify networks only; use labels in charts and tables. Use locally hosted, verified brand assets where available; otherwise neutral text/monogram fallback. Do not add third-party icon requests per row.
 
 ## 4. Application shell and navigation
 

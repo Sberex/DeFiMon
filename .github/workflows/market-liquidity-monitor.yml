@@ -93,6 +93,7 @@ jobs:
           HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL || 'https://hyperliquid.drpc.org' }}
           ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL || 'https://robinhood.drpc.org' }}
           POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.drpc.org' }}
+          OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL || 'https://mainnet.optimism.io' }}
       - name: Check enabled utilization thresholds and save crossings
         if: ${{ !cancelled() }}
         run: npm run track:utilization -- --publish
@@ -114,6 +115,7 @@ jobs:
           HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL || 'https://hyperliquid.drpc.org' }}
           ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL || 'https://robinhood.drpc.org' }}
           POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.drpc.org' }}
+          OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL || 'https://mainnet.optimism.io' }}
       - name: Check borrow APR, health factor and position APR rules
         # Reads each saved wallet/network through the DeFiMon API (same numbers as the website) without recording a wallet check.
         if: ${{ !cancelled() }}

@@ -9,6 +9,7 @@ import { DAI, vaultAmount, vaultCalls } from './maker-vaults.js';
 import { smartVaultAt } from './fluid-smart.js';
 import { heldInstrument, queueBalance } from './held.js';
 import { stakeAmount, stakeCalls } from './monad-staking.js';
+import { SUSD_KEY, loanLocation, synthetixLoans } from './synthetix.js';
 import type { Rpc } from './rpc.js';
 import { vaultCall, vaultCoins } from './rysk-options.js';
 /**
@@ -24,6 +25,8 @@ export interface MeasuredAmount {
 }
 export interface MeasureRequest { location: string; token: string }
 const abi = parseAbi([
+  // Synthetix v2, asked at the SNX coin.
+  'function debtBalanceOf(address account, bytes32 currencyKey) view returns (uint256)',
   // Aave v1 LendingPool (aave/aave-protocol LendingPool.sol).
   'function getUserReserveData(address reserve, address user) view returns (uint256 aTokenBalance, uint256 borrowBalance, uint256 principal, uint256 rateMode, uint256 borrowRate, uint256 liquidityRate, uint256 originationFee, uint256 variableBorrowIndex, uint256 lastUpdate, bool asCollateral)',
   'function balanceOf(address) view returns (uint256)', 'function borrowBalanceOf(address) view returns (uint256)',
@@ -79,6 +82,10 @@ export function createOnchainReader(ctx: OnchainContext) {
         const x = r[0]; if (!x?.success) return null; if (x.data === '0x') return 0n;
         const data = decodeFunctionResult({ abi, functionName: 'getUserReserveData', data: x.data }); return -(data[1] + data[6]);
       });
+    }
+    if (location.startsWith('synthetix:')) {
+      const s = synthetixLoans(network); if (!s || location !== loanLocation(s.snx) || token !== s.susd) return null;
+      return simple(true, [call(s.snx, 'debtBalanceOf', [wallet, SUSD_KEY])], r => { const v = amountOf(r[0]); return v === null ? null : -v; });
     }
     if (location.startsWith('maker:')) return simple(token === DAI, vaultCalls(location), r => vaultAmount(r, token === DAI ? 'loan' : 'pledged'));
     if (location.startsWith('aave4:')) {

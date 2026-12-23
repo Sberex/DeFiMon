@@ -3,6 +3,7 @@ import type { Hex } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 import type { Rpc } from './rpc.js';
 import { vaultCall, vaultCoins } from './rysk-options.js';
+import { SUSD_KEY } from './synthetix.js';
 import type { TokenInfo } from './types.js';
 import { ILK_REGISTRY, VAT_ADDRESS, makerAbi } from './maker-vaults.js';
 import { MULTICALL3, decodeAggregate3, encodeAggregate3, type LeanResult } from '../lean-multicall.js';
@@ -18,6 +19,8 @@ const probes = parseAbi([
   'function balanceOf(address) view returns (uint256)', 'function previewRedeem(uint256) view returns (uint256)', 'function toAssetAmount(uint256, bool) view returns (uint256)', 'function getPool() view returns (address)', 'function stEthPerToken() view returns (uint256)',
   'function collateral_token() view returns (address)', 'function borrowed_token() view returns (address)', 'function factory() view returns (address)', 'function stablecoin() view returns (address)',
   'function collateralContract() view returns (address)',
+  // Synthetix v2, asked at the SNX coin.
+  'function debtBalanceOf(address, bytes32) view returns (uint256)',
   'function getSharePrice() view returns (uint256)', 'function getThreshold() view returns (uint256)', 'function entryPoint() view returns (address)', 'function getEntryPoint() view returns (address)',
   'function EVC() view returns (address)', 'function eVault() view returns (address)', 'function interestFee() view returns (uint16)',
 ]);
@@ -105,6 +108,8 @@ export function createChainReads(rpc: Rpc) {
     makerCoin: (ilk: string) => once(`ilk:${ilk}`, () => call<string>(makerAbi as Abi, ILK_REGISTRY, 'gem', [ilk]).then(a => a?.toLowerCase() ?? null)),
     /** What a kind of MakerDAO loan is multiplied by to give DAI, at a block. */
     makerRate: async (ilk: string, block: Block) => (await call<readonly bigint[]>(makerAbi as Abi, VAT_ADDRESS, 'ilks', [ilk], block))?.[1] ?? null,
+    /** What a wallet owes Synthetix in sUSD, at a block. */
+    synthetixDebt: (snx: string, wallet: string, block: Block) => call<bigint>(probes as Abi, snx, 'debtBalanceOf', [wallet, SUSD_KEY], block),
     aaveV4Reserve: (spoke: string, reserveId: bigint) => once(`v4:${spoke}:${reserveId}`, async () => {
       const r = await call<{ underlying: string; hub: string; assetId: number; decimals: number }>(aaveV4SpokeAbi as Abi, spoke, 'getReserve', [reserveId]);
       return r ? { underlying: r.underlying.toLowerCase(), hub: r.hub.toLowerCase(), assetId: Number(r.assetId), decimals: Number(r.decimals) } : null;

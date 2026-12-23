@@ -2,7 +2,7 @@
 import type{Address}from'viem';
 import type{NetworkId}from'../src/types.js';
 import type{ChainClient}from'../server/rpc.js';
-const explorers:Partial<Record<NetworkId,string>>={ethereum:'https://eth.blockscout.com',arbitrum:'https://arbitrum.blockscout.com',base:'https://base.blockscout.com',monad:'https://monad.blockscout.com',robinhood:'https://robinhoodchain.blockscout.com',polygon:'https://polygon.blockscout.com'};
+const explorers:Partial<Record<NetworkId,string>>={ethereum:'https://eth.blockscout.com',arbitrum:'https://arbitrum.blockscout.com',base:'https://base.blockscout.com',monad:'https://monad.blockscout.com',robinhood:'https://robinhoodchain.blockscout.com',polygon:'https://polygon.blockscout.com',optimism:'https://optimism.blockscout.com'};
 const pending=new Map<string,Promise<string[]>>();
 export function savingsAaveUsers(network:NetworkId,_client:ChainClient,variable:Address,_stable:Address,block:bigint,signal:AbortSignal){
  const key=`${network}:${variable.toLowerCase()}:${block}`;

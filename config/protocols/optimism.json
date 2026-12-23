@@ -1,0 +1,26 @@
+{
+  "protocol": "optimism",
+  "name": "Optimism",
+  "version": 1,
+  "risk": {
+    "behind": "The Optimism network, which gave its OP coin to early users.",
+    "loanPrice": null,
+    "wayOut": "Coins are yours once you claim them.",
+    "checked": "2026-12-23",
+    "evidence": [
+      "https://community.optimism.io/op-token/airdrops/airdrop-1"
+    ]
+  },
+  "instruments": [],
+  "claims": [
+    {
+      "call": "claim(uint256,address,uint256,bytes32[])",
+      "paidBy": {
+        "optimism": [
+          "0xfedfaf1a10335448b7fa0268f56d2b44dbd357de"
+        ]
+      },
+      "evidence": "https://repo.sourcify.dev/10/0xfedfaf1a10335448b7fa0268f56d2b44dbd357de"
+    }
+  ]
+}

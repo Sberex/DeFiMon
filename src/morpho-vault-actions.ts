@@ -16,6 +16,8 @@ export const vaultDeployments: Partial<Record<NetworkId,{ chainId:number; bundle
  robinhood:{chainId:4663,bundle:'0xcC108538f36242D6E0d6B9255f6D9Ccd137D70Fe',v1:[],v2:'0x0FBad98595b0186dA120E41f77C102beb49f803c'},
  // morpho-org/sdks main (2026-12-23), morpho-ts/addresses.ts, PolygonMainnet.
  polygon:{chainId:137,bundle:'0x386ABE0188b7FADA897cE4dF9d72E8F57915B103',v1:['0xa9c87daB340631C34BB738625C70499e29ddDC98'],v2:'0xC11a53eE9B1eCc7a068D8e40F8F17926584F97Cf'},
+ // morpho-org/sdks main (2026-12-23), morpho-ts/addresses.ts, OptimismMainnet.
+ optimism:{chainId:10,bundle:'0x112088363eE4CcF3F37EaBD98FDDeEd98F0Be485',v1:['0x3Bb6A6A0Bc85b367EFE0A5bAc81c5E52C892839a'],v2:'0x6128b680b277Bf4Df80DFE9D8c55A498660870ef'},
  monad:{chainId:143,bundle:'0xcDDc5311A7ccDb2A7Bf97299149bE1D687F3C76e',v1:['0x33f20973275B2F574488b18929cd7DCBf1AbF275'],v2:'0x8B2F922162FBb60A6a072cC784A2E4168fB0bb0c'},
 };
 export const vaultActionAbi = parseAbi([
@@ -73,6 +75,7 @@ export const vaultAdapterFactories: Partial<Record<NetworkId,{market:Address;vau
  hyperevm:{market:'0xaEff6Ef4B7bbfbAadB18b634A8F11392CBeB72Be',vault:'0xdf5202e29654e02011611A086f15477880580CAc'},
  robinhood:{market:'0x79370Ed003CE325C088E530d5e8655c99c2993e1',vault:'0x7a91222F3f7B927bB8fb624593Ca86e111C2F85e'},
  polygon:{market:'0xc0006f52B38625C283dd2f972dD9B779A5851Dd0',vault:'0xEb174FEA51Da241eB3B516959B216e013de2888a'},
+ optimism:{market:'0x71B299bDb52b6396429cd1E11c418324502CB434',vault:'0xEe9F7C64dD827ED7b5CAA2272936366FAca00CF3'},
  monad:{market:'0xa00666E86C7e2FA8d2c78d9481E687e098340180',vault:'0x9f3c0999425656fD189C69a8aD68cB64986D644A'},
  arc:{market:'0x6C2FF5114E45b50bc7195c2F1f87C98cbdad62Cc',vault:'0x77788033B22CEaB8D51Ec8F9dFD4a40E54F380B0'},
 };

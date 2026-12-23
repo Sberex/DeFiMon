@@ -10,6 +10,7 @@ import { presentAddresses } from '../server/tx-history/labels';
 import { DAI, VAT_ADDRESS, vaultAmount, vaultCalls } from '../server/tx-history/maker-vaults';
 import { createOnchainReader } from '../server/tx-history/onchain';
 import { withEarlyNode, type Rpc } from '../server/tx-history/rpc';
+import { loanLocation, synthetixLoans } from '../server/tx-history/synthetix';
 import { holdingKey, type ChainTx, type Location, type RawLog } from '../server/tx-history/types';
 
 /** Places that wallets used in 2017–2023 and hardly anybody uses now: a full history has to know them. */
@@ -21,12 +22,12 @@ const log = (address: string, event: string, args: Record<string, unknown>): Raw
 const move = (token: string, from: string, to: string, value: bigint) => log(token, 'Transfer(address indexed from, address indexed to, uint256 value)', { from, to, value });
 const none = async () => null;
 const reads = (more: object = {}) => ({ token: async (a: string) => ({ address: a, symbol: a === WETH ? 'WETH' : a === DAI ? 'DAI' : 'COIN', decimals: 18 }), aaveUnderlying: none, aavePool: none, cometBase: none, eulerVault: none, eulerDebtVault: none, curveLoan: none, fraxlendPair: none, makerCoin: none, makerRate: none, ...more }) as unknown as ChainReads;
-async function book(to: string, logs: RawLog[], options: { value?: bigint; from?: string; reads?: ChainReads; queued?: Map<string, number[]>; input?: string } = {}) {
-  const locations = new Map<string, Location>(), from = options.from ?? W;
-  const tx: ChainTx = { network: 'ethereum', hash: '0x1', block: 1, index: 0, timestamp: 1_600_000_000, tx: { hash: '0x1', from, to, value: toHex(options.value ?? 0n), input: options.input ?? '0x', transactionIndex: '0x0', blockNumber: '0x1', gasPrice: '0x0' },
+async function book(to: string, logs: RawLog[], options: { value?: bigint; from?: string; reads?: ChainReads; queued?: Map<string, number[]>; input?: string; network?: 'ethereum' | 'optimism' } = {}) {
+  const locations = new Map<string, Location>(), from = options.from ?? W, network = options.network ?? 'ethereum';
+  const tx: ChainTx = { network, hash: '0x1', block: 1, index: 0, timestamp: 1_600_000_000, tx: { hash: '0x1', from, to, value: toHex(options.value ?? 0n), input: options.input ?? '0x', transactionIndex: '0x0', blockNumber: '0x1', gasPrice: '0x0' },
     receipt: { transactionHash: '0x1', status: '0x1', gasUsed: '0x0', effectiveGasPrice: '0x0', logs, blockNumber: '0x1', transactionIndex: '0x0', from, to } };
-  const e = await interpretTransaction(tx, { wallet: W, network: 'ethereum', reads: options.reads ?? reads(), wrappedNative: WETH, isSpam: () => false, locations, rateLinks: new Map(), queued: options.queued });
-  return { at: (location: string, token: string) => e.deltas.get(holdingKey('ethereum', location, token)) ?? 0, places: [...e.deltas.keys()], locations, category: e.category };
+  const e = await interpretTransaction(tx, { wallet: W, network, reads: options.reads ?? reads(), wrappedNative: WETH, isSpam: () => false, locations, rateLinks: new Map(), queued: options.queued });
+  return { at: (location: string, token: string) => e.deltas.get(holdingKey(network, location, token)) ?? 0, places: [...e.deltas.keys()], locations, category: e.category };
 }
 
 describe('MakerDAO vaults', () => {
@@ -49,6 +50,37 @@ describe('MakerDAO vaults', () => {
   it('reads what a vault holds and owes at a block', () => {
     const words = (...v: bigint[]) => ({ success: true as const, data: `0x${v.map(word).join('')}` as Hex }), results = [words(u(7), u(100)), words(0n, RATE, 0n, 0n, 0n)];
     expect(vaultCalls(id)).toHaveLength(2); expect(vaultAmount(results, 'pledged')).toBe(u(7)); expect(vaultAmount(results, 'loan')).toBe(-u(102)); expect(vaultAmount([{ success: false }, results[1]!], 'loan')).toBeNull();
+  });
+});
+
+describe('Synthetix loans on Optimism', () => {
+  const { snx: SNX, shares: SDS, susd: SUSD, pool: POOL } = synthetixLoans('optimism')!, PAYER = '0x6cd3f878852769e04a723a5f66ca7dd4d9e38a6c', LOCK = '0xfa1df09d8d09d6e8fab2a6c4712fea02ce203e99', FEES = '0x4a16a42407aa491564643e1dfc1fd50af29794ef';
+  const owed = (before: number, after: number) => reads({ synthetixDebt: async (_: string, __: string, block: number) => u(block ? after : before) }), run = (to: string, logs: RawLog[], options: object) => book(to, logs, { network: 'optimism', ...options });
+  const loan = loanLocation(SNX), taken = loanLocation(POOL);
+  it('books sUSD minted against SNX as a loan of the size the chain gives, and never the debt shares as a coin', async () => {
+    const e = await run(SNX, [move(SDS, ZERO, W, u(90)), move(SUSD, ZERO, W, u(92))], { reads: owed(100, 192) });
+    expect(e.at(loan, SUSD)).toBeCloseTo(-92, 6); expect(e.at('wallet', SUSD)).toBeCloseTo(92, 6); expect(e.places.some(k => k.includes(SDS))).toBe(false); expect(e.category).toBe('Position');
+    expect(describeHolding({ network: 'optimism', location: loan, token: SUSD, amount: -92 })).toMatchObject({ protocol: 'synthetix', instrument: { block: 'debt' } });
+    const back = await run(SNX, [move(SDS, W, ZERO, u(30)), move(SUSD, W, ZERO, u(31))], { reads: owed(192, 161) });
+    expect(back.at(loan, SUSD)).toBeCloseTo(31, 6);
+  });
+  it('keeps the stake and the loan that Synthetix’s own pool took over, until the coins come back', async () => {
+    const queued = new Map<string, number[]>();
+    const gone = await run(POOL, [move(SDS, W, POOL, u(150)), move(SNX, W, POOL, u(2000))], { reads: owed(161, 0), queued });
+    expect(gone.at(loan, SUSD)).toBeCloseTo(161, 6); expect(gone.at(taken, SUSD)).toBeCloseTo(-161, 6); expect(gone.at(`held:${POOL}`, SNX)).toBeCloseTo(2000, 6); expect(gone.at('wallet', SNX)).toBeCloseTo(-2000, 6);
+    await run(LOCK, [move(SUSD, W, LOCK, u(100))], { queued }); await run(LOCK, [move(SUSD, W, LOCK, u(61))], { queued });
+    const dollars = await run(PAYER, [move(SUSD, PAYER, W, u(161))], { from: PAYER, queued });
+    expect(dollars.at(`held:${LOCK}`, SUSD)).toBeCloseTo(-161, 6); expect(dollars.at('wallet', SUSD)).toBeCloseTo(161, 6); expect(dollars.at(taken, SUSD)).toBe(0);
+    const coins = await run(PAYER, [move(SNX, PAYER, W, u(2300))], { from: PAYER, queued });
+    // 300 SNX above the stake had been earned there, and the loan was never asked for.
+    expect(coins.at(`held:${POOL}`, SNX)).toBeCloseTo(-2000, 6); expect(coins.at('wallet', SNX)).toBeCloseTo(2300, 6); expect(coins.at(taken, SUSD)).toBeCloseTo(161, 6);
+    // Nothing is left, so a later payment is not taken off anything.
+    expect((await run(PAYER, [move(SNX, PAYER, W, u(5))], { from: PAYER, queued })).places).toEqual([holdingKey('optimism', 'wallet', SNX)]);
+  });
+  it('says so when the size of the loan cannot be read', async () => { expect((await run(SNX, [move(SDS, ZERO, W, u(1))], { reads: reads({ synthetixDebt: none }) })).places).toEqual([]); });
+  it('counts its fees and the OP airdrop as rewards', async () => {
+    expect((await run(FEES, [move(SUSD, ZERO, W, u(3))], { input: toFunctionSelector('function claimFees()') })).category).toBe('Reward');
+    expect(rewardClaim('optimism', '0xfedfaf1a10335448b7fa0268f56d2b44dbd357de', toFunctionSelector('function claim(uint256,address,uint256,bytes32[])'))?.name).toBe('Optimism');
   });
 });
 
@@ -85,7 +117,7 @@ describe('waiting, farmed and given coins of those years', () => {
   });
   it('coins given to users of ENS and Uniswap, and paid by the old farms, are rewards', () => {
     for (const [name, to, call] of [['ENS', '0xc18360217d8f7ab5e7c516566761ea12ce7f9d72', 'claimTokens(uint256,address,bytes32[])'], ['Uniswap', '0x090d4613473dee047c3f2706764f49e0821d256e', 'claim(uint256,address,uint256,bytes32[])'],
-      ['Synthetix rewards', '0x48d7f315fedcad332f68aafa017c7c158bc54760', 'getReward()'], ['Curve gauge', '0xd061d61a4d941c39e5453435b6345dc261c2fce0', 'mint_many(address[8])']] as const) expect([name, rewardClaim('ethereum', to, toFunctionSelector(call))?.name]).toEqual([name, name]);
+      ['Synthetix', '0x48d7f315fedcad332f68aafa017c7c158bc54760', 'getReward()'], ['Curve gauge', '0xd061d61a4d941c39e5453435b6345dc261c2fce0', 'mint_many(address[8])']] as const) expect([name, rewardClaim('ethereum', to, toFunctionSelector(call))?.name]).toEqual([name, name]);
     // The same function at any other contract is not one.
     expect(rewardClaim('ethereum', `0x${'99'.repeat(20)}`, toFunctionSelector('getReward()'))).toBeNull();
   });
