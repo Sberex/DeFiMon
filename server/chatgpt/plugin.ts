@@ -124,7 +124,7 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     ...(t.exchange.partial ? ['Hyperliquid: not fully checked'] : []),
     ...(t.exchange.open ? ['Hyperliquid funding, vault, lending and staking income not included in NPL or APR'] : []),
     ...(t.hasLiquidityPositions ? ['Uniswap liquidity income not included in APR'] : []),
-    ...(rewards.aprStatus !== 'ok' ? ['Merkl reward rates unavailable'] : []),
+    ...(rewards.aprStatus === 'partial' ? ['Some Merkl reward rates could not be verified'] : rewards.aprStatus !== 'ok' ? ['Merkl reward rates unavailable'] : []),
     ...(matched.unapplied.length ? [`${matched.unapplied.length} Merkl campaign(s) not applied`] : []),
   ])].slice(0, 12);
   const partial = t.partialCoverage || rewards.aprStatus !== 'ok' || !!matched.unapplied.length;

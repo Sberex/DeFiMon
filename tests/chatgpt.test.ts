@@ -65,6 +65,8 @@ test('MCP explains why a wallet result is partial', () => {
     protocols:[{id:'morpho',name:'Morpho',coverage:'',status:'ok' as const,positions:[]}] };
   const clean = overview(base, rewards);
   expect(clean).toMatchObject({ partial:false, partialReasons:[] });
+  expect(overview(base, { ...rewards, aprStatus:'partial' }).partialReasons).toEqual(['Some Merkl reward rates could not be verified']);
+  expect(overview(base, { ...rewards, aprStatus:'error' }).partialReasons).toEqual(['Merkl reward rates unavailable']);
   const wallet = { chain:'Base' as const, status:'partial' as const, tokens:[], pricedValueUsd:3, unpricedCount:0, coverage:'' };
   expect(overview({ ...base, wallets:[wallet] }, rewards)).toMatchObject({
     partial:true, partialReasons:['Wallet tokens · Base: not fully checked'],
