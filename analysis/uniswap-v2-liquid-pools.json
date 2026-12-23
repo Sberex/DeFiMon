@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-22T10:10:42.594Z",
+ "updatedAt": "2026-12-23T05:47:22.438Z",
  "minimumLiquidityUsd": 1000,
  "networks": {
   "avalanche": {
@@ -99,9 +99,9 @@
   },
   "bsc": {
    "factory": "0x8909dc15e40173ff4699343b6eb8132c65e18ec6",
-   "block": "140814515",
-   "totalPairs": 9907,
-   "pricedPairs": 8723,
+   "block": "140971340",
+   "totalPairs": 9924,
+   "pricedPairs": 8755,
    "pairs": [
     "0x8a1Ed8e124fdFBD534bF48baF732E26db9Cc0Cf4",
     "0x42f8d5b05a9A113342C1e00C8974e57DC6125A3C",
@@ -126,7 +126,6 @@
     "0xcCB43C9e1E67AC258310b14ef699fd48D3EE5281",
     "0x401f30267aB1124497A63566eD44b70E81C2295d",
     "0xfe755045F72740ebF417868FD191A456008C8d83",
-    "0x1aefd48cbfEDecB3459ea7b1F6ad723227575527",
     "0x57B3d2b228FC41dA541ea179976C846F020b066E",
     "0x68EAa7f7A9970C986C22099ea62d89c1a683cc21",
     "0xa9Be7e6aEEeBf475e1569a1f47D5a6dd6448bD31",
@@ -156,20 +155,17 @@
     "0x93b3677C4f7aE10fd8E6FAB12711f6f97664a19F",
     "0x0543167F6DAc50d2Ef254D0723C6853Bb60cFD89",
     "0xBA4F0968b1C84FB00F1B025E27AbF83158A1DF2c",
-    "0x6A347d10594E27D972af308Dd640500A47Ea4174",
     "0x6ee94C448D5f279210E8f1Ccc5aEb712DBFB8D6F",
-    "0xA1FEbDb52628c68Ed0aFDB65c2bf8c695b0790Cf",
-    "0xcc271D4A439272c0Afa58f93155ebfBE15468652",
-    "0x8d84FeB948a3F1ed0E6a4040e3620C1F1eeeFCf4",
-    "0x52Ed06719bc88BE83b211DF86dE757e1A4a934e2"
+    "0x03770cc1066624623bA39726014b3eE49c3D5A77"
    ]
   },
   "monad": {
    "factory": "0x182a927119d56008d921126764bf884221b10f59",
-   "block": "132986855",
+   "block": "133220831",
    "totalPairs": 36561,
    "pricedPairs": 36482,
    "pairs": [
+    "0x117bcf7F67A92BC24C75B71c92E7EAf713d8783A",
     "0x86dBF00485871C901C5129bD525348Db96c2eB2d",
     "0xc363D01608d22E0Be3F393563Ab8Fb5e7B6D1E32",
     "0x14C8e45C072C37032d900F40130D1b93451BfdcB",
@@ -178,7 +174,7 @@
   },
   "arc": {
    "factory": "0x89e5db8b5aa49aa85ac63f691524311aeb649eba",
-   "block": "37682255",
+   "block": "37823440",
    "totalPairs": 894,
    "pricedPairs": 738,
    "pairs": [
