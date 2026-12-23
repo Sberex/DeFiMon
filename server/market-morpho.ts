@@ -5,7 +5,7 @@ import { createMorphoRates } from './morpho-rates.js';
 import { morphoFactoryAbi } from './abis/morpho.js';
 import { liquidityQuote, tokenMetadata } from './market-liquidity.js';
 import { networks } from './networks.js';
-import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
+import { largestVaults, matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 const MAX_RECORDS = 500;
 export const readMorphoMarkets: Reader = async (client, network, block, targets, warn) => {
   const api = morphoApi(fetch), chainId = networks[network].id;
@@ -14,7 +14,7 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
   const results = await limited(targets, async target => {
     const filter = target.borrowed ? { loans: target.anyBorrow ? undefined : target.borrows, collaterals: target.anySupply ? undefined : target.supplies } : { loans: target.supplies };
     let records: `0x${string}`[] = [];
-    try {
+    if (!target.largestOnly) try {
       const search = await api.searchMarkets(chainId, filter, MAX_RECORDS);
       if (!search.complete) warn(limitReached);
       records = search.ids;
@@ -34,14 +34,18 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
       if (!matchesSupply(target, entry.params.loanToken.toLowerCase())) return [];
       return [option(marketPair(target,entry.params.loanToken), 'Morpho', network, block, id, `Blue lending market ${id.slice(0, 10)}…`, entry.apr, null, null, 'Direct lending into one isolated market, not a diversified vault. Rate excludes reward-token incentives.')];
     }, warn);
-    const vaults: MorphoVaultRow[] = [];
+    let vaults: MorphoVaultRow[] = [], sizes = new Map<string, bigint>();
     if (!target.borrowed) try {
-      const directory = await morphoVaultDirectory(fetch, network);
+      const directory = await (target.largestOnly ? morphoVaultDirectory(fetch, network, async () => []) : morphoVaultDirectory(fetch, network));
       directory.warnings.forEach(warn);
       for (const version of [1, 2] as const) {
         const matching = directory.vaults.filter(v => v.version === version && matchesSupply(target, v.asset.toLowerCase()));
         if (matching.length > MAX_RECORDS) warn(limitReached);
         vaults.push(...matching.slice(0, MAX_RECORDS));
+      }
+      if (target.largestOnly) {
+        sizes = await largestVaults(client, block, vaults.map(v => v.address));
+        vaults = vaults.filter(v => sizes.has(v.address));
       }
     } catch { warn('Morpho vault search was unavailable. Other verified markets remain visible.'); }
     const vaultOptions = await limited(vaults, async ({ address, version, asset, factory, name }) => {
@@ -51,6 +55,7 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
         if (rate.apr === null) { warn('Some Morpho vault allocation rates are unavailable.'); return []; }
         const candidate = option(marketPair(target,asset), 'Morpho', network, block, address, `Vault V${version} · ${name.slice(0, 160)}`, rate.apr, null, null, 'Current allocation-weighted APR after vault fees. Deposit caps and access restrictions must be checked.');
         candidate.url = `https://app.morpho.org/${network}/vault/${address}`;
+        if (sizes.has(address)) candidate.vaultAssets = String(sizes.get(address));
         return [candidate];
     }, warn);
     return [...markets.flat(), ...vaultOptions.flat()];

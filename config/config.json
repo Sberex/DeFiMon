@@ -36,6 +36,11 @@
       "watchBelow": 1.03
     }
   },
+  "marketSearch": {
+    "largestVaults": 12,
+    "minimumVaultUsd": 100000,
+    "minimumAvailableUsd": 10000
+  },
   "walletHistory": {
     "manualSaveMinimumIntervalMinutes": 60
   },

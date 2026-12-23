@@ -248,7 +248,10 @@ test('public plugin records wallet checks once per address without saving positi
     await client.connect(new StreamableHTTPClientTransport(url));
     const { tools } = await client.listTools();
     expect(tools.find(t=>t.name === 'get_best_positions')?.title).toBe('Best positions');
-    expect(tools.map(t=>t.name).sort()).toEqual(['get_best_positions','get_portfolio','get_rewards','get_safety_score']);
+    expect(tools.map(t=>t.name).sort()).toEqual(['find_markets','get_best_positions','get_better_rates','get_portfolio','get_rewards','get_safety_score','try_step']);
+    expect((await client.listPrompts()).prompts.map(p=>p.name)).toEqual(['morning-check','monthly-review','before-you-borrow']);
+    const prompt = await client.getPrompt({name:'morning-check',arguments:{wallet:'alice.eth'}});
+    expect(prompt.messages[0].content).toMatchObject({type:'text',text:expect.stringMatching(/The wallet is alice\.eth\.[\s\S]*# Morning check/)});
     for (const tool of tools) expect(tool.description!.length, tool.name).toBeLessThanOrEqual(1024);
     const widget = await client.readResource({uri:'ui://defimon/portfolio-v2.html'});
     expect(widget.contents[0]._meta).toMatchObject({ui:{domain:'https://app.sberex.com'}});

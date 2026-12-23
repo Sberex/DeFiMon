@@ -4,7 +4,7 @@ import { aaveDiscoveryModes } from './aave-discovery-modes.js';
 import { applyMarketMerkl } from './market-merkl.js';
 import { applyPtCollateralRates } from './pendle-collateral.js';
 import { slisBnbStakingApr, SLISBNB } from './slisbnb-rates.js';
-import type { Address } from 'viem';
+import { formatUnits, type Address } from 'viem';
 import type {
   DiscoveryQuery,
   DiscoveryResult,
@@ -59,11 +59,18 @@ export function parseDiscoveryQuery(value: unknown, pendleAssets: PendlePtStrate
       );
   return { supply: q.supply, borrow: q.borrow };
 }
+/** A narrower search, for the plugins: some networks only, or only places to lend the coin, without every loan against it. */
+export interface DiscoveryScope {
+  networks?: NetworkId[];
+  depositsOnly?: boolean;
+}
 export function discoveryTargets(
   query: DiscoveryQuery,
   network: NetworkId,
   pendleAssets: PendlePtStrategyAsset[] = [],
+  scope: DiscoveryScope = {},
 ): Target[] {
+  if (scope.networks && !scope.networks.includes(network)) return [];
   const supply =
       query.supply === null
         ? undefined
@@ -87,19 +94,14 @@ export function discoveryTargets(
     anySupply: query.supply === null,
     anyBorrow: query.borrow === null,
   };
-  return [
-    t,
-    ...(query.borrow === null
-      ? [
-          {
-            ...t,
-            id: 'discovery-deposits',
-            borrowed: undefined,
-            anyBorrow: false,
-          },
-        ]
-      : []),
-  ];
+  const deposits: Target = {
+    ...t,
+    id: 'discovery-deposits',
+    borrowed: undefined,
+    anyBorrow: false,
+  };
+  if (scope.depositsOnly) return [{ ...deposits, largestOnly: true }];
+  return query.borrow === null ? [t, deposits] : [t];
 }
 const valid = (address: unknown): address is Address =>
   typeof address === 'string' &&
@@ -133,14 +135,14 @@ export function createMarketDiscovery(
     () => AAVE_HORIZON.provider,
     'Aave Horizon',
   );
-  return async (input: DiscoveryQuery): Promise<DiscoveryResult> => {
+  return async (input: DiscoveryQuery, scope: DiscoveryScope = {}): Promise<DiscoveryResult> => {
     const pendleAssets = await (options.pendleAssets ?? loadPendleStrategyAssets)().catch(() => []);
     const query = parseDiscoveryQuery(input,pendleAssets),
       coverage: DiscoveryResult['coverage'] = [],
       messages: string[] = [];
     const results = await Promise.all(
       networkOrder.map(async (network) => {
-        const targets = discoveryTargets(query, network, pendleAssets);
+        const targets = discoveryTargets(query, network, pendleAssets, scope);
         if (!targets.length) return [];
         if (!CURVE_FACTORIES[network].length && sources['curve-llamalend'])
           coverage.push({
@@ -380,7 +382,10 @@ export function createMarketDiscovery(
               });
           const liquidityTokens = new Set(
             distinct.flatMap((row) =>
-              row.liquidity ? [row.liquidity.token.toLowerCase()] : [],
+              [
+                ...(row.liquidity ? [row.liquidity.token.toLowerCase()] : []),
+                ...(row.vaultAssets ? [row.marketTokens!.supplied.toLowerCase()] : []),
+              ],
             ),
           );
           const pricedTokens = [...metadata].flatMap(([address, m]) =>
@@ -450,6 +455,10 @@ export function createMarketDiscovery(
               );
             return income.get(address)!;
           }
+          const vaultUsd = (raw: string, token: string) => {
+            const price = prices.get(token), decimals = metadata.get(token)?.decimals;
+            return price === undefined || typeof decimals !== 'number' ? null : Number(formatUnits(BigInt(raw), decimals)) * price;
+          };
           const enriched = await Promise.all(
             distinct.map(async (row) => {
               const supplyAsset = {
@@ -519,6 +528,7 @@ export function createMarketDiscovery(
                   liquidityUsd !== null && Number.isFinite(liquidityUsd)
                     ? liquidityUsd
                     : null,
+                ...(row.vaultAssets ? { vaultUsd: vaultUsd(row.vaultAssets, row.marketTokens!.supplied.toLowerCase()) } : {}),
               } satisfies DiscoveryMarket;
             }),
           );
@@ -547,7 +557,7 @@ export function createMarketDiscovery(
         }
       }),
     );
-    if (!networkOrder.some((n) => discoveryTargets(query, n, pendleAssets).length))
+    if (!networkOrder.some((n) => discoveryTargets(query, n, pendleAssets, scope).length))
       messages.push(
         'The selected assets have no matching deployments on the supported chains.',
       );

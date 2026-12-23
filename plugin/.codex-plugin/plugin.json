@@ -1,7 +1,7 @@
 {
   "name": "defimon",
-  "version": "1.0.4",
-  "description": "Read public DeFi wallet balances, lending risk, Merkl rewards, token safety grades and observed lending rates.",
+  "version": "1.1.0",
+  "description": "Read public DeFi wallet balances, lending risk, Merkl rewards, token safety grades and lending rates, and test a step on a loan before taking it.",
   "author": { "name": "Sberex", "url": "https://www.sberex.com/" },
   "homepage": "https://www.sberex.com/",
   "repository": "https://github.com/Sberex/DeFiMon",
@@ -12,8 +12,8 @@
     "developerName": "Sberex",
     "category": "Finance",
     "shortDescription": "DeFi portfolio and risk",
-    "longDescription": "Check the net value of a public EVM wallet across nine supported networks. View supplied and borrowed amounts, estimated monthly net income and up to 30 lending positions ordered by health factor. DeFiMon shows which risk thresholds apply to pegged assets and flags incomplete results.\n\nLook up pending and unclaimed Merkl rewards, check a stablecoin’s Pharos grade by network and contract, or use Best positions to compare saved lending positions by observed APR. Rates and risk labels are informational estimates. Portfolio and rewards checks save the wallet address and latest check time in DeFiMon’s wallet history. DeFiMon keeps these records on its server and syncs them to private Google Drive storage. Portfolio answers include Simple view: the wallet in plain words, its biggest dangers in dollars and, if a history was started on DeFiMon, a summary of up to twelve months. The plugin cannot return saved alerts or the list of past transactions, sign transactions or move funds.",
-    "capabilities": ["Check public wallet balances and lending health factors", "Read Merkl reward balances", "Check stablecoin safety grades", "Compare saved lending positions by observed APR"],
+    "longDescription": "Check the net value of a public EVM wallet across eleven supported networks. View supplied and borrowed amounts, estimated monthly net income and up to 30 lending positions ordered by health factor. DeFiMon shows which risk thresholds apply to pegged assets and flags incomplete results.\n\nLook up pending and unclaimed Merkl rewards, check a stablecoin’s Pharos grade by network and contract, or use Best positions to compare saved lending positions by observed APR.\n\nFind cheaper markets for the loans of a wallet, with the gain a year in dollars. Test a step before taking it: borrow more, repay, or add and take out collateral, and see the health factor and the possible loss with the step and without it. Compare live markets to lend a coin, or to borrow one coin against another, without a wallet. Rates and risk labels are informational estimates. Every check of a wallet saves the wallet address and latest check time in DeFiMon’s wallet history. DeFiMon keeps these records on its server and syncs them to private Google Drive storage. Portfolio answers include Simple view: the wallet in plain words, its biggest dangers in dollars and, if a history was started on DeFiMon, a summary of up to twelve months. The plugin cannot return saved alerts or the list of past transactions, sign transactions or move funds.",
+    "capabilities": ["Check public wallet balances and lending health factors", "Read Merkl reward balances", "Check stablecoin safety grades", "Compare saved lending positions by observed APR", "Find cheaper markets for the loans of a wallet", "Test a step on a loan before taking it", "Compare live markets to lend or borrow a coin"],
     "websiteURL": "https://www.sberex.com/",
     "supportURL": "https://app.sberex.com/plugin/index.html",
     "privacyPolicyURL": "https://app.sberex.com/plugin/privacy.html",
@@ -40,10 +40,10 @@
               "expected_behavior": "Return the wallet card and valuation time. Label incomplete totals and distinguish missing data from zero."
             },
             {
-              "description": "Lending health factor interpretation",
-              "prompt": "Which lending positions in 0x0000000000000000000000000000000000001234 use pegged risk thresholds?",
-              "tools_triggered": "get_portfolio",
-              "expected_behavior": "Report the returned risk labels and thresholds. If no positions are returned, say none were observed and note any coverage gaps."
+              "description": "Where to borrow",
+              "prompt": "Where can I borrow USDC against sUSDe on Ethereum? Show the three cheapest markets.",
+              "tools_triggered": "find_markets",
+              "expected_behavior": "Return up to three live markets with the borrow rate, the amount available and the liquidation limit, and the time of the check. Say that rates change."
             },
             {
               "description": "Merkl balance breakdown",
@@ -75,7 +75,7 @@
         "commerce_description": "The plugin provides analytics and processes no orders or payments."
       },
       "publication": {
-        "release_notes": "Portfolio answers now include Simple view: the wallet in plain words, its biggest dangers and a summary of its history."
+        "release_notes": "New: find cheaper markets for the loans of a wallet, test a step on a loan before taking it, and compare live markets to lend or borrow a coin without a wallet."
       }
     }
   }

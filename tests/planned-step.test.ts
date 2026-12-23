@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Piece } from '../src/losses.js';
-import { afterStep, bridgeRisk, planStep, safeHealth, steppable, swapRisk, testStep } from '../src/planned-step.js';
+import { afterStep, amountAtLowerRisk, bridgeRisk, planStep, safeHealth, stepAnswer, steppable, swapRisk, testStep, usualFall, type StepKind } from '../src/planned-step.js';
 // The Manifest's example: $100,000 of collateral, $70,000 owed, the lender counts 90% and a buyer gets 5% in a forced sale.
 const coin = (symbol: string, usd: number, limit = 0) => ({ coin: symbol, issuer: null, backing: null, moves: 'ETH' as const, symbol, usd, limit });
 const loan = (change: Partial<Piece> = {}): Piece => ({ id: 'Ethereum:loan', chain: 'Ethereum', protocol: 'Aave v3', label: 'WETH / USDC', kind: 'loan', tokens: [], coins: [coin('WETH', 100_000, 0.9)], owed: [{ ...coin('USDC', 70_000), moves: 'stable' }], owned: 100_000, debt: 70_000, own: 30_000, healthFactor: 90 / 70, saleCost: 0.05, earns: 3_000, costs: 3_500, ...change });
@@ -40,6 +40,25 @@ describe('a planned step is tested twice', () => {
     expect(safeHealth(loan())).toBe(1.3); expect(safeHealth(loan({ pegged: true }))).toBe(1.03);
     expect(testStep(loan({ healthFactor: 1.05, pegged: true }), 0, 1).risk).toBe('lower'); expect(testStep(loan({ healthFactor: 1.05 }), 0, 1).risk).toBe('high');
     expect(steppable(loan())).toBe(true); expect(steppable(loan({ healthFactor: null }))).toBe(false); expect(steppable(loan({ debt: 0 }))).toBe(false); expect(steppable(loan({ coins: [coin('WETH', 1)] }))).toBe(false);
+  });
+});
+describe('how much fits', () => {
+  it('the amount for Lower risk ends exactly at its health factor', () => {
+    const roomy = loan({ debt: 50_000, own: 50_000, healthFactor: 90 / 50 });
+    for (const kind of ['borrow', 'loop', 'take'] as StepKind[]) { const most = amountAtLowerRisk(roomy, kind)!; expect(most).toBeGreaterThan(0); expect(afterStep(roomy, kind, most).healthFactor, kind).toBeCloseTo(1.3, 9); }
+    // 70,000 − 90,000 ÷ 1.3, and 1.3 × 70,000 ÷ 90% − 100,000.
+    expect(amountAtLowerRisk(loan(), 'repay')).toBeCloseTo(70_000 - 90_000 / 1.3, 6); expect(amountAtLowerRisk(loan(), 'add')).toBeCloseTo(1.3 * 70_000 / 0.9 - 100_000, 6);
+  });
+  it('is nothing on the wrong side, and unknown without a health factor', () => {
+    expect((['borrow', 'loop', 'take'] as StepKind[]).map(k => amountAtLowerRisk(loan(), k))).toEqual([0, 0, 0]);
+    const roomy = loan({ healthFactor: 2 }); expect(amountAtLowerRisk(roomy, 'repay')).toBe(0); expect(amountAtLowerRisk(roomy, 'add')).toBe(0);
+    expect(amountAtLowerRisk(loan({ healthFactor: null }), 'borrow')).toBeNull();
+  });
+  it('the answer names the forced sale first, and never makes a lost loan look cheaper', () => {
+    expect(stepAnswer(planStep(loan(), 'borrow', 15_000, 0.08), 0.08)).toEqual({ headline: 'After this step, an 8% fall would lead to a forced sale.', difference: 'With an 8% fall you would lose $4,250 more in this loan.' });
+    expect(stepAnswer(planStep(loan(), 'repay', 10_000, 0.08), 0.08)).toEqual({ headline: 'This step moves a forced sale further away.', difference: '' });
+    expect(stepAnswer(planStep(loan(), 'borrow', 15_000, 0.5), 0.5).difference).toBe('A 50% fall would take all of your own money in this loan, with this step and without it.');
+    expect(usualFall(loan())).toBe(0.2); expect(usualFall(loan({ pegged: true }))).toBe(0.02);
   });
 });
 describe('steps without a loan', () => {
