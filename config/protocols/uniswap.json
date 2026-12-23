@@ -35,5 +35,8 @@
       "symbol": "^UNI-V2$",
       "evidence": "https://docs.uniswap.org/contracts/v2/overview"
     }
+  ],
+  "claims": [
+    {"call": "claim(uint256,address,uint256,bytes32[])", "paidBy": {"ethereum": ["0x090d4613473dee047c3f2706764f49e0821d256e"]}, "evidence": "https://github.com/Uniswap/merkle-distributor"}
   ]
 }

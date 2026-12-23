@@ -6,6 +6,7 @@ import { FLUID_VAULT_FACTORY, contractLabel, protocolOf } from './labels.js';
 import { v3Deployments } from '../uniswap/deployments.js';
 import { bridgeMessage, HYPERLIQUID_BRIDGE } from './bridge-messages.js';
 import { heldInstrument } from './held.js';
+import { DAI, vaultChange, vaultLocation } from './maker-vaults.js';
 import { exitQueues } from './queues.js';
 import { rewardClaim } from '../protocol-descriptions.js';
 import { stakingMoves } from './monad-staking.js';
@@ -83,6 +84,9 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       // Curve: the loan market's AMM publishes the rate (per second, scaled by 1e18) before the controller changes the loan.
       const controller = logs.find(l => l.d?.name === 'UserState')?.d?.address;
       if (controller) rates.push({ location: `curve-loan:${controller}`, token: '*', side: 'borrow', apr: Number(d.args.rate as bigint) / 1e18 * 31_536_000 });
+    } else if (d.name === 'AddInterest') {
+      // Fraxlend: per second, scaled by 1e18, what borrowers pay from this block on.
+      rates.push({ location: `fraxlend-loan:${d.address}`, token: '*', side: 'borrow', apr: Number(d.args.rate as bigint) / 1e18 * 31_536_000 });
     } else if (d.name === 'VaultStatus') {
       // Euler v2: interestRate is per second, scaled by 1e27. Lenders get it × utilization × (1 − interest fee).
       const vault = await reads.eulerVault(d.address); if (!vault) continue;
@@ -154,6 +158,14 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
       }
       kinds.add('position');
     }
+    // MakerDAO vaults: changed through a proxy the wallet calls, so the vault of a call the wallet sent is the wallet's.
+    if (item.tx.from === W) for (const { raw } of logs) {
+      const change = vaultChange(net, raw), coin = change && await reads.makerCoin(change.ilk); if (!change || !coin) continue;
+      const id = loc(vaultLocation(change), `MakerDAO vault ${(await reads.token(coin)).symbol}/DAI`, protocolOf(net, vaultLocation(change), 'MakerDAO vaults'));
+      add(id, coin, Number(change.pledged) / 1e18);
+      if (change.loan) { const rate = await reads.makerRate(change.ilk, item.block); if (rate === null) notes.push('The size of a MakerDAO loan could not be read'); else add(id, DAI, -Number(change.loan * rate / 10n ** 27n) / 1e18); }
+      kinds.add('position');
+    }
     for (const [at, { d }] of logs.entries()) {
       if (!d) continue;
       const a = d.address, args = d.args, name = d.name;
@@ -177,6 +189,14 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         }
         kinds.add('position'); continue;
       }
+      // Fraxlend loan: the pledged coin and the debt sit in the pair, under the borrower's address.
+      if (['AddCollateral', 'RemoveCollateral', 'BorrowAsset', 'RepayAsset'].includes(name) && lc(args.borrower) === W) {
+        const pair = item.tx.from === W ? await reads.fraxlendPair(a) : null; if (!pair) continue;
+        const id = loc(`fraxlend-loan:${a}`, `Fraxlend ${(await reads.token(pair.collateral)).symbol}/${(await reads.token(pair.asset)).symbol}`, 'Fraxlend');
+        if (name === 'AddCollateral' || name === 'RemoveCollateral') add(id, pair.collateral, (name === 'AddCollateral' ? 1 : -1) * await units(pair.collateral, args.collateralAmount));
+        else add(id, pair.asset, name === 'BorrowAsset' ? -await units(pair.asset, args.borrowAmount) : await units(pair.asset, args.amountToRepay));
+        kinds.add('position'); continue;
+      }
       // Euler v2 EVault: one position per EVC account (the wallet or one of its sub-accounts), holding the vault's asset.
       if (['Deposit', 'Withdraw', 'Borrow', 'Repay'].includes(name) && ('owner' in args || ('account' in args && Object.keys(args).length === 2))) {
         const vault = await reads.eulerVault(a);
@@ -189,10 +209,16 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
           add(id, vault.asset, name === 'Deposit' || name === 'Repay' ? v : -v); kinds.add('position'); continue;
         }
       }
-      // Aave v3 Pool
-      if ('reserve' in args && ['Supply', 'Withdraw', 'Borrow', 'Repay'].includes(name)) {
+      // Aave v1 loans. What is lent there is a wallet coin (aDAI, aMKR) that stays worth its underlying coin.
+      if ('_reserve' in args && (name === 'Borrow' || name === 'Repay') && lc(args._user) === W) {
+        const coin = lc(args._reserve) === FLUID_ETH ? ctx.wrappedNative : lc(args._reserve), id = loc(`aave1:${a}`, 'Aave v1', protocolOf(net, `aave1:${a}`, 'Aave v1'));
+        add(id, coin, name === 'Borrow' ? -await units(coin, BigInt(args._amount as bigint) + BigInt(args._originationFee as bigint)) : await units(coin, BigInt(args._amountMinusFees as bigint) + BigInt(args._fees as bigint)));
+        kinds.add('position'); continue;
+      }
+      // Aave v3 Pool, and the v2 pool before it (its Supply is called Deposit)
+      if ('reserve' in args && ['Supply', 'Deposit', 'Withdraw', 'Borrow', 'Repay'].includes(name)) {
         const id = loc(`aave3:${a}`, contractLabel(net, a, 'Aave v3 pool'), protocolOf(net, `aave3:${a}`, 'Aave v3')), r = lc(args.reserve), v = await units(r, args.amount);
-        if (name === 'Supply' && lc(args.onBehalfOf) === W) add(id, r, v);
+        if ((name === 'Supply' || name === 'Deposit') && lc(args.onBehalfOf) === W) add(id, r, v);
         else if (name === 'Withdraw' && lc(args.user) === W) add(id, r, -v);
         else if (name === 'Borrow' && lc(args.onBehalfOf) === W) add(id, r, -v);
         else if (name === 'Repay' && lc(args.user) === W) { add(id, r, v); if (args.useATokens) add(id, r, -v); }

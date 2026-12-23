@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
-import { cents, chain, dayText, money, monthName, pctText, roughly, tone, utcTime } from './history-format';
+import { cents, chain, dayFormat, money, monthName, pctText, roughly, tone, utcTime } from './history-format';
 import { useLedger, type Ledger } from './history-ledger';
-import { closingOnlyPlaces, periodPositions, periodStatement, reportChecks, roughAt, selectPeriod, type PeriodStatement } from './history-period';
+import { closingOnlyPlaces, periodPositions, periodStatement, isLong, reportChecks, roughAt, selectPeriod, yearColumns, yearsOf, type PeriodStatement } from './history-period';
 import { LossLogSection } from './HistoryLosses';
 import { Positions } from './HistoryPositions';
 import { Coverage, EarlierDefinition, Statement, UnseenPlaces } from './HistoryStatement';
@@ -51,22 +51,24 @@ function networkValue(report: WalletMonthsReport, network: HistoryPlace, i: numb
 
 export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
   const [selected, setSelected] = useState('all');
-  const period = full.months.some(m => m.month === selected) ? selected : 'all';
+  const period = full.months.some(m => m.month === selected || m.month.slice(0, 4) === selected) ? selected : 'all';
   const report = useMemo(() => selectPeriod(full, period), [full, period]);
   const ledger = useLedger(full.address);
-  const { months, columns } = report, closing = full.closing, statement = report.statement;
+  const { months, columns } = report, closing = full.closing, statement = report.statement, dayText = dayFormat(columns);
   const p = useMemo(() => statement?.length ? periodStatement(statement, columns) : null, [statement, columns]);
   const positions = useMemo(() => periodPositions(report.positionStatements ?? [], months.map(m => m.month)), [report, months]);
   const atCheck = columns.at(-1) === full.anchor.savedAt, valuedAt = closing?.valuedAt ?? full.anchor.savedAt;
   const start = months[0]?.netValueStart ?? 0, end = months.at(-1)?.netValueEnd ?? 0, lines = p?.lines ?? {};
   const roughStart = roughAt(full, columns[0]), roughEnd = roughAt(full, columns.at(-1));
   const apart = p?.closingOnly ?? 0, change = end - apart - start, noHistory = apart ? closingOnlyPlaces(report).join(', ') : '';
+  const monthButton = (m: MonthRow) => <button key={m.month} type="button" aria-pressed={period === m.month} onClick={() => setSelected(m.month)}>{rowLabel(m, full.columns)}</button>;
   return <div className="months">
     <Coverage report={full} checks={reportChecks(full, report)} />
     <div className="history-metrics" role="group" aria-label="Report period">
       <button type="button" aria-pressed={period === 'all'} onClick={() => setSelected('all')}>Whole period</button>
-      {full.months.map(m => <button key={m.month} type="button" aria-pressed={period === m.month} onClick={() => setSelected(m.month)}>{rowLabel(m,full.columns)}</button>)}
+      {isLong(full) ? yearsOf(full).map(y => <button key={y} type="button" aria-pressed={period === y} data-open={period.slice(0, 4) === y} onClick={() => setSelected(y)}>{y}</button>) : full.months.map(monthButton)}
     </div>
+    {isLong(full) && period !== 'all' && <div className="history-metrics" role="group" aria-label={`Months of ${period.slice(0, 4)}`}>{full.months.filter(m => m.month.startsWith(period.slice(0, 4))).map(monthButton)}</div>}
     <div className="summary-grid institutional-kpis history-kpis">
       <KpiCard label="Closing net value" value={roughly(roughEnd, money(end))} primary><small>{utcTime(atCheck ? valuedAt : columns.at(-1)!)} · {atCheck && closing ? (closing.partial ? 'Overview known subtotal' : 'Wallet overview') : 'Historical valuation'}</small><small className={tone(change)}>{roughly(roughStart ?? roughEnd, money(change, true))} since {dayText(columns[0])}</small><small>from {roughly(roughStart, money(start))} on {dayText(columns[0])}</small>{!!apart && <small>The change leaves out {money(apart)} without a history: {noHistory}</small>}</KpiCard>
       {p && <>
@@ -105,21 +107,28 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
   </div>;
 }
 
+/** The rows of a table over time: every month, or every year of a long history. */
+interface TimeRow { key: string; label: string; months: MonthRow[]; columns: string[] }
+function timeRows(report: WalletMonthsReport): TimeRow[] {
+  const { months, columns } = report;
+  if (!isLong(report)) return months.map((m, i) => ({ key: m.month, label: rowLabel(m, columns), months: [m], columns: columns.slice(i, i + 2) }));
+  return yearsOf(report).map(y => { const at = months.findIndex(m => m.month.startsWith(y)), list = months.filter(m => m.month.startsWith(y)); return { key: y, label: y, months: list, columns: columns.slice(at, at + list.length + 1) }; });
+}
 function MonthsTable({ report, total }: { report: WalletMonthsReport; total: PeriodStatement }) {
-  const { months, columns } = report, statement = report.statement ?? [], seen = total.totals.unseen !== 0, exchange = statement.some(m => m.totals.exchange);
+  const { months, columns } = report, rows = timeRows(report), statement = report.statement ?? [], seen = total.totals.unseen !== 0, exchange = statement.some(m => m.totals.exchange);
   const line = (label: string, t: PeriodStatement, from: string | undefined, to: string | undefined) => <tr key={label}><th scope="row">{label}</th>
     <td className="numeric">{roughly(roughAt(report, from), money(t.opening))}</td><td className="numeric">{money(t.totals.external, true)}</td>{seen && <td className="numeric">{money(t.totals.unseen, true)}</td>}
     <td className="numeric">{money(t.totals.netOperating, true)}</td><td className="numeric">{money(t.totals.netIncome, true)}</td>{exchange && <td className="numeric">{roughly(roughAt(report, from) ?? roughAt(report, to), money(t.totals.exchange, true))}</td>}<td className="numeric">{money(t.totals.unrealized, true)}</td>
     <td className={`numeric ${tone(t.totals.totalPnl)}`}><strong>{roughly(t.totals.exchange && (roughAt(report, from) ?? roughAt(report, to)), money(t.totals.totalPnl, true))}</strong></td><td className="numeric">{roughly(t.returnPct !== null && t.totals.exchange && (roughAt(report, from) ?? roughAt(report, to)), pctText(t.returnPct))}</td>
     <td className="numeric">{money(t.totals.notClassified, true)}</td><td className="numeric">{roughly(roughAt(report, to), money(t.closing))}</td></tr>;
-  return <section className="history-log" aria-label="Months">
-    <div className="section-label"><h2>Months</h2><span>Net income{exchange && ' + Hyperliquid'} + price moves = total profit or loss</span></div>
+  return <section className="history-log" aria-label={isLong(report) ? 'Years' : 'Months'}>
+    <div className="section-label"><h2>{isLong(report) ? 'Years' : 'Months'}</h2><span>Net income{exchange && ' + Hyperliquid'} + price moves = total profit or loss</span></div>
     <div className="table-scroll" role="region" aria-label="Months table" tabIndex={0}><table>
-      <thead><tr><th scope="col">Month</th>{['Value at the start', 'Money in or out', ...(seen ? ['Where DeFiMon can’t look'] : []), 'You keep', 'Net income', ...(exchange ? ['Hyperliquid'] : []), 'Price moves', 'Total profit or loss', 'Return', 'Not classified', 'Value at the end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
-      <tbody>{months.map((m, i) => { const row = statement.find(x => x.month === m.month); return row && line(rowLabel(m, columns), periodStatement([row], columns.slice(i, i + 2)), columns[i], columns[i + 1]); })}</tbody>
+      <thead><tr><th scope="col">{isLong(report) ? 'Year' : 'Month'}</th>{['Value at the start', 'Money in or out', ...(seen ? ['Where DeFiMon can’t look'] : []), 'You keep', 'Net income', ...(exchange ? ['Hyperliquid'] : []), 'Price moves', 'Total profit or loss', 'Return', 'Not classified', 'Value at the end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map(r => { const own = statement.filter(x => r.months.some(m => m.month === x.month)); return own.length > 0 && line(r.label, periodStatement(own, r.columns), r.columns[0], r.columns.at(-1)); })}</tbody>
       {months.length > 1 && <tfoot>{line('Whole period', total, columns[0], columns.at(-1))}</tfoot>}
     </table></div>
-    <p className="history-footnote">Return is for the month itself, not a yearly rate. Amounts marked “Not classified” stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}{total.closingOnly !== 0 && ` It also holds ${money(total.closingOnly, true)} without a history (${closingOnlyPlaces(report).join(', ')}).`}</p>
+    <p className="history-footnote">Return is for the {isLong(report) ? 'year' : 'month'} itself{isLong(report) ? '. Choose a year above to see its months.' : ', not a yearly rate.'} Amounts marked “Not classified” stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}{total.closingOnly !== 0 && ` It also holds ${money(total.closingOnly, true)} without a history (${closingOnlyPlaces(report).join(', ')}).`}</p>
   </section>;
 }
 
@@ -137,15 +146,15 @@ function Waterfall({ period: p }: { period: PeriodStatement }) {
 
 /** What the rates of the first day promised, against what the positions earned from rates. */
 function ExpectedEarned({ report }: { report: WalletMonthsReport }) {
-  const rows = report.months, sum = (f: (m: MonthRow) => number) => rows.reduce((s, m) => s + cents(f(m)), 0) / 100;
-  const earned = sum(m => m.earnedFromRates), expected = rows.length && rows.every(m => m.expected !== null) ? sum(m => m.expected!) : null;
+  const rows = timeRows(report), sum = (list: MonthRow[], f: (m: MonthRow) => number) => list.reduce((s, m) => s + cents(f(m)), 0) / 100;
+  const earnedIn = (list: MonthRow[]) => sum(list, m => m.earnedFromRates), expectedIn = (list: MonthRow[]) => list.length && list.every(m => m.expected !== null) ? sum(list, m => m.expected!) : null;
   const line = (label: string, e: number | null, v: number) => <tr key={label}><th scope="row">{label}</th><td className="numeric">{money(e, true)}</td><td className="numeric">{money(v, true)}</td><td className="numeric">{e === null ? '—' : money(v - e, true)}</td></tr>;
   return <section className="history-log" aria-label="Expected and earned, by month">
     <div className="section-label"><h2>Expected and earned from rates</h2><span>Deposit interest and savings yield, less loan interest</span></div>
     <div className="table-scroll" role="region" aria-label="Expected and earned table" tabIndex={0}><table>
-      <thead><tr><th scope="col">Month</th>{['Expected on the 1st', 'Earned', 'Difference'].map(h => <th key={h} scope="col" className="numeric">{h}</th>)}</tr></thead>
-      <tbody>{rows.map(m => line(rowLabel(m, report.columns), m.expected, m.earnedFromRates))}</tbody>
-      {rows.length > 1 && <tfoot>{line('Whole period', expected, earned)}</tfoot>}
+      <thead><tr><th scope="col">{isLong(report) ? 'Year' : 'Month'}</th>{['Expected on the 1st', 'Earned', 'Difference'].map(h => <th key={h} scope="col" className="numeric">{h}</th>)}</tr></thead>
+      <tbody>{rows.map(r => line(r.label, expectedIn(r.months), earnedIn(r.months)))}</tbody>
+      {rows.length > 1 && <tfoot>{line('Whole period', expectedIn(report.months), earnedIn(report.months))}</tfoot>}
     </table></div>
     <p className="history-footnote">Expected takes the balances and rates of the month’s first day and assumes nothing changes. Rewards, fixed yield, pools and prices are not in it.</p>
   </section>;
@@ -162,7 +171,7 @@ function PositionRates({ report }: { report: WalletMonthsReport }) {
   return <section className="history-log" aria-label="Rates by position, each month">
     <div className="section-label"><h2>Rates by position, each month</h2><button type="button" className="secondary" onClick={csv}>Download CSV</button></div>
     <p className="history-footnote">These estimates cover positions averaging at least $1,000 supplied or borrowed. They exclude wallet-only yield, execution, gas and market movement. Campaign APR can differ from rewards actually recorded in P&L. Balances are averages over the days of the month. Margin = supply APR + rewards APR − borrow APR. Net APR = what the position earned after borrowing costs, divided by its own money (supplied − borrowed). Savings tokens earn through their on-chain exchange rate; BTC and governance-token collateral earn 0%. “—” for rewards means no campaign rate is recorded: rewards claimed still count under Rewards above.</p>
-    <div className="table-scroll" role="region" aria-label="Rates by position table" tabIndex={0}><table className="months-rates">
+    {isLong(report) ? <p className="notice">Choose a year above to see its rates. The file holds every month.</p> : <div className="table-scroll" role="region" aria-label="Rates by position table" tabIndex={0}><table className="months-rates">
       <thead><tr><th scope="col">Position</th><th scope="col" className="numeric">Supplied (avg) · asset APR</th><th scope="col" className="numeric">Supply APR</th><th scope="col" className="numeric">Rewards APR</th><th scope="col" className="numeric">Borrowed (avg) · asset APR</th><th scope="col" className="numeric">Borrow APR</th><th scope="col" className="numeric">Margin</th><th scope="col" className="numeric">Net APR on own money</th><th scope="col" className="numeric">Estimated net for the month</th></tr></thead>
       {[...byMonth].map(([month, rows]) => <tbody key={month}>
         <tr className="months-group"><th scope="rowgroup" colSpan={9}>{monthName(month, true)}</th></tr>
@@ -181,11 +190,12 @@ function PositionRates({ report }: { report: WalletMonthsReport }) {
           </tr>;
         })}
       </tbody>)}
-    </table></div>
+    </table></div>}
   </section>;
 }
 
-function ByNetwork({ report }: { report: WalletMonthsReport }) {
+function ByNetwork({ report: full }: { report: WalletMonthsReport }) {
+  const report = yearColumns(full), dayText = dayFormat(full.columns);
   const totals = report.columns.map((_, i) => report.netValueByChain.reduce((s, c) => s + (c.values[i] ?? 0), 0));
   return <section className="history-log" aria-label="Net value by network">
     <div className="section-label"><h2>Net value by network</h2><span>Monthly openings include transfers in transit on the sending network. The final check uses available Overview balances.</span></div>
@@ -197,7 +207,8 @@ function ByNetwork({ report }: { report: WalletMonthsReport }) {
   </section>;
 }
 
-function Holdings({ report }: { report: WalletMonthsReport }) {
+function Holdings({ report: full }: { report: WalletMonthsReport }) {
+  const report = useMemo(() => yearColumns(full), [full]), dayText = dayFormat(full.columns);
   const [open, setOpen] = useState<string | null>(null);
   const groups = useMemo(() => {
     const out = new Map<HistoryPlace, Map<string, WalletMonthsReport['holdings']>>();
@@ -210,8 +221,8 @@ function Holdings({ report }: { report: WalletMonthsReport }) {
     }
     return out;
   }, [report]);
-  return <section className="history-log" aria-label="Wallet rebuilt at each month start">
-    <div className="section-label"><h2>Wallet rebuilt at each month start</h2><span>Each cell: USD value and token amount · debt is negative</span></div>
+  return <section className="history-log" aria-label={`Wallet rebuilt at each ${isLong(full) ? 'year' : 'month'} start`}>
+    <div className="section-label"><h2>Wallet rebuilt at each {isLong(full) ? 'year' : 'month'} start</h2><span>Each cell: USD value and token amount · debt is negative</span></div>
     <div className="table-scroll" role="region" aria-label="Wallet rebuilt table" tabIndex={0}><table className="months-holdings">
       <thead><tr><th scope="col">Network · position · token</th>{report.columns.map((c, i) => <th key={c} scope="col" className="numeric">{c === report.anchor.savedAt ? `${dayText(c)} (latest)` : dayText(c)}</th>)}</tr></thead>
       {[...groups].map(([network, positions]) => {
@@ -251,6 +262,7 @@ const PROTOCOL_GROUPS: { status: ProtocolUseRow['status']; title: string }[] = [
  * found from its transactions: each contract it dealt with, named from its verified source or token symbol.
  */
 function ProtocolsUsed({ report }: { report: WalletMonthsReport }) {
+  const dayText = dayFormat(report.columns);
   const list = report.protocols;
   const shown = (list ?? []).filter(p => p.status !== 'rebuilt' && p.status !== 'infrastructure');
   const rebuilt = (list ?? []).filter(p => p.status === 'rebuilt').map(p => p.protocol);
@@ -310,6 +322,7 @@ function RecentTransactions({ report }: { report: WalletMonthsReport }) {
 }
 /** "2026-12" → "December 2026" (UTC month, as in the Time column). */
 function monthLabel(ym: string) {
+  if (/^\d{4}$/.test(ym)) return ym;
   return new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 function Transactions({ report, month, setMonth, ledger }: { report: WalletMonthsReport; month: string; setMonth: (m:string) => void; ledger: Ledger }) {
@@ -334,7 +347,7 @@ function Transactions({ report, month, setMonth, ledger }: { report: WalletMonth
       <div className="months-filters">
         <label>Type <select value={category} onChange={e => { setCategory(e.target.value); setLimit(100); }}><option value="all">All</option>{cats.map(([c]) => <option key={c} value={c}>{c}</option>)}{report.transactions.spamRemoved > 0 && <option value="Spam">Spam ({report.transactions.spamRemoved})</option>}</select></label>
         <label>Network <select value={network} onChange={e => { setNetwork(e.target.value); setLimit(100); }}><option value="all">All</option>{report.networks.map(n => <option key={n} value={n}>{chain(n)}</option>)}</select></label>
-        <label>Report month <select value={month} onChange={e => { setMonth(e.target.value); setLimit(100); }}><option value="all">All</option>{months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}</select></label>
+        <label>{isLong(report) ? 'Year or month' : 'Report month'} <select value={month} onChange={e => { setMonth(e.target.value); setLimit(100); }}><option value="all">All</option>{isLong(report) && yearsOf(report).reverse().map(y => <option key={y} value={y}>{y}</option>)}{months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}</select></label>
         <span>{filtered.length.toLocaleString('en-US')} shown, newest first</span>
       </div>
       <div className="table-scroll" role="region" aria-label="Transactions table" tabIndex={0}><table className="months-tx">

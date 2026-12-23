@@ -59,10 +59,12 @@ export function historyStart(now: number, schedule?: Pick<HistorySchedule, 'hist
   const rolling = firstOfMonth(now, schedule && !schedule.historyFrom ? LEGACY_HISTORY_MONTHS : DEFAULT_HISTORY_MONTHS), added = schedule?.historyFrom ? Date.parse(schedule.historyFrom) : Infinity;
   return Math.min(rolling, added);
 }
+/** The earliest month "Add one more month" can reach. */
+export const earliestAddedMonth = (now: number) => firstOfMonth(now, MAX_HISTORY_MONTHS);
 /** The start one month earlier than `start`, or null past the limit. */
 export function oneMonthEarlier(start: number, now: number): number | null {
   const d = new Date(start), next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1);
-  return next < firstOfMonth(now, MAX_HISTORY_MONTHS) ? null : next;
+  return next < earliestAddedMonth(now) ? null : next;
 }
 const snapshotFile = /^(analysis\/wallet-history\/|google-drive:)0x[0-9a-f]{40}-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/;
 export function parseHistorySchedule(value: unknown): HistorySchedule {

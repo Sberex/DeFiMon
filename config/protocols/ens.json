@@ -1,0 +1,24 @@
+{
+  "protocol": "ens",
+  "name": "ENS",
+  "version": 1,
+  "risk": {
+    "behind": "The Ethereum Name Service, which gave coins to people who own a name.",
+    "loanPrice": null,
+    "wayOut": "Coins are yours once you claim them.",
+    "checked": "2026-12-23",
+    "evidence": [
+      "https://docs.ens.domains/dao/token"
+    ]
+  },
+  "instruments": [],
+  "claims": [
+    {
+      "call": "claimTokens(uint256,address,bytes32[])",
+      "paidBy": {
+        "ethereum": ["0xc18360217d8f7ab5e7c516566761ea12ce7f9d72"]
+      },
+      "evidence": "https://repo.sourcify.dev/1/0xc18360217d8f7ab5e7c516566761ea12ce7f9d72"
+    }
+  ]
+}

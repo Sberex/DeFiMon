@@ -12,7 +12,7 @@ export type Block = typeof BLOCKS[number];
 export const LABELS = ['locked', 'shared'] as const;
 export type BlockLabel = typeof LABELS[number];
 /** Where History keeps a holding: the first part of a location id (`aave3:<pool>` belongs to the family `aave3`). */
-export const POSITIONS = ['wallet', 'aave3', 'aave4', 'comet', 'morpho', 'euler', 'fluid-nft', 'univ3', 'univ4', 'held', 'redeem', 'merkl', 'pending', 'curve-loan', 'monad-stake', 'rysk', 'hypercore'] as const;
+export const POSITIONS = ['wallet', 'aave3', 'aave4', 'comet', 'morpho', 'euler', 'fluid-nft', 'univ3', 'univ4', 'held', 'redeem', 'merkl', 'pending', 'curve-loan', 'fraxlend-loan', 'maker', 'aave1', 'monad-stake', 'rysk', 'hypercore'] as const;
 export type PositionFamily = typeof POSITIONS[number];
 type ByNetwork<T> = Partial<Record<NetworkId, T>>;
 /** A read that returns the wallet's amount: `take` adds up the named return values out of `values`. */

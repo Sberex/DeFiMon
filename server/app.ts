@@ -29,7 +29,8 @@ import { parseManualPriceInput } from '../src/wallet-history.js';
 import { parsePositionAlertInput } from '../src/alert-rules.js';
 import { marketAlertsSupported } from '../src/alert-support.js';
 import type { TestCasesStore } from './test-cases.js';
-import type { CookbookStore } from './cookbook-store.js';
+import { privateWalletsFromEnv, type CookbookStore } from './cookbook-store.js';
+import { firstTransactionTime } from './tx-history/first-transaction.js';
 import { emptyCookbook } from '../src/cookbook.js';
 import { applyMerklApr } from '../src/merkl-rates.js';
 import express from 'express';
@@ -477,7 +478,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       res.status(202).json({ rebuild, requestedAt: lastDispatch.get(key) });
     } catch { res.status(503).json({ error: 'Could not check this wallet’s rebuild status. Try again.' }); }
   });
-  app.post('/api/wallet-history/:address/extend-history', async (req, res) => {
+  app.post('/api/wallet-history/:address/extend-history', express.json({ limit: '1kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Check a valid wallet address first.' }); return; }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
@@ -485,6 +486,17 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     try {
       const { wallet } = await history.readWallet(address);
       if (wallet?.address.toLowerCase() !== key) { res.status(409).json({ error: 'Check this wallet in Wallet overview first.' }); return; }
+      // `{ "whole": true }`: from the month of the wallet's first transaction. Years of transactions take hours of the daily
+      // job, so only for the wallets the owner listed in the server settings.
+      if (req.body?.whole === true) {
+        if (!privateWalletsFromEnv().has(key)) { res.status(409).json({ error: 'The whole history can be rebuilt only for wallets listed in the server settings.' }); return; }
+        const first = await firstTransactionTime(key);
+        if (first === null) { res.status(409).json({ error: 'This wallet has no transactions on the networks DeFiMon reads.' }); return; }
+        const d = new Date(first * 1000), whole = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString();
+        const saved = await history.extendHistory(address, whole);
+        const rebuild = await startRebuild(key);
+        res.json({ ...saved, historyFrom: whole, rebuild, requestedAt: lastDispatch.get(key) }); return;
+      }
       const now = Date.now(), report = walletMonths ? await walletMonths.months(key).catch(() => null) : null;
       const reportFrom = report ? Date.parse(report.from) : Infinity, schedule = wallet.historySchedule;
       // A wallet without the daily rebuild: the first press turns it on and downloads from the 1st of the previous

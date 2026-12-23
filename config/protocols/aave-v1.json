@@ -1,0 +1,27 @@
+{
+  "protocol": "aave-v1",
+  "name": "Aave v1",
+  "version": 1,
+  "risk": {
+    "behind": "Aave’s first version, from 2020. Your money is lent to borrowers who pledge more than they borrow. It is out of use today.",
+    "loanPrice": "Chainlink’s market price.",
+    "wayOut": "As long as the pool has money that nobody has borrowed.",
+    "checked": "2026-12-23",
+    "evidence": [
+      "https://github.com/aave/aave-protocol/blob/master/contracts/lendingpool/LendingPool.sol"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "aave1",
+      "core": {
+        "ethereum": ["0x398ec7346dcd622edc5ae82352f02be94c62d119"]
+      },
+      "side": "borrowed",
+      "evidence": "https://github.com/aave/aave-protocol/blob/master/contracts/lendingpool/LendingPool.sol"
+    }
+  ]
+}

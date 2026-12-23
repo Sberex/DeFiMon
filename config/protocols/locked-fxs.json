@@ -1,0 +1,43 @@
+{
+  "protocol": "locked-fxs",
+  "name": "Locked FXS",
+  "version": 1,
+  "risk": {
+    "behind": "Frax. The coins stay yours while they are locked, and their price can fall meanwhile.",
+    "loanPrice": null,
+    "wayOut": "When the lock you chose ends (up to 4 years).",
+    "checked": "2026-12-23",
+    "evidence": [
+      "https://docs.frax.finance/vefxs/vefxs",
+      "https://repo.sourcify.dev/1/0xc8418af6358ffdda74e09ca9cc3fe03ca6adc5b0"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "locked",
+      "name": "Locked coins",
+      "block": "deposit",
+      "labels": [
+        "locked"
+      ],
+      "position": "held",
+      "heldIn": {
+        "ethereum": ["0xc8418af6358ffdda74e09ca9cc3fe03ca6adc5b0"]
+      },
+      "holds": {
+        "ethereum": ["0x3432b6a60d23ca0dfca7761b7ab56459d9c964d0"]
+      },
+      "balance": {
+        "read": "locked(address)",
+        "args": [
+          "wallet"
+        ],
+        "take": [
+          0
+        ],
+        "values": 2
+      },
+      "evidence": "https://repo.sourcify.dev/1/0xc8418af6358ffdda74e09ca9cc3fe03ca6adc5b0"
+    }
+  ]
+}

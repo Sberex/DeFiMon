@@ -153,7 +153,7 @@ describe('every protocol is described', () => {
   it('covers every kind of position History creates', () => {
     const described = new Set(protocolDescriptions.flatMap(d => d.instruments.map(i => i.position))), made = ['interpret.ts', 'anchor.ts'].flatMap(f => [...readFileSync(new URL(`../server/tx-history/${f}`, import.meta.url), 'utf8').matchAll(/`((?:aave3|aave4|comet|morpho|euler|fluid-nft|univ|held|redeem|monad-stake|[a-z][a-z0-9-]+)):?\$\{/g)].map(m => m[1]!));
     expect(POSITIONS.filter(p => !described.has(p))).toEqual([]);
-    for (const family of ['aave3', 'aave4', 'comet', 'morpho', 'euler', 'held', 'redeem', 'monad-stake', 'curve-loan']) expect(made).toContain(family);
+    for (const family of ['aave3', 'aave4', 'comet', 'morpho', 'euler', 'held', 'redeem', 'monad-stake', 'curve-loan', 'fraxlend-loan', 'aave1']) expect(made).toContain(family);
   });
   it('covers every protocol Wallet overview reads', () => {
     const ids = new Set(protocolDescriptions.flatMap(d => d.overview ?? [])), used = new Set<string>();

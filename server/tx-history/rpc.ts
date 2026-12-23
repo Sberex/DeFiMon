@@ -14,7 +14,8 @@ export function createRpc(url: string, options: { concurrency?: number; retries?
           if (response.status === 429 || response.status >= 500) throw new RpcError(`HTTP ${response.status}`, response.status);
           const body = await response.json() as { result?: T; error?: { code: number; message: string } };
           if (body.error) {
-            const retryable = /rate|limit exceeded|timeout|busy|try again/i.test(body.error.message) && !/range|block range|exceeds/i.test(body.error.message);
+            // A contract's own refusal stays the same however often it is asked, whatever words it uses ("migrate").
+            const retryable = /rate|limit exceeded|timeout|busy|try again/i.test(body.error.message) && !/range|block range|exceeds|revert/i.test(body.error.message);
             if (retryable && attempt < retries) throw new RpcError(body.error.message, body.error.code);
             throw Object.assign(new RpcError(body.error.message, body.error.code), { final: true });
           }

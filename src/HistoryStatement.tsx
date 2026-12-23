@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { chain, dateText, dayText, money, pctText, roughly, tone, utcTime } from './history-format';
+import { chain, dateText, dayFormat, money, pctText, roughly, tone, utcTime } from './history-format';
 import { earlierNetIncome, roughText, type Check, type PeriodStatement } from './history-period';
 import { STATEMENT_LINES, type Evidence, type StatementLine, type UnseenPlace } from './manifest';
 import { placeExplorer } from './networks';
@@ -47,7 +47,7 @@ export function Statement({ period: p, from, to, closingLabel, noHistory, roughS
     <div className="table-scroll" role="region" aria-label="Statement table" tabIndex={0}><table className="statement">
       <thead><tr><th scope="col">Line</th><th scope="col"><span className="sr-only">Size</span></th><th scope="col" className="numeric">Amount</th></tr></thead>
       <tbody>
-        {balance(`You had on ${dayText(from)}`, p.opening, roughStart)}
+        {balance(`You had on ${dayFormat([from, to])(from)}`, p.opening, roughStart)}
         {total('Earned', 'Operating income', totals.operatingIncome)}
         {(['deposit-interest', 'savings-yield', 'fixed-yield', 'pool-result', 'rewards', 'option-premium'] as const).map(line)}
         {total('Paid in costs', 'Operating expenses', totals.operatingExpenses)}
@@ -104,7 +104,7 @@ export function UnseenPlaces({ places }: { places: UnseenPlace[] }) {
       <tbody>{places.map(p => { const site = p.address && placeExplorer(p.network); return <tr key={`${p.network}|${p.address ?? p.name}`}>
         <th scope="row">{site ? <a href={`${site}/address/${p.address}`} target="_blank" rel="noreferrer">{p.name === p.address ? 'Unnamed contract' : p.name}</a> : p.name}<small className="months-sub">{p.kind === 'network' ? 'Network' : <span className="months-hash">{p.address}</span>}</small></th>
         <td>{chain(p.network)}</td><td className="numeric">{p.sentUsd ? money(p.sentUsd) : '—'}</td><td className="numeric">{p.receivedUsd ? money(p.receivedUsd) : '—'}</td><td className="numeric">{p.transactions}</td>
-        <td>{dayText(p.first) === dayText(p.last) ? dateText(p.last) : `${dayText(p.first)} to ${dateText(p.last)}`}</td></tr>; })}</tbody>
+        <td>{dateText(p.first) === dateText(p.last) ? dateText(p.last) : `${dayFormat([p.first, p.last])(p.first)} to ${dateText(p.last)}`}</td></tr>; })}</tbody>
     </table></div>
   </section>;
 }

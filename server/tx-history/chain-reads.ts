@@ -4,6 +4,7 @@ import type { NetworkId } from '../../src/types.js';
 import type { Rpc } from './rpc.js';
 import { vaultCall, vaultCoins } from './rysk-options.js';
 import type { TokenInfo } from './types.js';
+import { ILK_REGISTRY, VAT_ADDRESS, makerAbi } from './maker-vaults.js';
 import { MULTICALL3, decodeAggregate3, encodeAggregate3, type LeanResult } from '../lean-multicall.js';
 import { aaveV4SpokeAbi } from '../abis/aave-v4.js';
 import { morphoCoreAbi } from '../abis/morpho.js';
@@ -16,6 +17,7 @@ const probes = parseAbi([
   'function latestAnswer() view returns (int256)', 'function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)',
   'function balanceOf(address) view returns (uint256)', 'function previewRedeem(uint256) view returns (uint256)', 'function toAssetAmount(uint256, bool) view returns (uint256)', 'function getPool() view returns (address)', 'function stEthPerToken() view returns (uint256)',
   'function collateral_token() view returns (address)', 'function borrowed_token() view returns (address)', 'function factory() view returns (address)', 'function stablecoin() view returns (address)',
+  'function collateralContract() view returns (address)',
   'function getSharePrice() view returns (uint256)', 'function getThreshold() view returns (uint256)', 'function entryPoint() view returns (address)', 'function getEntryPoint() view returns (address)',
   'function EVC() view returns (address)', 'function eVault() view returns (address)', 'function interestFee() view returns (uint16)',
 ]);
@@ -25,14 +27,15 @@ export function createChainReads(rpc: Rpc) {
   const cache = new Map<string, Promise<unknown>>();
   async function call<T>(abi: Abi, address: string, functionName: string, args: readonly unknown[] = [], block: Block = 'latest'): Promise<T | null> {
     const data = encodeFunctionData({ abi, functionName, args } as never);
-    try {
-      const out = await rpc.call<string>('eth_call', [{ to: address, data }, block === 'latest' ? 'latest' : `0x${block.toString(16)}`]);
-      if (!out || out === '0x') return null;
-      return decodeFunctionResult({ abi, functionName, data: out as `0x${string}` } as never) as T;
-    } catch (error) {
-      if (/revert|invalid opcode|execution|out of gas|not a contract/i.test((error as Error).message)) return null;
+    let out: string;
+    try { out = await rpc.call<string>('eth_call', [{ to: address, data }, block === 'latest' ? 'latest' : `0x${block.toString(16)}`]); }
+    catch (error) {
+      if (/revert|opcode|invalid jump|evm error|execution|out of gas|stack|write protection|not a contract/i.test((error as Error).message)) return null;
       throw error;
     }
+    if (!out || out === '0x') return null;
+    // A contract can have a function of that name that answers something else (old tokens do): then it is not the kind asked about.
+    try { return decodeFunctionResult({ abi, functionName, data: out as `0x${string}` } as never) as T; } catch { return null; }
   }
   const once = <T>(key: string, load: () => Promise<T>) => { if (!cache.has(key)) cache.set(key, load()); return cache.get(key) as Promise<T>; };
   /** Decodes a text answer; some old tokens return bytes32. */
@@ -91,6 +94,15 @@ export function createChainReads(rpc: Rpc) {
       if (!borrowed) { const factory = await call<string>(probes, controller, 'factory'); borrowed = factory && await call<string>(probes, factory, 'stablecoin'); }
       return borrowed ? { collateral: collateral.toLowerCase(), borrowed: borrowed.toLowerCase() } : null;
     }),
+    /** A Fraxlend pair: the coin it lends and the coin pledged for it, or null when the contract is not one. */
+    fraxlendPair: (pair: string) => once(`fraxlend:${pair}`, async () => {
+      const collateral = await call<string>(probes, pair, 'collateralContract'), asset = collateral && await call<string>(probes, pair, 'asset');
+      return collateral && asset ? { collateral: collateral.toLowerCase(), asset: asset.toLowerCase() } : null;
+    }),
+    /** The coin pledged in a kind of MakerDAO vault. */
+    makerCoin: (ilk: string) => once(`ilk:${ilk}`, () => call<string>(makerAbi as Abi, ILK_REGISTRY, 'gem', [ilk]).then(a => a?.toLowerCase() ?? null)),
+    /** What a kind of MakerDAO loan is multiplied by to give DAI, at a block. */
+    makerRate: async (ilk: string, block: Block) => (await call<readonly bigint[]>(makerAbi as Abi, VAT_ADDRESS, 'ilks', [ilk], block))?.[1] ?? null,
     aaveV4Reserve: (spoke: string, reserveId: bigint) => once(`v4:${spoke}:${reserveId}`, async () => {
       const r = await call<{ underlying: string; hub: string; assetId: number; decimals: number }>(aaveV4SpokeAbi as Abi, spoke, 'getReserve', [reserveId]);
       return r ? { underlying: r.underlying.toLowerCase(), hub: r.hub.toLowerCase(), assetId: Number(r.assetId), decimals: Number(r.decimals) } : null;

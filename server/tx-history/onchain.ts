@@ -4,6 +4,8 @@ import { aaveV4SpokeAbi } from '../abis/aave-v4.js';
 import { morphoCoreAbi } from '../abis/morpho.js';
 import { MULTICALL3, decodeAggregate3, encodeAggregate3, type LeanCall, type LeanResult } from '../lean-multicall.js';
 import type { ChainReads } from './chain-reads.js';
+import { isAaveV2 } from './labels.js';
+import { DAI, vaultAmount, vaultCalls } from './maker-vaults.js';
 import { smartVaultAt } from './fluid-smart.js';
 import { heldInstrument, queueBalance } from './held.js';
 import { stakeAmount, stakeCalls } from './monad-staking.js';
@@ -22,12 +24,17 @@ export interface MeasuredAmount {
 }
 export interface MeasureRequest { location: string; token: string }
 const abi = parseAbi([
+  // Aave v1 LendingPool (aave/aave-protocol LendingPool.sol).
+  'function getUserReserveData(address reserve, address user) view returns (uint256 aTokenBalance, uint256 borrowBalance, uint256 principal, uint256 rateMode, uint256 borrowRate, uint256 liquidityRate, uint256 originationFee, uint256 variableBorrowIndex, uint256 lastUpdate, bool asCollateral)',
   'function balanceOf(address) view returns (uint256)', 'function borrowBalanceOf(address) view returns (uint256)',
   'function collateralBalanceOf(address, address) view returns (uint128)', 'function debtOf(address) view returns (uint256)',
+  'function userCollateralBalance(address) view returns (uint256)', 'function userBorrowShares(address) view returns (uint256)', 'function totalBorrow() view returns (uint128 amount, uint128 shares)',
   'function convertToAssets(uint256) view returns (uint256)', 'function user_state(address) view returns (uint256[4])',
   // Aave v3 Pool: the legacy reserve struct, still returned by v3.4 and later (aave-dao/aave-v3-origin IPool).
   'function getReserveData(address asset) view returns ((uint256 configuration, uint128 liquidityIndex, uint128 currentLiquidityRate, uint128 variableBorrowIndex, uint128 currentVariableBorrowRate, uint128 currentStableBorrowRate, uint40 lastUpdateTimestamp, uint16 id, address aTokenAddress, address stableDebtTokenAddress, address variableDebtTokenAddress, address interestRateStrategyAddress, uint128 accruedToTreasury, uint128 unbacked, uint128 isolationModeTotalDebt))',
 ]);
+/** Aave v2 LendingPool: the same function with the fields in another order (aave/protocol-v2 DataTypes.ReserveData). */
+const aaveV2Abi = parseAbi(['function getReserveData(address asset) view returns ((uint256 configuration, uint128 liquidityIndex, uint128 variableBorrowIndex, uint128 currentLiquidityRate, uint128 currentVariableBorrowRate, uint128 currentStableBorrowRate, uint40 lastUpdateTimestamp, address aTokenAddress, address stableDebtTokenAddress, address variableDebtTokenAddress, address interestRateStrategyAddress, uint8 id))']);
 const VIRTUAL_SHARES = 10n ** 6n, VIRTUAL_ASSETS = 1n;
 const ZERO = /^0x0{40}$/i;
 const call = (target: string, functionName: string, args: readonly unknown[], from = abi as never): LeanCall => ({ target: target as Address, data: encodeFunctionData({ abi: from, functionName, args } as never) });
@@ -37,6 +44,8 @@ export function amountOf(result: LeanResult | undefined): bigint | null {
   if (result.data === '0x') return 0n;
   return result.data.length >= 66 ? BigInt(result.data.slice(0, 66)) : null;
 }
+/** Ethereum's first block of the Constantinople upgrade (28 February 2019), which added the shift instructions. */
+const CONSTANTINOPLE = 7_280_000;
 interface Probe { request: MeasureRequest; accrues: boolean; calls: LeanCall[]; read(results: LeanResult[]): bigint | null | { shares: bigint; vault: string; debt: bigint }[] }
 const sum = (parts: (bigint | null)[]) => parts.some(p => p === null) ? null : (parts as bigint[]).reduce((s, p) => s + p, 0n);
 export interface OnchainContext {
@@ -49,7 +58,8 @@ export function createOnchainReader(ctx: OnchainContext) {
   const once = new Map<string, Promise<unknown>>();
   const cached = <T,>(key: string, load: () => Promise<T>) => { if (!once.has(key)) once.set(key, load()); return once.get(key) as Promise<T>; };
   const aaveTokens = (pool: string, asset: string) => cached(`aave:${pool}:${asset}`, async () => {
-    const r = await reads.call<{ aTokenAddress: string; stableDebtTokenAddress: string; variableDebtTokenAddress: string }>(abi as never, pool, 'getReserveData', [asset]);
+    const read = (shape: unknown) => reads.call<{ aTokenAddress: string; stableDebtTokenAddress: string; variableDebtTokenAddress: string }>(shape as never, pool, 'getReserveData', [asset]);
+    const r = isAaveV2(network, pool) ? await read(aaveV2Abi) : await read(abi);
     return r && !ZERO.test(r.aTokenAddress) ? { supply: r.aTokenAddress, debts: [r.variableDebtTokenAddress, r.stableDebtTokenAddress].filter(a => !ZERO.test(a)) } : null;
   });
   const spokeReserves = (spoke: string) => cached(`spoke:${spoke}`, async () => {
@@ -63,6 +73,14 @@ export function createOnchainReader(ctx: OnchainContext) {
       const t = await aaveTokens(location.slice(6), token); if (!t) return null;
       return simple(true, [t.supply, ...t.debts].map(a => call(a, 'balanceOf', [wallet])), r => sum(r.map((x, i) => { const v = amountOf(x); return v === null ? null : i ? -v : v; })));
     }
+    if (location.startsWith('aave1:')) {
+      // What is owed now, with interest, and the fee charged when the loan was taken.
+      return simple(true, [call(location.slice(6), 'getUserReserveData', [token === ctx.wrappedNative ? '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' : token, wallet])], r => {
+        const x = r[0]; if (!x?.success) return null; if (x.data === '0x') return 0n;
+        const data = decodeFunctionResult({ abi, functionName: 'getUserReserveData', data: x.data }); return -(data[1] + data[6]);
+      });
+    }
+    if (location.startsWith('maker:')) return simple(token === DAI, vaultCalls(location), r => vaultAmount(r, token === DAI ? 'loan' : 'pledged'));
     if (location.startsWith('aave4:')) {
       const spoke = location.slice(6), ids = (await spokeReserves(spoke)).filter(r => r.underlying === token); if (!ids.length) return null;
       return simple(true, ids.flatMap(r => [call(spoke, 'getUserSuppliedAssets', [r.id, wallet], aaveV4SpokeAbi as never), call(spoke, 'getUserTotalDebt', [r.id, wallet], aaveV4SpokeAbi as never)]),
@@ -102,6 +120,16 @@ export function createOnchainReader(ctx: OnchainContext) {
         return token === market.borrowed ? converted - debt : token === market.collateral ? collateral : 0n;
       });
     }
+    if (location.startsWith('fraxlend-loan:')) {
+      const at = location.slice('fraxlend-loan:'.length), pair = await reads.fraxlendPair(at); if (!pair) return null;
+      if (token === pair.collateral) return simple(false, [call(at, 'userCollateralBalance', [wallet])], r => amountOf(r[0]));
+      if (token !== pair.asset) return null;
+      // Loan shares × what one is worth. Interest since the pair was last used is not in it yet.
+      return simple(true, [call(at, 'userBorrowShares', [wallet]), call(at, 'totalBorrow', [])], r => {
+        const shares = amountOf(r[0]), total = r[1]; if (shares === null || !total?.success) return null; if (!shares || total.data === '0x') return 0n;
+        const [amount, all] = decodeFunctionResult({ abi, functionName: 'totalBorrow', data: total.data }); return all ? -(shares * amount / all) : 0n;
+      });
+    }
     if (location.startsWith('monad-stake:')) return simple(true, stakeCalls(location.slice('monad-stake:'.length), wallet), stakeAmount);
     if (location.startsWith('rysk:')) { const c = vaultCall(network, wallet, location.slice(5)); return c && simple(false, [c], r => { const coins = vaultCoins(r[0]); return coins && (coins.get(token) ?? 0n); }); }
     if (location.startsWith('held:')) {
@@ -115,12 +143,23 @@ export function createOnchainReader(ctx: OnchainContext) {
     }
     return null;
   }
+  // Multicall3 exists on Ethereum since March 2022. For an earlier block the node is given its code for the one call, and
+  // before February 2019 also the block number from which Ethereum knows every instruction in it. The balances stay those of
+  // the block that was asked for, and so does its time, by which interest is counted.
+  let first = Infinity;
+  async function multicallAt(data: Hex, block: number): Promise<Hex> {
+    const at = `0x${block.toString(16)}`, request = { to: MULTICALL3, data };
+    if (block >= first) return ctx.archive.call<Hex>('eth_call', [request, at]);
+    const result = await ctx.archive.call<Hex>('eth_call', [request, at]).catch(error => { if (network === 'ethereum' && block < CONSTANTINOPLE) return '0x' as Hex; throw error; });
+    if (result !== '0x') { first = Math.min(first, block); return result; }
+    const code = await cached('multicall', () => ctx.archive.call<Hex>('eth_getCode', [MULTICALL3, 'latest']));
+    return ctx.archive.call<Hex>('eth_call', [request, at, { [MULTICALL3]: { code } }, ...(network === 'ethereum' && block < CONSTANTINOPLE ? [{ number: `0x${CONSTANTINOPLE.toString(16)}` }] : [])]);
+  }
   async function multicall(calls: LeanCall[], block: number): Promise<LeanResult[]> {
     const out: LeanResult[] = [];
     for (let i = 0; i < calls.length; i += 100) {
       const part = calls.slice(i, i + 100);
-      const data = await ctx.archive.call<Hex>('eth_call', [{ to: MULTICALL3, data: encodeAggregate3(part) }, `0x${block.toString(16)}`]);
-      out.push(...decodeAggregate3(data, part.length));
+      out.push(...decodeAggregate3(await multicallAt(encodeAggregate3(part), block), part.length));
     }
     return out;
   }

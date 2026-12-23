@@ -9,6 +9,8 @@ import { createWalletHistoryStore } from '../server/wallet-history-store';
 import { createWalletSnapshotStore, type WalletSnapshot } from '../server/wallet-snapshot-store';
 import { createApp } from '../server/app';
 import { example } from '../src/example';
+const firstTransaction = vi.hoisted(() => vi.fn<(wallet: string) => Promise<number | null>>());
+vi.mock('../server/tx-history/first-transaction', () => ({ firstTransactionTime: firstTransaction }));
 const t = (v: string) => Date.parse(v);
 const wallet = '0x5ca1ab1e0000000000000000000000000000beef';
 const schedule = (over: Partial<HistorySchedule> = {}): HistorySchedule => ({ enabled: true, intervalHours: 3, enabledAt: '2026-12-14T08:23:00.000Z', updatedAt: '2026-12-14T08:23:00.000Z', lastSavedAt: '2026-12-14T08:23:05.000Z', ...over });
@@ -135,6 +137,18 @@ describe('history schedule API', () => {
     const second = await (await extend()).json();
     expect(second).toMatchObject({ historyFrom: monthsBack(2), rebuild: 'already-started' });
     expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+  it('reaches back to the first transaction only for the wallets the owner listed on the server', async () => {
+    const whole = () => fetch(`${base}/api/wallet-history/${example.address}/extend-history`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ whole: true }) });
+    const before = history.extendHistory.mock.calls.length, saved = structuredClone(current);
+    expect((await whole()).status).toBe(409); expect(history.extendHistory).toHaveBeenCalledTimes(before);
+    vi.stubEnv('PRIVATE_WALLETS', example.address);
+    try {
+      firstTransaction.mockResolvedValueOnce(Date.parse('2017-07-15T11:56:07Z') / 1000);
+      const answer = await whole(); expect(answer.status).toBe(200); expect(await answer.json()).toMatchObject({ historyFrom: '2017-07-01T00:00:00.000Z', wallet: { historySchedule: { enabled: true, historyFrom: '2017-07-01T00:00:00.000Z' } } });
+      firstTransaction.mockResolvedValueOnce(null); expect((await whole()).status).toBe(409);
+      firstTransaction.mockRejectedValueOnce(new Error('index down')); expect((await whole()).status).toBe(503); expect(history.extendHistory).toHaveBeenCalledTimes(before + 1);
+    } finally { vi.unstubAllEnvs(); current = saved; }
   });
   it('requests a one-off rebuild with daily scheduling off, retries dispatch failures and limits duplicates', async () => {
     const address = '0x5ca1ab1e0000000000000000000000000000beef';
