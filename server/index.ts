@@ -29,6 +29,7 @@ let stopping = false;
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => {
   if (stopping) return; stopping = true;
   server.close();
-  // Render allows 30 s after SIGTERM; give the queued Cookbook upload up to 25 s.
+  // Render allows 30 s after SIGTERM; give the queued Cookbook upload up to 25 s. The signal only gets here because the
+  // start script in package.json begins with `exec`: otherwise a shell stands between and the queue is lost.
   void Promise.race([cookbook.flush?.(), new Promise(resolve => setTimeout(resolve, 25000))]).catch(() => {}).finally(() => process.exit(0));
 });
