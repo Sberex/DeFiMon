@@ -23,6 +23,8 @@ claude plugin validate --profile directory claude-plugin
 python3 scripts/package-claude-plugin.py               # public/plugin/defimon-claude-plugin-<version>.zip
 ```
 
+When DeFiMon adds a network, add it to the network lists in `claude-plugin/skills/defimon/SKILL.md` too; `tests/claude-plugin.test.ts` fails until they match.
+
 Bump `version` in `plugin.json` with every change so installed copies update, then rebuild the ZIP. The ZIP is served by GitHub Pages at `https://app.sberex.com/plugin/`, so it does not use Render bandwidth.
 
 To list it in Anthropic's public plugin directory, submit the repository with `claude-plugin/` as the plugin folder. The directory runs a safety scan and policy review on top of the local checks.

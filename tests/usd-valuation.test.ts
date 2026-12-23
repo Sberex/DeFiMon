@@ -38,3 +38,18 @@ it('converts zero rewards and positive reward balances once without creating inc
  expect(valued.opportunities).toEqual(rewards.opportunities);
  expect(valued.networks[3]).toEqual(rewards.networks[3]);
 });
+it('turns the ETH prices of a lender that counts in ETH into USD, and never shows them as dollars',async()=>{
+ const weth='0x3333333333333333333333333333333333333333',wsteth='0x4444444444444444444444444444444444444444';
+ const market:ProtocolResult={id:'compound',name:'Compound',status:'ok',coverage:'test',positions:[{id:'weth',label:'WETH market',priceUnit:weth,suppliedUsd:2505.6,debtUsd:2106.2,healthFactor:1.106,risk:'lower',notes:[],assets:[
+  {symbol:'WETH',address:weth,supplied:0,borrowed:2106.2,priceUsd:1,collateral:false,liquidationThreshold:null,liquidationPriceUsd:null},
+  {symbol:'wstETH',address:wsteth,supplied:2000,borrowed:0,priceUsd:1.2528,collateral:true,liquidationThreshold:.93,liquidationPriceUsd:1.1324}]}]};
+ const quotes:UsdPriceReader=async()=>new Map([[weth,{priceUsd:1500,source:provenance}],[wsteth,{priceUsd:1880,source:provenance}]]);
+ const [priced]=await applyProtocolUsdPrices([market],'ethereum',undefined,quotes),p=priced.positions[0];
+ expect(p).toMatchObject({suppliedUsd:2000*1880,debtUsd:2106.2*1500,protocolDebtUsd:2106.2*1500,healthFactor:1.106});
+ expect(p.assets[1]).toMatchObject({priceUsd:1880,protocolPriceUsd:1.2528*1500,liquidationPriceUsd:1.1324*1500});
+ expect(p).not.toHaveProperty('priceUnit');
+ expect((await applyProtocolUsdPrices([priced],'ethereum',undefined,quotes))[0]).toEqual(priced);
+ const [unknown]=await applyProtocolUsdPrices([market],'ethereum',undefined,async()=>new Map());
+ expect(unknown.positions[0]).toMatchObject({suppliedUsd:null,debtUsd:null,healthFactor:1.106});
+ expect(unknown.positions[0].assets[1]).toMatchObject({priceUsd:null,liquidationPriceUsd:null});
+});

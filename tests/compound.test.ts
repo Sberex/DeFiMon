@@ -53,4 +53,9 @@ it('simulates accrual before balances, uses liquidation factors, and pins all re
   expect(result.positions[0].assets.find(a => a.borrowed > 0)?.borrowRate?.apr).toBeCloseTo(0.063072);
   expect(result.positions[0].assets.find(a => a.collateral)?.supplyRate?.apr).toBe(0);
   expect(blocks.every(b => b === 500n)).toBe(true);
+  expect(result.positions[0]).not.toHaveProperty('priceUnit');
+  // A market whose coin is the network's wrapped ETH, always worth exactly 1, counts in ETH and says so.
+  const weth = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', read = client.readContract as unknown as (args: { functionName: string }) => Promise<unknown>;
+  const inEth = { ...client, readContract: (args: { functionName: string }) => args.functionName === 'baseToken' ? Promise.resolve(weth) : read(args) } as unknown as ChainClient;
+  expect((await readCompound(inEth, wallet, 500n)).positions[0].priceUnit).toBe(weth);
 });

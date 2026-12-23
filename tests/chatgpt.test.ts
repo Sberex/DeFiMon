@@ -7,10 +7,11 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { once } from 'node:events';
 import { createApp } from '../server/app.js';
-import { emptyCookbook } from '../src/cookbook.js';
+import { emptyCookbook, type CookbookFile, type CookbookPosition } from '../src/cookbook.js';
 import { networkNames, networkOrder } from '../src/networks.js';
 import { applyPeggedRisk, riskLevel } from '../server/risk.js';
 import { counted, limits, overview } from '../server/chatgpt/plugin.js';
+import { bestPositions, positionDetails } from '../server/chatgpt/positions.js';
 import { simpleView } from '../server/chatgpt/simple-view.js';
 import { dangers, past, places, whatIfs } from '../src/simple-view.js';
 import { lossSummary } from '../src/losses.js';
@@ -57,6 +58,75 @@ test('MCP preserves the dashboard classification at full precision across both r
   expect(check({...pair(1.05),healthFactor:null,risk:'unknown'})).toMatchObject({
     riskLabel:'Risk unavailable',riskBands:null,riskThresholds:null,pegFamily:null,
   });
+});
+
+test('each position carries its own rates, monthly income and distance to liquidation', () => {
+  const [position] = bigWallet().protocols[0].positions;
+  const [usd3Asset, usdc] = position.assets;
+  const full: Position = { ...position, liquidationQuote:{ current:1, threshold:2/3, unit:'USDC per USD3' }, assets:[
+    { ...usd3Asset, liquidationPriceUsd:2/3, intrinsicSupplyRate:{apr:0.02,note:'',source:{chain:'Ethereum',oracle:address}} }, usdc ] };
+  const seen = overview({ ...bigWallet(), protocols:[{ ...bigWallet().protocols[0], positions:[full] }] }, rewardsOk).positions[0];
+  // 100,000 × 12% ÷ 12 − 60,000 × 5% ÷ 12 = 750 a month on 40,000.
+  expect(seen).toMatchObject({ netValueUsd:40_000, monthlyEarnedUsd:1_000, monthlyPaidUsd:250, monthlyNplUsd:750, aprPercent:22.5,
+    healthFactor:1.5, fallToLiquidationPercent:33.333333, liquidationRatio:{ current:1, liquidatesAt:0.66666667, unit:'USDC per USD3' },
+    suppliedAssets:[{ symbol:'USD3', valueUsd:100_000, supplyAprPercent:12, priceUsd:1, liquidationPriceUsd:0.66666667 }],
+    borrowedAssets:[{ symbol:'USDC', valueUsd:60_000, borrowAprPercent:5, priceUsd:1 }] });
+  // A missing rate, price or value stays unknown and never becomes zero.
+  const { supplyRate:_, ...noRate } = usd3Asset;
+  expect(positionDetails({ ...position, assets:[noRate, usdc] })).toMatchObject({ aprPercent:null, monthlyEarnedUsd:null, monthlyPaidUsd:250, monthlyNplUsd:null,
+    suppliedAssets:[{ supplyAprPercent:null, liquidationPriceUsd:null }] });
+  expect(positionDetails({ ...position, suppliedUsd:null, assets:[{ ...usd3Asset, priceUsd:null }, usdc] })).toMatchObject({ netValueUsd:null, aprPercent:null, monthlyNplUsd:null,
+    suppliedAssets:[{ valueUsd:null, priceUsd:null, supplyAprPercent:10 }] });
+  // Without a loan there is nothing to liquidate.
+  const deposit = positionDetails({ ...position, debtUsd:0, healthFactor:null, risk:'no-debt', assets:[usd3Asset] });
+  expect(deposit).toMatchObject({ aprPercent:10, monthlyPaidUsd:0, fallToLiquidationPercent:null });
+  expect(deposit).not.toHaveProperty('liquidationRatio');
+});
+
+test('best positions show one row per market, without matured ones, and can be filtered', () => {
+  const usdc = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', usdt = '0xdac17f958d2ee523a2206206994597c13d831ec7', weth = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', now = Date.parse('2026-12-23T12:00:00Z');
+  const saved = (id: string, label: string, apr: number, coins: { symbol: string; address: string; expiry?: string; seconds?: number }[], more: Partial<Position> = {}, netValueUsd = 1_000): CookbookPosition => ({
+    snapshotAt:updatedAt, apr, netValueUsd, monthlyNplUsd:apr * netValueUsd / 12, verification:'verified',
+    position:{ id, label, suppliedUsd:netValueUsd * 5, debtUsd:netValueUsd * 4, healthFactor:1.05, risk:'high', notes:[], ...more, assets:coins.map(({ symbol, address: contract, expiry, seconds }, i) => ({
+      symbol, address:contract, supplied:i ? 0 : netValueUsd * 5, borrowed:i ? netValueUsd * 4 : 0, priceUsd:1, collateral:!i, liquidationThreshold:null, liquidationPriceUsd:null,
+      ...(expiry ? { pendleReference:{ kind:'PT' as const, chainId:1, ptAddress:contract, ytAddress:null, syAddress:contract, marketAddresses:[], expiry, relatedPairs:[] } } : {}),
+      ...(seconds ? { supplyRate:{ apr:0.1, note:'', pendlePt:{ network:'ethereum' as const, marketAddress:null, expiry:seconds, updatedAt:null } } } : {}) })) } });
+  const sUsde = { symbol:'sUSDe', address:'0x9d39a5de30e57443bff2a8307a4256c8797a3497' }, usdcCoin = { symbol:'USDC', address:usdc }, usdtCoin = { symbol:'USD₮0', address:usdt };
+  const pt = (n: number, expiry?: string, seconds?: number) => ({ symbol:'PT-reUSD-1JAN2027', address:`0x${String(n).repeat(40)}`, expiry, seconds });
+  const scope = (chain: 'Ethereum' | 'Base', protocolId: string, positions: CookbookPosition[]) => ({ chain, protocolId, protocolName:protocolId, checkedAt:updatedAt, blockNumber:'1', complete:true, positions });
+  const main = { marketAddress:'0xAAAA' };
+  const file: CookbookFile = { ...emptyCookbook(), updatedAt, wallets:[
+    { address, scopes:[
+      scope('Ethereum', 'morpho', [saved('m-1', 'Morpho · sUSDe / USDC', 0.9, [sUsde, usdcCoin], {}, 0.3), saved('m-2', 'Old', 0.8, [pt(1, '2026-12-17T00:00:00Z'), usdcCoin]), saved('m-3', 'Old without a reference', 0.7, [pt(2, undefined, 1797465600), usdcCoin])]),
+      scope('Ethereum', 'fluid', [saved('fluid-nft-1', 'Vault 9 · sUSDe / USDT · NFT 1', 0.4, [sUsde, usdtCoin], { marketAddress:'0xBBBB' })]),
+      scope('Ethereum', 'aave-v3', [saved('aave-main', 'Main', 0.35, [{ symbol:'WETH', address:weth }, usdcCoin], main)]) ] },
+    { address:`0x${'1'.repeat(40)}`, scopes:[
+      scope('Ethereum', 'morpho', [saved('m-1', 'Morpho · sUSDe / USDC', 0.5, [sUsde, usdcCoin])]),
+      scope('Ethereum', 'fluid', [saved('fluid-nft-2', 'Vault 9 · sUSDe / USDT · NFT 2', 0.45, [sUsde, usdtCoin], { marketAddress:'0xBBBB', healthFactor:1.02 })]),
+      scope('Ethereum', 'aave-v3', [saved('aave-main', 'Main', 0.36, [pt(3, '2027-01-01T00:00:00Z'), usdcCoin], main)]),
+      scope('Base', 'morpho', [saved('m-9', 'Morpho · USDC on Base', 0.2, [{ symbol:'WETH', address:'0x4200000000000000000000000000000000000006' }, { symbol:'USDC', address:'0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' }])]) ] } ] };
+  const rows = (query: Parameters<typeof bestPositions>[1]) => bestPositions(file, query, now).positions.map(p => [p.market, Math.round(p.aprPercent)]);
+  const all = bestPositions(file, {}, now);
+  // The leftover of 30 cents counts, but a real position speaks for its market. The two Aave accounts hold different coins.
+  expect(all.positions.map(p => [p.market, Math.round(p.aprPercent), p.savedPositions])).toEqual([
+    ['Morpho · sUSDe / USDC', 50, 2], ['Vault 9 · sUSDe / USDT', 45, 2], ['Main', 36, 1], ['Main', 35, 1], ['Morpho · USDC on Base', 20, 1]]);
+  expect(all).toMatchObject({ matches:5, expiredMarketsLeftOut:2 });
+  expect(all.positions[0]).toMatchObject({ network:'Ethereum', netValueUsd:1_000, riskLabel:'Lower risk', riskBands:'pegged' });
+  expect(all.positions[2].expiresAt).toBe('2027-01-01T00:00:00.000Z');
+  expect(all.positions[0]).not.toHaveProperty('expiresAt');
+  expect(rows({ network:'base' })).toEqual([['Morpho · USDC on Base', 20]]);
+  expect(rows({ network:'polygon' })).toEqual([]);
+  // A coin is found by symbol, by its name in the token list, by its Pendle name, by ETH for WETH, or by contract.
+  expect(rows({ coin:'usdt' })).toEqual([['Vault 9 · sUSDe / USDT', 45]]);
+  expect(rows({ coin:'reUSD' })).toEqual([['Main', 36]]);
+  expect(rows({ coin:'ETH' })).toEqual([['Main', 35], ['Morpho · USDC on Base', 20]]);
+  expect(rows({ coin:usdt.toUpperCase().replace('0X', '0x') })).toEqual([['Vault 9 · sUSDe / USDT', 45]]);
+  expect(rows({ coin:'USD' })).toEqual([]);
+  // The risk filter reads each position, so a market shows its best position at that level.
+  expect(rows({ risk:['lower'], coin:'USDT' })).toEqual([['Vault 9 · sUSDe / USDT', 40]]);
+  expect(rows({ risk:['watch'] })).toEqual([['Vault 9 · sUSDe / USDT', 45]]);
+  expect(rows({ minimumAprPercent:40, limit:1 })).toEqual([['Morpho · sUSDe / USDC', 50]]);
+  expect(JSON.stringify(all)).not.toMatch(/NFT|5ca1ab1e/i);
 });
 
 test('MCP explains why a wallet result is partial', () => {
@@ -174,6 +244,7 @@ test('public plugin records wallet checks once per address without saving positi
     const { tools } = await client.listTools();
     expect(tools.find(t=>t.name === 'get_best_positions')?.title).toBe('Best positions');
     expect(tools.map(t=>t.name).sort()).toEqual(['get_best_positions','get_portfolio','get_rewards','get_safety_score']);
+    for (const tool of tools) expect(tool.description!.length, tool.name).toBeLessThanOrEqual(1024);
     const widget = await client.readResource({uri:'ui://defimon/portfolio-v2.html'});
     expect(widget.contents[0]._meta).toMatchObject({ui:{domain:'https://app.sberex.com'}});
     const challenge = new URL('/.well-known/openai-apps-challenge',url);
@@ -210,7 +281,9 @@ test('public plugin records wallet checks once per address without saving positi
     expect((await call('get_best_positions',{})).structuredContent).toMatchObject({
       matches:1,positions:[{riskLabel:'Lower risk',pegFamily:'USD',riskBands:'pegged'}],
     });
-    expect(client.getInstructions()).toContain('riskLabel');
+    expect((await call('get_best_positions',{network:'base',coin:'USDC',risk:['lower','watch']})).structuredContent).toMatchObject({ matches:0,positions:[] });
+    expect((await call('get_best_positions',{risk:['none']})).isError).toBe(true);
+    expect(client.getInstructions()).toMatch(/liquidationRatio.*riskLabel/s);
     for (const path of ['/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp','/.well-known/oauth-authorization-server','/authorize','/token','/register']) expect((await fetch(new URL(path,url))).status).toBe(404);
     expect(client.getServerVersion()?.icons?.[0]?.src).toMatch(/^data:image\/png;base64,/);
     const contract='0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';

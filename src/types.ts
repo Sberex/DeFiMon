@@ -75,6 +75,8 @@ export interface Asset {
 }
 export interface Position {
   protocolDebtUsd?: number | null;
+  /** The asset a lender counts in when that is not USD (WETH for Compound's WETH markets). Its prices, debt and liquidation prices are in this asset until the USD valuation converts them and removes the mark. */
+  priceUnit?: string;
   id: string; label: string; suppliedUsd: number | null; debtUsd: number | null; healthFactor: number | null;
   risk: Risk; assets: Asset[]; notes: string[];
   /** `pegged`: supply and borrow are all in one peg family (USD stable/savings, ETH, or BTC), so tighter health-factor bands apply. */

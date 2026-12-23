@@ -11,12 +11,34 @@ This version exposes four tools through a stateless Streamable HTTP MCP server. 
 
 | Tool | Inputs | Result |
 | --- | --- | --- |
-| get_portfolio | address | All supported networks, known net value including Merkl, supplied and borrowed USD, estimated monthly NPL, coverage and up to 30 positions ordered by lowest health factor. Includes a collapsible MCP Apps card. `simpleView` holds the page Simple view as data (see below). |
+| get_portfolio | address | All supported networks, known net value including Merkl, supplied and borrowed USD, estimated monthly NPL, coverage and up to 30 positions ordered by lowest health factor, each with its own figures (see below). Includes a collapsible MCP Apps card. `simpleView` holds the page Simple view as data (see below). |
 | get_rewards | address | Merkl unclaimed and pending USD subtotals and incomplete networks. These balances already contribute to net value. |
 | get_safety_score | network, contract | Pharos grade for a configured stablecoin by exact chain and contract. Unsupported assets and missing grades are distinct. |
-| get_best_positions | optional minimumAprPercent and limit (1–20) | Best positions ranked by observed APR in descending order with timestamp and verification status. These are saved examples and can be stale. |
+| get_best_positions | all optional: network, coin, risk, minimumAprPercent and limit (1–20) | Lending markets ranked by the highest saved APR, one row per market, with timestamp and verification status (see below). These are saved examples and can be stale. |
 
 Try “Show Ethereum USDC’s safety score for contract 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48” or “Show the five best positions by observed APR above 14% and their dates.”
+
+## Figures of one position
+
+`server/chatgpt/positions.ts` gives every position of both `get_portfolio` and `get_best_positions` the figures of its card on the page, with the page's own functions:
+
+| Field | Content |
+| --- | --- |
+| netValueUsd, aprPercent | Supplied minus borrowed, and Monthly NPL × 12 ÷ net value |
+| monthlyEarnedUsd, monthlyPaidUsd, monthlyNplUsd | Interest earned, paid, and the difference |
+| supplyAprPercent, borrowAprPercent | Per coin, with intrinsic yield and Merkl rewards inside, each once |
+| priceUsd, valueUsd | Per coin |
+| liquidationPriceUsd | Per collateral coin, while every other price stays the same. Null when DeFiMon has no estimate, such as Aave accounts in efficiency mode |
+| fallToLiquidationPercent | How far all collateral can fall together against the loan: 1 − 1 ÷ health factor. It is there whenever the health factor is |
+| liquidationRatio | The lender's own ratio now and where liquidation starts (Morpho, Fluid, Lista, Lido Lend). It decides, because the lender's price source can differ from the USD prices |
+
+A missing rate, price or value is null, never zero. New figures are rounded to eight digits; health factors are not rounded.
+
+## Best positions
+
+Saved positions are grouped into one row per market. For lenders where one account holds many coins (Aave, Spark, Euler, Compound), a market is that market with the same coins supplied and borrowed. The row is the position with the highest APR among those worth at least $100, or the highest of all when every one is smaller; `savedPositions` says how many were seen. Markets whose Pendle token has matured are left out and counted in `expiredMarketsLeftOut`; `expiresAt` gives the date of the others.
+
+Filters work on single positions before they are grouped, so a market shows its best position at the chosen risk level. `coin` accepts a contract, or a name: the symbol, the coin's name in `config/token-matches.json` (USDT also finds USDT0), the coin inside a Pendle name (reUSD finds PT-reUSD-…), and ETH for WETH. `risk` is a list of `lower`, `watch` and `high`. NFT and account numbers are removed from market names, because they point at one person's position.
 
 ## Simple view in get_portfolio
 
@@ -58,6 +80,6 @@ Upload the ZIP at [OpenAI Plugins](https://platform.openai.com/plugins) with the
 | get_portfolio | No. Updates wallet check time | Reads public blockchain providers and protocols | No signing or position changes |
 | get_rewards | No. Updates wallet check time | Queries public Merkl data | Cannot claim or transfer rewards |
 | get_safety_score | Reads a grade | Queries Pharos for public asset information | Cannot edit ratings |
-| get_best_positions | Filters existing observations | Reads a public GitHub-backed dataset | Cannot save or delete entries |
+| get_best_positions | Filters and groups existing observations | Reads a public GitHub-backed dataset | Cannot save or delete entries |
 
 Run the eight manifest cases inside ChatGPT, confirm the tool scan and review the legal pages, publishing identity, country availability and policy attestations before submitting. No OAuth credentials are needed.

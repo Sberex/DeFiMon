@@ -24,7 +24,7 @@ const erc20 = parseAbi(['function decimals() view returns (uint8)', 'function sy
 const multiAbi = parseAbi(['function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)']);
 const multicall = '0xcA11bde05977b3631167028862bE2a173976CA11';
 const n = (value: bigint, decimals: number) => Number(formatUnits(value, decimals));
-async function readMarket(client: ChainClient, wallet: Address, blockNumber: bigint, market: Market): Promise<Position | null> {
+async function readMarket(client: ChainClient, wallet: Address, blockNumber: bigint, market: Market, wrappedNative: Address): Promise<Position | null> {
   const address = market.address;
   // One eth_call simulates accrual before reading both balances; no transaction or wallet signature.
   const calls = (['accrueAccount', 'balanceOf', 'borrowBalanceOf'] as const).map(functionName => ({ target: address, allowFailure: false, callData: encodeFunctionData({ abi, functionName, args: [wallet] }) }));
@@ -80,13 +80,15 @@ async function readMarket(client: ChainClient, wallet: Address, blockNumber: big
   const debtUsd = baseAsset.borrowed * baseAsset.priceUsd!;
   const weighted = assets.reduce((sum, a) => sum + a.supplied * a.priceUsd! * (a.liquidationThreshold ?? 0), 0);
   const health = debtUsd > 0 ? weighted / debtUsd : null;
-  return { marketAddress: address, id: address, label: market.label, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(debtUsd, health), assets: liquidationPrices(assets, debtUsd, weighted), notes: ['Borrowing interest is simulated to the selected block without sending a transaction.', 'Liquidation prices use Compound’s liquidation collateral factors, not its borrowing limits. Each estimate holds other prices fixed.'] };
+  // A WETH market counts in ETH: its own coin is always exactly 1 there, and the prices of its collateral are in ETH too.
+  const priceUnit = base.toLowerCase() === wrappedNative.toLowerCase() && price === 10n ** 8n ? { priceUnit: base } : {};
+  return { ...priceUnit, marketAddress: address, id: address, label: market.label, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(debtUsd, health), assets: liquidationPrices(assets, debtUsd, weighted), notes: ['Borrowing interest is simulated to the selected block without sending a transaction.', 'Liquidation prices use Compound’s liquidation collateral factors, not its borrowing limits. Each estimate holds other prices fixed.'] };
 }
 export async function readCompound(client: ChainClient, wallet: Address, blockNumber: bigint, network: NetworkId = 'ethereum'): Promise<ProtocolResult> {
   const deployment = networks[network];
   const markets = deployment.compoundMarkets;
   if (!markets.length) throw new Error('Compound is not supported on this network.');
-  const results = await Promise.allSettled(markets.map(m => readMarket(client, wallet, blockNumber, m)));
+  const results = await Promise.allSettled(markets.map(m => readMarket(client, wallet, blockNumber, m, deployment.wrappedNative)));
   if (results.every(r => r.status === 'rejected')) throw new Error('Compound markets unavailable');
   const incomplete = results.some(r => r.status === 'rejected');
   const positions: (Position | null)[] = results.map((result, i) => result.status === 'fulfilled' ? result.value : {
