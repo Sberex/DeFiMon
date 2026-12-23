@@ -66,7 +66,11 @@ export function seriesKey(network: NetworkId, address: string): string {
 }
 /** A stretch of time one series is needed for. */
 interface Window { key: string; from: number; to: number }
-async function llamaChart(windows: Window[], period: Period, fetcher: Fetcher, cache: PriceCache) {
+/** Requests that got an answer only later, and the stretches nobody answered for at all. */
+interface Unanswered { later: number; lost: Window[] }
+/** Waits before the second round of a request that failed four times: a busy provider needs longer than a few seconds. */
+const LATER_WAITS = [5_000, 15_000, 30_000, 60_000];
+async function llamaChart(windows: Window[], period: Period, fetcher: Fetcher, cache: PriceCache, unanswered: Unanswered) {
   const out = new Map<string, PricePoint[]>(), step = steps[period];
   const ranges = new Map<string, { from: number; until: number; keys: string[] }>();
   // Group identical missing intervals so new tokens never force a refetch of existing ones.
@@ -89,16 +93,16 @@ async function llamaChart(windows: Window[], period: Period, fetcher: Fetcher, c
       }
     }
   }
-  const requests: (() => Promise<void>)[] = [];
+  const requests: ((waits: number[]) => Promise<Window[]>)[] = [];
   for (const range of ranges.values()) for (let i = 0; i < range.keys.length; i += 15) {
     const batch = range.keys.slice(i, i + 15);
     // DefiLlama caps one request at 500 points in total, across all coins in it.
     const perCoin = Math.floor(500 / batch.length);
-    for (let s = range.from; s < range.until; s += step * perCoin) requests.push(async () => {
+    for (let s = range.from; s < range.until; s += step * perCoin) requests.push(async waits => {
       const span = Math.min(perCoin, (range.until - s) / step);
       const url = `https://coins.llama.fi/chart/${batch.join(',')}?start=${s}&span=${span}&period=${period}&searchWidth=600`;
       let coins: Record<string, { prices: { timestamp: number; price: number }[] }> | undefined;
-      for (let attempt = 0; attempt < 4; attempt++) {
+      for (let attempt = 0; attempt <= waits.length; attempt++) {
         try {
           const response = await fetcher(url, { signal: AbortSignal.timeout(30_000) });
           if (response.ok) {
@@ -106,9 +110,9 @@ async function llamaChart(windows: Window[], period: Period, fetcher: Fetcher, c
             if (body?.coins && typeof body.coins === 'object' && !Array.isArray(body.coins)) { coins = body.coins; break; }
           }
         } catch { /* retry */ }
-        if (attempt < 3) await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
+        if (attempt < waits.length) await new Promise(r => setTimeout(r, waits[attempt]));
       }
-      if (!coins) return; // Never cache failed requests as empty history.
+      if (!coins) return batch.map(key => ({ key, from: s, to: s + span * step })); // Never cache failed requests as empty history.
       for (const key of batch) {
         // DefiLlama omits unsupported coins from successful chart responses.
         const prices = Object.hasOwn(coins, key) ? coins[key]?.prices : [];
@@ -127,10 +131,15 @@ async function llamaChart(windows: Window[], period: Period, fetcher: Fetcher, c
           if (point || valid) cache.put(period, key, t, point ?? null);
         }
       }
+      return [];
     });
   }
   // A few at a time: a long history needs thousands of requests.
-  await Promise.all(Array.from({ length: Math.min(4, requests.length) }, async () => { for (let next = requests.shift(); next; next = requests.shift()) await next(); }));
+  const failed: typeof requests = [];
+  await Promise.all(Array.from({ length: Math.min(4, requests.length) }, async () => { for (let next = requests.shift(); next; next = requests.shift()) if ((await next([1000, 2000, 4000])).length) failed.push(next); }));
+  // What failed is asked again one by one, with longer pauses. Without an answer even then the provider is down: the rest gets one try each.
+  let down = false;
+  for (const next of failed) { const lost = await next(down ? [] : LATER_WAITS); if (lost.length) { down = true; unanswered.lost.push(...lost); } else unanswered.later++; }
   for (const [key, list] of out) out.set(key, list.sort((a, b) => a.t - b.t).filter((p, i) => p.t !== list[i - 1]?.t));
   return out;
 }
@@ -138,6 +147,8 @@ const DAY = 86_400, dayOf = (t: number) => Math.floor(t / DAY) * DAY;
 /** The coins themselves: quoted from 2013 on, years before their wrapped tokens on Ethereum existed. */
 const COIN_ITSELF: Record<string, string> = { [WETH]: 'coingecko:ethereum', [WBTC]: 'coingecko:bitcoin' };
 const FINE_DAYS = config.manifest.finePriceDays;
+/** A coin with prices before and after, but none for longer than this, is asked for those days once more. */
+const HOLE_DAYS = 30;
 const LEVEL_DAYS = config.manifest.savingsPriceDays, FIRST_DAYS = config.manifest.stablecoinFirstPriceDays;
 const YEAR = 31_536_000, JUMP = config.manifest.maxRateJumpPercent / 100, MAX_APR = config.manifest.maxInterestAprPercent / 100;
 /** Most a rate may rise between two samples: a small step (rates are updated in steps) plus the highest believed yield. */
@@ -224,8 +235,18 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
   const fine = (span: ReturnType<typeof spanOf>) => span.last > fineFrom - 3 * DAY;
   const recent = [...spans].filter(([, s]) => fine(s)).map(([key, s]) => ({ key, from: Math.max(fineFrom, s.first) - DAY, to: Math.min(end, s.last + 2 * DAY) + 3600 }));
   const moved = [...spans].flatMap(([key, s]) => [...new Set(s.times.map(dayOf))].filter(d => d >= start && d < fineFrom).map(d => ({ key, from: d, to: d + DAY })));
-  const [hourly, coarse4, daily] = await Promise.all([llamaChart([...recent, ...moved], '1h', fetcher, cache), llamaChart(recent, '4h', fetcher, cache),
-    llamaChart([...spans].map(([key, s]) => ({ key, from: long ? s.first - 2 * DAY : start - 31 * DAY, to: long ? Math.min(end + DAY, s.last + 3 * DAY) : end + DAY })), '1d', fetcher, cache)]);
+  const unanswered: Unanswered = { later: 0, lost: [] };
+  const days = [...spans].map(([key, s]) => ({ key, from: long ? s.first - 2 * DAY : start - 31 * DAY, to: long ? Math.min(end + DAY, s.last + 3 * DAY) : end + DAY }));
+  const [hourly, coarse4, daily] = await Promise.all([llamaChart([...recent, ...moved], '1h', fetcher, cache, unanswered), llamaChart(recent, '4h', fetcher, cache, unanswered), llamaChart(days, '1d', fetcher, cache, unanswered)]);
+  const join = (key: string, list: PricePoint[]) => daily.set(key, [...daily.get(key) ?? [], ...list].sort((a, b) => a.t - b.t).filter((p, i, l) => p.t !== l[i - 1]?.t));
+  // An answer without prices is kept for a week, and a busy provider can give one by mistake. A coin with prices elsewhere
+  // and none for a month is asked for that month again in every rebuild; only prices found this way are kept.
+  const holes = days.flatMap(({ key, from, to }) => {
+    const known = [hourly, coarse4, daily].flatMap(s => (s.get(key) ?? []).map(p => p.t)).filter(t => t > from && t < to).sort((a, b) => a - b), edges = [from, ...known, Math.min(to, end)];
+    return known.length ? edges.slice(1).flatMap((t, i) => t - edges[i]! > HOLE_DAYS * DAY ? [{ key, from: dayOf(edges[i]!) + DAY, to: dayOf(t) - DAY }] : []) : [];
+  });
+  let filled = 0;
+  for (const [key, list] of await llamaChart(holes, '1d', fetcher, { ...cache, get: () => undefined, put: (period, id, t, point) => { if (point) cache.put(period, id, t, point); } }, unanswered)) { if (list.length) filled++; join(key, list); }
   // Shares nobody quoted when the wallet got them (a lending vault's receipt, for example): worth what the contract pays per
   // share. Only for a token the wallet itself exchanged for that underlying, so an airdropped token cannot name its own price.
   const shares = new Map<string, ShareSource>(described);
@@ -249,9 +270,14 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
     if (!list.some(x => x.bought) || !list.some(x => !x.bought) || list.every(x => quoted(seriesKey(n, token), x.t))) continue;
     own.set(id, list); if (long) for (const coin of new Set(list.flatMap(x => [...x.per.keys()]))) counters.push({ key: seriesKey(n, norm(n, coin)), from: dayOf(list[0]!.t) - DAY, to: list.at(-1)!.t + DAY });
   }
-  for (const [key, list] of await llamaChart(counters, '1d', fetcher, cache)) daily.set(key, [...daily.get(key) ?? [], ...list].sort((a, b) => a.t - b.t).filter((p, i, l) => p.t !== l[i - 1]?.t));
+  for (const [key, list] of await llamaChart(counters, '1d', fetcher, cache, unanswered)) join(key, list);
   await cache.flush();
+  options.log?.(`Price requests: ${unanswered.later} answered only at a later try, ${unanswered.lost.length} coin stretches without an answer; ${holes.length} long holes asked again, ${filled} of them now have prices`);
   const gaps: PriceBook['gaps'] = [], merged = new Map<string, PricePoint[]>();
+  for (const key of new Set(unanswered.lost.map(w => w.key))) {
+    const own = unanswered.lost.filter(w => w.key === key);
+    gaps.push({ token: key, from: Math.min(...own.map(w => w.from)), to: Math.min(end, Math.max(...own.map(w => w.to))), filledWith: 'the nearest known prices: DefiLlama did not answer, the next rebuild asks again' });
+  }
   for (const key of keys) {
     const h = hourly.get(key) ?? [], f = [...(coarse4.get(key) ?? []), ...(daily.get(key) ?? [])].sort((a, b) => a.t - b.t);
     // Days with hourly prices in the old part of a long history are islands: daily prices stay between them.

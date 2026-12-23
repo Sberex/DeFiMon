@@ -88,4 +88,46 @@ describe('persistent historical charts', () => {
     expect(book.price('ethereum',token,start)).toBeCloseTo(100,3);
     expect(files.get(name)).toBe('broken');
   });
+  it('asks again, after a longer pause, when the provider refused a request four times', async () => {
+    const { run, fetcher } = fixture(); let refused = 0;
+    const busy: typeof fetch = async (input, init) => String(input).includes('period=1d') && refused++ < 4 ? new Response(null, { status: 429 }) : fetcher(input, init);
+    vi.useFakeTimers();
+    try {
+      const book = run(start, end, [token], busy); await vi.runAllTimersAsync();
+      expect((await book).price('ethereum', token, start + 20 * day)).toBeCloseTo(120, 3);
+      expect((await book).gaps.filter(g => g.filledWith.includes('did not answer'))).toEqual([]);
+    } finally { vi.useRealTimers(); }
+    expect(refused).toBeGreaterThan(4);
+  });
+  it('says for which days nobody answered', async () => {
+    const { run } = fixture();
+    vi.useFakeTimers();
+    try {
+      const book = run(start, end, [token], async () => new Response(null, { status: 503 })); await vi.runAllTimersAsync();
+      const lost = (await book).gaps.filter(g => g.filledWith.includes('did not answer'));
+      expect(lost).toHaveLength(1);
+      expect(lost[0]).toMatchObject({ token: `ethereum:${token}`, to: end });
+    } finally { vi.useRealTimers(); }
+  });
+  it('fills a month that was wrongly kept as empty, and leaves a real hole alone', async () => {
+    const { files, run, drive, fetcher } = fixture(), last = start + 120 * day, id = `ethereum:${token}`;
+    const hole = (t: number) => t > start + 30 * day && t < start + 80 * day;
+    const empty: typeof fetch = async (input, init) => {
+      const body = await (await fetcher(input, init)).json() as { coins: Record<string, { prices: { timestamp: number; price: number }[] }> };
+      for (const coin of Object.values(body.coins)) coin.prices = coin.prices.filter(p => !hole(p.timestamp));
+      return Response.json(body);
+    };
+    await run(start, last, [token], empty);
+    const before = new Map(files), kept = async () => (await openPriceCache(drivePriceStore(drive), start, last, () => {})).get('1d', id, start + 50 * day);
+    expect((await kept())?.[1]).toBeNull();
+    // Still nothing: asked again, and no file is written for it.
+    let asked = 0; const updates = vi.spyOn(drive, 'update');
+    await run(start, last, [token], async (input, init) => { asked++; return empty(input, init); });
+    expect(asked).toBeGreaterThan(0);
+    expect(updates).not.toHaveBeenCalled();
+    expect(files).toEqual(before);
+    const book = await run(start, last);
+    expect(book.price('ethereum', token, start + 50 * day)).toBeCloseTo(150, 2);
+    expect((await kept())?.[1]).toBeCloseTo(150, 2);
+  });
 });
