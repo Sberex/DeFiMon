@@ -5,7 +5,8 @@ export interface RawLog { address: string; topics: string[]; data: string; logIn
 export interface RawTx { hash: string; from: string; to: string | null; value: string; input: string; transactionIndex: string; blockNumber: string; gasPrice?: string }
 export interface RawReceipt { transactionHash: string; status: string; gasUsed: string; effectiveGasPrice?: string; /** OP Stack networks only. */ l1Fee?: string; logs: RawLog[]; blockNumber: string; transactionIndex: string; from: string; to: string | null }
 /** Everything the engine needs to read one transaction of the wallet. */
-export interface ChainTx { network: NetworkId; hash: string; block: number; index: number; timestamp: number; tx: RawTx; receipt: RawReceipt }
+export interface ChainTx { network: NetworkId; hash: string; block: number; index: number; timestamp: number; tx: RawTx; receipt: RawReceipt;
+  /** Token events between other people that were left out of a mass send: contract, event and how many. */ others?: [address: string, topic: string, count: number][] }
 /**
  * Where a holding sits. `wallet` is the wallet itself; every other location is one isolated position
  * (Aave pool, Aave v4 Spoke, Compound market, Morpho market, Fluid NFT, a pending redemption…).

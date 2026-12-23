@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { loadPrices, type OwnTrades, type TokenUse } from '../server/tx-history/prices';
 import { createChainReads, type ChainReads } from '../server/tx-history/chain-reads';
 import { firstTransactionTime } from '../server/tx-history/first-transaction';
-import { createRpc, type Rpc } from '../server/tx-history/rpc';
+import { createRpc, RpcError, type Rpc } from '../server/tx-history/rpc';
+import { createKeptReads } from '../server/tx-history/kept-reads';
+import { loadTransactions } from '../server/tx-history/scan';
+import { txDetail } from '../server/tx-history/tx-detail';
+import { mkdtemp, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createMonthBlocks } from '../server/tx-history/month-blocks';
 import { eventsByTopic } from '../server/tx-history/abi';
 import { interpretTransaction } from '../server/tx-history/interpret';
@@ -163,4 +169,49 @@ describe('a long list on the History page', () => {
   const list = (n: number) => renderToStaticMarkup(createElement(UnseenPlaces, { places: Array.from({ length: n }, (_, i) => ({ name: `Place ${i + 1}`, address: `0x${String(i + 1).padStart(40, '0')}`, network: 'ethereum' as const, kind: 'contract' as const, sentUsd: 100 - i, receivedUsd: 0, transactions: 1, first: '2020-01-01T00:00:00.000Z', last: '2020-01-01T00:00:00.000Z' })) }));
   it('shows its first rows and says how many more there are', () => { expect(list(20)).toContain('>Place 10<'); expect(list(20)).not.toContain('>Place 11<'); expect(list(20)).toContain('Show 10 more'); });
   it('is shown whole when only a few rows would be hidden', () => { expect(list(13)).toContain('>Place 13<'); expect(list(13)).not.toContain('more</button>'); });
+});
+
+describe('reads of past blocks', () => {
+  const W = `0x${'ab'.repeat(20)}`, node = () => {
+    const asked: string[] = [];
+    return { asked, rpc: { url: 'x', call: async (method: string, params: unknown[]) => { asked.push(`${method} ${JSON.stringify(params)}`); if (JSON.stringify(params).includes('refuses')) throw new RpcError('execution reverted'); if (JSON.stringify(params).includes('busy')) throw new RpcError('HTTP 503', 503); return method === 'eth_getBlockByNumber' ? { number: params[0], timestamp: '0x5', transactions: ['0x1'] } : `answer ${asked.length}`; } } as unknown as Rpc };
+  };
+  it('are asked once, also in the next rebuild, except for blocks that are not final yet', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'kept-')), first = node(), one = createKeptReads(dir, W), rpc = one.wrap('ethereum', first.rpc);
+    const old = await rpc.call('eth_call', [{ to: '0x1' }, '0x64']); expect(await rpc.call('eth_call', [{ to: '0x1' }, '0x64'])).toBe(old);
+    await rpc.call('eth_getBalance', [W, '0xc8']); await rpc.call('eth_getBlockByNumber', ['0x64', false]);
+    await expect(rpc.call('eth_call', [{ to: 'refuses' }, '0x64'])).rejects.toThrow('reverted'); await expect(rpc.call('eth_call', [{ to: 'busy' }, '0x64'])).rejects.toThrow('503');
+    expect(first.asked).toHaveLength(5); await one.save('ethereum', 150); expect(await readdir(dir)).toEqual([`${W}-reads-ethereum.json.gz`]);
+    const second = node(), next = createKeptReads(dir, W).wrap('ethereum', second.rpc);
+    expect(await next.call('eth_call', [{ to: '0x1' }, '0x64'])).toBe(old); expect(await next.call('eth_getBlockByNumber', ['0x64', false])).toEqual({ number: '0x64', timestamp: '0x5' });
+    await expect(next.call('eth_call', [{ to: 'refuses' }, '0x64'])).rejects.toThrow('reverted'); expect(second.asked).toEqual([]);
+    // Block 200 was not final when the first rebuild ended; a node that was busy is asked again; the newest state is never kept.
+    await next.call('eth_getBalance', [W, '0xc8']); await expect(next.call('eth_call', [{ to: 'busy' }, '0x64'])).rejects.toThrow('503'); await next.call('eth_call', [{ to: '0x1' }, 'latest']); await next.call('eth_call', [{ to: '0x1' }, 'latest']);
+    expect(second.asked).toHaveLength(4);
+  });
+  it('that the last rebuild did not need are dropped', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'kept-')), one = createKeptReads(dir, W), rpc = one.wrap('base', node().rpc); await rpc.call('eth_getBalance', [W, '0x1']); await rpc.call('eth_getBalance', [W, '0x2']); await one.save('base', 9);
+    const two = createKeptReads(dir, W); await two.wrap('base', node().rpc).call('eth_getBalance', [W, '0x2']); await two.save('base', 9);
+    const third = node(), rpc3 = createKeptReads(dir, W).wrap('base', third.rpc); await rpc3.call('eth_getBalance', [W, '0x2']); expect(third.asked).toEqual([]); await rpc3.call('eth_getBalance', [W, '0x1']); expect(third.asked).toHaveLength(1);
+  });
+});
+
+describe('a coin sent to thousands of wallets at once', () => {
+  const wallet = (n: number) => `0x${n.toString(16).padStart(40, '0')}`, topic = (a: string) => `0x${a.slice(2).padStart(64, '0')}`, TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', COIN = wallet(0xc0), SENDER = wallet(0x5e), OTHER_EVENT = `0x${'77'.repeat(32)}`;
+  const asked: string[] = [], rpc = { url: 'x', call: async (method: string, params: unknown[]) => {
+    asked.push(method); const log = (topics: string[], i: number) => ({ address: COIN, topics, data: `0x${'1'.padStart(64, '0')}`, logIndex: `0x${i.toString(16)}`, transactionHash: params[0], blockNumber: '0x5' });
+    if (method === 'eth_getBlockByNumber') return { timestamp: '0x64' };
+    if (method === 'eth_getTransactionByHash') return { hash: params[0], from: SENDER, to: COIN, value: '0x0', input: '0x12345678', transactionIndex: '0x0', blockNumber: '0x5' };
+    return { blockNumber: '0x5', transactionIndex: '0x0', from: SENDER, to: COIN, status: '0x1', gasUsed: '0x1', logs: [...Array.from({ length: 500 }, (_, i) => log([TRANSFER, topic(SENDER), topic(wallet(1_000 + i))], i)), log([OTHER_EVENT], 500)] };
+  } } as unknown as Rpc;
+  it('keeps the wallet’s own part and counts the rest, for each wallet apart', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mass-')), one = wallet(1_007), two = wallet(1_008);
+    const [first] = await loadTransactions(rpc, 'base', ['0xaa'], one, dir); expect(first!.receipt.logs.map(l => l.topics.at(-1))).toEqual([topic(one), OTHER_EVENT]); expect(first!.others).toEqual([[COIN, TRANSFER, 499]]);
+    // The other wallet got the coin in the same transaction, and must not be given the first one's cut.
+    const [second] = await loadTransactions(rpc, 'base', ['0xaa'], two, dir); expect(second!.receipt.logs[0]!.topics.at(-1)).toBe(topic(two));
+    const before = asked.length; expect(await loadTransactions(rpc, 'base', ['0xaa'], one, dir)).toEqual([first]); expect(asked).toHaveLength(before);
+    const detail = await txDetail(first!, 'base', one, { token: async (a: string) => ({ address: a, symbol: 'FREE', decimals: 0 }) } as unknown as ChainReads); expect(detail.events!.join()).toContain('Transfer ×499');
+  });
+  it('is read whole when the wallet sent it itself', async () => { const [own] = await loadTransactions(rpc, 'base', ['0xaa'], SENDER); expect(own!.receipt.logs).toHaveLength(501); expect(own!.others).toBeUndefined(); });
+  it('stops at a transaction that cannot be read', async () => { const none = { url: 'x', call: async () => null } as unknown as Rpc; await expect(loadTransactions(none, 'base', ['0xab', '0xac'], SENDER)).rejects.toThrow('could not be read'); });
 });

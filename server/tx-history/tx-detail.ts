@@ -47,6 +47,7 @@ export async function txDetail(item: ChainTx, network: NetworkId, wallet: string
     return short(address);
   };
   const counts = new Map<string, number>(), counterparties = new Set<string>();
+  for (const [address, topic, n] of item.others ?? []) counts.set(`${await name(address)}: ${eventName(topic)}`, n);
   for (const l of item.receipt.logs) {
     const address = l.address.toLowerCase();
     let text = `${await name(address)}: ${eventName(l.topics[0])}`;

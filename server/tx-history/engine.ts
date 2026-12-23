@@ -13,6 +13,7 @@ import { partyOf } from './unseen.js';
 import { createChainReads, type ChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
+import { createKeptReads } from './kept-reads.js';
 import { createMonthBlocks } from './month-blocks.js';
 import { filePriceStore, type PriceStore } from './price-cache.js';
 import { fixedYield, pendleTerm } from './fixed-yield.js';
@@ -91,7 +92,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const log = options.log ?? (() => {}), progress = options.progress ?? (() => {}), wallet = options.address.toLowerCase(), fetcher = options.fetcher ?? fetch;
   const boundaries = monthStarts(options.from, options.anchorTime);
   const rpcs = new Map<NetworkId, { logs: Rpc; archive: Rpc; reads: ChainReads }>();
-  const rpcFor = (n: NetworkId) => { if (!rpcs.has(n)) { const c = txHistoryChain(n), usual = createRpc(c.archiveRpc, { fetcher }), archive = c.early ? withEarlyNode(usual, { block: c.early.block, rpc: createRpc(c.early.rpc, { fetcher }) }) : usual; rpcs.set(n, { logs: createRpc(c.logsRpc, { fetcher }), archive, reads: createChainReads(archive) }); } return rpcs.get(n)!; };
+  const kept = options.cacheDir ? createKeptReads(options.cacheDir, wallet) : null;
+  const rpcFor = (n: NetworkId) => { if (!rpcs.has(n)) { const c = txHistoryChain(n), usual = createRpc(c.archiveRpc, { fetcher }), asked = c.early ? withEarlyNode(usual, { block: c.early.block, rpc: createRpc(c.early.rpc, { fetcher }) }) : usual, archive = kept ? kept.wrap(n, asked) : asked; rpcs.set(n, { logs: createRpc(c.logsRpc, { fetcher }), archive, reads: createChainReads(archive) }); } return rpcs.get(n)!; };
   // Block numbers for past times, within half an hour: enough for daily rate samples and as a first guess for month starts.
   const clocks = new Map<NetworkId, (t: number) => Promise<number>>();
   const blockAt = (n: NetworkId, t: number) => { if (!clocks.has(n)) clocks.set(n, createBlockClock(rpcFor(n).archive)); return clocks.get(n)!(t); };
@@ -183,7 +185,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     // single-receipt request hanging until it times out.
     const [first, second] = network === 'ethereum' ? [archive, logs] : [logs, archive];
     const receipts: Rpc = { url: first.url, call: async <T,>(method: string, params: unknown[]) => { try { return await first.call<T>(method, params); } catch { return second.call<T>(method, params); } } } as Rpc;
-    const txs = (await loadTransactions(receipts, network, hashes, options.cacheDir ? `${options.cacheDir}/${network}` : undefined, (done, total) => progress({ stage: 'receipts', network, done, total }))).map(t => presentAddresses(network, t));
+    const txs = (await loadTransactions(receipts, network, hashes, wallet, options.cacheDir ? `${options.cacheDir}/${network}` : undefined, (done, total) => progress({ stage: 'receipts', network, done, total }))).map(t => presentAddresses(network, t));
     // Spam: tokens moved to or from the wallet that are neither known nor priced, and look-alike tokens (server/spam-tokens.ts).
     const moved = new Set<string>();
     for (const t of txs) for (const l of t.receipt.logs) if (l.topics[0] === TRANSFER && l.topics.length === 3 && [l.topics[1], l.topics[2]].some(x => x?.toLowerCase().endsWith(wallet.slice(2)))) moved.add(l.address);
@@ -284,7 +286,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     // positions (sUSD3 at 3Jane) and leaves unlisted coins out; every one of them is a wallet coin here.
     for (const [token, { amount }] of marks.at(-1)?.wallet ?? []) if (amount !== null) { const key = holdingKey(network, 'wallet', token); if (amount) anchor.holdings.set(key, amount); else anchor.holdings.delete(key); }
     const worth = await currentPrices(network, [...walletTokens, chain.wrappedNative], fetcher), minimumUsd = config.manifest.minimumGapUsd;
-    const load = async (hash: string) => presentAddresses(network, (await loadTransactions(receipts, network, [hash], options.cacheDir ? `${options.cacheDir}/${network}` : undefined))[0]!);
+    const load = async (hash: string) => presentAddresses(network, (await loadTransactions(receipts, network, [hash], wallet, options.cacheDir ? `${options.cacheDir}/${network}` : undefined))[0]!);
     const movesOf = (key: string) => events.flatMap(e => { const amount = e.deltas.get(key); return amount ? [{ block: e.block, amount }] : []; });
     for (const token of walletTokens) {
       const usd = worth.get(token), series = marks.map(m => ({ block: m.block, amount: m.wallet.get(token)?.amount ?? null }));
@@ -477,6 +479,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     notes: [...failures, 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as Not classified.'],
   });
   closeAtOverview(output.report, overview, options.rewards ?? null);
+  // What was read about past blocks serves the next rebuild. Two days are more than any network needs to make a block final.
+  if (kept) await Promise.all([...rpcs.keys()].map(async n => kept.save(n, await blockAt(n, options.anchorTime - 2 * 86_400)))).catch(() => log('Reads of past blocks were not kept for the next run'));
   return output;
 }
 /** The rate each Pendle token held or moved here locked in, from what the wallet bought and sold in all its places together. */

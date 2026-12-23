@@ -86,26 +86,54 @@ export async function walletLogs(rpc: Rpc, wallet: string, fromBlock: number, to
     .map(l => ({ ...l, address: l.address.toLowerCase() }))
     .sort((x, y) => parseInt(x.blockNumber, 16) - parseInt(y.blockNumber, 16) || parseInt(x.logIndex, 16) - parseInt(y.logIndex, 16));
 }
-/** Receipt, transaction and block time for each hash; cached as one JSON file per transaction when `cacheDir` is set. */
-export async function loadTransactions(rpc: Rpc, network: NetworkId, hashes: string[], cacheDir?: string, onProgress?: (done: number, total: number) => void): Promise<ChainTx[]> {
+/** Token events of which a mass send holds thousands, almost all between other people: Transfer, Approval, TransferSingle and TransferBatch. */
+const TOKEN_EVENTS = new Set(['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925',
+  '0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62', '0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb']);
+/** A transaction sent by somebody else with more events than this is read without the token events that do not name the wallet. */
+const MASS_SEND = 100;
+/**
+ * Spam coins reach thousands of wallets in one transaction: five thousand of those on Base are gigabytes of other people's
+ * transfers, more memory than the rebuild has. What is left out is only counted.
+ */
+export function withoutOthers(item: ChainTx, wallet: string): ChainTx {
+  const own = wallet.toLowerCase().slice(2), logs = item.receipt.logs;
+  if (logs.length <= MASS_SEND || item.tx.from.toLowerCase().endsWith(own)) return item;
+  const counts = new Map<string, number>(), kept: RawLog[] = [];
+  for (const l of logs) {
+    if (!TOKEN_EVENTS.has(l.topics[0] ?? '') || l.topics.some(t => t.toLowerCase().endsWith(own)) || l.data.toLowerCase().includes(own)) { kept.push(l); continue; }
+    const key = `${l.address}|${l.topics[0]}`; counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return kept.length === logs.length ? item : { ...item, receipt: { ...item.receipt, logs: kept }, others: [...counts].map(([key, n]) => { const [address, topic] = key.split('|') as [string, string]; return [address, topic, n]; }) };
+}
+/** Transactions read at the same time. Each is cut to what is needed before the next one starts. */
+const AT_ONCE = 12;
+/**
+ * Receipt, transaction and block time for each hash; cached as one JSON file per transaction when `cacheDir` is set. All
+ * wallets share the cache, so a mass send cut to one wallet has that wallet in its file name.
+ */
+export async function loadTransactions(rpc: Rpc, network: NetworkId, hashes: string[], wallet: string, cacheDir?: string, onProgress?: (done: number, total: number) => void): Promise<ChainTx[]> {
   if (cacheDir) await mkdir(cacheDir, { recursive: true });
-  const blockTimes = new Map<number, number>();
-  let done = 0;
-  const tick = <T,>(v: T) => { onProgress?.(++done, hashes.length); return v; };
-  return Promise.all(hashes.map(async hash => tick(await (async () => {
-    const file = cacheDir ? join(cacheDir, `${hash}.json`) : null;
-    if (file) { try { return JSON.parse(await readFile(file, 'utf8')) as ChainTx; } catch { /* not cached */ } }
+  const blockTimes = new Map<number, number>(), out: ChainTx[] = new Array(hashes.length);
+  async function load(hash: string): Promise<ChainTx> {
+    const read = async (name: string) => { if (cacheDir) try { return JSON.parse(await readFile(join(cacheDir, name), 'utf8')) as ChainTx; } catch { /* not cached */ } return null; };
+    const keep = async (item: ChainTx) => { if (cacheDir) await writeFile(join(cacheDir, item.others ? cut : whole), JSON.stringify(item)); return item; };
+    const whole = `${hash}.json`, cut = `${hash}-${wallet.toLowerCase()}.json`, ready = await read(cut); if (ready) return ready;
+    const saved = await read(whole); if (saved) { const item = withoutOthers(saved, wallet); return item === saved ? item : keep(item); }
     const [receipt, tx] = await Promise.all([rpc.call<RawReceipt>('eth_getTransactionReceipt', [hash]), rpc.call<RawTx>('eth_getTransactionByHash', [hash])]);
     if (!receipt || !tx) throw new Error(`Transaction ${hash} on ${network} could not be read.`);
     const block = parseInt(receipt.blockNumber, 16);
     let timestamp = blockTimes.get(block);
     if (timestamp === undefined) { timestamp = parseInt((await rpc.call<{ timestamp: string }>('eth_getBlockByNumber', [receipt.blockNumber, false])).timestamp, 16); blockTimes.set(block, timestamp); }
-    const item: ChainTx = {
+    return keep(withoutOthers({
       network, hash, block, index: parseInt(receipt.transactionIndex, 16), timestamp,
       tx: { hash, from: tx.from.toLowerCase(), to: tx.to?.toLowerCase() ?? null, value: tx.value, input: tx.input.slice(0, 10), transactionIndex: tx.transactionIndex, blockNumber: tx.blockNumber, gasPrice: tx.gasPrice },
       receipt: { ...receipt, from: receipt.from.toLowerCase(), to: receipt.to?.toLowerCase() ?? null, logs: receipt.logs.map(l => ({ address: l.address.toLowerCase(), topics: l.topics, data: l.data, logIndex: l.logIndex, transactionHash: l.transactionHash, blockNumber: l.blockNumber })) },
-    };
-    if (file) await writeFile(file, JSON.stringify(item));
-    return item;
-  })())));
+    }, wallet));
+  }
+  let next = 0, done = 0;
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, hashes.length) }, async () => {
+    // One transaction that cannot be read ends the network: the others are not asked in vain.
+    try { while (next < hashes.length) { const at = next++; out[at] = await load(hashes[at]!); onProgress?.(++done, hashes.length); } } catch (error) { next = hashes.length; throw error; }
+  }));
+  return out;
 }

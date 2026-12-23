@@ -66,6 +66,8 @@ jobs:
           npm run rebuild:wallet-history -- --publish --cache .tx-cache "${args[@]}"
         env:
           WALLET: ${{ inputs.wallet }}
+          # A history of many years needs more than Node's own limit; the runner has 16 GB.
+          NODE_OPTIONS: --max-old-space-size=8192
           # The fresh wallet check each rebuild starts from (preferred server first).
           WALLET_HISTORY_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://defimon-api-2.onrender.com,https://defimon-api.onrender.com' }}
           # Optional log and archive overrides. A custom log RPC takes priority over the Alchemy index.

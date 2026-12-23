@@ -45,7 +45,7 @@ export async function recentTransactions(report: Pick<WalletMonthsReport, 'addre
       const hashes = [...new Set(found.map(l => l.transactionHash))];
       if (!hashes.length) continue;
       const receipts: Rpc = { ...logsRpc, call: async <T,>(method: string, params: unknown[]) => { try { return await logsRpc.call<T>(method, params); } catch { return archive.call<T>(method, params); } } } as Rpc;
-      const txs = (await loadTransactions(receipts, network, hashes)).filter(t => t.timestamp > since);
+      const txs = (await loadTransactions(receipts, network, hashes, wallet)).filter(t => t.timestamp > since);
       const moved = new Set<string>();
       for (const t of txs) for (const l of t.receipt.logs) if (l.topics[0] === TRANSFER && l.topics.length === 3 && [l.topics[1], l.topics[2]].some(x => x?.toLowerCase().endsWith(wallet.slice(2)))) moved.add(l.address.toLowerCase());
       const prices = await currentPrices(chain.llama, [...moved, chain.wrappedNative], fetcher);
