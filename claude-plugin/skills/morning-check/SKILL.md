@@ -5,6 +5,8 @@ description: A short morning check of one wallet's DeFi positions with DeFiMon. 
 
 # Morning check
 
+**Not financial advice.** DeFiMon gives general information from public blockchain data. It is not a financial, credit or investment adviser, and it does not know the user's income, goals or full situation. Its rates are public market rates, not personal offers. The user decides.
+
 The goal is an answer that takes half a minute to read and says whether anything needs the user today.
 
 1. **Find the wallet.** Use the address or ENS name the user gave in this conversation. If there is none, ask for it once.
@@ -18,4 +20,4 @@ The goal is an answer that takes half a minute to read and says whether anything
 4. **If a loan is not at Lower risk**, call try_step for it with the step repay, its loanId and a small amount. Report leastAmountToReachItUsd: the smallest repayment that brings it back to Lower risk.
 5. **Compare only with real figures.** If an earlier check is in this conversation, say what changed since then. Never guess what the value was yesterday.
 
-Do not list every position, and do not call the other tools unless the user asks for more. Estimates can change, and DeFiMon does not prevent a forced sale.
+Do not list every position, and do not call the other tools unless the user asks for more. End with the words: Not financial advice. Estimates can change, and DeFiMon does not prevent a forced sale.

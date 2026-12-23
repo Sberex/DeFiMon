@@ -38,6 +38,8 @@ When DeFiMon adds a network, add it to the network lists in `claude-plugin/skill
 
 All SKILL.md files stay plain text without links, code marks or commands, because the directory refuses changed text next to them (tested).
 
+Every `SKILL.md` opens with **Not financial advice** and tells Claude to end answers about the user's own loans with that line. On 23 December 2026 the directory refused a version without it, because the plugin speaks about people's own borrowing. The tools and the server instructions say it too. `tests/claude-plugin.test.ts` and `tests/chatgpt.test.ts` check it.
+
 Bump `version` in `plugin.json` with every change so installed copies update, then rebuild the ZIP. The ZIP is served by GitHub Pages at `https://app.sberex.com/plugin/`, so it does not use Render bandwidth.
 
 To list it in Anthropic's public plugin directory, submit the repository with `claude-plugin/` as the plugin folder. The directory runs a safety scan and policy review on top of the local checks.

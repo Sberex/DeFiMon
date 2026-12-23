@@ -254,6 +254,8 @@ test('public plugin records wallet checks once per address without saving positi
     const prompt = await client.getPrompt({name:'morning-check',arguments:{wallet:'alice.eth'}});
     expect(prompt.messages[0].content).toMatchObject({type:'text',text:expect.stringMatching(/The wallet is alice\.eth\.[\s\S]*# Morning check/)});
     for (const tool of tools) expect(tool.description!.length, tool.name).toBeLessThanOrEqual(1024);
+    for (const tool of tools) if (!['get_rewards','get_safety_score'].includes(tool.name)) expect(tool.description, tool.name).toMatch(/^Not financial advice\./);
+    expect(client.getInstructions()).toContain('Not financial advice.');
     const widget = await client.readResource({uri:'ui://defimon/portfolio-v2.html'});
     expect(widget.contents[0]._meta).toMatchObject({ui:{domain:'https://app.sberex.com'}});
     const challenge = new URL('/.well-known/openai-apps-challenge',url);

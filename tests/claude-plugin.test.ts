@@ -18,6 +18,13 @@ test.each(names)('the plugin instructions stay plain text: %s', name => {
   expect(text).toMatch(new RegExp(`^---\nname: ${name}\ndescription: .{40,1024}\n---\n`));
 });
 
+// The directory refuses a plugin that speaks about someone's own loans without this line.
+test.each(names)('the plugin says it is not financial advice: %s', name => {
+  const text = readFileSync(new URL(`${name}/SKILL.md`, skills), 'utf8');
+  expect(text).toMatch(/\n# .+\n\n\*\*Not financial advice\.\*\* DeFiMon gives general information/);
+  expect(text.match(/Not financial advice/g)!.length).toBeGreaterThan(1);
+});
+
 test('the connector offers every routine of the plugin, with the same text', () => {
   expect(['defimon', ...routines.map(r => r.name)].sort()).toEqual([...names].sort());
   for (const r of routines) { expect(r.description).toMatch(/^[A-Z].+\.$/); expect(r.description).not.toContain('Use when'); expect(r.text).toMatch(/^# /); }
