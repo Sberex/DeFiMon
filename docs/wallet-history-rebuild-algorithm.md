@@ -123,6 +123,8 @@ For each network in `chains.ts` (Ethereum, Plasma, Arbitrum, Base, BSC, Arc, Mon
 5. **Receipts.** `loadTransactions()` reads each transaction and its receipt (and the block time). Receipts are cached
    per transaction (`--cache`, or `.tx-cache` in the workflow). If the logs provider cannot decode an old receipt
    (arb1 sometimes fails), the archive provider is asked.
+   A mass send (more than 100 events, sent by somebody else) is kept without the token events that do not name the
+   wallet; its ledger row still counts them. Whole receipts of such spam fill gigabytes.
 
 ## 7. Step 3: spam
 

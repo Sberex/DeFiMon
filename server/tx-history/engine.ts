@@ -185,7 +185,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     // single-receipt request hanging until it times out.
     const [first, second] = network === 'ethereum' ? [archive, logs] : [logs, archive];
     const receipts: Rpc = { url: first.url, call: async <T,>(method: string, params: unknown[]) => { try { return await first.call<T>(method, params); } catch { return second.call<T>(method, params); } } } as Rpc;
-    const txs = (await loadTransactions(receipts, network, hashes, options.cacheDir ? `${options.cacheDir}/${network}` : undefined, (done, total) => progress({ stage: 'receipts', network, done, total }))).map(t => presentAddresses(network, t));
+    const txs = (await loadTransactions(receipts, network, hashes, wallet, options.cacheDir ? `${options.cacheDir}/${network}` : undefined, (done, total) => progress({ stage: 'receipts', network, done, total }))).map(t => presentAddresses(network, t));
     // Spam: tokens moved to or from the wallet that are neither known nor priced, and look-alike tokens (server/spam-tokens.ts).
     const moved = new Set<string>();
     for (const t of txs) for (const l of t.receipt.logs) if (l.topics[0] === TRANSFER && l.topics.length === 3 && [l.topics[1], l.topics[2]].some(x => x?.toLowerCase().endsWith(wallet.slice(2)))) moved.add(l.address);
@@ -286,7 +286,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     // positions (sUSD3 at 3Jane) and leaves unlisted coins out; every one of them is a wallet coin here.
     for (const [token, { amount }] of marks.at(-1)?.wallet ?? []) if (amount !== null) { const key = holdingKey(network, 'wallet', token); if (amount) anchor.holdings.set(key, amount); else anchor.holdings.delete(key); }
     const worth = await currentPrices(network, [...walletTokens, chain.wrappedNative], fetcher), minimumUsd = config.manifest.minimumGapUsd;
-    const load = async (hash: string) => presentAddresses(network, (await loadTransactions(receipts, network, [hash], options.cacheDir ? `${options.cacheDir}/${network}` : undefined))[0]!);
+    const load = async (hash: string) => presentAddresses(network, (await loadTransactions(receipts, network, [hash], wallet, options.cacheDir ? `${options.cacheDir}/${network}` : undefined))[0]!);
     const movesOf = (key: string) => events.flatMap(e => { const amount = e.deltas.get(key); return amount ? [{ block: e.block, amount }] : []; });
     for (const token of walletTokens) {
       const usd = worth.get(token), series = marks.map(m => ({ block: m.block, amount: m.wallet.get(token)?.amount ?? null }));
