@@ -82,9 +82,13 @@ it('turns the limit alert on or off with one exact field', async () => {
   expect((await post({ enabled: true }, '0x12')).status).toBe(400); expect(store.saveLimitAlerts).toHaveBeenCalledTimes(1);
 });
 
-it('marks website checks as web and other direct calls as other', async () => {
+it('marks website checks as web, named test scripts by assistant and other direct calls as other', async () => {
   await fetch(`${base}/api/portfolio/${example.address}?initiator=user`);
   expect(store.recordCheck).toHaveBeenLastCalledWith(example.address, 'web');
   await fetch(`${base}/api/portfolio/${example.address}`);
   expect(store.recordCheck).toHaveBeenLastCalledWith(example.address, 'other');
+  for (const [name, source, query] of [['Claude-test-script', 'claude-test-script', ''], ['ChatGPT-test-script', 'chatgpt-test-script', '?initiator=user']]) {
+    await fetch(`${base}/api/portfolio/${example.address}${query}`, { headers: { 'User-Agent': name } });
+    expect(store.recordCheck).toHaveBeenLastCalledWith(example.address, source);
+  }
 });

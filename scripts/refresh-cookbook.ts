@@ -4,6 +4,7 @@ import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { getAddress, isAddress } from 'viem';
 import { parseCookbook, updateCookbook, cookbookPositions } from '../src/cookbook.js';
 import { applyMerklApr } from '../src/merkl-rates.js';
+import { testScriptHeaders } from './test-script-headers.js';
 import type { MerklRewards, Portfolio } from '../src/types.js';
 import { DEFAULT_API_ORIGINS, pickApiOrigin } from './api-origin.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -18,7 +19,7 @@ async function main() {
     const address = getAddress(input);
     try {
       const [portfolioResponse, rewardsResponse] = await Promise.all([
-        fetch(new URL(`/api/portfolio/${address}?chain=all`, base), { signal: AbortSignal.timeout(180000), cache: 'no-store' }),
+        fetch(new URL(`/api/portfolio/${address}?chain=all`, base), { headers: testScriptHeaders(), signal: AbortSignal.timeout(180000), cache: 'no-store' }),
         fetch(new URL(`/api/rewards/${address}`, base), { signal: AbortSignal.timeout(60000), cache: 'no-store' }).catch(() => null),
       ]);
       if (!portfolioResponse.ok) throw new Error();
