@@ -30,7 +30,7 @@ test('loaded wallet and section survive section switches and a page reload', asy
     await sidebar(page).getByRole('button', { name: 'Wallet overview', exact: true }).click();
     await expect(page.locator('.consolidated-positions')).toBeVisible();
     await expect(page).toHaveURL(/section=overview/);
-    await sidebar(page).getByRole('button', { name: 'Simple view', exact: true }).click();
+    await sidebar(page).getByRole('button', { name: 'Sberex view', exact: true }).click();
     await expect(page).not.toHaveURL(/section=/);
     expect(reads()).toBe(2);
 });

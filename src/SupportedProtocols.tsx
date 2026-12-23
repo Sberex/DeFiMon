@@ -1,0 +1,30 @@
+import './styles/protocols.css';
+
+/** Protocols DeFiMon reads for a wallet, in display order. Each has a logo in public/protocol-logos. */
+const protocols: { id: string; name: string; reads: string }[] = [
+  { id: 'aave-v3', name: 'Aave v3', reads: 'Reader built · verification pending' },
+  { id: 'aave-v4', name: 'Aave v4', reads: 'Lending + tokenized deposits' },
+  { id: 'morpho', name: 'Morpho', reads: 'Markets + vault deposits' },
+  { id: 'compound', name: 'Compound', reads: 'Reader built · verification pending' },
+  { id: 'fluid', name: 'Fluid', reads: 'Vaults + lending deposits' },
+  { id: 'euler', name: 'Euler', reads: 'EVK vaults + subaccount loans' },
+  { id: 'spark', name: 'Spark', reads: 'Lending markets + savings vaults' },
+  { id: 'lido-lend', name: 'Lido Lend', reads: 'Integration in progress' },
+  { id: 'sky', name: 'Sky', reads: 'Savings + USDS reward deposits · Ethereum' },
+  { id: 'ethena', name: 'Ethena', reads: 'ENA / USDe staking + locked shares · Ethereum' },
+  { id: 'hyperliquid', name: 'Hyperliquid', reads: 'Trading positions, vaults, coins, lending and staking' },
+  { id: 'rysk', name: 'Rysk', reads: 'V12 options positions · Ethereum, HyperEVM' },
+  { id: 'lista', name: 'Lista DAO', reads: 'Integration in progress' },
+  { id: 'curve-llamalend', name: 'Curve LlamaLend', reads: 'Loans + lending vaults · Ethereum, Arbitrum' },
+  { id: 'uniswap', name: 'Uniswap v2 / v3 / v4', reads: 'v2 LP tokens + v3/v4 liquidity NFTs' },
+  { id: 'pendle', name: 'Pendle', reads: 'Liquidity pools + PT / YT wallet tokens' },
+];
+/** What Sberex view gives, shown before and after a wallet is checked. */
+export const sberexViewNote = 'Sberex view answers four questions about your DeFi money in everyday words: what you have, whether it earns, what could go wrong, and what is left if prices fall.';
+const Logo = ({ id }: { id: string }) => <span className={`tile-logo ${id}`}><img src={`${import.meta.env.BASE_URL}protocol-logos/${id}.webp`} alt="" width={34} height={34} loading="lazy" decoding="async" /></span>;
+
+/** Wallet overview: each protocol with what is read there. */
+export const ProtocolTiles = () => <div className="protocol-tiles">{protocols.map(p => <div key={p.id}><Logo id={p.id} /><strong>{p.name}</strong><small>{p.reads}</small></div>)}</div>;
+
+/** Sberex view: the same logos with names only, because versions of Uniswap and the reading details are terms for experts. */
+export const ProtocolIcons = () => <section className="protocol-icons" aria-label="Supported protocols"><h3>Supported protocols</h3><ul>{protocols.map(p => <li key={p.id}><Logo id={p.id} /><span>{p.name.replace(/ v2.*/, '')}</span></li>)}</ul></section>;
