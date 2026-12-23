@@ -37,7 +37,7 @@
     },
     {
       "chainId": 8453,
-      "checkedAt": "2026-12-22T15:51:55.719Z"
+      "checkedAt": "2026-12-23T15:55:58.314Z"
     },
     {
       "chainId": 9745,
@@ -28606,6 +28606,46 @@
       },
       "expiry": "2025-03-27T00:00:00.000Z",
       "address": "0x14936c9b8eb798ca6291c2d6ce5de2c6cb5f1f9c"
+    },
+    {
+      "chainId": 8453,
+      "pt": {
+        "address": "0xd0a3fdc6c4d8c427dc57402c837f99942c65a7a8",
+        "chainId": 8453,
+        "symbol": "PT-USD3-25MAR2027",
+        "decimals": 18,
+        "proName": "PT USD3 (USDC)"
+      },
+      "yt": {
+        "address": "0x431be6509a5c81e6575629bcd14a06ed79823115",
+        "chainId": 8453,
+        "symbol": "YT-USD3-25MAR2027",
+        "decimals": 18,
+        "proName": "YT USD3 (USDC)"
+      },
+      "sy": {
+        "address": "0x572db22899182a7c2d2b2a0476cdf5f97f61feda",
+        "chainId": 8453,
+        "symbol": "SY-USD3",
+        "decimals": 18,
+        "proName": "USD3"
+      },
+      "accountingAsset": {
+        "address": "0x846350bb944c9f9924d4feca0f948b73e5af5a57",
+        "chainId": 8453,
+        "symbol": "USDC-scaled18",
+        "decimals": 18,
+        "proName": "USDC"
+      },
+      "underlyingAsset": {
+        "address": "0x116ef1de67553fb6aecc5a2526ca522a95146174",
+        "chainId": 8453,
+        "symbol": "USD3-scaled18",
+        "decimals": 18,
+        "proName": "USD3"
+      },
+      "expiry": "2027-03-25T00:00:00.000Z",
+      "address": "0x1bbee9f2e99e2289c4a5e33c2e021e3b0f46068b"
     },
     {
       "chainId": 8453,
