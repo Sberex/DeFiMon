@@ -19,6 +19,12 @@ export function createPharosGradesReader(fetcher: typeof fetch = fetch, now = Da
 export const readPharosGrades = createPharosGradesReader();
 
 export const PHAROS_SNAPSHOT_PATH = 'analysis/pharos-safety-grades.json';
+/** The saved copy is only the website's fallback, so once a day is enough (readers accept it for 72 hours). */
+const SNAPSHOT_REFRESH_MS = 24 * 3600000;
+/** Whether the saved copy is a day old. A missing, damaged or expired copy is replaced at once. */
+export function gradesRefreshDue(saved: unknown, now = Date.now()) {
+  try { return now - parsePharosGrades(saved, now).asOfSec * 1000 >= SNAPSHOT_REFRESH_MS; } catch { return true; }
+}
 /** Publish only the public grade feed; optimistic content SHAs preserve concurrent updates. */
 export async function publishPharosGrades(feed: PharosGrades, options: { token: string; repository: string; branch?: string; fetcher?: typeof fetch }) {
   const next = parsePharosGrades(feed), { token, repository } = options, branch = options.branch ?? 'main', fetcher = options.fetcher ?? fetch;
@@ -36,7 +42,7 @@ export async function publishPharosGrades(feed: PharosGrades, options: { token: 
       try { old = parsePharosGrades(JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'))); } catch { /* A stale snapshot can be replaced by a verified new feed. */ }
       if (old && (old.asOfSec > next.asOfSec || JSON.stringify(old) === JSON.stringify(next))) return { committed: false, asOfSec: old.asOfSec, count: old.grades.length };
     } else if (previous.status !== 404) throw Error('Grade snapshot could not be read.');
-    const response = await fetcher(url, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ branch, ...(sha ? { sha } : {}), message: 'Refresh public Pharos safety grades', content: Buffer.from(JSON.stringify(next, null, 2) + '\n').toString('base64') }) });
+    const response = await fetcher(url, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ branch, ...(sha ? { sha } : {}), message: 'Refresh public Pharos safety grades [skip ci] [skip render]', content: Buffer.from(JSON.stringify(next, null, 2) + '\n').toString('base64') }) });
     if (response.ok) return { committed: true, asOfSec: next.asOfSec, count: next.grades.length };
     if (![409, 422].includes(response.status)) throw Error('Grade snapshot could not be published.');
   }
