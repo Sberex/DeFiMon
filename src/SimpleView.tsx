@@ -4,7 +4,7 @@ import { useExits } from './ExitCheck';
 import { loadWalletMonths } from './load-wallet-months';
 import { lossSummary } from './losses';
 import type { MonthlyInterest } from './monthly-interest';
-import { about, change, dangers, missing, past, places, share, signed, whatIfs, whole, worth, type Line, type Past } from './simple-view';
+import { about, change, dangers, leftOut, missing, past, places, share, signed, whatIfs, whole, worth, type Line, type Past } from './simple-view';
 import { ProtocolIcons, sberexViewNote } from './SupportedProtocols';
 import type { Portfolio } from './types';
 import { usePendleBases } from './use-pendle-bases';
@@ -43,7 +43,7 @@ export function SimpleView({ portfolio, netValue, interest, demo, settled, onSec
     <p className="simple-quiet">{sberexViewNote}</p>
     <section className="simple-have" aria-label="You have">
       <div><h3>You have{term('Net value')}</h3><strong className="simple-large">{netValue === null ? 'Not known' : whole(netValue)}</strong>
-        {p && <p>{change(p)}</p>}{moved && <p>At the last history update it was {whole(p.closing)}.</p>}{left && <p>{left}</p>}</div>
+        {p && <p>{change(p)}</p>}{p?.apart && <p>{leftOut(p)}</p>}{moved && <p>At the last history update it was {whole(p.closing)}.</p>}{left && <p>{left}</p>}</div>
       <div><h3>Why it changed</h3>{p ? <><ul>{p.why.map(line)}</ul>{go('history', 'See every line')}</> : <p role="status">{history.state === 'loading' ? 'Reading the history…' : history.state === 'error' ? 'The history could not be read right now.' : demo ? 'An example has no history.' : <>There is no history of this wallet yet. {go('history', 'Start one')}</>}</p>}</div>
     </section>
     <section className="simple-card" aria-label="Is it earning?"><h3>Is it earning?</h3>

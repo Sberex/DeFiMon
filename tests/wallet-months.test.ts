@@ -4,6 +4,8 @@ import { freshCheck } from '../scripts/history-check';
 import type { Portfolio } from '../src/types';
 import { earlierNetIncome, periodPositions, periodStatement, reportChecks, selectPeriod } from '../src/history-period';
 import { positionStatements, statement, unseen } from './fixtures/history-report';
+import { reportProblems } from '../src/manifest-checks';
+import { change, leftOut, past } from '../src/simple-view';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Server } from 'node:http';
 import { createElement } from 'react';
@@ -167,7 +169,7 @@ describe('Wallet overview closing valuation', () => {
   it('changes only the closing valuation and keeps changes of coverage out of performance', () => {
     const r: WalletMonthsReport = { ...report(), statement: statement() }, before = periodStatement(r.statement!, r.columns);
     closeAtOverview(r,portfolio,null);
-    expect(periodStatement(r.statement!, r.columns)).toMatchObject({closing:1200,adjustment:100,totals:before.totals,rounding:0});
+    expect(periodStatement(r.statement!, r.columns)).toMatchObject({closing:1200,adjustment:50,closingOnly:50,totals:before.totals,rounding:0});
     expect(r.closing).toMatchObject({differenceUsd:0,closingOnly:['avalanche'],fallback:true});
     expect(r.holdings.find(h => h.symbol === 'AVAX')?.usd).toEqual([null,null,50]);
     expect(selectPeriod(r,'2026-11').months).toEqual([report().months[0]]);
@@ -175,6 +177,31 @@ describe('Wallet overview closing valuation', () => {
     expect(html).toContain('older saved snapshot');
     expect(html).toContain('2026-12-16 21:34:35 UTC');
     expect(html).toContain('Wallet overview reconciliation');
+  });
+  /** Trading 300, vaults 250, staked 50 USDC on Hyperliquid's own exchange, at $1 each. */
+  const onHyperliquid = (extra: object = {}) => ({ ...portfolio, hyperliquid: { status: 'ok', updatedAt: portfolio.updatedAt, warnings: [], usdcUsd: 1, accounts: [{
+    address, name: null, mode: 'separate', perpUsdc: 300, perps: [], balances: [], loans: [], loanHealthFactor: null, vaults: [{ address: '0x1', name: 'HLP', equityUsdc: 250 }],
+    staked: { amount: 2, leaving: 0, valueUsdc: 50 }, margin: null, netUsdc: 600, unpriced: 0, officialUsdc: null }], ...extra } }) as unknown as Portfolio;
+  it('keeps money on Hyperliquid’s exchange apart from Ethereum and never calls it a gain', () => {
+    const r: WalletMonthsReport = { ...report(), statement: statement() }, before = periodStatement(r.statement!, r.columns);
+    closeAtOverview(r, onHyperliquid(), null);
+    expect(r.closing).toMatchObject({ overviewUsd: 1800, differenceUsd: 0, closingOnly: ['avalanche', 'hyperliquid'], unavailable: [] });
+    expect(r.netValueByChain.map(c => [c.network, c.values.at(-1)])).toEqual([['ethereum', 1150], ['avalanche', 50], ['hyperliquid', 600]]);
+    expect(r.holdings.filter(h => h.network === 'hyperliquid').map(h => [h.label, h.usd])).toEqual([['Trading account and coins', [null, null, 300]], ['Vaults', [null, null, 250]], ['Staked HYPE', [null, null, 50]]]);
+    // 50 on Avalanche and 600 on Hyperliquid have no earlier value; only the other 50 is a difference in valuation.
+    const p = periodStatement(r.statement!, r.columns);
+    expect(p).toMatchObject({ closing: 1800, closingOnly: 650, adjustment: 50, rounding: 0, totals: before.totals });
+    expect(reportProblems(r).filter(x => x.kind === 'lines' || x.kind === 'overview')).toEqual([]);
+    const seen = past(r)!; expect(change(seen)).toBe('Up $150 from 1 Nov 2026 to 16 Dec'); expect(leftOut(seen)).toBe('$650 on Avalanche and Hyperliquid has no history yet, so it is not in this change.');
+    expect(seen.why.reduce((s, l) => s + l.usd, 0)).toBeCloseTo(150, 2);
+    const html = renderToStaticMarkup(createElement(MonthsReport, { report: r }));
+    expect(html).toContain('Closing balances only · Avalanche, Hyperliquid'); expect(html).toContain('Counted now, without a history'); expect(html).toContain('The change leaves out $650.00 without a history: Avalanche, Hyperliquid');
+  });
+  it('says so when Hyperliquid could not be read, and never as $0', () => {
+    const r = report(); closeAtOverview(r, onHyperliquid({ status: 'error', accounts: [] }), null);
+    expect(r.closing).toMatchObject({ overviewUsd: 1200, partial: true, closingOnly: ['avalanche'], unavailable: ['hyperliquid'] });
+    expect(renderToStaticMarkup(createElement(MonthsReport, { report: r }))).toContain('<th scope="row">Hyperliquid</th><td class="numeric">Not rebuilt</td><td class="numeric">Not rebuilt</td><td class="numeric">Unavailable</td>');
+    const unused = report(); closeAtOverview(unused, onHyperliquid({ accounts: [] }), null); expect(unused.netValueByChain.some(c => c.network === 'hyperliquid')).toBe(false);
   });
   it('rejects another wallet, another valuation time or an unknown total', () => {
     for (const changed of [{address:'different'}, {updatedAt:'2026-12-17'}, {wallets:[]}])

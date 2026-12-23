@@ -255,6 +255,7 @@ describe('Alchemy endpoints', () => {
   it('builds every network address from the one Base URL, and turns Base on only with a key', () => {
     const env = { BASE_ALCHEMY_URL: 'https://base-mainnet.g.alchemy.com/v2/abcDEF123456' } as NodeJS.ProcessEnv;
     expect(alchemyUrl('arbitrum', env)).toBe('https://arb-mainnet.g.alchemy.com/v2/abcDEF123456');
+    expect(alchemyUrl('hyperevm', env)).toBe('https://hyperliquid-mainnet.g.alchemy.com/v2/abcDEF123456'); expect(alchemyUrl('arc', env)).toBe('https://arc-mainnet.g.alchemy.com/v2/abcDEF123456');
     expect(txHistoryChain('arbitrum', env).logsRpc).toContain('arb-mainnet.g.alchemy.com');
     expect(txHistoryChain('ethereum', env).logsRpc).toBe('https://rpc.mevblocker.io');
     expect(txHistoryChain('ethereum', env).archiveRpc).toContain('eth-mainnet.g.alchemy.com');

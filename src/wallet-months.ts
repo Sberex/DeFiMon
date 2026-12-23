@@ -1,3 +1,4 @@
+import type { HistoryPlace } from './networks';
 import type { NetworkId } from './types';
 import type { LossLog, PositionStatement, StatementLine, StatementMonth, UnseenPlace } from './manifest';
 import type { ChangedMonth, FinishedMonth } from './manifest-checks';
@@ -54,7 +55,7 @@ export interface MonthRow {
   earnedFromRates: number;
   counts: Record<string, number>; liquidations: number;
 }
-export interface HoldingRow { network: NetworkId; location: string; label: string; token: string; symbol: string; amounts: (number | null)[]; usd: (number | null)[] }
+export interface HoldingRow { network: HistoryPlace; location: string; label: string; token: string; symbol: string; amounts: (number | null)[]; usd: (number | null)[] }
 export interface PositionRateRow {
   month: string; network: NetworkId; location: string; label: string; kind: string;
   suppliedUsd: number; borrowedUsd: number; supplyApr: number | null; borrowApr: number | null; rewardsApr: number | null;
@@ -80,7 +81,7 @@ export interface WalletMonthsReport {
   version: typeof WALLET_MONTHS_VERSION; address: string; generatedAt: string; from: string; to: string;
   closing?: {
     overviewUsd: number; replayUsd: number; differenceUsd: number; valuedAt: string;
-    fallback: boolean; partial: boolean; closingOnly: NetworkId[]; unavailable: NetworkId[];
+    fallback: boolean; partial: boolean; /** Counted in Wallet overview, but not rebuilt: only the closing balance is known. */ closingOnly: HistoryPlace[]; unavailable: HistoryPlace[];
   };
   /** Version of the DeFiMon Manifest the figures follow. Reports without it were made before the Manifest. */
   rules?: string;
@@ -94,7 +95,7 @@ export interface WalletMonthsReport {
   networks: NetworkId[];
   /** Times (ISO) of the columns in `netValueByChain` and `holdings`: each month start, then the anchor. */
   columns: string[];
-  netValueByChain: { network: NetworkId; values: number[]; other: number[] }[];
+  netValueByChain: { network: HistoryPlace; values: number[]; other: number[] }[];
   months: MonthRow[];
   holdings: HoldingRow[];
   /** What transactions cost, kind by kind and the largest one by one (reports made before 22 Dec 2026 leave it out). */
