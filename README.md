@@ -98,7 +98,7 @@ npm run build
 npm start
 ```
 
-The production server serves both the website and API on `PORT` (default 3001). `/api/health` checks the web server and configuration presence; it does not prove Ethereum access. An actual wallet request is required to validate the connection.
+The production server serves both the website and API on `PORT` (default 3001). `npm start` needs a Unix-like shell; in a Windows command prompt run `node --import tsx server/index.ts` instead. `/api/health` checks the web server and configuration presence; it does not prove Ethereum access. An actual wallet request is required to validate the connection.
 
 ## Plasma support
 
@@ -670,7 +670,7 @@ With `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` set (
 - **Sync step.** The monitor workflow first runs `npm run sync:data-files -- --publish`: a copy still on GitHub (from before the move, or written by a server without Drive secrets) is merged into Drive (wallet history, Cookbook and test cases entry by entry; for alert and Telegram files the Drive copy wins) and deleted from GitHub with a `[skip ci] [skip render]` commit. The Drive copies are then written to `analysis/` in the runner's checkout so the tracker scripts read current data. Without `--publish` it only reports what it would copy and downloads the Drive copies locally.
 - Without Drive secrets everything works as before, on GitHub or in local files.
 - **Cookbook stays on GitHub** (`GITHUB_DATA_FILES` in `server/data-files.ts`, moved back on 2026-12-15 to save Render bandwidth). The Render free plan includes 5 GB of outbound traffic a month, and uploads from the server count too. `cookbook.json` is ~1.3 MB, so:
-  - the server uploads it as compact JSON and batches changes: at most one upload every `COOKBOOK_SYNC_DELAY_MS` (default 10 minutes, below Render's 15-minute idle spin-down); queued changes are uploaded on `SIGTERM`. Needs `COOKBOOK_GITHUB_TOKEN` in Render; without it the server falls back to Drive;
+  - the server uploads it as compact JSON and batches changes: at most one upload every `COOKBOOK_SYNC_DELAY_MS` (default 10 minutes, below Render's 15-minute idle spin-down); queued changes are uploaded on `SIGTERM`, which every server update sends. The signal reaches the server only because the `start` script in `package.json` begins with `exec`; without it the queue is lost at each update (`tests/server-stop.test.ts`). Needs `COOKBOOK_GITHUB_TOKEN` in Render; without it the server falls back to Drive;
   - the public site downloads it straight from `raw.githubusercontent.com` (revalidated by ETag), and `GET /api/data/cookbook.json` redirects there. The Cookbook page therefore shows new wallet checks after up to ~15 minutes;
   - if the GitHub file is missing, the sync step (and the server's first save) copies the Drive version back to GitHub. The old Drive copy is kept as a backup.
 - All Drive data files are uploaded as compact JSON (no indentation).
