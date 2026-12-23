@@ -31,7 +31,7 @@ Locally, for one wallet (needs network access; the "DeFiMon" cloud environment h
 
 ```sh
 # Anchor: a fresh wallet check, saved to a file (or let the script fetch it from the API)
-curl -s "https://defimon-api-2.onrender.com/api/portfolio/<wallet>?chain=all" > /tmp/anchor.json
+curl -s -A Claude-test-script "https://defimon-api-2.onrender.com/api/portfolio/<wallet>?chain=all" > /tmp/anchor.json
 
 npm run rebuild:wallet-history -- --wallet <wallet> --anchor /tmp/anchor.json \
   --networks ethereum,plasma,arbitrum --cache .tx-cache --out /tmp/rebuild

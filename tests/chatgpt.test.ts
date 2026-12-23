@@ -20,6 +20,7 @@ import { WALLET_MONTHS_VERSION } from '../src/wallet-months.js';
 import { statementTotals } from '../src/manifest.js';
 import { exitCoins, exitSummary, readExit, type ExitReading } from '../src/exits.js';
 import { checkSource } from '../server/chatgpt/check-source.js';
+import { testScriptHeaders } from '../scripts/test-script-headers.js';
 import type { NetworkId, Portfolio, Position, MerklRewards } from '../src/types.js';
 
 const address = '0x5cA1ab1e0000000000000000000000000000beef';
@@ -370,6 +371,12 @@ test('each MCP request is marked with the assistant it came from', () => {
   expect(checkSource({'user-agent':'openai-mcp/1.0.0'}, body())).toBe('chatgpt');
   expect(checkSource({}, body({'openai/locale':'en'}))).toBe('chatgpt');
   expect(checkSource({origin:'https://chatgpt.com'}, null)).toBe('chatgpt');
+  // Our tests may imitate an assistant's metadata: the script's own name wins.
+  expect(checkSource({'user-agent':'Claude-test-script'}, body({'openai/locale':'en'}))).toBe('claude-test-script');
+  expect(checkSource({'user-agent':'ChatGPT-test-script/1'}, body())).toBe('chatgpt-test-script');
+  expect(testScriptHeaders({CLAUDECODE:'1'})).toEqual({'User-Agent':'Claude-test-script'});
+  expect(testScriptHeaders({CODEX_SANDBOX:'seatbelt'})).toEqual({'User-Agent':'ChatGPT-test-script'});
+  expect(testScriptHeaders({})).toEqual({});
   expect(checkSource({'user-agent':'curl/8'}, body())).toBe('other');
   expect(checkSource({}, {params:'x'})).toBe('other');
 });

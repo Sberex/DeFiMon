@@ -1,5 +1,6 @@
 import { anonymousOAuthRouter } from './chatgpt/anonymous-oauth.js';
 import { chatGptRouter } from './chatgpt/plugin.js';
+import { testScriptSource } from './chatgpt/check-source.js';
 import { Told } from './chatgpt/answers.js';
 import { alchemyKey } from './tx-history/alchemy.js';
 import { loadPendleStrategyAssets } from './pendle-strategy-assets.js';
@@ -573,7 +574,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     active++;
     // The alert monitor (initiator=monitor) only reads: it does not count as a wallet check and saves no Cookbook or test-case data.
     const monitor = req.query.initiator === 'monitor';
-    const historySnapshot = monitor ? undefined : history?.recordCheck(getAddress(req.params.address), req.query.initiator === 'user' ? 'web' : 'other').catch(() => ({ wallet: null, persistence: { mode: dataFiles ? 'drive' as const : 'local' as const, synced: false, message: 'Wallet history could not be loaded or saved. Existing records have not been replaced.' } }));
+    const historySnapshot = monitor ? undefined : history?.recordCheck(getAddress(req.params.address), testScriptSource(req.headers) ?? (req.query.initiator === 'user' ? 'web' : 'other')).catch(() => ({ wallet: null, persistence: { mode: dataFiles ? 'drive' as const : 'local' as const, synced: false, message: 'Wallet history could not be loaded or saved. Existing records have not been replaced.' } }));
     try {
       const rewardsSnapshot = cookbook && !monitor ? rewardsFor(getAddress(req.params.address)) : null;
       const portfolio = network === 'all' ? await getCombinedPortfolio(req.params.address as Address, load, extraTokens, loadHyperliquid) : protocolsOnly ? await load(req.params.address as Address, network, extraTokens, { protocols: protocolsOnly }) : await load(req.params.address as Address, network, extraTokens);

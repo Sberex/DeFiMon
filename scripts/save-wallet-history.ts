@@ -4,6 +4,7 @@ import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { getAddress } from 'viem';
 import { dueScheduledSlot } from '../src/history-schedule.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
+import { testScriptHeaders } from './test-script-headers.js';
 import type { MerklRewards, Portfolio } from '../src/types.js';
 import { createWalletHistoryStore } from '../server/wallet-history-store.js';
 import { createWalletSnapshotStore } from '../server/wallet-snapshot-store.js';
@@ -40,7 +41,7 @@ async function main() {
       const slot = latest ? dueScheduledSlot(latest, Date.now()) : null;
       if (!latest || slot === null) { console.log(`${address}: no longer due`); continue; }
       const [portfolioResponse, rewardsResponse] = await Promise.all([
-        fetch(new URL(`/api/portfolio/${address}?chain=all`, base), { signal: AbortSignal.timeout(240000), cache: 'no-store' }),
+        fetch(new URL(`/api/portfolio/${address}?chain=all`, base), { headers: testScriptHeaders(), signal: AbortSignal.timeout(240000), cache: 'no-store' }),
         fetch(new URL(`/api/rewards/${address}`, base), { signal: AbortSignal.timeout(60000), cache: 'no-store' }).catch(() => null),
       ]);
       if (!portfolioResponse.ok) throw new Error();
