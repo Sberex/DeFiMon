@@ -366,7 +366,8 @@ the right side of the balance):
   override), and before February 2019 also the block number from which Ethereum knows the instructions in it. The balances
   and the time stay those of the block that was asked for. Where a node cannot do that, each balance is asked on its own.
   Arbitrum's blocks before 31 August 2022 (Nitro) come from another node (`early` in `chains.ts`), because Alchemy has none.
-  The last block before each month start is kept between runs for all wallets (`month-blocks.ts`).
+  The last block before each month start is kept between runs for all wallets (`month-blocks.ts`), and what was read about
+  blocks older than two days is kept for each wallet (`kept-reads.ts`): a daily rebuild of a long history asks only what is new.
 - **Native balance** on networks where the anchor tracks it (`nativeAt`). The replayed balance is replaced by the
   real one; the difference goes to the bucket `nativeCheck` (part of Not classified).
 - **Fluid smart vaults** (`fluid-smart.ts` → `smartVaultAt`): vault resolver `positionByNftId` + DEX resolver

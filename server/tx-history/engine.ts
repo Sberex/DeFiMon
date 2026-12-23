@@ -13,6 +13,7 @@ import { partyOf } from './unseen.js';
 import { createChainReads, type ChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
+import { createKeptReads } from './kept-reads.js';
 import { createMonthBlocks } from './month-blocks.js';
 import { filePriceStore, type PriceStore } from './price-cache.js';
 import { fixedYield, pendleTerm } from './fixed-yield.js';
@@ -91,7 +92,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const log = options.log ?? (() => {}), progress = options.progress ?? (() => {}), wallet = options.address.toLowerCase(), fetcher = options.fetcher ?? fetch;
   const boundaries = monthStarts(options.from, options.anchorTime);
   const rpcs = new Map<NetworkId, { logs: Rpc; archive: Rpc; reads: ChainReads }>();
-  const rpcFor = (n: NetworkId) => { if (!rpcs.has(n)) { const c = txHistoryChain(n), usual = createRpc(c.archiveRpc, { fetcher }), archive = c.early ? withEarlyNode(usual, { block: c.early.block, rpc: createRpc(c.early.rpc, { fetcher }) }) : usual; rpcs.set(n, { logs: createRpc(c.logsRpc, { fetcher }), archive, reads: createChainReads(archive) }); } return rpcs.get(n)!; };
+  const kept = options.cacheDir ? createKeptReads(options.cacheDir, wallet) : null;
+  const rpcFor = (n: NetworkId) => { if (!rpcs.has(n)) { const c = txHistoryChain(n), usual = createRpc(c.archiveRpc, { fetcher }), asked = c.early ? withEarlyNode(usual, { block: c.early.block, rpc: createRpc(c.early.rpc, { fetcher }) }) : usual, archive = kept ? kept.wrap(n, asked) : asked; rpcs.set(n, { logs: createRpc(c.logsRpc, { fetcher }), archive, reads: createChainReads(archive) }); } return rpcs.get(n)!; };
   // Block numbers for past times, within half an hour: enough for daily rate samples and as a first guess for month starts.
   const clocks = new Map<NetworkId, (t: number) => Promise<number>>();
   const blockAt = (n: NetworkId, t: number) => { if (!clocks.has(n)) clocks.set(n, createBlockClock(rpcFor(n).archive)); return clocks.get(n)!(t); };
@@ -477,6 +479,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     notes: [...failures, 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as Not classified.'],
   });
   closeAtOverview(output.report, overview, options.rewards ?? null);
+  // What was read about past blocks serves the next rebuild. Two days are more than any network needs to make a block final.
+  if (kept) await Promise.all([...rpcs.keys()].map(async n => kept.save(n, await blockAt(n, options.anchorTime - 2 * 86_400)))).catch(() => log('Reads of past blocks were not kept for the next run'));
   return output;
 }
 /** The rate each Pendle token held or moved here locked in, from what the wallet bought and sold in all its places together. */

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { loadPrices, type OwnTrades, type TokenUse } from '../server/tx-history/prices';
 import { createChainReads, type ChainReads } from '../server/tx-history/chain-reads';
 import { firstTransactionTime } from '../server/tx-history/first-transaction';
-import { createRpc, type Rpc } from '../server/tx-history/rpc';
+import { createRpc, RpcError, type Rpc } from '../server/tx-history/rpc';
+import { createKeptReads } from '../server/tx-history/kept-reads';
+import { mkdtemp, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createMonthBlocks } from '../server/tx-history/month-blocks';
 import { eventsByTopic } from '../server/tx-history/abi';
 import { interpretTransaction } from '../server/tx-history/interpret';
@@ -163,4 +167,29 @@ describe('a long list on the History page', () => {
   const list = (n: number) => renderToStaticMarkup(createElement(UnseenPlaces, { places: Array.from({ length: n }, (_, i) => ({ name: `Place ${i + 1}`, address: `0x${String(i + 1).padStart(40, '0')}`, network: 'ethereum' as const, kind: 'contract' as const, sentUsd: 100 - i, receivedUsd: 0, transactions: 1, first: '2020-01-01T00:00:00.000Z', last: '2020-01-01T00:00:00.000Z' })) }));
   it('shows its first rows and says how many more there are', () => { expect(list(20)).toContain('>Place 10<'); expect(list(20)).not.toContain('>Place 11<'); expect(list(20)).toContain('Show 10 more'); });
   it('is shown whole when only a few rows would be hidden', () => { expect(list(13)).toContain('>Place 13<'); expect(list(13)).not.toContain('more</button>'); });
+});
+
+describe('reads of past blocks', () => {
+  const W = `0x${'ab'.repeat(20)}`, node = () => {
+    const asked: string[] = [];
+    return { asked, rpc: { url: 'x', call: async (method: string, params: unknown[]) => { asked.push(`${method} ${JSON.stringify(params)}`); if (JSON.stringify(params).includes('refuses')) throw new RpcError('execution reverted'); if (JSON.stringify(params).includes('busy')) throw new RpcError('HTTP 503', 503); return method === 'eth_getBlockByNumber' ? { number: params[0], timestamp: '0x5', transactions: ['0x1'] } : `answer ${asked.length}`; } } as unknown as Rpc };
+  };
+  it('are asked once, also in the next rebuild, except for blocks that are not final yet', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'kept-')), first = node(), one = createKeptReads(dir, W), rpc = one.wrap('ethereum', first.rpc);
+    const old = await rpc.call('eth_call', [{ to: '0x1' }, '0x64']); expect(await rpc.call('eth_call', [{ to: '0x1' }, '0x64'])).toBe(old);
+    await rpc.call('eth_getBalance', [W, '0xc8']); await rpc.call('eth_getBlockByNumber', ['0x64', false]);
+    await expect(rpc.call('eth_call', [{ to: 'refuses' }, '0x64'])).rejects.toThrow('reverted'); await expect(rpc.call('eth_call', [{ to: 'busy' }, '0x64'])).rejects.toThrow('503');
+    expect(first.asked).toHaveLength(5); await one.save('ethereum', 150); expect(await readdir(dir)).toEqual([`${W}-reads-ethereum.json.gz`]);
+    const second = node(), next = createKeptReads(dir, W).wrap('ethereum', second.rpc);
+    expect(await next.call('eth_call', [{ to: '0x1' }, '0x64'])).toBe(old); expect(await next.call('eth_getBlockByNumber', ['0x64', false])).toEqual({ number: '0x64', timestamp: '0x5' });
+    await expect(next.call('eth_call', [{ to: 'refuses' }, '0x64'])).rejects.toThrow('reverted'); expect(second.asked).toEqual([]);
+    // Block 200 was not final when the first rebuild ended; a node that was busy is asked again; the newest state is never kept.
+    await next.call('eth_getBalance', [W, '0xc8']); await expect(next.call('eth_call', [{ to: 'busy' }, '0x64'])).rejects.toThrow('503'); await next.call('eth_call', [{ to: '0x1' }, 'latest']); await next.call('eth_call', [{ to: '0x1' }, 'latest']);
+    expect(second.asked).toHaveLength(4);
+  });
+  it('that the last rebuild did not need are dropped', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'kept-')), one = createKeptReads(dir, W), rpc = one.wrap('base', node().rpc); await rpc.call('eth_getBalance', [W, '0x1']); await rpc.call('eth_getBalance', [W, '0x2']); await one.save('base', 9);
+    const two = createKeptReads(dir, W); await two.wrap('base', node().rpc).call('eth_getBalance', [W, '0x2']); await two.save('base', 9);
+    const third = node(), rpc3 = createKeptReads(dir, W).wrap('base', third.rpc); await rpc3.call('eth_getBalance', [W, '0x2']); expect(third.asked).toEqual([]); await rpc3.call('eth_getBalance', [W, '0x1']); expect(third.asked).toHaveLength(1);
+  });
 });
