@@ -44,6 +44,8 @@ export interface StatementMonth {
   unclassifiedIn: number; unclassifiedOut: number;
   /** Last month only: Wallet overview's value of the closing day minus the replay's. */
   valuationAdjustment?: number;
+  /** The part of `valuationAdjustment` in places without a history (`closing.closingOnly`): what they held before is not known, so it is not a gain. */
+  closingOnlyUsd?: number;
   /** Money moved in or out (and out of view), each payment times the days left until the month's end. For the return. */
   flowDays?: number;
 }

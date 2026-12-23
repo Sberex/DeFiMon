@@ -1,5 +1,4 @@
-import { networkNames } from './networks';
-import type { NetworkId } from './types';
+import { placeNames, type HistoryPlace } from './networks';
 /** How the History page writes money, percentages, dates and networks. */
 export const cents = (n: number) => Math.round(n * 100);
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -14,4 +13,4 @@ export const monthName = (m: string, long = false) => new Date(`${m}-01T00:00:00
 export const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const dateText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const utcTime = (stamp: string) => !Number.isFinite(Date.parse(stamp)) ? 'Time unavailable' : new Date(stamp).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
-export const chain = (n: NetworkId) => networkNames[n] ?? n;
+export const chain = (n: HistoryPlace) => placeNames[n] ?? n;

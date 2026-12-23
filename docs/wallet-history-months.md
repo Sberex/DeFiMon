@@ -61,6 +61,12 @@ Closing value = opening value + external flows + total P&L + unexplained + Overv
 ```
 
 The adjustment covers differences in pricing and coverage. It has no effect on income, P&L or APR.
+Places without a history (a failed replay, or Hyperliquid's own exchange) are counted at the closing check only. Their
+value is part of the saved `valuationAdjustment` and stored apart as `closingOnlyUsd`. The page shows it on its own line,
+"Counted now, without a history", and leaves it out of the change since the start: what was there earlier is not known.
+
+Hyperliquid's exchange (HyperCore) is not a network, so it has a row of its own, `hyperliquid`, with its trading account
+and coins, lending, vaults and staked HYPE. When it could not be read it is listed as unavailable, never as $0.
 Reports generated before this change require a rebuild to reconcile.
 
 ## How it works
@@ -113,8 +119,8 @@ The lines, their order and what belongs on each are the Manifest's ([the stateme
 adds nothing to them. `src/history-period.ts` sums the saved months of the chosen period and works out the return and the
 three checks.
 
-**Opening value + money moved in and out + total profit or loss + not classified + Wallet overview adjustment + rounding =
-closing value.** Every term is on the page.
+**Opening value + money moved in and out + total profit or loss + not classified + Wallet overview adjustment
++ places counted without a history + rounding = closing value.** Every term is on the page.
 
 | Example | Where it goes | Total profit or loss |
 |---|---|---|
@@ -178,8 +184,8 @@ completion is unconfirmed and allows a new request. This covers the 350-minute w
 
 Base makes about five blocks a second, and its public nodes read only 2,000 blocks per request, so three months
 cannot be scanned for free. With the owner's Alchemy key (one key serves every network; the engine builds
-`arb-mainnet`, `base-mainnet`, `bnb-mainnet`, … from the Base URL), the wallet's transactions on Base and Arbitrum are
-listed with `alchemy_getAssetTransfers` (every token, NFT and native transfer to or from the wallet, both directions),
+`arb-mainnet`, `base-mainnet`, `bnb-mainnet`, `hyperliquid-mainnet` for HyperEVM, … from the Base URL), the wallet's
+transactions on every network but Ethereum and Plasma are listed with `alchemy_getAssetTransfers` (every token, NFT and native transfer to or from the wallet, both directions),
 and Alchemy serves their receipts and archive reads. Ethereum keeps its public log scan (fast, and it also finds wallet
 events without a token transfer); Alchemy lists its plain ETH transactions, which leave no log, and serves receipts and
 archive reads.

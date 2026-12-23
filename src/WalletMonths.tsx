@@ -3,12 +3,12 @@ import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
 import { cents, chain, dayText, money, monthName, pctText, tone, utcTime } from './history-format';
 import { useLedger, type Ledger } from './history-ledger';
-import { periodPositions, periodStatement, reportChecks, selectPeriod, type PeriodStatement } from './history-period';
+import { closingOnlyPlaces, periodPositions, periodStatement, reportChecks, selectPeriod, type PeriodStatement } from './history-period';
 import { LossLogSection } from './HistoryLosses';
 import { Positions } from './HistoryPositions';
 import { Coverage, EarlierDefinition, Statement, UnseenPlaces } from './HistoryStatement';
 import { TxHead, TxRow } from './HistoryTxRow';
-import { networkExplorers, networkNames } from './networks';
+import { networkExplorers, networkNames, type HistoryPlace } from './networks';
 import type { NetworkId } from './types';
 import { loadWalletMonths } from './load-wallet-months';
 import { type LedgerFileRow, type MonthRow, type ProtocolUseRow, type WalletMonthsReport } from './wallet-months';
@@ -42,7 +42,7 @@ export function WalletMonths({ address, enabled = true }: { address: string; ena
   return <MonthsReport key={address} report={load.report} />;
 }
 
-function networkValue(report: WalletMonthsReport, network: NetworkId, i: number, value: number) {
+function networkValue(report: WalletMonthsReport, network: HistoryPlace, i: number, value: number) {
   const closing = report.columns[i] === report.anchor.savedAt;
   if (closing && report.closing?.unavailable.includes(network) && !value) return 'Unavailable';
   if (!closing && (report.closing?.closingOnly.includes(network) || report.closing?.unavailable.includes(network))) return 'Not rebuilt';
@@ -59,6 +59,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
   const positions = useMemo(() => periodPositions(report.positionStatements ?? [], months.map(m => m.month)), [report, months]);
   const atCheck = columns.at(-1) === full.anchor.savedAt, valuedAt = closing?.valuedAt ?? full.anchor.savedAt;
   const start = months[0]?.netValueStart ?? 0, end = months.at(-1)?.netValueEnd ?? 0, lines = p?.lines ?? {};
+  const apart = p?.closingOnly ?? 0, change = end - apart - start, noHistory = apart ? closingOnlyPlaces(report).join(', ') : '';
   return <div className="months">
     <Coverage report={full} checks={reportChecks(full, report)} />
     <div className="history-metrics" role="group" aria-label="Report period">
@@ -66,7 +67,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       {full.months.map(m => <button key={m.month} type="button" aria-pressed={period === m.month} onClick={() => setSelected(m.month)}>{rowLabel(m,full.columns)}</button>)}
     </div>
     <div className="summary-grid institutional-kpis history-kpis">
-      <KpiCard label="Closing net value" value={money(end)} primary><small>{utcTime(atCheck ? valuedAt : columns.at(-1)!)} · {atCheck && closing ? (closing.partial ? 'Overview known subtotal' : 'Wallet overview') : 'Historical valuation'}</small><small className={tone(end - start)}>{money(end - start, true)} since {dayText(columns[0])}</small><small>from {money(start)} on {dayText(columns[0])}</small></KpiCard>
+      <KpiCard label="Closing net value" value={money(end)} primary><small>{utcTime(atCheck ? valuedAt : columns.at(-1)!)} · {atCheck && closing ? (closing.partial ? 'Overview known subtotal' : 'Wallet overview') : 'Historical valuation'}</small><small className={tone(change)}>{money(change, true)} since {dayText(columns[0])}</small><small>from {money(start)} on {dayText(columns[0])}</small>{!!apart && <small>The change leaves out {money(apart)} without a history: {noHistory}</small>}</KpiCard>
       {p && <>
         <KpiCard label="Money in (+) / out (−)" value={money(p.totals.external, true)}><small>{money(lines['money-in'] ?? 0, true)} in, {money(lines['money-out'] ?? 0, true)} out, from and to people and exchanges</small>{!!lines.unseen && <small>{money(lines.unseen, true)} moved where DeFiMon can’t look</small>}</KpiCard>
         <KpiCard label="Net income" value={money(p.totals.netIncome, true)} className={tone(p.totals.netIncome)}><small>You keep {money(p.totals.netOperating, true)} after costs{p.earnedApr === null ? '' : `, ≈ ${pctText(p.earnedApr)} a year`}</small><small>Coins sold and swapped {money(p.totals.realized, true)}</small></KpiCard>
@@ -74,7 +75,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       </>}
     </div>
     {p ? <>
-      <Statement period={p} from={columns[0]} to={columns.at(-1)!} closingLabel={atCheck ? 'You have now' : `You had on ${dayText(columns.at(-1)!)}`} />
+      <Statement period={p} from={columns[0]} to={columns.at(-1)!} closingLabel={atCheck ? 'You have now' : `You had on ${dayText(columns.at(-1)!)}`} noHistory={noHistory} />
       <Positions positions={positions} bridges={p.totals.totalPnl - positions.reduce((s, x) => s + x.result, 0)} inPeriod={time => period === 'all' ? time >= full.from : time.startsWith(period)} ledger={ledger} />
       {report.losses && <LossLogSection log={report.losses} period={p} />}
       <Waterfall period={p} />
@@ -116,14 +117,14 @@ function MonthsTable({ report, total }: { report: WalletMonthsReport; total: Per
       <tbody>{months.map((m, i) => { const row = statement.find(x => x.month === m.month); return row && line(rowLabel(m, columns), periodStatement([row], columns.slice(i, i + 2))); })}</tbody>
       {months.length > 1 && <tfoot>{line('Whole period', total)}</tfoot>}
     </table></div>
-    <p className="history-footnote">Return is for the month itself, not a yearly rate. Amounts marked “Not classified” stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}</p>
+    <p className="history-footnote">Return is for the month itself, not a yearly rate. Amounts marked “Not classified” stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}{total.closingOnly !== 0 && ` It also holds ${money(total.closingOnly, true)} without a history (${closingOnlyPlaces(report).join(', ')}).`}</p>
   </section>;
 }
 
 function Waterfall({ period: p }: { period: PeriodStatement }) {
   const steps = [{ name: 'Start', value: p.opening, total: true }, { name: 'Money in or out', value: p.totals.external }, ...(p.totals.unseen ? [{ name: 'Where DeFiMon can’t look', value: p.totals.unseen }] : []),
     { name: 'You keep', value: p.totals.netOperating }, { name: 'Sold and swapped', value: p.totals.realized }, { name: 'Price moves', value: p.totals.unrealized }, { name: 'Not classified', value: p.totals.notClassified },
-    ...(p.adjustment ? [{ name: 'Overview adjustment', value: p.adjustment }] : []), ...(Math.abs(p.rounding) >= 1 ? [{ name: 'Rounding', value: p.rounding }] : []), { name: 'End', value: p.closing, total: true }];
+    ...(p.adjustment ? [{ name: 'Overview adjustment', value: p.adjustment }] : []), ...(p.closingOnly ? [{ name: 'Without a history', value: p.closingOnly }] : []), ...(Math.abs(p.rounding) >= 1 ? [{ name: 'Rounding', value: p.rounding }] : []), { name: 'End', value: p.closing, total: true }];
   let run = 0; const bars = steps.map(s => { const from = s.total ? 0 : run, to = s.total ? s.value : run + s.value; run = s.total ? s.value : to; return { ...s, lo: Math.min(from, to), hi: Math.max(from, to) }; });
   const max = Math.max(1, ...bars.map(b => b.hi)), min = Math.min(0, ...bars.map(b => b.lo)), w = (v: number) => (v - min) / (max - min) * 100;
   return <section className="history-chart" aria-label="What moved Net value">
@@ -197,7 +198,7 @@ function ByNetwork({ report }: { report: WalletMonthsReport }) {
 function Holdings({ report }: { report: WalletMonthsReport }) {
   const [open, setOpen] = useState<string | null>(null);
   const groups = useMemo(() => {
-    const out = new Map<NetworkId, Map<string, WalletMonthsReport['holdings']>>();
+    const out = new Map<HistoryPlace, Map<string, WalletMonthsReport['holdings']>>();
     for (const h of report.holdings) {
       if (!h.amounts.some(a => a !== null && Math.abs(a) > 1e-9)) continue;
       const net = out.get(h.network) ?? new Map(); const list = net.get(h.label) ?? []; list.push(h); net.set(h.label, list); out.set(h.network, net);

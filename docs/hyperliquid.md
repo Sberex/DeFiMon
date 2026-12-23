@@ -49,7 +49,7 @@ Net value = trading and coins + lending after loans + vaults + staked HYPE. Each
 - Alchemy limits by the second. A wallet with six accounts asks about 100 questions; these wait and are asked again the same way, with shorter waits.
 - The health factor of loans is Hyperliquid's own. It counts pledged coins at the share that can be borrowed against them.
 - Risk assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
-- Alerts, Net position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. In History, money sent there stays on the line "Moved where DeFiMon can't look".
+- Alerts, Net position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. History counts its value at the latest check only, on a row of its own; earlier months are "Not rebuilt", and money sent there stays on the line "Moved where DeFiMon can't look".
 
 ## Reproduce a check
 

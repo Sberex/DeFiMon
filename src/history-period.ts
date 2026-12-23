@@ -1,4 +1,4 @@
-import { cents, dateText, money, monthName } from './history-format';
+import { cents, chain, dateText, money, monthName } from './history-format';
 import { statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth, type StatementTotals } from './manifest';
 import { FINISHED_FIGURES, MOST_UNEXPLAINED, reportProblems } from './manifest-checks';
 import type { WalletMonthsReport } from './wallet-months';
@@ -8,7 +8,7 @@ import type { WalletMonthsReport } from './wallet-months';
  */
 export interface PeriodStatement {
   opening: number; closing: number; days: number; lines: Lines; evidence: Partial<Record<StatementLine, Evidence>>; totals: StatementTotals;
-  unclassifiedIn: number; unclassifiedOut: number; /** Wallet overview's value of the closing day minus the rebuilt one. */ adjustment: number; rounding: number;
+  unclassifiedIn: number; unclassifiedOut: number; /** Wallet overview's value of the closing day minus the rebuilt one, for the places that were rebuilt. */ adjustment: number; /** Closing value of the places without a history. */ closingOnly: number; rounding: number;
   /** The owner's own money at work: the opening value plus what moved in or out, each payment for the days it was there. */
   ownMoney: number | null;
   /** Total P&L over that money (the Modified Dietz method), in percent for the period. Null when the own money is zero or less. */
@@ -26,19 +26,21 @@ export function periodStatement(months: StatementMonth[], columns: string[]): Pe
     const now = m.evidence[l], before = evidence[l]; if (now) evidence[l] = before && LEAST.indexOf(before) > LEAST.indexOf(now) ? before : now;
   }
   const raw = statementTotals(lines), totals = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, cents(v) / 100])) as unknown as StatementTotals;
-  const opening = months[0]?.opening ?? 0, closing = months.at(-1)?.closing ?? 0, adjustment = sum(months.map(m => m.valuationAdjustment ?? 0));
+  const opening = months[0]?.opening ?? 0, closing = months.at(-1)?.closing ?? 0, closingOnly = sum(months.map(m => m.closingOnlyUsd ?? 0)), adjustment = sum([...months.map(m => m.valuationAdjustment ?? 0), -closingOnly]);
   const ends = columns.map(c => Date.parse(c)), finish = ends.at(-1) ?? 0, days = ends.length > 1 ? (finish - ends[0]!) / DAY : 0;
   const timed = months.every(m => m.flowDays !== undefined);
   // Every payment counts for the days from the day it was made to the end of the period.
   const flowDays = months.reduce((s, m, i) => s + (m.flowDays ?? 0) + (m.totals.external + m.totals.unseen) * (finish - (ends[i + 1] ?? finish)) / DAY, 0);
   const ownMoney = timed && days ? opening + flowDays / days : null, usable = ownMoney !== null && ownMoney > 0;
   return {
-    opening, closing, days, lines, evidence, totals, adjustment,
+    opening, closing, days, lines, evidence, totals, adjustment, closingOnly,
     unclassifiedIn: sum(months.map(m => m.unclassifiedIn)), unclassifiedOut: sum(months.map(m => m.unclassifiedOut)),
-    rounding: (cents(closing) - cents(opening) - cents(totals.external) - cents(totals.unseen) - cents(totals.totalPnl) - cents(totals.notClassified) - cents(adjustment)) / 100,
+    rounding: (cents(closing) - cents(opening) - cents(totals.external) - cents(totals.unseen) - cents(totals.totalPnl) - cents(totals.notClassified) - cents(adjustment) - cents(closingOnly)) / 100,
     ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, earnedApr: usable ? totals.netOperating * 365 / days / ownMoney * 100 : null,
   };
 }
+/** The places whose value `closingOnly` holds, in words. */
+export const closingOnlyPlaces = (report: Pick<WalletMonthsReport, 'closing' | 'netValueByChain'>) => (report.closing?.closingOnly ?? []).filter(n => cents(report.netValueByChain.find(c => c.network === n)?.values.at(-1) ?? 0)).map(chain);
 /** Net income as History counted it before the Manifest: every price move left out, those of sold coins too. */
 export const earlierNetIncome = (report: Pick<WalletMonthsReport, 'months'>) => report.months.every(m => m.pnl) ? sum(report.months.map(m => m.pnl!.total - m.market)) : null;
 

@@ -2,6 +2,10 @@ import type { ChainName, NetworkId } from './types';
 export const networkOrder: NetworkId[] = ['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm'];
 export const networkNames: Record<NetworkId, ChainName> = { ethereum: 'Ethereum', plasma: 'Plasma', arbitrum: 'Arbitrum', base: 'Base', bsc: 'Binance Smart Chain', arc: 'Arc', monad: 'Monad', avalanche: 'Avalanche', hyperevm: 'HyperEVM' };
 export const combinedNetworkName = 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM' as const;
+/** A place History keeps apart: a network, or Hyperliquid's own exchange, which is not one. */
+export type HistoryPlace = NetworkId | 'hyperliquid';
+export const historyPlaces: HistoryPlace[] = [...networkOrder, 'hyperliquid'];
+export const placeNames: Record<HistoryPlace, ChainName | 'Hyperliquid'> = { ...networkNames, hyperliquid: 'Hyperliquid' };
 export const isNetworkId = (value: unknown): value is NetworkId => networkOrder.includes(value as NetworkId);
 
 export const portfolioNetwork = (chain: string) => networkOrder.find(network => networkNames[network] === chain) ?? 'ethereum';

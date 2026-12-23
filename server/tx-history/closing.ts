@@ -1,11 +1,14 @@
 import { networkNetValues } from '../../src/network-net-values.js';
 import { merklBalanceTotals } from '../../src/merkl-totals.js';
-import { networkOrder, networkNames, portfolioNetwork } from '../../src/networks.js';
+import { hyperliquidTotals } from '../../src/hyperliquid.js';
+import { historyPlaces, placeNames, portfolioNetwork, type HistoryPlace } from '../../src/networks.js';
 import { portfolioTotals } from '../../src/portfolio-totals.js';
-import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
+import type { MerklRewards, Portfolio } from '../../src/types.js';
 import type { WalletMonthsReport } from '../../src/wallet-months.js';
 
 const cents = (v: number) => Math.round(v * 100);
+/** Hyperliquid's exchange is a place of its own: `portfolioNetwork` alone would put its money on Ethereum. */
+const placeOf = (chain: string): HistoryPlace => chain === placeNames.hyperliquid ? 'hyperliquid' : portfolioNetwork(chain);
 
 /** The input is the same screened portfolio used by Wallet overview. Keep replay
  * prices in the performance calculation. Only replace the final balance column. */
@@ -19,14 +22,17 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
     throw new Error('Wallet overview has no checked closing value.');
   const target = cents(totals.netPortfolioValue);
   const breakdown = networkNetValues(portfolio, rewards);
-  const raw = new Map(breakdown.map(row => [portfolioNetwork(row.chain), row.netValueUsd]));
+  const raw = new Map<HistoryPlace, number>();
+  for (const row of breakdown) raw.set(placeOf(row.chain), (raw.get(placeOf(row.chain)) ?? 0) + row.netValueUsd);
   const check = cents(breakdown.reduce((sum,row) => sum + row.netValueUsd, 0));
   if (check !== target) throw new Error('Wallet overview network values do not reconcile with the checked subtotal.');
   const previous = last.netValueEnd;
-  const networks = networkOrder.filter(n => report.networks.includes(n) || raw.has(n) ||
-    portfolio.networks?.some(x => x.chain === networkNames[n]) || portfolio.wallets?.some(x => x.chain === networkNames[n]));
-  const unavailable = networks.filter(n => portfolio.networks?.some(x => x.chain === networkNames[n] && x.status === 'error'));
-  const missing = networks.filter(n => !report.networks.includes(n) && !unavailable.includes(n));
+  const exchange = hyperliquidTotals(portfolio.hyperliquid), exchangeUnread = !!portfolio.hyperliquid && !exchange.hasKnown;
+  const replayed = (n: HistoryPlace) => n !== 'hyperliquid' && report.networks.includes(n);
+  const networks = historyPlaces.filter(n => replayed(n) || raw.has(n) || n === 'hyperliquid' && exchangeUnread ||
+    portfolio.networks?.some(x => x.chain === placeNames[n]) || portfolio.wallets?.some(x => x.chain === placeNames[n]));
+  const unavailable = networks.filter(n => n === 'hyperliquid' ? exchangeUnread : portfolio.networks?.some(x => x.chain === placeNames[n] && x.status === 'error'));
+  const missing = networks.filter(n => !replayed(n) && !unavailable.includes(n));
   // Round cumulative totals so that the displayed networks add up to the cent.
   let running = 0;
   for (const network of networks) {
@@ -44,7 +50,8 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   if (actual !== target) throw new Error('Closing network balances differ from Wallet overview.');
   last.netValueEnd = actual / 100;
   last.valuationAdjustment = (actual - cents(previous)) / 100;
-  const statement = report.statement?.at(-1); if (statement) { statement.closing = last.netValueEnd; statement.valuationAdjustment = last.valuationAdjustment; }
+  const withoutHistory = report.netValueByChain.reduce((s, r) => s + (missing.includes(r.network) ? cents(r.values[end] ?? 0) : 0), 0) / 100;
+  const statement = report.statement?.at(-1); if (statement) { statement.closing = last.netValueEnd; statement.valuationAdjustment = last.valuationAdjustment; if (withoutHistory) statement.closingOnlyUsd = withoutHistory; }
   report.closing = {
     overviewUsd: target / 100, replayUsd: previous, differenceUsd: (actual - target) / 100,
     partial: totals.partialCoverage,
@@ -55,7 +62,7 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   // Reuse matching rows when possible. A receipt token or an unsupported position
   // can have a different representation in Overview, so never retain both marks.
   for (const h of report.holdings) { h.amounts[end] = null; h.usd[end] = null; }
-  function put(network: NetworkId, location: string, label: string, token: string, symbol: string, amount: number | null, usd: number | null) {
+  function put(network: HistoryPlace, location: string, label: string, token: string, symbol: string, amount: number | null, usd: number | null) {
     if (!networks.includes(network) || (!amount && !usd)) return;
     token = token.toLowerCase();
     let h = report.holdings.find(r => r.network === network && r.location === location && r.token === token);
@@ -92,6 +99,8 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
     if (p.state === 'settled' || p.netUsd === null) continue;
     put(r.network, 'rysk:' + p.id, 'Rysk V12 · ' + p.underlying.symbol, 'usd', 'USD', p.netUsd, p.netUsd);
   }
+  for (const [id, label, usd] of [['trading', 'Trading account and coins', exchange.tradingUsd], ['loans', 'Lending', exchange.loansUsd], ['vaults', 'Vaults', exchange.vaultsUsd], ['staked', 'Staked HYPE', exchange.stakedUsd]] as const)
+    put('hyperliquid', `hyperliquid:${id}`, label, 'usd', 'USD', usd, usd);
   for (const u of portfolio.uniswap ?? []) for (const p of u.positions) {
     if (p.netValueUsd === null) continue;
     const loc = 'univ' + u.version + ':' + (p.tokenId ?? p.id);

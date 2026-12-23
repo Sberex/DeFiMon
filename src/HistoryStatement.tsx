@@ -32,7 +32,7 @@ const SURE: Record<Evidence, string> = { measured: 'Read on chain', calculated: 
 const lineIds = Object.keys(STATEMENT_LINES) as StatementLine[];
 
 /** The period from its opening value to its closing value, in plain lines. The exact term stands under each plain one. */
-export function Statement({ period: p, from, to, closingLabel }: { period: PeriodStatement; from: string; to: string; closingLabel: string }) {
+export function Statement({ period: p, from, to, closingLabel, noHistory }: { period: PeriodStatement; from: string; to: string; closingLabel: string; /** The places in `period.closingOnly`. */ noHistory: string }) {
   const { lines, totals } = p, scale = Math.max(1, ...lineIds.filter(l => ['income', 'expense', 'realized', 'unrealized'].includes(STATEMENT_LINES[l].group)).map(l => Math.abs(lines[l] ?? 0)));
   const bar = (v: number) => <div className="statement-bar" aria-hidden="true"><i className={v < 0 ? 'down' : 'up'} style={v < 0 ? { right: '50%', width: `${Math.max(0.5, -v / scale * 50)}%` } : { left: '50%', width: `${Math.max(0.5, v / scale * 50)}%` }} /></div>;
   const line = (id: StatementLine) => { const v = lines[id]; return v ? <tr key={id}><th scope="row"><span>{STATEMENT_LINES[id].name}</span><small>{HELP[id]}</small></th><td>{bar(v)}</td><td className={`numeric ${tone(v)}`}>{money(v, true)}{p.evidence[id] && <small>{SURE[p.evidence[id]]}</small>}</td></tr> : null; };
@@ -60,6 +60,7 @@ export function Statement({ period: p, from, to, closingLabel }: { period: Perio
         {(['money-in', 'money-out', 'unseen'] as const).map(id => <Fragment key={id}>{moved(STATEMENT_LINES[id].name, HELP[id], lines[id] ?? 0)}</Fragment>)}
         {moved(STATEMENT_LINES['not-classified'].name, `${HELP['not-classified']}: ${money(p.unclassifiedIn, true)} in and ${money(p.unclassifiedOut, true)} out`, totals.notClassified, p.unclassifiedIn !== 0 || p.unclassifiedOut !== 0, true)}
         {moved('Wallet overview adjustment', 'Today’s check uses its own prices and reads more places than the rebuild', p.adjustment, false, true)}
+        {moved('Counted now, without a history', `${noHistory}: what was there earlier is not known, so this is neither profit nor loss`, p.closingOnly, false, true)}
         {moved('Rounding', 'Every line is rounded to cents', p.rounding, false, true)}
         {balance(closingLabel, p.closing)}
       </tbody>

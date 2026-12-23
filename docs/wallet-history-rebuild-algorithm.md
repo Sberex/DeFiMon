@@ -537,8 +537,8 @@ description and events. Networks that cannot be read come back in `failedNetwork
 
 ## 16. Known limits
 
-- Networks: Ethereum, Plasma, Arbitrum, Base (with Alchemy). Optimism, Polygon, BSC, Monad are not rebuilt; their value
-  is not in the figures and the report says so.
+- Networks: Base, Arc and HyperEVM need an Alchemy key (or their own log endpoint). A network that cannot be replayed,
+  and Hyperliquid's own exchange, are counted at the closing check only and the report says so.
 - Spark, Pendle markets, Uniswap v2 liquidity are listed as not rebuilt. Euler v2: only transactions the wallet's
   scan finds (its own transactions); a liquidation of a sub-account by someone else is not seen, and interest uses the
   rates logged in the wallet's own Euler transactions or the anchor's rate. Pendle PT/YT held in the wallet are
