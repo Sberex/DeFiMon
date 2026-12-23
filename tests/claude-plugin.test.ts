@@ -11,5 +11,5 @@ test('the plugin instructions for Claude name every network DeFiMon reads', () =
 
 // The directory refuses a text change next to anything that looks like a command, a link or a setting.
 test('the plugin instructions stay plain text', () => {
-  expect(skill).not.toMatch(/https?:|`|\$[A-Z]|\b(?:install|download|npm)\b/i);
+  expect(skill).not.toMatch(/https?:|`|\$|\b(?:install|download|npm)\b/i);
 });

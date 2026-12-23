@@ -107,9 +107,9 @@ test('best positions show one row per market, without matured ones, and can be f
       scope('Base', 'morpho', [saved('m-9', 'Morpho · USDC on Base', 0.2, [{ symbol:'WETH', address:'0x4200000000000000000000000000000000000006' }, { symbol:'USDC', address:'0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' }])]) ] } ] };
   const rows = (query: Parameters<typeof bestPositions>[1]) => bestPositions(file, query, now).positions.map(p => [p.market, Math.round(p.aprPercent)]);
   const all = bestPositions(file, {}, now);
-  // The leftover of 30 cents counts, but a real position speaks for its market. The two Aave accounts hold different coins.
+  // The leftover of 30 cents has the highest APR and is not shown. The two Aave accounts hold different coins.
   expect(all.positions.map(p => [p.market, Math.round(p.aprPercent), p.savedPositions])).toEqual([
-    ['Morpho · sUSDe / USDC', 50, 2], ['Vault 9 · sUSDe / USDT', 45, 2], ['Main', 36, 1], ['Main', 35, 1], ['Morpho · USDC on Base', 20, 1]]);
+    ['Morpho · sUSDe / USDC', 50, 1], ['Vault 9 · sUSDe / USDT', 45, 2], ['Main', 36, 1], ['Main', 35, 1], ['Morpho · USDC on Base', 20, 1]]);
   expect(all).toMatchObject({ matches:5, expiredMarketsLeftOut:2 });
   expect(all.positions[0]).toMatchObject({ network:'Ethereum', netValueUsd:1_000, riskLabel:'Lower risk', riskBands:'pegged' });
   expect(all.positions[2].expiresAt).toBe('2027-01-01T00:00:00.000Z');
@@ -223,8 +223,8 @@ test('public plugin records wallet checks once per address without saving positi
     networks:[{chain:'Ethereum',status:'ok',unclaimedUsd:2,pendingUsd:1,rewards:[]}]}));
   const data = emptyCookbook();
   data.wallets.push({address, scopes:[{chain:'Ethereum',protocolId:'morpho',protocolName:'Morpho',
-    checkedAt:updatedAt,blockNumber:'1',complete:true,positions:[{position:pair(1.05),apr:0.4,netValueUsd:40,
-      monthlyNplUsd:1,verification:'verified',snapshotAt:updatedAt}]}]});
+    checkedAt:updatedAt,blockNumber:'1',complete:true,positions:[{position:{...pair(1.05),suppliedUsd:1200,debtUsd:800},apr:0.4,netValueUsd:400,
+      monthlyNplUsd:10,verification:'verified',snapshotAt:updatedAt}]}]});
   const cookbook = { read:async()=>({data,persistence:{mode:'local' as const,synced:true}}),record:write };
   vi.stubEnv('DEFIMON_MCP_ENABLED','true');
   const http = createApp(load,rewards,undefined,cookbook,{record:write},history,undefined,async () => ({

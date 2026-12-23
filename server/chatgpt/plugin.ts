@@ -175,7 +175,7 @@ function plugin(readers: Readers, limits: Limits, source: CheckSource) {
   }));
   server.registerTool('get_best_positions', {
     ...readOnly, title: 'Best positions',
-    description: 'List lending markets ranked by the highest APR DeFiMon has saved in each, one row per market, without markets whose Pendle token has matured. Each row is one real position, the best one worth at least $100 where there is one: netValueUsd is its size, savedPositions how many were seen in that market. An APR seen only on a tiny position says little. Filter by network, coin and risk when the user names one. Historical estimates may be stale. No wallet addresses returned. ' + riskGuidance,
+    description: 'List lending markets ranked by the highest APR DeFiMon has saved in each, one row per market, without markets whose Pendle token has matured. Each row is one real position: netValueUsd is its size, savedPositions how many were seen in that market. Positions under $100 are left out. Filter by network, coin and risk when the user names one. Historical estimates may be stale. No wallet addresses returned. ' + riskGuidance,
     inputSchema: {
       minimumAprPercent: z.number().min(0).optional(), limit: z.number().int().min(1).max(20).optional(),
       network: network.optional().describe('Only this network'),

@@ -36,7 +36,7 @@ A missing rate, price or value is null, never zero. New figures are rounded to e
 
 ## Best positions
 
-Saved positions are grouped into one row per market. For lenders where one account holds many coins (Aave, Spark, Euler, Compound), a market is that market with the same coins supplied and borrowed. The row is the position with the highest APR among those worth at least $100, or the highest of all when every one is smaller; `savedPositions` says how many were seen. Markets whose Pendle token has matured are left out and counted in `expiredMarketsLeftOut`; `expiresAt` gives the date of the others.
+Saved positions are grouped into one row per market. For lenders where one account holds many coins (Aave, Spark, Euler, Compound), a market is that market with the same coins supplied and borrowed. The row is the position with the highest APR; `savedPositions` says how many were seen. Positions with a net value under $100 are left out and not counted, by the owner's decision of 23 December 2026, because a few cents of leftovers can show any APR. Markets whose Pendle token has matured are left out and counted in `expiredMarketsLeftOut`; `expiresAt` gives the date of the others.
 
 Filters work on single positions before they are grouped, so a market shows its best position at the chosen risk level. `coin` accepts a contract, or a name: the symbol, the coin's name in `config/token-matches.json` (USDT also finds USDT0), the coin inside a Pendle name (reUSD finds PT-reUSD-…), and ETH for WETH. `risk` is a list of `lower`, `watch` and `high`. NFT and account numbers are removed from market names, because they point at one person's position.
 

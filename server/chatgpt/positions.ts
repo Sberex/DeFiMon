@@ -75,29 +75,26 @@ function hasCoin(entry: Entry, coin: string): boolean {
 /** The label without the part that points at one person's position. */
 const marketName = (label: string) => label.replace(/ · (?:NFT \d+|account 0x\S+)$/, '').slice(0, 100);
 
-/** A few cents of leftovers can show any APR, so a larger position speaks for its market when there is one. */
-const LEFTOVER_USD = 100;
+/** Smaller positions are not shown: a few cents of leftovers can show any APR. */
+const MINIMUM_USD = 100;
 
-/** Saved positions as one row per market: the best one that fits the filters, without markets whose Pendle token has matured. */
+/** Saved positions of at least $100 as one row per market: the best one that fits the filters, without markets whose Pendle token has matured. */
 export function bestPositions(file: CookbookFile, { minimumAprPercent = 0, limit = 10, network, coin, risk }: BestPositionsQuery, now = Date.now()) {
   const markets = new Map<string, { best: Entry; details: ReturnType<typeof positionDetails>; saved: number }>(), expired = new Set<string>();
   // Highest APR first, so the first position of a market is its best.
   for (const entry of cookbookPositions(file)) {
-    if (entry.apr * 100 < minimumAprPercent || network && entry.chain !== networkNames[network] || coin && !hasCoin(entry, coin)) continue;
+    if (entry.netValueUsd < MINIMUM_USD || entry.apr * 100 < minimumAprPercent || network && entry.chain !== networkNames[network] || coin && !hasCoin(entry, coin)) continue;
     // Older snapshots predate the peg-family field.
     const details = positionDetails(entry.position.pegFamily ? entry.position : applyPeggedRisk(entry.position, portfolioNetwork(entry.chain)));
     if (risk && !risk.some(r => r === details.risk)) continue;
     const key = marketKey(entry), expiry = expiryOf(entry), market = markets.get(key);
     if (expiry !== null && expiry <= now) expired.add(key);
     else if (!market) markets.set(key, { best: entry, details, saved: 1 });
-    else {
-      market.saved++;
-      if (market.best.netValueUsd < LEFTOVER_USD && entry.netValueUsd >= LEFTOVER_USD) Object.assign(market, { best: entry, details });
-    }
+    else market.saved++;
   }
   return {
     asOf: file.updatedAt, matches: markets.size, expiredMarketsLeftOut: expired.size,
-    positions: [...markets.values()].sort((a, b) => b.best.apr - a.best.apr).slice(0, limit).map(({ best, details, saved }) => {
+    positions: [...markets.values()].slice(0, limit).map(({ best, details, saved }) => {
       const expiry = expiryOf(best);
       return {
         network: best.chain, protocol: best.protocolName, market: marketName(best.position.label),
