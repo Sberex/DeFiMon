@@ -1,5 +1,6 @@
 import type { Asset, NetworkId, Position, Risk } from '../src/types.js';
 import { riskLevelBands, type RiskBands } from '../src/app-config.js';
+import { normalizeMarketToken } from './market-tokens.js';
 import { configuredTokenRegistry, evmChains, type RegistryToken, type TokenRegistry } from './token-registry.js';
 /** Standard bands by default; pegged positions pass `riskLevelBands.pegged` (config/config.json `riskLevels`). */
 export function riskLevel(debt: number, health: number | null, bands: RiskBands = riskLevelBands.standard): Risk {
@@ -34,13 +35,14 @@ const networkByChainId = new Map(Object.entries(evmChains).map(([network, chain]
  * A position is pegged when every supply asset (the pledged collateral when any is pledged) and every borrowed asset
  * belong to one peg family, by exact chain + contract in token-matches.json:
  * USD = Stablecoin or Savings stablecoin; ETH = `_peg` ETH or Savings ETH; BTC = `_peg` BTC or Savings BTC.
+ * A network's own coin (plain ETH in Fluid) counts as its wrapped form, as the lender does.
  * Pendle tokens inherit their registry underlying asset's class. Unconfigured or mixed assets are not pegged.
  */
 function positionPegFamily(assets: Asset[], network: NetworkId, registry: TokenRegistry = configuredTokenRegistry): PegFamily | null {
   const index = contractIndex(registry);
   const familyOfAsset = (asset: Asset) => {
     const underlying = asset.pendleReference?.underlyingAsset, underlyingNetwork = underlying && networkByChainId.get(underlying.chainId);
-    return familyOf(underlying ? (underlyingNetwork ? index.get(`${underlyingNetwork}:${underlying.address.toLowerCase()}`) : undefined) : index.get(`${network}:${asset.address.toLowerCase()}`));
+    return familyOf(underlying ? (underlyingNetwork ? index.get(`${underlyingNetwork}:${underlying.address.toLowerCase()}`) : undefined) : index.get(`${network}:${normalizeMarketToken(asset.address, network)}`));
   };
   const positive = (n: number) => Number.isFinite(n) && n > 0;
   const pledged = assets.some(a => a.collateral && positive(a.supplied));

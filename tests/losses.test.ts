@@ -24,6 +24,8 @@ describe('what a coin is', () => {
     expect(coinFacts('Ethereum', at('WBTC'), 'WBTC')).toMatchObject({ issuer: 'BitGo', moves: 'BTC' });
     expect(coinFacts('Ethereum', at('wstETH'), 'wstETH')).toMatchObject({ issuer: 'Lido', moves: 'ETH' });
     expect(coinFacts('Arbitrum', 'native', 'ETH')).toMatchObject({ moves: 'ETH', issuer: null }); expect(coinFacts('Monad', 'native', 'MON').moves).toBe('other');
+    // Lenders such as Fluid name a network's own coin by this address.
+    const plain = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE'; expect(coinFacts('Ethereum', plain, 'ETH').moves).toBe('ETH'); expect(coinFacts('Polygon', plain, 'POL').moves).toBe('other'); expect(coinFacts('Robinhood Chain', 'native', 'ETH').moves).toBe('ETH');
   });
   it('counts a Pendle part as the coin inside, and never mixes reUSD (Re) with REUSD (Resupply)', () => {
     const nowhere = '0x1000000000000000000000000000000000000001';
