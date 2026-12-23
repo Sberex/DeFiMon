@@ -64,6 +64,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   });
   // No OAuth: discovery paths must 404 (not the SPA page) so MCP clients see an authless server.
   app.use('/.well-known', (_req, res) => void res.status(404).set('Cache-Control', 'no-store').json({ error: 'Not found' }));
+  // MCP clients fall back to these default OAuth endpoints when metadata is missing; answer 404, not the SPA page.
+  app.all(['/authorize', '/token', '/register'], (_req, res) => void res.status(404).set('Cache-Control', 'no-store').json({ error: 'Not found' }));
   const validHistoryWallet = (address: string) => isAddress(address, { strict: true }) && !/^0x0{40}$/i.test(address);
   app.use('/api', apiCors);
   let activeVaultActions=0;
