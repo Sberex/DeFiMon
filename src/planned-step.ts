@@ -1,4 +1,5 @@
 import { riskLevelBands } from './app-config';
+import { money } from './history-format';
 import { LOSSES, afterFall, loanRoom, type Piece } from './losses';
 import type { Risk } from './types';
 /**
@@ -15,11 +16,13 @@ export const STEPS: Record<StepKind, { name: string; amount: string }> = {
 };
 /** Loans whose distance to a forced sale is known. */
 export const steppable = (piece: Piece) => piece.kind === 'loan' && piece.chain !== 'Hyperliquid' && piece.debt > 0 && piece.own > 0 && piece.healthFactor !== null && piece.coins.some(c => c.limit > 0);
+/** Only coins that back the loan count. */
+const backingOf = (piece: Piece) => piece.coins.reduce((s, c) => s + (c.limit > 0 ? c.usd : 0), 0);
 /** The loan as it would stand after the step. Collateral comes in and goes out in the coins that are there now. */
 export function afterStep(piece: Piece, kind: StepKind, usd: number): Piece {
   const debt = Math.max(0, piece.debt + (kind === 'borrow' || kind === 'loop' ? usd : kind === 'repay' ? -usd : 0)), added = kind === 'loop' || kind === 'add' ? usd : kind === 'take' ? -usd : 0;
   // Only coins that back the loan are added or taken; the others stay as they are.
-  const backing = piece.coins.reduce((s, c) => s + (c.limit > 0 ? c.usd : 0), 0), grown = backing ? Math.max(0, backing + added) / backing : 1, owned = piece.owned + Math.max(-backing, added), owing = piece.debt ? debt / piece.debt : 1;
+  const backing = backingOf(piece), grown = backing ? Math.max(0, backing + added) / backing : 1, owned = piece.owned + Math.max(-backing, added), owing = piece.debt ? debt / piece.debt : 1;
   return { ...piece, coins: piece.coins.map(c => c.limit > 0 ? { ...c, usd: c.usd * grown } : c), owed: piece.owed.map(c => ({ ...c, usd: c.usd * owing })), owned, debt, own: owned - debt,
     healthFactor: debt && piece.healthFactor !== null ? piece.healthFactor * grown / owing : null,
     earns: piece.earns === null || !piece.owned ? null : piece.earns * owned / piece.owned, costs: piece.costs === null ? null : piece.costs * owing };
@@ -41,12 +44,41 @@ export function testStep(piece: Piece, fall: number, wanted: number): StepResult
     // Debt − collateral after the fall × the lender's limit ÷ the wanted health factor.
     repay: fell.healthFactor === null ? 0 : Math.max(0, piece.debt * (1 - fell.healthFactor / wanted)), yearly: room.net, days: room.days };
 }
-export interface PlannedStep { without: StepResult; with: StepResult; after: Piece; /** Why the lender would not let it happen. */ refused: string | null }
+export interface PlannedStep { without: StepResult; with: StepResult; after: Piece; /** Why the lender would not let it happen. */ refused: string | null; /** The fall takes all of your own money in the loan, with the step and without it. */ allLost: boolean }
 export function planStep(piece: Piece, kind: StepKind, usd: number, fall: number, wanted = safeHealth(piece)): PlannedStep {
-  const backing = piece.coins.reduce((s, c) => s + (c.limit > 0 ? c.usd : 0), 0), after = afterStep(piece, kind, usd), hf = after.healthFactor;
+  const backing = backingOf(piece), after = afterStep(piece, kind, usd), hf = after.healthFactor;
   const refused = kind === 'repay' && usd > piece.debt * 1.0001 ? 'You owe less than that.' : kind === 'take' && usd > backing * 1.0001 ? 'There is less collateral than that.' : hf !== null && hf <= 1 && kind !== 'repay' && kind !== 'add' ? 'The lender would refuse this: the loan would be over its limit at once.' : null;
-  return { without: testStep(piece, fall, wanted), with: testStep(after, fall, wanted), after, refused };
+  const without = testStep(piece, fall, wanted), then = testStep(after, fall, wanted), gone = (r: StepResult, own: number) => own >= 1 && r.loss >= own - 0.5;
+  return { without, with: then, after, refused, allLost: gone(without, piece.own) && gone(then, after.own) };
 }
+/**
+ * Where "Lower risk" ends for this kind of step: the most to borrow, loop or take out, or the least to repay or add. Null
+ * when no amount of it gets there. The lender may stop a new loan earlier, because it lends less than it lets a loan grow to.
+ */
+export function amountAtLowerRisk(piece: Piece, kind: StepKind, wanted = safeHealth(piece)): number | null {
+  const hf = piece.healthFactor, debt = piece.debt, backing = backingOf(piece); if (hf === null || !debt || !backing) return null;
+  if (kind === 'borrow') return Math.max(0, debt * (hf / wanted - 1));
+  if (kind === 'take') return Math.max(0, backing * (1 - wanted / hf));
+  if (kind === 'repay') return Math.max(0, debt * (1 - hf / wanted));
+  if (kind === 'add') return Math.max(0, backing * (wanted / hf - 1));
+  // A loop raises both sides: hf × (1 + x ÷ backing) ÷ (1 + x ÷ debt) = wanted.
+  const room = wanted * backing - hf * debt; return hf <= wanted ? 0 : room > 0 ? backing * debt * (hf - wanted) / room : null;
+}
+/** The usual fall to test with: loans between coins of the same kind are closed by far smaller moves. */
+export const usualFall = (piece: Piece) => piece.pegged ? 0.02 : 0.2;
+export const wholeUsd = (n: number) => money(Math.round(n)).replace(/\.00$/, ''), partText = (part: number) => `${(part * 100).toFixed(1).replace(/\.0$/, '')}%`;
+/** “a 20% fall”, but “an 8% fall”. */
+const aFall = (part: number) => `${/^(?:8|1[18](?!\d))/.test(partText(part)) ? 'an' : 'a'} ${partText(part)} fall`;
+/** The answer in one or two sentences, the same on the page and in the plugins. */
+export function stepAnswer({ without: now, with: then, allLost }: PlannedStep, fall: number): { headline: string; difference: string } {
+  const closer = (then.saleAt ?? 1) < (now.saleAt ?? 1), extra = then.loss - now.loss;
+  return {
+    headline: then.forcedSale && !now.forcedSale ? `After this step, ${aFall(fall)} would lead to a forced sale.` : then.saleAt === null ? 'After this step there is no loan left, so nothing can be sold by force.' : closer ? 'This step brings a forced sale closer.' : 'This step moves a forced sale further away.',
+    // Money taken out of the loan can't be lost in it, so "you would lose less" would sound like a reason to borrow.
+    difference: allLost ? `${aFall(fall).replace('a', 'A')} would take all of your own money in this loan, with this step and without it.` : Math.abs(extra) >= 1 ? `With ${aFall(fall)} you would lose ${wholeUsd(Math.abs(extra))} ${extra > 0 ? 'more' : 'less'} in this loan.` : '',
+  };
+}
+export const stepNote = 'The collateral falls and the debt does not. The lender’s price falls with it, and the loan is closed in full. Money you borrow or take out stays with you, so only this loan is tested. Interest is before rewards, at today’s rates.';
 /** The most a swap can lose is its amount times the slippage limit. */
 export const swapRisk = (usd: number, slippagePercent: number) => ({ canLose: usd * slippagePercent / 100, atRule: usd * LOSSES.limits.peggedSlippagePercent / 100 });
 /** Everything on a bridge is at risk until it arrives. How many parts keep each one within the limit. */

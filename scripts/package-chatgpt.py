@@ -20,7 +20,7 @@ prompts = interface["defaultPrompt"]
 assert 0 < len(set(prompts)) == len(prompts) <= 3
 assert all(0 < len(p) <= 128 and "\n" not in p and "@" not in p for p in prompts)
 assert len(cases["positive"]) == 5 and len(cases["negative"]) == 3
-assert {p["tools_triggered"] for p in cases["positive"]} == {"get_portfolio","get_safety_score","get_best_positions","get_rewards"}
+assert {p["tools_triggered"] for p in cases["positive"]} == {"get_portfolio","get_safety_score","get_best_positions","get_rewards","find_markets"}
 for url in [review["demo_recording_url"], *(interface[k] for k in ("supportURL","termsOfServiceURL","privacyPolicyURL"))]:
     assert url.startswith("https://app.sberex.com/plugin/")
     assert (root / "public/plugin" / url.split("/")[-1]).is_file()

@@ -9,8 +9,9 @@ import { networks } from '../networks.js';
 import { applyPeggedRisk } from '../risk.js';
 
 /** Eight digits hold any price or amount here and keep a list of 30 positions short. Unknown stays null. */
-const short = (n: number | null | undefined) => typeof n === 'number' && Number.isFinite(n) ? Number(n.toPrecision(8)) : null;
-const percent = (share: number | null) => short(share === null ? null : share * 100);
+export const short = (n: number | null | undefined) => typeof n === 'number' && Number.isFinite(n) ? Number(n.toPrecision(8)) : null;
+/** A rate below a millionth of a percent is shown as 0. */
+export const percent = (share: number | null) => short(share === null ? null : Number((share * 100).toFixed(6)) + 0);
 const worth = (amount: number, price: number | null) => short(price === null ? null : amount * price);
 
 export function positionDetails(pos: Position) {

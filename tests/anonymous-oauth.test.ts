@@ -54,7 +54,7 @@ it('connects an OAuth client without an account, and clients without a token sti
     const mcp = new Client({ name: 'test', version: '1' });
     try {
       await mcp.connect(new StreamableHTTPClientTransport(new URL(serverUrl), { authProvider, fetch: viaProxy }));
-      expect((await mcp.listTools()).tools).toHaveLength(4);
+      expect((await mcp.listTools()).tools).toHaveLength(7);
     } finally { await mcp.close(); }
   }
 });

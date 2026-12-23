@@ -1,18 +1,19 @@
 import { parseAbi, type Address } from 'viem';
 import type { ComparisonTarget, MarketAlternative } from '../src/market-comparison.js';
 import type { NetworkId } from '../src/types.js';
+import { marketSearch } from '../src/app-config.js';
 import type { ChainClient } from './rpc.js';
 import { networks } from './networks.js';
 import { correspondingTokens, normalizeMarketToken, type TokenMatches } from './market-tokens.js';
 import { aaveLiquidity, compoundLiquidity } from './market-liquidity.js';
 import { perSecondApr, rayApr } from './rates.js';
-export type Target = ComparisonTarget & { supplies: string[]; borrows: string[]; allSupplies: string[]; allBorrows: string[]; discovery?: boolean; anySupply?: boolean; anyBorrow?: boolean; marketTokens?: {supplied:string; borrowed?:string} };
+export type Target = ComparisonTarget & { /** Of the vaults that lend one coin, only the largest: anyone can open one, and a rate takes many requests. On Morpho only vaults that Morpho lists, without direct lending to one market. */ largestOnly?: boolean; supplies: string[]; borrows: string[]; allSupplies: string[]; allBorrows: string[]; discovery?: boolean; anySupply?: boolean; anyBorrow?: boolean; marketTokens?: {supplied:string; borrowed?:string} };
 export const matchesSupply = (t: Target, address: string) => !!t.anySupply || t.supplies.includes(address.toLowerCase());
 export const matchesBorrow = (t: Target, address: string) => !!t.anyBorrow || t.borrows.includes(address.toLowerCase());
 export const marketPair = (t: Target, supplied: string, borrowed?: string): Target => ({...t,marketTokens:{supplied:supplied.toLowerCase(),...(borrowed?{borrowed:borrowed.toLowerCase()}:{})}});
 export type Reader = (client: ChainClient, network: NetworkId, block: bigint, targets: Target[], warn: (message: string) => void) => Promise<MarketAlternative[]>;
 export function expandTargets(targets: ComparisonTarget[], network: NetworkId, matches?: TokenMatches): Target[] {
-  return targets.map(t => ({ ...t, supplies: correspondingTokens(t.supplied, t.network, network, matches), borrows: t.borrowed ? correspondingTokens(t.borrowed, t.network, network, matches) : [], allSupplies: (t.supplyBasket ?? [t.supplied]).flatMap(a => correspondingTokens(a, t.network, network, matches)), allBorrows: (t.borrowBasket ?? (t.borrowed ? [t.borrowed] : [])).flatMap(a => correspondingTokens(a, t.network, network, matches)) })).filter(t => t.supplies.length && (!t.borrowed || t.borrows.length));
+  return targets.filter(t => !t.ownNetworkOnly || t.network === network).map(t => ({ ...t, supplies: correspondingTokens(t.supplied, t.network, network, matches), borrows: t.borrowed ? correspondingTokens(t.borrowed, t.network, network, matches) : [], allSupplies: (t.supplyBasket ?? [t.supplied]).flatMap(a => correspondingTokens(a, t.network, network, matches)), allBorrows: (t.borrowBasket ?? (t.borrowed ? [t.borrowed] : [])).flatMap(a => correspondingTokens(a, t.network, network, matches)) })).filter(t => t.supplies.length && (!t.borrowed || t.borrows.length));
 }
 export function option(target: Target, protocol: string, network: NetworkId, block: bigint, market: string, label: string, supplyApr: number, borrowApr: number | null, lltv: number | null, note = ''): MarketAlternative {
   const url = protocol === 'Morpho' ? `https://app.morpho.org/${network}/market/${market}` : protocol === 'Fluid' ? 'https://fluid.io/' : protocol === 'Compound' ? 'https://app.compound.finance/' : protocol === 'Euler' ? 'https://app.euler.finance/' : protocol === 'Spark' ? 'https://app.spark.finance/borrow' : 'https://app.aave.com/';
@@ -22,6 +23,13 @@ export async function limited<T, R>(items: T[], run: (item: T) => Promise<R>, wa
   const results: R[] = []; let next = 0; const deadline = Date.now() + 45000;
   await Promise.all(Array.from({ length: Math.min(4, items.length) }, async () => { while (next < items.length) { if (Date.now() > deadline) { warn('Search time limit reached; some markets were not checked.'); break; } const item = items[next++]; try { results.push(await run(item)); } catch { warn('Some markets could not be checked.'); } } }));
   return results;
+}
+const vaultAbi = parseAbi(['function totalAssets() view returns (uint256)']);
+/** The vaults that hold the most of one coin. The coin is the same, so the raw amounts compare without a price. */
+export async function largestVaults(client: ChainClient, block: bigint, vaults: Address[], most = marketSearch.largestVaults): Promise<Map<Address, bigint>> {
+  if (!vaults.length) return new Map();
+  const rows = await client.multicall({ contracts: vaults.map(address => ({ address, abi: vaultAbi, functionName: 'totalAssets' as const })), blockNumber: block, allowFailure: true, batchSize: 8192 });
+  return new Map(rows.flatMap((row, i) => row.status === 'success' && typeof row.result === 'bigint' && row.result > 0n ? [[vaults[i], row.result] as const] : []).sort((a, b) => a[1] < b[1] ? 1 : -1).slice(0, most));
 }
 const providerAbi = parseAbi(['function getPoolDataProvider() view returns (address)', 'function getPool() view returns (address)']);
 const aaveAbi = parseAbi([
@@ -44,7 +52,9 @@ export function createAaveMarketReader(providerFor: (network: NetworkId) => Addr
       client.readContract({ address: data, abi: aaveAbi, functionName: 'getReserveData', args: [r.tokenAddress], blockNumber: block }),
       client.readContract({ address: pool, abi: poolAbi, functionName: 'getConfiguration', args: [r.tokenAddress], blockNumber: block }),
     ]);
-    const liquidity = targets.some(t => matchesBorrow(t, r.tokenAddress.toLowerCase())) ? await aaveLiquidity(client, data, pool, r.tokenAddress, flags.data, Number(config[0]), rates[3] + rates[4], block, virtualLiquidity) : null;
+    const token = r.tokenAddress.toLowerCase(), borrows = targets.some(t => matchesBorrow(t, token)), lends = !borrows && targets.some(t => t.largestOnly && matchesSupply(t, token));
+    // What a lender can take back doesn't depend on the borrow cap (bits 80 to 115).
+    const liquidity = borrows || lends ? await aaveLiquidity(client, data, pool, r.tokenAddress, lends ? flags.data & ~(((1n << 36n) - 1n) << 80n) : flags.data, Number(config[0]), rates[3] + rates[4], block, virtualLiquidity) : null;
     return { address: r.tokenAddress.toLowerCase(), config, rates, bits: flags.data, liquidity };
   }, warn);
   return targets.flatMap(t => rows.filter(s => matchesSupply(t, s.address) && s.config[8] && !s.config[9] && (s.bits & (1n << 60n)) === 0n).flatMap(s => {
