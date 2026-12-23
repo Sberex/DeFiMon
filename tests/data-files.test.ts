@@ -72,7 +72,7 @@ it('saves wallet history preferences to Google Drive and retries after a concurr
     void file;
   });
   const store = createWalletHistoryStore({ path: await local('wallet-history.json'), dataFiles: m.drive, now: () => Date.parse(time) });
-  const result = await store.recordCheck(address);
+  const result = await store.recordCheck(address, 'web');
   expect(result.persistence.mode).toBe('drive');
   expect(result.wallet?.address).toBe(address);
   expect(m.data('analysis/wallet-history.json').wallets.map((w: any) => w.address).sort()).toEqual([address, other]);

@@ -19,7 +19,12 @@ export interface RyskOpening {
 }
 /** "Tell me when a limit is crossed or a position weakens": checked with the daily History rebuild. */
 export interface LimitAlertPreference { enabled: boolean; /** When it was last changed. */ updatedAt: string }
-export interface SavedWallet { address: string; lastCheckedAt: string; manualLiquidationPrices: ManualLiquidationPrices[]; alerts?: PositionAlerts[]; historySchedule?: HistorySchedule; ryskOpenings?: RyskOpening[]; limitAlerts?: LimitAlertPreference }
+/** Where a wallet check came from. `other`: scripts, direct API calls and assistants that do not identify themselves. */
+export const checkSources = ['web', 'claude', 'chatgpt', 'other'] as const;
+export type CheckSource = typeof checkSources[number];
+/** Latest check time per application. Private: kept in the saved file, never returned by the API. */
+export type CheckedFrom = Partial<Record<CheckSource, string>>;
+export interface SavedWallet { address: string; lastCheckedAt: string; checkedFrom?: CheckedFrom; manualLiquidationPrices: ManualLiquidationPrices[]; alerts?: PositionAlerts[]; historySchedule?: HistorySchedule; ryskOpenings?: RyskOpening[]; limitAlerts?: LimitAlertPreference }
 export interface WalletHistoryFile { version: 1; wallets: SavedWallet[] }
 export interface WalletHistoryResponse {
   wallet: SavedWallet | null;
@@ -62,6 +67,18 @@ export function parseManualPriceInput(value: unknown): ManualPriceInput {
   }
   return { network: v.network, protocol: v.protocol, positionId: v.positionId, pricesUsd };
 }
+function parseCheckedFrom(value: unknown): CheckedFrom {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !only(value as Record<string, unknown>, [...checkSources]) || !Object.values(value).every(iso)) throw new Error('Invalid wallet check sources.');
+  return mergeCheckedFrom({}, value);
+}
+function mergeCheckedFrom(a: CheckedFrom = {}, b: CheckedFrom = {}): CheckedFrom {
+  const merged: CheckedFrom = {};
+  for (const source of checkSources) {
+    const latest = [a[source], b[source]].filter(at => at !== undefined).sort().at(-1);
+    if (latest) merged[source] = latest;
+  }
+  return merged;
+}
 function mergeWallet(a: SavedWallet, b: SavedWallet): SavedWallet {
   const rows = new Map(a.manualLiquidationPrices.map(p => [manualPriceKey(p), p]));
   for (const p of b.manualLiquidationPrices) {
@@ -74,7 +91,7 @@ function mergeWallet(a: SavedWallet, b: SavedWallet): SavedWallet {
     if (!old || p.updatedAt >= old.updatedAt) alerts.set(alertScopeKey(p), p);
   }
   const limitAlerts = [a.limitAlerts, b.limitAlerts].filter(p => p !== undefined).sort((x, y) => x.updatedAt.localeCompare(y.updatedAt)).at(-1);
-  return { address: walletKey(a.address), lastCheckedAt: a.lastCheckedAt > b.lastCheckedAt ? a.lastCheckedAt : b.lastCheckedAt, manualLiquidationPrices: [...rows.values()].sort((a, b) => manualPriceKey(a).localeCompare(manualPriceKey(b))), ...(a.alerts || b.alerts ? { alerts: [...alerts.values()].sort((a, b) => alertScopeKey(a).localeCompare(alertScopeKey(b))) } : {}), ...(a.historySchedule || b.historySchedule ? { historySchedule: mergeHistorySchedule(a.historySchedule, b.historySchedule) } : {}), ...(a.ryskOpenings || b.ryskOpenings ? { ryskOpenings: mergeRyskOpenings(a.ryskOpenings, b.ryskOpenings) } : {}), ...(limitAlerts ? { limitAlerts } : {}) };
+  return { address: walletKey(a.address), lastCheckedAt: a.lastCheckedAt > b.lastCheckedAt ? a.lastCheckedAt : b.lastCheckedAt, ...(a.checkedFrom || b.checkedFrom ? { checkedFrom: mergeCheckedFrom(a.checkedFrom, b.checkedFrom) } : {}), manualLiquidationPrices: [...rows.values()].sort((a, b) => manualPriceKey(a).localeCompare(manualPriceKey(b))), ...(a.alerts || b.alerts ? { alerts: [...alerts.values()].sort((a, b) => alertScopeKey(a).localeCompare(alertScopeKey(b))) } : {}), ...(a.historySchedule || b.historySchedule ? { historySchedule: mergeHistorySchedule(a.historySchedule, b.historySchedule) } : {}), ...(a.ryskOpenings || b.ryskOpenings ? { ryskOpenings: mergeRyskOpenings(a.ryskOpenings, b.ryskOpenings) } : {}), ...(limitAlerts ? { limitAlerts } : {}) };
 }
 export function mergeWalletHistory(a: WalletHistoryFile, b: WalletHistoryFile): WalletHistoryFile {
   const wallets = new Map<string, SavedWallet>();
@@ -90,7 +107,7 @@ export function parseWalletHistory(value: unknown): WalletHistoryFile {
   const v = value as Record<string, unknown>;
   if (!only(v, ['version', 'wallets']) || v.version !== 1 || !Array.isArray(v.wallets)) return fail();
   const wallets = v.wallets.map(w => {
-    if (!w || typeof w !== 'object' || Array.isArray(w) || !only(w, ['address', 'lastCheckedAt', 'manualLiquidationPrices', 'alerts', 'historySchedule', 'ryskOpenings', 'limitAlerts']) || w.ryskOpenings !== undefined && (!Array.isArray(w.ryskOpenings) || w.ryskOpenings.length > 500) || !validAddress(w.address) || !iso(w.lastCheckedAt) || !Array.isArray(w.manualLiquidationPrices) || w.alerts !== undefined && !Array.isArray(w.alerts)) return fail();
+    if (!w || typeof w !== 'object' || Array.isArray(w) || !only(w, ['address', 'lastCheckedAt', 'checkedFrom', 'manualLiquidationPrices', 'alerts', 'historySchedule', 'ryskOpenings', 'limitAlerts']) || w.ryskOpenings !== undefined && (!Array.isArray(w.ryskOpenings) || w.ryskOpenings.length > 500) || !validAddress(w.address) || !iso(w.lastCheckedAt) || !Array.isArray(w.manualLiquidationPrices) || w.alerts !== undefined && !Array.isArray(w.alerts)) return fail();
     const manualLiquidationPrices = w.manualLiquidationPrices.map((p: any) => {
       if (!p || typeof p !== 'object' || !iso(p.updatedAt)) return fail();
       const { updatedAt, ...input } = p;
@@ -105,7 +122,7 @@ export function parseWalletHistory(value: unknown): WalletHistoryFile {
     const ryskOpenings = w.ryskOpenings === undefined ? undefined : mergeRyskOpenings([], w.ryskOpenings.map(parseRyskOpening));
     if (w.limitAlerts !== undefined && (!w.limitAlerts || typeof w.limitAlerts !== 'object' || !only(w.limitAlerts, ['enabled', 'updatedAt']) || typeof w.limitAlerts.enabled !== 'boolean' || !iso(w.limitAlerts.updatedAt))) return fail();
     const limitAlerts: LimitAlertPreference | undefined = w.limitAlerts && { enabled: w.limitAlerts.enabled, updatedAt: w.limitAlerts.updatedAt };
-    return { address: walletKey(w.address), lastCheckedAt: w.lastCheckedAt, manualLiquidationPrices, ...(alerts ? { alerts } : {}), ...(historySchedule ? { historySchedule } : {}), ...(ryskOpenings ? { ryskOpenings } : {}), ...(limitAlerts ? { limitAlerts } : {}) };
+    return { address: walletKey(w.address), lastCheckedAt: w.lastCheckedAt, ...(w.checkedFrom === undefined ? {} : { checkedFrom: parseCheckedFrom(w.checkedFrom) }), manualLiquidationPrices, ...(alerts ? { alerts } : {}), ...(historySchedule ? { historySchedule } : {}), ...(ryskOpenings ? { ryskOpenings } : {}), ...(limitAlerts ? { limitAlerts } : {}) };
   });
   return mergeWalletHistory({ version: 1, wallets: [] }, { version: 1, wallets });
 }
