@@ -11,12 +11,16 @@ This version exposes four tools through a stateless Streamable HTTP MCP server. 
 
 | Tool | Inputs | Result |
 | --- | --- | --- |
-| get_portfolio | address | All supported networks, known net value including Merkl, supplied and borrowed USD, estimated monthly NPL, coverage and up to 30 positions ordered by lowest health factor, each with its own figures (see below). Includes a collapsible MCP Apps card. `simpleView` holds the page Simple view as data (see below). |
-| get_rewards | address | Merkl unclaimed and pending USD subtotals and incomplete networks. These balances already contribute to net value. |
+| get_portfolio | address (or ENS name) | All supported networks, known net value including Merkl, supplied and borrowed USD, estimated monthly NPL, coverage and up to 30 positions ordered by lowest health factor, each with its own figures (see below). Includes a collapsible MCP Apps card. `simpleView` holds the page Simple view as data (see below). |
+| get_rewards | address (or ENS name) | Merkl unclaimed and pending USD subtotals and incomplete networks. These balances already contribute to net value. |
 | get_safety_score | network, contract | Pharos grade for a configured stablecoin by exact chain and contract. Unsupported assets and missing grades are distinct. |
 | get_best_positions | all optional: network, coin, risk, minimumAprPercent and limit (1–20) | Lending markets ranked by the highest saved APR, one row per market, with timestamp and verification status (see below). These are saved examples and can be stale. |
 
 Try “Show Ethereum USDC’s safety score for contract 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48” or “Show the five best positions by observed APR above 14% and their dates.”
+
+## Wallet names
+
+`get_portfolio` and `get_rewards` accept an ENS name in `address`. `server/ens.ts` looks it up on Ethereum first ([rules](../README.md#wallet-names-ens)), and the answer starts with `ensName` and the `address` it points at. A name without a wallet, or a lookup that failed, is an error with the reason; no wallet is read or saved then.
 
 ## Figures of one position
 

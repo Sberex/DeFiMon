@@ -4,7 +4,8 @@ import type { Section } from './components/institutional/AppShell';
 
 /**
  * The loaded wallet, open section and extra token contracts live in the page address
- * (`?wallet=0x…&section=alerts&tokens=base:0x…`). A reload, a restored browser tab or a
+ * (`?wallet=0x…&section=alerts&tokens=base:0x…`). A link may also hold a wallet name
+ * (`?wallet=vitalik.eth`), which is replaced by its address once it is looked up. A reload, a restored browser tab or a
  * shared link then reopens the same view and re-checks the wallet. Nothing is written to
  * browser storage: the address bar is the only place the wallet is kept.
  */
@@ -19,6 +20,9 @@ const zero = /^0x0{40}$/i;
 
 export function isWalletAddress(value: string) { return walletPattern.test(value) && !zero.test(value); }
 
+/** Looks like an ENS name (vitalik.eth, name.base.eth). The server checks the exact spelling rules and looks it up. */
+export function isWalletName(value: string) { return value.length <= 255 && /^[^\s./\\:?#%@&]+(?:\.[^\s./\\:?#%@&]+)+$/.test(value); }
+
 export function readWalletRoute(search: string): WalletRoute {
   const query = new URLSearchParams(search);
   const wallet = query.get('wallet')?.trim() ?? '';
@@ -31,7 +35,7 @@ export function readWalletRoute(search: string): WalletRoute {
     if (tokens.length >= 20 || tokens.some(t => t.network === network && t.address === address)) continue;
     tokens.push({ network: network as NetworkId, address });
   }
-  return { wallet: isWalletAddress(wallet) ? wallet : null, section: (routeSections as readonly string[]).includes(section) ? section as Section : firstSection, tokens };
+  return { wallet: isWalletAddress(wallet) || isWalletName(wallet) ? wallet : null, section: (routeSections as readonly string[]).includes(section) ? section as Section : firstSection, tokens };
 }
 
 /** Rewrites only DeFiMon's own keys and keeps any other query values and the hash. */

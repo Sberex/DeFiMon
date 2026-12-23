@@ -1,4 +1,4 @@
-import { createPublicClient, defineChain, http } from 'viem';
+import { createPublicClient, defineChain, http, type ccipRequest } from 'viem';
 import { arbitrum, mainnet, plasma, base, bsc, monad, avalanche, hyperEvm, polygon, robinhood } from 'viem/chains';
 import type { RateNetworkId } from '../src/types.js';
 import { networks } from './networks.js';
@@ -53,7 +53,7 @@ export function makeClient(
   network: RateNetworkId = 'ethereum',
   overrideUrl?: string,
   signal?: AbortSignal,
-  options: { retryCount?: number; multicallBatchSize?: number } = {},
+  options: { retryCount?: number; multicallBatchSize?: number; ccipRequest?: typeof ccipRequest } = {},
 ) {
   const config = networks[network];
   const url =
@@ -87,6 +87,7 @@ export function makeClient(
   return createPublicClient({
     chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad, avalanche, hyperevm: hyperEvm, polygon, robinhood }[network],
     transport: limitedTransport,
+    ...(options.ccipRequest ? { ccipRead: { request: options.ccipRequest } } : {}),
     batch: { multicall: options.multicallBatchSize ? { batchSize: options.multicallBatchSize } : true },
   });
 }

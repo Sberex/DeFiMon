@@ -7,6 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { once } from 'node:events';
 import { createApp } from '../server/app.js';
+import { WalletNameError } from '../server/ens.js';
 import { emptyCookbook, type CookbookFile, type CookbookPosition } from '../src/cookbook.js';
 import { networkNames, networkOrder } from '../src/networks.js';
 import { applyPeggedRisk, riskLevel } from '../server/risk.js';
@@ -226,11 +227,15 @@ test('public plugin records wallet checks once per address without saving positi
     checkedAt:updatedAt,blockNumber:'1',complete:true,positions:[{position:{...pair(1.05),suppliedUsd:1200,debtUsd:800},apr:0.4,netValueUsd:400,
       monthlyNplUsd:10,verification:'verified',snapshotAt:updatedAt}]}]});
   const cookbook = { read:async()=>({data,persistence:{mode:'local' as const,synced:true}}),record:write };
+  const resolveName = vi.fn(async (name:string) => {
+    if (name === 'free.eth') throw new WalletNameError('unknown','No wallet is linked to the name free.eth.');
+    return { name:'alice.eth', address } as const;
+  });
   vi.stubEnv('DEFIMON_MCP_ENABLED','true');
   const http = createApp(load,rewards,undefined,cookbook,{record:write},history,undefined,async () => ({
     schemaVersion:1, asOfSec:1767225600, publicationStatus:'current', methodologyVersion:'test',
     grades:[{id:'usdc-circle', grade:'A+', score:91, ratingStatus:'rated'}],
-  })).listen(0,'127.0.0.1');
+  }),undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,resolveName).listen(0,'127.0.0.1');
   vi.unstubAllEnvs();
   const client = new Client({name:'test',version:'1'});
   try {
@@ -299,6 +304,15 @@ test('public plugin records wallet checks once per address without saving positi
     await Promise.all([call('get_rewards',{address:other}),call('get_portfolio',{address:other})]);
     expect(record).toHaveBeenCalledTimes(4);
     expect((await wallets()).map((w:{address:string})=>w.address).sort()).toEqual([other,address.toLowerCase()]);
+    // A name is read as the wallet it points at, and the answer shows both.
+    const named = await call('get_rewards',{address:'Alice.eth'});
+    expect(named.structuredContent).toMatchObject({ensName:'alice.eth',address,pendingUsd:1});
+    expect(JSON.parse((named.content as {text:string}[])[0].text)).toEqual(named.structuredContent);
+    expect((await call('get_portfolio',{address:'alice.eth'})).structuredContent).toMatchObject({ensName:'alice.eth',address,netValueUsd:43});
+    expect(record).toHaveBeenCalledTimes(6);
+    expect(await call('get_rewards',{address:'free.eth'})).toMatchObject({isError:true,content:[{text:'No wallet is linked to the name free.eth.'}]});
+    expect(record).toHaveBeenCalledTimes(6);
+    expect(await wallets()).toHaveLength(2);
     expect(write).not.toHaveBeenCalled();
   } finally {
     await client.close();
