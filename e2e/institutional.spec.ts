@@ -91,6 +91,23 @@ test('new wallet lookup does not show the previous balances and draft input is e
     await expect(page.getByRole('alert')).toContainText('Fixture provider unavailable');
     await expect(page.getByRole('button', { name: 'Check wallet', exact: true })).toBeEnabled();
 });
+test('the arrow stays inside the wallet check button while the networks are read', async ({ page }) => {
+    await setup(page);
+    const other = '0x2222222222222222222222222222222222222222';
+    let release = () => {};
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route(`**/api/portfolio/${other}?*`, async (r) => { await held; await r.fulfill({ status: 503, json: { error: 'Fixture provider unavailable' } }); });
+    await page.getByLabel('Wallet address', { exact: true }).fill(other);
+    await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
+    const button = page.getByRole('button', { name: 'Reading all networks…', exact: true });
+    for (const width of [1440, 1024, 768]) {
+        await page.setViewportSize({ width, height: 800 });
+        const outer = (await button.boundingBox())!, arrow = (await button.locator('svg').boundingBox())!;
+        expect(outer.x + outer.width - arrow.x - arrow.width, `space after the arrow at ${width} px`).toBeGreaterThanOrEqual(10);
+    }
+    release();
+    await expect(page.getByRole('alert')).toContainText('Fixture provider unavailable');
+});
 test('invalid preferences fall back safely; example mode stays labeled and never refreshes a fictional wallet', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('defimon.ui.institutional.v1', 'broken'));
     await page.goto('/?section=overview');
