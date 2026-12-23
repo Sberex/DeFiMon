@@ -6,6 +6,7 @@ import { useLedger, type Ledger } from './history-ledger';
 import { closingOnlyPlaces, periodPositions, periodStatement, isLong, reportChecks, roughAt, selectPeriod, yearColumns, yearsOf, type PeriodStatement } from './history-period';
 import { LossLogSection } from './HistoryLosses';
 import { Positions } from './HistoryPositions';
+import { useFirstRows } from './HistoryMore';
 import { Coverage, EarlierDefinition, Statement, UnseenPlaces } from './HistoryStatement';
 import { TxHead, TxRow } from './HistoryTxRow';
 import { isNetworkId, placeExplorer, type HistoryPlace } from './networks';
@@ -232,10 +233,12 @@ function Holdings({ report: full }: { report: WalletMonthsReport }) {
           for (const rows of positions.values()) for (const r of rows) balance -= cents(r.usd[i] ?? 0);
           return balance/100;
         });
+        // A small network shows its coins at once, a long list opens by position.
+        const few = positions.size <= 3 && [...positions.values()].flat().length <= 12;
         return <tbody key={network}>
           <tr className="months-group"><th scope="rowgroup">{chain(network)}</th>{(values?.values ?? []).map((v, i) => <td key={i} className="numeric"><strong>{roughly(network === 'hyperliquid' && roughAt(report, report.columns[i]), networkValue(report,network,i,v))}</strong></td>)}</tr>
           {[...positions].map(([label, rows]) => {
-            const id = `${network}|${label}`, shown = open === id || positions.size <= 3;
+            const id = `${network}|${label}`, shown = open === id || few;
             const posUsd = report.columns.map((_, i) => rows.reduce((s, r) => s + (r.usd[i] ?? 0), 0));
             return [<tr key={id} className="months-position"><th scope="row"><button type="button" className="link-button" aria-expanded={shown} onClick={() => setOpen(o => o === id ? null : id)}>{label}</button></th>{posUsd.map((v, i) => <td key={i} className="numeric">{!cents(v) ? '—' : money(v)}</td>)}</tr>,
               ...(shown ? rows.map(r => <tr key={`${id}|${r.token}`} className="months-token"><th scope="row">{r.symbol}</th>{r.amounts.map((a, i) => <td key={i} className="numeric">{a === null || Math.abs(a) < 1e-9 ? '—' : <>{money(r.usd[i])}<small className="months-sub">{amountText(a)} {r.symbol}</small></>}</td>)}</tr>) : [])];
@@ -257,6 +260,19 @@ const PROTOCOL_GROUPS: { status: ProtocolUseRow['status']; title: string }[] = [
   { status: 'overview', title: 'Shown in Wallet overview, not yet in this history' },
   { status: 'route', title: 'Swap and bridge routes · nothing stays there, counted as swaps or bridges' },
 ];
+function ProtocolGroup({ title, rows, dayText }: { title: string; rows: ProtocolUseRow[]; dayText: (iso: string) => string }) {
+  const { shown, more } = useFirstRows(rows, 8);
+  return rows.length ? <tbody>
+    <tr className="months-group"><th scope="rowgroup" colSpan={8}>{title} ({rows.length})</th></tr>
+    {shown.map(p => <tr key={p.protocol}>
+      <th scope="row">{p.protocol}</th><td>{p.kind}</td><td>{p.networks.map(chain).join(', ')}</td><td className="numeric">{p.transactions.toLocaleString('en-US')}</td>
+      <td className="numeric">{money(p.sentUsd)}</td><td className="numeric">{money(p.receivedUsd)}{p.unpricedFlows > 0 && <small className="months-sub">+{p.unpricedFlows} unpriced</small>}</td>
+      <td>{dayText(p.lastTime)}</td>
+      <td>{p.contracts.slice(0, 3).map(c => { const base = explorer(c.network), text = `${c.name ?? `${c.address.slice(0, 6)}…${c.address.slice(-4)}`}${p.networks.length > 1 ? ` (${chain(c.network)})` : ''}`; return <div key={`${c.network}:${c.address}`}>{base ? <a href={`${base}/address/${c.address}`} target="_blank" rel="noreferrer">{text}</a> : text}</div>; })}{p.contracts.length > 3 && <small className="months-sub">and {p.contracts.length - 3} more</small>}</td>
+    </tr>)}
+    {more}
+  </tbody> : null;
+}
 /**
  * Protocols this wallet used in the rebuilt period that DeFiMon does not support (or reads only in Wallet overview),
  * found from its transactions: each contract it dealt with, named from its verified source or token symbol.
@@ -273,15 +289,7 @@ function ProtocolsUsed({ report }: { report: WalletMonthsReport }) {
       : <>
         <div className="table-scroll" role="region" aria-label="Protocols table" tabIndex={0}><table className="months-protocols">
           <thead><tr><th scope="col">Protocol</th><th scope="col">Type</th><th scope="col">Networks</th><th scope="col" className="numeric">Transactions</th><th scope="col" className="numeric">Sent to it</th><th scope="col" className="numeric">Received from it</th><th scope="col">Last used</th><th scope="col">Contracts</th></tr></thead>
-          {PROTOCOL_GROUPS.map(g => { const rows = shown.filter(p => p.status === g.status); return rows.length ? <tbody key={g.status}>
-            <tr className="months-group"><th scope="rowgroup" colSpan={8}>{g.title} ({rows.length})</th></tr>
-            {rows.map(p => <tr key={p.protocol}>
-              <th scope="row">{p.protocol}</th><td>{p.kind}</td><td>{p.networks.map(chain).join(', ')}</td><td className="numeric">{p.transactions.toLocaleString('en-US')}</td>
-              <td className="numeric">{money(p.sentUsd)}</td><td className="numeric">{money(p.receivedUsd)}{p.unpricedFlows > 0 && <small className="months-sub">+{p.unpricedFlows} unpriced</small>}</td>
-              <td>{dayText(p.lastTime)}</td>
-              <td>{p.contracts.slice(0, 3).map(c => { const base = explorer(c.network), text = `${c.name ?? `${c.address.slice(0, 6)}…${c.address.slice(-4)}`}${p.networks.length > 1 ? ` (${chain(c.network)})` : ''}`; return <div key={`${c.network}:${c.address}`}>{base ? <a href={`${base}/address/${c.address}`} target="_blank" rel="noreferrer">{text}</a> : text}</div>; })}{p.contracts.length > 3 && <small className="months-sub">and {p.contracts.length - 3} more</small>}</td>
-            </tr>)}
-          </tbody> : null; })}
+          {PROTOCOL_GROUPS.map(g => <ProtocolGroup key={g.status} title={g.title} rows={shown.filter(p => p.status === g.status)} dayText={dayText} />)}
         </table></div>
         <p className="history-footnote">Positions in these protocols are not replayed. Money sent to a contract DeFiMon does not know is listed under “Where DeFiMon can’t look”, unless a token you hold stands for the position. {rebuilt.length ? `Also used and fully rebuilt: ${rebuilt.join(', ')}.` : ''}</p>
       </>}

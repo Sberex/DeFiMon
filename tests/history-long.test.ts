@@ -10,6 +10,9 @@ import { isAaveV2 } from '../server/tx-history/labels';
 import { dayFormat } from '../src/history-format';
 import { isLong, selectPeriod, yearColumns, yearsOf } from '../src/history-period';
 import { historyLimitText } from '../src/HistoryScheduleControl';
+import { UnseenPlaces } from '../src/HistoryStatement';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { WalletMonthsReport } from '../src/wallet-months';
 import { encodeAbiParameters, encodeEventTopics, type AbiEvent } from 'viem';
 
@@ -154,4 +157,10 @@ describe('the last block before a month start', () => {
     expect(await second.before('arbitrum', months[0]!)).toBe(last(months[0]!)); expect(n.reads()).toBe(0);
     expect(await second.before('arbitrum', months[2]!)).toBe(last(months[2]!)); expect(n.reads()).toBeGreaterThan(0);
   });
+});
+
+describe('a long list on the History page', () => {
+  const list = (n: number) => renderToStaticMarkup(createElement(UnseenPlaces, { places: Array.from({ length: n }, (_, i) => ({ name: `Place ${i + 1}`, address: `0x${String(i + 1).padStart(40, '0')}`, network: 'ethereum' as const, kind: 'contract' as const, sentUsd: 100 - i, receivedUsd: 0, transactions: 1, first: '2020-01-01T00:00:00.000Z', last: '2020-01-01T00:00:00.000Z' })) }));
+  it('shows its first rows and says how many more there are', () => { expect(list(20)).toContain('>Place 10<'); expect(list(20)).not.toContain('>Place 11<'); expect(list(20)).toContain('Show 10 more'); });
+  it('is shown whole when only a few rows would be hidden', () => { expect(list(13)).toContain('>Place 13<'); expect(list(13)).not.toContain('more</button>'); });
 });
