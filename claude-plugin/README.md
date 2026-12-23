@@ -22,7 +22,7 @@ The plugin connects Claude to the DeFiMon server (no sign-in needed) and adds a 
 
 Supported networks: Ethereum, Arbitrum, Base, BNB Chain, Avalanche, Plasma, Arc, Monad and HyperEVM.
 
-## Install
+## Where to find it
 
 Find DeFiMon in the Claude plugin directory and add it. It works in Claude Code, Cowork and the Claude apps.
 
