@@ -1,7 +1,7 @@
-import { cents, chain, dateText, money, monthName } from './history-format';
+import { cents, chain, dateText, dayText, money, monthName } from './history-format';
 import { statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth, type StatementTotals } from './manifest';
-import { FINISHED_FIGURES, MOST_UNEXPLAINED, reportProblems } from './manifest-checks';
-import type { WalletMonthsReport } from './wallet-months';
+import { FINISHED_FIGURES, MOST_UNEXPLAINED, reportProblems, roughValue } from './manifest-checks';
+import type { SavedExchangeValue, WalletMonthsReport } from './wallet-months';
 /**
  * The History page's figures for the chosen period, from the saved statement (docs/defimon-manifest.md). Saved amounts are
  * rounded one by one; what rounding leaves is shown on its own line and never put into a real one.
@@ -41,6 +41,9 @@ export function periodStatement(months: StatementMonth[], columns: string[]): Pe
 }
 /** The places whose value `closingOnly` holds, in words. */
 export const closingOnlyPlaces = (report: Pick<WalletMonthsReport, 'closing' | 'netValueByChain'>) => (report.closing?.closingOnly ?? []).filter(n => cents(report.netValueByChain.find(c => c.network === n)?.values.at(-1) ?? 0)).map(chain);
+/** Hyperliquid's value at that time when its records give it only roughly, else null. */
+export const roughAt = (report: Pick<WalletMonthsReport, 'exchange'>, column: string | undefined): SavedExchangeValue | null => report.exchange?.find(v => column && Date.parse(v.time) === Date.parse(column) && roughValue(v)) ?? null;
+export const roughText = (v: SavedExchangeValue) => `Hyperliquid’s part is an estimate, between ${money(v.lowUsd)} and ${money(v.highUsd)}`;
 /** Net income as History counted it before the Manifest: every price move left out, those of sold coins too. */
 export const earlierNetIncome = (report: Pick<WalletMonthsReport, 'months'>) => report.months.every(m => m.pnl) ? sum(report.months.map(m => m.pnl!.total - m.market)) : null;
 
@@ -69,7 +72,7 @@ export function periodPositions(rows: PositionStatement[], months: string[]): Pe
     p.paidIn = sum([p.paidIn, r.paidIn]); p.result = sum([p.result, r.result]); p.difference = sum([p.difference, r.difference]);
     for (const l of Object.keys(r.lines) as StatementLine[]) p.lines[l] = sum([p.lines[l] ?? 0, r.lines[l] ?? 0]);
   }
-  for (const p of out.values()) { const t = statementTotals(p.lines); p.earned = cents(t.operatingIncome) / 100; p.costs = cents(t.operatingExpenses) / 100; p.prices = sum([t.realized, t.unrealized]); }
+  for (const p of out.values()) { const t = statementTotals(p.lines); p.earned = cents(t.operatingIncome) / 100; p.costs = cents(t.operatingExpenses) / 100; p.prices = sum([t.realized, t.exchange, t.unrealized]); }
   return [...out.values()].sort((a, b) => b.result - a.result || a.label.localeCompare(b.label));
 }
 /** How far one question about the report can be trusted (Manifest rule 32). */
@@ -78,8 +81,9 @@ export function reportChecks(full: WalletMonthsReport, report: WalletMonthsRepor
   const atEnd = report.columns.at(-1) === full.anchor.savedAt, closing = full.closing, counted = full.coverage.measured, statement = report.statement ?? [];
   const older = closing?.fallback ?? !!full.anchor.file?.startsWith('google-drive:');
   const have: Check = (() => {
-    const question = 'What you have';
-    if (!atEnd) return !counted ? { question, state: 'partly', why: 'The balances of that day were calculated, not counted on chain.' } : counted.failed ? { question, state: 'partly', why: `${counted.failed} balance${counted.failed === 1 ? '' : 's'} could not be read on chain and use the calculated figure.` } : { question, state: 'checked', why: 'Balances were counted on chain that day.' };
+    const question = 'What you have', rough = roughAt(full, report.columns.at(-1));
+    if (rough) return { question, state: 'partly', why: `${roughText(rough)}.` };
+    if (!atEnd) return !counted ? { question, state: 'partly', why: 'The balances of that day were calculated, not counted on chain.' } : counted.failed ? { question, state: 'partly', why: `${counted.failed} balance${counted.failed === 1 ? '' : 's'} could not be read on chain and use the calculated figure.` } : { question, state: 'checked', why: `Balances were counted on chain that day${full.exchange ? ', and Hyperliquid’s part comes from its own records' : ''}.` };
     if (!closing) return { question, state: 'unavailable', why: 'This report was not compared with Wallet overview.' };
     const missing = [older && 'it uses an older saved check', closing.unavailable.length > 0 && 'some networks could not be read', closing.partial && 'some coins or positions have no known value'].filter(Boolean);
     return missing.length ? { question, state: 'partly', why: `It equals Wallet overview, but ${missing.join(', and ')}.` } : { question, state: 'checked', why: 'It equals Wallet overview.' };
@@ -87,11 +91,13 @@ export function reportChecks(full: WalletMonthsReport, report: WalletMonthsRepor
   const earned: Check = (() => {
     const question = 'What you earned', problems = reportProblems({ statement, positionStatements: report.positionStatements }), off = problems.filter(p => p.kind === 'unexplained'), apart = problems.filter(p => p.kind === 'positions');
     const changed = (full.changedMonths ?? []).filter(c => statement.some(m => m.month === c.month)), one = changed.find(c => c.figure === 'netIncome') ?? changed[0], months = new Set(changed.map(c => c.month)).size;
+    const rough = report.columns.filter(c => roughAt(full, c));
     if (!statement.length) return { question, state: 'unavailable', why: 'The statement appears after the next rebuild.' };
     if (!counted) return { question, state: 'unavailable', why: 'The opening balance was not counted on chain.' };
     const gaps = [off.length > 0 && `${off.map(m => `${money(m.amount)} in ${monthName(m.month)}`).slice(0, 3).join(', ')}${off.length > 3 ? ` and ${off.length - 3} more months` : ''} could not be explained`,
       apart.length > 0 && `the positions do not add up to the wallet in ${apart.map(p => monthName(p.month)).slice(0, 3).join(', ')}`,
       one && `${FINISHED_FIGURES[one.figure]} of ${monthName(one.month)} changed from ${money(one.before, true)} to ${money(one.after, true)} since it was first saved on ${dateText(one.firstSaved)}${months > 1 ? `, and ${months - 1} more month${months > 2 ? 's' : ''} changed` : ''}`,
+      rough.length > 0 && `what Hyperliquid held on ${rough.map(dayText).join(' and ')} is an estimate, so its result is one as well`,
       !!closing?.closingOnly.length && 'some networks have a closing balance only'].filter(Boolean);
     return gaps.length ? { question, state: 'partly', why: `${gaps.join('; ')}.`.replace(/^[a-z]/, c => c.toUpperCase()) } : { question, state: 'checked', why: `Every month is explained to within ${money(MOST_UNEXPLAINED.usd)} or ${MOST_UNEXPLAINED.percentOfNetValue}% of net value.` };
   })();

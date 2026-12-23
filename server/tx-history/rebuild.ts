@@ -1,3 +1,4 @@
+import type { HistoryPlace } from '../../src/networks.js';
 import type { NetworkId } from '../../src/types.js';
 import type { StatementLine } from '../../src/manifest.js';
 import type { AnchorRate } from './anchor.js';
@@ -22,7 +23,7 @@ export interface MonthBuckets {
   fixed: number;
   counts: Record<string, number>; liquidations: number;
 }
-const emptyMonth = (): MonthBuckets => ({ interestEarned: 0, interestPaid: 0, savingsYield: 0, market: 0, moneyInOut: 0, rewards: 0, swaps: 0, gas: 0, liquidationUsd: 0, unresolved: 0, poolAdjustments: [], nativeCheck: 0, smartVault: 0, fixed: 0, counts: {}, liquidations: 0 });
+export const emptyMonth = (): MonthBuckets => ({ interestEarned: 0, interestPaid: 0, savingsYield: 0, market: 0, moneyInOut: 0, rewards: 0, swaps: 0, gas: 0, liquidationUsd: 0, unresolved: 0, poolAdjustments: [], nativeCheck: 0, smartVault: 0, fixed: 0, counts: {}, liquidations: 0 });
 /**
  * A balance the replay could not explain at a month start: the chain says `amount` less (or more, when negative) was
  * held than the transactions add up to. The replay continues from the chain's figure, so the difference is left in
@@ -32,11 +33,11 @@ export interface BalanceGap { time: number; network: NetworkId; location: string
 export interface HoldingsSnapshot { time: number; holdings: Record<string, number>; valueUsd: number; unpriced: string[] }
 /** Net exposure immediately before the trade, and price P&L since the last movement. */
 export interface BasisChange { token: string; before: number; delta: number; marketSinceLastMove: number }
-export interface LedgerRow { basis?: BasisChange[]; gasUsd?: number; principalUsd?: number; incomplete?: boolean; network: NetworkId; hash: string; time: number; category: string; valueUsd: number; changes: { location: string; token: string; amount: number; /** Which side of the position moved: owned (+) or owed (−). */ side?: number; /** At the day's price. */ usd?: number }[]; notes: string[]; bridgeGuid?: string; otherNetwork?: string; party?: Party; /** The statement line this row's amount was booked on (its gas has its own line). */ line?: StatementLine; attack?: { bot: string; before: string; after: string; usd: number }; looked?: boolean; allowed?: number }
+export interface LedgerRow { basis?: BasisChange[]; gasUsd?: number; principalUsd?: number; incomplete?: boolean; network: HistoryPlace; hash: string; time: number; category: string; valueUsd: number; changes: { location: string; token: string; amount: number; /** Which side of the position moved: owned (+) or owed (−). */ side?: number; /** At the day's price. */ usd?: number }[]; notes: string[]; bridgeGuid?: string; otherNetwork?: string; party?: Party; /** The statement line this row's amount was booked on (its gas has its own line). */ line?: StatementLine; attack?: { bot: string; before: string; after: string; usd: number }; looked?: boolean; allowed?: number }
 /** One statement line of one position or wallet coin in one month (DeFiMon Manifest). `inside`: it changed the value of what is held there. */
-export interface BookedLine { month: string; network: NetworkId; location: string; token: string; line: StatementLine; usd: number; inside: boolean }
+export interface BookedLine { month: string; network: HistoryPlace; location: string; token: string; line: StatementLine; usd: number; inside: boolean }
 /** Per month, position and token: USD-seconds held (signed: debt negative) and USD earned (+) or paid (−). */
-export interface PositionUsage { month: string; network: NetworkId; location: string; token: string; usdSeconds: number; earnedUsd: number; yieldUsd: number }
+export interface PositionUsage { month: string; network: HistoryPlace; location: string; token: string; usdSeconds: number; earnedUsd: number; yieldUsd: number }
 export interface RebuildInput {
   network: NetworkId; events: InterpretedTx[]; holdings: Map<string, number>; anchorTime: number; boundaries: number[];
   prices: PriceBook; anchorRates: Map<string, AnchorRate>; rateLinks: Map<string, string>; locations: Map<string, Location>;
@@ -56,7 +57,7 @@ export interface RebuildInput {
   rewardsApr?: Map<string, number>;
 }
 export interface RebuildResult {
-  network: NetworkId; snapshots: HoldingsSnapshot[]; months: Record<string, MonthBuckets>; ledger: LedgerRow[]; usage: PositionUsage[];
+  network: HistoryPlace; snapshots: HoldingsSnapshot[]; months: Record<string, MonthBuckets>; ledger: LedgerRow[]; usage: PositionUsage[];
   /** Forecast at each month start, as yearly USD: balances × rates that day; yield-bearing tokens at their last-30-day growth. */
   expected: Record<string, { supply: number; borrow: number; yield: number }>;
   /** Balances the transactions do not explain, and how many balances were read on chain at month starts. */

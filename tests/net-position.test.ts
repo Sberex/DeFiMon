@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { netPositionSummary } from '../src/net-position';
 import { example } from '../src/example';
+import { hyperliquidFixture } from '../e2e/fixtures/hyperliquid';
 const stable='0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', savings='0x0b2b2b2076d95dda7817e785989fe353fe955ef9', other='0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
 const asset=(address:string,supplied:number,borrowed:number)=>({address,symbol:'USDC',supplied,borrowed,priceUsd:1,collateral:true,liquidationThreshold:.8,liquidationPriceUsd:null});
 function fixture(){const p=structuredClone(example);p.protocols=[{id:'aave-v3',name:'Aave v3',chain:'Ethereum',status:'ok',coverage:'',positions:[{id:'net-test',label:'Test',suppliedUsd:350,debtUsd:110,healthFactor:2,risk:'lower',notes:[],assets:[asset(stable,100,80),asset(savings,200,20),asset(other,50,10)]}]}];p.wallets=[{chain:'Ethereum',status:'ok',coverage:'',pricedValueUsd:500,unpricedCount:0,tokens:[{address:stable,symbol:'USDC',balance:500,priceUsd:1,valueUsd:500}]}];return p;}
@@ -69,4 +70,18 @@ it('preserves negative LBS returns and does not replace missing borrowing costs 
  expect(netPositionSummary(p).monthlyLbsNplUsd).toBeCloseTo(-.8);expect(netPositionSummary(p).lbsApr).toBeCloseTo(-.48);
  p.protocols[0].positions[0].assets[1].borrowRate=undefined;expect(netPositionSummary(p)).toMatchObject({monthlyLbsNplUsd:null,lbsApr:null,monthlyLbsIncomplete:true});
  p.protocols[0].positions[0].assets[1].borrowed=0;p.protocols[0].positions[0].assets[0].supplied=0;expect(netPositionSummary(p)).toMatchObject({monthlyLbsNplUsd:0,lbsApr:null});
+});
+it('counts coins, loans and staked HYPE on Hyperliquid like a chain of its own, but no open trades or vaults',()=>{
+ const p={...structuredClone(example),protocols:[],wallets:[],networks:[],hyperliquid:structuredClone(hyperliquidFixture)};
+ const s=netPositionSummary(p),row=(symbol:string)=>s.rows.find(r=>r.symbol===symbol)!;
+ expect(s.rows.every(r=>r.chain==='Hyperliquid')).toBe(true);
+ // USDC: 5,000 in coins and 20,000 in the trading account, less a loan of 1,500.
+ expect(row('USDC')).toMatchObject({category:'Stablecoin',group:'USDC',walletUsd:25_000,borrowedUsd:1_500,contributionUsd:23_500});
+ expect(row('HYPE')).toMatchObject({category:'Other',suppliedUsd:14_000,contributionUsd:-14_000,locations:['Hyperliquid · Lending','Hyperliquid · Staked HYPE']});
+ expect(row('UBTC')).toMatchObject({category:'Other',walletUsd:12_000});
+ expect(s.stablecoinLeverageUsd).toBe(23_500);expect(s.netLbsUsd).toBe(0);expect(s.incomplete).toBe(false);
+ // In portfolio margin the balances hold the loans already: a negative balance is what is owed.
+ const account=p.hyperliquid.accounts[0]!;account.mode='portfolio-margin';account.balances[0]={symbol:'USDC',evmAddress:null,amount:-1_500,valueUsdc:-1_500};
+ expect(netPositionSummary(p).rows.find(r=>r.symbol==='USDC')).toMatchObject({walletUsd:20_000,borrowedUsd:1_500});
+ p.hyperliquid.usdcUsd=null;const unknown=netPositionSummary(p);expect(unknown.incomplete).toBe(true);expect(unknown.rows.find(r=>r.symbol==='USDC')).toMatchObject({walletUsd:0,unpricedWallet:1,unpricedBorrowed:1});
 });

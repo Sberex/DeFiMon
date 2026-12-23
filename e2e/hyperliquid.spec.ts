@@ -32,3 +32,14 @@ test('Sberex view counts Hyperliquid and does not judge income it cannot see', a
   await expect(simple).toContainText('What Hyperliquid pays or costs is not in here.');
   await expect(simple).not.toContainText('costs more than it earns');
 });
+for (const width of [1440, 390]) test(`Net position lists coins on Hyperliquid next to the networks at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...example, hyperliquid: hyperliquidFixture } }));
+  await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
+  await page.goto(`/?section=net-position&wallet=${example.address}`);
+  const net = page.getByRole('region', { name: 'Net position', exact: true });
+  await expect(net).toContainText('Open trading positions ($28,000.00) and vault deposits ($71,000.00) are not');
+  await expect(net.getByRole('row', { name: /UBTC On the exchange Hyperliquid/ })).toContainText('$12,000.00');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.SHOT) await net.screenshot({ path: `${process.env.SHOT}-net-${width}.png` });
+});

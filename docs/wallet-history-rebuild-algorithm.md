@@ -449,7 +449,8 @@ yield part. The rates table is built from it (section 13).
 5. A relay (Across and others): coins go to a contract on one network, and somebody pays the same coin out on another within an
    hour: ±1% or $3.
 
-Where a leg names the network at its other end, only that network fits.
+Where a leg names the network at its other end, only that network fits. Circle's messages name HyperEVM for Hyperliquid's
+exchange as well, so `hyperevm` also fits the place `hyperliquid`.
 
 Paired legs are internal moves: each principal is removed from money in/out in its own month. Their sum is booked at arrival. Money
 in transit at a month start (sent before, received after) is added to the sending network's Net value. Unpaired
@@ -537,8 +538,10 @@ description and events. Networks that cannot be read come back in `failedNetwork
 
 ## 16. Known limits
 
-- Networks: Base, Arc and HyperEVM need an Alchemy key (or their own log endpoint). A network that cannot be replayed,
-  and Hyperliquid's own exchange, are counted at the closing check only and the report says so.
+- Networks: Base, Arc and HyperEVM need an Alchemy key (or their own log endpoint). A network that cannot be replayed is
+  counted at the closing check only and the report says so.
+- Hyperliquid's own exchange is not replayed trade by trade. Its month starts and transfers come from Hyperliquid's
+  records ([hyperliquid.md](hyperliquid.md#in-history)); the rest is one figure.
 - Spark, Pendle markets, Uniswap v2 liquidity are listed as not rebuilt. Euler v2: only transactions the wallet's
   scan finds (its own transactions); a liquidation of a sub-account by someone else is not seen, and interest uses the
   rates logged in the wallet's own Euler transactions or the anchor's rate. Pendle PT/YT held in the wallet are

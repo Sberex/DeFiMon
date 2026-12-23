@@ -3,6 +3,7 @@ import { merklBalanceTotals } from '../../src/merkl-totals.js';
 import { hyperliquidTotals } from '../../src/hyperliquid.js';
 import { historyPlaces, placeNames, portfolioNetwork, type HistoryPlace } from '../../src/networks.js';
 import { portfolioTotals } from '../../src/portfolio-totals.js';
+import { EXCHANGE, EXCHANGE_ACCOUNT } from './types.js';
 import type { MerklRewards, Portfolio } from '../../src/types.js';
 import type { WalletMonthsReport } from '../../src/wallet-months.js';
 
@@ -28,7 +29,7 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   if (check !== target) throw new Error('Wallet overview network values do not reconcile with the checked subtotal.');
   const previous = last.netValueEnd;
   const exchange = hyperliquidTotals(portfolio.hyperliquid), exchangeUnread = !!portfolio.hyperliquid && !exchange.hasKnown;
-  const replayed = (n: HistoryPlace) => n !== 'hyperliquid' && report.networks.includes(n);
+  const replayed = (n: HistoryPlace) => report.networks.includes(n);
   const networks = historyPlaces.filter(n => replayed(n) || raw.has(n) || n === 'hyperliquid' && exchangeUnread ||
     portfolio.networks?.some(x => x.chain === placeNames[n]) || portfolio.wallets?.some(x => x.chain === placeNames[n]));
   const unavailable = networks.filter(n => n === 'hyperliquid' ? exchangeUnread : portfolio.networks?.some(x => x.chain === placeNames[n] && x.status === 'error'));
@@ -99,7 +100,9 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
     if (p.state === 'settled' || p.netUsd === null) continue;
     put(r.network, 'rysk:' + p.id, 'Rysk V12 · ' + p.underlying.symbol, 'usd', 'USD', p.netUsd, p.netUsd);
   }
-  for (const [id, label, usd] of [['trading', 'Trading account and coins', exchange.tradingUsd], ['loans', 'Lending', exchange.loansUsd], ['vaults', 'Vaults', exchange.vaultsUsd], ['staked', 'Staked HYPE', exchange.stakedUsd]] as const)
+  // Its past is one figure for the whole account, so its end is one as well.
+  if (replayed('hyperliquid')) put('hyperliquid', EXCHANGE, EXCHANGE_ACCOUNT.label, 'usd', 'USD', exchange.valueUsd, exchange.valueUsd);
+  else for (const [id, label, usd] of [['trading', 'Trading account and coins', exchange.tradingUsd], ['loans', 'Lending', exchange.loansUsd], ['vaults', 'Vaults', exchange.vaultsUsd], ['staked', 'Staked HYPE', exchange.stakedUsd]] as const)
     put('hyperliquid', `hyperliquid:${id}`, label, 'usd', 'USD', usd, usd);
   for (const u of portfolio.uniswap ?? []) for (const p of u.positions) {
     if (p.netValueUsd === null) continue;

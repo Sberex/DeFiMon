@@ -1,10 +1,11 @@
-import type { NetworkId } from '../../src/types.js';
-import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type ProtocolUseRow, type WalletMonthsReport } from '../../src/wallet-months.js';
+import type { HistoryPlace } from '../../src/networks.js';
+import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type ProtocolUseRow, type SavedExchangeValue, type WalletMonthsReport } from '../../src/wallet-months.js';
 import { describe, type TxDetail } from './tx-detail.js';
 import { attributeTrades } from './pnl.js';
 import { lossLog } from './loss-log.js';
 import { blockOf, buildStatement } from './statement.js';
 import { RULES_VERSION, type StatementLine } from '../../src/manifest.js';
+import { roughValue } from '../../src/manifest-checks.js';
 import { configuredTokenCategory } from '../token-registry.js';
 import { principal, type BridgePair } from './bridges.js';
 import { unseenPlaces } from './unseen.js';
@@ -17,7 +18,7 @@ const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 export interface ReportInput {
   address: string; from: number; anchorTime: number; anchorFile: string | null; boundaries: number[];
   results: RebuildResult[]; pairs: BridgePair[]; unmatched: LedgerRow[]; prices: PriceBook;
-  locations: Map<string, Location>; symbol: (network: NetworkId, token: string) => string;
+  locations: Map<string, Location>; symbol: (network: HistoryPlace, token: string) => string;
   notRebuilt: WalletMonthsReport['coverage']['notRebuilt']; rewardsApr?: Map<string, number>; spamRemoved: number; notes: string[];
   /** Per `<network>:<hash>`: sender, contract, method, gas, decoded events (kept in the ledger file). */
   details?: Map<string, TxDetail>;
@@ -25,8 +26,10 @@ export interface ReportInput {
   spamRows?: LedgerRow[];
   /** Protocols the wallet used in the window (server/tx-history/protocols.ts). */
   protocols?: ProtocolUseRow[];
+  /** Hyperliquid's exchange at month starts (server/tx-history/exchange.ts). */
+  exchange?: SavedExchangeValue[];
   /** A contract's published name, or null. */
-  contractName?: (network: NetworkId, address: string) => string | null;
+  contractName?: (network: HistoryPlace, address: string) => string | null;
   /** Transactions found only because a balance did not add up, and balance changes no transaction was found for. */
   recovered?: number; unidentified?: WalletMonthsReport['coverage']['unidentifiedMoves'];
 }
@@ -49,7 +52,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   const columns = [...input.boundaries, input.anchorTime], { results } = input;
   const legRole = new Map<LedgerRow, 'out' | 'in'>(); for (const p of input.pairs) { legRole.set(p.out, 'out'); legRole.set(p.in, 'in'); }
   // Money on a bridge at a month start belongs to the wallet: add it to the sending network.
-  const inTransit = (t: number, network: NetworkId) => input.pairs.filter(p => p.out.network === network && p.out.time < t && t <= p.in.time).reduce((s, p) => s - principal(p.out), 0);
+  const inTransit = (t: number, network: HistoryPlace) => input.pairs.filter(p => p.out.network === network && p.out.time < t && t <= p.in.time).reduce((s, p) => s - principal(p.out), 0);
   const nvAt = (r: RebuildResult, t: number) => r.snapshots.find(s => s.time === t)?.valueUsd ?? 0;
   const netValueByChain = results.map(r => ({ network: r.network, values: columns.map(t => round(nvAt(r, t) + inTransit(t, r.network))), other: columns.map(t => { const s = r.snapshots.find(x => x.time === t); return round((s?.holdings[`${r.network}|pending|usd`] ?? 0) + inTransit(t, r.network)); }) }));
   const total = (i: number) => netValueByChain.reduce((s, c) => s + c.values[i]!, 0);
@@ -117,7 +120,8 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     });
   }
   const describing = { prices: input.prices, locations: input.locations, symbol: input.symbol, category: configuredTokenCategory };
-  const statement = buildStatement({ ...describing, results, pairs: input.pairs, months: months.map((m, i) => ({ month: m.month, opening: total(i), closing: total(i + 1), end: columns[i + 1]! })) });
+  const unsure = new Set((input.exchange ?? []).filter(roughValue).map(v => Date.parse(v.time) / 1000));
+  const statement = buildStatement({ ...describing, results, pairs: input.pairs, months: months.map((m, i) => ({ month: m.month, opening: total(i), closing: total(i + 1), end: columns[i + 1]!, estimated: unsure.has(columns[i]!) || unsure.has(columns[i + 1]!) })) });
   // Holdings at each month start, per position and token.
   const rows = new Map<string, HoldingRow>();
   for (const r of results) columns.forEach((t, ci) => {
@@ -131,7 +135,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   });
   const holdings = [...rows.values()].filter(r => r.usd.some(u => u !== null && Math.abs(u) >= 1) || r.usd.some(u => u === null && r.amounts.some(a => a)));
   // Rates by position and month.
-  const groups = new Map<string, { month: string; network: NetworkId; location: string; parts: RebuildResult['usage'] }>();
+  const groups = new Map<string, { month: string; network: HistoryPlace; location: string; parts: RebuildResult['usage'] }>();
   for (const r of results) for (const u of r.usage) { const k = `${u.month}|${u.network}|${u.location}`; const g = groups.get(k) ?? { month: u.month, network: u.network, location: u.location, parts: [] }; g.parts.push(u); groups.set(k, g); }
   const monthSeconds = new Map(months.map(m => [m.month, m.days * 86_400]));
   const positionRates: PositionRateRow[] = [];
@@ -188,7 +192,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     version: WALLET_MONTHS_VERSION, address: input.address.toLowerCase(), generatedAt: new Date().toISOString(), from: iso(input.from), to: iso(input.anchorTime),
     losses: lossLog(allLedger, input.pairs, r => sentence(r, false), new Map(statement.months.map(m => [m.month, m.opening]))),
     rules: RULES_VERSION, statement: statement.months, positionStatements: statement.positions, unseen: unseenPlaces(allLedger, input.pairs, input.contractName ?? (() => null)),
-    anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, months, holdings, positionRates,
+    anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, ...(input.exchange ? { exchange: input.exchange } : {}), months, holdings, positionRates,
     ...(input.protocols ? { protocols: input.protocols } : {}),
     transactions: { total: ledger.filter(r => r.category !== 'Spam').length, byCategory, spamRemoved: input.spamRemoved, byNetwork },
     bridges: { pairs: input.pairs.length, byMethod, costUsd: round(input.pairs.reduce((s, p) => s + principal(p.out) + principal(p.in), 0)), unmatched: input.unmatched.filter(r => r.time >= input.from).map(r => ({ network: r.network, hash: r.hash, time: iso(r.time), valueUsd: round(r.valueUsd) })) },

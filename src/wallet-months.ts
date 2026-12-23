@@ -13,7 +13,7 @@ export const walletMonthsName = (address: string) => `${address.toLowerCase()}-m
 export const walletLedgerName = (address: string) => `${address.toLowerCase()}-ledger.json`;
 /** Live progress of a wallet's rebuild (written by the job every ~15 s, read by History's tracker). */
 export const walletProgressName = (address: string) => `${address.toLowerCase()}-progress.json`;
-export interface RebuildNetworkProgress { network: NetworkId; step: 'waiting' | 'scan' | 'receipts' | 'decode' | 'done'; done: number | null; total: number | null }
+export interface RebuildNetworkProgress { network: HistoryPlace; step: 'waiting' | 'scan' | 'receipts' | 'decode' | 'done'; done: number | null; total: number | null }
 export interface RebuildProgress {
   version: 1; address: string; status: 'running' | 'done' | 'failed';
   startedAt: string; updatedAt: string; finishedAt?: string;
@@ -57,7 +57,7 @@ export interface MonthRow {
 }
 export interface HoldingRow { network: HistoryPlace; location: string; label: string; token: string; symbol: string; amounts: (number | null)[]; usd: (number | null)[] }
 export interface PositionRateRow {
-  month: string; network: NetworkId; location: string; label: string; kind: string;
+  month: string; network: HistoryPlace; location: string; label: string; kind: string;
   suppliedUsd: number; borrowedUsd: number; supplyApr: number | null; borrowApr: number | null; rewardsApr: number | null;
   margin: number | null; netApr: number | null; netUsd: number;
   /** Present when a rewards APR applies: the same figures without the rewards. */
@@ -77,6 +77,8 @@ export interface ProtocolUseRow {
   /** Network of `exampleHash` (left out by reports made before it was recorded). */
   exampleNetwork?: NetworkId;
 }
+/** What the wallet had on Hyperliquid's exchange at a month start, in USD. It lies between `lowUsd` and `highUsd`. */
+export interface SavedExchangeValue { time: string; usd: number; lowUsd: number; highUsd: number }
 export interface WalletMonthsReport {
   version: typeof WALLET_MONTHS_VERSION; address: string; generatedAt: string; from: string; to: string;
   closing?: {
@@ -92,10 +94,12 @@ export interface WalletMonthsReport {
   /** Finished months as they were first saved, and those a later rebuild no longer finds the same. */
   finishedMonths?: FinishedMonth[]; changedMonths?: ChangedMonth[];
   anchor: { savedAt: string; file: string | null };
-  networks: NetworkId[];
+  /** The places rebuilt: networks, and Hyperliquid's exchange when its past could be read. */ networks: HistoryPlace[];
   /** Times (ISO) of the columns in `netValueByChain` and `holdings`: each month start, then the anchor. */
   columns: string[];
   netValueByChain: { network: HistoryPlace; values: number[]; other: number[] }[];
+  /** Hyperliquid's exchange at month starts, kept from the first rebuild that could read them. Left out when the wallet never used it. */
+  exchange?: SavedExchangeValue[];
   months: MonthRow[];
   holdings: HoldingRow[];
   /** What transactions cost, kind by kind and the largest one by one (reports made before 22 Dec 2026 leave it out). */
@@ -104,7 +108,7 @@ export interface WalletMonthsReport {
   /** Protocols used in the window (left out by reports made before this list existed). */
   protocols?: ProtocolUseRow[];
   transactions: { total: number; byCategory: Record<string, number>; spamRemoved: number; byNetwork: Record<string, number> };
-  bridges: { pairs: number; byMethod: Record<string, number>; costUsd: number; unmatched: { network: NetworkId; hash: string; time: string; valueUsd: number }[] };
+  bridges: { pairs: number; byMethod: Record<string, number>; costUsd: number; unmatched: { network: HistoryPlace; hash: string; time: string; valueUsd: number }[] };
   coverage: {
     notRebuilt: { network: NetworkId; id: string; label: string; netUsd: number | null }[];
     priceGaps: { token: string; from: string; to: string; filledWith: string }[];
@@ -122,7 +126,7 @@ export interface WalletMonthsReport {
 }
 export interface LedgerFileRow {
   realizedUsd?: number; gasUsd?: number; incomplete?: boolean;
-  time: string; network: NetworkId; hash: string; category: string; valueUsd: number; changes: string; notes: string;
+  time: string; network: HistoryPlace; hash: string; category: string; valueUsd: number; changes: string; notes: string;
   /** One plain sentence: what the wallet paid and received and which positions changed (gas left out). */
   description?: string;
   /** The same changes, structured: location id and label, token address and symbol, signed amount. */

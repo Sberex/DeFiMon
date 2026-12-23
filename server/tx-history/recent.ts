@@ -1,3 +1,4 @@
+import { isNetworkId } from '../../src/networks.js';
 import type { NetworkId } from '../../src/types.js';
 import type { LedgerFileRow, WalletMonthsReport } from '../../src/wallet-months.js';
 import { checkTransaction, checkTransferToken, markUnsolicitedTokens, type HistoryTransfer, type TokenVerdict } from '../spam-tokens.js';
@@ -32,7 +33,7 @@ export async function recentTransactions(report: Pick<WalletMonthsReport, 'addre
   const fetcher = options.fetcher ?? fetch, wallet = report.address.toLowerCase(), since = Math.floor(Date.parse(report.to) / 1000);
   const rows: LedgerFileRow[] = [], failedNetworks: NetworkId[] = [], failures: { network: NetworkId; reason: string }[] = [];
   const known = new Set(report.holdings.map(h => `${h.network}:${h.token}`));
-  for (const network of report.networks) {
+  for (const network of report.networks.filter(isNetworkId)) {
     try {
       const chain = txHistoryChain(network);
       if (ALCHEMY_ONLY.has(network) && !chain.alchemy && !process.env.BASE_LOGS_RPC_URL) throw new Error(`the server has no Alchemy key (BASE_ALCHEMY_URL), and public ${network} nodes cannot list a wallet's transactions`);

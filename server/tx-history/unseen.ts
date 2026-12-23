@@ -1,6 +1,5 @@
-import type { NetworkId } from '../../src/types.js';
 import type { StatementLine, UnseenPlace } from '../../src/manifest.js';
-import { isNetworkId, networkNames } from '../../src/networks.js';
+import { isNetworkId, placeNames, type HistoryPlace } from '../../src/networks.js';
 import type { BridgePair } from './bridges.js';
 import type { LedgerRow } from './rebuild.js';
 import { splitKey, type ChainTx, type InterpretedTx, type Party } from './types.js';
@@ -34,11 +33,11 @@ export async function partyOf(e: InterpretedTx, tx: ChainTx['tx'], wallet: strin
   return contract === null ? null : { address, contract };
 }
 /** Where the money went that DeFiMon can't follow, and what came back from there. */
-export function unseenPlaces(rows: LedgerRow[], pairs: BridgePair[], nameOf: (network: NetworkId, address: string) => string | null): UnseenPlace[] {
+export function unseenPlaces(rows: LedgerRow[], pairs: BridgePair[], nameOf: (network: HistoryPlace, address: string) => string | null): UnseenPlace[] {
   const matched = new Set(pairs.flatMap(p => [p.out, p.in])), places = new Map<string, UnseenPlace>(), round = (v: number) => Math.round(v * 100) / 100;
   for (const r of rows.filter(r => r.line === 'unseen' && !matched.has(r)).sort((a, b) => a.time - b.time)) {
     const usd = r.principalUsd ?? r.valueUsd, when = new Date(r.time * 1000).toISOString(), address = r.category === 'Bridge' ? undefined : r.party?.address; if (Math.abs(usd) < 0.01) continue;
-    const name = address ? nameOf(r.network, address) ?? address : isNetworkId(r.otherNetwork) ? networkNames[r.otherNetwork] : r.otherNetwork ?? 'Another network';
+    const name = address ? nameOf(r.network, address) ?? address : placeNames[r.otherNetwork as HistoryPlace] ?? r.otherNetwork ?? 'Another network';
     const key = address ? `${r.network}:${address}` : name, place = places.get(key) ?? { kind: address ? 'contract' as const : 'network' as const, name, network: r.network, ...(address ? { address } : {}), sentUsd: 0, receivedUsd: 0, transactions: 0, first: when, last: when };
     if (usd < 0) place.sentUsd = round(place.sentUsd - usd); else place.receivedUsd = round(place.receivedUsd + usd);
     place.transactions++; place.last = when; places.set(key, place);

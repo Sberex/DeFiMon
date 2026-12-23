@@ -90,7 +90,7 @@ async function main() {
       }
       if (dueOnly) say(`${address}: missing fresh History since ${new Date(deadline).toISOString()} or earlier months requested`);
       const writer = progressWriter(publish ? months : null, address);
-      const tracker = createProgressTracker(address, networks, Math.floor(start / 1000));
+      const tracker = createProgressTracker(address, ['hyperliquid', ...networks], Math.floor(start / 1000));
       onFail = message => { tracker.finish(false, message); return writer.now(tracker.snapshot()); };
       // Price downloads and archive reads may not emit any new progress counts for a long time.
       let checkingWallet = true;
@@ -122,6 +122,7 @@ async function main() {
       const started = Date.now();
       checkingWallet = false;
       const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache,
+        exchangeSaved: previous?.report.exchange,
         priceStore: publish && months ? drivePriceStore(months) : undefined,
         nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => say(`  ${m}`) });
       if (!publish) console.log('Wallet overview reconciliation', report.closing);

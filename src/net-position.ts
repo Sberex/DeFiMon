@@ -4,6 +4,8 @@ import { positionMonthlyInterest, annualizedNplApr } from './monthly-interest';
 import type { PendleBaseAsset } from './pendle-safety';
 import { networkNames, portfolioNetwork } from './networks';
 import type { ChainName, Portfolio, TokenCategory } from './types';
+/** Where an asset is. Hyperliquid's own exchange counts as a chain of its own. */
+export type AssetPlace = ChainName | 'Hyperliquid';
 interface Identity { group: string; category: TokenCategory }
 const identities = new Map<string, Identity>(), chainIdentities = new Map<string, Identity>();
 for (const [group, entry] of Object.entries(config)) for (const [network, chain] of Object.entries(networkNames)) {
@@ -15,7 +17,7 @@ for (const [group, entry] of Object.entries(config)) for (const [network, chain]
   if (typeof address === 'string' && /^0x[\da-f]{40}$/i.test(address)) chainIdentities.set(`${chain.chainId}:${address.toLowerCase()}`, { group, category: entry._category === 'Stablecoin' || entry._category === 'Savings stablecoin' ? entry._category : 'Other' });
 }
 export interface NetPositionAsset {
-  key: string; chain: ChainName; address: string; symbol: string; group?: string; category: TokenCategory; inheritedFrom?: string; classificationUnavailable?: boolean;
+  key: string; chain: AssetPlace; /** Empty on Hyperliquid's exchange, where coins have no contract. */ address: string; symbol: string; group?: string; category: TokenCategory; inheritedFrom?: string; classificationUnavailable?: boolean;
   suppliedUsd: number; borrowedUsd: number; walletUsd: number; unpricedSupplied: number; unpricedBorrowed: number; unpricedWallet: number; locations: string[];
 }
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -80,6 +82,25 @@ export function netPositionSummary(portfolio: Portfolio, pendleBases: Map<string
       if (seen.has(row.key)) continue; seen.add(row.key);
       if (finite(token.valueUsd)) row.walletUsd += token.valueUsd; else { row.unpricedWallet++; incomplete = true; }
     }
+  }
+  // Coins, loans and staked HYPE on Hyperliquid. Open trading positions and vault shares are neither owned nor owed coins.
+  const exchange = portfolio.hyperliquid, rate = exchange?.usdcUsd ?? null; if (exchange && exchange.status !== 'ok') incomplete = true;
+  const onExchange = (symbol: string, contract: string | null) => {
+    const key = `Hyperliquid:${symbol}`, identity = identities.get(`HyperEVM:${(symbol === 'USDC' ? config.USDC.hyperevm : contract ?? '').toLowerCase()}`);
+    if (!assets.has(key)) assets.set(key, { key, chain: 'Hyperliquid', address: '', symbol, group: identity?.group, category: identity?.category ?? 'Other', suppliedUsd: 0, borrowedUsd: 0, walletUsd: 0, unpricedSupplied: 0, unpricedBorrowed: 0, unpricedWallet: 0, locations: [] });
+    return assets.get(key)!;
+  };
+  for (const account of exchange?.accounts ?? []) {
+    const where = `Hyperliquid${account.name ? ` · ${account.name}` : ''}`;
+    const put = (symbol: string, contract: string | null, side: 'wallet' | 'supplied' | 'borrowed', usdc: number | null, place?: string) => {
+      const row = onExchange(symbol, contract); if (place) row.locations.push(`${where} · ${place}`);
+      if (usdc !== null && rate !== null) row[`${side}Usd`] += usdc * rate; else { row[side === 'wallet' ? 'unpricedWallet' : side === 'supplied' ? 'unpricedSupplied' : 'unpricedBorrowed']++; incomplete = true; }
+    };
+    if (account.perpUsdc) put('USDC', null, 'wallet', account.perpUsdc, 'Trading account');
+    for (const b of account.balances) if (b.amount) { const owed = b.amount < 0; put(b.symbol, b.evmAddress, owed ? 'borrowed' : 'wallet', b.valueUsdc === null ? null : Math.abs(b.valueUsdc), owed ? 'Loan' : undefined); }
+    // A portfolio-margin account shows its loans inside its balances already.
+    if (account.mode !== 'portfolio-margin') for (const l of account.loans) { if (l.supplied) put(l.symbol, l.evmAddress, 'supplied', l.suppliedUsdc, 'Lending'); if (l.borrowed) put(l.symbol, l.evmAddress, 'borrowed', l.borrowedUsdc, 'Loan'); }
+    if (account.staked && account.staked.amount + account.staked.leaving > 0) put('HYPE', null, 'supplied', account.staked.valueUsdc, 'Staked HYPE');
   }
   const rows = [...assets.values()].sort((a, b) => a.symbol.localeCompare(b.symbol) || a.chain.localeCompare(b.chain) || a.address.localeCompare(b.address));
   if (rows.some(r => r.classificationUnavailable && (r.suppliedUsd > 0 || r.borrowedUsd > 0 || r.walletUsd > 0 || r.unpricedSupplied + r.unpricedBorrowed + r.unpricedWallet > 0))) incomplete = true;

@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { chain, money, tone } from './history-format';
+import { chain, money, roughly, tone } from './history-format';
 import type { Ledger } from './history-ledger';
 import type { PeriodPosition } from './history-period';
 import { POSITION_GAP } from './manifest-checks';
@@ -11,16 +11,17 @@ const ENDS = 8, FIRST = 25;
 const coinsOf = (p: PeriodPosition) => [p.coins.owned.length > 0 && `held ${p.coins.owned.slice(0, 4).join(', ')}`, p.coins.owed.length > 0 && `owed ${p.coins.owed.slice(0, 4).join(', ')}`].filter(Boolean).join(' · ');
 
 /** What each position earned or lost in the period, from the most earned to the most lost. Each one opens to its lines and transactions. */
-export function Positions({ positions, bridges, inPeriod, ledger }: { positions: PeriodPosition[]; /** Bridge costs, which belong to no single position. */ bridges: number; inPeriod: (time: string) => boolean; ledger: Ledger }) {
+export function Positions({ positions, bridges, inPeriod, ledger, roughStart, roughEnd }: { positions: PeriodPosition[]; /** Bridge costs, which belong to no single position. */ bridges: number; inPeriod: (time: string) => boolean; ledger: Ledger; /** Hyperliquid's value at that end is an estimate. */ roughStart: boolean; roughEnd: boolean }) {
   const [open, setOpen] = useState<string | null>(null), [all, setAll] = useState(false), [limit, setLimit] = useState(FIRST);
   if (!positions.length) return null;
   const cut = !all && positions.length > ENDS * 2 + 2, hidden = positions.length - ENDS * 2, off = positions.filter(p => Math.abs(p.difference) >= POSITION_GAP).length;
   const toggle = (key: string) => { setOpen(o => o === key ? null : key); setLimit(FIRST); if (!ledger.rows && !ledger.loading) ledger.open(); };
+  const about = (p: PeriodPosition, rough: boolean, value: number, sign = false) => roughly(rough && p.network === 'hyperliquid', money(value, sign));
   const row = (p: PeriodPosition) => <Fragment key={p.key}>
     <tr><th scope="row"><button type="button" className="link-button" aria-expanded={open === p.key} onClick={() => toggle(p.key)}>{p.location === 'wallet' ? `Coins in the wallet, ${chain(p.network)}` : p.label}</button><small className="months-sub">{p.location === 'wallet' ? 'Not in any protocol' : [chain(p.network), coinsOf(p)].filter(Boolean).join(' · ')}</small></th>
-      <td className={`numeric ${tone(p.result)}`}><strong>{money(p.result, true)}</strong></td>
-      <td className="numeric">{p.earned ? money(p.earned, true) : '—'}</td><td className="numeric">{p.costs ? money(p.costs, true) : '—'}</td><td className="numeric">{p.prices ? money(p.prices, true) : '—'}</td>
-      <td className="numeric">{p.opening ? money(p.opening) : '—'}</td><td className="numeric">{p.paidIn ? money(p.paidIn, true) : '—'}</td><td className="numeric">{p.closing ? money(p.closing) : '—'}</td>
+      <td className={`numeric ${tone(p.result)}`}><strong>{about(p, roughStart || roughEnd, p.result, true)}</strong></td>
+      <td className="numeric">{p.earned ? money(p.earned, true) : '—'}</td><td className="numeric">{p.costs ? money(p.costs, true) : '—'}</td><td className="numeric">{p.prices ? about(p, roughStart || roughEnd, p.prices, true) : '—'}</td>
+      <td className="numeric">{p.opening ? about(p, roughStart, p.opening) : '—'}</td><td className="numeric">{p.paidIn ? money(p.paidIn, true) : '—'}</td><td className="numeric">{p.closing ? about(p, roughEnd, p.closing) : '—'}</td>
       <td>{Math.abs(p.difference) < POSITION_GAP ? <span className="history-badge checked">Adds up</span> : <span className="history-badge partly">Off by {money(Math.abs(p.difference))}</span>}</td></tr>
     {open === p.key && <tr className="position-detail"><td colSpan={9}><PositionDetail p={p} inPeriod={inPeriod} ledger={ledger} limit={limit} more={() => setLimit(n => n + 100)} /></td></tr>}
   </Fragment>;

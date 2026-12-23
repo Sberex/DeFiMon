@@ -1,5 +1,4 @@
-import type { NetworkId } from '../../src/types.js';
-import { networkNames } from '../../src/networks.js';
+import { placeNames, type HistoryPlace } from '../../src/networks.js';
 import type { RebuildNetworkProgress, RebuildProgress } from '../../src/wallet-months.js';
 import type { RebuildProgressEvent } from './engine.js';
 
@@ -7,8 +6,8 @@ import type { RebuildProgressEvent } from './engine.js';
  * Turns the engine's progress events into the live tracker file. Each network counts for an equal share of 85%
  * (scan 50%, receipts 30%, decoding 20% of its share); prices, rebuild and saving the report make up the rest.
  */
-export function createProgressTracker(address: string, networks: NetworkId[], from: number, now: () => number = Date.now) {
-  const iso = (t: number) => new Date(t).toISOString(), name = (n: NetworkId) => networkNames[n] ?? n;
+export function createProgressTracker(address: string, networks: HistoryPlace[], from: number, now: () => number = Date.now) {
+  const iso = (t: number) => new Date(t).toISOString(), name = (n: HistoryPlace) => placeNames[n] ?? n;
   const startedAt = iso(now());
   const rows: RebuildNetworkProgress[] = networks.map(network => ({ network, step: 'waiting', done: null, total: null }));
   let tail = 0, step = 'Starting', status: RebuildProgress['status'] = 'running', error: string | undefined, finishedAt: string | undefined;
@@ -22,7 +21,7 @@ export function createProgressTracker(address: string, networks: NetworkId[], fr
         const r = rows.find(x => x.network === e.network); if (!r) return;
         for (const before of rows) { if (before === r) break; before.step = 'done'; before.done = before.total = null; }
         r.step = e.stage as RebuildNetworkProgress['step']; r.done = e.done ?? null; r.total = e.total ?? null;
-        const what = e.stage === 'scan' ? 'finding transactions' : e.stage === 'receipts' ? 'downloading transactions' : 'decoding transactions';
+        const what = e.network === 'hyperliquid' ? 'reading account values and transfers' : e.stage === 'scan' ? 'finding transactions' : e.stage === 'receipts' ? 'downloading transactions' : 'decoding transactions';
         step = `${name(e.network)}: ${what}${e.total && e.total > 1 ? ` (${(e.done ?? 0).toLocaleString('en-US')} of ${e.total.toLocaleString('en-US')})` : ''}`;
       } else {
         for (const r of rows) { r.step = 'done'; r.done = r.total = null; }

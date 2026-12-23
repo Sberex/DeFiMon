@@ -49,7 +49,20 @@ Net value = trading and coins + lending after loans + vaults + staked HYPE. Each
 - Alchemy limits by the second. A wallet with six accounts asks about 100 questions; these wait and are asked again the same way, with shorter waits.
 - The health factor of loans is Hyperliquid's own. It counts pledged coins at the share that can be borrowed against them.
 - Risk assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
-- Alerts, Net position, Recommendations, the Cookbook and the rebuilt History do not read Hyperliquid's exchange. History counts its value at the latest check only, on a row of its own; earlier months are "Not rebuilt", and money sent there stays on the line "Moved where DeFiMon can't look".
+- Net position counts coins, loans and staked HYPE on the exchange, with "Hyperliquid" as their network. Open positions and vault deposits are not in it: they are neither coins owned nor coins owed. Net LBS position leaves Hyperliquid out, because Monthly NPL does.
+- Alerts, Recommendations and the Cookbook do not read Hyperliquid's exchange.
+
+## In History
+
+The exchange is a place of its own in the rebuilt History (`hyperliquid`), next to the networks. Code: `server/hyperliquid/past.ts` reads the records, `server/tx-history/exchange.ts` turns them into the rebuild's form.
+
+- **Past values cannot be asked for.** The public API answers for the present only, and so does the exchange data on HyperEVM: an old block gives an error or, at `rpc.hyperliquid.xyz`, silently today's value.
+- **What there is:** `portfolio` gives each account's value and its profit so far, every two hours for a day, every two to four hours for a week, about every 16 hours for 30 days, and about once a week before that. Between two points the value changes by the transfers (`userNonFundingLedgerUpdates`, exact to the second) and by profit, of which only the total is known. Checked on a wallet with six accounts: profit and transfers explain every change to the dollar.
+- **A month start** is the point before it plus the transfers since, plus a share of the profit between the two points. When that profit is large, open positions (`userFunding`, `userFillsByTime`) and hourly prices (`candleSnapshot`) say how much of it came before the month start, counted forward from the point before and backward from the point after. The two answers are the range (`lowUsd`, `highUsd`). A range above 1% of the value (and $1,000) is an estimate: History shows it with ≈ and the range.
+- **Saved once, kept for good.** The close points are gone after 30 days, so the report keeps each month start as it was first saved (`exchange` in the report). The daily rebuild reads a new month start within hours, which makes it nearly exact.
+- **Transfers** over Hyperliquid's own routes are matched with the other network like any bridge. A payment to or from another account on Hyperliquid is money out or in. Payments under $1,000 are added up by month and account. Moves between the wallet's own accounts, lending, staking and vault deposits stay inside.
+- **The result** is what the transfers do not explain: trading, funding, lending and vaults in one figure, on the statement line "Result on Hyperliquid". It is in Total P&L, but not in Net income, because the part that is not realized yet cannot be told apart.
+- **When Hyperliquid does not answer,** a wallet that has saved values keeps its last report, and the next run tries again. A wallet without them gets a report with the closing value only.
 
 ## Reproduce a check
 
