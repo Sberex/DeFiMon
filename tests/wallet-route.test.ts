@@ -14,6 +14,11 @@ describe('wallet route in the page address', () => {
     expect(readWalletRoute('').section).toBe('simple');
     expect(readWalletRoute('?section=overview').section).toBe('overview');
   });
+  it('reads a wallet name from a shared link', () => {
+    expect(readWalletRoute('?wallet=vitalik.eth').wallet).toBe('vitalik.eth');
+    expect(readWalletRoute('?wallet=name.base.eth').wallet).toBe('name.base.eth');
+    for (const bad of ['vitalik', 'a..eth', '.eth', 'https://a.eth', 'a.eth/x', 'a b.eth', `${'a'.repeat(255)}.eth`]) expect(readWalletRoute(`?wallet=${encodeURIComponent(bad)}`).wallet).toBeNull();
+  });
   it('writes only its own keys and round-trips', () => {
     const search = walletRouteSearch('?page=other&wallet=0xold', { wallet, section: 'alerts', tokens: [{ network: 'ethereum', address: token }] });
     expect(search).toBe(`?page=other&wallet=${wallet}&section=alerts&tokens=ethereum:${token}`);

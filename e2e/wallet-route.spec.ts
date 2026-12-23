@@ -35,6 +35,28 @@ test('loaded wallet and section survive section switches and a page reload', asy
     expect(reads()).toBe(2);
 });
 
+test('an ENS name loads its wallet, from the search box and from a shared link', async ({ page }) => {
+    const reads = await mockApi(page);
+    await page.route('**/api/ens/*', r => r.request().url().endsWith('/free.eth')
+        ? r.fulfill({ status: 404, json: { error: 'No wallet is linked to the name free.eth.' } })
+        : r.fulfill({ json: { name: 'alice.eth', address: combinedExample.address } }));
+    await page.goto('/?wallet=alice.eth&section=overview');
+    await expect(page.getByText(`Loaded wallet: alice.eth (${combinedExample.address})`)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`wallet=${combinedExample.address}`));
+    const box = page.getByLabel('Wallet address', { exact: true });
+    // A name without a wallet keeps the loaded wallet on screen.
+    await box.fill('free.eth');
+    await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'No wallet is linked to the name free.eth.' })).toBeVisible();
+    await expect(page.locator('.consolidated-positions')).toBeVisible();
+    expect(reads()).toBe(1);
+    await box.fill('Alice.eth');
+    await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
+    await expect(box).toHaveValue('alice.eth');
+    await expect.poll(reads).toBe(2);
+    await expect(page.getByText('The input differs from the loaded wallet')).toHaveCount(0);
+});
+
 test('example mode does not put a wallet in the page address', async ({ page }) => {
     await mockApi(page);
     await page.goto(`/?wallet=${combinedExample.address}&section=overview`);

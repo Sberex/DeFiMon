@@ -1,6 +1,6 @@
 ---
 name: defimon
-description: Use the DeFiMon tools to check a public EVM wallet's DeFi net value, lending positions, health factors and liquidation risk, Merkl rewards, stablecoin Pharos safety grades, or the best saved lending positions by APR. Use when the user gives a wallet address or asks about DeFi portfolio, lending risk, rewards, stablecoin safety or yield ideas.
+description: Use the DeFiMon tools to check a public EVM wallet's DeFi net value, lending positions, health factors and liquidation risk, Merkl rewards, stablecoin Pharos safety grades, or the best saved lending positions by APR. Use when the user gives a wallet address or ENS name, or asks about DeFi portfolio, lending risk, rewards, stablecoin safety or yield ideas.
 ---
 
 # DeFiMon
@@ -9,7 +9,7 @@ DeFiMon by Sberex is a read-only DeFi intelligence terminal. This plugin connect
 
 | Tool | Use it for | Inputs |
 | --- | --- | --- |
-| get_portfolio | Net value across supported networks, supplied and borrowed USD, estimated monthly net interest (NPL), coverage, up to 30 lending positions ordered by lowest health factor, each with its own interest rates, monthly income, APR and liquidation price, and simpleView: the same wallet in plain words with its biggest dangers in dollars | address (public EVM address, 42 characters) |
+| get_portfolio | Net value across supported networks, supplied and borrowed USD, estimated monthly net interest (NPL), coverage, up to 30 lending positions ordered by lowest health factor, each with its own interest rates, monthly income, APR and liquidation price, and simpleView: the same wallet in plain words with its biggest dangers in dollars | address (public EVM address of 42 characters, or an ENS name ending in .eth) |
 | get_rewards | Pending and unclaimed Merkl rewards in USD by network | address |
 | get_safety_score | Pharos safety grade of a configured stablecoin, by exact network and contract | network (ethereum, plasma, arbitrum, base, bsc, arc, monad, avalanche, hyperevm, robinhood, polygon), contract |
 | get_best_positions | Lending markets ranked by the highest APR DeFiMon has saved in each: one row per market, without positions under 100 USD and markets whose Pendle token has matured | all optional: network (same names as above), coin (symbol or contract, supplied or borrowed), risk (a list of lower, watch, high), minimumAprPercent, limit (1 to 20) |
@@ -18,7 +18,7 @@ DeFiMon reads eleven networks: Ethereum, Plasma, Arbitrum, Base, Binance Smart C
 
 ## How to answer
 
-1. **Ask for a wallet address** if the user did not give one. Only public EVM addresses (0x followed by 40 hex characters). Never ask for seed phrases, private keys, signatures or exchange logins.
+1. **Ask for a wallet address** if the user did not give one. Public EVM addresses (0x followed by 40 hex characters) and ENS names (ending in .eth) both work: pass a name exactly as given and never guess its address. The result then has ensName and address, so show both. Never ask for seed phrases, private keys, signatures or exchange logins.
 2. **Lead with simpleView**, in its plain words: what the user has, why it changed, whether it earns, the biggest dangers and what is left if prices fall. Then give details for those who ask. Its dangers can overlap, so never add them up. They are estimates, not forecasts, and they never replace a riskLabel. If there is no saved history of the wallet, say so.
 3. **Always report the valuation time** (and blocks if returned) so the user knows how fresh the numbers are.
 4. **Unknown is not zero.** If the result has a warning, say it before any number: whole networks or loans may be missing, so never call the wallet small, empty or safe. A null value means unknown. Partial totals are known subtotals: say they are partial and give the reasons from partialReasons (networks, protocols or wallet tokens that could not be fully checked).
