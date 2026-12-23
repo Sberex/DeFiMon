@@ -10,7 +10,7 @@ import { readSavingsCatalogRate } from './savings-catalog.js';
 import { isPeggedSavingsAsset, readPeggedCatalogRate } from './pegged-catalog.js';
 import { configuredTokenRegistry } from './token-registry.js';
 import { pendleCatalog } from './pendle.js';
-import { pendleSafetyMarket } from '../src/pendle-safety.js';
+import { pendleSafetyMap, pendleSafetyMarket } from '../src/pendle-safety.js';
 import { readPharosGrades } from './pharos-safety.js';
 import { discoveryModeResult, type DiscoveryQuery, type DiscoveryResult } from '../src/market-discovery.js';
 import { validateStrategyQuery, strategyDiscovery } from '../src/leveraged-strategies.js';
@@ -39,7 +39,7 @@ import { apiCors } from './cors.js';
 import { securityHeaders } from './security-headers.js';
 import { walletMonitorState } from '../src/liquidity-monitor-status.js';
 import { searchMarkets } from './market-search.js';
-import { exitService, parseExitQueries } from './exits.js';
+import { exitService, parseExitQueries, type ExitQuery } from './exits.js';
 import type { ComparisonTarget } from '../src/market-comparison.js';
 import { getAddress, isAddress, type Address } from 'viem';
 import type { HyperliquidResult } from '../src/hyperliquid.js';
@@ -183,7 +183,13 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     });
     rewardRequests.set(key,entry);return entry.value;
   }
-  if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, loadHyperliquid, rewardsFor, cookbook, loadSafetyGrades, history }));
+  // The page and the plugins share one limit on exit checks: each one asks price services about many coins.
+  let activeExits = 0;
+  const runExits = async (queries: ExitQuery[]) => { activeExits++; try { return await checkExits(queries); } finally { activeExits--; } };
+  if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, loadHyperliquid, rewardsFor, cookbook, loadSafetyGrades, history,
+    monthsFor: walletMonths ? address => readMonths('months', address.toLowerCase()) : undefined,
+    checkExits: async queries => { if (activeExits >= 3) throw Error('Exit checks are busy.'); return runExits(queries); },
+    pendleBasesFor: async network => ['arc', 'avalanche'].includes(network) ? new Map() : pendleSafetyMap((await pendleCatalog(network)).map(m => pendleSafetyMarket(m, networks[network].id)).filter(m => m !== null)) }));
   // Bound concurrent work. Qualifying lending snapshots are saved to Cookbook.
   let active = 0;
   let activeRewards = 0;
@@ -271,16 +277,13 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     finally { activeMarkets--; }
   });
   // "Can you get out today?" (Manifest rule 33): the ways out of up to `manifest.exits.mostCoins` coins at the wallet's amounts.
-  let activeExits = 0;
   app.post('/api/exits', express.json({ limit: '32kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     let queries; try { if (Object.keys(req.query).length) throw Error(); queries = parseExitQueries(req.body); }
     catch { res.status(400).json({ error: 'Provide the coins to check, with their network, contract address and amount.' }); return; }
     if (activeExits >= 3) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Exit checks are busy. Try again shortly.' }); return; }
-    activeExits++;
-    try { res.json({ exits: await checkExits(queries) }); }
+    try { res.json({ exits: await runExits(queries) }); }
     catch { res.status(503).json({ error: 'The exit check is unavailable. Your balances are unchanged.' }); }
-    finally { activeExits--; }
   });
   let activeHistoryWrites = 0;
   app.get('/api/wallet-history/:address', async (req, res) => {
@@ -310,18 +313,21 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   // History → Months: the wallet rebuilt from its transactions (report and transaction ledger). Rebuilt once a day by
   // GitHub Actions, so a 10-minute cache per wallet is plenty. 404 means the wallet has not been rebuilt yet.
   const monthsCache = new Map<string, { at: number; body: unknown }>();
+  const readMonths = async (part: 'months' | 'ledger', address: string): Promise<unknown> => {
+    const key = `${part}:${address}`, cached = monthsCache.get(key);
+    if (cached && Date.now() - cached.at < 600_000) return cached.body;
+    const body = part === 'months' ? await walletMonths!.months(address) : await walletMonths!.ledger(address);
+    if (monthsCache.size > 200) monthsCache.clear();
+    monthsCache.set(key, { at: Date.now(), body });
+    return body;
+  };
   for (const part of ['months', 'ledger'] as const) {
     app.get(`/api/wallet-history/:address/${part}`, async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
       if (!walletMonths) { res.status(503).json({ error: 'Rebuilt history is not configured on this server.' }); return; }
-      const key = `${part}:${req.params.address.toLowerCase()}`, cached = monthsCache.get(key);
-      if (cached && Date.now() - cached.at < 600_000) { if (cached.body) res.json(cached.body); else res.status(404).json({ error: 'This wallet has not been rebuilt from its transactions yet.' }); return; }
       try {
-        const address = req.params.address.toLowerCase();
-        const body = part === 'months' ? await walletMonths.months(address) : await walletMonths.ledger(address);
-        if (monthsCache.size > 200) monthsCache.clear();
-        monthsCache.set(key, { at: Date.now(), body });
+        const body = await readMonths(part, req.params.address.toLowerCase());
         if (body) res.json(body); else res.status(404).json({ error: 'This wallet has not been rebuilt from its transactions yet.' });
       } catch { res.status(503).json({ error: 'Rebuilt history could not be read right now. Try again in a few minutes.' }); }
     });

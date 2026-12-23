@@ -22,9 +22,10 @@ import { widget } from './widget.js';
 import { serverIcon } from './icon.js';
 import type { CheckSource } from '../../src/wallet-history.js';
 import { checkSource } from './check-source.js';
+import { simpleView, type SimpleViewReaders } from './simple-view.js';
 import type { WalletHistoryStore } from '../wallet-history-store.js';
 
-interface Readers {
+interface Readers extends SimpleViewReaders {
   history?: Pick<WalletHistoryStore, 'recordCheck'>;
   load: (address: Address, network: NetworkId) => Promise<Portfolio>;
   loadHyperliquid?: (address: string) => Promise<HyperliquidResult>;
@@ -70,6 +71,8 @@ function rewardsSummary(data: MerklRewards, owner: string) {
   };
 }
 
+const simpleGuidance = 'For most people, answer from simpleView first and in its plain words. Its dangers can overlap, so never add them up, and they are estimates, not forecasts. '
+  + 'They stand beside the riskLabel of a position and never replace it. ';
 const riskGuidance = 'Always show the supplied DeFiMon riskLabel alongside HF. Use the returned riskBands and riskThresholds, never generic HF cutoffs or rounded values. HF order measures proximity to liquidation, not risk rank or depeg probability. Explain depeg and oracle risks separately without changing the label.';
 
 function positionDetails(pos: Position) {
@@ -85,10 +88,14 @@ function positionDetails(pos: Position) {
   };
 }
 
-export function overview(raw: Portfolio, rewards: MerklRewards) {
-  const matched = applyMerklApr(raw, rewards);
-  const protocols = overviewProtocols(matched.portfolio.protocols);
-  const t = portfolioTotals({ ...matched.portfolio, protocols }, rewards);
+/** The wallet as Wallet overview and Simple view count it: reward rates applied, Bad debt left out. */
+export function counted(raw: Portfolio, rewards: MerklRewards) {
+  const matched = applyMerklApr(raw, rewards), portfolio = { ...matched.portfolio, protocols: overviewProtocols(matched.portfolio.protocols) };
+  return { portfolio, totals: portfolioTotals(portfolio, rewards), unapplied: matched.unapplied };
+}
+
+export function overview(raw: Portfolio, rewards: MerklRewards, matched = counted(raw, rewards)) {
+  const { portfolio: { protocols }, totals: t } = matched;
   const positions = protocols.flatMap(p => p.status === 'ok' || p.status === 'partial'
     ? p.positions.map(pos => ({
       network: p.chain ?? raw.chain, protocol: p.name, market: pos.label.slice(0, 100),
@@ -138,12 +145,13 @@ function plugin(readers: Readers, run: ReturnType<typeof limiter>, source: Check
   server.registerTool('get_portfolio', {
     ...walletLookup, title: 'Wallet overview',
     _meta: { ...readOnly._meta, ui: { resourceUri: uri }, 'openai/outputTemplate': uri },
-    description: 'Check public wallet net value across supported networks, monthly NPL estimate and up to 30 lending positions ordered by lowest health factor. Net already includes known Merkl balances. Partial results are subtotals. ' + historyNotice + riskGuidance,
+    description: 'Check public wallet net value across supported networks, monthly NPL estimate and up to 30 lending positions ordered by lowest health factor. Also returns simpleView, the same wallet in plain words: what you have, whether it earns, the biggest dangers in dollars with what would help, what is left if prices fall, and where the money is. Net already includes known Merkl balances. Partial results are subtotals. ' + simpleGuidance + historyNotice + riskGuidance,
     inputSchema: wallet,
   }, ({address}) => run(async () => {
-    const owner = getAddress(address);
+    const owner = getAddress(address), startedAt = Date.now();
     const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, readers.load, {}, readers.loadHyperliquid), readers.rewardsFor(owner), recordLookup(readers, owner, source)]);
-    return overview(raw, rewards);
+    const matched = counted(raw, rewards);
+    return { ...overview(raw, rewards, matched), simpleView: await simpleView(matched.portfolio, matched.totals, readers, startedAt) };
   }));
   server.registerTool('get_rewards', {
     ...walletLookup, title: 'Merkl rewards', description: 'Check known pending and unclaimed Merkl balances in USD by network. Partial totals omit unknown amounts. ' + historyNotice,

@@ -10,7 +10,13 @@ import { createApp } from '../server/app.js';
 import { emptyCookbook } from '../src/cookbook.js';
 import { networkNames, networkOrder } from '../src/networks.js';
 import { applyPeggedRisk, riskLevel } from '../server/risk.js';
-import { overview } from '../server/chatgpt/plugin.js';
+import { counted, overview } from '../server/chatgpt/plugin.js';
+import { simpleView } from '../server/chatgpt/simple-view.js';
+import { dangers, past, places, whatIfs } from '../src/simple-view.js';
+import { lossSummary } from '../src/losses.js';
+import { WALLET_MONTHS_VERSION } from '../src/wallet-months.js';
+import { statementTotals } from '../src/manifest.js';
+import { exitCoins, exitSummary, readExit, type ExitReading } from '../src/exits.js';
 import { checkSource } from '../server/chatgpt/check-source.js';
 import type { NetworkId, Portfolio, Position, MerklRewards } from '../src/types.js';
 
@@ -67,6 +73,62 @@ test('MCP explains why a wallet result is partial', () => {
   expect(overview({ ...base, uniswap:[v2] } as never, rewards)).toMatchObject({
     partial:true, partialReasons:['Uniswap v2 liquidity · Ethereum: not fully checked'],
   });
+});
+
+const usd3 = '0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc';
+const rewardsOk: MerklRewards = { address, updatedAt, status:'ok', aprStatus:'ok', networks:[] };
+function bigWallet(): Portfolio {
+  const base = { priceUsd:1, liquidationPriceUsd:null };
+  return { address, updatedAt, chain:'Ethereum', blockNumber:'1', protocols:[{ id:'morpho', name:'Morpho', chain:'Ethereum', coverage:'', status:'ok', positions:[{
+    id:'usd3', label:'USD3 / USDC', suppliedUsd:100_000, debtUsd:60_000, healthFactor:1.5, risk:'lower', notes:['private note'], assets:[
+      { ...base, symbol:'USD3', address:usd3, supplied:100_000, borrowed:0, collateral:true, liquidationThreshold:0.9, supplyRate:{apr:0.1,note:''} },
+      { ...base, symbol:'USDC', address:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', supplied:0, borrowed:60_000, collateral:false, liquidationThreshold:null, borrowRate:{apr:0.05,note:''} },
+    ] }] }] };
+}
+const closedExit = async (coins: { network: NetworkId; token: string }[]): Promise<ExitReading[]> => coins.map(c => ({ network:c.network, token:c.token, checkedAt:updatedAt, redemption:{state:'closed',amount:0}, sale:{state:'quoted',usd:30_000} }));
+
+test('simpleView gives the figures and sentences of the page', async () => {
+  const { portfolio, totals } = counted(bigWallet(), rewardsOk), s = lossSummary(portfolio, 40_000), coins = exitCoins(portfolio), readings = await closedExit(coins);
+  const found = dangers(s, exitSummary(coins.map((c, i) => readExit(c, readings[i]!))));
+  const view = await simpleView(portfolio, totals, { checkExits: closedExit, monthsFor: async () => null });
+  expect(view.youHave.usd).toBe(40_000);
+  expect(view.whatCouldGoWrong.dangers.map(d => [d.title, d.possibleLossUsd, d.why, d.whatWouldHelp])).toEqual(found.map(d => [d.title, d.usd, d.text, d.help]));
+  expect(view.whatCouldGoWrong.dangers.map(d => d.title)).toContain('Hard to sell in a hurry');
+  expect(view.whatCouldGoWrong.notCovered).toEqual([]);
+  expect(view.whatIf?.cases.map(c => [c.name, c.lossUsd, c.leftUsd])).toEqual(whatIfs(s).cases.map(c => [c.name, c.loss, 40_000 - c.loss]));
+  expect(view.whereIsTheMoney.map(p => [p.name, p.yoursUsd, p.roomBeforeForcedSale])).toEqual(places(portfolio, s).map(p => [p.name, p.own, p.room]));
+  expect(view.earningAtTodaysRates.youKeepAMonthUsd).toBeCloseTo((100_000 * 0.1 - 60_000 * 0.05) / 12, 6);
+  expect(JSON.stringify(view)).not.toContain('private note');
+});
+
+test('simpleView tells the saved history, and never takes a missing one or a failure for zero', async () => {
+  const { portfolio, totals } = counted(bigWallet(), rewardsOk);
+  const lines = { 'deposit-interest':900, 'loan-interest':-200, 'money-in':5_000 }, t = statementTotals(lines);
+  const report = { version:WALLET_MONTHS_VERSION, address, months:[], columns:['2025-11-01T00:00:00.000Z','2025-12-01T00:00:00.000Z'], statement:[{ month:'2025-11', opening:30_000, closing:35_700, lines, evidence:{}, totals:t, unclassifiedIn:0, unclassifiedOut:0, flowDays:0 }] };
+  const exact = past(report as never)!;
+  const view = await simpleView(portfolio, totals, { checkExits: closedExit, monthsFor: async () => report });
+  expect(view.whyItChanged).toMatchObject({ status:'ready', valueAtStartUsd:30_000, valueAtEndUsd:35_700, lines:exact.why.map(l => ({ name:l.name, usd:l.usd })) });
+  expect(view.whyItChanged.summary).toContain('Up $5,700');
+  expect(view.whyItChanged.summary).toContain('At the last history update it was $35,700.');
+  expect(view.earnedSoFar).toMatchObject({ earnedUsd:900, paidInCostsUsd:200, youKeepUsd:700 });
+
+  const fail = async () => { throw Error('private provider error'); };
+  const none = await simpleView(portfolio, totals, { checkExits: fail, monthsFor: async () => null });
+  expect(none.whyItChanged.status).toBe('none');
+  expect(none.earnedSoFar).toBeNull();
+  expect(none.whatCouldGoWrong.notCovered).toEqual(['How fast your coins can be sold could not be tested right now.']);
+  // An answer that is already late leaves the slow test only a few seconds, and says that it is not finished.
+  vi.useFakeTimers();
+  try {
+    const late = simpleView(portfolio, totals, { checkExits: () => new Promise(() => {}), monthsFor: async () => null }, Date.now() - 60_000);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect((await late).whatCouldGoWrong.notCovered).toEqual([expect.stringContaining('Ask again in a minute')]);
+  } finally { vi.useRealTimers(); }
+  const broken = await simpleView(portfolio, totals, { monthsFor: fail });
+  expect(broken.whyItChanged.status).toBe('error');
+  expect(JSON.stringify([none, broken])).not.toContain('private');
+  const empty = await simpleView({ ...portfolio, protocols:[] }, { netPortfolioValue:null, totalInterest:null }, {});
+  expect(empty).toMatchObject({ youHave:{usd:null}, earningAtTodaysRates:{youKeepAMonthUsd:null}, whatIf:null, whereIsTheMoney:[] });
 });
 
 test('public plugin records wallet checks once per address without saving positions or test cases', async ({ onTestFinished }) => {
@@ -134,7 +196,8 @@ test('public plugin records wallet checks once per address without saving positi
     expect(load).not.toHaveBeenCalled();
     const result = await call('get_portfolio',{address});
     expect(result.structuredContent).toMatchObject({partial:true,failedNetworks:['Base'],netValueUsd:43,borrowedUsd:80,
-      suppliedUsd:120,excludedBadDebtCount:1,positions:[{market:'WETH / USDC',healthFactor:1.05}]});
+      suppliedUsd:120,excludedBadDebtCount:1,positions:[{market:'WETH / USDC',healthFactor:1.05}],
+      simpleView:{youHave:{usd:43},whyItChanged:{status:'error'}}});
     expect(JSON.stringify(result)).not.toContain('private');
     expect(load).toHaveBeenCalledTimes(networkOrder.length);
     const first = await wallets();
