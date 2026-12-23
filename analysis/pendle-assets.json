@@ -20,6 +20,10 @@
       "checkedAt": "2026-12-22T15:52:11.716Z"
     },
     {
+      "chainId": 4663,
+      "checkedAt": "2026-12-23T05:48:56.356Z"
+    },
+    {
       "chainId": 5042,
       "checkedAt": "2026-12-15T12:01:13.576Z"
     },
@@ -26122,6 +26126,606 @@
       },
       "expiry": "2025-08-28T00:00:00.000Z",
       "address": "0xff4d6991658c5844856faef5da9232c252896fca"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0x4bcb25fce9618e62e9f9fba8d65af50cf867b812",
+        "chainId": 4663,
+        "symbol": "PT-NVDA-15OCT2026",
+        "decimals": 18,
+        "proName": "PT NVDA (NVDA)"
+      },
+      "yt": {
+        "address": "0x9cc22e51c6f0cb4aa1bfd1f18e85df1451ebb9b3",
+        "chainId": 4663,
+        "symbol": "YT-NVDA-15OCT2026",
+        "decimals": 18,
+        "proName": "YT NVDA (NVDA)"
+      },
+      "sy": {
+        "address": "0x82cc738064816ed7441e3c4d917503ca5388dfe9",
+        "chainId": 4663,
+        "symbol": "SY-NVDA",
+        "decimals": 18,
+        "proName": "NVDA"
+      },
+      "accountingAsset": {
+        "address": "0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec",
+        "chainId": 4663,
+        "symbol": "NVDA",
+        "decimals": 18,
+        "proName": "NVDA"
+      },
+      "underlyingAsset": {
+        "address": "0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec",
+        "chainId": 4663,
+        "symbol": "NVDA",
+        "decimals": 18,
+        "proName": "NVDA"
+      },
+      "expiry": "2026-10-15T00:00:00.000Z",
+      "address": "0x206a5cd00e9ffabb8ca564076b64799a78df19b9"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0x72b8e8c226848ceb35ba51d193f4f962dee957c1",
+        "chainId": 4663,
+        "symbol": "PT-sNET-17SEP2026",
+        "decimals": 18,
+        "proName": "PT sNET (NET)"
+      },
+      "yt": {
+        "address": "0xfb2d72fc9c378a73b4e03abac48194367447fa5a",
+        "chainId": 4663,
+        "symbol": "YT-sNET-17SEP2026",
+        "decimals": 18,
+        "proName": "YT sNET (NET)"
+      },
+      "sy": {
+        "address": "0x5d446a2be952f4f9ba241b382a73ad3b1819aaf5",
+        "chainId": 4663,
+        "symbol": "SY-sNET",
+        "decimals": 18,
+        "proName": "sNET"
+      },
+      "accountingAsset": {
+        "address": "0xba46fc84409589f369c107e869c06809df3d9727",
+        "chainId": 4663,
+        "symbol": "NET-scaled18",
+        "decimals": 18,
+        "proName": "NET"
+      },
+      "underlyingAsset": {
+        "address": "0x53176cadd446700fa6b89f840357ac586d7e33db",
+        "chainId": 4663,
+        "symbol": "sNET-scaled18",
+        "decimals": 18,
+        "proName": "sNET"
+      },
+      "expiry": "2026-09-17T00:00:00.000Z",
+      "address": "0x23c68474e3cd533a2f952a0fb998f1867e57d27f"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0xe1652479358a5968bcc8a36274a616422a2d357d",
+        "chainId": 4663,
+        "symbol": "PT-ORBIO-22OCT2026",
+        "decimals": 18,
+        "proName": "PT ORBIO (ORBIO)"
+      },
+      "yt": {
+        "address": "0x4aec7f5ce469ff4717eceacb67a333fda09aacf0",
+        "chainId": 4663,
+        "symbol": "YT-ORBIO-22OCT2026",
+        "decimals": 18,
+        "proName": "YT ORBIO (ORBIO)"
+      },
+      "sy": {
+        "address": "0x346ae4fc5134f13655c65abb6dfd8728a6eb1235",
+        "chainId": 4663,
+        "symbol": "SY-ORBIO",
+        "decimals": 18,
+        "proName": "ORBIO"
+      },
+      "accountingAsset": {
+        "address": "0xaa07a0e9209e16ac99708c3ec70159c6ef3128a3",
+        "chainId": 4663,
+        "symbol": "ORBIO",
+        "decimals": 18,
+        "proName": "ORBIO"
+      },
+      "underlyingAsset": {
+        "address": "0xaa07a0e9209e16ac99708c3ec70159c6ef3128a3",
+        "chainId": 4663,
+        "symbol": "ORBIO",
+        "decimals": 18,
+        "proName": "ORBIO"
+      },
+      "expiry": "2026-10-22T00:00:00.000Z",
+      "address": "0x25ee3232421a08f390ef25a34b1d2ccc8394bd05"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0x20636ab8f3dea231f30396eeba184eff2f3ba72b",
+        "chainId": 4663,
+        "symbol": "PT-SHROOM-8OCT2026",
+        "decimals": 18,
+        "proName": "PT SHROOM (SHROOM)"
+      },
+      "yt": {
+        "address": "0x06b6c573f0f138a4d2731a8c96ea14f63c6c4a62",
+        "chainId": 4663,
+        "symbol": "YT-SHROOM-8OCT2026",
+        "decimals": 18,
+        "proName": "YT SHROOM (SHROOM)"
+      },
+      "sy": {
+        "address": "0xe24a28fe8ecd859db4280d1291783a10017d6fc4",
+        "chainId": 4663,
+        "symbol": "SY-SHROOM",
+        "decimals": 18,
+        "proName": "SHROOM (SHROOM)"
+      },
+      "accountingAsset": {
+        "address": "0xab093def657f15df31b33922a95e047add645b29",
+        "chainId": 4663,
+        "symbol": "SHROOM",
+        "decimals": 18,
+        "proName": "SHROOM"
+      },
+      "underlyingAsset": {
+        "address": "0xab093def657f15df31b33922a95e047add645b29",
+        "chainId": 4663,
+        "symbol": "SHROOM",
+        "decimals": 18,
+        "proName": "SHROOM"
+      },
+      "expiry": "2026-10-08T00:00:00.000Z",
+      "address": "0x25f241538bc3de8f7130706827b3f6946db51f5d"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0x07a1c3aa6be8140ec1cce06121640e56c8cb29d9",
+        "chainId": 4663,
+        "symbol": "PT-SHROOM-22OCT2026",
+        "decimals": 18,
+        "proName": "PT SHROOM (SHROOM)"
+      },
+      "yt": {
+        "address": "0xc987568603f10f8dca9169f7ea15ab38faf331ac",
+        "chainId": 4663,
+        "symbol": "YT-SHROOM-22OCT2026",
+        "decimals": 18,
+        "proName": "YT SHROOM (SHROOM)"
+      },
+      "sy": {
+        "address": "0xe24a28fe8ecd859db4280d1291783a10017d6fc4",
+        "chainId": 4663,
+        "symbol": "SY-SHROOM",
+        "decimals": 18,
+        "proName": "SHROOM (SHROOM)"
+      },
+      "accountingAsset": {
+        "address": "0xab093def657f15df31b33922a95e047add645b29",
+        "chainId": 4663,
+        "symbol": "SHROOM",
+        "decimals": 18,
+        "proName": "SHROOM"
+      },
+      "underlyingAsset": {
+        "address": "0xab093def657f15df31b33922a95e047add645b29",
+        "chainId": 4663,
+        "symbol": "SHROOM",
+        "decimals": 18,
+        "proName": "SHROOM"
+      },
+      "expiry": "2026-10-22T00:00:00.000Z",
+      "address": "0x27be9ac6f2667966c2f83a400d010bb827c47656"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0x46d64dc152279e645e4fccecef0aae4e2ebdc077",
+        "chainId": 4663,
+        "symbol": "PT-SHROOM-24SEP2026",
+        "decimals": 18,
+        "proName": "PT SHROOM (SHROOM)"
+      },
+      "yt": {
+        "address": "0xaed999467896127c83ef0e08cf41d0b29705494d",
+        "chainId": 4663,
+        "symbol": "YT-SHROOM-24SEP2026",
+        "decimals": 18,
+        "proName": "YT SHROOM (SHROOM)"
+      },
+      "sy": {
+        "address": "0xe24a28fe8ecd859db4280d1291783a10017d6fc4",
+        "chainId": 4663,
+        "symbol": "SY-SHROOM",
+        "decimals": 18,
+        "proName": "SHROOM (SHROOM)"
+      },
+      "accountingAsset": {
+        "address": "0xab093def657f15df31b33922a95e047add645b29",
+        "chainId": 4663,
+        "symbol": "SHROOM",
+        "decimals": 18,
+        "proName": "SHROOM"
+      },
+      "underlyingAsset": {
+        "address": "0xab093def657f15df31b33922a95e047add645b29",
+        "chainId": 4663,
+        "symbol": "SHROOM",
+        "decimals": 18,
+        "proName": "SHROOM"
+      },
+      "expiry": "2026-09-24T00:00:00.000Z",
+      "address": "0x49e5d9de386b5ff5cc344748977a412d07191256"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0x11f52ee4ce0c220b268b8b833e51c28699097ced",
+        "chainId": 4663,
+        "symbol": "PT-ORBIO-8OCT2026",
+        "decimals": 18,
+        "proName": "PT ORBIO (ORBIO)"
+      },
+      "yt": {
+        "address": "0xc9fef9f1a200ba8f663792b795eaf2ab8d8b627a",
+        "chainId": 4663,
+        "symbol": "YT-ORBIO-8OCT2026",
+        "decimals": 18,
+        "proName": "YT ORBIO (ORBIO)"
+      },
+      "sy": {
+        "address": "0x346ae4fc5134f13655c65abb6dfd8728a6eb1235",
+        "chainId": 4663,
+        "symbol": "SY-ORBIO",
+        "decimals": 18,
+        "proName": "ORBIO"
+      },
+      "accountingAsset": {
+        "address": "0xaa07a0e9209e16ac99708c3ec70159c6ef3128a3",
+        "chainId": 4663,
+        "symbol": "ORBIO",
+        "decimals": 18,
+        "proName": "ORBIO"
+      },
+      "underlyingAsset": {
+        "address": "0xaa07a0e9209e16ac99708c3ec70159c6ef3128a3",
+        "chainId": 4663,
+        "symbol": "ORBIO",
+        "decimals": 18,
+        "proName": "ORBIO"
+      },
+      "expiry": "2026-10-08T00:00:00.000Z",
+      "address": "0x752057e7a63d0a7f15b740d41ef484fdec459ead"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0xb06180609b22973bee751a6c833db4821f8476fb",
+        "chainId": 4663,
+        "symbol": "PT-sNUKE-24SEP2026",
+        "decimals": 18,
+        "proName": "PT sNUKE (NUKE)"
+      },
+      "yt": {
+        "address": "0xe32a6d0356d080d9dd8c0bd8e7ab3f464b3f1dbc",
+        "chainId": 4663,
+        "symbol": "YT-sNUKE-24SEP2026",
+        "decimals": 18,
+        "proName": "YT sNUKE (NUKE)"
+      },
+      "sy": {
+        "address": "0x9e9093a12b343c0f4d519ab093bef989b1936f73",
+        "chainId": 4663,
+        "symbol": "SY-sNUKE",
+        "decimals": 18,
+        "proName": "sNUKE"
+      },
+      "accountingAsset": {
+        "address": "0xcd7079e32bf53093f60bf973c28e5d72937c12f2",
+        "chainId": 4663,
+        "symbol": "NUKE-scaled18",
+        "decimals": 18,
+        "proName": "NUKE"
+      },
+      "underlyingAsset": {
+        "address": "0xae8fc9288685516d2eca717056ca69303b348752",
+        "chainId": 4663,
+        "symbol": "sNUKE-scaled18",
+        "decimals": 18,
+        "proName": "sNUKE"
+      },
+      "expiry": "2026-09-24T00:00:00.000Z",
+      "address": "0x8547b391a65deb89c41a4c3b2eb1502d0bbc566a"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0xf9cd484f7e7799ae32b7f9a75e60c478fd1f0b6e",
+        "chainId": 4663,
+        "symbol": "PT-PFE-10DEC2026",
+        "decimals": 18,
+        "proName": "PT PFE (PFE)"
+      },
+      "yt": {
+        "address": "0x7600d0a61f83d7e4c4154c4664b19be6d9acf180",
+        "chainId": 4663,
+        "symbol": "YT-PFE-10DEC2026",
+        "decimals": 18,
+        "proName": "YT PFE (PFE)"
+      },
+      "sy": {
+        "address": "0x8c7454d4d64abd04fbf5f5ffe0dbcd5e3abcecf6",
+        "chainId": 4663,
+        "symbol": "SY-PFE",
+        "decimals": 18,
+        "proName": "PFE"
+      },
+      "accountingAsset": {
+        "address": "0x7066a64c24e4206cd62e83bf198c1e7eb361f51e",
+        "chainId": 4663,
+        "symbol": "PFE",
+        "decimals": 18,
+        "proName": "PFE"
+      },
+      "underlyingAsset": {
+        "address": "0x7066a64c24e4206cd62e83bf198c1e7eb361f51e",
+        "chainId": 4663,
+        "symbol": "PFE",
+        "decimals": 18,
+        "proName": "PFE"
+      },
+      "expiry": "2026-12-10T00:00:00.000Z",
+      "address": "0x892defbf510d9baa96dbd2a51b13e879a857a79b"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0x0be486bd185844a282690ea0f84ca628c8b67935",
+        "chainId": 4663,
+        "symbol": "PT-sNET-1OCT2026",
+        "decimals": 18,
+        "proName": "PT sNET (NET)"
+      },
+      "yt": {
+        "address": "0xa20bf3e1abf0dd3927566dd776aaa9b388e4376b",
+        "chainId": 4663,
+        "symbol": "YT-sNET-1OCT2026",
+        "decimals": 18,
+        "proName": "YT sNET (NET)"
+      },
+      "sy": {
+        "address": "0x5d446a2be952f4f9ba241b382a73ad3b1819aaf5",
+        "chainId": 4663,
+        "symbol": "SY-sNET",
+        "decimals": 18,
+        "proName": "sNET"
+      },
+      "accountingAsset": {
+        "address": "0xba46fc84409589f369c107e869c06809df3d9727",
+        "chainId": 4663,
+        "symbol": "NET-scaled18",
+        "decimals": 18,
+        "proName": "NET"
+      },
+      "underlyingAsset": {
+        "address": "0x53176cadd446700fa6b89f840357ac586d7e33db",
+        "chainId": 4663,
+        "symbol": "sNET-scaled18",
+        "decimals": 18,
+        "proName": "sNET"
+      },
+      "expiry": "2026-10-01T00:00:00.000Z",
+      "address": "0xab0093949fefa432bfb1a0ba8943ee4aebc898a8"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0x6982e39521a070a3c40782548bfbed6dc8f566ef",
+        "chainId": 4663,
+        "symbol": "PT-USDG-25MAR2027",
+        "decimals": 6,
+        "proName": "PT USDG (USDG)"
+      },
+      "yt": {
+        "address": "0xf35ee6bd9a93fe42bc7e628bfc4ddbdc6de1f615",
+        "chainId": 4663,
+        "symbol": "YT-USDG-25MAR2027",
+        "decimals": 6,
+        "proName": "YT USDG (USDG)"
+      },
+      "sy": {
+        "address": "0x8d3127aabf76f95fe2970a0480b8662b4ad4c286",
+        "chainId": 4663,
+        "symbol": "SY-USDG",
+        "decimals": 6,
+        "proName": "USDG"
+      },
+      "accountingAsset": {
+        "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+        "chainId": 4663,
+        "symbol": "USDG",
+        "decimals": 6,
+        "proName": "USDG"
+      },
+      "underlyingAsset": {
+        "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+        "chainId": 4663,
+        "symbol": "USDG",
+        "decimals": 6,
+        "proName": "USDG"
+      },
+      "expiry": "2027-03-25T00:00:00.000Z",
+      "address": "0xc2b89e6eca583e2c232201ac557e9be58af55f4c"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0xc019ee8fa7c20a95351c63f67f62d580719e4bbf",
+        "chainId": 4663,
+        "symbol": "PT-sNET-12NOV2026",
+        "decimals": 18,
+        "proName": "PT sNET (NET)"
+      },
+      "yt": {
+        "address": "0x8e6584c1aff3a1f8117d8684103cff0c9be7a8b7",
+        "chainId": 4663,
+        "symbol": "YT-sNET-12NOV2026",
+        "decimals": 18,
+        "proName": "YT sNET (NET)"
+      },
+      "sy": {
+        "address": "0x5d446a2be952f4f9ba241b382a73ad3b1819aaf5",
+        "chainId": 4663,
+        "symbol": "SY-sNET",
+        "decimals": 18,
+        "proName": "sNET"
+      },
+      "accountingAsset": {
+        "address": "0xba46fc84409589f369c107e869c06809df3d9727",
+        "chainId": 4663,
+        "symbol": "NET-scaled18",
+        "decimals": 18,
+        "proName": "NET"
+      },
+      "underlyingAsset": {
+        "address": "0x53176cadd446700fa6b89f840357ac586d7e33db",
+        "chainId": 4663,
+        "symbol": "sNET-scaled18",
+        "decimals": 18,
+        "proName": "sNET"
+      },
+      "expiry": "2026-11-12T00:00:00.000Z",
+      "address": "0xc5ceb0c5901421afc94bf365c73c915592123b19"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0xc50f040f9a38f7cd94fe87be56325eaac48e770e",
+        "chainId": 4663,
+        "symbol": "PT-sNET-15OCT2026",
+        "decimals": 18,
+        "proName": "PT sNET (NET)"
+      },
+      "yt": {
+        "address": "0x3d9e0f83834e015d25d07444de0296359ebfb6e3",
+        "chainId": 4663,
+        "symbol": "YT-sNET-15OCT2026",
+        "decimals": 18,
+        "proName": "YT sNET (NET)"
+      },
+      "sy": {
+        "address": "0x5d446a2be952f4f9ba241b382a73ad3b1819aaf5",
+        "chainId": 4663,
+        "symbol": "SY-sNET",
+        "decimals": 18,
+        "proName": "sNET"
+      },
+      "accountingAsset": {
+        "address": "0xba46fc84409589f369c107e869c06809df3d9727",
+        "chainId": 4663,
+        "symbol": "NET-scaled18",
+        "decimals": 18,
+        "proName": "NET"
+      },
+      "underlyingAsset": {
+        "address": "0x53176cadd446700fa6b89f840357ac586d7e33db",
+        "chainId": 4663,
+        "symbol": "sNET-scaled18",
+        "decimals": 18,
+        "proName": "sNET"
+      },
+      "expiry": "2026-10-15T00:00:00.000Z",
+      "address": "0xd5d418f95715bc0fadb35923d389fe3f627df80a"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0x9f1e57d8984d9ae2b081ed6fceff2fb60cb785f1",
+        "chainId": 4663,
+        "symbol": "PT-SGOV-19NOV2026",
+        "decimals": 18,
+        "proName": "PT SGOV (SGOV)"
+      },
+      "yt": {
+        "address": "0x7eee53b86290e58179ed96bea7887a37e8a1b7b9",
+        "chainId": 4663,
+        "symbol": "YT-SGOV-19NOV2026",
+        "decimals": 18,
+        "proName": "YT SGOV (SGOV)"
+      },
+      "sy": {
+        "address": "0x06fc2568fa3c8a9862d8f35bc6758355b3a32f51",
+        "chainId": 4663,
+        "symbol": "SY-SGOV",
+        "decimals": 18,
+        "proName": "SGOV"
+      },
+      "accountingAsset": {
+        "address": "0x92fd66527192e3e61d4ddd13322aa222de86f9b5",
+        "chainId": 4663,
+        "symbol": "SGOV",
+        "decimals": 18,
+        "proName": "SGOV"
+      },
+      "underlyingAsset": {
+        "address": "0x92fd66527192e3e61d4ddd13322aa222de86f9b5",
+        "chainId": 4663,
+        "symbol": "SGOV",
+        "decimals": 18,
+        "proName": "SGOV"
+      },
+      "expiry": "2026-11-19T00:00:00.000Z",
+      "address": "0xd6e26e957b3207a5c618213d928647ec84150ca0"
+    },
+    {
+      "chainId": 4663,
+      "pt": {
+        "address": "0xa53a07a4ae1ceff14dd9345030e1f01ecbb79733",
+        "chainId": 4663,
+        "symbol": "PT-microduck-24SEP2026",
+        "decimals": 18,
+        "proName": "PT microduck (microduck)"
+      },
+      "yt": {
+        "address": "0xfe1f976d3111a89fd4ff71fbd2f5e5734602a79c",
+        "chainId": 4663,
+        "symbol": "YT-microduck-24SEP2026",
+        "decimals": 18,
+        "proName": "YT microduck (microduck)"
+      },
+      "sy": {
+        "address": "0xf001572d32df8ef80850a2c90fb66f313fa82176",
+        "chainId": 4663,
+        "symbol": "SY-microduck",
+        "decimals": 18,
+        "proName": "microduck"
+      },
+      "accountingAsset": {
+        "address": "0xd5f1afea47b1a9eab414d2ee740cf1d6d039e725",
+        "chainId": 4663,
+        "symbol": "microduck",
+        "decimals": 18,
+        "proName": "microduck"
+      },
+      "underlyingAsset": {
+        "address": "0xd5f1afea47b1a9eab414d2ee740cf1d6d039e725",
+        "chainId": 4663,
+        "symbol": "microduck",
+        "decimals": 18,
+        "proName": "microduck"
+      },
+      "expiry": "2026-09-24T00:00:00.000Z",
+      "address": "0xdd34d9471667107f9b45e2204add3dd4da54e5a6"
     },
     {
       "chainId": 56,
