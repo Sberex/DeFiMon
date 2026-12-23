@@ -7,7 +7,7 @@ import { networkNames } from './networks';
 import type { Portfolio, Risk } from './types';
 import type { WalletMonthsReport } from './wallet-months';
 /**
- * Sberex view (DeFiMon Manifest, "What people see"): four questions in plain words. It adds no figure of its own. Every
+ * Simple view (DeFiMon Manifest, "What people see"): four questions in plain words. It adds no figure of its own. Every
  * number comes from the statement on History, or from the loss view and the exit check on Risk assessment.
  */
 export const whole = (n: number) => money(Math.round(n) || 0).replace(/\.00$/, ''), signed = (n: number) => `${n > 0 ? '+' : ''}${whole(n)}`;

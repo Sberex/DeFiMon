@@ -5,7 +5,7 @@ import { loadWalletMonths } from './load-wallet-months';
 import { lossSummary } from './losses';
 import type { MonthlyInterest } from './monthly-interest';
 import { about, change, dangers, leftOut, missing, past, places, roughStart, share, signed, whatIfs, whole, worth, type Line, type Past } from './simple-view';
-import { ProtocolIcons, sberexViewNote } from './SupportedProtocols';
+import { ProtocolIcons, simpleViewNote } from './SupportedProtocols';
 import type { Portfolio } from './types';
 import { usePendleBases } from './use-pendle-bases';
 import './styles/simple.css';
@@ -38,9 +38,9 @@ export function SimpleView({ portfolio, netValue, interest, demo, settled, onSec
   const line = (l: Line) => <li key={l.name}><span>{l.name}{term(l.term)}{l.note && <small>{l.note}</small>}</span><strong>{signed(l.usd)}</strong></li>;
   const figure = (name: string, exact: string, value: ReactNode, tone?: string) => <div><span>{name}{term(exact)}</span><strong className={tone}>{value}</strong></div>;
   const testing = !demo && !exits.summary && (exits.busy || !settled), untested = !demo && !testing && exits.coins > 0 && !exits.summary;
-  return <section className="simple-view" aria-label="Sberex view">
+  return <section className="simple-view" aria-label="Simple view">
     <div className="simple-head"><h2>Your money in short</h2><button type="button" role="switch" aria-checked={expert} className="simple-switch" onClick={() => setExpert(!expert)}><i aria-hidden="true" />Expert words</button></div>
-    <p className="simple-quiet">{sberexViewNote}</p>
+    <p className="simple-quiet">{simpleViewNote}</p>
     <section className="simple-have" aria-label="You have">
       <div><h3>You have{term('Net value')}</h3><strong className="simple-large">{netValue === null ? 'Not known' : whole(netValue)}</strong>
         {p && <p>{change(p)}</p>}{p?.apart && <p>{leftOut(p)}</p>}{p?.rough && <p>{roughStart(p)}</p>}{moved && <p>At the last history update it was {whole(p.closing)}.</p>}{left && <p>{left}</p>}</div>
