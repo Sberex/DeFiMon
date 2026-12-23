@@ -60,8 +60,8 @@ it('restores only current manual collateral fields, ignoring removed assets and 
 it('logs every address once and updates the recent check without deleting its calculated assumptions', async () => {
   const g = github(), file = await path(); let now = Date.parse(day);
   const store = createWalletHistoryStore({ path: file, token: () => 'test-secret', fetcher: g.fetcher, now: () => now });
-  await store.recordCheck(a); await store.savePrices(a, input); now = Date.parse(later);
-  await Promise.all([store.recordCheck(a.toUpperCase().replace('0X', '0x')), store.recordCheck(b)]);
+  await store.recordCheck(a, 'web'); await store.savePrices(a, input); now = Date.parse(later);
+  await Promise.all([store.recordCheck(a.toUpperCase().replace('0X', '0x'), 'claude'), store.recordCheck(b, 'web')]);
   const result = await store.readWallet(a);
   expect(result.persistence.synced).toBe(true); expect(g.get().wallets).toHaveLength(2);
   expect(result.wallet?.lastCheckedAt).toBe(later); expect(result.wallet?.manualLiquidationPrices[0].pricesUsd).toEqual(input.pricesUsd);
@@ -69,7 +69,7 @@ it('logs every address once and updates the recent check without deleting its ca
 });
 it('replaces prices only for the recalculated market and restores from GitHub after a restart', async () => {
   const g = github(), store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(day) });
-  await store.recordCheck(a); await store.savePrices(a, input); await store.savePrices(a, { ...input, positionId: 'pool-2' });
+  await store.recordCheck(a, 'web'); await store.savePrices(a, input); await store.savePrices(a, { ...input, positionId: 'pool-2' });
   await store.savePrices(a, { ...input, pricesUsd: { [token]: 0 } });
   const restarted = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher });
   const response = await restarted.readWallet(a);
@@ -88,7 +88,7 @@ it('merges concurrent GitHub edits after conflicts instead of losing another wal
     return g.fetcher(...args);
   });
   const store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher, now: () => Date.parse(day) });
-  expect((await store.recordCheck(a)).persistence.synced).toBe(true);
+  expect((await store.recordCheck(a, 'web')).persistence.synced).toBe(true);
   expect(g.get().wallets.map(w => w.address)).toEqual([a,b].sort());
   expect(g.get().wallets.find(w => w.address === b)?.manualLiquidationPrices[0].updatedAt).toBe(later);
 });
@@ -99,20 +99,20 @@ it('retains failed GitHub saves locally for retry and does not replace malformed
     return g.fetcher(...args);
   });
   const store = createWalletHistoryStore({ path: file, token: () => 'test', fetcher });
-  expect((await store.recordCheck(a)).persistence.synced).toBe(false);
+  expect((await store.recordCheck(a, 'web')).persistence.synced).toBe(false);
   expect((await store.savePrices(a, input)).persistence.synced).toBe(false);
   expect(JSON.parse(await readFile(file, 'utf8')).wallets[0].manualLiquidationPrices).toHaveLength(1);
-  fail = false; expect((await store.recordCheck(a)).persistence.synced).toBe(true);
+  fail = false; expect((await store.recordCheck(a, 'web')).persistence.synced).toBe(true);
   const corrupt = await path(); await writeFile(corrupt, 'broken JSON');
   const invalid = createWalletHistoryStore({ path: corrupt, fetcher: g.fetcher, token: () => 'test' });
-  await expect(invalid.recordCheck(a)).rejects.toThrow('Existing records');
+  await expect(invalid.recordCheck(a, 'web')).rejects.toThrow('Existing records');
   expect(await readFile(corrupt, 'utf8')).toBe('broken JSON');
 });
 
 it('does not overwrite malformed remote history when a new lookup can only be retained locally', async () => {
   const fetcher = vi.fn(async (_url: any, _init: any) => Response.json({ sha: 'broken', encoding: 'base64', content: Buffer.from('broken JSON').toString('base64') }));
   const store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: fetcher as any });
-  const result = await store.recordCheck(a);
+  const result = await store.recordCheck(a, 'web');
   expect(result.wallet?.address).toBe(a); expect(result.persistence.synced).toBe(false);
   // Only read requests are permitted after parsing the remote contents fails.
   expect(fetcher.mock.calls.some((args: any) => args[1]?.method === 'PUT')).toBe(false);
@@ -123,9 +123,9 @@ it('persists and restores alert preferences through rechecks, price saves, updat
   const rule = { network: 'ethereum' as const, protocol: 'aave-v3', positionId: 'pool-1', rules: { ...defaultAlertRules(), newLiquidityAdded: true, utilizationAbove: { enabled: true, thresholdPercent: 90 }, positionAprBelow: { enabled: true, thresholdPercent: -2 } } };
   const g = github(), file = await path(); let now = Date.parse(day);
   const store = createWalletHistoryStore({ path: file, token: () => 'test', fetcher: g.fetcher, now: () => now });
-  await store.recordCheck(a); const first = await store.saveAlerts(a, rule);
+  await store.recordCheck(a, 'web'); const first = await store.saveAlerts(a, rule);
   await store.saveAlerts(a, { ...rule, network: 'arbitrum' });
-  await store.savePrices(a, input); now = Date.parse(later); await store.recordCheck(a);
+  await store.savePrices(a, input); now = Date.parse(later); await store.recordCheck(a, 'web');
   const cleared = await store.saveAlerts(a, { ...rule, positionId: 'POOL-1', rules: defaultAlertRules() });
   expect(cleared.wallet?.alerts).toHaveLength(2); expect(cleared.wallet?.manualLiquidationPrices).toHaveLength(1);
   expect(cleared.wallet?.alerts?.find(x => x.network === 'ethereum')?.updatedAt).not.toBe(first.wallet?.alerts?.[0].updatedAt);
@@ -162,7 +162,7 @@ it('keeps history local when Drive is missing even with a public Cookbook creden
   vi.stubGlobal('fetch', request);
   try {
     const store = createWalletHistoryStore({path: await path(), dataFiles:null});
-    expect((await store.recordCheck(a)).persistence).toMatchObject({mode:'local', synced:false});
+    expect((await store.recordCheck(a, 'web')).persistence).toMatchObject({mode:'local', synced:false});
     expect(request).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
@@ -171,7 +171,7 @@ it('keeps history local when Drive is missing even with a public Cookbook creden
 });
 it('keeps the limit alert when the history schedule or the history start changes', async () => {
   const g = github(), store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(day) });
-  await store.recordCheck(a); const on = (await store.saveLimitAlerts(a, true)).wallet!.limitAlerts; expect(on!.enabled).toBe(true);
+  await store.recordCheck(a, 'web'); const on = (await store.saveLimitAlerts(a, true)).wallet!.limitAlerts; expect(on!.enabled).toBe(true);
   await store.saveHistorySchedule(a, { enabled: true, intervalHours: 24 }); await store.extendHistory(a, '2026-08-01T00:00:00.000Z'); expect(g.get().wallets[0].limitAlerts).toEqual(on);
   expect((await store.saveLimitAlerts(a, false)).wallet!.limitAlerts!.enabled).toBe(false);
 });
@@ -183,7 +183,7 @@ it('keeps verified Rysk opening transactions only for wallets with history on, a
     { version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], ryskOpenings: [withEntry] }] });
   expect(merged.wallets[0].ryskOpenings).toEqual([withEntry]);
   const g = github(), store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(day) });
-  await store.recordCheck(a);
+  await store.recordCheck(a, 'web');
   await store.saveRyskOpenings!(a, [opening]);
   expect(await store.ryskOpenings!(a)).toBeNull();
   expect(g.get().wallets[0].ryskOpenings).toBeUndefined();
@@ -193,4 +193,18 @@ it('keeps verified Rysk opening transactions only for wallets with history on, a
   expect(g.get().wallets[0].ryskOpenings).toEqual([withEntry]);
   await store.saveHistorySchedule(a, { enabled: true, intervalHours: 12 });
   expect(g.get().wallets[0].ryskOpenings).toEqual([withEntry]);
+});
+
+it('marks which application checked a wallet, keeps the latest time per application and never returns it', async () => {
+  const g = github(), file = await path(); let now = Date.parse(day);
+  const store = createWalletHistoryStore({ path: file, token: () => 'test', fetcher: g.fetcher, now: () => now });
+  await store.recordCheck(a, 'web'); now = Date.parse(later);
+  const response = await store.recordCheck(a, 'claude');
+  await store.saveHistorySchedule(a, { enabled: true, intervalHours: 24 }); await store.savePrices(a, input);
+  expect(response.wallet).toMatchObject({ address: a, lastCheckedAt: later }); expect(JSON.stringify(response)).not.toContain('checkedFrom');
+  expect(g.get().wallets[0].checkedFrom).toEqual({ web: day, claude: later });
+  const at = (checkedFrom?: object) => ({ version: 1, wallets: [{ address: a, lastCheckedAt: day, ...(checkedFrom ? { checkedFrom } : {}), manualLiquidationPrices: [] }] });
+  expect(mergeWalletHistory(parseWalletHistory(at({ web: later })), parseWalletHistory(at({ web: day, chatgpt: day }))).wallets[0].checkedFrom).toEqual({ web: later, chatgpt: day });
+  expect(parseWalletHistory(at()).wallets[0]).not.toHaveProperty('checkedFrom');
+  for (const bad of [{ phone: day }, { web: 'today' }, []]) expect(() => parseWalletHistory(at(bad))).toThrow();
 });

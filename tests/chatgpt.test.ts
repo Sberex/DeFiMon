@@ -11,6 +11,7 @@ import { emptyCookbook } from '../src/cookbook.js';
 import { networkNames, networkOrder } from '../src/networks.js';
 import { applyPeggedRisk, riskLevel } from '../server/risk.js';
 import { overview } from '../server/chatgpt/plugin.js';
+import { checkSource } from '../server/chatgpt/check-source.js';
 import type { NetworkId, Portfolio, Position, MerklRewards } from '../src/types.js';
 
 const address = '0x5cA1ab1e0000000000000000000000000000beef';
@@ -137,7 +138,7 @@ test('public plugin records wallet checks once per address without saving positi
     expect(JSON.stringify(result)).not.toContain('private');
     expect(load).toHaveBeenCalledTimes(networkOrder.length);
     const first = await wallets();
-    expect(first).toEqual([{address:address.toLowerCase(),lastCheckedAt:expect.any(String),manualLiquidationPrices:[]}]);
+    expect(first).toEqual([{address:address.toLowerCase(),lastCheckedAt:expect.any(String),checkedFrom:{other:expect.any(String)},manualLiquidationPrices:[]}]);
     expect((await call('get_rewards',{address:address.toLowerCase()})).structuredContent).toMatchObject({pendingUsd:1,unclaimedUsd:2});
     expect((await call('get_best_positions',{})).structuredContent).toMatchObject({
       matches:1,positions:[{riskLabel:'Lower risk',pegFamily:'USD',riskBands:'pegged'}],
@@ -164,4 +165,16 @@ test('public plugin records wallet checks once per address without saving positi
     http.close();
     http.closeAllConnections();
   }
+});
+
+test('each MCP request is marked with the assistant it came from', () => {
+  const body = (_meta?: Record<string, unknown>) => ({ method:'tools/call', params:{ name:'get_portfolio', _meta } });
+  expect(checkSource({'user-agent':'Claude-User'}, body())).toBe('claude');
+  expect(checkSource({'user-agent':'claude-code/2.1.357 (cli)'}, body())).toBe('claude');
+  expect(checkSource({'user-agent':'node'}, body({'io.modelcontextprotocol/clientInfo':{name:'claude-ai'}}))).toBe('claude');
+  expect(checkSource({'user-agent':'openai-mcp/1.0.0'}, body())).toBe('chatgpt');
+  expect(checkSource({}, body({'openai/locale':'en'}))).toBe('chatgpt');
+  expect(checkSource({origin:'https://chatgpt.com'}, null)).toBe('chatgpt');
+  expect(checkSource({'user-agent':'curl/8'}, body())).toBe('other');
+  expect(checkSource({}, {params:'x'})).toBe('other');
 });

@@ -81,3 +81,10 @@ it('turns the limit alert on or off with one exact field', async () => {
   for (const bad of [{}, { enabled: 'yes' }, { enabled: true, more: 1 }, []]) expect((await post(bad)).status).toBe(400);
   expect((await post({ enabled: true }, '0x12')).status).toBe(400); expect(store.saveLimitAlerts).toHaveBeenCalledTimes(1);
 });
+
+it('marks website checks as web and other direct calls as other', async () => {
+  await fetch(`${base}/api/portfolio/${example.address}?initiator=user`);
+  expect(store.recordCheck).toHaveBeenLastCalledWith(example.address, 'web');
+  await fetch(`${base}/api/portfolio/${example.address}`);
+  expect(store.recordCheck).toHaveBeenLastCalledWith(example.address, 'other');
+});
