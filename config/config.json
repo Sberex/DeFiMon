@@ -41,6 +41,11 @@
     "minimumVaultUsd": 100000,
     "minimumAvailableUsd": 10000
   },
+  "loanRates": {
+    "laterDays": 7,
+    "toleranceShare": 0.02,
+    "tolerancePoints": 0.1
+  },
   "walletHistory": {
     "manualSaveMinimumIntervalMinutes": 60
   },

@@ -12,6 +12,31 @@
       "https://docs.bsc.lista.org/introduction/lista-lending/oracle.md"
     ]
   },
+  "loanRates": [
+    {
+      "id": "moving",
+      "name": "Moving curve with limits",
+      "family": "adaptive",
+      "how": "Two lines that move: the rate keeps rising while more than 90% is borrowed, and keeps falling while less is. Each market has a lowest and a highest rate, 30% a year where none is set.",
+      "use": "borrowed ÷ supplied, in that one market",
+      "parameters": {"target": 0.9, "steepness": 4, "speedPerYear": 50, "lowestAtTarget": 0.001, "highestAtTarget": 2, "defaultCap": 0.3},
+      "contracts": {"bsc": ["0xfe7dae87ebb11a7beb9f534bb23267992d9cde7c"], "ethereum": ["0x8b7d334d243b74d63c4b963893267a0f5240f990"], "robinhood": ["0xa2525f5d495adfc370f5674cd39365d0233d95fc"]},
+      "reads": ["rateCap(bytes32)", "rateFloor(bytes32)", "minCap()", "rateAtTarget(bytes32)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.bsc.lista.org/introduction/lista-lending/interest-rate-model-irm.md"]
+    },
+    {
+      "id": "fixed",
+      "name": "One rate for all",
+      "family": "fixed",
+      "how": "One rate, set for the market. It doesn’t depend on how much is borrowed.",
+      "use": "not used",
+      "contracts": {"bsc": ["0x5f9f9173b405c6ceafa7f98d09e4b8447e9797e6"], "ethereum": ["0x9a7ca2cfb886132b6024789163e770979e4222e1"]},
+      "reads": ["borrowRateStored(bytes32)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://repo.sourcify.dev/56/0x62705FF1D2145166a9e6eab7Ce4375e28F7645e6"]
+    }
+  ],
   "instruments": [
     {
       "id": "supplied",

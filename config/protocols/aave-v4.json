@@ -13,6 +13,18 @@
       "https://governance.aave.com/t/aave-v4-new-features-and-risk-parameter-analysis/23443"
     ]
   },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. Riskier collateral pays a surcharge on top. All markets of one hub share the rate of a coin.",
+      "use": "drawn ÷ (free coins + drawn + reinvested)",
+      "reads": ["getAsset(uint256)", "getInterestRateData(uint256)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://aave.com/docs/aave-v4", "https://repo.sourcify.dev/1/0xDCd924047a4bDBFef9CCDDe845E5D45373Ad276D"]
+    }
+  ],
   "instruments": [
     {
       "id": "supplied",

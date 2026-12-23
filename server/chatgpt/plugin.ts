@@ -235,7 +235,7 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
   }));
   server.registerTool('get_better_rates', {
     ...walletLookup, title: 'Better rates for my loans',
-    description: notAdvice + 'Find cheaper markets for the loans of a wallet: the same collateral and borrowed coin at other lenders, with the rate, the gain a year in USD, how much can be borrowed there and the health factor the loan would have. Compares up to four of the largest loans on their own networks. One loan, or anyNetwork true, is compared on all networks and takes longer. '
+    description: notAdvice + 'Find cheaper markets for the loans of a wallet: the same collateral and borrowed coin at other lenders, with the rate once the loan is taken there, the gain a year in USD, how much can be borrowed there and the health factor the loan would have. Compares up to four of the largest loans on their own networks. One loan, or anyNetwork true, is compared on all networks and takes longer. '
       + 'Moving costs are not included, so say so. If it is still working, ask again in a minute. ' + historyNotice,
     inputSchema: { ...wallet, loan: loanInput, anyNetwork: z.boolean().optional().describe('Also compare other networks. Moving there needs a bridge') },
   }, ({ address, ...query }) => forWallet(readers, address, async owner => {
@@ -252,7 +252,7 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
     inputSchema: {
       supply: z.string().trim().min(1).max(80).describe('The coin to lend or to put in as collateral: a symbol such as USDC, sUSDe or PT-sUSDe-…, or a contract address'),
       borrow: z.string().trim().min(1).max(80).optional().describe('The coin to borrow against it. Leave it out to see where to lend'),
-      amountUsd: z.number().positive().max(1e12).optional().describe('How much the user wants to lend or borrow, in US dollars. Markets with less available are left out'),
+      amountUsd: z.number().positive().max(1e12).optional().describe('How much the user wants to lend or borrow, in US dollars. Borrow rates then include this loan, and markets with less available are left out'),
       network: network.optional().describe('Only this network'), limit: z.number().int().min(1).max(20).optional(),
     },
   }, query => limits.searches(`markets:${JSON.stringify([query.supply.toLowerCase(), query.borrow?.toLowerCase(), query.amountUsd, query.network, query.limit])}`, async () => {

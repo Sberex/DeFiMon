@@ -1,5 +1,6 @@
 import { eulerRegistry, createEulerReader, eulerAddress, resolveEulerCap } from './euler.js';
 import { eulerVaultAbi } from './abis/euler.js';
+import { eulerLoanRates, type EulerVault } from './loan-rate-models.js';
 import { liquidityQuote } from './market-liquidity.js';
 import { largestVaults, matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 export const createEulerMarketReader = (runLimited = limited, maximumVaults = 4096, prefilterCollateral = false): Reader => async (client, network, block, targets, warn) => {
@@ -35,7 +36,8 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
     sizes = await largestVaults(client, block, relevant);
     selected = relevant.filter(a => sizes.has(a));
   }
-  return (await runLimited(selected, async address => {
+  const lending = new Map<string, EulerVault>();
+  const options = (await runLimited(selected, async address => {
     const info = await reader.vault(address), rates = await reader.interest(address);
     const hooks = await client.readContract({ address, abi: eulerVaultAbi, functionName: 'hookConfig', blockNumber: block });
     const results = [];
@@ -69,10 +71,15 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
         if (collateralRate.supplyRate.apr === null) { warn('Some Euler collateral lending APRs are unavailable.'); return []; }
         return [{ ...option(marketPair(target,collateralInfo.asset,info.asset), 'Euler', network, block, address, info.name, collateralRate.supplyRate.apr, rates.borrowRate.apr!, liquidationLtv / 10000, 'Euler V2 isolated debt vault with the listed receipt vault accepted as collateral. Current liquidation LTV may ramp over time. Borrow APR excludes compounding; Borrow APY uses Euler’s compounding formula at the same block. External incentives and custom borrow/deposit hooks are excluded.'), borrowApy: rates.borrowApy, route: collateralAddress.toLowerCase(), collateralVault: { address: collateralAddress, label: collateralInfo.name, url: `https://app.euler.finance/vault/${collateralAddress}?network=${network}` }, liquidity, url: `https://app.euler.finance/vault/${address}?network=${network}` }];
       }, warn);
-      results.push(...rows.flat());
+      const found = rows.flat();
+      if (found.length && rates.cash !== null && rates.borrowed !== null) lending.set(address, { address, decimals: info.decimals, cash: rates.cash, borrowed: rates.borrowed, rateNow: rates.borrowRate.apr });
+      results.push(...found);
     }
     return results;
   }, warn)).flat();
+  // Read together at the end: in between, these reads would split the shared requests of the other vaults.
+  const models = await eulerLoanRates(client, network, [...lending.values()], block), loanRates = new Map([...lending.keys()].map((address, i) => [address, models[i]]));
+  return options.map(row => row.borrowApr === null ? row : { ...row, loanRate: loanRates.get(row.market) ?? null });
 };
 
 export const readEulerMarkets = createEulerMarketReader();

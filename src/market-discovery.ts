@@ -1,6 +1,8 @@
 import config from '../config/token-matches.json';
 import type { IntrinsicRate, NetworkId, TokenCategory } from './types';
 import type { MarketAlternative, MarketSearch } from './market-comparison';
+import { availableToBorrow } from './market-comparison';
+import { loanCost, type LoanCost } from './loan-rate';
 import { networkOrder } from './networks';
 export interface DiscoveryQuery {
   supply: string | null;
@@ -54,7 +56,11 @@ export interface DiscoveryMarket extends MarketAlternative {
   liquidityUsd: number | null;
   /** What the vault holds, when only the largest vaults were asked for. */
   vaultUsd?: number | null;
+  /** Set by withLoan. The borrow rates of this market then hold the loan. */
+  loan?: MarketLoan;
 }
+/** `enough` and `cost` are null when the amount that can be borrowed, or its price, is not known. */
+export interface MarketLoan { usd: number; enough: boolean | null; cost: LoanCost | null }
 export interface DiscoveryResult {
   query: DiscoveryQuery;
   checkedAt: string;
@@ -70,6 +76,32 @@ export function discoveryChoices(prefix: string) {
   return discoveryTokenChoices.filter((t) =>
     t.id.toLocaleLowerCase().startsWith(search),
   );
+}
+/** A loan size was given, but what this market costs with it can't be known. Its rates are from before the loan. */
+export const loanUnknown = (m: DiscoveryMarket) =>
+  !!m.loan && (m.loan.cost?.after ?? null) === null;
+/** The markets with a loan of this size taken in each one: what it costs then, and whether enough can be borrowed. */
+export function withLoan(markets: DiscoveryMarket[], usd: number | null): DiscoveryMarket[] {
+  if (usd === null || !(usd > 0)) return markets;
+  return markets.map((m) => {
+    if (!m.borrowAsset) return m;
+    const enough = m.liquidityUsd === null ? null : m.liquidityUsd >= usd,
+      available = availableToBorrow(m),
+      // The dollar value of what can be borrowed gives the price of the coin.
+      price = m.liquidityUsd !== null && available ? m.liquidityUsd / available : null;
+    const cost = enough && price ? loanCost(m, usd / price) : null;
+    const loan = { usd, enough, cost };
+    if (cost === null || cost.after === null) return { ...m, loan };
+    const rise = cost.after - cost.now;
+    return {
+      ...m,
+      loan,
+      borrowApr: cost.after,
+      ...(m.protocolBorrowApr == null
+        ? {}
+        : { protocolBorrowApr: m.protocolBorrowApr + rise }),
+    };
+  });
 }
 /** Separate verified Aave risk configurations; their underlying pool liquidity is shared. */
 export function expandDiscoveryModes(

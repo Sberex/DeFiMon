@@ -15,9 +15,9 @@ const morphoFetch = (markets: object[] | null, vaults: object[] = [], seen: URL[
 };
 const marketRow = { chain_id: 1, market_id: `0x${'ab'.repeat(32)}` };
 const baseTarget = { id: 'pair', network: 'ethereum' as const, supplied: supply, borrowed: debt };
-vi.mock('../server/aave-v4-rates', () => ({ readV4HubRates: async () => ({ baseApr: .04, supplyRate: { apr: .02, note: '' }, index: 1n }) }));
+vi.mock('../server/aave-v4-rates', () => ({ readV4HubRates: async () => ({ baseApr: .04, pool: { strategy: '0x1', decimals: 6, free: 100n, reinvested: 0n, drawn: 50 }, supplyRate: { apr: .02, note: '' }, index: 1n }) }));
 vi.mock('../server/fluid-rates', () => ({ fluidLendingRate: async () => ({ apr: .06 }), applyFluidRates: async (_client: unknown, _dex: unknown, _block: unknown, _vault: unknown, supplied: any[], borrowed: any[]) => { supplied.forEach((a, i) => a.supplyRate = { apr: .01 + i * .01 }); borrowed.forEach((a, i) => a.borrowRate = { apr: .03 + i * .01 }); } }));
-vi.mock('../server/morpho-rates', () => ({ createMorphoRates: () => ({ marketQuote: async () => ({ params: { collateralToken: supply, loanToken: debt, lltv: 800000000000000000n }, state: { totalSupplyAssets: 100n, totalBorrowAssets: 50n }, apr: .02, borrowApr: .03 }), vault: async () => ({ apr: .07 }) }) }));
+vi.mock('../server/morpho-rates', () => ({ createMorphoRates: () => ({ marketQuote: async () => ({ params: { collateralToken: supply, loanToken: debt, irm: '0x0000000000000000000000000000000000000000', lltv: 800000000000000000n }, state: { totalSupplyAssets: 100n, totalBorrowAssets: 50n }, apr: .02, borrowApr: .03 }), vault: async () => ({ apr: .07 }) }) }));
 afterEach(() => vi.unstubAllGlobals());
 it('Aave v4 includes single-collateral risk premium and rejects paused or non-borrowable reserves', async () => {
   let flags = 4;

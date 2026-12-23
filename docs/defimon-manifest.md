@@ -324,6 +324,7 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
 |---|---|
 | `protocol`, `name`, `version` | The file's id (also its file name), the name people see, a number raised when the meaning changes |
 | `overview` | The ids this protocol has in Wallet overview |
+| `loanRates` | How the rate of a loan is set, one entry for each kind of rate contract: `family`, `how` in plain words, how `use` is counted, the numbers that are the same everywhere with the contracts they were checked on, and the functions that give the others. Every protocol with a loan must have it ([specification](interest-rate-models.md)) |
 | `risk` | Three facts for the person whose money is there, in short plain sentences: `behind` (who can lose or block it), `loanPrice` (whose price decides when a loan is closed by force; `null` where nothing can be borrowed) and `wayOut`. `alsoNamed`: other names the app shows. `checked` is the day the facts were read, `evidence` the links |
 | `block`, `labels` | One of the nine blocks; `locked` and `shared` |
 | `position` | The kind of place History keeps it in: `wallet`, or a position family such as `aave3`, `morpho`, `euler`, `fluid-nft`, `held` |

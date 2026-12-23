@@ -12,6 +12,28 @@
       "https://etherscan.io/address/0xdbe88dbac39263c47629ebba02b3ef4cf0752a72#readContract"
     ]
   },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. Newer pairs also move over time. DeFiMon reads Fraxlend only for History.",
+      "use": "borrowed ÷ supplied",
+      "suggested": false,
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.frax.finance/fraxlend/advanced-concepts/interest-rates"]
+    },
+    {
+      "id": "moving",
+      "name": "Rate that moves over time",
+      "family": "adaptive",
+      "how": "The rate stays the same while the share borrowed is in a target range. Above it the rate doubles over time, below it the rate halves. DeFiMon reads Fraxlend only for History.",
+      "use": "borrowed ÷ supplied",
+      "suggested": false,
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.frax.finance/fraxlend/advanced-concepts/interest-rates", "https://repo.sourcify.dev/1/0xFf7846bAcB63FE97406a1E1e48CAf1595f66A98c"]
+    }
+  ],
   "instruments": [
     {
       "id": "lending-shares-v1",

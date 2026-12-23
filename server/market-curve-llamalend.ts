@@ -10,6 +10,7 @@ import {
   CURVE_DISABLED_CONTROLLERS,
   CURVE_V1_CREATED_CUTOFF,
 } from './deployments/curve-llamalend.js';
+import { curveLoanRates, type CurveMarket } from './loan-rate-models.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 let policyCache:
   { expires: number; promise: Promise<Map<string, number>> } | undefined;
@@ -86,7 +87,8 @@ export function createCurveMarketReader(
             : matchesSupply(t, m.borrowed),
         ),
       );
-    return (
+    const lending = new Map<string, CurveMarket>();
+    const options = (
       await limited(
         markets,
         async (m) => {
@@ -111,6 +113,15 @@ export function createCurveMarketReader(
                 : !matchesSupply(t, m.borrowed) || !canDeposit
             )
               return [];
+            if (borrow)
+              lending.set(m.controller, {
+                controller: m.controller,
+                version: m.version,
+                decimals: q.loan.decimals,
+                borrowed: q.debt,
+                supplied: q.total,
+                rateNow: q.borrowRate.apr!,
+              });
             return [
               {
                 ...option(
@@ -134,6 +145,14 @@ export function createCurveMarketReader(
         warn,
       )
     ).flat();
+    // Read together at the end: in between, these reads would split the shared requests of the other markets.
+    const loans = await curveLoanRates(client, network, [...lending.values()], block),
+      loanOf = new Map([...lending.keys()].map((id, i) => [id as string, loans[i]!]));
+    return options.flatMap((row) => {
+      if (row.borrowApr === null) return [row];
+      const loan = loanOf.get(row.market);
+      return loan?.closed ? [] : [{ ...row, loanRate: loan?.model ?? null }];
+    });
   };
 }
 export const readCurveMarkets = createCurveMarketReader();

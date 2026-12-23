@@ -59,9 +59,30 @@ export interface ProtocolRisk {
   alsoNamed?: string[];
   checked: string; evidence: string[];
 }
+/** The shape of a rate curve. `adaptive`: two lines that move with time. `sampled`: read from the contract point by point. */
+export const RATE_FAMILIES = ['fixed', 'lines', 'steep', 'exponential', 'adaptive', 'sampled'] as const;
+/** How a loan's rate follows the share of the pool that is borrowed (docs/interest-rate-models.md). A protocol can have several. */
+export interface LoanRateDescription {
+  id: string; name: string; family: typeof RATE_FAMILIES[number];
+  /** In plain words, as shown to people. */
+  how: string;
+  /** How the protocol counts the share that is borrowed. */
+  use: string;
+  /** The numbers that are the same in every market, as shares (0.9 is 90%) and rates a year (0.001 is 0.1%). The others are read on chain. */
+  parameters?: Partial<Record<typeof RATE_PARAMETERS[number], number>>;
+  /** The contracts these numbers were checked on. A market with another one is not calculated with them. */
+  contracts?: ByNetwork<string[]>;
+  /** The functions that give what differs between markets. */
+  reads?: string[];
+  /** False where DeFiMon doesn't suggest loans, so the rate after a loan isn't calculated. */
+  suggested?: false;
+  checked: string; evidence: string[];
+}
+export const RATE_PARAMETERS = ['target', 'steepness', 'speedPerYear', 'lowestAtTarget', 'highestAtTarget', 'cap', 'defaultCap'] as const;
 export interface ProtocolDescription {
   protocol: string; name: string; version: number;
   risk: ProtocolRisk;
+  loanRates?: LoanRateDescription[];
   /** The ids this protocol has in Wallet overview. */
   overview?: string[];
   instruments: Instrument[];
@@ -89,6 +110,39 @@ function riskProblems(d: ProtocolDescription): string[] {
   if (!Array.isArray(r.evidence) || !r.evidence.length || r.evidence.some(e => typeof e !== 'string' || !e.startsWith('https://'))) problems.push('risk: evidence must list links');
   return problems;
 }
+const RATE_FIELDS = new Set(['id', 'name', 'family', 'how', 'use', 'parameters', 'contracts', 'reads', 'suggested', 'checked', 'evidence']);
+const isDate = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x)), areLinks = (x: unknown) => Array.isArray(x) && x.length > 0 && x.every(e => typeof e === 'string' && e.startsWith('https://'));
+function loanRateProblems(d: ProtocolDescription): string[] {
+  const list = d.loanRates, lends = Array.isArray(d.instruments) && d.instruments.some(i => i.block === 'debt');
+  if (list === undefined) return lends ? ['loanRates: a protocol with loans must say how their rate is set'] : [];
+  if (!Array.isArray(list) || !list.length) return ['loanRates must list rate models'];
+  const problems: string[] = [], ids = new Set<string>();
+  for (const r of list) {
+    const say = (text: string) => problems.push(`loanRates ${String(r?.id ?? '?')}: ${text}`);
+    if (!r || typeof r !== 'object') { say('not an object'); continue; }
+    for (const field of Object.keys(r)) if (!RATE_FIELDS.has(field)) say(`unknown field ${field}`);
+    if (typeof r.id !== 'string' || !/^[a-z-]+$/.test(r.id) || ids.has(r.id)) say('id is missing or repeated');
+    ids.add(r.id);
+    if (typeof r.name !== 'string' || !r.name) say('name is missing');
+    if (!RATE_FAMILIES.includes(r.family)) say(`unknown family ${String(r.family)}`);
+    if (typeof r.how !== 'string' || r.how.length < 10 || r.how.length > MAX_FACT || !r.how.endsWith('.')) say('how must say in short sentences how the rate is set');
+    if (typeof r.use !== 'string' || !r.use) say('use must say how the share borrowed is counted');
+    const numbers = r.parameters ?? {};
+    for (const [key, n] of Object.entries(numbers)) {
+      if (!(RATE_PARAMETERS as readonly string[]).includes(key)) say(`unknown parameter ${key}`);
+      if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) say(`parameter ${key} must be above zero`);
+    }
+    if (numbers.target !== undefined && numbers.target >= 1 || numbers.steepness !== undefined && numbers.steepness < 1 || (numbers.lowestAtTarget ?? 0) > (numbers.highestAtTarget ?? Infinity)) say('parameters contradict each other');
+    for (const [n, addresses] of Object.entries(r.contracts ?? {})) if (!NETWORKS.has(n) || !Array.isArray(addresses) || !addresses.length || addresses.some(a => !ADDRESS.test(a))) say('contracts needs lower-case addresses by network');
+    // Numbers from a file are only right for the contracts they were read from.
+    if (r.parameters && !r.contracts) say('parameters need the contracts they were checked on');
+    if (r.reads && (!Array.isArray(r.reads) || !r.reads.length || r.reads.some(x => typeof x !== 'string' || !/^[a-zA-Z_]\w*\([a-z0-9,()]*\)$/.test(x)))) say('reads must name functions');
+    if (r.suggested !== undefined && r.suggested !== false) say('suggested can only be false');
+    if (!isDate(r.checked)) say('checked must be a date');
+    if (!areLinks(r.evidence)) say('evidence must list links');
+  }
+  return problems;
+}
 /** Every problem in a description, in words (empty when it is valid). */
 export function descriptionProblems(value: unknown): string[] {
   const d = value as ProtocolDescription, problems: string[] = [];
@@ -97,7 +151,7 @@ export function descriptionProblems(value: unknown): string[] {
   if (typeof d.name !== 'string' || !d.name) problems.push('name is missing');
   if (!Number.isInteger(d.version) || d.version < 1) problems.push('version must be a whole number from 1');
   if (d.overview && (!Array.isArray(d.overview) || d.overview.some(o => typeof o !== 'string' || !o))) problems.push('overview must list ids');
-  problems.push(...riskProblems(d));
+  problems.push(...riskProblems(d), ...loanRateProblems(d));
   if (!Array.isArray(d.instruments) || !(d.instruments.length || d.claims?.length)) return [...problems, 'instruments are missing'];
   for (const c of d.claims ?? []) {
     if (typeof c.call !== 'string' || !(CALL.test(c.call) || SELECTOR.test(c.call))) problems.push(`claim ${String(c.call)}: call must be a function`);
@@ -167,6 +221,12 @@ export function readDescriptions(directory = new URL('../config/protocols/', imp
   return out;
 }
 export const protocolDescriptions = readDescriptions();
+/** One rate model of a protocol. The code that calculates it takes its numbers and contracts from here. */
+export function loanRateDescription(protocol: string, id: string): LoanRateDescription {
+  const found = protocolDescriptions.find(d => d.protocol === protocol)?.loanRates?.find(r => r.id === id);
+  if (!found) throw new Error(`config/protocols/${protocol}.json: loanRates has no ${id}`);
+  return found;
+}
 /** The protocol whose rewards a call collects, or null. */
 export function rewardClaim(network: NetworkId, to: string | null | undefined, input: string, descriptions: readonly ProtocolDescription[] = protocolDescriptions): ProtocolDescription | null {
   const call = input.slice(0, 10).toLowerCase(), contract = (to ?? '').toLowerCase(); if (call.length < 10 || !contract) return null;

@@ -64,6 +64,7 @@
     "check:google-drive": "tsx scripts/check-google-drive.ts",
     "check:curve": "tsx scripts/check-curve-llamalend.ts",
     "check:market-discovery": "tsx scripts/check-market-discovery.ts",
+    "check:loan-rates": "tsx scripts/check-loan-rates.ts",
     "check:uniswap": "tsx scripts/check-uniswap.ts",
     "analyse:pendle-borrowers": "tsx scripts/analyse-savings-borrowers.ts --pendle-pt",
     "sync:data-files": "tsx scripts/sync-data-files.ts"

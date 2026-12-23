@@ -1,0 +1,121 @@
+import { loanRates as settings } from './app-config.js';
+import type { NetworkId } from './types.js';
+/**
+ * What a loan costs after it is taken. A pool charges more as more of it is borrowed, so the loan itself raises the rate.
+ * One model covers every protocol (docs/interest-rate-models.md). Rates are fractions a year without compounding (0.05 is
+ * 5%), amounts are coins, and "use" is the share of the pool that is borrowed.
+ */
+
+/** One stretch of the curve: `(a + m·use + b / (c − use)) · e^(k·use)`. */
+export interface RateStretch { /** The use where the stretch ends. Left out on the last one, which goes on above 100%. */ to?: number; a: number; m?: number; b?: number; c?: number; k?: number }
+/** A curve that rises while use is above `target` and falls while it is below, `speed` a year. `atTarget` is its rate at the target now. */
+export interface RateMove { target: number; speed: number; atTarget: number; lowest: number; highest: number }
+export interface LoanRateModel {
+  /** The id of the model in the protocol's description (config/protocols). */
+  model: string;
+  /** The pool whose use sets the rate. Two markets with the same pool share one rate, so moving a loan between them changes nothing. */
+  pool: string;
+  /** In whole coins, like `supplied` and like the loan. */
+  borrowed: number;
+  /** What use is counted against: all that lenders put in. */
+  supplied: number;
+  /** What the lender charges at this moment, without rewards. Some contracts refresh their rate only when someone uses them, so the curve can be off it. */
+  today: number;
+  curve: RateStretch[];
+  floor?: number; cap?: number;
+  /** The lender's own multiplier and surcharge on the pool's rate. */
+  factor?: number; surcharge?: number;
+  moves?: RateMove;
+  /** The curve was drawn through the contract's answers at a few points, because its formula is not known. */
+  estimated?: true;
+}
+
+/** All Fluid vaults of a network draw a coin from one pool, and all Aave v4 markets of a hub do. The other protocols have one pool for each market. */
+export const fluidPool = (network: NetworkId, token: string) => `fluid:${network}:${token}`.toLowerCase();
+export const v4Pool = (network: NetworkId, hub: string, assetId: number | string) => `aave4:${network}:${hub}/${assetId}`.toLowerCase();
+
+export const useOf = (borrowed: number, supplied: number) => supplied > 0 ? borrowed / supplied : 0;
+const poolUse = (model: LoanRateModel, loan = 0) => useOf(model.borrowed + loan, model.supplied);
+
+/** Straight lines through the points (use, rate); the last line goes on above the last point. */
+export function linesThrough(points: readonly (readonly [use: number, rate: number])[]): RateStretch[] {
+  const sorted = [...points].sort((x, y) => x[0] - y[0]).filter((p, i, all) => !i || p[0] > all[i - 1]![0]);
+  if (sorted.length < 2) return sorted.map(([, rate]) => ({ a: rate }));
+  return sorted.slice(1).map(([use, rate], i) => {
+    const [from, start] = sorted[i]!, m = (rate - start) / (use - from);
+    return { ...(i < sorted.length - 2 ? { to: use } : {}), a: start - m * from, m };
+  });
+}
+/** The moving curve of Morpho and its relatives: a rate at the target, `steepness` times as much at 100% and as little at 0%. */
+export const movingCurve = (atTarget: number, target: number, steepness: number): RateStretch[] => linesThrough([[0, atTarget / steepness], [target, atTarget], [1, atTarget * steepness]]);
+
+function onCurve(curve: readonly RateStretch[], use: number): number | null {
+  const s = curve.find(x => x.to === undefined || use <= x.to) ?? curve.at(-1);
+  if (!s) return null;
+  if (s.b && use >= (s.c ?? 0)) return Infinity;
+  const rate = (s.a + (s.m ?? 0) * use + (s.b ? s.b / (s.c! - use) : 0)) * (s.k ? Math.exp(s.k * use) : 1);
+  return Number.isFinite(rate) ? rate : null;
+}
+/** What the borrower pays at this use. `grown`: how far a moving curve has moved since now (1 is not at all). */
+export function rateAtUse(model: LoanRateModel, use: number, grown = 1): number | null {
+  if (!Number.isFinite(use) || use < 0) return null;
+  const pool = onCurve(model.curve, use); if (pool === null) return null;
+  const rate = Math.min(model.cap ?? Infinity, Math.max(model.floor ?? -Infinity, pool * grown)) * (model.factor ?? 1) + (model.surcharge ?? 0);
+  return Number.isFinite(rate) ? rate : null;
+}
+/** How far a moving curve has moved after some days at this use. */
+export function growthAfter({ target, speed, atTarget, lowest, highest }: RateMove, use: number, days: number): number {
+  if (!(atTarget > 0)) return 1;
+  const from = use > target ? (use - target) / (1 - target) : (use - target) / target;
+  return Math.min(highest, Math.max(lowest, atTarget * Math.exp(speed * Math.min(1, from) * days / 365))) / atTarget;
+}
+/** The curve at today's use must give today's rate. A model that doesn't is not used: the rate after the loan is then unknown. */
+export function agrees(model: LoanRateModel, rateNow = model.today): boolean {
+  const worked = rateAtUse(model, poolUse(model));
+  return worked !== null && Number.isFinite(rateNow) && Math.abs(worked - rateNow) <= Math.max(settings.toleranceShare * Math.abs(rateNow), settings.tolerancePoints / 100);
+}
+
+/**
+ * Today's rate plus the rise that this much more borrowing brings, or null when it can't be known. `rateNow` can hold
+ * more than the lender charges, such as rewards paid to borrowers: that part stays as it is.
+ */
+export function rateAfter(rateNow: number, model: LoanRateModel | null | undefined, loan: number, days = 0): number | null {
+  if (!model || !Number.isFinite(rateNow) || !Number.isFinite(loan) || loan < 0) return null;
+  const use = poolUse(model, loan);
+  if (!loan && !days) return rateNow;
+  const after = rateAtUse(model, use, days && model.moves ? growthAfter(model.moves, use, days) : 1);
+  return after === null ? null : rateNow + after - model.today;
+}
+/** The largest part of the loan, up to `most`, that costs less than `limit`. The rate only rises with the loan, so there is one such amount. */
+export function cheaperPart(rateNow: number, model: LoanRateModel | null | undefined, limit: number, most: number): number | null {
+  const cheaper = (loan: number) => { const rate = rateAfter(rateNow, model, loan); return rate === null ? null : rate < limit; };
+  if (!(most >= 0)) return null;
+  const none = cheaper(0), all = cheaper(most);
+  if (none === null) return null;
+  if (!none) return 0;
+  if (all) return most;
+  let low = 0, high = most;
+  for (let i = 0; i < 60; i++) { const middle = (low + high) / 2; if (cheaper(middle)) low = middle; else high = middle; }
+  return low;
+}
+
+export interface LoanCost {
+  now: number;
+  /** Null when the rate model is not known. It is never assumed to equal today's rate. */
+  after: number | null;
+  useNow: number | null; useAfter: number | null;
+  /** Where a moving curve takes the rate in `days` days if use stays as the loan leaves it. Null when the curve doesn't move. */
+  later: number | null; days: number;
+  /** The loan only moves inside one pool, so its use and its rate stay the same. */
+  samePool: boolean;
+  estimated: boolean;
+}
+/** The rate of a market before and after a loan of `loan` coins. `held`: how much of a loan that is being moved each pool lends already. */
+export function loanCost(market: { borrowApr: number | null; loanRate?: LoanRateModel | null }, loan: number, held: ReadonlyMap<string, number> = new Map()): LoanCost | null {
+  if (market.borrowApr === null || !Number.isFinite(market.borrowApr)) return null;
+  const model = market.loanRate ?? null, there = model ? held.get(model.pool) ?? 0 : 0, samePool = there > 0 && there >= loan * (1 - 1e-6), added = samePool ? 0 : Math.max(0, loan - there), days = settings.laterDays;
+  return {
+    now: market.borrowApr, after: rateAfter(market.borrowApr, model, added), useNow: model && poolUse(model), useAfter: model && poolUse(model, added),
+    later: model?.moves ? rateAfter(market.borrowApr, model, added, days) : null, days, samePool, estimated: !!model?.estimated,
+  };
+}

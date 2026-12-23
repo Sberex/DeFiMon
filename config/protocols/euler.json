@@ -13,6 +13,58 @@
       "https://docs.euler.finance/learn/vault-types.md"
     ]
   },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. The numbers of a rate contract can’t change, but the vault’s governor can choose another one.",
+      "use": "borrowed ÷ (cash + borrowed)",
+      "reads": ["interestRateModel()", "baseRate()", "slope1()", "slope2()", "kink()"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.euler.finance/curate/interest-rate-models", "https://docs.euler.finance/learn/interest-rates"]
+    },
+    {
+      "id": "steep",
+      "name": "A line, then a curve",
+      "family": "steep",
+      "how": "The rate rises in a line up to a target share borrowed, then climbs faster and faster up to a highest rate.",
+      "use": "borrowed ÷ (cash + borrowed)",
+      "reads": ["interestRateModel()", "baseRate()", "slope()", "shape()", "kink()", "cutoff()"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.euler.finance/curate/interest-rate-models", "https://repo.sourcify.dev/8453/0xa8E74a1dFfF0017a62989b5AC4c033ef0524f6d9"]
+    },
+    {
+      "id": "moving",
+      "name": "Moving curve",
+      "family": "adaptive",
+      "how": "Two lines that move: the rate keeps rising while more than the target share is borrowed, and keeps falling while less is.",
+      "use": "borrowed ÷ (cash + borrowed)",
+      "reads": ["interestRateModel()", "TARGET_UTILIZATION()", "MIN_RATE_AT_TARGET()", "MAX_RATE_AT_TARGET()", "CURVE_STEEPNESS()", "ADJUSTMENT_SPEED()", "computeRateAtTargetView(address,uint256,uint256)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.euler.finance/curate/interest-rate-models", "https://repo.sourcify.dev/8453/0x26472E20e09a01AA50a0F2C4d96E99ac58268a8D"]
+    },
+    {
+      "id": "asked",
+      "name": "Another rate contract",
+      "family": "sampled",
+      "how": "The formula of this rate contract is not known to DeFiMon. It asks the contract for its rate at several levels and joins the answers, so the figure is an estimate.",
+      "use": "borrowed ÷ (cash + borrowed)",
+      "reads": ["interestRateModel()", "computeInterestRateView(address,uint256,uint256)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.euler.finance/curate/interest-rate-models"]
+    },
+    {
+      "id": "none",
+      "name": "No interest",
+      "family": "fixed",
+      "how": "The vault has no rate contract, so loans are free of interest until its governor sets one.",
+      "use": "not used",
+      "reads": ["interestRateModel()"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.euler.finance/learn/interest-rates"]
+    }
+  ],
   "instruments": [
     {
       "id": "supplied",

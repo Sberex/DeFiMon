@@ -8,6 +8,7 @@ import type { ChainClient } from '../server/rpc.js';
 import { configuredTokenRegistry } from '../server/token-registry.js';
 import { parseAppConfig, defaultMarketSearch } from '../src/app-config.js';
 import type { ComparisonTarget, MarketAlternative, MarketSearch } from '../src/market-comparison.js';
+import { linesThrough, type LoanRateModel } from '../src/loan-rate.js';
 import type { DiscoveryMarket, DiscoveryResult } from '../src/market-discovery.js';
 import type { Asset, ChainName, Portfolio, Position } from '../src/types.js';
 
@@ -20,26 +21,40 @@ const position = (id: string, debt = 40_000, change: Partial<Position> = {}): Po
   assets: [asset('WETH', { supplied: 50, priceUsd: 2_000, collateral: true, liquidationThreshold: 0.8, supplyRate: { apr: 0.01, note: '' } }), asset('USDC', { borrowed: debt, borrowRate: { apr: 0.08, note: '' } })], ...change });
 const wallet = (positions: Position[], change: Partial<Portfolio> = {}): Portfolio => ({ address, updatedAt, chain: 'Ethereum', blockNumber: '1',
   protocols: [{ id: 'morpho', name: 'Morpho', chain: 'Ethereum', coverage: '', status: 'ok', positions }], ...change });
+/** A pool that is half lent at this rate. Up to 90% the rate stays the same, from there it rises to 90% at 100%. */
+const pool = (apr: number, supplied = 10_000_000): LoanRateModel => ({ model: 'lines', pool: 'pool', borrowed: supplied / 2, supplied, today: apr, curve: linesThrough([[0, apr], [.9, apr], [1, .9]]) });
 const offer = (target: ComparisonTarget, change: Partial<MarketAlternative> & { available?: number | null } = {}): MarketAlternative => {
   const { available = 1_000_000, ...rest } = change;
-  return { targetId: target.id, protocol: 'Aave v3', network: 'ethereum', market: 'main', label: 'Main market', supplyApr: 0.01, borrowApr: 0.05, lltv: 0.8, block: '1', url: 'https://app.aave.com/', note: '', liquidity: available === null ? null : { amount: available, symbol: 'USDC', token: contract('USDC'), note: '' }, ...rest };
+  return { targetId: target.id, loanRate: pool(change.borrowApr ?? 0.05), protocol: 'Aave v3', network: 'ethereum', market: 'main', label: 'Main market', supplyApr: 0.01, borrowApr: 0.05, lltv: 0.8, block: '1', url: 'https://app.aave.com/', note: '', liquidity: available === null ? null : { amount: available, symbol: 'USDC', token: contract('USDC'), note: '' }, ...rest };
 };
 const answers = (make: (target: ComparisonTarget) => MarketAlternative[]) => vi.fn(async (targets: ComparisonTarget[]): Promise<MarketSearch> => ({ checkedAt: updatedAt, alternatives: targets.flatMap(make), coverage: [{ protocol: 'Euler', network: 'base', status: 'error', message: 'private provider error' }] }));
 
 test('better rates gives the gain a year, what fits and the health factor there', async () => {
   const search = answers(t => [offer(t), offer(t, { market: 'small', label: 'Small', borrowApr: 0.03, available: 10_000 }), offer(t, { market: 'dust', borrowApr: 0.01, available: 500 }),
-    offer(t, { market: 'tight', borrowApr: 0.02, lltv: 0.35 }), offer(t, { market: 'poor', borrowApr: 0.079, supplyApr: 0 }), offer(t, { market: 'dear', borrowApr: 0.09 }), offer(t, { market: 'unknown', label: 'Unknown', borrowApr: 0.06, available: null })]);
+    offer(t, { market: 'tight', borrowApr: 0.02, lltv: 0.35 }), offer(t, { market: 'poor', borrowApr: 0.079, supplyApr: 0 }), offer(t, { market: 'dear', borrowApr: 0.09 }), offer(t, { market: 'unknown', label: 'Unknown', borrowApr: 0.06, available: null }),
+    offer(t, { market: 'unread', label: 'Unread', borrowApr: 0.01, loanRate: null })]);
   const result = await betterRates(loansOf(wallet([position('one')])), {}, search);
   expect(result).toMatchObject({ loansFound: 1, networksCompared: 'all networks DeFiMon reads', notFullySearched: ['Euler · Base'] });
   const [loan] = result.loans;
   // 40,000 × 8% = 3,200 a year now.
   expect(loan).toMatchObject({ loanId: 'Ethereum:one', borrowAprPercent: 8, paidPerYearUsd: 3_200, result: 'better rates found',
-    leftOut: { cheaperLoanButWorseOverall: 1, loanTooLargeForItsLimit: 1, tooLittleToBorrowForTheWholeLoan: 2 } });
+    leftOut: { cheaperOnlyBeforeTheLoan: 0, cheaperLoanButWorseOverall: 1, loanTooLargeForItsLimit: 1, tooLittleToBorrowForTheWholeLoan: 2 } });
   expect(loan).not.toHaveProperty('comparedByLargestCollateralOnly');
-  // The whole loan comes before the unknown one and before the one that only fits a part.
+  // The whole loan comes before an unknown rate, an unknown amount and one that only fits a part. An unknown rate gives no gain.
   expect(loan.alternatives!.map(a => [a.market, a.gainPerYearUsd, a.enoughToBorrowForWholeLoan, a.healthFactorThere, a.riskLabelThere])).toEqual([
-    ['Main market', 1_200, true, 2, 'Lower risk'], ['Unknown', 800, null, 2, 'Lower risk'], ['Small', 2_000, false, 2, 'Lower risk']]);
+    ['Main market', 1_200, true, 2, 'Lower risk'], ['Unread', null, true, 2, 'Lower risk'], ['Unknown', 800, null, 2, 'Lower risk'], ['Small', null, false, 2, 'Lower risk']]);
+  expect(loan.alternatives![1]).toMatchObject({ borrowAprPercent: null, borrowAprBeforeLoanPercent: 1, cheaperByPercentagePoints: null });
+  expect(loan.alternatives![3]).toMatchObject({ borrowAprPercent: null, borrowAprBeforeLoanPercent: 3, cheaperForUpToUsd: 10_000 });
   expect(JSON.stringify(result)).not.toContain('private');
+});
+
+test('better rates counts the loan itself: a small pool that is cheaper today is no better', async () => {
+  // 40,000 more fills 90% of the first pool, where the rate still stands at 2%, and 95% of the second, where it is halfway to 90%.
+  const at = (supplied: number, lent: number, change: Partial<LoanRateModel> = {}) => ({ ...pool(0.02, supplied), borrowed: lent, ...change }), moves = { target: .8, speed: 50, atTarget: .02, lowest: .001, highest: 2 };
+  const search = answers(t => [offer(t, { market: 'fits', label: 'Fits', borrowApr: 0.02, loanRate: at(100_000, 50_000, { moves }), available: 50_000 }), offer(t, { market: 'filled', borrowApr: 0.02, loanRate: at(100_000, 55_000), available: 45_000 })]);
+  const [loan] = (await betterRates(loansOf(wallet([position('one')])), {}, search)).loans;
+  expect(loan).toMatchObject({ leftOut: { cheaperOnlyBeforeTheLoan: 1 }, alternatives: [{ market: 'Fits', borrowAprPercent: 2, borrowAprBeforeLoanPercent: 2, gainPerYearUsd: 2_400, borrowAprLater: { days: 7 } }] });
+  expect(loan.alternatives![0].borrowAprLater!.percent!).toBeGreaterThan(2);
 });
 
 test('better rates compares at most four loans at once, each on its own network, and any other by its id', async () => {
@@ -109,7 +124,7 @@ test('a coin is found by the names people use, and never guessed', () => {
 
 const coin = (id: string) => ({ address: contract(id), name: id, category: 'Stablecoin' as const });
 const market = (label: string, change: Partial<DiscoveryMarket> = {}): DiscoveryMarket => ({ targetId: 't', protocol: 'Morpho', network: 'ethereum', market: label, label, supplyApr: 0.04, borrowApr: 0.05, lltv: 0.9, block: '1', url: 'https://app.morpho.org/', note: '',
-  supplyAsset: coin('sUSDe'), borrowAsset: coin('USDC'), totalSupplyApr: 0.04, liquidityUsd: 500_000, ...change });
+  supplyAsset: coin('sUSDe'), borrowAsset: coin('USDC'), totalSupplyApr: 0.04, liquidityUsd: 500_000, liquidity: { amount: 500_000, symbol: 'USDC', token: contract('USDC'), note: '' }, loanRate: pool(change.borrowApr ?? 0.05), ...change });
 const found = (markets: DiscoveryMarket[]) => vi.fn(async (query: DiscoveryResult['query']): Promise<DiscoveryResult> => ({ query, checkedAt: updatedAt, markets, messages: ['private message'], coverage: [{ protocol: 'Fluid', network: 'base', status: 'partial', message: 'private provider error' }] }));
 
 test('where to borrow: the cheapest first, without markets that have too little', async () => {
@@ -122,10 +137,19 @@ test('where to borrow: the cheapest first, without markets that have too little'
   expect((all.markets as { market: string; borrowAprPercent?: number; availableToBorrowUsd?: number }[]).map(m => [m.market, m.borrowAprPercent, m.availableToBorrowUsd])).toEqual([['cheap', 5, 500_000], ['aave', 5.5, 40_000], ['unknown', 6, null], ['dear', 7, 500_000]]);
   expect(all.markets[1]).toMatchObject({ needsBorrowingMode: 'Mode 2', liquidationLimitPercent: 93 });
   expect(JSON.stringify(all)).not.toContain('private');
-  // Someone who wants $100,000 has no use for a market with 40,000. One with an unknown amount stays.
-  expect((await findMarkets({ supply: 'sUSDe', borrow: 'USDC', amountUsd: 100_000, network: 'ethereum', limit: 2 }, { search }))).toMatchObject({ matches: 3, networks: 'Ethereum', markets: [{ market: 'cheap' }, { market: 'unknown' }] });
+  // Someone who wants $100,000 has no use for a market with 40,000. One with an unknown amount stays, but last: its rate with the loan is unknown too.
+  expect((await findMarkets({ supply: 'sUSDe', borrow: 'USDC', amountUsd: 100_000, network: 'ethereum', limit: 3 }, { search }))).toMatchObject({ matches: 3, networks: 'Ethereum', markets: [{ market: 'cheap' }, { market: 'dear' }, { market: 'unknown', borrowAprPercent: null }] });
   expect(search).toHaveBeenLastCalledWith({ supply: 'sUSDe', borrow: 'USDC' }, { networks: ['ethereum'] });
   await expect(findMarkets({ supply: 'USDC', borrow: 'usdc' }, { search })).rejects.toThrow('are the same');
+});
+
+test('where to borrow with an amount: the rate holds the loan, and an unknown one is said last', async () => {
+  const search = found([market('small pool', { borrowApr: 0.03, loanRate: { ...pool(0.03, 1_000_000), borrowed: 850_000 } }), market('large pool'), market('unread', { borrowApr: 0.01, loanRate: null }), market('no price', { borrowApr: 0.02, liquidityUsd: null })]);
+  const row = (m: object) => { const { market, borrowAprPercent, borrowAprBeforeLoanPercent } = m as Record<string, unknown>; return [market, borrowAprPercent, borrowAprBeforeLoanPercent]; };
+  const result = await findMarkets({ supply: 'sUSDe', borrow: 'USDC', amountUsd: 100_000 }, { search });
+  // 100,000 more takes the small pool from 85% to 95%, halfway from 3% to 90%.
+  expect(result.markets.map(row)).toEqual([['large pool', 5, 5], ['small pool', 46.5, 3], ['unread', null, 1], ['no price', null, 2]]); expect(result.note).toContain('not known');
+  const before = await findMarkets({ supply: 'sUSDe', borrow: 'USDC' }, { search }); expect(before.markets.map(row)[0]).toEqual(['unread', 1, undefined]); expect(before.note).toContain('pass it as amountUsd');
 });
 
 test('where to lend: the highest rate first, without small vaults', async () => {

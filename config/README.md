@@ -229,6 +229,21 @@ The server, refresh script, page filters, summary and explanatory text share thi
 
 An unknown amount is never taken for zero, so such a market stays in the list. Invalid values fail configuration validation. Restart the server after a change.
 
+## The rate after a loan
+
+A loan raises the rate of the pool it is taken from. How the rate rises is part of each protocol's description (`loanRates` in `config/protocols`, [specification](../docs/interest-rate-models.md)). `config.json` holds what is the same for all of them.
+
+```json
+{
+  "loanRates": { "laterDays": 7, "toleranceShare": 0.02, "tolerancePoints": 0.1 }
+}
+```
+
+- `laterDays`: rates that move by themselves (Morpho, Lido, Lista, some Euler vaults) are also shown this many days after the loan (1 to 365).
+- `toleranceShare` and `tolerancePoints`: a model is used only when it gives today's rate within the larger of the two, 2% of the rate or 0.1 percentage points. Otherwise the rate after the loan is shown as not known.
+
+Invalid values fail configuration validation. Restart the server and publish the page after a change.
+
 ## syrupUSDC
 
 `syrupUSDC` is configured as **Savings stablecoin** with nine verified EVM token contracts: Ethereum, Base, Arbitrum, Monad, Arc, Ink, Tempo, Robinhood Chain and X Layer. CoinGecko's API ID is `syrupusdc` (the website link uses `syrup-usdc`). Its five EVM entries are cross-checked with Maple's canonical/crosschain documentation; Ink, Tempo, Robinhood and X Layer are supplemental official Maple deployments. Solana is outside this EVM registry. Token addresses are taken from the docs' **Token** rows, not the similarly named CCIP Pool contracts.

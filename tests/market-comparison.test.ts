@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { betterAlternatives, groupAlternativesByLiquidity, comparisonTargets, type MarketAlternative, type MarketSearch } from '../src/market-comparison';
+import { betterAlternatives, groupByFit, comparisonTargets, type MarketAlternative, type MarketSearch } from '../src/market-comparison';
+import { fluidPool, linesThrough, v4Pool, type LoanRateModel } from '../src/loan-rate';
 import { recommendationPositions } from '../src/recommendations';
 import { correspondingTokens } from '../server/market-tokens';
 import { example } from '../src/example';
@@ -12,13 +13,35 @@ const position = () => {
 };
 const candidate = (targetId: string, changes: Partial<MarketAlternative> = {}): MarketAlternative => ({ targetId, protocol: 'Morpho', network: 'arbitrum', market: '0x2222222222222222222222222222222222222222', label: 'Test market', supplyApr: 0, borrowApr: .03, lltv: .8, block: '100', url: 'https://app.morpho.org/', note: '', ...changes });
 const search = (alternatives: MarketAlternative[]): MarketSearch => ({ checkedAt: '', coverage: [], alternatives });
-it('groups only known liquidity below the borrowed token amount, preserving order and equality', () => {
-  const list = [2000, 1000, 999, 0, undefined, NaN, -1].map((amount, i) => candidate('target', { market: String(i), liquidity: amount === undefined ? null : { amount, symbol: 'USDC', token: 'matched-debt-token', note: '' } }));
-  const result = groupAlternativesByLiquidity(list, 1000);
-  expect(result.visible.map(c => c.market)).toEqual(['0', '1', '4', '5', '6']);
-  expect(result.insufficient.map(c => c.market)).toEqual(['2', '3']);
-  expect(list).toHaveLength(7);
-  for (const borrowed of [undefined, 0, NaN]) expect(groupAlternativesByLiquidity(list, borrowed)).toEqual({ visible: list, insufficient: [] });
+/** A pool that is 80% lent at 3%. Up to 90% the rate rises to 3.4%, from there to 60%. The wallet owes `owed` GHO at 5.5%. */
+const pool = (supplied: number, name = 'pool'): LoanRateModel => ({ model: 'lines', pool: name, borrowed: supplied * .8, supplied, today: .03, curve: linesThrough([[0, 0], [.8, .03], [.9, .034], [1, .6]]) });
+const owing = (owed: number) => { const p = position(); p.rows[0].borrowed!.borrowed = owed; return { p, id: comparisonTargets([p])[0].id }; };
+const gho = (amount: number) => ({ amount, symbol: 'GHO', token: 'matched-debt-token', note: '' });
+it('compares the rate with the loan in it, and sets aside markets that the loan itself makes dearer', () => {
+  const { p, id } = owing(1000), all = betterAlternatives(p, 0, search([
+    candidate(id, { market: 'deep', loanRate: pool(100_000), liquidity: gho(20_000) }), candidate(id, { market: 'shallow', borrowApr: .01, loanRate: { ...pool(6000), today: .03 }, liquidity: gho(1200) }),
+    candidate(id, { market: 'exact', loanRate: pool(10_000), liquidity: gho(1000) }), candidate(id, { market: 'small', loanRate: pool(4995), liquidity: gho(999) }), candidate(id, { market: 'unread', liquidity: gho(5000) }),
+  ])), { visible, dearer, insufficient } = groupByFit(all);
+  expect(visible.map(c => c.market)).toEqual(['deep', 'unread', 'exact']); expect(dearer.map(c => c.market)).toEqual(['shallow']); expect(insufficient.map(c => c.market)).toEqual(['small']);
+  const deep = visible[0]; expect(deep.cost).toMatchObject({ now: .03, useNow: .8, useAfter: .81 }); expect(deep.comparedApr).toBeCloseTo(.0304, 12); expect(deep.difference).toBeCloseTo(.055 - .0304, 12);
+  // No model: today's rate stays in the comparison, but the rate after the loan is said to be unknown.
+  expect(visible[1]).toMatchObject({ comparedApr: .03, cost: { now: .03, after: null }, cheaperUpTo: null });
+  // Cheaper for a part: the loan can fill the shallow market until its rate reaches the present one.
+  const { cost, cheaperUpTo } = dearer[0]; expect(cost!.after!).toBeGreaterThan(.055); expect(cheaperUpTo!).toBeGreaterThan(600); expect(cheaperUpTo!).toBeLessThan(1000);
+  expect(insufficient[0].cheaperUpTo!).toBeLessThan(999);
+});
+it('never takes unknown liquidity for zero, and keeps a market that has exactly enough', () => {
+  const { p, id } = owing(1000), fit = (amount?: number) => betterAlternatives(p, 0, search([candidate(id, { liquidity: amount === undefined ? null : gho(amount) })]))[0].fit;
+  expect([2000, 1000, 999, 0, undefined, NaN, -1].map(fit)).toEqual(['whole', 'whole', 'short', 'short', 'whole', 'whole', 'whole']);
+});
+it('moving a loan inside one shared pool leaves the rate of the pool as it is', () => {
+  const { p, id } = owing(1000), token = p.rows[0].borrowed!.address;
+  p.protocol = 'Fluid'; p.protocolId = 'fluid';
+  const [fluid] = betterAlternatives(p, 0, search([candidate(id, { protocol: 'Fluid', network: 'ethereum', loanRate: pool(6000, fluidPool('ethereum', token)) })]));
+  expect(fluid).toMatchObject({ fit: 'whole', comparedApr: .03, cost: { samePool: true, after: .03 }, cheaperUpTo: 1000 });
+  expect(betterAlternatives(p, 0, search([candidate(id, { protocol: 'Fluid', network: 'base', loanRate: pool(6000, fluidPool('base', token)) })]))[0].cost!.samePool).toBe(false);
+  p.protocol = 'Aave v4'; p.protocolId = 'aave-v4'; p.rows[0].borrowed!.v4Reserves = [{ hub: '0xHub', assetId: '2', supplied: 0, borrowed: 1000 }];
+  expect(betterAlternatives(p, 0, search([candidate(id, { protocol: 'Aave v4', network: 'ethereum', loanRate: pool(6000, v4Pool('ethereum', '0xhub', 2)) })]))[0].cost).toMatchObject({ samePool: true, after: .03 });
 });
 it('matches the user-configured cross-network addresses, including USDT0, while excluding unlisted assets', () => {
   expect(correspondingTokens('0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', 'ethereum', 'arbitrum')).toEqual(['0x5979d7b546e38e414f7e9822514be443a4800529']);

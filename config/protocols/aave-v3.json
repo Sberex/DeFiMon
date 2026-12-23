@@ -13,6 +13,18 @@
       "https://etherscan.io/address/0xC26D4a1c46d884cfF6dE9800B6aE7A8Cf48B4Ff8#readContract"
     ]
   },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. Aave’s token holders set the four numbers of each coin.",
+      "use": "debt ÷ (free coins + debt)",
+      "reads": ["getInterestRateStrategyAddress(address)", "getInterestRateDataBps(address)", "getVirtualUnderlyingBalance(address)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://aave.com/docs/aave-v3/smart-contracts/interest-rate-strategy", "https://repo.sourcify.dev/1/0x9ec6F08190DeA04A54f8Afc53Db96134e5E3FdFB"]
+    }
+  ],
   "instruments": [
     {
       "id": "supplied",

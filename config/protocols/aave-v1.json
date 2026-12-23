@@ -11,6 +11,18 @@
       "https://github.com/aave/aave-protocol/blob/master/contracts/lendingpool/LendingPool.sol"
     ]
   },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. DeFiMon reads this old version only for History.",
+      "use": "debt ÷ (free coins + debt)",
+      "suggested": false,
+      "checked": "2026-12-23",
+      "evidence": ["https://repo.sourcify.dev/1/0xB20E27A199404bf9BCD56e37B6dE07DC906581Db"]
+    }
+  ],
   "instruments": [
     {
       "id": "borrowed",

@@ -12,6 +12,18 @@
       "https://governance.aave.com/t/direct-to-aip-aave-v2-non-ethereum-pools-next-deprecation-steps/22445"
     ]
   },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. DeFiMon reads this old version only for History.",
+      "use": "debt ÷ (free coins + debt)",
+      "suggested": false,
+      "checked": "2026-12-23",
+      "evidence": ["https://repo.sourcify.dev/1/0xb8975328Aa52c00B9Ec1e11e518C4900f2e6C62a"]
+    }
+  ],
   "instruments": [
     {
       "id": "supplied",

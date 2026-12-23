@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { encodeAbiParameters, encodeEventTopics, parseAbiItem, toFunctionSelector, type AbiEvent } from 'viem';
 import { describe, expect, it } from 'vitest';
+import { describedLenders, describedLoanRate } from '../src/loan-rate-descriptions.js';
 import { protocolRisk } from '../src/protocol-risks.js';
 import { describeHolding, descriptionProblems, POSITIONS, protocolDescriptions, rewardClaim } from '../server/protocol-descriptions.js';
 import type { ChainReads } from '../server/tx-history/chain-reads.js';
@@ -196,6 +197,23 @@ describe('collecting rewards', () => {
     const with_ = (claims: unknown) => descriptionProblems({ protocol: 'x', name: 'X', version: 1, risk: protocolDescriptions[0]!.risk, instruments: [], claims });
     expect(with_([{ call: 'claim()', evidence: 'https://example.com' }])).toEqual([]); expect(with_([{ call: 'claim', evidence: 'https://example.com' }])).toHaveLength(1);
     expect(with_([{ call: '0x8132b321', evidence: 'https://example.com' }])).toHaveLength(1); expect(with_([{ call: 'claim()', evidence: 'me' }])).toHaveLength(1); expect(with_([])).toEqual(['instruments are missing']);
+  });
+});
+describe('the loan rates', () => {
+  const morpho = protocolDescriptions.find(d => d.protocol === 'morpho')!, [moving, none] = morpho.loanRates!, problems = (loanRates: unknown) => descriptionProblems({ ...morpho, loanRates }).join();
+  it('every lender says how its loan rate is set, with links and a date', () => {
+    expect(problems(undefined)).toMatch(/loanRates/); expect(problems([])).toMatch(/loanRates/); expect(problems([moving, none])).toBe('');
+    expect(problems([{ ...moving, family: 'magic' }])).toMatch(/unknown family/); expect(problems([{ ...moving, how: 'Up' }])).toMatch(/how the rate is set/); expect(problems([{ ...moving, use: '' }])).toMatch(/share borrowed/);
+    expect(problems([{ ...moving, checked: 'today' }])).toMatch(/must be a date/); expect(problems([{ ...moving, evidence: [] }])).toMatch(/link/); expect(problems([moving, moving])).toMatch(/repeated/);
+  });
+  it('numbers in a file belong to the contracts they were checked on', () => {
+    expect(problems([{ ...moving, contracts: undefined }, none])).toMatch(/need the contracts/); expect(problems([{ ...moving, parameters: { ...moving!.parameters, target: 1.2 } }, none])).toMatch(/contradict/);
+    expect(problems([{ ...moving, parameters: { ...moving!.parameters, speed: 1 } }, none])).toMatch(/unknown parameter speed/); expect(problems([{ ...moving, contracts: { ethereum: ['0xABC'] } }, none])).toMatch(/lower-case addresses/);
+  });
+  it('the page knows every lender that DeFiMon suggests, by the names of its markets', () => {
+    expect([...describedLenders].sort()).toEqual(protocolDescriptions.filter(d => d.loanRates?.some(r => r.suggested !== false)).map(d => d.name).sort());
+    for (const [protocol, model] of [['Aave v3', 'lines'], ['Aave Horizon', 'lines'], ['Aave v4', 'lines'], ['Compound', 'lines'], ['Fluid', 'lines'], ['Euler', 'steep'], ['Morpho', 'moving'], ['Spark', 'lines'], ['Spark', 'moving'], ['Lido Lend', 'moving'], ['Lista DAO', 'fixed'], ['Curve LlamaLend', 'steep']] as const) expect([protocol, describedLoanRate(protocol, model)?.how.length]).toEqual([protocol, expect.any(Number)]);
+    expect(describedLoanRate('Aave v3', 'moving')).toBeNull(); expect(describedLoanRate('Some new lender', 'lines')).toBeNull();
   });
 });
 describe('the three risk facts', () => {
