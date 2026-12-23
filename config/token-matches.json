@@ -6077,9 +6077,7 @@
   "DOT": {
     "_category": "Other",
     "arbitrum": "0x8d010bf9c26881788b4e6bf5fd1bdc358c8f90b8",
-    "base": "0x8d010bf9c26881788b4e6bf5fd1bdc358c8f90b8",
     "bsc": "0x7083609fce4d1d8dc0c979aab8c869ea2c873402",
-    "ethereum": "0x8d010bf9c26881788b4e6bf5fd1bdc358c8f90b8",
     "gnosis": "0x8d010bf9c26881788b4e6bf5fd1bdc358c8f90b8",
     "huobi-token": "0xa2c49cee16a5e5bdefde931107dc1fae9f7773e3",
     "optimism": "0x8d010bf9c26881788b4e6bf5fd1bdc358c8f90b8",

@@ -10,7 +10,7 @@ import { createApp } from '../server/app.js';
 import { emptyCookbook } from '../src/cookbook.js';
 import { networkNames, networkOrder } from '../src/networks.js';
 import { applyPeggedRisk, riskLevel } from '../server/risk.js';
-import { counted, overview } from '../server/chatgpt/plugin.js';
+import { counted, limits, overview } from '../server/chatgpt/plugin.js';
 import { simpleView } from '../server/chatgpt/simple-view.js';
 import { dangers, past, places, whatIfs } from '../src/simple-view.js';
 import { lossSummary } from '../src/losses.js';
@@ -65,6 +65,8 @@ test('MCP explains why a wallet result is partial', () => {
     protocols:[{id:'morpho',name:'Morpho',coverage:'',status:'ok' as const,positions:[]}] };
   const clean = overview(base, rewards);
   expect(clean).toMatchObject({ partial:false, partialReasons:[] });
+  expect(overview(base, { ...rewards, aprStatus:'partial' }).partialReasons).toEqual(['Some Merkl reward rates could not be verified']);
+  expect(overview(base, { ...rewards, aprStatus:'error' }).partialReasons).toEqual(['Merkl reward rates unavailable']);
   const wallet = { chain:'Base' as const, status:'partial' as const, tokens:[], pricedValueUsd:3, unpricedCount:0, coverage:'' };
   expect(overview({ ...base, wallets:[wallet] }, rewards)).toMatchObject({
     partial:true, partialReasons:['Wallet tokens · Base: not fully checked'],
@@ -200,6 +202,8 @@ test('public plugin records wallet checks once per address without saving positi
       simpleView:{youHave:{usd:43},whyItChanged:{status:'error'}}});
     expect(JSON.stringify(result)).not.toContain('private');
     expect(load).toHaveBeenCalledTimes(networkOrder.length);
+    // Every network read can be stopped, so one huge wallet can't hold a place for ever.
+    expect(load.mock.calls.every(c => (c as unknown[])[3] && ((c as unknown[])[3] as { signal?: unknown }).signal instanceof AbortSignal)).toBe(true);
     const first = await wallets();
     expect(first).toEqual([{address:address.toLowerCase(),lastCheckedAt:expect.any(String),checkedFrom:{other:expect.any(String)},manualLiquidationPrices:[]}]);
     expect((await call('get_rewards',{address:address.toLowerCase()})).structuredContent).toMatchObject({pendingUsd:1,unclaimedUsd:2});
@@ -228,6 +232,44 @@ test('public plugin records wallet checks once per address without saving positi
     http.close();
     http.closeAllConnections();
   }
+});
+
+test('a wallet that takes too long gets an honest answer, and never blocks the other questions', async () => {
+  vi.useFakeTimers();
+  try {
+    const shared = limits(), slow = () => new Promise<Record<string, unknown>>(done => { setTimeout(() => done({ netValueUsd:5 }), 70_000); });
+    const read = vi.fn(slow), other = `0x${'2'.repeat(40)}` as const, third = `0x${'3'.repeat(40)}` as const;
+    const first = shared.portfolios(address, read), same = shared.portfolios(address, read), second = shared.portfolios(other, slow);
+    expect(await shared.portfolios(third, slow)).toMatchObject({ isError:true, content:[{ text:expect.stringContaining('busy') }] });
+    expect(await shared.saved(async () => ({ grade:'A+' }))).toMatchObject({ structuredContent:{ grade:'A+' } });
+    expect(await shared.rewards(async () => ({ pendingUsd:1 }))).toMatchObject({ structuredContent:{ pendingUsd:1 } });
+    await vi.advanceTimersByTimeAsync(55_000);
+    for (const answer of [first, same, second]) expect(await answer).toMatchObject({ isError:true, content:[{ text:expect.stringContaining('still reading') }] });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await shared.portfolios(address, read)).toMatchObject({ structuredContent:{ netValueUsd:5 } });
+    expect(read).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(180_000);
+    const fresh = shared.portfolios(address, async () => ({ netValueUsd:6 }));
+    expect(await fresh).toMatchObject({ structuredContent:{ netValueUsd:6 } });
+    expect(await shared.portfolios(address, async () => ({ netValueUsd:7 }))).toMatchObject({ structuredContent:{ netValueUsd:7 } });
+  } finally { vi.useRealTimers(); }
+});
+
+test('a wallet without whole networks says so first and is never called safe', async () => {
+  const raw = { address, updatedAt, chain:'Ethereum' as const, blockNumber:'1',
+    networks:[{chain:'Ethereum',status:'error'},{chain:'Base',status:'ok',updatedAt,blockNumber:'1'}],
+    protocols:[{id:'morpho',name:'Morpho',chain:'Ethereum',coverage:'',status:'error',positions:[]},{id:'fluid',name:'Fluid',chain:'Base',coverage:'',status:'error',positions:[]}],
+    wallets:[{chain:'Base',status:'ok',tokens:[],pricedValueUsd:3,unpricedCount:0,coverage:''}] } as unknown as Portfolio;
+  const seen = overview(raw, rewardsOk);
+  expect(seen.warning).toContain('1 of 2 networks could not be read (Ethereum)');
+  expect(seen.partialReasons).toEqual(['Ethereum: network not checked','Fluid · Base: not fully checked']);
+  const { portfolio } = counted(raw, rewardsOk), view = await simpleView(portfolio, { netPortfolioValue:3, totalInterest:null }, { monthsFor: async () => null });
+  expect(view.whatCouldGoWrong.note).toContain('doesn’t mean it is safe');
+  expect(view.whatCouldGoWrong.notCovered[0]).toContain('could not be read');
+  // One unread protocol can hide the largest loan, so it is said too.
+  const readable = raw.networks!.map(n => ({ ...n, status:'ok' as const }));
+  expect(overview({ ...raw, networks:readable }, rewardsOk).warning).toContain('Morpho on Ethereum and Fluid on Base could not be read');
+  expect(overview({ ...raw, networks:readable, protocols:[] }, rewardsOk)).not.toHaveProperty('warning');
 });
 
 test('each MCP request is marked with the assistant it came from', () => {

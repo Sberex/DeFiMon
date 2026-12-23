@@ -81,13 +81,15 @@ export async function getPortfolio(
   options: { client?: ChainClient; morphoDiscovery?: (client: ChainClient, wallet: Address, block: bigint, network: NetworkId) => Promise<MorphoDiscovery>;
     /** Position-only reading for the alert monitor: only these lending protocols, without Uniswap, Pendle or wallet tokens.
      * A full wallet check sends ~3 MB of RPC requests from the API (Render bills them as outbound bandwidth). */
-    protocols?: readonly string[] } = {},
+    protocols?: readonly string[];
+    /** Stops every network request of this reading. What was not read yet is reported as not checked. */
+    signal?: AbortSignal } = {},
 ): Promise<Portfolio> {
   const only = options.protocols;
   if (!only) void triggerPendleRegistryRefresh().catch(() => {});
   const address = getAddress(wallet);
   const deployment = networks[network];
-  const client = options.client ?? makeClient(network);
+  const client = options.client ?? makeClient(network, undefined, options.signal);
   const [chainId, blockNumber] = await Promise.all([
     client.getChainId(),
     client.getBlockNumber(),
