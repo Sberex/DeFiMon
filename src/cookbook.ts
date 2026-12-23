@@ -2,7 +2,7 @@ import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookboo
 import type { ChainName, Portfolio, Position } from './types';
 import { annualizedNplApr, positionMonthlyInterest } from './monthly-interest';
 import { isBadDebtPosition } from './risk-assessment';
-import { networkNames, portfolioNetwork } from './networks';
+import { OWN_COIN, ethNetworks, networkNames, portfolioNetwork } from './networks';
 import { pendleChainIds } from './pendle-safety';
 import tokenMatches from '../config/token-matches.json' with { type: 'json' };
 
@@ -17,6 +17,11 @@ for (const [group, contracts] of Object.entries(tokenMatches as Record<string, R
       configuredAssetClasses.set(`${chain}:${contract.toLowerCase()}`, { category: contracts._category, peg: contracts._peg });
     }
   }
+}
+// Plain ETH, as Fluid lends it, is the same coin as WETH.
+for (const chain of ethNetworks) {
+  configuredAssetGroups.set(`${chain}:${OWN_COIN}`, 'WETH');
+  configuredAssetClasses.set(`${chain}:${OWN_COIN}`, { category: tokenMatches.WETH._category, peg: tokenMatches.WETH._peg });
 }
 /** The coin's name in config/token-matches.json, the same on every network, or undefined for a contract that is not listed there. */
 export const configuredAssetGroup = (chain: ChainName, address: string) => configuredAssetGroups.get(`${chain}:${address.toLowerCase()}`);
@@ -33,6 +38,7 @@ export type CookbookAprRule = 'stablecoin' | 'savings-eth' | 'savings-btc' | 'ot
  * - every supply asset Savings BTC and every borrowed asset BTC or Savings BTC → `savingsBtcMinimumAprPercent`;
  * - anything else (mixed, unconfigured, supply-only pegged) keeps `minimumAprPercent`.
  * Supply assets are the collateral when any collateral is supplied, matching Cookbook grouping.
+ * Plain ETH, as Fluid lends it, counts as WETH.
  * Pendle tokens from the registry inherit their underlying asset's group (e.g. PT-wstETH counts as Savings ETH).
  */
 export function cookbookAprRule(position: Pick<Position, 'assets'>, chain: ChainName): { rule: CookbookAprRule; minimumApr: number } {

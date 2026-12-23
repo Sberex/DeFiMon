@@ -55,6 +55,24 @@ it('admits Savings ETH supply with ETH-pegged borrow above 5%, Savings BTC with 
   expect(c.cookbookAprRule(position(.1, [WSTETH], [WETH]).protocols[0].positions[0], 'Plasma').rule).toBe('other');
 });
 
+it('counts plain ETH as WETH, so a Fluid loan of wstETH against ETH needs 5%', async () => {
+  const c = await withConfig({ minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 });
+  const PLAIN = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE', rule = (p: Portfolio, chain: 'Ethereum' | 'Polygon' = 'Ethereum') => c.cookbookAprRule(p.protocols[0].positions[0], chain).rule;
+  const saved = (p: Portfolio) => c.cookbookPositions(c.updateCookbook(c.emptyCookbook(), p));
+  expect(rule(position(.06, [WSTETH], [PLAIN]))).toBe('savings-eth');
+  expect(saved(position(.05, [WSTETH], [PLAIN]))).toHaveLength(0); expect(saved(position(.06, [WSTETH], [PLAIN]))).toHaveLength(1);
+  // Plain ETH earns nothing by itself, so as collateral it is no savings ETH. On Polygon the own coin is POL.
+  expect(rule(position(.06, [WSTETH, PLAIN], [PLAIN]))).toBe('other'); expect(rule(position(.06, [PLAIN], [WETH]))).toBe('other'); expect(rule(position(.06, [WSTETH], [PLAIN]), 'Polygon')).toBe('other');
+  // Loans against ETH and against WETH stand in one group.
+  const both = c.cookbookPositionGroups([...saved(position(.06, [WSTETH], [PLAIN])), ...saved(position(.07, [WSTETH], [WETH]))]);
+  expect(both).toHaveLength(1); expect(both[0].entries).toHaveLength(2);
+});
+
+it('knows every network whose own coin is ETH', async () => {
+  const { networks } = await import('../server/networks'), { ethNetworks } = await import('../src/networks');
+  expect([...ethNetworks].sort()).toEqual(Object.values(networks).filter(n => n.nativeSymbol === 'ETH').map(n => n.name).sort());
+});
+
 it('lets Pendle tokens inherit the peg of their registry underlying asset', async () => {
   const c = await withConfig({ minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 });
   const PT = '0x4444444444444444444444444444444444444444';

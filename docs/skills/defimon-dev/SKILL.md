@@ -36,6 +36,10 @@ npm run check:network -- <net> 0xWallet      # check:base, check:bsc, check:aval
 npm run check:market-discovery -- sUSDai USDC # or 'any'
 ```
 
+Any script, curl or test that checks a wallet on the live API or MCP server must name itself in the User-Agent:
+`curl -A Claude-test-script …` when Claude runs it, `curl -A ChatGPT-test-script …` when ChatGPT or Codex does. Wallet
+history then marks the check `claude-test-script` or `chatgpt-test-script` instead of `other`.
+
 ## Hosting and operations
 
 - API on **Render** (`render.yaml`, `defimon-api.onrender.com`, deploy on checks pass). Provider keys (`*_RPC_URL`, `*_ARCHIVE_RPC_URL`, `*_LOGS_RPC_URL`, `*_TRACE_RPC_URL`, `COOKBOOK_GITHUB_TOKEN`, CMC/CoinGecko keys) live only in Render env, never in `VITE_*`.

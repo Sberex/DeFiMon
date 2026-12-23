@@ -204,7 +204,7 @@ it('marks which application checked a wallet, keeps the latest time per applicat
   expect(response.wallet).toMatchObject({ address: a, lastCheckedAt: later }); expect(JSON.stringify(response)).not.toContain('checkedFrom');
   expect(g.get().wallets[0].checkedFrom).toEqual({ web: day, claude: later });
   const at = (checkedFrom?: object) => ({ version: 1, wallets: [{ address: a, lastCheckedAt: day, ...(checkedFrom ? { checkedFrom } : {}), manualLiquidationPrices: [] }] });
-  expect(mergeWalletHistory(parseWalletHistory(at({ web: later })), parseWalletHistory(at({ web: day, chatgpt: day }))).wallets[0].checkedFrom).toEqual({ web: later, chatgpt: day });
+  expect(mergeWalletHistory(parseWalletHistory(at({ web: later })), parseWalletHistory(at({ web: day, 'claude-test-script': day }))).wallets[0].checkedFrom).toEqual({ web: later, 'claude-test-script': day });
   expect(parseWalletHistory(at()).wallets[0]).not.toHaveProperty('checkedFrom');
   for (const bad of [{ phone: day }, { web: 'today' }, []]) expect(() => parseWalletHistory(at(bad))).toThrow();
 });
