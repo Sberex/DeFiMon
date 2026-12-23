@@ -24,8 +24,17 @@ describe('what is over a limit', () => {
     expect(found[3]!.text).toBe('USD3 / USDC (Aave v3, Ethereum): Withdrawals of USD3 are closed: its vault pays almost nothing today.');
   });
   it('says nothing about ways out that were not tested, and nothing without a net value', () => {
-    expect(crossings(portfolio(), 1_000_000, null)).toEqual([]); expect(crossings(portfolio(1.01), 1_000_000, null).map(c => c.id)).toEqual(['weakened:Ethereum:loop']); expect(crossings(portfolio(), 0, open)).toEqual([]);
+    expect(crossings(portfolio(), 1_000_000, null)).toEqual([]); expect(crossings(portfolio(0.99), 1_000_000, null).map(c => c.id)).toEqual(['impaired:Ethereum:loop']); expect(crossings(portfolio(), 0, open)).toEqual([]);
     const unknown = exitSummary([readExit(coin, null)]); expect(crossings(portfolio(), 1_000_000, unknown)).toEqual([]);
+  });
+});
+describe('the pool a loan comes from', () => {
+  const model = (borrowed: number) => ({ model: 'lines', pool: 'usdc', borrowed, supplied: borrowed / 0.8, today: 0.04, curve: [{ to: 0.9, a: 0.04 }, { a: 0.6 }] });
+  const borrowed = (healthFactor: number, pool: number) => { const p = portfolio(healthFactor), usdc = p.protocols[0]!.positions[0]!.assets[1]!; Object.assign(usdc, { loanRate: model(pool), borrowRate: { apr: 0.04, note: '' } }); return p; };
+  it('tells you when most of its loans are yours, and when a full pool would soon close yours', () => {
+    expect(crossings(borrowed(1.5, 100_000), 1_000_000, null)).toEqual([{ id: 'pool:usdc', text: 'You owe 60% of everything lent out in one pool of USDC (Aave v3, Ethereum), so your own steps set its rate. Your limit is 35%.' }]);
+    expect(crossings(borrowed(1.5, 1_000_000), 1_000_000, null)).toEqual([]);
+    expect(crossings(borrowed(1.005, 1_000_000), 1_000_000, null)).toEqual([{ id: 'weakened:Ethereum:loop', text: expect.stringMatching(/If its pool fills up and stays full, interest alone leads to a forced sale after \d days?\.$/) }]);
   });
 });
 describe('one message per crossing', () => {

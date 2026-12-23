@@ -92,6 +92,14 @@ describe('the coins to test', () => {
     { id: 'a', label: 'Loan', suppliedUsd: 0, debtUsd: 0, healthFactor: null, risk: 'lower', notes: [], marketAddress: LENDER, assets: [asset('sUSDx', VAULT, 2_000, 1.1), asset('Unpriced', DOLLAR, 5_000, null)] },
     { id: 'b', label: 'Savings vault', suppliedUsd: 0, debtUsd: 0, healthFactor: null, risk: 'no-debt', notes: [], marketAddress: LENDER, receiptTokens: [LENDER], assets: [asset('USDC', DOLLAR, 3_000, 1)] }] }],
     wallets: [{ chain: 'Ethereum', status: 'ok', coverage: '', pricedValueUsd: 0, unpricedCount: 0, tokens: [{ address: VAULT, symbol: 'sUSDx', balance: 500, priceUsd: 1.1, valueUsd: 550 }, { address: 'native', symbol: 'ETH', balance: 0.1, priceUsd: 3_000, valueUsd: 300 }] }] } as unknown as Portfolio;
+  it('a deposit in a lending pool can only leave as far as the pool has free coins', () => {
+    const lent = { ...portfolio, wallets: [], protocols: [{ ...portfolio.protocols[0]!, positions: [{ ...portfolio.protocols[0]!.positions[0]!, assets: [{ ...asset('USDC', DOLLAR, 3_000, 1), poolFree: 500 }] }] }] } as Portfolio, [coin] = exitCoins(lent);
+    expect(coin).toMatchObject({ usd: 3_000, lentOut: 2_500 });
+    const exit = readExit(coin!, { network: 'ethereum', token: DOLLAR, checkedAt: '', redemption: { state: 'unknown', amount: null }, sale: { state: 'dollars', usd: 3_000 } });
+    expect(exit).toMatchObject({ now: 500, week: 3_000, verdict: 'late' }); expect(exitText(exit)).toBe('It is a dollar coin already. $2,500 of it sits in a lending pool that has no free coins to pay it out now.');
+    // An unknown pool is not said to be empty here, and one with enough coins changes nothing.
+    for (const poolFree of [null, 9_000]) { const [open] = exitCoins({ ...lent, protocols: [{ ...lent.protocols[0]!, positions: [{ ...lent.protocols[0]!.positions[0]!, assets: [{ ...asset('USDC', DOLLAR, 3_000, 1), poolFree }] }] }] } as Portfolio); expect(open).not.toHaveProperty('lentOut'); }
+  });
   it('adds up every place a coin sits in, tests a savings deposit at its vault, and leaves out small and unpriced ones', () => {
     expect(exitCoins(portfolio)).toEqual([{ network: 'ethereum', token: LENDER, symbol: 'Savings vault', amount: 3_000, usd: 3_000, holders: [WALLET], inVault: true }, { network: 'ethereum', token: VAULT, symbol: 'sUSDx', amount: 2_500, usd: expect.closeTo(2_750, 6), holders: [LENDER, WALLET], inVault: false }]);
   });

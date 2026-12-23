@@ -43,3 +43,4 @@ body:has(.institutional){background:var(--dm-bg)}
 .institutional .net-position-summary>.summary{container-type:inline-size}
 .institutional .net-position-summary>.summary>strong,.institutional .summary-grid.net-position-summary>.summary:not(.primary)>strong{font-size:clamp(16px,11.5cqi,26px);white-space:nowrap;overflow-wrap:normal}
 .institutional .net-position-summary>.summary.primary>strong{font-size:clamp(18px,11.5cqi,40px)}
+.institutional td small.over-limit{color:var(--dm-negative)}

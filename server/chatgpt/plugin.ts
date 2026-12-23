@@ -34,7 +34,7 @@ import type { WalletHistoryStore } from '../wallet-history-store.js';
 interface Readers extends SimpleViewReaders {
   resolveName: NameResolver;
   history?: Pick<WalletHistoryStore, 'recordCheck'>;
-  load: (address: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { signal?: AbortSignal; protocols?: readonly string[] }) => Promise<Portfolio>;
+  load: (address: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { signal?: AbortSignal; protocols?: readonly string[]; pools?: boolean }) => Promise<Portfolio>;
   /** The same coins at other lenders. */
   searchRates?: (targets: ComparisonTarget[]) => Promise<MarketSearch>;
   markets?: Omit<MarketReaders, 'safetyGrades'>;
@@ -162,7 +162,7 @@ type Recent = ReturnType<typeof recentReadings<LoanReading>>;
 /** The loans of a wallet: from a reading of the last five minutes, or read now without the coins outside lenders. */
 const readLoans = (readers: Readers, { wallets }: Limits, recent: Recent, owner: Address) => recent.get(owner, () => wallets(async () => {
   const signal = AbortSignal.timeout(READ_MS), protocols = Object.keys(marketReaders);
-  const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, (wallet, network, tokens) => readers.load(wallet, network, tokens, { signal, protocols })), readers.rewardsFor(owner)]);
+  const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, (wallet, network, tokens) => readers.load(wallet, network, tokens, { signal, protocols, pools: true })), readers.rewardsFor(owner)]);
   return loansOf(counted(raw, rewards).portfolio);
 }));
 const loanInput = z.string().min(1).max(240).optional().describe('The loanId of one loan, as get_portfolio and the loan tools return it');

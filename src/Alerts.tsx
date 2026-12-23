@@ -68,7 +68,7 @@ function LimitSwitch({ address, wallet, onSaved }: { address: string; wallet: Sa
   return <article className="protocol alert-wallet" aria-label="Limits of the whole wallet"><div className="protocol-heading"><h3>The whole wallet</h3></div>
     <form className="alert-form" onSubmit={e => e.preventDefault()}><fieldset disabled={saving || !daily && !on}><legend>Limits</legend>
       <label className="alert-option"><input type="checkbox" checked={on} onChange={e => void save(e.target.checked)} />Tell me when a limit is crossed or a position weakens</label>
-      <p className="alert-note">One message per warning: more than {LIMITS.oneIssuerPercent}% with one issuer or protocol, a bad month for crypto costing more than {LIMITS.badMonthPercent}%, more than {LIMITS.slowExitPercent}% that can’t be sold within 7 days, closed withdrawals, or less than {LIMITS.daysToReact} days to react if a loan rate jumps.</p>
+      <p className="alert-note">One message per warning: more than {LIMITS.oneIssuerPercent}% with one issuer or protocol, a bad month for crypto costing more than {LIMITS.badMonthPercent}%, more than {LIMITS.slowExitPercent}% that can’t be sold within 7 days, closed withdrawals, more than {LIMITS.onePoolLoansPercent}% of one pool’s loans, or less than {LIMITS.daysToReact} days to a forced sale if a loan’s pool fills up and stays full.</p>
       <p className="alert-note">{daily ? 'Checked once a day, with the daily History rebuild.' : 'It is checked with the daily History rebuild. Turn that on first: press “Add one more month” on History.'}</p>
     </fieldset>{saving && <p role="status">Saving…</p>}{error && <p role="alert">{error}</p>}</form></article>;
 }

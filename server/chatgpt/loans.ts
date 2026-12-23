@@ -1,10 +1,11 @@
 import { riskLevelBands } from '../../src/app-config.js';
 import { riskNames } from '../../src/components/institutional/position-rows.js';
-import { pieces, LOSSES } from '../../src/losses.js';
+import { loanWarnings } from '../../src/loan-rate.js';
+import { pieces } from '../../src/losses.js';
 import { availableToBorrow, betterAlternatives, comparisonId, comparisonTargets, type ComparisonTarget, type MarketSearch } from '../../src/market-comparison.js';
 import { borrowApr } from '../../src/monthly-interest.js';
 import { networkNames, portfolioNetwork } from '../../src/networks.js';
-import { STEPS, amountAtLowerRisk, planStep, safeHealth, stepAnswer, stepNote, steppable, usualFall, type StepKind, type StepResult } from '../../src/planned-step.js';
+import { STEPS, amountAtLowerRisk, planStep, poolAnswer, safeHealth, stepAnswer, stepNote, steppable, usualFall, type StepKind, type StepResult } from '../../src/planned-step.js';
 import { recommendationPositions, type RecommendationPosition } from '../../src/recommendations.js';
 import { missing } from '../../src/simple-view.js';
 import type { Asset, ChainName, Portfolio, Position } from '../../src/types.js';
@@ -74,13 +75,13 @@ function compared(pair: Pair, search: MarketSearch) {
     if (gain !== null && gain <= 0) { worse++; return []; }
     const available = availableToBorrow(c);
     if (available !== null && available < loan.borrowed) { tooLittle++; if (available < loan.borrowed / 10) return []; }
-    return [{ c, after, health, gain, available, covers: available === null ? null : available >= loan.borrowed }];
-  }).sort((a, b) => Number(b.covers === true) - Number(a.covers === true) || Number(a.covers === false) - Number(b.covers === false) || Number(b.after !== null) - Number(a.after !== null) || (b.gain ?? 0) - (a.gain ?? 0) || a.c.comparedApr - b.c.comparedApr);
+    return [{ c, after, health, gain, available, over: loanWarnings(c.cost), covers: available === null ? null : available >= loan.borrowed }];
+  }).sort((a, b) => Number(b.covers === true) - Number(a.covers === true) || Number(a.covers === false) - Number(b.covers === false) || Number(b.after !== null) - Number(a.after !== null) || Number(!!a.over.length) - Number(!!b.over.length) || (b.gain ?? 0) - (a.gain ?? 0) || a.c.comparedApr - b.c.comparedApr);
   return {
-    alternatives: found.slice(0, MOST_ALTERNATIVES).map(({ c, after, health, gain, available, covers }) => ({
+    alternatives: found.slice(0, MOST_ALTERNATIVES).map(({ c, after, health, gain, available, over, covers }) => ({
       network: networkNames[c.network], sameNetwork: networkNames[c.network] === pair.chain, protocol: c.protocol, market: c.label.slice(0, 100), link: c.url,
       borrowAprPercent: percent(after), borrowAprBeforeLoanPercent: percent(c.borrowApr), ...(after !== null && c.cost?.later != null ? { borrowAprLater: { days: c.cost.days, percent: percent(c.cost.later) } } : {}),
-      cheaperByPercentagePoints: after === null ? null : percent(c.difference), ...(covers === false ? { cheaperForUpToUsd: c.cheaperUpTo === null || loan.priceUsd === null ? null : short(c.cheaperUpTo * loan.priceUsd) } : {}), collateralEarnsThereAprPercent: percent(c.supplyApr),
+      ...(over.length && covers !== false ? { overLimits: over } : {}), cheaperByPercentagePoints: after === null ? null : percent(c.difference), ...(covers === false ? { cheaperForUpToUsd: c.cheaperUpTo === null || loan.priceUsd === null ? null : short(c.cheaperUpTo * loan.priceUsd) } : {}), collateralEarnsThereAprPercent: percent(c.supplyApr),
       gainPerYearUsd: short(gain), availableToBorrowUsd: available === null || loan.priceUsd === null ? null : short(available * loan.priceUsd), enoughToBorrowForWholeLoan: covers,
       liquidationLimitPercent: percent(c.lltv), ...(health === null ? {} : { healthFactorThere: short(health), riskLabelThere: riskNames[riskLevel(1, health, riskLevelBands[position.riskBands ?? 'standard'])] }),
     })),
@@ -114,7 +115,7 @@ export async function betterRates(reading: LoanReading, { loan, anyNetwork }: Ra
     }),
     loansNotCompared: wanted.slice(MOST_LOANS, MOST_LOANS + 20).map(p => ({ loanId: p.id, network: p.chain, protocol: p.protocol, borrowedCoin: symbol(p.loan), borrowedUsd: short(usd(p.loan, 'borrowed')) })),
     notFullySearched: gaps.slice(0, MOST_NAMED), moreNotFullySearched: Math.max(0, gaps.length - MOST_NAMED),
-    note: 'borrowAprPercent of an alternative is its rate with the whole loan taken there, because a loan raises the rate of its market. borrowAprBeforeLoanPercent is its rate now. Where borrowAprPercent is null, the rate with the loan is not known: say so and never give the rate now as the cost. borrowAprLater is where a moving rate goes if nothing else changes. Moving a loan costs network fees, sometimes a swap, and a bridge to another network. None of that is in gainPerYearUsd. Reward programmes of the new market are not counted either, so its real cost can be lower. Where comparedByLargestCollateralOnly is true, the other coins of the loan may not be accepted there, so say that the whole loan may not fit, and gainPerYearUsd counts only the loan. Rates change all the time.',
+    note: 'borrowAprPercent of an alternative is its rate with the whole loan taken there, because a loan raises the rate of its market. borrowAprBeforeLoanPercent is its rate now. Where borrowAprPercent is null, the rate with the loan is not known: say so and never give the rate now as the cost. borrowAprLater is where a moving rate goes if nothing else changes. overLimits names the limits for one lending pool that the loan would cross there: say them, and never call such a market the best. Moving a loan costs network fees, sometimes a swap, and a bridge to another network. None of that is in gainPerYearUsd. Reward programmes of the new market are not counted either, so its real cost can be lower. Where comparedByLargestCollateralOnly is true, the other coins of the loan may not be accepted there, so say that the whole loan may not fit, and gainPerYearUsd counts only the loan. Rates change all the time.',
   };
 }
 
@@ -122,21 +123,22 @@ export interface StepQuery { step: StepKind; amountUsd: number; loan?: string; f
 export const stepKinds = Object.keys(STEPS) as [StepKind, ...StepKind[]];
 const outcome = (r: StepResult) => ({
   healthFactor: r.healthFactor, riskLabel: riskNames[r.risk], fallThatStartsForcedSalePercent: percent(r.saleAt), lossIfPricesFallUsd: short(r.loss), forcedSale: r.forcedSale, ofWhichForcedSaleCostsUsd: short(r.saleLoss),
-  repayThenToBeBackAtLowerRiskUsd: short(r.repay), earnsOrCostsAYearUsd: short(r.yearly), daysToForcedSaleIfRateJumps: r.days === null ? null : Math.floor(r.days),
+  repayThenToBeBackAtLowerRiskUsd: short(r.repay), loanRatePercent: percent(r.rate), earnsOrCostsAYearUsd: short(r.yearly),
+  daysToForcedSaleIfPoolStaysFull: !r.daysKnown ? 'not known' : r.days === null ? 'never' : Math.floor(r.days),
 });
 export function tryStep(reading: LoanReading, { step, amountUsd, loan, fallPercent }: StepQuery) {
   const all = pieces(reading.portfolio).filter(p => p.kind === 'loan').sort((a, b) => b.debt - a.debt), loans = all.filter(steppable), piece = loan ? loans.find(p => p.id === loan) : loans[0];
   const name = (p: (typeof all)[number]) => ({ loanId: p.id, network: p.chain, protocol: p.protocol, market: p.label.slice(0, 100), borrowedUsd: short(p.debt), collateralUsd: short(p.owned), healthFactor: p.healthFactor });
   if (!piece) throw new Told(loan ? all.some(p => p.id === loan) ? 'DeFiMon can’t test a step on this loan, because its distance to a forced sale is not known.' : noLoan
     : `DeFiMon found no loan in this wallet that it can test.${reading.warning ? ` ${reading.warning}` : ''}`);
-  const fall = fallPercent === undefined ? usualFall(piece) : fallPercent / 100, plan = planStep(piece, step, amountUsd, fall), wanted = safeHealth(piece), text = stepAnswer(plan, fall), room = amountAtLowerRisk(piece, step), more = loans.filter(p => p !== piece);
+  const fall = fallPercent === undefined ? usualFall(piece) : fallPercent / 100, plan = planStep(piece, step, amountUsd, fall, undefined, all), cost = poolAnswer(plan, amountUsd), wanted = safeHealth(piece), text = stepAnswer(plan, fall), room = amountAtLowerRisk(piece, step), more = loans.filter(p => p !== piece);
   return {
     address: reading.portfolio.address, walletReadAt: reading.portfolio.updatedAt, ...(reading.warning ? { warning: reading.warning } : {}),
     loan: name(piece), ...(loan ? {} : { chosen: more.length ? 'The largest loan. Ask which one the user means, or test another by its loanId.' : 'The only loan that can be tested.' }),
     step: STEPS[step].name, amountUsd, testedFallPercent: percent(fall),
-    ...(plan.refused ? { possible: false, whyNot: plan.refused, ifYouDont: outcome(plan.without) } : { possible: true, summary: [text.headline, text.difference].filter(Boolean).join(' '), ifYouDont: outcome(plan.without), ifYouDo: outcome(plan.with) }),
+    ...(plan.refused ? { possible: false, whyNot: plan.refused, ifYouDont: outcome(plan.without) } : { possible: true, summary: [text.headline, text.difference, cost.cost].filter(Boolean).join(' '), ...(cost.warnings.length ? { overLimits: cost.warnings } : {}), ifYouDont: outcome(plan.without), ifYouDo: outcome(plan.with) }),
     lowerRisk: { startsAtHealthFactor: wanted, [step === 'repay' || step === 'add' ? 'leastAmountToReachItUsd' : 'mostAmountToStayThereUsd']: short(room) },
     ...(more.length ? { otherLoans: more.slice(0, 10).map(name) } : {}), loansThatCantBeTested: all.length - loans.length,
-    note: `${stepNote} daysToForcedSaleIfRateJumps: the loan rate rises ${LOSSES.rateJumpPoints} percentage points and stays there; null means never, or not known. A lender may refuse a new loan before its liquidation limit. Nothing was sent or changed.`,
+    note: `${stepNote} daysToForcedSaleIfPoolStaysFull: every coin of the loan’s pool is lent out from today on, the rate follows the pool’s own rule, and nobody reacts. Name overLimits to the user when it is there. A lender may refuse a new loan before its liquidation limit. Nothing was sent or changed.`,
   };
 }

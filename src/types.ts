@@ -68,6 +68,10 @@ export interface Asset {
   lltv?: number; lltvNote?: string;
   priceSource?: 'fluid-oracle' | 'euler-oracle';
   supplyRate?: InterestRate; borrowRate?: InterestRate; intrinsicSupplyRate?: IntrinsicRate;
+  /** How the rate of this loan moves with its pool (src/loan-rate.ts). Null when it could not be read, left out without a loan. */
+  loanRate?: import('./loan-rate').LoanRateModel | null;
+  /** A deposit that its protocol lends to others: coins the pool has left to pay out now. Null when that could not be read, left out when the deposit is not lent out. */
+  poolFree?: number | null;
   /** Native Aave v3 variable debt; receipt-based incentives exclude stable-rate debt. */
   aaveVariableBorrowed?: number;
   merklSupplyRate?: MerklAprQuote; merklBorrowRate?: MerklAprQuote;

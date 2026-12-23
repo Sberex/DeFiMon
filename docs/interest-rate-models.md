@@ -57,6 +57,14 @@ after = shown now + rate(u') − charged now
 - **Same pool.** All Fluid vaults of a network draw a coin from one pool, and all Aave v4 markets of a hub do. Moving a loan inside one pool leaves its use and its rate as they are. `pool` names the pool in every model.
 - **Later.** For a moving curve the rate after 7 days is shown too, as if nobody else moved.
 - **Unknown.** A model is used only when it gives the rate charged now, or the one the contract would set now, within 2% of the rate or 0.1 percentage points. Otherwise the rate after the loan is *not known*. It is never replaced by today's rate, and a market with an unknown rate can't be called the best.
+- **Limits.** A loan is marked when it takes the pool past the bend of its curve, where the rate climbs steeply (`bendOf`: the target of a moving curve, or the corner with the largest rise of the slope), or when it would be more than 35% of the pool's loans (`manifest.losses.limits.onePoolLoansPercent`). A marked market is not called the best.
+
+## Loans the wallet already has
+
+`server/position-pools.ts` attaches the same model to every borrowed coin of a wallet check (`loanRate`), and to every coin that is lent on what its pool could pay out now (`poolFree`). Both are null when they can't be read. A loan on terms of its own, such as a broker's fixed rate, has no model, because the pool's curve says nothing about it. Saved snapshots leave both out.
+
+- **A full pool** (`fullPool`): the curve at 100% use. A moving curve goes on from there: with `k = speed ÷ 365` and `r` the rate on the first day, the rate after `t` days is `r · e^(k·t)` until its highest value, and the interest up to then is `r · (e^(k·t) − 1) ÷ (365 · k)`.
+- **A step** (`src/planned-step.ts`): borrowing or repaying `L` gives a new rate for everything the wallet owes in the pool. Cost of a step = interest a year after it − interest a year before it, over all the wallet's loans in that pool.
 
 Not covered: how other people react, the lower interest of a pool that receives more collateral, rewards shared by more borrowers, and one-time borrowing fees.
 

@@ -2,6 +2,7 @@ import config from '../config/config.json' with { type: 'json' };
 import rates from '../config/risk-rates.json' with { type: 'json' };
 import tokens from '../config/token-matches.json' with { type: 'json' };
 import { liquidationDistance, tradingUsdc, type HyperliquidResult } from './hyperliquid';
+import { fullPool, rateAfter, type FullPool, type LoanRateModel } from './loan-rate';
 import { OWN_COIN, ethNetworks, networkNames } from './networks';
 import type { PendleBaseAsset } from './pendle-safety';
 import type { Asset, ChainName, Portfolio, Position } from './types';
@@ -44,7 +45,10 @@ export function peggedTo(chain: ChainName, address: string): string | null {
   return c.moves === 'BTC' || c.moves === 'ETH' ? c.moves : c.moves === 'stable' ? /EUR|GBP|CHF|JPY|BRL|SGD|AUD|CAD|MXN|TRY|ZAR|COP|KRW|IDR|CNH|XAU/i.exec(c.coin)?.[0].toUpperCase() ?? 'USD' : null;
 }
 
-export interface HeldCoin extends CoinFacts { symbol: string; usd: number; /** Share of its value a lender counts, when it backs a loan. */ limit: number; /** Bought yield ends at zero, so a broken coin takes all of it. */ yieldOnly?: boolean }
+export interface HeldCoin extends CoinFacts { symbol: string; usd: number; /** Share of its value a lender counts, when it backs a loan. */ limit: number; /** Bought yield ends at zero, so a broken coin takes all of it. */ yieldOnly?: boolean;
+  /** A deposit that is lent to others: how much of it its pool could pay out now. Null when that is not known. */ free?: number | null }
+/** One borrowed coin with the pool it comes from. */
+export interface OwedLoan { coin: string; /** How many coins, and what one is worth. */ coins: number; price: number; /** What the lender charges a year, before rewards. */ rate: number | null; /** Null when the pool's rate model is not known: then nobody can say what the rate does next. */ model: LoanRateModel | null }
 export type PieceKind = 'loan' | 'deposit' | 'wallet' | 'pool' | 'option' | 'trading';
 /** `usd` of the coin is the size of the position; `room` is the move against it that closes it by force, or null when none is given. */
 export interface Bet { coin: HeldCoin; side: 'long' | 'short'; room: number | null }
@@ -56,7 +60,7 @@ export interface Piece {
   coins: HeldCoin[]; owed: HeldCoin[]; owned: number; debt: number; own: number;
   healthFactor: number | null; /** Both sides follow the same thing (two dollar coins, two forms of ETH), so tighter bands apply. */ pegged?: boolean; /** Lost in a forced sale, as a share of the debt that is closed. */ saleCost: number;
   /** Put sold: what the buyer may still demand if the coin falls. */ put?: { coin: CoinFacts; quantity: number; strike: number; price: number };
-  /** Interest a year at today's rates, before rewards. Null when a rate is not known. */ earns: number | null; costs: number | null;
+  /** Interest a year at today's rates, before rewards. Null when a rate is not known. */ earns: number | null; costs: number | null; /** The same debt as `owed`, coin by coin with its pool. */ loans?: OwedLoan[];
 }
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const apr = (a: Asset): number | null => {
@@ -100,13 +104,14 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
     const chain = protocol.chain ?? first, priced = position.assets.filter(a => finite(a.priceUsd));
     // A deposit in a savings vault carries the vault's risk, whatever coin the deposit is counted in.
     const receipts = position.debtUsd > 0 || priced.length !== 1 ? [] : [...new Set((position.receiptTokens ?? []).map(r => byContract.get(`${chain}:${r.toLowerCase()}`)).filter(f => f !== undefined))];
-    const coins = priced.filter(a => a.supplied > 0).map(a => ({ ...held(chain, a.address, a.symbol, a.supplied * a.priceUsd!, a.collateral ? a.liquidationThreshold ?? 0 : 0), ...(receipts.length === 1 ? receipts[0] : {}) })), owed = priced.filter(a => a.borrowed > 0).map(a => held(chain, a.address, a.symbol, a.borrowed * a.priceUsd!));
+    const coins = priced.filter(a => a.supplied > 0).map(a => ({ ...held(chain, a.address, a.symbol, a.supplied * a.priceUsd!, a.collateral ? a.liquidationThreshold ?? 0 : 0), ...(receipts.length === 1 ? receipts[0] : {}), ...(a.poolFree === undefined ? {} : { free: a.poolFree === null ? null : Math.min(a.supplied, a.poolFree) * a.priceUsd! }) })), owed = priced.filter(a => a.borrowed > 0).map(a => held(chain, a.address, a.symbol, a.borrowed * a.priceUsd!));
     const market = position.marketAddress, vault = market && position.receiptTokens?.some(r => r.toLowerCase() === market.toLowerCase()) ? market : null;
     const yearly = (list: Asset[], amount: (a: Asset) => number, rate: (a: Asset) => number | null) => list.reduce<number | null>((s, a) => { const r = rate(a); return s === null || r === null ? null : s + amount(a) * a.priceUsd! * r; }, 0);
     out.push({
       id: `${chain}:${position.id}`, chain, protocol: protocol.name, label: position.label, kind: position.debtUsd > 0 ? 'loan' : 'deposit', tokens: vault ? [vault.toLowerCase()] : priced.filter(a => a.supplied > 0).map(a => a.address.toLowerCase()), coins, owed, owned: position.suppliedUsd, debt: position.debtUsd, own: position.suppliedUsd - position.debtUsd,
       healthFactor: position.debtUsd > 0 ? position.healthFactor : null, ...(position.riskBands === 'pegged' ? { pegged: true } : {}), saleCost: saleCost(protocol.id, position),
       earns: yearly(priced.filter(a => a.supplied > 0), a => a.supplied, apr), costs: yearly(priced.filter(a => a.borrowed > 0), a => a.borrowed, a => a.borrowRate?.apr ?? null),
+      ...(position.debtUsd > 0 ? { loans: priced.filter(a => a.borrowed > 0).map(a => ({ coin: a.symbol, coins: a.borrowed, price: a.priceUsd!, rate: a.borrowRate?.apr ?? null, model: a.loanRate ?? null })) } : {}),
     });
   }
   const plain = { owed: [], debt: 0, healthFactor: null, saleCost: 0, earns: null, costs: null };
@@ -211,13 +216,47 @@ export function forcedSaleAt(all: Piece[], falls: (coin: HeldCoin) => boolean): 
   return nearest;
 }
 
-export interface LoanRoom { piece: Piece; /** Earned less paid a year, before rewards. */ net: number | null; /** How far the loan's yearly rate can rise before it costs more than the coins earn, as a fraction. */ room: number | null; /** Days until interest alone leads to a forced sale if the rate jumps now. Null = never, or not known. */ days: number | null }
-export function loanRoom(piece: Piece, jump = LOSSES.rateJumpPoints / 100): LoanRoom {
-  const { earns, costs, debt, owned, healthFactor } = piece;
-  if (earns === null || costs === null || !debt || !owned) return { piece, net: null, room: null, days: null };
-  const net = earns - costs, drift = costs / debt + jump - earns / owned;
-  return { piece, net, room: net / debt, days: healthFactor === null || drift <= 0 ? null : healthFactor <= 1 ? 0 : Math.log(healthFactor) / drift * 365 };
+/** Loans that can be tested with their pool: the rate and its model are known. */
+const tested = (piece: Piece) => (piece.loans ?? []).map(loan => ({ loan, usd: loan.coins * loan.price, full: loan.model && loan.rate !== null ? fullPool(loan.rate, loan.model) : null }));
+export interface LoanRoom { piece: Piece; /** Earned less paid a year, before rewards. */ net: number | null; /** How far the loan's yearly rate can rise before it costs more than the coins earn, as a fraction. */ room: number | null;
+  /** The pool's rate model is known for every coin of this loan. Without it nothing is said about a full pool. */ known: boolean;
+  /** What the loan would cost a year on the day its pools fill up, and after `manifest.losses.fullPoolDays` days. */ full: { now: number; later: number } | null;
+  /** Interest of those days, and of the same days at today's rate. */ week: { full: number; today: number } | null;
+  /** Days until interest alone leads to a forced sale if the pools fill up today and stay full. Null = never, or not known. */ days: number | null }
+const LONGEST = 3650;
+/** “After 5 days”: whole days, never rounded up. */
+export const daysText = (days: number) => days > 730 ? 'Over 2 years' : days < 1 ? 'Under a day' : `${Math.floor(days)} day${Math.floor(days) === 1 ? '' : 's'}`;
+/** Each loan is tested with its own pool (Manifest rule 37): the pool fills up today, stays full, and nobody reacts. */
+export function loanRoom(piece: Piece): LoanRoom {
+  const { earns, costs, debt, owned, healthFactor } = piece, net = earns === null || costs === null || !debt || !owned ? null : earns - costs;
+  const all = tested(piece), known = all.length > 0 && all.every(l => l.full), total = all.reduce((s, l) => s + l.usd, 0);
+  if (!known || !total) return { piece, net, room: net === null ? null : net / debt, known: false, full: null, week: null, days: null };
+  const pools = all as { loan: OwedLoan; usd: number; full: FullPool }[], sum = (f: (l: (typeof pools)[number]) => number) => pools.reduce((s, l) => s + f(l), 0);
+  const span = LOSSES.fullPoolDays, at = (days: number) => sum(l => l.usd * l.full.rateAt(days)) / total, grown = (days: number) => sum(l => l.usd * Math.exp(l.full.interestTo(days))) / total;
+  /** Above zero once the debt has outgrown the cushion. */
+  const over = (days: number) => Math.log(grown(days)) - (earns ?? 0) / owned * days / 365 - Math.log(healthFactor!);
+  let days: number | null = null;
+  if (healthFactor !== null && healthFactor <= 1) days = 0;
+  else if (healthFactor !== null && earns !== null && owned && over(LONGEST) > 0) { let low = 0, high = LONGEST; for (let i = 0; i < 60; i++) { const middle = (low + high) / 2; if (over(middle) > 0) high = middle; else low = middle; } days = high; }
+  return { piece, net, room: net === null ? null : net / debt, known: true, full: { now: at(0), later: at(span) }, week: { full: total * (grown(span) - 1), today: sum(l => l.usd * (Math.exp((l.loan.rate ?? 0) * span / 365) - 1)) }, days };
 }
+/** Extra interest of a bad month for loan rates: a measured rise for 30 days, but never more than the pool can charge. */
+const badRateMonth = (piece: Piece) => tested(piece).reduce((s, { loan, usd, full }) => s + usd * Math.max(0, Math.min(LOSSES.badMonthRatePoints / 100, full && loan.rate !== null ? full.highest - loan.rate : Infinity)) * 30 / 365, 0);
+
+/** One lending pool the wallet borrows from: every loan in it pays the same rate, and raises it for the others. */
+export interface PoolLoans { pool: string; coin: string; pieces: Piece[]; owed: number; /** Part of the pool that is lent out. */ use: number; /** The wallet's part of everything lent out there. */ share: number; overLimit: boolean }
+export function poolLoans(all: Piece[]): PoolLoans[] {
+  const rows = new Map<string, PoolLoans & { coins: number; borrowed: number }>();
+  for (const piece of all) for (const { coin, coins, price, model } of piece.loans ?? []) {
+    if (!model || !(model.borrowed > 0) || !(model.supplied > 0)) continue;
+    const row = rows.get(model.pool) ?? { pool: model.pool, coin, pieces: [], owed: 0, use: model.borrowed / model.supplied, share: 0, overLimit: false, coins: 0, borrowed: model.borrowed };
+    row.pieces.push(piece); row.owed += coins * price; row.coins += coins; rows.set(model.pool, row);
+  }
+  // Balances and pool totals are rounded apart, so a wallet that is alone in a pool can come out a little over 100%.
+  return [...rows.values()].map(({ coins, borrowed, ...row }) => { const share = Math.min(1, coins / borrowed); return { ...row, share, overLimit: share * 100 > LOSSES.limits.onePoolLoansPercent && row.owed >= LOSSES.minimumUsd }; }).sort((a, b) => b.owed - a.owed);
+}
+/** The rate of a loan once this many coins more are borrowed from its pool (fewer when below zero). Null when it can't be worked out. */
+export const loanAfter = (loan: OwedLoan, added: number) => !added ? loan.rate : loan.rate === null ? null : rateAfter(loan.rate, loan.model, added);
 
 export interface Scenario { name: string; detail: string; loss: number; share: number; forcedSales: number }
 /** A few named events, from likely to extreme. Several issuers break together more often than chance alone suggests. */
@@ -228,8 +267,9 @@ export function scenarios(all: Piece[], netValue: number): Scenario[] {
   const crashed = [...new Map(all.flatMap(p => p.coins).filter(c => c.crashFall).map(c => [c.coin, `${c.coin} −${c.crashFall}%`])).values()];
   const bad = totalFall(all, monthFall(rates.badMonth)), worst = totalFall(all, monthFall(rates.worstMonth));
   out.push(row('A bad month for crypto', falls(rates.badMonth), bad.loss, bad.forcedSales), row('Crypto’s worst month in six years', [falls(rates.worstMonth), ...crashed].join(', '), worst.loss, worst.forcedSales));
-  const debt = all.reduce((s, p) => s + p.debt, 0);
-  if (debt > 0) out.push(row(`All loan rates ${LOSSES.rateJumpPoints} points higher for 30 days`, 'The extra interest', debt * LOSSES.rateJumpPoints / 100 * 30 / 365));
+  const loans = all.filter(p => p.loans?.length), rooms = loans.map(loanRoom), untested = rooms.filter(r => !r.known).length;
+  if (loans.length) out.push(row('A bad month for loan rates', `Every loan costs ${LOSSES.badMonthRatePoints} points more for 30 days, or as much as its pool can charge. The extra interest`, loans.reduce((s, p) => s + badRateMonth(p), 0)));
+  if (untested < loans.length) out.push(row(`Every pool you borrow from is full for ${LOSSES.fullPoolDays} days`, `The extra interest${untested ? `. ${untested} ${untested === 1 ? 'loan is' : 'loans are'} not in it, because how ${untested === 1 ? 'its rate rises is' : 'their rates rise is'} not known` : ''}`, rooms.reduce((s, r) => s + (r.week ? Math.max(0, r.week.full - r.week.today) : 0), 0), rooms.filter(r => r.days !== null && r.days <= LOSSES.fullPoolDays).length));
   /** Issuers' coins broken together: each piece loses at most your own money in it. */
   const broken = (names: Set<string>) => all.reduce((s, p) => s + Math.min(Math.max(0, p.own), [...new Set(p.coins.filter(c => names.has(c.issuer ?? c.coin)).map(c => c.coin))].reduce((t, coin) => t + breakLoss(p, coin), 0)), 0);
   if (issuers[0]) out.push(row(`${issuers[0].name} breaks`, `${list(issuers[0].coins)} ${issuers[0].coins.length > 1 ? 'lose' : 'loses'} ${rates.coinBreak.lostPercent}%`, broken(new Set([issuers[0].name]))));
@@ -237,9 +277,9 @@ export function scenarios(all: Piece[], netValue: number): Scenario[] {
   return out;
 }
 
-export interface LossSummary { netValue: number; pieces: PieceRisk[]; usual: Range; badMonth: Scenario; issuers: Concentration[]; protocols: Concentration[]; scenarios: Scenario[]; rooms: LoanRoom[]; /** Positions without a price or a debt: nothing is said about them. */ unknown: number }
+export interface LossSummary { netValue: number; pieces: PieceRisk[]; usual: Range; badMonth: Scenario; issuers: Concentration[]; protocols: Concentration[]; scenarios: Scenario[]; rooms: LoanRoom[]; pools: PoolLoans[]; /** Positions without a price or a debt: nothing is said about them. */ unknown: number }
 export function lossSummary(portfolio: Portfolio, netValue: number, bases?: Map<string, PendleBaseAsset>): LossSummary {
   const all = pieces(portfolio, bases), risks = all.map(pieceRisk).sort((a, b) => b.usual.value - a.usual.value), rows = concentrations(all, netValue), named = scenarios(all, netValue);
   const unknown = portfolio.protocols.reduce((s, p) => s + p.positions.filter(x => x.suppliedUsd === null || x.debtUsd === null).length, 0) + (portfolio.wallets ?? []).reduce((s, w) => s + w.unpricedCount, 0);
-  return { netValue, pieces: risks, usual: risks.reduce((s, r) => add(s, r.usual), none), badMonth: named[0], issuers: rows.filter(r => r.kind === 'issuer'), protocols: rows.filter(r => r.kind === 'protocol'), scenarios: named, rooms: all.filter(p => p.kind === 'loan').map(p => loanRoom(p)).sort((a, b) => (a.room ?? Infinity) - (b.room ?? Infinity)), unknown };
+  return { netValue, pieces: risks, usual: risks.reduce((s, r) => add(s, r.usual), none), badMonth: named[0], issuers: rows.filter(r => r.kind === 'issuer'), protocols: rows.filter(r => r.kind === 'protocol'), scenarios: named, rooms: all.filter(p => p.kind === 'loan').map(loanRoom).sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity) || b.piece.debt - a.piece.debt), pools: poolLoans(all), unknown };
 }

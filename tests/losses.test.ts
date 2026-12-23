@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LOSSES, RISK_RATES, afterFall, breakLoss, coinFacts, concentrations, forcedSaleAt, isCrypto, loanRoom, lossSummary, monthFall, pieceRisk, pieces, scenarios, totalFall, usualLoss } from '../src/losses.js';
+import { linesThrough, movingCurve, type LoanRateModel } from '../src/loan-rate.js';
+import { LOSSES, RISK_RATES, afterFall, breakLoss, coinFacts, concentrations, forcedSaleAt, isCrypto, loanRoom, lossSummary, monthFall, pieceRisk, pieces, poolLoans, scenarios, totalFall, usualLoss } from '../src/losses.js';
 import { parseTokenRegistry } from '../server/token-registry.js';
 import type { Asset, Portfolio, Position } from '../src/types.js';
 // Manifest, section Risk: three numbers for every position. Checked on made-up positions that can be worked out by hand.
@@ -10,8 +11,10 @@ const asset = (symbol: string, a: Partial<Asset>, address = at(symbol)): Asset =
 const position = (label: string, supplied: number, debt: number, assets: Asset[], more: Partial<Position> = {}): Position => ({ id: label, label, suppliedUsd: supplied, debtUsd: debt, healthFactor: null, risk: 'lower', notes: [], assets, ...more });
 const portfolio = (positions: Position[], more: Partial<Portfolio> = {}): Portfolio => ({ address: WALLET, chain: 'Ethereum', blockNumber: '1', updatedAt: '', protocols: [{ id: 'morpho', name: 'Morpho', chain: 'Ethereum', status: 'ok', coverage: '', positions }], ...more } as Portfolio);
 const rate = (apr: number) => ({ apr, note: '' });
+/** One million USDC, 80% lent out at 7.5%. Past 90% the rate climbs to 40%. */
+const pool = (change: Partial<LoanRateModel> = {}): LoanRateModel => ({ model: 'lines', pool: 'usdc', borrowed: 800_000, supplied: 1_000_000, today: 0.075, curve: linesThrough([[0, 0], [0.8, 0.075], [0.9, 0.1], [1, 0.4]]), ...change });
 /** $100,000 of USD3 with $88,000 borrowed against it: health 100,000 × 0.915 / 88,000. */
-const loop = position('USD3 / USDC', 100_000, 88_000, [asset('USD3', { supplied: 100_000, liquidationThreshold: 0.915, supplyRate: rate(0), intrinsicSupplyRate: rate(0.07) as Asset['intrinsicSupplyRate'] }), asset('USDC', { borrowed: 88_000, borrowRate: rate(0.075) })], { healthFactor: 100_000 * 0.915 / 88_000, morphoMarket: { loanAsset: { address: '', symbol: 'USDC' }, collateralAsset: null, supplyOnly: false } });
+const loop = position('USD3 / USDC', 100_000, 88_000, [asset('USD3', { supplied: 100_000, liquidationThreshold: 0.915, supplyRate: rate(0), intrinsicSupplyRate: rate(0.07) as Asset['intrinsicSupplyRate'] }), asset('USDC', { borrowed: 88_000, borrowRate: rate(0.075), loanRate: pool() })], { healthFactor: 100_000 * 0.915 / 88_000, morphoMarket: { loanAsset: { address: '', symbol: 'USDC' }, collateralAsset: null, supplyOnly: false } });
 /** $30,000 of BTC and $10,000 of ETH behind a loan of $20,000. */
 const crypto = position('BTC and ETH', 40_000, 20_000, [asset('WBTC', { supplied: 30_000, liquidationThreshold: 0.8 }), asset('WETH', { supplied: 10_000, liquidationThreshold: 0.8 }), asset('USDC', { borrowed: 20_000 })], { healthFactor: 1.6 });
 // The chances are measured again every month, so the expected figures follow the file.
@@ -94,18 +97,34 @@ describe('the whole wallet', () => {
     expect(find('Morpho')).toMatchObject({ kind: 'protocol', own: 32_000, share: 1, overLimit: true }); expect(rows.some(r => r.name === 'WETH')).toBe(false);
   });
   it('tests named events, and stable coins that fell in the last crash fall again', () => {
-    const [bad, worst, jump, broken] = scenarios(all, net);
+    const [bad, worst, month, full, broken] = scenarios(all, net);
     // $30,000 of BTC and $10,000 of ETH; the loan is closed by force after a fall of 37.5%.
     const falls = (m: typeof badMonth) => 300 * m.fallPercent.BTC + 100 * m.fallPercent.ETH; expect(bad!.loss).toBeCloseTo(falls(badMonth) + (falls(badMonth) > 15_000 ? 1_000 : 0), 6); expect(worst!.loss).toBeCloseTo(Math.min(20_000, falls(worstMonth) + (falls(worstMonth) > 15_000 ? 1_000 : 0)), 6);
-    expect(jump!.loss).toBeCloseTo(108_000 * 0.2 * 30 / 365, 6); expect(broken).toMatchObject({ name: '3Jane breaks', loss: 12_000 });
+    // Five points more for a month on both loans. The full pool is tested only where the pool is known, and the rest is said.
+    expect(month!.loss).toBeCloseTo(108_000 * 0.05 * 30 / 365, 6); expect(full!.loss).toBeCloseTo(88_000 * (Math.exp(0.4 * 7 / 365) - Math.exp(0.075 * 7 / 365)), 6);
+    expect(full).toMatchObject({ name: 'Every pool you borrow from is full for 7 days', forcedSales: 0, detail: expect.stringContaining('1 loan is not in it') }); expect(broken).toMatchObject({ name: '3Jane breaks', loss: 12_000 });
     const st = pieces(portfolio([position('stUSDS', 10_000, 0, [asset('USDS', { supplied: 10_000 })], { receiptTokens: [at('stUSDS')] })])); expect(st[0]!.coins[0]).toMatchObject({ coin: 'stUSDS', crashFall: 21 });
     expect(totalFall(st, monthFall(RISK_RATES.worstMonth)).loss).toBeCloseTo(2_100, 6); expect(totalFall(st, monthFall(RISK_RATES.badMonth)).loss).toBe(0);
   });
   it('says how far a loan rate can rise and how long the cushion lasts', () => {
     const r = loanRoom(all[0]!); expect(r.net).toBeCloseTo(400, 6); expect(r.room).toBeCloseTo(400 / 88_000, 9);
-    expect(r.days).toBeCloseTo(Math.log(100_000 * 0.915 / 88_000) / (0.275 - 0.07) * 365, 6);
-    // An unknown rate is not a zero rate.
-    expect(loanRoom(all[1]!)).toMatchObject({ net: null, room: null, days: null });
+    expect(r.known).toBe(true); expect(r.full!.now).toBeCloseTo(0.4, 12); expect(r.full!.later).toBeCloseTo(0.4, 12); expect(r.days).toBeCloseTo(Math.log(100_000 * 0.915 / 88_000) / (0.4 - 0.07) * 365, 6);
+    // An unknown rate is not a zero rate, and an unknown pool is not a safe one.
+    expect(loanRoom(all[1]!)).toMatchObject({ net: null, room: null, known: false, days: null });
+  });
+  it('a moving curve closes the loan sooner, and a ceiling can keep it open', () => {
+    const moves = { target: 0.9, speed: 50, atTarget: 0.075, lowest: 0.001, highest: 2 }, morpho = pool({ borrowed: 900_000, curve: movingCurve(0.075, 0.9, 4), moves });
+    const at = (model: LoanRateModel | null) => loanRoom({ ...all[0]!, loans: [{ ...all[0]!.loans![0]!, model }] }), fast = at(morpho), k = 50 / 365;
+    // ln(HF) = 0.3 × (e^(k·t) − 1) ÷ (k × 365) − 0.07 × t ÷ 365
+    const t = fast.days!; expect(0.3 * (Math.exp(k * t) - 1) / (k * 365) - 0.07 * t / 365).toBeCloseTo(Math.log(100_000 * 0.915 / 88_000), 9); expect(t).toBeLessThan(loanRoom(all[0]!).days!);
+    expect(fast.full!.later).toBeCloseTo(0.3 * Math.exp(7 * k), 9);
+    expect(at({ ...morpho, cap: 0.06, today: 0.075 })).toMatchObject({ known: true, days: null }); expect(at(null)).toMatchObject({ known: false, days: null });
+    expect(loanRoom({ ...all[0]!, healthFactor: 1 }).days).toBe(0);
+  });
+  it('adds up what you owe in one pool, and says when it is too much of it', () => {
+    const small = pool({ borrowed: 160_000, supplied: 200_000 }), withPool = { ...all[0]!, loans: [{ ...all[0]!.loans![0]!, model: small }] };
+    expect(poolLoans([withPool])).toMatchObject([{ pool: 'usdc', coin: 'USDC', owed: 88_000, use: 0.8, share: 0.55, overLimit: true }]); expect(poolLoans([withPool, { ...withPool, id: 'two' }])[0]).toMatchObject({ owed: 176_000, share: 1 });
+    expect(poolLoans(all)).toMatchObject([{ share: 0.11, overLimit: false }]); expect(poolLoans([all[1]!])).toEqual([]);
   });
 });
 it('every stable coin with an issuer page names its issuer and backing, and each measured chance has its sample', () => {

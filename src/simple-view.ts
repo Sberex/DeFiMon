@@ -1,7 +1,7 @@
 import type { ExitSummary } from './exits';
 import { dateText, dayText, money } from './history-format';
 import { closingOnlyPlaces, periodStatement, roughAt } from './history-period';
-import { betsUsd, LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypto, cashBacked, loanRoom, totalFall, type LossSummary, type Piece } from './losses';
+import { betsUsd, daysText, LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypto, cashBacked, loanRoom, totalFall, type LossSummary, type Piece } from './losses';
 import { riskNames } from './components/institutional/position-rows';
 import { networkNames } from './networks';
 import type { Portfolio, Risk } from './types';
@@ -105,7 +105,7 @@ export function dangers(s: LossSummary, exits: ExitSummary | null): Danger[] {
   if (tight.length) {
     const usd = sum(tight, l => l.p.own), one = tight.length === 1, first = tight[0]!, days = tight.flatMap(l => l.days === null ? [] : [l.days]).sort((a, b) => a - b)[0], hf = tight.map(l => l.p.healthFactor!), lo = Math.min(...hf).toFixed(4), hi = Math.max(...hf).toFixed(4);
     out.push({ id: 'loans', title: one ? 'One loan has little room' : `${tight.length} loans have little room`, usd, lead: `The most you can lose here. ${of(usd)}`, term: `Liquidation and interest rate risk. Health factor ${lo === hi ? lo : `${lo} to ${hi}`}`,
-      text: first.room === 0 ? `The lender can sell the coins behind ${first.p.label} now.` : `If the coins behind ${one ? 'it' : 'the tightest one'} fall ${small(first.room!)} against what you borrowed, a forced sale starts.${days !== undefined && days < LOSSES.limits.daysToReact ? ` If loan rates jump by ${LOSSES.rateJumpPoints} points, the first one follows in ${Math.floor(days)} days.` : ''}`,
+      text: first.room === 0 ? `The lender can sell the coins behind ${first.p.label} now.` : `If the coins behind ${one ? 'it' : 'the tightest one'} fall ${small(first.room!)} against what you borrowed, a forced sale starts.${days !== undefined && days < LOSSES.limits.daysToReact ? ` If the ${one ? 'pool it is' : 'pools they are'} borrowed from ${one ? 'runs empty and stays' : 'run empty and stay'} empty, interest alone brings ${one ? 'a' : 'the first'} forced sale after ${daysText(days).toLowerCase()}.` : ''}`,
       help: one ? 'Repay part of it.' : `Repay part of them. Start with ${plainName(first.p)} (${first.p.protocol}, ${first.p.chain}), which has the least room.` });
   }
   return out.filter(d => d.usd >= least(s)).sort((a, b) => b.usd - a.usd).slice(0, MOST_DANGERS);

@@ -43,7 +43,7 @@ A missing rate, price or value is null, never zero. New figures are rounded to e
 
 ## Questions about one loan
 
-`get_portfolio` gives every position with a debt a `loanId`. `get_better_rates` and `try_step` take it as `loan`. The loans of a wallet are kept in the server's memory for five minutes after a reading (30 seconds when something could not be read), so the next question about them answers at once. Without a kept reading these two tools read only the lending protocols that the market search covers, not the coins outside lenders. Code: `server/chatgpt/loans.ts`.
+`get_portfolio` gives every position with a debt a `loanId`. `get_better_rates` and `try_step` take it as `loan`. The loans of a wallet are kept in the server's memory for five minutes after a reading (30 seconds when something could not be read), so the next question about them answers at once. Without a kept reading these two tools read only the lending protocols that the market search covers, with the pool of each loan, not the coins outside lenders. Code: `server/chatgpt/loans.ts`.
 
 ### Better rates for my loans
 
@@ -56,6 +56,7 @@ A loan raises the rate of the pool it is taken from, so alternatives are compare
 | borrowAprPercent (of an alternative) | The rate there once the whole loan is taken. Null when it is not known, or when only a part of the loan fits |
 | borrowAprBeforeLoanPercent | The rate there now |
 | borrowAprLater | For rates that move by themselves: the rate some days after the loan if nothing else changes |
+| overLimits | The limits for one lending pool that the loan would cross there: the pool gets into the steep part of its curve, or the loan is more than 35% of everything lent out ([limits](defimon-manifest.md#how-a-loan-rate-is-tested-rules-36-to-38)). Such a market comes after those within the limits. Left out when none is crossed |
 | cheaperForUpToUsd | Only where the whole loan doesn't fit: the part that can be borrowed there below the present rate |
 | gainPerYearUsd | Debt × the difference in borrow rate (with the loan in it), plus, when one coin backs one debt, the difference in what the collateral earns at the lender. Costs of moving are not inside. Null when a part is unknown |
 | enoughToBorrowForWholeLoan | False when less can be borrowed there than the loan. Markets with less than a tenth of it are left out. Null when unknown |
@@ -67,6 +68,8 @@ A loan raises the rate of the pool it is taken from, so alternatives are compare
 
 `try_step` is “Try a step before you take it” of the page “What could you lose?” (`src/planned-step.ts`) with the same sentences. It tests a fall of 20%, or 2% when both coins follow the same thing, unless `fallPercent` says otherwise. `lowerRisk` says how much can be borrowed, looped or taken out while the loan stays at Lower risk, or how much to repay or add to get there. A step the lender would refuse comes back with `possible: false` and the reason. Without `loan` it takes the largest loan and lists the others.
 
+The interest is worked out at the rate the step leads to, on everything the wallet owes in that pool, and the summary says what the step costs in a year. `daysToForcedSaleIfPoolStaysFull` is a number of days, `never`, or `not known`. `overLimits` names the limits for one pool that the step would cross.
+
 ## Where to lend or borrow
 
 `find_markets` is Market discovery with one coin to lend (`supply`), or one coin to borrow against another (`supply` and `borrow`). Code: `server/chatgpt/markets.ts`.
@@ -74,7 +77,7 @@ A loan raises the rate of the pool it is taken from, so alternatives are compare
 - A coin is found by its symbol, by its name in `config/token-matches.json`, by its contract, by ETH for WETH and so on, or by its Pendle name. When several coins fit, the answer names them instead of guessing.
 - Borrowing always needs the coin that backs the loan. A search for any coin reads thousands of markets and is too heavy for the small server.
 - Lending shows the highest rate first. On Morpho and Euler only the largest vaults that take the coin are read: anyone can open a vault, and every rate takes many requests. On Morpho they are vaults that Morpho itself lists.
-- With `amountUsd`, `borrowAprPercent` is the rate with that loan taken there, and `borrowAprBeforeLoanPercent` the rate now. An unknown rate is null and comes last. Without an amount it is the rate now, and the answer asks for the amount.
+- With `amountUsd`, `borrowAprPercent` is the rate with that loan taken there, and `borrowAprBeforeLoanPercent` the rate now. An unknown rate is null and comes last. `overLimits` names the limits for one pool that the loan would cross. Without an amount it is the rate now, and the answer asks for the amount.
 - Borrowing shows the lowest rate first, and one row per market: of Aave's borrowing modes the one with the highest liquidation limit.
 - Markets with less to borrow or take out than `amountUsd`, or than the minimum in `config/config.json` ([marketSearch](../config/README.md)), are left out and counted in `leftOutAsTooSmall`. An unknown amount is null and stays in the list.
 - `loop` is the model of the page Leveraged strategies for dollar coins, with its health factor.

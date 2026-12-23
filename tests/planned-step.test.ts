@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { linesThrough, type LoanRateModel } from '../src/loan-rate.js';
 import type { Piece } from '../src/losses.js';
-import { afterStep, amountAtLowerRisk, bridgeRisk, planStep, safeHealth, stepAnswer, steppable, swapRisk, testStep, usualFall, type StepKind } from '../src/planned-step.js';
+import { afterStep, amountAtLowerRisk, bridgeRisk, planStep, poolAnswer, safeHealth, stepAnswer, steppable, swapRisk, testStep, usualFall, type StepKind } from '../src/planned-step.js';
 // The Manifest's example: $100,000 of collateral, $70,000 owed, the lender counts 90% and a buyer gets 5% in a forced sale.
 const coin = (symbol: string, usd: number, limit = 0) => ({ coin: symbol, issuer: null, backing: null, moves: 'ETH' as const, symbol, usd, limit });
-const loan = (change: Partial<Piece> = {}): Piece => ({ id: 'Ethereum:loan', chain: 'Ethereum', protocol: 'Aave v3', label: 'WETH / USDC', kind: 'loan', tokens: [], coins: [coin('WETH', 100_000, 0.9)], owed: [{ ...coin('USDC', 70_000), moves: 'stable' }], owned: 100_000, debt: 70_000, own: 30_000, healthFactor: 90 / 70, saleCost: 0.05, earns: 3_000, costs: 3_500, ...change });
+/** A million USDC, 80% lent out at 5%. Past 90% the rate climbs to 45%. */
+const pool = (change: Partial<LoanRateModel> = {}): LoanRateModel => ({ model: 'lines', pool: 'usdc', borrowed: 800_000, supplied: 1_000_000, today: 0.05, curve: linesThrough([[0, 0.01], [0.8, 0.05], [0.9, 0.055], [1, 0.45]]), ...change });
+const loan = (change: Partial<Piece> = {}): Piece => ({ id: 'Ethereum:loan', chain: 'Ethereum', protocol: 'Aave v3', label: 'WETH / USDC', kind: 'loan', tokens: [], coins: [coin('WETH', 100_000, 0.9)], owed: [{ ...coin('USDC', 70_000), moves: 'stable' }], owned: 100_000, debt: 70_000, own: 30_000, healthFactor: 90 / 70, saleCost: 0.05, earns: 3_000, costs: 3_500, loans: [{ coin: 'USDC', coins: 70_000, price: 1, rate: 0.05, model: pool() }], ...change });
 
 describe('a planned step is tested twice', () => {
   it('borrowing more: the same fall, once with it and once without', () => {
@@ -25,7 +28,22 @@ describe('a planned step is tested twice', () => {
     expect(afterStep(loan(), 'loop', 50_000).own).toBe(30_000);
     // Coins that do not back the loan are not touched, and interest follows the amounts.
     const mixed = afterStep(loan({ coins: [coin('WETH', 100_000, 0.9), coin('GHO', 5_000)], owned: 105_000, own: 35_000 }), 'add', 100_000);
-    expect(mixed.coins.map(c => c.usd)).toEqual([200_000, 5_000]); expect(afterStep(loan(), 'borrow', 70_000).costs).toBe(7_000);
+    expect(mixed.coins.map(c => c.usd)).toEqual([200_000, 5_000]); // The new rate is paid on the old debt too: 5.35% on 140,000.
+    expect(afterStep(loan(), 'borrow', 70_000).costs).toBeCloseTo(140_000 * 0.0535, 6); expect(afterStep(loan(), 'add', 10).costs).toBe(3_500);
+  });
+  it('says what more borrowing really costs, on everything owed in the pool', () => {
+    const plan = planStep(loan(), 'borrow', 10_000, 0.1), more = 80_000 * 0.0505 - 3_500; expect(plan.pools[0]).toMatchObject({ coin: 'USDC', rateNow: 0.05, pastBend: null, overShare: false, elsewhere: 0 }); expect(plan.pools[0]!.yearly).toBeCloseTo(more, 6); expect(plan.with.rate).toBeCloseTo(0.0505, 9);
+    expect(poolAnswer(plan, 10_000)).toEqual({ cost: 'Your interest rises by $540 a year, which is 5.4% of what you borrow. The rate goes from 5.00% to 5.05% on all you owe in this pool.', warnings: [] });
+    // Another loan of the wallet in the same pool gets dearer too.
+    const other = loan({ id: 'Ethereum:other' }), both = planStep(loan(), 'borrow', 10_000, 0.1, undefined, [loan(), other]); expect(both.pools[0]!.yearly).toBeCloseTo(more + 35, 6); expect(both.pools[0]!.elsewhere).toBe(70_000);
+    expect(poolAnswer(both, 10_000).cost).toContain('also on $70,000 of your other loans');
+    const back = planStep(loan(), 'repay', 70_000, 0.1); expect(back.pools[0]!.yearly).toBeCloseTo(-3_500, 6); expect(back.pools[0]!.rateAfter).toBeNull(); expect(planStep(loan(), 'add', 5_000, 0.1).pools).toEqual([]);
+  });
+  it('warns at the steep part and at a large share, and never guesses an unknown cost', () => {
+    const small = loan({ healthFactor: 3, loans: [{ coin: 'USDC', coins: 70_000, price: 1, rate: 0.05, model: pool({ borrowed: 160_000, supplied: 200_000 }) }] });
+    expect(poolAnswer(planStep(small, 'borrow', 30_000, 0.1), 30_000).warnings).toEqual(['It would fill the pool of USDC to 95%. Above 90% the rate climbs steeply. Your limit is to stop there.', 'You would owe 52.6% of everything lent out in the pool of USDC. Your limit is 35%.']);
+    expect(planStep(small, 'borrow', 50_000, 0.1).refused).toBe('The pool has only $40,000 of USDC left to borrow.');
+    const unknown = loan({ loans: [{ coin: 'USDC', coins: 70_000, price: 1, rate: 0.05, model: null }] }), plan = planStep(unknown, 'borrow', 10_000, 0.1); expect(plan.with).toMatchObject({ yearly: null, rate: null, days: null, daysKnown: false }); expect(poolAnswer(plan, 10_000)).toEqual({ cost: expect.stringContaining('not known'), warnings: [] });
   });
   it('paying it all back leaves nothing to sell', () => {
     const { with: then } = planStep(loan(), 'repay', 70_000, 0.5); expect(then).toMatchObject({ healthFactor: null, risk: 'no-debt', saleAt: null, forcedSale: false, repay: 0, days: null }); expect(then.loss).toBe(50_000);
