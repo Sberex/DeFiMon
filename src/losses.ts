@@ -26,11 +26,13 @@ for (const [name, group] of Object.entries(groups)) {
   if (!name.includes('#')) { bySymbol.set(symbol, facts); if (!bySymbol.has(symbol.toLowerCase())) bySymbol.set(symbol.toLowerCase(), facts); }
   for (const [network, chain] of Object.entries(networkNames)) { const address = group[network]; if (typeof address === 'string') byContract.set(`${chain}:${address.toLowerCase()}`, facts); }
 }
-const ETH_NETWORKS = new Set<ChainName>(['Ethereum', 'Arbitrum', 'Base']);
+const ETH_NETWORKS = new Set<ChainName>(['Ethereum', 'Arbitrum', 'Base', 'Robinhood Chain']);
+/** A network's own coin: `native` in a wallet, and the address that lenders such as Fluid use for it. */
+const isNative = (address: string) => address === 'native' || address.toLowerCase() === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
 /** "PT-sUSDx-25MAR2027", "YT USD3 (USDC)" and the like: the coin inside. */
 const pendlePart = (symbol: string) => /^(PT|YT)[- ](.+?)(?:[- ]\d{1,2}[A-Z]{3}\d{4})?(?:\s*\(.*\))?$/.exec(symbol);
 export function coinFacts(chain: ChainName, address: string, symbol: string, bases?: Map<string, PendleBaseAsset>): CoinFacts {
-  if (address === 'native') return { coin: symbol, issuer: chain === 'Arc' ? 'Circle' : null, backing: chain === 'Arc' ? 'cash' : null, moves: chain === 'Arc' ? 'stable' : ETH_NETWORKS.has(chain) ? 'ETH' : 'other' };
+  if (isNative(address)) return { coin: symbol, issuer: chain === 'Arc' ? 'Circle' : null, backing: chain === 'Arc' ? 'cash' : null, moves: chain === 'Arc' ? 'stable' : ETH_NETWORKS.has(chain) ? 'ETH' : 'other' };
   const part = pendlePart(symbol), name = part ? bases?.get(`${chain}:${address.toLowerCase()}`)?.symbol ?? part[2] : symbol;
   const found = part ? bySymbol.get(name) ?? bySymbol.get(name.toLowerCase()) : byContract.get(`${chain}:${address.toLowerCase()}`);
   // The coin keeps the spelling people see in the position.
@@ -39,7 +41,7 @@ export function coinFacts(chain: ChainName, address: string, symbol: string, bas
 
 /** What a coin is meant to be worth the same as (a currency, BTC or ETH), or null. Pendle parts have a price of their own. */
 export function peggedTo(chain: ChainName, address: string): string | null {
-  const c = address === 'native' ? coinFacts(chain, 'native', '') : byContract.get(`${chain}:${address.toLowerCase()}`); if (!c || pendlePart(c.coin)) return null;
+  const c = isNative(address) ? coinFacts(chain, 'native', '') : byContract.get(`${chain}:${address.toLowerCase()}`); if (!c || pendlePart(c.coin)) return null;
   return c.moves === 'BTC' || c.moves === 'ETH' ? c.moves : c.moves === 'stable' ? /EUR|GBP|CHF|JPY|BRL|SGD|AUD|CAD|MXN|TRY|ZAR|COP|KRW|IDR|CNH|XAU/i.exec(c.coin)?.[0].toUpperCase() ?? 'USD' : null;
 }
 
