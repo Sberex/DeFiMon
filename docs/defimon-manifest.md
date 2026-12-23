@@ -18,8 +18,9 @@ not new accounting.
 | 7 | Possible losses: what each position can lose, exits, limits and alerts, three risk facts per protocol | built |
 | 8 | The loss log, and a check of a step before it is taken | built |
 | 9 | Simple view: one page in everyday words | built |
+| 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | the rate after the loan in suggestions is built, the rest is not |
 
-The monthly questions of step 4 are the only part of the plan that is not built. The owner decides when they are.
+The monthly questions of step 4 and the larger part of step 10 are not built. The owner decides when they are.
 
 ## The nine blocks
 
@@ -110,9 +111,33 @@ to it: the result without rewards, because rewards can stop at any time, and the
 32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. A correct balance today does not prove the earnings. The third is on Risk assessment, for today; History looks back.
 33. **An exit is tested, not assumed.** Every coin shows how much of the wallet's real amount could be out now and within 7 days.
 34. **A finished month does not change in silence.** If a later rebuild finds other figures under the same rules, the report says which figure changed, from what, to what, and since when.
+35. **A loan is priced after you take it.** A suggested or planned loan shows the rate it leads to, from the pool's own curve ([interest rate models](interest-rate-models.md)). If it can't be worked out it is Unknown, never today's rate. *(Built for suggested loans; "Try a step" still uses today's rate)*
+36. **More borrowing reprices the whole loan.** The new rate applies to everything the wallet owes in that pool. Cost of an extra loan = yearly interest after it, minus yearly interest before it. Repaying a part lowers the rate on the rest in the same way. *(Not built)*
+37. **Each loan is tested with its own pool:** its curve, its limits and its speed. One number for every loan is wrong, because some rates have a ceiling and others keep climbing while the pool is full. *(Not built: Risk assessment adds `rateJumpPoints` to every loan)*
+38. **A full pool is one event with two losers.** Borrowers pay more and lenders can't leave. Both are shown, for loans and for deposits. *(Not built)*
+39. **One moment's rate is not a forecast.** Today's rate stands beside its average over the last 30 days. *(Not built)*
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
+
+### How a loan rate is tested (rules 36 to 38, not built)
+
+Three tests replace the one jump of 20 points:
+
+| Test | How |
+|---|---|
+| A bad month | 5 points higher for 30 days: the average of the worst 2.5% of 1,203 pool-months in 156 pools of Morpho, Aave, Compound, Spark, Fluid and Euler, measured on 23 December 2026 against the 30 days before each. The likely range is 3 to 6 points, the worst month was 17 |
+| A full pool | The pool fills up today and stays full for 7 days. The rate is the curve's at 100% use. Moving curves keep climbing by `e^(speed · t)` up to their highest rate; Morpho's doubles in about 5 days |
+| Time to react | Days until interest alone leads to a forced sale while the pool stays full. The proposed limit is 14 days: the longest of 726 full spells in 102 Morpho pools lasted 12 days, half of them ended within 2 hours |
+
+The sample holds pools that are large today. In Morpho pools behind coins that broke, everything stays lent out at the highest rate of
+800% a year; there the danger is the coin, not the rate.
+
+**Cost of borrowing more** = `rate(after) × (old debt + new loan) − rate(before) × old debt`. Two proposed limits belong to it: a new loan
+does not take its pool past the point where the rate starts to climb steeply, and the wallet holds at most 25% of one pool's loans.
+
+**Taking a deposit out** of a lending pool is limited by the pool's free coins. The same holds for collateral on Aave, Spark and Fluid, which
+others may borrow. Morpho, Compound and Lido Lend do not lend collateral out.
 
 ### How the figures stay right
 
