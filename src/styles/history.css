@@ -141,7 +141,7 @@
 .statement-bar{position:relative;height:12px;min-width:80px}.statement-bar::before{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--dm-border)}
 .statement-bar i{position:absolute;top:0;bottom:0}.statement-bar i.up{background:var(--dm-positive);border-radius:0 3px 3px 0}.statement-bar i.down{background:var(--dm-negative);border-radius:3px 0 0 3px}
 /* Positions: the coins stand under the name; an opened one shows its lines and its transactions. */
-.months .history-log .history-positions tbody th[scope="row"]{white-space:normal;min-width:240px;max-width:320px}
+.months .history-log .history-positions tbody th[scope="row"]{white-space:normal;min-width:190px;max-width:320px}
 .months .history-log .position-detail>td{white-space:normal;background:var(--dm-surface-alt);padding:16px 20px}
 .position-open{display:flex;flex-direction:column;gap:12px;align-items:flex-start;max-width:min(1100px,calc(100vw - 340px))}
 .position-lines{margin:0;display:flex;flex-wrap:wrap;gap:8px 28px}.position-lines dt{font-size:12px;color:var(--dm-muted)}.position-lines dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}

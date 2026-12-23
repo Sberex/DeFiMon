@@ -62,12 +62,15 @@ Closing value = opening value + external flows + total P&L + unexplained + Overv
 ```
 
 The adjustment covers differences in pricing and coverage. It has no effect on income, P&L or APR.
-Places without a history (a failed replay, or Hyperliquid's own exchange) are counted at the closing check only. Their
+Places without a history (a failed replay) are counted at the closing check only. Their
 value is part of the saved `valuationAdjustment` and stored apart as `closingOnlyUsd`. The page shows it on its own line,
 "Counted now, without a history", and leaves it out of the change since the start: what was there earlier is not known.
 
-Hyperliquid's exchange (HyperCore) is not a network, so it has a row of its own, `hyperliquid`, with its trading account
-and coins, lending, vaults and staked HYPE. When it could not be read it is listed as unavailable, never as $0.
+Hyperliquid's exchange (HyperCore) is not a network, but it is rebuilt like one, as the place `hyperliquid`: its value at
+each month start, its transfers, and one figure for what it made or lost ([how](hyperliquid.md#in-history)). Older month
+starts can be estimates; the page marks them with ≈ and gives the range. When its records could not be read, only the
+closing value counts, split into trading account and coins, lending, vaults and staked HYPE. When the closing value itself
+could not be read it is listed as unavailable, never as $0.
 Reports generated before this change require a rebuild to reconcile.
 
 ## How it works

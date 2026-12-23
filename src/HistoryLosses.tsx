@@ -2,7 +2,7 @@ import config from '../config/config.json';
 import { cents, chain, dateText, money, monthName, tone } from './history-format';
 import type { PeriodStatement } from './history-period';
 import { LOSS_LINES, STATEMENT_LINES, type LossLine, type LossLog } from './manifest';
-import { networkExplorers, networkNames } from './networks';
+import { placeExplorer, type HistoryPlace } from './networks';
 import type { NetworkId } from './types';
 
 const LIMITS = config.manifest.losses.limits, SHOWN = 10, sum = (values: number[]) => values.reduce((s, v) => s + cents(v), 0) / 100;
@@ -15,7 +15,7 @@ const HELP: Record<LossLine, string> = {
   'bridge-cost': 'Move larger amounts less often, and compare bridges',
   gas: 'Act when the network is quiet, and check a transaction before you sign it',
 };
-const explorer = (n: NetworkId, hash: string) => `${networkExplorers[networkNames[n] as keyof typeof networkExplorers]}/tx/${hash}`;
+const explorer = (n: HistoryPlace, hash: string) => `${placeExplorer(n)}/tx/${hash}`;
 
 /** The loss log: what single transactions cost, by cause, then the largest ones. Every cause adds up to its line on the statement. */
 export function LossLogSection({ log, period }: { log: LossLog; period: PeriodStatement }) {

@@ -49,8 +49,9 @@ A loop (deposit a coin, borrow against it, buy more of the coin) is a Deposit an
 | **Net operating income** | Income minus expenses |
 | Realized result | Gains and losses on coins that were sold, swap cost, liquidations, option settlement |
 | **Net income** | Net operating income plus the realized result |
+| Result on Hyperliquid | What trading, funding, lending and vaults made or lost on Hyperliquid's own exchange, in one figure. Hyperliquid's records do not split it, so it is in neither Net income nor the unrealized change |
 | Unrealized change | Price moves of coins still held |
-| **Total P&L** | Net income plus the unrealized change |
+| **Total P&L** | Net income plus the result on Hyperliquid plus the unrealized change |
 | External capital | Money that came from people, exchanges and payment addresses, or went to them. Never income, never a cost |
 | Moved where DeFiMon can't look | Sent to a contract nobody has described or to a network DeFiMon does not read, less what came back. Not spent and not earned |
 | Not classified | What the lines above do not explain, always shown |
@@ -374,7 +375,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Fluid | `fluid` | Money lent or pledged (deposit); Loan (debt); Pool share pledged for a loan (pool share); Loan taken as a pool share (debt); Rewards collected (reward) |
 | Frax farm | `frax-farm` | Farm stake (deposit, locked) |
 | Fraxlend | `fraxlend` | Lending share (deposit) |
-| Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (option); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). Wallet overview only: History does not replay it |
+| Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (option); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). History takes the whole account as one position |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
 | Lido | `lido` | Staked ETH (deposit) |
 | Lista DAO | `lista` | Money lent or pledged (deposit); Loan (debt) |

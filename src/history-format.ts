@@ -13,4 +13,6 @@ export const monthName = (m: string, long = false) => new Date(`${m}-01T00:00:00
 export const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const dateText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const utcTime = (stamp: string) => !Number.isFinite(Date.parse(stamp)) ? 'Time unavailable' : new Date(stamp).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+/** A figure known only roughly gets the sign for “about”. */
+export const roughly = (rough: unknown, text: string) => rough ? `≈ ${text}` : text;
 export const chain = (n: HistoryPlace) => placeNames[n] ?? n;

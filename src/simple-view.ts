@@ -1,6 +1,6 @@
 import type { ExitSummary } from './exits';
 import { dateText, dayText, money } from './history-format';
-import { closingOnlyPlaces, periodStatement } from './history-period';
+import { closingOnlyPlaces, periodStatement, roughAt } from './history-period';
 import { betsUsd, LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypto, cashBacked, loanRoom, totalFall, type LossSummary, type Piece } from './losses';
 import { riskNames } from './components/institutional/position-rows';
 import { networkNames } from './networks';
@@ -21,26 +21,31 @@ const sum = <T,>(all: T[], f: (x: T) => number) => all.reduce((s, x) => s + f(x)
 export interface Line { name: string; term: string; usd: number; note?: string }
 
 /** What changed over the last months, up to a year, and what the money earned. */
-export interface Past { from: string; to: string; days: number; opening: number; closing: number; why: Line[]; earned: number; costs: number; keep: number; rewards: number; /** You keep, for a whole year at this pace. Null when the time is too short to say. */ aYear: number | null; /** Value of places without a history, counted in `closing` only. */ apart: { usd: number; where: string } | null }
+export interface Past { from: string; to: string; days: number; opening: number; closing: number; why: Line[]; earned: number; costs: number; keep: number; rewards: number; /** You keep, for a whole year at this pace. Null when the time is too short to say. */ aYear: number | null; /** Value of places without a history, counted in `closing` only. */ apart: { usd: number; where: string } | null;
+  /** Hyperliquid's exchange is in this history. */ exchange: boolean; /** Its value at the start, when that is an estimate. */ rough: { low: number; high: number } | null }
 const MOST_MONTHS = 12, LEAST_DAYS = 28;
 export function past(report: WalletMonthsReport): Past | null {
   const all = report.statement ?? []; if (!all.length || report.columns.length !== all.length + 1) return null;
-  const months = all.slice(-MOST_MONTHS), columns = report.columns.slice(-months.length - 1), p = periodStatement(months, columns), t = p.totals;
+  const months = all.slice(-MOST_MONTHS), columns = report.columns.slice(-months.length - 1), p = periodStatement(months, columns), t = p.totals, rough = roughAt(report, columns[0]);
   // The rebuilt value differs a little from Wallet overview's. Nobody can say why, so it is not explained either.
   const unknown = p.adjustment + p.rounding, into = p.unclassifiedIn + Math.max(0, unknown), out = p.unclassifiedOut + Math.min(0, unknown);
   const lines: Line[] = [
     { name: t.netOperating < 0 ? 'Costs, after what it earned' : 'Earned, after costs', term: 'Net operating income', usd: t.netOperating },
     { name: 'Prices and sales', term: 'Realized and unrealized result', usd: t.realized + t.unrealized },
+    { name: t.exchange < 0 ? 'Lost on Hyperliquid' : 'Made on Hyperliquid', term: 'Trading, funding, lending and vaults in one figure', usd: t.exchange, ...(rough && t.exchange ? { note: 'An estimate, like the value it starts from' } : {}) },
     { name: t.external < 0 ? 'You moved out' : 'You moved in', term: 'External capital', usd: t.external, ...((p.lines['money-in'] ?? 0) && (p.lines['money-out'] ?? 0) ? { note: `${signed(p.lines['money-in']!)} in, ${signed(p.lines['money-out']!)} out` } : {}) },
     { name: 'Moved where DeFiMon can’t look', term: 'Unknown contracts and networks', usd: t.unseen },
     { name: 'Not explained yet', term: 'Not classified', usd: into + out, ...(into >= 1 && out <= -1 ? { note: `${signed(into)} and ${signed(out)}` } : {}) },
   ];
   return { from: columns[0]!, to: columns.at(-1)!, days: p.days, opening: p.opening, closing: p.closing, why: lines.filter((l, i) => i < 2 || Math.abs(l.usd) >= 1 || l.note),
-    earned: t.operatingIncome, costs: -t.operatingExpenses, keep: t.netOperating, rewards: p.lines.rewards ?? 0, aYear: p.days >= LEAST_DAYS ? t.netOperating * 365 / p.days : null, apart: Math.abs(p.closingOnly) >= 1 ? { usd: p.closingOnly, where: list(closingOnlyPlaces(report)) } : null };
+    earned: t.operatingIncome, costs: -t.operatingExpenses, keep: t.netOperating, rewards: p.lines.rewards ?? 0, aYear: p.days >= LEAST_DAYS ? t.netOperating * 365 / p.days : null, apart: Math.abs(p.closingOnly) >= 1 ? { usd: p.closingOnly, where: list(closingOnlyPlaces(report)) } : null,
+    exchange: !!report.exchange, rough: rough && { low: rough.lowUsd, high: rough.highUsd } };
 }
-export const change = (p: Past) => { const d = p.closing - (p.apart?.usd ?? 0) - p.opening; return `${d < 0 ? 'Down' : 'Up'} ${whole(Math.abs(d))} from ${dateText(p.from)} to ${dayText(p.to)}`; };
+export const change = (p: Past) => { const d = p.closing - (p.apart?.usd ?? 0) - p.opening; return `${d < 0 ? 'Down' : 'Up'} ${p.rough ? 'about ' : ''}${whole(Math.abs(d))} from ${dateText(p.from)} to ${dayText(p.to)}`; };
 /** What the change leaves out: money in places whose earlier value is not known. */
 export const leftOut = (p: Past) => p.apart ? `${whole(p.apart.usd)} on ${p.apart.where} has no history yet, so it is not in this change.` : '';
+/** Why the change is only roughly known. */
+export const roughStart = (p: Past) => p.rough ? `What you had on Hyperliquid on ${dayText(p.from)} is an estimate, between ${whole(p.rough.low)} and ${whole(p.rough.high)}.` : '';
 /** Is the income worth the risk? Compared with what broken coins and hacks cost on average. */
 export function worth(aYear: number, usualLoss: number): string {
   if (aYear <= 0) return 'Right now it costs more than it earns.';

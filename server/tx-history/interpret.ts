@@ -4,7 +4,7 @@ import { eventsByTopic, historyAbi } from './abi.js';
 import type { ChainReads } from './chain-reads.js';
 import { FLUID_VAULT_FACTORY, contractLabel, protocolOf } from './labels.js';
 import { v3Deployments } from '../uniswap/deployments.js';
-import { bridgeMessage } from './bridge-messages.js';
+import { bridgeMessage, HYPERLIQUID_BRIDGE } from './bridge-messages.js';
 import { heldInstrument } from './held.js';
 import { exitQueues } from './queues.js';
 import { rewardClaim } from '../protocol-descriptions.js';
@@ -409,6 +409,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
   const paysOut = !failed && (outs.length > 0 || nativeOut), bringsIn = !failed && (ins.length > 0 || nativeIn);
   const message = paysOut === bringsIn && !kinds.has('bridge') ? null : bridgeMessage(logs.map(l => l.raw), bringsIn && !paysOut ? 'delivered' : 'sent', net, moved);
   if (message) { kinds.add('bridge'); bridgeGuid ??= message.id?.toLowerCase(); otherNetwork = message.other ?? undefined; }
+  else if (net === 'arbitrum' && paysOut !== bringsIn && counterparties.size === 1 && counterparties.has(HYPERLIQUID_BRIDGE)) { kinds.add('bridge'); otherNetwork = 'hyperliquid'; }
   let category: TxCategory;
   if (failed) category = 'Failed';
   else if (kinds.has('bridge')) category = 'Bridge';

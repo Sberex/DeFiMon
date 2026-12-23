@@ -18,6 +18,8 @@ const cctp = (hex: string) => (networks.cctp as Record<string, string>)[number(h
 const ccip = (hex: string | undefined) => (networks.ccip as Record<string, string>)[number(hex)] ?? null;
 /** Circle's first version numbers its messages per sending network. */
 const circleId = (sender: string | null, nonce: string | undefined) => sender && nonce ? `cctp:${sender}:${number(nonce)}` : null;
+/** Hyperliquid's own bridge on Arbitrum. What it pays out left the exchange, and what it gets arrives there (hyperliquid.gitbook.io, "Bridge2"). */
+export const HYPERLIQUID_BRIDGE = '0x2df1c51e09aecf9cacb7bc98cb1742757f163df7';
 type Reader = (l: RawLog, network: NetworkId) => BridgeMessage;
 const SENT = new Map<string, Reader>([
   [toEventSelector('OFTSent(bytes32,uint32,address,uint256,uint256)'), l => ({ id: l.topics[1]!, other: layerZero(l) })],

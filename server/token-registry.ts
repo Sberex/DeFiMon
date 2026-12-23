@@ -2,6 +2,7 @@ import { parsePriceOracles, type PriceOracle } from './price-oracle-config.js';
 import { readFileSync } from 'node:fs';
 import { isAddress } from 'viem';
 import { parseIntrinsicOracles, type IntrinsicOracle } from './intrinsic-oracles.js';
+import type { HistoryPlace } from '../src/networks.js';
 import type { NetworkId, TokenCategory } from '../src/types.js';
 export type TokenAddresses = Partial<Record<NetworkId, string>> & Record<string, string | undefined>;
 export type TokenPeg = 'BTC' | 'Savings BTC' | 'ETH' | 'Savings ETH';
@@ -62,4 +63,4 @@ for (const [group, token] of Object.entries(configuredTokenRegistry)) {
 }
 export const configuredWalletTokens = (network: NetworkId) => byNetwork.get(network) ?? [];
 const categoryByContract = new Map(Object.values(configuredTokenRegistry).flatMap(token => Object.entries(token.addresses).map(([network, address]) => [`${network}:${address}`, token.category] as const)));
-export const configuredTokenCategory = (network: NetworkId, address: string) => categoryByContract.get(`${network}:${address.toLowerCase()}`);
+export const configuredTokenCategory = (network: HistoryPlace, address: string) => categoryByContract.get(`${network}:${address.toLowerCase()}`);

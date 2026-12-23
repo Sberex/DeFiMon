@@ -1,17 +1,17 @@
 import type { LedgerRow, RebuildResult } from './rebuild.js';
 import { monthOf } from './rebuild.js';
 import type { BridgePair } from './bridges.js';
-import type { NetworkId } from '../../src/types.js';
+import type { HistoryPlace } from '../../src/networks.js';
 import { registryEntry } from './prices.js';
 import { pendleTerm } from './fixed-yield.js';
 /** The received token that carries on the gain of a like-for-like swap, or null when the swap is a sale. */
-export type SameKind = (network: NetworkId, moves: { token: string; delta: number }[]) => string | null;
+export type SameKind = (network: HistoryPlace, moves: { token: string; delta: number }[]) => string | null;
 /**
  * Like for like (DeFiMon Manifest rule 10): one form of BTC for another, one form of ETH for another, a Pendle token split
  * into its PT and YT, or the two put together again.
  */
 export const sameKind: SameKind = (network, moves) => {
-  const received = moves.filter(m => m.delta > 0), given = moves.filter(m => m.delta < 0); if (!received.length || !given.length) return null;
+  const received = moves.filter(m => m.delta > 0), given = moves.filter(m => m.delta < 0); if (network === 'hyperliquid' || !received.length || !given.length) return null;
   const kind = (token: string) => token === 'native' ? (['ethereum', 'arbitrum', 'base'].includes(network) ? 'ETH' : null) : registryEntry(network, token)?.token.peg?.replace('Savings ', '') ?? null;
   const kinds = new Set(moves.map(m => kind(m.token))); if (kinds.size === 1 && !kinds.has(null)) return received[0]!.token;
   for (const side of [received, given]) {
