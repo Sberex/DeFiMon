@@ -62,7 +62,7 @@ export const sinceHistory = (p: Past, netValue: number | null) => netValue !== n
 
 export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'loans'; title: string; usd: number; lead: string; text: string; help: string; term: string }
 /** The fall of what backs a loan, against what is owed, that starts a forced sale. */
-export const roomOf = (p: Piece) => p.healthFactor === null || !p.debt ? null : Math.max(0, 1 - 1 / p.healthFactor);
+export const roomOf = (p: Pick<Piece, 'healthFactor' | 'debt'>) => p.healthFactor === null || !p.debt ? null : Math.max(0, 1 - 1 / p.healthFactor);
 const LITTLE_ROOM = 0.05, MOST_DANGERS = 3;
 /** What is too small to speak about: under $1,000, or under 1% of what you have. */
 const least = (s: LossSummary) => Math.max(LOSSES.minimumUsd, s.netValue / 100);

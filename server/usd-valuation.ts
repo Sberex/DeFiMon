@@ -1,15 +1,23 @@
-import type { NetworkId, ProtocolResult, WalletBalances, MerklRewards } from '../src/types.js';
+import type { NetworkId, Position, ProtocolResult, WalletBalances, MerklRewards } from '../src/types.js';
 import { portfolioNetwork } from '../src/networks.js';
 import type { OracleQuote, PriceContext } from './price-oracles.js';
 import { preferredUsdPrices } from './robinhood-stocks.js';
 const value = (amount: number | null, price: number | null): number | null => amount === 0 ? 0 : amount === null || price === null || !Number.isFinite(amount * price) ? null : amount * price;
 const sum = (values: (number | null)[]) => values.some(v=>v===null) ? null : values.reduce<number>((s,v)=>s+v!,0);
 export type UsdPriceReader = (network: NetworkId, addresses: string[], context?: PriceContext) => Promise<Map<string,OracleQuote>>;
+/** Turns the prices of a lender that counts in another asset into USD. Without that asset's USD price they are unknown, never the bare number. */
+function inUsd(position: Position, quotes: Map<string,OracleQuote>): Position {
+  const {priceUnit,...rest}=position;
+  if(!priceUnit)return position;
+  const unitUsd=quotes.get(priceUnit.toLowerCase())?.priceUsd??null, convert=(n:number|null)=>value(n,unitUsd);
+  return {...rest,suppliedUsd:convert(rest.suppliedUsd),debtUsd:convert(rest.debtUsd),assets:rest.assets.map(a=>({...a,priceUsd:convert(a.priceUsd),liquidationPriceUsd:convert(a.liquidationPriceUsd)}))};
+}
 export async function applyProtocolUsdPrices(protocols: ProtocolResult[], network: NetworkId, context?: PriceContext, read: UsdPriceReader = preferredUsdPrices): Promise<ProtocolResult[]> {
   const quotes = await read(network,protocols.flatMap(p=>p.positions.flatMap(p=>p.assets.map(a=>a.address))),context);
   return protocols.map(protocol=>{
     let incomplete=false;
-    const positions=protocol.positions.map(position=>{
+    const positions=protocol.positions.map(own=>{
+      const position=inUsd(own,quotes);
       if (!position.assets.some(a=>quotes.has(a.address.toLowerCase()))) return position;
       const assets=position.assets.map(a=>{
         const q=quotes.get(a.address.toLowerCase());

@@ -18,6 +18,8 @@ for (const [group, contracts] of Object.entries(tokenMatches as Record<string, R
     }
   }
 }
+/** The coin's name in config/token-matches.json, the same on every network, or undefined for a contract that is not listed there. */
+export const configuredAssetGroup = (chain: ChainName, address: string) => configuredAssetGroups.get(`${chain}:${address.toLowerCase()}`);
 const chainNamesById = new Map(Object.entries(pendleChainIds).map(([network, id]) => [id, networkNames[network as keyof typeof networkNames]] as const));
 /** Stablecoin / Savings stablecoin threshold, also the fallback for positions outside the pegged rules. */
 export const COOKBOOK_MIN_APR = cookbookMinimumAprPercent / 100;
