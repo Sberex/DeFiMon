@@ -16,6 +16,18 @@
       "https://etherscan.io/address/0xc3d688B66703497DAA19211EEdff47f25384cdc3#readProxyContract"
     ]
   },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. The market can lend its own reserves too, so more than 100% can be borrowed.",
+      "use": "total borrowed ÷ total supplied, can pass 100%",
+      "reads": ["totalSupply()", "totalBorrow()", "borrowKink()", "borrowPerSecondInterestRateBase()", "borrowPerSecondInterestRateSlopeLow()", "borrowPerSecondInterestRateSlopeHigh()"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.compound.xyz/interest-rates/"]
+    }
+  ],
   "instruments": [
     {
       "id": "supplied",

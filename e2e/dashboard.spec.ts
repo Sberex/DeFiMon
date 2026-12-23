@@ -60,6 +60,27 @@ test('orders overview markets by net value and collapses confirmed empty markets
   await expect(page.locator('.summary.primary strong')).toHaveText('$16,100.00'); await expect(page.locator('.total-npl > strong')).toHaveText(total!);
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+test('shows the rate with the loan in it and sets aside markets that the loan makes dearer', async ({ page }) => {
+  const fixture = structuredClone(example), protocol = fixture.protocols[0]; fixture.protocols = [protocol]; protocol.positions = [protocol.positions[0]];
+  const position = protocol.positions[0]; position.assets[0].address = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'; position.assets[1].address = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'; position.assets[0].symbol = 'WETH'; position.assets[1].symbol = 'USDC'; position.assets[1].borrowed = 1000; position.debtUsd = 1000; position.assets[1].borrowRate = { apr: .06, note: '' };
+  // 80% lent at 4%; the rate climbs from 90% to 40% at 100%.
+  const pool = (supplied: number) => ({ model: 'moving', pool: `p${supplied}`, borrowed: supplied * .8, supplied, today: .04, curve: [{ to: .9, a: 0, m: .05 }, { a: -3.15, m: 3.55 }], moves: { target: .9, speed: 50, atTarget: .045, lowest: .001, highest: 2 } });
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.route('**/api/recommendations', route => {
+    const t = route.request().postDataJSON().targets[0], specs = [['Large market', pool(20_000), 4000], ['Small market', pool(6000), 1200], ['Unread market', null, 3000]] as const;
+    return route.fulfill({ json: { alternatives: specs.map(([label, loanRate, amount], i) => ({ targetId: t.id, protocol: 'Morpho', network: 'arbitrum', market: `0x${String(i + 1).repeat(64)}`, label, supplyApr: 0, borrowApr: .04, loanRate, lltv: .86, block: '100', url: 'https://app.morpho.org/', note: '', liquidity: { amount, symbol: 'USDC', token: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', note: 'Available USDC.' } })), coverage: [], checkedAt: new Date().toISOString() } });
+  });
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  await navigate(page, 'Recommendations');
+  const pair = page.getByRole('region', { name: 'Alternatives for WETH - USDC', exact: true }), rows = pair.getByRole('table', { name: 'Better rates for WETH - USDC' }).locator('tbody tr');
+  await expect(pair.locator('.best-alternative-rate')).toHaveText('Best verified Borrow APR with your loan: ≈ 4.25%1.75 percentage points lower');
+  await expect(rows).toHaveCount(2); await expect(rows.nth(0)).toContainText('≈ 4.25%≈ 4.00% before your loan'); await expect(rows.nth(0)).toContainText('Pool in use: 80.0% now, 85.0% with your loan'); await expect(rows.nth(0)).toContainText('after 7 days if nothing else changes');
+  await expect(rows.nth(1)).toContainText('Not known≈ 4.00% today, before your loan'); await expect(rows.nth(1).locator('.rate-improvement')).toHaveText('Not known');
+  await rows.nth(0).getByText('Market details').click(); await expect(rows.nth(0)).toContainText('How the loan rate is set: Moving curve.');
+  const dearer = pair.locator('.costs-more'); await expect(dearer).not.toHaveAttribute('open'); await dearer.locator('summary').first().click();
+  await expect(dearer.locator('summary').first()).toHaveText('Cheaper only before your loan (1)'); await expect(dearer.locator('tbody tr')).toContainText('≈ 28.17%'); await expect(dearer.locator('.rate-improvement')).toHaveText('625.352 USDC');
+  await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
 test('collapses lower-liquidity alternatives while keeping enough, equal and unknown capacity visible', async ({ page }) => {
   const fixture = structuredClone(example), protocol = fixture.protocols[0]; fixture.protocols = [protocol]; protocol.positions = [protocol.positions[0]];
   const position = protocol.positions[0]; position.assets[0].address = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'; position.assets[1].address = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'; position.assets[0].symbol = 'WETH'; position.assets[1].symbol = 'USDC'; position.assets[1].borrowed = 1000; position.debtUsd = 1000; position.assets[1].borrowRate = { apr: .06, note: '' };
@@ -68,7 +89,7 @@ test('collapses lower-liquidity alternatives while keeping enough, equal and unk
   await page.route('**/api/recommendations', route => {
     reads++; const t = route.request().postDataJSON().targets[0];
     const specs = reads === 1 ? [['Enough liquidity', 2000, .04], ['Exact liquidity', 1000, .035], ['Small liquidity', 999, .01], ['No liquidity', 0, 0], ['Unknown liquidity', null, .045]] as const : [['Small liquidity', 999, .01], ['No liquidity', 0, 0]] as const;
-    const alternatives = specs.map(([label, amount, borrowApr], i) => ({ targetId: t.id, protocol: 'Morpho', network: 'arbitrum', market: `0x${String(i + 1).repeat(64)}`, label, supplyApr: 0, borrowApr, lltv: .86, block: '100', url: 'https://app.morpho.org/', note: '', liquidity: amount === null ? null : { amount, symbol: 'USDC', token: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', note: 'Available USDC.' } }));
+    const alternatives = specs.map(([label, amount, borrowApr], i) => ({ targetId: t.id, protocol: 'Morpho', network: 'arbitrum', market: `0x${String(i + 1).repeat(64)}`, label, supplyApr: 0, borrowApr, loanRate: { model: 'none', pool: label, borrowed: 1, supplied: 2, today: borrowApr, curve: [{ a: borrowApr }] }, lltv: .86, block: '100', url: 'https://app.morpho.org/', note: '', liquidity: amount === null ? null : { amount, symbol: 'USDC', token: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', note: 'Available USDC.' } }));
     return route.fulfill({ json: { alternatives, coverage: [], checkedAt: new Date().toISOString() } });
   });
   await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
@@ -79,7 +100,7 @@ test('collapses lower-liquidity alternatives while keeping enough, equal and unk
   await expect(pair.getByRole('link', { name: 'Enough liquidity' })).toBeVisible(); await expect(pair.getByRole('link', { name: 'Exact liquidity' })).toBeVisible(); await expect(pair.getByRole('link', { name: 'Unknown liquidity' })).toBeVisible();
   await expect(pair.locator('.refinance-amount')).toHaveText('Amount to refinance: 1,000 USDC');
   await expect(page.locator('.borrowed-refinance-amount')).toHaveText('1,000 USDC to refinance');
-  await expect(pair.locator('.best-alternative-rate strong')).toHaveText('Best verified Borrow APR: ≈ 3.50%');
+  await expect(pair.locator('.best-alternative-rate strong')).toHaveText('Best verified Borrow APR with your loan: ≈ 3.50%');
   const low = pair.locator('.insufficient-liquidity'); await expect(low).not.toHaveAttribute('open'); await expect(low.getByText('Small liquidity', { exact: true })).toBeHidden();
   await low.locator('summary').first().click();
   await expect(low.getByText('Small liquidity', { exact: true })).toBeVisible(); await expect(low.getByText('No liquidity', { exact: true })).toBeVisible(); await expect(low.locator('tbody tr').first()).toContainText('999 USDC');
@@ -1263,7 +1284,7 @@ test('finds lower borrow APRs and higher Morpho vault supply APRs without changi
     await route.fulfill({ json: {
       targetIds: targets.map((t: any) => t.id), checkedAt: '2026-11-15T12:00:00Z',
       coverage: [{ protocol: 'Aave v3', network: 'ethereum', status: 'ok' }, { protocol: 'Fluid', network: 'plasma', status: 'error', message: 'Provider unavailable' }],
-      alternatives: targets.flatMap((t: any) => [{ targetId: t.id, protocol: t.borrowed ? 'Morpho' : 'Fluid', network: 'arbitrum', market: '0x2222222222222222222222222222222222222222', label: 'Better verified market', liquidity: t.borrowed ? (marketReads === 1 ? { amount: 123456.789, symbol: 'GHO', token: t.borrowed, note: 'Morpho total available liquidity from supplied assets minus borrowed assets.' } : marketReads === 2 ? { amount: 0, symbol: 'GHO', token: t.borrowed, note: 'Borrowing capacity exhausted.' } : null) : null, supplyApr: t.borrowed ? 0 : .07, borrowApr: t.borrowed ? (marketReads === 1 ? .03 : .02) : null, lltv: .8, block: '100', url: 'https://app.morpho.org/', note: 'Instant protocol rate.' }, { targetId: t.id, protocol: 'Compound', network: 'ethereum', market: '0x3333333333333333333333333333333333333333', label: 'Worse rate', supplyApr: .02, borrowApr: t.borrowed ? .06 : null, lltv: .75, block: '100', url: 'https://app.compound.finance/', note: '' }, { targetId: t.id, protocol: 'Fluid', network: 'arbitrum', market: '0x4444444444444444444444444444444444444444', label: 'Liquidity unknown', supplyApr: .02, borrowApr: t.borrowed ? .035 : null, lltv: .8, block: '100', url: 'https://fluid.instadapp.io/', note: '', liquidity: null }, { targetId: t.id, protocol: 'Aave v4', network: 'ethereum', market: '0x5555555555555555555555555555555555555555', label: 'Higher liquidity market', supplyApr: .02, borrowApr: t.borrowed ? .04 : null, lltv: .8, block: '100', url: 'https://app.aave.com/', note: '', liquidity: { amount: 200000, symbol: 'GHO', token: t.borrowed, note: 'Borrowable pool cash.' } }]),
+      alternatives: targets.flatMap((t: any) => [{ targetId: t.id, protocol: t.borrowed ? 'Morpho' : 'Fluid', network: 'arbitrum', market: '0x2222222222222222222222222222222222222222', label: 'Better verified market', liquidity: t.borrowed ? (marketReads === 1 ? { amount: 123456.789, symbol: 'GHO', token: t.borrowed, note: 'Morpho total available liquidity from supplied assets minus borrowed assets.' } : marketReads === 2 ? { amount: 0, symbol: 'GHO', token: t.borrowed, note: 'Borrowing capacity exhausted.' } : null) : null, supplyApr: t.borrowed ? 0 : .07, borrowApr: t.borrowed ? (marketReads === 1 ? .03 : .02) : null, lltv: .8, block: '100', url: 'https://app.morpho.org/', note: 'Instant protocol rate.' }, { targetId: t.id, protocol: 'Compound', network: 'ethereum', market: '0x3333333333333333333333333333333333333333', label: 'Worse rate', supplyApr: .02, borrowApr: t.borrowed ? .06 : null, lltv: .75, block: '100', url: 'https://app.compound.finance/', note: '' }, { targetId: t.id, protocol: 'Fluid', network: 'arbitrum', market: '0x4444444444444444444444444444444444444444', label: 'Liquidity unknown', supplyApr: .02, borrowApr: t.borrowed ? .035 : null, lltv: .8, block: '100', url: 'https://fluid.instadapp.io/', note: '', liquidity: null }, { targetId: t.id, protocol: 'Aave v4', network: 'ethereum', market: '0x5555555555555555555555555555555555555555', label: 'Higher liquidity market', supplyApr: .02, borrowApr: t.borrowed ? .04 : null, lltv: .8, block: '100', url: 'https://app.aave.com/', note: '', liquidity: { amount: 200000, symbol: 'GHO', token: t.borrowed, note: 'Borrowable pool cash.' } }].map(m => ({ ...m, loanRate: m.borrowApr === null ? null : { model: 'none', pool: m.market, borrowed: 1, supplied: 2, today: m.borrowApr, curve: [{ a: m.borrowApr }] } }))),
     } });
   });
   await page.goto('/?section=overview');
@@ -1275,14 +1296,14 @@ test('finds lower borrow APRs and higher Morpho vault supply APRs without changi
   await expect(loan.getByText('Morpho · Arbitrum', { exact: true })).toBeVisible();
   await expect(loan.getByText('≈ 3.00%', { exact: true })).toBeVisible();
   await expect(loan.getByText('1.50 percentage points', { exact: true })).toBeVisible();
-  await expect(loan.getByRole('columnheader')).toHaveText(['Alternative market', 'Supply APR', 'Borrow APR', 'Available liquidity ↓', 'LLTV', 'Borrow APR reduction']);
+  await expect(loan.getByRole('columnheader')).toHaveText(['Alternative market', 'Supply APR', 'Borrow APR with your loan', 'Available liquidity ↓', 'LLTV', 'Borrow APR reduction']);
   await expect(loan.getByText('123,457 GHO', { exact: true })).toBeVisible();
   await expect(loan.getByText('Total liquidity', { exact: true })).toBeVisible();
   await expect(loan.getByText('Unavailable', { exact: true })).toBeVisible();
   await expect(loan.locator('tbody tr').first()).toContainText('Higher liquidity market');
   await expect(loan.locator('tbody tr').nth(1)).toContainText('Better verified market');
   await expect(loan.locator('tbody tr').last()).toContainText('Liquidity unknown');
-  await expect(loan.locator('.best-alternative-rate strong')).toHaveText('Best verified Borrow APR: ≈ 3.00%');
+  await expect(loan.locator('.best-alternative-rate strong')).toHaveText('Best verified Borrow APR with your loan: ≈ 3.00%');
   await expect(loan.getByText('Worse rate', { exact: true })).toHaveCount(0);
   const vault = page.getByRole('region', { name: 'Alternatives for USDC', exact: true });
   await expect(vault.getByText('≈ 7.00%', { exact: true })).toBeVisible();
@@ -1421,7 +1442,7 @@ test('shows Euler positions, rates, LLTV, NPL and market alternatives on all thr
   await expect(alternatives.getByRole('link', { name: /Collateral vault: Euler WETH/ })).toHaveAttribute('href', 'https://app.euler.finance/vault/0x8888888888888888888888888888888888888888?network=arbitrum');
   await expect(alternatives.getByTitle('0x8888888888888888888888888888888888888888', { exact: true })).toBeVisible();
   await expect(alternatives.getByText('500,000 USDC', { exact: true })).toBeVisible();
-  await expect(alternatives.getByText('Borrow APY: ≈ 3.05%', { exact: true })).toBeVisible();
+  await expect(alternatives.getByText('Borrow APY now: ≈ 3.05%', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -2438,6 +2459,30 @@ test('Market discovery searches configured prefixes without a wallet and groups 
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
+test('Market discovery shows the rates with a loan of the size that is typed, without another search',async({page})=>{
+ const supply='0x0b2b2b2076d95dda7817e785989fe353fe955ef9',loan='0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';let searches=0;
+ // 80% lent at 4%; the rate climbs from 90% to 40% at 100%.
+ const pool=(supplied:number)=>({model:'lines',pool:`p${supplied}`,borrowed:supplied*.8,supplied,today:.04,curve:[{to:.9,a:0,m:.05},{a:-3.15,m:3.55}]});
+ const market=(id:string,supplied:number,loanRate:object|null)=>({protocol:'Aave v3',network:'ethereum',market:`0x${id.repeat(40)}`,label:'Main market',targetId:'discovery-loans',supplyApr:0,borrowApr:.04,lltv:.86,block:'123',url:'https://app.aave.com/',note:'Snapshot',supplyAsset:{address:supply,name:'sUSDai',category:'Savings stablecoin',intrinsicApr:.08},borrowAsset:{address:loan,name:'USDC',category:'Stablecoin'},totalSupplyApr:.08,liquidity:{amount:supplied*.2,symbol:'USDC',token:loan,note:'Cash'},liquidityUsd:supplied*.2,loanRate});
+ const json={query:{supply:null,borrow:null},checkedAt:'2026-12-23T17:00:00Z',messages:[],coverage:[],markets:[market('1',2_000_000,pool(2_000_000)),market('2',1_000_000,null),market('3',100_000,pool(100_000))]};
+ for(const path of ['market-discovery','leveraged-strategies'])await page.route(`**/api/${path}`,route=>{searches++;return route.fulfill({json});});
+ await page.goto('/?section=overview');await navigate(page,'Market discovery');
+ const section=page.getByRole('region',{name:'Market discovery',exact:true}),table=section.locator('.discovery-chain').first(),size=section.getByLabel('Loan size in USD');
+ await section.getByRole('button',{name:'Search',exact:true}).click();await expect(table.locator('tbody tr')).toHaveCount(3);await expect(section.getByText('Borrow rates are from before a loan.',{exact:false})).toBeVisible();
+ await expect(table.getByRole('columnheader',{name:'Borrow APR',exact:true})).toBeVisible();
+ await size.fill('100,000');
+ await expect(table.getByRole('columnheader',{name:'Borrow APR with your loan',exact:true})).toBeVisible();await expect(table.locator('tbody tr')).toHaveCount(2);
+ await expect(table.locator('tbody tr').nth(0)).toContainText('≈ 4.25%≈ 4.00% before your loan');await expect(table.locator('tbody tr').nth(0)).toContainText('Pool in use: 80.0% now, 85.0% with your loan');
+ await expect(table.locator('tbody tr').nth(1)).toContainText('Not known≈ 4.00% today, before your loan');
+ await section.getByText('Not enough to borrow for your loan (1)').click();await expect(section.getByText('Less than $100,000.00 can be borrowed in each of these markets.',{exact:false})).toBeVisible();
+ await size.fill('ten');await expect(size).toHaveAttribute('aria-invalid','true');await expect(section.getByText('Enter an amount above zero, such as 250,000.')).toBeVisible();await expect(table.locator('tbody tr')).toHaveCount(3);expect(searches).toBe(1);
+ // The modelled return of a leveraged strategy pays the rate with the loan in it.
+ const strategies=page.getByRole('region',{name:'Leveraged borrowing strategy search',exact:true}),apr=strategies.locator('.discovery-chain').first().locator('tbody tr').first().locator('td').last().locator('strong').first();
+ await strategies.getByRole('button',{name:'Search',exact:true}).click();const before=parseFloat((await apr.textContent())!);
+ await strategies.getByLabel('Loan size in USD').fill('$100000');await expect.poll(async()=>parseFloat((await apr.textContent())!)).toBeLessThan(before);
+ await expect(strategies.locator('.discovery-chain').first().locator('tbody tr').last()).toContainText('Before your loan');
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
 test('Market discovery supports both Any filters, keyboard selection, large result lists and recoverable API errors',async({page})=>{
  let fail=false;const requests:any[]=[];
  await page.route('**/api/market-discovery',route=>{

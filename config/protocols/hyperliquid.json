@@ -14,6 +14,18 @@
       "https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/staking"
     ]
   },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "5% a year while up to 80% is borrowed, then steeply more. The rate is quoted with compounding. DeFiMon doesn’t suggest loans there.",
+      "use": "total borrowed ÷ total supplied",
+      "suggested": false,
+      "checked": "2026-12-23",
+      "evidence": ["https://hyperliquid.gitbook.io/hyperliquid-docs/trading/portfolio-margin"]
+    }
+  ],
   "instruments": [
     { "id": "balance", "name": "Money in the trading account", "block": "cash", "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/account-abstraction-modes" },
     { "id": "perp", "name": "Open trading position", "block": "option", "position": "hypercore", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations" },

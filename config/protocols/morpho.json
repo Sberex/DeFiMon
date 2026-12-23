@@ -13,6 +13,29 @@
       "https://docs.morpho.org/learn/resources/risks.md"
     ]
   },
+  "loanRates": [
+    {
+      "id": "moving",
+      "name": "Moving curve",
+      "family": "adaptive",
+      "how": "Two lines that move: the rate keeps rising while more than 90% is borrowed, and keeps falling while less is. A full market costs four times as much as one at 90%.",
+      "use": "borrowed ÷ supplied, in that one market",
+      "parameters": {"target": 0.9, "steepness": 4, "speedPerYear": 50, "lowestAtTarget": 0.001, "highestAtTarget": 2},
+      "contracts": {"ethereum": ["0x870ac11d48b15db9a138cf899d20f13f79ba00bc"], "base": ["0x46415998764c29ab2a25cbea6254146d50d22687"], "arbitrum": ["0x66f30587fb8d4206918deb78eca7d5ebbafd06da"], "hyperevm": ["0xd4a426f010986dcad727e8dd6eed44ca4a9b7483"], "robinhood": ["0x2bd3d5965b26b51814ac95127b2b80dd6ccc0fa1"], "polygon": ["0xe675a2161d4a6e2de2eed70ac98eebf257fbf0b0"], "optimism": ["0x8cd70a8f399428456b29546bc5dbe10ab6a06ef6"], "monad": ["0x09475a3d6ea8c314c592b1a3799bde044e2f400f"], "arc": ["0xf02615d094fc02fc031c35fe705e175aa4653f20"]},
+      "reads": ["borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.morpho.org/get-started/resources/contracts/irm/"]
+    },
+    {
+      "id": "none",
+      "name": "No interest",
+      "family": "fixed",
+      "how": "The market was opened without a rate contract, so loans are free of interest.",
+      "use": "not used",
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.morpho.org/get-started/resources/contracts/irm/"]
+    }
+  ],
   "instruments": [
     {
       "id": "supplied",

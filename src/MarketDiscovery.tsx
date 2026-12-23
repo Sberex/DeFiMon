@@ -13,10 +13,13 @@ import { apiUrl } from './api';
 import {
   discoveryTokenChoices,
   groupedDiscoveryMarkets,
+  loanUnknown,
+  withLoan,
   type DiscoveryAsset,
   type DiscoveryMarket,
   type DiscoveryResult,
 } from './market-discovery';
+import { LoanRateHow, RateAfterLoan } from './LoanRate';
 import { networkNames, networkExplorers } from './networks';
 import type { NetworkId } from './types';
 const queryLabel = (value: string | string[] | null, pegged?: PeggedMarketsFamily) =>
@@ -33,6 +36,11 @@ const money = (value: number) =>
     currency: 'USD',
     maximumFractionDigits: 2,
   }).format(value);
+/** A size in dollars as people type it: 250000, 250,000 or $250,000. Null when the field is empty or can't be read. */
+export function loanSize(text: string): number | null {
+  const plain = text.replace(/[\s,$]/g, '');
+  return /^\d+(\.\d*)?$/.test(plain) && Number(plain) > 0 && Number(plain) <= 1e12 ? Number(plain) : null;
+}
 /** Several assets per field: chosen assets show as removable chips; an empty field means Any asset. */
 function AssetPicker({
   label,
@@ -226,6 +234,9 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
       ? { supply: 'Any asset includes every eligible Stablecoin, Savings stablecoin and active Pendle PT. Add one or more assets to narrow the search.', borrow: 'Any asset includes every Stablecoin. Add one or more assets to narrow the search.' }
       : { supply: 'Any asset includes every configured token. Add one or more assets to narrow the search.', borrow: 'Any asset includes every configured token and deposit-only markets. Add one or more assets to narrow the search.' };
   const title = pegged ? pegged.title : strategy ? 'Leveraged borrowing strategy search' : 'Market discovery';
+  const [loanText, setLoanText] = useState(''),
+    loan = loanSize(loanText),
+    loanId = useId();
   const [supply, setSupply] = useState<string[]>([]),
     [borrow, setBorrow] = useState<string[]>([]),
     [result, setResult] = useState<(Omit<DiscoveryResult, 'query'> & { query: DiscoveryResult['query'] | PeggedMarketsQuery }) | null>(null),
@@ -302,9 +313,10 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
       if (!controller.signal.aborted) setBusy(false);
     }
   }
-  const allGroups = strategy
-    ? groupedStrategyMarkets(result?.markets ?? [],pendleAssets)
-    : groupedDiscoveryMarkets(result?.markets ?? []);
+  const found = withLoan(result?.markets ?? [], loan),
+    allGroups = strategy
+    ? groupedStrategyMarkets(found,pendleAssets)
+    : groupedDiscoveryMarkets(found);
   const count = allGroups.reduce((n, group) => n + group.markets.length, 0);
   const belowCent = (market: DiscoveryMarket) =>
     strategy &&
@@ -312,13 +324,18 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
     Number.isFinite(market.liquidityUsd) &&
     market.liquidityUsd >= 0 &&
     market.liquidityUsd < 0.01;
-  const groups = allGroups
-    .map((g) => ({ ...g, markets: g.markets.filter((m) => !belowCent(m)) }))
-    .filter((g) => g.markets.length);
-  const smallGroups = allGroups
-    .map((g) => ({ ...g, markets: g.markets.filter(belowCent) }))
-    .filter((g) => g.markets.length);
-  const smallCount = smallGroups.reduce((n, g) => n + g.markets.length, 0);
+  const short = (market: DiscoveryMarket) => market.loan?.enough === false;
+  const only = (keep: (market: DiscoveryMarket) => boolean) =>
+    allGroups
+      .map((g) => ({ ...g, markets: g.markets.filter(keep) }))
+      .filter((g) => g.markets.length);
+  const size = (list: typeof allGroups) =>
+    list.reduce((n, g) => n + g.markets.length, 0);
+  const groups = only((m) => !belowCent(m) && !short(m));
+  const shortGroups = only(short),
+    shortCount = size(shortGroups);
+  const smallGroups = only((m) => belowCent(m) && !short(m)),
+    smallCount = size(smallGroups);
   const renderGroups = (
     rows: ReturnType<typeof groupedDiscoveryMarkets>,
     prefix = '',
@@ -335,7 +352,7 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
         <div className="table-wrap">
           <table>
             <caption className="sr-only">
-              Discovered markets on {networkNames[network]}, highest
+              Discovered markets on {networkNames[network]}, highest{' '}
               {strategy ? 'modelled APR' : 'available liquidity'} first
             </caption>
             <thead>
@@ -344,7 +361,11 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                 <th>Supply asset</th>
                 <th>Supply APR</th>
                 <th>Borrow asset</th>
-                <th>Borrow APR</th>
+                <th>
+                  {loan !== null && prefix !== 'short:'
+                    ? 'Borrow APR with your loan'
+                    : 'Borrow APR'}
+                </th>
                 <th aria-sort={strategy ? undefined : 'descending'}>
                   Available liquidity{!strategy && ' ↓'}
                 </th>
@@ -389,6 +410,12 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                           </a>
                         )}
                         <p>{market.note}</p>
+                        {market.borrowAsset && (
+                          <LoanRateHow
+                            protocol={market.protocol}
+                            model={market.loanRate}
+                          />
+                        )}
                         <p>Snapshot block: {market.block}</p>
                       </details>
                     </td>
@@ -447,7 +474,21 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                       />
                     </td>
                     <td>
-                      {market.borrowAsset ? percent(market.borrowApr) : '—'}
+                      {!market.borrowAsset ? (
+                        '—'
+                      ) : market.loan?.cost ? (
+                        <RateAfterLoan cost={market.loan.cost} />
+                      ) : (
+                        <>
+                          {percent(market.borrowApr)}
+                          {market.loan && market.loan.enough === null && (
+                            <small>
+                              Before a loan: what can be borrowed here is not
+                              known in dollars
+                            </small>
+                          )}
+                        </>
+                      )}
                       {market.protocolBorrowApr != null && (
                         <small>
                           Protocol APR: {percent(market.protocolBorrowApr)}
@@ -474,7 +515,7 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                             </p>
                             {market.protocolBorrowApy !== undefined && (
                               <p>
-                                Protocol APY:{' '}
+                                Protocol APY{market.loan?.cost && ' before your loan'}:{' '}
                                 {percent(market.protocolBorrowApy)} · Merkl
                                 reward APY: {percent(p.apy)}
                               </p>
@@ -482,7 +523,10 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                           </details>
                         ))}
                       {market.borrowApy != null && (
-                        <small>Borrow APY: {percent(market.borrowApy)}</small>
+                        <small>
+                          Borrow APY{market.loan?.cost && ' before your loan'}:{' '}
+                          {percent(market.borrowApy)}
+                        </small>
                       )}
                     </td>
                     <td>
@@ -530,6 +574,7 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                     {strategy && (
                       <td>
                         <strong>{percent(market.modelledApr)}</strong>
+                        {loanUnknown(market) && <small>Before your loan</small>}
                         <small>
                           Health factor:{' '}
                           {(market.modelledHealthFactor ?? 1.02).toFixed(4)}
@@ -629,6 +674,28 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
           anyHelp={anyHelp.borrow}
           choices={borrowChoices}
         />
+        <div className="discovery-asset-picker discovery-loan">
+          <label htmlFor={loanId}>Loan size in USD</label>
+          <input
+            id={loanId}
+            inputMode="decimal"
+            autoComplete="off"
+            maxLength={20}
+            placeholder="Optional"
+            value={loanText}
+            aria-invalid={!!loanText.trim() && loan === null}
+            aria-describedby={`${loanId}-help`}
+            onChange={(e) => setLoanText(e.target.value)}
+          />
+          <small
+            id={`${loanId}-help`}
+            className="discovery-picker-help discovery-picker-note"
+          >
+            {loanText.trim() && loan === null
+              ? 'Enter an amount above zero, such as 250,000.'
+              : 'A loan raises the rate of its market. Enter its size to see the rate with your loan in it.'}
+          </small>
+        </div>
         <button
           type="submit"
           disabled={busy}
@@ -657,10 +724,15 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
               {queryLabel(labelsOf(result.query.borrow, borrowChoices), pegged)}
             </p>
             <p>
-              Snapshot: {new Date(result.checkedAt).toLocaleString()} · Sorted
+              Snapshot: {new Date(result.checkedAt).toLocaleString()} · Sorted{' '}
               {strategy
                 ? 'by modelled APR at health factor 1.02, highest first.'
                 : 'by available liquidity in USD, highest first. Unpriced liquidity is placed last; same-token amounts remain comparable.'}
+            </p>
+            <p>
+              {loan === null
+                ? 'Borrow rates are from before a loan. Enter a loan size to see them with your loan.'
+                : `Borrow rates include a loan of ${money(loan)}, worked out with each lender’s own rate model. Rewards are taken as they are now.`}
             </p>
           </div>
           {result.messages?.map((message) => (
@@ -683,6 +755,18 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
             </p>
           )}
           {renderGroups(groups)}
+          {shortCount > 0 && (
+            <details className="strategy-small-liquidity">
+              <summary>
+                Not enough to borrow for your loan ({shortCount})
+              </summary>
+              <p>
+                Less than {money(loan!)} can be borrowed in each of these
+                markets. Their rates are from before a loan.
+              </p>
+              {renderGroups(shortGroups, 'short:')}
+            </details>
+          )}
           {smallCount > 0 && (
             <details className="strategy-small-liquidity">
               <summary>

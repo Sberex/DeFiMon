@@ -4,6 +4,7 @@ vi.mock('../server/market-merkl', () => ({ applyMarketMerkl: async (markets: unk
 import {
   discoveryChoices,
   groupedDiscoveryMarkets,
+  withLoan,
   type DiscoveryMarket,
 } from '../src/market-discovery';
 import {
@@ -20,6 +21,7 @@ import {
   matchesSupply,
   matchesBorrow,
 } from '../server/market-readers';
+import { leveragedMarkets } from '../src/leveraged-strategies';
 import { configuredTokenRegistry } from '../server/token-registry';
 import { networks } from '../server/networks';
 import type { ChainClient } from '../server/rpc';
@@ -336,5 +338,33 @@ describe('list searches', () => {
     expect(merged.coverage).toEqual([{ protocol: 'Morpho', network: 'ethereum', status: 'partial', message: 'Search time limit reached.' }]);
     expect(merged.checkedAt).toBe('2026-12-15T12:01:00Z');
     expect(merged.messages).toEqual(['Shared note.']);
+  });
+});
+
+describe('a loan size in Market discovery', () => {
+  const market = (change: Partial<DiscoveryMarket> = {}) =>
+    ({
+      protocol: 'Morpho', network: 'ethereum', market: other, label: '', targetId: 't', supplyApr: 0, borrowApr: 0.02, protocolBorrowApr: 0.03, merklBorrowApr: 0.01, lltv: 0.9, block: '1', url: '', note: '', totalSupplyApr: 0.08,
+      supplyAsset: { address: susdai, name: 'sUSDai', category: 'Savings stablecoin', intrinsicApr: 0.08 }, borrowAsset: { address: usdc, name: 'USDC', category: 'Stablecoin' },
+      // 400 coins of $2.
+      liquidity: { amount: 400, symbol: 'USDC', token: usdc, note: '' }, liquidityUsd: 800,
+      loanRate: { model: 'lines', pool: 'p', borrowed: 600, supplied: 1000, today: 0.03, curve: [{ to: 0.8, a: 0, m: 0.05 }, { a: -0.36, m: 0.5 }] }, ...change,
+    }) as DiscoveryMarket;
+  it('puts the loan into the rate and keeps rewards as they are', () => {
+    const [m] = withLoan([market()], 600);
+    // 300 coins take the pool to 90%: 3% becomes 9%, less the reward of 1%.
+    expect(m).toMatchObject({ borrowApr: expect.closeTo(0.08, 12), protocolBorrowApr: expect.closeTo(0.09, 12), loan: { usd: 600, enough: true, cost: { now: 0.02, after: expect.closeTo(0.08, 12), useAfter: 0.9 } } });
+  });
+  it('marks markets with too little, and never guesses where the dollars or the rate model are unknown', () => {
+    expect(withLoan([market()], 801)[0]).toMatchObject({ borrowApr: 0.02, loan: { enough: false, cost: null } }); expect(withLoan([market({ liquidityUsd: 0, liquidity: { amount: 0, symbol: '', token: usdc, note: '' } })], 1)[0]!.loan!.enough).toBe(false);
+    expect(withLoan([market({ liquidityUsd: null })], 1)[0]).toMatchObject({ borrowApr: 0.02, loan: { enough: null, cost: null } });
+    expect(withLoan([market({ loanRate: null })], 1)[0]).toMatchObject({ borrowApr: 0.02, loan: { enough: true, cost: { now: 0.02, after: null } } });
+  });
+  it('changes nothing without a loan or a borrowed coin', () => {
+    const list = [market()]; expect(withLoan(list, null)).toBe(list); expect(withLoan([market({ borrowAsset: null, borrowApr: null })], 5)[0]).not.toHaveProperty('loan');
+  });
+  it('drops a leveraged strategy that the loan makes unprofitable, and lowers the APR of the others', () => {
+    const apr = (usd: number | null) => leveragedMarkets(withLoan([market()], usd))[0]?.modelledApr;
+    expect(apr(200)!).toBeLessThan(apr(null)!); expect(apr(700)).toBeUndefined();
   });
 });

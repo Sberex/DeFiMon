@@ -14,6 +14,18 @@
       "https://repo.sourcify.dev/10/0x45c55bf488d3cb8640f12f63cbedc027e8261e79"
     ]
   },
+  "loanRates": [
+    {
+      "id": "none",
+      "name": "No interest",
+      "family": "fixed",
+      "how": "The loan was a share of the debt of all stakers, not a loan with interest. This version is closed.",
+      "use": "not used",
+      "suggested": false,
+      "checked": "2026-12-23",
+      "evidence": ["https://repo.sourcify.dev/10/0x45c55bf488d3cb8640f12f63cbedc027e8261e79"]
+    }
+  ],
   "instruments": [
     {
       "id": "stake",

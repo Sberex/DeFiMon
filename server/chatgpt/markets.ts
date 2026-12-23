@@ -1,5 +1,5 @@
 import { marketSearch } from '../../src/app-config.js';
-import { expandDiscoveryModes, type DiscoveryAsset, type DiscoveryMarket, type DiscoveryQuery, type DiscoveryResult } from '../../src/market-discovery.js';
+import { expandDiscoveryModes, withLoan, type DiscoveryAsset, type DiscoveryMarket, type DiscoveryQuery, type DiscoveryResult } from '../../src/market-discovery.js';
 import { leveragedMarkets } from '../../src/leveraged-strategies.js';
 import { networkNames, networkOrder } from '../../src/networks.js';
 import { activePendlePtAssets, type PendlePtStrategyAsset } from '../../src/pendle-strategy-assets.js';
@@ -62,10 +62,12 @@ export async function findMarkets({ supply, borrow, amountUsd = 0, network, limi
   if (from === to) throw new Told('The coin you put in and the coin you borrow are the same. Choose two different coins, or leave out borrow to see where to lend.');
   const name = (id: string) => pendle.find(p => p.id === id)?.symbol ?? id, scope: DiscoveryScope = { ...(network ? { networks: [network] } : {}), ...(to === null ? { depositsOnly: true } : {}) };
   const [result, grades] = await Promise.all([readers.search({ supply: from, borrow: to }, scope), readers.safetyGrades?.().catch(() => null) ?? null]);
-  const all = onePerMarket(result.markets.filter(m => to === null ? !m.borrowAsset : m.borrowAsset)), usable = all.filter(m => !tooSmall(m, amountUsd));
+  const all = onePerMarket(result.markets.filter(m => to === null ? !m.borrowAsset : m.borrowAsset)), usable = withLoan(all.filter(m => !tooSmall(m, amountUsd)), amountUsd);
+  /** With an amount, the rate that counts is the one with that loan in it, and null where it is not known. */
+  const cost = (m: DiscoveryMarket) => m.loan ? m.loan.cost?.after ?? null : m.borrowApr;
   const last = (n: number | null) => n ?? -Infinity;
-  usable.sort(to === null ? (a, b) => last(b.totalSupplyApr) - last(a.totalSupplyApr) : (a, b) => (a.borrowApr ?? Infinity) - (b.borrowApr ?? Infinity) || last(b.liquidityUsd) - last(a.liquidityUsd));
-  const loops = new Map(to === null ? [] : leveragedMarkets(usable, pendle).map(m => [marketKey(m), m] as const));
+  usable.sort(to === null ? (a, b) => last(b.totalSupplyApr) - last(a.totalSupplyApr) : (a, b) => (cost(a) ?? Infinity) - (cost(b) ?? Infinity) || (a.borrowApr ?? Infinity) - (b.borrowApr ?? Infinity) || last(b.liquidityUsd) - last(a.liquidityUsd));
+  const loops = new Map(to === null ? [] : leveragedMarkets(usable.filter(m => cost(m) !== null), pendle).map(m => [marketKey(m), m] as const));
   const gaps = [...new Set(result.coverage.filter(c => c.status === 'error' || c.status === 'partial').map(c => `${c.protocol} · ${networkNames[c.network]}`))];
   // A grade belongs to the coin, whatever network it is on.
   const grade = (coin: DiscoveryAsset | null | undefined, on: NetworkId | undefined) => coin && on ? tokenSafety(networkNames[on], coin.address, grades)?.grade ?? null : null;
@@ -78,7 +80,7 @@ export async function findMarkets({ supply, borrow, amountUsd = 0, network, limi
       return {
         network: networkNames[m.network], protocol: m.protocol, market: m.label.slice(0, 100), link: m.url,
         supplyAprPercent: percent(m.totalSupplyApr), ...(m.supplyAsset.intrinsicApr ? { ofWhichTheCoinItselfGrowsPercent: percent(m.supplyAsset.intrinsicApr) } : {}),
-        ...(m.borrowAsset ? { borrowAprPercent: percent(m.borrowApr), availableToBorrowUsd: short(m.liquidityUsd), mostToBorrowPercent: percent(m.collateralLtv ?? null), liquidationLimitPercent: percent(m.lltv) } : { availableToTakeOutUsd: short(m.liquidityUsd), ...(m.vaultUsd === undefined ? {} : { vaultHoldsUsd: short(m.vaultUsd) }) }),
+        ...(m.borrowAsset ? { borrowAprPercent: percent(cost(m)), ...(m.loan ? { borrowAprBeforeLoanPercent: percent(m.loan.cost?.now ?? m.borrowApr), ...(m.loan.cost?.later != null ? { borrowAprLater: { days: m.loan.cost.days, percent: percent(m.loan.cost.later) } } : {}) } : {}), availableToBorrowUsd: short(m.liquidityUsd), mostToBorrowPercent: percent(m.collateralLtv ?? null), liquidationLimitPercent: percent(m.lltv) } : { availableToTakeOutUsd: short(m.liquidityUsd), ...(m.vaultUsd === undefined ? {} : { vaultHoldsUsd: short(m.vaultUsd) }) }),
         ...(m.merklSupplyApr || m.merklBorrowApr ? { ofWhichRewards: { onSupplyAprPercent: percent(m.merklSupplyApr ?? 0), offBorrowAprPercent: percent(m.merklBorrowApr ?? 0), firstEndsAt: ends ?? null } } : {}),
         ...(m.borrowingMode?.id ? { needsBorrowingMode: m.borrowingMode.label.slice(0, 60) } : {}), ...(needs.length ? { alsoNeedsCoins: needs } : {}),
         ...(m.supplyAsset.pendlePt ? { coinMaturesAt: m.supplyAsset.pendlePt.expiry } : {}),
@@ -86,6 +88,6 @@ export async function findMarkets({ supply, borrow, amountUsd = 0, network, limi
       };
     }),
     notFullySearched: gaps.slice(0, MOST_NAMED), moreNotFullySearched: Math.max(0, gaps.length - MOST_NAMED),
-    note: `Rates are of this moment and can change within hours. ${to === null ? 'Sorted by the highest rate, which is not the lowest risk. On Morpho and Euler only the largest vaults that take the coin are compared. availableToTakeOutUsd is what lenders can take back now; where it is null, DeFiMon doesn’t know, so say that this has to be checked first.' : 'Sorted by the lowest cost of the loan.'} Fees, swaps and access limits are not included.${loops.size ? ' loop is a model: the borrowed coin is swapped and added again until the loan stands just above its limit, so a very small fall in the price of the collateral leads to a forced sale.' : ''}`,
+    note: `Rates are of this moment and can change within hours. ${to === null ? 'Sorted by the highest rate, which is not the lowest risk. On Morpho and Euler only the largest vaults that take the coin are compared. availableToTakeOutUsd is what lenders can take back now; where it is null, DeFiMon doesn’t know, so say that this has to be checked first.' : `Sorted by the lowest cost of the loan. ${amountUsd ? 'borrowAprPercent is the rate with this loan taken there, because a loan raises the rate of its market; borrowAprBeforeLoanPercent is the rate now. Where borrowAprPercent is null, it is not known: say so and never give the rate now as the cost. borrowAprLater is where a moving rate goes if nothing else changes.' : 'borrowAprPercent is the rate now. A loan raises it, so ask for the amount and pass it as amountUsd to get the rate with the loan.'}`} Fees, swaps and access limits are not included.${loops.size ? ' loop is a model: the borrowed coin is swapped and added again until the loan stands just above its limit, so a very small fall in the price of the collateral leads to a forced sale.' : ''}`,
   };
 }

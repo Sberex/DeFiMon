@@ -1,6 +1,7 @@
 import { activePendlePtAssets, type PendlePtStrategyAsset } from './pendle-strategy-assets';
 import config from '../config/token-matches.json';
 import { networkOrder } from './networks';
+import { loanUnknown } from './market-discovery';
 import type {
   DiscoveryMarket,
   DiscoveryQuery,
@@ -164,6 +165,8 @@ export function groupedStrategyMarkets(markets: DiscoveryMarket[], pendleAssets:
         .filter((m) => m.network === network)
         .sort(
           (a, b) =>
+            // An APR that leaves the loan out must not beat one that has it in.
+            Number(loanUnknown(a)) - Number(loanUnknown(b)) ||
             b.modelledApr - a.modelledApr ||
             (b.liquidityUsd ?? -1) - (a.liquidityUsd ?? -1) ||
             a.market.localeCompare(b.market),

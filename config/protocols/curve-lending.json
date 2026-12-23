@@ -16,6 +16,48 @@
       "https://docs.curve.finance/developer/integration/llamma"
     ]
   },
+  "loanRates": [
+    {
+      "id": "steep",
+      "name": "Smooth curve, steep near 100%",
+      "family": "steep",
+      "how": "The rate hardly moves at first and climbs faster and faster as the market fills up. Its level follows an outside rate, such as what the collateral earns.",
+      "use": "debt ÷ (free coins + debt)",
+      "reads": ["monetary_policy()", "future_rate(int256,int256)", "future_rate(address,int256,int256)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.curve.finance/developer/lending/contracts/secondary-mp", "https://repo.sourcify.dev/1/0x1072e38ed8f8053A5F6c99c6e7dd7269952086Ac"]
+    },
+    {
+      "id": "exponential",
+      "name": "Exponential curve",
+      "family": "exponential",
+      "how": "The rate grows by the same factor with every further percent that is borrowed, from a lowest rate at 0% to a highest at 100%.",
+      "use": "debt ÷ (free coins + debt)",
+      "reads": ["monetary_policy()", "future_rate(address,int256,int256)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.curve.finance/developer/lending/contracts/semilog-mp", "https://repo.sourcify.dev/1/0xa6c73DC07E17Feda6925C2a4F44C166Fc18Fcf1F"]
+    },
+    {
+      "id": "fixed",
+      "name": "One rate for all",
+      "family": "fixed",
+      "how": "One rate that doesn’t depend on how much is borrowed and changes with time. Curve set it in markets it is closing.",
+      "use": "not used",
+      "reads": ["monetary_policy()", "future_rate(address,int256,int256)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://repo.sourcify.dev/1/0x066a89BdF4eFb6aD58427D278f16B7a2C53c3ceE"]
+    },
+    {
+      "id": "asked",
+      "name": "Another rate contract",
+      "family": "sampled",
+      "how": "The formula of this rate contract is not known to DeFiMon. It asks the contract for its rate at several levels and joins the answers, so the figure is an estimate.",
+      "use": "debt ÷ (free coins + debt)",
+      "reads": ["monetary_policy()", "future_rate(int256,int256)", "future_rate(address,int256,int256)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://docs.curve.finance/developer/lending/contracts/secondary-mp"]
+    }
+  ],
   "instruments": [
     {
       "id": "collateral-band",

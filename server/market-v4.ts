@@ -5,6 +5,7 @@ import {
 import { aaveV4Deployment } from './deployments/aave-v4.js';
 import { v4Liquidity } from './market-liquidity.js';
 import { readV4HubRates } from './aave-v4-rates.js';
+import { v4LoanRate } from './loan-rate-models.js';
 import {
   matchesSupply,
   matchesBorrow,
@@ -23,6 +24,7 @@ export const readV4Markets: Reader = async (
   const deployment = aaveV4Deployment(network);
   const hubs = new Map<string, ReturnType<typeof readV4HubRates>>();
   const liquidities = new Map<string, ReturnType<typeof v4Liquidity>>();
+  const models = new Map<string, ReturnType<typeof v4LoanRate>>();
   const rates = (reserve: {
     hub: `0x${string}`;
     assetId: number;
@@ -127,7 +129,17 @@ export const readV4Markets: Reader = async (
                   block,
                 ),
               );
-            const liquidity = await liquidities.get(liquidityKey)!;
+            const poolKey = `${borrow.hub}:${borrow.assetId}`;
+            if (!models.has(poolKey))
+              models.set(
+                poolKey,
+                v4LoanRate(client, network, borrow.hub, borrow.assetId, br.pool, br.baseApr, block),
+              );
+            const [liquidity, model] = await Promise.all([
+              liquidities.get(liquidityKey)!,
+              models.get(poolKey)!,
+            ]);
+            const factor = 1 + supply.collateralRisk / 10000;
             options.push({
               ...option(
                 marketPair(target, supply.underlying, borrow.underlying),
@@ -137,11 +149,12 @@ export const readV4Markets: Reader = async (
                 market.address,
                 `${market.label} · reserves ${supply.assetId}/${borrow.assetId}`,
                 sr.supplyRate.apr,
-                br.baseApr * (1 + supply.collateralRisk / 10000),
+                br.baseApr * factor,
                 config.collateralFactor / 10000,
                 'Estimated new-loan APR for this single collateral, including its current risk premium. A multi-collateral loan can have a different premium. Caps and available liquidity are not a transaction quote.',
               ),
               liquidity,
+              loanRate: model && { ...model, today: br.baseApr * factor, factor },
               route: `${supply.hub.toLowerCase()}/${supply.assetId}:${borrow.hub.toLowerCase()}/${borrow.assetId}`,
             });
           }

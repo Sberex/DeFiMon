@@ -6,6 +6,7 @@ import type { ChainClient } from './rpc.js';
 import { networks } from './networks.js';
 import { correspondingTokens, normalizeMarketToken, type TokenMatches } from './market-tokens.js';
 import { aaveLiquidity, compoundLiquidity } from './market-liquidity.js';
+import { aaveLoanRate, compoundLoanRate } from './loan-rate-models.js';
 import { perSecondApr, rayApr } from './rates.js';
 export type Target = ComparisonTarget & { /** Of the vaults that lend one coin, only the largest: anyone can open one, and a rate takes many requests. On Morpho only vaults that Morpho lists, without direct lending to one market. */ largestOnly?: boolean; supplies: string[]; borrows: string[]; allSupplies: string[]; allBorrows: string[]; discovery?: boolean; anySupply?: boolean; anyBorrow?: boolean; marketTokens?: {supplied:string; borrowed?:string} };
 export const matchesSupply = (t: Target, address: string) => !!t.anySupply || t.supplies.includes(address.toLowerCase());
@@ -54,13 +55,16 @@ export function createAaveMarketReader(providerFor: (network: NetworkId) => Addr
     ]);
     const token = r.tokenAddress.toLowerCase(), borrows = targets.some(t => matchesBorrow(t, token)), lends = !borrows && targets.some(t => t.largestOnly && matchesSupply(t, token));
     // What a lender can take back doesn't depend on the borrow cap (bits 80 to 115).
-    const liquidity = borrows || lends ? await aaveLiquidity(client, data, pool, r.tokenAddress, lends ? flags.data & ~(((1n << 36n) - 1n) << 80n) : flags.data, Number(config[0]), rates[3] + rates[4], block, virtualLiquidity) : null;
-    return { address: r.tokenAddress.toLowerCase(), config, rates, bits: flags.data, liquidity };
+    const debt = rates[3] + rates[4], [liquidity, loanRate] = await Promise.all([
+      borrows || lends ? aaveLiquidity(client, data, pool, r.tokenAddress, lends ? flags.data & ~(((1n << 36n) - 1n) << 80n) : flags.data, Number(config[0]), debt, block, virtualLiquidity) : null,
+      borrows ? aaveLoanRate(client, network, { data, pool, token: r.tokenAddress, decimals: Number(config[0]), ownCount: virtualLiquidity }, debt, rayApr(rates[6]), block) : null,
+    ]);
+    return { address: r.tokenAddress.toLowerCase(), config, rates, bits: flags.data, liquidity, loanRate };
   }, warn);
   return targets.flatMap(t => rows.filter(s => matchesSupply(t, s.address) && s.config[8] && !s.config[9] && (s.bits & (1n << 60n)) === 0n).flatMap(s => {
     if (!t.borrowed) return [{...option(marketPair(t,s.address), name, network, block, pool, 'Main market', rayApr(s.rates[5]), null, null),...(t.discovery?{liquidity:s.liquidity}:{})}];
     if ((!s.config[5] || s.config[2] === 0n) && !(t.discovery && ['Aave v3','Aave Horizon'].includes(name))) return [];
-    return rows.filter(b => matchesBorrow(t, b.address) && b.config[6] && b.config[8] && !b.config[9] && (b.bits & (1n << 60n)) === 0n && ((((s.bits >> 212n) & ((1n << 40n) - 1n)) === 0n) || (b.bits & (1n << 61n)) !== 0n)).map(b => ({ ...option(marketPair(t,s.address,b.address), name, network, block, pool, 'Main market', rayApr(s.rates[5]), rayApr(b.rates[6]), Number(s.config[2]) / 10000, 'Variable borrowing APR; standard collateral configuration. Caps, eMode and available liquidity must be checked before moving a loan.'), liquidity: b.liquidity, collateralLtv: Number(s.config[1]) / 10000 }));
+    return rows.filter(b => matchesBorrow(t, b.address) && b.config[6] && b.config[8] && !b.config[9] && (b.bits & (1n << 60n)) === 0n && ((((s.bits >> 212n) & ((1n << 40n) - 1n)) === 0n) || (b.bits & (1n << 61n)) !== 0n)).map(b => ({ ...option(marketPair(t,s.address,b.address), name, network, block, pool, 'Main market', rayApr(s.rates[5]), rayApr(b.rates[6]), Number(s.config[2]) / 10000, 'Variable borrowing APR; standard collateral configuration. Caps, eMode and available liquidity must be checked before moving a loan.'), liquidity: b.liquidity, loanRate: b.loanRate, collateralLtv: Number(s.config[1]) / 10000 }));
   }));
  };
 }
@@ -86,12 +90,13 @@ export const readCompoundMarkets: Reader = async (client, network, block, target
       client.readContract({ address: market.address, abi: comet, functionName: 'isSupplyPaused', blockNumber: block }),
       client.readContract({ address: market.address, abi: comet, functionName: 'isWithdrawPaused', blockNumber: block }),
     ]);
-    const liquidity = targets.some(t => t.borrowed && matchesBorrow(t, base.toLowerCase())) ? await compoundLiquidity(client, market.address, base, block) : null;
+    const lent = targets.some(t => t.borrowed && matchesBorrow(t, base.toLowerCase()));
+    const [liquidity, loanRate] = lent ? await Promise.all([compoundLiquidity(client, market.address, base, block), compoundLoanRate(client, network, market.address, perSecondApr(borrow), block)]) : [null, null];
     return targets.flatMap(t => {
       if (supplyPaused || (t.borrowed && borrowPaused)) return [];
       if (!t.borrowed) return matchesSupply(t, base.toLowerCase()) ? [{...option(marketPair(t,base), 'Compound', network, block, market.address, market.label, perSecondApr(supply), null, null),...(t.discovery?{liquidity}:{})}] : [];
       if (!matchesBorrow(t, base.toLowerCase())) return [];
-      return collateral.filter(c => matchesSupply(t, c.asset.toLowerCase()) && c.borrowCollateralFactor > 0n && c.supplyCap > 0n).map(c => ({ ...option(marketPair(t,c.asset,base), 'Compound', network, block, market.address, market.label, 0, perSecondApr(borrow), Number(c.liquidateCollateralFactor) / 1e18, 'Collateral earns no protocol lending interest. Rates exclude COMP incentives; supply caps and available liquidity may limit entry.'), liquidity }));
+      return collateral.filter(c => matchesSupply(t, c.asset.toLowerCase()) && c.borrowCollateralFactor > 0n && c.supplyCap > 0n).map(c => ({ ...option(marketPair(t,c.asset,base), 'Compound', network, block, market.address, market.label, 0, perSecondApr(borrow), Number(c.liquidateCollateralFactor) / 1e18, 'Collateral earns no protocol lending interest. Rates exclude COMP incentives; supply caps and available liquidity may limit entry.'), liquidity, loanRate }));
     });
   }, warn);
   return rows.flat();

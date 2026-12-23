@@ -50,7 +50,20 @@ function parseMarketSearch(value: unknown): MarketSearchConfig {
   return { largestVaults, minimumVaultUsd: usd('minimumVaultUsd', minimumVaultUsd), minimumAvailableUsd: usd('minimumAvailableUsd', minimumAvailableUsd) };
 }
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
+/** The rate after a loan (src/loan-rate.ts). */
+export interface LoanRatesConfig { /** A moving rate is also shown this many days after the loan. */ laterDays: number; /** A model is used only when it gives today's rate within the larger of these: a share of the rate, and percentage points. */ toleranceShare: number; tolerancePoints: number }
+export const defaultLoanRates: LoanRatesConfig = { laterDays: 7, toleranceShare: 0.02, tolerancePoints: 0.1 };
+function parseLoanRates(value: unknown): LoanRatesConfig {
+  const rates = (value as { loanRates?: Record<string, unknown> } | null)?.loanRates;
+  if (rates === undefined) return defaultLoanRates;
+  const { laterDays, toleranceShare, tolerancePoints } = rates ?? {};
+  if (typeof laterDays !== 'number' || !Number.isSafeInteger(laterDays) || laterDays < 1 || laterDays > 365) throw new Error('config/config.json: loanRates.laterDays must be a whole number of days from 1 to 365.');
+  if (typeof toleranceShare !== 'number' || !(toleranceShare >= 0 && toleranceShare <= 0.2)) throw new Error('config/config.json: loanRates.toleranceShare must be a share from 0 to 0.2.');
+  if (typeof tolerancePoints !== 'number' || !(tolerancePoints >= 0 && tolerancePoints <= 1)) throw new Error('config/config.json: loanRates.tolerancePoints must be percentage points from 0 to 1.');
+  return { laterDays, toleranceShare, tolerancePoints };
+}
+
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
@@ -64,7 +77,7 @@ export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; unis
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), walletHistory: parseWalletHistoryConfig(value) };
+  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), walletHistory: parseWalletHistoryConfig(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -86,3 +99,4 @@ export const riskLevelBands = appConfig.riskLevels;
 export const manualSaveMinimumIntervalMinutes = appConfig.walletHistory.manualSaveMinimumIntervalMinutes;
 
 export const marketSearch = appConfig.marketSearch;
+export const loanRates = appConfig.loanRates;

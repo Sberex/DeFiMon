@@ -13,6 +13,20 @@
       "https://etherscan.io/address/0x20a078F9940dC05C46De4153D1bCbd54D2b5b151#readContract"
     ]
   },
+  "loanRates": [
+    {
+      "id": "moving",
+      "name": "Moving curve with a ceiling",
+      "family": "adaptive",
+      "how": "Two lines that move: the rate keeps rising while more than 90% is borrowed, and keeps falling while less is. It never goes above 4.47% a year.",
+      "use": "borrowed ÷ supplied, in that one market",
+      "parameters": {"target": 0.9, "steepness": 4, "speedPerYear": 50, "lowestAtTarget": 0.001, "highestAtTarget": 0.0447039, "cap": 0.0447039},
+      "contracts": {"ethereum": ["0xf6f1565f4fd3d29e6bdab86764a50bcde381422f", "0x6076f89f5cd68c526c73ea1f730d9ce8f05301a6"]},
+      "reads": ["marketIrm(bytes32)", "marketCurveConfig(bytes32)", "rateAtTarget(bytes32)"],
+      "checked": "2026-12-23",
+      "evidence": ["https://repo.sourcify.dev/1/0xf6f1565F4fD3d29E6bDAb86764A50BCde381422f", "https://repo.sourcify.dev/1/0x6076f89f5Cd68c526C73eA1F730d9ce8f05301a6"]
+    }
+  ],
   "instruments": [
     {
       "id": "supplied",

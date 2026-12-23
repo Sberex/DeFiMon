@@ -49,13 +49,19 @@ A missing rate, price or value is null, never zero. New figures are rounded to e
 
 `get_better_rates` uses the comparison of the page Recommendations. It compares up to four of the largest loans on their own networks. One loan, or `anyNetwork: true`, is compared on all networks and takes longer.
 
+A loan raises the rate of the pool it is taken from, so alternatives are compared by the rate with the whole loan in it ([how it is calculated](interest-rate-models.md)).
+
 | Field | Content |
 | --- | --- |
-| gainPerYearUsd | Debt × the difference in borrow rate, plus, when one coin backs one debt, the difference in what the collateral earns at the lender. Costs of moving are not inside. Null when a part is unknown |
+| borrowAprPercent (of an alternative) | The rate there once the whole loan is taken. Null when it is not known, or when only a part of the loan fits |
+| borrowAprBeforeLoanPercent | The rate there now |
+| borrowAprLater | For rates that move by themselves: the rate some days after the loan if nothing else changes |
+| cheaperForUpToUsd | Only where the whole loan doesn't fit: the part that can be borrowed there below the present rate |
+| gainPerYearUsd | Debt × the difference in borrow rate (with the loan in it), plus, when one coin backs one debt, the difference in what the collateral earns at the lender. Costs of moving are not inside. Null when a part is unknown |
 | enoughToBorrowForWholeLoan | False when less can be borrowed there than the loan. Markets with less than a tenth of it are left out. Null when unknown |
 | healthFactorThere, riskLabelThere | The health factor times the new liquidation limit ÷ the present one. Only for one coin against one debt |
 | comparedByLargestCollateralOnly | The loan has several collateral coins and only the largest was compared |
-| leftOut | How many cheaper markets were not shown, because the move would lose money, the loan is too large for the limit there, or too little can be borrowed |
+| leftOut | How many cheaper markets were not shown, because they are only cheaper before the loan (`cheaperOnlyBeforeTheLoan`), the move would lose money, the loan is too large for the limit there, or too little can be borrowed |
 
 ### Try a step first
 
@@ -68,6 +74,7 @@ A missing rate, price or value is null, never zero. New figures are rounded to e
 - A coin is found by its symbol, by its name in `config/token-matches.json`, by its contract, by ETH for WETH and so on, or by its Pendle name. When several coins fit, the answer names them instead of guessing.
 - Borrowing always needs the coin that backs the loan. A search for any coin reads thousands of markets and is too heavy for the small server.
 - Lending shows the highest rate first. On Morpho and Euler only the largest vaults that take the coin are read: anyone can open a vault, and every rate takes many requests. On Morpho they are vaults that Morpho itself lists.
+- With `amountUsd`, `borrowAprPercent` is the rate with that loan taken there, and `borrowAprBeforeLoanPercent` the rate now. An unknown rate is null and comes last. Without an amount it is the rate now, and the answer asks for the amount.
 - Borrowing shows the lowest rate first, and one row per market: of Aave's borrowing modes the one with the highest liquidation limit.
 - Markets with less to borrow or take out than `amountUsd`, or than the minimum in `config/config.json` ([marketSearch](../config/README.md)), are left out and counted in `leftOutAsTooSmall`. An unknown amount is null and stays in the list.
 - `loop` is the model of the page Leveraged strategies for dollar coins, with its health factor.
