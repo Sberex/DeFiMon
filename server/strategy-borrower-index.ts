@@ -5,7 +5,7 @@ import type { BorrowerCandidate, BorrowerIndex } from '../src/strategy-borrowers
 import type { ChainClient } from './rpc.js';
 import { makeClient } from './rpc.js';
 import { networks } from './networks.js';
-import { createMorphoQuery } from './morpho-api.js';
+import { morphoAddress, morphoApi } from './morpho-api.js';
 import { accruedMorphoMarket } from './morpho-rates.js';
 import { morphoCoreAbi } from './abis/morpho.js';
 import { fluidMarketAbi } from './abis/fluid-markets.js';
@@ -155,10 +155,10 @@ export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:strin
   if(state.totalBorrowShares===0n)return finish([]);
   let users:string[]=[];
   if(options.morphoUsers&&!['Lista DAO','Lido Lend'].includes(m.protocol))try{users=await options.morphoUsers(m.network,m.market);}catch{}
-  if(!users.length&&!['Lista DAO','Lido Lend'].includes(m.protocol))try{const query=createMorphoQuery(fetch,m.network,new Set());let skip=0,total=-1;
-   do{const data:any=await query(`query {marketPositions(first:1000,skip:${skip},where:{chainId_in:[1],marketUniqueKey_in:["${m.market}"],borrowShares_gte:1}){items{user{address chain{id}} market{uniqueKey:marketId} } pageInfo{count countTotal skip}}}`,{});const page=data.marketPositions;if(!Array.isArray(page?.items)||page.pageInfo.skip!==skip||page.pageInfo.count!==page.items.length||!Number.isSafeInteger(page.pageInfo.countTotal)||total!==-1&&total!==page.pageInfo.countTotal)throw Error();total=page.pageInfo.countTotal;
-    for(const row of page.items){if(row.user.chain.id!==networks[m.network].id||!same(row.market.uniqueKey,m.market)||!/^0x[\da-f]{40}$/i.test(row.user.address))throw Error();users.push(row.user.address);}skip+=page.items.length;if(!page.items.length&&skip<total||users.length>50000)throw Error();
-   }while(skip<total);
+  if(!users.length&&!['Lista DAO','Lido Lend'].includes(m.protocol))try{
+   const chainId=networks[m.network].id,{rows,complete}=await morphoApi().list(`/v0/blue/markets/${chainId}:${m.market}/borrow-positions`,{limit:1000},{maxPages:50});
+   if(!complete)throw Error('Incomplete borrower list');
+   users=rows.map(row=>{if(row.chain_id!==chainId||typeof row.market_id!=='string'||!same(row.market_id,m.market))throw Error('Wrong market');return morphoAddress(row.borrower_address);});
   }catch{users=[];}
   const positions=async(addresses:string[])=>batch(client,addresses.map(user=>({address:core,abi:morphoCoreAbi,functionName:'position',args:[m.market,user]})),block);
   let unique=[...new Set(users.map(a=>a.toLowerCase()))],states=await positions(unique);

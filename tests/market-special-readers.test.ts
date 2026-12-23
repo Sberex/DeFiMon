@@ -6,6 +6,14 @@ import { readFluidMarkets } from '../server/market-fluid';
 import { readMorphoMarkets } from '../server/market-morpho';
 const supply = '0x1111111111111111111111111111111111111111', debt = '0x2222222222222222222222222222222222222222';
 const other = '0x3333333333333333333333333333333333333333', vault = '0x4444444444444444444444444444444444444444';
+/** Answers Morpho's Read API: `markets` rows, or an error when null, and the vaults listed for each version. */
+const morphoFetch = (markets: object[] | null, vaults: object[] = [], seen: URL[] = []) => async (input: string) => {
+  const url = new URL(input); seen.push(url);
+  if (url.pathname === '/v0/chains') return Response.json({ data: [{ chain_id: 1 }] });
+  const rows = url.pathname === '/v0/blue/markets' ? markets : vaults;
+  return rows ? Response.json({ data: rows, cursor: null }) : new Response('{}', { status: 503 });
+};
+const marketRow = { chain_id: 1, market_id: `0x${'ab'.repeat(32)}` };
 const baseTarget = { id: 'pair', network: 'ethereum' as const, supplied: supply, borrowed: debt };
 vi.mock('../server/aave-v4-rates', () => ({ readV4HubRates: async () => ({ baseApr: .04, supplyRate: { apr: .02, note: '' }, index: 1n }) }));
 vi.mock('../server/fluid-rates', () => ({ fluidLendingRate: async () => ({ apr: .06 }), applyFluidRates: async (_client: unknown, _dex: unknown, _block: unknown, _vault: unknown, supplied: any[], borrowed: any[]) => { supplied.forEach((a, i) => a.supplyRate = { apr: .01 + i * .01 }); borrowed.forEach((a, i) => a.borrowRate = { apr: .03 + i * .01 }); } }));
@@ -38,20 +46,16 @@ it('Fluid smart vaults require the entire source basket and select the correct t
   expect(result).toHaveLength(1); expect(result[0]).toMatchObject({ url: 'https://fluid.io/1/borrowing/vaults/10', supplyApr: .02, borrowApr: .03, lltv: .85, liquidity: { amount: 700, symbol: 'USDT', token: debt } });
 });
 it('Morpho vault searches survive a failed direct-market query and reject wrong-asset metadata', async () => {
-  vi.stubGlobal('fetch', async (_url: string, options: RequestInit) => {
-    const query = JSON.parse(String(options.body)).query;
-    if (query.includes(' markets(')) return new Response('{}', { status: 503 });
-    const field = query.includes('vaultV2s(') ? 'vaultV2s' : 'vaults';
-    return new Response(JSON.stringify({ data: { [field]: { items: [{ address: vault, name: 'Higher yield', factory: { address: other }, asset: { address: supply } }, { address: other, name: 'Wrong token', factory: { address: other }, asset: { address: debt } }], pageInfo: { count: 2, countTotal: 2, skip: 0, limit: 100 } } } }));
-  });
+  const row = { chain_id: 1, name: 'Higher yield', factory_address: other };
+  vi.stubGlobal('fetch', morphoFetch(null, [{ ...row, vault_address: vault, asset_address: supply }, { ...row, vault_address: other, name: 'Wrong token', asset_address: debt }]));
   const client = { readContract: async () => true } as unknown as ChainClient;
   const warnings: string[] = [];
   const result = await readMorphoMarkets(client, 'ethereum', 100n, expandTargets([{ id: 'deposit', network: 'ethereum', supplied: supply }], 'ethereum'), m => warnings.push(m));
-  expect(result).toHaveLength(2); expect(result.every(c => c.supplyApr === .07 && c.borrowApr === null)).toBe(true);
+  expect(result.map(c => c.market)).toEqual([vault]); expect(result.every(c => c.supplyApr === .07 && c.borrowApr === null)).toBe(true);
   expect(warnings.some(w => w.includes('direct-market discovery'))).toBe(true);
 });
 it('Morpho reports accrued supply minus borrow as total liquidity and retains rates if liquidity metadata fails', async () => {
-  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ data: { markets: { items: [{ uniqueKey: `0x${'ab'.repeat(32)}` }], pageInfo: { count: 1, countTotal: 1, skip: 0, limit: 100 } } } })));
+  vi.stubGlobal('fetch', morphoFetch([marketRow]));
   let failed = false;
   const client = { readContract: async ({ functionName }: any) => {
     if (failed) throw new Error('secret-provider');
@@ -82,13 +86,12 @@ it('skips same-two-token Fluid smart vault alternatives before reading rates or 
 });
 
 it('wildcard Morpho discovery omits only the unrestricted API filter, retains exact native contracts and rejects failed oracles',async()=>{
- const queries:string[]=[];
- vi.stubGlobal('fetch',async(_url:string,options:RequestInit)=>{queries.push(JSON.parse(String(options.body)).query);return new Response(JSON.stringify({data:{markets:{items:[{uniqueKey:`0x${'ab'.repeat(32)}`}],pageInfo:{count:1,countTotal:1,skip:0,limit:100}}}}));});
+ const queries:URL[]=[];vi.stubGlobal('fetch',morphoFetch([marketRow],[],queries));
  let price=1n;
  const client={readContract:async({functionName}:any)=>functionName==='price'?price:functionName==='decimals'?6:'USDC'} as unknown as ChainClient;
  const t={...expandTargets([baseTarget],'ethereum')[0],discovery:true,anySupply:true,supplies:[]};
  const rows=await readMorphoMarkets(client,'ethereum',100n,[t],()=>{});expect(rows[0].marketTokens).toEqual({supplied:supply,borrowed:debt});
- expect(queries[0]).not.toContain('collateralAssetAddress_in');expect(queries[0]).toContain('loanAssetAddress_in');
+ const search=queries.find(u=>u.pathname==='/v0/blue/markets')!.searchParams;expect(search.has('collateral_tokens')).toBe(false);expect(search.get('loan_token')).toBe(`1:${debt}`);
  price=0n;expect(await readMorphoMarkets(client,'ethereum',100n,[t],()=>{})).toEqual([]);
 });
 it('Fluid discovery exposes matching components plus the entire required pool basket',async()=>{
