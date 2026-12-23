@@ -1,3 +1,4 @@
+import config from '../config/config.json' with { type: 'json' };
 import { loanRates as settings } from './app-config.js';
 import type { NetworkId } from './types.js';
 /**
@@ -69,6 +70,37 @@ export function growthAfter({ target, speed, atTarget, lowest, highest }: RateMo
   const from = use > target ? (use - target) / (1 - target) : (use - target) / target;
   return Math.min(highest, Math.max(lowest, atTarget * Math.exp(speed * Math.min(1, from) * days / 365))) / atTarget;
 }
+/** The rate of a pool that lends all it has, and what it takes over time. Lenders can take nothing out then. */
+export interface FullPool {
+  /** The rate after so many days of a full pool. Only moving curves change. */
+  rateAt(days: number): number;
+  /** Interest up to that day: a debt of 1 becomes e to this power. */
+  interestTo(days: number): number;
+  /** Where the rate ends when the pool stays full for good. */
+  highest: number;
+}
+/** What happens to a loan if its pool fills up today, or null when the curve gives no rate there. `rateNow` as in `rateAfter`. */
+export function fullPool(rateNow: number, model: LoanRateModel): FullPool | null {
+  const use = Math.max(1, poolUse(model)), { moves, factor = 1, surcharge = 0 } = model, extra = surcharge + rateNow - model.today;
+  const start = rateAtUse(model, use), top = rateAtUse(model, use, moves ? growthAfter(moves, use, Infinity) : 1);
+  if (start === null || top === null || !Number.isFinite(rateNow)) return null;
+  // The pool's own rate, without what the lender adds to it: from `low` it grows by e^(k·t) until it reaches `high`.
+  const low = (start - surcharge) / factor, high = Math.max(low, (top - surcharge) / factor), k = moves && low > 0 && high > low ? moves.speed / 365 : 0, reached = k ? Math.log(high / low) / k : Infinity;
+  const at = (days: number) => k ? days >= reached ? high : low * Math.exp(k * days) : low;
+  const sum = (days: number) => k ? low / k * (Math.exp(k * Math.min(days, reached)) - 1) + high * Math.max(0, days - reached) : low * days;
+  return { rateAt: days => at(days) * factor + extra, interestTo: days => (sum(days) * factor + extra * days) / 365, highest: (k ? high : low) * factor + extra };
+}
+/**
+ * The use after which the rate climbs steeply: the target of a moving curve, or the corner where the line bends up the most.
+ * Null for a curve without such a corner.
+ */
+export function bendOf(model: LoanRateModel): number | null {
+  if (model.moves) return model.moves.target;
+  const step = 1e-4, slope = (from: number) => ((onCurve(model.curve, from + step) ?? 0) - (onCurve(model.curve, from) ?? 0)) / step;
+  let bend: number | null = null, most = 1e-9;
+  for (const { to } of model.curve) if (to !== undefined && to < 1) { const rise = slope(to + step) - slope(to - 2 * step); if (rise > most) { most = rise; bend = to; } }
+  return bend;
+}
 /** The curve at today's use must give today's rate. A model that doesn't is not used: the rate after the loan is then unknown. */
 export function agrees(model: LoanRateModel, rateNow = model.today): boolean {
   const worked = rateAtUse(model, poolUse(model));
@@ -76,12 +108,13 @@ export function agrees(model: LoanRateModel, rateNow = model.today): boolean {
 }
 
 /**
- * Today's rate plus the rise that this much more borrowing brings, or null when it can't be known. `rateNow` can hold
- * more than the lender charges, such as rewards paid to borrowers: that part stays as it is.
+ * Today's rate plus the rise that this much more borrowing brings, or null when it can't be known. A loan below zero is
+ * a repayment and lowers the rate. `rateNow` can hold more than the lender charges, such as rewards paid to borrowers:
+ * that part stays as it is.
  */
 export function rateAfter(rateNow: number, model: LoanRateModel | null | undefined, loan: number, days = 0): number | null {
-  if (!model || !Number.isFinite(rateNow) || !Number.isFinite(loan) || loan < 0) return null;
-  const use = poolUse(model, loan);
+  if (!model || !Number.isFinite(rateNow) || !Number.isFinite(loan) || model.borrowed + loan < -1e-6 * model.borrowed) return null;
+  const use = Math.max(0, poolUse(model, loan));
   if (!loan && !days) return rateNow;
   const after = rateAtUse(model, use, days && model.moves ? growthAfter(model.moves, use, days) : 1);
   return after === null ? null : rateNow + after - model.today;
@@ -109,13 +142,27 @@ export interface LoanCost {
   /** The loan only moves inside one pool, so its use and its rate stay the same. */
   samePool: boolean;
   estimated: boolean;
+  /** Share of all loans of the pool that would be this one. Null without a model. */
+  share: number | null;
+  /** The use after which the rate climbs steeply, when the loan takes the pool past it. */
+  pastBend: number | null;
 }
 /** The rate of a market before and after a loan of `loan` coins. `held`: how much of a loan that is being moved each pool lends already. */
 export function loanCost(market: { borrowApr: number | null; loanRate?: LoanRateModel | null }, loan: number, held: ReadonlyMap<string, number> = new Map()): LoanCost | null {
   if (market.borrowApr === null || !Number.isFinite(market.borrowApr)) return null;
-  const model = market.loanRate ?? null, there = model ? held.get(model.pool) ?? 0 : 0, samePool = there > 0 && there >= loan * (1 - 1e-6), added = samePool ? 0 : Math.max(0, loan - there), days = settings.laterDays;
+  const model = market.loanRate ?? null, there = model ? held.get(model.pool) ?? 0 : 0, samePool = there > 0 && there >= loan * (1 - 1e-6), added = samePool ? 0 : Math.max(0, loan - there), days = settings.laterDays, bend = model && bendOf(model);
   return {
     now: market.borrowApr, after: rateAfter(market.borrowApr, model, added), useNow: model && poolUse(model), useAfter: model && poolUse(model, added),
     later: model?.moves ? rateAfter(market.borrowApr, model, added, days) : null, days, samePool, estimated: !!model?.estimated,
+    share: model && model.borrowed + added > 0 ? Math.max(loan, there) / (model.borrowed + added) : null, pastBend: added > 0 && bend !== null && poolUse(model!, added) > bend + 1e-9 ? bend : null,
   };
+}
+const wholePercent = (part: number) => `${Math.round(part * 100)}%`;
+/** The limits that a suggested loan would cross in the pool it comes from. A loan that only moves inside its pool crosses none. */
+export function loanWarnings(cost: LoanCost | null): string[] {
+  if (!cost || cost.samePool) return [];
+  return [
+    cost.pastBend !== null && cost.useAfter !== null && `It would fill the pool to ${wholePercent(cost.useAfter)}. Above ${wholePercent(cost.pastBend)} the rate climbs steeply.`,
+    cost.share !== null && cost.share * 100 > config.manifest.losses.limits.onePoolLoansPercent && `You would owe ${wholePercent(cost.share)} of everything lent out there.`,
+  ].filter(x => x !== false);
 }

@@ -42,6 +42,7 @@ import { readWallet, unavailableWallet } from './wallet.js';
 import { networkOrder, combinedNetworkName, hasNativePendle } from '../src/networks.js';
 import { networks } from './networks.js';
 import { applyIntrinsicRates } from './intrinsic-rates.js';
+import { readPools, withPools } from './position-pools.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import { readEuler } from './adapters/euler.js';
 import { EULER_COVERAGE } from './euler.js';
@@ -82,6 +83,8 @@ export async function getPortfolio(
     /** Position-only reading for the alert monitor: only these lending protocols, without Uniswap, Pendle or wallet tokens.
      * A full wallet check sends ~3 MB of RPC requests from the API (Render bills them as outbound bandwidth). */
     protocols?: readonly string[];
+    /** With `protocols`: also how the rate of each loan moves with its pool. The alert monitor doesn't need it. */
+    pools?: boolean;
     /** Stops every network request of this reading. What was not read yet is reported as not checked. */
     signal?: AbortSignal } = {},
 ): Promise<Portfolio> {
@@ -189,6 +192,7 @@ export async function getPortfolio(
   ]);
   // Start the bounded options read after the bulk RPC fan-out drains. Overlap it
   // with rate enrichment and wallet processing at the same pinned block.
+  const poolsRead = only && !options.pools ? null : readPools(client, network, blockNumber, protocolResults);
   const optionsRead = !only && supportsRysk(network) ? readRysk(client, address, blockNumber, network) : null;
   const protocolTokens = protocolResults.flatMap(p => p.positions.flatMap(p => p.assets.filter(a => a.supplied > 0 || a.borrowed > 0).map(a => a.address)));
   let discovered = false;
@@ -211,6 +215,7 @@ export async function getPortfolio(
   );
   const protocols = await applyProtocolUsdPrices(ratedProtocols, network, { client, blockNumber });
   if (only) {
+    const pools = await poolsRead ?? new Map();
     let identifyOnly = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
     if(network !== 'arc')try{const file=await pendleRegistry.read();identifyOnly=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
     return {
@@ -220,7 +225,7 @@ export async function getPortfolio(
       chain: deployment.name,
       blockNumber: String(blockNumber),
       updatedAt: new Date().toISOString(),
-      protocols: protocols.map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identifyOnly(a.address)?{pendleReference:identifyOnly(a.address)}:{})}))},network))})),
+      protocols: protocols.map(p=>withPools(p,pools)).map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identifyOnly(a.address)?{pendleReference:identifyOnly(a.address)}:{})}))},network))})),
     };
   }
   let registryTokens: string[] = [];
@@ -242,7 +247,7 @@ export async function getPortfolio(
   let identify = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
   if(network !== 'arc')try{const file=await pendleRegistry.read();identify=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
   const walletResult = await applyWalletInterest(await applyWalletUsdPrices(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,{ client, blockNumber }),network,protocols);
-  const rysk = await optionsRead;
+  const rysk = await optionsRead, pools = await poolsRead ?? new Map();
   return {
     uniswap,
     ...(rysk ? {rysk:[rysk]} : {}),
@@ -251,7 +256,7 @@ export async function getPortfolio(
     chain: deployment.name,
     blockNumber: String(blockNumber),
     updatedAt: new Date().toISOString(),
-    protocols: protocols.map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identify(a.address)?{pendleReference:identify(a.address)}:{})}))},network))})),
+    protocols: protocols.map(p=>withPools(p,pools)).map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identify(a.address)?{pendleReference:identify(a.address)}:{})}))},network))})),
   };
 }
 

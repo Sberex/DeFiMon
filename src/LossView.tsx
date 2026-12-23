@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { money } from './history-format';
-import { LOSSES, RISK_RATES, cashBacked, betsUsd, forcedSaleAt, isCrypto, lossSummary, totalFall, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk } from './losses';
+import { LOSSES, RISK_RATES, cashBacked, betsUsd, daysText, forcedSaleAt, isCrypto, lossSummary, totalFall, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk, type PoolLoans } from './losses';
+import { ratePercent } from './planned-step';
 import { protocolRisk } from './protocol-risks';
 import type { Portfolio } from './types';
 import { usePendleBases } from './use-pendle-bases';
@@ -45,13 +46,27 @@ function SmallFalls({ all }: { all: Piece[] }) {
   return <><h4>If the coins behind your dollar loans fall a little</h4><p>Of every $100 behind these loans, ${Math.round(debt / owned * 100)} is borrowed. A $2 fall comes out of your ${100 - Math.round(debt / owned * 100)}.</p>
     <Table name="Losses if the coins behind dollar loans fall" columns={[{ label: 'All coins fall by' }, { label: 'Forced sales', numeric: true }, { label: 'Lost to prices', numeric: true }, { label: 'Lost to forced sales', numeric: true }, { label: 'Together', numeric: true }, { label: 'Share of your money in them', numeric: true }]} rows={rows} /></>;
 }
-function LoanRates({ rooms }: { rooms: LoanRoom[] }) {
+/** Each loan against its own pool (Manifest rule 37), and how much of the pool's loans is yours (rule 38). */
+function LoanRates({ rooms, pools }: { rooms: LoanRoom[]; pools: PoolLoans[] }) {
   if (!rooms.length) return null;
-  const points = (r: LoanRoom) => r.room === null ? 'Not known' : r.room < 0 ? <span className={r.piece.coins.every(c => c.moves === 'stable') ? 'loss-over' : undefined}>Already costs more than it earns</span> : `${(r.room * 100).toFixed(1)} points`;
-  const days = (r: LoanRoom) => r.net === null ? 'Not known' : r.days === null ? 'Never' : r.days < LOSSES.limits.daysToReact ? <span className="loss-over">{Math.floor(r.days)} days</span> : r.days > 730 ? 'Over 2 years' : `${Math.floor(r.days)} days`;
-  return <details><summary>If loan rates rise</summary><p>Before rewards, at today’s rates. The last column shows how long you have if a loan’s rate jumps by {LOSSES.rateJumpPoints} points and you do nothing.</p>
-    <Table name="Room for loan rates to rise" columns={[{ label: 'Loan' }, { label: 'Your money', numeric: true }, { label: 'Earns or costs a year', numeric: true }, { label: 'The rate can still rise', numeric: true }, { label: `Forced sale after +${LOSSES.rateJumpPoints} points`, numeric: true }]}
-      rows={rooms.map(r => ({ key: r.piece.id, cells: [<Named name={r.piece.label} note={place(r.piece)} />, whole(r.piece.own), r.net === null ? 'Not known' : r.net < 0 ? `−${whole(-r.net)}` : `+${whole(r.net)}`, points(r), days(r)] }))} /></details>;
+  const unknown = 'Not known', limit = LOSSES.limits, untested = rooms.filter(r => !r.known).length;
+  const points = (r: LoanRoom) => r.room === null ? unknown : r.room < 0 ? <span className={`loss-words${r.piece.coins.every(c => c.moves === 'stable') ? ' loss-over' : ''}`}>Already costs more than it earns</span> : `${(r.room * 100).toFixed(1)} points`;
+  const days = (r: LoanRoom) => !r.known || r.piece.healthFactor === null || r.piece.earns === null ? unknown : r.days === null ? 'Never' : r.days < limit.daysToReact ? <span className="loss-over">After {daysText(r.days).toLowerCase()}</span> : r.days > 730 ? daysText(r.days) : `After ${daysText(r.days)}`;
+  const share = (r: LoanRoom) => { const of = pools.filter(p => p.pieces.includes(r.piece)).sort((a, b) => b.share - a.share)[0]; return !of ? unknown : of.overLimit ? <span className="loss-over">{percent(of.share, 0)}</span> : percent(of.share); };
+  const now = (r: LoanRoom) => { const { piece } = r, of = pools.filter(p => p.pieces.includes(piece)).sort((a, b) => b.use - a.use)[0], rate = piece.costs === null || !piece.debt ? unknown : ratePercent(piece.costs / piece.debt); return of ? <Named name={rate} note={`${percent(of.use, 0)} lent out`} /> : rate; };
+  return <details className="loss-rates"><summary>If loan rates rise</summary><p>A loan gets dearer as its pool runs empty. This tests each loan with the rate rule of its own pool: the pool fills up today, stays full, and you do nothing. Rates are a year, before rewards.{untested > 0 && ` For ${untested === 1 ? 'one loan' : `${untested} loans`} the rule could not be read.`}</p>
+    <Table name="Room for loan rates to rise" columns={[{ label: 'Loan' }, { label: 'You owe', numeric: true }, { label: 'Rate now', numeric: true }, { label: 'Earns or costs a year', numeric: true }, { label: 'The rate can still rise', numeric: true }, { label: 'Rate if its pool fills up', numeric: true }, { label: 'Forced sale then', numeric: true }, { label: 'Your part of the pool’s loans', numeric: true }]}
+      rows={rooms.map(r => ({ key: r.piece.id, cells: [<Named name={r.piece.label} note={place(r.piece)} />, whole(r.piece.debt), now(r), r.net === null ? unknown : r.net < 0 ? `−${whole(-r.net)}` : `+${whole(r.net)}`, points(r), r.full ? ratePercent(r.full.now) === ratePercent(r.full.later) ? ratePercent(r.full.now) : <Named name={ratePercent(r.full.now)} note={`${ratePercent(r.full.later)} after ${LOSSES.fullPoolDays} days`} /> : unknown, days(r), share(r)] }))} />
+    <p className="loss-note">Your limits: at least {limit.daysToReact} days to a forced sale, and at most {limit.onePoolLoansPercent}% of one pool’s loans. With a large part of a pool, your own steps set its rate.</p></details>;
+}
+/** Deposits that are lent to others: a pool pays out only what is not lent out at that moment. */
+function Lent({ all }: { all: Piece[] }) {
+  const rows = all.flatMap(piece => { const lent = piece.coins.filter(c => c.free !== undefined), usd = lent.reduce((s, c) => s + c.usd, 0); return usd < LOSSES.minimumUsd ? [] : [{ piece, usd, free: lent.some(c => c.free === null) ? null : lent.reduce((s, c) => s + c.free!, 0) }]; })
+    .sort((a, b) => (a.free === null ? 1 : a.free / a.usd) - (b.free === null ? 1 : b.free / b.usd) || b.usd - a.usd);
+  if (!rows.length) return null;
+  return <details><summary>If you want your lent money back today</summary><p>A lending pool pays out only what is not lent out at that moment. The rest waits until others repay, which nearly always takes hours or a few days.{rows.some(r => r.piece.debt > 0) && ' Coins that back a loan have to stay until enough of the loan is repaid.'}</p>
+    <Table name="Deposits that are lent out" columns={[{ label: 'Deposit' }, { label: 'You put in', numeric: true }, { label: 'Could be out today', numeric: true }]}
+      rows={rows.map(({ piece, usd, free }) => ({ key: piece.id, cells: [<Named name={piece.label} note={place(piece)} />, whole(usd), free === null ? 'Not known' : free >= usd * 0.999 ? 'All of it' : <span className={free < usd / 2 ? 'loss-over' : undefined}>{whole(free)}</span>] }))} /></details>;
 }
 function Behind({ rows, netValue }: { rows: Concentration[]; netValue: number }) {
   const large = rows.filter(r => r.own >= Math.max(LOSSES.minimumUsd, netValue * LOSSES.smallSharePercent / 100)), limit = LOSSES.limits.oneIssuerPercent;
@@ -110,7 +125,7 @@ export function LossView({ portfolio, netValue }: { portfolio: Portfolio; netVal
     <h4>What if…</h4>
     <Table name="Scenarios" columns={[{ label: 'What happens' }, { label: 'You would lose', numeric: true }, { label: 'Share of your net value', numeric: true }, { label: 'Forced sales', numeric: true }]} rows={s.scenarios.map(x => ({ key: x.name, cells: [<Named name={x.name} note={x.detail} />, lost(x.loss), percent(x.share), loans(x.forcedSales)] }))} />
     <Behind rows={behind} netValue={s.netValue} /><Dependence rows={behind} netValue={s.netValue} />
-    <PriceFalls all={all} netValue={s.netValue} /><SmallFalls all={all} /><LoanRates rooms={s.rooms.filter(r => r.piece.own >= LOSSES.minimumUsd)} />
+    <PriceFalls all={all} netValue={s.netValue} /><SmallFalls all={all} /><LoanRates rooms={s.rooms.filter(r => r.piece.debt >= LOSSES.minimumUsd)} pools={s.pools} /><Lent all={all} />
     <Positions risks={s.pieces} /><Chances />
     <p className="loss-note">Falls assume the lender’s price falls with the coin, that each loan is closed in full, and that you do nothing. Many lenders use the issuer’s own value, so for them a write-down is more dangerous than a market dip.</p>
   </section>;

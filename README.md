@@ -569,11 +569,11 @@ Pendle **PT and YT inherit the Pharos grade of their underlying asset**, using P
 
 Risk assessment starts with **Assets by Safety Score**, before Bad debt. It groups direct wallet balances and personally supplied lending assets by exact configured chain/contract identity and the `Safety Score` Pharos page ID. Grades follow **A+, A, A−, B+, …, F**, then **Not graded**. Each row shows known gross USD value, its percentage of all known asset value and expandable assets/holdings. Borrowings are liabilities and are not added to or subtracted from this asset allocation. Bad debt supplies remain included for risk review, while receipt tokens already excluded by wallet readers are counted only through protocol holdings. Managed-vault TVL and unclaimed rewards are not personal supplied balances.
 
-**Is something wrong today?** on Risk assessment lists positions with closed withdrawals, a market price under the value DeFiMon counts, or little time before a forced sale ([how it works](docs/defimon-manifest.md#is-something-wrong-today)).
+**Is something wrong today?** on Risk assessment lists positions with closed withdrawals, a market price under the value DeFiMon counts, a lending pool that is almost fully lent out, or little time before a forced sale ([how it works](docs/defimon-manifest.md#is-something-wrong-today)).
 
-**What could you lose?** on Risk assessment shows possible losses in dollars: an average year, a bad month for crypto, a broken issuer, price falls and rising loan rates ([how it works](docs/defimon-manifest.md#what-could-you-lose)).
+**What could you lose?** on Risk assessment shows possible losses in dollars: an average year, a bad month for crypto, a broken issuer, price falls, and loans whose pool fills up ([how it works](docs/defimon-manifest.md#what-could-you-lose)).
 
-**Try a step before you take it** on Risk assessment compares a loan with and without a planned step (borrow, loop, repay, add or take out collateral) under the same price fall, and says what a swap or a bridge puts at risk ([how it works](docs/defimon-manifest.md#try-a-step-before-you-take-it)).
+**Try a step before you take it** on Risk assessment compares a loan with and without a planned step (borrow, loop, repay, add or take out collateral) under the same price fall, at the loan rate the step leads to, and says what a swap or a bridge puts at risk ([how it works](docs/defimon-manifest.md#try-a-step-before-you-take-it)).
 
 **Can you get out today?** tests every coin worth $1,000 or more at the wallet's whole amount: whether its vault redeems it now, and what a sale of all of it brings ([how it works](docs/defimon-manifest.md#can-you-get-out-today)). `POST /api/exits` takes up to 30 coins with their network, contract address, amount and the contracts that hold them. KyberSwap and Pendle are asked for prices with the coin and a rounded amount; the wallet address is not sent to them. Settings: `manifest.exits` in `config/config.json`.
 

@@ -1,5 +1,5 @@
 import { EXITS, type Exit } from './exits';
-import { LOSSES, coinFacts, loanRoom, type Piece } from './losses';
+import { LOSSES, coinFacts, daysText, loanRoom, type Piece } from './losses';
 import { networkNames } from './networks';
 /**
  * The health of a position (DeFiMon Manifest, section Risk). It says whether something is wrong today; the risk label says
@@ -36,7 +36,11 @@ export function positionHealth(all: Piece[], exits: Exit[] | null): PositionHeal
     for (const c of piece.coins) { const f = issuerTrouble.get(c.coin); if (f && !found.some(x => x.reason === f.reason)) found.push(f); }
     if (piece.healthFactor !== null && piece.healthFactor < 1) found.push({ state: 'impaired', reason: 'The lender can sell the collateral now' });
     const room = piece.debt > 0 ? loanRoom(piece) : null;
-    if (room?.days !== null && room?.days !== undefined && room.days < LOSSES.limits.daysToReact) found.push({ state: 'weakened', reason: `If its loan rate jumps by ${LOSSES.rateJumpPoints} points, a forced sale follows in ${Math.floor(room.days)} days` });
+    if (room && room.days !== null && room.days > 0 && room.days < LOSSES.limits.daysToReact) found.push({ state: 'weakened', reason: `If its pool fills up and stays full, interest alone leads to a forced sale after ${daysText(room.days).toLowerCase()}` });
+    // Without the pool's rate model the same can't be ruled out for a loan with a thin cushion. The highest rate ever seen would not close a thicker one in that time.
+    if (room && !room.known && piece.loans?.length && piece.healthFactor !== null && piece.healthFactor > 1 && Math.log(piece.healthFactor) < LOSSES.highestRatePercent / 100 * LOSSES.limits.daysToReact / 365) found.push({ state: 'unknown', reason: 'How its loan rate rises when its pool fills up could not be read' });
+    const lent = piece.coins.filter(c => c.free !== undefined && c.free !== null), locked = lent.reduce((s, c) => s + c.usd - c.free!, 0);
+    if (locked >= LOSSES.minimumUsd && locked > lent.reduce((s, c) => s + c.usd, 0) * EXITS.stuckBelowPercent / 100) found.push({ state: 'weakened', reason: `Almost all of its lending pool is lent out: ${percent(1 - locked / lent.reduce((s, c) => s + c.usd, 0))} of the deposit could be taken out today` });
     if (piece.debt > 0 && piece.healthFactor === null && piece.closesAfter === undefined) found.push({ state: 'unknown', reason: 'The distance to a forced sale could not be read' });
     const order = { impaired: 0, weakened: 1, unknown: 2 }, sorted = [...found].sort((a, b) => order[a.state] - order[b.state]);
     // Only an impaired coin is counted at what it sells for; the rest keeps the value DeFiMon shows.

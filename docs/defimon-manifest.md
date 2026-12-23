@@ -18,8 +18,9 @@ not new accounting.
 | 7 | Possible losses: what each position can lose, exits, limits and alerts, three risk facts per protocol | built |
 | 8 | The loss log, and a check of a step before it is taken | built |
 | 9 | Simple view: one page in everyday words | built |
+| 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built, except the 30-day average beside each rate and the reasons why loan interest changed in History |
 
-The monthly questions of step 4 are the only part of the plan that is not built. The owner decides when they are.
+The monthly questions of step 4 are not built. The owner decides when they are.
 
 ## The nine blocks
 
@@ -110,9 +111,36 @@ to it: the result without rewards, because rewards can stop at any time, and the
 32. **Three answers need three checks.** What I have, what I earned and what I could lose are each marked Checked, Partly checked or Not available. A correct balance today does not prove the earnings. The third is on Risk assessment, for today; History looks back.
 33. **An exit is tested, not assumed.** Every coin shows how much of the wallet's real amount could be out now and within 7 days.
 34. **A finished month does not change in silence.** If a later rebuild finds other figures under the same rules, the report says which figure changed, from what, to what, and since when.
+35. **A loan is priced after you take it.** A suggested or planned loan shows the rate it leads to, from the pool's own curve ([interest rate models](interest-rate-models.md)). If it can't be worked out it is Unknown, never today's rate.
+36. **More borrowing reprices the whole loan.** The new rate applies to everything the wallet owes in that pool. Cost of an extra loan = yearly interest after it, minus yearly interest before it. Repaying a part lowers the rate on the rest in the same way.
+37. **Each loan is tested with its own pool:** its curve, its limits and its speed. One number for every loan is wrong, because some rates have a ceiling and others keep climbing while the pool is full.
+38. **A full pool is one event with two losers.** Borrowers pay more and lenders can't leave. Both are shown, for loans and for deposits.
+39. **One moment's rate is not a forecast.** Today's rate stands beside its average over the last 30 days. *(Not built)*
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
+
+### How a loan rate is tested (rules 36 to 38)
+
+`src/loan-rate.ts` (`fullPool`), `src/losses.ts` (`loanRoom`, `poolLoans`); `server/position-pools.ts` reads the pool behind each loan and
+deposit in the same block as the wallet check. Settings: `manifest.losses` in `config/config.json`.
+
+| Test | How |
+|---|---|
+| A bad month | `badMonthRatePoints` (5) points higher for 30 days, but never more than the pool can charge: the average of the worst 2.5% of 1,203 pool-months in 156 pools of Morpho, Aave, Compound, Spark, Fluid and Euler, measured on 23 December 2026 against the 30 days before each. The likely range is 3 to 6 points, the worst month was 17 |
+| A full pool | The pool fills up today and stays full for `fullPoolDays` (7) days. The rate is the curve's at 100% use. Moving curves keep climbing by `e^(speed · t)` up to their highest rate; Morpho's doubles in about 5 days |
+| Time to react | Days until interest alone leads to a forced sale while the pool stays full. The owner's limit is 7 days (`limits.daysToReact`): of 726 full spells in 102 Morpho pools 99% ended within 4 days, half of them within 2 hours, and the longest lasted 12 days |
+
+The sample holds pools that are large today. In Morpho pools behind coins that broke, everything stays lent out at the highest rate of
+800% a year; there the danger is the coin, not the rate.
+
+**Cost of borrowing more** = `rate(after) × (old debt + new loan) − rate(before) × old debt`. Two limits of the owner belong to it: a new loan
+does not take its pool past the point where the rate starts to climb steeply (the target of a moving curve, or the corner where the line bends
+up the most), and the wallet holds at most 35% of one pool's loans (`limits.onePoolLoansPercent`). Suggestions, "Try a step" and the plugins
+name a limit that a loan would cross, and such a market is never called the best.
+
+**Taking a deposit out** of a lending pool is limited by the pool's free coins. The same holds for collateral on Aave, Spark and Fluid, which
+others may borrow. Morpho, Compound and Lido Lend do not lend collateral out.
 
 ### How the figures stay right
 
@@ -147,7 +175,9 @@ the browser on the last wallet check. Nothing is sent or saved.
 
 - **On a loan:** borrow more, borrow and add it as collateral (a loop), repay, add collateral, take collateral out. The page
   compares the health factor and its label, the fall that starts a forced sale, the loss after the fall, what must then be
-  repaid, interest a year, and the days left if the loan rate jumps by `rateJumpPoints`.
+  repaid, the loan's rate, interest a year, and the days until a forced sale if its pool fills up and stays full.
+- **Interest** follows the rate the step leads to, on everything the wallet owes in that pool, other loans in it included. The
+  answer says what the step costs in a year, and names the limits for one pool that it would cross.
 - **To repay** = debt − collateral after the fall × the lender's limit ÷ the wanted health factor. The wanted one is where the
   "Lower risk" label starts (`riskLevels` in `config/config.json`).
 - The collateral falls and the debt keeps its price; the loan is closed in full, as in *What could you lose?*. A step the lender
@@ -163,7 +193,8 @@ saved wallet, `POST /api/wallet-history/<wallet>/limit-alerts`). It needs the da
 - After each rebuild `scripts/limit-check.ts` tests the ways out and `src/limits.ts` lists what is over a limit: an issuer or
   protocol above `oneIssuerPercent`, a bad month above `badMonthPercent`, coins that can't be out within 7 days above
   `slowExitPercent`, and positions that are Weakened or Impaired (closed withdrawals, a price under the value DeFiMon counts,
-  fewer than `daysToReact` days if the loan rate jumps). What could not be read is never reported.
+  fewer than `daysToReact` days to a forced sale if a loan's pool fills up and stays full, a lending pool that could pay out less
+  than half of a deposit), and more than `onePoolLoansPercent` of one pool's loans. What could not be read is never reported.
 - `server/limit-alerts.ts` remembers what was told in `limit-alerts.json` on Google Drive. **One message per crossing:** a limit
   crossed again within 7 days is the same crossing. Turning the switch off and on starts afresh.
 - The alert monitor sends the message to Telegram and checks the switch again right before it does.
@@ -229,14 +260,13 @@ It uses the answer of the exit check, so nothing is asked twice. The risk labels
 | State | When |
 | --- | --- |
 | Impaired | The vault pays under `manifest.losses.frozenBelowPercent` (1%) of a coin's redemption, or the lender can sell the collateral now. An issuer that stops paying reaches the coin on every network and inside every pool share |
-| Weakened | Even a sale of about $1,000 brings 1% or more under DeFiMon's value; the whole amount is hard to sell; or interest alone leads to a forced sale in under 30 days if the loan's rate jumps by 20 points |
-| Can't be checked | The way out, or the distance to a forced sale, could not be read. A danger already found stays visible |
+| Weakened | Even a sale of about $1,000 brings 1% or more under DeFiMon's value; the whole amount is hard to sell; interest alone leads to a forced sale in under `daysToReact` (7) days if the loan's pool fills up and stays full; or a lending pool could pay out less than half of the deposit today |
+| Can't be checked | The way out, or the distance to a forced sale, could not be read; or the loan has a thin cushion and the rate rule of its pool could not be read. A danger already found stays visible |
 | Healthy | Nothing of the above |
 
 A low price alone never makes a coin impaired, because one reading can be a short dip. When a sale of about $1,000 already loses
 half, there is no market to take a price from, and only "hard to sell" is said. If impaired coins were found, the page shows what
-net value would be if they were sold today; net value itself does not change. Not seen yet: whether a lending market is fully lent
-out, and whether a safety grade was cut.
+net value would be if they were sold today; net value itself does not change. Not seen yet: whether a safety grade was cut.
 
 ### What could you lose?
 
@@ -254,8 +284,11 @@ request of its own. Possible losses stand beside the risk labels and never enter
    names this wallet depends on (`src/protocol-risks.ts`).
 4. **Price falls.** Collateral and debt fall by the chosen share and the health factor moves with them. Below 1 the loan counts
    as closed in full: on Morpho at the market's own discount, elsewhere at `manifest.losses.forcedSalePercent` (5%, an estimate).
-5. **Loan rates.** How far a rate can rise before the loan costs more than its coins earn, before rewards, and how many days are
-   left if it jumps by `manifest.losses.rateJumpPoints` (20 points). An unknown rate is shown as not known, never as zero.
+5. **Loan rates.** How far a rate can rise before the loan costs more than its coins earn, before rewards; the rate if its pool
+   fills up, on that day and after 7 days; the days until a forced sale then; and the wallet's part of the pool's loans. Two
+   events under *What if…* add up the extra interest: a bad month for loan rates, and all pools full for 7 days. An unknown rate
+   or rule is shown as not known, never as zero.
+6. **Lent money.** How much of each deposit its lending pool could pay out today. The rest waits until others repay.
 
 Chances live in `config/risk-rates.json` with their date and sample. `.github/workflows/risk-rates.yml` measures them again on
 the first of every month (`scripts/refresh-risk-rates.ts`, arithmetic in `server/risk-rates.ts`). A figure that moves by more than

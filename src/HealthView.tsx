@@ -18,11 +18,11 @@ export function HealthView({ portfolio, netValue, exits }: { portfolio: Portfoli
   const waiting = !exits.summary && exits.coins > 0;
   return <section className="loss-view health-view" aria-label="Is something wrong today?">
     <div className="section-label"><h3>Is something wrong today?</h3></div>
-    <p>DeFiMon looks at withdrawals, market prices and the distance to a forced sale. The risk labels do not change.</p>
+    <p>DeFiMon looks at withdrawals, market prices, lending pools and the distance to a forced sale. The risk labels do not change.</p>
     {waiting && <p role="status">{exits.busy ? 'Testing the ways out. Until then only loans are judged.' : 'The ways out could not be tested, so only loans are judged.'}</p>}
     {!waiting && <div className="loss-summary">{order.map(state => { const list = of(state); return <div key={state}><span>{NAMES[state]}</span><strong className={list.length && state === 'impaired' ? 'loss-over' : undefined}>{list.length}</strong><small>{list.length ? `${whole(list.reduce((s, r) => s + r.piece.own, 0))} of your money. ` : ''}{NOTES[state]}</small></div>; })}</div>}
     {found.length > 0 ? <Table name="Positions with a finding" columns={[{ label: 'Position' }, { label: 'State' }, { label: 'Your money', numeric: true }, { label: 'What was found' }]} rows={found.map(r => ({ key: r.piece.id, cells: [<>{r.piece.label}<small>{r.piece.protocol ?? 'Your wallet'}, {r.piece.chain}</small></>, <span className={`health-state ${r.state}`}>{NAMES[r.state]}</span>, whole(r.piece.own), <ul className="health-reasons">{r.reasons.map(x => <li key={x}>{x}.</li>)}</ul>] }))} /> : !waiting && <p>Nothing wrong was found.</p>}
     {lost >= LOSSES.minimumUsd && netValue !== null && <p className="notice">DeFiMon’s net value is {whole(netValue)}. If the impaired coins were sold today, it would be about {whole(netValue - lost)}.</p>}
-    <p className="loss-note">Positions under {whole(LOSSES.minimumUsd)} are left out. DeFiMon cannot see yet whether a lending market is fully lent out, or whether a safety grade was cut.</p>
+    <p className="loss-note">Positions under {whole(LOSSES.minimumUsd)} are left out. DeFiMon cannot see yet whether a safety grade was cut.</p>
   </section>;
 }

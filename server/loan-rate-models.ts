@@ -184,13 +184,14 @@ export function createFluidLoanRates(client: ChainClient, network: NetworkId, bl
     const ends = q.rateData.version === 1n ? one : two;
     return inCoins(checked({ model: d.id, pool: fluidPool(network, token), borrowed: Number(q.totalBorrow), supplied: Number(q.totalSupply), today: share(q.borrowRate), curve: linesThrough([[0, share(ends.rateAtUtilizationZero)], ...points.map(([use, rate]) => [share(use), share(rate)] as const), [1, share(ends.rateAtUtilizationMax)]]) }), decimals);
   });
+  /** The coin's pool itself, with its own rate. */
+  const poolOf = (token: Address) => { const key = token.toLowerCase(); if (!pools.has(key)) pools.set(key, read(token)); return pools.get(key)!; };
   /** `rateNow`: what the vault charges. A vault that lends one coin multiplies the pool's rate, one that lends a pair adds to it. */
-  return async (token: Address, rateNow: number, vault: { pair: boolean; magnifier: number; withoutInterest: boolean }): Promise<Model> => {
-    const key = token.toLowerCase(); if (!pools.has(key)) pools.set(key, read(token));
-    const pool = await pools.get(key)!; if (!pool) return null;
+  return Object.assign(async (token: Address, rateNow: number, vault: { pair: boolean; magnifier: number; withoutInterest: boolean }): Promise<Model> => {
+    const pool = await poolOf(token); if (!pool) return null;
     if (vault.withoutInterest && pool.today > 1e-9) return { ...pool, today: rateNow, curve: flat(rateNow) };
     return vault.pair ? { ...pool, today: rateNow, surcharge: rateNow - pool.today } : checked({ ...pool, today: rateNow, factor: vault.magnifier / 1e4 });
-  };
+  }, { pool: poolOf });
 }
 
 const policyAbi = parseAbi(['function monetary_policy() view returns (address)', 'function future_rate(address controller,int256 reserves,int256 debt) view returns (uint256)', 'function future_rate(int256 reserves,int256 debt) view returns (uint256)']);

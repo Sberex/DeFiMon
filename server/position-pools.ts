@@ -1,0 +1,153 @@
+import { parseAbi, type Address, type Hex } from 'viem';
+import type { Asset, NetworkId, Position, ProtocolResult } from '../src/types.js';
+import { loanRates as settings } from '../src/app-config.js';
+import type { LoanRateModel } from '../src/loan-rate.js';
+import { vaultResolverAbi } from './abis/fluid.js';
+import { AAVE_HORIZON } from './deployments/aave-horizon.js';
+import { LIDO_LEND } from './deployments/lido-lend.js';
+import { listaDeployments } from './deployments/lista.js';
+import { SPARK_LEND } from './deployments/spark.js';
+import { readV4HubRates } from './aave-v4-rates.js';
+import { createCurveReader } from './curve-llamalend.js';
+import { createEulerReader } from './euler.js';
+import { aaveLoanRate, compoundLoanRate, createFluidLoanRates, curveLoanRates, eulerLoanRates, lidoLoanRate, listaLoanRate, morphoLoanRate, v4LoanRate } from './loan-rate-models.js';
+import { tokenMetadata } from './market-liquidity.js';
+import { accruedMorphoMarket, createMorphoRates } from './morpho-rates.js';
+import { networks } from './networks.js';
+import { rayApr } from './rates.js';
+import type { ChainClient } from './rpc.js';
+/**
+ * The pools behind a wallet's positions (DeFiMon Manifest, rules 35 to 38): how the rate of each loan moves with its pool,
+ * and how many coins the pool of a deposit could pay out now. The wallet's balances are read first, by the protocols'
+ * own readers; this adds two facts to their assets and changes nothing else. What can't be read is null, never a guess.
+ */
+type Model = LoanRateModel | null;
+interface Facts { loanRate?: Model; poolFree?: number | null }
+type Read = (positions: Position[], add: (position: Position, asset: Asset, facts: Facts) => void) => Promise<void>;
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const abi = parseAbi([
+  'function getPoolDataProvider() view returns (address)', 'function getReserveTokensAddresses(address) view returns (address,address,address)', 'function getVirtualUnderlyingBalance(address) view returns (uint128)', 'function balanceOf(address) view returns (uint256)',
+  'function getReserveData(address asset) view returns (uint256 unbacked, uint256 accruedToTreasuryScaled, uint256 totalAToken, uint256 totalStableDebt, uint256 totalVariableDebt, uint256 liquidityRate, uint256 variableBorrowRate, uint256 stableBorrowRate, uint256 averageStableBorrowRate, uint256 liquidityIndex, uint256 variableBorrowIndex, uint40 lastUpdateTimestamp)',
+]);
+/** The wallet pays what the pool charges, or terms of its own (an old fixed rate, a broker): then the pool's curve says nothing about them. */
+const charged = (asset: Asset, pool: number | null | undefined) => { const own = asset.borrowRate?.apr; return own != null && pool != null && Math.abs(own - pool) <= Math.max(settings.toleranceShare * Math.abs(pool), settings.tolerancePoints / 100); };
+const lent = (a: Asset) => a.supplied > 0, owed = (a: Asset) => a.borrowed > 0;
+
+function readers(client: ChainClient, network: NetworkId, block: bigint): Record<string, Read> {
+  const coins = (raw: bigint, decimals: number) => Number(raw) / 10 ** decimals;
+  /** Morpho and the protocols built like it: one pool for each market. Collateral stays where it is; only a deposit of the loan coin is lent out. */
+  const markets = (core: Address | undefined): Read => async (positions, add) => {
+    await Promise.all(positions.map(async p => {
+      const id = /-market-(0x[0-9a-f]{64})$/i.exec(p.id)?.[1] as Hex | undefined; if (!id || !core) return;
+      const kind = p.id.startsWith('lista-') ? 'lista' : p.id.startsWith('lido-lend-') ? 'lido' : 'morpho', { params, state } = await accruedMorphoMarket(client, core, id, block);
+      const asset = p.assets.find(a => same(a.address, params.loanToken)); if (!asset) return;
+      const { decimals } = await tokenMetadata(client, params.loanToken, block), rate = asset.borrowRate?.apr ?? null, facts: Facts = {};
+      if (owed(asset)) {
+        const pool = kind === 'lista' ? (await createMorphoRates(client, block, core, 'MOOLAH').marketQuote(id)).borrowApr : rate;
+        facts.loanRate = rate === null || !charged(asset, pool) ? null : kind === 'lista' ? await listaLoanRate(client, network, core, id, params.irm, state, decimals, rate, block)
+          : kind === 'lido' ? await lidoLoanRate(client, state, rate, block) : morphoLoanRate(network, core, id, params.irm, state, decimals, rate);
+      }
+      if (lent(asset) && !asset.collateral) facts.poolFree = coins(state.totalSupplyAssets - state.totalBorrowAssets, decimals);
+      add(p, asset, facts);
+    }));
+  };
+  const aave: Read = async (positions, add) => {
+    await Promise.all(positions.map(async p => {
+      const spark = p.id === 'spark-main', pool = p.marketAddress as Address | undefined; if (!pool || !/-main$/.test(p.id)) return;
+      const provider = spark ? SPARK_LEND.provider : p.id === 'aave-horizon-main' ? AAVE_HORIZON.provider : networks[network].aaveProvider;
+      const data = await client.readContract({ address: provider, abi, functionName: 'getPoolDataProvider', blockNumber: block });
+      await Promise.all(p.assets.map(async asset => {
+        const token = asset.address as Address, facts: Facts = {};
+        const [{ decimals }, reserve] = await Promise.all([tokenMetadata(client, token, block), client.readContract({ address: data, abi, functionName: 'getReserveData', args: [token], blockNumber: block })]);
+        if (owed(asset)) facts.loanRate = charged(asset, rayApr(reserve[6])) ? await aaveLoanRate(client, network, { data, pool, token, decimals, ownCount: !spark }, reserve[3] + reserve[4], rayApr(reserve[6]), block) : null;
+        if (lent(asset)) facts.poolFree = coins(spark
+          ? await client.readContract({ address: data, abi, functionName: 'getReserveTokensAddresses', args: [token], blockNumber: block }).then(([receipt]) => client.readContract({ address: token, abi, functionName: 'balanceOf', args: [receipt], blockNumber: block }))
+          : await client.readContract({ address: pool, abi, functionName: 'getVirtualUnderlyingBalance', args: [token], blockNumber: block }), decimals);
+        add(p, asset, facts);
+      }).map(work => work.catch(() => {})));
+    }));
+  };
+  const aaveV4: Read = async (positions, add) => {
+    const hubs = new Map<string, ReturnType<typeof readV4HubRates>>();
+    const hub = (address: string, id: string, token: string) => { const key = `${address}/${id}`.toLowerCase(); if (!hubs.has(key)) hubs.set(key, readV4HubRates(client, address as Address, BigInt(id), token as Address, block)); return hubs.get(key)!; };
+    await Promise.all(positions.flatMap(p => p.assets.map(async asset => {
+      const reserves = asset.v4Reserves ?? [], read = await Promise.all(reserves.map(r => hub(r.hub, r.assetId, asset.address))), facts: Facts = {};
+      if (owed(asset)) {
+        // The same coin borrowed from two hubs pays two rates that move apart, and the position shows only their average.
+        const from = reserves.flatMap((r, i) => r.borrowed > 0 ? [{ r, h: read[i] }] : []), one = from.length === 1 ? from[0]! : null, rate = asset.borrowRate?.apr ?? null;
+        const model = one?.h && rate !== null ? await v4LoanRate(client, network, one.r.hub as Address, Number(one.r.assetId), one.h.pool, one.h.baseApr, block) : null;
+        facts.loanRate = model && one?.h && rate !== null ? { ...model, today: rate, factor: one.h.baseApr > 0 ? rate / one.h.baseApr : 1 } : null;
+      }
+      if (lent(asset)) facts.poolFree = reserves.some((r, i) => r.supplied > 0 && !read[i]) || !reserves.length ? null : reserves.reduce((s, r, i) => s + (r.supplied > 0 ? Math.min(r.supplied, coins(read[i]!.pool.free, read[i]!.pool.decimals)) : 0), 0);
+      add(p, asset, facts);
+    })));
+  };
+  /** Collateral stays in the market. Only its own coin is lent out. */
+  const compound: Read = async (positions, add) => {
+    await Promise.all(positions.map(async p => {
+      const market = p.marketAddress as Address, asset = p.assets.find(a => !a.collateral); if (!asset) return;
+      const rate = asset.borrowRate?.apr ?? null, facts: Facts = {};
+      if (owed(asset)) facts.loanRate = rate === null ? null : await compoundLoanRate(client, network, market, rate, block);
+      if (lent(asset)) { const { decimals } = await tokenMetadata(client, asset.address as Address, block); facts.poolFree = coins(await client.readContract({ address: asset.address as Address, abi, functionName: 'balanceOf', args: [market], blockNumber: block }), decimals); }
+      add(p, asset, facts);
+    }));
+  };
+  const euler: Read = async (positions, add) => {
+    const reader = createEulerReader(client, network, block);
+    const seen = await Promise.all(positions.map(async p => {
+      const vaults = await Promise.all((p.receiptTokens ?? []).map(async address => { const [info, state] = await Promise.all([reader.vault(address as Address), reader.interest(address as Address)]); return { address: address as Address, info, state }; }));
+      return { p, vaults, loan: vaults.find(v => p.marketAddress && same(v.address, p.marketAddress) && p.assets.some(a => owed(a) && same(a.address, v.info.asset))) };
+    }).map(work => work.catch(() => null)));
+    const loans = seen.flatMap(s => s?.loan && s.loan.state.cash !== null && s.loan.state.borrowRate.apr !== null ? [{ address: s.loan.address, decimals: s.loan.info.decimals, cash: s.loan.state.cash, borrowed: s.loan.state.borrowed, rateNow: s.loan.state.borrowRate.apr }] : []);
+    const models = new Map((await eulerLoanRates(client, network, loans, block)).map((model, i) => [loans[i]!.address.toLowerCase(), model]));
+    for (const s of seen) if (s) for (const asset of s.p.assets) {
+      const holds = s.vaults.filter(v => same(v.info.asset, asset.address)), only = holds.length === 1 ? holds[0]! : null, facts: Facts = {};
+      if (owed(asset)) facts.loanRate = s.loan && same(s.loan.info.asset, asset.address) ? models.get(s.loan.address.toLowerCase()) ?? null : null;
+      // Two vaults of one coin: which of them holds how much is not known here.
+      if (lent(asset)) facts.poolFree = only && only.state.cash !== null ? coins(only.state.cash, only.info.decimals) : null;
+      add(s.p, asset, facts);
+    }
+  };
+  const fluid: Read = async (positions, add) => {
+    const rates = createFluidLoanRates(client, network, block), free = async (token: string) => { const pool = await rates.pool(token as Address); return pool && Math.max(0, pool.supplied - pool.borrowed); };
+    await Promise.all(positions.map(async p => {
+      const nft = /^fluid-nft-(\d+)$/.exec(p.id)?.[1], vault = nft && p.assets.some(owed) ? (await client.readContract({ address: networks[network].fluid.vault, abi: vaultResolverAbi, functionName: 'positionByNftId', args: [BigInt(nft)], blockNumber: block }))[1] : null;
+      await Promise.all(p.assets.map(async asset => {
+        const rate = asset.borrowRate?.apr ?? null, facts: Facts = {};
+        if (owed(asset)) facts.loanRate = !vault || rate === null ? null : await rates(asset.address as Address, rate, { pair: vault.isSmartDebt, magnifier: vault.configs.borrowRateMagnifier, withoutInterest: vault.isSmartDebt && Math.abs(rate - Number(vault.exchangePricesAndRates.borrowRateVault) / 1e4) < 1e-9 });
+        if (lent(asset)) facts.poolFree = await free(asset.address);
+        add(p, asset, facts);
+      }).map(work => work.catch(() => {})));
+    }));
+  };
+  const curve: Read = async (positions, add) => {
+    const reader = createCurveReader(client, network, block), { markets } = await reader.catalog();
+    const found = (await Promise.all(positions.map(async p => {
+      const market = markets.find(m => p.id.toLowerCase().endsWith(m.controller.toLowerCase())), asset = market && p.assets.find(a => same(a.address, market.borrowed)); if (!market || !asset) return null;
+      return { p, market, asset, quote: await reader.quote(market) };
+    }).map(work => work.catch(() => null)))).filter(f => f !== null);
+    const loans = found.filter(f => owed(f.asset) && f.quote.borrowRate.apr !== null), models = await curveLoanRates(client, network, loans.map(({ market, quote }) => ({ controller: market.controller, version: market.version, decimals: quote.loan.decimals, borrowed: quote.debt, supplied: quote.total, rateNow: quote.borrowRate.apr! })), block);
+    // Coins of the loan inside a loan are collateral that was swapped. They stay in the market, so only a deposit is held back.
+    for (const f of found) add(f.p, f.asset, { ...(owed(f.asset) ? { loanRate: models[loans.indexOf(f)]?.model ?? null } : {}), ...(f.p.depositOnly ? { poolFree: f.quote.liquidity.amount } : {}) });
+  };
+  const morpho = markets(networks[network].morphoBlue);
+  return {
+    morpho, lista: markets(listaDeployments[network]?.core), 'lido-lend': markets(LIDO_LEND.core), spark: async (positions, add) => { await Promise.all([aave(positions.filter(p => p.id === 'spark-main'), add), morpho(positions.filter(p => p.morphoMarket), add)]); },
+    'aave-v3': aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve,
+  };
+}
+
+const factsKey = (protocol: string, position: string, asset: string) => `${protocol}:${position}:${asset}`.toLowerCase();
+export type PoolFacts = ReadonlyMap<string, Facts>;
+/** One reading for all positions of a network at one block. It never fails: what is missing stays unknown. */
+export async function readPools(client: ChainClient, network: NetworkId, block: bigint, protocols: ProtocolResult[]): Promise<PoolFacts> {
+  const facts = new Map<string, Facts>(), all = readers(client, network, block);
+  await Promise.all(protocols.map(async ({ id, positions }) => {
+    const read = all[id], open = positions.filter(p => p.assets.some(a => lent(a) || owed(a))); if (!read || !open.length) return;
+    // A loan counts as unknown until its curve was read.
+    for (const p of open) for (const a of p.assets) if (owed(a)) facts.set(factsKey(id, p.id, a.address), { loanRate: null });
+    await read(open, (p, a, f) => facts.set(factsKey(id, p.id, a.address), { ...facts.get(factsKey(id, p.id, a.address)), ...f })).catch(() => {});
+  }));
+  return facts;
+}
+export const withPools = (protocol: ProtocolResult, facts: PoolFacts): ProtocolResult => facts.size ? { ...protocol, positions: protocol.positions.map(p => ({ ...p, assets: p.assets.map(a => ({ ...a, ...facts.get(factsKey(protocol.id, p.id, a.address)) })) })) } : protocol;

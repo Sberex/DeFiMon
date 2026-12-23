@@ -1,6 +1,6 @@
 import type { ExitSummary } from './exits';
 import { positionHealth } from './health';
-import { LOSSES, concentrations, pieces, scenarios } from './losses';
+import { LOSSES, concentrations, pieces, poolLoans, scenarios } from './losses';
 import type { Portfolio } from './types';
 /** A limit of `manifest.losses.limits` that is crossed today, or a position with something wrong. `id` stays the same from check to check. */
 export interface Crossing { id: string; text: string }
@@ -12,6 +12,7 @@ export function crossings(portfolio: Portfolio, netValue: number, exits: ExitSum
   for (const c of concentrations(all, netValue)) if (c.overLimit && c.own >= LOSSES.minimumUsd) out.push({ id: `${c.kind}:${c.name}`, text: `${c.kind === 'issuer' ? `Coins of ${c.name} are` : `${c.name} holds`} ${percent(c.share)} of your net value. Your limit is ${limits.oneIssuerPercent}%.` });
   const bad = scenarios(all, netValue)[0];
   if (bad && bad.share * 100 > limits.badMonthPercent) out.push({ id: 'bad-month', text: `A bad month for crypto would cost ${percent(bad.share)} of your net value. Your limit is ${limits.badMonthPercent}%.` });
+  for (const p of poolLoans(all)) if (p.overLimit) out.push({ id: `pool:${p.pool}`, text: `You owe ${percent(p.share)} of everything lent out in one pool of ${p.coin} (${p.pieces[0]!.protocol}, ${p.pieces[0]!.chain}), so your own steps set its rate. Your limit is ${limits.onePoolLoansPercent}%.` });
   // What could not be tested counts as neither fast nor slow.
   const slow = exits && exits.value > 0 ? exits.exits.reduce((s, e) => s + (e.verdict === 'unknown' ? 0 : Math.max(0, e.usd - (e.week ?? 0))), 0) / exits.value : 0;
   if (slow * 100 > limits.slowExitPercent) out.push({ id: 'slow-exit', text: `${percent(slow)} of your coins can’t be turned into dollars within 7 days. Your limit is ${limits.slowExitPercent}%.` });

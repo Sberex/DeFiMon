@@ -20,6 +20,8 @@
 .loss-view details>summary::before{content:'▸';margin-right:8px;color:var(--dm-muted)}
 .loss-view details[open]>summary::before{content:'▾'}
 .loss-view details[open]{display:flex;flex-direction:column;gap:10px}
+/* Eight columns: short notes stay on one line, so the names get the room. */
+.loss-rates tbody td small{white-space:nowrap}.loss-rates .loss-words{display:inline-block;max-width:130px;white-space:normal}
 /* Whole sentences: wide columns, and one under the other on a phone. */
 .loss-view .loss-facts a{text-decoration:underline}
 .loss-view .loss-facts td{min-width:220px;max-width:360px;line-height:1.45}

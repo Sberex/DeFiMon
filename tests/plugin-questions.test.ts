@@ -51,10 +51,12 @@ test('better rates gives the gain a year, what fits and the health factor there'
 test('better rates counts the loan itself: a small pool that is cheaper today is no better', async () => {
   // 40,000 more fills 90% of the first pool, where the rate still stands at 2%, and 95% of the second, where it is halfway to 90%.
   const at = (supplied: number, lent: number, change: Partial<LoanRateModel> = {}) => ({ ...pool(0.02, supplied), borrowed: lent, ...change }), moves = { target: .8, speed: 50, atTarget: .02, lowest: .001, highest: 2 };
-  const search = answers(t => [offer(t, { market: 'fits', label: 'Fits', borrowApr: 0.02, loanRate: at(100_000, 50_000, { moves }), available: 50_000 }), offer(t, { market: 'filled', borrowApr: 0.02, loanRate: at(100_000, 55_000), available: 45_000 })]);
+  const search = answers(t => [offer(t, { market: 'fits', label: 'Fits', borrowApr: 0.02, loanRate: at(100_000, 50_000, { moves }), available: 50_000 }), offer(t, { market: 'filled', borrowApr: 0.02, loanRate: at(100_000, 55_000), available: 45_000 }), offer(t, { market: 'roomy', label: 'Roomy', borrowApr: 0.03, loanRate: pool(0.03) })]);
   const [loan] = (await betterRates(loansOf(wallet([position('one')])), {}, search)).loans;
-  expect(loan).toMatchObject({ leftOut: { cheaperOnlyBeforeTheLoan: 1 }, alternatives: [{ market: 'Fits', borrowAprPercent: 2, borrowAprBeforeLoanPercent: 2, gainPerYearUsd: 2_400, borrowAprLater: { days: 7 } }] });
-  expect(loan.alternatives![0].borrowAprLater!.percent!).toBeGreaterThan(2);
+  expect(loan).toMatchObject({ leftOut: { cheaperOnlyBeforeTheLoan: 1 }, alternatives: [{ market: 'Roomy', gainPerYearUsd: 2_000 }, { market: 'Fits', borrowAprPercent: 2, borrowAprBeforeLoanPercent: 2, gainPerYearUsd: 2_400, borrowAprLater: { days: 7 } }] });
+  expect(loan.alternatives![1].borrowAprLater!.percent!).toBeGreaterThan(2);
+  // Cheaper, but over two limits: it is said, and it stands behind the market that crosses none.
+  expect(loan.alternatives![1]).toMatchObject({ overLimits: ['It would fill the pool to 90%. Above 80% the rate climbs steeply.', 'You would owe 44% of everything lent out there.'] }); expect(loan.alternatives![0]).not.toHaveProperty('overLimits');
 });
 
 test('better rates compares at most four loans at once, each on its own network, and any other by its id', async () => {

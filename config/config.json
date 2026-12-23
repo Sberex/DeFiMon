@@ -69,13 +69,16 @@
       "smallSharePercent": 5,
       "forcedSalePercent": 5,
       "frozenBelowPercent": 1,
-      "rateJumpPoints": 20,
+      "badMonthRatePoints": 5,
+      "fullPoolDays": 7,
+      "highestRatePercent": 800,
       "limits": {
         "oneIssuerPercent": 25,
         "slowExitPercent": 15,
         "badMonthPercent": 25,
         "oneBridgeTransferPercent": 10,
-        "daysToReact": 30,
+        "daysToReact": 7,
+        "onePoolLoansPercent": 35,
         "peggedSlippagePercent": 0.001
       }
     },

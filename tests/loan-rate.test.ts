@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agrees, cheaperPart, growthAfter, linesThrough, loanCost, movingCurve, rateAfter, rateAtUse, type LoanRateModel } from '../src/loan-rate';
+import { agrees, bendOf, cheaperPart, fullPool, growthAfter, linesThrough, loanCost, loanWarnings, movingCurve, rateAfter, rateAtUse, type LoanRateModel } from '../src/loan-rate';
 import { defaultLoanRates, loanRates, parseAppConfig } from '../src/app-config';
 /** 80% of the pool is lent at 4%. Up to 90% the rate rises by 1 point for every 20% of use, from there to 60% at 100%. */
 const pool = (change: Partial<LoanRateModel> = {}): LoanRateModel => ({ model: 'lines', pool: 'pool', borrowed: 800, supplied: 1000, today: .04, curve: linesThrough([[0, 0], [.9, .045], [1, .6]]), ...change });
@@ -42,11 +42,44 @@ describe('the rate after a loan', () => {
     expect(rateAfter(.03, pool({ today: .03 }), 100)).toBeCloseTo(.045, 12);
   });
   it('is unknown without a model, and a model that misses today’s rate is refused', () => {
-    expect(rateAfter(.04, null, 100)).toBeNull(); expect(rateAfter(NaN, pool(), 100)).toBeNull(); expect(rateAfter(.04, pool(), -1)).toBeNull();
+    expect(rateAfter(.04, null, 100)).toBeNull(); expect(rateAfter(NaN, pool(), 100)).toBeNull();
+    // A repayment lowers the rate, but nobody can repay more than is lent out.
+    expect(rateAfter(.04, pool(), -400)).toBeCloseTo(.02, 12); expect(rateAfter(.04, pool(), -801)).toBeNull();
     expect(agrees(pool())).toBe(true); expect(agrees(pool(), .0405)).toBe(true); expect(agrees(pool(), .042)).toBe(false); expect(agrees(pool(), NaN)).toBe(false);
   });
 });
 
+describe('a pool that fills up and stays full', () => {
+  const moves = { target: .9, speed: 50, atTarget: .04, lowest: .001, highest: 2 }, morpho = pool({ borrowed: 900, today: .04, curve: movingCurve(.04, .9, 4), moves });
+  /** The same interest, added up in small steps. */
+  const added = (rate: (days: number) => number, days: number, steps = 20_000) => { let sum = 0; for (let i = 0; i < steps; i++) sum += rate((i + .5) * days / steps); return sum * days / steps / 365; };
+  it('stays at the end of its lines, or climbs along its curve', () => {
+    const lines = fullPool(.04, pool())!; expect(lines.rateAt(0)).toBeCloseTo(.6, 12); expect(lines.rateAt(7)).toBeCloseTo(.6, 12); expect(lines.interestTo(7)).toBeCloseTo(.6 * 7 / 365, 12); expect(lines.highest).toBeCloseTo(.6, 12);
+    const full = fullPool(.04, morpho)!; expect(full.rateAt(0)).toBeCloseTo(.16, 12); expect(full.rateAt(7)).toBeCloseTo(.16 * Math.exp(350 / 365), 10); expect(full.interestTo(7)).toBeCloseTo(added(full.rateAt, 7), 8);
+  });
+  it('stops at the highest rate the curve allows', () => {
+    // 0.04 at the target grows to 2 within ln(50) × 365 ÷ 50 days, about 28.6. The full pool then costs 800% a year.
+    const full = fullPool(.04, morpho)!; expect(full.highest).toBeCloseTo(8, 9); expect(full.rateAt(28)).toBeLessThan(8); expect(full.rateAt(29)).toBeCloseTo(8, 9); expect(full.interestTo(40)).toBeCloseTo(added(full.rateAt, 40), 5);
+    // A lender with a ceiling, such as Lido Lend, never charges more.
+    expect(fullPool(.04, { ...morpho, cap: .0447 })!.highest).toBeCloseTo(.0447, 12);
+  });
+  it('keeps what the lender adds and the rewards that are paid', () => {
+    const full = fullPool(.03, pool({ today: .05, factor: 1.1, surcharge: .006 }))!; expect(full.rateAt(3)).toBeCloseTo(.6 * 1.1 + .006 - .02, 12);
+    expect(fullPool(.04, pool({ curve: [{ a: .01, b: .006, c: 1 }] }))).toBeNull(); expect(fullPool(NaN, pool())).toBeNull();
+  });
+});
+describe('the limits for one pool', () => {
+  it('knows where the steep part begins', () => {
+    expect(bendOf(pool())).toBe(.9); expect(bendOf(pool({ curve: linesThrough([[0, 0], [.8, .04], [.93, .1], [1, .5]]) }))).toBe(.93);
+    expect(bendOf(pool({ moves: { target: .92, speed: 50, atTarget: .04, lowest: .001, highest: 2 } }))).toBe(.92); expect(bendOf(pool({ curve: [{ a: .04 }] }))).toBeNull();
+  });
+  it('warns about a loan past it, and about a large part of the pool', () => {
+    expect(loanWarnings(loanCost({ borrowApr: .04, loanRate: pool() }, 100))).toEqual([]);
+    expect(loanWarnings(loanCost({ borrowApr: .04, loanRate: pool() }, 150))).toEqual(['It would fill the pool to 95%. Above 90% the rate climbs steeply.']);
+    expect(loanWarnings(loanCost({ borrowApr: .04, loanRate: pool({ borrowed: 100, supplied: 1000 }) }, 100))).toEqual(['You would owe 50% of everything lent out there.']);
+    expect(loanWarnings(loanCost({ borrowApr: .04, loanRate: null }, 150))).toEqual([]); expect(loanWarnings(null)).toEqual([]);
+  });
+});
 it('finds the part of a loan that stays cheaper', () => {
   expect(cheaperPart(.04, pool(), .045, 200)).toBeCloseTo(100, 6);
   expect(cheaperPart(.04, pool(), .9, 150)).toBe(150); expect(cheaperPart(.04, pool(), .04, 150)).toBe(0); expect(cheaperPart(.04, null, .05, 150)).toBeNull();

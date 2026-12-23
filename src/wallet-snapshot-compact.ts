@@ -5,14 +5,14 @@ import type { UniswapPosition, UniswapResult } from './uniswap';
  * - lending positions with any non-zero asset balance (dust included), and only their non-zero assets;
  * - wallet tokens with a non-zero balance (dust and balances without a USD price included),
  *   Uniswap positions with liquidity or value, Merkl rewards with a balance;
- * - explanatory text (coverage, position notes, rate notes, LLTV notes, price sources) and raw duplicates are removed;
+ * - explanatory text (coverage, position notes, rate notes, LLTV notes, price sources), the state of lending pools and raw duplicates are removed;
  * - network block numbers are kept only for networks with kept data or a failed read.
  * Unknown is never zero: readers or networks that were not fully checked stay listed with their status and message,
  * and positions or tokens whose value could not be priced are kept.
  */
 const complete = (status: string, discovery?: boolean) => status === 'ok' && discovery !== false;
 function compactAsset(asset: Asset): Asset {
-  const { usdPriceSource: _s, lltvNote: _l, ...rest } = asset;
+  const { usdPriceSource: _s, lltvNote: _l, loanRate: _r, poolFree: _f, ...rest } = asset;
   const rate = <T extends { note: string } | undefined>(r: T) => { if (!r) return r; const { note: _n, ...v } = r as { note: string }; return v as unknown as T; };
   return { ...rest, supplyRate: rate(rest.supplyRate), borrowRate: rate(rest.borrowRate), intrinsicSupplyRate: rate(rest.intrinsicSupplyRate), merklSupplyRate: rate(rest.merklSupplyRate), merklBorrowRate: rate(rest.merklBorrowRate), ...(rest.v4Reserves ? { v4Reserves: rest.v4Reserves.filter(r => r.supplied !== 0 || r.borrowed !== 0) } : {}) };
 }
