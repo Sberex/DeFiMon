@@ -62,6 +62,14 @@ describe('pegged risk levels', async () => {
     // Identity is chain + contract: the Ethereum address on another chain is not configured there.
     expect(isPeggedPosition(pair(susde, usdc), 'monad')).toBe(false);
   });
+  it('counts plain ETH as ETH, and only where the network’s own coin is ETH', () => {
+    const plain = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE', wstethOn = { arbitrum: '0x5979D7b546E38E414F7E9822514be443A4800529', base: '0xc1CBa3fCea344f92D9239c08C0568f6F2F0ee452' };
+    // A Fluid loan of wstETH against ETH.
+    expect(applyPeggedRisk(position(pair(wsteth, plain), 1.0228), 'ethereum')).toMatchObject({ risk: 'watch', riskBands: 'pegged', pegFamily: 'ETH' });
+    expect(applyPeggedRisk(position(pair(wsteth, plain), 1.04), 'ethereum').risk).toBe('lower'); expect(applyPeggedRisk(position(pair(wsteth, plain), 1.005), 'ethereum').risk).toBe('high');
+    expect(isPeggedPosition(pair(wstethOn.arbitrum, plain), 'arbitrum')).toBe(true); expect(isPeggedPosition(pair(wstethOn.base, plain), 'base')).toBe(true);
+    expect(isPeggedPosition(pair(plain, usdc), 'ethereum')).toBe(false); expect(isPeggedPosition(pair(wsteth, plain), 'polygon')).toBe(false);
+  });
   it('applies the tighter thresholds to pegged positions only', () => {
     const band = (h: number) => applyPeggedRisk(position(pair(susde, usdc), h), 'ethereum').risk;
     expect([1, 1.005, 1.01, 1.029, 1.03, 1.069, 1.07, 1.5].map(band)).toEqual(['liquidatable', 'high', 'watch', 'watch', 'lower', 'lower', 'lower', 'lower']);
