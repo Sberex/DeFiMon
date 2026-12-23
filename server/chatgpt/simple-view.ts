@@ -56,9 +56,10 @@ export async function simpleView(portfolio: Portfolio, totals: Pick<ReturnType<t
   const [history, exits, bases] = await Promise.all([historyOf(portfolio.address, readers.monthsFor), exitsOf(portfolio, readers.checkExits, Math.min(EXIT_WAIT_MS, Math.max(LEAST_EXIT_WAIT_MS, startedAt + ANSWER_MS - Date.now()))), pendleBases(portfolio, readers.pendleBasesFor)]);
   const s = netValue !== null && netValue > 0 ? lossSummary(portfolio, netValue, bases) : null, found = s ? dangers(s, exits.summary) : [], ask = s && whatIfs(s), rows = s ? places(portfolio, s) : [];
   const p = history.state === 'ready' ? history.past : null, sentences = (...all: string[]) => clip(all.filter(Boolean).join(' '));
+  const unread = missing(portfolio);
   const earning = interest && interest.nplUsd !== null ? interest : null;
   return {
-    youHave: { usd: netValue, exactTerm: 'Net value', mayBeIncomplete: missing(portfolio) },
+    youHave: { usd: netValue, exactTerm: 'Net value', mayBeIncomplete: unread },
     whyItChanged: p ? {
       status: 'ready', from: p.from, to: p.to, valueAtStartUsd: p.opening, valueAtEndUsd: p.closing, summary: sentences(change(p) + '.', leftOut(p), roughStart(p), sinceHistory(p, netValue)),
       lines: p.why.map(l => ({ name: l.name, usd: l.usd, exactTerm: l.term, note: l.note ?? null })),
@@ -69,9 +70,9 @@ export async function simpleView(portfolio: Portfolio, totals: Pick<ReturnType<t
       note: ['This is what today’s rates bring, not what you have earned.', exchange ? 'What Hyperliquid pays or costs is not in here.' : s ? worth(earning.nplUsd! * 12, s.usual.value) : ''].filter(Boolean).join(' '),
     } : { earnsAMonthUsd: null, costsAMonthUsd: null, youKeepAMonthUsd: null, note: 'The rates could not be read, so this is not known.' },
     whatCouldGoWrong: {
-      note: s ? dangersNote(found.length, s) : 'Without a net value this can’t be calculated.',
+      note: s ? unread && !found.length ? 'No danger was found in what could be read. Part of the wallet could not be read, so this doesn’t mean it is safe.' : dangersNote(found.length, s) : 'Without a net value this can’t be calculated.',
       dangers: found.map(d => ({ title: clip(d.title), possibleLossUsd: d.usd, shareOfNetValue: share(d.usd / s!.netValue), summary: clip(d.lead), why: clip(d.text), whatWouldHelp: clip(d.help), exactTerm: clip(d.term) })),
-      notCovered: [exits.note, s && s.unknown > 0 ? unpricedNote(s.unknown) : null].filter(n => n !== null),
+      notCovered: [unread, exits.note, s && s.unknown > 0 ? unpricedNote(s.unknown) : null].filter(n => n !== null),
     },
     whatIf: s && ask ? { question: ask.question, cases: ask.cases.map(c => ({ name: clip(c.name), lossUsd: c.loss, shareLost: share(c.loss / s.netValue), leftUsd: s.netValue - c.loss, note: clip(c.note) })), assumption: ifNothingDone } : null,
     whereIsTheMoney: rows.slice(0, MOST_PLACES).map(r => ({ name: clip(r.name), where: clip(r.where), yoursUsd: r.own, roomBeforeForcedSale: r.room || null, exactTerm: clip(r.term) || null })),

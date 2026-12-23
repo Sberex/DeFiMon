@@ -34,11 +34,24 @@ export function parseMorphoMarket(value: unknown, chainId: number): MorphoMarket
   return { id, loan, collateral: collateral === zeroAddress ? null : collateral, oracle, irm, lltv };
 }
 const MINUTE = 60_000, MAX_IN_FLIGHT = 6, MAX_CACHED = 5000;
+/** Below Morpho's limit of 834 requests in 10 minutes, because crossing it blocks this server for 7 days. */
+const BUDGET = 700, BUDGET_MS = 10 * MINUTE;
+/** Burn addresses hold dust in thousands of vaults, and every vault takes its own requests. All networks together. */
+const MAX_HOLDINGS = 100;
+const amount = (value: unknown) => typeof value === 'string' && /^\d{1,78}$/.test(value) ? BigInt(value) : 0n;
+/** Loans and collateral first, then the largest shares, so what is cut off is dust. */
+function largestHoldings(list: MorphoList): MorphoList {
+  if (list.rows.length <= MAX_HOLDINGS) return list;
+  const ranked = list.rows.map(row => ({ row, loan: amount(row.borrow_shares) > 0n || amount(row.collateral_assets) > 0n, shares: amount(row.shares ?? row.supply_shares) }));
+  ranked.sort((a, b) => Number(b.loan) - Number(a.loan) || (a.shares === b.shares ? 0 : a.shares > b.shares ? -1 : 1));
+  return { rows: ranked.slice(0, MAX_HOLDINGS).map(r => r.row), complete: false };
+}
 function createMorphoApi(fetcher: typeof fetch) {
   // Morpho blocks an address for 7 days after 834 requests in 10 minutes, so answers are shared for a short time
   // and a refusal pauses every request instead of repeating it.
   const cache = new Map<string, { expires: number; value: Promise<unknown> }>();
   const waiting: (() => void)[] = [];
+  const sent: number[] = [];
   let active = 0, pausedUntil = 0;
   function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
     const hit = cache.get(key);
@@ -53,7 +66,10 @@ function createMorphoApi(fetcher: typeof fetch) {
   async function request(path: string, params: Params): Promise<Obj> {
     if (active >= MAX_IN_FLIGHT) await new Promise<void>(resolve => waiting.push(resolve)); else active++;
     try {
-      if (pausedUntil > Date.now()) throw new MorphoLookupError('http', { httpStatus: 429 });
+      const now = Date.now();
+      while (sent.length && sent[0] <= now - BUDGET_MS) sent.shift();
+      if (pausedUntil > now || sent.length >= BUDGET) throw new MorphoLookupError('http', { httpStatus: 429 });
+      sent.push(now);
       const url = new URL(path, MORPHO_API);
       for (const [key, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(key, String(value));
       let response: Response, text: string;
@@ -107,9 +123,9 @@ function createMorphoApi(fetcher: typeof fetch) {
     async positions(kind: 'blue' | 'vaults-v1' | 'vaults-v2', wallet: Address, chainId: number): Promise<MorphoList> {
       await requireChain(chainId);
       const key = wallet.toLowerCase();
-      const all = await cached(`positions:${kind}:${key}`, 15_000, () => list(`/v0/${kind}/users/${wallet}/positions`, { limit: 100 }, { check: page => {
+      const all = await cached(`positions:${kind}:${key}`, 15_000, async () => largestHoldings(await list(`/v0/${kind}/users/${wallet}/positions`, { limit: 100 }, { check: page => {
         if (morphoAddress(morphoObject(page.params).user_address).toLowerCase() !== key) throw new MorphoLookupError('response');
-      } }));
+      } })));
       return { rows: all.rows.filter(row => row.chain_id === chainId), complete: all.complete };
     },
     /** Market parameters never change, so each market is asked for once. IDs that Morpho does not return are left out. */
