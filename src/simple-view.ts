@@ -54,6 +54,12 @@ export function worth(aYear: number, usualLoss: number): string {
   return aYear < usualLoss ? `${risk} That is more than you keep, so the income doesn’t pay for the risk.` : aYear < usualLoss * 1.5 ? `${risk} So the income only just pays for the risk.` : risk;
 }
 
+/** What a year at this pace leaves, whether that pays for the risk (`usualLoss`, null when that can't be said), and what is not in it. */
+export const yearText = (p: Past, usualLoss: number | null) => p.aYear === null ? '' : [p.aYear > 0 && `At this pace you keep about ${about(p.aYear)} a year${p.rewards >= 1 && p.keep > 0 ? `, and ${p.keep - p.rewards > 0 ? about((p.keep - p.rewards) * 365 / p.days) : 'nothing'} without rewards` : ''}.`, usualLoss !== null && worth(p.aYear, usualLoss)].filter(Boolean).join(' ');
+export const notInEarned = (p: Past, exchangeNow: boolean) => `${exchangeNow && !p.exchange ? 'Hyperliquid is not in the history yet. ' : ''}${p.exchange ? 'What Hyperliquid made or lost and price changes' : 'Price changes'} are not in here. They are under “Why it changed”.`;
+/** Said only when today's value is well away from the last one in the history. */
+export const sinceHistory = (p: Past, netValue: number | null) => netValue !== null && Math.abs(netValue - p.closing) > Math.max(100, netValue / 100) ? `At the last history update it was ${whole(p.closing)}.` : '';
+
 export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'loans'; title: string; usd: number; lead: string; text: string; help: string; term: string }
 /** The fall of what backs a loan, against what is owed, that starts a forced sale. */
 export const roomOf = (p: Piece) => p.healthFactor === null || !p.debt ? null : Math.max(0, 1 - 1 / p.healthFactor);
@@ -104,6 +110,13 @@ export function dangers(s: LossSummary, exits: ExitSummary | null): Danger[] {
   }
   return out.filter(d => d.usd >= least(s)).sort((a, b) => b.usd - a.usd).slice(0, MOST_DANGERS);
 }
+
+/** The sentences around the figures, shared by the page and the plugins (server/chatgpt/simple-view.ts). */
+export const dangersNote = (found: number, s: LossSummary) => found > 1 ? `The ${found === 2 ? 'two' : 'three'} biggest dangers now, largest first. They can overlap, so don’t add them up.` : found ? 'The biggest danger now.' : `No danger that costs ${whole(least(s))} or more was found. That doesn’t mean there is none.`;
+export const unpricedNote = (n: number) => `${n === 1 ? 'One position or coin has' : `${n} positions or coins have`} no readable price or debt. Nothing here covers ${n === 1 ? 'it' : 'them'}.`;
+export const exitsNote = 'How fast your coins can be sold could not be tested right now.';
+export const ifNothingDone = 'If you did nothing, and the lender’s price fell too.';
+export const lossesNote = 'Possible losses are estimates, not forecasts. “Forced sale” means the lender sells your coins to get its loan back.';
 
 export interface WhatIf { name: string; loss: number; note: string }
 /** Falls of 10 to 50% for a wallet with crypto. A wallet of dollar coins has other dangers, so it gets the named events. */

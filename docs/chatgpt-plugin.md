@@ -11,25 +11,41 @@ This version exposes four tools through a stateless Streamable HTTP MCP server. 
 
 | Tool | Inputs | Result |
 | --- | --- | --- |
-| get_portfolio | address | All supported networks, known net value including Merkl, supplied and borrowed USD, estimated monthly NPL, coverage and up to 30 positions ordered by lowest health factor. Includes a collapsible MCP Apps card. |
+| get_portfolio | address | All supported networks, known net value including Merkl, supplied and borrowed USD, estimated monthly NPL, coverage and up to 30 positions ordered by lowest health factor. Includes a collapsible MCP Apps card. `simpleView` holds the page Simple view as data (see below). |
 | get_rewards | address | Merkl unclaimed and pending USD subtotals and incomplete networks. These balances already contribute to net value. |
 | get_safety_score | network, contract | Pharos grade for a configured stablecoin by exact chain and contract. Unsupported assets and missing grades are distinct. |
 | get_best_positions | optional minimumAprPercent and limit (1–20) | Best positions ranked by observed APR in descending order with timestamp and verification status. These are saved examples and can be stale. |
 
 Try “Show Ethereum USDC’s safety score for contract 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48” or “Show the five best positions by observed APR above 14% and their dates.”
 
+## Simple view in get_portfolio
+
+`server/chatgpt/simple-view.ts` returns the page's questions with the same functions and sentences (`src/simple-view.ts`), so both always agree:
+
+| Field | Content |
+| --- | --- |
+| youHave | Net value, and what could not be read |
+| whyItChanged | Status `ready`, `none` (no history started) or `error` (not read), and the lines that explain the change |
+| earnedSoFar | Earned, costs and what is kept over the history, or null without one |
+| earningAtTodaysRates | Monthly income and costs at today's rates |
+| whatCouldGoWrong | Up to three dangers with the possible loss, why, and what would help. They can overlap |
+| whatIf | Loss and what is left after falls of 10 to 50%, or after named events |
+| whereIsTheMoney | Positions from 1% of net value, with the room before a forced sale |
+
+The history may take 10 seconds, the exit check 5 to 20 (less when the wallet itself was slow to read, so the whole answer stays under about a minute) and Pendle's coin names 5. After that the answer goes out and says what is missing. The exit check shares its limit of three at a time with the website.
+
 ## Public release checks
 
 - Use only public EVM addresses. The server sends lookup data to existing blockchain and market data providers. Review provider retention, hosting logs and the privacy policy before release. Avoid logging MCP request bodies.
-- Accepted `get_portfolio` and `get_rewards` requests call the dashboard’s `recordCheck` once per lookup, even on cache hits or partial results. The shared store merges by lowercase address in `analysis/wallet-history.json` and updates `lastCheckedAt` and `checkedFrom` (`claude`, `chatgpt` or `other`). Both plugins use one endpoint, so `server/chatgpt/check-source.ts` recognises the application from what each request says about itself (User-Agent, client name, OpenAI metadata keys). This is a usage label, not proof of identity. The server syncs its local copy with the private Google Drive file `DeFiMon data/wallet-history.json`. Without Drive credentials, the server keeps records locally and reports them as unsynced. Failed writes do not block analytics. The plugin skips test-case and saved position writes. Shared provider caches and normal Pendle registry maintenance still operate. No tool returns private saved history, schedules rebuilds, changes alerts, signs messages or submits transactions.
+- Accepted `get_portfolio` and `get_rewards` requests call the dashboard’s `recordCheck` once per lookup, even on cache hits or partial results. The shared store merges by lowercase address in `analysis/wallet-history.json` and updates `lastCheckedAt` and `checkedFrom` (`claude`, `chatgpt` or `other`). Both plugins use one endpoint, so `server/chatgpt/check-source.ts` recognises the application from what each request says about itself (User-Agent, client name, OpenAI metadata keys). This is a usage label, not proof of identity. The server syncs its local copy with the private Google Drive file `DeFiMon data/wallet-history.json`. Without Drive credentials, the server keeps records locally and reports them as unsynced. Failed writes do not block analytics. The plugin skips test-case and saved position writes. Shared provider caches and normal Pendle registry maintenance still operate. No tool returns saved alerts or the transaction ledger, schedules rebuilds, changes alerts, signs messages or submits transactions.
 - Keep unknown amounts separate from zero. When coverage is partial, display known subtotals and the affected networks. Inspect per-network timestamps and block numbers before comparing with Wallet overview.
 - The backend assumes one trusted proxy hop. Verify forwarding headers and enforce shared quotas at ingress before public access. Per process the endpoint allows two simultaneous reads, 60 POSTs per IP per minute and four portfolio calls per IP per minute. Verify costs and timeouts with a large wallet. ChatGPT may share outbound IPs.
 - Serve only the MCP route on a dedicated public plugin domain. Verify the sandbox UI in ChatGPT, confirm the app.sberex.com widget origin and complete privacy, support, financial policy and review requirements. This version has no directory listing.
-- Add authenticated account ownership checks before exposing stored History and P&L. A wallet address alone authenticates nobody.
+- `simpleView` includes the page's summary of a wallet's rebuilt history (up to 12 months), by the owner's decision of 23 December 2026. A wallet address alone authenticates nobody, so anyone can read that summary, as on the website. Add ownership checks before exposing more of stored History, such as the ledger.
 
 [OpenAI plugin quickstart](https://developers.openai.com/plugins/build/app-quickstart/) · [Submission guide](https://developers.openai.com/plugins/deploy/submission/)
 
-## Directory package 1.0.3
+## Directory package 1.0.4
 
 Run `python3 scripts/package-chatgpt.py` to rebuild the ZIP in `public/plugin`. The archive uses OpenAI's Codex plugin format. Screenshots, support, terms, privacy and the silent video walkthrough live at [the plugin guide](https://app.sberex.com/plugin/index.html). The walkthrough displays MCP responses and a rendered widget with illustrative positions. It does not record a signed-in ChatGPT session.
 

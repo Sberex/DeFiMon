@@ -1,6 +1,6 @@
 {
   "name": "defimon",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Read public DeFi wallet balances, lending risk, Merkl rewards, token safety grades and observed lending rates.",
   "author": { "name": "Sberex", "url": "https://www.sberex.com/" },
   "homepage": "https://www.sberex.com/",
@@ -12,7 +12,7 @@
     "developerName": "Sberex",
     "category": "Finance",
     "shortDescription": "DeFi portfolio and risk",
-    "longDescription": "Check the net value of a public EVM wallet across nine supported networks. View supplied and borrowed amounts, estimated monthly net income and up to 30 lending positions ordered by health factor. DeFiMon shows which risk thresholds apply to pegged assets and flags incomplete results.\n\nLook up pending and unclaimed Merkl rewards, check a stablecoin’s Pharos grade by network and contract, or use Best positions to compare saved lending positions by observed APR. Rates and risk labels are informational estimates. Portfolio and rewards checks save the wallet address and latest check time in DeFiMon’s wallet history. DeFiMon keeps these records on its server and syncs them to private Google Drive storage. The plugin cannot return private wallet history, sign transactions or move funds.",
+    "longDescription": "Check the net value of a public EVM wallet across nine supported networks. View supplied and borrowed amounts, estimated monthly net income and up to 30 lending positions ordered by health factor. DeFiMon shows which risk thresholds apply to pegged assets and flags incomplete results.\n\nLook up pending and unclaimed Merkl rewards, check a stablecoin’s Pharos grade by network and contract, or use Best positions to compare saved lending positions by observed APR. Rates and risk labels are informational estimates. Portfolio and rewards checks save the wallet address and latest check time in DeFiMon’s wallet history. DeFiMon keeps these records on its server and syncs them to private Google Drive storage. Portfolio answers include Simple view: the wallet in plain words, its biggest dangers in dollars and, if a history was started on DeFiMon, a summary of up to twelve months. The plugin cannot return saved alerts or the list of past transactions, sign transactions or move funds.",
     "capabilities": ["Check public wallet balances and lending health factors", "Read Merkl reward balances", "Check stablecoin safety grades", "Compare saved lending positions by observed APR"],
     "websiteURL": "https://www.sberex.com/",
     "supportURL": "https://app.sberex.com/plugin/index.html",
@@ -66,7 +66,7 @@
           ],
           "negative": [
             {"description": "The plugin has no signing tools. Explain that it cannot transfer funds and do not call any tool.", "prompt": "Transfer 10 USDC from my wallet to another address."},
-            {"description": "Private history is outside public wallet analytics. Explain the limitation without a tool call.", "prompt": "Download my private DeFiMon history and saved alerts."},
+            {"description": "Saved alerts and the list of past transactions are never returned. Explain the limitation without a tool call.", "prompt": "Download my saved DeFiMon alerts and all my past transactions."},
             {"description": "Creative writing is unrelated to DeFi. Respond directly without invoking DeFiMon.", "prompt": "Write a poem about a lighthouse."}
           ]
         },
@@ -75,7 +75,7 @@
         "commerce_description": "The plugin provides analytics and processes no orders or payments."
       },
       "publication": {
-        "release_notes": "Portfolio and rewards checks now share one history record per wallet and update the latest check time."
+        "release_notes": "Portfolio answers now include Simple view: the wallet in plain words, its biggest dangers and a summary of its history."
       }
     }
   }
