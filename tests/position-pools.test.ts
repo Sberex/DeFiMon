@@ -10,15 +10,20 @@ const raw = (coins: number) => BigInt(coins) * 10n ** 6n;
 const asset = (address: string, more: Partial<Asset>): Asset => ({ symbol: address === USDC ? 'USDC' : 'WETH', address, supplied: 0, borrowed: 0, priceUsd: 1, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null, ...more });
 const protocol = (id: string, position: Partial<Position>, assets: Asset[]): ProtocolResult => ({ id, name: id, chain: 'Ethereum', status: 'ok', coverage: '', positions: [{ id: 'p', label: 'p', suppliedUsd: 0, debtUsd: 0, healthFactor: null, risk: 'lower', notes: [], assets, ...position }] });
 const chain = (answers: Record<string, unknown>, more: object = {}) => ({ readContract: async ({ functionName }: { functionName: string }) => { if (!(functionName in answers)) throw Error(`no answer for ${functionName}`); return answers[functionName]; }, ...more } as unknown as ChainClient);
-const read = async (client: ChainClient, p: ProtocolResult) => withPools(p, await readPools(client, 'ethereum', 1n, [p])).positions[0]!.assets;
+const read = async (client: ChainClient, p: ProtocolResult) => withPools(p, await readPools(client, 'ethereum', 1n, [p], month)).positions[0]!.assets;
 
+const month = async () => 0.06;
 const aave = { getPoolDataProvider: A, decimals: 6, symbol: 'USDC', getReserveData: [0n, 0n, raw(1000), 0n, raw(800), 0n, RAY * 4n / 100n, 0n, 0n, 0n, 0n, 0], getInterestRateStrategyAddress: B, getInterestRateDataBps: { target: 9000, start: 0, slope1: 450, slope2: 4000 }, getVirtualUnderlyingBalance: raw(200) };
 const loan = (apr: number) => protocol('aave-v3', { id: 'aave-v3-main', marketAddress: B }, [asset(WETH, { supplied: 5, collateral: true }), asset(USDC, { borrowed: 100, borrowRate: { apr, note: '' } })]);
 it('Aave: the curve of the loan, and what the deposit’s pool could pay out', async () => {
   const [weth, usdc] = await read(chain(aave), loan(0.04)); expect(weth).toMatchObject({ poolFree: 200 }); expect(weth).not.toHaveProperty('loanRate');
   expect(usdc!.loanRate).toMatchObject({ borrowed: 800, supplied: 1000, today: 0.04 }); expect(fullPool(0.04, usdc!.loanRate!)!.highest).toBeCloseTo(0.445, 9); expect(usdc).not.toHaveProperty('poolFree');
+  expect(usdc!.borrowRate30d).toBe(0.06); expect(weth).not.toHaveProperty('borrowRate30d');
 });
-it('a loan on terms of its own does not follow the pool, so its future rate is not known', async () => { const [, usdc] = await read(chain(aave), loan(0.09)); expect(usdc!.loanRate).toBeNull(); });
+it('without a wallet, the pool’s own rate is the loan’s rate (History, past blocks)', async () => {
+  const facts = await readPools(chain(aave), 'ethereum', 1n, [loan(0.09)], null), [found] = [...facts.values()].filter(f => f.loanRate); expect(found!.loanRate).toMatchObject({ today: 0.04, borrowed: 800 }); expect(found!.borrowRate30d).toBeNull();
+});
+it('a loan on terms of its own does not follow the pool, so its future rate is not known', async () => { const [, usdc] = await read(chain(aave), loan(0.09)); expect(usdc).toMatchObject({ loanRate: null, borrowRate30d: null }); });
 it('what can’t be read stays unknown, and the balances stay as they were', async () => {
   const [weth, usdc] = await read(chain({}), loan(0.04)); expect(usdc).toMatchObject({ borrowed: 100, loanRate: null }); expect(weth).toEqual(loan(0.04).positions[0]!.assets[0]);
   // A protocol without lending pools is left alone.

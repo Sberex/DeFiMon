@@ -35,7 +35,7 @@ export function positionDetails(pos: Position) {
     })),
     borrowedAssets: pos.assets.filter(a => a.borrowed > 0).map(a => ({
       ...identity(a), valueUsd: worth(a.borrowed, a.priceUsd),
-      borrowAprPercent: percent(borrowApr(a.borrowRate, a.merklBorrowRate)), priceUsd: short(a.priceUsd),
+      borrowAprPercent: percent(borrowApr(a.borrowRate, a.merklBorrowRate)), ...(a.borrowRate30d === undefined ? {} : { borrowApr30DayAveragePercent: percent(a.borrowRate30d) }), priceUsd: short(a.priceUsd),
     })),
   };
 }

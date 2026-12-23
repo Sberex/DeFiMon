@@ -12,7 +12,7 @@ import type { UniswapPosition, UniswapResult } from './uniswap';
  */
 const complete = (status: string, discovery?: boolean) => status === 'ok' && discovery !== false;
 function compactAsset(asset: Asset): Asset {
-  const { usdPriceSource: _s, lltvNote: _l, loanRate: _r, poolFree: _f, ...rest } = asset;
+  const { usdPriceSource: _s, lltvNote: _l, loanRate: _r, poolFree: _f, borrowRate30d: _m, ...rest } = asset;
   const rate = <T extends { note: string } | undefined>(r: T) => { if (!r) return r; const { note: _n, ...v } = r as { note: string }; return v as unknown as T; };
   return { ...rest, supplyRate: rate(rest.supplyRate), borrowRate: rate(rest.borrowRate), intrinsicSupplyRate: rate(rest.intrinsicSupplyRate), merklSupplyRate: rate(rest.merklSupplyRate), merklBorrowRate: rate(rest.merklBorrowRate), ...(rest.v4Reserves ? { v4Reserves: rest.v4Reserves.filter(r => r.supplied !== 0 || r.borrowed !== 0) } : {}) };
 }

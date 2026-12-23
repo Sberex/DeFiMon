@@ -11,7 +11,7 @@ import { principal, type BridgePair } from './bridges.js';
 import { unseenPlaces } from './unseen.js';
 import type { PriceBook } from './prices.js';
 import { monthOf, type LedgerRow, type RebuildResult } from './rebuild.js';
-import { splitKey, type Location } from './types.js';
+import { ownRateKey, splitKey, type Location } from './types.js';
 import config from '../../config/config.json' with { type: 'json' };
 const iso = (t: number) => new Date(t * 1000).toISOString();
 const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
@@ -28,6 +28,8 @@ export interface ReportInput {
   protocols?: ProtocolUseRow[];
   /** Hyperliquid's exchange at month starts (server/tx-history/exchange.ts). */
   exchange?: SavedExchangeValue[];
+  /** How much of a loan's rate came from borrowing more or less than the month before (server/tx-history/own-borrowing.ts). */
+  ownRates?: ReadonlyMap<string, number | null>;
   /** A contract's published name, or null. */
   contractName?: (network: HistoryPlace, address: string) => string | null;
   /** Transactions found only because a balance did not add up, and balance changes no transaction was found for. */
@@ -156,7 +158,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
       supplyApr: supplyApr === null ? null : round(supplyApr), borrowApr: borrowApr === null ? null : round(borrowApr), rewardsApr: rewards === null ? null : round(rewards),
       margin: supplyApr !== null && borrowApr !== null ? round(supplyApr + (rewards ?? 0) - borrowApr) : null, netApr: equity > 500 ? round(netWith * 31_536_000 / secs / equity * 100) : null, netUsd: round(netWith),
       excludingRewards: rewards === null ? undefined : { margin: supplyApr !== null && borrowApr !== null ? round(supplyApr - borrowApr) : null, netApr: equity > 500 ? round(net * 31_536_000 / secs / equity * 100) : null, netUsd: round(net) },
-      assets: g.parts.map(p => ({ symbol: input.symbol(g.network, p.token), side: p.usdSeconds > 0 ? 'supply' as const : 'borrow' as const, usd: round(Math.abs(p.usdSeconds) / secs), apr: round(apr(p)) })).sort((x, y) => y.usd - x.usd),
+      assets: g.parts.map(p => { const own = p.usdSeconds < 0 ? input.ownRates?.get(ownRateKey(g.month, g.network, g.location, p.token)) : undefined; return { symbol: input.symbol(g.network, p.token), side: p.usdSeconds > 0 ? 'supply' as const : 'borrow' as const, usd: round(Math.abs(p.usdSeconds) / secs), apr: round(apr(p)), ...(p.usdSeconds < 0 ? { paidUsd: round(-p.earnedUsd) } : {}), ...(own === undefined ? {} : { ownRate: own === null ? null : round(own * 100) }) }; }).sort((x, y) => y.usd - x.usd),
     });
   }
   positionRates.sort((a, b) => a.month.localeCompare(b.month) || b.suppliedUsd - a.suppliedUsd);

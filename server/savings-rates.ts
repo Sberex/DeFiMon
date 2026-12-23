@@ -24,7 +24,7 @@ const vaultAbi = parseAbi(['function asset() view returns(address)', 'function d
 const providerAbi = parseAbi(['function getPriceOracle() view returns(address)', 'function getSourceOfAsset(address) view returns(address)']);
 const morphoAbi = parseAbi(['function idToMarketParams(bytes32) view returns(address loanToken,address collateralToken,address oracle,address irm,uint256 lltv)', 'function BASE_FEED_1() view returns(address)', 'function BASE_FEED_2() view returns(address)', 'function BASE_VAULT() view returns(address)']);
 export type SavingsSource = IntrinsicOracle;
-type Snapshot = { client: ChainClient; end: { number: bigint; timestamp: bigint }; start: { number: bigint; timestamp: bigint } };
+export type Snapshot = { client: ChainClient; end: { number: bigint; timestamp: bigint }; start: { number: bigint; timestamp: bigint } };
 type Context = { network: RateNetworkId; protocol?: string; position?: string; address?: string };
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 export function savingsApr(start: bigint, end: bigint): number | null {
@@ -215,7 +215,7 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
     entry.promise = entry.promise.then(result => { entry.expires = now() + (result.apr === null ? 60000 : 300000); return result.apr !== null ? { ...result, verifiedAt: new Date(now()).toISOString() } : result; });
     return entry.promise;
   }
-  return { quote };
+  return { quote, /** The last block and the one 30 days before it, found once for all who ask. */ snapshot };
 }
 export const savingsRateService = createSavingsRateService();
 export function savingsGroup(network: NetworkId, address: string, registry = configuredTokenRegistry) {

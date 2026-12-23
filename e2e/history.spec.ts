@@ -306,3 +306,20 @@ test('a history of years opens by year: years to choose, then the months of that
   await expect(closing).toHaveText('$1,200.00'); await expect(page.getByText('History reaches back to September 2023')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(errors).toEqual([]);
 });
+test('History says why loan interest changed: by month, and by loan for one month', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  const base = report(), rates = (month: string, usd: number, apr: number, ownRate?: number) => ({ month, network: 'ethereum' as const, location: 'morpho:core:id', label: 'Morpho sUSDe', kind: 'lending', suppliedUsd: usd * 2, borrowedUsd: usd, supplyApr: 9, borrowApr: apr, rewardsApr: null, margin: 1, netApr: 1, netUsd: 1, assets: [{ symbol: 'USDC', side: 'borrow' as const, usd, apr, ...(ownRate === undefined ? {} : { ownRate }) }] });
+  const withLoan = (r: WalletMonthsReport): WalletMonthsReport => ({ ...r, months: [month('2026-10', 1000, 1000), ...r.months], columns: ['2026-10-01T00:00:00.000Z', ...r.columns], netValueByChain: r.netValueByChain.map(c => ({ ...c, values: [1000, ...c.values], other: [0, ...c.other] })),
+    positionRates: [rates('2026-10', 36_500, 5), rates('2026-11', 73_000, 8, 2), rates('2026-12', 73_000, 8)],
+    statement: [{ ...r.statement![0]!, month: '2026-10', lines: { 'loan-interest': -155 } }, ...r.statement!.map((s, i) => ({ ...s, lines: { ...s.lines, 'loan-interest': i ? -254.4 : -480 } }))] });
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: wallet(true), persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: withLoan(base) }));
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  const section = page.getByRole('region', { name: 'Why loan interest changed', exact: true }), rows = section.locator('tbody tr');
+  await expect(section).toContainText('In November 2026 your loans cost $325.00 more than in October 2026, mostly because you owed more.');
+  await expect(rows).toHaveCount(2); await expect(rows.first()).toContainText('Dec 2026 so far'); await expect(rows.first()).toContainText('Not known');
+  await expect(rows.nth(1).locator('td')).toHaveText(['$480.00', '+$325.00', '+$150.00', '+$120.00', '+$60.00', '−$5.00']);
+  await page.getByRole('group', { name: 'Report period' }).getByRole('button', { name: 'Nov 2026' }).click();
+  await expect(rows).toHaveCount(1); await expect(rows).toContainText('Morpho sUSDe · USDC'); await expect(section.locator('tfoot')).toContainText('+$325.00');
+  await page.setViewportSize({ width: 390, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(errors).toEqual([]);
+});

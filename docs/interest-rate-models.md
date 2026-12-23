@@ -64,6 +64,7 @@ after = shown now + rate(u') − charged now
 `server/position-pools.ts` attaches the same model to every borrowed coin of a wallet check (`loanRate`), and to every coin that is lent on what its pool could pay out now (`poolFree`). Both are null when they can't be read. A loan on terms of its own, such as a broker's fixed rate, has no model, because the pool's curve says nothing about it. Saved snapshots leave both out.
 
 - **A full pool** (`fullPool`): the curve at 100% use. A moving curve goes on from there: with `k = speed ÷ 365` and `r` the rate on the first day, the rate after `t` days is `r · e^(k·t)` until its highest value, and the interest up to then is `r · (e^(k·t) − 1) ÷ (365 · k)`.
+- **The last 30 days** (`server/month-rates.ts`): the average rate of the market, from two readings of its debt counter. It is not a part of the model; it stands beside today's rate.
 - **A step** (`src/planned-step.ts`): borrowing or repaying `L` gives a new rate for everything the wallet owes in the pool. Cost of a step = interest a year after it − interest a year before it, over all the wallet's loans in that pool.
 
 Not covered: how other people react, the lower interest of a pool that receives more collateral, rewards shared by more borrowers, and one-time borrowing fees.

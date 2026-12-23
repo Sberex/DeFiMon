@@ -34,6 +34,7 @@ Every tool with an `address` accepts an ENS name there. `server/ens.ts` looks it
 | netValueUsd, aprPercent | Supplied minus borrowed, and Monthly NPL × 12 ÷ net value |
 | monthlyEarnedUsd, monthlyPaidUsd, monthlyNplUsd | Interest earned, paid, and the difference |
 | supplyAprPercent, borrowAprPercent | Per coin, with intrinsic yield and Merkl rewards inside, each once |
+| borrowApr30DayAveragePercent | What the loan's market charged on average over the last 30 days, before rewards. Null when it is not known, for example for a market younger than that |
 | priceUsd, valueUsd | Per coin |
 | liquidationPriceUsd | Per collateral coin, while every other price stays the same. Null when DeFiMon has no estimate, such as Aave accounts in efficiency mode |
 | fallToLiquidationPercent | How far all collateral can fall together against the loan: 1 − 1 ÷ health factor. It is there whenever the health factor is |

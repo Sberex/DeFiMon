@@ -21,6 +21,8 @@ export const EXCHANGE = 'hypercore', EXCHANGE_ACCOUNT: Location = { id: EXCHANGE
 export type HoldingKey = string;
 export const holdingKey = (network: HistoryPlace, location: string, token: string): HoldingKey => `${network}|${location}|${token}`;
 export const splitKey = (key: HoldingKey) => { const [network, location, token] = key.split('|') as [HistoryPlace, string, string]; return { network, location, token }; };
+/** One loan in one month: where the change of its rate by the wallet's own borrowing is kept. */
+export const ownRateKey = (month: string, network: string, location: string, token: string) => `${month}|${network}|${location}|${token}`;
 export type TxCategory = 'Failed' | 'Bridge' | 'Position' | 'Reward' | 'Swap' | 'Transfer out' | 'Transfer in' | 'Spam' | 'Gas only';
 /** Rate observed in a transaction's logs, used for interest between transactions. APR as a fraction. */
 export interface RateObservation { location: string; token: string; side: 'supply' | 'borrow'; apr: number }

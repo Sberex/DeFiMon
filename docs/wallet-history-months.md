@@ -164,7 +164,8 @@ the other $250. Coins held on the first day of the report start at that day's pr
    `manifest.positionGapUsd`. The bridge cost belongs to no single position and has its own row.
 4. **What single transactions cost you** ([the loss log](defimon-manifest.md#the-loss-log)): six causes that add up to the statement,
    the largest losses, swaps that allowed too much slippage, and the largest amount on a bridge.
-5. **What moved Net value**, **Months**, and **Where DeFiMon can't look** (the report's `unseen` list).
+5. **What moved Net value**, **Months**, **Why loan interest changed** ([how it is split](defimon-manifest.md#why-loan-interest-changed): by month,
+   or by loan when one month is chosen), and **Where DeFiMon can't look** (the report's `unseen` list).
 6. Expected and earned from rates, rates by position, net value by network, the wallet at each month start, transactions,
    protocols DeFiMon does not support, transactions since the rebuild, and how it is built.
 
