@@ -18,7 +18,7 @@ import { searchMarkets } from '../server/market-search';
 import { parsePositionAlertInput, defaultAlertRules } from '../src/alert-rules';
 import { positionLinks } from '../src/position-links';
 import { example } from '../src/example';
-import { morphoVaultFactory } from '../server/morpho-factories';
+import { morphoV2Factories } from '../server/morpho-factories';
 import { portfolio as rewardPortfolio, rewards } from './fixtures/merkl-apr';
 import { applyMerklApr } from '../src/merkl-rates';
 const wallet='0x1111111111111111111111111111111111111111',usdc='0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e',usdt='0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7',wrapped=networks.avalanche.wrappedNative.toLowerCase() as Address;
@@ -28,7 +28,7 @@ it('enables Avalanche C-Chain deployments, token matching, alerts and explorers 
  expect(networks.avalanche.protocolIds).toEqual(['aave-v3','aave-v4','morpho','euler','spark']);
  expect(aaveV4Deployment('avalanche').spokes).toHaveLength(4);expect(aaveV4Deployment('avalanche').tokenizations).toHaveLength(8);
  expect(networks.avalanche.morphoBlue?.toLowerCase()).toBe('0x895383274303aa19fe978afb4ac55c7f094f982c');expect(vaultDeployments.avalanche?.chainId).toBe(43114);
- expect(morphoVaultFactory({chain:{id:43114}},2,43114)).toBe(vaultDeployments.avalanche?.v2);
+ expect(morphoV2Factories[43114]).toBe(vaultDeployments.avalanche?.v2);
  expect(sparkVaults.avalanche[0].address).toBe('0x28B3a8fb53B741A8Fd78c0fb9A6B2393d896a43d');
  expect(configuredWalletTokens('avalanche').some(t=>t.address===usdc)).toBe(true);
  expect(correspondingTokens('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48','ethereum','avalanche')).toEqual([usdc]);

@@ -1,4 +1,4 @@
-import { getAddress, isAddress, type Address } from "viem";
+import type { Address } from "viem";
 // morpho-org/sdks@139ecfe925f61b48b3f06c0eb9add6e5bc6717c4, packages/morpho-ts/src/addresses.ts.
 export const morphoV2Factories: Readonly<Record<number, Address>> = {
   // docs.morpho.org/get-started/resources/addresses/, Avalanche VaultV2Factory.
@@ -13,32 +13,3 @@ export const morphoV2Factories: Readonly<Record<number, Address>> = {
   // morpho-org/sdks@1d8e389, HyperliquidMainnet vaultV2Factory.
   999: "0xD7217E5687FF1071356C780b5fe4803D9D967da7",
 };
-/** New VaultV2Factory metadata exposes its chain, not its contract address.
- * The reader must still verify isVaultV2(vault) on the resolved factory. */
-export function morphoVaultFactory(
-  value: unknown,
-  version: 1 | 2,
-  chainId: number,
-): Address {
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    throw Error("Missing Morpho factory");
-  const factory = value as { address?: unknown; chain?: { id?: unknown } };
-  if (factory.chain !== undefined && factory.chain?.id !== chainId)
-    throw Error("Wrong factory chain");
-  if (factory.address !== undefined) {
-    if (
-      typeof factory.address !== "string" ||
-      !isAddress(factory.address, { strict: false }) ||
-      /^0x0{40}$/i.test(factory.address)
-    )
-      throw Error("Invalid Morpho factory");
-    return getAddress(factory.address.toLowerCase());
-  }
-  if (
-    version !== 2 ||
-    factory.chain?.id !== chainId ||
-    !morphoV2Factories[chainId]
-  )
-    throw Error("Unverified Morpho factory");
-  return morphoV2Factories[chainId];
-}

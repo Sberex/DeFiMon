@@ -1,7 +1,7 @@
 {
   "name": "defimon",
   "displayName": "DeFiMon",
-  "version": "1.0.4",
+  "version": "1.0.6",
   "description": "Multi-chain DeFi portfolio analytics, liquidation risks, rewards and yield intelligence.",
   "author": {
     "name": "Sberex",

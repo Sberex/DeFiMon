@@ -9,7 +9,7 @@ import type { Portfolio, NetworkId } from '../src/types.js';
 import type { DiscoveryMarket } from '../src/market-discovery.js';
 import { configuredTokenRegistry } from '../server/token-registry.js';
 import { networks } from '../server/networks.js';
-import { createMorphoQuery } from '../server/morpho-api.js';
+import { morphoApi } from '../server/morpho-api.js';
 import { indexStrategyBorrowers } from '../server/strategy-borrower-index.js';
 import { getCombinedPortfolio } from '../server/portfolio.js';
 import { readMerklRewards, unavailableMerkl } from '../server/merkl.js';
@@ -61,16 +61,10 @@ async function run() {
       if (!networks[network].protocolIds.includes('morpho')) continue;
       const selected = report.assets.flatMap((a: any) => configuredTokenRegistry[a.group].addresses[network] ? [{ group: a.group, address: configuredTokenRegistry[a.group].addresses[network] }] : []);
       if (!selected.length) continue;
-      const query = createMorphoQuery(fetch, network, new Set()); let total = -1; const rows: any[] = [];
-      for (let skip = 0;; skip += 100) {
-        const response: any = await query(`{markets(first:100,skip:${skip},orderBy:UniqueKey,orderDirection:Desc,where:{chainId_in:[${networks[network].id}],collateralAssetAddress_in:${JSON.stringify(selected.map((a: any) => a.address))}}){items{marketId collateralAsset{address name symbol decimals} loanAsset{address name symbol decimals}} pageInfo{count countTotal skip}}}`, {});
-        const page = response.markets;
-        if (!Array.isArray(page?.items) || page.pageInfo.skip !== skip || page.pageInfo.count !== page.items.length || !Number.isSafeInteger(page.pageInfo.countTotal)) throw Error('Incomplete savings market catalog');
-        if (total === -1) total = page.pageInfo.countTotal;
-        if (total !== page.pageInfo.countTotal || page.items.length !== Math.min(100, total - skip)) throw Error('Savings market catalog changed during pagination');
-        rows.push(...page.items); if (rows.length === total) break;
-      }
-      if (new Set(rows.map(r => r.marketId.toLowerCase())).size !== rows.length) throw Error('Duplicate market catalog rows');
+      const api = morphoApi(), chainId = networks[network].id, search = await api.searchMarkets(chainId, { collaterals: selected.map((a: any) => a.address) }, 100000);
+      const markets = await api.markets(chainId, search.ids);
+      if (!search.complete || markets.size !== search.ids.length) throw Error('Incomplete savings market catalog');
+      const rows = await Promise.all([...markets.values()].map(async m => { if (!m.collateral) throw Error('Wrong collateral in savings catalog'); return { marketId: m.id, collateralAsset: await api.token(chainId, m.collateral), loanAsset: await api.token(chainId, m.loan) }; }));
       for (const row of rows) {
         const source = selected.find((a: any) => same(a.address, row.collateralAsset.address)); if (!source) throw Error('Wrong collateral in savings catalog');
         report.markets.push({ network, chain: networkNames[network], group: source.group, marketId: row.marketId, collateralAsset: row.collateralAsset, loanAsset: row.loanAsset, status: 'pending' });

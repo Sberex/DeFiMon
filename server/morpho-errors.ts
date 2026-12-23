@@ -1,6 +1,6 @@
 export type MorphoFailureCode = 'network' | 'timeout' | 'http' | 'schema' | 'response';
 export interface MorphoFailure {
-  family: string; code: MorphoFailureCode; httpStatus?: number; schemaDetail?: string; networkCode?: string;
+  family: string; code: MorphoFailureCode; httpStatus?: number; networkCode?: string;
 }
 export class MorphoLookupError extends Error {
   constructor(public readonly code: MorphoFailureCode, public readonly info: Omit<MorphoFailure, 'family' | 'code'> = {}) {
@@ -13,18 +13,6 @@ export function morphoNetworkError(error: unknown): MorphoLookupError {
   const candidate = e?.cause?.code ?? e?.code;
   const networkCode = candidate && networkCodes.has(candidate) ? candidate : undefined;
   return new MorphoLookupError(e?.name === 'TimeoutError' || e?.name === 'AbortError' || networkCode === 'ETIMEDOUT' || networkCode === 'UND_ERR_CONNECT_TIMEOUT' ? 'timeout' : 'network', { networkCode });
-}
-/** Only extract known schema-validation names. Never forward arbitrary upstream text or credentials. */
-export function safeSchemaDetail(errors: unknown): string | undefined {
-  if (!Array.isArray(errors)) return undefined;
-  for (const error of errors) {
-    const message = typeof error?.message === 'string' ? error.message : '';
-    const field = message.match(/Cannot query field ["']([A-Za-z_][A-Za-z_0-9]{0,63})["'] on type ["']([A-Za-z_][A-Za-z_0-9]{0,63})["']/);
-    if (field) return `Unsupported field ${field[2]}.${field[1]}`;
-    const argument = message.match(/Unknown argument ["']([A-Za-z_][A-Za-z_0-9]{0,63})["'] on field ["']([A-Za-z_][A-Za-z_0-9.]{0,127})["']/);
-    if (argument) return `Unsupported argument ${argument[2]}(${argument[1]})`;
-  }
-  return undefined;
 }
 export function toMorphoFailure(family: string, error: unknown): MorphoFailure {
   return error instanceof MorphoLookupError ? { family, code: error.code, ...error.info } : { family, code: 'response' };

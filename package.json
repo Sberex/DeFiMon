@@ -24,6 +24,7 @@
     "check:morpho-vault-fork": "tsx scripts/check-morpho-vault-fork.ts",
     "diagnose:token-matches": "tsx scripts/diagnose-token-matches.ts",
     "diagnose:npl": "tsx scripts/diagnose-npl.ts",
+    "refresh:morpho-vaults": "tsx scripts/refresh-morpho-vaults.ts",
     "diagnose:morpho": "tsx scripts/diagnose-morpho.ts",
     "check:plasma": "tsx scripts/check-plasma.ts",
     "check:wallet": "tsx scripts/check-wallet.ts",
