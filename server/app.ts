@@ -1,3 +1,4 @@
+import { anonymousOAuthRouter } from './chatgpt/anonymous-oauth.js';
 import { chatGptRouter } from './chatgpt/plugin.js';
 import { alchemyKey } from './tx-history/alchemy.js';
 import { loadPendleStrategyAssets } from './pendle-strategy-assets.js';
@@ -63,7 +64,9 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (!token) return void res.sendStatus(404);
     res.send(token);
   });
-  // No OAuth: discovery paths must 404 (not the SPA page) so MCP clients see an authless server.
+  // The Claude directory lists the MCP server as OAuth, so mcp.sberex.com offers an automatic, account-free sign-in.
+  if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use(anonymousOAuthRouter());
+  // Everywhere else discovery paths must 404 (not the SPA page) so MCP clients see an authless server.
   app.use('/.well-known', (_req, res) => void res.status(404).set('Cache-Control', 'no-store').json({ error: 'Not found' }));
   // MCP clients fall back to these default OAuth endpoints when metadata is missing; answer 404, not the SPA page.
   app.all(['/authorize', '/token', '/register'], (_req, res) => void res.status(404).set('Cache-Control', 'no-store').json({ error: 'Not found' }));
