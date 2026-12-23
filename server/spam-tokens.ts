@@ -80,6 +80,21 @@ export function markUnsolicitedTokens(wallet: string, txs: { sender: string; tra
   for (const key of received) if (!used.has(key) && verdicts.get(key) === 'unpriced') { verdicts.set(key, 'spam'); marked.push(key); }
   return marked;
 }
+/**
+ * A token with a well-known ticker at another address is not a copy when the wallet itself exchanged real money for it: an
+ * older version of the coin (sFRAX before its upgrade), or a mistake that really cost money. It then counts, as `unpriced`.
+ * Changes `verdicts` in place and returns the tokens it re-labelled.
+ */
+export function keepExchangedTokens(wallet: string, txs: { sender: string; value?: bigint; transfers: HistoryTransfer[] }[], verdicts: Map<string, TokenVerdict>): string[] {
+  const W = wallet.toLowerCase(), kept: string[] = [], keyOf = (x: HistoryTransfer) => `${x.token.network}:${x.token.address.toLowerCase()}`;
+  for (const t of txs) {
+    if (t.sender.toLowerCase() !== W) continue;
+    const real = (x: HistoryTransfer) => ['known', 'priced'].includes(verdicts.get(keyOf(x)) ?? '') && x.amount > 0n;
+    const paid = (t.value ?? 0n) > 0n || t.transfers.some(x => x.from.toLowerCase() === W && x.to.toLowerCase() !== W && real(x));
+    if (paid) for (const x of t.transfers) if (x.to.toLowerCase() === W && x.amount > 0n && verdicts.get(keyOf(x)) === 'spam') { verdicts.set(keyOf(x), 'unpriced'); kept.push(keyOf(x)); }
+  }
+  return kept;
+}
 export interface TransactionCheck { spam: boolean; reason?: string }
 
 /**

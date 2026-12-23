@@ -39,6 +39,10 @@ describe('protocols the wallet used', () => {
     expect(classifyContract(id('MetaAggregationRouterV2'), VAULT)).toMatchObject({ protocol: 'KyberSwap', status: 'route' });
     expect(classifyContract(id('PoolInstance'), VAULT)).toMatchObject({ protocol: 'Aave', status: 'rebuilt' });
     expect(classifyContract(id('Permit2'), VAULT).status).toBe('infrastructure');
+    // Places of the years before 2025 that the engine rebuilds, and those it does not.
+    for (const [name, symbol, protocol] of [['FraxlendPair', 'FraxlendV1 - WBTC/FRAX', 'Frax'], ['FraxUnifiedFarm_ERC20_Fraxlend', null, 'Frax'], ['StakedFrax', 'sFRAX', 'Frax'], ['LendingPoolCore', null, 'Aave'], ['LendingPool', null, 'Aave'], ['StakeToken', 'stkGHO', 'Aave'], ['RewardEscrowV2', null, 'Synthetix'], [null, 'FRcrvUSD-f-gauge', 'Curve gauges']] as const) expect(classifyContract(id(name, symbol ?? undefined), VAULT)).toMatchObject({ protocol, status: 'rebuilt' });
+    for (const [name, symbol, protocol] of [['CErc20Delegator', 'cDAI', 'Compound v2'], ['VBep20Delegator', 'vDAI', 'Venus'], [null, 'yvSNX', 'Yearn'], ['PancakePair', 'Cake-LP', 'PancakeSwap'], ['FraxCCFarmV4_cvxLP', null, 'FraxCCFarmV4_cvxLP']] as const) expect(classifyContract(id(name, symbol ?? undefined), VAULT)).toMatchObject({ protocol, status: 'unsupported' });
+    expect(classifyContract(id(null, 'FRAX3CRV-f'), VAULT)).toMatchObject({ protocol: 'Curve', status: 'route' }); expect(classifyContract(id('CometWithExtendedAssetList', 'cUSDCv3'), VAULT)).toMatchObject({ protocol: 'Compound', status: 'rebuilt' });
     expect(classifyContract(id('OAdapterUpgradeable'), VAULT)).toMatchObject({ protocol: 'LayerZero', status: 'route' });
     expect(classifyContract(id('BurnWithFromMintTokenPool'), VAULT)).toMatchObject({ protocol: 'Chainlink CCIP' });
     expect(classifyContract(id('InsuranceCapitalLayer'), VAULT)).toMatchObject({ protocol: 'InsuranceCapitalLayer', status: 'unsupported' });

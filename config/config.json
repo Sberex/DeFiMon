@@ -45,6 +45,7 @@
     "minimumGapUsd": 1,
     "positionGapUsd": 20,
     "savingsPriceDays": 7,
+    "finePriceDays": 800,
     "stablecoinFirstPriceDays": 14,
     "exits": {
       "minimumUsd": 1000,

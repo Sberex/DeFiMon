@@ -1,0 +1,35 @@
+{
+  "protocol": "aave-v2",
+  "name": "Aave v2",
+  "version": 1,
+  "risk": {
+    "behind": "Aave’s token holders set the rules. Your money is lent to borrowers who pledge more than they borrow. This older version is being closed step by step.",
+    "loanPrice": "Chainlink’s market price.",
+    "wayOut": "At any time, as long as the pool has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-23",
+    "evidence": [
+      "https://github.com/aave/protocol-v2/blob/master/contracts/misc/AaveOracle.sol",
+      "https://governance.aave.com/t/direct-to-aip-aave-v2-non-ethereum-pools-next-deprecation-steps/22445"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "aave3",
+      "core": {"ethereum": ["0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9"], "polygon": ["0x8dff5e27ea6b7ac08ebfdf9eb090f32ee9a30fcf"], "avalanche": ["0x4f01aed16d97e3ab5ab2b501154dc9bb0f1a5a2c"]},
+      "side": "supplied",
+      "evidence": "https://github.com/aave/protocol-v2/blob/master/contracts/interfaces/ILendingPool.sol"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "aave3",
+      "core": {"ethereum": ["0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9"], "polygon": ["0x8dff5e27ea6b7ac08ebfdf9eb090f32ee9a30fcf"], "avalanche": ["0x4f01aed16d97e3ab5ab2b501154dc9bb0f1a5a2c"]},
+      "side": "borrowed",
+      "evidence": "https://github.com/aave/protocol-v2/blob/master/contracts/interfaces/ILendingPool.sol"
+    }
+  ]
+}

@@ -31,6 +31,11 @@ skill [skills/wallet-history-rebuild/SKILL.md](skills/wallet-history-rebuild/SKI
   (`WALLET_HISTORY_DISPATCH_TOKEN`, else `COOKBOOK_GITHUB_TOKEN`; at most once per wallet per 10 minutes); otherwise
   the month is added at the next daily rebuild. The saved scan is extended backwards: only the added month's blocks
   are scanned.
+- **The whole history.** For a wallet that is hidden from the public lists (`PRIVATE_WALLETS` on the server),
+  `POST /api/wallet-history/:address/extend-history` with `{ "whole": true }` sets the start to the 1st of the month of the
+  wallet's first transaction on any supported network (`first-transaction.ts`, needs the Alchemy key) and starts the rebuild.
+  There is no button for it, because a button only some wallets have would show which wallets are private. For every other
+  wallet the limit stays 24 months. **Add one more month** then says how far the history reaches.
 - **Stop rebuild** (shown while the daily rebuild is on) turns it off; months already rebuilt and `historyFrom` stay
   saved, and the next Add one more month turns it on again from that start.
 - Wallets turned on with the old checkbox before 21 Dec 2026 have no `historyFrom` saved and keep the old window:
@@ -158,6 +163,9 @@ the other $250. Coins held on the first day of the report start at that day's pr
 5. **What moved Net value**, **Months**, and **Where DeFiMon can't look** (the report's `unseen` list).
 6. Expected and earned from rates, rates by position, net value by network, the wallet at each month start, transactions,
    protocols DeFiMon does not support, transactions since the rebuild, and how it is built.
+
+**More than 24 months.** The period buttons then offer the years, and the months of the chosen year. Tables show one
+column for each year until a year is chosen; rates need one.
 
 The period buttons drive everything except the lists named "Whole report".
 

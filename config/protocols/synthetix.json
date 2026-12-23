@@ -1,0 +1,49 @@
+{
+  "protocol": "synthetix",
+  "name": "Synthetix rewards",
+  "version": 1,
+  "risk": {
+    "behind": "Synthetix’s reward contract holds your pool shares. They are worth what the pool behind them holds.",
+    "loanPrice": null,
+    "wayOut": "At any time. These reward programmes have ended.",
+    "checked": "2026-12-23",
+    "evidence": [
+      "https://docs.synthetix.io/incentives/",
+      "https://repo.sourcify.dev/1/0x48d7f315fedcad332f68aafa017c7c158bc54760"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "stake",
+      "name": "Farm stake",
+      "block": "deposit",
+      "position": "held",
+      "heldIn": {
+        "ethereum": ["0x48d7f315fedcad332f68aafa017c7c158bc54760", "0xdcb6a51ea3ca5d3fd898fd6564757c7aaec3ca92"]
+      },
+      "holds": {
+        "ethereum": ["0xe9cf7887b93150d4f2da7dfc6d502b216438f244", "0xc25a3a3b969415c80451098fa907ec722572917f"]
+      },
+      "balance": {
+        "read": "balanceOf(address)",
+        "args": [
+          "wallet"
+        ],
+        "take": [
+          0
+        ],
+        "values": 1
+      },
+      "evidence": "https://repo.sourcify.dev/1/0x48d7f315fedcad332f68aafa017c7c158bc54760"
+    }
+  ],
+  "claims": [
+    {
+      "call": "getReward()",
+      "paidBy": {
+        "ethereum": ["0x48d7f315fedcad332f68aafa017c7c158bc54760", "0xdcb6a51ea3ca5d3fd898fd6564757c7aaec3ca92"]
+      },
+      "evidence": "https://repo.sourcify.dev/1/0xdcb6a51ea3ca5d3fd898fd6564757c7aaec3ca92"
+    }
+  ]
+}

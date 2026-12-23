@@ -1,0 +1,33 @@
+{
+  "protocol": "maker",
+  "name": "MakerDAO vaults",
+  "version": 1,
+  "risk": {
+    "behind": "The rules of MakerDAO, now called Sky. Your coins sit in your own vault and are not lent out.",
+    "loanPrice": "MakerDAO’s own price sources, one hour late.",
+    "wayOut": "At any time: pay back the DAI with interest and take your coins out.",
+    "checked": "2026-12-23",
+    "evidence": [
+      "https://docs.makerdao.com/smart-contract-modules/core-module/vat-detailed-documentation",
+      "https://docs.makerdao.com/smart-contract-modules/oracle-module/oracle-security-module-osm-detailed-documentation"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "pledged",
+      "name": "Money pledged",
+      "block": "deposit",
+      "position": "maker",
+      "side": "supplied",
+      "evidence": "https://docs.makerdao.com/smart-contract-modules/core-module/vat-detailed-documentation"
+    },
+    {
+      "id": "loan",
+      "name": "Loan",
+      "block": "debt",
+      "position": "maker",
+      "side": "borrowed",
+      "evidence": "https://docs.makerdao.com/smart-contract-modules/core-module/vat-detailed-documentation"
+    }
+  ]
+}

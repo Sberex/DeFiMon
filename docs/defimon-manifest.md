@@ -364,21 +364,28 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 |---|---|---|
 | 3Jane | `3jane` | Savings coin (deposit); Staked savings coin (deposit, locked) |
 | Aave safety module | `aave-safety-module` | Staked AAVE (deposit, locked); Rewards collected (reward) |
+| Aave v1 | `aave-v1` | Loan (debt); what is lent there is a coin in the wallet |
+| Aave v2 | `aave-v2` | Money lent or pledged (deposit); Loan (debt) |
 | Aave v3 | `aave-v3` | Money lent or pledged (deposit); Loan (debt) |
 | Aave v4 | `aave-v4` | Money lent or pledged (deposit); Loan (debt) |
 | Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked); Waiting to be paid out (in transit, locked) |
 | Bridges | `bridges` | On the way between networks (in transit) |
 | Compound v3 | `compound-v3` | Money lent or pledged (deposit); Loan (debt); Rewards collected (reward) |
+| Curve gauge | `curve-gauge` | Farm stake (deposit); Rewards collected (reward) |
 | Curve LlamaLend and crvUSD | `curve-lending` | Collateral traded in a band (pool share); Loan (debt); Rewards collected (reward) |
+| ENS | `ens` | Rewards collected (reward) |
 | Ethena | `ethena` | Staked coin (deposit); Locked coin (deposit, locked); Rewards collected (reward) |
 | Euler | `euler` | Money lent or pledged (deposit); Loan (debt) |
 | Fluid | `fluid` | Money lent or pledged (deposit); Loan (debt); Pool share pledged for a loan (pool share); Loan taken as a pool share (debt); Rewards collected (reward) |
+| Frax Ether | `frax-ether` | Waiting to be paid out (in transit, locked) |
 | Frax farm | `frax-farm` | Farm stake (deposit, locked) |
-| Fraxlend | `fraxlend` | Lending share (deposit) |
+| Fraxlend | `fraxlend` | Lending share (deposit); Money pledged (deposit); Loan (debt) |
 | Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (option); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). History takes the whole account as one position |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
 | Lido | `lido` | Staked ETH (deposit) |
 | Lista DAO | `lista` | Money lent or pledged (deposit); Loan (debt) |
+| Locked FXS | `locked-fxs` | Locked coins (deposit, locked) |
+| MakerDAO vaults | `maker` | Money pledged (deposit); Loan (debt) |
 | Maple | `maple` | Savings coin (deposit); Waiting to be paid out (in transit, locked) |
 | Merkl | `merkl` | Rewards not claimed yet (reward) |
 | Monad staking | `monad-staking` | Staked MON (deposit, locked) |
@@ -390,6 +397,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Sky | `sky` | Savings coin (deposit); USDS in a reward pool (deposit) |
 | Spark | `spark` | Money lent or pledged (deposit); Loan (debt) |
 | Stake DAO | `stake-dao` | Rewards collected (reward) |
-| Uniswap | `uniswap` | Uniswap v4 pool share (pool share); Uniswap v3 pool share (pool share); Uniswap v2 pool share (pool share) |
+| Synthetix rewards | `synthetix` | Farm stake (deposit); Rewards collected (reward) |
+| Uniswap | `uniswap` | Uniswap v4 pool share (pool share); Uniswap v3 pool share (pool share); Uniswap v2 pool share (pool share); Rewards collected (reward) |
 | Usual | `usual` | Rewards collected (reward) |
 | Wallet | `wallet` | Coin in the wallet (cash); Savings coin (deposit); Vault share (deposit) |

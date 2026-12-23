@@ -1,7 +1,7 @@
 import { parseAbi, toEventSelector, type AbiEvent } from 'viem';
 /**
  * Events the transaction history engine reads. Signatures are the protocols' own:
- * ERC-20/WETH9; Aave v3 Pool (aave-dao/aave-v3-origin IPool); Aave v4 Spoke/Hub (aave/aave-v4@8be3e0d ISpoke/IHub);
+ * ERC-20/WETH9; Aave v3 Pool (aave-dao/aave-v3-origin IPool) and v2 LendingPool (aave/protocol-v2 ILendingPool); Aave v4 Spoke/Hub (aave/aave-v4@8be3e0d ISpoke/IHub);
  * Compound v3 Comet (compound-finance/comet CometMainInterface); Morpho Blue (morpho-org/morpho-blue EventsLib, also
  * used by Lido Lend); Fluid vault T1 and Liquidity LogOperate (Instadapp/fluid-contracts-public); ERC-4626/ERC-7540;
  * LayerZero OFT; Merkl Distributor Claimed; Euler v2 EVault (euler-xyz/euler-vault-kit Events.sol: Borrow, Repay, VaultStatus).
@@ -18,6 +18,13 @@ export const historyAbi = parseAbi([
   'event LiquidationCall(address indexed collateralAsset, address indexed debtAsset, address indexed user, uint256 debtToCover, uint256 liquidatedCollateralAmount, address liquidator, bool receiveAToken)',
   'event ReserveDataUpdated(address indexed reserve, uint256 liquidityRate, uint256 stableBorrowRate, uint256 variableBorrowRate, uint256 liquidityIndex, uint256 variableBorrowIndex)',
   'event BalanceTransfer(address indexed from, address indexed to, uint256 value, uint256 index)',
+  // Aave v2 LendingPool, where they differ from v3 (aave/protocol-v2 ILendingPool)
+  'event Deposit(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint16 indexed referral)',
+  'event Borrow(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint256 borrowRateMode, uint256 borrowRate, uint16 indexed referral)',
+  'event Repay(address indexed reserve, address indexed user, address indexed repayer, uint256 amount)',
+  // Aave v1 LendingPool (aave/aave-protocol LendingPool.sol)
+  'event Borrow(address indexed _reserve, address indexed _user, uint256 _amount, uint256 _borrowRateMode, uint256 _borrowRate, uint256 _originationFee, uint256 _borrowBalanceIncrease, uint16 indexed _referral, uint256 _timestamp)',
+  'event Repay(address indexed _reserve, address indexed _user, address indexed _repayer, uint256 _amountMinusFees, uint256 _fees, uint256 _borrowBalanceIncrease, uint256 _timestamp)',
   // Aave v4 Spoke and Hub
   'event LiquidationCall(uint256 indexed collateralReserveId, uint256 indexed debtReserveId, address indexed user, address liquidator, bool receiveShares, uint256 debtAmountRestored, uint256 drawnSharesLiquidated, (int256 sharesDelta, int256 offsetRayDelta, uint256 restoredPremiumRay) premiumDelta, uint256 collateralAmountRemoved, uint256 collateralSharesLiquidated, uint256 collateralSharesToLiquidator)',
   'event Supply(uint256 indexed reserveId, address indexed caller, address indexed user, uint256 suppliedShares, uint256 suppliedAmount)',
@@ -59,6 +66,13 @@ export const historyAbi = parseAbi([
   'event RemoveCollateral(address indexed user, uint256 collateral_decrease)',
   'event Liquidate(address indexed liquidator, address indexed user, uint256 collateral_received, uint256 stablecoin_received, uint256 debt)',
   'event SetRate(uint256 rate, uint256 rate_mul, uint256 time)',
+  // Fraxlend pairs: loans (FraxFinance/fraxlend FraxlendPairCore; lending shares are ERC-4626 shares). AddInterest lost one field in the second version.
+  'event AddCollateral(address indexed sender, address indexed borrower, uint256 collateralAmount)',
+  'event RemoveCollateral(address indexed sender, uint256 collateralAmount, address indexed receiver, address indexed borrower)',
+  'event BorrowAsset(address indexed borrower, address indexed receiver, uint256 borrowAmount, uint256 sharesAdded)',
+  'event RepayAsset(address indexed payer, address indexed borrower, uint256 amountToRepay, uint256 shares)',
+  'event AddInterest(uint256 interestEarned, uint256 rate, uint256 deltaTime, uint256 feesAmount, uint256 feesShare)',
+  'event AddInterest(uint256 interestEarned, uint256 rate, uint256 feesAmount, uint256 feesShare)',
   // Bridges and rewards
   'event OFTSent(bytes32 indexed guid, uint32 dstEid, address indexed fromAddress, uint256 amountSentLD, uint256 amountReceivedLD)',
   'event OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD)',

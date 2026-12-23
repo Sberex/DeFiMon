@@ -1,0 +1,56 @@
+{
+  "protocol": "curve-gauge",
+  "name": "Curve gauge",
+  "version": 1,
+  "risk": {
+    "behind": "Curve’s reward contract holds your pool shares. They are worth what the pool behind them holds.",
+    "loanPrice": null,
+    "wayOut": "At any time, without waiting.",
+    "checked": "2026-12-23",
+    "evidence": [
+      "https://github.com/curvefi/curve-dao-contracts/blob/master/contracts/gauges/LiquidityGaugeReward.vy",
+      "https://repo.sourcify.dev/1/0xa90996896660decc6e997655e065b23788857849"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "stake",
+      "name": "Farm stake",
+      "block": "deposit",
+      "position": "held",
+      "heldIn": {
+        "ethereum": ["0xa90996896660decc6e997655e065b23788857849"]
+      },
+      "holds": {
+        "ethereum": ["0xc25a3a3b969415c80451098fa907ec722572917f"]
+      },
+      "balance": {
+        "read": "balanceOf(address)",
+        "args": [
+          "wallet"
+        ],
+        "take": [
+          0
+        ],
+        "values": 1
+      },
+      "evidence": "https://repo.sourcify.dev/1/0xa90996896660decc6e997655e065b23788857849"
+    }
+  ],
+  "claims": [
+    {
+      "call": "mint_many(address[8])",
+      "paidBy": {
+        "ethereum": ["0xd061d61a4d941c39e5453435b6345dc261c2fce0"]
+      },
+      "evidence": "https://repo.sourcify.dev/1/0xd061d61a4d941c39e5453435b6345dc261c2fce0"
+    },
+    {
+      "call": "claim_rewards(address)",
+      "paidBy": {
+        "ethereum": ["0xa90996896660decc6e997655e065b23788857849"]
+      },
+      "evidence": "https://repo.sourcify.dev/1/0xa90996896660decc6e997655e065b23788857849"
+    }
+  ]
+}

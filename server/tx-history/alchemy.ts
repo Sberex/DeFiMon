@@ -22,14 +22,15 @@ export function alchemyHyperliquid(env: NodeJS.ProcessEnv = process.env): string
   const key = alchemyKey(env);
   return key ? `https://hyperliquid-mainnet.g.alchemy.com/v2/${key}/info` : null;
 }
-type Transfer = { hash: string; blockNum: string };
+type Transfer = { hash: string; blockNum: string; rawContract?: { value?: string | null } };
 /**
  * Every transaction in [fromBlock, toBlock] that moved a token, NFT or the native coin to or from the wallet
  * (alchemy_getAssetTransfers, both directions, all pages). Returned as one stand-in log per transaction, so the
  * rest of the engine (receipts, scan state) works unchanged: the receipt then gives every real log. `only` limits the
- * list to some kinds of transfer, such as `external` and `internal` for native coin that leaves no log.
+ * list to some kinds of transfer, such as `external` and `internal` for native coin that leaves no log; `amounts` then
+ * gets what each transaction moved, in whole coins (out is negative).
  */
-export async function alchemyWalletTransactions(rpc: Rpc, network: NetworkId, wallet: string, fromBlock: number, toBlock: number, only?: string[]): Promise<RawLog[]> {
+export async function alchemyWalletTransactions(rpc: Rpc, network: NetworkId, wallet: string, fromBlock: number, toBlock: number, only?: string[], amounts?: Map<string, number>): Promise<RawLog[]> {
   const base = ['external', 'erc20', 'erc721', 'erc1155'];
   const categories = only ?? (network === 'ethereum' ? [...base, 'internal'] : base);
   const seen = new Map<string, number>();
@@ -40,7 +41,10 @@ export async function alchemyWalletTransactions(rpc: Rpc, network: NetworkId, wa
         fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}`, [direction]: wallet, category: categories,
         withMetadata: false, excludeZeroValue: false, maxCount: '0x3e8', ...(pageKey ? { pageKey } : {}),
       }]);
-      for (const t of result.transfers) seen.set(t.hash.toLowerCase(), parseInt(t.blockNum, 16));
+      for (const t of result.transfers) {
+        const hash = t.hash.toLowerCase(); seen.set(hash, parseInt(t.blockNum, 16));
+        if (amounts && t.rawContract?.value) amounts.set(hash, (amounts.get(hash) ?? 0) + (direction === 'toAddress' ? 1 : -1) * Number(BigInt(t.rawContract.value)) / 1e18);
+      }
       pageKey = result.pageKey;
     } while (pageKey);
   }

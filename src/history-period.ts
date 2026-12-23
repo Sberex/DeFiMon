@@ -47,17 +47,30 @@ export const roughText = (v: SavedExchangeValue) => `Hyperliquid’s part is an 
 /** Net income as History counted it before the Manifest: every price move left out, those of sold coins too. */
 export const earlierNetIncome = (report: Pick<WalletMonthsReport, 'months'>) => report.months.every(m => m.pnl) ? sum(report.months.map(m => m.pnl!.total - m.market)) : null;
 
+/** More months than this are shown by year: a row or column for each would run off the page. */
+const MONTHS_IN_A_TABLE = 24;
+export const isLong = (report: Pick<WalletMonthsReport, 'months'>) => report.months.length > MONTHS_IN_A_TABLE;
+/** The calendar years of the report, oldest first. */
+export const yearsOf = (report: Pick<WalletMonthsReport, 'months'>) => [...new Set(report.months.map(m => m.month.slice(0, 4)))];
+/** The report for one month ("2024-03"), one calendar year ("2024"), or as it is for anything else. */
 export function selectPeriod(report: WalletMonthsReport, period: string): WalletMonthsReport {
-  const i = report.months.findIndex(m => m.month === period);
+  const inside = (x: { month: string }) => x.month === period || x.month.slice(0, 4) === period;
+  const i = report.months.findIndex(inside);
   if (i < 0) return report;
-  const pair = <T,>(a: T[]) => a.slice(i, i + 2);
-  return { ...report, months: [report.months[i]], columns: pair(report.columns),
-    ...(report.statement ? { statement: report.statement.filter(m => m.month === period) } : {}),
-    ...(report.positionStatements ? { positionStatements: report.positionStatements.filter(p => p.month === period) } : {}),
-    ...(report.losses ? { losses: { kinds: report.losses.kinds.filter(k => k.month === period), events: report.losses.events.filter(e => e.month === period), swaps: report.losses.swaps.filter(s => s.month === period), bridges: report.losses.bridges.filter(b => b.month === period) } } : {}),
-    positionRates: report.positionRates.filter(r => r.month === period),
+  const months = report.months.filter(inside), pair = <T,>(a: T[]) => a.slice(i, i + months.length + 1);
+  return { ...report, months, columns: pair(report.columns),
+    ...(report.statement ? { statement: report.statement.filter(inside) } : {}),
+    ...(report.positionStatements ? { positionStatements: report.positionStatements.filter(inside) } : {}),
+    ...(report.losses ? { losses: { kinds: report.losses.kinds.filter(inside), events: report.losses.events.filter(inside), swaps: report.losses.swaps.filter(inside), bridges: report.losses.bridges.filter(inside) } } : {}),
+    positionRates: report.positionRates.filter(inside),
     netValueByChain: report.netValueByChain.map(c => ({ ...c, values: pair(c.values), other: pair(c.other) })),
     holdings: report.holdings.map(h => ({ ...h, amounts: pair(h.amounts), usd: pair(h.usd) })) };
+}
+/** The balances of a long history at the first day of each year, plus its first day and its end. */
+export function yearColumns(report: WalletMonthsReport): WalletMonthsReport {
+  if (!isLong(report)) return report;
+  const last = report.columns.length - 1, keep = report.columns.map((c, i) => i === 0 || i === last || c.slice(5, 7) === '01'), pick = <T,>(a: T[]) => a.filter((_, i) => keep[i]);
+  return { ...report, columns: pick(report.columns), netValueByChain: report.netValueByChain.map(c => ({ ...c, values: pick(c.values), other: pick(c.other) })), holdings: report.holdings.map(h => ({ ...h, amounts: pick(h.amounts), usd: pick(h.usd) })) };
 }
 /** One position over the whole period. */
 export interface PeriodPosition extends Omit<PositionStatement, 'month' | 'coins'> { key: string; coins: { owned: string[]; owed: string[] }; earned: number; costs: number; prices: number }

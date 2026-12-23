@@ -64,13 +64,14 @@ export function seriesKey(network: NetworkId, address: string): string {
   if (entry?.token.peg === 'ETH') return WETH;
   return `${llamaChain[network] ?? network}:${address.toLowerCase()}`;
 }
-async function llamaChart(keys: string[], start: number, end: number, period: Period, fetcher: Fetcher, cache: PriceCache) {
+/** A stretch of time one series is needed for. */
+interface Window { key: string; from: number; to: number }
+async function llamaChart(windows: Window[], period: Period, fetcher: Fetcher, cache: PriceCache) {
   const out = new Map<string, PricePoint[]>(), step = steps[period];
   const ranges = new Map<string, { from: number; until: number; keys: string[] }>();
   // Group identical missing intervals so new tokens never force a refetch of existing ones.
-  const until = start + (Math.ceil((end - start) / step) + 1) * step;
-  for (const key of keys) {
-    const list: PricePoint[] = [];
+  for (const { key, from: start, to: end } of windows) {
+    const until = start + (Math.ceil((end - start) / step) + 1) * step, list = out.get(key) ?? [];
     out.set(key, list);
     let from: number | undefined;
     for (let t = start; t <= until; t += step) {
@@ -130,9 +131,13 @@ async function llamaChart(keys: string[], start: number, end: number, period: Pe
   }
   // A few at a time: a long history needs thousands of requests.
   await Promise.all(Array.from({ length: Math.min(4, requests.length) }, async () => { for (let next = requests.shift(); next; next = requests.shift()) await next(); }));
-  for (const list of out.values()) list.sort((a, b) => a.t - b.t);
+  for (const [key, list] of out) out.set(key, list.sort((a, b) => a.t - b.t).filter((p, i) => p.t !== list[i - 1]?.t));
   return out;
 }
+const DAY = 86_400, dayOf = (t: number) => Math.floor(t / DAY) * DAY;
+/** The coins themselves: quoted from 2013 on, years before their wrapped tokens on Ethereum existed. */
+const COIN_ITSELF: Record<string, string> = { [WETH]: 'coingecko:ethereum', [WBTC]: 'coingecko:bitcoin' };
+const FINE_DAYS = config.manifest.finePriceDays;
 const LEVEL_DAYS = config.manifest.savingsPriceDays, FIRST_DAYS = config.manifest.stablecoinFirstPriceDays;
 const YEAR = 31_536_000, JUMP = config.manifest.maxRateJumpPercent / 100, MAX_APR = config.manifest.maxInterestAprPercent / 100;
 /** Most a rate may rise between two samples: a small step (rates are updated in steps) plus the highest believed yield. */
@@ -157,6 +162,10 @@ export function withoutSpikes(points: PricePoint[]): PricePoint[] {
 }
 /** Tokens the wallet itself exchanged for each other (`<network>:<token>` → counter-token → the rates it got): the only ones a share value is read for. */
 export type Exchanged = Map<string, Map<string, PricePoint[]>>;
+/** When the wallet moved each token (`<network>:<token>`) and from when to when it had some: old prices are loaded for that time only. */
+export type TokenUse = Map<string, { first: number; last: number; times: number[] }>;
+/** What one token cost or paid in each of the wallet's own exchanges, in every coin on the other side (`<network>:<token>` → exchanges in time order). */
+export type OwnTrades = Map<string, { t: number; bought: boolean; amount: number; per: Map<string, number> }[]>;
 /** A share token without a market price, valued by what one share is worth in its underlying token. */
 interface ShareSource { network: NetworkId; token: string; underlying: string; read: string; /** The contract that knows the worth of a share. */ at: string; label: string }
 export function describedShare(network: NetworkId, token: string): ShareSource | null {
@@ -190,35 +199,71 @@ export interface PriceBook {
 }
 /** Downloads every series the rebuild needs. `tokens` are [network, address] pairs ("native" = wrapped native). */
 export async function loadPrices(tokens: [NetworkId, string][], start: number, end: number, options: { wrappedNative: (n: NetworkId) => string; readsFor: (n: NetworkId) => ChainReads; blockAt: (n: NetworkId, t: number) => Promise<number>; fetcher?: Fetcher; priceStore?: PriceStore; log?: (message: string) => void;
-  exchanged?: Exchanged }): Promise<PriceBook> {
+  exchanged?: Exchanged; use?: TokenUse; trades?: OwnTrades }): Promise<PriceBook> {
   const fetcher = options.fetcher ?? fetch;
   const norm = (n: NetworkId, a: string) => a === 'native' ? options.wrappedNative(n) : a.toLowerCase();
   const described = new Map(tokens.flatMap(([n, a]) => { const s = describedShare(n, norm(n, a)); return s ? [[`${n}:${s.token}`, s] as const] : []; }));
   tokens = [...tokens, ...[...described.values()].map(s => [s.network, s.underlying] as [NetworkId, string])];
   const keys = [...new Set(tokens.map(([n, a]) => seriesKey(n, norm(n, a))))];
   const cache = await openPriceCache(options.priceStore, start - 31 * 86400, end + 2 * 86400, options.log ?? console.warn);
-  const [hourly, coarse4, daily] = await Promise.all([llamaChart(keys, start - 86400, end + 3600, '1h', fetcher, cache), llamaChart(keys, start - 86400, end + 3600, '4h', fetcher, cache), llamaChart(keys, start - 31 * 86400, end + 86400, '1d', fetcher, cache)]);
+  // Hourly prices of many years and a hundred coins would take a day to download. Before the last `manifest.finePriceDays`
+  // days a token gets one price a day while the wallet had it, and hourly prices on the days it moved.
+  const fineFrom = Math.max(start, dayOf(end) - FINE_DAYS * DAY), long = fineFrom > start;
+  const use = new Map(long ? options.use : []);
+  const widen = (id: string, by: { first: number; last: number; times: number[] } | undefined) => { const own = use.get(id); if (by) use.set(id, { first: Math.min(own?.first ?? Infinity, by.first), last: Math.max(own?.last ?? 0, by.last), times: [...own?.times ?? [], ...by.times] }); };
+  for (const s of described.values()) widen(`${s.network}:${s.underlying}`, use.get(`${s.network}:${s.token}`));
+  /** From when to when a token's price is needed. A token whose moves are not known: for the whole history. */
+  const spanOf = (n: NetworkId, token: string) => { const u = use.get(`${n}:${token}`); return { first: Math.max(start, dayOf(u?.first ?? start)), last: Math.min(end, u?.last ?? end), times: u?.times ?? [] }; };
+  const spans = new Map<string, ReturnType<typeof spanOf>>();
+  const need = (key: string, span: ReturnType<typeof spanOf>) => { const s = spans.get(key); spans.set(key, s ? { first: Math.min(s.first, span.first), last: Math.max(s.last, span.last), times: [...s.times, ...span.times] } : span); };
+  for (const [n, a] of tokens) {
+    const token = norm(n, a), span = spanOf(n, token), peg = registryEntry(n, token)?.token.peg; need(seriesKey(n, token), span);
+    if (peg === 'Savings ETH' && keys.includes(WETH)) need(WETH, span); if (peg === 'Savings BTC' && keys.includes(WBTC)) need(WBTC, span);
+  }
+  if (long) for (const [key, coin] of Object.entries(COIN_ITSELF)) { const s = spans.get(key); if (s && s.first < fineFrom) spans.set(coin, { ...s, last: Math.min(s.last, fineFrom) }); }
+  const fine = (span: ReturnType<typeof spanOf>) => span.last > fineFrom - 3 * DAY;
+  const recent = [...spans].filter(([, s]) => fine(s)).map(([key, s]) => ({ key, from: Math.max(fineFrom, s.first) - DAY, to: Math.min(end, s.last + 2 * DAY) + 3600 }));
+  const moved = [...spans].flatMap(([key, s]) => [...new Set(s.times.map(dayOf))].filter(d => d >= start && d < fineFrom).map(d => ({ key, from: d, to: d + DAY })));
+  const [hourly, coarse4, daily] = await Promise.all([llamaChart([...recent, ...moved], '1h', fetcher, cache), llamaChart(recent, '4h', fetcher, cache),
+    llamaChart([...spans].map(([key, s]) => ({ key, from: long ? s.first - 2 * DAY : start - 31 * DAY, to: long ? Math.min(end + DAY, s.last + 3 * DAY) : end + DAY })), '1d', fetcher, cache)]);
   // Shares nobody quoted when the wallet got them (a lending vault's receipt, for example): worth what the contract pays per
   // share. Only for a token the wallet itself exchanged for that underlying, so an airdropped token cannot name its own price.
   const shares = new Map<string, ShareSource>(described);
   for (const [n, a] of tokens) {
     const token = norm(n, a), id = `${n}:${token}`, counter = options.exchanged?.get(id);
     if (!counter || shares.has(id) || rateSourceFor(n, token)) continue;
+    const span = spanOf(n, token);
     const quotedFrom = Math.min(...[hourly, daily].map(s => s.get(seriesKey(n, token))?.[0]?.t ?? Infinity)), usedFrom = Math.min(...[...counter.values()].flat().map(p => p.t), end);
-    if (quotedFrom <= Math.max(start, usedFrom)) continue;
+    if (quotedFrom <= Math.max(start, usedFrom, span.first)) continue;
     const reads = options.readsFor(n), underlying = await reads.erc4626Asset(token).catch(() => null);
     if (!underlying || !counter.has(underlying)) continue;
     for (const read of SHARE_READS) if (await reads.shareAssets(token, read, 10n ** 18n, 'latest').catch(() => null)) { shares.set(id, { network: n, token, underlying, read, at: token, label: `${read} × underlying price` }); break; }
   }
+  // A token nobody quoted at all is worth what the wallet itself paid and got for it, so the coins it paid with need a price
+  // for as long as the wallet had the token.
+  const quoted = (key: string, t: number) => [hourly, daily].some(s => { const list = s.get(key) ?? []; return list.some(p => Math.abs(p.t - t) < 2 * DAY); });
+  const own = new Map<string, NonNullable<ReturnType<OwnTrades['get']>>>(), counters: Window[] = [];
+  for (const [n, a] of tokens) {
+    const token = norm(n, a), id = `${n}:${token}`; if (own.has(id) || shares.has(id)) continue;
+    const all = options.trades?.get(id) ?? [], most = Math.max(...all.map(x => x.amount), 0), list = all.filter(x => x.amount > most / 1000);
+    if (!list.some(x => x.bought) || !list.some(x => !x.bought) || list.every(x => quoted(seriesKey(n, token), x.t))) continue;
+    own.set(id, list); if (long) for (const coin of new Set(list.flatMap(x => [...x.per.keys()]))) counters.push({ key: seriesKey(n, norm(n, coin)), from: dayOf(list[0]!.t) - DAY, to: list.at(-1)!.t + DAY });
+  }
+  for (const [key, list] of await llamaChart(counters, '1d', fetcher, cache)) daily.set(key, [...daily.get(key) ?? [], ...list].sort((a, b) => a.t - b.t).filter((p, i, l) => p.t !== l[i - 1]?.t));
   await cache.flush();
   const gaps: PriceBook['gaps'] = [], merged = new Map<string, PricePoint[]>();
   for (const key of keys) {
     const h = hourly.get(key) ?? [], f = [...(coarse4.get(key) ?? []), ...(daily.get(key) ?? [])].sort((a, b) => a.t - b.t);
-    const firstHourly = h[0]?.t ?? Infinity, points = [...f.filter(p => p.t < firstHourly - 3600), ...h];
-    if (firstHourly > start + 6 * 3600 && f.length) gaps.push({ token: key, from: start, to: Math.min(firstHourly, end), filledWith: '4-hour and daily DefiLlama prices' });
+    // Days with hourly prices in the old part of a long history are islands: daily prices stay between them.
+    const hours = new Set(long ? h.map(p => Math.round(p.t / 3600)) : []), firstHourly = h.find(p => p.t >= fineFrom - DAY)?.t ?? Infinity, points = [...f.filter(p => p.t < firstHourly - 3600 && !hours.has(Math.round(p.t / 3600))), ...h];
+    const coin = COIN_ITSELF[key], early = coin ? [...hourly.get(coin) ?? [], ...daily.get(coin) ?? []] : [];
+    if (early.length) { const near = new Set(points.map(p => Math.round(p.t / 21_600))); points.push(...early.filter(p => ![-1, 0, 1].some(d => near.has(Math.round(p.t / 21_600) + d)))); }
+    if (!long && firstHourly > start + 6 * 3600 && f.length) gaps.push({ token: key, from: start, to: Math.min(firstHourly, end), filledWith: '4-hour and daily DefiLlama prices' });
     merged.set(key, withoutSpikes(points.sort((a, b) => a.t - b.t)));
   }
   // Exchange rates, sampled once a day on the network of their source.
+  const sourceSpans = new Map<string, { first: number; last: number }>();
+  for (const [n, a] of tokens) { const token = norm(n, a), src = rateSourceFor(n, token); if (!src) continue; const id = `${src.network}:${src.address}`, s = spanOf(n, token), o = sourceSpans.get(id); sourceSpans.set(id, { first: Math.min(s.first, o?.first ?? Infinity), last: Math.max(s.last, o?.last ?? 0) }); }
   const rates = new Map<string, PricePoint[]>(), labels = new Map<string, string>(), rateSources: Record<string, string> = {};
   for (const [n, a] of tokens) {
     const token = norm(n, a), src = rateSourceFor(n, token); if (!src) continue;
@@ -234,18 +279,18 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
       if (whole) cache.put('1d', key, time, value === null ? null : [time, value]);
       return value;
     };
-    // One sample a day, read together (the RPC client limits how many run at once).
-    const daysOf = (from: number, until: number) => Array.from({ length: Math.max(0, Math.ceil((until - from) / 86400)) }, (_, i) => from + i * 86400);
+    // One sample a day, one a week in the old part of a long history, read together (the RPC client limits how many run at once).
+    const daysOf = (from: number, until: number) => { const out: number[] = []; for (let t = from; t < until; t += t < fineFrom - 30 * DAY ? 7 * DAY : DAY) out.push(t); return out; };
     const known = async (s: RateSource, times: number[], read = sample) => (await Promise.all(times.map(async t => ({ t, p: await read(s, t) })))).filter((x): x is PricePoint => x.p !== null);
-    const first = start - 30 * 86400;
-    let points = await known(src, [...new Set(daysOf(first, end + 86400 + 1).map(t => Math.min(t, end)))]);
+    const span = sourceSpans.get(id)!, first = long ? Math.max(start - 30 * DAY, span.first - 2 * DAY) : start - 30 * DAY, closing = Math.min(end, span.last + (long ? 3 * DAY : 0));
+    let points = await known(src, [...new Set(daysOf(first, closing + 86400 + 1).map(t => Math.min(t, closing)))]);
     const believed = believableRates(points);
     if (believed.length < points.length) { label = `${label}; ${points.length - believed.length} impossible values left out`; options.log?.(`${n}:${token}: ${points.length - believed.length} exchange-rate values left out (${src.label})`); points = believed; }
     // The source may be younger than the window (it returns nothing before it was deployed): fill the earlier days from
     // the token's own vault, scaled to meet the source on its first day so the joined series has no jump.
     const startsAt = points[0]?.t ?? Infinity;
     if (startsAt > first + 2 * 86400) for (const fb of rateFallbacksFor(n, token)) {
-      const joinAt = Math.min(startsAt, end), join = await sample(fb, joinAt).catch(() => null); if (join === null) continue;
+      const joinAt = Math.min(startsAt, closing), join = await sample(fb, joinAt).catch(() => null); if (join === null) continue;
       const scale = points.length ? points[0]!.p / join : 1, early = (await known(fb, daysOf(first, joinAt), (s, t) => sample(s, t).catch(() => null))).map(x => ({ t: x.t, p: x.p * scale }));
       if (!early.length) continue;
       points = believableRates([...early, ...points]); label = `${src.label}; before ${iso(startsAt === Infinity ? end : startsAt)}: ${fb.label}`;
@@ -257,15 +302,16 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
   // Share values change slowly: one sample a week, the first and last day, and what the wallet itself got per share. A small
   // vault's value per share can double when its only depositor leaves and comes back; the wallet's own rate proves that.
   const shareRates = new Map<string, PricePoint[]>();
-  for (const [id, s] of shares) {
-    const reads = options.readsFor(s.network), unit = 10 ** ((await reads.token(s.token)).decimals), assetUnit = 10 ** ((await reads.token(s.underlying)).decimals), points: PricePoint[] = [];
-    for (let t = start - 7 * 86400; t < end + 7 * 86400; t += 7 * 86400) {
-      const time = Math.min(t, end), block = await options.blockAt(s.network, time).catch(() => null); if (block === null) continue;
-      const raw = await reads.shareAssets(s.at, s.read, BigInt(unit), block).catch(() => null); if (raw) points.push({ t: time, p: Number(raw) / assetUnit });
-    }
-    const own = options.exchanged?.get(id)?.get(s.underlying) ?? [], series = own.length ? [...points, ...own].sort((a, b) => a.t - b.t) : believableRates(points);
+  await Promise.all([...shares].map(async ([id, s]) => {
+    const reads = options.readsFor(s.network), unit = 10 ** ((await reads.token(s.token)).decimals), assetUnit = 10 ** ((await reads.token(s.underlying)).decimals);
+    const span = spanOf(s.network, s.token), times: number[] = []; for (let t = span.first - 7 * DAY; t < span.last + 7 * DAY; t += 7 * DAY) times.push(Math.min(t, end));
+    const points = (await Promise.all([...new Set(times)].map(async t => {
+      const block = await options.blockAt(s.network, t).catch(() => null), raw = block === null ? null : await reads.shareAssets(s.at, s.read, BigInt(unit), block).catch(() => null);
+      return raw ? [{ t, p: Number(raw) / assetUnit }] : [];
+    }))).flat();
+    const got = options.exchanged?.get(id)?.get(s.underlying) ?? [], series = got.length ? [...points, ...got].sort((a, b) => a.t - b.t) : believableRates(points);
     if (series.length) { shareRates.set(id, series); rateSources[id] = s.label; }
-  }
+  }));
   const rateOf = (n: NetworkId, token: string) => { const share = shareRates.get(`${n}:${token}`); if (share) return share; const s = rateSourceFor(n, token); return s ? rates.get(`${s.network}:${s.address}`) ?? null : null; };
   /** What a Savings ETH or BTC token's rate is counted in; dollar tokens need none. */
   const pegSeries = (n: NetworkId, token: string) => { const peg = registryEntry(n, token)?.token.peg; return peg === 'Savings ETH' ? merged.get(WETH) ?? [] : peg === 'Savings BTC' ? merged.get(WBTC) ?? [] : null; };
@@ -275,29 +321,41 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
    * $1.197 and $1.176), and the whole history hangs on this one figure.
    */
   const levels = new Map<string, number | null>();
-  const levelOf = (id: string, series: PricePoint[], r: PricePoint[], peg: PricePoint[] | null) => {
+  const levelOf = (id: string, end: number, series: PricePoint[], r: PricePoint[], peg: PricePoint[] | null) => {
     if (!levels.has(id)) {
       const ratio = (x: PricePoint) => { const k = interpolate(r, x.t), b = peg ? interpolate(peg, x.t) : 1; return k && b ? x.p / (k * b) : null; };
-      const last = interpolate(series, end), recent = series.filter(x => x.t > end - LEVEL_DAYS * 86_400 && x.t <= end), found = (recent.length ? recent : last ? [{ t: end, p: last }] : []).map(ratio).filter((v): v is number => v !== null).sort((a, b) => a - b);
-      levels.set(id, found.length ? found[Math.floor((found.length - 1) / 2)]! : null);
+      const last = interpolate(series, end), recent = series.filter(x => x.t > end - LEVEL_DAYS * 86_400 && x.t <= end), middle = (points: PricePoint[]) => { const found = points.map(ratio).filter((v): v is number => v !== null).sort((a, b) => a - b); return found.length ? found[Math.floor((found.length - 1) / 2)]! : null; };
+      // Nobody quoted it in those days (sfrxETH, for one): what it was quoted at while the wallet
+      // had it. With hardly a quote at all, a share of ETH or BTC is worth its exchange rate.
+      const ever = series.filter(x => x.t <= end);
+      levels.set(id, middle(recent.length ? recent : last ? [{ t: end, p: last }] : []) ?? (ever.length >= LEVEL_DAYS ? middle(ever) : peg ? 1 : null));
     }
     return levels.get(id)!;
   };
+  /** A token without any quote: what the wallet itself paid and got per token, in the coins on the other side at their price of that moment. Between two exchanges it moves evenly from the one to the other. */
+  const ownValue = (n: NetworkId, token: string, t: number, asking: Set<string>): number | null => {
+    const id = `${n}:${token}`, list = own.get(id); if (!list || asking.has(id) || t < list[0]!.t - DAY || t > list.at(-1)!.t + DAY) return null;
+    const inside = new Set(asking).add(id), worth = (x: (typeof list)[number]) => { let sum = 0; for (const [coin, amount] of x.per) { const p = quote(n, coin, t, inside); if (p === null) return null; sum += amount * p; } return sum; };
+    let next = list.findIndex(x => x.t >= t); if (next < 0) next = list.length - 1;
+    const b = list[next]!, a = list[Math.max(0, next - 1)]!, before = worth(a), after = worth(b);
+    if (before === null || after === null) return before ?? after;
+    return b.t === a.t ? after : before + (after - before) * Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t)));
+  };
+  for (const id of own.keys()) rateSources[id] ??= 'what the wallet itself paid and got for it';
   const book: PriceBook = {
     gaps, rateSources,
     rate(n, a, t) { if (n === 'hyperliquid') return null; const r = rateOf(n, norm(n, a)); return r ? interpolate(r, t) : null; },
-    price(n, a, t) {
-      if (a === 'usd') return 1;
-      if (n === 'hyperliquid') return null;
-      const token = norm(n, a), share = shareRates.get(`${n}:${token}`);
-      if (share) { const k = interpolate(share, t), p = book.price(n, shares.get(`${n}:${token}`)!.underlying, t); return k === null || p === null ? null : k * p; }
-      const series = merged.get(seriesKey(n, token)) ?? [], r = rateOf(n, token);
-      if (r?.length) {
-        const k = interpolate(r, t), peg = pegSeries(n, token), pegT = peg ? interpolate(peg, t) : 1, level = levelOf(`${n}:${token}`, series, r, peg);
-        if (k && pegT && level) return level * k * pegT;
-      }
-      return interpolate(series, t) ?? (registryEntry(n, token)?.token.category === 'Stablecoin' ? firstQuote(series, t) : null);
-    },
+    price(n, a, t) { return a === 'usd' ? 1 : n === 'hyperliquid' ? null : quote(n, a, t, new Set()); },
   };
+  function quote(n: NetworkId, a: string, t: number, asking: Set<string>): number | null {
+    const token = norm(n, a), share = shareRates.get(`${n}:${token}`);
+    if (share) { const k = interpolate(share, t), p = quote(n, shares.get(`${n}:${token}`)!.underlying, t, asking); return k === null || p === null ? null : k * p; }
+    const series = merged.get(seriesKey(n, token)) ?? [], r = rateOf(n, token);
+    if (r?.length) {
+      const k = interpolate(r, t), peg = pegSeries(n, token), pegT = peg ? interpolate(peg, t) : 1, level = levelOf(`${n}:${token}`, spanOf(n, token).last, series, r, peg);
+      if (k && pegT && level) return level * k * pegT;
+    }
+    return interpolate(series, t) ?? (registryEntry(n, token)?.token.category === 'Stablecoin' ? firstQuote(series, t) : null) ?? ownValue(n, token, t, asking);
+  }
   return book;
 }

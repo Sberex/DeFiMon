@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { apiUrl } from './api';
 import { REBUILD_STARTED_EVENT } from './RebuildTracker';
-import { firstHistoryStart, historyStart, oneMonthEarlier, type HistorySchedule } from './history-schedule';
+import { MAX_HISTORY_MONTHS, firstHistoryStart, historyStart, oneMonthEarlier, earliestAddedMonth, type HistorySchedule } from './history-schedule';
 import { parseWalletHistory, type WalletHistoryResponse } from './wallet-history';
+/** The button's words when no month can be added: the usual limit, or a history that was set to reach further back. */
+export const historyLimitText = (start: number, now: number) => start < earliestAddedMonth(now) ? `History reaches back to ${new Date(start).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : `History reaches back ${MAX_HISTORY_MONTHS} months (the limit)`;
 const time = (value: string | number) => { const date = new Date(value); return <time dateTime={date.toISOString()}>{date.toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time>; };
 /**
  * History rebuild controls. "Add one more month: <month>" replaced the daily-rebuild checkbox (21 Dec 2026): on a new
@@ -85,7 +87,7 @@ export function HistoryScheduleControl({ busy, address, schedule, available, onS
       </div>
       <div className="history-extend">
         <button type="button" className="secondary history-add-month" disabled={!available || requesting || extending || stopping || earlier === null} onClick={() => { void extend(); }}>
-          {extending ? 'Adding…' : earlier === null ? 'History reaches back 24 months (the limit)' : `Add one more month: ${monthText(earlier)}`}
+          {extending ? 'Adding…' : earlier === null ? historyLimitText(start, now) : `Add one more month: ${monthText(earlier)}`}
         </button>
         {available && enabled && <button type="button" className="secondary history-stop" disabled={stopping || extending || requesting} onClick={() => { void stop(); }}>{stopping ? 'Stopping…' : 'Stop rebuild'}</button>}
       </div>

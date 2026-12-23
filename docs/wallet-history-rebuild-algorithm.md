@@ -129,7 +129,9 @@ For each network in `chains.ts` (Ethereum, Plasma, Arbitrum, Base, BSC, Arc, Mon
 `server/spam-tokens.ts` gives each token moved to or from the wallet a verdict: **known** (in DeFiMon's registry or
 held at the anchor), **priced** (DefiLlama has a current price), **spam** (look-alike symbol of a known token, or
 unknown and unpriced), **unpriced**. Unpriced tokens that only ever arrived in transactions other addresses sent, and
-that the wallet never sent on, become **spam** (unsolicited airdrops, `markUnsolicitedTokens()`). `checkTransaction()` also marks address-poisoning transactions (a third party
+that the wallet never sent on, become **spam** (unsolicited airdrops, `markUnsolicitedTokens()`). A token with a
+well-known ticker at another address counts when the wallet itself exchanged real money for it (`keepExchangedTokens()`):
+it is an older version of the coin (sFRAX before its upgrade), or a mistake that really cost money. `checkTransaction()` also marks address-poisoning transactions (a third party
 sends zero or dust of a look-alike token to make a fake entry in the wallet's history).
 
 Spam transactions are **left out of the rebuild** but **kept in the ledger** with category `Spam` and the reason, so a
@@ -176,6 +178,8 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 | Protocol | Events read | Location | Booking |
 |---|---|---|---|
 | Aave v3 Pool | Supply (onBehalfOf), Withdraw (user), Borrow (onBehalfOf), Repay (user; `useATokens` repays from supply), LiquidationCall | `aave3:<pool>` | supply +, withdraw −, borrow − (debt), repay +; liquidation: debt +debtToCover, collateral −seized, note "Liquidation" |
+| Aave v2 pool | as Aave v3, with its own `Deposit`, `Borrow` and `Repay` | `aave3:<pool>` | the same; which pools are v2 is in `config/protocols/aave-v2.json` |
+| Aave v1 | `Borrow`, `Repay` of the LendingPool | `aave1:<pool>` | the loan and its fee; what is lent there is a wallet coin (aDAI, aMKR) |
 | Aave v4 Spoke | Supply / Withdraw / Borrow / Repay with `reserveId` (suppliedAmount, withdrawnAmount, drawnAmount, totalAmountRepaid) | `aave4:<spoke>` | reserve read on chain gives the underlying token, decimals and hub |
 | Compound v3 | Supply / Withdraw (base), SupplyCollateral / WithdrawCollateral, AbsorbDebt / AbsorbCollateral | `comet:<market>` | as above; absorb = liquidation |
 | Morpho Blue, Lido Lend, Lista | Supply, Withdraw, Borrow, Repay, SupplyCollateral, WithdrawCollateral, Liquidate (onBehalf or borrower = wallet) | `morpho:<core>:<marketId>` | market params read on chain give loan and collateral tokens |
@@ -184,6 +188,8 @@ Each ERC-20 `Transfer` with the wallet on one side (and not spam) adds `±amount
 | Euler v2 EVault | ERC-4626 `Deposit` / `Withdraw` (owner), `Borrow` / `Repay` (account), where the account is the wallet or one of its EVC sub-accounts | `euler:<account>` | the vault's `asset()` is the token; deposit/repay +, withdraw/borrow −. A sub-account is the wallet address with only the last byte changed (wallet XOR 0–255): it belongs to the wallet, so money moved there is a position, never a transfer out |
 | Monad staking (`monad-staking.ts`) | `Delegate`, `Withdraw`, `ClaimRewards` of the built-in contract `0x…1000` (no token event) | `monad-stake:<validator>` | MON sent along becomes the stake; a paid-out withdrawal comes back to the wallet; a claimed reward is income once, also when it is staked again in the same transaction. Read on chain (active, starting, asked back) at month starts and today |
 | Curve loans: crvUSD and LlamaLend v1 | the controller's `Borrow`, `Repay`, `RemoveCollateral`, `Liquidate`, only in a transaction the wallet sent (or a liquidation) | `curve-loan:<controller>` | collateral pledged +, loan −. The rate is the AMM's `SetRate` in the same transaction. Read on chain (`user_state`) at month starts and today. When the market traded collateral in its price band, the difference on that loan is a pool result, not interest |
+| Fraxlend loans | the pair's `AddCollateral`, `RemoveCollateral`, `BorrowAsset`, `RepayAsset`, only in a transaction the wallet sent | `fraxlend-loan:<pair>` | coins pledged +, loan −. The rate is `AddInterest` in the same transaction. Read on chain at month starts and today |
+| MakerDAO vaults (`maker-vaults.ts`) | the Vat's note of a `frob` call, only in a transaction the wallet sent (people use a proxy) | `maker:<vault>:<kind>` | coins pledged +, DAI owed − (the loan × the rate of its kind at that block). Read on chain (`urns`, `ilks`) at month starts and today |
 | Farms and locks with a description (`config/protocols/`, `heldIn`) | the token `Transfer` to or from the farm | `held:<contract>` | the tokens stay the wallet's: a stake is a position, not a transfer out; read on chain at month starts and today, because Wallet overview does not list them |
 | ERC-7540 redemption (sUSDai unstake queue) | `RedeemRequest(owner = wallet, shares)`, later `Withdraw` | `redeem:<token>` | the shares wait in the queue and keep their value as the savings token |
 
@@ -264,7 +270,8 @@ a MetaMask Swap through a Uniswap v4 native-ETH pool, which never touches WETH),
 chain before and after that block. Whatever the known deltas of that block do not explain is booked on the
 transaction with the note "Native token received inside the transaction", and the category follows: a Transfer out
 that got ETH back becomes a Swap, a Gas only row becomes Transfer in or out. If the archive read fails, the
-month-start native check (section 10) shows the difference.
+month-start native check (section 10) shows the difference. When several transactions of one block were paid this way (an
+order filled in parts), each gets the amount Alchemy's `internal` list gives for it, and the first one gets the rest.
 
 The Ethereum scan reads logs only, so transactions without a log naming the wallet (plain ETH payments, ETH paid
 inside a contract) are added from Alchemy's `external` and `internal` lists (the `BASE_ALCHEMY_URL` key serves
@@ -289,6 +296,14 @@ only a jump of more than a tenth of the stake is looked for.
 are listed in the report). One chart request is capped at about 500 points across **all** coins in the batch, so
 batches are sized by coins × span. Daily prices are not enough: a swap between two hourly-moving tokens priced at
 different times of day shows a fake gain or loss.
+
+**A history of many years.** Before the last `manifest.finePriceDays` days (`config/config.json`, 800) a coin is asked for
+only while the wallet had it: one price a day, and hourly prices on the days it moved. ETH and WBTC take the coin's own
+price (`coingecko:ethereum`) for the years before their wrapped tokens were quoted.
+
+**A token nobody quotes** is worth what the wallet itself paid and got for it (`trades` in `prices.ts`), when it both
+bought and sold some: old pool shares, old lending shares. Between two such trades the value moves evenly from the one to
+the other; before the first and after the last there is none. `coverage.rateSources` says so for each token.
 
 **Reusing historical prices.** Published rebuilds share monthly files named
 `defillama-usd-v1-YYYY-MM.json` in the Google Drive folder **DeFiMon wallet history months**.
@@ -347,6 +362,11 @@ the right side of the balance):
   Tokens inside a described farm or lock are read with the `balance` read of its description. A position is read only
   between its opening and its last transaction. A contract that did not exist yet holds nothing; a refused read is
   unknown and leaves the replayed figure in place (`coverage.measured`).
+  Multicall3 is on Ethereum since March 2022. For an earlier block the node gets its code for the one call (a state
+  override), and before February 2019 also the block number from which Ethereum knows the instructions in it. The balances
+  and the time stay those of the block that was asked for. Where a node cannot do that, each balance is asked on its own.
+  Arbitrum's blocks before 31 August 2022 (Nitro) come from another node (`early` in `chains.ts`), because Alchemy has none.
+  The last block before each month start is kept between runs for all wallets (`month-blocks.ts`).
 - **Native balance** on networks where the anchor tracks it (`nativeAt`). The replayed balance is replaced by the
   real one; the difference goes to the bucket `nativeCheck` (part of Not classified).
 - **Fluid smart vaults** (`fluid-smart.ts` → `smartVaultAt`): vault resolver `positionByNftId` + DEX resolver
@@ -552,6 +572,11 @@ description and events. Networks that cannot be read come back in `failedNetwork
 
 ## 17. Pitfalls learned the hard way
 
+- **Contracts of 2017–2019 answer strangely.** A read they do not know ends in `invalid opcode` or `InvalidJump`, or returns
+  text in another form. That means "not this kind of contract", never "the network failed" (`chain-reads.ts`). A contract's
+  own refusal is never asked again: one refusal text contains the word "migrate", which once matched the retry rule for "rate".
+- **One coin, two addresses.** In 2020 SNX and sUSD answered at two addresses with the same balance.
+  `presentAddresses()` in `labels.ts` puts the present address in old logs, or the coin counts twice.
 - **Never run `server/portfolio.ts` readers at a past block:** Chainlink staleness is checked against now, contracts
   did not exist yet, results come back partial. Use the dedicated month-start readers.
 - **Address poisoning:** dozens of look-alike USDT/USDC transfers with 0 holders. Drop them before interpreting.

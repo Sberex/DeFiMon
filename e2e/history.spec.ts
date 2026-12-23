@@ -282,3 +282,27 @@ test('History keeps polling through a quiet pricing stage and loads the added mo
   await page.clock.fastForward(60_000);
   expect(reads).toBe(before + 1);
 });
+/** The same wallet with a history from September 2023: it was worth $1,000 until November 2026 and earned $1 in every earlier month. */
+const longReport = (): WalletMonthsReport => {
+  const r = report(), early = Array.from({ length: 38 }, (_, i) => new Date(Date.UTC(2023, 8 + i, 1)).toISOString()), names = early.map(c => c.slice(0, 7));
+  const quiet = statement()[0]!, zero = { ...quiet.totals }; for (const k of Object.keys(zero) as (keyof typeof zero)[]) if (typeof zero[k] === 'number') (zero as Record<string, number>)[k] = 0;
+  return { ...r, from: early[0]!, columns: [...early, ...r.columns],
+    netValueByChain: [{ network: 'ethereum', values: [...early.map(() => 1000), 1000, 1200, 1100], other: [...early.map(() => 0), 0, 25, 0] }],
+    months: [...names.map(m => ({ ...month(m, 1000, 1000), moneyInOut: 0, market: 0, unexplained: 0 })), ...r.months],
+    statement: [...names.map(m => ({ ...quiet, month: m, opening: 1000, closing: 1000, lines: { 'savings-yield': 1, 'money-out': -1 }, totals: { ...zero, operatingIncome: 1, netOperatingIncome: 1, netIncome: 1, totalPnl: 1 }, unclassifiedIn: 0, unclassifiedOut: 0, flowDays: 0 }) as typeof quiet), ...r.statement!] };
+};
+test('a history of years opens by year: years to choose, then the months of that year', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: { ...wallet(true), historySchedule: { ...wallet(true).historySchedule, historyFrom: '2023-09-01T00:00:00.000Z' } }, persistence: { mode: 'github', synced: true } } } }));
+  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: longReport() }));
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  const periods = page.getByRole('group', { name: 'Report period' }), closing = page.getByRole('region', { name: 'Statement table' }).locator('tr').last().locator('td').last();
+  await expect(periods.getByRole('button')).toHaveText(['Whole period', '2023', '2024', '2025', '2026'], { useInnerText: true });
+  await expect(page.getByRole('region', { name: 'Years', exact: true })).toBeVisible(); await expect(page.getByRole('group', { name: /^Months of/ })).toHaveCount(0);
+  await expect(page.getByText('Choose a year above to see its rates.')).toBeVisible(); await expect(closing).toHaveText('$1,100.00');
+  await periods.getByRole('button', { name: '2024' }).click();
+  await expect(page.getByRole('group', { name: 'Months of 2024' }).getByRole('button')).toHaveCount(12); await expect(closing).toHaveText('$1,000.00');
+  await periods.getByRole('button', { name: '2026' }).click(); await page.getByRole('group', { name: 'Months of 2026' }).getByRole('button', { name: 'Nov 2026' }).click();
+  await expect(closing).toHaveText('$1,200.00'); await expect(page.getByText('History reaches back to September 2023')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(errors).toEqual([]);
+});

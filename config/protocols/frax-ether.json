@@ -1,0 +1,48 @@
+{
+  "protocol": "frax-ether",
+  "name": "Frax Ether",
+  "version": 1,
+  "risk": {
+    "behind": "Frax and the validators it runs. The queue pays one ETH for each frxETH.",
+    "loanPrice": null,
+    "wayOut": "Ask, wait the days the queue shows, then collect the ETH yourself.",
+    "checked": "2026-12-23",
+    "evidence": [
+      "https://docs.frax.finance/frax-ether/overview",
+      "https://repo.sourcify.dev/1/0x82ba8da44cd5261762e629dd5c605b17715727bd"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "exit-queue",
+      "name": "Waiting to be paid out",
+      "block": "in-transit",
+      "labels": [
+        "locked"
+      ],
+      "position": "redeem",
+      "core": {
+        "ethereum": ["0x82ba8da44cd5261762e629dd5c605b17715727bd"]
+      },
+      "holds": {
+        "ethereum": ["0x5e8422345238f34275888049021821e8e08caa1f"]
+      },
+      "queue": {
+        "asked": [
+          {
+            "event": "EnterRedemptionQueue(uint256 indexed nftId, address indexed sender, address indexed recipient, uint256 amountFrxEthRedeemed, uint120 redemptionFeeAmount, uint64 maturityTimestamp, uint256 redemptionFeeRate)",
+            "owner": "recipient",
+            "shares": "amountFrxEthRedeemed"
+          }
+        ],
+        "paid": [
+          {
+            "event": "BurnRedemptionTicketNft(uint256 indexed nftId, address indexed sender, address indexed recipient, uint120 amountOut)",
+            "owner": "sender"
+          }
+        ]
+      },
+      "evidence": "https://repo.sourcify.dev/1/0x82ba8da44cd5261762e629dd5c605b17715727bd"
+    }
+  ]
+}

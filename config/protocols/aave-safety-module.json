@@ -24,7 +24,7 @@
     }
   ],
   "claims": [
-    {"call": "claimRewards(address,uint256)", "paidBy": {"ethereum": ["0x4da27a545c0c5b758a6ba100e3a049001de870f5"]}, "evidence": "https://repo.sourcify.dev/1/0x0fE58FE1CaA69951dC924A8c222bE19013B89476"},
+    {"call": "claimRewards(address,uint256)", "paidBy": {"ethereum": ["0x4da27a545c0c5b758a6ba100e3a049001de870f5", "0x1a88df1cfe15af22b3c4c783d4e6f7f9e0c1885d"]}, "evidence": "https://repo.sourcify.dev/1/0x0fE58FE1CaA69951dC924A8c222bE19013B89476"},
     {"call": "claimRewardsAndStake(address,uint256)", "paidBy": {"ethereum": ["0x4da27a545c0c5b758a6ba100e3a049001de870f5"]}, "evidence": "https://repo.sourcify.dev/1/0x0fE58FE1CaA69951dC924A8c222bE19013B89476"}
   ]
 }

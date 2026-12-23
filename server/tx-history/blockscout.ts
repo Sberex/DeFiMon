@@ -9,6 +9,8 @@ export interface NativeMoves {
   hashes: string[];
   /** Transactions in which a contract paid native coin to the wallet (or took it from it) internally. */
   internal: string[];
+  /** How much each of those moved, in whole coins (out is negative), where the list says so. */
+  amounts?: Map<string, number>;
 }
 const BLOCKSCOUT_API = 'https://eth.blockscout.com/api';
 type Row = { hash?: string; transactionHash?: string; from?: string; to?: string; value?: string; isError?: string };
