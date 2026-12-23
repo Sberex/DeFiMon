@@ -1,11 +1,13 @@
 import { portfolioNetwork } from './networks';
 import type { NetworkId } from './types';
-export interface ComparisonTarget { id: string; network: NetworkId; supplied: string; borrowed?: string; supplyBasket?: string[]; borrowBasket?: string[] }
+export interface ComparisonTarget { id: string; network: NetworkId; supplied: string; borrowed?: string; supplyBasket?: string[]; borrowBasket?: string[]; /** Leaves the other networks out. Only the server sets this; the API doesn't accept it. */ ownNetworkOnly?: boolean }
 export interface MarketLiquidity { amount: number; symbol: string; token: string; note: string; rawAmount?: string; decimals?: number }
 export interface MarketAlternative {
   collateralLtv?: number;
   requiredTokens?: {supplied:string[]; borrowed:string[]}; marketTokens?: {supplied:string; borrowed?:string}; targetId: string; protocol: string; network: NetworkId; market: string; route?: string; label: string;
   collateralVault?: { address: string; label: string; url: string };
+  /** All that a vault holds, in the smallest unit of its coin. Read only when the largest vaults were asked for. */
+  vaultAssets?: string;
   borrowApy?: number | null; liquidity?: MarketLiquidity | null; supplyApr: number; borrowApr: number | null; lltv: number | null; block: string; url: string; note: string;
 }
 export interface TokenDiscoveryReport {

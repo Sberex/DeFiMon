@@ -1,5 +1,6 @@
 import { anonymousOAuthRouter } from './chatgpt/anonymous-oauth.js';
 import { chatGptRouter } from './chatgpt/plugin.js';
+import { Told } from './chatgpt/answers.js';
 import { alchemyKey } from './tx-history/alchemy.js';
 import { loadPendleStrategyAssets } from './pendle-strategy-assets.js';
 import { activePendlePtAssets, type PendlePtStrategyAsset } from '../src/pendle-strategy-assets.js';
@@ -15,7 +16,7 @@ import { readPharosGrades } from './pharos-safety.js';
 import { discoveryModeResult, type DiscoveryQuery, type DiscoveryResult } from '../src/market-discovery.js';
 import { validateStrategyQuery, strategyDiscovery } from '../src/leveraged-strategies.js';
 import { peggedFamilies } from '../src/pegged-markets.js';
-import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDiscoveryList, discoveryRunQueries, mergeDiscoveryResults, type DiscoveryListQuery } from './market-discovery.js';
+import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDiscoveryList, discoveryRunQueries, mergeDiscoveryResults, type DiscoveryListQuery, type DiscoveryScope } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
 import { recentTransactions, type RecentTransactions } from './tx-history/recent.js';
@@ -190,6 +191,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, resolveName, loadHyperliquid, rewardsFor, cookbook, loadSafetyGrades, history,
     monthsFor: walletMonths ? address => readMonths('months', address.toLowerCase()) : undefined,
     checkExits: async queries => { if (activeExits >= 3) throw Error('Exit checks are busy.'); return runExits(queries); },
+    searchRates: targets => oneMarketSearch(() => loadMarkets(targets)),
+    markets: { search: (query, scope) => oneMarketSearch(() => cachedDiscovery(query, scope)), pendleAssets: loadStrategyAssets },
     pendleBasesFor: async network => ['arc', 'avalanche'].includes(network) ? new Map() : pendleSafetyMap((await pendleCatalog(network)).map(m => pendleSafetyMarket(m, networks[network].id)).filter(m => m !== null)) }));
   // Bound concurrent work. Qualifying lending snapshots are saved to Cookbook.
   let active = 0;
@@ -216,6 +219,12 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     }
   });
   let activeMarkets = 0;
+  /** A search for the plugins, inside the same limit of two at a time as the website's. */
+  async function oneMarketSearch<T>(search: () => Promise<T>): Promise<T> {
+    if (activeMarkets >= 2) throw new Told('Market searches are busy. Ask again in a minute.');
+    activeMarkets++;
+    try { return await search(); } finally { activeMarkets--; }
+  }
   const discoveryCache = new Map<string,{until:number;value:ReturnType<typeof discoverMarkets>}>();
   app.get('/api/leveraged-strategies/assets',async(_req,res)=>{
     res.setHeader('Cache-Control','no-store');
@@ -223,10 +232,10 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     catch{res.status(503).json({error:'Pendle PT registry choices are temporarily unavailable.'});}
   });
   /** One shared discovery run per narrowed query: 60 s cache and in-flight sharing. */
-  function cachedDiscovery(query: DiscoveryQuery): ReturnType<typeof discoverMarkets> {
-    const key=JSON.stringify(query),cached=discoveryCache.get(key);
+  function cachedDiscovery(query: DiscoveryQuery, narrower: DiscoveryScope = {}): ReturnType<typeof discoverMarkets> {
+    const scope=Object.keys(narrower).length?narrower:undefined,key=JSON.stringify(scope?[query,scope]:query),cached=discoveryCache.get(key);
     if(cached&&cached.until>Date.now())return cached.value;
-    const entry={until:Number.POSITIVE_INFINITY,value:Promise.resolve().then(()=>loadDiscovery(query))};
+    const entry={until:Number.POSITIVE_INFINITY,value:Promise.resolve().then(()=>scope?loadDiscovery(query,scope):loadDiscovery(query))};
     if(discoveryCache.size>=8){const oldest=[...discoveryCache].find(([,value])=>Number.isFinite(value.until));if(oldest)discoveryCache.delete(oldest[0]);}
     discoveryCache.set(key,entry);
     entry.value.then(()=>{entry.until=Date.now()+60000;},()=>{if(discoveryCache.get(key)===entry)discoveryCache.delete(key);});

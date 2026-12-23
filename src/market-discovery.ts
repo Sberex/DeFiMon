@@ -52,6 +52,8 @@ export interface DiscoveryMarket extends MarketAlternative {
   supplyRateNote?: string;
   totalSupplyApr: number | null;
   liquidityUsd: number | null;
+  /** What the vault holds, when only the largest vaults were asked for. */
+  vaultUsd?: number | null;
 }
 export interface DiscoveryResult {
   query: DiscoveryQuery;

@@ -1,6 +1,7 @@
 import { eulerRegistry, createEulerReader, eulerAddress, resolveEulerCap } from './euler.js';
 import { eulerVaultAbi } from './abis/euler.js';
-import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
+import { liquidityQuote } from './market-liquidity.js';
+import { largestVaults, matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 export const createEulerMarketReader = (runLimited = limited, maximumVaults = 4096, prefilterCollateral = false): Reader => async (client, network, block, targets, warn) => {
   const registry = await eulerRegistry(client, network, block, warn, maximumVaults), reader = createEulerReader(client, network, block);
   const wanted = new Set(targets.flatMap(t => t.borrowed ? t.borrows : t.supplies));
@@ -29,6 +30,11 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
     }, warn);
     selected = relevant.filter(a=>accepted.has(a.toLowerCase()));
   }
+  let sizes = new Map<string, bigint>();
+  if (targets.every(t => t.largestOnly)) {
+    sizes = await largestVaults(client, block, relevant);
+    selected = relevant.filter(a => sizes.has(a));
+  }
   return (await runLimited(selected, async address => {
     const info = await reader.vault(address), rates = await reader.interest(address);
     const hooks = await client.readContract({ address, abi: eulerVaultAbi, functionName: 'hookConfig', blockNumber: block });
@@ -41,7 +47,7 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
         const cap = resolveEulerCap(caps[0]);
         if (cap !== null && rates.cash !== null && rates.borrowed !== null && cap <= rates.cash + rates.borrowed) continue;
         const candidate = option(marketPair(target,info.asset), 'Euler', network, block, address, info.name, rates.supplyRate.apr, null, null, 'Euler V2 EVK direct vault deposit. APR is current interest after the vault fee; custom deposit hooks and exhausted caps are excluded.');
-        candidate.url = `https://app.euler.finance/vault/${address}?network=${network}`; results.push(candidate); continue;
+        candidate.url = `https://app.euler.finance/vault/${address}?network=${network}`; if (sizes.has(address)) candidate.vaultAssets = String(sizes.get(address)); if (target.largestOnly && rates.cash !== null) candidate.liquidity = liquidityQuote(rates.cash, info.decimals, info.symbol, info.asset, 'Cash in the vault that lenders can take back now.'); results.push(candidate); continue;
       }
       if (!matchesBorrow(target, info.asset.toLowerCase()) || (hooks[1] & (1 << 6)) !== 0) continue;
       if (rates.borrowRate.apr === null) { warn('Some Euler borrow APRs are unavailable.'); continue; }

@@ -213,6 +213,22 @@ Use percentage units (`14` means 14%, `12.5` means 12.5%). Only positions with t
 
 The server, refresh script, page filters, summary and explanatory text share this setting. After editing it, deploy/restart the server and rebuild/deploy the frontend (normal deployments do this). Existing snapshots below a raised threshold are hidden immediately by the new build, without making the historical JSON unreadable. Lowering the threshold allows previously stored qualifying snapshots to display again; analyse wallets again to capture positions that were never saved under the previous threshold. `analysis/cookbook.json.minimumApr` is snapshot metadata, not the setting.
 
+## Market search in the plugins
+
+`config.json` also holds what `find_markets` (“Where to lend or borrow” in the Claude and ChatGPT plugins) leaves out. The page Market discovery does not use it.
+
+```json
+{
+  "marketSearch": { "largestVaults": 12, "minimumVaultUsd": 100000, "minimumAvailableUsd": 10000 }
+}
+```
+
+- `largestVaults`: on Morpho and Euler, how many vaults per network are compared for one coin, largest first (1 to 50). Every vault takes many requests, so a higher number makes the answer slower.
+- `minimumVaultUsd`: smaller vaults are left out.
+- `minimumAvailableUsd`: markets where less can be borrowed or taken out are left out. A larger `amountUsd` in the question counts instead.
+
+An unknown amount is never taken for zero, so such a market stays in the list. Invalid values fail configuration validation. Restart the server after a change.
+
 ## syrupUSDC
 
 `syrupUSDC` is configured as **Savings stablecoin** with nine verified EVM token contracts: Ethereum, Base, Arbitrum, Monad, Arc, Ink, Tempo, Robinhood Chain and X Layer. CoinGecko's API ID is `syrupusdc` (the website link uses `syrup-usdc`). Its five EVM entries are cross-checked with Maple's canonical/crosschain documentation; Ink, Tempo, Robinhood and X Layer are supplemental official Maple deployments. Solana is outside this EVM registry. Token addresses are taken from the docs' **Token** rows, not the similarly named CCIP Pool contracts.

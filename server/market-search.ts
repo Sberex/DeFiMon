@@ -23,7 +23,8 @@ export const marketReaders: Record<string, { name: string; read: Reader }> = {
  compound: { name: 'Compound', read: readCompoundMarkets }, morpho: { name: 'Morpho', read: readMorphoMarkets }, fluid: { name: 'Fluid', read: readFluidMarkets },
 };
 export async function searchMarkets(targets: ComparisonTarget[], clientFor: (network: NetworkId) => ChainClient = makeClient, sources = marketReaders, discover = resolveTokenMatches): Promise<MarketSearch> {
-  const tokenMatches = await discover(targets);
+  // The same coin on other networks is only looked up for targets that may leave their own.
+  const tokenMatches = await discover(targets.filter(t => !t.ownNetworkOnly));
   const results = await Promise.all(networkOrder.map(async network => {
     const coverage: MarketSearch['coverage'] = [], alternatives: MarketSearch['alternatives'] = [];
     const expanded = expandTargets(targets, network, tokenMatches.matches);

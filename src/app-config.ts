@@ -38,7 +38,19 @@ function parseWalletHistoryConfig(value: unknown): { manualSaveMinimumIntervalMi
   return { manualSaveMinimumIntervalMinutes: minutes };
 }
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
+/** What "Where to lend or borrow" in the plugins leaves out: a rate in an almost empty market or vault is of no use to anyone. */
+export interface MarketSearchConfig { /** Per lender and network, the vaults that hold the most of a coin. */ largestVaults: number; minimumVaultUsd: number; minimumAvailableUsd: number }
+export const defaultMarketSearch: MarketSearchConfig = { largestVaults: 12, minimumVaultUsd: 100_000, minimumAvailableUsd: 10_000 };
+function parseMarketSearch(value: unknown): MarketSearchConfig {
+  const search = (value as { marketSearch?: Record<string, unknown> } | null)?.marketSearch;
+  if (search === undefined) return defaultMarketSearch;
+  const { largestVaults, minimumVaultUsd, minimumAvailableUsd } = search ?? {};
+  if (typeof largestVaults !== 'number' || !Number.isSafeInteger(largestVaults) || largestVaults < 1 || largestVaults > 50) throw new Error('config/config.json: marketSearch.largestVaults must be a whole number from 1 to 50.');
+  const usd = (key: string, amount: unknown) => { if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) throw new Error(`config/config.json: marketSearch.${key} must be a finite, non-negative amount in USD.`); return amount; };
+  return { largestVaults, minimumVaultUsd: usd('minimumVaultUsd', minimumVaultUsd), minimumAvailableUsd: usd('minimumAvailableUsd', minimumAvailableUsd) };
+}
+
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
@@ -52,7 +64,7 @@ export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; unis
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), walletHistory: parseWalletHistoryConfig(value) };
+  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), walletHistory: parseWalletHistoryConfig(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -72,3 +84,5 @@ export const riskLevelBands = appConfig.riskLevels;
 
 /** Extra history saves from Check wallet / Refresh: at most one per this many minutes per wallet. */
 export const manualSaveMinimumIntervalMinutes = appConfig.walletHistory.manualSaveMinimumIntervalMinutes;
+
+export const marketSearch = appConfig.marketSearch;

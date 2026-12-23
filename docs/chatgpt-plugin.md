@@ -1,6 +1,6 @@
 # Sberex DeFiMon for ChatGPT
 
-This version exposes four tools through a stateless Streamable HTTP MCP server. It is disabled by default. Enabling it allows anyone who can reach the endpoint to invoke the tools.
+This version exposes seven tools and three prompts through a stateless Streamable HTTP MCP server. It is disabled by default. Enabling it allows anyone who can reach the endpoint to invoke the tools.
 
 ## Run and verify
 
@@ -13,6 +13,9 @@ This version exposes four tools through a stateless Streamable HTTP MCP server. 
 | --- | --- | --- |
 | get_portfolio | address (or ENS name) | All supported networks, known net value including Merkl, supplied and borrowed USD, estimated monthly NPL, coverage and up to 30 positions ordered by lowest health factor, each with its own figures (see below). Includes a collapsible MCP Apps card. `simpleView` holds the page Simple view as data (see below). |
 | get_rewards | address (or ENS name) | Merkl unclaimed and pending USD subtotals and incomplete networks. These balances already contribute to net value. |
+| get_better_rates | address; optional: loan, anyNetwork | Cheaper markets for the loans of the wallet, with the gain a year (see below). |
+| try_step | address, step (borrow, loop, repay, add, take), amountUsd; optional: loan, fallPercent | The same fall in prices with the step and without it (see below). |
+| find_markets | supply; optional: borrow, amountUsd, network, limit (1–20) | Live markets to lend a coin, or to borrow one coin against another. No wallet is needed (see below). |
 | get_safety_score | network, contract | Pharos grade for a configured stablecoin by exact chain and contract. Unsupported assets and missing grades are distinct. |
 | get_best_positions | all optional: network, coin, risk, minimumAprPercent and limit (1–20) | Lending markets ranked by the highest saved APR, one row per market, with timestamp and verification status (see below). These are saved examples and can be stale. |
 
@@ -20,7 +23,7 @@ Try “Show Ethereum USDC’s safety score for contract 0xa0b86991c6218b36c1d19d
 
 ## Wallet names
 
-`get_portfolio` and `get_rewards` accept an ENS name in `address`. `server/ens.ts` looks it up on Ethereum first ([rules](../README.md#wallet-names-ens)), and the answer starts with `ensName` and the `address` it points at. A name without a wallet, or a lookup that failed, is an error with the reason; no wallet is read or saved then.
+Every tool with an `address` accepts an ENS name there. `server/ens.ts` looks it up on Ethereum first ([rules](../README.md#wallet-names-ens)), and the answer starts with `ensName` and the `address` it points at. A name without a wallet, or a lookup that failed, is an error with the reason; no wallet is read or saved then.
 
 ## Figures of one position
 
@@ -37,6 +40,41 @@ Try “Show Ethereum USDC’s safety score for contract 0xa0b86991c6218b36c1d19d
 | liquidationRatio | The lender's own ratio now and where liquidation starts (Morpho, Fluid, Lista, Lido Lend). It decides, because the lender's price source can differ from the USD prices |
 
 A missing rate, price or value is null, never zero. New figures are rounded to eight digits; health factors are not rounded.
+
+## Questions about one loan
+
+`get_portfolio` gives every position with a debt a `loanId`. `get_better_rates` and `try_step` take it as `loan`. The loans of a wallet are kept in the server's memory for five minutes after a reading (30 seconds when something could not be read), so the next question about them answers at once. Without a kept reading these two tools read only the lending protocols that the market search covers, not the coins outside lenders. Code: `server/chatgpt/loans.ts`.
+
+### Better rates for my loans
+
+`get_better_rates` uses the comparison of the page Recommendations. It compares up to four of the largest loans on their own networks. One loan, or `anyNetwork: true`, is compared on all networks and takes longer.
+
+| Field | Content |
+| --- | --- |
+| gainPerYearUsd | Debt × the difference in borrow rate, plus, when one coin backs one debt, the difference in what the collateral earns at the lender. Costs of moving are not inside. Null when a part is unknown |
+| enoughToBorrowForWholeLoan | False when less can be borrowed there than the loan. Markets with less than a tenth of it are left out. Null when unknown |
+| healthFactorThere, riskLabelThere | The health factor times the new liquidation limit ÷ the present one. Only for one coin against one debt |
+| comparedByLargestCollateralOnly | The loan has several collateral coins and only the largest was compared |
+| leftOut | How many cheaper markets were not shown, because the move would lose money, the loan is too large for the limit there, or too little can be borrowed |
+
+### Try a step first
+
+`try_step` is “Try a step before you take it” of the page “What could you lose?” (`src/planned-step.ts`) with the same sentences. It tests a fall of 20%, or 2% when both coins follow the same thing, unless `fallPercent` says otherwise. `lowerRisk` says how much can be borrowed, looped or taken out while the loan stays at Lower risk, or how much to repay or add to get there. A step the lender would refuse comes back with `possible: false` and the reason. Without `loan` it takes the largest loan and lists the others.
+
+## Where to lend or borrow
+
+`find_markets` is Market discovery with one coin to lend (`supply`), or one coin to borrow against another (`supply` and `borrow`). Code: `server/chatgpt/markets.ts`.
+
+- A coin is found by its symbol, by its name in `config/token-matches.json`, by its contract, by ETH for WETH and so on, or by its Pendle name. When several coins fit, the answer names them instead of guessing.
+- Borrowing always needs the coin that backs the loan. A search for any coin reads thousands of markets and is too heavy for the small server.
+- Lending shows the highest rate first. On Morpho and Euler only the largest vaults that take the coin are read: anyone can open a vault, and every rate takes many requests. On Morpho they are vaults that Morpho itself lists.
+- Borrowing shows the lowest rate first, and one row per market: of Aave's borrowing modes the one with the highest liquidation limit.
+- Markets with less to borrow or take out than `amountUsd`, or than the minimum in `config/config.json` ([marketSearch](../config/README.md)), are left out and counted in `leftOutAsTooSmall`. An unknown amount is null and stays in the list.
+- `loop` is the model of the page Leveraged strategies for dollar coins, with its health factor.
+
+## Routines
+
+The server offers three prompts: `morning-check`, `monthly-review` and `before-you-borrow`. Their text is that of the Claude plugin's skills ([details](claude-plugin.md)).
 
 ## Best positions
 
@@ -63,15 +101,15 @@ The history may take 10 seconds, the exit check 5 to 20 (less when the wallet it
 ## Public release checks
 
 - Use only public EVM addresses. The server sends lookup data to existing blockchain and market data providers. Review provider retention, hosting logs and the privacy policy before release. Avoid logging MCP request bodies.
-- Accepted `get_portfolio` and `get_rewards` requests call the dashboard’s `recordCheck` once per lookup, even on cache hits or partial results. The shared store merges by lowercase address in `analysis/wallet-history.json` and updates `lastCheckedAt` and `checkedFrom` (`claude`, `chatgpt` or `other`). Both plugins use one endpoint, so `server/chatgpt/check-source.ts` recognises the application from what each request says about itself (User-Agent, client name, OpenAI metadata keys). This is a usage label, not proof of identity. The server syncs its local copy with the private Google Drive file `DeFiMon data/wallet-history.json`. Without Drive credentials, the server keeps records locally and reports them as unsynced. Failed writes do not block analytics. The plugin skips test-case and saved position writes. Shared provider caches and normal Pendle registry maintenance still operate. No tool returns saved alerts or the transaction ledger, schedules rebuilds, changes alerts, signs messages or submits transactions.
+- Accepted requests of every tool with a wallet address call the dashboard’s `recordCheck` once per lookup, even on cache hits or partial results. The shared store merges by lowercase address in `analysis/wallet-history.json` and updates `lastCheckedAt` and `checkedFrom` (`claude`, `chatgpt` or `other`). Both plugins use one endpoint, so `server/chatgpt/check-source.ts` recognises the application from what each request says about itself (User-Agent, client name, OpenAI metadata keys). This is a usage label, not proof of identity. The server syncs its local copy with the private Google Drive file `DeFiMon data/wallet-history.json`. Without Drive credentials, the server keeps records locally and reports them as unsynced. Failed writes do not block analytics. The plugin skips test-case and saved position writes. Shared provider caches and normal Pendle registry maintenance still operate. No tool returns saved alerts or the transaction ledger, schedules rebuilds, changes alerts, signs messages or submits transactions.
 - Keep unknown amounts separate from zero. When coverage is partial, display known subtotals and the affected networks. Inspect per-network timestamps and block numbers before comparing with Wallet overview.
-- The backend assumes one trusted proxy hop. Verify forwarding headers and enforce shared quotas at ingress before public access. Per process the endpoint reads two wallets at a time (the same wallet is read once for everyone who asks), five reward lookups and 20 safety grades or saved positions, each with their own room, so a slow wallet never blocks the other questions. A wallet read is stopped after 75 seconds and the parts that are left are reported as not checked. An answer goes out after 55 seconds at the latest: when the wallet is not read by then, it says so, and the finished answer is kept three minutes for the next question. `get_portfolio` returns a `warning` when whole networks, protocols or position values could not be read, because its totals leave them out. The endpoint also allows 60 POSTs per IP per minute and four portfolio calls per IP per minute. Verify costs and timeouts with a large wallet. ChatGPT may share outbound IPs.
+- The backend assumes one trusted proxy hop. Verify forwarding headers and enforce shared quotas at ingress before public access. Per process the endpoint reads two wallets at a time (the same wallet is read once for everyone who asks), five reward lookups and 20 safety grades or saved positions, each with their own room, so a slow wallet never blocks the other questions. Four step tests and two market searches (better rates, or where to lend or borrow) run at a time; a market search also counts in the website's limit of two. A wallet read is stopped after 75 seconds and the parts that are left are reported as not checked. An answer goes out after 55 seconds at the latest: when the wallet is not read by then, it says so, and the finished answer is kept three minutes for the next question. The same holds for the three tools about loans and markets. `get_portfolio` returns a `warning` when whole networks, protocols or position values could not be read, because its totals leave them out. The endpoint also allows 60 POSTs per IP per minute four portfolio calls per IP per minute, and eight calls per IP per minute of the three tools about loans and markets together. Verify costs and timeouts with a large wallet. ChatGPT may share outbound IPs.
 - Serve only the MCP route on a dedicated public plugin domain. Verify the sandbox UI in ChatGPT, confirm the app.sberex.com widget origin and complete privacy, support, financial policy and review requirements. This version has no directory listing.
 - `simpleView` includes the page's summary of a wallet's rebuilt history (up to 12 months), by the owner's decision of 23 December 2026. A wallet address alone authenticates nobody, so anyone can read that summary, as on the website. Add ownership checks before exposing more of stored History, such as the ledger.
 
 [OpenAI plugin quickstart](https://developers.openai.com/plugins/build/app-quickstart/) · [Submission guide](https://developers.openai.com/plugins/deploy/submission/)
 
-## Directory package 1.0.4
+## Directory package 1.1.0
 
 Run `python3 scripts/package-chatgpt.py` to rebuild the ZIP in `public/plugin`. The archive uses OpenAI's Codex plugin format. Screenshots, support, terms, privacy and the silent video walkthrough live at [the plugin guide](https://app.sberex.com/plugin/index.html). The walkthrough displays MCP responses and a rendered widget with illustrative positions. It does not record a signed-in ChatGPT session.
 
@@ -83,6 +121,9 @@ Upload the ZIP at [OpenAI Plugins](https://platform.openai.com/plugins) with the
 |---|---|---|---|
 | get_portfolio | No. Updates wallet check time | Reads public blockchain providers and protocols | No signing or position changes |
 | get_rewards | No. Updates wallet check time | Queries public Merkl data | Cannot claim or transfer rewards |
+| get_better_rates | No. Updates wallet check time | Reads public blockchain providers and protocols | Cannot move a loan |
+| try_step | No. Updates wallet check time | Reads public blockchain providers and protocols | Only calculates |
+| find_markets | Yes | Reads public blockchain providers and protocols | No signing or position changes |
 | get_safety_score | Reads a grade | Queries Pharos for public asset information | Cannot edit ratings |
 | get_best_positions | Filters and groups existing observations | Reads a public GitHub-backed dataset | Cannot save or delete entries |
 
