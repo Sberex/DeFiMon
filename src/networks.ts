@@ -1,6 +1,10 @@
 import type { ChainName, NetworkId } from './types';
 export const networkOrder: NetworkId[] = ['ethereum', 'plasma', 'arbitrum', 'base', 'bsc', 'arc', 'monad', 'avalanche', 'hyperevm', 'robinhood', 'polygon'];
 export const networkNames: Record<NetworkId, ChainName> = { ethereum: 'Ethereum', plasma: 'Plasma', arbitrum: 'Arbitrum', base: 'Base', bsc: 'Binance Smart Chain', arc: 'Arc', monad: 'Monad', avalanche: 'Avalanche', hyperevm: 'HyperEVM', robinhood: 'Robinhood Chain', polygon: 'Polygon' };
+/** Networks whose own coin is ETH. */
+export const ethNetworks: ReadonlySet<ChainName> = new Set<ChainName>(['Ethereum', 'Arbitrum', 'Base', 'Robinhood Chain']);
+/** The address that lenders such as Fluid use for a network's own coin, in lower case. It has no contract, so it is not in config/token-matches.json. */
+export const OWN_COIN = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
 export const combinedNetworkName = 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain + Polygon' as const;
 /** A place History keeps apart: a network, or Hyperliquid's own exchange, which is not one. */
 export type HistoryPlace = NetworkId | 'hyperliquid';

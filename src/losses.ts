@@ -2,7 +2,7 @@ import config from '../config/config.json' with { type: 'json' };
 import rates from '../config/risk-rates.json' with { type: 'json' };
 import tokens from '../config/token-matches.json' with { type: 'json' };
 import { liquidationDistance, tradingUsdc, type HyperliquidResult } from './hyperliquid';
-import { networkNames } from './networks';
+import { OWN_COIN, ethNetworks, networkNames } from './networks';
 import type { PendleBaseAsset } from './pendle-safety';
 import type { Asset, ChainName, Portfolio, Position } from './types';
 /**
@@ -26,13 +26,12 @@ for (const [name, group] of Object.entries(groups)) {
   if (!name.includes('#')) { bySymbol.set(symbol, facts); if (!bySymbol.has(symbol.toLowerCase())) bySymbol.set(symbol.toLowerCase(), facts); }
   for (const [network, chain] of Object.entries(networkNames)) { const address = group[network]; if (typeof address === 'string') byContract.set(`${chain}:${address.toLowerCase()}`, facts); }
 }
-const ETH_NETWORKS = new Set<ChainName>(['Ethereum', 'Arbitrum', 'Base', 'Robinhood Chain']);
-/** A network's own coin: `native` in a wallet, and the address that lenders such as Fluid use for it. */
-const isNative = (address: string) => address === 'native' || address.toLowerCase() === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+/** A network's own coin: `native` in a wallet, or the address that lenders use for it. */
+const isNative = (address: string) => address === 'native' || address.toLowerCase() === OWN_COIN;
 /** "PT-sUSDx-25MAR2027", "YT USD3 (USDC)" and the like: the coin inside. */
 const pendlePart = (symbol: string) => /^(PT|YT)[- ](.+?)(?:[- ]\d{1,2}[A-Z]{3}\d{4})?(?:\s*\(.*\))?$/.exec(symbol);
 export function coinFacts(chain: ChainName, address: string, symbol: string, bases?: Map<string, PendleBaseAsset>): CoinFacts {
-  if (isNative(address)) return { coin: symbol, issuer: chain === 'Arc' ? 'Circle' : null, backing: chain === 'Arc' ? 'cash' : null, moves: chain === 'Arc' ? 'stable' : ETH_NETWORKS.has(chain) ? 'ETH' : 'other' };
+  if (isNative(address)) return { coin: symbol, issuer: chain === 'Arc' ? 'Circle' : null, backing: chain === 'Arc' ? 'cash' : null, moves: chain === 'Arc' ? 'stable' : ethNetworks.has(chain) ? 'ETH' : 'other' };
   const part = pendlePart(symbol), name = part ? bases?.get(`${chain}:${address.toLowerCase()}`)?.symbol ?? part[2] : symbol;
   const found = part ? bySymbol.get(name) ?? bySymbol.get(name.toLowerCase()) : byContract.get(`${chain}:${address.toLowerCase()}`);
   // The coin keeps the spelling people see in the position.
