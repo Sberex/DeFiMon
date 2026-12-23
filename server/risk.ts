@@ -18,6 +18,17 @@ const familyOf = (token: RegistryToken | undefined): PegFamily | null => {
   if (token.peg === 'BTC' || token.peg === 'Savings BTC') return 'BTC';
   return null;
 };
+/** Every contract of a registry, built once: it holds thousands, and a list of saved positions asks for hundreds of positions at a time. */
+const contractIndexes = new WeakMap<TokenRegistry, Map<string, RegistryToken>>();
+function contractIndex(registry: TokenRegistry): Map<string, RegistryToken> {
+  let index = contractIndexes.get(registry);
+  if (!index) {
+    index = new Map();
+    for (const token of Object.values(registry)) for (const [net, address] of Object.entries(token.addresses)) if (address) index.set(`${net}:${address.toLowerCase()}`, token);
+    contractIndexes.set(registry, index);
+  }
+  return index;
+}
 const networkByChainId = new Map(Object.entries(evmChains).map(([network, chain]) => [chain.chainId, network] as const));
 /**
  * A position is pegged when every supply asset (the pledged collateral when any is pledged) and every borrowed asset
@@ -26,8 +37,7 @@ const networkByChainId = new Map(Object.entries(evmChains).map(([network, chain]
  * Pendle tokens inherit their registry underlying asset's class. Unconfigured or mixed assets are not pegged.
  */
 function positionPegFamily(assets: Asset[], network: NetworkId, registry: TokenRegistry = configuredTokenRegistry): PegFamily | null {
-  const index = new Map<string, RegistryToken>();
-  for (const token of Object.values(registry)) for (const [net, address] of Object.entries(token.addresses)) if (address) index.set(`${net}:${address.toLowerCase()}`, token);
+  const index = contractIndex(registry);
   const familyOfAsset = (asset: Asset) => {
     const underlying = asset.pendleReference?.underlyingAsset, underlyingNetwork = underlying && networkByChainId.get(underlying.chainId);
     return familyOf(underlying ? (underlyingNetwork ? index.get(`${underlyingNetwork}:${underlying.address.toLowerCase()}`) : undefined) : index.get(`${network}:${asset.address.toLowerCase()}`));
