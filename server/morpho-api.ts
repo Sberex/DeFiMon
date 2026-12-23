@@ -1,43 +1,179 @@
-import { MorphoLookupError, morphoNetworkError, safeSchemaDetail } from './morpho-errors.js';
-import type { NetworkId } from '../src/types.js';
-import { networks } from './networks.js';
-export const MORPHO_API = 'https://api.morpho.org/graphql';
+import { encodeAbiParameters, getAddress, isAddress, keccak256, parseAbiParameters, zeroAddress, type Address, type Hex } from 'viem';
+import { MorphoLookupError, morphoNetworkError } from './morpho-errors.js';
+/**
+ * Morpho's public Read API (REST). It replaced the GraphQL API that Morpho switches off on 2027-01-31.
+ * Reference: https://docs.morpho.org/openapi.json, migration notes: docs/morpho-api.md.
+ * It is used only to find markets, vaults and positions and for indicative prices; balances are read on chain.
+ */
+export const MORPHO_API = 'https://api.morpho.org';
 type Obj = Record<string, unknown>;
-function object(value: unknown): Obj { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid Morpho response'); return value as Obj; }
-const currentPriceFields = 'price { usd }';
-export function createMorphoQuery(fetcher: typeof fetch, network: NetworkId, warnings: Set<string>) {
-  const chainId = networks[network].id;
-  async function query(document: string, variables: Record<string, unknown>): Promise<Obj> {
-    document = document.replace(/chainId_in\s*:\s*\[\s*1\s*\]/g, `chainId_in: [${chainId}]`).replace(/chainId\s*:\s*1\s*\)/g, `chainId: ${chainId})`);
-    let response: Response;
-    try { response = await fetcher(MORPHO_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: document, variables }), signal: AbortSignal.timeout(15000), cache: 'no-store' }); } catch (error) { throw morphoNetworkError(error); }
-    if (!response.ok && ![400, 422].includes(response.status)) throw new MorphoLookupError('http', { httpStatus: response.status });
-    const text = await response.text().catch(error => { throw morphoNetworkError(error); });
-    if (text.length > 4_000_000) throw new MorphoLookupError('response');
-    let envelope: Obj;
-    try { envelope = object(JSON.parse(text)); } catch { throw new MorphoLookupError(response.ok ? 'response' : 'http', response.ok ? {} : { httpStatus: response.status }); }
-    if (envelope.errors !== undefined && (!Array.isArray(envelope.errors) || envelope.errors.length > 0)) {
-      // Current SDK queries use marketId; older API schema snapshots expose uniqueKey.
-      const oldSchema = Array.isArray(envelope.errors) && envelope.errors.some(e => e && typeof e === 'object' && typeof e.message === 'string' && /Cannot query field ["']marketId["']/.test(e.message));
-      if (oldSchema && document.includes('uniqueKey: marketId')) return query(document.replace('uniqueKey: marketId', 'uniqueKey'), variables);
-      // Optional display prices must not prevent discovery of balances or oracle-based risk.
-      // Older SDK schema snapshots expose scalar priceUsd/oraclePriceUsd instead.
-      const detail = safeSchemaDetail(envelope.errors);
-      if (detail === 'Unsupported field Asset.price' && document.includes(currentPriceFields)) {
-        return query(document.replaceAll(currentPriceFields, 'priceUsd'), variables);
-      }
-      if (detail === 'Unsupported field Asset.priceUsd' && /\bdecimals priceUsd\b/.test(document)) {
-        return query(document.replaceAll('decimals priceUsd', 'decimals priceUsd: oraclePriceUsd'), variables);
-      }
-      if (detail === 'Unsupported field Asset.oraclePriceUsd' && document.includes('priceUsd: oraclePriceUsd')) {
-        warnings.add('Morpho’s lookup service does not expose a supported USD price field. Token balances and oracle-based risk are still checked; dollar values are unavailable.');
-        return query(document.replaceAll('priceUsd: oraclePriceUsd', ''), variables);
-      }
-      const validation = detail || (Array.isArray(envelope.errors) && envelope.errors.some(e => e?.extensions?.code === 'GRAPHQL_VALIDATION_FAILED' || (typeof e?.message === 'string' && /^(Syntax Error|Unknown type|Variable |Value .* does not exist in)/.test(e.message))));
-      throw new MorphoLookupError(validation ? 'schema' : response.ok ? 'response' : 'http', { httpStatus: response.status, schemaDetail: detail });
-    }
-    if (!response.ok) throw new MorphoLookupError('http', { httpStatus: response.status });
-    return object(envelope.data);
+type Params = Record<string, string | number | undefined>;
+export interface MorphoTokenInfo { address: Address; name: string; symbol: string; decimals: number }
+export interface MorphoMarketInfo { id: Hex; loan: Address; collateral: Address | null; oracle: Address; irm: Address; lltv: bigint }
+export interface MorphoList { rows: Obj[]; complete: boolean }
+export const morphoObject = (value: unknown): Obj => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new MorphoLookupError('response');
+  return value as Obj;
+};
+export function morphoAddress(value: unknown): Address {
+  if (typeof value !== 'string' || !isAddress(value, { strict: false })) throw new MorphoLookupError('response');
+  return getAddress(value.toLowerCase());
+}
+const marketId = (value: unknown): Hex => {
+  if (typeof value !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(value)) throw new MorphoLookupError('response');
+  return value.toLowerCase() as Hex;
+};
+export const chunks = <T>(items: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
+/** Reads one market row. The ID must be the hash of its own parameters, so a wrong token or oracle cannot pass. */
+export function parseMorphoMarket(value: unknown, chainId: number): MorphoMarketInfo {
+  const row = morphoObject(value), id = marketId(row.market_id);
+  if (row.chain_id !== chainId || typeof row.lltv_wad !== 'string' || !/^\d{1,19}$/.test(row.lltv_wad)) throw new MorphoLookupError('response');
+  const loan = morphoAddress(row.loan_token), collateral = row.collateral_token === null ? zeroAddress : morphoAddress(row.collateral_token);
+  const oracle = row.oracle_address === null ? zeroAddress : morphoAddress(row.oracle_address), irm = row.irm_address === null ? zeroAddress : morphoAddress(row.irm_address), lltv = BigInt(row.lltv_wad);
+  if (keccak256(encodeAbiParameters(parseAbiParameters('address,address,address,address,uint256'), [loan, collateral, oracle, irm, lltv])) !== id) throw new MorphoLookupError('response');
+  return { id, loan, collateral: collateral === zeroAddress ? null : collateral, oracle, irm, lltv };
+}
+const MINUTE = 60_000, MAX_IN_FLIGHT = 6, MAX_CACHED = 5000;
+function createMorphoApi(fetcher: typeof fetch) {
+  // Morpho blocks an address for 7 days after 834 requests in 10 minutes, so answers are shared for a short time
+  // and a refusal pauses every request instead of repeating it.
+  const cache = new Map<string, { expires: number; value: Promise<unknown> }>();
+  const waiting: (() => void)[] = [];
+  let active = 0, pausedUntil = 0;
+  function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
+    const hit = cache.get(key);
+    if (hit && hit.expires > Date.now()) return hit.value as Promise<T>;
+    cache.delete(key);
+    const entry = { expires: Infinity, value: load() };
+    if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!);
+    cache.set(key, entry);
+    entry.value.then(() => { entry.expires = Date.now() + ttl; }, () => { if (cache.get(key) === entry) cache.delete(key); });
+    return entry.value;
   }
-  return query;
+  async function request(path: string, params: Params): Promise<Obj> {
+    if (active >= MAX_IN_FLIGHT) await new Promise<void>(resolve => waiting.push(resolve)); else active++;
+    try {
+      if (pausedUntil > Date.now()) throw new MorphoLookupError('http', { httpStatus: 429 });
+      const url = new URL(path, MORPHO_API);
+      for (const [key, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(key, String(value));
+      let response: Response, text: string;
+      try { response = await fetcher(url.href, { signal: AbortSignal.timeout(15_000), cache: 'no-store' }); text = await response.text(); } catch (error) { throw morphoNetworkError(error); }
+      if (response.status === 429) {
+        const seconds = Number(response.headers.get('Retry-After'));
+        pausedUntil = Date.now() + Math.min(Number.isFinite(seconds) && seconds > 0 ? seconds : 30, 600) * 1000;
+      }
+      // A refused parameter means that Morpho changed the route, not that the wallet is empty.
+      if (response.status === 400) throw new MorphoLookupError('schema', { httpStatus: 400 });
+      if (!response.ok) throw new MorphoLookupError('http', { httpStatus: response.status });
+      if (text.length > 4_000_000) throw new MorphoLookupError('response');
+      try { return morphoObject(JSON.parse(text)); } catch { throw new MorphoLookupError('response'); }
+    } finally {
+      const next = waiting.shift();
+      if (next) next(); else active--;
+    }
+  }
+  const get = async (path: string) => morphoObject((await request(path, {})).data);
+  /** Follows every page. Later failures keep the earlier rows and mark the list incomplete; a failed first page throws. */
+  async function list(path: string, params: Params = {}, options: { maxPages?: number; check?: (page: Obj) => void } = {}): Promise<MorphoList> {
+    const rows: Obj[] = [], cursors = new Set<string>();
+    let cursor: string | undefined;
+    for (let page = 0; page < (options.maxPages ?? 20); page++) {
+      try {
+        const body = await request(path, { ...params, cursor });
+        options.check?.(body);
+        if (!Array.isArray(body.data) || body.cursor !== null && (typeof body.cursor !== 'string' || !body.cursor || cursors.has(body.cursor))) throw new MorphoLookupError('response');
+        rows.push(...body.data.map(morphoObject));
+        if (body.cursor === null) return { rows, complete: true };
+        cursors.add(cursor = body.cursor);
+      } catch (error) {
+        if (page === 0) throw error;
+        return { rows, complete: false };
+      }
+    }
+    return { rows, complete: false };
+  }
+  /** An unindexed chain gives no rows, which is not an empty wallet: check the chain first. */
+  async function requireChain(chainId: number) {
+    const ids = await cached('chains', 60 * MINUTE, async () => {
+      const { data } = await request('/v0/chains', {});
+      if (!Array.isArray(data) || !data.length) throw new MorphoLookupError('response');
+      return data.map(row => morphoObject(row).chain_id);
+    });
+    if (!ids.includes(chainId)) throw new MorphoLookupError('response');
+  }
+  return {
+    list, requireChain,
+    /** One lookup covers every chain, so checking a wallet on eight networks asks Morpho once. */
+    async positions(kind: 'blue' | 'vaults-v1' | 'vaults-v2', wallet: Address, chainId: number): Promise<MorphoList> {
+      await requireChain(chainId);
+      const key = wallet.toLowerCase();
+      const all = await cached(`positions:${kind}:${key}`, 15_000, () => list(`/v0/${kind}/users/${wallet}/positions`, { limit: 100 }, { check: page => {
+        if (morphoAddress(morphoObject(page.params).user_address).toLowerCase() !== key) throw new MorphoLookupError('response');
+      } }));
+      return { rows: all.rows.filter(row => row.chain_id === chainId), complete: all.complete };
+    },
+    /** Market parameters never change, so each market is asked for once. IDs that Morpho does not return are left out. */
+    async markets(chainId: number, ids: readonly Hex[]): Promise<Map<string, MorphoMarketInfo>> {
+      const found = new Map<string, MorphoMarketInfo>(), missing: string[] = [];
+      for (const id of new Set(ids.map(i => i.toLowerCase()))) {
+        const hit = cache.get(`market:${chainId}:${id}`);
+        if (hit) found.set(id, await hit.value as MorphoMarketInfo); else missing.push(id);
+      }
+      await Promise.all(chunks(missing, 50).map(async part => {
+        const { rows } = await list('/v0/blue/markets', { chain_id: chainId, market_id: part.join(','), limit: 100 });
+        for (const row of rows) {
+          let market: MorphoMarketInfo;
+          try { market = parseMorphoMarket(row, chainId); } catch { continue; }
+          if (!part.includes(market.id)) continue;
+          found.set(market.id, market);
+          void cached(`market:${chainId}:${market.id}`, Infinity, async () => market);
+        }
+      }));
+      return found;
+    },
+    token: (chainId: number, address: Address): Promise<MorphoTokenInfo> => cached(`token:${chainId}:${address.toLowerCase()}`, 24 * 60 * MINUTE, async () => {
+      const t = await get(`/v0/tokens/${chainId}:${address}`), symbol = t.symbol ?? '', name = t.name ?? '';
+      if (t.chain_id !== chainId || morphoAddress(t.address).toLowerCase() !== address.toLowerCase() || !Number.isInteger(t.decimals) || Number(t.decimals) < 0 || Number(t.decimals) > 36 || typeof symbol !== 'string' || symbol.length > 128 || typeof name !== 'string') throw new MorphoLookupError('response');
+      return { address: morphoAddress(t.address), name: name.slice(0, 256), symbol, decimals: Number(t.decimals) };
+    }),
+    /** Indicative USD price; null when Morpho has none or the request fails, never an assumed $1. */
+    price: (chainId: number, address: Address): Promise<number | null> => cached(`price:${chainId}:${address.toLowerCase()}`, 5 * MINUTE, async () => {
+      const p = await get(`/v0/tokens/${chainId}:${address}/price`);
+      if (p.chain_id !== chainId || morphoAddress(p.address).toLowerCase() !== address.toLowerCase()) throw new MorphoLookupError('response');
+      return typeof p.price === 'number' && Number.isFinite(p.price) && p.price > 0 ? p.price : null;
+    }).catch(() => null),
+    /** One vault by address, listed by Morpho or not. */
+    vault: (chainId: number, version: 1 | 2, address: Address): Promise<Obj> => cached(`vault:${chainId}:${version}:${address.toLowerCase()}`, 60 * MINUTE, async () => {
+      const v = await get(`/v0/vaults-v${version}/${chainId}:${address}`);
+      if (v.chain_id !== chainId || morphoAddress(v.address).toLowerCase() !== address.toLowerCase()) throw new MorphoLookupError('response');
+      return v;
+    }),
+    /** Vaults on Morpho's own public list. Morpho leaves out every vault that it has not listed: see morpho-vault-list.ts. */
+    listedVaults: (chainId: number, version: 1 | 2): Promise<MorphoList> => cached(`vaults:${chainId}:${version}`, 10 * MINUTE, async () => {
+      await requireChain(chainId);
+      return list(`/v0/vaults-v${version}`, { chain_ids: chainId, limit: 1000 });
+    }),
+    /** Markets for a set of tokens on one chain. Morpho's listed markets come first when there are more than `max`. */
+    searchMarkets: (chainId: number, filter: { loans?: readonly string[]; collaterals?: readonly string[] }, max: number): Promise<{ ids: Hex[]; complete: boolean }> =>
+      cached(`search:${chainId}:${JSON.stringify(filter)}:${max}`, MINUTE, async () => {
+        await requireChain(chainId);
+        const loans = filter.loans ? chunks(filter.loans, 50) : [undefined], collaterals = filter.collaterals ? chunks(filter.collaterals, 50) : [undefined];
+        const ids = new Set<Hex>();
+        let complete = true;
+        for (const listed of ['true', undefined]) for (const loan of loans) for (const collateral of collaterals) {
+          const page = await list('/v0/blue/markets', { chain_id: chainId, loan_token: loan?.map(a => `${chainId}:${a}`).join(','), collateral_tokens: collateral?.join(','), listed, limit: 1000 }, { maxPages: Math.ceil(max / 1000) });
+          for (const row of page.rows) if (row.chain_id === chainId) ids.add(marketId(row.market_id));
+          complete &&= page.complete;
+        }
+        return { ids: [...ids].slice(0, max), complete: complete && ids.size <= max };
+      }),
+  };
+}
+export type MorphoApi = ReturnType<typeof createMorphoApi>;
+const clients = new WeakMap<typeof fetch, MorphoApi>();
+/** The same fetch function always shares one client, so its short-lived answers and pauses apply to every reader. */
+export function morphoApi(fetcher: typeof fetch = fetch): MorphoApi {
+  let api = clients.get(fetcher);
+  if (!api) clients.set(fetcher, api = createMorphoApi(fetcher));
+  return api;
 }

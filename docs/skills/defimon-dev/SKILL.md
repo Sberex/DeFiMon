@@ -105,12 +105,13 @@ The dashboard, recommendations, discovery and alerts are **read-only**: no walle
 
 ## Adding a network or protocol
 
-Network: `server/networks.ts` entry (chain id, RPC var + public default, natives, Aave provider, Morpho core, Fluid resolvers or `zeroAddress`, `protocolIds`), reject wrong chain id, `.env.example`, `render.yaml`, workflow secrets, `check:<net>`, tests, README section with provenance and live-check block/date. Watch chain quirks (Arc native USDC 18 vs 6 decimals, counted once). Protocol: reader returns positions + coverage flags from on-chain reads; APIs (Morpho GraphQL, Pendle, Merkl, Curve prices) only for discovery, re-verified on chain; retry API schema variants only after explicit unknown-field errors; wire into Wallet overview, Recommendations, Market discovery, alerts and the README coverage table.
+Network: `server/networks.ts` entry (chain id, RPC var + public default, natives, Aave provider, Morpho core, Fluid resolvers or `zeroAddress`, `protocolIds`), reject wrong chain id, `.env.example`, `render.yaml`, workflow secrets, `check:<net>`, tests, README section with provenance and live-check block/date. Watch chain quirks (Arc native USDC 18 vs 6 decimals, counted once). Protocol: reader returns positions + coverage flags from on-chain reads; APIs (Morpho Read API, Pendle, Merkl, Curve prices) only for discovery, re-verified on chain; retry API schema variants only after explicit unknown-field errors; wire into Wallet overview, Recommendations, Market discovery, alerts and the README coverage table.
 
 ## Pitfalls seen before
 
 - Fluid swallows errors and returns zeros: treat all-zero conversions as unavailable. Fluid smart-vault (LP) supply/borrow ratios differ by design.
 - Aave v4 liquidation uses the user's `dynamicConfigKey`; Aave Horizon is a separate Ethereum instance.
+- Morpho's Read API lists only promoted vaults and answers an unsupported chain with an empty list: use `morphoVaultDirectory` and `requireChain` (`docs/morpho-api.md`).
 - Morpho V2 vaults have no creator search (curator/owner only) and return 0 from ERC-4626 `max*`.
 - Morpho supply-only markets (supplied loan token, no borrow) display like vaults.
 - Curve v1 markets after the 2025-11-12 deprecation are not recommended.

@@ -1,0 +1,38 @@
+name: Update the Morpho vault list
+# Once a day: adds vaults created since the last run (read from the factories on chain) to analysis/morpho-vaults.json and
+# refreshes who owns and curates each vault. Morpho's API lists only a small part of the vaults. A network whose provider
+# refuses keeps its earlier list and continues from the same block next time.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: morpho-vaults
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run refresh:morpho-vaults
+      - name: Check that the list is still readable
+        run: npx vitest run tests/morpho-vault-list.test.ts
+      - name: Store the list
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add analysis/morpho-vaults.json
+          if git diff --cached --quiet; then echo 'No change'; exit 0; fi
+          git commit -m 'Update the Morpho vault list [skip ci] [skip render]'
+          for attempt in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1

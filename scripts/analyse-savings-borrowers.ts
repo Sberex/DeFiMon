@@ -24,7 +24,7 @@ import {marketReaders} from '../server/market-search.js';
 import {createAaveMarketReader,type Target} from '../server/market-readers.js';
 import {AAVE_HORIZON} from '../server/deployments/aave-horizon.js';
 import {makeClient,type ChainClient} from '../server/rpc.js';
-import {createMorphoQuery} from '../server/morpho-api.js';
+import {morphoApi} from '../server/morpho-api.js';
 import {savingsRateService} from '../server/savings-rates.js';
 import {indexStrategyBorrowers} from '../server/strategy-borrower-index.js';
 import {walletPrices} from '../server/wallet-prices.js';
@@ -204,14 +204,12 @@ async function run(){
     }else if(PT_MODE&&protocol==='morpho'){
      let nextProgress=0;found=await readNativePtMorphoCatalog(client,network,block,assets,message=>{if(Date.now()>nextProgress){console.log('Native PT catalog',network,message);nextProgress=Date.now()+15000;}},message=>warnings.add(message));
     }else if(protocol==='morpho'){
-     const q=createMorphoQuery(fetch,network,warnings);const ids=new Set<string>();
-     for(let part=0;part<selected.length;part+=100){let skip=0,total=-1;const selectedPart=selected.slice(part,part+100);
-     while(true){const d:any=await q(`{markets(first:100,skip:${skip},orderBy:UniqueKey,orderDirection:Desc,where:{chainId_in:[${networks[network].id}],collateralAssetAddress_in:${JSON.stringify(selectedPart)}}){items{marketId lltv collateralAsset{address symbol} loanAsset{address symbol}} pageInfo{count countTotal skip}}}`,{}),p=d.markets;
-      if(!Array.isArray(p?.items)||p.pageInfo.skip!==skip||p.pageInfo.count!==p.items.length||!Number.isSafeInteger(p.pageInfo.countTotal)||total!==-1&&total!==p.pageInfo.countTotal)throw Error('Incomplete catalog');total=p.pageInfo.countTotal;
-      for(const r of p.items){if(ids.has(r.marketId.toLowerCase())||!assetFor(network,r.collateralAsset.address))throw Error('Catalog identity mismatch');ids.add(r.marketId.toLowerCase());if(BigInt(r.lltv)<=0n)continue;
-       found.push({targetId:'savings-batch',network,protocol:'Morpho',market:r.marketId,label:`${r.collateralAsset.symbol}/${r.loanAsset.symbol}`,block:String(block),supplyApr:0,borrowApr:null,totalSupplyApr:null,lltv:Number(r.lltv)/1e18,liquidityUsd:null,url:`https://app.morpho.org/${network}/market/${r.marketId}`,note:'Ranking-only catalog; current positions and APR require complete wallet analysis.',supplyAsset:{address:r.collateralAsset.address,name:r.collateralAsset.symbol,category:'Savings stablecoin'},borrowAsset:{address:r.loanAsset.address,name:r.loanAsset.symbol,category:'Other'}});
-      }skip+=p.items.length;if(skip===total)break;if(!p.items.length||skip>total)throw Error('Pagination mismatch');
-     }}
+     const api=morphoApi(),chainId=networks[network].id,search=await api.searchMarkets(chainId,{collaterals:selected},100000);if(!search.complete)throw Error('Incomplete catalog');
+     const markets=await api.markets(chainId,search.ids);if(markets.size!==search.ids.length)throw Error('Incomplete catalog');
+     for(const r of markets.values()){if(!r.collateral||!assetFor(network,r.collateral))throw Error('Catalog identity mismatch');if(r.lltv<=0n)continue;
+      const [collateral,loan]=await Promise.all([api.token(chainId,r.collateral),api.token(chainId,r.loan)]);
+      found.push({targetId:'savings-batch',network,protocol:'Morpho',market:r.id,label:`${collateral.symbol}/${loan.symbol}`,block:String(block),supplyApr:0,borrowApr:null,totalSupplyApr:null,lltv:Number(r.lltv)/1e18,liquidityUsd:null,url:`https://app.morpho.org/${network}/market/${r.id}`,note:'Ranking-only catalog; current positions and APR require complete wallet analysis.',supplyAsset:{address:collateral.address,name:collateral.symbol,category:'Savings stablecoin'},borrowAsset:{address:loan.address,name:loan.symbol,category:'Other'}});
+     }
     }else{
      const source=sources[protocol];if(!source)throw Error('Unsupported reader');
      const target:Target={id:'savings-batch',network,supplied:'*',borrowed:'*',supplies:selected,borrows:[],allSupplies:selected,allBorrows:[],discovery:true,anySupply:false,anyBorrow:true};

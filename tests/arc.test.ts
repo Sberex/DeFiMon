@@ -190,21 +190,16 @@ it('saves Arc alert scopes and explicitly rejects unsupported protocols without 
   expect(clients).not.toHaveBeenCalled();
 });
 
-it('pins compact and spaced Morpho queries to Arc instead of leaving Ethereum filters behind', async () => {
-  const { createMorphoQuery } = await import('../server/morpho-api');
-  const bodies: any[] = [];
-  const fetcher = vi.fn(async (_url: any, init: any) => {
-    bodies.push(JSON.parse(init.body));
-    return new Response(JSON.stringify({ data: { markets: { items: [] } } }));
+it('asks Morpho for Arc markets only, never for another chain', async () => {
+  const { morphoApi } = await import('../server/morpho-api');
+  const urls: URL[] = [];
+  const fetcher = vi.fn(async (input: any) => {
+    const url = new URL(input);
+    urls.push(url);
+    return Response.json(url.pathname === '/v0/chains' ? { data: [{ chain_id: 5042 }] } : { data: [], cursor: null });
   });
-  const query = createMorphoQuery(fetcher as typeof fetch, 'arc', new Set());
-  await query(
-    'query { markets(where:{chainId_in:[1]}) { items{id} } userByAddress(chainId:1) {address} }',
-    {},
-  );
-  await query('query { markets(where:{chainId_in: [1]}) { items{id} } }', {});
-  expect(bodies.every((b) => b.query.includes('chainId_in: [5042]'))).toBe(
-    true,
-  );
-  expect(bodies[0].query).toContain('chainId: 5042)');
+  await morphoApi(fetcher as typeof fetch).searchMarkets(5042, { loans: [wallet], collaterals: [wallet] }, 500);
+  const searches = urls.filter((u) => u.pathname === '/v0/blue/markets');
+  expect(searches.length).toBeGreaterThan(0);
+  expect(searches.every((u) => u.searchParams.get('chain_id') === '5042' && u.searchParams.get('loan_token') === `5042:${wallet}`)).toBe(true);
 });
