@@ -1,5 +1,5 @@
-/* Sberex view: what the page gives, and the supported protocol logos. */
-.institutional-welcome .sberex-note{font-size:16px;line-height:1.5;color:var(--dm-text);max-width:68ch}
+/* Simple view: what the page gives, and the supported protocol logos. */
+.institutional-welcome .simple-note{font-size:16px;line-height:1.5;color:var(--dm-text);max-width:68ch}
 .protocol-icons{background:var(--dm-surface);border:1px solid var(--dm-border);border-radius:var(--dm-radius-lg);padding:24px;color:var(--dm-text);display:flex;flex-direction:column;gap:20px}
 .protocol-icons h3{margin:0;font:700 18px/1.35 var(--dm-heading-font)}
 .protocol-icons ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:20px 12px}

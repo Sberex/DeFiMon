@@ -19,12 +19,12 @@ const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'uniswap', name: 'Uniswap v2 / v3 / v4', reads: 'v2 LP tokens + v3/v4 liquidity NFTs' },
   { id: 'pendle', name: 'Pendle', reads: 'Liquidity pools + PT / YT wallet tokens' },
 ];
-/** What Sberex view gives, shown before and after a wallet is checked. */
-export const sberexViewNote = 'Sberex view answers four questions about your DeFi money in everyday words: what you have, whether it earns, what could go wrong, and what is left if prices fall.';
+/** What Simple view gives, shown before and after a wallet is checked. */
+export const simpleViewNote = 'Simple view answers four questions about your DeFi money in everyday words: what you have, whether it earns, what could go wrong, and what is left if prices fall.';
 const Logo = ({ id }: { id: string }) => <span className={`tile-logo ${id}`}><img src={`${import.meta.env.BASE_URL}protocol-logos/${id}.webp`} alt="" width={34} height={34} loading="lazy" decoding="async" /></span>;
 
 /** Wallet overview: each protocol with what is read there. */
 export const ProtocolTiles = () => <div className="protocol-tiles">{protocols.map(p => <div key={p.id}><Logo id={p.id} /><strong>{p.name}</strong><small>{p.reads}</small></div>)}</div>;
 
-/** Sberex view: the same logos with names only, because versions of Uniswap and the reading details are terms for experts. */
+/** Simple view: the same logos with names only, because versions of Uniswap and the reading details are terms for experts. */
 export const ProtocolIcons = () => <section className="protocol-icons" aria-label="Supported protocols"><h3>Supported protocols</h3><ul>{protocols.map(p => <li key={p.id}><Logo id={p.id} /><span>{p.name.replace(/ v2.*/, '')}</span></li>)}</ul></section>;

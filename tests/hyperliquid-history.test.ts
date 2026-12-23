@@ -127,7 +127,7 @@ describe('Hyperliquid in the rebuild', () => {
     const { result, values } = rebuildExchange(found, { boundaries, anchorTime: sec(END), closingUsd: 16_700, saved, usdc: t => t === sec(DEC) ? 0.99 : t === sec(NOV + 2 * DAY) ? 1.01 : 1 });
     expect(values.map(v => v.usd)).toEqual([20_000, 16_830]); expect(result.ledger.map(r => r.valueUsd)).toEqual([-4_000, -505]); expect(result.snapshots.map(s => s.valueUsd)).toEqual([20_000, 16_830, 16_700]);
   });
-  it('marks the estimate and its range on History and Sberex view', async () => {
+  it('marks the estimate and its range on History and Simple view', async () => {
     const { report: r } = await report(), html = renderToStaticMarkup(createElement(MonthsReport, { report: r }));
     expect(html).toContain('Result on Hyperliquid'); expect(html).toContain('≈ $20,333.33<small class="months-sub">$19,000.00 to $21,000.00</small>');
     expect(html).toContain('Hyperliquid’s part is an estimate, between $19,000.00 and $21,000.00'); expect(html).toContain('What Hyperliquid held on 1 Nov is an estimate'); expect(html).not.toContain('Counted now, without a history');
