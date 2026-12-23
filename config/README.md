@@ -204,7 +204,7 @@ Aladdin's fxSAVE adapter `0x9dD65b6d956E31F4dc093372D975275986695827` exposes fu
 ```
 
 - `minimumAprPercent`: positions whose supplied (collateral) assets are all **Stablecoin** or **Savings stablecoin**. Positions that match none of the three groups also keep this minimum.
-- `savingsEthMinimumAprPercent`: supplied assets all tagged `_peg: "Savings ETH"` and borrowed assets all tagged `ETH` or `Savings ETH`.
+- `savingsEthMinimumAprPercent`: supplied assets all tagged `_peg: "Savings ETH"` and borrowed assets all tagged `ETH` or `Savings ETH`. Plain ETH, as Fluid lends it, counts as WETH.
 - `savingsBtcMinimumAprPercent`: supplied assets all tagged `_peg: "Savings BTC"` and borrowed assets all tagged `BTC` or `Savings BTC`.
 
 Pendle PT/YT/SY/LP tokens in the Pendle registry inherit the `_category` and `_peg` of their registry `underlyingAsset` (exact chain + contract), so a PT on wstETH follows the Savings ETH rule.
