@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-23T14:29:46.293Z",
+ "updatedAt": "2026-12-23T15:18:54.447Z",
  "minimumLiquidityUsd": 1000,
  "networks": {
   "avalanche": {
@@ -17,9 +17,9 @@
   },
   "polygon": {
    "factory": "0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C",
-   "block": "99542846",
-   "totalPairs": 50013,
-   "pricedPairs": 48669,
+   "block": "99555742",
+   "totalPairs": 50014,
+   "pricedPairs": 48670,
    "pairs": [
     "0x93CA061a80bFb622E7B529F6de1fDe4A9129CF8E",
     "0xEdB899FF15620F6C43d8F2a763C27F209A1e35Be",
@@ -117,7 +117,7 @@
   },
   "optimism": {
    "factory": "0x0c3c1c532F1e39EdF36BE9Fe0bE1410313E074Bf",
-   "block": "161218704",
+   "block": "161220191",
    "totalPairs": 13469,
    "pricedPairs": 9927,
    "pairs": [
@@ -218,9 +218,9 @@
   },
   "bsc": {
    "factory": "0x8909dc15e40173ff4699343b6eb8132c65e18ec6",
-   "block": "141004576",
-   "totalPairs": 9924,
-   "pricedPairs": 8755,
+   "block": "141047588",
+   "totalPairs": 9926,
+   "pricedPairs": 8757,
    "pairs": [
     "0x8a1Ed8e124fdFBD534bF48baF732E26db9Cc0Cf4",
     "0x42f8d5b05a9A113342C1e00C8974e57DC6125A3C",
@@ -275,12 +275,13 @@
     "0x0543167F6DAc50d2Ef254D0723C6853Bb60cFD89",
     "0xBA4F0968b1C84FB00F1B025E27AbF83158A1DF2c",
     "0x6ee94C448D5f279210E8f1Ccc5aEb712DBFB8D6F",
-    "0x03770cc1066624623bA39726014b3eE49c3D5A77"
+    "0x03770cc1066624623bA39726014b3eE49c3D5A77",
+    "0x23b84B010566A10b02E8072fcCD1165BA4C848Bf"
    ]
   },
   "monad": {
    "factory": "0x182a927119d56008d921126764bf884221b10f59",
-   "block": "133234632",
+   "block": "133334650",
    "totalPairs": 36561,
    "pricedPairs": 36482,
    "pairs": [
@@ -293,7 +294,7 @@
   },
   "arc": {
    "factory": "0x89e5db8b5aa49aa85ac63f691524311aeb649eba",
-   "block": "37853364",
+   "block": "37892133",
    "totalPairs": 894,
    "pricedPairs": 738,
    "pairs": [
