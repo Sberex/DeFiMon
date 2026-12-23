@@ -51,3 +51,11 @@ it('stops before Morpho’s own limit, which would block the server for a week',
   await vi.advanceTimersByTimeAsync(601_000);
   await expect(token(701)).resolves.toMatchObject({ decimals: 18 });
 });
+it('stops asking for more pages when Morpho is slow, and keeps what it has', async () => {
+  vi.useFakeTimers();
+  let pages = 0;
+  const { fetcher } = morphoServer({ [`/v0/vaults-v2/users/${WALLET}/positions`]: async () => { const n = ++pages; await new Promise(r => setTimeout(r, 7_000)); return positions([{ chain_id: 1, vault_address: USDC, shares: '1' }], `page-${n}`); } });
+  const held = morphoApi(fetcher).positions('vaults-v2', WALLET, 1);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(await held).toMatchObject({ complete: false }); expect(pages).toBe(3);
+});

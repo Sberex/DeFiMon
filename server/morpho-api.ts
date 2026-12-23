@@ -38,6 +38,8 @@ const MINUTE = 60_000, MAX_IN_FLIGHT = 6, MAX_CACHED = 5000;
 const BUDGET = 700, BUDGET_MS = 10 * MINUTE;
 /** Burn addresses hold dust in thousands of vaults, and every vault takes its own requests. All networks together. */
 const MAX_HOLDINGS = 100;
+/** Morpho needs about 7 seconds for each page of a burn address's vaults. No new page is asked for after this. */
+const HOLDINGS_MS = 20_000;
 const amount = (value: unknown) => typeof value === 'string' && /^\d{1,78}$/.test(value) ? BigInt(value) : 0n;
 /** Loans and collateral first, then the largest shares, so what is cut off is dust. */
 function largestHoldings(list: MorphoList): MorphoList {
@@ -90,10 +92,11 @@ function createMorphoApi(fetcher: typeof fetch) {
   }
   const get = async (path: string) => morphoObject((await request(path, {})).data);
   /** Follows every page. Later failures keep the earlier rows and mark the list incomplete; a failed first page throws. */
-  async function list(path: string, params: Params = {}, options: { maxPages?: number; check?: (page: Obj) => void } = {}): Promise<MorphoList> {
+  async function list(path: string, params: Params = {}, options: { maxPages?: number; stopAfterMs?: number; check?: (page: Obj) => void } = {}): Promise<MorphoList> {
     const rows: Obj[] = [], cursors = new Set<string>();
+    const stopAt = Date.now() + (options.stopAfterMs ?? Infinity);
     let cursor: string | undefined;
-    for (let page = 0; page < (options.maxPages ?? 20); page++) {
+    for (let page = 0; page < (options.maxPages ?? 20) && Date.now() < stopAt; page++) {
       try {
         const body = await request(path, { ...params, cursor });
         options.check?.(body);
@@ -123,7 +126,7 @@ function createMorphoApi(fetcher: typeof fetch) {
     async positions(kind: 'blue' | 'vaults-v1' | 'vaults-v2', wallet: Address, chainId: number): Promise<MorphoList> {
       await requireChain(chainId);
       const key = wallet.toLowerCase();
-      const all = await cached(`positions:${kind}:${key}`, 15_000, async () => largestHoldings(await list(`/v0/${kind}/users/${wallet}/positions`, { limit: 100 }, { check: page => {
+      const all = await cached(`positions:${kind}:${key}`, 15_000, async () => largestHoldings(await list(`/v0/${kind}/users/${wallet}/positions`, { limit: 100 }, { stopAfterMs: HOLDINGS_MS, check: page => {
         if (morphoAddress(morphoObject(page.params).user_address).toLowerCase() !== key) throw new MorphoLookupError('response');
       } })));
       return { rows: all.rows.filter(row => row.chain_id === chainId), complete: all.complete };
