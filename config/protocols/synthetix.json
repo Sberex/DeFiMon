@@ -1,15 +1,17 @@
 {
   "protocol": "synthetix",
-  "name": "Synthetix rewards",
+  "name": "Synthetix",
   "version": 1,
   "risk": {
-    "behind": "Synthetix’s reward contract holds your pool shares. They are worth what the pool behind them holds.",
-    "loanPrice": null,
-    "wayOut": "At any time. These reward programmes have ended.",
+    "behind": "Synthetix lent dollars (sUSD) against its own coin, SNX. If SNX falls, the loan can be closed by force. Its older reward contracts hold your pool shares, which are worth what the pool behind them holds.",
+    "loanPrice": "Chainlink’s market price of SNX.",
+    "wayOut": "After you pay the loan back. This version closed in 2025: Synthetix’s own pool took over the stakes and loans that were left, and gave the coins back in 2026.",
     "checked": "2026-12-23",
     "evidence": [
       "https://docs.synthetix.io/incentives/",
-      "https://repo.sourcify.dev/1/0x48d7f315fedcad332f68aafa017c7c158bc54760"
+      "https://repo.sourcify.dev/1/0x48d7f315fedcad332f68aafa017c7c158bc54760",
+      "https://sips.synthetix.io/sips/sip-420/",
+      "https://repo.sourcify.dev/10/0x45c55bf488d3cb8640f12f63cbedc027e8261e79"
     ]
   },
   "instruments": [
@@ -19,10 +21,16 @@
       "block": "deposit",
       "position": "held",
       "heldIn": {
-        "ethereum": ["0x48d7f315fedcad332f68aafa017c7c158bc54760", "0xdcb6a51ea3ca5d3fd898fd6564757c7aaec3ca92"]
+        "ethereum": [
+          "0x48d7f315fedcad332f68aafa017c7c158bc54760",
+          "0xdcb6a51ea3ca5d3fd898fd6564757c7aaec3ca92"
+        ]
       },
       "holds": {
-        "ethereum": ["0xe9cf7887b93150d4f2da7dfc6d502b216438f244", "0xc25a3a3b969415c80451098fa907ec722572917f"]
+        "ethereum": [
+          "0xe9cf7887b93150d4f2da7dfc6d502b216438f244",
+          "0xc25a3a3b969415c80451098fa907ec722572917f"
+        ]
       },
       "balance": {
         "read": "balanceOf(address)",
@@ -35,15 +43,68 @@
         "values": 1
       },
       "evidence": "https://repo.sourcify.dev/1/0x48d7f315fedcad332f68aafa017c7c158bc54760"
+    },
+    {
+      "id": "loan",
+      "name": "Loan",
+      "block": "debt",
+      "position": "synthetix",
+      "core": {
+        "optimism": [
+          "0x8700daec35af8ff88c16bdf0418774cb3d7599b4",
+          "0x19f03fcf06204df85b2593145b87134d3366170c"
+        ]
+      },
+      "side": "borrowed",
+      "evidence": "https://repo.sourcify.dev/10/0x45c55bf488d3cb8640f12f63cbedc027e8261e79"
+    },
+    {
+      "id": "pool-420",
+      "name": "Stake",
+      "block": "deposit",
+      "labels": [
+        "locked"
+      ],
+      "position": "held",
+      "heldIn": {
+        "optimism": [
+          "0x19f03fcf06204df85b2593145b87134d3366170c",
+          "0xfa1df09d8d09d6e8fab2a6c4712fea02ce203e99"
+        ]
+      },
+      "holds": {
+        "optimism": [
+          "0x8700daec35af8ff88c16bdf0418774cb3d7599b4",
+          "0x8c6f28f2f1a3c87f0f938b96d27520d9751ec8d9"
+        ]
+      },
+      "payer": {
+        "optimism": [
+          "0x6cd3f878852769e04a723a5f66ca7dd4d9e38a6c"
+        ]
+      },
+      "evidence": "https://docs.synthetix.io/legacy-migration/420-legacy-staking"
     }
   ],
   "claims": [
     {
       "call": "getReward()",
       "paidBy": {
-        "ethereum": ["0x48d7f315fedcad332f68aafa017c7c158bc54760", "0xdcb6a51ea3ca5d3fd898fd6564757c7aaec3ca92"]
+        "ethereum": [
+          "0x48d7f315fedcad332f68aafa017c7c158bc54760",
+          "0xdcb6a51ea3ca5d3fd898fd6564757c7aaec3ca92"
+        ]
       },
       "evidence": "https://repo.sourcify.dev/1/0xdcb6a51ea3ca5d3fd898fd6564757c7aaec3ca92"
+    },
+    {
+      "call": "claimFees()",
+      "paidBy": {
+        "optimism": [
+          "0x4a16a42407aa491564643e1dfc1fd50af29794ef"
+        ]
+      },
+      "evidence": "https://repo.sourcify.dev/10/0x4a16a42407aa491564643e1dfc1fd50af29794ef"
     }
   ]
 }

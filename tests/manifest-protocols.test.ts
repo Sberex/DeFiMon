@@ -177,7 +177,7 @@ describe('every protocol is described', () => {
     // Ethena's lock returns the amount locked, the amount cooling down and a date: the wallet owns the first two.
     const lock = protocolDescriptions.find(d => d.protocol === 'ethena')!.instruments.find(i => i.heldIn)!, h = heldInstrument('ethereum', lock.heldIn!.ethereum![0]!)!;
     const word = (v: number) => v.toString(16).padStart(64, '0');
-    expect(h.balance.args(W, COIN)).toEqual([W, COIN]); expect(h.balance.amount(`0x${word(700)}${word(30)}${word(1_800_000_000)}`)).toBe(730n);
+    expect(h.balance!.args(W, COIN)).toEqual([W, COIN]); expect(h.balance!.amount(`0x${word(700)}${word(30)}${word(1_800_000_000)}`)).toBe(730n);
   });
 });
 describe('collecting rewards', () => {

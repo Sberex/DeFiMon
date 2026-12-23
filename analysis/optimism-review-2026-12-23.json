@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-23",
+  "rule": "Owner, 2026-12-23: add Optimism network support.",
+  "methodology": "docs/asset-classification-methodology.md",
+  "sources": [
+    "Aave v3, Compound v3 and Morpho: coins of live markets on Optimism, read on chain",
+    "CoinGecko: all 957 listed coins with a contract on Optimism",
+    "The official Optimism token list (195 coins)",
+    "DefiLlama: price of the exact contract",
+    "DexScreener: on-chain liquidity of the exact contract"
+  ],
+  "identityRule": "Exact network and contract address, never the ticker. Each contract was read on chain (symbol, decimals, supply).",
+  "selection": {
+    "lending": "Coin of an Aave v3, Compound or Morpho market on Optimism.",
+    "listed": "Optimism contract of a coin that is already in the list: same CoinGecko listing, price within 5% of the other networks, and at least $10,000 of it on Optimism.",
+    "new": "As in the earlier reviews: market value of $1M or more, $100,000 of on-chain liquidity and $50,000 traded a day. No further coin met it."
+  },
+  "summary": {
+    "addedContracts": 18,
+    "newGroups": 3,
+    "networksAddedToListedCoins": 15,
+    "alreadyListedOnOptimism": 119,
+    "skipped": 9
+  },
+  "notes": [
+    "Prices and liquidity are observations at review time, not guarantees.",
+    "MAI on Optimism trades near $0.01 while MAI elsewhere is near $1, so its Optimism contract now stands alone (MIMATIC#optimism) and is no longer treated as the same stablecoin.",
+    "USDC (0x0b2c…ff85) and the older bridged USDC.e (0x7f5c…1607) stay separate, and so do USDT (0x94b0…8e58) and USDT0 (0x01bf…1071)."
+  ],
+  "added": [
+    {
+      "group": "USDC.e#cg-bridged-usd-coin-optimism",
+      "network": "optimism",
+      "address": "0x7f5c764cbc14f9669b88837ca1490cca17c31607",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6,
+      "category": "Stablecoin",
+      "kind": "new coin",
+      "rule": "lending",
+      "evidence": "Aave v3 market; the older bridged USDC, kept apart from USDC",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "bridged-usd-coin-optimism",
+        "url": "https://www.coingecko.com/en/coins/bridged-usd-coin-optimism"
+      },
+      "priceUsd": 0.999492504251668,
+      "onChainLiquidityUsd": 180066
+    },
+    {
+      "group": "sUSD",
+      "network": "optimism",
+      "address": "0x8c6f28f2f1a3c87f0f938b96d27520d9751ec8d9",
+      "symbol": "sUSD",
+      "name": "Synth sUSD (retired)",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "new coin",
+      "rule": "lending",
+      "evidence": "Aave v3 market; Synthetix has retired the coin and its supply is zero, so it matters for past months only",
+      "priceUsd": null,
+      "onChainLiquidityUsd": 0
+    },
+    {
+      "group": "USDT0",
+      "network": "optimism",
+      "address": "0x01bff41798a0bcf287b996046ca68b395dbc1071",
+      "symbol": "USD₮0",
+      "name": "USD₮0",
+      "decimals": 6,
+      "category": "Stablecoin",
+      "kind": "new coin",
+      "rule": "listed",
+      "evidence": "$198M on Optimism; Optimism has it next to the older bridged USDT",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "usdt0",
+        "url": "https://www.coingecko.com/en/coins/usdt0"
+      },
+      "priceUsd": 0.9989654213941918,
+      "onChainLiquidityUsd": 301383
+    },
+    {
+      "group": "WBTC",
+      "network": "optimism",
+      "address": "0x68f180fcce6836688e9084f035309e29bf0a2095",
+      "symbol": "WBTC",
+      "name": "Wrapped BTC",
+      "decimals": 8,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "lending",
+      "evidence": "Aave v3 and Compound market",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "wrapped-bitcoin",
+        "url": "https://www.coingecko.com/en/coins/wrapped-bitcoin"
+      },
+      "priceUsd": 46705.792431,
+      "onChainLiquidityUsd": 348520
+    },
+    {
+      "group": "wstETH",
+      "network": "optimism",
+      "address": "0x1f32b1c2345538c0c6f582fcb022739c4a194ebb",
+      "symbol": "wstETH",
+      "name": "Wrapped liquid staked Ether 2.0",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "lending",
+      "evidence": "Aave v3, Compound and Morpho market",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "superbridge-bridged-wsteth-optimism",
+        "url": "https://www.coingecko.com/en/coins/superbridge-bridged-wsteth-optimism"
+      },
+      "priceUsd": 1883.6057955280548,
+      "onChainLiquidityUsd": 32861
+    },
+    {
+      "group": "ezETH",
+      "network": "optimism",
+      "address": "0x2416092f143378750bb29b79ed961ab195cceea5",
+      "symbol": "ezETH",
+      "name": "Renzo Restaked ETH",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "lending",
+      "evidence": "Compound collateral",
+      "priceUsd": 1636.065792000044,
+      "onChainLiquidityUsd": null
+    },
+    {
+      "group": "wrsETH",
+      "network": "optimism",
+      "address": "0x87eee96d50fb761ad85b1c982d28a042169d61b1",
+      "symbol": "wrsETH",
+      "name": "rsETHWrapper",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "lending",
+      "evidence": "Compound collateral",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "wrapped-rseth",
+        "url": "https://www.coingecko.com/en/coins/wrapped-rseth"
+      },
+      "priceUsd": 1613.2382991292213,
+      "onChainLiquidityUsd": 1236
+    },
+    {
+      "group": "alETH",
+      "network": "optimism",
+      "address": "0x3e29d3a9316dab217754d13b28646b76607c5f04",
+      "symbol": "alETH",
+      "name": "Alchemix ETH",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $2,687,513 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "alchemix-eth",
+        "url": "https://www.coingecko.com/en/coins/alchemix-eth"
+      },
+      "priceUsd": 1482.0056437053313,
+      "onChainLiquidityUsd": 962812
+    },
+    {
+      "group": "msETH",
+      "network": "optimism",
+      "address": "0x1610e3c85dd44af31ed7f33a63642012dca0c5a5",
+      "symbol": "msETH",
+      "name": "Metronome Synth ETH",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $815,849 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "metronome-synth-eth",
+        "url": "https://www.coingecko.com/en/coins/metronome-synth-eth"
+      },
+      "priceUsd": 1353.5809962491169,
+      "onChainLiquidityUsd": 145656
+    },
+    {
+      "group": "axlUSDC",
+      "network": "optimism",
+      "address": "0xeb466342c4d449bc9f53a865d5cb90586f405215",
+      "symbol": "axlUSDC",
+      "name": "Axelar Wrapped USDC",
+      "decimals": 6,
+      "category": "Stablecoin",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $206,934 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "axlusdc",
+        "url": "https://www.coingecko.com/en/coins/axlusdc"
+      },
+      "priceUsd": 0.9995394794833137,
+      "onChainLiquidityUsd": 71496
+    },
+    {
+      "group": "WHYPE",
+      "network": "optimism",
+      "address": "0xd83e3d560ba6f05094d9d8b3eb8aaea571d1864e",
+      "symbol": "WHYPE",
+      "name": "Wrapped HYPE",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $1,259,153 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "wrapped-hype",
+        "url": "https://www.coingecko.com/en/coins/wrapped-hype"
+      },
+      "priceUsd": 65.55784732685072,
+      "onChainLiquidityUsd": 1010
+    },
+    {
+      "group": "cbETH",
+      "network": "optimism",
+      "address": "0xaddb6a0412de1ba0f936dcaeb8aaa24578dcf3b2",
+      "symbol": "cbETH",
+      "name": "Coinbase Wrapped Staked ETH",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $21,548 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "coinbase-wrapped-staked-eth",
+        "url": "https://www.coingecko.com/en/coins/coinbase-wrapped-staked-eth"
+      },
+      "priceUsd": 1724.71872694722,
+      "onChainLiquidityUsd": 7
+    },
+    {
+      "group": "uniBTC",
+      "network": "optimism",
+      "address": "0x93919784c523f39cacaa98ee0a9d96c3f32b593e",
+      "symbol": "uniBTC",
+      "name": "uniBTC",
+      "decimals": 8,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $236,496 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "universal-btc",
+        "url": "https://www.coingecko.com/en/coins/universal-btc"
+      },
+      "priceUsd": 46601.45621714707,
+      "onChainLiquidityUsd": 17
+    },
+    {
+      "group": "BUSD",
+      "network": "optimism",
+      "address": "0x9c9e5fd8bbc25984b178fdce6117defa39d2db39",
+      "symbol": "BUSD",
+      "name": "BUSD Token",
+      "decimals": 18,
+      "category": "Stablecoin",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $20,889 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "binance-peg-busd",
+        "url": "https://www.coingecko.com/en/coins/binance-peg-busd"
+      },
+      "priceUsd": 0.9961375190032681,
+      "onChainLiquidityUsd": 5
+    },
+    {
+      "group": "PERP",
+      "network": "optimism",
+      "address": "0x9e1028f5f1d5ede59748ffcee5532509976840e0",
+      "symbol": "PERP",
+      "name": "Perpetual",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $14,910 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "perpetual-protocol",
+        "url": "https://www.coingecko.com/en/coins/perpetual-protocol"
+      },
+      "priceUsd": 0.011036712795492891,
+      "onChainLiquidityUsd": 1246
+    },
+    {
+      "group": "RAI",
+      "network": "optimism",
+      "address": "0x7fb688ccf682d58f86d7e38e03f9d22e7705448b",
+      "symbol": "RAI",
+      "name": "Rai Reflex Index",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $25,181 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "rai",
+        "url": "https://www.coingecko.com/en/coins/rai"
+      },
+      "priceUsd": 1.7243193536678225,
+      "onChainLiquidityUsd": 0
+    },
+    {
+      "group": "SOXLx",
+      "network": "optimism",
+      "address": "0x53ee7f58cf031ea4d897fdfcdafad124b3160689",
+      "symbol": "SOXLx",
+      "name": "Direxion Semiconductor Bull 3X xStock",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $9,350,000 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "direxion-semiconductor-bull-3x-xstock",
+        "url": "https://www.coingecko.com/en/coins/direxion-semiconductor-bull-3x-xstock"
+      },
+      "priceUsd": 36.58,
+      "onChainLiquidityUsd": 0
+    },
+    {
+      "group": "ANTx",
+      "network": "optimism",
+      "address": "0x909369940f22dc1c143ac78753a33f41597138b1",
+      "symbol": "ANTx",
+      "name": "Anthropic xStock",
+      "decimals": 18,
+      "category": "Other",
+      "kind": "network added",
+      "rule": "listed",
+      "evidence": "Same CoinGecko listing as on the other networks; $209,280,000 of it on Optimism",
+      "source": {
+        "provider": "CoinGecko",
+        "id": "anthropic-xstock",
+        "url": "https://www.coingecko.com/en/coins/anthropic-xstock"
+      },
+      "priceUsd": 139.52,
+      "onChainLiquidityUsd": 0
+    }
+  ],
+  "skipped": [
+    {
+      "symbol": "MTA",
+      "address": "0x929b939f8524c3be977af57a4a0ad3fb1e374b50",
+      "onChainLiquidityUsd": 241956,
+      "tradedPerDayUsd": 514,
+      "reason": "Trades about $500 a day; the project has ended."
+    },
+    {
+      "symbol": "Re7ETH",
+      "address": "0xef75debd2545c48979bf09ac55713028808fef40",
+      "onChainLiquidityUsd": null,
+      "tradedPerDayUsd": null,
+      "reason": "Share of one Re7 vault. No market price; no loans of note against it."
+    },
+    {
+      "symbol": "wUSDM",
+      "address": "0x57f5e098cad7a3d1eed53991d4d66c45c9af7812",
+      "onChainLiquidityUsd": null,
+      "tradedPerDayUsd": null,
+      "reason": "Compound collateral, but only about $1,500 of it is left."
+    },
+    {
+      "symbol": "BOB",
+      "address": "0xb0b195aefa3650a6908f15cdac7d92f8a5791b0b",
+      "onChainLiquidityUsd": 100038,
+      "tradedPerDayUsd": 4,
+      "reason": "No trading; the ticker belongs to several coins."
+    },
+    {
+      "symbol": "VELO",
+      "address": "0x3c8b650257cfb5f272f799f5e2b4e65093a11a05",
+      "onChainLiquidityUsd": 63099,
+      "tradedPerDayUsd": 1923,
+      "reason": "First version of VELO, replaced by the listed one in 2023."
+    },
+    {
+      "symbol": "HAN",
+      "address": "0x50bce64397c75488465253c0a034b8097fea6578",
+      "onChainLiquidityUsd": 55217,
+      "tradedPerDayUsd": 74,
+      "reason": "Trades under $100 a day."
+    },
+    {
+      "symbol": "THALES",
+      "address": "0x217d47011b23bb961eb6d93ca9945b7501a5bb11",
+      "onChainLiquidityUsd": 57269,
+      "tradedPerDayUsd": 12,
+      "reason": "Trades under $100 a day."
+    },
+    {
+      "symbol": "HAI",
+      "address": "0x10398abc267496e49106b07dd6be13364d10dc71",
+      "onChainLiquidityUsd": 38620,
+      "tradedPerDayUsd": 703,
+      "reason": "Trades about $700 a day."
+    },
+    {
+      "symbol": "About 710 tokenized US stocks (xStocks)",
+      "address": null,
+      "onChainLiquidityUsd": null,
+      "tradedPerDayUsd": null,
+      "reason": "Issued on Optimism in advance; none of them has a trading pool there. DeFiMon adds one when it trades."
+    }
+  ]
+}

@@ -35,6 +35,8 @@ services:
         value: https://robinhood.drpc.org
       - key: POLYGON_RPC_URL
         value: https://polygon.drpc.org
+      - key: OPTIMISM_RPC_URL
+        value: https://mainnet.optimism.io
       - key: AVALANCHE_RPC_URL
         value: https://api.avax.network/ext/bc/C/rpc
       - key: ARC_RPC_URL

@@ -24,6 +24,9 @@ const defaults: Record<NetworkId, Omit<TxHistoryChain, 'network' | 'nativeSymbol
   robinhood: { logsRpc: 'https://rpc.mainnet.chain.robinhood.com', archiveRpc: networks.robinhood.defaultRpc!, maxLogRange: 30_000, llama: 'robinhood', blockTime: 0.11 },
   // QuickNode's public Polygon node: getLogs up to 10,000 blocks and archive eth_call (checked 2026-12-23).
   polygon: { logsRpc: 'https://rpc-mainnet.matic.quiknode.pro', archiveRpc: 'https://rpc-mainnet.matic.quiknode.pro', maxLogRange: 10_000, llama: 'polygon', blockTime: 1.5 },
+  // The official node: getLogs up to 10,000 blocks and archive eth_call, also before the Bedrock upgrade (checked 2026-12-23).
+  // Alchemy often answers calls at blocks before that upgrade (105,235,063, in June 2023) with "service unavailable".
+  optimism: { logsRpc: networks.optimism.defaultRpc!, archiveRpc: networks.optimism.defaultRpc!, early: { block: 105_235_063, rpc: networks.optimism.defaultRpc! }, maxLogRange: 10_000, llama: 'optimism', blockTime: 2 },
   // rpc.mevblocker.io: getLogs up to 10,000 blocks; eth.drpc.org: archive eth_call (getLogs only 100 blocks free).
   ethereum: { logsRpc: 'https://rpc.mevblocker.io', archiveRpc: 'https://eth.drpc.org', maxLogRange: 10_000, llama: 'ethereum', blockTime: 12 },
   // rpc.plasma.to: getLogs up to 10,000 blocks, archive eth_call.

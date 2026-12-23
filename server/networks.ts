@@ -101,6 +101,30 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       },
     ],
   },
+  optimism: {
+    id: 10,
+    name: 'Optimism',
+    rpcVariable: 'OPTIMISM_RPC_URL',
+    // The official node answers past blocks, also those before the Bedrock upgrade of June 2023 (checked 2026-12-23).
+    defaultRpc: 'https://mainnet.optimism.io',
+    nativeSymbol: 'ETH',
+    // The system contract 0xDead…0000 showed ETH as an ERC-20 before Bedrock: one balance, counted once.
+    nativeTokenAddress: '0xDeadDeAddeAddEAddeadDEaDDEAdDeaDDeAD0000',
+    // bgd-labs/aave-address-book main (2026-12-23), src/AaveV3Optimism.sol (WETH_UNDERLYING and POOL_ADDRESSES_PROVIDER).
+    wrappedNative: '0x4200000000000000000000000000000000000006',
+    aaveProvider: '0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb',
+    // morpho-org/sdks main (2026-12-23), packages/morpho-ts/src/addresses.ts, OptimismMainnet.
+    morphoBlue: '0xce95AfbB8EA029495c66020883F87aaE8864AF92',
+    // Fluid, Euler, Lista and Aave v4 have no Optimism deployment.
+    fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
+    protocolIds: ['aave-v3', 'morpho', 'compound', 'spark'],
+    // compound-finance/comet main (2026-12-23), deployments/optimism/*/roots.json.
+    compoundMarkets: [
+      { address: '0x2e44e174f7D53F0212823acC11C01A11d58c5bCB', label: 'USDC market' },
+      { address: '0x995E394b8B2437aC8Ce61Ee0bC610D617962B214', label: 'USDT market' },
+      { address: '0xE36A30D249f7761327fd973001A32010b521b6Fd', label: 'WETH market' },
+    ],
+  },
   monad: {
     id: 143,
     name: 'Monad',

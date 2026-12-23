@@ -1,6 +1,6 @@
 # DeFiMon
 
-A read-only Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche, HyperEVM (Hyperliquid), Robinhood Chain and Polygon wallet dashboard for current lending positions and liquidation risk. No wallet connection or transaction signing. Qualifying Cookbook snapshots are stored in public JSON.
+A read-only Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche, HyperEVM (Hyperliquid), Robinhood Chain, Polygon and Optimism wallet dashboard for current lending positions and liquidation risk. No wallet connection or transaction signing. Qualifying Cookbook snapshots are stored in public JSON.
 
 ## Current scope
 
@@ -20,6 +20,10 @@ Robinhood Chain is Robinhood's Ethereum layer 2 for tokenized US stocks (network
 ### Polygon
 
 Polygon PoS (network key `polygon`, chain ID **137**, native **POL**, explorer `https://polygonscan.com`) is included in combined wallet scans, totals, network breakdowns, market discovery, Cookbook, alerts, History and Merkl rewards. Supported integrations are **Aave v3**, **Compound v3** (USDC.e and USDT0 markets), **Morpho** (markets, Vault V1/V2 and Deposit / Withdraw), **Fluid** and **Uniswap** v2/v3/v4. Pendle, Spark and Lista have no deployment there, and Euler's holds almost no deposits. USDC and the older bridged USDC.e are separate coins. Uniswap v4 positions need an Alchemy URL in `POLYGON_RPC_URL` or an explorer that answers; without either they are shown as incomplete. The default RPC is `https://polygon.drpc.org`; set `POLYGON_RPC_URL` to override it. `npm run check:polygon -- 0xWallet` reads only this network. Sources, coins and live checks are in [Polygon support](docs/polygon-support.md).
+
+### Optimism
+
+Optimism (OP Mainnet, network key `optimism`, chain ID **10**, native **ETH**, explorer `https://optimistic.etherscan.io`) is included in combined wallet scans, totals, network breakdowns, market discovery, Cookbook, alerts, History and Merkl rewards. Supported integrations are **Aave v3**, **Compound v3** (USDC, USDT and WETH markets), **Morpho** (markets, Vault V1/V2 and Deposit / Withdraw), **Spark** (sUSDC savings) and **Uniswap** v2/v3/v4. Fluid, Euler, Lista and Aave v4 have no deployment there, and Pendle has no active market. USDC and the older bridged USDC.e are separate coins, and so are USDT and USDT0. The default RPC is `https://mainnet.optimism.io`; set `OPTIMISM_RPC_URL` to override it. `npm run check:optimism -- 0xWallet` reads only this network. Sources, coins and live checks are in [Optimism support](docs/optimism-support.md).
 
 ### Avalanche C-Chain
 
@@ -44,10 +48,10 @@ This is an **early implementation with readers for nine lending protocol familie
 
 | Protocol | Implemented coverage | Limitations |
 | --- | --- | --- |
-| Aave v3 | Ethereum main market and Horizon; Plasma, Arbitrum, Base, Binance Smart Chain, Monad, Avalanche and Polygon main markets; deposits, debts, native health factor, oracle prices | Other deployments excluded. Per-asset liquidation prices withheld for efficiency mode. |
-| Compound | v3 Ethereum USDC/WETH, Arbitrum USDC/USDC.e/USDT/WETH and Polygon USDC.e/USDT0 markets; base balances, collateral, liquidation factors. WETH markets count in ETH; their prices are converted to USD | v2 and other v3 markets excluded. |
+| Aave v3 | Ethereum main market and Horizon; Plasma, Arbitrum, Base, Binance Smart Chain, Monad, Avalanche, Polygon and Optimism main markets; deposits, debts, native health factor, oracle prices | Other deployments excluded. Per-asset liquidation prices withheld for efficiency mode. |
+| Compound | v3 Ethereum USDC/WETH, Arbitrum USDC/USDC.e/USDT/WETH, Polygon USDC.e/USDT0 and Optimism USDC/USDT/WETH markets; base balances, collateral, liquidation factors. WETH markets count in ETH; their prices are converted to USD | v2 and other v3 markets excluded. |
 | Aave v4 | 14 Ethereum lending markets plus 37 tokenized-deposit contracts; Arc three lending Spokes plus four tokenized-deposit contracts; Base MAG7 lending Spoke plus EQUITIES USDC tokenized deposits; Avalanche four lending Spokes and eight tokenized-deposit contracts; deposits, premium-inclusive debt, native health factor, and collateral liquidation estimates | Official address-book snapshot, direct ownership only; linked accounts and treasury infrastructure excluded. New deployments require a roster update. |
-| Morpho | Ethereum, Arbitrum, Base, Arc, Monad, Avalanche, HyperEVM, Robinhood Chain and Polygon Morpho Blue direct markets plus vault V1/V2 deposits and associated creator/curator/owner vaults, including zero deposits; accrued balances, debt, net value, oracle health, and liquidation estimates | Requires the public Morpho Read API for discovery/prices. Indexing lag can omit newly opened positions. Legacy Optimizers, linked accounts, and unclaimed rewards excluded. |
+| Morpho | Ethereum, Arbitrum, Base, Arc, Monad, Avalanche, HyperEVM, Robinhood Chain, Polygon and Optimism Morpho Blue direct markets plus vault V1/V2 deposits and associated creator/curator/owner vaults, including zero deposits; accrued balances, debt, net value, oracle health, and liquidation estimates | Requires the public Morpho Read API for discovery/prices. Indexing lag can omit newly opened positions. Legacy Optimizers, linked accounts, and unclaimed rewards excluded. |
 | Fluid | Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain and Polygon T1–T4 vaults and ordinary fToken lending deposits; balances, debt, health estimate and liquidation boundary | Direct ownership only. Standalone DEX/smart-lending deposits and linked smart accounts excluded. Smart vaults show oracle-ratio boundaries rather than a single underlying token’s dollar liquidation price. |
 | Euler | V2 EVK vault deposits, isolated loans and enabled collateral in owned EVC subaccounts on Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Monad, Avalanche and HyperEVM; rates, LLTV, native health, NPL and alternative markets | Legacy V1, Euler Earn aggregators, external smart-account ownership discovery and passive deposits in unenabled subaccounts are excluded. |
 | Spark | Ethereum SparkLend pool and Spark Savings V2 vaults; Base Spark isolated Morpho markets, sUSDC savings and legacy Spark USDC vault; Arbitrum sUSDC/spUSDT savings; Avalanche spUSDC savings; Robinhood Chain spUSDG savings | Spark has no borrowing market on Arbitrum and no supported Plasma deployment. Savings are deposit-only. Shared Morpho positions and receipt tokens are counted once. |

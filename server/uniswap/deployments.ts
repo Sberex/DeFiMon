@@ -43,6 +43,16 @@ export const uniswapDeployments: Partial<Record<NetworkId, UniswapDeployment>> =
       stateView: '0x5ea1bd7974c8a611cbab0bdcafcb1d9cc9b3ba5a',
       indexer: 'https://polygon.blockscout.com',
     },
+    // Uniswap/sdks main (2026-12-23), sdk-core addresses.ts, OPTIMISM_ADDRESSES (v3 at the default addresses) and V2_FACTORY_ADDRESSES.
+    optimism: {
+      factory: '0x0c3c1c532F1e39EdF36BE9Fe0bE1410313E074Bf',
+      v3Factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
+      v3Manager: '0xC36442b4a4522E871399CD717aBDD847Ab11FE88',
+      v4Manager: '0x3c3ea4b57a46241e54610e5f022e5c45859a1017',
+      poolManager: '0x9a13f98cb987694c9f086b1f5eb990eea8264ec3',
+      stateView: '0xc18a3169788f4f75a170290584eca6395c75ecdb',
+      indexer: 'https://optimism.blockscout.com',
+    },
     ethereum: {
       factory: "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f",
       v3Factory: "0x1F98431c8aD98523631AE4a59f267346ea31F984",

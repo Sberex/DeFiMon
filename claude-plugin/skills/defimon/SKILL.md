@@ -16,10 +16,10 @@ DeFiMon by Sberex is a read-only DeFi intelligence terminal. This plugin connect
 | try_step | A test of one step on one loan before it is taken: the same fall in prices with the step and without it, and how much fits while the loan stays at Lower risk | address, step (borrow, loop, repay, add, take), amountUsd; optional: loan (a loanId), fallPercent |
 | find_markets | Live lending markets for a coin, without a wallet: where to lend it, or where to borrow another coin against it | supply (symbol or contract); optional: borrow, amountUsd, network (same names as below), limit (1 to 20) |
 | get_rewards | Pending and unclaimed Merkl rewards in USD by network | address |
-| get_safety_score | Pharos safety grade of a configured stablecoin, by exact network and contract | network (ethereum, plasma, arbitrum, base, bsc, arc, monad, avalanche, hyperevm, robinhood, polygon), contract |
+| get_safety_score | Pharos safety grade of a configured stablecoin, by exact network and contract | network (ethereum, plasma, arbitrum, base, bsc, arc, monad, avalanche, hyperevm, robinhood, polygon, optimism), contract |
 | get_best_positions | Lending markets ranked by the highest APR DeFiMon has saved in each: one row per market, without positions under 100 USD and markets whose Pendle token has matured | all optional: network (same names as above), coin (symbol or contract, supplied or borrowed), risk (a list of lower, watch, high), minimumAprPercent, limit (1 to 20) |
 
-DeFiMon reads eleven networks: Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain (bsc), Arc, Monad, Avalanche, HyperEVM, Robinhood Chain and Polygon.
+DeFiMon reads twelve networks: Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain (bsc), Arc, Monad, Avalanche, HyperEVM, Robinhood Chain, Polygon and Optimism.
 
 ## How to answer
 

@@ -1,5 +1,5 @@
 import { createPublicClient, defineChain, http, type ccipRequest } from 'viem';
-import { arbitrum, mainnet, plasma, base, bsc, monad, avalanche, hyperEvm, polygon, robinhood } from 'viem/chains';
+import { arbitrum, mainnet, plasma, base, bsc, monad, avalanche, hyperEvm, optimism, polygon, robinhood } from 'viem/chains';
 import type { RateNetworkId } from '../src/types.js';
 import { networks } from './networks.js';
 import { withRpcSlot } from './rpc-limit.js';
@@ -85,7 +85,7 @@ export function makeClient(
     return { ...inner, request };
   };
   return createPublicClient({
-    chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad, avalanche, hyperevm: hyperEvm, polygon, robinhood }[network],
+    chain: { ethereum: mainnet, plasma, arbitrum, base, bsc, arc: arcChain, monad, avalanche, hyperevm: hyperEvm, optimism, polygon, robinhood }[network],
     transport: limitedTransport,
     ...(options.ccipRequest ? { ccipRead: { request: options.ccipRequest } } : {}),
     batch: { multicall: options.multicallBatchSize ? { batchSize: options.multicallBatchSize } : true },

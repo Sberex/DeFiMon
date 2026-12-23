@@ -150,6 +150,7 @@ describe('protocol descriptions', () => {
     expect(problems({ name: '' })).toMatch(/name is missing/);
     expect(problems({ position: 'held' })).toMatch(/heldIn goes with position held/);
     expect(problems({ position: 'held', heldIn: { ethereum: [`0x${'a'.repeat(40)}`] } })).toMatch(/heldIn needs holds.*heldIn needs a balance read/);
+    expect(problems({ position: 'wallet', payer: { ethereum: [`0x${'b'.repeat(40)}`] } })).toMatch(/payer goes with heldIn/);
     expect(problems({ position: 'held', heldIn: { ethereum: [`0x${'a'.repeat(40)}`] }, holds: { ethereum: [`0x${'b'.repeat(40)}`] }, balance: { read: 'balanceOf(address)', args: ['token'], take: [0], values: 1 } })).toMatch(/must name the wallet/);
     expect(problems({ tokens: { ethereum: ['0xABC'] } })).toMatch(/lower-case addresses/);
     expect(problems({ evidence: 'checked by hand' })).toMatch(/must be a link/);

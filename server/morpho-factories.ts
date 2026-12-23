@@ -12,6 +12,8 @@ export const morphoV2Factories: Readonly<Record<number, Address>> = {
   4663: "0x0FBad98595b0186dA120E41f77C102beb49f803c",
   // morpho-org/sdks main (2026-12-23), PolygonMainnet vaultV2Factory.
   137: "0xC11a53eE9B1eCc7a068D8e40F8F17926584F97Cf",
+  // morpho-org/sdks main (2026-12-23), OptimismMainnet vaultV2Factory.
+  10: "0x6128b680b277Bf4Df80DFE9D8c55A498660870ef",
   // morpho-org/sdks@1d8e389, HyperliquidMainnet vaultV2Factory.
   999: "0xD7217E5687FF1071356C780b5fe4803D9D967da7",
 };

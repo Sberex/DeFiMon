@@ -62,7 +62,7 @@ export async function txDetail(item: ChainTx, network: NetworkId, wallet: string
     }
     counts.set(text, (counts.get(text) ?? 0) + 1);
   }
-  const fee = item.tx.from.toLowerCase() === W ? Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0')) / 1e18 : 0;
+  const fee = item.tx.from.toLowerCase() === W ? Number(BigInt(item.receipt.gasUsed) * BigInt(item.receipt.effectiveGasPrice ?? item.tx.gasPrice ?? '0x0') + BigInt(item.receipt.l1Fee ?? '0x0')) / 1e18 : 0;
   return {
     block: item.block, from: item.tx.from.toLowerCase(), to: item.tx.to?.toLowerCase() ?? null, method: item.tx.input.slice(0, 10),
     gasFee: fee, status: item.receipt.status === '0x1' ? 'ok' : 'failed',

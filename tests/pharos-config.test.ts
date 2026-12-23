@@ -12,7 +12,9 @@ it('keeps every audited existing category and conflicting contract while attachi
   for (const conflict of audit.conflicts) {
     if (conflict.existing && conflict.network) expect(config[conflict.group][conflict.network]).toBe(conflict.existing);
   }
-  for (const addition of audit.newContracts) expect(config[addition.group][addition.network]).toBe(addition.address);
+  // Moved to its own group by a later review (analysis/optimism-review-2026-12-23.json): it trades near $0.01, the others near $1.
+  const moved: Record<string, string> = { 'MIMATIC:optimism': 'MIMATIC#optimism' };
+  for (const addition of audit.newContracts) expect(config[moved[`${addition.group}:${addition.network}`] ?? addition.group][addition.network]).toBe(addition.address);
   expect(config.sUSDai['Safety Score']).toBe('https://pharos.watch/stablecoin/susdai-usd-ai/');
 });
 it('keeps same-ticker M0 separate and never matches independent Gauntlet vaults across networks', () => {

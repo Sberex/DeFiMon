@@ -1,6 +1,6 @@
 # Token registry for wallet discovery and recommendations
 
-Edit **token-matches.json** to add tokens to wallet discovery and define cross-network recommendation matches. Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche, HyperEVM (`hyperevm`, Hyperliquid), Robinhood Chain (`robinhood`) and Polygon (`polygon`) are the current dashboard networks; the file can also store contracts on other registered EVM mainnets, including Optimism.
+Edit **token-matches.json** to add tokens to wallet discovery and define cross-network recommendation matches. Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, Avalanche, HyperEVM (`hyperevm`, Hyperliquid), Robinhood Chain (`robinhood`), Polygon (`polygon`) and Optimism (`optimism`) are the current dashboard networks; the file can also store contracts on other registered EVM mainnets, such as Linea.
 
 
 **One list for every coin (owner's rule, 2026-12-22).** Every coin DeFiMon treats as an asset is in **token-matches.json** or, for Pendle parts, in `analysis/pendle-assets.json`. No other coin list may exist in the code; `tests/asset-registry.test.ts` fails when a coin is named in the code but missing from both. Tokens that only stand for a position in a supported protocol (Aave aTokens, Fluid fTokens, Morpho vault shares and similar) are exempt.

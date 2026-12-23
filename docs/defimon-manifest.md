@@ -331,6 +331,7 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
 | `side`, `kind` | Only what is owned or only what is owed; only Fluid vaults that hold pool shares (`smart-vault`) |
 | `tokens`, `symbol`, `category`, `share` | For wallet coins: by address, by symbol pattern, by category in `token-matches.json`, or any coin with an exchange rate |
 | `heldIn`, `holds`, `balance` | A contract that keeps the wallet's coins without giving a receipt coin, the coins it keeps, and the read that returns the wallet's amount |
+| `payer` | For a contract that cannot say how much is the wallet's: the address that pays the coins back. History then counts what went in and what came back |
 | `shareOf` | For a coin without a market price: the coin behind one share, the read that converts it (`perShare`) and, when it is not the share itself, the contract to ask (`at`) |
 | `queue` | For an exit queue (`position` `redeem`, its contract in `core`, the one coin it keeps in `holds`): the events with which a wallet asks for its money and is paid, one for each version of the contract. `owner` and `shares` name the event's fields; `shares` is left out when the event only says how much was paid. `balance` is optional |
 | `evidence` | A link to where the addresses and reads were checked |
@@ -390,6 +391,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Merkl | `merkl` | Rewards not claimed yet (reward) |
 | Monad staking | `monad-staking` | Staked MON (deposit, locked) |
 | Morpho | `morpho` | Money lent or pledged (deposit); Loan (debt) |
+| Optimism | `optimism` | Rewards collected (reward) |
 | Pendle | `pendle` | Fixed-yield token (PT) (fixed claim); Bought yield (YT) (bought yield); Pendle pool share (pool share) |
 | Re Protocol | `re-protocol` | Savings coin (deposit) |
 | Exit queues | `redemptions` | Waiting to be paid out (in transit, locked) |
@@ -397,7 +399,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Sky | `sky` | Savings coin (deposit); USDS in a reward pool (deposit) |
 | Spark | `spark` | Money lent or pledged (deposit); Loan (debt) |
 | Stake DAO | `stake-dao` | Rewards collected (reward) |
-| Synthetix rewards | `synthetix` | Farm stake (deposit); Rewards collected (reward) |
+| Synthetix | `synthetix` | Farm stake (deposit); Loan (debt); Stake (deposit, locked); Rewards collected (reward) |
 | Uniswap | `uniswap` | Uniswap v4 pool share (pool share); Uniswap v3 pool share (pool share); Uniswap v2 pool share (pool share); Rewards collected (reward) |
 | Usual | `usual` | Rewards collected (reward) |
 | Wallet | `wallet` | Coin in the wallet (cash); Savings coin (deposit); Vault share (deposit) |
