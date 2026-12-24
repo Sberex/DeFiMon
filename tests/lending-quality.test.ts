@@ -23,7 +23,7 @@ it('names what is wrong with the market of the owner’s screenshot: 800%, full,
 it('passes a healthy market, and refuses for each danger alone', () => {
   const dangers = (f: Partial<LendingFacts>, apr = .05) => clearDangers({ supplyApr: apr, borrowApr: null, lending: { ...healthy, ...f } });
   expect(dangers({})).toEqual([]);
-  expect(dangers({}, .5)).toEqual([]); expect(dangers({}, .51)).toHaveLength(1);
+  expect(dangers({}, 1.2)).toEqual([]); expect(dangers({}, 1.21)).toHaveLength(1);
   expect(dangers({ free: 999 })).toHaveLength(1); expect(dangers({ free: 1_001 })).toEqual([]);
   expect(dangers({ uncovered: .02 })).toHaveLength(1); expect(dangers({ broken: .02 })).toHaveLength(1);
   expect(dangers({ backing: [{ ...healthy.backing[0]!, price: null }] })).toEqual(['The lender has no price for the collateral.']);
@@ -34,7 +34,7 @@ it('passes a healthy market, and refuses for each danger alone', () => {
 it('refuses tiny places and says when a size is not known', () => {
   expect(sizeDangers({ lending: healthy }, 1)).toEqual([]);
   expect(sizeDangers({ lending: { ...healthy, lent: 1_415 } }, 1)).toEqual(['Only $1,415 is lent there.']);
-  expect(sizeDangers({ lending: { ...healthy, free: 9_000 } }, 1)).toEqual(['Only $9,000 can be withdrawn right now.']);
+  expect(sizeDangers({ lending: { ...healthy, free: 900 } }, 1)).toEqual(['Only $900 can be withdrawn right now.']);
   expect(sizeDangers({ lending: healthy }, null)).toEqual(['Its size in dollars is not known.']);
   // Unknown free coins of a pooled lender are not taken for zero.
   expect(sizeDangers({}, null)).toEqual([]);
