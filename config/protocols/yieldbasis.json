@@ -1,0 +1,83 @@
+{
+  "protocol": "yieldbasis",
+  "name": "Yieldbasis",
+  "version": 1,
+  "risk": {
+    "behind": "The coin, crvUSD, a Curve pool and Yieldbasis’ contracts. All owners of a market share one loan.",
+    "loanPrice": "The pool’s own middle price, which can be far behind the market after a fast move.",
+    "wayOut": "At any time in one coin, at a cost when the pool is out of balance. Staked shares leave the gauge first.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://docs.yieldbasis.com/",
+      "https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md"
+    ]
+  },
+  "pools": [
+    {
+      "id": "market",
+      "name": "Yieldbasis",
+      "family": "moving-price",
+      "networks": [
+        "ethereum"
+      ],
+      "found": "The factory names every market with its share and its gauge. The wallet’s balance is read in all of them, whatever their size.",
+      "coins": "preview_emergency_withdraw of the market: the share of the coins, less the share of the loan in crvUSD.",
+      "fees": "They stay in the pool and pay for moving its price. What is left grows the book value.",
+      "rewards": "YB for staked shares, from the gauge’s own counters. Holders of locked YB get shares of the markets.",
+      "exit": "withdraw pays one coin after the pool has sold some to repay the loan. emergency_withdraw pays all coins for the missing crvUSD.",
+      "contracts": {
+        "factory": {
+          "ethereum": "0x370a449febb9411c95bf897021377fe0b7d100c0"
+        },
+        "gaugeController": {
+          "ethereum": "0x1be14811a3a06f6af4fa64310a636e1df04c1c21"
+        },
+        "hybridVaultFactory": {
+          "ethereum": "0xbdc32268851c324c6185809271dfe6d8dab8dc5b"
+        },
+        "votingEscrow": {
+          "ethereum": "0x8235c179e9e84688fbd8b12295efc26834dac211"
+        },
+        "feeDistributor": {
+          "ethereum": "0xd11b416573ebc59b6b2387da0d2c0d1b3b1f7a90"
+        },
+        "yb": {
+          "ethereum": "0x01791f726b4103694969820be083196cc7c045ff"
+        },
+        "btcPrice": {
+          "ethereum": "0xf4030086522a5beea4988f8ca5b36dbc97bee88c"
+        },
+        "ethPrice": {
+          "ethereum": "0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419"
+        },
+        "crvusdPrice": {
+          "ethereum": "0xeef0c605546958c1f899b6fb336c20671f9cd49f"
+        },
+        "vestingInvestors": {
+          "ethereum": "0x11988547b064cabf65c431c14ef1b7435084602e"
+        },
+        "vestingTeam": {
+          "ethereum": "0x93eb25e380229bfed6ab4bf843e5f670c12785e3"
+        },
+        "vestingDevelopment": {
+          "ethereum": "0x525443603d6d0955142fac8820b64ae701f40065"
+        },
+        "vestingEcosystem": {
+          "ethereum": "0x7ac5922776034132d9ff5c7889d612d98e052cf2"
+        },
+        "vestingPairRewards": {
+          "ethereum": "0x1cb8f667de695f3d126534d9808567f299b90a86"
+        },
+        "vestingEarlyOwners": {
+          "ethereum": "0x7b5c75512c1b3749eb0ffe583c1349d02803cb13"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://docs.yieldbasis.com/user/reference/contract-addresses",
+        "https://docs.yieldbasis.com/user/concepts/trd-and-pricing"
+      ]
+    }
+  ],
+  "instruments": []
+}

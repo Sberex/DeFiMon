@@ -4,6 +4,7 @@ import { positionMonthlyInterest, annualizedNplApr } from './monthly-interest';
 import type { PendleBaseAsset } from './pendle-safety';
 import { networkNames, portfolioNetwork } from './networks';
 import type { ChainName, Portfolio, TokenCategory } from './types';
+import { shareName } from './yieldbasis';
 /** Where an asset is. Hyperliquid's own exchange counts as a chain of its own. */
 export type AssetPlace = ChainName | 'Hyperliquid';
 interface Identity { group: string; category: TokenCategory }
@@ -82,6 +83,11 @@ export function netPositionSummary(portfolio: Portfolio, pendleBases: Map<string
       if (seen.has(row.key)) continue; seen.add(row.key);
       if (finite(token.valueUsd)) row.walletUsd += token.valueUsd; else { row.unpricedWallet++; incomplete = true; }
     }
+  }
+  // Pools with a loan inside: the whole amount of the coin moves with its price, and the loan stays (Manifest rule 54).
+  for (const r of portfolio.liquidity ?? []) for (const p of r.positions) if (p.loan) {
+    if (p.liquidityUsd === null) { incomplete = true; continue; }
+    for (const t of p.tokens) if (t.balance) { const row = get(r.chain, t.address, t.symbol), owed = t.balance < 0; row.locations.push(`${r.name} · ${shareName(p)}${owed ? ' (part of the pool’s loan)' : ''}`); row[owed ? 'borrowedUsd' : 'suppliedUsd'] += Math.abs(t.valueUsd ?? 0); }
   }
   // Coins, loans and staked HYPE on Hyperliquid. Open trading positions and vault shares are neither owned nor owed coins.
   const exchange = portfolio.hyperliquid, rate = exchange?.usdcUsd ?? null; if (exchange && exchange.status !== 'ok') incomplete = true;

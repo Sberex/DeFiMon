@@ -34,6 +34,35 @@ export interface PoolProfit {
 }
 /** What a simulated withdrawal gave. Nothing is signed or sent. */
 export interface PoolExit { outcome: 'pays' | 'differs' | 'refused' | 'unknown'; /** Who refused: the pool's hook or a coin itself. */ by?: 'hook' | 'coin' }
+/**
+ * A share of a product that takes one coin and trades it with a loan that all its owners have together (Yieldbasis; Manifest
+ * rules 54 to 57). In `tokens` the loan is taken off the second coin, which is often below zero. The loan is not the owner's debt.
+ */
+export interface PooledLoan {
+  /** The coin that was put in, and how many of it the share is worth. */
+  coin: string; amount: number | null;
+  /** The product's own figure. Shown and never counted. */
+  bookUsd: number | null;
+  /** The coins inside for each dollar of net value: how many percent the share moves when the coin moves by 1%. */
+  strength: number | null;
+  /** What a normal withdrawal of the whole share pays now, in dollars. Null: the pool refuses an amount of this size. */
+  paysUsd: number | null;
+  /** How much less than net value a withdrawal of about $1,000 pays (0.02 is 2%). Null when it is refused as well. */
+  smallCost: number | null;
+  /** The price around which the pool trades, against the market (0.5 is 50% above it), and what the pool has saved to move it. */
+  middle: number | null; reserve: number | null;
+  /**
+   * The part of the share that is left after a sudden fall of the coin, every 5% from 0% to 95%, on the pool's own curve, and the
+   * fall that leaves nothing. Left out when the pool's curve is not known.
+   */
+  falls?: number[]; gone?: number | null;
+  /** The wallet's own account at the product that holds the share, where it is not in the wallet itself. */
+  through?: string;
+  /** A newer market of the same coin took its place. */
+  closed?: boolean;
+  /** The market was stopped: only the withdrawal in both coins works. */
+  stopped?: boolean;
+}
 export interface PoolPosition {
   id: string;
   pool: string;
@@ -65,6 +94,8 @@ export interface PoolPosition {
   /** Why there is no profit figure. */
   profitNote?: string;
   exit?: PoolExit;
+  /** Only for products with a loan inside. */
+  loan?: PooledLoan;
   /** The money can't leave now (Manifest rule 46). It still counts in Net value. */
   locked?: boolean;
   /** The exchange has closed and only pays out, so the owner should leave. */

@@ -1,14 +1,14 @@
 # Yieldbasis: specification
 
-How DeFiMon will read [Yieldbasis](https://docs.yieldbasis.com/), what a position there is worth, and how its profit is worked out. Written on
-24 December 2026, and reviewed a second time the same day. **The owner chose the accounting on 24 December. Nothing is built yet:** building waits for the owner's go-ahead.
+How DeFiMon reads [Yieldbasis](https://docs.yieldbasis.com/), what a position there is worth, and how its profit is worked out. Written on
+24 December 2026, and reviewed a second time the same day. **The owner chose the accounting and approved building it, both on 24 December.** [Building it](#building-it) says what is built.
 
-The accounting rules are the [Manifest](defimon-manifest.md#the-rules)'s. Rules 40 to 47 (pools) apply, and rules 54 to 57 are new and proposed here.
+The accounting rules are the [Manifest](defimon-manifest.md#the-rules)'s. Rules 40 to 47 (pools) apply, and rules 54 to 57 came with this page.
 All figures were read on Ethereum at block 26,699,747 (24 December 2026, 10:49 UTC). The wallets are public addresses, found on chain by the size of their holdings.
 
 ## Summary
 
-- **DeFiMon does not see Yieldbasis today.** A wallet with $955,000 in it showed $160 of YB coins and nothing else.
+- **Before this, DeFiMon did not see Yieldbasis.** A wallet with $955,000 in it showed $160 of YB coins and nothing else.
 - **Net value is what the share pays out:** its coins in the pool, less its part of the pool's loan. Yieldbasis shows a "Fundamental Value" first,
   and that is a book value. For cbBTC it is $1.35 for every $1.00 that the share holds.
 - **The difference is large today,** because BTC fell 19% in 30 days and the pools have not caught up. All markets together hold $57.4M by DeFiMon's
@@ -421,12 +421,12 @@ is so far off that the market's price read fails; that state was not seen.
 
 ## Building it
 
-| Step | What | Covers |
-| --- | --- | --- |
-| 1 | Shares and staked shares in all 11 markets: net value, waiting YB, 30-day result, normal withdrawal, own card and logo, protocol file `config/protocols/yieldbasis.json` | almost all money |
-| 2 | Hybrid Vaults, veYB with its fees, vesting plans | the rest a wallet can hold |
-| 3 | History: deposits, stakes, moves, withdrawals and claims on the statement's lines | profit since the deposit |
-| 4 | Possible losses with the real exposure, Net position, Simple view, and an alert when the exit gap passes a limit | risk |
+| Step | What | Covers | State |
+| --- | --- | --- | --- |
+| 1 | Shares and staked shares in all 11 markets: net value, waiting YB, 30-day result, normal withdrawal, own card and logo, protocol file `config/protocols/yieldbasis.json` | almost all money | built |
+| 2 | Hybrid Vaults, veYB with its fees, vesting plans | the rest a wallet can hold | built |
+| 3 | History: deposits, stakes, moves, withdrawals and claims on the statement's lines | profit since the deposit | next |
+| 4 | Possible losses with the real exposure, Net position, Simple view, and an alert when the exit gap passes a limit | risk | built |
 
 - **Finding positions.** `Factory.market_count()` and `markets(i)` name every market and gauge, so new markets appear by themselves. All 11 are read whatever their size.
 - **Weight.** One request asks for all balances of a wallet. A wallet with positions needs a few more, for now and for 30 days ago.
@@ -434,6 +434,21 @@ is so far off that the market's price read fails; that state was not seen.
   negative, and the comparison with one coin.
 - **Contracts** come from Yieldbasis' [address list](https://docs.yieldbasis.com/user/reference/contract-addresses): Factory `0x370a449FeBb9411c95bf897021377fe0B7D100c0`, HybridVaultFactory
   `0xBdC32268851C324c6185809271dfe6d8dab8dC5b`, veYB `0x8235c179E9e84688FBd8B12295EfC26834dAC211`, FeeDistributor `0xD11b416573EbC59b6B2387DA0D2c0D1b3b1F7A90`, YB `0x01791F726B4103694969820be083196cC7c045fF`.
+
+### Where it is in the code
+
+| Part | Place |
+| --- | --- |
+| Reading a wallet, and the last 30 days | `server/liquidity/yieldbasis.ts` |
+| What a sudden fall leaves, on the pool's own curve | `server/liquidity/yieldbasis-curve.ts`. The newer pools follow Curve's stablecoin formula, the older ones Curve's formula for two unlike coins. A pool that fits neither gets no such figure |
+| State, exit gap and warnings | `src/yieldbasis.ts` |
+| The card | `src/Yieldbasis.tsx`. Rests under $5 are folded away |
+| Limits of the warnings | `manifest.pooledLoans` in `config/config.json` |
+
+- **The warning** uses the wallet's switch "Tell me when a limit is crossed or a position weakens" on Alerts, once a day. It comes when a share pays out 10% less than Yieldbasis shows. Before
+  there is such a gap, it comes when the pool's middle price is 10% away from the market, or when its reserve is under 0.1%.
+- **To check a wallet** from the command line: `npm run check:yieldbasis -- 0xWallet`. With `--spec` it reads the blocks and prices of this page, to compare with its tables.
+- **A small withdrawal** is asked for about $1,000. DeFiMon's own prices are used, so its cost also has the difference between them and the price in the pool.
 
 ### Traps
 
@@ -453,7 +468,7 @@ is so far off that the market's price read fails; that state was not seen.
 
 ## Changes to the Manifest
 
-Proposed with this page. They put the four decisions above into words. In the Manifest they stay marked as proposed until the owner approves them. They sit in the
+The owner approved them on 24 December 2026, together with building this page. They put the four decisions above into words. They sit in the
 building block Pool share with the label Shared:
 
 | Rule | Words |

@@ -14,6 +14,7 @@ export const whole = (n: number) => money(Math.round(n) || 0).replace(/\.00$/, '
 /** Averages come from rough chances, so they are rounded to two figures. */
 export const about = (n: number) => whole(Math.abs(n) < 1000 ? Math.round(n / 10) * 10 : Number(n.toPrecision(2)));
 export const share = (part: number) => { const p = part * 100; return p > 0 && p < 1 ? 'under 1%' : `${Math.round(p)}%`; };
+const coins = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: n >= 1 ? 2 : 4 });
 const small = (part: number) => { const p = part * 100; return p >= 10 ? `${Math.round(p)}%` : `${p.toFixed(1)}%`; };
 const list = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 const sum = <T,>(all: T[], f: (x: T) => number) => all.reduce((s, x) => s + f(x), 0);
@@ -72,12 +73,14 @@ export function plainName(p: Piece): string {
   const total = sum(p.coins, c => c.usd), by = new Map<string, number>(); for (const c of p.coins) by.set(c.coin, (by.get(c.coin) ?? 0) + c.usd);
   const large = [...by].sort((a, b) => b[1] - a[1]).filter(([, usd]) => usd >= total / 20).map(([coin]) => coin), names = large.length > 3 ? `${large.slice(0, 3).join(', ')} and ${large.length - 3} more` : list(large) || p.label;
   if (p.kind === 'trading') return `Trading with ${names}`;
+  if (p.pooled) return `${p.pooled.coin} in a pool that borrows`;
   return p.debt > 0 ? `${names}, borrowed against` : p.kind === 'pool' ? `Pool share with ${names}` : p.kind === 'option' ? p.label : p.coins.some(c => c.yieldOnly) ? `Bought yield of ${names}` : names;
 }
 /** Your own money in coins that can't be dollars within seven days, by piece. What could not be tested is left out. */
 function stuck(all: Piece[], exits: ExitSummary | null) {
   const late = new Map((exits?.exits ?? []).filter(e => e.verdict !== 'unknown' && e.usd > 0).map(e => [`${networkNames[e.network]}:${e.token.toLowerCase()}`, Math.max(0, e.usd - (e.week ?? 0)) / e.usd]));
   return all.map(p => {
+    if (p.pooled) return { usd: p.pooled.way.refused ? Math.max(0, p.own) : 0, coins: [`${p.pooled.coin} in ${p.protocol}`] };
     const parts = p.tokens.map((t, i) => ({ part: late.get(`${p.chain}:${t.toLowerCase()}`) ?? 0, usd: p.tokens.length === 1 ? p.owned : p.coins[i]?.usd ?? 0, coin: p.tokens.length === 1 ? p.coins.map(c => c.coin) : [p.coins[i]?.coin ?? ''] })).filter(x => x.part > 0.05);
     return { usd: Math.min(Math.max(0, p.own), sum(parts, x => x.part * x.usd)), coins: parts.flatMap(x => x.coin) };
   });
@@ -85,9 +88,9 @@ function stuck(all: Piece[], exits: ExitSummary | null) {
 /** At most three, the largest first. They can overlap, so they are never added up. */
 export function dangers(s: LossSummary, exits: ExitSummary | null): Danger[] {
   const all = s.pieces.map(r => r.piece), out: Danger[] = [], /** Loans that another danger speaks about already. */ told = new Set<Piece>(), of = (usd: number) => `It is ${share(usd / s.netValue)} of what you have.`;
-  const held = sum(all, p => sum(p.coins, c => isCrypto(c) ? c.usd : 0) + Math.max(0, betsUsd(p, isCrypto))), backed = all.filter(p => p.debt > 0 && p.coins.some(isCrypto)), fixed = sum(backed, p => sum(p.owed, c => isCrypto(c) ? 0 : c.usd)), sale = forcedSaleAt(all, isCrypto);
+  const held = sum(all, p => sum(p.coins, c => isCrypto(c) ? c.usd : 0) + Math.max(0, betsUsd(p, isCrypto))), backed = all.filter(p => p.debt > 0 && p.coins.some(isCrypto)), fixed = sum(backed, p => sum(p.owed, c => isCrypto(c) ? 0 : c.usd)), sale = forcedSaleAt(all, isCrypto), inPools = sum(all, p => p.pooled ? sum(p.owed, c => c.usd) : 0);
   out.push({ id: 'prices', title: 'Crypto prices fall', usd: s.badMonth.loss, lead: `You could lose this in a bad month. ${of(s.badMonth.loss)}`, term: `Market risk. Stress loss: ${s.badMonth.detail}`,
-    text: fixed >= LOSSES.minimumUsd ? `You hold ${whole(held)} in coins that move with crypto, with ${whole(fixed)} of loans against them. When prices fall, the loans stay the same and the loss is yours.` : `You hold ${whole(held)} in coins that move with crypto.`,
+    text: inPools >= LOSSES.minimumUsd ? `You hold ${whole(held)} in coins that move with crypto. Against them are ${whole(inPools)} of loans that pools took for you${fixed >= LOSSES.minimumUsd ? ` and ${whole(fixed)} of your own loans` : ''}. When prices fall, the loans stay the same and the loss is yours.` : fixed >= LOSSES.minimumUsd ? `You hold ${whole(held)} in coins that move with crypto, with ${whole(fixed)} of loans against them. When prices fall, the loans stay the same and the loss is yours.` : `You hold ${whole(held)} in coins that move with crypto.`,
     help: fixed >= LOSSES.minimumUsd ? `Repay part of the loans, or hold less crypto.${sale ? ` The first forced sale starts after a fall of ${small(sale.fall)}.` : ''}` : 'Keep money you need soon in dollars instead of crypto.' });
   const issuer = [...s.issuers].filter(i => i.ifBreaks > 0 && (i.overLimit || !cashBacked({ coin: '', issuer: i.name, backing: i.backing, moves: 'stable' }))).sort((a, b) => b.ifBreaks - a.ifBreaks)[0], limit = LOSSES.limits.oneIssuerPercent;
   if (issuer) {
@@ -136,7 +139,7 @@ export function places(portfolio: Portfolio, s: LossSummary): Place[] {
   const risk = new Map<string, Risk>(portfolio.protocols.flatMap(p => p.positions.map(x => [`${p.chain ?? portfolio.chain}:${x.id}`, x.risk] as const)));
   const all = s.pieces.map(r => r.piece).sort((a, b) => b.own - a.own), large = all.filter(p => p.own >= least(s)), rest = all.filter(p => p.own < least(s));
   const rows = large.map(p => { const room = roomOf(p), label = risk.get(p.id); return { key: p.id, name: plainName(p), where: `${p.protocol ?? 'In your wallet'}, ${p.chain}`, own: p.own,
-    room: p.kind === 'option' ? 'Set aside for an option' : p.kind === 'trading' ? p.closesAfter === undefined ? 'The distance to a forced sale is not known' : `First forced sale after a ${small(p.closesAfter)} move` : !p.debt ? 'No loan' : room === null ? 'The distance to a forced sale is not known' : `Forced sale after a ${small(room)} fall`,
+    room: p.kind === 'option' ? 'Set aside for an option' : p.kind === 'trading' ? p.closesAfter === undefined ? 'The distance to a forced sale is not known' : `First forced sale after a ${small(p.closesAfter)} move` : p.pooled ? `${p.pooled.amount === null ? '' : `You have ${coins(p.pooled.amount)} ${p.pooled.coin} there. `}You put in a coin, and the pool borrows to trade with it` : !p.debt ? 'No loan' : room === null ? 'The distance to a forced sale is not known' : `Forced sale after a ${small(room)} fall`,
     term: p.debt ? `${riskNames[label ?? 'unknown']}${p.healthFactor === null ? '' : `, health factor ${p.healthFactor.toFixed(4)}`}. ${p.label}` : p.label }; });
   if (rest.length) rows.push({ key: 'rest', name: rest.length === 1 ? 'One smaller one' : `${rest.length} smaller ones`, where: `Under ${whole(least(s))} each`, own: sum(rest, p => Math.max(0, p.own)), room: '', term: '' });
   return rows;

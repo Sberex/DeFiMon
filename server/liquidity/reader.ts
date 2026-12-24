@@ -19,6 +19,7 @@ import { balancerModel, fluidModel, solidlyFeeReads, solidlyFees, solidlyModel, 
 import { rehearseHooked } from './v4-exit.js';
 import { readStakes, type StakeRewards } from './stakes.js';
 import { poolPrices, valuePosition } from './value.js';
+import { YIELDBASIS } from './yieldbasis.js';
 /** One position found in the wallet, before it has prices. */
 export interface FoundPool {
   exchange: string; name: string; model: PoolModel; receipt?: string;
@@ -62,8 +63,9 @@ export function shareModel(network: NetworkId, catalog: Pick<CatalogNetwork, 'co
 }
 const coverageOf = (name: string) => `${name} pools with at least ${usd(minimumPoolUsd)} inside, held in the wallet or staked in the places DeFiMon knows. Balances are read at one block.`;
 const empty = (network: NetworkId, block: bigint | null, exchange: string, name: string): PoolResult => ({ network, chain: networks[network].name, exchange, name, status: 'ok', blockNumber: block === null ? null : String(block), positions: [], coverage: coverageOf(name), receiptTokens: [] });
-/** The exchanges on a network, from `pools` in config/protocols. Uniswap has its own reader. */
-const exchangesOn = (network: NetworkId): [string, string][] => [...new Map(protocolDescriptions.filter(d => d.protocol !== 'uniswap').flatMap(d => (d.pools ?? []).filter(p => p.networks.includes(network)).map(p => [p.name, d.protocol]))).entries()].map(([name, exchange]) => [exchange, name]);
+/** The exchanges on a network, from `pools` in config/protocols. Uniswap and Yieldbasis have readers of their own. */
+const OWN_READER = ['uniswap', YIELDBASIS];
+const exchangesOn = (network: NetworkId): [string, string][] => [...new Map(protocolDescriptions.filter(d => !OWN_READER.includes(d.protocol)).flatMap(d => (d.pools ?? []).filter(p => p.networks.includes(network)).map(p => [p.name, d.protocol]))).entries()].map(([name, exchange]) => [exchange, name]);
 export const unavailableLiquidity = (network: NetworkId): PoolResult[] => exchangesOn(network).map(([exchange, name]) => ({ ...empty(network, null, exchange, name), status: 'error', message: `${name} pools could not be checked on this network. Their balances are unknown.` }));
 /** Every liquidity position of a wallet outside Uniswap, on one network at one block. */
 export async function readLiquidity(client: ChainClient, wallet: Address, block: bigint, network: NetworkId, options: { catalog?: typeof readPoolCatalog; prices?: typeof walletPrices; past?: typeof past; nfts?: typeof readNfts; bins?: typeof readBins; metric?: typeof readMetric } = {}): Promise<PoolResult[]> {

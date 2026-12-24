@@ -21,7 +21,7 @@ not new accounting.
 | 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built |
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
-| 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | the owner chose the accounting on 24 December 2026; not built, the wording of the rules waits for approval ([specification](yieldbasis-specification.md)) |
+| 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses and warnings. History follows ([specification](yieldbasis-specification.md#building-it)) |
 
 The monthly questions of step 4 are [designed](address-questions.md) but not built. The owner decides when they are.
 
@@ -157,7 +157,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 52. **A vault is as good as the markets it lends to.** Its money in markets that fail these rules counts against it.
 53. **Not checked means not suggested.** The reason is always shown.
 
-**Proposed on 24 December 2026, not in force until the owner approves them** ([why](#products-with-a-loan-inside-proposed-rules-54-to-57)):
+**Products with a loan inside** ([why](#products-with-a-loan-inside-rules-54-to-57), approved by the owner on 24 December 2026):
 
 54. **A loan inside a product stays inside it.** It is taken off what the share is worth. It is not the owner's debt when nobody can ask the owner for more than the share.
 55. **A product that takes one coin is compared with keeping that coin,** also when it holds other coins and a loan inside.
@@ -268,7 +268,7 @@ contract shows counts for every market, with the number of days. A market on no 
 **Not tested yet:** the coins behind Euler vaults (which loan stands on which coin is not published in one place), who can create more of a coin or change the
 lender's price source, one borrower who owes most of a market, coins with a price that a single small pool sets, and how many days a market has been full.
 
-### Products with a loan inside (proposed, rules 54 to 57)
+### Products with a loan inside (rules 54 to 57)
 
 Yieldbasis takes one coin, borrows crvUSD for all owners together and trades with both. The [specification](yieldbasis-specification.md) has the formulas,
 the measurements and the test wallets.
