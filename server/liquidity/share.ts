@@ -2,6 +2,7 @@ import { parseAbi } from 'viem';
 import type { PoolPosition } from '../../src/pools.js';
 import type { PoolModel } from './profit.js';
 import { reader, whole } from './reads.js';
+import { dexResolverAbi } from '../abis/fluid.js';
 import { v2Abi } from '../uniswap/abis.js';
 const ask = reader(v2Abi);
 /**
@@ -41,3 +42,19 @@ export function solidlyModel(position: PoolPosition, pool: string, units: bigint
 /** What the pool has already written down for an owner: the fees up to a counter, and that counter. */
 export const solidlyFeeReads = (pool: string, wallet: string) => (['claimable0', 'claimable1', 'supplyIndex0', 'supplyIndex1'] as const).map(f => askSolidly(pool, f, [wallet]));
 export const solidlyFees = (rows: unknown[], units: bigint, counters: bigint[], decimals: number[]): number[] | null => { const [a, b, x, y] = rows as (bigint | null)[]; return a === null || b === null || x === null || y === null ? null : [a + units * (counters[0] - x) / E18, b + units * (counters[1] - y) / E18].map((v, i) => whole(v, decimals[i])); };
+
+const askDex = reader(dexResolverAbi), askToken = reader(parseAbi(['function getUpdateExchangePrice() view returns(uint256,bool)']));
+/** A Fluid pool share outside a vault. Its token stands for more and more shares of the pool, and the resolver says which coins one share is. */
+export function fluidModel(position: PoolPosition, resolver: string, pool: string, token: string, units: bigint): PoolModel {
+  return {
+    position,
+    reads: [askDex(resolver, 'getDexState', [pool]), askToken(token, 'getUpdateExchangePrice')],
+    parse: rows => {
+      const [state, price] = rows as [{ totalSupplyShares: bigint; token0PerSupplyShare: bigint; token1PerSupplyShare: bigint } | null, readonly [bigint, boolean] | null];
+      // The resolver answers with zeros when it could not work the pool out.
+      if (!state || !price?.[0] || !state.totalSupplyShares || !state.token0PerSupplyShare && !state.token1PerSupplyShare) return null;
+      const shares = units * price[0] / E18;
+      return { amounts: [state.token0PerSupplyShare, state.token1PerSupplyShare].map((per, i) => whole(shares * per / E18, position.tokens[i].decimals)), share: Number(shares) / Number(state.totalSupplyShares) };
+    },
+  };
+}

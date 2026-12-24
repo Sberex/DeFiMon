@@ -40,7 +40,7 @@ function Row({ position: p, result: r }: { position: PoolPosition; result: PoolR
       <details><summary>Position details</summary>
         <p>Pool: <code>{p.pool}</code></p>
         {p.feeTier !== null && <p>Swap fee: {(p.feeTier / 10_000).toLocaleString('en-US', { maximumFractionDigits: 4 })}%</p>}
-        {p.tickLower !== undefined && <p>Tick range: {p.tickLower} – {p.tickUpper}</p>}
+        {p.tickLower !== undefined && (p.bins ? <p>Bins: {p.bins}, from number {p.tickLower} to {p.tickUpper! - 1}</p> : <p>Tick range: {p.tickLower} – {p.tickUpper}</p>)}
         {hook !== 'none' && <p>Hook: <code>{p.hooks}</code>. {hookWords[hook]}{p.exit?.outcome === 'pays' && ' A simulated withdrawal paid the full amount.'}</p>}
         {p.notes.map(note => <p key={note}>{note}</p>)}
       </details>

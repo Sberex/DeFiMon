@@ -333,8 +333,8 @@ read after the step.
 | 2 | Curve with gauges, Convex and Stake DAO | 56% | built |
 | 3 | PancakeSwap v2, StableSwap, v3 with its farm, and Infinity; Lista v3 | 83% | built, without Infinity's bin pools (about $0.2M together) |
 | 4 | Aero Slipstream and Basic, old Aerodrome and Velodrome, with gauges | 87% | built |
-| 5 | Fluid shares outside vaults, LFJ and other bins | 90% | next |
-| 6 | Metric, Algebra pools, smaller v2 and v3 copies, Balancer net value | 94% | planned |
+| 5 | Fluid shares outside vaults, LFJ and Pharaoh bins | 90% | built |
+| 6 | Metric, Algebra pools, smaller v2 and v3 copies, Balancer net value | 94% | next |
 
 PancakeSwap v2 is $1.0B of step 3, and much of that sits in small coins that few people trade. So step 3 brings less real money than its percentage suggests.
 
