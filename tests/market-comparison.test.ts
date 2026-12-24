@@ -130,3 +130,19 @@ it('excludes the same physical market listed under Spark and Morpho', () => {
   const id = comparisonTargets([p])[0].id;
   expect(betterAlternatives(p, 0, search([candidate(id, { protocol: 'Morpho', market: p.market, network: 'ethereum', borrowApr: .001 })]))).toEqual([]);
 });
+
+it('sends the size of a deposit that has no loan, and never for a loan', () => {
+  const p = position(); p.rows[0].supplied!.supplied = 1234.56789;
+  expect(comparisonTargets([p])[0]).not.toHaveProperty('deposit');
+  p.rows[0].borrowed = undefined; expect(comparisonTargets([p])[0].deposit).toBe(1234.57);
+  for (const amount of [0, NaN, Infinity]) { p.rows[0].supplied!.supplied = amount; expect(comparisonTargets([p])[0]).not.toHaveProperty('deposit'); }
+});
+it('compares a deposit by the rate with the deposit in it, and never calls an unknown one the best', () => {
+  const p = position(); p.rows[0].borrowed = undefined; p.rows[0].supplied!.supplied = 1000; p.rows[0].supplied!.supplyRate = { apr: .05, note: '' };
+  p.rows[0].supplied!.intrinsicSupplyRate = { apr: .02, note: '', source: { chain: 'Ethereum', oracle: 'feed' } }; p.rows[0].supplied!.merklSupplyRate = undefined;
+  const id = comparisonTargets([p])[0].id, place = (market: string, supplyApr: number, after?: number | null) => candidate(id, { market, supplyApr, borrowApr: null, ...(after === undefined ? {} : { afterDeposit: { apr: after } }) });
+  const { visible, dearer, insufficient } = groupByFit(betterAlternatives(p, 0, search([place('spike', .4, .04), place('unknown', .3, null), place('older server', .2), place('deep', .06, .059), place('good', .1, .08), place('same', .06, .05), place('lower', .04, .04)])));
+  expect(visible.map(c => c.market)).toEqual(['good', 'deep', 'unknown', 'older server']); expect(dearer.map(c => c.market)).toEqual(['same', 'spike']); expect(insufficient).toEqual([]);
+  // The coin's own growth is the same everywhere, so it counts on both sides.
+  expect(visible[0].comparedApr).toBeCloseTo(.1, 12); expect(visible[0].difference).toBeCloseTo(.03, 12); expect(dearer[1].difference).toBeCloseTo(-.01, 12);
+});
