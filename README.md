@@ -595,6 +595,10 @@ Excluded positions retain their balances, rates, market links and reasons in Ris
 Fluid T1 collateral valuation is independent of the wallet's borrowing balance. When an independent collateral USD feed is unavailable, a positive vault oracle ratio can be combined with the configured loan token's verified USD price even after all debt is repaid. Raw token decimals are applied to that ratio. Zero debt creates no borrowed-asset row or liquidation boundary; Supplied equals Net value, Monthly NPL equals monthly supply earnings, and a single supplied asset's position APR equals its effective Supply APR. These earnings enter Total NPL once. Missing reference prices/metadata, zero oracle ratios and smart-pool share ratios never create a guessed dollar price.
 
 
+### Places to lend that are left out
+
+A place to lend with a higher rate is suggested only when the deposit is not in clear danger. DeFiMon leaves out rates above 50% a year, full or tiny markets, loans larger than their collateral, collateral without a price or without a real sale, and vaults that lend to such markets. They are listed under **Left out because you could lose your deposit**, with the reason. Limits: `lending` in [`config/config.json`](config/README.md#places-to-lend). Rules, measurements and what is not tested: [the Manifest](docs/defimon-manifest.md#is-a-place-to-lend-safe-enough-to-suggest-rules-48-to-53). `/api/recommendations` returns them as `leftOut` (at most the 50 highest rates for each coin).
+
 ### The rate after the loan
 
 Lenders charge more as more of a pool is borrowed, so a loan raises the rate of the pool it is taken from. DeFiMon calculates this with the lender's own rate model (interest rate module, IRM). The models are part of the protocol descriptions (`loanRates` in `config/protocols/*.json`); the specification is [docs/interest-rate-models.md](docs/interest-rate-models.md), the calculation `src/loan-rate.ts` and the readers `server/loan-rate-models.ts`.
@@ -608,7 +612,7 @@ Lenders charge more as more of a pool is borrowed, so a loan raises the rate of 
 
 `npm run check:loan-rates -- <network> <supply> <borrow>` compares the calculated rates with the answers of the lenders' own contracts.
 
-Borrowing alternatives with verified Available liquidity below the active row's borrowed token amount are collapsed under **Lower liquidity markets**, with the part of the loan that would fit and still be cheaper. The comparison uses normalized token quantities across matched networks, not USD values; equality stays in the main list. Both lists retain descending liquidity order, and the headline rate uses the main list. Unknown/invalid liquidity remains visibly unavailable rather than being assumed zero. Supply-only recommendations are unchanged, and opening a list never changes wallet totals.
+Borrowing alternatives with verified Available liquidity below the active row's borrowed token amount are collapsed under **Lower liquidity markets**, with the part of the loan that would fit and still be cheaper. The comparison uses normalized token quantities across matched networks, not USD values; equality stays in the main list. Both lists retain descending liquidity order, and the headline rate uses the main list. Unknown/invalid liquidity remains visibly unavailable rather than being assumed zero. Opening a list never changes wallet totals.
 
 
 Recommendations show the active borrowed token quantity beneath the borrowed asset and as **Amount to refinance** above each borrowing comparison. This is the full current debt-token balance, including accrued borrowing in the position snapshot; it is the same quantity used for the lower-liquidity grouping. Multiple collateral combinations repeat that same balance for comparison rather than allocating or summing it again. Supply-only recommendations have no refinance amount, and refreshed wallet balances update both displays.

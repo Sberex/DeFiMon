@@ -25,7 +25,7 @@ const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE', NOBODY = '0x1000000
 const rounded = (n: number) => Number(n.toPrecision(3));
 const units = (n: number, decimals: number) => parseUnits(n.toFixed(Math.min(decimals, 18)), decimals);
 /** The dollar coins a sale is quoted in: both, because on some networks only one of them is traded. */
-const dollarCoins = (network: NetworkId) => [configuredTokenRegistry.USDC, configuredTokenRegistry.USDT].flatMap(t => t?.addresses[network]?.toLowerCase() ?? []);
+const dollarCoins = (network: NetworkId) => { const on = (ids: string[]) => ids.flatMap(id => configuredTokenRegistry[id]?.addresses[network]?.toLowerCase() ?? []), usual = on(['USDC', 'USDT']); return usual.length ? usual : /* Robinhood Chain trades in USDG. */ on(['USDG']); };
 
 type Reads = Pick<ChainClient, 'readContract' | 'call'>;
 const tried = async <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);

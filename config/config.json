@@ -43,6 +43,18 @@
     "minimumVaultUsd": 100000,
     "minimumAvailableUsd": 10000
   },
+  "lending": {
+    "highestSupplyAprPercent": 50,
+    "fullBelowPercent": 0.1,
+    "minimumLentUsd": 100000,
+    "minimumFreeUsd": 10000,
+    "testSaleUsd": 100000,
+    "uncoveredPercent": 1,
+    "brokenVaultPercent": 1,
+    "vaultMarketPercent": 25,
+    "mostSuggestions": 12,
+    "saleCacheMinutes": 30
+  },
   "loanRates": {
     "laterDays": 7,
     "toleranceShare": 0.02,

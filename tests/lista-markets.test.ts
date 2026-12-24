@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ catalog: vi.fn(), quote: vi.fn(), vault: vi.fn() }));
+const mocks = vi.hoisted(() => ({ catalog: vi.fn(), quote: vi.fn(), vault: vi.fn(), contents: vi.fn() }));
 vi.mock('../server/lista', async importOriginal => ({ ...await importOriginal<typeof import('../server/lista')>(), listaCatalog: mocks.catalog }));
-vi.mock('../server/morpho-rates', () => ({ createMorphoRates: () => ({ marketQuote: mocks.quote, vault: mocks.vault }) }));
+vi.mock('../server/morpho-rates', () => ({ createMorphoRates: () => ({ marketQuote: mocks.quote, vault: mocks.vault, vaultContents: mocks.contents }) }));
 import { readListaMarkets } from '../server/market-lista';
 import { expandTargets } from '../server/market-readers';
 import { listaDeployments } from '../server/deployments/lista';
@@ -11,6 +11,7 @@ const params = { loanToken: loan, collateralToken: collateral, irm: zero, oracle
 beforeEach(() => {
   mocks.catalog.mockReset().mockResolvedValue({ markets: [id], vaults: [{ address: vault, name: 'Lista USDC Earn', asset: loan }] });
   mocks.quote.mockReset().mockResolvedValue({ params, state: { totalSupplyAssets: 1000000n * 10n ** 6n, totalBorrowAssets: 250000n * 10n ** 6n }, apr: .02, borrowApr: .08 });
+  mocks.contents.mockReset().mockReturnValue({ total: 1000n * 10n ** 6n, parts: [{ id, amount: 900n * 10n ** 6n }] });
   mocks.vault.mockReset().mockResolvedValue({ apr: .05, note: 'Allocation weighted APR after fees' });
 });
 function fixture(options: { paused?: boolean; whitelist?: boolean; broker?: boolean; badOracle?: boolean; wrongFactory?: boolean; failParams?: boolean } = {}) {
@@ -30,6 +31,7 @@ function fixture(options: { paused?: boolean; whitelist?: boolean; broker?: bool
         case 'asset': return loan;
         case 'decimals': return 6;
         case 'symbol': return 'USDC';
+        case 'balanceOf': return 500000n * 10n ** 6n;
       }
       throw new Error('Unexpected fixture method');
     },
@@ -42,7 +44,8 @@ it('compares borrowing pairs and same-asset vault/deposit APR with available loa
   const result = await readListaMarkets(f.client, 'ethereum', 123n, f.targets, m => warnings.push(m));
   expect(result).toHaveLength(3); expect(warnings).toEqual([]);
   expect(result.find(r => r.targetId === 'loan')).toMatchObject({ protocol: 'Lista DAO', network: 'ethereum', borrowApr: .08, supplyApr: 0, lltv: .8, liquidity: { amount: 750000, symbol: 'USDC', token: loan } });
-  expect(result.find(r => r.market === vault)).toMatchObject({ targetId: 'deposit', supplyApr: .05, borrowApr: null, url: `https://lista.org/lending/vault/ethereum/${vault}` });
+  expect(result.find(r => r.market === vault)).toMatchObject({ targetId: 'deposit', supplyApr: .05, borrowApr: null, url: `https://lista.org/lending/vault/ethereum/${vault}`, liquidity: { amount: 1000 }, lending: { lent: 1000, broken: 0 } });
+  expect(result.find(r => r.market === id && r.targetId === 'deposit')!.lending).toEqual({ lent: 1000000, free: 750000, uncovered: 0, broken: 0, backing: [{ token: collateral, symbol: 'USDC', price: 1, limit: .8, loans: 250000 }] });
 });
 it.each([{ paused: true }, { whitelist: true }, { broker: true }, { badOracle: true }])('excludes inaccessible or invalid borrowing alternatives: %j', async options => {
   const f = fixture(options), result = await readListaMarkets(f.client, 'ethereum', 123n, f.targets, () => {});
