@@ -152,7 +152,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 48. **An extreme rate is a warning, not an offer.** It appears where a market stays full because loans are not paid back. The interest is then only a number on paper. Above the limit, a place to lend is never suggested.
 49. **Nobody lends where nobody can leave.** In a full market a new deposit pays out the earlier lenders, and the new lender keeps the bad loans. It is not suggested while it is full.
 50. **Loans must be covered.** Everything pledged, at the lender's own price, must be worth at least what was lent.
-51. **Collateral is worth what a sale brings.** The sale is tested at the size of the loans. If it brings less than the part of the value at which the lender sells (LLTV), lenders lose money, whatever the lender's price source says. A redemption counts only when the coin it pays in can be sold too.
+51. **Collateral is worth what a sale brings.** The sale is tested at the size of the loans. If it brings less than the part of the value at which the lender sells (LLTV), lenders lose money, whatever the lender's price source says. A redemption counts only when the coin it pays in can be sold too. **A coin that only its issuer buys back** is no reason to leave a place out when the lender lists the market itself. The place is suggested with a caution, because lenders then have to wait for the issuer (owner's decision, 24 December 2026).
 52. **A vault is as good as the markets it lends to.** Its money in markets that fail these rules counts against it.
 53. **Not checked means not suggested.** The reason is always shown.
 
@@ -215,7 +215,7 @@ it doubles about every 5 days, up to 800% a year. A new deposit is taken out by 
 | Size | Less than this is lent there | $100,000 |
 | Price source | The lender's price for the collateral is zero or does not answer | |
 | Cover | The loans are larger than everything pledged, by more than this | 1% |
-| Sale | A real quote for the collateral brings less than the lender's limit (LLTV). The amount equals the market's loans, but is at most this | $100,000 |
+| Sale | A real quote for the collateral brings less than the lender's limit (LLTV). The amount equals the market's loans, but is at most this. Markets on the lender's own list get a caution instead | $100,000 |
 | Vault | More than this part of it is in markets that fail the rate, price or cover test | 1% |
 | | A market with more of the vault than this gets the sale test too | 25% |
 
@@ -241,8 +241,12 @@ The other one, against LBTC, is sound and was almost full for a short time. Such
 One example is a USDS market at 800%: loans of $1,415 against 128,750 BOBO, worth less than one cent.
 
 The sale test was tried on 265 healthy-looking markets: 189 passed, 28 brought too little, 22 had no buyer and 26 got no answer. Most of those that failed lend
-against shares of funds and credit, such as mGLO, mF-ONE or wFalconX. Their issuers pay approved clients back, but no exchange buys the coin. They are left out
-because a quick sale is the lender's only protection.
+against shares of funds and credit, such as mGLO, mF-ONE or wFalconX. No exchange buys them, but their issuers pay approved clients back.
+
+**Coins that only the issuer buys back** (owner's decision, 24 December 2026) are not left out. No contract shows for every coin that its issuer buys it back,
+so the sign is the lender's own list: Morpho puts a market there after it has checked the collateral and the price source. None of the 72 full markets above is
+on it. The sale is still tested, and when it fails the suggestion says that lenders have to wait for the issuer. A redemption with a waiting time that the coin's
+contract shows counts for every market, with the number of days. A market on no such list still needs a real sale or such a redemption.
 
 **Not tested yet:** the coins behind Euler vaults (which loan stands on which coin is not published in one place), who can create more of a coin or change the
 lender's price source, one borrower who owes most of a market, coins with a price that a single small pool sets, and how many days a market has been full.

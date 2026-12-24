@@ -16,6 +16,8 @@ export interface MarketAlternative {
   lending?: LendingFacts;
   /** The coins behind the loans of a place to lend, by name. */
   backedBy?: string[];
+  /** What to know before lending there: collateral that only its issuer buys back. */
+  cautions?: string[];
   supplyApr: number; borrowApr: number | null; lltv: number | null; block: string; url: string; note: string;
 }
 export interface TokenDiscoveryReport {
