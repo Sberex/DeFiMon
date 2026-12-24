@@ -22,6 +22,7 @@ not new accounting.
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
+| 14 | Trades with margin on any exchange (perps, rate swaps, options): rules 58 to 70, one more block and five lines of the statement | **for review, not built** ([specification](derivatives-specification.md)) |
 
 ## The nine blocks
 
@@ -36,6 +37,9 @@ not new accounting.
 | Option | `option` | A promise to buy or sell | The premium received | Settlement against you |
 | Reward | `reward` | A claimable incentive | Its value when it becomes claimable | Its price after that |
 | In transit | `in-transit` | On a bridge or in an exit queue | Yield, if it still grows | The bridge's or queue's cost |
+
+**Proposed as the tenth block (step 14):** Trade with margin, `margin-trade`. A bet on a price or a rate, with money put down behind it: a perp or a rate swap. Value is earned
+when the price moves your way and when funding is received. It is lost when the price moves against you, through funding, fees and a forced close. Until it is approved, Hyperliquid's perps use the block Option.
 
 Two labels can sit on any block. **Locked** means you cannot leave before a date or without a cost. **Shared** means the
 amount can change because of what other people do.
@@ -59,6 +63,8 @@ What common transactions do to net value, with invented amounts:
 | Lock a deposit in a farm for a year | $0 | None. The same deposit, now marked Locked |
 | A Synthetix debt grows by $50 without borrowing | −$50 | Shared-debt change |
 | A bot trades around a swap and $100 less arrives | −$100 | Lost to MEV attacks, in the realized result |
+| Put $10,000 into a perp exchange and open a trade of $50,000 *(step 14)* | Only the trading fee | None for the money and none for the size |
+| Receive $20 of funding on that trade *(step 14)* | +$20 | Funding received |
 | Someone else pays the gas | $0 | None. Only gas the wallet paid is a cost, also for a failed transaction |
 | A token sale sends back money it didn't use | $0 | None. Your own money comes back |
 | A helper contract moves a loan from one market to another | Only its cost | The old loan closes and a new one opens. Collateral that only moved makes no profit |
@@ -80,6 +86,16 @@ What common transactions do to net value, with invented amounts:
 | External capital | Money that came from people and exchanges, or went to them, once the owner has said what it was: new money, living expenses, moved between own accounts, money in, money out, invested where DeFiMon can't look, investments paid back. Never income, never a cost |
 | Moved where DeFiMon can't look | Sent to a contract nobody has described or to a network DeFiMon does not read, less what came back. Not spent and not earned |
 | Not classified | Payments nobody has explained yet (came in, went out), and balances the known transactions do not explain. Always shown |
+
+**Proposed lines for trades with margin (step 14).** They come in where an exchange's records can split the result; elsewhere one line for the exchange stays, as for Hyperliquid today.
+
+| Line | Group | What is in it |
+|---|---|---|
+| Funding received | Operating income | Funding, and what a rate swap pays |
+| Funding paid | Operating expenses | Funding, borrow fees of a trade, and what a rate swap costs |
+| Closed trades | Realized result | Price result of the part that was closed, by average opening price |
+| Trading fees | Realized result | Fees for opening and closing |
+| Open trades | Unrealized change | Change of the price result of trades still open |
 
 The code is `src/manifest.ts` (the lines and their groups) and `server/tx-history/statement.ts`. The replay books every
 amount once, at a position or coin (`book()` in `rebuild.ts`), so the positions add up to the statement. Four rules decide
@@ -161,6 +177,22 @@ to it: the result without rewards, because rewards can stop at any time, and the
 55. **A product that takes one coin is compared with keeping that coin,** also when it holds other coins and a loan inside.
 56. **A book value is shown beside net value and never counted.** A gain that comes only from the gap between the two is not income.
 57. **A gap that can close again is not made into a yearly rate.** It is shown in dollars for the days that were read.
+
+**Trades with margin** ([how they are read](#trades-with-margin-rules-58-to-70), proposed on 24 December 2026, waiting for the owner's review):
+
+58. **The size of a trade is not money you have.** Only the account's equity is net value: margin coins at their price, less loans, plus what closing the trades would pay, plus funding and fees that wait.
+59. **An exchange's own figure is opened before it is used.** DeFiMon adds the account up itself and compares. Pool shares, coins beside the margin and isolated margin are counted once.
+60. **Funding that waits is counted,** in both directions, also when the exchange leaves it out of its total.
+61. **A hidden account is Private, not empty.** The wallet's total is then partial.
+62. **Open trades count at the mark price.** The cost of closing them stands beside it.
+63. **An account is not worth less than zero** when nobody can ask its owner for more.
+64. **A trade's profit is its price result, plus funding, less fees.** For every account it must equal worth now, less worth before, less money put in, plus money taken out.
+65. **Funding has its own line and its own yearly rate.** A price result is never made yearly, and neither of them is in Monthly NPL.
+66. **A return is measured on your own money,** never on the margin of one trade.
+67. **Prices are tested in both directions.** Who sells short loses when prices rise.
+68. **The distance to a forced close belongs to the money behind it:** to the whole account when trades share it, to the one trade when they don't. The longs and shorts of an account are also tested as if each one went wrong.
+69. **A hedge lowers the price risk, not the danger of a forced close.** The exchange does not see the coin in the wallet.
+70. **An option that is sold and fully backed counts at its outcome today, without time value.** Any other option counts at what a sale pays or at the exchange's mark price.
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
@@ -279,6 +311,17 @@ the measurements and the test wallets.
 - **Possible loss:** the whole share, without a liquidation price of its own. It is worked out on the pool's own curve, because the pool buys more of the coin while the price falls and the
   loan stays. A share can lose more than the coin: 53% for cbBTC in a sudden fall of 20%.
 - **Compared with Uniswap v2** the specification shows eight market scenarios and five real periods. Whether the pool's middle price is near the market decides more than the coin does.
+
+### Trades with margin (rules 58 to 70)
+
+**Proposed, not built.** The [specification](derivatives-specification.md) has the formulas, what each exchange's figure holds, the measurements and 33 test wallets.
+
+- **Net value** `E` = margin coins × price − loans + Σ (size × mark price + the trade's own cash) + funding and fees that wait. On four exchanges it gave the exchange's own total in 17 of 17 accounts.
+- **Why a shortcut is not enough:** cash plus unrealized profit gives $1.12M for a RISEx account worth $1.95M, because profit of closed trades waits in a third place.
+- **Profit** = price + funding − borrow fees − trading fees, and it is checked against the account's worth and transfers.
+- **Distance to a forced close** `x = (M − E) ÷ (N − M)`, with the maintenance margin `M` and longs less shorts `N`. Plus: when prices rise. Minus: when they fall. The bands are those of the health factor: 9.1% and 23.1%.
+- **Possible loss** = the price move on every trade, up and down, with the maintenance margin on top after a forced close, and never more than the money behind the trade or the account.
+- **An exchange can close winning trades too,** when the losers cannot pay. A hedge can disappear on the day it is needed.
 
 ### Why loan interest changed
 
@@ -465,6 +508,7 @@ the dollar are treated as steady; the chance that a wrapped BTC or staked ETH co
 | Borrow or loop | Your own money in the loan | The rate after the loan and its cost on everything you owe in that pool; the distance to a forced sale afterwards; the days left if the pool fills up |
 | Bridge | The whole transfer | Size against net value. Split large ones |
 | Sell an option | Locked collateral minus the premium | Distance to the strike |
+| Open a trade with margin *(step 14)* | The margin of that trade, or everything in the account when trades share it | The price of the forced close in your direction, and what a month of funding costs |
 | Send to an address | Everything. It can't be undone | The full address, because look-alike addresses are common |
 | Switch a loan or its collateral to another coin | The whole amount × the slippage limit: 0.10% of $100,000 is $100 | The slippage limit in dollars. A small test first |
 | Deposit in a lending pool | Nothing at once, but the money can be late | Free coins in the pool against your deposit, and how often the pool was full |
@@ -557,6 +601,11 @@ value share one line. The switch **Expert words** adds the exact terms, risk lab
 | MEV or sandwich attack | A bot traded around your swap and took the difference |
 | Slippage limit | The most this swap may lose, in dollars |
 | Impermanent loss | Worse than just holding the coins |
+| Notional *(step 14)* | Size of the trade |
+| Long, short *(step 14)* | You gain when the price rises, or when it falls |
+| Margin *(step 14)* | Money behind the trades |
+| Funding rate *(step 14)* | What one side pays the other while the trade is open |
+| Auto-deleveraging *(step 14)* | The exchange closes a winning trade, because the losers cannot pay |
 | Exit liquidity | You can take out today |
 | Break-even loan rate | The loan rate at which this stops paying |
 | Net operating income without incentives | You keep, without rewards |
