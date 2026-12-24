@@ -1,7 +1,7 @@
 import { formatUnits, parseAbi, parseUnits, type Address } from 'viem';
 import { morphoApi } from './morpho-api.js';
 import { morphoVaultDirectory, type MorphoVaultRow } from './morpho-vault-list.js';
-import { createMorphoRates } from './morpho-rates.js';
+import { createMorphoRates, shareSimulations } from './morpho-rates.js';
 import { morphoCoreAbi, morphoFactoryAbi } from './abis/morpho.js';
 import type { ChainClient } from './rpc.js';
 import type { NetworkId } from '../src/types.js';
@@ -14,6 +14,8 @@ import { marketFacts, vaultFacts } from './lending-check.js';
 import type { LendingFacts } from '../src/lending-quality.js';
 import { largestVaults, matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 const MAX_RECORDS = 500;
+/** Reads that start together share one request, so more places at once means fewer requests to the provider. */
+const AT_ONCE = 24;
 const vaultSizeAbi = parseAbi(['function totalAssets() view returns (uint256)']);
 type Sized<T> = { item: T; token?: string; raw?: bigint };
 /** Largest first, without places that are too small to mention. Hundreds of tiny markets would otherwise use up the time of the search.
@@ -38,7 +40,7 @@ async function largeVaults(client: ChainClient, network: NetworkId, block: bigin
 const freeToTake = (raw: bigint, { decimals, symbol }: { decimals: number; symbol: string }, token: string) => liquidityQuote(raw, decimals, symbol, token, 'Coins that lenders can take out now. A vault can be out of its markets only as far as these have free coins.');
 export const readMorphoMarkets: Reader = async (client, network, block, targets, warn) => {
   const api = morphoApi(fetch), chainId = networks[network].id;
-  const rates = createMorphoRates(client, block, networks[network].morphoBlue!);
+  const rates = createMorphoRates(shareSimulations(client), block, networks[network].morphoBlue!);
   const facts = new Map<string, Promise<LendingFacts>>();
   let listed: Promise<Set<string>> | undefined;
   const isListed = async (id: string) => (await (listed ??= api.listedMarkets(chainId).catch(() => { warn('Morpho’s own list of markets was unavailable, so places whose collateral only its issuer buys back can be missing.'); return new Set<string>(); }))).has(id.toLowerCase());
@@ -69,7 +71,7 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
       }
       if (!matchesSupply(target, entry.params.loanToken.toLowerCase())) return [];
       return [option(marketPair(target,entry.params.loanToken), 'Morpho', network, block, id, `Blue lending market ${id.slice(0, 10)}…`, entry.apr, null, null, 'Direct lending into one isolated market, not a diversified vault. Rate excludes reward-token incentives.')];
-    }, warn);
+    }, warn, AT_ONCE);
     let vaults: MorphoVaultRow[] = [], sizes = new Map<string, bigint>();
     if (!target.borrowed) try {
       const directory = await (target.largestOnly ? morphoVaultDirectory(fetch, network, async () => []) : morphoVaultDirectory(fetch, network));
@@ -93,7 +95,7 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
         candidate.url = `https://app.morpho.org/${network}/vault/${address}`;
         if (sizes.has(address)) candidate.vaultAssets = String(sizes.get(address));
         return [candidate];
-    }, warn);
+    }, warn, AT_ONCE);
     // Read for all places together at the end: one after the other these reads would take the time of the search.
     const places = await Promise.all([...markets.flat(), ...vaultOptions.flat()].map(async row => {
       if (row.borrowApr !== null) return [row];
