@@ -2,7 +2,7 @@ import config from '../config/config.json';
 import { chain, money } from './history-format';
 import { STATEMENT_LINES } from './manifest';
 import type { LedgerFileRow } from './wallet-months';
-const MOST = config.manifest.losses.limits.peggedSlippagePercent;
+const MOST = config.losses.limits.peggedSlippagePercent;
 /** Colour of a transaction type label (as in the approved design): positions blue, swaps grey, rewards and money in
  * green, internal moves (bridges between own networks) purple, money out red, spam amber, gas-only and failed muted. */
 function typeTone(category: string): string {

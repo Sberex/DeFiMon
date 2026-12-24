@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { decodeErrorResult, encodeFunctionData, parseAbi, zeroAddress, type Address, type Hex } from 'viem';
 import type { PoolExit, PoolPosition } from '../../src/pools.js';
 import type { ChainClient } from '../rpc.js';
@@ -41,7 +42,7 @@ export async function rehearse(client: ChainClient, owner: Address, block: bigin
 }
 
 /** What arrived may differ from the formula by this share (rounding of the smallest units is always allowed). */
-const TOLERANCE = 0.001;
+const TOLERANCE = parameters.liquidityPools.withdrawalDifferencePercent / 100;
 /** Puts the result of the rehearsal on the position (Manifest rule 46). What really arrives wins over the formula. */
 export function applyExit(p: PoolPosition, result: Rehearsal | null): void {
   if (!result || 'refused' in result && result.refused === 'pool') { p.exit = { outcome: 'unknown' }; p.notes.push('A test withdrawal could not be simulated here, so the amounts come from the formula alone.'); return; }

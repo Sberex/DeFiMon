@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 /**
  * Scheduled wallet history saves ("Save wallet history every N hours" in Alerts).
  *
@@ -42,11 +43,11 @@ export function parseHistoryScheduleInput(value: unknown): HistoryScheduleInput 
 }
 const monthStart = (v: unknown): v is string => iso(v) && /^\d{4}-\d{2}-01T00:00:00\.000Z$/.test(v);
 /** Months the first history download reaches back: the 1st of the previous month (owner decision, 21 Dec 2026). */
-export const DEFAULT_HISTORY_MONTHS = 1;
+export const DEFAULT_HISTORY_MONTHS: number = parameters.walletHistory.firstMonths;
 /** Window of wallets turned on before 21 Dec 2026 (no `historyFrom` saved), kept so their months are not cut. */
 export const LEGACY_HISTORY_MONTHS = 3;
 /** Furthest the "Add one more month" button can reach back, in months before now (each month adds scanning time). */
-export const MAX_HISTORY_MONTHS = 24;
+export const MAX_HISTORY_MONTHS: number = parameters.walletHistory.mostMonths;
 const firstOfMonth = (t: number, monthsBack: number) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - monthsBack, 1); };
 /** The first download of a new wallet's history starts here: the 1st of the previous month. */
 export const firstHistoryStart = (now: number) => firstOfMonth(now, DEFAULT_HISTORY_MONTHS);

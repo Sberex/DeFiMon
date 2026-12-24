@@ -95,7 +95,7 @@ export function monthStarts(from: number, to: number): number[] {
 /** Blocks a public log server is asked to search at most, about two months of Ethereum. */
 const LONG_SCAN = 500_000;
 /** A stake that changed by more than this share of itself, beyond its known moves, changed in a transaction and not by its rewards. */
-const STAKE_JUMP = 0.1;
+const STAKE_JUMP = config.manifest.stakeJumpPercent / 100;
 /** First day of the month `months` months before the anchor's month (owner's rule: 3 months back from the 1st). */
 export const defaultFrom = (anchorTime: number, months = 3) => { const d = new Date(anchorTime * 1000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - months, 1) / 1000; };
 /**
@@ -564,7 +564,7 @@ async function currentPrices(network: NetworkId, tokens: string[], fetcher: type
   const chain = txHistoryChain(network).llama, out = new Map<string, number>();
   for (let i = 0; i < tokens.length; i += 60) {
     const batch = tokens.slice(i, i + 60), url = `https://coins.llama.fi/prices/current/${batch.map(t => `${chain}:${t}`).join(',')}`;
-    try { const body = await (await fetcher(url, { signal: AbortSignal.timeout(30_000) })).json() as { coins: Record<string, { price: number; confidence?: number }> }; for (const [k, v] of Object.entries(body.coins ?? {})) if ((v.confidence ?? 1) >= 0.5) out.set(k.split(':')[1]!.toLowerCase(), v.price); } catch { /* unpriced */ }
+    try { const body = await (await fetcher(url, { signal: AbortSignal.timeout(30_000) })).json() as { coins: Record<string, { price: number; confidence?: number }> }; for (const [k, v] of Object.entries(body.coins ?? {})) if ((v.confidence ?? 1) * 100 >= config.prices.historyMinimumConfidencePercent) out.set(k.split(':')[1]!.toLowerCase(), v.price); } catch { /* unpriced */ }
   }
   return out;
 }

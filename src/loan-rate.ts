@@ -163,6 +163,6 @@ export function loanWarnings(cost: LoanCost | null): string[] {
   if (!cost || cost.samePool) return [];
   return [
     cost.pastBend !== null && cost.useAfter !== null && `It would fill the pool to ${wholePercent(cost.useAfter)}. Above ${wholePercent(cost.pastBend)} the rate climbs steeply.`,
-    cost.share !== null && cost.share * 100 > config.manifest.losses.limits.onePoolLoansPercent && `You would owe ${wholePercent(cost.share)} of everything lent out there.`,
+    cost.share !== null && cost.share * 100 > config.losses.limits.onePoolLoansPercent && `You would owe ${wholePercent(cost.share)} of everything lent out there.`,
   ].filter(x => x !== false);
 }

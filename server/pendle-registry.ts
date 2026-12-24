@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +7,7 @@ import { networks } from './networks.js';
 import type { NetworkId, PendleContractReference } from '../src/types.js';
 import type { PendleMarket } from './pendle.js';
 export const PENDLE_REGISTRY_PATH = 'analysis/pendle-assets.json';
-export const PENDLE_REGISTRY_REFRESH_MS = 24 * 60 * 60 * 1000;
+export const PENDLE_REGISTRY_REFRESH_MS = parameters.dataRefresh.pendleHours * 3600_000;
 export type RegistryToken = { address: Address; chainId: number; symbol: string; decimals: number; proName?: string };
 export interface PendlePairIdentity {
   chainId: number; pt: RegistryToken; yt: RegistryToken; sy: RegistryToken; accountingAsset: RegistryToken;

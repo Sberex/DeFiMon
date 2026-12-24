@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { parsePharosGrades, type PharosGrades } from '../src/pharos-safety.js';
 export const PHAROS_GRADES_URL = 'https://api.pharos.watch/api/safety-grades';
 export function createPharosGradesReader(fetcher: typeof fetch = fetch, now = Date.now) {
@@ -20,7 +21,7 @@ export const readPharosGrades = createPharosGradesReader();
 
 export const PHAROS_SNAPSHOT_PATH = 'analysis/pharos-safety-grades.json';
 /** The saved copy is only the website's fallback, so once a day is enough (readers accept it for 72 hours). */
-const SNAPSHOT_REFRESH_MS = 24 * 3600000;
+const SNAPSHOT_REFRESH_MS = parameters.dataRefresh.pharosHours * 3600_000;
 /** Whether the saved copy is a day old. A missing, damaged or expired copy is replaced at once. */
 export function gradesRefreshDue(saved: unknown, now = Date.now()) {
   try { return now - parsePharosGrades(saved, now).asOfSec * 1000 >= SNAPSHOT_REFRESH_MS; } catch { return true; }

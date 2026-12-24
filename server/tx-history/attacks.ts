@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { decodeEventLog, encodeEventTopics, parseAbi, type Hex } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 import type { Rpc } from './rpc.js';
@@ -25,7 +26,7 @@ const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523
 /** Networks where bots can see a transaction before it is in a block. The others keep their waiting transactions to themselves. */
 export const ATTACKED_NETWORKS: NetworkId[] = ['ethereum', 'bsc', 'avalanche'];
 /** How many transactions away in the block a bot's trade still counts as right before or right after. */
-export const NEAR = 6;
+export const NEAR: number = parameters.manifest.attackDistance;
 /** A log as `eth_getLogs` returns it. */
 export interface BlockLog extends RawLog { transactionIndex: string }
 /** One trade in a pool. `a` and `b` are what the pool received (+) or paid (−) of its two coins; `price` is b for one a after it, where the pool says so. */

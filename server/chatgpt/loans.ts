@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { riskLevelBands } from '../../src/app-config.js';
 import { riskNames } from '../../src/components/institutional/position-rows.js';
 import { loanWarnings } from '../../src/loan-rate.js';
@@ -51,7 +52,7 @@ function loanPairs({ portfolio }: LoanReading): Pair[] {
 
 export interface RateQuery { loan?: string; anyNetwork?: boolean }
 /** Each pair takes the live server about 10 to 25 seconds on all networks, so a wallet with many loans is compared in parts. */
-const MOST_LOANS = 4, MOST_ALTERNATIVES = 5, MOST_NAMED = 12;
+const MOST_LOANS = parameters.plugins.mostLoans, MOST_ALTERNATIVES = parameters.plugins.mostAlternatives, MOST_NAMED = parameters.plugins.mostLendersNamed;
 const noLoan = 'DeFiMon found no loan with this loan id in the wallet. Leave it out to see all loans with their ids.';
 
 /** What the coins earn at the lender itself. Their own growth (staking, savings, Pendle) is the same everywhere. */

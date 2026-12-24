@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { marketSearch } from '../../src/app-config.js';
 import { expandDiscoveryModes, withLoan, type DiscoveryAsset, type DiscoveryMarket, type DiscoveryQuery, type DiscoveryResult } from '../../src/market-discovery.js';
 import { loanWarnings } from '../../src/loan-rate.js';
@@ -56,7 +57,7 @@ function onePerMarket(markets: DiscoveryMarket[]): DiscoveryMarket[] {
 /** Too little to take out or to borrow, or a vault that is nearly empty. Unknown sizes stay in the list and show null. */
 const tooSmall = (m: DiscoveryMarket, amountUsd: number) => m.liquidityUsd !== null && m.liquidityUsd < Math.max(marketSearch.minimumAvailableUsd, amountUsd) || typeof m.vaultUsd === 'number' && m.vaultUsd < marketSearch.minimumVaultUsd;
 const extraCoins = (list: DiscoveryAsset[] | undefined, own: DiscoveryAsset | null) => (list ?? []).filter(a => a.address.toLowerCase() !== own?.address.toLowerCase()).map(a => a.name.slice(0, 48));
-const MOST_NAMED = 12;
+const MOST_NAMED = parameters.plugins.mostLendersNamed;
 
 export async function findMarkets({ supply, borrow, amountUsd = 0, network, limit = 8 }: MarketQuery, readers: MarketReaders) {
   const pendle = activePendlePtAssets(await readers.pendleAssets?.().catch(() => []) ?? []), from = findCoin(supply, pendle), to = borrow === undefined ? null : findCoin(borrow);

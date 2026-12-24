@@ -12,6 +12,10 @@ try {
       throw new Error(`Invalid config/${file}: ${error instanceof Error ? error.message : 'Unable to read JSON.'}`);
     }
   }
+  const { configProblems, withoutCategory } = await import('../server/config-check.js');
+  const settings = JSON.parse(readFileSync(new URL('../config/config.json', import.meta.url), 'utf8'));
+  const problems = [...configProblems(settings), ...withoutCategory(settings).map(name => `${name} stands under no category`)];
+  if (problems.length) throw new Error(`Invalid config/config.json: ${problems.join('. ')}`);
   await import('../src/app-config.js');
   const { configuredTokenRegistry } = await import('../server/token-registry.js');
   // Reading them checks every protocol description (config/protocols/*.json) and stops at the first invalid one.

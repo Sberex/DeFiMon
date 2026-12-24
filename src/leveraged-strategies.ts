@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { activePendlePtAssets, type PendlePtStrategyAsset } from './pendle-strategy-assets';
 import config from '../config/token-matches.json';
 import { networkOrder } from './networks';
@@ -7,7 +8,7 @@ import type {
   DiscoveryQuery,
   DiscoveryResult,
 } from './market-discovery';
-export const STRATEGY_HEALTH_FACTOR = 1.02;
+export const STRATEGY_HEALTH_FACTOR = parameters.strategies.healthFactor;
 const tokens = Object.entries(config) as [string, Record<string, unknown>][];
 export const strategySupplyChoices = tokens
   .filter(

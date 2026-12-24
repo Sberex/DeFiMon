@@ -189,6 +189,40 @@ Canonical ERC-4626 sources cover the remaining verified share tokens, including 
 
 Aladdin's fxSAVE adapter `0x9dD65b6d956E31F4dc093372D975275986695827` exposes full USD `token.nav()` rather than only the fxSP-denominated share conversion. Its verified implementation deliberately returns zero round IDs and timestamps. It is explicitly configured with `computed: true`, `tokenGetter: "token"`, and `computedTimestamp: "none"`, pinned description/decimals, and an exact token match at both archive blocks. Only that explicit computed mode uses the queried block as the observation time; ordinary stored-feed freshness checks remain unchanged. InfiniFi's existing computed adapter keeps its block-timestamp mode. RedStone multi-feed historical observations and unphased Midas rounds use archive block reads; `getRoundData` availability alone is not taken as proof of attributable month-old round history.
 
+## Settings in config.json
+
+Every number that can be tuned is in `config.json`. JSON has no comments, so the line above each setting explains it, under the same name with `//` in front:
+
+```json
+{
+  "// strategies": "Leveraged strategy search",
+  "strategies": {
+    "// healthFactor": "Health factor a suggested strategy is worked out for. Closer to 1 gives more APR and more risk",
+    "healthFactor": 1.02
+  }
+}
+```
+
+The settings are in 8 categories:
+
+| Category | What it holds | Groups |
+|---|---|---|
+| 1. Risk and warnings | How risk is judged, and when you are warned | `riskLevels`, `losses`, `exits`, `pooledLoans`, `coinBreaks`, `alerts` |
+| 2. Lending, borrowing and strategies | What is searched, suggested and kept in Cookbook | `marketSearch`, `lending`, `loanRates`, `strategies`, `cookbook` |
+| 3. Pools, options and exchanges | Positions outside ordinary lending | `liquidityPools`, `uniswap`, `rysk`, `hyperliquid` |
+| 4. Prices and yields | Which prices and rates are trusted | `prices`, `savingsRates` |
+| 5. History | Saved wallet checks and the monthly profit and loss | `walletHistory`, `manifest` |
+| 6. Simple view and plugins | Short answers on the website and in Claude and ChatGPT | `simpleView`, `plugins` |
+| 7. Data sources | The services DeFiMon asks, and how often | `nodes`, `morpho`, `walletNames`, `dataRefresh` |
+| 8. Server and tests | How much the server does at once, and which wallets are kept as test cases | `server`, `testCases` |
+
+- Change the number and leave the names as they are. The unit is the end of the name: `Percent` (14 means 14%), `Usd`, `Seconds`, `Minutes`, `Days`.
+- A new setting needs its explanation, and a new group belongs under one of the categories. `npm run check:config` (part of the build) stops at a setting without one, and at numbers that would stop a part of DeFiMon.
+- What stays in the code: facts about contracts and networks, units, rounding, the largest accepted size of an answer, and security rules. Coins stay in `token-matches.json`.
+- After a change, deploy the server and the website (a merge to `main` does both).
+
+The examples below leave the explanations out.
+
 ## Cookbook APR thresholds
 
 `config.json` is the source of truth for Cookbook discovery and display:
@@ -236,7 +270,7 @@ What is never suggested as a place to lend ([rules 48 to 53 of the Manifest](../
 
 ```json
 {
-  "lending": { "highestSupplyAprPercent": 120, "fullBelowPercent": 0.1, "minimumLentUsd": 10000, "minimumFreeUsd": 1000, "ignoreBelowUsd": 1000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
+  "lending": { "highestSupplyAprPercent": 1200, "fullBelowPercent": 0.1, "minimumLentUsd": 10000, "minimumFreeUsd": 1000, "ignoreBelowUsd": 1000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
 }
 ```
 

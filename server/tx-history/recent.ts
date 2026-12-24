@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { alchemyFetch } from '../nodes.js';
 import { isNetworkId } from '../../src/networks.js';
 import type { NetworkId } from '../../src/types.js';
@@ -92,7 +93,7 @@ async function currentPrices(llama: string, tokens: string[], fetcher: typeof fe
   const out = new Map<string, number>();
   for (let i = 0; i < tokens.length; i += 60) {
     const batch = tokens.slice(i, i + 60), url = `https://coins.llama.fi/prices/current/${batch.map(t => `${llama}:${t}`).join(',')}`;
-    try { const body = await (await fetcher(url, { signal: AbortSignal.timeout(30_000) })).json() as { coins: Record<string, { price: number; confidence?: number }> }; for (const [k, v] of Object.entries(body.coins ?? {})) if ((v.confidence ?? 1) >= 0.5) out.set(k.split(':')[1]!.toLowerCase(), v.price); } catch { /* unpriced */ }
+    try { const body = await (await fetcher(url, { signal: AbortSignal.timeout(30_000) })).json() as { coins: Record<string, { price: number; confidence?: number }> }; for (const [k, v] of Object.entries(body.coins ?? {})) if ((v.confidence ?? 1) * 100 >= parameters.prices.historyMinimumConfidencePercent) out.set(k.split(':')[1]!.toLowerCase(), v.price); } catch { /* unpriced */ }
   }
   return out;
 }

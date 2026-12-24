@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import parameters from '../config/config.json' with { type: 'json' };
 import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
 import { cents, chain, dayFormat, money, monthName, pctText, roughly, tone, utcTime } from './history-format';
@@ -180,7 +181,7 @@ function PositionRates({ report }: { report: WalletMonthsReport }) {
   };
   return <section className="history-log" aria-label="Rates by position, each month">
     <div className="section-label"><h2>Rates by position, each month</h2><button type="button" className="secondary" onClick={csv}>Download CSV</button></div>
-    <p className="history-footnote">These estimates cover positions averaging at least $1,000 supplied or borrowed. They exclude wallet-only yield, execution, gas and market movement. Campaign APR can differ from rewards actually recorded in P&L. Balances are averages over the days of the month. Margin = supply APR + rewards APR − borrow APR. Net APR = what the position earned after borrowing costs, divided by its own money (supplied − borrowed). Savings tokens earn through their on-chain exchange rate; BTC and governance-token collateral earn 0%. “—” for rewards means no campaign rate is recorded: rewards claimed still count under Rewards above.</p>
+    <p className="history-footnote">These estimates cover positions averaging at least ${parameters.manifest.ratesFromUsd.toLocaleString('en-US')} supplied or borrowed. They exclude wallet-only yield, execution, gas and market movement. Campaign APR can differ from rewards actually recorded in P&L. Balances are averages over the days of the month. Margin = supply APR + rewards APR − borrow APR. Net APR = what the position earned after borrowing costs, divided by its own money (supplied − borrowed). Savings tokens earn through their on-chain exchange rate; BTC and governance-token collateral earn 0%. “—” for rewards means no campaign rate is recorded: rewards claimed still count under Rewards above.</p>
     {isLong(report) ? <p className="notice">Choose a year above to see its rates. The file holds every month.</p> : <div className="table-scroll" role="region" aria-label="Rates by position table" tabIndex={0}><table className="months-rates">
       <thead><tr><th scope="col">Position</th><th scope="col" className="numeric">Supplied (avg) · asset APR</th><th scope="col" className="numeric">Supply APR</th><th scope="col" className="numeric">Rewards APR</th><th scope="col" className="numeric">Borrowed (avg) · asset APR</th><th scope="col" className="numeric">Borrow APR</th><th scope="col" className="numeric">Margin</th><th scope="col" className="numeric">Net APR on own money</th><th scope="col" className="numeric">Estimated net for the month</th></tr></thead>
       {[...byMonth].map(([month, rows]) => <tbody key={month}>

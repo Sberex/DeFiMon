@@ -9,8 +9,8 @@ export type Health = 'healthy' | 'weakened' | 'impaired' | 'unknown';
 export interface PositionHealth { piece: Piece; state: Health; /** What was found, the most serious first. */ reasons: string[]; /** Your money in it if its impaired coins were sold today. */ atSale: number }
 interface Finding { state: 'weakened' | 'impaired' | 'unknown'; reason: string; /** The issuer's trouble follows the coin to every network and into every pool share. */ issuer?: boolean }
 const percent = (part: number) => `${part >= 0.1 ? Math.round(part * 100) : (part * 100).toFixed(1)}%`;
-/** With a sale of about $1,000 already losing half, there is no market to take a price from. */
-const NO_MARKET = 0.5;
+/** With a small sale (`smallSaleUsd`) already losing this much, there is no market to take a price from. */
+const NO_MARKET = EXITS.noMarketPercent / 100;
 
 /** `it`: the position is this coin and nothing else, so its name need not be repeated. */
 export function coinFindings(e: Exit, it = false): Finding[] {

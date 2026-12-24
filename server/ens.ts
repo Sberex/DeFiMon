@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { BaseError, ContractFunctionRevertedError, ccipReadTunnel, decodeErrorResult, getAddress, parseAbi, type Address, type Hex } from 'viem';
 import { normalize } from 'viem/ens';
 import { isWalletName } from '../src/wallet-route.js';
@@ -19,7 +20,7 @@ export class WalletNameError extends Error {
 export const ENS_GATEWAY = 'https://ccip-v3.ens.xyz';
 export const ensGatewayOnly = ccipReadTunnel({ batchGateways: [ENS_GATEWAY] }).request;
 
-const LOOKUP_MS = 15_000, FOUND_MS = 5 * 60_000, UNKNOWN_MS = 60_000, MOST_KEPT = 500, MOST_ACTIVE = 8;
+const LOOKUP_MS = parameters.walletNames.timeoutSeconds * 1000, FOUND_MS = parameters.walletNames.cacheMinutes * 60_000, UNKNOWN_MS = parameters.walletNames.unknownCacheSeconds * 1000, MOST_KEPT = 500, MOST_ACTIVE = parameters.walletNames.lookupsAtOnce;
 // The answers of ENS's Universal Resolver that mean "this name points at no wallet". Anything else is a failed read.
 const noWallet = new Set(['ResolverNotFound', 'ResolverNotContract', 'UnsupportedResolverProfile']);
 /** A service that keeps names outside Ethereum answers 404 for a name it doesn't have. */

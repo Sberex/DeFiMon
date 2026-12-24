@@ -3,7 +3,7 @@ import { RyskView } from './Rysk';
 import { LiquidityMonitorStatus } from './LiquidityMonitorStatus';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiUrl } from './api';
-import { alertPositions, alertScopeKey, defaultAlertRules, parsePositionAlertInput, retainedAlertPositions, type AlertRules, type PositionAlerts } from './alert-rules';
+import { alertPositions, alertScopeKey, defaultAlertRules, healthFactorAlert, parsePositionAlertInput, retainedAlertPositions, type AlertRules, type PositionAlerts } from './alert-rules';
 import { parseWalletHistory, type SavedWallet, type WalletHistoryResponse } from './wallet-history';
 import { positionLinks } from './position-links';
 import { marketAlertsSupported } from './alert-support';
@@ -45,7 +45,7 @@ function AlertForm({ entry, address, saved, snapshot, disabled, onSaved }: { ent
     <fieldset disabled={disabled || saving}><legend>Alert conditions</legend>
       <label className="alert-option"><input type="checkbox" checked={rules.borrowAprAboveSupplyApr} onChange={e => setRules({ ...rules, borrowAprAboveSupplyApr: e.target.checked })} />Borrow APR higher than supply APR</label>
       {(market || rules.utilizationAbove.enabled) && <div className="alert-option"><label><input type="checkbox" checked={rules.utilizationAbove.enabled} onChange={e => setRules({ ...rules, utilizationAbove: { ...rules.utilizationAbove, enabled: e.target.checked } })} />Utilization ratio higher than</label><input aria-label="Utilization threshold (%)" type="number" min="0" max="100" step="any" value={utilization} required={rules.utilizationAbove.enabled} onChange={e => setUtilization(e.target.value)} /><span>%</span></div>}
-      <label className="alert-option"><input type="checkbox" checked={rules.healthFactorBelow.enabled} onChange={e => setRules({ ...rules, healthFactorBelow: { enabled: e.target.checked, threshold: 1.01 } })} />Health factor is lower than 1.01</label>
+      <label className="alert-option"><input type="checkbox" checked={rules.healthFactorBelow.enabled} onChange={e => setRules({ ...rules, healthFactorBelow: { enabled: e.target.checked, threshold: healthFactorAlert } })} />Health factor is lower than {healthFactorAlert}</label>
       <div className="alert-option"><label><input type="checkbox" checked={rules.positionAprBelow.enabled} onChange={e => setRules({ ...rules, positionAprBelow: { ...rules.positionAprBelow, enabled: e.target.checked } })} />Position total APR is lower than</label><input aria-label="Position APR threshold (%)" type="number" step="any" value={positionApr} required={rules.positionAprBelow.enabled} onChange={e => setPositionApr(e.target.value)} /><span>%</span></div>
       {(market || rules.newLiquidityAdded) && <label className="alert-option"><input type="checkbox" checked={rules.newLiquidityAdded ?? false} onChange={e => setRules({ ...rules, newLiquidityAdded: e.target.checked })} />New liquidity added to the market</label>}
       {(market || rules.liquidityWithdrawn) && <label className="alert-option"><input type="checkbox" checked={rules.liquidityWithdrawn ?? false} onChange={e => setRules({ ...rules, liquidityWithdrawn: e.target.checked })} />Liquidity is withdrawn from the market</label>}

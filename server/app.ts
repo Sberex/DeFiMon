@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { anonymousOAuthRouter } from './chatgpt/anonymous-oauth.js';
 import { chatGptRouter } from './chatgpt/plugin.js';
 import { testScriptSource } from './chatgpt/check-source.js';
@@ -83,7 +84,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     let id;
     try {if(Object.keys(req.query).some(k=>k!=='account'))throw Error();id=vaultActionIdentity(req.params.network,req.params.vault,req.query.account);}
     catch {res.status(400).json({error:'Choose a supported Morpho network, vault and wallet.'});return;}
-    if(activeVaultActions>=8){res.status(429).json({error:'Vault reads are busy. Retry shortly.'});return;}
+    if(activeVaultActions>=parameters.server.vaultReadsAtOnce){res.status(429).json({error:'Vault reads are busy. Retry shortly.'});return;}
     activeVaultActions++;
     try{res.json(await readVaultActionSnapshot(id.network,id.vault,id.account));}
     catch(error){res.status(503).json({error:error instanceof VaultActionError?error.message:'Vault state could not be verified. Check this network’s connection and retry.'});}
@@ -93,7 +94,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control','no-store');let id;
     try{if(Object.keys(req.query).length)throw Error();id=vaultActionIdentity(req.params.network,req.params.vault);}
     catch{res.status(400).json({error:'Choose a supported Morpho vault.'});return;}
-    if(activeVaultActions>=8){res.status(429).json({error:'Vault quotes are busy. Retry shortly.'});return;}
+    if(activeVaultActions>=parameters.server.vaultReadsAtOnce){res.status(429).json({error:'Vault quotes are busy. Retry shortly.'});return;}
     activeVaultActions++;
     try{res.json(await quoteVaultAction(id.network,id.vault,req.body));}
     catch(error){res.status(error instanceof VaultActionError?400:503).json({error:error instanceof VaultActionError?error.message:'A current transaction quote could not be verified. Refresh balances and retry.'});}
@@ -104,7 +105,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control', 'no-store');
     const group = req.params.group;
     if (!Object.hasOwn(configuredTokenRegistry, group) || configuredTokenRegistry[group].category !== 'Savings stablecoin') { res.status(404).json({ error: 'Choose a configured Savings stablecoin.' }); return; }
-    if (activeSavings >= 6) { res.setHeader('Retry-After', '2'); res.status(429).json({ error: 'Rate calculations are busy. Retry shortly.' }); return; }
+    if (activeSavings >= parameters.server.savingsRatesAtOnce) { res.setHeader('Retry-After', '2'); res.status(429).json({ error: 'Rate calculations are busy. Retry shortly.' }); return; }
     activeSavings++;
     try { res.json(await loadSavingsCatalog(group)); }
     catch { res.status(503).json({ error: 'This intrinsic rate could not be verified. It is unavailable, not zero.' }); }
@@ -115,7 +116,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control', 'no-store');
     const group = req.params.group;
     if (!isPeggedSavingsAsset(group)) { res.status(404).json({ error: 'Choose a configured Savings ETH or Savings BTC asset.' }); return; }
-    if (activeSavings >= 6) { res.setHeader('Retry-After', '2'); res.status(429).json({ error: 'Rate calculations are busy. Retry shortly.' }); return; }
+    if (activeSavings >= parameters.server.savingsRatesAtOnce) { res.setHeader('Retry-After', '2'); res.status(429).json({ error: 'Rate calculations are busy. Retry shortly.' }); return; }
     activeSavings++;
     try { res.json(await loadPeggedCatalog(group)); }
     catch { res.status(503).json({ error: 'This intrinsic rate could not be verified. It is unavailable, not zero.' }); }
@@ -186,7 +187,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   const runExits = async (queries: ExitQuery[]) => { activeExits++; try { return await checkExits(queries); } finally { activeExits--; } };
   if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, resolveName, loadHyperliquid, rewardsFor, cookbook, loadSafetyGrades, history,
     monthsFor: walletMonths ? address => readMonths('months', address.toLowerCase()) : undefined,
-    checkExits: async queries => { if (activeExits >= 3) throw Error('Exit checks are busy.'); return runExits(queries); },
+    checkExits: async queries => { if (activeExits >= parameters.server.exitChecksAtOnce) throw Error('Exit checks are busy.'); return runExits(queries); },
     searchRates: targets => recentSearch(targets),
     markets: { search: (query, scope) => oneMarketSearch(() => cachedDiscovery(query, scope)), pendleAssets: loadStrategyAssets },
     pendleBasesFor: async network => ['arc', 'avalanche'].includes(network) ? new Map() : pendleSafetyMap((await pendleCatalog(network)).map(m => pendleSafetyMarket(m, networks[network].id)).filter(m => m !== null)) }));
@@ -198,7 +199,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (Object.keys(req.query).length || !isAddress(req.params.address, { strict: true }) || /^0x0{40}$/i.test(req.params.address)) {
       res.status(400).json({ error: 'Enter a valid wallet address. Reward lookups do not accept extra parameters.' }); return;
     }
-    if (activeRewards >= 5) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Reward lookups are busy. Please refresh shortly.' }); return; }
+    if (activeRewards >= parameters.server.rewardChecksAtOnce) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Reward lookups are busy. Please refresh shortly.' }); return; }
     activeRewards++;
     const address = getAddress(req.params.address);
     try { res.json(await rewardsFor(address)); }
@@ -217,7 +218,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   let activeMarkets = 0;
   /** A search for the plugins, inside the same limit of two at a time as the website's. */
   async function oneMarketSearch<T>(search: () => Promise<T>): Promise<T> {
-    if (activeMarkets >= 2) throw new Told('Market searches are busy. Ask again in a minute.');
+    if (activeMarkets >= parameters.server.marketSearchesAtOnce) throw new Told('Market searches are busy. Ask again in a minute.');
     activeMarkets++;
     try { return await search(); } finally { activeMarkets--; }
   }
@@ -236,7 +237,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const entry={until:Number.POSITIVE_INFINITY,value:Promise.resolve().then(()=>scope?loadDiscovery(query,scope):loadDiscovery(query))};
     if(discoveryCache.size>=8){const oldest=[...discoveryCache].find(([,value])=>Number.isFinite(value.until));if(oldest)discoveryCache.delete(oldest[0]);}
     discoveryCache.set(key,entry);
-    entry.value.then(()=>{entry.until=Date.now()+60000;},()=>{if(discoveryCache.get(key)===entry)discoveryCache.delete(key);});
+    entry.value.then(()=>{entry.until=Date.now()+parameters.marketSearch.discoveryCacheSeconds*1000;},()=>{if(discoveryCache.get(key)===entry)discoveryCache.delete(key);});
     return entry.value;
   }
   /** A list search runs one narrowed discovery per chosen asset (two at a time) and counts as one of at most 2 concurrent searches. */
@@ -244,7 +245,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     for(const [key,entry] of discoveryCache)if(entry.until<Date.now())discoveryCache.delete(key);
     const queries=discoveryRunQueries(lists);
     const cached=(q:DiscoveryQuery)=>(discoveryCache.get(JSON.stringify(q))?.until??0)>Date.now();
-    if(!queries.every(cached)&&activeMarkets>=2){res.setHeader('Retry-After','10');res.status(429).json({error:'Market searches are busy. Try again shortly.'});return;}
+    if(!queries.every(cached)&&activeMarkets>=parameters.server.marketSearchesAtOnce){res.setHeader('Retry-After','10');res.status(429).json({error:'Market searches are busy. Try again shortly.'});return;}
     activeMarkets++;
     try{
       const results:DiscoveryResult[]=new Array(queries.length);let next=0;
@@ -293,12 +294,12 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       res.status(503).json({ error: 'Market search is unavailable. Current wallet balances are unchanged.' });
     }
   });
-  // "Can you get out today?" (Manifest rule 33): the ways out of up to `manifest.exits.mostCoins` coins at the wallet's amounts.
+  // "Can you get out today?" (Manifest rule 33): the ways out of up to `exits.mostCoins` coins at the wallet's amounts.
   app.post('/api/exits', express.json({ limit: '32kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     let queries; try { if (Object.keys(req.query).length) throw Error(); queries = parseExitQueries(req.body); }
     catch { res.status(400).json({ error: 'Provide the coins to check, with their network, contract address and amount.' }); return; }
-    if (activeExits >= 3) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Exit checks are busy. Try again shortly.' }); return; }
+    if (activeExits >= parameters.server.exitChecksAtOnce) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Exit checks are busy. Try again shortly.' }); return; }
     try { res.json({ exits: await runExits(queries) }); }
     catch { res.status(503).json({ error: 'The exit check is unavailable. Your balances are unchanged.' }); }
   });
@@ -318,7 +319,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
     if (!historySummaries) { res.status(503).json({ error: 'Saved history is not configured on this server.' }); return; }
     const key = req.params.address.toLowerCase(), cached = summaryCache.get(key);
-    if (cached && Date.now() - cached.at < 300_000) { res.json(cached.body); return; }
+    if (cached && Date.now() - cached.at < parameters.walletHistory.summaryCacheMinutes * 60_000) { res.json(cached.body); return; }
     try {
       const found = await historySummaries.read(key);
       const body = found?.summary ?? { version: 1, address: key, updatedAt: null, points: [] };
@@ -332,7 +333,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   const monthsCache = new Map<string, { at: number; body: unknown }>();
   const readMonths = async (part: 'months' | 'ledger', address: string): Promise<unknown> => {
     const key = `${part}:${address}`, cached = monthsCache.get(key);
-    if (cached && Date.now() - cached.at < 600_000) return cached.body;
+    if (cached && Date.now() - cached.at < parameters.walletHistory.monthsCacheMinutes * 60_000) return cached.body;
     const body = part === 'months' ? await walletMonths!.months(address) : await walletMonths!.ledger(address);
     if (monthsCache.size > 200) monthsCache.clear();
     monthsCache.set(key, { at: Date.now(), body });
@@ -373,7 +374,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (Object.keys(req.query).length) { res.status(400).json({ error: 'This list takes no parameters.' }); return; }
     if (!walletMonths?.unsupportedProtocols) { res.status(503).json({ error: 'Rebuilt history is not configured on this server.' }); return; }
     try {
-      if (!unsupportedCache || Date.now() - unsupportedCache.at >= 600_000) {
+      if (!unsupportedCache || Date.now() - unsupportedCache.at >= parameters.walletHistory.monthsCacheMinutes * 60_000) {
         const file = await walletMonths.unsupportedProtocols();
         unsupportedCache = { at: Date.now(), body: file ? publicUnsupportedProtocols(file) : null };
       }
@@ -389,7 +390,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
     if (!walletMonths) { res.status(503).json({ error: 'Rebuilt history is not configured on this server.' }); return; }
     const address = req.params.address.toLowerCase(), cached = recentCache.get(address);
-    if (cached && Date.now() - cached.at < 600_000) { res.json(cached.body); return; }
+    if (cached && Date.now() - cached.at < parameters.walletHistory.monthsCacheMinutes * 60_000) { res.json(cached.body); return; }
     if (recentBusy) { res.setHeader('Retry-After', '20'); res.status(429).json({ error: 'New transactions are being read for another wallet. Try again in a minute.' }); return; }
     recentBusy = true;
     try {
@@ -410,7 +411,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       input = parseManualPriceInput(req.body);
     } catch { res.status(400).json({ error: 'Provide a valid wallet, network, protocol, position ID and collateral contract prices in USD (zero or greater).' }); return; }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
-    if (activeHistoryWrites >= 2) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving prices is busy. Press Calculate again shortly.' }); return; }
+    if (activeHistoryWrites >= parameters.server.settingsSavesAtOnce) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving prices is busy. Press Calculate again shortly.' }); return; }
     activeHistoryWrites++;
     try { res.json(await history.savePrices(getAddress(req.params.address), input)); }
     catch { res.status(503).json({ error: 'Collateral price assumptions could not be saved. Your calculation is still available; press Calculate to retry.' }); }
@@ -428,7 +429,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       res.status(400).json({ error: 'Market liquidity and utilization alerts are not available for this position: DeFiMon has no verified reading of its market.' }); return;
     }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
-    if (activeHistoryWrites >= 2) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving preferences is busy. Press Save alerts again shortly.' }); return; }
+    if (activeHistoryWrites >= parameters.server.settingsSavesAtOnce) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving preferences is busy. Press Save alerts again shortly.' }); return; }
     activeHistoryWrites++;
     try { res.json(await history.saveAlerts(getAddress(req.params.address), input)); }
     catch { res.status(503).json({ error: 'Alert preferences could not be saved. Your selections are still available; press Save alerts to retry.' }); }
@@ -439,7 +440,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control', 'no-store');
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length || !req.body || Object.keys(req.body).join() !== 'enabled' || typeof req.body.enabled !== 'boolean') { res.status(400).json({ error: 'The alert setting is invalid.' }); return; }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
-    if (activeHistoryWrites >= 2) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving is busy. Try again shortly.' }); return; }
+    if (activeHistoryWrites >= parameters.server.settingsSavesAtOnce) { res.setHeader('Retry-After', '5'); res.status(429).json({ error: 'Saving is busy. Try again shortly.' }); return; }
     activeHistoryWrites++;
     try { res.json(await history.saveLimitAlerts(getAddress(req.params.address), req.body.enabled)); }
     catch { res.status(503).json({ error: 'The alert setting could not be saved. Try again.' }); }
@@ -456,7 +457,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       input = parseHistoryScheduleInput(req.body);
     } catch { res.status(400).json({ error: 'The history setting is invalid.' }); return; }
     if (!history) { res.status(503).json({ error: 'Wallet history is not configured on this server.' }); return; }
-    if (activeHistorySchedules >= 2) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Wallet history is busy. Try again shortly.' }); return; }
+    if (activeHistorySchedules >= parameters.server.settingsSavesAtOnce) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Wallet history is busy. Try again shortly.' }); return; }
     activeHistorySchedules++;
     try { res.json(await history.saveHistorySchedule(getAddress(req.params.address), input)); }
     catch { res.status(503).json({ error: 'The wallet history setting could not be saved. Try again.' }); }
@@ -465,11 +466,12 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   // History → "Add one more month": the rebuild reaches one month further back, and a rebuild of this wallet starts now
   // (GitHub Actions) when the server may start it; otherwise the month is added at the next daily rebuild.
   // Manual and extension requests share the same per-wallet dispatch and cooldown.
+  const REBUILD_PAUSE_MS = parameters.walletHistory.rebuildPauseMinutes * 60_000;
   const lastDispatch = new Map<string, number>();
   const pending = new Map<string, Promise<boolean>>();
   async function startRebuild(key: string, again = false) {
     const now = Date.now(); if (again) lastDispatch.delete(key);
-    for (const [wallet, at] of lastDispatch) if (now - at >= 600_000) lastDispatch.delete(wallet);
+    for (const [wallet, at] of lastDispatch) if (now - at >= REBUILD_PAUSE_MS) lastDispatch.delete(wallet);
     if (lastDispatch.has(key)) return 'already-started';
     const existing = pending.get(key);
     if (existing) return await existing ? 'already-started' : 'next-daily';
@@ -496,7 +498,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       }
       const rebuild = await startRebuild(key);
       if (rebuild === 'already-started') {
-        const seconds = Math.max(1, Math.ceil(((lastDispatch.get(key) ?? Date.now()) + 600_000 - Date.now()) / 1000));
+        const seconds = Math.max(1, Math.ceil(((lastDispatch.get(key) ?? Date.now()) + REBUILD_PAUSE_MS - Date.now()) / 1000));
         res.setHeader('Retry-After', String(seconds));
         res.status(429).json({ error: `A rebuild was requested recently. Try again in ${Math.ceil(seconds / 60)} min.` }); return;
       }
@@ -520,7 +522,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     res.setHeader('Cache-Control', 'no-store');
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Check a valid wallet address first.' }); return; }
     if (!walletMonths?.answer) { res.status(503).json({ error: 'Answers can’t be saved on this server.' }); return; }
-    if (activeAnswers >= 4) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Nothing was saved, because the server is busy. Try again shortly.' }); return; }
+    if (activeAnswers >= parameters.server.answerSavesAtOnce) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Nothing was saved, because the server is busy. Try again shortly.' }); return; }
     const key = req.params.address.toLowerCase(); activeAnswers++;
     try { await walletMonths.answer(key, req.body); }
     catch (error) { res.status(error instanceof AnswerError ? error.status : 503).json({ error: error instanceof AnswerError ? error.message : 'Nothing was saved, because the storage did not answer. Try again in a few minutes.' }); return; }
@@ -592,7 +594,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (!isAddress(req.params.address, { strict: true }) || /^0x0{40}$/i.test(req.params.address)) {
       res.status(400).json({ error: 'Enter a valid wallet address (0x followed by 40 characters). The zero address is not a wallet.' }); return;
     }
-    if (active >= 5) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'The monitor is busy. Please try again shortly.' }); return; }
+    if (active >= parameters.server.walletChecksAtOnce) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'The monitor is busy. Please try again shortly.' }); return; }
     active++;
     // The alert monitor (initiator=monitor) only reads: it does not count as a wallet check and saves no Cookbook or test-case data.
     const monitor = req.query.initiator === 'monitor';

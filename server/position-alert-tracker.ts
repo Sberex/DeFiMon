@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { createHash } from 'node:crypto';
 import { alertRunMetadata, isAlertRunEvent, type AlertRunEvent } from './alert-run.js';
 import { parseWalletHistory, type WalletHistoryFile } from '../src/wallet-history.js';
@@ -7,13 +8,13 @@ import { networkNames } from '../src/networks.js';
 import { watchKey } from './liquidity-alert-tracker.js';
 import type { NetworkId, Portfolio } from '../src/types.js';
 /**
- * Position alerts: "Borrow APR higher than supply APR", "Health factor is lower than 1.01" and
+ * Position alerts: "Borrow APR higher than supply APR", "Health factor is lower than" `alerts.healthFactorBelow` and
  * "Position total APR is lower than X%". The monitor reads the same wallet check the website shows
  * (balances, protocol rates, intrinsic yield and matched Merkl rewards) and evaluates each saved rule.
  * An alert is sent when a condition becomes true (also on the first reading), not again while it stays
  * true, and re-arms once a successful reading shows it is false. Unknown values never count as true or false.
  */
-export const HEALTH_FACTOR_ALERT_THRESHOLD = 1.01;
+export const HEALTH_FACTOR_ALERT_THRESHOLD: number = parameters.alerts.healthFactorBelow;
 export type PositionCondition = 'borrow-apr-above-supply-apr' | 'health-factor-below' | 'apr-below';
 export const POSITION_CONDITIONS: PositionCondition[] = ['borrow-apr-above-supply-apr', 'health-factor-below', 'apr-below'];
 export interface PositionWatch {
@@ -45,7 +46,7 @@ export interface PositionNotification {
 }
 export interface PositionNotifications { version: 1; notifications: PositionNotification[] }
 /** A Merkl rate that disappears is treated as a lookup gap (APR rules unknown) for this long before it counts as ended. */
-export const MERKL_GAP_GRACE_MS = 30 * 60 * 1000;
+export const MERKL_GAP_GRACE_MS = parameters.alerts.merklGapMinutes * 60_000;
 export const emptyPositionAlertState = (): PositionAlertState => ({ version: 1, lastRunAt: null, watches: [] });
 export const emptyPositionNotifications = (): PositionNotifications => ({ version: 1, notifications: [] });
 const unknownConditions = (): Record<PositionCondition, boolean | null> => ({ 'borrow-apr-above-supply-apr': null, 'health-factor-below': null, 'apr-below': null });

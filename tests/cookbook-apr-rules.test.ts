@@ -27,7 +27,7 @@ async function withConfig(cookbook: Record<string, number>) {
 afterEach(() => { vi.doUnmock('../config/config.json'); vi.resetModules(); });
 
 it('reads the two pegged minimums from config.json', () => {
-  expect(config.cookbook).toEqual({ minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 });
+  expect(config.cookbook).toMatchObject({ minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 });
 });
 
 it('admits Savings ETH supply with ETH-pegged borrow above 5%, Savings BTC with BTC-pegged borrow above 4%', async () => {

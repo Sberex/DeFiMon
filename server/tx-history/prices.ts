@@ -148,7 +148,7 @@ const DAY = 86_400, dayOf = (t: number) => Math.floor(t / DAY) * DAY;
 const COIN_ITSELF: Record<string, string> = { [WETH]: 'coingecko:ethereum', [WBTC]: 'coingecko:bitcoin' };
 const FINE_DAYS = config.manifest.finePriceDays;
 /** A coin with prices before and after, but none for longer than this, is asked for those days once more. */
-const HOLE_DAYS = 30;
+const HOLE_DAYS = config.manifest.priceHoleDays;
 const LEVEL_DAYS = config.manifest.savingsPriceDays, FIRST_DAYS = config.manifest.stablecoinFirstPriceDays;
 const YEAR = 31_536_000, JUMP = config.manifest.maxRateJumpPercent / 100, MAX_APR = config.manifest.maxInterestAprPercent / 100;
 /** Most a rate may rise between two samples: a small step (rates are updated in steps) plus the highest believed yield. */

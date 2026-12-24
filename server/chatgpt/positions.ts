@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { configuredAssetGroup, cookbookPositions, type CookbookFile } from '../../src/cookbook.js';
 import { riskLevelBands } from '../../src/app-config.js';
 import { riskNames } from '../../src/components/institutional/position-rows.js';
@@ -77,7 +78,7 @@ function hasCoin(entry: Entry, coin: string): boolean {
 const marketName = (label: string) => label.replace(/ · (?:NFT \d+|account 0x\S+)$/, '').slice(0, 100);
 
 /** Smaller positions are not shown: a few cents of leftovers can show any APR. */
-const MINIMUM_USD = 100;
+const MINIMUM_USD = parameters.plugins.minimumPositionUsd;
 
 /** Saved positions of at least $100 as one row per market: the best one that fits the filters, without markets whose Pendle token has matured. */
 export function bestPositions(file: CookbookFile, { minimumAprPercent = 0, limit = 10, network, coin, risk }: BestPositionsQuery, now = Date.now()) {

@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { withRpcSlot } from '../rpc-limit.js';
 /** Hyperliquid's public read-only API. It answers with the current state only; a past block cannot be asked for. */
 export const HYPERLIQUID_API = 'https://api.hyperliquid.xyz/info';
@@ -8,7 +9,7 @@ export class HyperliquidBusy extends Error {}
 /** Hyperliquid did not accept the question itself, so asking again gives the same answer. */
 class Refused extends Error {}
 /** How long to wait before each new try, and the time after which no new try starts. */
-const WAITS_MS = [1_000, 2_000, 4_000, 8_000, 12_000], TIMEOUT_MS = 12_000, KEEP_TRYING_MS = 30_000;
+const WAITS_MS = [1_000, 2_000, 4_000, 8_000, 12_000], TIMEOUT_MS = parameters.hyperliquid.timeoutSeconds * 1000, KEEP_TRYING_MS = parameters.hyperliquid.keepTryingSeconds * 1000;
 const pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 export interface InfoOptions { waits?: readonly number[]; url?: string; /** After a question was refused on every try, the others are not asked at all for this long. */ closedMs?: number }
 export function createInfo(fetcher: typeof fetch = fetch, { waits = WAITS_MS, url = HYPERLIQUID_API, closedMs = 10_000 }: InfoOptions = {}): Info {
@@ -47,7 +48,7 @@ export function createInfo(fetcher: typeof fetch = fetch, { waits = WAITS_MS, ur
 const NODE_TYPES = new Set(['userRole', 'subAccounts', 'userAbstraction', 'spotClearinghouseState', 'clearinghouseState', 'userVaultEquities', 'borrowLendUserState', 'delegatorSummary', 'allBorrowLendReserveStates', 'perpDexs', 'allPerpMetas', 'perpCategories', 'spotMeta']);
 export const nodeAnswers = (request: InfoRequest) => NODE_TYPES.has(request.type);
 /** A node that has fallen behind still answers. An answer older than this is not used. */
-const OLDEST_MS = 120_000;
+const OLDEST_MS = parameters.hyperliquid.oldestAnswerSeconds * 1000;
 /** The same questions, asked at a data provider's node. Its limit belongs to the owner's key, not to the server's address. */
 export function createNodeInfo(url: string, fetcher: typeof fetch = fetch, now: () => number = Date.now): Info {
   // Its limit counts by the second, so short waits are enough.

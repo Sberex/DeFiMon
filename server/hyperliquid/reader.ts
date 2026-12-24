@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { configuredTokenRegistry } from '../token-registry.js';
 import { chainlinkPrices } from '../price-oracles.js';
 import { accountUsdc, type HyperliquidAccount, type HyperliquidBalance, type HyperliquidLoan, type HyperliquidMode, type HyperliquidPerp, type HyperliquidResult, type HyperliquidVault } from '../../src/hyperliquid.js';
@@ -16,7 +17,7 @@ import { createInfo, createNodeInfo, HyperliquidBusy, nodeAnswers, remember, typ
  * and its open profit, so the equity of the trading accounts is added only when the account keeps them separate. Every
  * account's sum is then compared with Hyperliquid's own total for it; a difference is reported, never hidden.
  */
-export const LIMITS = { subAccounts: 5, vaultDetails: 8, /** Largest accepted difference from Hyperliquid's own total: prices move between two reads. */ differencePercent: 2, differenceUsdc: 25 };
+export const LIMITS = { subAccounts: parameters.hyperliquid.mostSubAccounts, vaultDetails: parameters.hyperliquid.mostVaultDetails, /** Largest accepted difference from Hyperliquid's own total: prices move between two reads. */ differencePercent: parameters.hyperliquid.differencePercent, differenceUsdc: parameters.hyperliquid.differenceUsdc };
 const USDC = 0, HYPE = 150, ZERO = '0x0000000000000000000000000000000000000000', HOURS_A_YEAR = 24 * 365;
 
 interface Token { index: number; name: string; szDecimals?: number; evmContract: { address: string } | null }
@@ -58,7 +59,7 @@ export interface ReaderOptions {
 }
 const usdcFromChainlink = async () => { const address = configuredTokenRegistry.USDC?.addresses.ethereum; return address ? (await chainlinkPrices.read('ethereum', [address])).get(address.toLowerCase())?.priceUsd ?? null : null; };
 
-export function createHyperliquidReader({ node = null, chainPrices = chainSpotPrices, info: official = createInfo(undefined, node ? { waits: [1_000, 2_000, 4_000] } : {}), now = Date.now, usdcPrice = usdcFromChainlink, giveUpMs = 45_000 }: ReaderOptions = {}) {
+export function createHyperliquidReader({ node = null, chainPrices = chainSpotPrices, info: official = createInfo(undefined, node ? { waits: [1_000, 2_000, 4_000] } : {}), now = Date.now, usdcPrice = usdcFromChainlink, giveUpMs = parameters.hyperliquid.giveUpSeconds * 1000 }: ReaderOptions = {}) {
   const MINUTE = 60_000, HOUR = 60 * MINUTE;
   const info: Info = request => node && nodeAnswers(request) ? node<never>(request).catch(() => official<never>(request)) : official(request);
   const markets = remember(HOUR, async () => {

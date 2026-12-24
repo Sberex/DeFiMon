@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import type { Address } from 'viem';
 /** How the plugins' tools answer: always within about a minute, with a bounded amount of work, and never with an internal error. */
 
@@ -24,8 +25,8 @@ export const answered = async (work: Work): Promise<Answer> => {
 };
 
 /** An answer must come within about a minute. Work that needs longer goes on, and its answer is kept for the next question. */
-export const REPLY_MS = 55_000;
-const KEEP_LATE_MS = 180_000;
+export const REPLY_MS = parameters.plugins.replySeconds * 1000;
+const KEEP_LATE_MS = parameters.plugins.keepLateMinutes * 60_000;
 /** The same question is worked on once for everyone who asks it. An answer that came too late for its asker is kept. */
 export function askOnce(run: (work: Work) => Promise<Answer>, late: string) {
   const open = new Map<string, { until: number; late: boolean; value: Promise<Answer> }>();
@@ -46,18 +47,18 @@ export function askOnce(run: (work: Work) => Promise<Answer>, late: string) {
 
 /** Each kind of question has its own room, so slow wallets never block a safety grade or a saved position. All wallet readings share one. */
 export const limits = () => {
-  const wallets = room(2), inRoom = (most: number) => { const enter = room(most); return (work: Work) => answered(() => enter(work)); };
+  const wallets = room(parameters.plugins.walletsAtOnce), inRoom = (most: number) => { const enter = room(most); return (work: Work) => answered(() => enter(work)); };
   return {
     wallets,
     portfolios: askOnce(work => answered(() => wallets(work)), 'This wallet is very large and DeFiMon is still reading it. Nothing is known about it yet. Ask again in a minute.'),
-    steps: askOnce(inRoom(4), 'This wallet is very large and DeFiMon is still reading its loans. Nothing is known about them yet. Ask again in a minute.'),
-    searches: askOnce(inRoom(2), 'DeFiMon is still comparing the markets. Ask the same question again in a minute, and the answer will be ready.'),
-    rewards: inRoom(5), saved: inRoom(20),
+    steps: askOnce(inRoom(parameters.plugins.stepsAtOnce), 'This wallet is very large and DeFiMon is still reading its loans. Nothing is known about them yet. Ask again in a minute.'),
+    searches: askOnce(inRoom(parameters.plugins.searchesAtOnce), 'DeFiMon is still comparing the markets. Ask the same question again in a minute, and the answer will be ready.'),
+    rewards: inRoom(parameters.plugins.rewardsAtOnce), saved: inRoom(parameters.plugins.savedAtOnce),
   };
 };
 export type Limits = ReturnType<typeof limits>;
 
-const KEEP_READING_MS = 300_000, KEEP_GAPS_MS = 30_000, MOST_READINGS = 20;
+const KEEP_READING_MS = parameters.plugins.keepReadingMinutes * 60_000, KEEP_GAPS_MS = parameters.plugins.keepPartialSeconds * 1000, MOST_READINGS = 20;
 /** What was read of a wallet is kept for five minutes, so a question about one of its loans doesn't read the whole wallet again. A reading that partly failed is soon tried again. */
 export function recentReadings<T extends { failed: boolean }>(now = Date.now) {
   const kept = new Map<Address, { until: number; value: Promise<T> }>();

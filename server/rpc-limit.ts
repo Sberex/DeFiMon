@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 // Share the budget across clients so concurrent protocol readers cannot flood
 // the same provider. Queueing happens before the HTTP timeout starts.
 const providers = new Map<string, { active: number; queue: (() => void)[] }>();
@@ -6,7 +7,7 @@ export async function withRpcSlot<T>(url: string, run: () => Promise<T>, signal?
   let state = providers.get(url);
   if (!state) { state = { active: 0, queue: [] }; providers.set(url, state); }
   const current = state;
-  if (current.active >= 4) {
+  if (current.active >= parameters.nodes.requestsAtOnce) {
     await new Promise<void>((resolve, reject) => {
       const start = () => { signal?.removeEventListener('abort', abort); resolve(); };
       const abort = () => {

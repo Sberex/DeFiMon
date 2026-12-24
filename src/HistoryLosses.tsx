@@ -5,7 +5,7 @@ import { LOSS_LINES, STATEMENT_LINES, type LossLine, type LossLog } from './mani
 import { placeExplorer, type HistoryPlace } from './networks';
 import type { NetworkId } from './types';
 
-const LIMITS = config.manifest.losses.limits, SHOWN = 10, sum = (values: number[]) => values.reduce((s, v) => s + cents(v), 0) / 100;
+const LIMITS = config.losses.limits, SHOWN = config.losses.listedPerMonth, sum = (values: number[]) => values.reduce((s, v) => s + cents(v), 0) / 100;
 /** What makes each loss smaller next time. */
 const HELP: Record<LossLine, string> = {
   mev: 'Send the swap through a protected route and set a tight limit, so there is nothing to take',

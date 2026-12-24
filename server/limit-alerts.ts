@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { createHash } from 'node:crypto';
 import type { Crossing } from '../src/limits.js';
 /**
@@ -10,7 +11,7 @@ export interface LimitWatch { address: string; /** When the alert was turned on:
 export interface LimitAlertFile { version: 1; watches: LimitWatch[]; notifications: LimitAlert[] }
 export const emptyLimitAlerts = (): LimitAlertFile => ({ version: 1, watches: [], notifications: [] });
 /** A limit crossed again within this time is the same crossing. A value close to its limit would otherwise send a message every other day. */
-const SAME_CROSSING_MS = 7 * 86_400_000, KEPT = 200;
+const SAME_CROSSING_MS = parameters.alerts.sameWarningDays * 86_400_000, MOST_LISTED = parameters.alerts.mostWarningsInMessage, KEPT = 200;
 const iso = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v, address = (v: unknown): v is string => typeof v === 'string' && /^0x[0-9a-f]{40}$/.test(v);
 export function parseLimitAlerts(value: unknown): LimitAlertFile {
   const f = value as LimitAlertFile, ids = new Set<string>();
@@ -27,7 +28,7 @@ export function advanceLimitAlerts(file: LimitAlertFile, wallet: { address: stri
   next.watches = [...next.watches.filter(w => w.address !== wallet.address), { address: wallet.address, since: wallet.since, seen }];
   if (fresh.length) {
     const time = new Date(at).toLocaleString('en-GB', { timeZone: 'Europe/Kiev', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const text = [`DeFiMon · ${fresh.length === 1 ? 'One new warning' : `${fresh.length} new warnings`}`, `Wallet: ${wallet.address}`, ...fresh.slice(0, 12).map(c => `• ${c.text}`), ...(fresh.length > 12 ? [`• and ${fresh.length - 12} more`] : []), `Checked: ${time} (Kyiv)`].join('\n');
+    const text = [`DeFiMon · ${fresh.length === 1 ? 'One new warning' : `${fresh.length} new warnings`}`, `Wallet: ${wallet.address}`, ...fresh.slice(0, MOST_LISTED).map(c => `• ${c.text}`), ...(fresh.length > MOST_LISTED ? [`• and ${fresh.length - MOST_LISTED} more`] : []), `Checked: ${time} (Kyiv)`].join('\n');
     next.notifications.push({ id: createHash('sha256').update(JSON.stringify([wallet.address, wallet.since, at, fresh.map(c => c.id)])).digest('hex'), type: 'limit', address: wallet.address, timestamp: at, text });
     next.notifications = next.notifications.slice(-KEPT);
   }

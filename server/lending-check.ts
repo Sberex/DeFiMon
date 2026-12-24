@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { formatUnits, parseAbi, parseUnits, zeroAddress, type Address, type Hex } from 'viem';
 import { lendingLimits as limits } from '../src/app-config.js';
 import type { ExitReading } from '../src/exits.js';
@@ -82,7 +83,7 @@ export function saleTester(runExits: RunExits, now: () => number = Date.now) {
 }
 export type SaleTester = ReturnType<typeof saleTester>;
 /** Quotes come from outside services. What is not answered by then counts as not checked, and the answer is kept for the next search. */
-const DEADLINE_MS = 25_000, AT_ONCE = 6;
+const DEADLINE_MS = parameters.lending.testSeconds * 1000, AT_ONCE = parameters.lending.testsAtOnce;
 const inTime = <T,>(run: Promise<T>, late: T, ms: number) => { let timer: ReturnType<typeof setTimeout>; return Promise.race([run, new Promise<T>(done => { timer = setTimeout(done, Math.max(0, ms), late); })]).finally(() => clearTimeout(timer)); };
 
 export function createLendingCheck(options: { sales?: SaleTester; prices?: typeof walletPrices; deadlineMs?: number } = {}) {
