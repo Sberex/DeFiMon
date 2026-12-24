@@ -1,8 +1,19 @@
 import { portfolioNetwork } from './networks';
 import type { Asset, NetworkId } from './types';
 import type { LeftOutMarket, LendingFacts } from './lending-quality';
-export interface ComparisonTarget { id: string; network: NetworkId; supplied: string; borrowed?: string; supplyBasket?: string[]; borrowBasket?: string[]; /** Leaves the other networks out. Only the server sets this; the API doesn't accept it. */ ownNetworkOnly?: boolean }
+export interface ComparisonTarget { id: string; network: NetworkId; supplied: string; borrowed?: string; supplyBasket?: string[]; borrowBasket?: string[]; /** Leaves the other networks out. Only the server sets this; the API doesn't accept it. */ ownNetworkOnly?: boolean; /** Coins of a deposit that could move: the rate of a place to lend is worked out with them in it. */ deposit?: number }
 export interface MarketLiquidity { amount: number; symbol: string; token: string; note: string; rawAmount?: string; decimals?: number }
+/** What a place to lend pays once your deposit is in it. A deposit makes the pool emptier, which lowers its rate. */
+export interface AfterDeposit {
+  /** Null when the lender's rate model is not known. It is never assumed to equal today's rate. */
+  apr: number | null;
+  /** How much of the pool is lent out. Only for a place with one pool. */
+  use?: { now: number; after: number };
+  /** A vault: the deposit is divided over its markets as the vault divides its money now. */
+  spread?: true;
+  /** The lender sets the rate itself, so a deposit doesn't change it. */
+  fixed?: true;
+}
 export interface MarketAlternative {
   collateralLtv?: number;
   requiredTokens?: {supplied:string[]; borrowed:string[]}; marketTokens?: {supplied:string; borrowed?:string}; targetId: string; protocol: string; network: NetworkId; market: string; route?: string; label: string;
@@ -18,6 +29,10 @@ export interface MarketAlternative {
   backedBy?: string[];
   /** What to know before lending there: collateral that only its issuer buys back. */
   cautions?: string[];
+  /** Only for places to lend, when the search was told how much would move. */
+  afterDeposit?: AfterDeposit;
+  /** The average of the last 30 days before rewards: what lenders earned there, or what borrowers paid when it is a loan. Null when it is not known. */
+  monthApr?: number | null;
   supplyApr: number; borrowApr: number | null; lltv: number | null; block: string; url: string; note: string;
 }
 export interface TokenDiscoveryReport {

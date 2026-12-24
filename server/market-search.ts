@@ -12,6 +12,8 @@ import { resolveTokenMatches } from './token-discovery.js';
 import { networks, marketProtocolIds } from './networks.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import { createLendingCheck } from './lending-check.js';
+import { monthRates } from './month-rates.js';
+import { withDeposits, withMonths } from './rate-facts.js';
 import { listaDeployments } from './deployments/lista.js';
 import { expandTargets, readAaveMarkets, readCompoundMarkets, type Reader } from './market-readers.js';
 import { readEulerMarkets } from './market-euler.js';
@@ -33,7 +35,7 @@ function highestRates(leftOut: LeftOutMarket[]): LeftOutMarket[] {
   const counts = new Map<string, number>();
   return [...leftOut].sort((a, b) => b.supplyApr - a.supplyApr).filter(m => { const n = (counts.get(m.targetId) ?? 0) + 1; counts.set(m.targetId, n); return n <= MOST_LEFT_OUT; });
 }
-export async function searchMarkets(targets: ComparisonTarget[], clientFor: (network: NetworkId) => ChainClient = makeClient, sources = marketReaders, discover = resolveTokenMatches, check: ReturnType<typeof createLendingCheck> = lendingCheck): Promise<MarketSearch> {
+export async function searchMarkets(targets: ComparisonTarget[], clientFor: (network: NetworkId) => ChainClient = makeClient, sources = marketReaders, discover = resolveTokenMatches, check: ReturnType<typeof createLendingCheck> = lendingCheck, averages: Pick<typeof monthRates, 'many' | 'prepare'> = monthRates): Promise<MarketSearch> {
   // The same coin on other networks is only looked up for targets that may leave their own.
   const tokenMatches = await discover(targets.filter(t => !t.ownNetworkOnly));
   const results = await Promise.all(networkOrder.map(async network => {
@@ -45,13 +47,14 @@ export async function searchMarkets(targets: ComparisonTarget[], clientFor: (net
       const client = clientFor(network);
       const [chain, block] = await Promise.all([client.getChainId(), client.getBlockNumber()]);
       if (chain !== networks[network].id) throw new Error('Wrong network');
+      averages.prepare(network);
       await Promise.all(marketProtocolIds(network).map(async id => {
         const source = sources[id] ?? { name: id, read: async () => { throw new Error('Reader unavailable'); } }; const warnings = new Set<string>();
         try {
           const rows = await source.read(client, network, block, expanded, message => warnings.add(message));
           const core = (id === 'lista' ? listaDeployments[network]?.core : networks[network].morphoBlue) ?? zeroAddress;
-          const safe = await check(client, network, block, core, rows.filter(row => Number.isFinite(row.supplyApr) && (row.borrowApr === null || Number.isFinite(row.borrowApr))));
-          alternatives.push(...safe.kept); leftOut.push(...safe.leftOut);
+          const safe = await check(client, network, block, core, withDeposits(rows.filter(row => Number.isFinite(row.supplyApr) && (row.borrowApr === null || Number.isFinite(row.borrowApr))), expanded));
+          alternatives.push(...await withMonths(network, safe.kept, averages)); leftOut.push(...safe.leftOut);
           coverage.push({ protocol: source.name, network, status: warnings.size ? 'partial' : 'ok', message: warnings.size ? [...warnings].join(' ') : undefined });
         } catch { coverage.push({ protocol: source.name, network, status: 'error', message: 'Market search could not reach or verify this source. More alternatives may exist.' }); }
       }));

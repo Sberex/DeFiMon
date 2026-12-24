@@ -6,11 +6,15 @@ import { morphoCoreAbi, morphoFactoryAbi } from './abis/morpho.js';
 import type { ChainClient } from './rpc.js';
 import type { NetworkId } from '../src/types.js';
 import { lendingLimits } from '../src/app-config.js';
+import { marketTerms, vaultTerms } from './deposit-rate.js';
 import { morphoLoanRate } from './loan-rate-models.js';
+import { rateFacts } from './rate-facts.js';
 import { liquidityQuote, tokenMetadata } from './market-liquidity.js';
 import { networks } from './networks.js';
 import { walletPrices } from './wallet-prices.js';
-import { marketFacts, vaultFacts } from './lending-check.js';
+import { marketFacts, partsOf, vaultFacts } from './lending-check.js';
+import type { RateCounter } from './month-rates.js';
+import { useOf } from '../src/loan-rate.js';
 import type { LendingFacts } from '../src/lending-quality.js';
 import { largestVaults, matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 const MAX_RECORDS = 500;
@@ -67,7 +71,7 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
         if (!matchesSupply(target, entry.params.collateralToken.toLowerCase()) || !matchesBorrow(target, entry.params.loanToken.toLowerCase()) || entry.params.lltv === 0n || (target.discovery ? entry.state.totalSupplyAssets < entry.state.totalBorrowAssets : entry.state.totalSupplyAssets <= entry.state.totalBorrowAssets) || entry.borrowApr === null) return [];
         let liquidity = null, loanRate = null;
         try { const metadata = await tokenMetadata(client, entry.params.loanToken, block); liquidity = liquidityQuote(entry.state.totalSupplyAssets - entry.state.totalBorrowAssets, metadata.decimals, metadata.symbol, entry.params.loanToken, 'Morpho total available market liquidity: accrued supplied loan assets minus accrued borrowed loan assets. Collateral TVL is not included.'); loanRate = morphoLoanRate(network, networks[network].morphoBlue!, id, entry.params.irm, entry.state, metadata.decimals, entry.borrowApr); } catch { /* Keep verified rates when liquidity metadata is unavailable. */ }
-        return [{ ...option(marketPair(target,entry.params.collateralToken,entry.params.loanToken), 'Morpho', network, block, id, `Blue market ${id.slice(0, 10)}…`, 0, entry.borrowApr, Number(entry.params.lltv) / 1e18, 'Isolated collateral earns no protocol lending interest. Instant IRM rate after simulated accrual; excludes reward-token incentives.'), liquidity, loanRate }];
+        return [{ ...option(marketPair(target,entry.params.collateralToken,entry.params.loanToken), 'Morpho', network, block, id, `Blue market ${id.slice(0, 10)}…`, 0, entry.borrowApr, Number(entry.params.lltv) / 1e18, 'Isolated collateral earns no protocol lending interest. Instant IRM rate after simulated accrual; excludes reward-token incentives.'), liquidity, loanRate, ...rateFacts(target, { kind: 'morpho', core: networks[network].morphoBlue!, id }) }];
       }
       if (!matchesSupply(target, entry.params.loanToken.toLowerCase())) return [];
       return [option(marketPair(target,entry.params.loanToken), 'Morpho', network, block, id, `Blue lending market ${id.slice(0, 10)}…`, entry.apr, null, null, 'Direct lending into one isolated market, not a diversified vault. Rate excludes reward-token incentives.')];
@@ -104,7 +108,10 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
         const contents = vault && rates.vaultContents(vault.address);
         if (vault && !contents) throw new Error('Vault contents were not read');
         const lending = contents ? await vaultFacts(contents.total, contents.parts, metadata.decimals, async id => ({ apr: (await rates.marketQuote(id)).apr, facts: await factsOf(id) })) : await factsOf(row.market as `0x${string}`);
-        return [{ ...row, lending, liquidity: freeToTake(parseUnits(lending.free.toFixed(Math.min(metadata.decimals, 18)), metadata.decimals), metadata, asset) }];
+        const model = async (id: `0x${string}`) => { const { params, state, borrowApr } = await rates.marketQuote(id); return { borrowersPay: (borrowApr ?? 0) * useOf(Number(state.totalBorrowAssets), Number(state.totalSupplyAssets)), model: borrowApr === null ? null : morphoLoanRate(network, networks[network].morphoBlue!, id, params.irm, state, metadata.decimals, borrowApr) }; };
+        const terms = target.deposit === undefined ? null : contents ? vaultTerms(await Promise.all(partsOf(contents).map(async ({ id, part }) => ({ part, ...await model(id) })))) : marketTerms((await model(row.market as `0x${string}`)).model);
+        const counter: RateCounter = vault ? { kind: 'shares', vault: vault.address } : { kind: 'morpho-lent', core: networks[network].morphoBlue!, id: row.market as `0x${string}` };
+        return [{ ...row, ...rateFacts(target, counter, terms), lending, liquidity: freeToTake(parseUnits(lending.free.toFixed(Math.min(metadata.decimals, 18)), metadata.decimals), metadata, asset) }];
       } catch { warn('What stands behind the loans of some Morpho markets could not be read; lending there is not suggested.'); return []; }
     }));
     return places.flat();
