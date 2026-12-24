@@ -9,7 +9,7 @@ DeFiMon is a DeFi intelligence terminal (app.sberex.com): wallet lending positio
 
 ## Working with the owner
 
-- Sergey is **not a developer**. Explain in plain language, avoid jargon, lead with the result. Requests are short, often with a screenshot and a **test wallet**; treat the screenshot's numbers as the expected outcome and verify against that wallet.
+- The owner is **not a developer**. Explain in plain language, avoid jargon, lead with the result. Requests are short, often with a screenshot and a **test wallet**; treat the screenshot's numbers as the expected outcome and verify against that wallet.
 - Expected loop for a change: implement → unit + browser tests → push → deploy (Render API + GitHub Pages) → verify on the live site/API with the test wallet → short summary with the verified numbers.
 - **Ask before** classifying a token whose category is uncertain (Stablecoin vs Savings stablecoin vs Other) and **before merging** token-config entries. Continue other work while waiting.
 - When a user-supplied guide or link conflicts with on-chain facts, trust the chain and say so (e.g. Sberex USDCV vault's asset is `0x5422…6634`, not USDC).

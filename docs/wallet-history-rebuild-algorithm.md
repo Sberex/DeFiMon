@@ -35,7 +35,7 @@ each month we write down the holdings. Every change is put in exactly one bucket
 Net value at end = Net value at start + money in/out + market + income + not classified + Overview adjustment
 ```
 
-and "Not classified" (field `unexplained`) measures how good the rebuild is. On the owner's main wallet it stays within a few tens of dollars
+and "Not classified" (field `unexplained`) measures how good the rebuild is. It should stay within a few tens of dollars
 per month once every position type is modelled.
 
 Why backward and not forward: going forward needs the starting balance of every token and position, which nobody
@@ -109,7 +109,7 @@ For each network in `chains.ts` (Ethereum, Plasma, Arbitrum, Base, BSC, Arc, Mon
    wallet's padded address in topic 1, topic 2 and topic 3. That finds every Transfer to or from it and every protocol
    event with the wallet as an indexed argument (Supply on behalf of, Borrow, LogOperate user…). Windows start at the
    provider's maximum (`maxLogRange`) and halve when the provider refuses the range.
-   Top-level calls are **not** used: the owner's wallet is an EIP-7702 smart wallet that sends batches through
+   Top-level calls are **not** used: a smart wallet (EIP-7702, ERC-4337) can send batches through
    bundlers, so the call data hides what happened; the logs do not.
 3. **Alchemy.** Where `BASE_ALCHEMY_URL` (or `ALCHEMY_API_KEY`) is set, non-Ethereum networks list the wallet's
    transactions with `alchemy_getAssetTransfers` (every ERC-20, NFT and native transfer, both directions) instead of a
@@ -455,7 +455,7 @@ yield part. The rates table is built from it (section 13).
 - Each Fluid smart vault and Uniswap position: replayed amounts replaced with the on-chain read. The difference
   (replayed − real, in USD at the boundary) is what the position did during the month that starts there: for smart
   vaults it goes to `smartVault` (shown under Rewards: trading fees and pool moves); for Uniswap positions it goes to
-  `swaps`, because the owner's LP positions are mostly range orders, i.e. trades.
+  `swaps`, because narrow positions are often range orders, i.e. trades.
 - `forecast(b)`: the month's **expected** income made on the 1st: each holding × its rate that day, plus savings
   tokens at their trailing 30-day growth (rewards excluded).
 - `snap(b)`: holdings and their USD value; unpriced tokens listed.
@@ -549,12 +549,11 @@ description and events. Networks that cannot be read come back in `failedNetwork
 
 ## 15. How we know it is right
 
-1. **The identity.** Not classified per month should be small against the month's flows. On a test wallet (
-   Ethereum + Plasma + Arbitrum, about 2,000 transactions) it is within tens of dollars once Fluid smart vaults are read
+1. **The identity.** Not classified per month should be small against the month's flows. It is within tens of dollars once Fluid smart vaults are read
    at month starts.
 2. **Archive reads at month starts.** Compare replayed holdings with on-chain balances at the boundary block:
    collateral and wallet tokens exact, debts within 0.1% on the prototype.
-3. **Owner's own records.** The owner's tracking sheet matched: debts ±0.03%, wstETH and BTC exact.
+3. **An owner's own records.** Where the owner of a wallet keeps a tracking sheet, compare debts and balances with it.
 4. **Rates.** Rates seen only in the wallet's own transactions can miss short spikes (Fluid GHO borrow spiked to
    23–40% on 17 Sep 2026); expect small differences there.
 5. **Tests.** `tests/tx-history.test.ts` covers each interpretation rule with real receipts trimmed to the needed logs.
@@ -589,9 +588,9 @@ description and events. Networks that cannot be read come back in `failedNetwork
 - **Provider limits:** arb1 getLogs 30k blocks (first Arbitrum scan ~80 min without cache), eth.drpc.org getLogs 100
   blocks (use it for archive calls only), mevblocker 10k, Base public 2k (Alchemy only), `mainnet.base.org` lags and
   returns "block not found". Blockscout for Base and Arbitrum is behind Cloudflare from cloud machines.
-- **Euler sub-accounts look like other addresses.** Before Dec 2026 a deposit into an EVC sub-account (…cf7b9 for
-  wallet …cf7b8) was booked as a Transfer out and the withdrawal minutes later as one-sided swaps, leaving a phantom
-  pending value: the test wallet in July 2026 showed money in/out −$23,666 instead of about −$2,779.
+- **Euler sub-accounts look like other addresses.** Before Dec 2026 a deposit into an EVC sub-account (the wallet's
+  address with another last byte) was booked as a Transfer out and the withdrawal minutes later as one-sided swaps, leaving a
+  phantom pending value and money in/out many times too large.
 - **Fluid smart-vault events carry DEX shares (1e18), not tokens.** Only the month-start read values them.
 - **Uniswap v4 `ModifyLiquidity` in a swap transaction** can be a third party's just-in-time liquidity; only the
   wallet's own transactions with no pool Swap count.

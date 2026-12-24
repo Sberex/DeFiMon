@@ -137,5 +137,5 @@ Write down what you find; if the owner should know it, say it in plain words wit
 
 ## 7. Explaining results to the owner
 
-The owner is not a developer. Lead with the dollar result and the reason ("September lost $1,595 because the GHO loan
-cost $2,579 while sUSDai earned $1,686"), then what is still uncertain. Name protocols and tokens, not code.
+The owner is not a developer. Lead with the dollar result and the reason ("September lost $300 because the loan
+cost $1,000 while the savings coin earned $700"), then what is still uncertain. Name protocols and tokens, not code.
