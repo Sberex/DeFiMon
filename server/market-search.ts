@@ -13,7 +13,7 @@ import { networks, marketProtocolIds } from './networks.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import { createLendingCheck } from './lending-check.js';
 import { monthRates } from './month-rates.js';
-import { withDeposits, withMonths } from './rate-facts.js';
+import { withDeposits, withMonths, type FoundMarket } from './rate-facts.js';
 import { listaDeployments } from './deployments/lista.js';
 import { expandTargets, readAaveMarkets, readCompoundMarkets, type Reader } from './market-readers.js';
 import { readEulerMarkets } from './market-euler.js';
@@ -39,9 +39,9 @@ export async function searchMarkets(targets: ComparisonTarget[], clientFor: (net
   // The same coin on other networks is only looked up for targets that may leave their own.
   const tokenMatches = await discover(targets.filter(t => !t.ownNetworkOnly));
   const results = await Promise.all(networkOrder.map(async network => {
-    const coverage: MarketSearch['coverage'] = [], alternatives: MarketSearch['alternatives'] = [], leftOut: NonNullable<MarketSearch['leftOut']> = [];
+    const coverage: MarketSearch['coverage'] = [], found: FoundMarket[] = [], leftOut: NonNullable<MarketSearch['leftOut']> = [];
     const expanded = expandTargets(targets, network, tokenMatches.matches);
-    if (!expanded.length) return { coverage, alternatives, leftOut };
+    if (!expanded.length) return { network, coverage, found, leftOut };
     if (sources['curve-llamalend'] && !CURVE_FACTORIES[network].length) coverage.push({ protocol: CURVE_NAME, network, status: 'unsupported', message: curveCoverage(network) });
     try {
       const client = clientFor(network);
@@ -54,16 +54,17 @@ export async function searchMarkets(targets: ComparisonTarget[], clientFor: (net
           const rows = await source.read(client, network, block, expanded, message => warnings.add(message));
           const core = (id === 'lista' ? listaDeployments[network]?.core : networks[network].morphoBlue) ?? zeroAddress;
           const safe = await check(client, network, block, core, withDeposits(rows.filter(row => Number.isFinite(row.supplyApr) && (row.borrowApr === null || Number.isFinite(row.borrowApr))), expanded));
-          alternatives.push(...await withMonths(network, safe.kept, averages)); leftOut.push(...safe.leftOut);
+          found.push(...safe.kept); leftOut.push(...safe.leftOut);
           coverage.push({ protocol: source.name, network, status: warnings.size ? 'partial' : 'ok', message: warnings.size ? [...warnings].join(' ') : undefined });
         } catch { coverage.push({ protocol: source.name, network, status: 'error', message: 'Market search could not reach or verify this source. More alternatives may exist.' }); }
       }));
     } catch {
       marketProtocolIds(network).forEach(id => coverage.push({ protocol: sources[id]?.name ?? id, network, status: 'error', message: 'Network provider unavailable. These markets were not searched.' }));
     }
-    return { coverage, alternatives, leftOut };
+    return { network, coverage, found, leftOut };
   }));
-  const all = results.flatMap(r => r.alternatives), leftOut = results.flatMap(r => r.leftOut);
+  // Once for each network and only now, when the providers have no other requests of this search left to answer.
+  const all = (await Promise.all(results.map(r => withMonths(r.network, r.found, averages)))).flat(), leftOut = results.flatMap(r => r.leftOut);
   const sparkMarkets = new Set(all.filter(a => a.protocol === 'Spark').map(a => `${a.targetId}:${a.network}:${a.market.toLowerCase()}`));
   return { tokenDiscovery: tokenMatches.reports, targetIds: targets.map(t => t.id), checkedAt: new Date().toISOString(), alternatives: all.filter(a => a.protocol !== 'Morpho' || !sparkMarkets.has(`${a.targetId}:${a.network}:${a.market.toLowerCase()}`)), ...(leftOut.length ? { leftOut: highestRates(leftOut) } : {}), coverage: results.flatMap(r => r.coverage) };
 }
