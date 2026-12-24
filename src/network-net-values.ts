@@ -3,7 +3,8 @@ import type { Portfolio, ChainName, MerklRewards } from './types';
 import { networkNames, portfolioNetwork } from './networks';
 import { hyperliquidTotals } from './hyperliquid';
 import { ryskTotals } from './rysk';
-import { uniswapTotals } from './uniswap';
+import { poolTotals } from './pools';
+import { allPools } from './uniswap';
 
 /** Hyperliquid's exchange is not one of the networks, but money can be there. */
 type Place = ChainName | 'Hyperliquid';
@@ -20,7 +21,7 @@ export function networkNetValues(portfolio: Portfolio, rewards?: MerklRewards | 
   }
   // Wallet pricedValueUsd already excludes protocol receipt tokens and includes Pendle once.
   for (const wallet of portfolio.wallets ?? []) add(wallet.chain, wallet.pricedValueUsd ?? 0);
-  for (const result of portfolio.uniswap ?? []) add(result.chain, uniswapTotals([result]).valueUsd);
+  for (const result of allPools(portfolio)) add(result.chain, poolTotals([result]).valueUsd);
   for (const result of portfolio.rysk ?? []) add(result.chain, ryskTotals([result]).valueUsd);
   add('Hyperliquid', hyperliquidTotals(portfolio.hyperliquid).valueUsd);
   for (const reward of merklBalanceTotals(rewards, portfolio.address).networks) add(reward.chain, reward.unclaimedUsd + reward.pendingUsd);

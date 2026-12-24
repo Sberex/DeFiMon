@@ -179,7 +179,7 @@ test('only the vaults that hold the most are read, and an unread or empty one is
 });
 
 test('the limits of the market search are checked', () => {
-  const base = { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, uniswap: { capitalValuationPeriodHours: 12 }, testCases: { minimumPositions: 3 } };
+  const base = { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, testCases: { minimumPositions: 3 } };
   expect(parseAppConfig(base).marketSearch).toEqual(defaultMarketSearch);
   const own = { largestVaults: 5, minimumVaultUsd: 0, minimumAvailableUsd: 1 }; expect(parseAppConfig({ ...base, marketSearch: own }).marketSearch).toEqual(own);
   for (const bad of [{ largestVaults: 0 }, { largestVaults: 1.5 }, { minimumVaultUsd: -1 }, { minimumAvailableUsd: '5' }]) expect(() => parseAppConfig({ ...base, marketSearch: { ...own, ...bad } })).toThrow('marketSearch');

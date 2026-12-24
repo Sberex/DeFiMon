@@ -233,7 +233,7 @@ it('spaces manual saves by the configured minutes since the last manual save', a
   expect(manualSaveAllowed(last, at(4), 60)).toBe(false);
   expect(manualSaveAllowed(last, at(59.9), 60)).toBe(false);
   expect(manualSaveAllowed(last, at(60), 60)).toBe(true);
-  const base = { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, uniswap: { capitalValuationPeriodHours: 12 }, testCases: { minimumPositions: 3 } };
+  const base = { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, testCases: { minimumPositions: 3 } };
   expect(parseAppConfig(base).walletHistory.manualSaveMinimumIntervalMinutes).toBe(60);
   expect(parseAppConfig({ ...base, walletHistory: { manualSaveMinimumIntervalMinutes: 15 } }).walletHistory.manualSaveMinimumIntervalMinutes).toBe(15);
   for (const bad of [0, 1.5, -5, '60']) expect(() => parseAppConfig({ ...base, walletHistory: { manualSaveMinimumIntervalMinutes: bad } })).toThrow(/manualSaveMinimumIntervalMinutes/);

@@ -10,7 +10,6 @@ async function setup(page: Page) {
     await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: combinedExample.address, status: 'ok', aprStatus: 'ok', updatedAt: combinedExample.updatedAt, networks: [] } }));
     await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
     await page.route('**/api/pendle-safety-assets/*', r => r.fulfill({ json: { markets: [] } }));
-    await page.route('**/api/uniswap/fee-apr?*', r => r.fulfill({ json: { status: 'complete', quote: { apr: null, note: 'Not available in fixture' } } }));
     await page.goto('/?section=overview');
     await page.getByLabel('Wallet address', { exact: true }).fill(combinedExample.address);
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
@@ -157,7 +156,6 @@ test('KPI figures roll to refreshed values, then settle on the exact text; reduc
     await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: combinedExample.address, status: 'ok', aprStatus: 'ok', updatedAt: combinedExample.updatedAt, networks: [] } }));
     await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
     await page.route('**/api/pendle-safety-assets/*', r => r.fulfill({ json: { markets: [] } }));
-    await page.route('**/api/uniswap/fee-apr?*', r => r.fulfill({ json: { status: 'complete', quote: { apr: null, note: 'Not available in fixture' } } }));
     await page.goto('/?section=overview');
     await page.getByLabel('Wallet address', { exact: true }).fill(combinedExample.address);
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
@@ -192,7 +190,6 @@ test('reduced motion shows refreshed KPI values without the rolling animation', 
     await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: combinedExample.address, status: 'ok', aprStatus: 'ok', updatedAt: combinedExample.updatedAt, networks: [] } }));
     await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
     await page.route('**/api/pendle-safety-assets/*', r => r.fulfill({ json: { markets: [] } }));
-    await page.route('**/api/uniswap/fee-apr?*', r => r.fulfill({ json: { status: 'complete', quote: { apr: null, note: 'Not available in fixture' } } }));
     await page.goto('/?section=overview');
     await page.getByLabel('Wallet address', { exact: true }).fill(combinedExample.address);
     await page.getByRole('button', { name: 'Check wallet', exact: true }).click();

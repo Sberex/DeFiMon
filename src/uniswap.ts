@@ -1,33 +1,10 @@
+import type { PoolPosition, PoolResult, PoolToken } from "./pools";
+import { poolTotals } from "./pools";
 import type { ChainName, NetworkId } from "./types";
-export interface UniswapToken {
-  address: string;
-  symbol: string;
-  decimals: number;
-  balance: number;
-  fees: number | null;
-  priceUsd: number | null;
-  valueUsd: number | null;
-  feesUsd: number | null;
-}
-export interface UniswapPosition {
-  id: string;
+export type UniswapToken = PoolToken;
+export interface UniswapPosition extends PoolPosition {
   version: 2 | 3 | 4;
-  pool: string;
   manager: string;
-  tokenId?: string;
-  liquidity: string;
-  tokens: UniswapToken[];
-  liquidityUsd: number | null;
-  feesUsd: number | null;
-  netValueUsd: number | null;
-  feeApr30d?: import('./uniswap-fee-apr').FeeAprQuote;
-  feeTier: number;
-  inRange: boolean | null;
-  tickLower?: number;
-  tickUpper?: number;
-  hooks?: string;
-  url: string;
-  notes: string[];
 }
 export interface UniswapResult {
   network: NetworkId;
@@ -40,14 +17,8 @@ export interface UniswapResult {
   message?: string;
   receiptTokens: string[];
 }
-export function uniswapTotals(results: UniswapResult[] = []) {
-  const positions = results.flatMap((r) => r.positions),
-    known = positions.filter((p) => p.netValueUsd !== null);
-  return {
-    valueUsd: known.reduce((s, p) => s + p.netValueUsd!, 0),
-    hasKnown: known.length > 0 || results.some((r) => r.status === "ok"),
-    partial:
-      results.some((r) => r.status !== "ok") ||
-      known.length !== positions.length,
-  };
-}
+export const uniswapTotals = (results: UniswapResult[] = []) => poolTotals(results);
+/** Uniswap in the form every exchange has. On Plasma the pools belong to Oku, which runs the same contracts. */
+export const uniswapPools = (results: UniswapResult[] = []): PoolResult[] => results.map(({ version, ...r }) => ({ ...r, exchange: "uniswap", name: `${r.network === "plasma" ? "Oku · " : ""}Uniswap v${version}` }));
+/** All liquidity positions of a wallet: Uniswap, then every other exchange. */
+export const allPools = (portfolio: { uniswap?: UniswapResult[]; liquidity?: PoolResult[] } | null | undefined): PoolResult[] => [...uniswapPools(portfolio?.uniswap), ...(portfolio?.liquidity ?? [])];

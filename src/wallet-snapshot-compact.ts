@@ -1,10 +1,11 @@
 import type { Asset, MerklRewards, Portfolio, Position, ProtocolResult, WalletBalances, WalletToken } from './types';
-import type { UniswapPosition, UniswapResult } from './uniswap';
+import type { PoolPosition, PoolResult } from './pools';
+import type { UniswapResult } from './uniswap';
 /**
  * Wallet history snapshots keep only what has a balance, to keep analysis/wallet-history/*.json small:
  * - lending positions with any non-zero asset balance (dust included), and only their non-zero assets;
  * - wallet tokens with a non-zero balance (dust and balances without a USD price included),
- *   Uniswap positions with liquidity or value, Merkl rewards with a balance;
+ *   liquidity positions with liquidity or value, Merkl rewards with a balance;
  * - explanatory text (coverage, position notes, rate notes, LLTV notes, price sources), the state of lending pools and raw duplicates are removed;
  * - network block numbers are kept only for networks with kept data or a failed read.
  * Unknown is never zero: readers or networks that were not fully checked stay listed with their status and message,
@@ -39,25 +40,27 @@ function compactWallet(wallet: WalletBalances): WalletBalances | null {
   const { coverage: _pc, ...pendleRest } = pendle ?? { coverage: '' };
   return { ...rest, tokens, ...(pendle && !pendleChecked ? { pendle: pendleRest } : {}) } as WalletBalances;
 }
-const uniswapHasValue = (p: UniswapPosition) => p.liquidity !== '0' || p.netValueUsd !== 0;
-function compactUniswap(result: UniswapResult): UniswapResult | null {
-  const positions = result.positions.filter(uniswapHasValue);
+const poolHasValue = (p: PoolPosition) => p.liquidity !== '0' || p.netValueUsd !== 0;
+function compactPools<T extends UniswapResult | PoolResult>(result: T): T | null {
+  const positions = result.positions.filter(poolHasValue);
   if (!positions.length && result.status === 'ok') return null;
   const { coverage: _c, ...rest } = result;
-  return { ...rest, positions } as UniswapResult;
+  return { ...rest, positions } as T;
 }
 export function compactPortfolio(portfolio: Portfolio): Portfolio {
   const { walletHistory: _h, ...rest } = portfolio;
   const protocols = portfolio.protocols.map(compactProtocol).filter((p): p is ProtocolResult => !!p);
   const wallets = portfolio.wallets?.map(compactWallet).filter((w): w is WalletBalances => !!w);
-  const uniswap = portfolio.uniswap?.map(compactUniswap).filter((u): u is UniswapResult => !!u);
+  const uniswap = portfolio.uniswap?.map(compactPools).filter((u): u is UniswapResult => !!u);
+  const liquidity = portfolio.liquidity?.map(compactPools).filter((u): u is PoolResult => !!u);
   // Keep a network's block only where something was kept on it, or where the network read failed.
-  const used = new Set<string>([...protocols.map(p => p.chain ?? ''), ...(wallets ?? []).map(w => w.chain), ...(portfolio.rysk ?? []).map(r => r.chain), ...(uniswap ?? []).map(u => u.chain)]);
+  const used = new Set<string>([...protocols.map(p => p.chain ?? ''), ...(wallets ?? []).map(w => w.chain), ...(portfolio.rysk ?? []).map(r => r.chain), ...[...(uniswap ?? []), ...(liquidity ?? [])].map(u => u.chain)]);
   return {
     ...rest,
     protocols,
     ...(wallets ? { wallets } : {}),
     ...(uniswap ? { uniswap } : {}),
+    ...(liquidity ? { liquidity } : {}),
     ...(portfolio.networks ? { networks: portfolio.networks.filter(n => n.status !== 'ok' || used.has(n.chain)) } : {}),
   };
 }

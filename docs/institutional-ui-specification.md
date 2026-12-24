@@ -211,7 +211,7 @@ Use `orderOverviewMarkets(data.protocols)` for presentation grouping. Retain unr
 
 Below lending table, maintain specialized sections (existing components) in this order: Uniswap liquidity, Pendle positions, wallet interest-bearing tokens and other wallet tokens, Merkl rewards. Compact collapsed summary headers are allowed; financial status/warnings must be visible even when collapsed. Use separate tabs only if their inactive-panel loading behavior does not change existing data semantics.
 
-Uniswap: preserve v2/v3/v4 pool details, NFT identity, underlying amounts, unclaimed fees, trailing 30-day Fee APR, shorter actual exposure windows, asynchronous calculation status, calculation details/retry. Do not apply lending HF to LP holdings. Pendle: preserve PT/YT/LP identity, maturity, yield methodology and checked/unknown pricing. Merkl: preserve pending vs unclaimed, matched rate incentives, and reward discovery warnings. Savings tokens: retain intrinsic rate source and observation period.
+Uniswap: preserve v2/v3/v4 pool details, NFT identity, underlying amounts, unclaimed fees, 30-day result against holding, shorter actual exposure windows, asynchronous calculation status, calculation details/retry. Do not apply lending HF to LP holdings. Pendle: preserve PT/YT/LP identity, maturity, yield methodology and checked/unknown pricing. Merkl: preserve pending vs unclaimed, matched rate incentives, and reward discovery warnings. Savings tokens: retain intrinsic rate source and observation period.
 
 ## 7. Data quality, loading and error states
 
@@ -340,14 +340,14 @@ Use installed Playwright browsers per repository setup. Tests should use determi
 | DATA-03 | Partial/unavailable RPC, Pendle, Uniswap and Merkl conditions remain independent; partial labels, missing-rate issues and all source details accessible |
 | DATA-04 | Network net totals reconcile with summary; negative network values displayed signed; no invalid percentages or false 100% allocation |
 | DATA-05 | Merkl pending/unclaimed included once; matched incentives included only once; receipt token and Pendle/Uniswap balances not duplicated |
-| DATA-06 | Portfolio APR preserves negative-equity and zero-denominator handling; historical Fee APR not added to estimated NPL |
+| DATA-06 | Portfolio APR preserves negative-equity and zero-denominator handling; the result of liquidity pools not added to estimated NPL |
 | RISK-01 | Native risk and HF preserved; unknown-risk position not shown as safe; Fluid oracle-ratio and Curve health not coerced to ordinary HF |
 | RISK-02 | Bad debt stays excluded from overview and recommendations under existing rules, counted with visible Risk assessment link and full details there |
 | TABLE-01 | Numeric sort ascending/descending, nulls last both directions, stable order; filter combinations and reset work, top KPIs stay wallet-wide |
 | TABLE-02 | Expanded rows preserve rate sources, contract links, token quantities, manual price controls and applicable Morpho vault actions |
 | TABLE-03 | Verified empty and zero-supply markets accessible; zero-deposit owner/curator vaults retained; failed readers remain discoverable |
 | STATE-01 | New lookup, invalid address, retry, network error, example mode, custom-token addition and refresh preserve existing behavior; no stale cross-wallet values |
-| STATE-02 | Uniswap async Fee APR loading/retry does not block current balances or change portfolio totals |
+| STATE-02 | A liquidity pool without a 30-day reading shows Not known with the reason and does not change portfolio totals |
 | STATE-03 | Existing alert rules, public storage disclosure, monitor state, saved settings and Recommendations still work |
 | TX-01 | Standalone Morpho vault route reachable and transaction checks unchanged; overview remains read-only |
 | A11Y-01 | WCAG contrast verified for actual token pairs, no color-only statuses, semantic table, focus and reduced motion verified |

@@ -11,7 +11,6 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/exits', route => route.fulfill({ json: { exits: (route.request().postDataJSON() as { coins: { network: string; token: string }[] }).coins.map(({ network, token }) => ({ network, token, checkedAt: new Date().toISOString(), redemption: { state: 'unknown', amount: null }, sale: { state: 'dollars', usd: null } })) } }));
   // Legacy protocol-detail assertions also verify the supported Protocol view fallback.
   await page.addInitScript(() => localStorage.setItem('defimon.ui.institutional.v1', JSON.stringify({view:'protocol',columns:[]})));
-  await page.route('**/api/uniswap/fee-apr?*', route => route.fulfill({ json: { status: 'complete', quote: { apr: null, estimated: true, note: 'Historical fee data unavailable in this fixture.' } } }));
   await page.route('**/api/pendle-safety-assets/*', route => { const chain = new URL(route.request().url()).pathname.split('/').at(-1)!; return route.fulfill({ json: { chainId: ({ethereum:1,plasma:9745,arbitrum:42161,base:8453,bsc:56,monad:143} as Record<string,number>)[chain], markets: [] } }); });
   await page.route('**/analysis/pharos-safety-grades.json*', route => route.fulfill({ status: 503, json: { error: 'Snapshot unavailable in this fixture' }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.route('**/api/safety-grades', route => route.fulfill({ json: { schemaVersion: 1, asOfSec: Math.floor(Date.now() / 1000), publicationStatus: 'current', methodologyVersion: '10.57', grades: [{ id: 'usdc-circle', grade: 'A+', score: 91, ratingStatus: 'rated' }] } }));
@@ -3013,48 +3012,37 @@ test('Uniswap liquidity and unclaimed fees appear before Pendle and count once i
   fixture.uniswap = [{ network: 'ethereum', chain: 'Ethereum', version: 3, status: 'ok', blockNumber: '123', receiptTokens: [], coverage: 'Direct positions only', positions: [{ id: '5271414', tokenId: '5271414', version: 3, pool: token0.address, manager: token1.address, liquidity: '100000', tokens: [token0, token1], liquidityUsd: 100, feesUsd: 20, netValueUsd: 120, feeTier: 3000, inRange: false, url: 'https://app.uniswap.org/positions/v3/ethereum/5271414', notes: [] }] }];
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
   await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
-  const section = page.getByRole('region', { name: 'Uniswap positions', exact: true });
+  const section = page.getByRole('region', { name: 'Liquidity pools', exact: true });
   await expect(section).toBeVisible();
   await expect(section.getByRole('link', { name: '#5271414' })).toHaveAttribute('href', 'https://app.uniswap.org/positions/v3/ethereum/5271414');
-  await expect(section.getByRole('columnheader', { name: 'Rewards · unclaimed fees' })).toBeVisible();
+  await expect(section.getByRole('columnheader', { name: 'Unclaimed fees and rewards' })).toBeVisible();
   await expect(section).toContainText('Unclaimed fees: $20.00');
   await expect(page.locator('.summary.primary strong')).toHaveText('$1,120.00');
   await expect(page.getByRole('region', { name: 'Total supplied', exact: true }).locator('strong')).toHaveText('Unavailable');
-  expect(await page.evaluate(() => !!(document.querySelector('.uniswap-section')!.compareDocumentPosition(document.querySelector('.pendle-section')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  expect(await page.evaluate(() => !!(document.querySelector('.pools-section')!.compareDocumentPosition(document.querySelector('.pendle-section')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('Uniswap Fee APR follows Net value, displays historical detail and keeps zero distinct from unavailable', async ({ page }) => {
+test('a pool shows its result against holding with fees, impermanent loss and rewards under it, and Locked where the hook refuses', async ({ page }) => {
   const fixture = structuredClone(example); fixture.protocols = []; fixture.wallets = [];
   const token = { address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', symbol: 'USDC', decimals: 6, balance: 100, fees: 20, priceUsd: 1, valueUsd: 100, feesUsd: 20 };
-  fixture.uniswap = ([2, 3, 4] as const).map(version => ({ network: 'ethereum', chain: 'Ethereum', version, status: 'ok', blockNumber: '123', receiptTokens: [], coverage: 'Direct holdings', positions: [{ id: String(version), version, pool: token.address, manager: token.address, liquidity: '100', tokens: [token], liquidityUsd: 100, feesUsd: 20, netValueUsd: 120, feeTier: 3000, inRange: true, url: 'https://app.uniswap.org/', notes: [], feeApr30d: { apr: version === 2 ? .15208333333 : version === 3 ? 0 : null, estimated: true, note: version === 4 ? 'This hook requires a verified adapter.' : 'Historical trading fees divided by time-weighted deployed capital.', feesUsd: 125, averageCapitalUsd: 10000, observedDays: 30 } }] }));
+  const base = { pool: token.address, liquidity: '100', tokens: [token], liquidityUsd: 100, feesUsd: 20, netValueUsd: 120, feeTier: 3000, inRange: true, url: 'https://app.uniswap.org/', notes: [] }, days = { days: 30.001, startBlock: '1', endBlock: '2' };
+  fixture.uniswap = [
+    { network: 'ethereum', chain: 'Ethereum', version: 3, status: 'ok', blockNumber: '123', receiptTokens: [], coverage: 'Direct holdings', positions: [{ ...base, id: '3', tokenId: '3', version: 3, manager: token.address, profit: { ...days, averageUsd: 1000, resultUsd: 8, feesUsd: 12, impermanentLossUsd: -4 } }] },
+    { network: 'ethereum', chain: 'Ethereum', version: 4, status: 'ok', blockNumber: '123', receiptTokens: [], coverage: 'Direct holdings', positions: [{ ...base, id: '4', tokenId: '4', version: 4, manager: token.address, hooks: '0x0000000000000000000000000000000000000200', locked: true, exit: { outcome: 'refused', by: 'hook' }, profitNote: 'The pool or its price range is too new for a reading.', notes: ['Locked: a simulated withdrawal was refused by this pool’s hook.'] }] },
+  ];
+  fixture.liquidity = [{ network: 'base', chain: 'Base', exchange: 'curve', name: 'Curve', status: 'ok', blockNumber: '5', receiptTokens: [], coverage: 'Curve pools', positions: [{ ...base, id: 'c', name: 'crvUSD/USDC', stakedIn: 'the Curve gauge', feesInside: true, feeTier: null, inRange: null, feesUsd: 0, netValueUsd: 103, rewards: [{ address: token.address, symbol: 'CRV', amount: 6, priceUsd: 0.5, valueUsd: 3 }], rewardsUsd: 3, tokens: [{ ...token, fees: 0, feesUsd: 0 }], profit: { ...days, days: 7, averageUsd: 100, resultUsd: -1, feesUsd: 0.5, impermanentLossUsd: -1.5, coinYieldUsd: 0.25, rewardsUsd: 2 } }] }];
   await page.route('**/api/portfolio/*', r => r.fulfill({ json: fixture }));
   await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
-  const region = page.getByRole('region', { name: 'Uniswap positions', exact: true });
-  for (const version of [2, 3, 4]) {
-    const card = region.locator(`.uniswap-v${version}`);
-    await expect(card.locator('thead th').nth(4)).toHaveText('Net value (USD)'); await expect(card.locator('thead th').nth(5)).toHaveText('Fee APR');
-  }
-  await expect(region.locator('.uniswap-fee-apr').nth(0)).toContainText('≈ 15.21%'); await expect(region.locator('.uniswap-fee-apr').nth(1)).toContainText('≈ 0.00%'); await expect(region.locator('.uniswap-fee-apr').nth(2)).toContainText('Unavailable');
-  await region.locator('.uniswap-fee-apr').first().getByText('Fee APR details', { exact: true }).click();
-  await expect(region.locator('.uniswap-fee-apr').first()).toContainText('Trading fees earned: $125.00');
-  await expect(region.locator('.uniswap-fee-apr').first().getByRole('link', { name: 'Fee APR methodology ↗' })).toHaveAttribute('href', 'https://github.com/Sberex/DeFiMon/blob/main/docs/uniswap-fee-apr-methodology.md');
-  await expect(page.locator('.summary.primary strong')).toHaveText('$360.00');
+  const region = page.getByRole('region', { name: 'Liquidity pools', exact: true }), card = (name: string) => region.locator(`article[data-exchange="${name}"]`), cell = (name: string) => card(name).locator('.pool-holding');
+  await expect(card('Uniswap v3').locator('thead th').nth(4)).toHaveText('Net value (USD)'); await expect(card('Uniswap v3').locator('thead th').nth(5)).toHaveText('Against holding');
+  await expect(cell('Uniswap v3').locator('strong')).toHaveText('+9.73% a year'); await expect(cell('Uniswap v3')).toContainText('+$8.00 in 30 days'); await expect(cell('Uniswap v3')).toContainText('Trading fees: +$12.00'); await expect(cell('Uniswap v3')).toContainText('Impermanent loss: −$4.00');
+  await expect(cell('Uniswap v4')).toContainText('Not known'); await expect(cell('Uniswap v4')).toContainText('too new'); await expect(card('Uniswap v4').getByText('Locked', { exact: true })).toBeVisible();
+  await card('Uniswap v4').getByText('Position details', { exact: true }).click(); await expect(card('Uniswap v4')).toContainText('The hook runs when you leave and can refuse it.');
+  await expect(cell('Curve')).toContainText('+$1.00 in 7 days'); await expect(cell('Curve')).toContainText('Rewards: +$2.00'); await expect(cell('Curve')).toContainText('own growth: +$0.25, which a holder gets too'); await expect(card('Curve')).toContainText('Staked in the Curve gauge'); await expect(card('Curve')).toContainText('Fees stay in the pool balance');
+  await expect(page.locator('.summary.primary strong')).toHaveText('$343.00');
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
-
-test('Uniswap historical Fee APR loads asynchronously without blocking current position values', async ({ page }) => {
-  const fixture = structuredClone(example); fixture.protocols = []; fixture.wallets = [];
-  const token = { address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', symbol: 'USDC', decimals: 6, balance: 100, fees: 20, priceUsd: 1, valueUsd: 100, feesUsd: 20 };
-  fixture.uniswap = [{ network: 'ethereum', chain: 'Ethereum', version: 3, status: 'ok', blockNumber: '123', receiptTokens: [], coverage: 'Direct', positions: [{ id: '1', version: 3, pool: token.address, manager: token.address, liquidity: '100', tokens: [token], liquidityUsd: 100, feesUsd: 20, netValueUsd: 120, feeTier: 3000, inRange: true, url: 'https://app.uniswap.org/', notes: [] }] }];
-  let calls = 0;
-  await page.route('**/api/portfolio/*', r => r.fulfill({ json: fixture }));
-  await page.route('**/api/uniswap/fee-apr?*', r => r.fulfill({ status: ++calls === 1 ? 202 : 200, json: calls === 1 ? { status: 'running', progress: 'Historical observations: 24/721' } : { status: 'complete', quote: { apr: .365, estimated: true, note: 'Verified historical fee calculation.' } } }));
-  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address); await page.getByRole('button', { name: 'Check wallet' }).click();
-  const cell = page.locator('.uniswap-fee-apr');
-  await expect(cell).toContainText('Calculating…'); await expect(page.locator('.summary.primary strong')).toHaveText('$120.00');
-  await expect(cell).toContainText('≈ 36.50%', { timeout: 12000 }); await expect(page.locator('.summary.primary strong')).toHaveText('$120.00');
 });
 
 test('Uniswap v4 failures stay visible instead of hiding under other checks', async ({ page }) => {
@@ -3062,12 +3050,12 @@ test('Uniswap v4 failures stay visible instead of hiding under other checks', as
   fixture.uniswap=[{network:'ethereum',chain:'Ethereum',version:4,status:'error',positions:[],receiptTokens:[],blockNumber:'123',coverage:'Direct holdings',message:'The NFT ownership index did not reconcile with the on-chain wallet balance. Additional v4 positions may be missing.'},{network:'base',chain:'Base',version:4,status:'ok',positions:[],receiptTokens:[],blockNumber:'456',coverage:'Direct holdings'}];
   await page.route('**/api/portfolio/*',route=>route.fulfill({json:fixture}));
   await page.goto('/?section=overview');await page.getByLabel('Wallet address',{exact:true}).fill(fixture.address);await page.getByRole('button',{name:'Check wallet'}).click();
-  const section=page.getByRole('region',{name:'Uniswap positions',exact:true});
+  const section=page.getByRole('region',{name:'Liquidity pools',exact:true});
   await expect(section.getByText('Uniswap v4 · Ethereum: positions could not be checked',{exact:true})).toBeVisible();
-  await expect(section.locator('.uniswap-failed-check')).toContainText('NFT ownership index did not reconcile');
-  await expect(section.locator('.uniswap-failed-check')).toContainText('excluded from Net value');
-  await expect(section.getByText('Other Uniswap checks (1)',{exact:true})).toBeVisible();
-  await expect(section.locator('.uniswap-inactive')).not.toContainText('Ethereum');
+  await expect(section.locator('.pool-failed-check')).toContainText('NFT ownership index did not reconcile');
+  await expect(section.locator('.pool-failed-check')).toContainText('excluded from Net value');
+  await expect(section.getByText('Other pool checks (1)',{exact:true})).toBeVisible();
+  await expect(section.locator('.pool-inactive')).not.toContainText('Ethereum');
 });
 
 test('Sky savings appear as deposits with income and receipt value counted once', async ({page}) => {

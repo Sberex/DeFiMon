@@ -19,6 +19,7 @@ not new accounting.
 | 8 | The loss log, and a check of a step before it is taken | built |
 | 9 | Simple view: one page in everyday words | built |
 | 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built |
+| 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | being built, exchange by exchange ([liquidity pools](liquidity-pools.md)) |
 
 The monthly questions of step 4 are not built. The owner decides when they are.
 
@@ -116,6 +117,14 @@ to it: the result without rewards, because rewards can stop at any time, and the
 37. **Each loan is tested with its own pool:** its curve, its limits and its speed. One number for every loan is wrong, because some rates have a ceiling and others keep climbing while the pool is full.
 38. **A full pool is one event with two losers.** Borrowers pay more and lenders can't leave. Both are shown, for loans and for deposits.
 39. **One moment's rate is not a forecast.** Today's rate stands beside its average over the last 30 days.
+40. **A pool position is worth the coins its owner would take out now,** plus fees and rewards that wait. Never the exchange's own figure, a virtual price or $1 a share.
+41. **Wrappers are opened.** A share staked in a farm, a gauge, Convex or Stake DAO is the same share. It is followed to the coins behind it and counted once.
+42. **Profit is two readings of the pool,** now and 30 days ago, both at today's prices, against keeping the same coins. A price that moved is not a profit of the pool.
+43. **Trading fees and impermanent loss are parts of one result.** The result stands first and the parts under it. Fees alone are never called the profit.
+44. **What a coin earns by itself is not a trading fee.** A savings coin or staked ETH grows in a wallet too, so its growth has its own line.
+45. **A staked position shows what it really receives.** Some farms take the trading fees and pay their own coin instead, others pay both.
+46. **A pool with a hook is trusted after a test withdrawal.** What arrives wins over the formula. If the hook refuses, the position is Locked: its value still counts, with the label beside it.
+47. **A missing old reading is Not known.** A younger pool is read over 7 days or 1 day, and the number of days is always shown.
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
@@ -146,6 +155,19 @@ others may borrow. Morpho, Compound and Lido Lend do not lend collateral out.
 `ln(counter now / counter 30 days ago) ÷ years` is the average, whatever the rate did in between. It needs one reading of an old block, kept for an
 hour per market. It is not known for a market that had no loan 30 days ago, and for networks whose node keeps no old blocks. Suggested markets do not
 show it: it would need an old reading for each of a few hundred markets.
+
+### How a liquidity pool is read (rules 40 to 47)
+
+`src/pools.ts` (the calculation), `server/liquidity/` (the readings). The formulas for every kind of pool, the traps and what was measured are in
+[liquidity pools](liquidity-pools.md).
+
+- **Net value** = units held × coins behind one unit × today's price + fees that wait + rewards that wait.
+- **Result against holding** = Σ (coins now − coins 30 days ago × the coin's own growth) × today's price + fees paid beside the pool.
+- **Trading fees** = growth of the pool's own fee counter. **Impermanent loss** = result − fees.
+- **A year** = (result + rewards) ÷ average worth × 365 ÷ days. It describes the past at the present size of the position. It is not in the
+  wallet's APR or NPL.
+
+Two readings of all pools of a network take a few requests and about a second. No logs and no old prices are needed.
 
 ### Why loan interest changed
 
@@ -380,6 +402,7 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
 | `protocol`, `name`, `version` | The file's id (also its file name), the name people see, a number raised when the meaning changes |
 | `overview` | The ids this protocol has in Wallet overview |
 | `loanRates` | How the rate of a loan is set, one entry for each kind of rate contract: `family`, `how` in plain words, how `use` is counted, the numbers that are the same everywhere with the contracts they were checked on, and the functions that give the others. Every protocol with a loan must have it ([specification](interest-rate-models.md)) |
+| `pools` | For an exchange: one entry for each kind of pool, with its `family` of formula, where the pools are found, what is read for the coins, the fees and the rewards, and how a position leaves ([specification](liquidity-pools.md)) |
 | `risk` | Three facts for the person whose money is there, in short plain sentences: `behind` (who can lose or block it), `loanPrice` (whose price decides when a loan is closed by force; `null` where nothing can be borrowed) and `wayOut`. `alsoNamed`: other names the app shows. `checked` is the day the facts were read, `evidence` the links |
 | `block`, `labels` | One of the nine blocks; `locked` and `shared` |
 | `position` | The kind of place History keeps it in: `wallet`, or a position family such as `aave3`, `morpho`, `euler`, `fluid-nft`, `held` |

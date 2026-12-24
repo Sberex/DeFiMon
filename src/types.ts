@@ -112,6 +112,8 @@ export interface Portfolio {
   /** Hyperliquid's own exchange, read once for a check of all networks. */
   hyperliquid?: import('./hyperliquid').HyperliquidResult;
   uniswap?: import('./uniswap').UniswapResult[];
+  /** Liquidity pools of every other exchange (src/pools.ts). */
+  liquidity?: import('./pools').PoolResult[];
   walletHistory?: import('./wallet-history').WalletHistoryResponse;
   address: string; chain: ChainName | 'Ethereum + Plasma' | 'Ethereum + Plasma + Arbitrum' | 'Ethereum + Plasma + Arbitrum + Base' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain + Polygon' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain + Polygon + Optimism'; blockNumber: string | null; updatedAt: string;
   protocols: ProtocolResult[];

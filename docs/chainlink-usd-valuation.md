@@ -37,7 +37,7 @@ The reader verifies chain ID, source description, decimal precision, positive fi
 
 Ratio prices are multiplied by the observed quote-asset USD price, with both legs validated independently. **PST is a reviewed catalog exception:** feed `0x4BE50bE32dB1510240d542f77c5B36Ca0D0965E6` returns USDC per PST even though its catalog metadata labels the quote USD. Its reporting price explicitly multiplies by the Ethereum USDC/USD feed.
 
-Historical Uniswap Fee APR valuations use actual historical rounds of the preferred Chainlink feeds. A round's answer takes effect at its update timestamp; future answers are not interpolated backward. Missing rounds, stale intervals or unsupported phase crossings leave historical Fee APR unavailable. There is no market-price substitution for configured feeds. Assets without a configured Chainlink path retain the existing historical price reader.
+The result of a liquidity pool over the last 30 days uses today's prices for both of its readings ([liquidity pools](liquidity-pools.md)), so it needs no historical price.
 
 ## Protocol risk remains independent
 

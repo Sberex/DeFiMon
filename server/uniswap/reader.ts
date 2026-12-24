@@ -18,7 +18,13 @@ import type {
 } from "../../src/uniswap.js";
 import type { ChainClient } from "../rpc.js";
 import { networks } from "../networks.js";
-import { walletPrices } from "../wallet-prices.js";
+import type { walletPrices } from "../wallet-prices.js";
+import { addProfits, type PoolModel } from "../liquidity/profit.js";
+import type { past } from "../liquidity/past.js";
+import { v3Model, v4Model } from "../liquidity/range.js";
+import { v2Model } from "../liquidity/share.js";
+import { poolPrices, valuePosition } from "../liquidity/value.js";
+import { rehearseHooked } from "../liquidity/v4-exit.js";
 import { uniswapDeployments, v3Deployments, supportsUniswap } from "./deployments.js";
 import { discoverUniswap, type UniswapHints } from "./discovery.js";
 import { discoverV2FromFactory } from './v2-discovery.js';
@@ -52,7 +58,7 @@ function providerFailure(error: unknown): boolean {
 }
 
 const coverage =
-  "Directly wallet-held Uniswap liquidity only. Excludes staked NFTs, third-party vaults and linked accounts. Balances and accrued pool fees are pinned to one block; fees are not a forecast APR.";
+  "Directly wallet-held Uniswap liquidity only. Excludes staked NFTs, third-party vaults and linked accounts. Balances and accrued pool fees are pinned to one block.";
 export const unavailableUniswap = (network: NetworkId): UniswapResult[] =>
   [2, 3, 4].filter(version => supportsUniswap(network, version)).map((version) => ({
         network,
@@ -92,6 +98,7 @@ export async function readUniswap(
     discoverV2Fallback?: typeof discoverV2FromFactory;
     prices?: typeof walletPrices;
     publicTransfers?: typeof v4ExplorerCandidates;
+    past?: typeof past;
   } = {},
 ): Promise<UniswapResult[]> {
   const d = uniswapDeployments[network];
@@ -122,6 +129,7 @@ export async function readUniswap(
     functionName: string,
     args: readonly unknown[] = [],
   ) => read({ address, abi, functionName, args });
+  const models: PoolModel[] = [];
   const metadata = new Map<
     string,
     Promise<{ address: Address; symbol: string; decimals: number }>
@@ -215,8 +223,8 @@ export async function readUniswap(
       url: network === "plasma" ? `https://defi.oku.trade/uniswap/liquidity/plasma/${pool}` : `https://app.uniswap.org/positions/v${version}/${chain}/${id}`,
       notes: [
         version === 2
-          ? "V2 trading fees are already included in LP reserves; no separately claimable pool fee."
-          : "Net value includes withdrawable liquidity and unclaimed trading fees once. External incentives are not included.",
+          ? "V2 trading fees stay in the pool balance; there is nothing to claim separately."
+          : "Net value is the liquidity you can withdraw plus unclaimed trading fees. Rewards from other programmes are not included.",
       ],
       ...extra,
     };
@@ -328,8 +336,12 @@ export async function readUniswap(
             [0n, 0n],
             3000,
             null,
+            { feesInside: true },
           );
-          if (p) rows[0].positions.push(p);
+          if (p) {
+            rows[0].positions.push(p);
+            models.push(v2Model(p, pair, balance));
+          }
         } catch {
           fail(
             2,
@@ -422,7 +434,10 @@ export async function readUniswap(
               slot[1] >= lower && slot[1] < upper,
               { tokenId: String(id), tickLower: lower, tickUpper: upper },
             );
-            if (row) rows.find(r => r.version === 3)!.positions.push(row);
+            if (row) {
+              rows.find(r => r.version === 3)!.positions.push(row);
+              if (liquidity > 0n) models.push(v3Model(row, pool, liquidity, lower, upper));
+            }
           } catch {
             fail(
               3,
@@ -524,7 +539,10 @@ export async function readUniswap(
               hooks: key.hooks,
             },
           );
-          if (row) rows[2].positions.push(row);
+          if (row) {
+            rows[2].positions.push(row);
+            models.push(v4Model(row, d.stateView, pool, liquidity, lower, upper));
+          }
         } catch {
           fail(
             4,
@@ -572,52 +590,17 @@ export async function readUniswap(
       fail(4, "Uniswap v4 pool identity or ownership could not be verified."),
     ),
   ]);
-  const allTokens = rows.flatMap((r) => r.positions.flatMap((p) => p.tokens));
-  const priced = allTokens.length
-    ? await (options.prices ?? walletPrices)(
-        client,
-        network,
-        block,
-        allTokens.map((t) => ({
-          address: (same(t.address, zeroAddress)
-            ? networks[network].wrappedNative
-            : t.address) as Address,
-          decimals: t.decimals,
-        })),
-      ).catch(() => new Map<string, number>())
-    : new Map<string, number>();
-  const value = (amount: number | null, price: number | null) =>
-    amount === 0
-      ? 0
-      : amount === null || price === null
-        ? null
-        : amount * price;
-  const sum = (values: (number | null)[]) =>
-    values.some((v) => v === null)
-      ? null
-      : values.reduce<number>((s, v) => s + v!, 0);
+  const positions = rows.flatMap(r => r.positions);
+  const price = await poolPrices(client, network, block, positions.flatMap(p => p.tokens), options.prices);
+  for (const p of positions) valuePosition(p, price);
+  if (d) for (const p of await rehearseHooked(client, wallet, block, d.v4Manager, rows.find(r => r.version === 4)!.positions)) valuePosition(p, price);
+  await addProfits(client, network, block, models.filter(m => positions.includes(m.position as UniswapPosition)), options.past);
   for (const r of rows) {
-    for (const p of r.positions) {
-      for (const t of p.tokens) {
-        t.priceUsd =
-          priced.get(
-            (same(t.address, zeroAddress)
-              ? networks[network].wrappedNative
-              : t.address
-            ).toLowerCase(),
-          ) ?? null;
-        t.valueUsd = value(t.balance, t.priceUsd);
-        t.feesUsd = value(t.fees, t.priceUsd);
-      }
-      p.liquidityUsd = sum(p.tokens.map((t) => t.valueUsd));
-      p.feesUsd = sum(p.tokens.map((t) => t.feesUsd));
-      p.netValueUsd = sum([p.liquidityUsd, p.feesUsd]);
-      if (p.netValueUsd === null)
-        fail(
-          r.version,
-          "Some liquidity or accrued fees have unavailable USD valuations. Unknown values are excluded from the wallet total.",
-        );
-    }
+    if (r.positions.some(p => p.netValueUsd === null))
+      fail(
+        r.version,
+        "Some liquidity or accrued fees have unavailable USD valuations. Unknown values are excluded from the wallet total.",
+      );
     if (r.status === "error" && r.positions.length) r.status = "partial";
     r.positions.sort(
       (a, b) =>

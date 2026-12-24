@@ -86,7 +86,7 @@ it('retains failed appends locally for retry without exposing credentials or ove
 
 it('uses a changed config minimum for eligibility and storage', async () => {
   vi.resetModules();
-  vi.doMock('../config/config.json', () => ({ default: { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, uniswap: { capitalValuationPeriodHours: 12 }, testCases: { minimumPositions: 4 } } }));
+  vi.doMock('../config/config.json', () => ({ default: { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, testCases: { minimumPositions: 4 } } }));
   try {
     const { qualifiesForTestCases } = await import('../src/app-config');
     const { createTestCasesStore: configuredStore } = await import('../server/test-cases');
