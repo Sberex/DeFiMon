@@ -338,7 +338,8 @@ it('never replaces a saved report with one that lost a network, as when the data
     wallets: networks.map(n => ({chain:networkNames[n],status:'ok',tokens:[],pricedValueUsd:0,unpricedCount:0})) } as unknown as Portfolio;
   const answer = (method: string) => method === 'eth_blockNumber' ? '0x10' : method === 'eth_getBlockByNumber' ? {timestamp:'0x1'} : method === 'alchemy_getAssetTransfers' ? {transfers:[]} : [];
   // Ethereum refuses every request; Plasma answers.
-  const fetcher: typeof fetch = async (url, init) => /eth-mainnet|ethereum/i.test(String(url)) ? Response.json({error:{code:-32000,message:'execution reverted'}})
+  const { logsRpc, archiveRpc } = txHistoryChain('ethereum');
+  const fetcher: typeof fetch = async (url, init) => [logsRpc, archiveRpc].includes(String(url)) ? Response.json({error:{code:-32000,message:'execution reverted'}})
     : Response.json({result: answer(JSON.parse(String(init?.body ?? '{}')).method)});
   const rebuild = (networksSaved?: NetworkId[]) => rebuildWalletHistory({address:W,portfolio,networks,networksSaved,anchorTime:Math.floor(Date.parse(updatedAt)/1000),from:Date.UTC(2026,11,1)/1000,fetcher});
   // The first History of a wallet, or one that never had Ethereum, is saved with a note.
