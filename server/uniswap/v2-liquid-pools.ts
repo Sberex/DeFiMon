@@ -1,6 +1,6 @@
-import { readFile } from 'node:fs/promises';
 import { isAddress, type Address } from 'viem';
 import type { NetworkId } from '../../src/types.js';
+import { publishedList } from '../published-list.js';
 import appConfig from '../../config/config.json' with { type: 'json' };
 
 /**
@@ -10,7 +10,6 @@ import appConfig from '../../config/config.json' with { type: 'json' };
  * Scanning every pair sent ~30 MB of requests per wallet check and used most of the Render plan's bandwidth.
  */
 export const V2_POOLS_PATH = 'analysis/uniswap-v2-liquid-pools.json';
-export const V2_POOLS_URL = `https://raw.githubusercontent.com/Sberex/DeFiMon/main/${V2_POOLS_PATH}`;
 export const v2MinimumPoolLiquidityUsd = (appConfig as { uniswap?: { v2MinimumPoolLiquidityUsd?: number } }).uniswap?.v2MinimumPoolLiquidityUsd ?? 1000;
 export interface V2PoolList {
   version: 1;
@@ -28,25 +27,5 @@ export function parseV2PoolList(value: unknown): V2PoolList {
 }
 /** A list older than this is not used: pools may have gained liquidity since. */
 export const V2_POOLS_MAX_AGE_MS = 3 * 24 * 3600_000;
-export function createV2PoolListReader(options: { fetcher?: typeof fetch; now?: () => number; localPath?: string } = {}) {
-  const fetcher = options.fetcher ?? fetch, now = options.now ?? Date.now;
-  const localPath = options.localPath ?? new URL(`../../${V2_POOLS_PATH}`, import.meta.url);
-  let cached: { list: V2PoolList | null; until: number } | undefined, pending: Promise<V2PoolList | null> | undefined;
-  const fresh = (list: V2PoolList | null) => list && now() - Date.parse(list.updatedAt) <= V2_POOLS_MAX_AGE_MS ? list : null;
-  return async (): Promise<V2PoolList | null> => {
-    if (cached && cached.until > now()) return cached.list;
-    pending ??= (async () => {
-      let list: V2PoolList | null = null;
-      try {
-        const response = await fetcher(V2_POOLS_URL, { signal: AbortSignal.timeout(15000), cache: 'no-store' });
-        if (response.ok) list = fresh(parseV2PoolList(await response.json()));
-      } catch { /* Use the copy deployed with the server. */ }
-      if (!list) { try { list = fresh(parseV2PoolList(JSON.parse(await readFile(localPath, 'utf8')))); } catch { list = null; } }
-      // Downloads are inbound (free on Render); refresh every 6 hours, or retry in 10 minutes after a failure.
-      cached = { list, until: now() + (list ? 6 * 3600_000 : 600_000) };
-      return list;
-    })().finally(() => { pending = undefined; });
-    return pending;
-  };
-}
+export const createV2PoolListReader = (options: Parameters<typeof publishedList>[1] = {}) => publishedList({ path: V2_POOLS_PATH, parse: parseV2PoolList, maxAgeMs: V2_POOLS_MAX_AGE_MS }, options);
 export const readV2PoolList = createV2PoolListReader();

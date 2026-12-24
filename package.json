@@ -43,6 +43,8 @@
     "refresh:cookbook": "tsx scripts/refresh-cookbook.ts",
     "refresh:risk-rates": "tsx scripts/refresh-risk-rates.ts",
     "refresh:uniswap-v2-pools": "tsx scripts/refresh-uniswap-v2-pools.ts",
+    "refresh:pool-catalog": "tsx scripts/refresh-pool-catalog.ts",
+    "check:pools": "tsx scripts/check-pools.ts",
     "check:avalanche": "tsx scripts/check-network.ts avalanche",
     "check:monad": "tsx scripts/check-network.ts monad",
     "check:hyperevm": "tsx scripts/check-network.ts hyperevm",

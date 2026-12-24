@@ -1,0 +1,45 @@
+{
+  "protocol": "curve",
+  "name": "Curve",
+  "version": 1,
+  "overview": ["curve"],
+  "risk": {
+    "behind": "All coins in the pool. If one of them becomes worthless, the pool leaves you mostly with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time, in all coins of the pool. Shares staked in a gauge, Convex or Stake DAO are taken out there first.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://docs.curve.finance/stableswap-exchange/overview/",
+      "https://docs.curve.finance/cryptoswap-exchange/overview/"
+    ]
+  },
+  "pools": [
+    {
+      "id": "stable",
+      "name": "Curve",
+      "family": "stable-coins",
+      "networks": ["ethereum", "arbitrum", "base", "optimism", "polygon", "avalanche", "bsc", "hyperevm", "plasma", "monad", "robinhood"],
+      "found": "The daily list analysis/pool-catalog.json, from Curve’s own list of pools. The wallet’s balance is read in each LP token, gauge, Convex and Stake DAO.",
+      "coins": "Balances of the pool × LP tokens ÷ all LP tokens. The LP token of another pool is opened into that pool’s coins.",
+      "fees": "Growth of get_virtual_price, less what the coins earned by themselves (stored_rates).",
+      "rewards": "CRV and other coins, from the counters of the gauge, of Convex and of Stake DAO.",
+      "exit": "remove_liquidity pays every coin of the pool in its share, without a fee.",
+      "checked": "2026-12-24",
+      "evidence": ["https://docs.curve.finance/stableswap-exchange/stableswap-ng/pools/overview/", "https://api.curve.finance/v1/getPools/all"]
+    },
+    {
+      "id": "crypto",
+      "name": "Curve",
+      "family": "moving-price",
+      "networks": ["ethereum", "arbitrum", "base", "optimism", "polygon", "avalanche", "bsc", "hyperevm", "plasma", "monad", "robinhood"],
+      "found": "The daily list analysis/pool-catalog.json, from Curve’s own list of pools. The wallet’s balance is read in each LP token, gauge, Convex and Stake DAO.",
+      "coins": "Balances of the pool × LP tokens ÷ all LP tokens. The pool moves its own middle price, so the mix follows the market.",
+      "fees": "Growth of get_virtual_price. What the pool spends on moving its price is already taken off.",
+      "rewards": "CRV and other coins, from the counters of the gauge, of Convex and of Stake DAO.",
+      "exit": "remove_liquidity pays every coin of the pool in its share, without a fee.",
+      "checked": "2026-12-24",
+      "evidence": ["https://docs.curve.finance/cryptoswap-exchange/overview/", "https://api.curve.finance/v1/getPools/all"]
+    }
+  ],
+  "instruments": []
+}

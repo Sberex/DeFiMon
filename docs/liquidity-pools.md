@@ -38,6 +38,28 @@ present size, so money put in or taken out in between does not disturb them.
 
 Never use `virtual_price × $1` for the value of a Curve pool, or an exchange's published yield for its profit.
 
+## Curve
+
+`server/liquidity/curve.ts` reads every Curve pool the same way: stable pools, pools with a moving price, two to eight coins.
+
+- **Where positions are found.** A daily job builds [`analysis/pool-catalog.json`](../analysis/pool-catalog.json) (`npm run refresh:pool-catalog`,
+  `pool-catalog.yml`): pools of at least $10,000 from Curve's own list, their gauges, and the matching Convex and Stake DAO contracts. A wallet
+  check reads the wallet's balance in all of them, 700 in one request, and then only the pools where it has something.
+- **A pool inside a pool.** Many pools hold the LP token of another pool (3CRV). It is opened into its coins, so the owner sees dollars and not
+  another token. Each LP token and each stake is in the list once; a list that names one twice is refused.
+- **Fees.** Growth of `virtual_price`, less what the coins earned by themselves (`stored_rates`). In a pool with a moving price the counter can fall,
+  because the pool pays for moving its price. Then trading fees and impermanent loss can't be told apart and both are Not known; the result
+  against holding is still exact.
+- **Rewards.** For each place there is a counter of what one staked unit has earned, read at both blocks:
+
+| Place | CRV | Other coins |
+|---|---|---|
+| Curve gauge | what Convex's holder earned for one working unit, since that holder is in most gauges | `reward_data` counter + what ran up since |
+| Convex | `rewardPerToken`, and CVX by Convex's printing rule | `rewardPerToken` of each extra pool |
+| Stake DAO | `vaults(vault)` in its accountant | `rewardPerToken(token)` |
+
+`npm run check:pools -- 0xWallet [network ...]` prints every position of a wallet with its value, rewards and result. It only reads.
+
 ## Uniswap v4 hooks
 
 A hook is a contract that runs together with a pool. What it may do is written in the last 14 bits of its address, so DeFiMon needs no list:
@@ -81,4 +103,7 @@ At most 20 positions a network are tested in one check, the largest first.
 - The old reading needs the price range to exist then. If both ends of a range were empty in between, its counter started again. Such a
   jump is recognised (it can't be more than the counter of the whole pool) and the shorter period is used.
 - Some hooks check who sent the transaction, so the simulation runs with the owner as sender.
+- A program that reads many balances may answer with at most 24,576 bytes (768 balances): networks treat its answer as a new contract.
+- A few old contracts burn all gas when asked something they don't know, and spoil the whole request. Ask Convex for the number of extra rewards
+  first, and cut a failed request into smaller ones.
 - Staked Aero positions earn AERO and no fees; staked PancakeSwap v3 positions earn both.

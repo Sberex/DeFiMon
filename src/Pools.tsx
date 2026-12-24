@@ -22,7 +22,7 @@ function Holding({ position }: { position: PoolPosition }) {
   return <div className="pool-holding">
     <strong className={Math.abs(rate) < 0.00005 ? undefined : rate > 0 ? 'pool-up' : 'pool-down'}>{percent(rate)} a year</strong>
     <span>{signed(total)} in {days}</span>
-    {p.feesUsd !== null ? line('Trading fees', p.feesUsd) : <small>Trading fees: not known apart from interest</small>}
+    {p.feesUsd !== null ? line('Trading fees', p.feesUsd) : <small>Trading fees and impermanent loss: not known separately</small>}
     {p.impermanentLossUsd !== null && line(p.impermanentLossUsd > 0.005 ? 'Gain from price moves' : 'Impermanent loss', p.impermanentLossUsd)}
     {p.rewardsUsd !== undefined && (p.rewardsUsd === null ? <small>Rewards: not known, left out</small> : line('Rewards', p.rewardsUsd))}
     {p.coinYieldUsd !== undefined && Math.abs(p.coinYieldUsd) >= 0.005 && line('The coins’ own growth', p.coinYieldUsd, ', which a holder gets too')}
