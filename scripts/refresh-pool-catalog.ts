@@ -8,6 +8,7 @@ import { protocolDescriptions } from '../server/protocol-descriptions.js';
 import { networks } from '../server/networks.js';
 import { dexResolverAbi } from '../server/abis/fluid.js';
 import { walkBins } from '../server/liquidity/bins.js';
+import { listPairs } from '../server/liquidity/pair-list.js';
 import { parsePoolCatalog, POOL_CATALOG_PATH, type BinPool, type CatalogNetwork, type CatalogShare, type PoolCatalog, type StakeKind } from '../server/liquidity/catalog.js';
 import { reader, readAll } from '../server/liquidity/reads.js';
 import { makeClient } from '../server/rpc.js';
@@ -98,7 +99,7 @@ async function pancakeswap(): Promise<Found[]> {
 }
 
 /** DeFiLlama's names of the networks whose pools are valued here. */
-const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', arbitrum: 'arbitrum', base: 'base', optimism: 'optimism', robinhood: 'robinhood', arc: 'arc', avalanche: 'avax', polygon: 'polygon', plasma: 'plasma' };
+const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', arbitrum: 'arbitrum', base: 'base', optimism: 'optimism', robinhood: 'robinhood', arc: 'arc', avalanche: 'avax', polygon: 'polygon', plasma: 'plasma', hyperevm: 'hyperliquid', monad: 'monad' };
 /** Prices of the coins DeFiMon knows on a network. A pool of two other coins is not listed: nobody can say what is inside. */
 async function knownPrices(network: NetworkId): Promise<Map<string, { price: number; decimals: number }>> {
   const matches = JSON.parse(await readFile('config/token-matches.json', 'utf8')) as Record<string, Record<string, unknown>>, out = new Map<string, { price: number; decimals: number }>();
@@ -158,6 +159,42 @@ const liquidityBook = (exchange: string) => async (): Promise<Found[]> => {
   }
   return found;
 };
+const pairFactory = parseAbi(['function allPairsLength() view returns(uint256)']);
+/** Copies of Uniswap v2. Their factories list every pair; the ones with enough inside are kept. */
+const v2Copies = (exchange: string) => async (): Promise<Found[]> => {
+  const kind = protocolDescriptions.find(d => d.protocol === exchange)!.pools!.find(k => k.family === 'equal-worth')!, found: Found[] = [], askFactory = reader(pairFactory), askCoin = reader(coinAbi);
+  for (const network of kind.networks) {
+    const client = makeClient(network), block = await client.getBlockNumber(), prices = await knownPrices(network), factory = kind.contracts!.factory![network]!;
+    const [length] = await readAll(client, [askFactory(factory, 'allPairsLength')], block); if (typeof length !== 'bigint') throw new Error(`${kind.name} did not say how many pools it has`);
+    const listed = (await listPairs(client, factory, Number(length), block)).filter(p => enough(p.coins.map((c, i) => amount(p.reserves[i], prices.get(c)))));
+    const names = [...new Set(listed.flatMap(p => p.coins))], facts = await readAll(client, names.flatMap(c => [askCoin(c, 'symbol'), askCoin(c, 'decimals')]), block), coin = new Map(names.map((c, i) => [c, facts.slice(i * 2, i * 2 + 2)]));
+    for (const p of listed) { const list = p.coins.map(c => coin.get(c)!); if (list.some(([, d]) => typeof d !== 'number' || d > 36)) continue; found.push({ network, coins: Object.fromEntries(p.coins.map((c, i) => [c, [String(list[i][0] ?? '?').slice(0, 40), list[i][1] as number] as [string, number]])), share: { exchange, name: kind.name, kind: 'pair', pool: p.pool, coins: p.coins, fee: 3000 } }); }
+  }
+  return found;
+};
+const balancerVaults = parseAbi(['function getPoolTokens(bytes32) view returns(address[],uint256[],uint256)', 'function getPoolTokenInfo(address) view returns(address[],(uint8,address,bool)[],uint256[],uint256[])']);
+/** Balancer has closed: no pool can grow any more. scripts/balancer-pools.json holds those that were large enough on 24 December 2026. */
+async function balancer(): Promise<Found[]> {
+  const kinds = protocolDescriptions.find(d => d.protocol === 'balancer')!.pools!, found: Found[] = [], askVault = reader(balancerVaults), askCoin = reader(coinAbi);
+  const { networks: lists } = JSON.parse(await readFile('scripts/balancer-pools.json', 'utf8')) as { networks: Partial<Record<NetworkId, { v2?: string[]; v3?: string[]; gauges?: [string, string][] }>> };
+  for (const [network, list] of Object.entries(lists) as [NetworkId, NonNullable<typeof lists[NetworkId]>][]) {
+    const client = makeClient(network), block = await client.getBlockNumber(), run = (reads: ReturnType<typeof askVault>[]) => readAll(client, reads, block), gauges = new Map<string, [StakeKind, string][]>();
+    for (const [at, pool] of list.gauges ?? []) gauges.set(pool, [...gauges.get(pool) ?? [], ['balancer-gauge', at]]);
+    const pools = [...(list.v2 ?? []).map(id => ({ kind: 'v2', id, pool: id.slice(0, 42) })), ...(list.v3 ?? []).map(pool => ({ kind: 'v3', id: undefined, pool }))], vault = (kind: string) => kinds.find(k => k.id === kind)!.contracts!.vault![network]!;
+    const rows = (await run(pools.map(p => p.id ? askVault(vault('v2'), 'getPoolTokens', [p.id]) : askVault(vault('v3'), 'getPoolTokenInfo', [p.pool])))) as (readonly unknown[] | null)[]; if (rows.includes(null)) throw new Error('Balancer did not say what its pools hold');
+    // Some pools list their own LP token among the coins. Nobody owns those.
+    const inside = pools.map((p, i) => { const own = (rows[i]![0] as string[]).map((c, j) => ({ coin: lc(c), balance: (rows[i]![p.id ? 1 : 2] as bigint[])[j] })); return own.filter(c => c.coin !== p.pool && c.balance > 0n); });
+    const names = [...new Set(inside.flat().map(c => c.coin))], facts = await run(names.flatMap(c => [askCoin(c, 'symbol'), askCoin(c, 'decimals')])), coin = new Map(names.map((c, i) => [c, facts.slice(i * 2, i * 2 + 2)])), prices = new Map<string, number>();
+    for (let i = 0; i < names.length; i += 60) for (const [key, c] of Object.entries((await json<{ coins: Record<string, { price?: number }> }>(`https://coins.llama.fi/prices/current/${names.slice(i, i + 60).map(a => `${llamaChain[network]}:${a}`).join(',')}`)).coins)) if (typeof c.price === 'number') prices.set(lc(key.split(':')[1]), c.price);
+    pools.forEach((p, i) => {
+      const list = inside[i].map(c => ({ ...c, symbol: String(coin.get(c.coin)![0] ?? '?').slice(0, 40), decimals: coin.get(c.coin)![1] })); if (!list.length || list.some(c => typeof c.decimals !== 'number' || c.decimals > 36)) return;
+      if (!enough(list.map(c => { const price = prices.get(c.coin); return amount(c.balance, price === undefined ? undefined : { price, decimals: c.decimals as number }); }))) return;
+      const stakes = gauges.get(p.pool);
+      found.push({ network, coins: Object.fromEntries(list.map(c => [c.coin, [c.symbol, c.decimals as number] as [string, number]])), share: { exchange: 'balancer', name: kinds.find(k => k.id === p.kind)!.name, kind: 'balancer', pool: p.pool, ...(p.id ? { id: p.id } : {}), coins: list.map(c => c.coin), ...(stakes ? { stakes } : {}) } });
+    });
+  }
+  return found;
+}
 const smartFactory = parseAbi(['function allTokens() view returns(address[])']), smart = parseAbi(['function TOKEN0() view returns(address)', 'function TOKEN1() view returns(address)', 'function DEX() view returns(address)']), FLUID_NATIVE = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
 /** Fluid: the pools whose shares can be held outside a vault, as a token. The rest of a pool belongs to vaults and counts as well. */
 async function fluid(): Promise<Found[]> {
@@ -178,7 +215,7 @@ async function fluid(): Promise<Found[]> {
   return found;
 }
 
-const sources: Record<string, () => Promise<Found[]>> = { curve, pancakeswap, aero: aeroLike('aero'), aerodrome: aeroLike('aerodrome'), velodrome: aeroLike('velodrome'), fluid, lfj: liquidityBook('lfj'), pharaoh: liquidityBook('pharaoh') };
+const sources: Record<string, () => Promise<Found[]>> = { curve, pancakeswap, aero: aeroLike('aero'), aerodrome: aeroLike('aerodrome'), velodrome: aeroLike('velodrome'), fluid, lfj: liquidityBook('lfj'), pharaoh: liquidityBook('pharaoh'), sushiswap: v2Copies('sushiswap'), quickswap: v2Copies('quickswap'), hyperswap: v2Copies('hyperswap'), balancer };
 const only = process.argv.slice(2);
 let previous: PoolCatalog | null = null;
 try { previous = parsePoolCatalog(JSON.parse(await readFile(POOL_CATALOG_PATH, 'utf8'))); } catch { previous = null; }

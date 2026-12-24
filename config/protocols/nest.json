@@ -1,0 +1,47 @@
+{
+  "protocol": "nest",
+  "name": "nest",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. You get the mix of the two coins that your share holds at that moment.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://docs.usenest.xyz/protocol-and-security/7.4-contracts"
+    ]
+  },
+  "pools": [
+    {
+      "id": "cl",
+      "name": "nest",
+      "family": "price-range",
+      "networks": [
+        "hyperevm"
+      ],
+      "found": "The position NFTs in the wallet, which the position contract lists itself.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "The pool’s counters totalFeeGrowth0Token and totalFeeGrowth1Token inside the range. Fees wait beside the position. Most pools give all trading fees to the voters (communityFee of 1000).",
+      "rewards": "NEST. The gauge sends it to a contract of nest that pays it out apart from the pool, so what waits is Not known.",
+      "exit": "decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "hyperevm": "0xeaf58788a405f3253814b4559391a22be8616250"
+        },
+        "factory": {
+          "hyperevm": "0xf77bd082c627aa54591cf2f2eaa811fd1ab3b1f3"
+        },
+        "reward": {
+          "hyperevm": "0x07c57e32a3c29d5659bda1d3efc2e7bf004e3035"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://docs.usenest.xyz/protocol-and-security/7.4-contracts",
+        "https://repo.sourcify.dev/999/0xEAF58788a405F3253814b4559391a22bE8616250",
+        "https://repo.sourcify.dev/999/0x0EF3aa4F8E509d580ee0A1fd0E14c4B66A72655F"
+      ]
+    }
+  ],
+  "instruments": []
+}

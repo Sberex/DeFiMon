@@ -37,6 +37,10 @@ const CVX = '0x4e3fbd56cd56c3e72c1403e103b45db9da5b9d2b';
 export const crvToken: Partial<Record<NetworkId, string>> = { ethereum: '0xd533a949740bb3306d119cc777fa900ba034cd52', arbitrum: '0x11cdb42b0eb46d95f990bedd4695a6e3fa034978', base: '0x8ee73c484a26e0a5df2ee2a4960b789967dd0415', optimism: '0x0994206dfe8de6ec6920ff4d779b0d950605fb53', polygon: '0x172370d5cd63279efa6d502dab29171933a610af', avalanche: '0x47536f17f4ff30e64a96a7555826b8f9e66ec468' };
 /** CVX paid beside 1 CRV: Convex prints less with every 100,000 CVX, up to 100 million (ConvexToken.mint). */
 export const cvxPerCrv = (supply: bigint) => { const cliff = supply / (100_000n * E18); return cliff >= 1000n ? 0 : Number(1000n - cliff) / 1000; };
+/** BAL on each network, and the contract that paid it out on Ethereum. The payments ended with Balancer; what was earned before still waits. */
+const balToken: Partial<Record<NetworkId, string>> = { ethereum: '0xba100000625a3754423978a60c9317c58a424e3d', arbitrum: '0x040d1edc9569d4bab2d15287dc5a4f10f56a56b8', base: '0x4158734d47fc9692176b5085e0f52ee0da5d47f1', optimism: '0xfe8b128ba8c78aabc59d4c64cee7ff28e9379921', polygon: '0x9a71012b13ca4d3d0cdc72a177df3ef03b0e76a3' }, BAL_MINTER = '0x239e55f427d44c3cc793f49bfb507ebe76638a2b';
+/** Balancer took its gauges over from Curve, so they answer the same questions. */
+const likeCurve = (s: StakedShare) => s.kind === 'curve-gauge' || s.kind === 'balancer-gauge';
 interface Draft { address: string; amount: bigint | null; units: bigint; scale: bigint; reads: Read[]; counter: (rows: unknown[]) => bigint | null }
 const big = (v: unknown) => typeof v === 'bigint' ? v : null, real = (v: unknown): v is string => typeof v === 'string' && !/^0x0{40}$/.test(v);
 export async function readStakes(client: ChainClient, network: NetworkId, block: bigint, wallet: Address, stakes: StakedShare[]): Promise<StakeRewards[]> {
@@ -45,14 +49,14 @@ export async function readStakes(client: ChainClient, network: NetworkId, block:
   const crv = crvToken[network], indexes = [0n, 1n, 2n, 3n];
   // Asking for one extra reward too many burns all gas of the request, so their number comes first.
   const extras = await run(stakes.map(s => s.kind === 'convex' ? [askConvex(s.at, 'extraRewardsLength')] : []));
-  const first = await run(stakes.map((s, n) => s.kind === 'curve-gauge' ? [askGauge(s.at, 'claimable_tokens', [wallet]), askGauge(s.at, 'working_balances', [wallet]), askGauge(s.at, 'working_balances', [CONVEX_HOLDER]), askGauge(s.at, 'factory'), ...indexes.map(i => askGauge(s.at, 'reward_tokens', [i]))]
+  const first = await run(stakes.map((s, n) => likeCurve(s) ? [askGauge(s.at, 'claimable_tokens', [wallet]), askGauge(s.at, 'working_balances', [wallet]), askGauge(s.at, 'working_balances', [CONVEX_HOLDER]), askGauge(s.at, 'factory'), ...indexes.map(i => askGauge(s.at, 'reward_tokens', [i]))]
     : s.kind === 'stakedao-v1' ? indexes.map(i => askGauge(s.at, 'reward_tokens', [i]))
     : s.kind === 'convex' ? [askConvex(s.at, 'earned', [wallet]), askConvex(CVX, 'totalSupply'), ...Array.from({ length: Math.min(12, Number(extras[n][0] ?? 0)) }, (_, i) => askConvex(s.at, 'extraRewards', [BigInt(i)]))]
     : s.kind === 'pancake-farm' ? [askWrapper(s.at, 'pendingReward', [wallet]), askWrapper(s.at, 'userInfo', [wallet]), askWrapper(s.at, 'rewardToken'), askWrapper(s.at, 'PRECISION_FACTOR')]
     : s.kind === 'aero-gauge' ? [askAero(s.at, 'earned', [wallet])] : s.kind === 'solidly-gauge' ? [askAero(s.at, 'earned', [wallet]), askAero(s.at, 'rewardToken')]
     : [askSd(s.at, 'ACCOUNTANT'), askSd(s.at, 'getRewardTokens')]));
   const second = await run(stakes.map((s, n) => { const r = first[n];
-    return s.kind === 'curve-gauge' ? r.slice(4).filter(real).map(t => askGauge(s.at, 'claimable_reward', [wallet, t])) : s.kind === 'stakedao-v1' ? r.filter(real).map(t => askGauge(s.at, 'claimable_reward', [wallet, t]))
+    return likeCurve(s) ? r.slice(4).filter(real).map(t => askGauge(s.at, 'claimable_reward', [wallet, t])) : s.kind === 'stakedao-v1' ? r.filter(real).map(t => askGauge(s.at, 'claimable_reward', [wallet, t]))
       : s.kind === 'convex' ? r.slice(2).filter(real).flatMap(p => [askConvex(p, 'rewardToken'), askConvex(p, 'earned', [wallet])])
       : s.kind === 'pancake-farm' || s.kind === 'aero-gauge' || s.kind === 'solidly-gauge' ? [] : real(r[0]) ? [askSd(r[0], 'accounts', [s.at, wallet]), askSd(r[0], 'vaults', [s.at]), ...((r[1] as string[] | null) ?? []).map(t => askSd(s.at, 'earned', [wallet, t]))] : []; }));
   // Convex wraps some extra coins in a contract that only names the coin.
@@ -71,10 +75,11 @@ export async function readStakes(client: ChainClient, network: NetworkId, block:
       return [{ address: token, amount: waits, units: info[3], scale: factor, reads: [askWrapper(s.at, 'accTokenPerShare'), askWrapper(s.at, 'lastRewardTimestamp'), askWrapper(s.at, 'endTimestamp'), askWrapper(s.at, 'rewardPerSecond'), askWrapper(s.at, 'totalBoostedShare'), askGauge(MULTICALL, 'getCurrentBlockTimestamp')],
         counter: rows => { const [per, last, end, rate, shares, now] = rows.map(big); if (per === null || last === null || end === null || rate === null || !shares || now === null) return null; const until = now < end ? now : end; return per + (until > last ? (until - last) * rate * factor / shares : 0n); } }];
     }
-    if (s.kind === 'curve-gauge') {
-      const list = r.slice(4).filter(real).map(extra), working = big(r[1]); if (!crv || big(r[0]) === null || working === null) return list;
-      const who = big(r[2]) ? CONVEX_HOLDER : wallet, minter = real(r[3]) && network !== 'ethereum' ? r[3] : MINTER;
-      return [{ address: crv, amount: big(r[0]), units: working, scale: E18, reads: [askGauge(s.at, 'claimable_tokens', [who]), askGauge(minter, 'minted', [who, s.at]), askGauge(s.at, 'integrate_fraction', [who]), askGauge(s.at, 'integrate_inv_supply_of', [who]), askGauge(s.at, 'working_balances', [who])],
+    if (likeCurve(s)) {
+      const own = s.kind === 'curve-gauge' ? crv : balToken[network];
+      const list = r.slice(4).filter(real).map(extra), working = big(r[1]); if (!own || big(r[0]) === null || working === null) return list;
+      const who = big(r[2]) ? CONVEX_HOLDER : wallet, minter = real(r[3]) && network !== 'ethereum' ? r[3] : s.kind === 'curve-gauge' ? MINTER : BAL_MINTER;
+      return [{ address: own, amount: big(r[0]), units: working, scale: E18, reads: [askGauge(s.at, 'claimable_tokens', [who]), askGauge(minter, 'minted', [who, s.at]), askGauge(s.at, 'integrate_fraction', [who]), askGauge(s.at, 'integrate_inv_supply_of', [who]), askGauge(s.at, 'working_balances', [who])],
         // Everything this owner earned until now, less what the gauge had written down at their last visit, on their working balance.
         counter: rows => { const [waits, minted, noted, at, balance] = rows.map(big); return waits === null || minted === null || noted === null || at === null || !balance || waits + minted < noted ? null : at + (waits + minted - noted) * E18 / balance; } }, ...list];
     }

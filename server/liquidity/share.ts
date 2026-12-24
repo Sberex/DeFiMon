@@ -43,6 +43,23 @@ export function solidlyModel(position: PoolPosition, pool: string, units: bigint
 export const solidlyFeeReads = (pool: string, wallet: string) => (['claimable0', 'claimable1', 'supplyIndex0', 'supplyIndex1'] as const).map(f => askSolidly(pool, f, [wallet]));
 export const solidlyFees = (rows: unknown[], units: bigint, counters: bigint[], decimals: number[]): number[] | null => { const [a, b, x, y] = rows as (bigint | null)[]; return a === null || b === null || x === null || y === null ? null : [a + units * (counters[0] - x) / E18, b + units * (counters[1] - y) / E18].map((v, i) => whole(v, decimals[i])); };
 
+const vaults = parseAbi(['function getPoolTokens(bytes32) view returns(address[],uint256[],uint256)', 'function getPoolTokenInfo(address) view returns(address[],(uint8,address,bool)[],uint256[],uint256[])', 'function getActualSupply() view returns(uint256)', 'function getVirtualSupply() view returns(uint256)', 'function totalSupply() view returns(uint256)']);
+const askVault = reader(vaults);
+/**
+ * Balancer: the coins of all pools lie in one vault, and every coin is paid out in its share. `id`: the pool's number in the second
+ * vault. Some of its pools count LP tokens that nobody owns, among their own coins too, so they tell the real number themselves.
+ */
+export function balancerModel(position: PoolPosition, vault: string, pool: string, id: string | undefined, units: bigint): PoolModel {
+  return {
+    position,
+    reads: id ? [askVault(vault, 'getPoolTokens', [id]), askVault(pool, 'getActualSupply'), askVault(pool, 'getVirtualSupply'), askVault(pool, 'totalSupply')] : [askVault(vault, 'getPoolTokenInfo', [pool]), askVault(pool, 'totalSupply')],
+    parse: rows => {
+      const info = rows[0] as readonly unknown[] | null, supply = rows.slice(1).find(v => typeof v === 'bigint') as bigint | undefined; if (!info || !supply) return null;
+      const coins = (info[0] as string[]).map(a => a.toLowerCase()), balances = info[id ? 1 : 2] as bigint[];
+      return { amounts: position.tokens.map(t => whole((balances[coins.indexOf(t.address)] ?? 0n) * units / supply, t.decimals)) };
+    },
+  };
+}
 const askDex = reader(dexResolverAbi), askToken = reader(parseAbi(['function getUpdateExchangePrice() view returns(uint256,bool)']));
 /** A Fluid pool share outside a vault. Its token stands for more and more shares of the pool, and the resolver says which coins one share is. */
 export function fluidModel(position: PoolPosition, resolver: string, pool: string, token: string, units: bigint): PoolModel {

@@ -9,15 +9,22 @@ import { reader, whole, type Read } from './reads.js';
  */
 export const Q128 = 1n << 128n;
 type Row = readonly bigint[] & readonly number[];
-const v3 = parseAbi([
-  'function feeGrowthGlobal0X128() view returns(uint256)',
-  'function feeGrowthGlobal1X128() view returns(uint256)',
-]);
-// The first two answers are the same everywhere; what follows differs between the exchanges and is not read.
-const slot = parseAbi(['function slot0() view returns(uint160,int24)']);
-const ticksV3 = parseAbi(['function ticks(int24) view returns(uint128,int128,uint256,uint256)']);
-/** Aero's pools count the staked part of the liquidity in between. */
+// The first two answers for the price are the same everywhere; what follows differs between the exchanges and is not read.
+const uniswap = parseAbi(['function slot0() view returns(uint160,int24)', 'function feeGrowthGlobal0X128() view returns(uint256)', 'function feeGrowthGlobal1X128() view returns(uint256)', 'function ticks(int24) view returns(uint128,int128,uint256,uint256)']);
 const ticksStaked = parseAbi(['function ticks(int24) view returns(uint128,int128,int128,uint256,uint256)']);
+const algebra = parseAbi(['function globalState() view returns(uint160,int24)', 'function totalFeeGrowth0Token() view returns(uint256)', 'function totalFeeGrowth1Token() view returns(uint256)', 'function ticks(int24) view returns(uint128,int128,uint256,uint256)']);
+const ticksLinked = parseAbi(['function ticks(int24) view returns(uint256,int128,int24,int24,uint256,uint256)']);
+/** How a pool is asked: the price, both fee counters, the bounds of a range, and the place of the counters in a bound. */
+const ask = reader(uniswap), askAlgebra = reader(algebra), names = ['slot0', 'feeGrowthGlobal0X128', 'feeGrowthGlobal1X128'], algebraNames = ['globalState', 'totalFeeGrowth0Token', 'totalFeeGrowth1Token'];
+const layouts = {
+  v3: { ask, names, ticks: ask, at: 2 },
+  /** Aero's pools count the staked part of the liquidity in between. */
+  slipstream: { ask, names, ticks: reader(ticksStaked), at: 3 },
+  algebra: { ask: askAlgebra, names: algebraNames, ticks: askAlgebra, at: 2 },
+  /** The later Algebra pools name the bounds before and after each one. */
+  integral: { ask: askAlgebra, names: algebraNames, ticks: reader(ticksLinked), at: 4 },
+};
+export type Layout = keyof typeof layouts;
 const view = parseAbi([
   'function getSlot0(bytes32) view returns(uint160,int24,uint24,uint24)',
   'function getFeeGrowthInside(bytes32,int24,int24) view returns(uint256,uint256)',
@@ -29,15 +36,15 @@ const cl = parseAbi([
   'function getFeeGrowthGlobals(bytes32) view returns(uint256,uint256)',
   'function getPoolTickInfo(bytes32,int24) view returns(uint128,int128,uint256,uint256)',
 ]);
-const askCl = reader(cl), askV3 = reader(v3), askSlot = reader(slot), askTicks = reader(ticksV3), askStaked = reader(ticksStaked), askView = reader(view);
+const askCl = reader(cl), askView = reader(view);
 const amountsAt = (position: PoolPosition, liquidity: bigint, sqrt: bigint, lower: number, upper: number) => liquidityAmounts(liquidity, sqrt, lower, upper).map((v, i) => whole(v, position.tokens[i].decimals));
-/** `staked`: the pool counts staked liquidity apart (Slipstream). `idle`: the fees of this position go to somebody else while it is staked. `extra` reads the reward counters. */
-export interface RangeOptions { staked?: boolean; idle?: boolean; extra?: { reads: Read[]; earned: (rows: unknown[], tick: number) => (bigint | null)[] }; rewards?: PoolModel['rewards'] }
+/** `layout`: how the pool is asked, Uniswap's way if left out. `idle`: the fees of this position go to somebody else while it is staked. `extra` reads the reward counters. */
+export interface RangeOptions { layout?: Layout; idle?: boolean; extra?: { reads: Read[]; earned: (rows: unknown[], tick: number) => (bigint | null)[] }; rewards?: PoolModel['rewards'] }
 export function v3Model(position: PoolPosition, pool: string, liquidity: bigint, lower: number, upper: number, options: RangeOptions = {}): PoolModel {
-  const ticks = options.staked ? askStaked : askTicks, at = options.staked ? 3 : 2;
+  const { ask, names, ticks, at } = layouts[options.layout ?? 'v3'];
   return {
     position,
-    reads: [askSlot(pool, 'slot0'), askV3(pool, 'feeGrowthGlobal0X128'), askV3(pool, 'feeGrowthGlobal1X128'), ticks(pool, 'ticks', [lower]), ticks(pool, 'ticks', [upper]), ...options.extra?.reads ?? []],
+    reads: [...names.map(f => ask(pool, f)), ticks(pool, 'ticks', [lower]), ticks(pool, 'ticks', [upper]), ...options.extra?.reads ?? []],
     parse: rows => {
       const [slot0, g0, g1, low, up] = rows as [Row | null, bigint | null, bigint | null, Row | null, Row | null];
       // A range nobody uses has no counters: they start when the first owner comes.

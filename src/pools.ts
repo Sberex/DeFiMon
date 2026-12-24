@@ -67,6 +67,8 @@ export interface PoolPosition {
   exit?: PoolExit;
   /** The money can't leave now (Manifest rule 46). It still counts in Net value. */
   locked?: boolean;
+  /** The exchange has closed and only pays out, so the owner should leave. */
+  closing?: boolean;
   url: string;
   notes: string[];
 }

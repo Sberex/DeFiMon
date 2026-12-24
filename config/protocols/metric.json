@@ -1,0 +1,46 @@
+{
+  "protocol": "metric",
+  "name": "Metric",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. The pool trusts an outside price: if that price is wrong, traders can empty it cheaply.",
+    "loanPrice": null,
+    "wayOut": "At any time. The bins are paid out in the coins they hold at that moment, also while trading is stopped.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://docs.metric.xyz/reference/supported-chains-and-deployments",
+      "https://docs.metric.xyz/use-metric/risks-and-safeguards"
+    ]
+  },
+  "pools": [
+    {
+      "id": "v1",
+      "name": "Metric",
+      "family": "bins",
+      "networks": [
+        "ethereum",
+        "bsc",
+        "robinhood",
+        "base"
+      ],
+      "found": "Metric’s own service names the wallet’s positions (api.metric.xyz). The factory must know the pool, and the shares are read from the pool’s storage.",
+      "coins": "Coins of each bin × the wallet’s shares ÷ all shares of the bin, from the pool’s storage (extsload).",
+      "fees": "They stay in the bins and can’t be told apart from what the price did.",
+      "exit": "removeLiquidity of the pool returns both coins of every bin. An extension of the pool may refuse it.",
+      "contracts": {
+        "factory": {
+          "ethereum": "0x2a53833cc95548cf52c7b159110e22d3a9018f32",
+          "bsc": "0x2a53833cc95548cf52c7b159110e22d3a9018f32",
+          "robinhood": "0x2a53833cc95548cf52c7b159110e22d3a9018f32",
+          "base": "0x2a53833cc95548cf52c7b159110e22d3a9018f32"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://docs.metric.xyz/reference/supported-chains-and-deployments",
+        "https://repo.sourcify.dev/1/0x2a53833cc95548cf52c7b159110e22D3a9018f32"
+      ]
+    }
+  ],
+  "instruments": []
+}
