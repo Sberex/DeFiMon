@@ -33,7 +33,7 @@ describe('the list of pools', () => {
   it('covers the exchanges that config/protocols describes, and Uniswap is described where it is read', () => {
     const uniswap = protocolDescriptions.find(d => d.protocol === 'uniswap')!.pools!;
     for (const p of uniswap) expect([p.id, ...p.networks].sort()).toEqual([p.id, ...networkOrder.filter(n => supportsUniswap(n, Number(p.id.slice(1))))].sort());
-    expect(unavailableLiquidity('ethereum').map(r => [r.exchange, r.status])).toContainEqual(['curve', 'error']); expect(unavailableLiquidity('arc')).toEqual([]);
+    expect(unavailableLiquidity('ethereum').map(r => [r.exchange, r.status])).toContainEqual(['curve', 'error']); expect(unavailableLiquidity('arc').map(r => r.name)).toEqual(['Aero Slipstream', 'Aero Basic']);
   });
 });
 
@@ -104,7 +104,7 @@ describe('a wallet with Curve pools', () => {
     return null;
   };
   const prices = (map: Record<string, number>) => async () => new Map(Object.entries(map)), all = { [at(1)]: 1, [at(2)]: 1, [CRV]: 0.5 };
-  const read = (c: ReturnType<typeof chain>, map: Record<string, number> = all, list: PoolCatalog | null = catalogOf(plain)) => readLiquidity(c.client, WALLET, NOW, 'ethereum', { catalog: async () => list, prices: prices(map) as never, past: c.past }).then(r => r[0]);
+  const read = (c: ReturnType<typeof chain>, map: Record<string, number> = all, list: PoolCatalog | null = catalogOf(plain)) => readLiquidity(c.client, WALLET, NOW, 'ethereum', { catalog: async () => list, prices: prices(map) as never, past: c.past }).then(r => r.find(x => x.exchange === 'curve')!);
   it('counts coins and waiting rewards once, with the result of 30 days and the place of the stake', async () => {
     const r = await read(chain(state(100_000n))), p = r.positions[0];
     expect(r).toMatchObject({ status: 'ok', exchange: 'curve', receiptTokens: [] }); expect(r.positions).toHaveLength(1);

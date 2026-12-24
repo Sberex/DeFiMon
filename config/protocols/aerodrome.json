@@ -1,0 +1,121 @@
+{
+  "protocol": "aerodrome",
+  "name": "Aerodrome",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. A staked position is taken out of its gauge first. The exchange became Aero in 2026, so these pools lose their liquidity.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://github.com/aerodrome-finance/contracts",
+      "https://aero.xyz/llms-full.txt"
+    ]
+  },
+  "pools": [
+    {
+      "id": "slipstream",
+      "name": "Aerodrome Slipstream",
+      "family": "price-range",
+      "networks": [
+        "base"
+      ],
+      "found": "The position NFTs in the wallet, and stakedLength and stakedValues of every gauge in the daily list analysis/pool-catalog.json.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range, without the 5% that the pool keeps from unstaked positions. A staked position earns no fees: they go to voters.",
+      "rewards": "AERO that waits: earned and rewards of the gauge. New AERO is no longer paid since the exchange became Aero.",
+      "exit": "The gauge gives the NFT back, then decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "base": "0x827922686190790b37229fd06084350e74485b72"
+        },
+        "factory": {
+          "base": "0x5e7bb104d84c7cb9b682aac2f3d509f5f406809a"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/aerodrome-finance/contracts",
+        "https://github.com/aerodrome-finance/slipstream"
+      ]
+    },
+    {
+      "id": "slipstream-2",
+      "name": "Aerodrome Slipstream",
+      "family": "price-range",
+      "networks": [
+        "base"
+      ],
+      "found": "The position NFTs in the wallet, and stakedLength and stakedValues of every gauge in the daily list analysis/pool-catalog.json.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range, without the 5% that the pool keeps from unstaked positions. A staked position earns no fees: they go to voters.",
+      "rewards": "AERO that waits: earned and rewards of the gauge. New AERO is no longer paid since the exchange became Aero.",
+      "exit": "The gauge gives the NFT back, then decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "base": "0xa990c6a764b73bf43cee5bb40339c3322fb9d55f"
+        },
+        "factory": {
+          "base": "0xade65c38cd4849adba595a4323a8c7ddfe89716a"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/aerodrome-finance/contracts",
+        "https://github.com/aerodrome-finance/slipstream"
+      ]
+    },
+    {
+      "id": "slipstream-3",
+      "name": "Aerodrome Slipstream",
+      "family": "price-range",
+      "networks": [
+        "base"
+      ],
+      "found": "The position NFTs in the wallet, and stakedLength and stakedValues of every gauge in the daily list analysis/pool-catalog.json.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range, without the 5% that the pool keeps from unstaked positions. A staked position earns no fees: they go to voters.",
+      "rewards": "AERO that waits: earned and rewards of the gauge. New AERO is no longer paid since the exchange became Aero.",
+      "exit": "The gauge gives the NFT back, then decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "base": "0xe1f8cd9ac4e4a65f54f38a5cdafca44f6dd68b53"
+        },
+        "factory": {
+          "base": "0xf8f2eb4940cfe7d13603dddd87f123820fc061ef"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/aerodrome-finance/contracts",
+        "https://github.com/aerodrome-finance/slipstream"
+      ]
+    },
+    {
+      "id": "v2",
+      "name": "Aerodrome",
+      "family": "equal-worth",
+      "networks": [
+        "base"
+      ],
+      "found": "The daily list analysis/pool-catalog.json, from the exchange’s own contracts. The wallet’s balance is read in each pool and gauge.",
+      "coins": "Balances of the pool × LP tokens ÷ all LP tokens.",
+      "fees": "index0 and index1 of the pool, because its fees are kept beside its balances. A staked share earns no fees: they go to voters.",
+      "rewards": "AERO that waits: earned and rewardPerToken of the gauge. New AERO is no longer paid since the exchange became Aero.",
+      "exit": "The gauge gives the LP tokens back, then removing liquidity pays both coins in the pool’s mix.",
+      "contracts": {
+        "factory": {
+          "base": "0x420dd381b31aef6683db6b902084cb0ffece40da"
+        },
+        "voter": {
+          "base": "0x16613524e02ad97edfef371bc883f2f5d6c480a5"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/aerodrome-finance/contracts"
+      ]
+    }
+  ],
+  "instruments": []
+}

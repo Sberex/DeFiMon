@@ -319,8 +319,8 @@ a description and a live check, and no new maths. This is one of Curve's two ent
 ```
 
 `contracts` names the contracts the code reads, for each network. The build refuses a file that breaks the format. Function names are checked on
-each contract and not assumed: Aero's new gauge, for example, did not answer the `earned` call its older one has, while the simulated exit still
-showed the AERO.
+each contract and not assumed: Aero's new gauge, for example, answers `earned` for a list of positions and adds what waits from earlier
+ones, while the older gauges answer for one position.
 
 ## Build order
 
@@ -332,8 +332,8 @@ read after the step.
 | 1 | Shared calculation, two readings, exit rehearsal. Uniswap v2, v3 and v4 move to it, hook classes included | 42% | built |
 | 2 | Curve with gauges, Convex and Stake DAO | 56% | built |
 | 3 | PancakeSwap v2, StableSwap, v3 with its farm, and Infinity; Lista v3 | 83% | built, without Infinity's bin pools (about $0.2M together) |
-| 4 | Aero Slipstream and Basic, old Aerodrome and Velodrome, with gauges | 87% | next |
-| 5 | Fluid shares outside vaults, LFJ and other bins | 90% | planned |
+| 4 | Aero Slipstream and Basic, old Aerodrome and Velodrome, with gauges | 87% | built |
+| 5 | Fluid shares outside vaults, LFJ and other bins | 90% | next |
 | 6 | Metric, Algebra pools, smaller v2 and v3 copies, Balancer net value | 94% | planned |
 
 PancakeSwap v2 is $1.0B of step 3, and much of that sits in small coins that few people trade. So step 3 brings less real money than its percentage suggests.

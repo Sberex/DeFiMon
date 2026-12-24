@@ -1,0 +1,121 @@
+{
+  "protocol": "velodrome",
+  "name": "Velodrome",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. A staked position is taken out of its gauge first. The exchange became Aero in 2026, so these pools lose their liquidity.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://github.com/velodrome-finance/contracts",
+      "https://aero.xyz/llms-full.txt"
+    ]
+  },
+  "pools": [
+    {
+      "id": "slipstream",
+      "name": "Velodrome Slipstream",
+      "family": "price-range",
+      "networks": [
+        "optimism"
+      ],
+      "found": "The position NFTs in the wallet, and stakedLength and stakedValues of every gauge in the daily list analysis/pool-catalog.json.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range, without the 5% that the pool keeps from unstaked positions. A staked position earns no fees: they go to voters.",
+      "rewards": "VELO that waits: earned and rewards of the gauge. New VELO is no longer paid since the exchange became Aero.",
+      "exit": "The gauge gives the NFT back, then decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "optimism": "0x416b433906b1b72fa758e166e239c43d68dc6f29"
+        },
+        "factory": {
+          "optimism": "0xcc0bddb707055e04e497ab22a59c2af4391cd12f"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/velodrome-finance/contracts",
+        "https://github.com/velodrome-finance/slipstream"
+      ]
+    },
+    {
+      "id": "slipstream-2",
+      "name": "Velodrome Slipstream",
+      "family": "price-range",
+      "networks": [
+        "optimism"
+      ],
+      "found": "The position NFTs in the wallet, and stakedLength and stakedValues of every gauge in the daily list analysis/pool-catalog.json.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range, without the 5% that the pool keeps from unstaked positions. A staked position earns no fees: they go to voters.",
+      "rewards": "VELO that waits: earned and rewards of the gauge. New VELO is no longer paid since the exchange became Aero.",
+      "exit": "The gauge gives the NFT back, then decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "optimism": "0xbb5dfe1380333cee4c2eebd7202c80de2256adf4"
+        },
+        "factory": {
+          "optimism": "0x548118c7e0b865c2cfa94d15ec86b666468ac758"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/velodrome-finance/contracts",
+        "https://github.com/velodrome-finance/slipstream"
+      ]
+    },
+    {
+      "id": "slipstream-3",
+      "name": "Velodrome Slipstream",
+      "family": "price-range",
+      "networks": [
+        "optimism"
+      ],
+      "found": "The position NFTs in the wallet, and stakedLength and stakedValues of every gauge in the daily list analysis/pool-catalog.json.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range, without the 5% that the pool keeps from unstaked positions. A staked position earns no fees: they go to voters.",
+      "rewards": "VELO that waits: earned and rewards of the gauge. New VELO is no longer paid since the exchange became Aero.",
+      "exit": "The gauge gives the NFT back, then decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "optimism": "0xf7f8ccce99ca2896ec75d3a399d152db96808399"
+        },
+        "factory": {
+          "optimism": "0xe13dd1fba721aa81a1826d9523ac9bc7d260c879"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/velodrome-finance/contracts",
+        "https://github.com/velodrome-finance/slipstream"
+      ]
+    },
+    {
+      "id": "v2",
+      "name": "Velodrome",
+      "family": "equal-worth",
+      "networks": [
+        "optimism"
+      ],
+      "found": "The daily list analysis/pool-catalog.json, from the exchange’s own contracts. The wallet’s balance is read in each pool and gauge.",
+      "coins": "Balances of the pool × LP tokens ÷ all LP tokens.",
+      "fees": "index0 and index1 of the pool, because its fees are kept beside its balances. A staked share earns no fees: they go to voters.",
+      "rewards": "VELO that waits: earned and rewardPerToken of the gauge. New VELO is no longer paid since the exchange became Aero.",
+      "exit": "The gauge gives the LP tokens back, then removing liquidity pays both coins in the pool’s mix.",
+      "contracts": {
+        "factory": {
+          "optimism": "0xf1046053aa5682b4f9a81b5481394da16be5ff5a"
+        },
+        "voter": {
+          "optimism": "0x41c914ee0c7e1a5edcd0295623e6dc557b5abf3c"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/velodrome-finance/contracts"
+      ]
+    }
+  ],
+  "instruments": []
+}

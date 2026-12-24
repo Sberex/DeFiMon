@@ -1,0 +1,134 @@
+{
+  "protocol": "aero",
+  "name": "Aero",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. A staked position is taken out of its gauge first, and leaving soon after staking can cost a part of the AERO.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://app.aero.xyz/docs/security/",
+      "https://repo.sourcify.dev/8453/0x89E91A960154b1ed6c093039a8F0725ab67D14E0"
+    ]
+  },
+  "pools": [
+    {
+      "id": "slipstream",
+      "name": "Aero Slipstream",
+      "family": "price-range",
+      "networks": [
+        "base",
+        "ethereum",
+        "optimism",
+        "arbitrum",
+        "robinhood",
+        "arc"
+      ],
+      "found": "The position NFTs in the wallet, and stakedLength and stakedValues of every gauge in the daily list analysis/pool-catalog.json.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range, without the 5% that the pool keeps from unstaked positions. A staked position earns no fees: they go to voters.",
+      "rewards": "AERO, or its receipt xAERO outside Base: earned of the gauge now, and getRewardGrowthInside of the pool for the last days.",
+      "exit": "The gauge gives the NFT back, then decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "base": "0x4857db576ee0e45f10525ec59527bfd10beec60b",
+          "ethereum": "0x4857db576ee0e45f10525ec59527bfd10beec60b",
+          "optimism": "0x4857db576ee0e45f10525ec59527bfd10beec60b",
+          "arbitrum": "0x4857db576ee0e45f10525ec59527bfd10beec60b",
+          "robinhood": "0x4857db576ee0e45f10525ec59527bfd10beec60b",
+          "arc": "0x4857db576ee0e45f10525ec59527bfd10beec60b"
+        },
+        "factory": {
+          "base": "0x9cb220581b91b0c83223012fe69688b92ad07a76",
+          "ethereum": "0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2",
+          "optimism": "0xfeab42d90055db3a0616249f76b6002d72266778",
+          "arbitrum": "0x88a60ee77392577c355c0acb2a8d476d5a4ec03a",
+          "robinhood": "0xc63d7338c178e805c544b8f897066bd3bbcbe136",
+          "arc": "0x7f83235643181e440433400a027618cd50879751"
+        },
+        "voter": {
+          "base": "0x382409fad8503fbcdbb27a4211551fa03e884078",
+          "ethereum": "0x382409fad8503fbcdbb27a4211551fa03e884078",
+          "optimism": "0x382409fad8503fbcdbb27a4211551fa03e884078",
+          "arbitrum": "0x382409fad8503fbcdbb27a4211551fa03e884078",
+          "robinhood": "0x382409fad8503fbcdbb27a4211551fa03e884078",
+          "arc": "0x382409fad8503fbcdbb27a4211551fa03e884078"
+        },
+        "reward": {
+          "base": "0x3f5bf3edac59d650d8fdf9657a71f2f904a3a4ee",
+          "ethereum": "0x9e148c5716b5aadcfd3b71ceae9ee7a9e22c29e2",
+          "optimism": "0xbdeaea5205d16f34cb40038052d91235d87b4c54",
+          "arbitrum": "0x436a085b2751cb87db270ffa66f8d698f87bec82",
+          "robinhood": "0x9e148c5716b5aadcfd3b71ceae9ee7a9e22c29e2",
+          "arc": "0x20077cc0d5e385a0fe9c91bbc7dc744f51559307"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://app.aero.xyz/docs/security/",
+        "https://repo.sourcify.dev/8453/0x1642634C8CB1C9f1B84c9a1a08534F8c3F4E89f8",
+        "https://repo.sourcify.dev/8453/0x89E91A960154b1ed6c093039a8F0725ab67D14E0"
+      ]
+    },
+    {
+      "id": "basic",
+      "name": "Aero Basic",
+      "family": "equal-worth",
+      "networks": [
+        "base",
+        "ethereum",
+        "optimism",
+        "arbitrum",
+        "robinhood",
+        "arc"
+      ],
+      "found": "The daily list analysis/pool-catalog.json, from the exchange’s own contracts. The wallet’s balance is read in each pool and gauge.",
+      "coins": "Balances of the pool × LP tokens ÷ all LP tokens.",
+      "fees": "index0 and index1 of the pool, because its fees are kept beside its balances. A staked share earns no fees: they go to voters.",
+      "rewards": "AERO, or its receipt xAERO outside Base: earned and projectedRewardPerToken of the gauge.",
+      "exit": "The gauge gives the LP tokens back, then removing liquidity pays both coins in the pool’s mix.",
+      "contracts": {
+        "volatile": {
+          "base": "0x8e6a9fcd1d638cc760ffba397605fe3355de76d2",
+          "ethereum": "0x8e6a9fcd1d638cc760ffba397605fe3355de76d2",
+          "optimism": "0x8e6a9fcd1d638cc760ffba397605fe3355de76d2",
+          "arbitrum": "0x8e6a9fcd1d638cc760ffba397605fe3355de76d2",
+          "robinhood": "0x8e6a9fcd1d638cc760ffba397605fe3355de76d2",
+          "arc": "0x8e6a9fcd1d638cc760ffba397605fe3355de76d2"
+        },
+        "stable": {
+          "base": "0x78589e876edcebdce72ee3436ab3c9ad3a7cef2d",
+          "ethereum": "0x78589e876edcebdce72ee3436ab3c9ad3a7cef2d",
+          "optimism": "0x78589e876edcebdce72ee3436ab3c9ad3a7cef2d",
+          "arbitrum": "0x78589e876edcebdce72ee3436ab3c9ad3a7cef2d",
+          "robinhood": "0x78589e876edcebdce72ee3436ab3c9ad3a7cef2d",
+          "arc": "0x78589e876edcebdce72ee3436ab3c9ad3a7cef2d"
+        },
+        "registry": {
+          "base": "0x7b2a2c12dc5ea2a31455952a05031c3e4bb28f3e",
+          "ethereum": "0xdd1705e23762f4d6e44d8c31bd8ea80c54612239",
+          "optimism": "0xb6f9705a631cc1c0e8570ffde48882c95e2df408",
+          "arbitrum": "0x9e635b2c689fc52201df7ef1c9fa607c2f58f666",
+          "robinhood": "0xdd1705e23762f4d6e44d8c31bd8ea80c54612239",
+          "arc": "0xce44907dc45d3bfa3f5f6035b0e6e8b22d780a42"
+        },
+        "reward": {
+          "base": "0x3f5bf3edac59d650d8fdf9657a71f2f904a3a4ee",
+          "ethereum": "0x9e148c5716b5aadcfd3b71ceae9ee7a9e22c29e2",
+          "optimism": "0xbdeaea5205d16f34cb40038052d91235d87b4c54",
+          "arbitrum": "0x436a085b2751cb87db270ffa66f8d698f87bec82",
+          "robinhood": "0x9e148c5716b5aadcfd3b71ceae9ee7a9e22c29e2",
+          "arc": "0x20077cc0d5e385a0fe9c91bbc7dc744f51559307"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://app.aero.xyz/docs/security/",
+        "https://repo.sourcify.dev/8453/0x0526cF035C1156b5C598b0d3c2445e38af2e8bDE",
+        "https://repo.sourcify.dev/8453/0xf525988f88B7D8b64631D86070FEC5BFDc50C174"
+      ]
+    }
+  ],
+  "instruments": []
+}
