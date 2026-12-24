@@ -52,7 +52,7 @@ function parseMarketSearch(value: unknown): MarketSearchConfig {
 }
 
 /** When a provider of blockchain data that refused is asked again (server/nodes.ts). */
-export interface NodeSettings { /** After Alchemy said that a key's month is used up, or that the key is not valid. */ alchemyAgainMinutes: number; /** After a node did not answer at all. */ unreachableMinutes: number }
+export interface NodeSettings { /** After Alchemy said that a key's month is used up, or that the key is not valid. */ alchemyAgainMinutes: number; /** After a node gave no answer in time, or failed three times in a row. */ unreachableMinutes: number }
 export const defaultNodeSettings: NodeSettings = { alchemyAgainMinutes: 10, unreachableMinutes: 2 };
 function parseNodes(value: unknown): NodeSettings {
   const nodes = (value as { nodes?: Record<string, unknown> } | null)?.nodes;

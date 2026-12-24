@@ -45,12 +45,13 @@ export function nodesFor(network: NetworkId, url: string): string[] {
   return keyOf(url) || free.includes(url) ? [...withBackup(url), ...free.filter(node => node !== url)] : [url];
 }
 
-const MINUTE = 60_000, resting = new Map<string, number>();
-export const resetNodes = () => resting.clear();
+const MINUTE = 60_000, resting = new Map<string, number>(), failures = new Map<string, number>();
+export const resetNodes = () => { resting.clear(); failures.clear(); };
 /** A used-up or closed key fails on every network, other trouble belongs to one address. */
 const account = (url: string) => `key:${keyOf(url)}`;
 const rest = (what: string, minutes: number) => { resting.set(what, Date.now() + minutes * MINUTE); };
-export const rests = (url: string) => [url, account(url)].some(what => (resting.get(what) ?? 0) > Date.now());
+const restsUntil = (url: string) => Math.max(resting.get(url) ?? 0, resting.get(account(url)) ?? 0);
+export const rests = (url: string) => restsUntil(url) > Date.now();
 /** The Alchemy address that works now, main key first. Undefined when both keys rest. Another address comes back as it is. */
 export const alchemyNow = (url: string | undefined): string | undefined => url && keyOf(url) ? withBackup(url).find(u => !rests(u)) : url;
 /** Whose turn it is for an Alchemy address, for GET /api/health. It never holds a key. */
@@ -67,7 +68,7 @@ export async function askNode(input: Parameters<Fetch>[0], init?: RequestInit, f
   if (!keyOf(url)) return fetcher(input, init);
   if (rests(url)) return refused();
   const response = await fetcher(input, init);
-  // "Exceeded its compute units per second" is also a 429. It passes in a second, so it is asked again as before.
+  // "Exceeded its compute units per second" is also a 429, but it passes in a second (askInTurn).
   if (response.status === 401 || response.status === 429 && /monthly capacity/i.test(await response.clone().text())) { rest(account(url), nodeSettings.alchemyAgainMinutes); return refused(); }
   if (response.status === 403) { rest(url, nodeSettings.alchemyAgainMinutes); return refused(); }
   return response;
@@ -82,7 +83,11 @@ export const alchemyFetch: Fetch = async (input, init) => {
 function* causes(error: unknown) { for (let e = error as { cause?: unknown } | undefined, i = 0; e && i < 8; e = e.cause as typeof e, i++) yield e as { name?: string; code?: unknown; status?: unknown; message?: string; details?: string }; }
 /** The contract itself refused. Another node says the same. */
 const isAnswer = (error: unknown) => [...causes(error)].some(e => e.code === 3 || /execution reverted/i.test(`${e.details ?? ''} ${e.message ?? ''}`));
-const isUnreachable = (error: unknown) => [...causes(error)].some(e => e.name === 'TimeoutError' || e.name === 'HttpRequestError' && (e.status === undefined || Number(e.status) >= 500));
+const isSilent = (error: unknown) => [...causes(error)].some(e => e.name === 'TimeoutError');
+const isUnreachable = (error: unknown) => [...causes(error)].some(e => e.name === 'HttpRequestError' && (e.status === undefined || Number(e.status) >= 500));
+/** Too many questions in this second. Waiting for the same node held up whole wallet checks, so the next one is asked. */
+const isBusy = (error: unknown) => [...causes(error)].some(e => e.status === 429 || e.code === 429 || e.code === -32005);
+const BUSY_MINUTES = 1 / 60, FAILURES = 3;
 /** The block was named by another node, or by another machine of the same one, and has not arrived here yet. */
 const isNotYet = (error: unknown) => [...causes(error)].some(e => /header not found|block not found|unsupported block number|block requested not found/i.test(`${e.details ?? ''} ${e.message ?? ''}`));
 const NOT_YET_MS = 1_500;
@@ -91,14 +96,20 @@ export async function askInTurn<T>(nodes: Node<T>[], method: string, signal?: Ab
   if (nodes.length === 1) return nodes[0]!.ask();
   // Only Alchemy knows its own methods. Their callers have another way, or say that they don't know.
   const able = method.startsWith('alchemy_') ? nodes.filter(n => keyOf(n.url)) : nodes, awake = able.filter(n => !rests(n.url));
-  const turns = awake.length ? awake : (able.length ? able : nodes).slice(-1);
+  // When all of them rest, the one that is ready first is asked first.
+  const turns = awake.length ? awake : able.length ? [...able].sort((a, b) => restsUntil(a.url) - restsUntil(b.url)) : nodes.slice(-1);
   for (let round = 0; ; round++) {
     let last: unknown, notYet = false;
     for (const node of turns) {
-      try { return await node.ask(); }
+      try { const answer = await node.ask(); failures.delete(node.url); return answer; }
       catch (error) {
         if (signal?.aborted || isAnswer(error)) throw error;
-        if (isUnreachable(error) && turns.length > 1) rest(node.url, nodeSettings.unreachableMinutes);
+        if (isBusy(error)) rest(node.url, BUSY_MINUTES);
+        else if (isSilent(error)) rest(node.url, nodeSettings.unreachableMinutes);
+        else if (isUnreachable(error)) {
+          const count = (failures.get(node.url) ?? 0) + 1; failures.set(node.url, count % FAILURES);
+          if (count === FAILURES) rest(node.url, nodeSettings.unreachableMinutes);
+        }
         last = error; notYet ||= isNotYet(error);
       }
     }
