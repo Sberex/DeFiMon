@@ -55,6 +55,8 @@ export interface PoolPosition {
   tickLower?: number;
   tickUpper?: number;
   hooks?: string;
+  /** What the hook may do, where its address doesn't say it (PancakeSwap Infinity). */
+  hookClass?: HookClass;
   /** The pool keeps the trading fees in its balances, so there is nothing to claim. */
   feesInside?: boolean;
   profit?: PoolProfit;

@@ -16,7 +16,8 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
  */
 const json = async <T>(url: string): Promise<T> => { const r = await fetch(url, { signal: AbortSignal.timeout(90_000), headers: { accept: 'application/json' } }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json() as T; };
 const lc = (a: string) => a.toLowerCase(), isAddress = (a: unknown): a is string => typeof a === 'string' && /^0x[\da-f]{40}$/i.test(a) && !/^0x0{40}$/.test(a);
-type Found = { network: NetworkId; share: CatalogShare; coins: CatalogNetwork['coins'] };
+type FoundShare = { network: NetworkId; share: CatalogShare; coins: CatalogNetwork['coins'] };
+type Found = FoundShare | { network: NetworkId; range: { exchange: string; id: string } };
 
 /** Curve publishes no pool as large as this. A few entries carry a broken price and claim more. */
 const ABSURD = 2e10;
@@ -26,7 +27,7 @@ const booster = parseAbi(['function poolLength() view returns(uint256)', 'functi
 const CONVEX = '0xF403C135812408BFbE8713b5A23a04b3D48AAE31';
 /** Lending coins whose interest reaches the pool together with its trading fees. */
 const LENT = /^(c|y|yc)(DAI|USDC|USDT|BUSD|TUSD)$/;
-async function curve(): Promise<Found[]> {
+async function curve(): Promise<FoundShare[]> {
   const main = await json<{ data: { poolData: CurvePool[] } }>('https://api.curve.finance/v1/getPools/all'), pools = main.data.poolData;
   // The common list leaves out the newest networks.
   for (const id of ['plasma', 'monad', 'robinhood']) { const own = await json<{ data: { poolData?: CurvePool[] } }>(`https://api-core.curve.finance/v1/getPools/all/${id}`); pools.push(...(own.data.poolData ?? []).map(p => ({ ...p, blockchainId: id }))); }
@@ -40,7 +41,7 @@ async function curve(): Promise<Found[]> {
   for (const v of newer) if (chains[v.chainId] && isAddress(v.vault) && isAddress(v.gaugeAddress)) stake(chains[v.chainId], v.gaugeAddress, 'stakedao-v2', v.vault);
   const older = await json<{ deployed: { chainId: number; gaugeAddress: string; sdGauge?: { address?: string } }[] }>('https://api.stakedao.org/api/strategies/curve/index.json');
   for (const v of older.deployed) if (chains[v.chainId] && isAddress(v.sdGauge?.address) && isAddress(v.gaugeAddress)) stake(chains[v.chainId], v.gaugeAddress, 'stakedao-v1', v.sdGauge!.address!);
-  const all = new Map(pools.map(p => [`${p.blockchainId}:${lc(p.address)}`, p])), native = (a: string) => /^0xe{40}$/i.test(a) ? zeroAddress : lc(a), found: Found[] = [];
+  const all = new Map(pools.map(p => [`${p.blockchainId}:${lc(p.address)}`, p])), native = (a: string) => /^0xe{40}$/i.test(a) ? zeroAddress : lc(a), found: FoundShare[] = [];
   for (const p of pools) {
     const network = curveNetworks[p.blockchainId]; if (!network || !isAddress(p.address) || !(typeof p.usdTotal === 'number' && p.usdTotal >= minimumPoolUsd && p.usdTotal < ABSURD)) continue;
     const list = p.coins.filter(c => isAddress(c.address)), coins: CatalogNetwork['coins'] = {}, add = (from: CurvePool['coins']) => from.map(c => { const a = native(c.address); coins[a] = [String(c.symbol).slice(0, 40), Number(c.decimals)]; return a; });
@@ -62,20 +63,50 @@ async function curve(): Promise<Found[]> {
   return found;
 }
 
-const sources: Record<string, () => Promise<Found[]>> = { curve };
+/** PancakeSwap's own list, the largest pools first. */
+interface PancakePool { id: string; tvlUSD: string; feeTier: number; token0: PancakeCoin; token1: PancakeCoin }
+interface PancakeCoin { id: string; symbol: string; decimals: number }
+const PANCAKE_PAGES = 400;
+async function pancakePools(protocol: string, chain: string): Promise<PancakePool[]> {
+  const out: PancakePool[] = []; let after: string | null = null;
+  for (let page = 0; page < PANCAKE_PAGES; page++) {
+    const d: { rows: PancakePool[]; hasNextPage: boolean; endCursor: string } = await json(`https://explorer.pancakeswap.com/api/cached/pools/list?orderBy=tvlUSD&limit=100&protocols=${protocol}&chains=${chain}${after ? `&after=${after}` : ''}`);
+    const large = d.rows.filter(p => Number(p.tvlUSD) >= minimumPoolUsd && Number(p.tvlUSD) < ABSURD); out.push(...large);
+    if (!d.hasNextPage || !d.rows.length || Number(d.rows.at(-1)!.tvlUSD) < minimumPoolUsd) return out;
+    after = d.endCursor;
+  }
+  throw new Error('The list of pools does not end');
+}
+const stablePool = parseAbi(['function token() view returns(address)', 'function balances(uint256) view returns(uint256)', 'function fee() view returns(uint256)']), pairPool = parseAbi(['function getReserves() view returns(uint112,uint112,uint32)', 'function token0() view returns(address)', 'function token1() view returns(address)']);
+async function pancakeswap(): Promise<Found[]> {
+  const found: Found[] = [], chainIds: Partial<Record<NetworkId, number>> = { bsc: 56, ethereum: 1, arbitrum: 42161, base: 8453 };
+  for (const network of ['bsc', 'ethereum', 'arbitrum', 'base', 'robinhood'] as NetworkId[]) {
+    const client = makeClient(network), block = await client.getBlockNumber(), farms = new Map<string, string>();
+    for (const protocol of chainIds[network] ? ['v2', 'stable'] : []) for (const f of await json<{ lpAddress: string; bCakeWrapperAddress?: string }[]>(`https://configs.pancakeswap.com/api/data/cached/farms?chainId=${chainIds[network]}&protocol=${protocol}`)) if (isAddress(f.lpAddress) && isAddress(f.bCakeWrapperAddress)) farms.set(lc(f.lpAddress), lc(f.bCakeWrapperAddress));
+    const add = (p: PancakePool, name: string, kind: CatalogShare['kind'], fee: number, lp?: string) => { const token = lp ?? lc(p.id), farm = farms.get(token), list = [p.token0, p.token1]; found.push({ network, coins: Object.fromEntries(list.map(c => [lc(c.id), [String(c.symbol).slice(0, 40), Number(c.decimals)] as [string, number]])), share: { exchange: 'pancakeswap', name, kind, pool: lc(p.id), ...(lp ? { lp } : {}), coins: list.map(c => lc(c.id)), fee, ...(farm ? { stakes: [['pancake-farm', farm] as [StakeKind, string]] } : {}) } }); };
+    const pairs = await pancakePools('v2', network), askPair = reader(pairPool), pairRows = await readAll(client, pairs.flatMap(p => [askPair(p.id, 'getReserves'), askPair(p.id, 'token0'), askPair(p.id, 'token1')]), block);
+    pairs.forEach((p, i) => { const [reserves, a, b] = pairRows.slice(i * 3, i * 3 + 3); if (reserves && typeof a === 'string' && typeof b === 'string' && lc(a) === lc(p.token0.id) && lc(b) === lc(p.token1.id)) add(p, 'PancakeSwap v2', 'pair', p.feeTier); });
+    const stables = await pancakePools('stable', network), askStable = reader(stablePool), stableRows = await readAll(client, stables.flatMap(p => [askStable(p.id, 'token'), askStable(p.id, 'balances', [0n]), askStable(p.id, 'fee')]), block);
+    stables.forEach((p, i) => { const [lp, balance, fee] = stableRows.slice(i * 3, i * 3 + 3); if (isAddress(lp) && balance !== null) add(p, 'PancakeSwap StableSwap', 'curve', Number(fee ?? 0n) / 1e4, lc(lp)); });
+  }
+  for (const network of ['bsc', 'base', 'robinhood'] as NetworkId[]) for (const p of await pancakePools('infinityCl', network)) found.push({ network, range: { exchange: 'pancakeswap', id: lc(p.id) } });
+  return found;
+}
+
+const sources: Record<string, () => Promise<Found[]>> = { curve, pancakeswap };
 const only = process.argv.slice(2);
 let previous: PoolCatalog | null = null;
 try { previous = parsePoolCatalog(JSON.parse(await readFile(POOL_CATALOG_PATH, 'utf8'))); } catch { previous = null; }
 const next: PoolCatalog = { version: 1, updatedAt: new Date().toISOString(), minimumPoolUsd, networks: {} };
 /** Curve lists some pools in two of its registries. */
-const put = ({ network, share, coins }: Found) => { const n = next.networks[network] ??= { coins: {}, shares: [] }, token = share.lp ?? share.pool; if (n.shares.some(s => (s.lp ?? s.pool) === token)) return; n.shares.push(share); Object.assign(n.coins, coins); };
+const put = (f: Found) => { const n = next.networks[f.network] ??= { coins: {}, shares: [] }; if ('range' in f) { ((n.ranges ??= {})[f.range.exchange] ??= []).push(f.range.id); return; } const { share, coins } = f, token = share.lp ?? share.pool; if (n.shares.some(s => (s.lp ?? s.pool) === token)) return; n.shares.push(share); Object.assign(n.coins, coins); };
 let failed = 0;
 for (const [exchange, read] of Object.entries(sources)) {
-  const keep = () => { for (const [network, n] of Object.entries(previous?.networks ?? {}) as [NetworkId, CatalogNetwork][]) for (const share of n.shares) if (share.exchange === exchange) put({ network, share, coins: Object.fromEntries([...share.coins, ...(share.base?.coins ?? [])].map(c => [c, n.coins[c]])) }); };
+  const keep = () => { for (const [network, n] of Object.entries(previous?.networks ?? {}) as [NetworkId, CatalogNetwork][]) for (const share of n.shares) if (share.exchange === exchange) put({ network, share, coins: Object.fromEntries([...share.coins, ...(share.base?.coins ?? [])].map(c => [c, n.coins[c]])) }); for (const [network, n] of Object.entries(previous?.networks ?? {}) as [NetworkId, CatalogNetwork][]) for (const id of n.ranges?.[exchange] ?? []) put({ network, range: { exchange, id } }); };
   if (only.length && !only.includes(exchange)) { keep(); continue; }
   try { const found = await read(); if (!found.length) throw new Error('No pools'); found.forEach(put); console.log(`${exchange}: ${found.length} pools of at least $${minimumPoolUsd.toLocaleString('en-US')}`); }
   catch (error) { failed++; keep(); console.error(`${exchange}: not read (${error instanceof Error ? error.message.slice(0, 120) : 'error'}); previous list kept`); }
 }
 for (const n of Object.values(next.networks)) n!.shares.sort((a, b) => a.exchange.localeCompare(b.exchange) || a.pool.localeCompare(b.pool));
-await writeFile(POOL_CATALOG_PATH, `{"version":1,"updatedAt":${JSON.stringify(next.updatedAt)},"minimumPoolUsd":${minimumPoolUsd},"networks":{\n${Object.entries(parsePoolCatalog(next).networks).map(([id, n]) => `${JSON.stringify(id)}:{"coins":{\n${Object.entries(n!.coins).sort(([a], [b]) => a.localeCompare(b)).map(([a, c]) => `${JSON.stringify(a)}:${JSON.stringify(c)}`).join(',\n')}},\n"shares":[\n${n!.shares.map(s => JSON.stringify(s)).join(',\n')}]}`).join(',\n')}}}\n`);
+await writeFile(POOL_CATALOG_PATH, `{"version":1,"updatedAt":${JSON.stringify(next.updatedAt)},"minimumPoolUsd":${minimumPoolUsd},"networks":{\n${Object.entries(parsePoolCatalog(next).networks).map(([id, n]) => `${JSON.stringify(id)}:{"coins":{\n${Object.entries(n!.coins).sort(([a], [b]) => a.localeCompare(b)).map(([a, c]) => `${JSON.stringify(a)}:${JSON.stringify(c)}`).join(',\n')}},\n"shares":[\n${n!.shares.map(s => JSON.stringify(s)).join(',\n')}]${n!.ranges ? `,\n"ranges":${JSON.stringify(n!.ranges)}` : ''}}`).join(',\n')}}}\n`);
 if (failed) process.exitCode = 1;

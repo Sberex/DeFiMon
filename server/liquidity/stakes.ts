@@ -20,8 +20,10 @@ const E18 = 10n ** 18n, E27 = 10n ** 27n;
 const gauge = parseAbi(['function claimable_tokens(address) view returns(uint256)', 'function working_balances(address) view returns(uint256)', 'function integrate_fraction(address) view returns(uint256)', 'function integrate_inv_supply_of(address) view returns(uint256)', 'function reward_tokens(uint256) view returns(address)', 'function claimable_reward(address,address) view returns(uint256)', 'function totalSupply() view returns(uint256)', 'function factory() view returns(address)', 'function minted(address,address) view returns(uint256)', 'function getCurrentBlockTimestamp() view returns(uint256)']);
 const convex = parseAbi(['function earned(address) view returns(uint256)', 'function rewardPerToken() view returns(uint256)', 'function extraRewardsLength() view returns(uint256)', 'function extraRewards(uint256) view returns(address)', 'function rewardToken() view returns(address)', 'function token() view returns(address)', 'function totalSupply() view returns(uint256)']);
 const stakeDao = parseAbi(['function ACCOUNTANT() view returns(address)', 'function getRewardTokens() view returns(address[])', 'function earned(address,address) view returns(uint128)', 'function rewardPerToken(address) view returns(uint128)', 'function vaults(address) view returns(uint256,uint256,uint256)', 'function accounts(address,address) view returns(uint256,uint256,uint256)']);
+/** PancakeSwap's farm for one pool share (V2Wrapper.sol, exact match on Sourcify): reward per boosted unit, in steps of PRECISION_FACTOR. */
+const wrapper = parseAbi(['function pendingReward(address) view returns(uint256)', 'function userInfo(address) view returns(uint256,uint256,uint256,uint256,uint256)', 'function rewardToken() view returns(address)', 'function accTokenPerShare() view returns(uint256)', 'function PRECISION_FACTOR() view returns(uint256)', 'function lastRewardTimestamp() view returns(uint256)', 'function endTimestamp() view returns(uint256)', 'function rewardPerSecond() view returns(uint256)', 'function totalBoostedShare() view returns(uint256)']);
 const coin = parseAbi(['function symbol() view returns(string)', 'function decimals() view returns(uint8)']);
-const askGauge = reader(gauge), askConvex = reader(convex), askSd = reader(stakeDao), askCoin = reader(coin);
+const askGauge = reader(gauge), askConvex = reader(convex), askSd = reader(stakeDao), askCoin = reader(coin), askWrapper = reader(wrapper);
 /** `reward_data(token)` differs between gauge versions, but its last four words are always: end, rate, last update, counter. */
 const rewardData = (target: string, token: string): Read => ({ target: target as Address, data: `0x48e9c65e${token.slice(2).toLowerCase().padStart(64, '0')}`, decode: (data: Hex) => { const w = data.slice(2).match(/.{64}/g) ?? []; if (w.length < 5) throw new Error('Another reward layout'); return w.slice(-4).map(x => BigInt(`0x${x}`)); } });
 const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11', MINTER = '0xd061D61a4d941c39E5453435B6345Dc261C2fcE0';
@@ -43,11 +45,12 @@ export async function readStakes(client: ChainClient, network: NetworkId, block:
   const first = await run(stakes.map((s, n) => s.kind === 'curve-gauge' ? [askGauge(s.at, 'claimable_tokens', [wallet]), askGauge(s.at, 'working_balances', [wallet]), askGauge(s.at, 'working_balances', [CONVEX_HOLDER]), askGauge(s.at, 'factory'), ...indexes.map(i => askGauge(s.at, 'reward_tokens', [i]))]
     : s.kind === 'stakedao-v1' ? indexes.map(i => askGauge(s.at, 'reward_tokens', [i]))
     : s.kind === 'convex' ? [askConvex(s.at, 'earned', [wallet]), askConvex(CVX, 'totalSupply'), ...Array.from({ length: Math.min(12, Number(extras[n][0] ?? 0)) }, (_, i) => askConvex(s.at, 'extraRewards', [BigInt(i)]))]
+    : s.kind === 'pancake-farm' ? [askWrapper(s.at, 'pendingReward', [wallet]), askWrapper(s.at, 'userInfo', [wallet]), askWrapper(s.at, 'rewardToken'), askWrapper(s.at, 'PRECISION_FACTOR')]
     : [askSd(s.at, 'ACCOUNTANT'), askSd(s.at, 'getRewardTokens')]));
   const second = await run(stakes.map((s, n) => { const r = first[n];
     return s.kind === 'curve-gauge' ? r.slice(4).filter(real).map(t => askGauge(s.at, 'claimable_reward', [wallet, t])) : s.kind === 'stakedao-v1' ? r.filter(real).map(t => askGauge(s.at, 'claimable_reward', [wallet, t]))
       : s.kind === 'convex' ? r.slice(2).filter(real).flatMap(p => [askConvex(p, 'rewardToken'), askConvex(p, 'earned', [wallet])])
-      : real(r[0]) ? [askSd(r[0], 'accounts', [s.at, wallet]), askSd(r[0], 'vaults', [s.at]), ...((r[1] as string[] | null) ?? []).map(t => askSd(s.at, 'earned', [wallet, t]))] : []; }));
+      : s.kind === 'pancake-farm' ? [] : real(r[0]) ? [askSd(r[0], 'accounts', [s.at, wallet]), askSd(r[0], 'vaults', [s.at]), ...((r[1] as string[] | null) ?? []).map(t => askSd(s.at, 'earned', [wallet, t]))] : []; }));
   // Convex wraps some extra coins in a contract that only names the coin.
   const wrapped = await run(stakes.map((s, n) => s.kind === 'convex' ? second[n].filter((_, i) => i % 2 === 0).map(t => real(t) ? askConvex(t, 'token') : askConvex(CVX, 'token')) : []));
   const drafts = stakes.map((s, n): Draft[] => {
@@ -55,6 +58,11 @@ export async function readStakes(client: ChainClient, network: NetworkId, block:
       // The counter waits for the next visitor, so what ran up since then is added.
       counter: rows => { const [d, supply, now] = rows as [bigint[] | null, bigint | null, bigint | null]; if (!d || !supply || !now) return null; const until = now < d[0] ? now : d[0]; return d[3] + (until > d[2] ? d[1] * (until - d[2]) * E18 / supply : 0n); } });
     if (s.kind === 'stakedao-v1') return r.filter(real).map(extra);
+    if (s.kind === 'pancake-farm') {
+      const [waits, info, token, factor] = r as [bigint | null, readonly bigint[] | null, unknown, bigint | null]; if (!real(token) || !info || !factor) return [];
+      return [{ address: token, amount: waits, units: info[3], scale: factor, reads: [askWrapper(s.at, 'accTokenPerShare'), askWrapper(s.at, 'lastRewardTimestamp'), askWrapper(s.at, 'endTimestamp'), askWrapper(s.at, 'rewardPerSecond'), askWrapper(s.at, 'totalBoostedShare'), askGauge(MULTICALL, 'getCurrentBlockTimestamp')],
+        counter: rows => { const [per, last, end, rate, shares, now] = rows.map(big); if (per === null || last === null || end === null || rate === null || !shares || now === null) return null; const until = now < end ? now : end; return per + (until > last ? (until - last) * rate * factor / shares : 0n); } }];
+    }
     if (s.kind === 'curve-gauge') {
       const list = r.slice(4).filter(real).map(extra), working = big(r[1]); if (!crv || big(r[0]) === null || working === null) return list;
       const who = big(r[2]) ? CONVEX_HOLDER : wallet, minter = real(r[3]) && network !== 'ethereum' ? r[3] : MINTER;

@@ -14,6 +14,8 @@ export interface CountedReading extends PoolReading {
   earned?: (bigint | null)[];
   /** The part of the whole pool that this position is, from 0 to 1. */
   share?: number;
+  /** The pool's price step, where the position has a price range. */
+  tick?: number;
 }
 /** How one position is read at any block. The size of the position is today's, so deposits in between do not disturb it. */
 export interface PoolModel {

@@ -60,6 +60,27 @@ Never use `virtual_price × $1` for the value of a Curve pool, or an exchange's 
 
 `npm run check:pools -- 0xWallet [network ...]` prints every position of a wallet with its value, rewards and result. It only reads.
 
+## PancakeSwap and other exchanges built like Uniswap
+
+`server/liquidity/nft.ts` reads every exchange whose positions are NFTs with a price range. The contracts are in `pools` of
+`config/protocols/<exchange>.json`; a new exchange of this kind needs a description and one line in `forms`.
+
+| What | How |
+|---|---|
+| v3 positions (PancakeSwap, Lista) | the position contract names the wallet's NFTs; a farm names those handed to it |
+| Infinity positions | an index proposes NFTs, `ownerOf` decides, and the contract's count must agree |
+| CAKE of the v3 farm | `pendingCake`; the last days from `getRewardGrowthInside` of the pool's reward contract × boosted liquidity |
+| v2 and StableSwap shares | in `analysis/pool-catalog.json`, from PancakeSwap's own list of pools and farms (2,800 on BNB Chain) |
+| Pools under the threshold | v3: what the pool holds, read at the block; Infinity: not in the daily list, because one contract holds all pools |
+
+- A pool where one coin has no price must hold half of the threshold in the other coin. A pool of two unknown coins is left out: anybody can
+  make one and send its NFT to a wallet.
+- Infinity writes the rights of a hook into the pool's key and not into the hook's address. They are the same 14 rights, and the test
+  withdrawal is the same.
+- At most 500 NFTs and 100 open positions of one exchange are read; the page says when a wallet has more.
+- Not read: Infinity pools with bins (about $0.2M together), and CAKE of Infinity farms, which PancakeSwap works out itself and pays once a day.
+- Shares of Lista's stable pools are pledged in Lista Lend and are counted there, so they are not read a second time.
+
 ## Uniswap v4 hooks
 
 A hook is a contract that runs together with a pool. What it may do is written in the last 14 bits of its address, so DeFiMon needs no list:

@@ -30,7 +30,7 @@ function Holding({ position }: { position: PoolPosition }) {
 }
 function Row({ position: p, result: r }: { position: PoolPosition; result: PoolResult }) {
   const waiting = [...p.feesInside ? [] : p.tokens.map(t => ({ address: t.address, symbol: t.symbol, amount: t.fees, usd: t.feesUsd })), ...(p.rewards ?? []).map(t => ({ address: t.address, symbol: t.symbol, amount: t.amount, usd: t.valueUsd }))];
-  const hook = hookClass(p.hooks);
+  const hook = p.hookClass ?? hookClass(p.hooks);
   return <tr>
     <td>
       <a href={p.url} target="_blank" rel="noreferrer">{p.tokenId ? `#${p.tokenId}` : short(p.pool)} <Arrow /></a>

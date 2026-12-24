@@ -1,0 +1,75 @@
+{
+  "protocol": "pancakeswap",
+  "name": "PancakeSwap",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. A position staked in the farm is taken out there first. A hook of an Infinity pool can refuse it.",
+    "checked": "2026-12-24",
+    "evidence": ["https://developer.pancake.xyz/contracts/v3/addresses", "https://developer.pancake.xyz/contracts/infinity/resources/addresses"]
+  },
+  "pools": [
+    {
+      "id": "v2",
+      "name": "PancakeSwap v2",
+      "family": "equal-worth",
+      "networks": ["bsc", "ethereum", "arbitrum", "base", "robinhood"],
+      "found": "The daily list analysis/pool-catalog.json, from PancakeSwap’s own list of pools and farms. The wallet’s balance is read in each LP token and farm.",
+      "coins": "Reserves of the pair × LP tokens ÷ all LP tokens.",
+      "fees": "Growth of √(x·y) for one LP token. Fees stay in the pool.",
+      "rewards": "CAKE, from accTokenPerShare of the pool’s farm.",
+      "exit": "burn pays both coins in their share.",
+      "checked": "2026-12-24",
+      "evidence": ["https://developer.pancake.xyz/contracts/v2/factory-v2", "https://explorer.pancakeswap.com/api/cached/pools/list?orderBy=tvlUSD&protocols=v2&chains=bsc"]
+    },
+    {
+      "id": "stable",
+      "name": "PancakeSwap StableSwap",
+      "family": "stable-coins",
+      "networks": ["bsc", "arbitrum"],
+      "found": "The daily list analysis/pool-catalog.json, from PancakeSwap’s own list of pools and farms. The wallet’s balance is read in each LP token and farm.",
+      "coins": "Balances of the pool × LP tokens ÷ all LP tokens. The code is Curve’s.",
+      "fees": "Growth of get_virtual_price.",
+      "rewards": "CAKE, from accTokenPerShare of the pool’s farm.",
+      "exit": "remove_liquidity pays both coins in their share, without a fee.",
+      "checked": "2026-12-24",
+      "evidence": ["https://explorer.pancakeswap.com/api/cached/pools/list?orderBy=tvlUSD&protocols=stable&chains=bsc"]
+    },
+    {
+      "id": "v3",
+      "name": "PancakeSwap v3",
+      "family": "price-range",
+      "networks": ["bsc", "ethereum", "arbitrum", "base", "monad", "robinhood"],
+      "found": "The position NFTs in the wallet and in the farm, which the position contract and the farm list themselves.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range. A staked position earns them too.",
+      "rewards": "CAKE: pendingCake of the farm now, and getRewardGrowthInside of the pool’s reward contract for the last days.",
+      "exit": "The farm gives the NFT back, then decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {"bsc": "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364", "ethereum": "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364", "arbitrum": "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364", "base": "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364", "monad": "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364", "robinhood": "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364"},
+        "factory": {"bsc": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865", "ethereum": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865", "arbitrum": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865", "base": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865", "monad": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865", "robinhood": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865"},
+        "farm": {"bsc": "0x556b9306565093c855aea9ae92a594704c2cd59e", "ethereum": "0x556b9306565093c855aea9ae92a594704c2cd59e", "arbitrum": "0x5e09acf80c0296740ec5d6f643005a4ef8daa694", "base": "0xc6a2db661d5a5690172d8eb0a7dea2d3008665a3"}
+      },
+      "checked": "2026-12-24",
+      "evidence": ["https://developer.pancake.xyz/contracts/v3/addresses"]
+    },
+    {
+      "id": "infinity",
+      "name": "PancakeSwap Infinity",
+      "family": "price-range",
+      "networks": ["bsc", "base", "robinhood"],
+      "found": "The position NFTs in the wallet, found by their transfers and confirmed by ownerOf. Only price-range pools: the pools with bins hold about $0.2M together.",
+      "coins": "Liquidity, the price range and the pool’s price now. Behind a hook, the coins that arrive in a test withdrawal.",
+      "fees": "Growth of the fee counters inside the range. CAKE of Infinity farms is worked out by PancakeSwap itself and paid once a day, so it is not shown.",
+      "exit": "modifyLiquidities pays both coins. A hook may refuse it or change the amounts, so the exit is tried in a simulation.",
+      "contracts": {
+        "positions": {"bsc": "0x55f4c8aba71a1e923edc303eb4feff14608cc226", "base": "0x55f4c8aba71a1e923edc303eb4feff14608cc226", "robinhood": "0xeaea9253a0b75b936a965dbd35b2a3f01831de74"},
+        "poolManager": {"bsc": "0xa0ffb9c1ce1fe56963b0321b32e7a0302114058b", "base": "0xa0ffb9c1ce1fe56963b0321b32e7a0302114058b", "robinhood": "0xee04c68742e6bf434be8039580d2e89bbe55bc6f"}
+      },
+      "checked": "2026-12-24",
+      "evidence": ["https://developer.pancake.xyz/contracts/infinity/resources/addresses"]
+    }
+  ],
+  "instruments": []
+}

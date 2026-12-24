@@ -17,6 +17,7 @@ const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'lista', name: 'Lista DAO', reads: 'Integration in progress' },
   { id: 'curve-llamalend', name: 'Curve LlamaLend', reads: 'Loans + lending vaults · Ethereum, Arbitrum' },
   { id: 'uniswap', name: 'Uniswap v2 / v3 / v4', reads: 'v2 LP tokens + v3/v4 liquidity NFTs' },
+  { id: 'pancakeswap', name: 'PancakeSwap', reads: 'Pool shares, v3 positions, farms, Infinity' },
   { id: 'curve', name: 'Curve', reads: 'Pool shares in the wallet and in gauges' },
   { id: 'convex', name: 'Convex', reads: 'Staked Curve pool shares + rewards · Ethereum' },
   { id: 'stake-dao', name: 'Stake DAO', reads: 'Staked Curve pool shares + rewards' },
