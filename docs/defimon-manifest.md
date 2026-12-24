@@ -19,9 +19,9 @@ not new accounting.
 | 8 | The loss log, and a check of a step before it is taken | built |
 | 9 | Simple view: one page in everyday words | built |
 | 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built |
-| 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | being built, exchange by exchange ([liquidity pools](liquidity-pools.md)) |
+| 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | being built, exchange by exchange ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 
-The monthly questions of step 4 are not built. The owner decides when they are.
+The monthly questions of step 4 are [designed](address-questions.md) but not built. The owner decides when they are.
 
 ## The nine blocks
 
@@ -41,6 +41,29 @@ Two labels can sit on any block. **Locked** means you cannot leave before a date
 amount can change because of what other people do.
 
 A loop (deposit a coin, borrow against it, buy more of the coin) is a Deposit and a Debt read as one position.
+
+### Everyday transactions
+
+What common transactions do to net value, with invented amounts:
+
+| Transaction | Effect on net value | Line |
+|---|---|---|
+| Borrow $10,000 USDC | $0 | None. Cash and debt both rise |
+| Deposit it into a savings coin | $0, then grows daily | Savings-coin yield |
+| Buy $1,000 of YT with 100 days left | $0, then −$10 a day | Cost of bought yield |
+| Claim $400 from that YT | +$400 | Reward or yield |
+| Buy a PT at 0.97 that pays 1.00 in 6 months | $0, then +0.03 over 6 months | Fixed yield |
+| Bridge $10,000, receive $9,998 | −$2 | Bridge cost |
+| Sell BTC bought at $90,000 for $95,000 | $0 at that moment | Moves $5,000 from unrealized to realized |
+| Send $1,000 to a card or a person | −$1,000 | External capital |
+| Lock a deposit in a farm for a year | $0 | None. The same deposit, now marked Locked |
+| A Synthetix debt grows by $50 without borrowing | −$50 | Shared-debt change |
+| A bot trades around a swap and $100 less arrives | −$100 | Lost to MEV attacks, in the realized result |
+| Someone else pays the gas | $0 | None. Only gas the wallet paid is a cost, also for a failed transaction |
+| A token sale sends back money it didn't use | $0 | None. Your own money comes back |
+| A helper contract moves a loan from one market to another | Only its cost | The old loan closes and a new one opens. Collateral that only moved makes no profit |
+| Borrow more from a pool where you already owe | $0, then more interest every day on the whole loan | Loan interest |
+| Other people fill up the pool behind a loan | More interest every day, although you did nothing | Loan interest |
 
 ## The statement
 
@@ -343,6 +366,50 @@ by cash. `_crashFallPercent` marks stable coins that fell in crypto's worst mont
 Limits: the lender's price is assumed to fall with the coin, though many lenders use the issuer's own value; currencies other than
 the dollar are treated as steady; the chance that a wrapped BTC or staked ETH coin breaks has not been measured.
 
+### What each transaction can lose
+
+| Transaction | You can lose | Check before signing |
+|---|---|---|
+| Swap | The gap to the market price, or everything if the token is fake | The quote against the market price, the token's full address. Slippage limit between pegged coins: 0.001% |
+| Approve a contract | The approved amount or your balance of that coin, whichever is smaller, even months later | Exact amount, known contract |
+| Deposit in a new protocol | The deposit | Who can change the contract, how you get out, a small first amount |
+| Borrow or loop | Your own money in the loan | The rate after the loan and its cost on everything you owe in that pool; the distance to a forced sale afterwards; the days left if the pool fills up |
+| Bridge | The whole transfer | Size against net value. Split large ones |
+| Sell an option | Locked collateral minus the premium | Distance to the strike |
+| Send to an address | Everything. It can't be undone | The full address, because look-alike addresses are common |
+| Switch a loan or its collateral to another coin | The whole amount × the slippage limit: 0.10% of $100,000 is $100 | The slippage limit in dollars. A small test first |
+| Deposit in a lending pool | Nothing at once, but the money can be late | Free coins in the pool against your deposit, and how often the pool was full |
+
+### Starting limits
+
+They are in `manifest.losses.limits` of `config/config.json`, and the owner can change them.
+
+| Limit | Value | Where it comes from |
+|---|---|---|
+| One issuer or one protocol, across all positions | 25% of net value | Banks' limit for one counterparty |
+| Money that can't be out within 7 days, or whose exit time is unknown | 15% of net value | US rule for open-end funds |
+| Loss in a bad month | 25% of net value | A suggestion |
+| One bridge transfer | 10% of net value | A suggestion |
+| Time to react | 7 days before a forced sale if the loan's pool fills up and stays full | Of the full spells measured, 99% ended within 4 days, and the longest lasted 12 days |
+| Slippage on a swap between pegged coins | 0.001% of the amount | The owner's rule |
+| How full a new loan may make its pool | Not past the point where the rate starts to climb steeply | The pools' own curves |
+| The wallet's share of one pool's loans | 35% | Above it, the wallet's own steps set the rate |
+
+### How often things really broke
+
+| Event | Chance in a year | Sample |
+|---|---|---|
+| A stablecoin not backed by cash breaks | 8.9%, likely between 5% and 15% | 14 breaks among 92 coins of $10M or more, 157 coin-years |
+| A cash-backed stablecoin breaks | 1.0% | 1 break among 57 coins, 97 coin-years |
+| Money lost to DeFi hacks | 1.6% of deposits, from 0.6% (2025) to 2.9% (2022) | 2021 to 2026, after returned funds |
+| A bad month for crypto (average of the worst 2.5%) | BTC −33%, ETH −41%, others −45% | Six years of daily prices |
+| A bad month for loan rates (average of the worst 2.5%) | 5 points above the month before, likely between 3 and 6. The worst was 17 | 156 pools, 1,203 pool-months |
+| A lending pool is fully lent out (99% or more) | Half of the times it ended within 2 hours, and 99 of 100 within 4 days | 726 times in 102 Morpho pools, read hour by hour for a year |
+
+"Breaks" means priced under $0.80 for 30 days in a row. In those months the price averaged about $0.40, so a plain holder lost about 60%. The
+present figures are in `config/risk-rates.json`; the table is the state of 22 and 23 December 2026. Sources:
+[DefiLlama's stablecoins](https://defillama.com/stablecoins), [hacks](https://defillama.com/hacks) and prices, and Morpho's own data.
+
 ### What people see: Simple view
 
 `src/simple-view.ts` works out the figures, `src/SimpleView.tsx` shows them. DeFiMon opens on this page. It answers
@@ -362,6 +429,51 @@ comes from the wallet snapshot, the saved History or `src/losses.ts`.
 
 **Where is the money?** names positions by their coins, because market names mean nothing to most people. Positions under 1% of net
 value share one line. The switch **Expert words** adds the exact terms, risk labels and health factors without changing a figure.
+
+#### Rules for the screen
+
+1. **Dollars first.** A percentage comes second. Ratios stay behind the Expert words switch.
+2. **Three dangers at most,** largest first. Each one says what may happen, how much it could cost and what would help.
+3. **A sentence instead of a score.** "Forced sale after a 47% fall" replaces "health factor 1.87".
+4. **One switch for experts.** Expert words adds the exact term under each plain one, so the figures can be compared with other sites.
+5. **Details open on request.** The list of positions stays closed until someone asks for it.
+6. **Missing numbers are said in words,** such as "Not explained yet". A gap is never hidden and never shown as zero.
+7. **Explain borrowing per $100.** "Of every $100 behind these loans, $88 is borrowed. A $2 fall comes out of your $12."
+8. **Show the rate you will pay.** "3.4% now, 6.0% after your loan." If an older loan gets dearer too, say it in dollars.
+
+#### Plain words
+
+| Expert term | On the screen |
+|---|---|
+| Net value | You have |
+| Operating income | Earned |
+| Operating expenses | Paid in costs |
+| Net operating income | You keep |
+| Realized and unrealized result | Prices and sales |
+| External capital | You moved in, or You moved out |
+| Not classified | Not explained yet |
+| Liquidation | Forced sale: the lender sells your coins to get its loan back |
+| Health factor, liquidation threshold | Forced sale after a 47% fall |
+| Collateral and debt, leverage, loop | Borrowed against |
+| Equity in a position | Is yours |
+| Expected loss | What hacks and failing coins would cost a year on average |
+| Stress loss, expected shortfall | What you could lose in a bad month |
+| Concentration risk | Too much with one company |
+| Liquidity risk | Hard to sell in a hurry |
+| Depeg | The coin loses value |
+| Interest rate risk | Loan rates jump |
+| Stress test | What if |
+| MEV or sandwich attack | A bot traded around your swap and took the difference |
+| Slippage limit | The most this swap may lose, in dollars |
+| Impermanent loss | Worse than just holding the coins |
+| Exit liquidity | You can take out today |
+| Break-even loan rate | The loan rate at which this stops paying |
+| Net operating income without incentives | You keep, without rewards |
+| Utilization | How full the pool is |
+| Interest rate model (IRM) | How the loan rate moves |
+| Target or optimal utilization, kink | The point where the loan gets expensive |
+| Marginal cost of borrowing | What the extra loan really costs |
+| Available liquidity of a lending pool | Left to borrow, or free to take out |
 
 ## Protocol descriptions
 
@@ -452,6 +564,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Bridges | `bridges` | On the way between networks (in transit) |
 | Compound v3 | `compound-v3` | Money lent or pledged (deposit); Loan (debt); Rewards collected (reward) |
 | Curve gauge | `curve-gauge` | Farm stake (deposit); Rewards collected (reward) |
+| Curve | `curve` | Pool share, stable and moving-price pools, read from `pools` |
 | Curve LlamaLend and crvUSD | `curve-lending` | Collateral traded in a band (pool share); Loan (debt); Rewards collected (reward) |
 | ENS | `ens` | Rewards collected (reward) |
 | Ethena | `ethena` | Staked coin (deposit); Locked coin (deposit, locked); Rewards collected (reward) |
@@ -471,6 +584,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Monad staking | `monad-staking` | Staked MON (deposit, locked) |
 | Morpho | `morpho` | Money lent or pledged (deposit); Loan (debt) |
 | Optimism | `optimism` | Rewards collected (reward) |
+| PancakeSwap | `pancakeswap` | Pool share: v2, StableSwap, v3 and Infinity, read from `pools` |
 | Pendle | `pendle` | Fixed-yield token (PT) (fixed claim); Bought yield (YT) (bought yield); Pendle pool share (pool share) |
 | Re Protocol | `re-protocol` | Savings coin (deposit) |
 | Exit queues | `redemptions` | Waiting to be paid out (in transit, locked) |
@@ -482,3 +596,43 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Uniswap | `uniswap` | Uniswap v4 pool share (pool share); Uniswap v3 pool share (pool share); Uniswap v2 pool share (pool share); Rewards collected (reward) |
 | Usual | `usual` | Rewards collected (reward) |
 | Wallet | `wallet` | Coin in the wallet (cash); Savings coin (deposit); Vault share (deposit) |
+
+## Where the ideas come from
+
+| Taken from | What the Manifest uses | Source |
+|---|---|---|
+| Investment funds | The order of the statement: income, expenses including interest, net investment income, then realized and unrealized results | [SEC Regulation S-X, Rule 6-07](https://www.law.cornell.edu/cfr/text/17/210.6-07) |
+| Corporate accounts | Operating results kept apart from financing, with fixed subtotals | [IFRS 18, KPMG summary](https://kpmg.com/uk/en/home/insights/2024/03/upcoming-ifrs-accounting-standard.html) |
+| US crypto accounting | Fair value each period, changes shown on their own, a roll-forward from opening to closing | [ASU 2023-08, BDO summary](https://arch.bdo.com/FASB-Issues-New-Accounting-Standard-for-Certain-Crypto-Assets) |
+| Bond accounting | A discount earned evenly as yield until maturity | [HMRC effective-interest example](https://gov.uk/hmrc-internal-manuals/corporate-finance-manual/cfm21650) |
+| Investment performance | Returns after costs, with outside cash flows handled by a fixed policy | [GIPS overview, CFA Institute](https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/overview-of-the-global-investment-performance-standards) |
+| Personal finance | Moving money between your own accounts is neither income nor spending | [Quicken on transfers](https://info.quicken.com/sim/understanding-transfers) |
+| Banks | Loss split into the chance of failure, the share lost and the amount at stake | [Basel framework, CRE32](https://www.bis.org/committees/bcbs/basel-framework/81364/chapter-no-footnotes.pdf) |
+| Banks | A bad case taken from the average of the worst 2.5% of periods, with more time allowed for what is slow to sell | [Basel framework, MAR33](https://www.bis.org/committees/bcbs/basel-framework/81327/chapter.pdf) |
+| Bank stress tests | Severe but plausible events, and working backwards from the event that would wipe you out | [Basel guidelines, RMA30](https://www.bis.org/committees/bcbs/basel-consolidated-guidelines/module/rma/30) |
+| Banks | No more than 25% of core capital with one counterparty | [BIS summary of the large exposures rule](https://www.bis.org/fsi/fsisummaries/largeexpos.htm) |
+| Regulators on crypto | A stablecoin must be redeemable at its peg at all times, even under extreme stress | [Basel framework, SCO60](https://www.bis.org/committees/bcbs/basel-framework/81562/chapter.pdf) |
+| Accounting for loans | Three stages, from healthy to impaired | [BIS summary of IFRS 9](https://www.bis.org/fsi/fsisummaries/ifrs9.htm) |
+| Rating agencies | One measure that joins the chance of failure with how much is lost | [Moody's rating definitions, 2004](https://kellogg.northwestern.edu/faculty/jagannathan/teaching/practicum/2005/files/papers/moody%27s%20rating%20definitions1.pdf) |
+| Rating agencies | A stablecoin is judged first by its assets, then by governance, legal setup, redemption, technology and track record | [S&P stablecoin assessment](https://press.spglobal.com/2023-12-12-S-P-Global-Ratings-Launches-Stablecoin-Stability-Assessment) |
+| Fund regulator | At most 15% in assets that can't be sold within 7 days | [SEC Rule 22e-4](https://www.law.cornell.edu/cfr/text/17/270.22e-4) |
+| Auditors | Risk is placed on a scale by likelihood and size, and higher risk needs stronger evidence | [ICAEW on ISA 540](https://www.icaew.com/technical/audit-and-assurance/audit/auditing-accounting-estimates/the-spectrum-of-inherent-risk) |
+| Investment funds | The same total shown by cause and by certainty | [SEC Regulation S-X, Rule 6-07](https://www.law.cornell.edu/cfr/text/17/210.6-07) |
+| Financial reporting | The report says whose money it covers, and counts each asset and debt once | [IFRS Conceptual Framework](https://www.ifrs.org/issued-standards/list-of-standards/conceptual-framework/) |
+| Company reporting from January 2027 | A figure of your own making is explained and tied to the official one, as with the old and the new Net income | [IFRS 18](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-18-presentation-and-disclosure-in-financial-statements/), [BDO on the tie](https://www.bdo.co.uk/en-gb/insights/audit-and-assurance/financial-reporting-solutions/ifrs-18-series-part-2-management-defined-performance-measures) |
+| Cash flow reporting and budget software | Money received is shown apart from money earned. A transfer has two linked sides | [IAS 7](https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/), [Actual Budget](https://actualbudget.org/docs/transactions/transfers/) |
+| Fair value accounting | A coin is worth what a sale would bring that day, so the three prices are kept apart | [IFRS 13](https://www.ifrs.org/issued-standards/list-of-standards/ifrs-13-fair-value-measurement/) |
+| Investment performance | A return that weighs money moved in and out by days | [GIPS answer on Modified Dietz](https://www.gipsstandards.org/?GIPSID=436) |
+| Crypto tax software | A missing price or purchase is shown with a way to fix it, and the settings stand beside the result | [rotki](https://docs.rotki.com/usage-guides/history/pnl) |
+| Token vault standard | How much can be redeemed now is a separate question from what a share is worth | [ERC-4626](https://eips.ethereum.org/EIPS/eip-4626) |
+| Stablecoin regulators | The right to redeem on time is checked, not assumed | [FSB recommendation 9](https://www.fsb.org/2023/07/high-level-recommendations-for-the-regulation-supervision-and-oversight-of-global-stablecoin-arrangements-final-report/) |
+| Auditors | Estimates are compared with later events and with a second calculation | [PCAOB AS 2501](https://pcaobus.org/oversight/standards/auditing-standards/details/AS2501) |
+| Banks | Risks with one shared cause are added up across all positions | [BCBS 239](https://www.bis.org/publ/bcbs239.htm) |
+| Banks | A test of higher rates uses jumps that really happened, measured apart for each currency. Here they are measured on lending pools, and each pool keeps its own curve | [Basel framework, SRP98](https://www.bis.org/committees/bcbs/basel-framework/81549/chapter.pdf) |
+| Bank reports | A change in interest is split into a larger loan, a higher rate, and both together | [US rule 17 CFR 229.1402](https://www.law.cornell.edu/cfr/text/17/229.1402) |
+| Research on DeFi lending | A pool near 100% use is a danger for lenders, because it holds up withdrawals | [Castro-Iragorri, Ramirez and Velez, 2021](https://arxiv.org/pdf/2107.14678) |
+| Lending protocols | The curve, the target, the speed and the highest rate of each pool | [Morpho's rate model](https://docs.morpho.org/get-started/resources/contracts/irm/), and the others in the [specification](interest-rate-models.md) |
+
+Two choices differ from common practice on purpose. Loan interest is an operating expense here, although companies usually report it under
+financing, because in a leveraged loop the loan is part of the strategy. An option premium counts as income when received, because an option is
+valued at its intrinsic outcome.

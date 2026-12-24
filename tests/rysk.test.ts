@@ -16,10 +16,10 @@ import { deployments } from '../server/rysk/deployments';
 const p = r.positions[0];
 describe('Rysk direct options', () => {
   it('values shorts at their intrinsic outcome and uses capital days', () => {
-    // Put: 0.05 WBTC, strike 40,000 USDC, 2,000 USDC locked.
-    expect(valueShort(true, 0.05, 2000, 1, 44815, 40000, 1)).toMatchObject({ netUsd: 2000, exercised: false });
-    expect(valueShort(true, 0.05, 2000, 1, 40000, 40000, 1)).toMatchObject({ netUsd: 2000, exercised: false });
-    expect(valueShort(true, 0.05, 2000, 1, 38000, 40000, 1)).toMatchObject({ netUsd: 1900, liabilityUsd: 100 });
+    // Put: 0.1 WBTC, strike 40,000 USDC, 4,000 USDC locked.
+    expect(valueShort(true, 0.1, 4000, 1, 45000, 40000, 1)).toMatchObject({ netUsd: 4000, exercised: false });
+    expect(valueShort(true, 0.1, 4000, 1, 40000, 40000, 1)).toMatchObject({ netUsd: 4000, exercised: false });
+    expect(valueShort(true, 0.1, 4000, 1, 38000, 40000, 1)).toMatchObject({ netUsd: 3800, liabilityUsd: 200 });
     // Covered call: 1 ETH, strike 3,200 USDC.
     expect(valueShort(false, 1, 1, 3100, 3100, 3200 * 0.999, 0.999)).toMatchObject({ netUsd: 3100, exercised: false });
     expect(valueShort(false, 1, 1, 3500, 3500, 3200, 1)).toMatchObject({ netUsd: 3200, liabilityUsd: 300 });
@@ -27,8 +27,8 @@ describe('Rysk direct options', () => {
     expect(valueShort(true, 1, 2800, 1, 2500, 2800, 1, 2700).netUsd).toBe(2500);
     expect(valueShort(true, 1, 2800, null, 2400, 2800, 1).netUsd).toBeNull();
     expect(valueShort(true, 1, 2800, 1, null, 2800, 1).netUsd).toBeNull();
-    // Premium / Collateral × seconds per year / (Expiry − Deal time): 6.28929 / 2000 over 435,985 s.
-    expect(premiumReturn([{ netUsd: 6.28929, capitalUsd: 2000, seconds: 1798185600 - 1797749615 }])?.apr).toBeCloseTo(0.22746, 4);
+    // Premium / Collateral × seconds per year / (Expiry − Deal time): 10 / 4000 over 400,000 s.
+    expect(premiumReturn([{ netUsd: 10, capitalUsd: 4000, seconds: 400_000 }])?.apr).toBeCloseTo(0.1971, 4);
     const rate = (netUsd: number, capitalUsd: number, d: number) => ({ capitalUsd, netUsd, seconds: d * 86400 });
     expect(premiumReturn([rate(60, 3000, 14)])?.apr).toBeCloseTo(0.5214, 4);
     expect(premiumReturn([rate(50, 2800, 7)])?.apr).toBeCloseTo(0.93112, 4);
@@ -100,13 +100,13 @@ describe('Rysk direct options', () => {
               {
                 shorts: [series],
                 collateral: [collateral],
-                quantities: [5000000n],
-                balances: [2000000000n],
+                quantities: [10000000n],
+                balances: [4000000000n],
                 longs: [],
                 longAmounts: [],
               },
               2n,
-              1797749615n,
+              1797740000n,
             ];
           case 'getOtokenDetails':
             return [collateral, underlying, collateral, 4000000000000n, 1798185600n, true, true];
@@ -139,11 +139,11 @@ describe('Rysk direct options', () => {
         series,
         owner,
         put: true,
-        locked: 2000,
-        quantity: 0.05,
+        locked: 4000,
+        quantity: 0.1,
         strike: 40000,
-        grossUsd: 1999.74,
-        netUsd: 1999.74,
+        grossUsd: 3999.48,
+        netUsd: 3999.48,
       });
       expect(result.positions[0].premium).toBeUndefined();
       expect(result.warnings.join(' ')).toContain('Verified positions');

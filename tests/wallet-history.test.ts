@@ -176,8 +176,8 @@ it('keeps the limit alert when the history schedule or the history start changes
   expect((await store.saveLimitAlerts(a, false)).wallet!.limitAlerts!.enabled).toBe(false);
 });
 it('keeps verified Rysk opening transactions only for wallets with history on, and validates them', async () => {
-  const opening = { positionId: `ethereum:${a}:1:${token}`, tx: '0x' + 'ab'.repeat(32), block: '26669921', opened: 1797749615 };
-  const withEntry = { ...opening, entry: { block: '26669921', capitalUsd: 1999.6, premiumUsd: 6.288 } };
+  const opening = { positionId: `ethereum:${a}:1:${token}`, tx: '0x' + 'ab'.repeat(32), block: '26000000', opened: 1790000000 };
+  const withEntry = { ...opening, entry: { block: '26000000', capitalUsd: 1999.6, premiumUsd: 5 } };
   expect(() => parseWalletHistory({ version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], ryskOpenings: [{ ...opening, tx: '0x12' }] }] })).toThrow();
   const merged = mergeWalletHistory(parseWalletHistory({ version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], ryskOpenings: [opening] }] }),
     { version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], ryskOpenings: [withEntry] }] });

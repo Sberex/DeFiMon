@@ -4,6 +4,8 @@ A read-only Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, A
 
 ## Current scope
 
+All specifications, with what is built and what is not: [docs/README.md](docs/README.md).
+
 - [Hyperliquid](docs/hyperliquid.md) — read-only trading positions, vault deposits, coins, lending and staked HYPE on Hyperliquid's own exchange, with sub-accounts. Each account is compared with Hyperliquid's own total.
 - [Rysk Finance](docs/rysk-finance.md) — read-only V12 covered calls and cash-secured puts on Ethereum and HyperEVM. Wallet overview separates collateral, premiums and settlements from lending. Open shorts are valued at their intrinsic outcome (put at or above strike = locked collateral, below = the underlying; calls mirror this).
 
@@ -939,6 +941,8 @@ Wallet overview displays directly held Uniswap positions. Each position shows it
 Official deployments are pinned from [Uniswap sdk-core](https://github.com/Uniswap/sdks/blob/74827a8ad193277ffe42a31635fd77a53f48ae71/sdks/sdk-core/src/addresses.ts) for Ethereum, Arbitrum, Base, BSC, Arc and Monad. Plasma uses the separate Oku V3 deployment described below. Reads use each chain's existing RPC setting at one snapshot block. V3 NFT ownership is enumerated on-chain. V2 token and v4 NFT candidates come from the configured Alchemy endpoint's ownership APIs when available, with public Blockscout indexes as fallback on indexed networks. V4 candidates must reconcile with the wallet's on-chain NFT count. V2 pairs must match the official factory's `getPair`; v3/v4 NFT ownership is verified at the snapshot block. Missing index access, incomplete pagination, unreadable contracts or unavailable prices remain explicitly incomplete; no synthetic empty balance or price is assumed. External staking contracts, NFT custody/vaults, linked accounts, and external reward programs are outside this reader's scope.
 
 **Curve** on 11 networks: LP tokens in the wallet, in Curve's gauges, in Convex and in Stake DAO, with CRV, CVX and other rewards. The pools come from [`analysis/pool-catalog.json`](analysis/pool-catalog.json), built daily by `.github/workflows/pool-catalog.yml` (`npm run refresh:pool-catalog`) from pools of at least `liquidityPools.minimumPoolUsd`. Check a wallet from the command line with `npm run check:pools -- 0xWallet ethereum base`.
+
+**PancakeSwap** on BNB Chain, Ethereum, Arbitrum, Base, Monad and Robinhood Chain: v2 and StableSwap shares (from the same daily list), v3 positions in the wallet and in the CAKE farm, and Infinity positions with a test withdrawal behind hooks. **Lista v3** on BNB Chain and Ethereum. Their contracts are in `pools` of `config/protocols/pancakeswap.json` and `lista.json`.
 
 **Oku on Plasma (V3 only)** uses [the NFT position manager](https://plasmascan.to/address/0x743e03cceb4af2efa3cc76838f6e8b50b63f184c) and [its factory](https://plasmascan.to/address/0xcb2436774c3e191c85056d248ef4260ce5f27a9d). Wallet overview verifies ownership and resolves each pool by both token addresses and the fee tier. Position links open the pool on Oku. History pairs funding and collections by NFT ID, treats returned capital as an internal movement and records pool inventory changes and fees together in the pool adjustment. Run `npm run check:uniswap -- <wallet> plasma` for current positions. Saved History reports need a rebuild.
 

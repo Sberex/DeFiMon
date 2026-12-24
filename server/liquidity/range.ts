@@ -24,7 +24,12 @@ const view = parseAbi([
   'function getFeeGrowthGlobals(bytes32) view returns(uint256,uint256)',
   'function getTickLiquidity(bytes32,int24) view returns(uint128,int128)',
 ]);
-const askV3 = reader(v3), askSlot = reader(slot), askTicks = reader(ticksV3), askStaked = reader(ticksStaked), askView = reader(view);
+const cl = parseAbi([
+  'function getSlot0(bytes32) view returns(uint160,int24,uint24,uint24)',
+  'function getFeeGrowthGlobals(bytes32) view returns(uint256,uint256)',
+  'function getPoolTickInfo(bytes32,int24) view returns(uint128,int128,uint256,uint256)',
+]);
+const askCl = reader(cl), askV3 = reader(v3), askSlot = reader(slot), askTicks = reader(ticksV3), askStaked = reader(ticksStaked), askView = reader(view);
 const amountsAt = (position: PoolPosition, liquidity: bigint, sqrt: bigint, lower: number, upper: number) => liquidityAmounts(liquidity, sqrt, lower, upper).map((v, i) => whole(v, position.tokens[i].decimals));
 /** `idle`: the fees of this position go to somebody else while it is staked. `extra` reads the reward counters. */
 export interface RangeOptions { staked?: boolean; idle?: boolean; extra?: { reads: Read[]; earned: (rows: unknown[]) => (bigint | null)[] }; rewards?: PoolModel['rewards'] }
@@ -38,7 +43,7 @@ export function v3Model(position: PoolPosition, pool: string, liquidity: bigint,
       // A range nobody uses has no counters: they start when the first owner comes.
       if (!slot0 || !slot0[0] || g0 === null || g1 === null || !low || !up || BigInt(low[0]) === 0n || BigInt(up[0]) === 0n) return null;
       const tick = Number(slot0[1]), growth = [g0, g1].map((g, i) => insideGrowth(g, BigInt(low[at + i]), BigInt(up[at + i]), tick, lower, upper));
-      return { amounts: amountsAt(position, liquidity, BigInt(slot0[0]), lower, upper), ...(options.idle ? {} : { counters: growth, bounds: [g0, g1] }), ...(options.extra ? { earned: options.extra.earned(rows.slice(5)) } : {}) };
+      return { amounts: amountsAt(position, liquidity, BigInt(slot0[0]), lower, upper), tick, ...(options.idle ? {} : { counters: growth, bounds: [g0, g1] }), ...(options.extra ? { earned: options.extra.earned(rows.slice(5)) } : {}) };
     },
     counter: { units: options.idle ? 0n : liquidity, scale: Q128 },
     ...(options.rewards ? { rewards: options.rewards } : {}),
@@ -53,6 +58,20 @@ export function v4Model(position: PoolPosition, stateView: string, pool: string,
       const [slot0, inside, global, low, up] = rows as (Row | null)[];
       if (!slot0 || !slot0[0] || !inside || !global || !low || !up || BigInt(low[0]) === 0n || BigInt(up[0]) === 0n) return null;
       return { amounts: amountsAt(position, liquidity, BigInt(slot0[0]), lower, upper), counters: [BigInt(inside[0]), BigInt(inside[1])], bounds: [BigInt(global[0]), BigInt(global[1])] } satisfies CountedReading;
+    },
+    counter: { units: liquidity, scale: Q128 },
+  };
+}
+/** PancakeSwap Infinity: like v4, but the pool manager answers itself, with the counters of single ticks. */
+export function clModel(position: PoolPosition, manager: string, pool: string, liquidity: bigint, lower: number, upper: number): PoolModel {
+  return {
+    position,
+    reads: [askCl(manager, 'getSlot0', [pool]), askCl(manager, 'getFeeGrowthGlobals', [pool]), askCl(manager, 'getPoolTickInfo', [pool, lower]), askCl(manager, 'getPoolTickInfo', [pool, upper])],
+    parse: rows => {
+      const [slot0, global, low, up] = rows as (Row | null)[];
+      if (!slot0 || !slot0[0] || !global || !low || !up || BigInt(low[0]) === 0n || BigInt(up[0]) === 0n) return null;
+      const tick = Number(slot0[1]), bounds = [BigInt(global[0]), BigInt(global[1])];
+      return { amounts: amountsAt(position, liquidity, BigInt(slot0[0]), lower, upper), tick, counters: bounds.map((g, i) => insideGrowth(g, BigInt(low[2 + i]), BigInt(up[2 + i]), tick, lower, upper)), bounds };
     },
     counter: { units: liquidity, scale: Q128 },
   };

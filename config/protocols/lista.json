@@ -12,6 +12,24 @@
       "https://docs.bsc.lista.org/introduction/lista-lending/oracle.md"
     ]
   },
+  "pools": [
+    {
+      "id": "v3",
+      "name": "Lista v3",
+      "family": "price-range",
+      "networks": ["bsc", "ethereum"],
+      "found": "The position NFTs in the wallet. Shares of Lista’s other pools are pledged in Lista Lend and are counted there.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range. Fees wait beside the position.",
+      "exit": "decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {"bsc": "0x31677537685ebdf1b695eda46ec385845395f5dd", "ethereum": "0xfd0524a86976de0e8a51f892f3f6283e127d8980"},
+        "factory": {"bsc": "0xcb010ed373523942706f730b89792aa1c1597b20", "ethereum": "0x956920f97690bdd76a6a10c7ba931dec14f61169"}
+      },
+      "checked": "2026-12-24",
+      "evidence": ["https://docs.bsc.lista.org/for-developer/dex/smart-contract", "https://docs.bsc.lista.org/for-developer/dex/smart-contract-ethereum"]
+    }
+  ],
   "loanRates": [
     {
       "id": "moving",
