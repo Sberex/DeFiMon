@@ -23,7 +23,8 @@ present size, so money put in or taken out in between does not disturb them.
 - A coin without a price makes the value and the profit Not known. A reward without a price stays visible and is left out of the sum.
 - *Own growth*: the balance of stETH grows in a wallet too, so the holder gets the same growth. A savings coin (sUSDe) grows in its price; its
   growth is shown on its own line and is not a trading fee.
-- The figures describe the past. They are not in the wallet's APR or monthly NPL.
+- The figures describe the past. They are not in the wallet's APR or monthly NPL. Simple view says so when pools are worth
+  at least $1,000 and 1% of the wallet.
 
 ## Kinds of pools
 

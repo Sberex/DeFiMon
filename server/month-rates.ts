@@ -64,7 +64,10 @@ async function readAll(client: ChainClient, network: NetworkId, counters: RateCo
   counters.forEach((c, i) => { const size = TOGETHER(c); groups.set(size, [...(groups.get(size) ?? []), i]); });
   await Promise.all([...groups].flatMap(([size, all]) => Array.from({ length: Math.ceil(all.length / size) }, async (_, n) => {
     const some = all.slice(n * size, (n + 1) * size), asked = some.map(i => question(network, counters[i]!));
-    const rows = await client.multicall({ contracts: asked.map(({ reading: _r, ...call }) => call) as never[], blockNumber: block.number, allowFailure: true, batchSize: 0 }) as { status: string; result?: unknown }[];
+    const read = async () => await client.multicall({ contracts: asked.map(({ reading: _r, ...call }) => call) as never[], blockNumber: block.number, allowFailure: true, batchSize: 0 }) as { status: string; result?: unknown }[];
+    let rows = await read();
+    // Not one answer: the provider was busy rather than every market unreadable.
+    if (rows.every(row => row.status !== 'success')) rows = await read();
     some.forEach((i, k) => { const row = rows[k]; if (row?.status === 'success') try { found[i] = asked[k]!.reading(row.result, Number(block.timestamp)); } catch { /* It has no average. */ } });
   })));
   return found;

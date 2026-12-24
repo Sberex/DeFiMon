@@ -90,6 +90,14 @@ describe('the two numbers beside a suggestion', () => {
     const { kept } = await check({} as ChainClient, 'ethereum', 1n, vault, [...spikes, row({ market: 'steady', supplyApr: .05, afterDeposit: { apr: .049 }, lending, liquidity })]);
     expect(kept.map(k => k.market)).toContain('steady');
   });
+  it('ask for the averages once for each network, after every lender has answered', async () => {
+    const client = (network: string) => ({ getChainId: async () => network === 'base' ? 8453 : 1, getBlockNumber: async () => 100n }) as unknown as ChainClient, steps: string[] = [];
+    const reader = (name: string, wait: number) => ({ name, read: async (_c: unknown, network: string) => { await new Promise(done => setTimeout(done, wait)); steps.push(`${name} ${network}`); return [row({ protocol: name, market: name, network: network as never, counter: { kind: 'shares', vault } })]; } });
+    const sources = { 'aave-v3': reader('Aave v3', 1), compound: reader('Compound', 20) }, same = { ethereum: vault, base: vault };
+    const { alternatives } = await searchMarkets([{ id: 'usdc', network: 'ethereum', supplied: vault, deposit: 1000 }], client, sources as never, async () => ({ matches: { [`ethereum:${vault}`]: same }, reports: [] }) as never, async (_c, _n, _b, _core, kept) => ({ kept, leftOut: [] }), { many: async (network, counters) => { steps.push(`averages ${network} ${counters.length}`); return counters.map(() => .03); }, prepare: () => {} });
+    expect(alternatives.length).toBeGreaterThan(1); expect(alternatives.every(a => a.monthApr === .03)).toBe(true);
+    const first = steps.findIndex(s => s.startsWith('averages')); expect(steps.slice(0, first)).toHaveLength(alternatives.length); expect(new Set(steps.slice(first)).size).toBe(steps.length - first);
+  });
   it('reach the page through a whole search', async () => {
     const client = () => ({ getChainId: async () => 1, getBlockNumber: async () => 100n }) as unknown as ChainClient, asked: Target[] = [];
     const sources = { morpho: { name: 'Morpho', read: async (_c: unknown, _n: unknown, _b: unknown, targets: Target[]) => { asked.push(...targets); return [row({ protocol: 'Aave v3', ...rateFacts(targets[0]!, { kind: 'shares', vault }, marketTerms(market())) })]; } } };
