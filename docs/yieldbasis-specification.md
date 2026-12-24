@@ -162,6 +162,12 @@ The old reading needs the coin's price of that day once, from Chainlink in the s
 | Fees for veYB become claimable | **Rewards** |
 | Withdrawal | The gap that is still open becomes final. The coin's gain or loss stays with the coin, because it was not sold |
 | Balanced withdrawal | The crvUSD brought in pays the share's part of the loan. It is not a cost |
+| Shares received from or sent to somebody else | Money in or money out, at what the shares are worth then |
+| crvUSD in a Hybrid Vault | A deposit. What it grows by is deposit interest |
+
+All shares of one market are one position in History, wherever they are: in the wallet, staked, or in the Hybrid Vault. A period ends at each month end, today, and when the last share leaves.
+Several months give the same total as one long period, but the parts differ: the pool result of each month is counted at that month's last price, and the next month starts with the coins the
+share is worth then. History uses the price of the hour, so its dollars differ a little from a table made with the exact price of a block.
 
 ### Two owners worked out by hand
 
@@ -425,7 +431,7 @@ is so far off that the market's price read fails; that state was not seen.
 | --- | --- | --- | --- |
 | 1 | Shares and staked shares in all 11 markets: net value, waiting YB, 30-day result, normal withdrawal, own card and logo, protocol file `config/protocols/yieldbasis.json` | almost all money | built |
 | 2 | Hybrid Vaults, veYB with its fees, vesting plans | the rest a wallet can hold | built |
-| 3 | History: deposits, stakes, moves, withdrawals and claims on the statement's lines | profit since the deposit | next |
+| 3 | History: deposits, stakes, moves, withdrawals and claims on the statement's lines | profit since the deposit | built |
 | 4 | Possible losses with the real exposure, Net position, Simple view, and an alert when the exit gap passes a limit | risk | built |
 
 - **Finding positions.** `Factory.market_count()` and `markets(i)` name every market and gauge, so new markets appear by themselves. All 11 are read whatever their size.
@@ -443,10 +449,13 @@ is so far off that the market's price read fails; that state was not seen.
 | What a sudden fall leaves, on the pool's own curve | `server/liquidity/yieldbasis-curve.ts`. The newer pools follow Curve's stablecoin formula, the older ones Curve's formula for two unlike coins. A pool that fits neither gets no such figure |
 | State, exit gap and warnings | `src/yieldbasis.ts` |
 | The card | `src/Yieldbasis.tsx`. Rests under $5 are folded away |
+| History | `server/tx-history/yieldbasis.ts`: what one transaction did, what was there at each month start, and the periods of the pool result. [How the replay uses it](wallet-history-rebuild-algorithm.md#85-yieldbasis) |
 | Limits of the warnings | `manifest.pooledLoans` in `config/config.json` |
 
 - **The warning** uses the wallet's switch "Tell me when a limit is crossed or a position weakens" on Alerts, once a day. It comes when a share pays out 10% less than Yieldbasis shows. Before
   there is such a gap, it comes when the pool's middle price is 10% away from the market, or when its reserve is under 0.1%.
+- **YB that somebody sends** to many owners at once, as on 6 November, is money in: nothing on the chain says that it is a reward of Yieldbasis.
+- **In History** a vesting plan with a waiting time is not followed, because its YB sits in a contract of its own. It is listed under "not rebuilt", with its value today.
 - **To check a wallet** from the command line: `npm run check:yieldbasis -- 0xWallet`. With `--spec` it reads the blocks and prices of this page, to compare with its tables.
 - **A small withdrawal** is asked for about $1,000. DeFiMon's own prices are used, so its cost also has the difference between them and the price in the pool.
 

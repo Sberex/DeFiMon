@@ -5,6 +5,7 @@ import type { AnchorRate } from './anchor.js';
 import { MAX_INTEREST_APR } from './limits.js';
 import type { MeasuredAmount } from './onchain.js';
 import type { PriceBook } from './prices.js';
+import { isYieldbasis, type Growth, type PoolResets } from './yieldbasis.js';
 import { MERKL_LOCATION as MERKL, holdingKey, splitKey, type InterpretedTx, type Location, type Party } from './types.js';
 import { moneyLine } from './unseen.js';
 const YEAR = 31_536_000, DAY = 86_400;
@@ -55,6 +56,10 @@ export interface RebuildInput {
   fixedYields?: Map<string, { line: 'fixed-yield' | 'bought-yield'; usd(from: number, to: number): number }>;
   /** Merkl campaign APR (percent) on each position's supplied side at the anchor: `${network}|${location}` → APR. */
   rewardsApr?: Map<string, number>;
+  /** Pool positions whose result is booked where a period ends (`t:<time>` or a transaction): what the period began with plus what was moved in it. */
+  resets?: PoolResets;
+  /** Rewards that wait at a protocol: how fast they grew between two readings. */
+  growth?: Map<string, Growth[]>;
 }
 export interface RebuildResult {
   network: HistoryPlace; snapshots: HoldingsSnapshot[]; months: Record<string, MonthBuckets>; ledger: LedgerRow[]; usage: PositionUsage[];
@@ -101,7 +106,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
   };
   function rate(key: string, t: number, v: number): number {
     const { location, token } = splitKey(key);
-    if (/^univ[34]:/.test(location) || location.startsWith('held:') || location.startsWith('rysk:') || location === 'wallet' || location === 'pending' || location === MERKL || location.startsWith('redeem:')) return 0;
+    if (/^univ[34]:/.test(location) || location.startsWith('held:') || location.startsWith('rysk:') || location === 'wallet' || location === 'pending' || location === MERKL || location.startsWith('redeem:') || isYieldbasis(location)) return 0;
     const side = v > 0 ? 'supply' : 'borrow';
     if (location.startsWith('comet:') && side === 'supply' && input.cometBase?.get(location) !== token) return 0;
     const candidates = [`${location}|${token}`, `${location}|*`];
@@ -154,6 +159,12 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       const ta = Math.max(t0, t - DAY), dt = t - ta, m = month(t - 1), mo = monthOf(t - 1);
       const unclaimed = H.get(merklKey) ?? 0;
       if (unclaimed > 1e-9) { const earned = Math.min(unclaimed, rewardRate(t) * dt); H.set(merklKey, unclaimed - earned); m.rewards += earned; book(t - 1, MERKL, 'usd', 'rewards', earned); }
+      for (const [k, list] of input.growth ?? []) {
+        let grown = 0; for (const g of list) grown += Math.max(0, Math.min(g.to, t) - Math.max(g.from, ta)) * g.perSecond;
+        const { location, token } = splitKey(k), p = grown ? price(token, t) : null; if (!grown) continue;
+        H.set(k, (H.get(k) ?? 0) - grown);
+        if (p !== null) { m.rewards += grown * p; book(t - 1, location, token, 'rewards', grown * p); }
+      }
       for (const [k, v] of H) {
         if (Math.abs(v) < 1e-12) continue;
         const { location, token } = splitKey(k);
@@ -173,7 +184,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
             book(t - 1, location, token, 'savings-yield', yieldPart); if (term) book(t - 1, location, token, term.line, fixedPart); book(t - 1, location, token, 'price', change);
             laterMarket.set(token, (laterMarket.get(token) ?? 0) + change);
           }
-          if (location !== 'wallet' && location !== 'pending') {
+          if (location !== 'wallet' && location !== 'pending' && !input.growth?.has(k)) {
             earn(mo, location, token, { usdSeconds: v * p1 * dt, interest, yield: yieldPart });
             const run = accrued.get(k) ?? { interest: 0, usdSeconds: 0 };
             run.interest += interest; run.usdSeconds += v * p1 * dt; accrued.set(k, run);
@@ -186,8 +197,20 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
   }
   const boundaries = [...input.boundaries].sort((a, b) => b - a).filter(b => b < input.anchorTime);
   const oldest = Math.min(...input.boundaries);
+  /** Books what a pool made in the period that ends here, at this moment's price, and goes on with what the period had without it. */
+  const endPeriods = (point: string, t: number, bookedAt: number) => {
+    for (const [location, target] of input.resets?.get(point) ?? []) {
+      const amounts = new Map([...H].filter(([k]) => splitKey(k).location === location)); for (const token of target.keys()) { const k = holdingKey(net, location, token); if (!amounts.has(k)) amounts.set(k, 0); }
+      const parts = [...amounts].map(([k, v]) => { const { token } = splitKey(k), diff = v - (target.get(token) ?? 0); return { k, token, diff, usd: Math.abs(diff) < 1e-12 ? 0 : (p => p === null ? null : diff * p)(price(token, t)) }; });
+      if (parts.some(p => p.usd === null)) continue;
+      const change = parts.reduce((s, p) => s + p.usd!, 0), m = month(bookedAt);
+      m.smartVault += change; m.poolAdjustments.push({ location, change, closed: !point.startsWith('t:') });
+      counted.add(`${monthOf(bookedAt)}|${location}`); book(bookedAt, location, '', 'pool-result', change);
+      for (const p of parts) { const v = target.get(p.token) ?? 0; if (Math.abs(v) > 1e-12) H.set(p.k, v); else H.delete(p.k); }
+    }
+  };
   let tcur = input.anchorTime, bi = 0;
-  snap(input.anchorTime);
+  snap(input.anchorTime); endPeriods(`t:${input.anchorTime}`, input.anchorTime, input.anchorTime);
   const closeTime = new Map<string, number>(), snapped: RebuildResult['snapped'] = [], ledger: LedgerRow[] = [];
 
   const atBoundary = (b: number) => {
@@ -229,7 +252,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       } else { gaps.push({ time: b, network: net, location, token, amount: diff, usd: p === null ? null : diff * p }); if (p !== null) book(b, location, token, 'not-classified', diff * p); }
     }
     accrued.clear();
-    snap(b);
+    snap(b); endPeriods(`t:${b}`, b, b - 1);
   };
   /**
    * A Curve loan's collateral is traded in price bands while it is pledged, without a transaction of the wallet. When the
@@ -294,7 +317,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       if (Math.abs(before) < 1e-9 && !closeTime.has(k)) closeTime.set(k, e.timestamp);
       const after = before - v; H.set(k, after);
       // A lending position opened here (no earlier transaction touched it): what is left is interest the rate model missed; spread it over the position's life.
-      if (firstUse.get(location) === e && !/^univ[34]:/.test(location) && input.locations.get(location)?.kind !== 'smart-vault' && !e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
+      if (firstUse.get(location) === e && !/^(univ[34]|yieldbasis(-waiting)?):/.test(location) && input.locations.get(location)?.kind !== 'smart-vault' && !e.notes.includes('Liquidation') && location !== 'wallet' && Math.abs(after) > 1e-12 && Math.abs(after) < 0.03 * Math.abs(v)) {
         const others = [...H].filter(([key]) => key !== k && splitKey(key).location === location);
         const collateralLeft = others.filter(([key, x]) => x > 0 && rate(key, e.timestamp, x) === 0);
         if (collateralLeft.every(([, x]) => Math.abs(x) < 1e-6) && [...e.deltas].some(([key, x]) => splitKey(key).location === location && x < 0) && p !== null) {
@@ -304,6 +327,7 @@ export function rebuildNetwork(input: RebuildInput): RebuildResult {
       }
       if (Math.abs(H.get(k) ?? 0) < 1e-9) closeTime.delete(k);
     }
+    endPeriods(e.hash, e.timestamp, e.timestamp);
     for (const id of e.opened) {
       const keys = [...H].filter(([key, x]) => splitKey(key).location === id && Math.abs(x) > 1e-12).map(([key]) => key);
       if (!keys.length) continue;

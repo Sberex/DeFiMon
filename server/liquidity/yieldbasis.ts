@@ -29,13 +29,13 @@ const abi = parseAbi([
 const feeAbi = parseAbi(['function preview_claim(address,uint256,bool) returns(address[],uint256[])']);
 const ask = reader(abi), askFees = reader(feeAbi), E18 = 10n ** 18n, HALF = 1n << 255n, PERIODS = [30, 7, 1] as const, KEEP_MS = 3600_000;
 export const YIELDBASIS = 'yieldbasis', NAME = 'Yieldbasis';
-const contract = (part: string) => poolContract(YIELDBASIS, 'market', part, 'ethereum') as Address;
-const escrows = ['vestingInvestors', 'vestingTeam', 'vestingDevelopment', 'vestingEcosystem', 'vestingPairRewards', 'vestingEarlyOwners'].map(contract);
+export const contract = (part: string) => poolContract(YIELDBASIS, 'market', part, 'ethereum') as Address;
+export const escrows = ['vestingInvestors', 'vestingTeam', 'vestingDevelopment', 'vestingEcosystem', 'vestingPairRewards', 'vestingEarlyOwners'].map(contract);
 const feeds = { BTC: contract('btcPrice'), ETH: contract('ethPrice'), stable: contract('crvusdPrice') };
 const COVERAGE = 'Every Yieldbasis market, whatever its size: shares in the wallet, staked shares, the wallet’s Hybrid Vault, locked YB and vesting plans. Balances are read at one block.';
 /** A withdrawal of about this size shows what a pool pays to anybody. */
 const SMALL_USD = 1000;
-export interface Market { index: number; asset: Address; symbol: string; decimals: number; pool: Address; share: Address; gauge: Address | null; stable: Address; /** Which price feed the coin follows, for comparing two days. */ peg: 'BTC' | 'ETH' | null; /** A newer market of the same coin exists. */ closed: boolean }
+export interface Market { index: number; asset: Address; symbol: string; decimals: number; pool: Address; /** Owes the loan of the whole market. */ amm: Address; share: Address; gauge: Address | null; stable: Address; /** Which price feed the coin follows, for comparing two days. */ peg: 'BTC' | 'ETH' | null; /** A newer market of the same coin exists. */ closed: boolean }
 /** Every market the factory knows. New ones appear by themselves. */
 export async function readMarkets(client: ChainClient, block: bigint): Promise<Market[]> {
   const factory = contract('factory'), [count] = await readAll(client, [ask(factory, 'market_count')], block); if (typeof count !== 'bigint' || count > 500n) throw new Error('The Yieldbasis factory did not answer');
@@ -44,11 +44,11 @@ export async function readMarkets(client: ChainClient, block: bigint): Promise<M
   return rows.map((m, index) => {
     const [symbol, decimals, stable] = names[index]; if (symbol === null || decimals === null || !stable) throw new Error('A Yieldbasis market did not answer');
     const asset = m![0].toLowerCase() as Address, peg = peggedTo('Ethereum', asset);
-    return { index, asset, symbol, decimals, pool: m![1], share: m![3].toLowerCase() as Address, gauge: m![6] === zeroAddress ? null : m![6].toLowerCase() as Address, stable: stable.toLowerCase() as Address, peg: peg === 'BTC' || peg === 'ETH' ? peg : null, closed: rows.slice(index + 1).some(x => same(x![0], asset)) };
+    return { index, asset, symbol, decimals, pool: m![1], amm: m![2], share: m![3].toLowerCase() as Address, gauge: m![6] === zeroAddress ? null : m![6].toLowerCase() as Address, stable: stable.toLowerCase() as Address, peg: peg === 'BTC' || peg === 'ETH' ? peg : null, closed: rows.slice(index + 1).some(x => same(x![0], asset)) };
   });
 }
 let kept: { until: number; markets: Promise<Market[]> } | null = null;
-function knownMarkets(client: ChainClient, block: bigint) {
+export function knownMarkets(client: ChainClient, block: bigint) {
   if (!kept || kept.until < Date.now()) { const entry = kept = { until: Date.now() + KEEP_MS, markets: readMarkets(client, block) }; entry.markets.catch(() => { if (kept === entry) kept = null; }); }
   return kept.markets;
 }
@@ -67,7 +67,7 @@ export function earnedPerShare(inverse: readonly bigint[], forToken: bigint, rat
   return time > since ? paid + (now - forToken) * emissions / (time - since) : paid;
 }
 /** The same shares at any block, in two requests. The size is always today's (Manifest rule 45). */
-async function readWorth(client: ChainClient, block: bigint, time: number, held: Held[]): Promise<Reading> {
+export async function readWorth(client: ChainClient, block: bigint, time: number, held: Held[]): Promise<Reading> {
   const yb = contract('yb'), first = held.map(h => h.staked && h.units ? [ask(h.market.gauge!, 'previewRedeem', [h.units]), ask(h.market.gauge!, 'integral_inv_supply'), ask(h.market.gauge!, 'integral_inv_supply_4_token', [yb]), ask(h.market.gauge!, 'reward_rate_integral', [yb]), ask(h.market.gauge!, 'totalSupply'), ask(contract('gaugeController'), 'preview_emissions', [h.market.gauge!, BigInt(time)])] : []);
   const answers = await readAll(client, [...Object.values(feeds).map(f => ask(f, 'latestAnswer')), ...first.flat()], block), usd = answers.slice(0, 3).map(v => typeof v === 'bigint' && v > 0n ? Number(v) / 1e8 : null), rows = split(answers.slice(3), first.map(r => r.length));
   const shares = held.map((h, i) => h.staked && h.units ? rows[i][0] as bigint | null : h.units), found = split(await readAll(client, held.flatMap((h, i) => shares[i] ? [ask(h.market.share, 'preview_emergency_withdraw', [shares[i]]), ask(h.market.share, 'pricePerShare')] : []), block), shares.map(s => s ? 2 : 0));
@@ -82,7 +82,7 @@ async function readWorth(client: ChainClient, block: bigint, time: number, held:
   };
 }
 /** What the share is worth in the coin that was put in. Both days use the same price feeds, so only the pool makes a difference. */
-const inCoin = (w: Worth, r: Reading, m: Market) => { const p = m.peg && r.price[m.peg]; return w.stable === 0 ? w.coin : p && r.price.stable ? w.coin + w.stable * r.price.stable / p : null; };
+export const inCoin = (w: Worth, r: Reading, m: Market) => { const p = m.peg && r.price[m.peg]; return w.stable === 0 ? w.coin : p && r.price.stable ? w.coin + w.stable * r.price.stable / p : null; };
 /** The last days against keeping the coin: growth of the book value, change of the gap between it and net value, and YB beside them. */
 export function loanResult(h: Pick<Held, 'market' | 'staked' | 'units'>, then: { worth: Worth; reading: Reading }, now: { worth: Worth; reading: Reading }, days: number, coinUsd: number, ybUsd: number | null) {
   const a = inCoin(then.worth, then.reading, h.market), b = inCoin(now.worth, now.reading, h.market); if (a === null || b === null || !(a + b > 0) || !(days > 0)) return null;
@@ -155,7 +155,7 @@ export async function readYieldbasis(client: ChainClient, wallet: Address, block
     ]), block), held.map(() => 11)) as [bigint | null, bigint | null, boolean | null, ...(bigint | null)[]][];
     const shown = held.map((h, i) => {
       const m = h.market, w = reading.worth[i], [pays, paysSmall, stopped, scale, virtual, floor, ...curve] = state[i], needs = w && w.stable < 0 ? -w.stable : 0, coinUsd = price(m.asset), stableUsd = price(m.stable);
-      const loan: PooledLoan = { coin: m.symbol, amount: null, bookUsd: null, strength: null, paysUsd: null, smallCost: null, middle: scale && coinUsd && stableUsd ? whole(scale, 18) * stableUsd / coinUsd - 1 : null, reserve: virtual && floor ? whole(virtual - floor, 18) : null, ...(h.through ? { through: 'Hybrid Vault' } : {}), ...(m.closed ? { closed: true } : {}), ...(stopped ? { stopped: true } : {}) };
+      const loan: PooledLoan = { market: m.index, coin: m.symbol, amount: null, bookUsd: null, strength: null, paysUsd: null, smallCost: null, middle: scale && coinUsd && stableUsd ? whole(scale, 18) * stableUsd / coinUsd - 1 : null, reserve: virtual && floor ? whole(virtual - floor, 18) : null, ...(h.through ? { through: 'Hybrid Vault' } : {}), ...(m.closed ? { closed: true } : {}), ...(stopped ? { stopped: true } : {}) };
       const p = position({ id: `${h.through ? `${h.through.toLowerCase()}:` : ''}${h.staked ? m.gauge : m.share}`, pool: m.pool, name: `${m.symbol} market ${m.index}`, liquidity: String(h.units), url: `https://yieldbasis.com/market/${m.index}`, loan, ...(h.staked ? { stakedIn: 'the Yieldbasis gauge', rewards: h.waiting } : {}), tokens: [token(m.asset, m.symbol, m.decimals, w?.coin ?? 0), token(m.stable, 'crvUSD', 18, w?.stable ?? 0)], notes: [
         ...(h.staked ? ['A staked share earns YB. Most of the trading fees go to the shares that are not staked.'] : ['A share that is not staked earns trading fees and no YB.']),
         ...(needs ? [`To take out all coins yourself, you bring ${amountText(needs)} crvUSD. That works at any size${h.staked ? ', after the share has left the gauge' : ''}.`] : []),

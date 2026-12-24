@@ -1,4 +1,5 @@
 import { vaults as v } from '../deployments/stable-vaults.js';
+import { poolContract } from '../protocol-descriptions.js';
 import type { NetworkId } from '../../src/types.js';
 import type { ProtocolUseRow } from '../../src/wallet-months.js';
 
@@ -106,6 +107,14 @@ register('UniswapX fillers', 'Swap route', 'route', [
   // V2 Dutch Order Reactor 0x00000011f84b9aa48e5f8aa8b9897600006289be Fill event names filler, independent operator
   ['ethereum', '0xbee3211ab312a8d065c4fef0247448e17a8da000'],
   ['ethereum', '0x225a38bc71102999dd13478bfabd7c4d53f2dc17'],
+]);
+register('Yieldbasis', 'Liquidity', 'rebuilt', [
+  // StakeZap and DepositZap: a deposit and its stake in one transaction
+  ['ethereum', '0xe862bc39b8d5f12d8c4117d3e2d493dc20051ec6'], ['ethereum', '0xf3a2bf354c28a1e0c84033f3ba3379e223f56e6a'],
+  // Migrators from a closed market to the new one
+  ['ethereum', '0xc51c8e4cfb7fb969dae4b10052a1bb6d15fcd96b'], ['ethereum', '0xe707c7a9dd58fb7eea17acff875cef8d10ed1a9f'], ['ethereum', '0xeacb6032d9d76d87dbd95bf05e2210820767cb0f'], ['ethereum', '0x1c8ee3e6ae8047796edffe96ee0ffaf5a4266075'],
+  // The protocol's own contracts (config/protocols/yieldbasis.json)
+  ...['factory', 'gaugeController', 'hybridVaultFactory', 'votingEscrow', 'feeDistributor', 'vestingInvestors', 'vestingTeam', 'vestingDevelopment', 'vestingEcosystem', 'vestingPairRewards', 'vestingEarlyOwners'].map((part): [NetworkId, string] => ['ethereum', poolContract('yieldbasis', 'market', part, 'ethereum')!]),
 ]);
 register('Fluid rewards', 'Reward claim', 'route', [
   // FluidMerkleDistributor deployed by Fluid, claim transfers

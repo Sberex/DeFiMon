@@ -226,6 +226,9 @@ side through transactions; the month-start read still values both sides. Uniswap
 in the transaction) are handled the same way as `univ3:<id>` and read with `positions`, `slot0` and the fee growth.
 Uniswap v2 liquidity is not replayed yet.
 
+**Yieldbasis** is followed as one position for each market, counted in the coin that was put in, with its own pool result each month. YB and fees count from the day
+they can be claimed. See [the replay](wallet-history-rebuild-algorithm.md#85-yieldbasis) and the [specification](yieldbasis-specification.md#since-the-deposit-in-history).
+
 A protocol position that is a token the wallet holds (for example Sky stUSDS or 3Jane sUSD3) is counted once, with the
 wallet's tokens, and is not listed as not rebuilt.
 

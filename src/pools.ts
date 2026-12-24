@@ -39,6 +39,8 @@ export interface PoolExit { outcome: 'pays' | 'differs' | 'refused' | 'unknown';
  * rules 54 to 57). In `tokens` the loan is taken off the second coin, which is often below zero. The loan is not the owner's debt.
  */
 export interface PooledLoan {
+  /** The number of the market at the protocol. */
+  market: number;
   /** The coin that was put in, and how many of it the share is worth. */
   coin: string; amount: number | null;
   /** The product's own figure. Shown and never counted. */
