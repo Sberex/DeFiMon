@@ -5,6 +5,7 @@ import { getAddress, isAddress } from 'viem';
 import { qualifiesForTestCases } from '../src/app-config.js';
 import type { Portfolio } from '../src/types.js';
 import { networkNames, portfolioNetwork } from '../src/networks.js';
+import { allPools } from '../src/uniswap.js';
 import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 export interface TestCasesStore { record(portfolio: Portfolio): Promise<void> }
 /** Count positions, not asset rows. Zero-deposit curator listings and wallet tokens do not count. */
@@ -22,6 +23,23 @@ export function activeLendingPositionCount(portfolio: Portfolio): number {
   }
   return positions.size;
 }
+/** Liquidity positions on every exchange. An emptied position, which may still be listed for its fees, does not count. */
+export function activePoolPositionCount(portfolio: Portfolio): number {
+  const positions = new Set<string>();
+  for (const pools of allPools(portfolio)) {
+    if (pools.status === 'error') continue;
+    for (const position of pools.positions) if (position.tokens.some(t => Number.isFinite(t.balance) && t.balance > 0)) positions.add(JSON.stringify([pools.network, pools.name, position.id.toLowerCase()]));
+  }
+  return positions.size;
+}
+/** Open perps on Hyperliquid's exchange, sub-accounts included, and open options on Rysk. */
+export function activeDerivativePositionCount(portfolio: Portfolio): number {
+  const perps = portfolio.hyperliquid && portfolio.hyperliquid.status !== 'error' ? portfolio.hyperliquid.accounts.flatMap(a => a.perps.map(p => JSON.stringify([a.address.toLowerCase(), p.dex, p.coin]))) : [];
+  const options = (portfolio.rysk ?? []).filter(r => r.status !== 'error').flatMap(r => r.positions.filter(p => p.state !== 'settled' && p.state !== 'unknown').map(p => p.id));
+  return new Set(perps).size + new Set(options).size;
+}
+/** Enough positions of one kind: lending, liquidity pools, or perps and options. The kinds are not added together. */
+export const isTestCase = (portfolio: Portfolio): boolean => [activeLendingPositionCount, activePoolPositionCount, activeDerivativePositionCount].some(count => qualifiesForTestCases(count(portfolio)));
 export function parseTestCases(value: unknown): string[] {
   if (!Array.isArray(value) || value.some(a => typeof a !== 'string' || !isAddress(a, { strict: false }) || /^0x0{40}$/i.test(a))) throw new Error('Invalid test-case JSON; existing entries were not replaced.');
   const seen = new Set<string>();
@@ -57,7 +75,7 @@ export function createTestCasesStore(options: { path?: string; token?: () => str
     return { addresses: parseTestCases(JSON.parse(Buffer.from(content.content, 'base64').toString('utf8'))), sha: body.sha };
   }
   return { record(portfolio) {
-    if (!qualifiesForTestCases(activeLendingPositionCount(portfolio))) return Promise.resolve();
+    if (!isTestCase(portfolio)) return Promise.resolve();
     const run = queue.then(async () => {
       const address = getAddress(portfolio.address.toLowerCase());
       if (/^0x0{40}$/i.test(address)) throw new Error('Invalid test-case wallet');
