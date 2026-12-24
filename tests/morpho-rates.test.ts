@@ -96,3 +96,10 @@ it('keeps Arbitrum rate accrual on its own Morpho deployment', async () => {
   } } as unknown as ChainClient;
   expect((await createMorphoRates(wrapped, 123n, arbCore).market(params, market)).borrowRate.apr).toBeCloseTo(0.031536);
 });
+
+it('keeps what a vault holds when another vault asks for it as the wrong version', async () => {
+  // Without its contents a vault would pass the checks for lost deposits unread.
+  const extra = { adaptersLength: 1n, adapters: adapter, balanceOf: 0n, parentVault: address, realAssets: 1000n, morpho: MORPHO_BLUE, marketIdsLength: 1n, marketIds: id, expectedSupplyAssets: 1000n, performanceFee: 0n, managementFee: 0n, maxRate: 100000000000n, performanceFeeRecipient: address, managementFeeRecipient: address, MORPHO: () => { throw new Error('not a V1 vault'); } };
+  const rates = createMorphoRates(client(extra), 123n); await rates.vault(address, 2, address);
+  expect((await rates.vault(address, 1, address)).apr).toBeNull(); expect(rates.vaultContents(address)).toEqual({ total: 1000n, parts: [{ id, amount: 1000n }] });
+});

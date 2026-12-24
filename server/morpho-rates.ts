@@ -115,7 +115,8 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
     if (totalAssets === 0n) throw new Error('No funded vault');
     let interestPerYear = 0;
     const parts: VaultPart[] = [];
-    contents.set(address.toLowerCase(), { total: totalAssets, parts });
+    // Only a complete reading is kept: another vault can ask for this one as a vault of the wrong version, which fails halfway.
+    const known = () => contents.set(address.toLowerCase(), { total: totalAssets, parts });
     if (version === 1) {
       const [morpho, length, fee] = await Promise.all([
         client.readContract({ address, abi: vaultAbi, functionName: vaultCoreFunction, blockNumber }),
@@ -135,6 +136,7 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
         interestPerYear += Number(allocated) * entry.apr;
         parts.push({ id, amount: allocated });
       }
+      known();
       return rate(interestPerYear / Number(totalAssets) * (1 - Number(fee) / 1e18), 'Current allocation-weighted Morpho V1 lending APR after performance fees, including idle cash at zero interest. Excludes incentives and intrinsic token yield.', true);
     }
     const length = await client.readContract({ address, abi: vaultAbi, functionName: 'adaptersLength', blockNumber });
@@ -192,6 +194,7 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
     const feeEnabled = async (fee: bigint, recipient: Address) => fee > 0n && await client.readContract({ address, abi: vaultAbi, functionName: 'canReceiveShares', args: [recipient], blockNumber });
     const [pFee, mFee] = await Promise.all([feeEnabled(performance, performanceRecipient), feeEnabled(management, managementRecipient)]);
     const cap = perSecondApr(maxRate);
+    known();
     const gross = realAssets > totalAssets ? cap : Math.min(interestPerYear / Number(totalAssets), cap);
     return rate(gross * (1 - (pFee ? Number(performance) / 1e18 : 0)) - (mFee ? perSecondApr(management) : 0), 'Current Morpho V2 allocation-based APR estimate after enabled performance/management fees and the distribution-rate cap. Unknown adapter types produce an unavailable rate; no historical average is used.', true);
   }

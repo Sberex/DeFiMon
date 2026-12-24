@@ -6,6 +6,8 @@ import { aaveV4Deployment } from './deployments/aave-v4.js';
 import { v4Liquidity } from './market-liquidity.js';
 import { readV4HubRates } from './aave-v4-rates.js';
 import { v4LoanRate } from './loan-rate-models.js';
+import { marketTerms } from './deposit-rate.js';
+import { asksDeposit, rateFacts } from './rate-facts.js';
 import {
   matchesSupply,
   matchesBorrow,
@@ -43,6 +45,11 @@ export const readV4Markets: Reader = async (
         ),
       );
     return hubs.get(key)!;
+  };
+  const modelOf = (hub: `0x${string}`, assetId: number, { pool, baseApr }: NonNullable<Awaited<ReturnType<typeof readV4HubRates>>>) => {
+    const key = `${hub}:${assetId}`;
+    if (!models.has(key)) models.set(key, v4LoanRate(client, network, hub, assetId, pool, baseApr, block));
+    return models.get(key)!;
   };
   const markets = await limited(
     [...deployment.spokes],
@@ -94,6 +101,7 @@ export const readV4Markets: Reader = async (
                 null,
               ),
               route: `${supply.hub.toLowerCase()}/${supply.assetId}`,
+              ...rateFacts(target, { kind: 'aave-v4-lent', hub: supply.hub, assetId: BigInt(supply.assetId) }, asksDeposit([target], () => true) ? marketTerms(await modelOf(supply.hub, supply.assetId, sr)) : null),
             });
             continue;
           }
@@ -129,15 +137,9 @@ export const readV4Markets: Reader = async (
                   block,
                 ),
               );
-            const poolKey = `${borrow.hub}:${borrow.assetId}`;
-            if (!models.has(poolKey))
-              models.set(
-                poolKey,
-                v4LoanRate(client, network, borrow.hub, borrow.assetId, br.pool, br.baseApr, block),
-              );
             const [liquidity, model] = await Promise.all([
               liquidities.get(liquidityKey)!,
-              models.get(poolKey)!,
+              modelOf(borrow.hub, borrow.assetId, br),
             ]);
             const factor = 1 + supply.collateralRisk / 10000;
             options.push({
@@ -156,6 +158,7 @@ export const readV4Markets: Reader = async (
               liquidity,
               loanRate: model && { ...model, today: br.baseApr * factor, factor },
               route: `${supply.hub.toLowerCase()}/${supply.assetId}:${borrow.hub.toLowerCase()}/${borrow.assetId}`,
+              ...rateFacts(target, { kind: 'aave-v4', hub: borrow.hub, assetId: BigInt(borrow.assetId), factor }),
             });
           }
         }
@@ -198,8 +201,9 @@ export const readV4Markets: Reader = async (
             warn('Some tokenized deposit rates are unavailable.');
             return [];
           }
-          return relevant.map((t) =>
-            option(
+          const terms = asksDeposit(relevant, () => true) ? marketTerms(await modelOf(hub, Number(assetId), rate)) : null;
+          return relevant.map((t) => ({
+            ...option(
               marketPair(t, asset),
               'Aave v4',
               network,
@@ -210,7 +214,8 @@ export const readV4Markets: Reader = async (
               null,
               null,
             ),
-          );
+            ...rateFacts(t, { kind: 'shares', vault: market.address }, terms),
+          }));
         },
         warn,
       )

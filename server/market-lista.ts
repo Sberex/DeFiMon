@@ -4,7 +4,10 @@ import { listaDeployments, listaUrl, isLegacyListaVault } from './deployments/li
 import { listaLoanRate } from './loan-rate-models.js';
 import { createMorphoRates } from './morpho-rates.js';
 import { morphoCoreAbi, morphoFactoryAbi, morphoVaultAbi } from './abis/morpho.js';
-import { marketFacts, vaultFacts } from './lending-check.js';
+import { marketFacts, partsOf, vaultFacts } from './lending-check.js';
+import { marketTerms, vaultTerms } from './deposit-rate.js';
+import { asksDeposit, rateFacts } from './rate-facts.js';
+import { useOf } from '../src/loan-rate.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 import { liquidityQuote, tokenMetadata } from './market-liquidity.js';
 export const listaAccessAbi = parseAbi(['function paused() view returns(bool)', 'function brokers(bytes32) view returns(address)', 'function getWhiteList(bytes32) view returns(address[])', 'function getWhiteList() view returns(address[])', 'function maxDeposit(address) view returns(uint256)']);
@@ -28,10 +31,10 @@ export const readListaMarkets: Reader = async (client, network, block, targets, 
     ]);
     if (whitelist.length || broker.toLowerCase() !== zero || oraclePrice <= 0n) return [];
     if (quote.state.totalSupplyAssets < quote.state.totalBorrowAssets) throw new Error('Invalid Lista liquidity');
-    const loanRate = quote.borrowApr !== null && matching.some(t => t.borrowed) ? await listaLoanRate(client, network, deployment.core, entry.id, p.irm, quote.state, info.decimals, quote.borrowApr, block) : null;
+    const loanRate = quote.borrowApr !== null && (matching.some(t => t.borrowed) || asksDeposit(matching, () => true)) ? await listaLoanRate(client, network, deployment.core, entry.id, p.irm, quote.state, info.decimals, quote.borrowApr, block) : null;
     const liquidity = liquidityQuote(quote.state.totalSupplyAssets - quote.state.totalBorrowAssets, info.decimals, info.symbol, p.loanToken, 'Lista Moolah accrued market supplied loan assets minus borrowed loan assets. Collateral TVL is excluded; provider routes and minimum loan amounts may restrict borrowing.');
     const lending = matching.some(t => !t.borrowed) ? await marketFacts(client, deployment.core, block, quote, async () => oraclePrice).catch(() => { warn('What stands behind the loans of some Lista DAO markets could not be read; lending there is not suggested.'); return null; }) : null;
-    return matching.filter(t => t.borrowed || lending).map(t => ({ ...option(marketPair(t,t.borrowed?p.collateralToken:p.loanToken,t.borrowed?p.loanToken:undefined), 'Lista DAO', network, block, entry.id, `Moolah market ${entry.id.slice(0, 10)}…`, t.borrowed ? 0 : quote.apr, t.borrowed ? quote.borrowApr : null, t.borrowed ? Number(p.lltv) / 1e18 : null, 'Verified Lista Moolah market and oracle. Current protocol APR excludes LISTA rewards and intrinsic yield. Whitelisted and broker-only markets are excluded. Provider routes and minimum loan sizes may apply.'), url: listaUrl(network, entry.id), liquidity, ...(t.borrowed ? { loanRate } : { lending: lending! }) }));
+    return matching.filter(t => t.borrowed || lending).map(t => ({ ...option(marketPair(t,t.borrowed?p.collateralToken:p.loanToken,t.borrowed?p.loanToken:undefined), 'Lista DAO', network, block, entry.id, `Moolah market ${entry.id.slice(0, 10)}…`, t.borrowed ? 0 : quote.apr, t.borrowed ? quote.borrowApr : null, t.borrowed ? Number(p.lltv) / 1e18 : null, 'Verified Lista Moolah market and oracle. Current protocol APR excludes LISTA rewards and intrinsic yield. Whitelisted and broker-only markets are excluded. Provider routes and minimum loan sizes may apply.'), url: listaUrl(network, entry.id), liquidity, ...(t.borrowed ? { loanRate } : { lending: lending! }), ...rateFacts(t, { kind: t.borrowed ? 'morpho' : 'morpho-lent', core: deployment.core, id: entry.id }, marketTerms(loanRate)) }));
   }, warn);
   const vaults = await limited(catalog.vaults.filter(v => targets.some(t => !t.borrowed && matchesSupply(t, v.asset.toLowerCase()))), async v => {
     const [registered, core, asset, whitelist, capacity] = await Promise.all([
@@ -50,8 +53,12 @@ export const readListaMarkets: Reader = async (client, network, block, targets, 
       const quote = await rates.marketQuote(id);
       return { apr: quote.apr, facts: await marketFacts(client, deployment.core, block, quote, () => client.readContract({ address: deployment.core, abi: morphoCoreAbi, functionName: 'getPrice', args: [quote.params], blockNumber: block })) };
     });
+    const terms = !asksDeposit(targets, t => matchesSupply(t, v.asset.toLowerCase())) ? null : vaultTerms(await Promise.all(partsOf(contents).map(async ({ id, part }) => {
+      const { params, state, borrowApr } = await rates.marketQuote(id);
+      return { part, borrowersPay: (borrowApr ?? 0) * useOf(Number(state.totalBorrowAssets), Number(state.totalSupplyAssets)), model: borrowApr === null ? null : await listaLoanRate(client, network, deployment.core, id, params.irm, state, info.decimals, borrowApr, block) };
+    })));
     const liquidity = liquidityQuote(parseUnits(lending.free.toFixed(Math.min(info.decimals, 18)), info.decimals), info.decimals, info.symbol, v.asset, 'Coins that lenders can take out now, as far as the markets of the vault have free coins.');
-    return targets.filter(t => !t.borrowed && matchesSupply(t, v.asset.toLowerCase())).map(t => ({ ...option(marketPair(t,v.asset), 'Lista DAO', network, block, v.address, v.name, rate.apr!, null, null, listaNote(rate.note)), url: listaUrl(network, v.address, true), lending, liquidity }));
+    return targets.filter(t => !t.borrowed && matchesSupply(t, v.asset.toLowerCase())).map(t => ({ ...option(marketPair(t,v.asset), 'Lista DAO', network, block, v.address, v.name, rate.apr!, null, null, listaNote(rate.note)), url: listaUrl(network, v.address, true), lending, liquidity, ...rateFacts(t, { kind: 'shares', vault: v.address }, terms) }));
   }, warn);
   return [...markets.flat(), ...vaults.flat()];
 };

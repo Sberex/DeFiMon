@@ -66,6 +66,15 @@ export const compoundLoanRate = (client: ChainClient, network: NetworkId, market
   return inCoins({ model: 'lines', pool: `comet:${network}:${market}`.toLowerCase(), borrowed: Number(borrowed), supplied: Number(supplied), today: rateNow, curve: twoLines(target, base, slow * target, steep * (1 - target)) }, decimals);
 });
 
+const cometSupplyAbi = parseAbi(['function supplyKink() view returns (uint256)', 'function supplyPerSecondInterestRateBase() view returns (uint256)', 'function supplyPerSecondInterestRateSlopeLow() view returns (uint256)', 'function supplyPerSecondInterestRateSlopeHigh() view returns (uint256)']);
+/** Compound sets what lenders get with a curve of its own: it doesn't follow from what borrowers pay. */
+export const compoundSupplyRate = (client: ChainClient, network: NetworkId, market: Address, rateNow: number, blockNumber: bigint) => whenRead(0, async () => {
+  const loan = await compoundLoanRate(client, network, market, rateNow, blockNumber); if (!loan) return null;
+  const read = (functionName: typeof cometSupplyAbi[number]['name']) => client.readContract({ address: market, abi: cometSupplyAbi, functionName, blockNumber });
+  const [kink, base, low, high] = await Promise.all([read('supplyKink'), read('supplyPerSecondInterestRateBase'), read('supplyPerSecondInterestRateSlopeLow'), read('supplyPerSecondInterestRateSlopeHigh')]), target = Number(kink) / 1e18;
+  return checked({ ...loan, today: rateNow, curve: twoLines(target, perSecondApr(base), perSecondApr(low) * target, perSecondApr(high) * (1 - target)) });
+});
+
 interface MorphoState { totalSupplyAssets: bigint; totalBorrowAssets: bigint }
 /** How many times the rate at the target a moving curve charges at this use. */
 const timesTarget = (use: number, target: number, steepness: number) => use > target ? 1 + (steepness - 1) * (use - target) / (1 - target) : 1 + (1 - 1 / steepness) * (use - target) / target;
@@ -182,8 +191,11 @@ export function createFluidLoanRates(client: ChainClient, network: NetworkId, bl
     const points = q.rateData.version === 1n ? [[one.kink, one.rateAtUtilizationKink] as const] : q.rateData.version === 2n ? [[two.kink1, two.rateAtUtilizationKink1] as const, [two.kink2, two.rateAtUtilizationKink2] as const] : null;
     if (!points) return null;
     const ends = q.rateData.version === 1n ? one : two;
+    lenders.set(token.toLowerCase(), share(q.supplyRate));
     return inCoins(checked({ model: d.id, pool: fluidPool(network, token), borrowed: Number(q.totalBorrow), supplied: Number(q.totalSupply), today: share(q.borrowRate), curve: linesThrough([[0, share(ends.rateAtUtilizationZero)], ...points.map(([use, rate]) => [share(use), share(rate)] as const), [1, share(ends.rateAtUtilizationMax)]]) }), decimals);
   });
+  /** What the pool pays its lenders, from the same reading. */
+  const lenders = new Map<string, number>();
   /** The coin's pool itself, with its own rate. */
   const poolOf = (token: Address) => { const key = token.toLowerCase(); if (!pools.has(key)) pools.set(key, read(token)); return pools.get(key)!; };
   /** `rateNow`: what the vault charges. A vault that lends one coin multiplies the pool's rate, one that lends a pair adds to it. */
@@ -191,7 +203,7 @@ export function createFluidLoanRates(client: ChainClient, network: NetworkId, bl
     const pool = await poolOf(token); if (!pool) return null;
     if (vault.withoutInterest && pool.today > 1e-9) return { ...pool, today: rateNow, curve: flat(rateNow) };
     return vault.pair ? { ...pool, today: rateNow, surcharge: rateNow - pool.today } : checked({ ...pool, today: rateNow, factor: vault.magnifier / 1e4 });
-  }, { pool: poolOf });
+  }, { pool: poolOf, /** Known once the pool was read. */ supplyRate: (token: Address) => lenders.get(token.toLowerCase()) ?? null });
 }
 
 const policyAbi = parseAbi(['function monetary_policy() view returns (address)', 'function future_rate(address controller,int256 reserves,int256 debt) view returns (uint256)', 'function future_rate(int256 reserves,int256 debt) view returns (uint256)']);

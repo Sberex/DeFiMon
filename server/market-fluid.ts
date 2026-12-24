@@ -4,12 +4,16 @@ import { fluidMarketLiquidity } from './fluid-market-liquidity.js';
 import { fluidMarketAbi } from './abis/fluid-markets.js';
 import { lendingResolverAbi } from './abis/fluid.js';
 import { createFluidLoanRates } from './loan-rate-models.js';
+import { lentPool, type DepositTerms } from './deposit-rate.js';
+import { asksDeposit, rateFacts } from './rate-facts.js';
 import { networks } from './networks.js';
 import { fluidLendingRate, applyFluidRates } from './fluid-rates.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, normalizeMarketToken, option, type Reader } from './market-readers.js';
-import type { Asset } from '../src/types.js';
-const tokenAbi = parseAbi(['function asset() view returns (address)']);
+import type { Asset, NetworkId } from '../src/types.js';
+import { OWN_COIN } from '../src/networks.js';
+const tokenAbi = parseAbi(['function asset() view returns (address)', 'function totalAssets() view returns (uint256)', 'function decimals() view returns (uint8)']);
 const zero = '0x0000000000000000000000000000000000000000';
+const poolCoin = (underlying: Address, network: NetworkId) => normalizeMarketToken(OWN_COIN, network) === underlying.toLowerCase() ? OWN_COIN : underlying;
 export const readFluidMarkets: Reader = async (client, network, block, targets, warn) => {
   const config = networks[network].fluid, loanRates = createFluidLoanRates(client, network, block);
   const addresses = await client.readContract({ address: config.vault, abi: fluidMarketAbi, functionName: 'getAllVaultsAddresses', blockNumber: block });
@@ -34,10 +38,18 @@ export const readFluidMarkets: Reader = async (client, network, block, targets, 
     return relevant.flatMap(t => supplies.filter(a=>matchesSupply(t,a.address)).flatMap(sa=>borrows.filter(a=>matchesBorrow(t,a.address)).flatMap(ba=>{
       const sr=sa.supplyRate?.apr,br=ba.borrowRate?.apr;
       if(sr==null||br==null){warn('Some Fluid vault rates are unavailable.');return [];}
-      return [{...option(marketPair(t,sa.address,ba.address),'Fluid',network,block,address,`Vault ${vault.constantVariables.vaultId}`,sr,br,vault.configs.liquidationThreshold/10000,vault.isSmartCol||vault.isSmartDebt?'Smart-pool per-token interest component; excludes trading income. The full listed collateral and debt token baskets must be maintained. Borrow fees, limits and liquidity can affect entry.':'Current T1 vault rates after magnifiers. Borrow fees, vault limits and available liquidity must be checked before moving a loan.'),liquidity:liquidity.get(ba.address)??null,loanRate:models[borrows.indexOf(ba)]??null,url:`https://fluid.io/${networks[network].id}/borrowing/vaults/${vault.constantVariables.vaultId}`,...(t.discovery?{requiredTokens:{supplied:suppliesRequired,borrowed:borrowsRequired}}:{})}];
+      return [{...option(marketPair(t,sa.address,ba.address),'Fluid',network,block,address,`Vault ${vault.constantVariables.vaultId}`,sr,br,vault.configs.liquidationThreshold/10000,vault.isSmartCol||vault.isSmartDebt?'Smart-pool per-token interest component; excludes trading income. The full listed collateral and debt token baskets must be maintained. Borrow fees, limits and liquidity can affect entry.':'Current T1 vault rates after magnifiers. Borrow fees, vault limits and available liquidity must be checked before moving a loan.'),liquidity:liquidity.get(ba.address)??null,loanRate:models[borrows.indexOf(ba)]??null,url:`https://fluid.io/${networks[network].id}/borrowing/vaults/${vault.constantVariables.vaultId}`,...(t.discovery?{requiredTokens:{supplied:suppliesRequired,borrowed:borrowsRequired}}:{}),/* A vault that lends a pair counts its debt in shares of the pair, which says nothing about one coin. */...(vault.isSmartDebt?{}:rateFacts(t,{kind:'fluid',vault:address}))}];
     })));
   }, warn) : [];
   const deposits = targets.filter(t => !t.borrowed);
+  /** Lenders get the interest of the coin's one pool. What Fluid pays on top is a fixed sum a year for all deposits together. */
+  const depositTerms = async (fToken: Address, underlying: Address, apr: number): Promise<DepositTerms | null> => {
+    // Fluid keeps one pool for a network's own coin and its wrapped form.
+    const coin = poolCoin(underlying, network);
+    const [model, raw, decimals] = await Promise.all([loanRates.pool(coin), client.readContract({ address: fToken, abi: tokenAbi, functionName: 'totalAssets', blockNumber: block }), client.readContract({ address: underlying, abi: tokenAbi, functionName: 'decimals', blockNumber: block })]);
+    const pool = lentPool(model), interest = loanRates.supplyRate(coin), extra = interest === null ? 0 : apr - interest;
+    return pool && interest !== null ? { pools: [pool], ...(extra > 1e-6 ? { bonus: { apr: extra, coins: Number(raw) / 10 ** decimals } } : {}) } : null;
+  };
   const fTokens = deposits.length ? await client.readContract({ address: config.lending, abi: lendingResolverAbi, functionName: 'getAllFTokens', blockNumber: block }) : [];
   const lending = await limited([...fTokens], async (fToken: Address) => {
     const underlying = await client.readContract({ address: fToken, abi: tokenAbi, functionName: 'asset', blockNumber: block });
@@ -45,7 +57,8 @@ export const readFluidMarkets: Reader = async (client, network, block, targets, 
     if (!relevant.length || underlying.toLowerCase() === zero) return [];
     const rate = await fluidLendingRate(client, config.lending, fToken, block);
     if (rate.apr === null) { warn('Some Fluid lending rates are unavailable.'); return []; }
-    return relevant.map(t => option(marketPair(t,normalizeMarketToken(underlying,network)), 'Fluid', network, block, fToken, 'Lending deposit', rate.apr!, null, null));
+    const terms = asksDeposit(relevant, () => true) ? await depositTerms(fToken, underlying, rate.apr).catch(() => null) : null;
+    return relevant.map(t => ({ ...option(marketPair(t,normalizeMarketToken(underlying,network)), 'Fluid', network, block, fToken, 'Lending deposit', rate.apr!, null, null), ...rateFacts(t, { kind: 'shares', vault: fToken }, terms) }));
   }, warn);
   return [...vaults.flat(), ...lending.flat()];
 };

@@ -17,6 +17,8 @@ rate, and for some protocols a rule by which the whole curve drifts. For every s
 | How each protocol sets its rate, with its fixed numbers and contracts | `loanRates` in `config/protocols/*.json` |
 | The calculation, one for all protocols | `src/loan-rate.ts` |
 | Reading a market's numbers from the chain | `server/loan-rate-models.ts` |
+| The rate after a deposit | `server/deposit-rate.ts` |
+| The average of the last 30 days | `server/month-rates.ts` |
 | Settings | `loanRates` in `config/config.json` ([config/README.md](../config/README.md#the-rate-after-a-loan)) |
 | Live check against the lenders' contracts | `npm run check:loan-rates -- <network> <supply> <borrow>` |
 
@@ -79,6 +81,43 @@ Morpho's wstETH / USDC market had 28.05 million USDC supplied and 24.92 million 
 | 3.2 million | not possible | only 3.13 million free | |
 
 Morpho's speed is 50 a year: a completely full market doubles its rate in about 5 days, and one at 95% use in about 10.
+
+## The rate after a deposit
+
+A deposit works the other way round. It makes the pool emptier, so borrowers pay a lower rate, and the same interest is shared by more coins. For a deposit of `D` coins:
+
+```
+u'    = borrowed / (supplied + D)
+after = rate(u') × u' × k            k = lenders get now / (charged now × u)
+```
+
+`k` is the part of the interest that lenders get after the lender's fee. It follows from today's rates, so no fee has to be read.
+
+| Place | How it is worked out |
+|---|---|
+| A market of Aave, Spark, Morpho, Lista DAO, Lido, or a vault of Euler or Curve | the formula above |
+| Compound v3 | `rate` is Compound's own curve for lenders, and nothing is multiplied |
+| Fluid | the coin's one pool; what Fluid pays on top is a fixed sum a year, so the deposit shares it: `bonus × A / (A + D)` with `A` coins deposited now |
+| A vault that lends to several markets (Morpho, Lista DAO) | each market gets the part of the deposit that it has of the vault now, idle coins earn nothing. It is an estimate, because the vault's manager can divide the money in another way |
+| Spark's savings vaults | the rate stays: Spark sets it itself |
+
+- **Unknown.** Without a rate model, or when `k` would be above 1.5, the rate after the deposit is *not known*. A vault may hold up to 1% in a market whose model is not known; that part keeps its rate.
+- **Amount.** The page sends the amount of each position that is only a deposit (`deposit` in `POST /api/recommendations`), without the wallet. The model is read only then.
+- **Order.** Of each lender's places on a network the highest rates *with the deposit* are tested first, so small markets with a short spike don't take the room of steady ones.
+
+Checked on 24 December 2026 against the lenders' contracts, which can be asked for the rate at any size: Compound, Aave v3 and Euler agree to 0.001 percentage points and Morpho to 0.012, for deposits from 20,000 to 200 million USDC.
+
+Not covered: that borrowers take more loans when the rate falls, that a moving curve goes on falling while the pool stays emptier, and that a deposit leaves the pool it comes from.
+
+## The average of the last 30 days
+
+Every lender keeps a counter that a debt or a deposit grows with: an index, the value of one share of a vault, or the coins of a market divided by its shares. `server/month-rates.ts` reads it now and 30 days ago:
+
+```
+average = ln(counter now / counter then) / days × 365
+```
+
+So it holds everything that happened in between, also a loss: the average of a place that lost its lenders' money is below zero. All suggestions of a network are read in one request for each of the two moments. It is null for a place younger than 20 days, for Fluid vaults that lend a pair of coins, and where the provider keeps no old blocks. On 24 December 2026 it agreed with DefiLlama's 30-day averages within 0.06 percentage points at Aave, Compound, Spark, Euler and Morpho.
 
 ## Loans the wallet already has
 

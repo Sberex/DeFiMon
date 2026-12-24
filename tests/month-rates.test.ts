@@ -31,3 +31,27 @@ describe('the 30-day average of a loan rate', () => {
     expect(await rates('ethereum', v4(1.5))).toBeCloseTo(0.06, 6); expect(await rates('ethereum', v4(1))).toBeCloseTo(0.04, 6);
   });
 });
+
+describe('the 30-day average of a place to lend', () => {
+  /** Answers a whole request at once, as the shared contract does. */
+  const shared = (answers: Record<string, [then: unknown, now: unknown] | 'refused'>) => { const multicall = vi.fn(async ({ contracts, blockNumber }: { contracts: { functionName: string; address: string }[]; blockNumber: bigint }) => contracts.map(c => { const found = answers[c.address] ?? answers[c.functionName]; return !found || found === 'refused' || found[blockNumber === 1n ? 0 : 1] === undefined ? { status: 'failure' } : { status: 'success', result: found[blockNumber === 1n ? 0 : 1] }; })); return { client: { multicall, readContract: vi.fn() } as unknown as ChainClient, multicall }; };
+  const at30 = (rate: number) => [grown(0), grown(rate)] as [bigint, bigint], B = `0x${'b'.repeat(40)}` as const;
+  it('reads all suggestions of a network in one request for each of the two moments', async () => {
+    const market = (assets: bigint, debt: bigint) => [assets, 10n ** 21n, debt, 10n ** 21n, BigInt(NOW), 0n], comet = (supply: bigint, borrow: bigint) => ({ baseSupplyIndex: supply, baseBorrowIndex: borrow, lastAccrualTime: NOW });
+    const then = (row: unknown[]) => [...row.slice(0, 4), BigInt(NOW - 30 * DAY), 0n];
+    const { client, multicall } = shared({ getReserveNormalizedIncome: at30(.03), previewRemoveByShares: at30(.02), market: [then(market(10n ** 15n, 10n ** 15n)), market(grown(.05) / 10n ** 12n, grown(.06) / 10n ** 12n)], totalsBasic: [{ ...comet(grown(0), grown(0)), lastAccrualTime: NOW - 30 * DAY }, comet(grown(.01), grown(.04))] });
+    const rates = createMonthRates(async () => at(client)), found = await rates.many('base', [{ kind: 'aave-lent', pool: A, token: A }, { kind: 'aave-v4-lent', hub: A, assetId: 4n }, { kind: 'morpho-lent', core: A, id: ID }, { kind: 'morpho', core: A, id: ID }, { kind: 'comet-lent', market: A }, { kind: 'comet', market: A }]);
+    [.03, .02, .05, .06, .01, .04].forEach((rate, i) => expect(found[i]).toBeCloseTo(rate, 5)); expect(multicall).toHaveBeenCalledTimes(2);
+    await rates.many('base', [{ kind: 'comet', market: A }]); expect(multicall).toHaveBeenCalledTimes(2);
+  });
+  it('shows a vault that lost money below zero, and does not know a younger one', async () => {
+    const { client } = shared({ [A]: at30(-.12), [B]: [undefined, grown(0)] });
+    const [lost, young] = await createMonthRates(async () => at(client)).many('base', [{ kind: 'shares', vault: A }, { kind: 'shares', vault: B }]);
+    expect(lost).toBeCloseTo(-.12, 5); expect(young).toBeNull();
+  });
+  it('asks the node with old blocks when the usual one has none', async () => {
+    const old = shared({ convertToAssets: at30(.03) }), poor = shared({ convertToAssets: 'refused' }), snapshot = vi.fn(async (_: string, fallback?: boolean) => at(fallback ? old.client : poor.client)), counter = { kind: 'shares', vault: A } as const;
+    expect((await createMonthRates(snapshot).many('ethereum', [counter]))[0]).toBeCloseTo(.03, 6); expect(snapshot.mock.calls.map(c => c[1])).toEqual([false, true]);
+    expect(await createMonthRates(snapshot).many('base', [counter])).toEqual([null]);
+  });
+});

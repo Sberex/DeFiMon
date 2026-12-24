@@ -13,6 +13,8 @@ import {
   CURVE_V1_CREATED_CUTOFF,
 } from './deployments/curve-llamalend.js';
 import { curveLoanRates, type CurveMarket } from './loan-rate-models.js';
+import { marketTerms } from './deposit-rate.js';
+import { asksDeposit, rateFacts } from './rate-facts.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 const discountAbi = parseAbi(['function liquidation_discount() view returns (uint256)']);
 let policyCache:
@@ -90,7 +92,8 @@ export function createCurveMarketReader(
             : matchesSupply(t, m.borrowed),
         ),
       );
-    const loans = new Map<string, CurveMarket>();
+    const loans = new Map<string, CurveMarket>(),
+      controllerOf = new Map<string, string>();
     const options = (
       await limited(
         markets,
@@ -132,7 +135,8 @@ export function createCurveMarketReader(
                 : !matchesSupply(t, m.borrowed) || !canDeposit
             )
               return [];
-            if (borrow)
+            controllerOf.set(m.vault, m.controller);
+            if (borrow || asksDeposit([t], () => true))
               loans.set(m.controller, {
                 controller: m.controller,
                 version: m.version,
@@ -162,6 +166,7 @@ export function createCurveMarketReader(
                       lending,
                       liquidity: liquidityQuote(q.total - q.debt, q.loan.decimals, q.loan.symbol, m.borrowed, 'Coins of the vault that are not lent out.'),
                     }),
+                ...rateFacts(t, borrow ? { kind: 'curve', amm: m.amm } : { kind: 'shares', vault: m.vault }),
               },
             ];
           });
@@ -173,7 +178,7 @@ export function createCurveMarketReader(
     const models = await curveLoanRates(client, network, [...loans.values()], block),
       loanOf = new Map([...loans.keys()].map((id, i) => [id as string, models[i]!]));
     return options.flatMap((row) => {
-      if (row.borrowApr === null) return [row];
+      if (row.borrowApr === null) return [row.terms === undefined ? row : { ...row, terms: marketTerms(loanOf.get(controllerOf.get(row.market) ?? '')?.model ?? null) }];
       const loan = loanOf.get(row.market);
       return loan?.closed ? [] : [{ ...row, loanRate: loan?.model ?? null }];
     });

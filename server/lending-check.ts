@@ -23,6 +23,12 @@ export async function marketFacts(client: ChainClient, core: Address, block: big
   return { ...facts, uncovered: price === null ? 0 : Math.max(0, 1 - Number(formatUnits(held, Number(places))) * price / loans), backing: [{ token: token.toLowerCase(), symbol: symbol.slice(0, 48), price, limit: Number(params.lltv) / 1e18, loans, ...(listed ? { listed } : {}) }] };
 }
 export interface VaultPart { id: Hex; amount: bigint }
+/** The parts of a vault's money, one for each market, also where the vault lends to it in two ways. */
+export function partsOf({ total, parts }: { total: bigint; parts: VaultPart[] }): { id: Hex; part: number }[] {
+  const sums = new Map<Hex, bigint>();
+  for (const { id, amount } of parts) sums.set(id, (sums.get(id) ?? 0n) + amount);
+  return [...sums].map(([id, amount]) => ({ id, part: total > 0n ? Number(amount) / Number(total) : 0 }));
+}
 /** A vault is as good as the markets it lends to. */
 export async function vaultFacts(total: bigint, parts: VaultPart[], decimals: number, market: (id: Hex) => Promise<{ apr: number; facts: LendingFacts }>): Promise<LendingFacts> {
   const amount = (raw: bigint) => Number(formatUnits(raw, decimals)), lent = amount(total), idle = Math.max(0, lent - parts.reduce((n, p) => n + amount(p.amount), 0));
@@ -98,7 +104,7 @@ export function createLendingCheck(options: { sales?: SaleTester; prices?: typeo
       if (dangers.length) refuse(row, dangers); else if (row.lending?.backing.length) open.set(row.targetId, [...(open.get(row.targetId) ?? []), row]); else kept.push(row);
     }
     await Promise.all([...open.values()].map(async list => {
-      let passed = 0; const next = list.sort((a, b) => b.supplyApr - a.supplyApr).values();
+      let passed = 0; const pays = (row: MarketAlternative) => row.afterDeposit?.apr ?? row.supplyApr, next = list.sort((a, b) => pays(b) - pays(a)).values();
       await Promise.all(Array.from({ length: AT_ONCE }, async () => {
         for (const row of next) {
           if (passed >= limits.mostSuggestions) return;
