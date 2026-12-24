@@ -21,7 +21,7 @@ not new accounting.
 | 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built |
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
-| 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses and warnings. History follows ([specification](yieldbasis-specification.md#building-it)) |
+| 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
 
 The monthly questions of step 4 are [designed](address-questions.md) but not built. The owner decides when they are.
 

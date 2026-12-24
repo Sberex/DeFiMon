@@ -36,6 +36,7 @@ import { rebuildExchange, unsavedTimes } from './exchange.js';
 import type { LedgerRow } from './rebuild.js';
 import { networks } from '../networks.js';
 import { ownBorrowing, pastClient, pastPools } from './own-borrowing.js';
+import { isYieldbasis, openYieldbasis, type YieldbasisBook, type YieldbasisReadings } from './yieldbasis.js';
 import { rebuildNetwork, type RebuildInput, type RebuildResult } from './rebuild.js';
 import { buildReport } from './report.js';
 import { createRpc, withEarlyNode, type Rpc } from './rpc.js';
@@ -107,7 +108,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const locations = new Map<string, Location>(anchor.locations), rateLinks = new Map<string, string>();
   const eulerVaults = new Map<string, Set<string>>();
   interface MonthMark { time: number; block: number; wallet: Map<string, MeasuredAmount>; native: number | null }
-  const perNetwork: { network: NetworkId; events: InterpretedTx[]; spam: number; marks: MonthMark[]; reader: OnchainReader }[] = [];
+  const perNetwork: { network: NetworkId; events: InterpretedTx[]; spam: number; marks: MonthMark[]; reader: OnchainReader; yieldbasis: { book: YieldbasisBook; readings: YieldbasisReadings } | null }[] = [];
   // Transactions the wallet indexes left out, found because a balance did not add up.
   let recovered = 0;
   const unidentified: NonNullable<WalletMonthsReport['coverage']['unidentifiedMoves']> = [];
@@ -194,6 +195,11 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const current = await currentPrices(network, [...moved], fetcher);
     await reads.primeTokens(txs.flatMap(t => t.receipt.logs.map(l => l.address)));
     const known = new Set([...anchor.holdings.keys()].map(k => splitKey(k)).filter(k => k.network === network).map(k => `${network}:${k.token}`));
+    const closingBlock = Math.min(toBlock, await monthBlocks.before(network, options.anchorTime + 1));
+    // Yieldbasis is followed by reading its contracts. Without an answer its positions stay out of the replay, and the report says so.
+    const yieldbasis = await openBook(network, archive, closingBlock);
+    for (const token of yieldbasis ? [...yieldbasis.book.receipts, ...yieldbasis.book.coins] : []) known.add(`${network}:${token}`);
+    for (const token of yieldbasis?.book.receipts ?? []) anchor.holdings.delete(holdingKey(network, 'wallet', token));
     const verdicts = new Map<string, TokenVerdict>();
     for (const token of moved) { const info = await reads.token(token); verdicts.set(`${network}:${token}`, checkTransferToken({ network, address: token, symbol: info.symbol, name: info.name ?? null }, current.get(token) ?? null, known).verdict); }
     const transfersOf = (t: (typeof txs)[number]): HistoryTransfer[] => t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
@@ -220,7 +226,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
         spamRows.push({ network, hash: t.hash, time: t.timestamp, category: 'Spam', valueUsd: 0, changes, notes: [reason] });
       };
       if (check.spam) { spam++; await spamRow(check.reason ?? 'Spam'); return null; }
-      const e = await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam, locations, rateLinks, eulerVaults, queued });
+      const e = await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam, locations, rateLinks, eulerVaults, queued, yieldbasis: yieldbasis?.book });
       calls.set(t.hash, t);
       if (e.category === 'Spam') { spam++; await spamRow(e.spam ?? 'Only spam tokens moved.'); return null; }
       if (t.timestamp >= options.from && t.timestamp <= options.anchorTime) {
@@ -274,10 +280,10 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     // indexes left out is looked for where a balance does not follow from the known ones.
     const reader = createOnchainReader({ network, wallet, archive, reads, wrappedNative: chain.wrappedNative, eulerVaults });
     const receiptTokens = anchor.notRebuilt.filter(p => p.network === network).flatMap(p => p.receipts ?? []);
-    const walletTokens = [...new Set([...[...anchor.holdings.keys(), ...events.flatMap(e => [...e.deltas.keys()])].map(k => splitKey(k)).filter(k => k.network === network && k.location === 'wallet' && k.token.startsWith('0x')).map(k => k.token), ...receiptTokens])].filter(t => !isSpam(t));
+    const walletTokens = [...new Set([...[...anchor.holdings.keys(), ...events.flatMap(e => [...e.deltas.keys()])].map(k => splitKey(k)).filter(k => k.network === network && k.location === 'wallet' && k.token.startsWith('0x')).map(k => k.token), ...receiptTokens])].filter(t => !isSpam(t) && !yieldbasis?.book.receipts.has(t));
     const markTimes = [...boundaries.filter(b => b < options.anchorTime), options.anchorTime + 1];
     // Read together (the RPC client limits how many run at once): a history of nine years has more than a hundred month starts.
-    const marks: MonthMark[] = !events.length && !walletTokens.length ? [] : await Promise.all(markTimes.map(async time => {
+    const marks: MonthMark[] = !events.length && !walletTokens.length && !yieldbasis?.today ? [] : await Promise.all(markTimes.map(async time => {
       const block = Math.min(toBlock, await monthBlocks.before(network, time));
       const held = await reader.at(block, walletTokens.map(token => ({ location: 'wallet', token })));
       const coin = !anchor.nativeTracked.has(network) ? null : block <= 1 ? 0 : await reads.balance(wallet, block).then(v => Number(v) / 1e18).catch(() => null);
@@ -359,7 +365,18 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
         const id = `${network}:${token}`, list = trades.get(id) ?? []; list.push({ t: e.timestamp, bought: v > 0, amount: Math.abs(v), per: new Map(others.map(([t, o]) => [t, Math.abs(o / v)])) }); trades.set(id, list);
       }
     }
-    perNetwork.push({ network, events, spam, marks, reader });
+    // Moves of Yieldbasis are only complete with what was there at each month start and after each of them.
+    const there = yieldbasis && (yieldbasis.today || events.some(e => [...e.deltas.keys()].some(k => isYieldbasis(splitKey(k).location))));
+    const readings = there ? await yieldbasis.book.readings(events, marks) : null;
+    for (const [location, amounts] of yieldbasis?.today ?? []) { const place = yieldbasis!.book.place(location); if (!locations.has(location)) locations.set(location, place); for (const [token, amount] of amounts) anchor.holdings.set(holdingKey(network, location, token), amount); }
+    if (yieldbasis) anchor.notRebuilt = anchor.notRebuilt.filter(p => p.network !== network || !yieldbasis.book.follows(p.id));
+    perNetwork.push({ network, events, spam, marks, reader, yieldbasis: readings && { book: yieldbasis!.book, readings } });
+  }
+  /** The markets of Yieldbasis with what the wallet has there at the closing time. */
+  async function openBook(network: NetworkId, archive: Rpc, block: number) {
+    if (network !== 'ethereum') return null;
+    try { const book = await openYieldbasis(pastClient(network, archive), wallet, block); return { book, today: await book.today(block) }; }
+    catch (error) { log(`${network}: Yieldbasis not read (${error instanceof Error ? error.message.split('\n')[0] : 'error'})`); return null; }
   }
   const failures: string[] = [];
   const onExchange = await readExchange().catch(error => {
@@ -405,9 +422,10 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const replayed = (p: (typeof anchor.notRebuilt)[number]) => !!p.receipts?.length && p.receipts.every(t => anchor.holdings.has(holdingKey(p.network, 'wallet', t)) && prices.price(p.network, t, options.anchorTime) !== null);
   anchor.notRebuilt = anchor.notRebuilt.filter(p => !replayed(p));
   const results: RebuildResult[] = [];
-  for (const { network, events, marks, reader } of perNetwork) {
+  for (const { network, events, marks, reader, yieldbasis } of perNetwork) {
     const reads = rpcFor(network).reads;
     const holdings = new Map([...anchor.holdings].filter(([k]) => splitKey(k).network === network));
+    const pools = yieldbasis?.book.past(yieldbasis.readings, events, holdings, options.anchorTime, (token, time) => prices.price(network, token, time));
     // Tokens still inside a farm, a lock or a crvUSD loan today: Wallet overview does not list them, so they are read on chain.
     const heldKeys = [...new Set(events.flatMap(e => [...e.deltas.keys()]))].map(splitKey).filter(k => /^(held|monad-stake|curve-loan|fraxlend-loan|maker|aave1|synthetix|redeem|rysk):/.test(k.location));
     const today = marks.at(-1);
@@ -432,8 +450,9 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const measuredAt = new Map<number, Map<string, Map<string, MeasuredAmount>>>();
     for (const m of marks) {
       if (m.time > options.anchorTime) continue;
-      const wanted = [...lives].filter(([l]) => l !== 'wallet' && !isPool(l) && openAt(l, m.time)).flatMap(([location, l]) => [...l.tokens].map(token => ({ location, token })));
+      const wanted = [...lives].filter(([l]) => l !== 'wallet' && !isPool(l) && !isYieldbasis(l) && openAt(l, m.time)).flatMap(([location, l]) => [...l.tokens].map(token => ({ location, token })));
       const read = await reader.at(m.block, wanted); if (m.wallet.size) read.set('wallet', m.wallet);
+      for (const [location, amounts] of pools?.measured.get(m.time) ?? []) read.set(location, amounts);
       // Nothing exists before it was opened.
       for (const [location, l] of lives) if (l.opened >= m.time && !isPool(location)) read.set(location, new Map([...l.tokens].map(token => [token, { amount: 0, accrues: true }])));
       measuredAt.set(m.time, read);
@@ -453,7 +472,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       const at = smartAt.get(b) ?? new Map(); at.set(id, fixed); smartAt.set(b, at);
     }
     progress({ stage: 'rebuild', network });
-    results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase, smartAt, measuredAt, rewardsApr: anchor.rewardsApr, fixedYields: fixedYieldsOf(network, events, holdings, prices, options.from) }));
+    results.push(rebuildNetwork({ network, events, holdings, anchorTime: options.anchorTime, boundaries, prices, anchorRates: anchor.rates, rateLinks, locations, sampledRates, nativeAt, cometBase, smartAt, measuredAt, rewardsApr: anchor.rewardsApr, resets: pools?.resets, growth: pools?.growth, fixedYields: fixedYieldsOf(network, events, holdings, prices, options.from) }));
     log(`${network}: rebuilt ${events.length} transactions`);
   }
   for (const r of spamRows) for (const c of r.changes) if (isNetworkId(r.network) && !tokens.has(`${r.network}:${c.token}`)) tokens.set(`${r.network}:${c.token}`, [r.network, c.token]);

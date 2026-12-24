@@ -6,10 +6,12 @@ import { alchemyWalletTransactions } from './alchemy.js';
 import { createChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
+import { pastClient } from './own-borrowing.js';
 import { createRpc, type Rpc } from './rpc.js';
 import { blockAtTime, loadTransactions, walletLogs } from './scan.js';
 import { describe, txDetail } from './tx-detail.js';
 import { splitKey, type Location } from './types.js';
+import { yieldbasisIn } from './yieldbasis.js';
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 export interface RecentTransactions {
@@ -48,9 +50,10 @@ export async function recentTransactions(report: Pick<WalletMonthsReport, 'addre
       const txs = (await loadTransactions(receipts, network, hashes, wallet)).filter(t => t.timestamp > since);
       const moved = new Set<string>();
       for (const t of txs) for (const l of t.receipt.logs) if (l.topics[0] === TRANSFER && l.topics.length === 3 && [l.topics[1], l.topics[2]].some(x => x?.toLowerCase().endsWith(wallet.slice(2)))) moved.add(l.address.toLowerCase());
+      const yieldbasis = network === 'ethereum' ? await yieldbasisIn(pastClient(network, archive), wallet, latest, new Set(txs.flatMap(t => t.receipt.logs.map(l => l.address)))).catch(() => null) : null;
       const prices = await currentPrices(chain.llama, [...moved, chain.wrappedNative], fetcher);
       const verdicts = new Map<string, TokenVerdict>();
-      for (const token of moved) { const info = await reads.token(token); verdicts.set(`${network}:${token}`, checkTransferToken({ network, address: token, symbol: info.symbol, name: info.name ?? null }, prices.get(token) ?? null, new Set([...known].filter(k => k.startsWith(`${network}:`)))).verdict); }
+      for (const token of moved) { const info = await reads.token(token); verdicts.set(`${network}:${token}`, checkTransferToken({ network, address: token, symbol: info.symbol, name: info.name ?? null }, prices.get(token) ?? null, new Set([...[...known].filter(k => k.startsWith(`${network}:`)), ...[...yieldbasis?.receipts ?? []].map(t => `${network}:${t}`)])).verdict); }
       const transfersOf = (t: (typeof txs)[number]): HistoryTransfer[] => t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
       markUnsolicitedTokens(wallet, txs.map(t => ({ sender: t.tx.from, transfers: transfersOf(t) })), verdicts);
       const locations = new Map<string, Location>(report.holdings.map(h => [h.location, { id: h.location, label: h.label, protocol: '', kind: 'lending' as const }]));
@@ -60,7 +63,7 @@ export async function recentTransactions(report: Pick<WalletMonthsReport, 'addre
         const transfers = transfersOf(t);
         const check = checkTransaction(wallet, t.tx.from, transfers, verdicts);
         const detail = await txDetail(t, network, wallet, reads);
-        const e = check.spam ? null : await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam: x => verdicts.get(`${network}:${x}`) === 'spam', locations, rateLinks: new Map() });
+        const e = check.spam ? null : await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam: x => verdicts.get(`${network}:${x}`) === 'spam', locations, rateLinks: new Map(), yieldbasis });
         const category = !e ? 'Spam' : e.category, notes = !e ? [check.reason ?? 'Spam'] : e.spam ? [e.spam] : e.notes;
         const changes = e ? [...e.deltas].map(([k, amount]) => ({ ...splitKey(k), amount })) : [];
         const tokens = [];

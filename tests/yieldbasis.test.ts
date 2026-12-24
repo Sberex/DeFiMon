@@ -167,7 +167,7 @@ describe('a sudden fall', () => {
   });
 });
 
-const loan: PooledLoan = { coin: 'cbBTC', amount: 10, bookUsd: 1_300_000, strength: 2.5, paysUsd: 900_000, smallCost: 0.03, middle: 0.5, reserve: 0.0005, falls: Array.from({ length: 20 }, (_, i) => Math.max(0, 1 - i * 0.13)), gone: 0.385 };
+const loan: PooledLoan = { market: 8, coin: 'cbBTC', amount: 10, bookUsd: 1_300_000, strength: 2.5, paysUsd: 900_000, smallCost: 0.03, middle: 0.5, reserve: 0.0005, falls: Array.from({ length: 20 }, (_, i) => Math.max(0, 1 - i * 0.13)), gone: 0.385 };
 const share = (over: Partial<PoolPosition> = {}, l: Partial<PooledLoan> = {}): PoolPosition => ({ id: market(1).share, pool: market(1).pool, name: 'cbBTC market 8', liquidity: '1', liquidityUsd: 1_000_000, feesUsd: 0, netValueUsd: 1_000_000, feeTier: null, inRange: null, url: 'https://yieldbasis.com/', notes: [], loan: { ...loan, ...l }, tokens: [{ address: CBBTC, symbol: 'cbBTC', decimals: 8, balance: 25, fees: 0, priceUsd: 100_000, valueUsd: 2_500_000, feesUsd: 0 }, { address: STABLE, symbol: 'crvUSD', decimals: 18, balance: -1_500_000, fees: 0, priceUsd: 1, valueUsd: -1_500_000, feesUsd: 0 }], ...over });
 const portfolio = (p: PoolPosition): Portfolio => ({ ...example, chain: 'Ethereum', protocols: [], wallets: [], uniswap: [], liquidity: [{ network: 'ethereum', chain: 'Ethereum', exchange: 'yieldbasis', name: 'Yieldbasis', status: 'ok', blockNumber: '1', positions: [p], coverage: '', receiptTokens: [] } satisfies PoolResult] });
 describe('in the views of a wallet', () => {

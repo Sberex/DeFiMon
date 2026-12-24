@@ -12,6 +12,7 @@ import { rewardClaim } from '../protocol-descriptions.js';
 import { stakingMoves } from './monad-staking.js';
 import { optionMoves } from './rysk-options.js';
 import { loanLocation, synthetixLoans } from './synthetix.js';
+import type { YieldbasisBook } from './yieldbasis.js';
 import { V3_POSITION_EVENTS, V3_SWAP, V4_MODIFY_LIQUIDITY, V4_SWAP, uniswapV4Contracts } from './uniswap-v4.js';
 /** Reward claims seen across protocols: Pendle RedeemRewards / RedeemInterest, Claimed(uint256,address,address,uint256)
  * (Spark rewards), Claimed(address,address,address,uint256) (rewards distributors), Aave-style RewardsClaimed, and
@@ -52,6 +53,8 @@ export interface InterpretContext {
   /** Shares waiting in each exit queue, oldest first, for queues whose payment does not say how many shares it was for.
    * Also, per holding, the coins kept by a contract that cannot say how much is the wallet's. */
   queued?: Map<string, number[]>;
+  /** The markets of Yieldbasis and the wallet's own contracts there (Ethereum). */
+  yieldbasis?: YieldbasisBook | null;
 }
 /** Turns one transaction into signed holding changes, its category, and the interest rates seen in its logs. */
 export async function interpretTransaction(item: ChainTx, ctx: InterpretContext): Promise<InterpretedTx> {
@@ -121,6 +124,8 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
         if (from !== to) add('wallet', 'native', (to === W ? 1 : -1) * Number(d.args.value) / 1e6);
         continue;
       }
+      // Shares of Yieldbasis are a position, read below.
+      if (ctx.yieldbasis?.receipts.has(token)) continue;
       if (ctx.isSpam(token)) { spamSeen = true; continue; }
       const other = from === W ? to : from, sign = to === W ? 1 : -1;
       // Euler v2 vault shares and debt tokens minted to or burned from the wallet itself (sub-account 0): the position
@@ -420,6 +425,12 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     }
     kinds.add('position');
   }
+  // Yieldbasis: one position for each market, wherever its shares are, counted in the coin that was put in.
+  const yieldbasis = failed ? null : await ctx.yieldbasis?.moves(item), passed = yieldbasis?.passed ?? new Set<string>();
+  for (const c of yieldbasis?.changes ?? []) { const p = ctx.yieldbasis!.place(c.location); add(loc(p.id, p.label, p.protocol, p.kind), c.token, c.amount); }
+  for (const kind of yieldbasis?.kinds ?? []) kinds.add(kind);
+  for (const party of yieldbasis?.parties ?? []) counterparties.add(party);
+  notes.push(...yieldbasis?.notes ?? []);
   // Reward claims: a claim event that names the wallet, or a claim function from a protocol's description, in a transaction where the wallet pays nothing out.
   const padded = `0x${W.slice(2).padStart(64, '0')}`;
   if (!failed && (rewardClaim(net, item.tx.to, item.tx.input) || logs.some(({ raw }) => REWARD_TOPICS.has((raw.topics[0] ?? '0x') as Hex) && raw.topics.slice(1).includes(padded)))
@@ -447,7 +458,7 @@ export async function interpretTransaction(item: ChainTx, ctx: InterpretContext)
     const { location, token } = splitKey(k); if (location !== 'wallet') continue;
     for (const id of poolVaults) add(id, token === 'native' ? ctx.wrappedNative : token, -(token === 'native' ? v + gasNative : v) / poolVaults.size);
   }
-  const walletFlows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native'; });
+  const walletFlows = [...deltas].filter(([k]) => { const s = splitKey(k); return s.location === 'wallet' && s.token !== 'native' || passed.has(s.location); });
   const ins = walletFlows.filter(([, v]) => v > 0), outs = walletFlows.filter(([, v]) => v < 0);
   // Native coin sent with the transaction counts as a flow too (gas does not): a plain ETH payment to or from another
   // address is money in or out, not gas.

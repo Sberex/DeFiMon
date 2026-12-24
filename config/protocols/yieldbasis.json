@@ -79,5 +79,53 @@
       ]
     }
   ],
-  "instruments": []
+  "instruments": [
+    {
+      "id": "share",
+      "name": "Share of a market, staked or not",
+      "block": "pool-share",
+      "position": "yieldbasis",
+      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md"
+    },
+    {
+      "id": "waiting",
+      "name": "YB and fees not claimed yet",
+      "block": "reward",
+      "position": "yieldbasis-waiting",
+      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md"
+    },
+    {
+      "id": "vault-cash",
+      "name": "crvUSD in the Hybrid Vault",
+      "block": "deposit",
+      "position": "yieldbasis-vault",
+      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md"
+    },
+    {
+      "id": "locked",
+      "name": "Locked YB",
+      "block": "deposit",
+      "labels": [
+        "locked"
+      ],
+      "position": "held",
+      "heldIn": {
+        "ethereum": ["0x8235c179e9e84688fbd8b12295efc26834dac211"]
+      },
+      "holds": {
+        "ethereum": ["0x01791f726b4103694969820be083196cc7c045ff"]
+      },
+      "balance": {
+        "read": "locked(address)",
+        "args": [
+          "wallet"
+        ],
+        "take": [
+          0
+        ],
+        "values": 2
+      },
+      "evidence": "https://repo.sourcify.dev/1/0x8235c179e9e84688fbd8b12295efc26834dac211"
+    }
+  ]
 }

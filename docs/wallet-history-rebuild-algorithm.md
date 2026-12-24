@@ -89,7 +89,8 @@ A local run can pass `--anchor <file>` for offline analysis only. See [closing v
 - Wallet tokens → `wallet` holdings (native coin only on networks where the check lists it: `nativeTracked`).
 - Aave v3 positions → `aave3:<pool>` (Horizon has its own pool); Aave v4 → `aave4:<spoke>`; Compound v3 →
   `comet:<market>`; Morpho and Lido Lend → `morpho:<core>:<marketId>`; Fluid → `fluid-nft-<id>`;
-  Uniswap v4 → `univ4:<tokenId>` (amounts plus uncollected fees); Euler v2 `euler-<account>-…` → `euler:<account>`
+  Uniswap v4 → `univ4:<tokenId>` (amounts plus uncollected fees); Yieldbasis → `yieldbasis:<market>`, read on chain at the
+  closing block (section 8.5); Euler v2 `euler-<account>-…` → `euler:<account>`
   (one location per EVC account, underlying token amounts).
 - Vault and fToken deposits become the **share tokens** the wallet holds, because share transfers are what
   transactions show.
@@ -216,7 +217,27 @@ else's liquidity change is not mistaken for the wallet's own.
   `univ3:<id>`, the same way.
 - Uniswap v2 liquidity is not replayed yet.
 
-### 8.5 Bridges
+### 8.5 Yieldbasis
+
+`yieldbasis.ts` opens a "book" for an Ethereum wallet: all markets, the wallet's Hybrid Vault and its vesting plans. If that read
+fails, the positions stay in `notRebuilt`, as before. The [specification](yieldbasis-specification.md#since-the-deposit-in-history)
+says which line everything belongs to.
+
+| What is read | Location | Booking |
+|---|---|---|
+| Shares of a market, staked shares, and both in the Hybrid Vault: `Deposit` and `Withdraw` of the market, also when a helper contract made them | `yieldbasis:<market>` | the coins that went in or came out. Share tokens are never wallet coins. A stake changes nothing |
+| `emergency_withdraw`, which writes no event of its own: shares burnt without a `Withdraw` | the same | the coins paid out −, the crvUSD that repaid the loan + |
+| Shares that came from or went to somebody else | the same | their worth in the coin at that block; category Transfer in or Transfer out |
+| YB paid by a gauge or by a vesting plan | `yieldbasis-waiting:<market or plan>` | leaves what was waiting. Nothing is earned by claiming |
+| Fees for locked YB, paid in shares | `yieldbasis-waiting:fees`, in USD | the same |
+| crvUSD in the Hybrid Vault's savings vault | `yieldbasis-vault:<vault>` | a deposit, measured at month starts |
+| Locked YB | `held:<veYB>` | a lock described in `config/protocols/yieldbasis.json` |
+
+Everything there is read on chain at each month start, at the closing time and right after each transaction that touched it.
+From this the module gives the replay two things: the end of each period of a pool with the amounts it had without its result
+(`resets`), and how fast YB and fees grew between two readings (`growth`).
+
+### 8.6 Bridges
 
 LayerZero `OFTSent` / `OFTReceived`, Circle CCTP `DepositForBurn` / `MintAndWithdraw`, and Chainlink CCIP's sent and
 executed messages (v1.5, v1.6 and v2) → category Bridge, when the wallet's coins only left or only came in. An app that
@@ -231,7 +252,7 @@ Solana): when nothing arrived there, the call is read once more for a second Lay
 `redeem:<queue>`. The payment, usually sent by somebody else, takes them out again. A queue whose event does not say how
 many shares it paid for takes the oldest request; when that request is older than the history, what was paid is what waited.
 
-### 8.6 Rewards
+### 8.7 Rewards
 
 A transaction is a Reward when a claim event names the wallet in an indexed topic and the wallet pays no token out:
 Pendle `RedeemRewards(address,uint256[])` and `RedeemInterest(address,uint256)`, `Claimed(uint256,address,address,uint256)`
@@ -250,14 +271,14 @@ the rewarded positions earn (each position's Merkl campaign APR × what it suppl
 by is that month's `rewards`. With no campaign APR known they are spread evenly over the anchor's month. Claims seen
 in transactions stay Reward rows, so a reward counts once: as accrued while unclaimed at the anchor, as claimed before.
 
-### 8.7 Gas and native value
+### 8.8 Gas and native value
 
 If the wallet sent the transaction: `−gasUsed × effectiveGasPrice` and `−value` from `wallet|native`. If someone sent
 native coin to the wallet: `+value`. Native coin paid **inside** a contract call leaves no log; the engine finds it in
 step 9. The native `value` (not gas) counts as a flow for the category: a plain ETH payment from another address is
 Transfer in, a plain ETH payment to another address is Transfer out (not Gas only).
 
-### 8.8 Category
+### 8.9 Category
 
 First match wins: Failed (receipt status 0) → Bridge (a bridge's own event, or `WithdrawalFinalized` of an OP Stack network's portal: money that left that network days ago) → Reward (a claim, nothing paid, also when it arrives as a deposit receipt) → Position → Reward → Swap (wallet tokens both in and out; or
 out only to the zero address or a token it then holds, i.e. wrap, unwrap, share burn) → Bridge (tokens minted to the
@@ -422,6 +443,8 @@ hub link → `location|token` → `location|*` → Fluid Liquidity rate of the t
 rate. A supply with no rate earns 0 (collateral such as BTC in an isolated market). A **borrow** with no rate is counted
 in `unmodeledRates` and shown in the report, because that is a gap, not a zero.
 
+Before this, rewards that wait at Yieldbasis shrink by what they grew in the step (`growth`), booked as `rewards` at that day's price.
+
 Every position (not wallet, not pending) also accumulates **usage** per month: USD × seconds held, earned USD and the
 yield part. The rates table is built from it (section 13).
 
@@ -456,6 +479,9 @@ yield part. The rates table is built from it (section 13).
   (replayed − real, in USD at the boundary) is what the position did during the month that starts there: for smart
   vaults it goes to `smartVault` (shown under Rewards: trading fees and pool moves); for Uniswap positions it goes to
   `swaps`, because narrow positions are often range orders, i.e. trades.
+- **Yieldbasis** ends its period after the snapshot (`endPeriods`): the worth read at the boundary is replaced by what the
+  period began with plus what was moved in it. The difference, at the boundary's price, is the pool result of the month that
+  **ends** there. The same happens at the closing time and at the transaction that took the last share out.
 - `forecast(b)`: the month's **expected** income made on the 1st: each holding × its rate that day, plus savings
   tokens at their trailing 30-day growth (rewards excluded).
 - `snap(b)`: holdings and their USD value; unpriced tokens listed.

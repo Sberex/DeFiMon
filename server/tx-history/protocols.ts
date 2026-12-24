@@ -62,6 +62,7 @@ const rules: Rule[] = [
   { test: /^EVault$|EthereumVaultConnector|^EVC$|Euler/i, protocol: 'Euler', kind: 'Lending', status: 'rebuilt' },
   { test: /^Fraxlend|^FraxUnifiedFarm|^veFXS|^(StakedFrax|sFRAX|StakedFrxETH|sfrxETH|frxETHMinter)$/i, protocol: 'Frax', kind: 'Lending and savings', status: 'rebuilt' },
   { test: /Synthetix|^RewardEscrow/i, protocol: 'Synthetix', kind: 'Borrowing', status: 'rebuilt' },
+  { test: /^(g\()?yb-|^(YB|veYB)$|Yieldbasis/i, protocol: 'Yieldbasis', kind: 'Liquidity', status: 'rebuilt' },
   { test: /-gauge$|^LiquidityGauge/i, protocol: 'Curve gauges', kind: 'Rewards', status: 'rebuilt' },
   { test: /Spark|^sp[A-Z]/, protocol: 'Spark', kind: 'Lending', status: 'overview' },
   { test: /^(stUSDS|sUSDS|USDS|DAI|sDAI|SKY|MKR)$|Usds|Sky|DssPsm|LitePsm|DaiJoin|Maker/i, protocol: 'Sky', kind: 'Savings', status: 'overview' },
