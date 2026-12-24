@@ -5,7 +5,7 @@ import type { NetworkId, Portfolio } from './types';
  * "Can you get out today?" (DeFiMon Manifest rule 33: an exit is tested, not assumed). A coin can leave in two ways: its
  * issuer or vault redeems it, or somebody buys it. The server tests both for the wallet's real amount (server/exits.ts).
  */
-export const EXITS = config.manifest.exits;
+export const EXITS = config.exits;
 /** One coin the wallet would have to turn into dollars: every place it sits in on one network, added up. */
 export interface ExitCoin { network: NetworkId; token: string; symbol: string; amount: number; /** `amount` counts what the vault holds for the wallet, not the vault's own shares. */ inVault: boolean; /** Value at DeFiMon's price. */ usd: number; /** Contracts that hold it for the wallet, then the wallet itself. */ holders: string[];
   /** Part of `usd` in lending pools that have no free coins left to pay it out now. */ lentOut?: number }

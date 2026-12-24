@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { savingsGroup, savingsRateService } from './savings-rates.js';
 import type { Address } from 'viem';
 import type { IntrinsicRate, NetworkId, ProtocolResult } from '../src/types.js';
@@ -18,9 +19,9 @@ export function createSusdaiRateCache(load: () => Promise<IntrinsicRate>, now = 
   let cache: { expires: number; promise: Promise<IntrinsicRate> } | undefined;
   return () => {
     if (cache && cache.expires > now()) return cache.promise;
-    const entry = { expires: now() + 300000, promise: Promise.resolve().then(load).catch(unavailable) };
+    const entry = { expires: now() + parameters.savingsRates.cacheMinutes * 60_000, promise: Promise.resolve().then(load).catch(unavailable) };
     cache = entry;
-    entry.promise = entry.promise.then(result => { entry.expires = now() + (result.apr === null ? 60000 : 300000); return result; });
+    entry.promise = entry.promise.then(result => { entry.expires = now() + (result.apr === null ? parameters.savingsRates.retryMinutes : parameters.savingsRates.cacheMinutes) * 60_000; return result; });
     return entry.promise;
   };
 }

@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { marketSearch } from '../src/app-config.js';
 import type { ComparisonTarget, MarketSearch } from '../src/market-comparison.js';
 /**
@@ -8,10 +9,10 @@ import type { ComparisonTarget, MarketSearch } from '../src/market-comparison.js
 type Found = Omit<MarketSearch, 'targetIds'>;
 interface Kept { /** Still running while this is infinite. */ until: number; readAt: number; failed: boolean; found: Promise<Found> }
 /** A search where many lenders could not be read is worth repeating sooner. One that failed among fifty is common and no reason to ask all of them again. */
-const FAILED_MS = 120_000, FAILED_SHARE = 0.25;
+const FAILED_MS = parameters.marketSearch.failedReuseMinutes * 60_000, FAILED_SHARE = parameters.marketSearch.failedLendersPercent / 100;
 /** Rates that are younger than this are not read again, even when new ones are asked for. */
-const FRESH_MS = 60_000;
-const MOST_KEPT = 120;
+const FRESH_MS = parameters.marketSearch.refreshAfterMinutes * 60_000;
+const MOST_KEPT = parameters.marketSearch.mostKept;
 
 /** The same coins in the same roles, whoever asks. Two deposits count as one when they differ by about 0.1%, as with a few minutes of interest. */
 function keyOf({ id: _id, deposit, ...target }: ComparisonTarget): string {

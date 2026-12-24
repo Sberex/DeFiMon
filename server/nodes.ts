@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { nodeSettings } from '../src/app-config.js';
 import type { NetworkId } from '../src/types.js';
 /**
@@ -87,7 +88,7 @@ const isSilent = (error: unknown) => [...causes(error)].some(e => e.name === 'Ti
 const isUnreachable = (error: unknown) => [...causes(error)].some(e => e.name === 'HttpRequestError' && (e.status === undefined || Number(e.status) >= 500));
 /** Too many questions in this second. Waiting for the same node held up whole wallet checks, so the next one is asked. */
 const isBusy = (error: unknown) => [...causes(error)].some(e => e.status === 429 || e.code === 429 || e.code === -32005);
-const BUSY_MINUTES = 1 / 60, FAILURES = 3;
+const BUSY_MINUTES = parameters.nodes.busySeconds / 60, FAILURES = parameters.nodes.failuresBeforeRest;
 /** The block was named by another node, or by another machine of the same one, and has not arrived here yet. */
 const isNotYet = (error: unknown) => [...causes(error)].some(e => /header not found|block not found|unsupported block number|block requested not found/i.test(`${e.details ?? ''} ${e.message ?? ''}`));
 const NOT_YET_MS = 1_500;

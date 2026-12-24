@@ -446,7 +446,7 @@ is so far off that the market's price read fails; that state was not seen.
 | State, exit gap and warnings | `src/yieldbasis.ts` |
 | The card | `src/Yieldbasis.tsx`. Rests under $5 are folded away |
 | History | `server/tx-history/yieldbasis.ts`: what one transaction did, what was there at each month start, and the periods of the pool result. [How the replay uses it](wallet-history-rebuild-algorithm.md#85-yieldbasis) |
-| Limits of the warnings | `manifest.pooledLoans` in `config/config.json` |
+| Limits of the warnings | `pooledLoans` in `config/config.json` |
 
 - **The warning** uses the wallet's switch "Tell me when a limit is crossed or a position weakens" on Alerts, once a day. It comes when a share pays out 10% less than Yieldbasis shows. Before
   there is such a gap, it comes when the pool's middle price is 10% away from the market, or when its reserve is under 0.1%.

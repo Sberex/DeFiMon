@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { encodeAbiParameters, keccak256, parseAbi, zeroAddress, type Address } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 import { hookClassOf, type PoolPosition, type PoolReward, type PoolToken } from '../../src/pools.js';
@@ -25,7 +26,7 @@ export const nftPlaces = (network: NetworkId): Place[] => protocolDescriptions.f
   return form && manager && p.networks.includes(network) ? [{ key: `${d.protocol}:${p.id}`, exchange: d.protocol, name: p.name, form, manager, factory: at('factory'), farm: at('farm'), poolManager: at('poolManager'), voter: at('voter'), reward: at('reward') }] : [];
 }));
 /** The newest NFTs of a wallet in one exchange that are looked at, and the open positions that are valued. */
-const MOST_NFTS = 500, MOST_POSITIONS = 100;
+const MOST_NFTS = parameters.liquidityPools.mostNfts, MOST_POSITIONS = parameters.liquidityPools.mostPositions;
 /** Exchanges whose pages have no address for a single position or pool that could be linked. */
 export const appUrl: Record<string, string> = { aero: 'https://app.aero.xyz/', aerodrome: 'https://aerodrome.finance/dash', velodrome: 'https://velodrome.finance/dash', lista: 'https://lista.org/liquidity', sushiswap: 'https://www.sushi.com/ethereum/pool', 'project-x': 'https://www.prjx.com/portfolio', hyperswap: 'https://app.hyperswap.exchange/', quickswap: 'https://dapp.quickswap.exchange/pools', nest: 'https://app.usenest.xyz/' };
 /** Aerodrome and Velodrome became Aero in 2026. Their voters stopped paying, and what was earned before still waits. */

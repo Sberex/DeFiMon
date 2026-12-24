@@ -6,6 +6,7 @@ import {
   strategySupplyChoices,
   strategyBorrowChoices,
   groupedStrategyMarkets,
+  STRATEGY_HEALTH_FACTOR,
 } from './leveraged-strategies';
 import { btcPegged, ethPegged, type PeggedMarketsFamily, type PeggedMarketsQuery } from './pegged-markets';
 import React, { useEffect, useId, useRef, useState } from 'react';
@@ -577,7 +578,7 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                         {loanUnknown(market) && <small>Before your loan</small>}
                         <small>
                           Health factor:{' '}
-                          {(market.modelledHealthFactor ?? 1.02).toFixed(4)}
+                          {(market.modelledHealthFactor ?? STRATEGY_HEALTH_FACTOR).toFixed(4)}
                         </small>
                         {market.modelledLtvLimited && (
                           <small>Limited by maximum entry LTV</small>
@@ -637,9 +638,9 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
           <>
             Find Stablecoin, Savings stablecoin or active Pendle PT collateral with verified total
             supply APR above effective Stablecoin borrow APR. Add one or more assets to each field,
-            or leave Any asset to include every eligible asset on that side. Target health factor: 1.02 or higher.
+            or leave Any asset to include every eligible asset on that side. Target health factor: {STRATEGY_HEALTH_FACTOR} or higher.
             Verified eligible Aave eMode is selected when it improves APR. Debt
-            / collateral = min(LLTV / 1.02, maximum entry LTV); APR = (Supply
+            / collateral = min(LLTV / {STRATEGY_HEALTH_FACTOR}, maximum entry LTV); APR = (Supply
             APR − Borrow APR × debt ratio) / (1 − debt ratio). Supply APR
             includes protocol interest, intrinsic yield (live Pendle PT Implied APY used directly as APR), and verified Merkl
             incentives. Assumes constant prices and rates, excluding unverified
@@ -726,7 +727,7 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
             <p>
               Snapshot: {new Date(result.checkedAt).toLocaleString()} · Sorted{' '}
               {strategy
-                ? 'by modelled APR at health factor 1.02, highest first.'
+                ? `by modelled APR at health factor ${STRATEGY_HEALTH_FACTOR}, highest first.`
                 : 'by available liquidity in USD, highest first. Unpriced liquidity is placed last; same-token amounts remain comparable.'}
             </p>
             <p>

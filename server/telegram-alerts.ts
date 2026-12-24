@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import type { WalletHistoryFile } from '../src/wallet-history.js';
 import { networkNames } from '../src/networks.js';
 import type { LiquidityNotification } from './liquidity-alert-tracker.js';
@@ -92,7 +93,7 @@ export async function deliverTelegramAlerts(options: { store: TelegramStore; sen
   let sent = 0, failed = 0, skipped = 0, attempted = 0, lastSendAt = -Infinity;
   const failureCodes: DeliveryError[] = [];
   for (const candidate of candidates) {
-    if (attempted >= (options.limit ?? 10) || now() - start >= 120000) break;
+    if (attempted >= (options.limit ?? parameters.alerts.telegramMessagesPerRun) || now() - start >= parameters.alerts.telegramRunSeconds * 1000) break;
     const claimAt = new Date(now()).toISOString(), initialReceipt = initialReceipts.get(candidate.id);
     if (initialReceipt && (['sent','skipped'].includes(initialReceipt.status) || initialReceipt.nextAttemptAt !== null && initialReceipt.nextAttemptAt > claimAt)) continue;
     // A durable five-minute lease plus workflow concurrency prevents concurrent senders.
@@ -110,7 +111,7 @@ export async function deliverTelegramAlerts(options: { store: TelegramStore; sen
     if (claim.status !== 'sending' || claim.owner !== owner || claim.lastAttemptAt !== claimAt) continue;
     const notification = initial.notifications.find(n => n.id === candidate.id);
     const text = candidate.kind === 'test' ? `DeFiMon · Telegram delivery test\nLiquidity, utilization and position alert delivery is connected.\nTest time: ${claimAt}\nhttps://github.com/Sberex/DeFiMon/actions/workflows/market-liquidity-monitor.yml` : telegramAlertText(notification!);
-    const delay = 1100 - (now() - lastSendAt); if (delay > 0) await sleep(delay);
+    const delay = parameters.alerts.telegramPauseMs - (now() - lastSendAt); if (delay > 0) await sleep(delay);
     lastSendAt = now(); attempted++;
     // The transport normally returns sanitized results. Treat an injected/transport throw as an ambiguous network failure.
     const result: TelegramResult = await send(text).catch((): TelegramResult => ({ ok: false, error: 'network_error' }));

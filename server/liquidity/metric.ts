@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { encodeAbiParameters, isAddress, keccak256, parseAbi, type Address, type Hex } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 import type { PoolPosition, PoolToken } from '../../src/pools.js';
@@ -47,7 +48,7 @@ export async function proposedPositions(network: NetworkId, wallet: string, get:
     return { pool: r.poolAddress.toLowerCase(), salt: BigInt(r.salt), bins };
   }).filter(p => p.bins.length);
 }
-const MOST_POSITIONS = 100;
+const MOST_POSITIONS = parameters.liquidityPools.mostPositions;
 export async function readMetric(client: ChainClient, wallet: Address, block: bigint, network: NetworkId, proposed: typeof proposedPositions = proposedPositions): Promise<{ found: FoundPool[]; problems: Map<string, string> }> {
   const found: FoundPool[] = [], problems = new Map<string, string>(), kind = protocolDescriptions.find(d => d.protocol === 'metric')?.pools?.[0], factory = kind?.contracts?.factory?.[network];
   if (!kind || !factory) return { found, problems };

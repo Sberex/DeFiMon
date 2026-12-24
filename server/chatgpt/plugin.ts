@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { Router, json } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -158,7 +159,7 @@ async function forWallet(readers: Readers, asked: string, answer: (owner: Addres
 }
 
 /** A wallet read is stopped after this. What was not read yet is reported as not checked. */
-const READ_MS = 75_000;
+const READ_MS = parameters.plugins.readSeconds * 1000;
 type Recent = ReturnType<typeof recentReadings<LoanReading>>;
 /** The loans of a wallet: from a reading of the last five minutes, or read now without the coins outside lenders. */
 const readLoans = (readers: Readers, { wallets }: Limits, recent: Recent, owner: Address) => recent.get(owner, () => wallets(async () => {
@@ -276,12 +277,12 @@ export function chatGptRouter(readers: Readers) {
     if (req.method !== 'POST') return void res.set('Allow', 'POST').sendStatus(405);
     next();
   });
-  router.post('/', rateLimit({ windowMs: 60000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false }),
+  router.post('/', rateLimit({ windowMs: 60000, limit: parameters.plugins.requestsPerMinute, standardHeaders: 'draft-7', legacyHeaders: false }),
     json({ limit: '8kb', inflate: false }),
-    rateLimit({ windowMs: 60000, limit: 4, standardHeaders: 'draft-7', legacyHeaders: false,
+    rateLimit({ windowMs: 60000, limit: parameters.plugins.portfoliosPerMinute, standardHeaders: 'draft-7', legacyHeaders: false,
       skip: req => req.body?.method !== 'tools/call' || req.body?.params?.name !== 'get_portfolio' }),
     // These search many markets, or read a wallet that was not read before.
-    rateLimit({ windowMs: 60000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false,
+    rateLimit({ windowMs: 60000, limit: parameters.plugins.searchesPerMinute, standardHeaders: 'draft-7', legacyHeaders: false,
       skip: req => req.body?.method !== 'tools/call' || !['get_better_rates', 'find_markets', 'try_step'].includes(req.body?.params?.name) }),
     async (req,res) => {
       if (!req.body || Array.isArray(req.body)) return void res.sendStatus(400);

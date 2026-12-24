@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { zeroAddress } from 'viem';
 import { readLidoLendMarkets } from './market-lido-lend.js';
 import { readCurveMarkets } from './market-curve-llamalend.js';
@@ -30,7 +31,7 @@ export const marketReaders: Record<string, { name: string; read: Reader }> = {
 };
 const lendingCheck = createLendingCheck();
 /** A search for a common coin leaves out more than a thousand tiny markets. The page needs only those that would have stood on top. */
-const MOST_LEFT_OUT = 50;
+const MOST_LEFT_OUT = parameters.marketSearch.mostLeftOut;
 function highestRates(leftOut: LeftOutMarket[]): LeftOutMarket[] {
   const counts = new Map<string, number>();
   return [...leftOut].sort((a, b) => b.supplyApr - a.supplyApr).filter(m => { const n = (counts.get(m.targetId) ?? 0) + 1; counts.set(m.targetId, n); return n <= MOST_LEFT_OUT; });

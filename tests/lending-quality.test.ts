@@ -1,4 +1,6 @@
 import { expect, it, vi } from 'vitest';
+// The owner changes the limits in config.json. These tests use fixed ones.
+vi.mock('../src/app-config', async original => { const found = await original<typeof import('../src/app-config')>(); return { ...found, lendingLimits: found.defaultLendingLimits }; });
 import { zeroAddress, type Address } from 'viem';
 import type { ExitReading } from '../src/exits';
 import { clearDangers, saleCaution, saleDanger, sizeDangers, type LendingFacts } from '../src/lending-quality';

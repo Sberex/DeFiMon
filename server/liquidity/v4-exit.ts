@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { encodeAbiParameters, encodeFunctionData, parseAbi, type Address } from 'viem';
 import { hookClass, type PoolPosition } from '../../src/pools.js';
 import type { ChainClient } from '../rpc.js';
@@ -10,7 +11,7 @@ export const leaveV4 = (id: bigint, liquidity: bigint, coins: [string, string], 
     encodeAbiParameters([{ type: 'address' }, { type: 'address' }, { type: 'address' }], [coins[0] as Address, coins[1] as Address, owner]),
   ]]), 99_999_999_999n] });
 /** At most this many rehearsals in one wallet check of a network, the largest positions first. */
-const MOST = 20;
+const MOST = parameters.liquidityPools.mostTestWithdrawals;
 export async function rehearseHooked(client: ChainClient, owner: Address, block: bigint, manager: Address, positions: PoolPosition[]): Promise<PoolPosition[]> {
   const hooked = positions.filter(p => (p.hookClass ?? hookClass(p.hooks)) !== 'none').sort((a, b) => (b.netValueUsd ?? 0) - (a.netValueUsd ?? 0));
   hooked.slice(MOST).forEach(p => applyExit(p, null));

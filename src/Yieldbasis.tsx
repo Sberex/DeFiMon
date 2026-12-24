@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { useState, type ReactNode } from 'react';
 import { Arrow } from './Arrow';
 import { Coins, FailedPool, PoolCard, money, percent, signed } from './Pools';
@@ -8,7 +9,7 @@ const part = (v: number, digits = 1) => `${(Math.abs(v) * 100).toLocaleString('e
 const signedPart = (v: number, digits = 1) => `${Math.abs(v) * 100 < 0.5 / 10 ** digits ? '' : v > 0 ? '+' : '−'}${part(v, digits)}`;
 const amount = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 1 ? 4 : 6 });
 /** What a withdrawal leaves behind in a market. It counts, and it is shown apart. */
-const SMALL_USD = 5;
+const SMALL_USD = parameters.liquidityPools.leftBehindUsd;
 const DOCS = 'https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md';
 const STATES = { healthy: null, weakened: 'Weakened', impaired: 'Impaired', unknown: 'Not known' } as const;
 /** The share is still in its market. Without this only rewards wait there, and there is nothing to compare or to withdraw. */

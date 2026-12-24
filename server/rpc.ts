@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { createPublicClient, defineChain, http, type ccipRequest } from 'viem';
 import { arbitrum, mainnet, plasma, base, bsc, monad, avalanche, hyperEvm, optimism, polygon, robinhood } from 'viem/chains';
 import type { RateNetworkId } from '../src/types.js';
@@ -23,10 +24,10 @@ export const arcChain = defineChain({
 // or more retry after 2 s. A provider that keeps asking for such waits is
 // blocking us: for a short cool-down its reads fail at once (shown as
 // unavailable, never as zero) instead of each one waiting and retrying.
-export const MAX_RETRY_AFTER_SECONDS = 10;
+export const MAX_RETRY_AFTER_SECONDS: number = parameters.nodes.longestWaitSeconds;
 // Waits this long mean the provider is blocking this server, not pacing it.
 const BLOCKING_RETRY_AFTER_SECONDS = 60, BLOCKING_RETRY_SECONDS = 2;
-const BLOCK_STRIKES = 3, STRIKE_WINDOW_MS = 10_000, COOL_DOWN_MS = 20_000;
+const BLOCK_STRIKES = 3, STRIKE_WINDOW_MS = 10_000, COOL_DOWN_MS = parameters.nodes.blockedSeconds * 1000;
 const throttled = new Map<string, { strikes: number[]; until: number }>();
 export function resetRpcThrottle() { throttled.clear(); }
 export async function capRetryAfter(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> {
@@ -78,8 +79,8 @@ export function makeClient(
   // Asking the next one is faster than asking the same one again, so only the last one gets more tries.
   const nodes = nodesFor(network, url).map((node, i, all) => ({ url: node, transport: http(node, {
     fetchFn: (input, init) => askNode(input, init, capRetryAfter),
-    timeout: 15_000,
-    retryCount: i < all.length - 1 ? 0 : options.retryCount ?? 2,
+    timeout: parameters.nodes.timeoutSeconds * 1000,
+    retryCount: i < all.length - 1 ? 0 : options.retryCount ?? parameters.nodes.retries,
     ...(signal ? { fetchOptions: { signal } } : {}),
   }) }));
   const limitedTransport: (typeof nodes)[number]['transport'] = parameters => {

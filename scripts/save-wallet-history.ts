@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
@@ -17,7 +18,7 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
  * and writes analysis/wallet-history/<wallet>-<time>.json. Missed slots are not replayed.
  * Usage: npm run save:wallet-history [-- --publish]
  */
-const MAX_WALLETS_PER_RUN = 3;
+const MAX_WALLETS_PER_RUN = parameters.walletHistory.walletsPerRun;
 async function main() {
   const publish = process.argv.includes('--publish');
   const token = () => publish ? process.env.GITHUB_TOKEN : undefined;

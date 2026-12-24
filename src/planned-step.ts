@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { riskLevelBands } from './app-config';
 import { money } from './history-format';
 import { bendOf, useOf } from './loan-rate';
@@ -92,7 +93,7 @@ export function amountAtLowerRisk(piece: Piece, kind: StepKind, wanted = safeHea
   const room = wanted * backing - hf * debt; return hf <= wanted ? 0 : room > 0 ? backing * debt * (hf - wanted) / room : null;
 }
 /** The usual fall to test with: loans between coins of the same kind are closed by far smaller moves. */
-export const usualFall = (piece: Piece) => piece.pegged ? 0.02 : 0.2;
+export const usualFall = (piece: Piece) => (piece.pegged ? parameters.losses.usualFallPeggedPercent : parameters.losses.usualFallPercent) / 100;
 export const wholeUsd = (n: number) => money(Math.round(n)).replace(/\.00$/, ''), partText = (part: number) => `${(part * 100).toFixed(1).replace(/\.0$/, '')}%`;
 /** “a 20% fall”, but “an 8% fall”. */
 const aFall = (part: number) => `${/^(?:8|1[18](?!\d))/.test(partText(part)) ? 'an' : 'a'} ${partText(part)} fall`;

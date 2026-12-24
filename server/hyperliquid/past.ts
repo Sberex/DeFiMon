@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import type { NetworkId } from '../../src/types.js';
 import type { Info } from './client.js';
 import { LIMITS } from './reader.js';
@@ -35,9 +36,9 @@ const ROUTES = /^0x(?:20{31}[0-9a-f]{8}|2{40}|6b9e773128f453f5c2c60935ee2de2cbc5
 /** USDC goes on from there to any network of Circle's; every other coin arrives on HyperEVM. */
 const routeOf = (other: string | null, coin: string): NetworkId | null => other === null ? 'arbitrum' : coin === 'USDC' ? null : 'hyperevm';
 /** Single small payments from others (one test wallet got 1,099 in a month) become one move a month. */
-const SMALL_USDC = 1_000;
+const SMALL_USDC = parameters.hyperliquid.smallPaymentUsdc;
 /** Profit that is worth spreading by positions and prices instead of evenly. */
-const worthLooking = (profit: number, value: number) => Math.abs(profit) > Math.max(1_000, Math.abs(value) * 0.005);
+const worthLooking = (profit: number, value: number) => Math.abs(profit) > Math.max(parameters.hyperliquid.spreadProfitUsdc, Math.abs(value) * parameters.hyperliquid.spreadProfitPercent / 100);
 const MOST = { fundingPages: 40, fillPages: 10, coins: 100 };
 
 /** USDC into (+) or out of (−) one account. Lending, staking and vault deposits stay inside its value. */

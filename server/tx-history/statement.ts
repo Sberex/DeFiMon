@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import type { HistoryPlace } from '../../src/networks.js';
 import { STATEMENT_LINES, statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth } from '../../src/manifest.js';
 import { describeHolding } from '../protocol-descriptions.js';
@@ -7,7 +8,7 @@ import type { PriceBook } from './prices.js';
 import { monthOf, type LedgerRow, type RebuildResult } from './rebuild.js';
 import { EXCHANGE, splitKey, type Location } from './types.js';
 /** Positions smaller than this all month, with results below a dollar, are left out of the positions list (not of the statement). */
-const SMALL = 1;
+const SMALL = parameters.manifest.smallPositionUsd;
 const round = (v: number) => Math.round(v * 100) / 100 || 0;
 const rounded = (lines: Lines) => Object.fromEntries((Object.keys(STATEMENT_LINES) as StatementLine[]).flatMap(l => { const v = round(lines[l] ?? 0); return v ? [[l, v]] : []; })) as Lines;
 const EVIDENCE: Record<StatementLine, Evidence> = {

@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { loadPendleStrategyAssets } from './pendle-strategy-assets.js';
 import type { PendlePtStrategyAsset } from '../src/pendle-strategy-assets.js';
 import { aaveDiscoveryModes } from './aave-discovery-modes.js';
@@ -589,7 +590,7 @@ export interface DiscoveryListQuery {
   supply: string[];
   borrow: string[];
 }
-export const MAX_DISCOVERY_ASSETS = 20;
+export const MAX_DISCOVERY_ASSETS: number = parameters.marketSearch.mostCoins;
 export function parseDiscoveryListQuery(
   value: unknown,
   validate: (query: DiscoveryQuery) => void,
@@ -644,7 +645,7 @@ export function filterDiscoveryList(
   );
 }
 /** Most narrowed discovery runs for one list search; each run is bounded by the readers' own time limits. */
-export const MAX_NARROWED_DISCOVERY_RUNS = 4;
+export const MAX_NARROWED_DISCOVERY_RUNS: number = parameters.marketSearch.separateSearches;
 /**
  * The discovery runs for a list search. One open "Any asset" run for several chosen assets scans every configured
  * token, hits the readers' time limits and can return no markets for assets that the narrowed search finds, so each

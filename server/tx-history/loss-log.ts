@@ -3,7 +3,7 @@ import type { LossEvent, LossKind, LossLine, LossLog } from '../../src/manifest.
 import { principal, type BridgePair } from './bridges.js';
 import { monthOf, type LedgerRow } from './rebuild.js';
 /** How many of a month's largest losses are listed one by one. */
-const LISTED = 10, SMALLEST = 1, STRICT = config.manifest.losses.limits.peggedSlippagePercent;
+const LISTED = config.losses.listedPerMonth, SMALLEST = config.losses.smallestListedUsd, STRICT = config.losses.limits.peggedSlippagePercent;
 const round = (v: number) => Math.round(v * 100) / 100 || 0;
 /**
  * Every transaction that cost money, by what cost it (DeFiMon Manifest, step 8). Each kind's losses and gains add up to its

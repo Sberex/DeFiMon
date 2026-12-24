@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { NetworkId } from '../../src/types.js';
@@ -90,7 +91,7 @@ export async function walletLogs(rpc: Rpc, wallet: string, fromBlock: number, to
 const TOKEN_EVENTS = new Set(['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925',
   '0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62', '0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb']);
 /** A transaction sent by somebody else with more events than this is read without the token events that do not name the wallet. */
-const MASS_SEND = 100;
+const MASS_SEND = parameters.manifest.massSendEvents;
 /**
  * Spam coins reach thousands of wallets in one transaction: five thousand of those on Base are gigabytes of other people's
  * transfers, more memory than the rebuild has. What is left out is only counted.

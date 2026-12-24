@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { exitCoins, exitSummary, readExit, type ExitReading, type ExitSummary } from '../../src/exits.js';
 import { lossSummary } from '../../src/losses.js';
 import { networkNames, networkOrder } from '../../src/networks.js';
@@ -20,8 +21,8 @@ export interface SimpleViewReaders {
   pendleBasesFor?: (network: NetworkId) => Promise<PendleSafetyMap>;
 }
 /** Some assistants give up after a minute. A large wallet can take 40 seconds to read, so the exit check gets what is left. */
-const ANSWER_MS = 50_000, LEAST_EXIT_WAIT_MS = 5_000;
-const EXIT_WAIT_MS = 20_000, HISTORY_WAIT_MS = 10_000, PENDLE_WAIT_MS = 5_000, MOST_PLACES = 30;
+const ANSWER_MS = parameters.plugins.simpleAnswerSeconds * 1000, LEAST_EXIT_WAIT_MS = 5_000;
+const EXIT_WAIT_MS = parameters.plugins.exitWaitSeconds * 1000, HISTORY_WAIT_MS = parameters.plugins.historyWaitSeconds * 1000, PENDLE_WAIT_MS = parameters.plugins.pendleWaitSeconds * 1000, MOST_PLACES = 30;
 /** An assistant waits for the whole answer, so a slow extra check is reported as not done. */
 const within = <T,>(work: Promise<T>, ms: number): Promise<T | null> => {
   let timer: NodeJS.Timeout;
@@ -32,7 +33,7 @@ async function exitsOf(portfolio: Portfolio, check: SimpleViewReaders['checkExit
   let answered = false;
   const readings = await within(Promise.resolve().then(() => check(coins.map(({ network, token, amount, inVault, holders }) => ({ network, token, amount, inVault, holders })))).finally(() => { answered = true; }), ms);
   if (readings?.length === coins.length) return { note: null, summary: exitSummary(coins.map((c, i) => readExit(c, readings[i] ?? null))) };
-  // The test goes on after the answer, and its results are kept for `manifest.exits.cacheMinutes`.
+  // The test goes on after the answer, and its results are kept for `exits.cacheMinutes`.
   return { note: answered ? exitsNote : 'How fast your coins can be sold is still being tested, so that danger may be missing here. Ask again in a minute to include it.', summary: null };
 }
 async function pendleBases(portfolio: Portfolio, read: SimpleViewReaders['pendleBasesFor']): Promise<Map<string, PendleBaseAsset>> {

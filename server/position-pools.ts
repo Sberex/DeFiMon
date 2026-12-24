@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { parseAbi, type Address, type Hex } from 'viem';
 import type { Asset, NetworkId, Position, ProtocolResult } from '../src/types.js';
 import { loanRates as settings } from '../src/app-config.js';
@@ -37,7 +38,7 @@ const lent = (a: Asset) => a.supplied > 0, owed = (a: Asset) => a.borrowed > 0;
 
 type Average = (network: NetworkId, counter: DebtCounter) => Promise<number | null>;
 /** The first question about a network looks for its block of 30 days ago. A wallet check doesn't wait longer than this for it. */
-const AVERAGE_MS = 8_000;
+const AVERAGE_MS = parameters.loanRates.averageWaitWalletSeconds * 1000;
 
 /** Without `average` no wallet is read: the loans stand for their pools, at the rate each pool charges at this block. */
 function readers(client: ChainClient, network: NetworkId, block: bigint, average: Average | null): Record<string, Read> {

@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { preferredUsdPrices } from './robinhood-stocks.js';
 import { parseAbi, type Address } from 'viem';
 import type { NetworkId } from '../src/types.js';
@@ -18,6 +19,7 @@ const positive = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0;
 
 /** Current display prices only. External lookups send token addresses, never the wallet or provider URL. */
+const OLDEST_SECONDS = parameters.prices.oldestMinutes * 60, LEAST_CONFIDENCE = parameters.prices.minimumConfidencePercent / 100;
 export async function walletPrices(
   client: ChainClient,
   network: NetworkId,
@@ -89,10 +91,10 @@ export async function walletPrices(
           coin &&
           positive(coin.price) &&
           positive(coin.timestamp) &&
-          at - coin.timestamp <= 3600 &&
+          at - coin.timestamp <= OLDEST_SECONDS &&
           coin.timestamp <= at + 300 &&
           positive(coin.confidence) &&
-          coin.confidence >= 0.9
+          coin.confidence >= LEAST_CONFIDENCE
         )
           prices.set(config.nativeTokenAddress!.toLowerCase(), coin.price);
       }
@@ -175,10 +177,10 @@ export async function walletPrices(
           !coin ||
           !positive(coin.price) ||
           !positive(coin.timestamp) ||
-          now - coin.timestamp > 3600 ||
+          now - coin.timestamp > OLDEST_SECONDS ||
           coin.timestamp > now + 300 ||
           !positive(coin.confidence) ||
-          coin.confidence < 0.9 ||
+          coin.confidence < LEAST_CONFIDENCE ||
           coin.decimals !== token.decimals
         )
           return;

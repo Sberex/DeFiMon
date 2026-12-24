@@ -4,16 +4,21 @@ import { mergeWalletHistory, parseWalletHistory } from '../src/wallet-history';
 import { example } from '../src/example';
 const address = example.address.toLowerCase(), day = '2026-11-22T10:00:00.000Z', later = '2026-11-22T11:00:00.000Z';
 const input = { network: 'ethereum' as const, protocol: 'aave-v3', positionId: 'AAVE-MAIN', rules: defaultAlertRules() };
-it('validates all five rules with explicit percent units, zero and negative APR thresholds, and fixed health factor', () => {
+it('validates all five rules with explicit percent units, zero and negative APR thresholds, and one health factor for all', () => {
   const rules = { ...defaultAlertRules(), borrowAprAboveSupplyApr: true, newLiquidityAdded: true, utilizationAbove: { enabled: true, thresholdPercent: 0 }, healthFactorBelow: { enabled: true, threshold: 1.01 }, positionAprBelow: { enabled: true, thresholdPercent: -5 } };
   expect(parsePositionAlertInput({ ...input, rules }).rules).toEqual(rules);
   for (const rules of [
     { ...input.rules, utilizationAbove: { enabled: true, thresholdPercent: null } },
     ...[-1, 101, Infinity, '90'].map(thresholdPercent => ({ ...input.rules, utilizationAbove: { enabled: true, thresholdPercent } })),
-    { ...input.rules, healthFactorBelow: { enabled: true, threshold: 1.02 } },
+    ...[1, 2, NaN, '1.01', undefined].map(threshold => ({ ...input.rules, healthFactorBelow: { enabled: true, threshold } })),
     { ...input.rules, positionAprBelow: { enabled: true, thresholdPercent: NaN } },
     { ...input.rules, unexpected: true },
   ]) expect(() => parsePositionAlertInput({ ...input, rules })).toThrow();
+  // A rule saved before config.json got another number stays valid and follows the new one.
+  expect(parsePositionAlertInput({ ...input, rules: { ...rules, healthFactorBelow: { enabled: true, threshold: 1.02 } } }).rules).toEqual(rules);
+  const rysk = { network: 'ethereum', protocol: 'rysk', positionId: `ethereum:0x${'1'.repeat(40)}:1:0x${'2'.repeat(40)}` }, saved = (healthFactorBelow: unknown) => ({ ...rysk, rules: { ...defaultAlertRules(), healthFactorBelow, rysk: { enabled: true } } });
+  expect(parsePositionAlertInput(saved({ enabled: false, threshold: 1.02 })).rules.healthFactorBelow).toEqual(defaultAlertRules().healthFactorBelow);
+  expect(() => parsePositionAlertInput(saved({ enabled: true, threshold: 1.01 }))).toThrow();
   expect(() => parsePositionAlertInput({ ...input, network: 'moon' })).toThrow();
   expect(() => parsePositionAlertInput({ ...input, positionId: '' })).toThrow();
 });
