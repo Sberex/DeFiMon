@@ -21,6 +21,7 @@ not new accounting.
 | 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built |
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built; the limits wait for the owner's review |
+| 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | proposed, not built; waits for the owner's review ([specification](yieldbasis-specification.md)) |
 
 The monthly questions of step 4 are [designed](address-questions.md) but not built. The owner decides when they are.
 
@@ -156,6 +157,13 @@ to it: the result without rewards, because rewards can stop at any time, and the
 52. **A vault is as good as the markets it lends to.** Its money in markets that fail these rules counts against it.
 53. **Not checked means not suggested.** The reason is always shown.
 
+**Proposed on 24 December 2026, not in force until the owner approves them** ([why](#products-with-a-loan-inside-proposed-rules-54-to-57)):
+
+54. **A loan inside a product stays inside it.** It is taken off what the share is worth. It is not the owner's debt when nobody can ask the owner for more than the share.
+55. **A product that takes one coin is compared with keeping that coin,** also when it holds other coins and a loan inside.
+56. **A book value is shown beside net value and never counted.** A gain that comes only from the gap between the two is not income.
+57. **A gap that can close again is not made into a yearly rate.** It is shown in dollars for the days that were read.
+
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
 
@@ -246,6 +254,19 @@ because a quick sale is the lender's only protection.
 
 **Not tested yet:** the coins behind Euler vaults (which loan stands on which coin is not published in one place), who can create more of a coin or change the
 lender's price source, one borrower who owes most of a market, coins with a price that a single small pool sets, and how many days a market has been full.
+
+### Products with a loan inside (proposed, rules 54 to 57)
+
+Yieldbasis takes one coin, borrows crvUSD for all owners together and trades with both. The [specification](yieldbasis-specification.md) has the formulas,
+the measurements and the test wallets.
+
+- **Net value** = coins the share takes out × price − its part of the loan × price of crvUSD + rewards that wait. It is rule 40 with a coin amount that can be negative.
+- **Result against keeping the coin** = (worth in that coin now − worth in that coin 30 days ago) × today's price. Its two parts are the growth of the
+  book value and the change of the gap between book value and net value. The gap takes the place of impermanent loss.
+- **Why a book value is not enough:** on 24 December 2026 a share of the cbBTC market stood in the books at 1.0186 cbBTC, and its coins less its loan were worth 0.7560.
+- **History:** a deposit during such a gap can look like a gain at once in the books. Only the change of net value, counted in the coin, is the pool result.
+- **Possible loss:** the whole share, without a liquidation price of its own. The coins and the loan are both recalculated for a fall of the price, so a share can lose
+  more than the coin.
 
 ### Why loan interest changed
 
