@@ -7,6 +7,7 @@ import { OWN_COIN, ethNetworks, networkNames } from './networks';
 import type { PendleBaseAsset } from './pendle-safety';
 import { allPools } from './uniswap';
 import type { Asset, ChainName, Portfolio, Position } from './types';
+import { leftAfter, shareName, wayOut, type WayOut } from './yieldbasis';
 /**
  * "What could you lose?" (DeFiMon Manifest, section Risk). Three numbers for every position: what this kind of risk costs in
  * an average year, a bad case, and where the loss stops. They stand beside the risk label and never enter the statement.
@@ -61,6 +62,7 @@ export interface Piece {
   coins: HeldCoin[]; owed: HeldCoin[]; owned: number; debt: number; own: number;
   healthFactor: number | null; /** Both sides follow the same thing (two dollar coins, two forms of ETH), so tighter bands apply. */ pegged?: boolean; /** Lost in a forced sale, as a share of the debt that is closed. */ saleCost: number;
   /** Put sold: what the buyer may still demand if the coin falls. */ put?: { coin: CoinFacts; quantity: number; strike: number; price: number };
+  /** A share of a pool that borrows for all its owners (Manifest rule 54). `owed` is its part of that loan, which is not a debt of the owner: `debt` stays 0. */ pooled?: { coin: string; amount: number | null; way: WayOut; /** What is left after a sudden fall, on the pool's own curve. Null when it is not known. */ falls: number[] | null; gone: number | null };
   /** Interest a year at today's rates, before rewards. Null when a rate is not known. */ earns: number | null; costs: number | null; /** What the debt cost on average over the last 30 days, as a yearly rate before rewards. Null when that isn't known for every coin owed. */ monthRate?: number | null; /** The same debt as `owed`, coin by coin with its pool. */ loans?: OwedLoan[];
 }
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
@@ -126,7 +128,10 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
     const coins = parts > 0 ? lp.map(a => held(wallet.chain, a.address, a.symbol, a.valueUsd! / parts * t.valueUsd!)) : [held(wallet.chain, t.address, t.symbol, t.valueUsd)];
     out.push({ ...plain, id: `${wallet.chain}:${t.address}`, chain: wallet.chain, protocol: t.pendleLp || t.pendle ? 'Pendle' : null, label: t.symbol, kind: t.pendleLp ? 'pool' : t.pendle ? 'deposit' : 'wallet', tokens: [t.address.toLowerCase()], coins, owned: t.valueUsd, own: t.valueUsd });
   }
-  for (const r of allPools(portfolio)) for (const p of r.positions) if (finite(p.netValueUsd) && p.netValueUsd > 0) out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: r.exchange === 'uniswap' ? 'Uniswap' : r.name, label: p.tokens.map(t => t.symbol).join(' / '), kind: 'pool', tokens: p.tokens.map(t => t.address.toLowerCase()), coins: p.tokens.filter(t => finite(t.valueUsd)).map(t => held(r.chain, t.address, t.symbol, t.valueUsd! + (t.feesUsd ?? 0))), owned: p.netValueUsd, own: p.netValueUsd });
+  for (const r of allPools(portfolio)) for (const p of r.positions) if (finite(p.netValueUsd) && p.netValueUsd > 0 && p.loan) {
+    const side = (sign: 1 | -1) => p.tokens.filter(t => finite(t.valueUsd) && t.valueUsd * sign > 0).map(t => held(r.chain, t.address, t.symbol, t.valueUsd! * sign));
+    out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: r.name, label: shareName(p), kind: 'pool', tokens: p.tokens.filter(t => (t.valueUsd ?? 0) > 0).map(t => t.address.toLowerCase()), coins: side(1), owed: side(-1), owned: p.netValueUsd, own: p.netValueUsd, pooled: { coin: p.loan.coin, amount: p.loan.amount, way: wayOut(p)!, falls: p.loan.falls ?? null, gone: p.loan.gone ?? null } });
+  } else if (finite(p.netValueUsd) && p.netValueUsd > 0) out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: r.exchange === 'uniswap' ? 'Uniswap' : r.name, label: p.tokens.map(t => t.symbol).join(' / '), kind: 'pool', tokens: p.tokens.map(t => t.address.toLowerCase()), coins: p.tokens.filter(t => finite(t.valueUsd)).map(t => held(r.chain, t.address, t.symbol, t.valueUsd! + (t.feesUsd ?? 0))), owned: p.netValueUsd, own: p.netValueUsd });
   out.push(...hyperliquidPieces(portfolio.hyperliquid));
   const seen = new Set<string>();
   for (const r of portfolio.rysk ?? []) for (const p of r.positions) {
@@ -149,7 +154,9 @@ export function afterFall(piece: Piece, fall: Fall): FallResult {
   const healthFactor = piece.healthFactor === null || !piece.debt || !before ? piece.healthFactor : piece.healthFactor * covered(fall) / before / (owedAfter / piece.debt);
   const option = piece.put ? Math.max(0, piece.put.strike - piece.put.price * (1 - fall({ ...piece.coins[0], ...piece.put.coin }, false))) - Math.max(0, piece.put.strike - piece.put.price) : 0;
   const bets = (piece.bets ?? []).reduce((s, b) => s + (b.side === 'long' ? 1 : -1) * b.coin.usd * fall(b.coin, false), 0), closed = (piece.bets ?? []).some(b => b.side === 'long' && b.room !== null && fall(b.coin, false) > 0 && fall(b.coin, false) >= b.room);
-  const own = Math.max(0, piece.own), prices = Math.min(own, Math.max(0, cut(piece.coins, false) - cut(piece.owed, true) + option * (piece.put?.quantity ?? 0) + bets));
+  // A pool with a loan inside buys more of the coin on the way down, so its own curve says what is left.
+  const pooled = piece.pooled?.falls && piece.coins[0] ? (piece.coins.reduce((s, c) => s + c.usd, 0) - piece.owed.reduce((s, c) => s + c.usd, 0)) * (1 - leftAfter(piece.pooled.falls, piece.pooled.gone, fall(piece.coins[0], false))) : null;
+  const own = Math.max(0, piece.own), prices = Math.min(own, Math.max(0, pooled ?? cut(piece.coins, false) - cut(piece.owed, true) + option * (piece.put?.quantity ?? 0) + bets));
   const called = healthFactor !== null && healthFactor < 1 && piece.debt > 0, forcedSale = called || closed, sales = called ? Math.min(own - prices, owedAfter * piece.saleCost) : 0;
   return { prices, sales, loss: prices + sales, forcedSale, healthFactor };
 }

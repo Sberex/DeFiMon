@@ -2,6 +2,7 @@ import type { ExitSummary } from './exits';
 import { positionHealth } from './health';
 import { LOSSES, concentrations, pieces, poolLoans, scenarios } from './losses';
 import type { Portfolio } from './types';
+import { gapWarning, shareName } from './yieldbasis';
 /** A limit of `manifest.losses.limits` that is crossed today, or a position with something wrong. `id` stays the same from check to check. */
 export interface Crossing { id: string; text: string }
 const percent = (part: number) => `${Math.round(part * 100)}%`;
@@ -18,5 +19,9 @@ export function crossings(portfolio: Portfolio, netValue: number, exits: ExitSum
   if (slow * 100 > limits.slowExitPercent) out.push({ id: 'slow-exit', text: `${percent(slow)} of your coins can’t be turned into dollars within 7 days. Your limit is ${limits.slowExitPercent}%.` });
   for (const h of positionHealth(all, exits?.exits ?? null)) if ((h.state === 'weakened' || h.state === 'impaired') && h.piece.own >= LOSSES.minimumUsd)
     out.push({ id: `${h.state}:${h.piece.id}`, text: `${h.piece.label} (${h.piece.protocol ?? 'your wallet'}, ${h.piece.chain}): ${h.reasons[0]}.` });
+  for (const r of portfolio.liquidity ?? []) for (const p of r.positions) {
+    const warning = (p.netValueUsd ?? 0) >= LOSSES.minimumUsd ? gapWarning(p) : null;
+    if (warning) out.push({ id: `${warning.id}:${r.chain}:${p.id}`, text: `${shareName(p)} (${r.name}, ${r.chain}): ${warning.text}.` });
+  }
   return out;
 }

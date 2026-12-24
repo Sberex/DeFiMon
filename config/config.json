@@ -97,6 +97,11 @@
         "peggedSlippagePercent": 0.001
       }
     },
+    "pooledLoans": {
+      "exitGapPercent": 10,
+      "middleAwayPercent": 10,
+      "reserveBelowPercent": 0.1
+    },
     "unexplained": {
       "usd": 100,
       "percentOfNetValue": 0.1

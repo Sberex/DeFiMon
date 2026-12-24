@@ -32,7 +32,8 @@ export function positionHealth(all: Piece[], exits: Exit[] | null): PositionHeal
     const found: Finding[] = [], own = piece.tokens.flatMap(t => byToken.get(key(piece.chain, t)) ?? []);
     for (const e of own) found.push(...coinFindings(e, piece.tokens.length === 1 && piece.debt === 0));
     // Collateral of a sold option stays locked until it ends, so its way out is not a sale. Everything else must have been tested.
-    if (exits && piece.kind !== 'option' && piece.own >= EXITS.minimumUsd && !own.length) found.push({ state: 'unknown', reason: 'Its way out was not tested' });
+    if (piece.pooled) for (const reason of piece.pooled.way.reasons) found.push({ state: piece.pooled.way.state as Finding['state'], reason });
+    else if (exits && piece.kind !== 'option' && piece.own >= EXITS.minimumUsd && !own.length) found.push({ state: 'unknown', reason: 'Its way out was not tested' });
     for (const c of piece.coins) { const f = issuerTrouble.get(c.coin); if (f && !found.some(x => x.reason === f.reason)) found.push(f); }
     if (piece.healthFactor !== null && piece.healthFactor < 1) found.push({ state: 'impaired', reason: 'The lender can sell the collateral now' });
     const room = piece.debt > 0 ? loanRoom(piece) : null;

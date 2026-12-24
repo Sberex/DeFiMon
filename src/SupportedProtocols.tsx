@@ -33,6 +33,7 @@ const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'pharaoh', name: 'Pharaoh', reads: 'Pools of bins (DLMM) · Avalanche' },
   { id: 'convex', name: 'Convex', reads: 'Staked Curve pool shares + rewards · Ethereum' },
   { id: 'stake-dao', name: 'Stake DAO', reads: 'Staked Curve pool shares + rewards' },
+  { id: 'yieldbasis', name: 'Yieldbasis', reads: 'BTC and ETH shares, Hybrid Vaults, locked YB · Ethereum' },
   { id: 'pendle', name: 'Pendle', reads: 'Liquidity pools + PT / YT wallet tokens' },
 ];
 /** What Simple view gives, shown before and after a wallet is checked. */
