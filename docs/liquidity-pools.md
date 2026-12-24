@@ -29,10 +29,12 @@ present size, so money put in or taken out in between does not disturb them.
 
 | Kind | Where | Coins behind one unit | Fee counter |
 |---|---|---|---|
-| Equal worth, x·y = k | Uniswap v2 and copies | balances ÷ LP tokens | √(x·y) for one LP token |
+| Equal worth, x·y = k | Uniswap v2 and copies (PancakeSwap, SushiSwap, QuickSwap, HyperSwap) | balances ÷ LP tokens | √(x·y) for one LP token |
 | Fees beside the pool | Aero Basic, Aerodrome, Velodrome, volatile and stable | balances ÷ LP tokens | `index0` and `index1` |
-| Price range | Uniswap v3 and v4, PancakeSwap v3 and Infinity, Aero Slipstream | from the price and the range | `feeGrowthInside` |
+| Price range | Uniswap v3 and v4, PancakeSwap v3 and Infinity, Aero Slipstream, SushiSwap v3, Project X, HyperSwap v3; Algebra: QuickSwap v3, nest | from the price and the range | `feeGrowthInside`, worked out from the pool's counters |
 | Bins | LFJ, Pharaoh DLMM | coins of the bin ÷ its shares | worth of one bin share at the bin's fixed price |
+| Bins around an outside price | Metric | coins of the bin ÷ its shares | none: the bins move with the price |
+| Several coins in one vault | Balancer v2 and v3 | balances × LP ÷ LP tokens that somebody owns | none |
 | Stable coins, many coins | Curve StableSwap | balances × LP ÷ supply | `virtual_price`, less the coins' own growth |
 | Moving price, many coins | Curve Cryptoswap | balances × LP ÷ supply | `virtual_price` |
 | Pool that also lends | Fluid DEX | coins for one share, from Fluid's resolver | none: fees and interest can't be told apart |
@@ -125,6 +127,37 @@ token (`fSL…`, "smart lending"). Its worth is tokens × `getUpdateExchangePric
 lent as well as traded, so trading fees can't be told apart, and the profit shows only the result against holding.
 A simulated withdrawal paid the same coins for two of three owners; the third owns 99.6% of a pool, more than Fluid lets out at once.
 
+## The smaller exchanges
+
+**Copies of Uniswap.** SushiSwap (v2 and v3), QuickSwap v2, Project X and HyperSwap (v2 and v3) need only their contracts. The daily list takes v2
+pairs from the exchange's factory, because the exchanges publish no list: QuickSwap has 137,000 pairs, and a tiny program asks for 500 of them in
+one request (`server/liquidity/pair-list.ts`, half a minute with a free node).
+
+**Algebra** (QuickSwap v3 on Polygon, nest on HyperEVM) is Uniswap v3 with other names: `globalState` for `slot0`, `totalFeeGrowth0Token` for
+`feeGrowthGlobal0X128`, one pool for two coins, and a fee that changes by itself. The later version keeps the counters of a bound at other places.
+
+- QuickSwap's farm keeps the position NFT and gives the owner another one; `l2Nfts` names the first. The farm's reward is **Not known**: the terms of
+  old farms are only in their events. The position and its trading fees are complete.
+- nest's pools give all or a part of the trading fees to voters (`communityFee`, 1000 = all). Owners get NEST, which nest pays through its own
+  contract, so what waits is shown as Not known and never as zero.
+
+**Metric** (Ethereum, Base, BNB Chain, Robinhood Chain) has bins around a price from outside, and the bins move with that price.
+
+- The pool lists neither its owners nor their positions. Metric's own service (`api.metric.xyz`) names a wallet's positions and gets the wallet
+  address for that. It only proposes: the factory must know the pool, and shares and coins are read from the pool's storage at the block. If the
+  service does not answer, the positions are Not known.
+- Trading fees can't be told apart from what the price did, so the profit shows only the result against holding.
+- Stopped trading does not stop a withdrawal. A pool may have an extension that can refuse it; the position then says so. No pool above the
+  threshold had one on 24 December 2026.
+
+**Balancer** closed in 2026: its pools only pay out. Every position has the label **Withdraw now** and a link to Balancer's withdrawal page.
+
+- `scripts/balancer-pools.json` is the final list: 84 pools of $10,000 or more with their gauges. No pool can grow any more; the daily job only removes
+  those that became small.
+- The coins are in one vault. Some pools hold their own LP token, which nobody owns, so the divisor is the first of `getActualSupply`,
+  `getVirtualSupply` and `totalSupply` that the pool has.
+- BAL that a gauge still owes is counted. New rewards have ended.
+
 ## Uniswap v4 hooks
 
 A hook is a contract that runs together with a pool. What it may do is written in the last 14 bits of its address, so DeFiMon needs no list:
@@ -160,6 +193,8 @@ At most 20 positions a network are tested in one check, the largest first.
 - 80 of 92 Uniswap v4 positions behind hooks on five networks paid exactly the formula's amounts in the test withdrawal, 8 were refused by
   the hook, 3 by a coin, and 1 could not be run.
 - 10 of 10 simulated withdrawals from Curve pools gave balances × LP ÷ supply, within 0.00002%.
+- 52 of 52 simulated withdrawals from the smaller exchanges paid the formula's coins plus the fees that waited: 5 each from SushiSwap v3, Project X,
+  HyperSwap v3, nest and QuickSwap v3, 12 from Metric on three networks (equal to the smallest unit), 9 from Balancer v2 and 6 from Balancer v3.
 - Two readings of a position take 6 requests and under a second. The earlier method scanned 30 days of logs, took up to 129 seconds and gave no
   figure for 5 of 7 positions of one wallet. On the two positions that both could read, fees were $62 against $61 and $170 against $179.
 

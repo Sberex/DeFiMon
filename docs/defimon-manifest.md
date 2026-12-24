@@ -619,6 +619,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Aero | `aero` | Pool share: Slipstream and Basic, with gauges, read from `pools` |
 | Aerodrome | `aerodrome` | Pool share: the older pools on Base, with gauges, read from `pools` |
 | Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked); Waiting to be paid out (in transit, locked) |
+| Balancer | `balancer` | Pool share: v2 and v3 pools of the closed exchange, with gauges, read from `pools` |
 | Bridges | `bridges` | On the way between networks (in transit) |
 | Compound v3 | `compound-v3` | Money lent or pledged (deposit); Loan (debt); Rewards collected (reward) |
 | Curve gauge | `curve-gauge` | Farm stake (deposit); Rewards collected (reward) |
@@ -631,6 +632,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Frax Ether | `frax-ether` | Waiting to be paid out (in transit, locked) |
 | Frax farm | `frax-farm` | Farm stake (deposit, locked) |
 | Fraxlend | `fraxlend` | Lending share (deposit); Money pledged (deposit); Loan (debt) |
+| HyperSwap | `hyperswap` | Pool share: v2 and v3 on HyperEVM, read from `pools` |
 | Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (option); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). History takes the whole account as one position |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
 | LFJ | `lfj` | Pool share: bins on Avalanche and Arbitrum, read from `pools` |
@@ -640,12 +642,16 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | MakerDAO vaults | `maker` | Money pledged (deposit); Loan (debt) |
 | Maple | `maple` | Savings coin (deposit); Waiting to be paid out (in transit, locked) |
 | Merkl | `merkl` | Rewards not claimed yet (reward) |
+| Metric | `metric` | Pool share: bins around an outside price, read from `pools` |
 | Monad staking | `monad-staking` | Staked MON (deposit, locked) |
 | Morpho | `morpho` | Money lent or pledged (deposit); Loan (debt) |
+| nest | `nest` | Pool share: price ranges on HyperEVM, read from `pools` |
 | Optimism | `optimism` | Rewards collected (reward) |
 | PancakeSwap | `pancakeswap` | Pool share: v2, StableSwap, v3 and Infinity, read from `pools` |
 | Pendle | `pendle` | Fixed-yield token (PT) (fixed claim); Bought yield (YT) (bought yield); Pendle pool share (pool share) |
 | Pharaoh | `pharaoh` | Pool share: bins on Avalanche, read from `pools` |
+| Project X | `project-x` | Pool share: price ranges on HyperEVM, read from `pools` |
+| QuickSwap | `quickswap` | Pool share: v2, and v3 with its farm, on Polygon, read from `pools` |
 | Re Protocol | `re-protocol` | Savings coin (deposit) |
 | Exit queues | `redemptions` | Waiting to be paid out (in transit, locked) |
 | Rysk | `rysk` | Money locked behind options (cash, locked); Sold option (option) |

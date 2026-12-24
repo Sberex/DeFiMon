@@ -215,11 +215,11 @@ Three consequences:
 | Aero Basic, Aerodrome v1 | 2 | Reserves, and fees from `index0` and `index1` | The pool's fees never show in its reserves |
 | Fluid DEX | 5 | Coins per share, which DeFiMon already reads | Extend to shares held outside a vault. DEX v2 is in [limited beta](https://fluid.io/blog/protocol-introducing-fluid-dex-v2) and waits |
 | Lista DEX | 3 and 7 | Balances and LP supply; its v3 pools as PancakeSwap v3 | Shares of its stable pools are pledged in Lista Lend and counted there. The v3 positions are read |
-| Balancer | 6 | The withdrawal amounts | [Balancer is closing](https://balancer.fi/). Net value and a "withdraw now" warning only |
+| Balancer | 6 | Pool balances in the vault, and the LP tokens that somebody owns | [Balancer has closed](https://balancer.fi/). Net value, waiting BAL and the label "Withdraw now" |
 | LFJ and other bins | 9 | Each bin's coins and shares | One position is a list of bins |
-| Metric | 10 | Its own data contract | Third group. $9.0B of trading in 30 days on $35M |
+| Metric | 10 | Shares and coins of each bin, from the pool's storage | Its own service names a wallet's positions, because the pools list none. $9.0B of trading in 30 days on $35M |
 | KyberSwap | none | Nothing separate | Its own pools are too small today. Its hook is covered under Uniswap v4 |
-| QuickSwap v3, nest and other Algebra pools | 7 | As Uniswap v3, with other function names | Same calculation, to be tested when it is built |
+| QuickSwap v3, nest and other Algebra pools | 7 | As Uniswap v3, with other function names | Same calculation. nest gives most trading fees to its voters |
 
 ## Live pool tests
 
@@ -279,7 +279,8 @@ Of the 11 refused exits, eight hooks forbade leaving, five of them on Robinhood.
 
 - Two readings and the old Fee APR could be compared on two positions only.
 - One position was tried per hook, and most were small. A hook can also change its answer later, so the exit is rehearsed at every wallet check.
-- Not tested on 24 December: Balancer, Metric and Algebra pools. LFJ bins were read but not exited. One of them, BTC.b/USDC, grew 26% in 30 days, which needs a second source.
+- LFJ bins were read but not exited. One of them, BTC.b/USDC, grew 26% in 30 days, which needs a second source.
+- Metric, Algebra pools, Balancer and the smaller copies of Uniswap were tested when step 6 was built: 52 of 52 simulated withdrawals paid the formula's amounts ([results](liquidity-pools.md#what-was-measured-24-december-2026)).
 - Blocks from 30 days ago answered on Ethereum, Base, BSC and Avalanche. The other networks are checked during the build.
 
 ## Rules 40 to 47
@@ -334,7 +335,7 @@ read after the step.
 | 3 | PancakeSwap v2, StableSwap, v3 with its farm, and Infinity; Lista v3 | 83% | built, without Infinity's bin pools (about $0.2M together) |
 | 4 | Aero Slipstream and Basic, old Aerodrome and Velodrome, with gauges | 87% | built |
 | 5 | Fluid shares outside vaults, LFJ and Pharaoh bins | 90% | built |
-| 6 | Metric, Algebra pools, smaller v2 and v3 copies, Balancer net value | 94% | next |
+| 6 | Metric, Algebra pools (QuickSwap v3, nest), smaller v2 and v3 copies (SushiSwap, QuickSwap, Project X, HyperSwap), Balancer net value | 94% | built, without the rewards of QuickSwap's farm and of nest |
 
 PancakeSwap v2 is $1.0B of step 3, and much of that sits in small coins that few people trade. So step 3 brings less real money than its percentage suggests.
 
