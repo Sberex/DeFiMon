@@ -235,7 +235,7 @@ What is never suggested as a place to lend ([rules 48 to 53 of the Manifest](../
 
 ```json
 {
-  "lending": { "highestSupplyAprPercent": 50, "fullBelowPercent": 0.1, "minimumLentUsd": 100000, "minimumFreeUsd": 10000, "ignoreBelowUsd": 1000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
+  "lending": { "highestSupplyAprPercent": 120, "fullBelowPercent": 0.1, "minimumLentUsd": 10000, "minimumFreeUsd": 1000, "ignoreBelowUsd": 1000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
 }
 ```
 

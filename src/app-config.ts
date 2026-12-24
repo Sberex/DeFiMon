@@ -71,7 +71,7 @@ export interface LendingLimits {
   uncoveredPercent: number; brokenVaultPercent: number; /** A market that holds more of a vault than this is tested like a direct loan. */ vaultMarketPercent: number;
   /** The highest rates are tested first, until this many places on one network passed for one coin. */ mostSuggestions: number; saleCacheMinutes: number;
 }
-export const defaultLendingLimits: LendingLimits = { highestSupplyAprPercent: 50, fullBelowPercent: 0.1, minimumLentUsd: 100_000, minimumFreeUsd: 10_000, ignoreBelowUsd: 1_000, testSaleUsd: 100_000, uncoveredPercent: 1, brokenVaultPercent: 1, vaultMarketPercent: 25, mostSuggestions: 12, saleCacheMinutes: 30 };
+export const defaultLendingLimits: LendingLimits = { highestSupplyAprPercent: 120, fullBelowPercent: 0.1, minimumLentUsd: 10_000, minimumFreeUsd: 1_000, ignoreBelowUsd: 1_000, testSaleUsd: 100_000, uncoveredPercent: 1, brokenVaultPercent: 1, vaultMarketPercent: 25, mostSuggestions: 12, saleCacheMinutes: 30 };
 function parseLending(value: unknown): LendingLimits {
   const lending = (value as { lending?: Record<string, unknown> } | null)?.lending;
   if (lending === undefined) return defaultLendingLimits;
