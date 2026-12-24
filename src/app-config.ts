@@ -50,6 +50,16 @@ function parseMarketSearch(value: unknown): MarketSearchConfig {
   return { largestVaults, minimumVaultUsd: usd('minimumVaultUsd', minimumVaultUsd), minimumAvailableUsd: usd('minimumAvailableUsd', minimumAvailableUsd) };
 }
 
+/** When a provider of blockchain data that refused is asked again (server/nodes.ts). */
+export interface NodeSettings { /** After Alchemy said that a key's month is used up, or that the key is not valid. */ alchemyAgainMinutes: number; /** After a node did not answer at all. */ unreachableMinutes: number }
+export const defaultNodeSettings: NodeSettings = { alchemyAgainMinutes: 10, unreachableMinutes: 2 };
+function parseNodes(value: unknown): NodeSettings {
+  const nodes = (value as { nodes?: Record<string, unknown> } | null)?.nodes;
+  if (nodes === undefined) return defaultNodeSettings;
+  const minutes = (key: keyof NodeSettings) => { const n = nodes?.[key]; if (typeof n !== 'number' || !(n > 0 && n <= 1_440)) throw new Error(`config/config.json: nodes.${key} must be a number of minutes above 0, up to 1440.`); return n; };
+  return { alchemyAgainMinutes: minutes('alchemyAgainMinutes'), unreachableMinutes: minutes('unreachableMinutes') };
+}
+
 /** The rate after a loan (src/loan-rate.ts). */
 export interface LoanRatesConfig { /** A moving rate is also shown this many days after the loan. */ laterDays: number; /** A model is used only when it gives today's rate within the larger of these: a share of the rate, and percentage points. */ toleranceShare: number; tolerancePoints: number }
 export const defaultLoanRates: LoanRatesConfig = { laterDays: 7, toleranceShare: 0.02, tolerancePoints: 0.1 };
@@ -95,7 +105,7 @@ function parseLiquidityPools(value: unknown): LiquidityPoolsConfig {
   return { minimumPoolUsd: minimum };
 }
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number }; nodes: NodeSettings } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
@@ -105,7 +115,7 @@ export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liqu
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), lending: parseLending(value), walletHistory: parseWalletHistoryConfig(value) };
+  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), lending: parseLending(value), walletHistory: parseWalletHistoryConfig(value), nodes: parseNodes(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -131,3 +141,4 @@ export const manualSaveMinimumIntervalMinutes = appConfig.walletHistory.manualSa
 
 export const marketSearch = appConfig.marketSearch;
 export const loanRates = appConfig.loanRates;
+export const nodeSettings = appConfig.nodes;

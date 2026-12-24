@@ -23,7 +23,7 @@
   <p>DeFiMon is a read-only DeFi monitoring tool. It shows lending positions, rates and risk for public blockchain wallet addresses. It never connects to a wallet in the dashboard and never asks for private keys.</p>
 
   <h2>Wallet addresses you look up</h2>
-  <p>When you check a wallet, its public address is sent to the DeFiMon server, which reads public blockchain data and public market data providers. Blockchain data is public by nature.</p>
+  <p>When you check a wallet, its public address is sent to the DeFiMon server, which reads public blockchain data and public market data providers. Blockchain data comes from Alchemy or, when Alchemy can’t answer, from free public nodes such as dRPC, PublicNode and the networks’ own nodes. These operators receive the address in the questions. Blockchain data is public by nature.</p>
   <p>DeFiMon stores checked addresses, the app each check came from (web, Claude or ChatGPT), saved alert preferences and manual price assumptions on the server and syncs them to private Google Drive storage. Qualifying positions may appear in the public <a href="https://github.com/Sberex/DeFiMon">Cookbook</a>. Older versions of wallet history may remain in GitHub commit history.</p>
 
   <h2 id="answers">Your answers about payments</h2>

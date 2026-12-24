@@ -90,6 +90,7 @@ jobs:
           OPTIMISM_LOGS_RPC_URL: ${{ secrets.OPTIMISM_LOGS_RPC_URL }}
           OPTIMISM_ARCHIVE_RPC_URL: ${{ secrets.OPTIMISM_ARCHIVE_RPC_URL }}
           BASE_ALCHEMY_URL: ${{ secrets.BASE_ALCHEMY_URL }}
+          BACKUP_RPC: ${{ secrets.BACKUP_RPC }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
