@@ -10,15 +10,19 @@ import { WALLET_MONTHS_FOLDER, walletLedgerName, walletMonthsName, walletProgres
 import { createProgressTracker } from '../server/tx-history/progress.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
 import { historyStart } from '../src/history-schedule.js';
-import { dailyDeadline, needsRebuild, publishHistory, savedReport, valuationTime } from './history-publication.js';
+import { dailyDeadline, needsRebuild, publishHistory, savedAnswers, savedReport, valuationTime } from './history-publication.js';
 import { freshCheck, type Anchor } from './history-check.js';
 import { checkLimits } from './limit-check.js';
 import { dataFilesFromEnv } from '../server/data-files.js';
 import { checksLine, publicText } from './public-log.js';
 import type { NetworkId } from '../src/types.js';
+import { questionsName } from '../src/address-questions.js';
+import type { TagCache } from '../server/exchange-tags.js';
 import type { NameCache } from '../server/tx-history/protocols.js';
 /** Contract names identified so far (one file for all wallets): in the Drive folder with --publish, else in --cache. */
 const CONTRACT_NAMES = 'contract-names.json';
+/** Public name tags of addresses looked up so far: in the Drive folder with --publish, and never in the job's own cache then. */
+const ADDRESS_TAGS = 'address-tags.json';
 /** Live progress for History's tracker: written to the Drive folder at most every 15 s (and at the end), in order. */
 function progressWriter(drive: ReturnType<typeof createDriveClient> | null, address: string) {
   let last = 0, chain = Promise.resolve(), id: string | null | undefined;
@@ -30,18 +34,18 @@ function progressWriter(drive: ReturnType<typeof createDriveClient> | null, addr
   }).catch(() => { /* the tracker is best effort; the rebuild goes on */ }); return chain; };
   return { maybe(p: RebuildProgress) { if (Date.now() - last >= 15_000) { last = Date.now(); void write(p); } }, now: write };
 }
-function nameCacheStore(drive: ReturnType<typeof createDriveClient> | null, cache: string | undefined) {
+function jsonStore<T>(name: string, drive: ReturnType<typeof createDriveClient> | null, cache: string | undefined) {
   if (!drive && !cache) return undefined;
   return {
-    async read(): Promise<NameCache | null> {
-      if (drive) { const f = await drive.find(CONTRACT_NAMES); if (f) return JSON.parse(await drive.download(f.id)) as NameCache; }
-      if (cache) { try { return JSON.parse(await readFile(`${cache}/${CONTRACT_NAMES}`, 'utf8')) as NameCache; } catch { /* none yet */ } }
+    async read(): Promise<T | null> {
+      if (drive) { const f = await drive.find(name); if (f) return JSON.parse(await drive.download(f.id)) as T; }
+      if (cache) { try { return JSON.parse(await readFile(`${cache}/${name}`, 'utf8')) as T; } catch { /* none yet */ } }
       return null;
     },
-    async write(names: NameCache) {
-      const text = JSON.stringify(names);
-      if (drive) { const f = await drive.find(CONTRACT_NAMES); if (f) await drive.update(f.id, text); else await drive.upload(CONTRACT_NAMES, text); }
-      if (cache) { await mkdir(cache, { recursive: true }); await writeFile(`${cache}/${CONTRACT_NAMES}`, text); }
+    async write(value: T) {
+      const text = JSON.stringify(value);
+      if (drive) { const f = await drive.find(name); if (f) await drive.update(f.id, text); else await drive.upload(name, text); }
+      if (cache) { await mkdir(cache, { recursive: true }); await writeFile(`${cache}/${name}`, text); }
     },
   };
 }
@@ -121,17 +125,18 @@ async function main() {
       say(`${address}: rebuilding ${networks.join(', ')} from ${new Date(from * 1000).toISOString().slice(0, 10)} back from ${file}`);
       const started = Date.now();
       checkingWallet = false;
-      const { report, ledger } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache,
+      const { report, ledger, questions } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache,
         exchangeSaved: previous?.report.exchange,
         priceStore: publish && months ? drivePriceStore(months) : undefined,
-        nameCache: nameCacheStore(publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => say(`  ${m}`) });
+        ...(publish && months ? { answers: () => savedAnswers(months, address) } : {}), tagStore: jsonStore<TagCache>(ADDRESS_TAGS, publish ? months : null, publish ? undefined : cache),
+        nameCache: jsonStore<NameCache>(CONTRACT_NAMES, publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => say(`  ${m}`) });
       if (!publish) console.log('Wallet overview reconciliation', report.closing);
       const ledgerFile = { version: 1 as const, address, generatedAt: report.generatedAt, rows: ledger };
       if (!publish) for (const m of report.months) console.log(`  ${m.month}: ${m.netValueStart.toFixed(0)} → ${m.netValueEnd.toFixed(0)}, in/out ${m.moneyInOut.toFixed(0)}, market ${m.market.toFixed(0)}, income ${m.income.total.toFixed(0)}, unexplained ${m.unexplained.toFixed(0)}, APR ${m.aprPct ?? '—'}%`);
       say(publish ? `  ${report.months.length} months rebuilt in ${Math.round((Date.now() - started) / 1000)} s` : `  ${report.transactions.total} transactions, ${report.transactions.spamRemoved} spam removed, ${report.bridges.pairs} bridge pairs, ${Math.round((Date.now() - started) / 1000)} s`);
-      if (out) { await mkdir(out, { recursive: true }); await writeFile(`${out}/${walletMonthsName(address)}`, `${JSON.stringify(report)}\n`); await writeFile(`${out}/${walletLedgerName(address)}`, `${JSON.stringify(ledgerFile)}\n`); }
+      if (out) { await mkdir(out, { recursive: true }); await writeFile(`${out}/${walletMonthsName(address)}`, `${JSON.stringify(report)}\n`); await writeFile(`${out}/${walletLedgerName(address)}`, `${JSON.stringify(ledgerFile)}\n`); await writeFile(`${out}/${questionsName(address)}`, `${JSON.stringify(questions)}\n`); }
       if (publish && months) {
-        await publishHistory(months, report, ledgerFile);
+        await publishHistory(months, report, ledgerFile, questions);
         console.log(`  ${checksLine(report)}`);
         console.log(`  saved to Google Drive folder "${WALLET_MONTHS_FOLDER}"`);
         tracker.finish(true); await writer.now(tracker.snapshot());

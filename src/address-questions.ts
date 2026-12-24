@@ -1,0 +1,67 @@
+import type { StatementLine } from './manifest';
+import type { HistoryPlace } from './networks';
+/**
+ * Monthly questions: who is behind each address (docs/address-questions.md). The rebuild finds them, the History page asks
+ * them, and the answers go to the wallet's private file, which no page and no reply of the server ever shows again. An
+ * answer only chooses the line a payment stands on. All these lines are External capital or Not classified, so no answer
+ * can create income.
+ */
+export type Direction = 'in' | 'out';
+export type AnswerId = 'mine' | 'new-money' | 'living' | 'person' | 'app' | 'unknown';
+interface Choice { name: string; line: StatementLine; effect: string }
+export const ANSWERS: Record<Direction, Partial<Record<AnswerId, Choice>>> = {
+  in: {
+    mine: { name: 'Mine, another wallet or account', line: 'own-accounts', effect: 'It is shown as “Moved between your own accounts”. It is neither a gain nor a loss.' },
+    'new-money': { name: 'New money, such as salary', line: 'new-money', effect: 'It is shown as “New money”. It never counts as earnings.' },
+    living: { name: 'A refund of living expenses', line: 'living-expenses', effect: 'It is taken off your living expenses.' },
+    person: { name: 'Another person or a shop', line: 'money-in', effect: 'It is shown as “Money in”. It never counts as earnings.' },
+    app: { name: 'An app or an investment', line: 'investment-back', effect: 'It is shown as “Investments paid back”. DeFiMon can’t see what the investment earned.' },
+    unknown: { name: 'I don’t know', line: 'unexplained-in', effect: 'It stays under “not explained yet”. Nothing is guessed.' },
+  },
+  out: {
+    mine: { name: 'Mine, another wallet or account', line: 'own-accounts', effect: 'It is shown as “Moved between your own accounts”. It is neither a gain nor a loss.' },
+    living: { name: 'My living expenses', line: 'living-expenses', effect: 'It is shown as “Living expenses”. It never counts as a loss of your investments.' },
+    person: { name: 'Another person or a shop', line: 'money-out', effect: 'It is shown as “Money out”. It never counts as a loss of your investments.' },
+    app: { name: 'An app or an investment', line: 'invested', effect: 'It is shown as “Invested where DeFiMon can’t look”, at what you paid. DeFiMon can’t see what it is worth now.' },
+    unknown: { name: 'I don’t know', line: 'unexplained-out', effect: 'It stays under “not explained yet”. Nothing is guessed.' },
+  },
+};
+export const answerLine = (direction: Direction, answer: AnswerId): StatementLine => (ANSWERS[direction][answer] ?? ANSWERS[direction].unknown!).line;
+export const isAnswer = (direction: Direction, value: unknown): value is AnswerId => typeof value === 'string' && Object.hasOwn(ANSWERS[direction], value);
+
+export const questionsName = (address: string) => `${address.toLowerCase()}-questions.json`;
+/** `usd` is the size of the payment at the day's price; the part it stands in says which way it went. */
+export interface QuestionPayment { id: string; time: string; network: HistoryPlace; hash: string; usd: number; /** Such as "1,661 UNI". */ coins: string; address?: string }
+export interface QuestionPart { direction: Direction; usd: number; payments: QuestionPayment[] }
+/** `who`: nobody has said yet who this is. `other-way`: known, but money now flows the other way. `stands-out`: known, but these payments are unlike the earlier ones. */
+export type QuestionKind = 'who' | 'other-way' | 'stands-out';
+export interface AddressQuestion { id: string; key: string; kind: QuestionKind; /** The exchange, by its public name tag, or the network a bridge payment came from. Null for an address without a name. */ name: string | null; addresses: string[]; usd: number; parts: QuestionPart[] }
+/** Payments too small to ask about, or whose sender the chain doesn't name. They count only when one answer is given for everyone left. */
+export interface LeftOver { key: string; direction: Direction; usd: number; payments: string[] }
+export interface QuestionsFile {
+  version: 1; address: string; generatedAt: string; /** The time of the answers this rebuild used. */ answersAt: string | null;
+  /** How many of `questions`, from the first, are asked this month. */ now: number;
+  questions: AddressQuestion[]; left: LeftOver[]; money: QuestionMoney;
+}
+/** All money from and to people and exchanges in the history, both ways added up, and what of it nobody has explained. */
+export interface QuestionMoney { total: number; notExplained: number }
+/** What the page gets: open questions only, and never an answer. */
+export interface QuestionsReply { address: string; /** Answers are saved and the shown History does not use them yet. */ waiting: boolean; now: number; questions: AddressQuestion[]; left: { in: LeftTotal; out: LeftTotal }; money: QuestionMoney }
+export interface LeftTotal { usd: number; payments: number }
+/** What the page sends. Payments not named under `except` get the part's own answer. */
+export interface AnswerInput {
+  answers: { question: string; parts: { direction: Direction; answer: AnswerId; except?: { payment: string; answer: AnswerId }[] }[] }[];
+  /** One answer for everyone who is left: every open question that is not in `answers`, and the payments too small to ask about. */
+  rest?: { direction: Direction; answer: AnswerId }[];
+}
+/** What the saved report says about the questions: counts by month, never who or what. */
+export interface QuestionsSummary {
+  answersAt: string | null; now: number; later: number; notExplained: number;
+  /** Open questions of this month that have a payment in each month. */ months: Record<string, number>;
+  /** Months whose lines the latest saved answers changed. */ changed: string[];
+}
+export function parseQuestions(value: unknown): QuestionsFile {
+  const v = value as QuestionsFile;
+  if (!v || v.version !== 1 || typeof v.address !== 'string' || typeof v.now !== 'number' || !Array.isArray(v.questions) || !Array.isArray(v.left) || typeof v.money?.total !== 'number') throw new Error('Not a questions file.');
+  return v;
+}

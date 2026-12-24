@@ -21,15 +21,26 @@ export const STATEMENT_LINES = {
   mev: { group: 'realized', name: 'Lost to MEV attacks' },
   liquidation: { group: 'realized', name: 'Liquidations' },
   'option-settlement': { group: 'realized', name: 'Option settlements' },
+  'copied-address': { group: 'realized', name: 'Sent to a copied address' },
   // Hyperliquid gives one figure for all it did there, so it can't be split into the lines above and below.
   'exchange-result': { group: 'exchange', name: 'Result on Hyperliquid' },
   price: { group: 'unrealized', name: 'Price moves on what is still held' },
+  // Who is behind a payment is the owner's to say (docs/address-questions.md). Until then it stands under "not explained yet".
+  'new-money': { group: 'external', name: 'New money' },
+  'living-expenses': { group: 'external', name: 'Living expenses' },
+  'own-accounts': { group: 'external', name: 'Moved between your own accounts' },
   'money-in': { group: 'external', name: 'Money in' },
   'money-out': { group: 'external', name: 'Money out' },
+  invested: { group: 'external', name: 'Invested where DeFiMon can’t look' },
+  'investment-back': { group: 'external', name: 'Investments paid back' },
   unseen: { group: 'unseen', name: 'Moved where DeFiMon can’t look' },
-  'not-classified': { group: 'unclassified', name: 'Not classified' },
+  'unexplained-in': { group: 'unclassified', name: 'Came in' },
+  'unexplained-out': { group: 'unclassified', name: 'Went out' },
+  'not-classified': { group: 'unclassified', name: 'Balances that don’t add up' },
 } as const satisfies Record<string, { group: StatementGroup; name: string }>;
 export type StatementLine = keyof typeof STATEMENT_LINES;
+/** What a payment nobody has explained yet added to or took from the wallet. It is a real payment, so it is no gap in the calculation. */
+export const notExplained = (lines: Lines) => (lines['unexplained-in'] ?? 0) + (lines['unexplained-out'] ?? 0);
 /** How far a number can be trusted: read on chain; from rates and time; from a price source or model; not known. */
 export type Evidence = 'measured' | 'calculated' | 'estimated' | 'unknown';
 export type Lines = Partial<Record<StatementLine, number>>;
@@ -42,7 +53,7 @@ export function statementTotals(lines: Lines): StatementTotals {
 /** One month of the statement. `opening` + external + unseen + total P&L + not classified (+ the valuation adjustment) = `closing`. */
 export interface StatementMonth {
   month: string; opening: number; closing: number; lines: Lines; evidence: Partial<Record<StatementLine, Evidence>>; totals: StatementTotals;
-  /** The parts of Not classified that go in and out, so two gaps never hide each other. */
+  /** What the calculation could not explain, in and out apart, so two gaps never hide each other. Payments nobody has explained yet have lines of their own. */
   unclassifiedIn: number; unclassifiedOut: number;
   /** Last month only: Wallet overview's value of the closing day minus the replay's. */
   valuationAdjustment?: number;
@@ -57,7 +68,7 @@ export interface UnseenPlace {
   sentUsd: number; receivedUsd: number; transactions: number; first: string; last: string;
 }
 /** The lines that a single transaction can lose money on. Price moves are not here: nobody can avoid them by doing a transaction better. */
-export const LOSS_LINES = ['mev', 'swap-cost', 'liquidation', 'option-settlement', 'bridge-cost', 'gas'] as const satisfies readonly StatementLine[];
+export const LOSS_LINES = ['mev', 'swap-cost', 'copied-address', 'liquidation', 'option-settlement', 'bridge-cost', 'gas'] as const satisfies readonly StatementLine[];
 export type LossLine = typeof LOSS_LINES[number];
 /** One kind of cost in one month. `lost` (negative) + `gained` = the statement's line. */
 export interface LossKind { month: string; line: LossLine; /** Transactions that lost money. */ losses: number; lost: number; gained: number }

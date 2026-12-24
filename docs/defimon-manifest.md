@@ -12,7 +12,7 @@ not new accounting.
 | 1 | Balances counted on chain, interest measured from the balance | built |
 | 2 | This page, a description file for every protocol, the same tests for each | built |
 | 3 | Every transaction, position and month on the statement's lines, with evidence labels | built |
-| 4 | Money in and out: known contracts recognised, orders in transit | built, except the monthly questions |
+| 4 | Money in and out: known contracts recognised, orders in transit, monthly questions about who is behind an address | built ([questions](address-questions.md)) |
 | 5 | The statement on the History page, with the three checks, the return and every position | built |
 | 6 | Checks on every rebuild, finished months that may not change in silence, a made-up wallet worked out on paper | built |
 | 7 | Possible losses: what each position can lose, exits, limits and alerts, three risk facts per protocol | built |
@@ -22,8 +22,6 @@ not new accounting.
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
-
-The monthly questions of step 4 are [designed](address-questions.md) but not built. The owner decides when they are.
 
 ## The nine blocks
 
@@ -74,14 +72,14 @@ What common transactions do to net value, with invented amounts:
 | Operating income | Deposit interest, savings-coin yield, fixed yield, pool result, rewards, option premiums |
 | Operating expenses | Loan interest, cost of bought yield, gas, bridge costs |
 | **Net operating income** | Income minus expenses |
-| Realized result | Gains and losses on coins that were sold, swap cost, liquidations, option settlement |
+| Realized result | Gains and losses on coins that were sold, swap cost, MEV attacks, money sent to a copied address, liquidations, option settlement |
 | **Net income** | Net operating income plus the realized result |
 | Result on Hyperliquid | What trading, funding, lending and vaults made or lost on Hyperliquid's own exchange, in one figure. Hyperliquid's records do not split it, so it is in neither Net income nor the unrealized change |
 | Unrealized change | Price moves of coins still held |
 | **Total P&L** | Net income plus the result on Hyperliquid plus the unrealized change |
-| External capital | Money that came from people, exchanges and payment addresses, or went to them. Never income, never a cost |
+| External capital | Money that came from people and exchanges, or went to them, once the owner has said what it was: new money, living expenses, moved between own accounts, money in, money out, invested where DeFiMon can't look, investments paid back. Never income, never a cost |
 | Moved where DeFiMon can't look | Sent to a contract nobody has described or to a network DeFiMon does not read, less what came back. Not spent and not earned |
-| Not classified | What the lines above do not explain, always shown |
+| Not classified | Payments nobody has explained yet (came in, went out), and balances the known transactions do not explain. Always shown |
 
 The code is `src/manifest.ts` (the lines and their groups) and `server/tx-history/statement.ts`. The replay books every
 amount once, at a position or coin (`book()` in `rebuild.ts`), so the positions add up to the statement. Four rules decide
@@ -381,7 +379,8 @@ saved wallet, `POST /api/wallet-history/<wallet>/limit-alerts`). It needs the da
 When coins only came in or only went out, `server/tx-history/unseen.ts` asks who is on the other side:
 
 - **A person or an exchange:** an address without code, a personal address that borrows a wallet's code (EIP-7702), a Safe,
-  or a smart account (ERC-4337, used by some exchanges). This is money in or money out.
+  or a smart account (ERC-4337, used by some exchanges), or a contract with an exchange's public name tag. Who it is and what the money was for, only the
+  owner can say: [monthly questions](address-questions.md) ask, and until then the payment stands under Not explained yet.
 - **A bridge:** `bridge-messages.ts` reads the message's number and the other network (`config/bridge-networks.json`:
   LayerZero, Circle CCTP, Chainlink CCIP). The two ends are paired, and only the cost is booked.
 - **An exit queue:** the shares wait at `redeem:<queue>` and stay the wallet's until the queue pays.

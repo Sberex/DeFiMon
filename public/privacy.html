@@ -18,13 +18,19 @@
 <body>
 <main>
   <h1>Privacy policy</h1>
-  <p class="meta">DeFiMon (app.sberex.com) · Last updated 14 December 2026</p>
+  <p class="meta">DeFiMon (app.sberex.com) · Last updated 24 December 2026</p>
 
   <p>DeFiMon is a read-only DeFi monitoring tool. It shows lending positions, rates and risk for public blockchain wallet addresses. It never connects to a wallet in the dashboard and never asks for private keys.</p>
 
   <h2>Wallet addresses you look up</h2>
   <p>When you check a wallet, its public address is sent to the DeFiMon server, which reads public blockchain data and public market data providers. Blockchain data is public by nature.</p>
   <p>DeFiMon stores checked addresses, the app each check came from (web, Claude or ChatGPT), saved alert preferences and manual price assumptions on the server and syncs them to private Google Drive storage. Qualifying positions may appear in the public <a href="https://github.com/Sberex/DeFiMon">Cookbook</a>. Older versions of wallet history may remain in GitHub commit history.</p>
+
+  <h2 id="answers">Your answers about payments</h2>
+  <p>History can ask the owner of a wallet who is behind a payment, such as "my living expenses" or "new money". Answering is your choice. When you press "Save my answers", DeFiMon saves the wallet address, the payments you answered about, your answers and the time in one private Google Drive file for that wallet. Nothing is kept on your device, and nothing about your answers is sent to Google Analytics.</p>
+  <p>After that nobody can see or change the answers on DeFiMon, not even you. DeFiMon uses them only to sort the payments in that wallet’s history. The totals of the history are public: anyone who enters the address sees them, for example how much went to living expenses, and may guess an answer from them. DeFiMon has no login, so it cannot check that a person who answers owns the wallet.</p>
+  <p>To have the answers for a wallet deleted, use the contact below. Issues on GitHub are public, so ask there for a private follow-up and leave out the wallet address and your answers. DeFiMon may ask you to show that the wallet is yours. It then removes the file and rebuilds the history without it.</p>
+  <p>To recognize exchanges, DeFiMon asks the public name tag service of Blockscout about the addresses that paid the wallet or were paid by it.</p>
 
   <h2>Analytics and cookies</h2>
   <p>The website uses Google Analytics to count page views per dashboard section. Wallet addresses and token lists are removed from what is sent. In the EEA, UK and Switzerland analytics stay off unless you accept them in the cookie banner; you can change your choice any time with "Cookie settings" at the bottom of the page. Advertising storage is always denied.</p>

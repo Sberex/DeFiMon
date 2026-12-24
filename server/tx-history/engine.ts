@@ -8,8 +8,13 @@ import type { LedgerFileRow, SavedExchangeValue, WalletMonthsReport } from '../.
 import { checkTransaction, checkTransferToken, keepExchangedTokens, markUnsolicitedTokens, type HistoryTransfer, type TokenVerdict } from '../spam-tokens.js';
 import { anchorFromPortfolio } from './anchor.js';
 import { onwardNetwork } from './bridge-messages.js';
-import { matchBridges } from './bridges.js';
+import { matchBridges, principal } from './bridges.js';
 import { partyOf } from './unseen.js';
+import { createExchangeTags, type TagStore } from '../exchange-tags.js';
+import type { WalletAnswers } from '../address-answers.js';
+import type { QuestionsFile } from '../../src/address-questions.js';
+import { findDepositAddresses } from './deposit-addresses.js';
+import { moneyRows, questionLimit, sortMoney } from './questions.js';
 import { createChainReads, type ChainReads } from './chain-reads.js';
 import { txHistoryChain } from './chains.js';
 import { interpretTransaction } from './interpret.js';
@@ -61,6 +66,9 @@ export interface RebuildOptions {
   exchangeSaved?: SavedExchangeValue[]; hyperliquid?: Info;
   /** Names of contracts identified in earlier runs (`network:address` → identity), read and written back so each contract is looked up once. */
   nameCache?: { read(): Promise<NameCache | null>; write(cache: NameCache): Promise<void> };
+  /** The owner's saved answers about addresses. When they can't be read the rebuild stops, so that the last good History stays. */
+  answers?: () => Promise<WalletAnswers | null>;
+  /** Public name tags of addresses looked up in earlier runs. */ tagStore?: TagStore;
   log?: (message: string) => void;
   /** Progress for the live tracker on History: stage per network (scan, receipts, decode), then prices, rebuild and report. */
   progress?: (event: RebuildProgressEvent) => void; fetcher?: typeof fetch;
@@ -91,7 +99,7 @@ export const defaultFrom = (anchorTime: number, months = 3) => { const d = new D
  * Rebuilds a wallet's history from its transactions: downloads every transaction since `from` on each network,
  * reads what each one did, undoes them newest first starting from the snapshot, and reports month by month.
  */
-export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ report: WalletMonthsReport; ledger: LedgerFileRow[] }> {
+export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ report: WalletMonthsReport; ledger: LedgerFileRow[]; questions: QuestionsFile }> {
   const log = options.log ?? (() => {}), progress = options.progress ?? (() => {}), wallet = options.address.toLowerCase(), fetcher = options.fetcher ?? fetch;
   const boundaries = monthStarts(options.from, options.anchorTime);
   const rpcs = new Map<NetworkId, { logs: Rpc; archive: Rpc; reads: ChainReads }>();
@@ -105,6 +113,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const overview = { ...enriched, protocols: overviewProtocols(enriched.protocols) };
   const wanted = [...new Set(options.networks)].filter(n => !overview.networks?.length || overview.networks.some(r => r.chain === networkNames[n] && r.status === 'ok'));
   const anchor = await anchorFromPortfolio(overview, wanted, n => rpcFor(n).reads, options.rewards ?? null);
+  const tags = createExchangeTags({ fetcher, ...(options.tagStore ? { store: options.tagStore } : {}) });
   const locations = new Map<string, Location>(anchor.locations), rateLinks = new Map<string, string>();
   const eulerVaults = new Map<string, Set<string>>();
   interface MonthMark { time: number; block: number; wallet: Map<string, MeasuredAmount>; native: number | null }
@@ -345,6 +354,9 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     // Money that only came in or only went out: a person or an exchange on the other side, or a contract.
     const single = events.filter(e => e.timestamp >= options.from);
     await Promise.all(Array.from({ length: 4 }, async () => { for (let e = single.shift(); e; e = single.shift()) { const party = await partyOf(e, calls.get(e.hash)!.tx, wallet, reads.isContract); if (party) e.party = party; } }));
+    // Some exchanges pay from contracts. Their public name tag tells them apart from an app's contract.
+    const viaContract = events.filter(e => e.party?.contract); await tags.find(viaContract.map(e => e.party!.address));
+    for (const e of viaContract) if (tags.of(e.party!.address)) e.party!.contract = false;
     // Swaps: did a bot trade around it, and how much worse could it have ended (rule 26)?
     const swaps = events.filter(e => e.timestamp >= options.from && (e.category === 'Swap' || e.category === 'Position') && !e.option), looked = { swaps: 0, pools: 0, failed: 0 };
     const pegged = (a: string, b: string) => { const [x, y] = [a, b].map(token => peggedTo(networkNames[network], token)); return x !== null && x === y; };
@@ -501,15 +513,31 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   if (ownRates?.size) log(`own effect on loan rates: ${[...ownRates.values()].filter(v => v !== null).length} of ${ownRates.size} loan months`);
   const contractName = (n: HistoryPlace, a: string) => { const id = nameCache[`${n}:${a}`]; return id && (id.name || id.symbol) ? displayName(id, a) : null; };
   progress({ stage: 'report' });
-  const output = buildReport({
+  const money = await whoPaid();
+  const output = buildReport({ payments: money.lines, questions: { ...money.summary, changed: [] },
     address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
     notRebuilt: anchor.notRebuilt.map(({ receipts: _, ...p }) => p), recovered, unidentified, rewardsApr: anchor.rewardsApr, ...(ownRates ? { ownRates } : {}), spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}), contractName, ...(exchange ? { exchange: exchange.values } : {}),
     notes: [...failures, 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as Not classified.'],
   });
   closeAtOverview(output.report, overview, options.rewards ?? null);
+  money.file.generatedAt = output.report.generatedAt;
   // What was read about past blocks serves the next rebuild. Two days are more than any network needs to make a block final.
   if (kept) await Promise.all([...rpcs.keys()].map(async n => kept.save(n, await blockAt(n, options.anchorTime - 2 * 86_400)))).catch(() => log('Reads of past blocks were not kept for the next run'));
-  return output;
+  return { ...output, questions: money.file };
+  /** Who is behind every payment from and to people and exchanges: public name tags first, then the owner's saved answers. */
+  async function whoPaid() {
+    const rows = results.flatMap(r => r.ledger).filter(r => r.time >= options.from), paid = moneyRows(rows, pairs), sent = new Map<string, { network: NetworkId; usd: number }>();
+    const netValue = Math.max(0, ...[...boundaries, options.anchorTime].map(t => results.reduce((s, r) => s + (r.snapshots.find(x => x.time === t)?.valueUsd ?? 0), 0))), limit = questionLimit(netValue);
+    await tags.find(paid.filter(r => r.party && Math.abs(principal(r)) >= 1).map(r => r.party!.address));
+    for (const r of paid) if (r.party && isNetworkId(r.network) && principal(r) < 0) { const a = r.party.address.toLowerCase(), s = sent.get(a) ?? { network: r.network, usd: 0 }; s.usd -= principal(r); sent.set(a, s); }
+    const large = [...sent].filter(([a, s]) => s.usd >= limit && !tags.of(a)).sort((a, b) => b[1].usd - a[1].usd).map(([address, s]) => ({ address, network: s.network }));
+    await findDepositAddresses(large, tags, n => { const url = alchemyUrl(n); return url ? createRpc(url, { fetcher }) : null; });
+    await tags.save().catch(() => log('public name tags were not kept for the next run'));
+    const answers = options.answers ? await options.answers() : null, sorted = sortMoney({ rows, pairs, answers, netValue, exchangeOf: tags.of, symbol, address: wallet, generatedAt: new Date().toISOString(),
+      kindOf: (n, token) => n === 'hyperliquid' ? /usd|btc|eth/i.exec(token)?.[0].toUpperCase() ?? null : peggedTo(networkNames[n], token), placeName: n => isNetworkId(n) ? networkNames[n] : n });
+    for (const [row, line] of sorted.lines) if (line === 'copied-address') row.line = line;
+    return sorted;
+  }
 }
 /** The rate each Pendle token held or moved here locked in, from what the wallet bought and sold in all its places together. */
 function fixedYieldsOf(network: NetworkId, events: InterpretedTx[], holdings: Map<string, number>, prices: PriceBook, from: number): NonNullable<RebuildInput['fixedYields']> {

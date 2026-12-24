@@ -1,6 +1,7 @@
 import type { ExitSummary } from './exits';
 import { dateText, dayText, money } from './history-format';
 import { closingOnlyPlaces, periodStatement, roughAt } from './history-period';
+import { STATEMENT_LINES, type StatementLine } from './manifest';
 import { betsUsd, daysText, LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypto, cashBacked, loanRoom, totalFall, type LossSummary, type Piece } from './losses';
 import { riskNames } from './components/institutional/position-rows';
 import { networkNames } from './networks';
@@ -29,12 +30,13 @@ export function past(report: WalletMonthsReport): Past | null {
   const all = report.statement ?? []; if (!all.length || report.columns.length !== all.length + 1) return null;
   const months = all.slice(-MOST_MONTHS), columns = report.columns.slice(-months.length - 1), p = periodStatement(months, columns), t = p.totals, rough = roughAt(report, columns[0]);
   // The rebuilt value differs a little from Wallet overview's. Nobody can say why, so it is not explained either.
-  const unknown = p.adjustment + p.rounding, into = p.unclassifiedIn + Math.max(0, unknown), out = p.unclassifiedOut + Math.min(0, unknown);
+  const unknown = p.adjustment + p.rounding, into = p.unclassifiedIn + (p.lines['unexplained-in'] ?? 0) + Math.max(0, unknown), out = p.unclassifiedOut + (p.lines['unexplained-out'] ?? 0) + Math.min(0, unknown);
+  const both = (group: string) => { const all = (Object.keys(STATEMENT_LINES) as StatementLine[]).filter(l => STATEMENT_LINES[l].group === group).map(l => p.lines[l] ?? 0), up = sum(all, n => Math.max(0, n)), down = sum(all, n => Math.min(0, n)); return up && down ? { note: `${signed(up)} in, ${signed(down)} out` } : {}; };
   const lines: Line[] = [
     { name: t.netOperating < 0 ? 'Costs, after what it earned' : 'Earned, after costs', term: 'Net operating income', usd: t.netOperating },
     { name: 'Prices and sales', term: 'Realized and unrealized result', usd: t.realized + t.unrealized },
     { name: t.exchange < 0 ? 'Lost on Hyperliquid' : 'Made on Hyperliquid', term: 'Trading, funding, lending and vaults in one figure', usd: t.exchange, ...(rough && t.exchange ? { note: 'An estimate, like the value it starts from' } : {}) },
-    { name: t.external < 0 ? 'You moved out' : 'You moved in', term: 'External capital', usd: t.external, ...((p.lines['money-in'] ?? 0) && (p.lines['money-out'] ?? 0) ? { note: `${signed(p.lines['money-in']!)} in, ${signed(p.lines['money-out']!)} out` } : {}) },
+    { name: t.external < 0 ? 'You moved out' : 'You moved in', term: 'External capital', usd: t.external, ...both('external') },
     { name: 'Moved where DeFiMon can’t look', term: 'Unknown contracts and networks', usd: t.unseen },
     { name: 'Not explained yet', term: 'Not classified', usd: into + out, ...(into >= 1 && out <= -1 ? { note: `${signed(into)} and ${signed(out)}` } : {}) },
   ];

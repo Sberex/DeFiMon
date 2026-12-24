@@ -3,6 +3,7 @@ import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
 import { cents, chain, dayFormat, money, monthName, pctText, roughly, tone, utcTime } from './history-format';
 import { useLedger, type Ledger } from './history-ledger';
+import { AddressQuestions } from './AddressQuestions';
 import { closingOnlyPlaces, periodPositions, periodStatement, isLong, reportChecks, roughAt, selectPeriod, yearColumns, yearsOf, type PeriodStatement } from './history-period';
 import { LossLogSection } from './HistoryLosses';
 import { Positions } from './HistoryPositions';
@@ -10,6 +11,7 @@ import { useFirstRows } from './HistoryMore';
 import { InterestChange } from './HistoryInterest';
 import { Coverage, EarlierDefinition, Statement, UnseenPlaces } from './HistoryStatement';
 import { TxHead, TxRow } from './HistoryTxRow';
+import { notExplained, type Lines, type StatementTotals } from './manifest';
 import { isNetworkId, placeExplorer, type HistoryPlace } from './networks';
 import type { NetworkId } from './types';
 import { loadWalletMonths } from './load-wallet-months';
@@ -23,6 +25,9 @@ import { type LedgerFileRow, type MonthRow, type ProtocolUseRow, type WalletMont
  * docs/defimon-manifest.md.
  */
 const amountText = (n: number | null) => n === null ? '—' : Math.abs(n) > 0 && Math.abs(n) < 0.0001 ? '<0.0001' : n.toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) >= 100 ? 2 : 4 });
+/** Money in or out that somebody explained. While nobody has explained any of it, the amount is not known, and never zero. */
+const movedText = (t: StatementTotals, lines: Lines, none: string) => !t.external && notExplained(lines) ? none : money(t.external, true);
+const waitingText = (n: number) => `Waiting for ${n} answer${n === 1 ? '' : 's'}`;
 const rowLabel = (m: MonthRow, columns: string[]) => m.partial ? `1–${new Date(columns.at(-1)!).getUTCDate()} ${monthName(m.month)}` : monthName(m.month);
 
 type Load = { address: string; report: WalletMonthsReport | null } | { address: string; error: string };
@@ -66,6 +71,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
   const monthButton = (m: MonthRow) => <button key={m.month} type="button" aria-pressed={period === m.month} onClick={() => setSelected(m.month)}>{rowLabel(m, full.columns)}</button>;
   return <div className="months">
     <Coverage report={full} checks={reportChecks(full, report)} />
+    {full.questions && <AddressQuestions address={full.address} summary={full.questions} />}
     <div className="history-metrics" role="group" aria-label="Report period">
       <button type="button" aria-pressed={period === 'all'} onClick={() => setSelected('all')}>Whole period</button>
       {isLong(full) ? yearsOf(full).map(y => <button key={y} type="button" aria-pressed={period === y} data-open={period.slice(0, 4) === y} onClick={() => setSelected(y)}>{y}</button>) : full.months.map(monthButton)}
@@ -74,7 +80,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
     <div className="summary-grid institutional-kpis history-kpis">
       <KpiCard label="Closing net value" value={roughly(roughEnd, money(end))} primary><small>{utcTime(atCheck ? valuedAt : columns.at(-1)!)} · {atCheck && closing ? (closing.partial ? 'Overview known subtotal' : 'Wallet overview') : 'Historical valuation'}</small><small className={tone(change)}>{roughly(roughStart ?? roughEnd, money(change, true))} since {dayText(columns[0])}</small><small>from {roughly(roughStart, money(start))} on {dayText(columns[0])}</small>{!!apart && <small>The change leaves out {money(apart)} without a history: {noHistory}</small>}</KpiCard>
       {p && <>
-        <KpiCard label="Money in (+) / out (−)" value={money(p.totals.external, true)}><small>{money(lines['money-in'] ?? 0, true)} in, {money(lines['money-out'] ?? 0, true)} out, from and to people and exchanges</small>{!!lines.unseen && <small>{money(lines.unseen, true)} moved where DeFiMon can’t look</small>}</KpiCard>
+        <KpiCard label="Money in (+) / out (−)" value={movedText(p.totals, lines, 'Not explained yet')}>{(!!p.totals.external || !notExplained(lines)) && <small>{lines['money-in'] || lines['money-out'] ? `${money(lines['money-in'] ?? 0, true)} in, ${money(lines['money-out'] ?? 0, true)} out, from and to people and exchanges` : 'From and to people, exchanges and your own accounts'}</small>}{(!!lines['unexplained-in'] || !!lines['unexplained-out']) && <small>{money(lines['unexplained-in'] ?? 0, true)} in and {money(lines['unexplained-out'] ?? 0, true)} out. Nobody has said yet who is behind these payments</small>}{!!lines.unseen && <small>{money(lines.unseen, true)} moved where DeFiMon can’t look</small>}</KpiCard>
         <KpiCard label="Net income" value={money(p.totals.netIncome, true)} className={tone(p.totals.netIncome)}><small>You keep {money(p.totals.netOperating, true)} after costs{p.earnedApr === null ? '' : `, ≈ ${pctText(p.earnedApr)} a year`}</small><small>Coins sold and swapped {money(p.totals.realized, true)}</small></KpiCard>
         <KpiCard label="Total profit or loss" value={roughly(p.totals.exchange && (roughStart ?? roughEnd), money(p.totals.totalPnl, true))} className={tone(p.totals.totalPnl)}><small>{p.returnPct === null ? 'No return is shown: your own money was zero or less, or its timing is not known' : `Return ${roughly(p.totals.exchange && (roughStart ?? roughEnd), pctText(p.returnPct))} on your own money`}</small>{!!p.totals.exchange && <small>On Hyperliquid {roughly(roughStart ?? roughEnd, money(p.totals.exchange, true))}</small>}<small>Prices of what you still hold {money(p.totals.unrealized, true)}</small></KpiCard>
       </>}
@@ -104,7 +110,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       {report.coverage.priceGaps.length > 0 && <p>Prices filled from coarser data: {report.coverage.priceGaps.map(g => `${g.token} ${dayText(g.from)}–${dayText(g.to)} (${g.filledWith})`).join('; ')}.</p>}
       {report.coverage.unpricedTokens.length > 0 && <p>Tokens missing a historical price at one or more points in the replay: {report.coverage.unpricedTokens.length}.</p>}
       {report.coverage.measured && <p>Balances counted on chain at month starts: {report.coverage.measured.read}{report.coverage.measured.failed > 0 && ` (${report.coverage.measured.failed} could not be read and use the calculated figure)`}.{!!report.coverage.recoveredTransactions && ` ${report.coverage.recoveredTransactions} missing transactions were found because a balance did not add up.`}</p>}
-      {!!report.coverage.gaps?.length && <p>Balances the known transactions do not explain (in Not classified): {report.coverage.gaps.slice(0, 5).map(g => `${g.symbol} in ${g.label}, ${monthName(g.month)}${g.usd === null ? '' : ` (${money(g.usd)})`}`).join('; ')}{report.coverage.gaps.length > 5 && ` and ${report.coverage.gaps.length - 5} more`}.</p>}
+      {!!report.coverage.gaps?.length && <p>Balances the known transactions do not explain (in Not explained yet): {report.coverage.gaps.slice(0, 5).map(g => `${g.symbol} in ${g.label}, ${monthName(g.month)}${g.usd === null ? '' : ` (${money(g.usd)})`}`).join('; ')}{report.coverage.gaps.length > 5 && ` and ${report.coverage.gaps.length - 5} more`}.</p>}
       {report.coverage.notes.map(n => <p key={n}>{n}</p>)}
     </details>
   </div>;
@@ -119,25 +125,26 @@ function timeRows(report: WalletMonthsReport): TimeRow[] {
 }
 function MonthsTable({ report, total }: { report: WalletMonthsReport; total: PeriodStatement }) {
   const { months, columns } = report, rows = timeRows(report), statement = report.statement ?? [], seen = total.totals.unseen !== 0, exchange = statement.some(m => m.totals.exchange);
-  const line = (label: string, t: PeriodStatement, from: string | undefined, to: string | undefined) => <tr key={label}><th scope="row">{label}</th>
-    <td className="numeric">{roughly(roughAt(report, from), money(t.opening))}</td><td className="numeric">{money(t.totals.external, true)}</td>{seen && <td className="numeric">{money(t.totals.unseen, true)}</td>}
+  const waiting = report.questions?.months ?? {}, changed = new Set(report.questions?.changed), most = (list: MonthRow[]) => Math.max(0, ...list.map(m => waiting[m.month] ?? 0));
+  const line = (label: string, t: PeriodStatement, from: string | undefined, to: string | undefined, list: MonthRow[] = []) => <tr key={label}><th scope="row">{label}{most(list) > 0 && <small className="months-sub">{waitingText(most(list))}</small>}{list.some(m => changed.has(m.month)) && <small className="months-sub">Changed by saved answers</small>}</th>
+    <td className="numeric">{roughly(roughAt(report, from), money(t.opening))}</td><td className="numeric">{movedText(t.totals, t.lines, '—')}</td>{seen && <td className="numeric">{money(t.totals.unseen, true)}</td>}
     <td className="numeric">{money(t.totals.netOperating, true)}</td><td className="numeric">{money(t.totals.netIncome, true)}</td>{exchange && <td className="numeric">{roughly(roughAt(report, from) ?? roughAt(report, to), money(t.totals.exchange, true))}</td>}<td className="numeric">{money(t.totals.unrealized, true)}</td>
     <td className={`numeric ${tone(t.totals.totalPnl)}`}><strong>{roughly(t.totals.exchange && (roughAt(report, from) ?? roughAt(report, to)), money(t.totals.totalPnl, true))}</strong></td><td className="numeric">{roughly(t.returnPct !== null && t.totals.exchange && (roughAt(report, from) ?? roughAt(report, to)), pctText(t.returnPct))}</td>
     <td className="numeric">{money(t.totals.notClassified, true)}</td><td className="numeric">{roughly(roughAt(report, to), money(t.closing))}</td></tr>;
   return <section className="history-log" aria-label={isLong(report) ? 'Years' : 'Months'}>
     <div className="section-label"><h2>{isLong(report) ? 'Years' : 'Months'}</h2><span>Net income{exchange && ' + Hyperliquid'} + price moves = total profit or loss</span></div>
     <div className="table-scroll" role="region" aria-label="Months table" tabIndex={0}><table>
-      <thead><tr><th scope="col">{isLong(report) ? 'Year' : 'Month'}</th>{['Value at the start', 'Money in or out', ...(seen ? ['Where DeFiMon can’t look'] : []), 'You keep', 'Net income', ...(exchange ? ['Hyperliquid'] : []), 'Price moves', 'Total profit or loss', 'Return', 'Not classified', 'Value at the end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
-      <tbody>{rows.map(r => { const own = statement.filter(x => r.months.some(m => m.month === x.month)); return own.length > 0 && line(r.label, periodStatement(own, r.columns), r.columns[0], r.columns.at(-1)); })}</tbody>
+      <thead><tr><th scope="col">{isLong(report) ? 'Year' : 'Month'}</th>{['Value at the start', 'Money in or out', ...(seen ? ['Where DeFiMon can’t look'] : []), 'You keep', 'Net income', ...(exchange ? ['Hyperliquid'] : []), 'Price moves', 'Total profit or loss', 'Return', 'Not explained yet', 'Value at the end'].map(h => <th scope="col" className="numeric" key={h}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map(r => { const own = statement.filter(x => r.months.some(m => m.month === x.month)); return own.length > 0 && line(r.label, periodStatement(own, r.columns), r.columns[0], r.columns.at(-1), r.months); })}</tbody>
       {months.length > 1 && <tfoot>{line('Whole period', total, columns[0], columns.at(-1))}</tfoot>}
     </table></div>
-    <p className="history-footnote">Return is for the {isLong(report) ? 'year' : 'month'} itself{isLong(report) ? '. Choose a year above to see its months.' : ', not a yearly rate.'} Amounts marked “Not classified” stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}{total.closingOnly !== 0 && ` It also holds ${money(total.closingOnly, true)} without a history (${closingOnlyPlaces(report).join(', ')}).`}</p>
+    <p className="history-footnote">Return is for the {isLong(report) ? 'year' : 'month'} itself{isLong(report) ? '. Choose a year above to see its months.' : ', not a yearly rate.'} Amounts not explained yet stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}{total.closingOnly !== 0 && ` It also holds ${money(total.closingOnly, true)} without a history (${closingOnlyPlaces(report).join(', ')}).`}</p>
   </section>;
 }
 
 function Waterfall({ period: p }: { period: PeriodStatement }) {
-  const steps = [{ name: 'Start', value: p.opening, total: true }, { name: 'Money in or out', value: p.totals.external }, ...(p.totals.unseen ? [{ name: 'Where DeFiMon can’t look', value: p.totals.unseen }] : []),
-    { name: 'You keep', value: p.totals.netOperating }, { name: 'Sold and swapped', value: p.totals.realized }, ...(p.totals.exchange ? [{ name: 'Result on Hyperliquid', value: p.totals.exchange }] : []), { name: 'Price moves', value: p.totals.unrealized }, { name: 'Not classified', value: p.totals.notClassified },
+  const steps = [{ name: 'Start', value: p.opening, total: true }, ...(p.totals.external || !notExplained(p.lines) ? [{ name: 'Money in or out', value: p.totals.external }] : []), ...(p.totals.unseen ? [{ name: 'Where DeFiMon can’t look', value: p.totals.unseen }] : []),
+    { name: 'You keep', value: p.totals.netOperating }, { name: 'Sold and swapped', value: p.totals.realized }, ...(p.totals.exchange ? [{ name: 'Result on Hyperliquid', value: p.totals.exchange }] : []), { name: 'Price moves', value: p.totals.unrealized }, { name: 'Not explained yet', value: p.totals.notClassified },
     ...(p.adjustment ? [{ name: 'Overview adjustment', value: p.adjustment }] : []), ...(p.closingOnly ? [{ name: 'Without a history', value: p.closingOnly }] : []), ...(Math.abs(p.rounding) >= 1 ? [{ name: 'Rounding', value: p.rounding }] : []), { name: 'End', value: p.closing, total: true }];
   let run = 0; const bars = steps.map(s => { const from = s.total ? 0 : run, to = s.total ? s.value : run + s.value; run = s.total ? s.value : to; return { ...s, lo: Math.min(from, to), hi: Math.max(from, to) }; });
   const max = Math.max(1, ...bars.map(b => b.hi)), min = Math.min(0, ...bars.map(b => b.lo)), w = (v: number) => (v - min) / (max - min) * 100;

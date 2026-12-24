@@ -102,6 +102,13 @@
       "middleAwayPercent": 10,
       "reserveBelowPercent": 0.1
     },
+    "questions": {
+      "perMonth": 3,
+      "minimumUsd": 500,
+      "percentOfNetValue": 1,
+      "enoughPercent": 95,
+      "standsOutTimes": 2
+    },
     "unexplained": {
       "usd": 100,
       "percentOfNetValue": 0.1

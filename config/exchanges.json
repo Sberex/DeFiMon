@@ -1,0 +1,205 @@
+{
+  "_about": "Exchanges and payment companies DeFiMon recognizes by their public name tag (docs/address-questions.md). `tags`: how the tag of one of their wallets begins, in lower case. `wallets`: exchange wallets whose tag on Etherscan or Plasmascan was read by hand, because the tag service does not know them; never the deposit address of a customer.",
+  "exchanges": {
+    "Binance": {
+      "tags": ["binance"],
+      "wallets": ["0x690c3eebf6ee237f00fc96f9766282f096c191cc", "0xf3e9fdd1ae54e5ad88ee540855f83cf3918f4385", "0x8741b106e9738a6971ad07dabcfe95ff66337b51"]
+    },
+    "Bybit": {
+      "tags": ["bybit"],
+      "wallets": ["0x6fa5b6d93e2539caea358518d3fe8f75418e5a1d", "0xf89d7b9c864f589bbf53a82105107622b35eaa40"]
+    },
+    "OKX": {
+      "tags": ["okx", "okex"]
+    },
+    "Coinbase": {
+      "tags": ["coinbase"]
+    },
+    "Kraken": {
+      "tags": ["kraken"]
+    },
+    "KuCoin": {
+      "tags": ["kucoin"]
+    },
+    "Gate": {
+      "tags": ["gate.io", "gateio", "gate"]
+    },
+    "HTX": {
+      "tags": ["htx", "huobi"]
+    },
+    "Bitget": {
+      "tags": ["bitget"]
+    },
+    "MEXC": {
+      "tags": ["mexc"]
+    },
+    "Crypto.com": {
+      "tags": ["crypto.com", "cryptocom"]
+    },
+    "Bitfinex": {
+      "tags": ["bitfinex"]
+    },
+    "Gemini": {
+      "tags": ["gemini"]
+    },
+    "Bitstamp": {
+      "tags": ["bitstamp"]
+    },
+    "Deribit": {
+      "tags": ["deribit"]
+    },
+    "BitMEX": {
+      "tags": ["bitmex"]
+    },
+    "Upbit": {
+      "tags": ["upbit"]
+    },
+    "Bithumb": {
+      "tags": ["bithumb"]
+    },
+    "Coinone": {
+      "tags": ["coinone"]
+    },
+    "Korbit": {
+      "tags": ["korbit"]
+    },
+    "bitFlyer": {
+      "tags": ["bitflyer"]
+    },
+    "Bitvavo": {
+      "tags": ["bitvavo"]
+    },
+    "Bitpanda": {
+      "tags": ["bitpanda"]
+    },
+    "Bitso": {
+      "tags": ["bitso"]
+    },
+    "Mercado Bitcoin": {
+      "tags": ["mercado bitcoin"]
+    },
+    "Paribu": {
+      "tags": ["paribu"]
+    },
+    "BtcTurk": {
+      "tags": ["btcturk"]
+    },
+    "Luno": {
+      "tags": ["luno"]
+    },
+    "WhiteBIT": {
+      "tags": ["whitebit"]
+    },
+    "EXMO": {
+      "tags": ["exmo"]
+    },
+    "Kuna": {
+      "tags": ["kuna"]
+    },
+    "CEX.IO": {
+      "tags": ["cex.io"]
+    },
+    "BingX": {
+      "tags": ["bingx"]
+    },
+    "Phemex": {
+      "tags": ["phemex"]
+    },
+    "LBank": {
+      "tags": ["lbank"]
+    },
+    "BitMart": {
+      "tags": ["bitmart"]
+    },
+    "CoinEx": {
+      "tags": ["coinex"]
+    },
+    "XT.com": {
+      "tags": ["xt.com"]
+    },
+    "AscendEX": {
+      "tags": ["ascendex", "bitmax"]
+    },
+    "HashKey": {
+      "tags": ["hashkey"]
+    },
+    "Backpack": {
+      "tags": ["backpack"]
+    },
+    "Poloniex": {
+      "tags": ["poloniex"]
+    },
+    "Bittrex": {
+      "tags": ["bittrex"]
+    },
+    "HitBTC": {
+      "tags": ["hitbtc"]
+    },
+    "Liquid": {
+      "tags": ["liquid.com"]
+    },
+    "FTX": {
+      "tags": ["ftx"]
+    },
+    "Bitkub": {
+      "tags": ["bitkub"]
+    },
+    "Indodax": {
+      "tags": ["indodax"]
+    },
+    "Coinhako": {
+      "tags": ["coinhako"]
+    },
+    "Bitrue": {
+      "tags": ["bitrue"]
+    },
+    "ProBit": {
+      "tags": ["probit"]
+    },
+    "LATOKEN": {
+      "tags": ["latoken"]
+    },
+    "CoinW": {
+      "tags": ["coinw"]
+    },
+    "BigONE": {
+      "tags": ["bigone"]
+    },
+    "Robinhood": {
+      "tags": ["robinhood"]
+    },
+    "Revolut": {
+      "tags": ["revolut"]
+    },
+    "SwissBorg": {
+      "tags": ["swissborg"]
+    },
+    "Nexo": {
+      "tags": ["nexo"]
+    },
+    "Celsius": {
+      "tags": ["celsius network"]
+    },
+    "BlockFi": {
+      "tags": ["blockfi"]
+    },
+    "MoonPay": {
+      "tags": ["moonpay"]
+    },
+    "FixedFloat": {
+      "tags": ["fixedfloat"]
+    },
+    "ChangeNOW": {
+      "tags": ["changenow"]
+    },
+    "SimpleSwap": {
+      "tags": ["simpleswap"]
+    },
+    "ShapeShift": {
+      "tags": ["shapeshift"]
+    },
+    "Wirex": {
+      "tags": ["wirex"]
+    }
+  }
+}
