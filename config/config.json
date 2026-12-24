@@ -45,7 +45,7 @@
     "reuseMinutes": 10
   },
   "lending": {
-    "highestSupplyAprPercent": 120,
+    "highestSupplyAprPercent": 1200,
     "fullBelowPercent": 0.1,
     "minimumLentUsd": 10000,
     "minimumFreeUsd": 1000,
