@@ -1,5 +1,6 @@
 import { describedLoanRate } from './loan-rate-descriptions';
 import { loanWarnings, type LoanCost, type LoanRateModel } from './loan-rate';
+import type { AfterDeposit } from './market-comparison';
 /** The rate of a loan before and after it is taken, as Recommendations and Market discovery show it. */
 const rate = (apr: number) => `≈ ${(apr * 100).toFixed(2)}%`;
 const share = (use: number) => `${(use * 100).toFixed(1)}%`;
@@ -13,6 +14,15 @@ export function RateAfterLoan({ cost }: { cost: LoanCost }) {
     {later !== null && <small>{Math.abs(later - after) < 0.00005 ? `About the same after ${days} days` : `${rate(later)} after ${days} days if nothing else changes`}</small>}
     {loanWarnings(cost).map(w => <small key={w} className="over-limit">Over your limit: {w.charAt(0).toLowerCase() + w.slice(1)}</small>)}</>;
 }
+/** The rate of a place to lend before and after the deposit. `growth`: what the coin earns by itself, wherever it is. */
+export function RateAfterDeposit({ now, after, growth }: { now: number; after: AfterDeposit | undefined; growth: number }) {
+  if (!after || after.apr === null) return <><span className="muted">Not known</span><small>{rate(now + growth)} today, before your deposit</small></>;
+  return <><strong>{rate(after.apr + growth)}</strong>{after.fixed ? <small>The lender sets this rate, so your deposit doesn’t change it</small> : <small>{after.spread && 'Estimate · '}{rate(now + growth)} before your deposit</small>}
+    {after.use && <small>Pool in use: {share(after.use.now)} now, {share(after.use.after)} with your deposit</small>}
+    {after.spread && <small>As if the vault divides your deposit like its money now</small>}</>;
+}
+/** The average of the last 30 days, which a short spike or dip today does not move much. */
+export const monthText = (monthApr: number | null | undefined, growth = 0) => monthApr == null ? null : rate(monthApr + growth);
 /** The lender's rate model, for "Market details". */
 export function LoanRateHow({ protocol, model }: { protocol: string; model: LoanRateModel | null | undefined }) {
   const described = model && describedLoanRate(protocol, model.model);

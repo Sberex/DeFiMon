@@ -1368,7 +1368,7 @@ test('suggests a place to lend with its collateral and free coins, and lists wha
   await page.route('**/api/recommendations', route => {
     const targetId = route.request().postDataJSON().targets[0].id, market = { targetId, protocol: 'Morpho', network: 'ethereum' };
     return route.fulfill({ json: { targetIds: [targetId], checkedAt: new Date().toISOString(), coverage: [],
-      alternatives: [{ ...market, market: good, label: 'Blue lending market 0x77e624dd…', supplyApr: .0954, borrowApr: null, lltv: null, block: '1', url: 'https://app.morpho.org/ethereum/market/x', note: '', backedBy: ['stUSDS'], cautions: ['No exchange pays enough for stUSDS. If the loans fail, lenders have to wait until its issuer buys it back.'], liquidity: { amount: 144866, symbol: 'USDS', token: usds, note: '' } }],
+      alternatives: [{ ...market, market: good, label: 'Blue lending market 0x77e624dd…', supplyApr: .0954, afterDeposit: { apr: .0941, use: { now: .9, after: .89 } }, monthApr: .081, borrowApr: null, lltv: null, block: '1', url: 'https://app.morpho.org/ethereum/market/x', note: '', backedBy: ['stUSDS'], cautions: ['No exchange pays enough for stUSDS. If the loans fail, lenders have to wait until its issuer buys it back.'], liquidity: { amount: 144866, symbol: 'USDS', token: usds, note: '' } }],
       leftOut: [{ ...market, market: bad, label: 'Blue lending market 0x74812bbe…', supplyApr: 8, reasons: ['It shows 800% a year.', 'Every coin is lent out, so nobody can withdraw.'] }, { ...market, market: `0x${'1'.repeat(64)}`, label: 'Lower than yours', supplyApr: .01, reasons: ['Only $1 is lent there.'] }] } });
   });
   await page.goto('/?section=overview');
@@ -1376,7 +1376,7 @@ test('suggests a place to lend with its collateral and free coins, and lists wha
   await page.getByRole('button', { name: 'Check wallet' }).click();
   await navigate(page, 'Recommendations');
   const card = page.locator('.recommendation-card').first();
-  await expect(card.getByText('Best verified Supply APR: ≈ 9.54%')).toBeVisible();
+  await expect(card.getByText('Best verified Supply APR with your deposit: ≈ 9.41%')).toBeVisible();
   await expect(card.getByText('Lent against stUSDS')).toBeVisible();
   await expect(card.getByText(/lenders have to wait until its issuer buys it back/)).toBeVisible();
   await expect(card.getByRole('cell', { name: /144,866.* USDS/ })).toBeVisible();
@@ -1388,6 +1388,37 @@ test('suggests a place to lend with its collateral and free coins, and lists wha
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   if (process.env.SHOT) await card.screenshot({ path: `${process.env.SHOT}/mobile.png` });
+});
+test('shows the rate with your own deposit in it and the 30-day average beside each place to lend', async ({ page }) => {
+  const fixture = structuredClone(example), usdc = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', requests: any[] = [];
+  fixture.protocols = [{ id: 'morpho', name: 'Morpho', status: 'ok', coverage: 'Vaults', positions: [{ id: 'morpho-vault-0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9', label: 'USDC vault', suppliedUsd: 50000, debtUsd: 0, healthFactor: null, risk: 'no-debt', depositOnly: true, notes: [],
+    assets: [{ symbol: 'USDC', address: usdc, supplied: 50000, borrowed: 0, priceUsd: 1, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null, supplyRate: { apr: .05, note: '' } }] }] }] as typeof fixture.protocols;
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.route('**/api/recommendations', route => {
+    const body = route.request().postDataJSON(); requests.push(body);
+    const places = [
+      ['Deep pool', .07, { apr: .0686, use: { now: .9, after: .88 } }, .065], ['Vault of many markets', .09, { apr: .08, spread: true }, null], ['Savings rate', .06, { apr: .06, fixed: true }, .058],
+      ['Unread place', .12, { apr: null }, .11], ['Small spike', .353, { apr: .021, use: { now: .99, after: .61 } }, .095],
+    ] as const;
+    return route.fulfill({ json: { targetIds: [body.targets[0].id], checkedAt: new Date().toISOString(), coverage: [], alternatives: places.map(([label, supplyApr, afterDeposit, monthApr], i) => ({ targetId: body.targets[0].id, protocol: 'Aave v3', network: 'ethereum', market: `0x${String(i + 1).repeat(40)}`, label, supplyApr, afterDeposit, monthApr, borrowApr: null, lltv: null, block: '1', url: 'https://app.aave.com/', note: '', liquidity: { amount: 2e6, symbol: 'USDC', token: usdc, note: '' } })) } });
+  });
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  await navigate(page, 'Recommendations');
+  const pair = page.getByRole('region', { name: 'Alternatives for USDC', exact: true }), rows = pair.getByRole('table', { name: 'Better rates for USDC' }).locator('tbody tr');
+  await expect(pair.locator('.refinance-amount')).toHaveText('Amount to move: 50,000 USDC'); expect(requests[0].targets[0].deposit).toBe(50000);
+  // An unknown rate is never the best one, whatever the place pays before the deposit.
+  await expect(pair.locator('.best-alternative-rate')).toHaveText('Best verified Supply APR with your deposit: ≈ 8.00%3.00 percentage points higher');
+  await expect(rows).toHaveCount(4); await expect(rows.locator('td:first-child > a')).toHaveText([/Vault of many markets/, /Deep pool/, /Savings rate/, /Unread place/]);
+  await expect(rows.nth(0)).toContainText('≈ 8.00%Estimate · ≈ 9.00% before your deposit'); await expect(rows.nth(0).locator('td').nth(2)).toHaveText('Not known');
+  await expect(rows.nth(1)).toContainText('≈ 6.86%≈ 7.00% before your depositPool in use: 90.0% now, 88.0% with your deposit'); await expect(rows.nth(1).locator('td').nth(2)).toHaveText('≈ 6.50%'); await expect(rows.nth(1).locator('.rate-improvement')).toHaveText('1.86 percentage points');
+  await expect(rows.nth(2)).toContainText('The lender sets this rate'); await expect(rows.nth(3)).toContainText('Not known≈ 12.00% today, before your deposit'); await expect(rows.nth(3).locator('.rate-improvement')).toHaveText('Not known');
+  const fold = pair.locator('.costs-more'); await expect(fold).not.toHaveAttribute('open'); await expect(fold.locator('summary').first()).toHaveText('Higher only before your deposit (1)'); await fold.locator('summary').first().click();
+  await expect(fold.locator('tbody tr')).toContainText('≈ 2.10%≈ 35.30% before your deposit'); await expect(fold.locator('.rate-improvement')).toHaveText('−2.90 percentage points');
+  if (process.env.SHOT) await pair.screenshot({ path: `${process.env.SHOT}/deposit-desktop.png` });
+  await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // Both numbers fit on a phone without scrolling sideways.
+  const average = (await rows.nth(1).locator('td').nth(2).boundingBox())!; expect(average.x + average.width).toBeLessThanOrEqual(390);
+  if (process.env.SHOT) await pair.screenshot({ path: `${process.env.SHOT}/deposit-mobile.png` });
 });
 
 test('keeps same-two-token Fluid vaults in overview but excludes them from recommendation cards and search targets', async ({ page }) => {

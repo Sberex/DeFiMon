@@ -191,8 +191,8 @@ others may borrow. Morpho, Compound and Lido Lend do not lend collateral out.
 
 **The 30-day average** (rule 39, `server/month-rates.ts`) comes from the market itself: every lender keeps a counter that a debt grows with, and
 `ln(counter now / counter 30 days ago) ÷ years` is the average, whatever the rate did in between. It needs one reading of an old block, kept for an
-hour per market. It is not known for a market that had no loan 30 days ago, and for networks whose node keeps no old blocks. Suggested markets do not
-show it: it would need an old reading for each of a few hundred markets.
+hour per market. It is not known for a market that had no loan 30 days ago, and for networks whose node keeps no old blocks. Suggested
+markets show it too, for what they charge or what they paid, read together in one request for each network.
 
 ### How a liquidity pool is read (rules 40 to 47)
 
@@ -250,7 +250,12 @@ One example is a USDS market at 800%: loans of $1,415 against 128,750 BOBO, wort
 
 **The limits are the owner's choice of 24 December 2026.** The rate of 120% alone lets in little, because the places with extreme rates are full: of the 612 Morpho
 markets with $10,000 or more, none between 50% and 120% passes the test for free coins. The smaller sizes let in 183 more markets, 117 of them on Morpho's own list.
-The others still need a real sale of their collateral. The rate shown is the one before the user's own deposit, which lowers the rate of a small market most.
+The others still need a real sale of their collateral.
+
+**What the rate means for the user's own money.** A deposit makes a pool emptier and so lowers its rate, in a small market most. Each suggestion therefore shows the rate
+*with the whole deposit in it*, the rate before it, and the average of the last 30 days, because a high rate is often a short spike. The order and the best place follow the
+rate with the deposit. A place that pays more than now only before the deposit is folded away. A rate that can't be worked out is "Not known", and such a place is never the best.
+The method: [The rate after a deposit](interest-rate-models.md#the-rate-after-a-deposit).
 
 The sale test was tried on 265 healthy-looking markets: 189 passed, 28 brought too little, 22 had no buyer and 26 got no answer. Most of those that failed lend
 against shares of funds and credit, such as mGLO, mF-ONE or wFalconX. No exchange buys them, but their issuers pay approved clients back.

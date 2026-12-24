@@ -44,7 +44,7 @@ export interface TokenDiscoveryReport {
 }
 export interface MarketSearch { tokenDiscovery?: TokenDiscoveryReport[]; targetIds?: string[]; checkedAt: string; alternatives: MarketAlternative[]; /** Places to lend where the money could be lost, with the reasons. They are never suggested. */ leftOut?: LeftOutMarket[]; coverage: { protocol: string; network: NetworkId; status: 'ok' | 'partial' | 'error' | 'unsupported'; message?: string }[] }
 
-/** What a market that is cheaper today means for a whole loan: it stays cheaper, the loan itself makes it as dear, or it has too little to lend. */
+/** What a market with a better rate today means for a whole loan or deposit: it stays better, your own money makes it no better, or it has too little to lend. */
 export type LoanFit = 'whole' | 'dearer' | 'short';
 export const groupByFit = <T extends { fit: LoanFit }>(alternatives: T[]) => ({
   visible: alternatives.filter(a => a.fit === 'whole'), dearer: alternatives.filter(a => a.fit === 'dearer'), insufficient: alternatives.filter(a => a.fit === 'short'),
@@ -59,7 +59,7 @@ export const comparisonId = (position: RecommendationPosition, row: number) => `
 export function comparisonTargets(positions: RecommendationPosition[]): ComparisonTarget[] {
   return positions.flatMap(position => position.rows.flatMap((row, index) => {
     if (!row.supplied || !/^0x[0-9a-f]{40}$/i.test(row.supplied.address) || (row.borrowed && !/^0x[0-9a-f]{40}$/i.test(row.borrowed.address))) return [];
-    return [{ id: comparisonId(position, index), network: portfolioNetwork(position.chain), supplied: row.supplied.address, supplyBasket: [...new Set(position.rows.flatMap(r => r.supplied ? [r.supplied.address] : []))], borrowBasket: [...new Set(position.rows.flatMap(r => r.borrowed ? [r.borrowed.address] : []))], ...(row.borrowed ? { borrowed: row.borrowed.address } : {}) } as ComparisonTarget];
+    return [{ id: comparisonId(position, index), network: portfolioNetwork(position.chain), supplied: row.supplied.address, supplyBasket: [...new Set(position.rows.flatMap(r => r.supplied ? [r.supplied.address] : []))], borrowBasket: [...new Set(position.rows.flatMap(r => r.borrowed ? [r.borrowed.address] : []))], ...(row.borrowed ? { borrowed: row.borrowed.address } : row.supplied.supplied > 0 && Number.isFinite(row.supplied.supplied) ? { deposit: Number(row.supplied.supplied.toPrecision(6)) } : {}) } as ComparisonTarget];
   }));
 }
 /** The pools that lend this loan now, with their coins. Moving it inside one of them doesn't change what that pool lends. */
@@ -69,7 +69,7 @@ function heldPools(position: RecommendationPosition, borrowed: Asset): Map<strin
   return new Map((borrowed.v4Reserves ?? []).filter(r => r.borrowed > 0).map(r => [v4Pool(network, r.hub, r.assetId), r.borrowed]));
 }
 export interface BetterAlternative extends MarketAlternative {
-  /** The rate that was compared: with the loan in it, or today's where the rate after the loan is not known. */
+  /** The rate that was compared: with the loan or the deposit in it, or today's where that rate is not known. */
   comparedApr: number; difference: number;
   fit: LoanFit;
   /** Only for loans. */
@@ -84,7 +84,7 @@ export function leftOutMarkets(position: RecommendationPosition, index: number, 
   if (baseline === null) return [];
   return (search?.leftOut ?? []).filter(m => m.targetId === comparisonId(position, index) && m.market.toLowerCase() !== position.market?.toLowerCase() && m.supplyApr + (row.supplied?.intrinsicSupplyRate?.apr ?? 0) > baseline + 1e-10);
 }
-/** Markets with a better rate today. For a loan, `fit` says whether it stays better once the whole loan is taken there. */
+/** Markets with a better rate today. `fit` says whether it stays better once the whole loan is taken, or the whole deposit made, there. */
 export function betterAlternatives(position: RecommendationPosition, index: number, search: MarketSearch | null): BetterAlternative[] {
   const row = position.rows[index];
   const baseline = row.borrowed ? borrowApr(row.borrowed.borrowRate, row.borrowed.merklBorrowRate) : lendingRate(row);
@@ -100,7 +100,10 @@ export function betterAlternatives(position: RecommendationPosition, index: numb
     if (apr === null || !Number.isFinite(apr) || !(row.borrowed ? apr < baseline - 1e-10 : apr > baseline + 1e-10)) return [];
     const key = `${candidate.protocol}:${candidate.network}:${candidate.market.toLowerCase()}:${candidate.route ?? ''}`;
     if (seen.has(key)) return []; seen.add(key);
-    if (!loan) return [{ ...candidate, comparedApr: apr, difference: apr - baseline, fit: 'whole' as const, cost: null, cheaperUpTo: null }];
+    if (!loan) {
+      const after = candidate.afterDeposit?.apr ?? null, compared = after === null ? apr : after + (row.supplied?.intrinsicSupplyRate?.apr ?? 0);
+      return [{ ...candidate, comparedApr: compared, difference: compared - baseline, fit: compared > baseline + 1e-10 ? 'whole' as const : 'dearer' as const, cost: null, cheaperUpTo: null }];
+    }
     const cost = loanCost(candidate, loan.borrowed, held), compared = cost?.after ?? apr, available = availableToBorrow(candidate);
     const fit: LoanFit = available !== null && available < loan.borrowed ? 'short' : compared < baseline - 1e-10 ? 'whole' : 'dearer';
     const cheaperUpTo = cost?.samePool ? Math.min(loan.borrowed, available ?? loan.borrowed) : cheaperPart(apr, candidate.loanRate, baseline, Math.min(loan.borrowed, available ?? loan.borrowed));
@@ -111,6 +114,7 @@ export function betterAlternatives(position: RecommendationPosition, index: numb
       if (byLiquidity !== 0) return byLiquidity;
       return a.comparedApr - b.comparedApr;
     }
-    return b.comparedApr - a.comparedApr;
+    // Places whose rate with the deposit is not known stand below the ones that are known.
+    return Number(b.afterDeposit?.apr != null) - Number(a.afterDeposit?.apr != null) || b.comparedApr - a.comparedApr;
   });
 }
