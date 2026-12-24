@@ -3,7 +3,11 @@
 .pools-section>.protocol{margin-top:1.25rem}
 .pool .protocol-logo.pool-logo{background:var(--dm-surface);overflow:hidden;padding:0}
 .pool-logo img{display:block;width:34px;height:34px;object-fit:contain;border-radius:8px}
-.pool-table{min-width:960px}
+/* Two classes, so that the general table rules in style.css do not squeeze six columns: a narrow screen scrolls inside the card. */
+.table-wrap>.pool-table{min-width:960px}
+.table-wrap>.pool-table :is(th,td):first-child{padding-left:24px}
+.table-wrap>.pool-table :is(th,td):last-child{padding-right:24px}
+.pool-holding small b{font-weight:inherit;white-space:nowrap}
 .pool-table td{vertical-align:top;font-variant-numeric:tabular-nums}
 .pool-table td:first-child{max-width:240px}
 .pool-table details p{overflow-wrap:anywhere}
@@ -17,3 +21,4 @@
 .pool-inactive{margin:1.25rem 0}
 .pool-inactive p{font-size:12px;color:var(--dm-muted);line-height:1.7}
 @media (max-width:600px){.pool .protocol-heading{flex-wrap:wrap;gap:1rem}}
+@media (max-width:560px){.table-wrap>.pool-table :is(th,td):first-child{padding-left:14px}}
