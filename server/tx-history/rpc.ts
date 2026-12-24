@@ -1,7 +1,9 @@
+import { alchemyFetch } from '../nodes.js';
 /** Small JSON-RPC client for history scans: bounded concurrency, retries with backoff, range errors surfaced. */
 export class RpcError extends Error { constructor(message: string, readonly code?: number) { super(message); } }
 export function createRpc(url: string, options: { concurrency?: number; retries?: number; fetcher?: typeof fetch; timeoutMs?: number } = {}) {
-  const fetcher = options.fetcher ?? fetch, retries = options.retries ?? 8, limit = options.concurrency ?? 4, timeout = options.timeoutMs ?? 30_000;
+  // An Alchemy address is asked with the backup key when the main key is used up.
+  const fetcher = options.fetcher ?? alchemyFetch, retries = options.retries ?? 8, limit = options.concurrency ?? 4, timeout = options.timeoutMs ?? 30_000;
   let active = 0; const queue: (() => void)[] = []; let id = 0;
   const acquire = () => new Promise<void>(resolve => { if (active < limit) { active++; resolve(); } else queue.push(() => { active++; resolve(); }); });
   const release = () => { active--; queue.shift()?.(); };
@@ -12,6 +14,7 @@ export function createRpc(url: string, options: { concurrency?: number; retries?
         try {
           const response = await fetcher(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }), signal: AbortSignal.timeout(timeout) });
           if (response.status === 429 || response.status >= 500) throw new RpcError(`HTTP ${response.status}`, response.status);
+          if (response.status === 402) throw Object.assign(new RpcError('Alchemy refuses this key', 402), { final: true });
           const body = await response.json() as { result?: T; error?: { code: number; message: string } };
           if (body.error) {
             // A contract's own refusal stays the same however often it is asked, whatever words it uses ("migrate").

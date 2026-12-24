@@ -56,6 +56,10 @@
     "mostSuggestions": 12,
     "saleCacheMinutes": 30
   },
+  "nodes": {
+    "alchemyAgainMinutes": 10,
+    "unreachableMinutes": 2
+  },
   "loanRates": {
     "laterDays": 7,
     "toleranceShare": 0.02,

@@ -1,6 +1,7 @@
 import { configuredTokenRegistry } from '../token-registry.js';
 import { chainlinkPrices } from '../price-oracles.js';
 import { accountUsdc, type HyperliquidAccount, type HyperliquidBalance, type HyperliquidLoan, type HyperliquidMode, type HyperliquidPerp, type HyperliquidResult, type HyperliquidVault } from '../../src/hyperliquid.js';
+import { alchemyFetch } from '../nodes.js';
 import { alchemyHyperliquid } from '../tx-history/alchemy.js';
 import { chainSpotPrices } from './chain-prices.js';
 import { createInfo, createNodeInfo, HyperliquidBusy, nodeAnswers, remember, type Info } from './client.js';
@@ -217,4 +218,4 @@ const UNREAD = 'Hyperliquid could not be read. What this wallet holds there is u
 const BUSY = 'Hyperliquid is getting too many requests and did not answer. What this wallet holds there is unknown. Refresh in a minute to try again.';
 export const unavailableHyperliquid = (at = Date.now(), busy = false): HyperliquidResult => ({ status: 'error', updatedAt: new Date(at).toISOString(), warnings: [busy ? BUSY : UNREAD], usdcUsd: null, accounts: [] });
 const nodeUrl = alchemyHyperliquid();
-export const readHyperliquid = createHyperliquidReader({ node: nodeUrl ? createNodeInfo(nodeUrl) : null });
+export const readHyperliquid = createHyperliquidReader({ node: nodeUrl ? createNodeInfo(nodeUrl, alchemyFetch) : null });
