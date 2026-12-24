@@ -1,4 +1,4 @@
-{"version":1,"updatedAt":"2026-12-24T08:38:12.449Z","minimumPoolUsd":10000,"networks":{
+{"version":1,"updatedAt":"2026-12-24T08:51:57.673Z","minimumPoolUsd":10000,"networks":{
 "ethereum":{"coins":{
 "0x0000000000000000000000000000000000000000":["ETH",18],
 "0x00000000efe302beaa2b3e6e1b18d08d69a9012a":["AUSD",6],
