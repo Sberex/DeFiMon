@@ -64,6 +64,8 @@ export interface RebuildOptions {
   priceStore?: PriceStore;
   /** Month starts of Hyperliquid's exchange saved by earlier rebuilds, and how it is asked (the public service when left out). */
   exchangeSaved?: SavedExchangeValue[]; hyperliquid?: Info;
+  /** Places the saved report was rebuilt from. When one of them can't be read now the rebuild stops, so that the last good History stays. */
+  networksSaved?: HistoryPlace[];
   /** Names of contracts identified in earlier runs (`network:address` → identity), read and written back so each contract is looked up once. */
   nameCache?: { read(): Promise<NameCache | null>; write(cache: NameCache): Promise<void> };
   /** The owner's saved answers about addresses. When they can't be read the rebuild stops, so that the last good History stays. */
@@ -407,6 +409,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       for (const key of anchor.holdings.keys()) if (splitKey(key).network === network) anchor.holdings.delete(key);
       failures.push(networkNames[network] + ': transaction replay unavailable. Only checked closing balances are included.');
       log(network + ': replay failed (' + (error instanceof Error ? error.name : 'provider error') + ')');
+      // Without it, months already saved would lose that network's money, payments and questions.
+      if (options.networksSaved?.includes(network)) throw new Error(`${networkNames[network]} could not be read. Previous report retained.`);
     }
   }
   if (!perNetwork.length) throw new Error('No network could be replayed. Previous report retained.');

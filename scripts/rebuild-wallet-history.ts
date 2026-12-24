@@ -126,7 +126,7 @@ async function main() {
       const started = Date.now();
       checkingWallet = false;
       const { report, ledger, questions } = await rebuildWalletHistory({ address, portfolio: snapshot.portfolio, rewards: snapshot.rewards ?? null, anchorTime, anchorFile: file, networks, from, cacheDir: cache,
-        exchangeSaved: previous?.report.exchange,
+        exchangeSaved: previous?.report.exchange, networksSaved: previous?.report.networks,
         priceStore: publish && months ? drivePriceStore(months) : undefined,
         ...(publish && months ? { answers: () => savedAnswers(months, address) } : {}), tagStore: jsonStore<TagCache>(ADDRESS_TAGS, publish ? months : null, publish ? undefined : cache),
         nameCache: jsonStore<NameCache>(CONTRACT_NAMES, publish ? months : null, cache), scanStore: publish && months ? driveScanStore(months, address, cache ? fileScanStore(cache, address) : undefined) : cache ? fileScanStore(cache, address) : undefined, progress: e => { tracker.event(e); writer.maybe(tracker.snapshot()); }, log: m => say(`  ${m}`) });

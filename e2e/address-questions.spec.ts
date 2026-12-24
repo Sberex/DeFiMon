@@ -23,22 +23,23 @@ const reply = (): QuestionsReply => ({ address, waiting: false, now: 2, money: {
   { id: 'who|kraken', key: 'exchange:Kraken', kind: 'who', name: 'Kraken', addresses: [hot, `0x${'46'.repeat(20)}`], usd: 7000, parts: [{ direction: 'in', usd: 5000, payments: [payment('b1', '10-05', 5000, hot)] }, { direction: 'out', usd: 2000, payments: [payment('b2', '11-07', 2000, hot)] }] },
   { id: 'who|later', key: `address:${hot}`, kind: 'who', name: null, addresses: [hot], usd: 800, parts: [{ direction: 'in', usd: 800, payments: [payment('c1', '11-09', 800, hot)] }] } ] });
 
-async function open(page: Page, save: (body: unknown) => { status: number; json: unknown }) {
+/** The page hears about the finished rebuild only once `rebuilt` is settled, so a test can first look at what it says until then. */
+async function open(page: Page, save: (body: unknown) => { status: number; json: unknown }, rebuilt = Promise.resolve()) {
   let answered = false, started = 0; const wallet = { address, lastCheckedAt: '2026-12-02T02:00:00.000Z', manualLiquidationPrices: [], historySchedule: { enabled: true, intervalHours: 24, enabledAt: '2026-10-14T00:00:00.000Z', updatedAt: '2026-10-14T00:00:00.000Z' } };
   await page.route('**/api/rewards/*', r => r.fulfill({ json: { address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] } }));
   await page.route('**/api/wallet-history/*/recent', r => r.fulfill({ json: { address, since: '2026-12-02T00:00:00.000Z', checkedAt: '2026-12-02T00:00:00.000Z', rows: [], failedNetworks: [] } }));
   await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet, persistence: { mode: 'drive', synced: true } } } }));
   await page.route('**/api/wallet-history/*/months', r => r.fulfill({ json: report(answered) }));
   await page.route('**/api/wallet-history/*/questions', r => r.fulfill({ json: answered ? { ...reply(), now: 0, questions: [], money: { total: 15900, notExplained: 0 } } : reply() }));
-  await page.route('**/api/wallet-history/*/progress', r => { if (!started) return r.fulfill({ status: 404, json: {} }); answered = true;
+  await page.route('**/api/wallet-history/*/progress', async r => { if (!started) return r.fulfill({ status: 404, json: {} }); await rebuilt; answered = true;
     return r.fulfill({ json: { version: 1, address, status: 'done', step: 'Done', percent: 100, startedAt: new Date(started + 1000).toISOString(), updatedAt: new Date(started + 2000).toISOString(), finishedAt: new Date(started + 2000).toISOString(), from: '2026-10-01T00:00:00.000Z', networks: [{ network: 'ethereum', step: 'done' }] } }); });
   await page.route('**/api/wallet-history/*/answers', r => { const a = save(r.request().postDataJSON()); if (a.status === 200) started = Date.now(); return r.fulfill(a); });
   await page.goto(`/?wallet=${example.address}&section=history`);
   const panel = page.getByRole('region', { name: 'Questions about your money' }); await expect(panel.getByRole('heading', { name: 'Who is behind this money?' })).toBeVisible(); return panel;
 }
 for (const [name, width, height] of [['a computer', 1280, 900], ['a phone', 390, 844]] as const) test(`the owner answers with taps on ${name}, and History shows only the effect`, async ({ page }) => {
-  await page.setViewportSize({ width, height }); const sent: unknown[] = [];
-  const panel = await open(page, body => { sent.push(body); return { status: 200, json: { saved: true, rebuild: 'started', requestedAt: Date.now() } }; });
+  await page.setViewportSize({ width, height }); const sent: unknown[] = []; let finish = () => {}; const rebuilt = new Promise<void>(resolve => { finish = resolve; });
+  const panel = await open(page, body => { sent.push(body); return { status: 200, json: { saved: true, rebuild: 'started', requestedAt: Date.now() } }; }, rebuilt);
   const months = page.getByRole('region', { name: 'Months', exact: true }), statement = page.getByRole('region', { name: 'Statement', exact: true });
   await expect(panel).toContainText('$15,900 came from or went to people'); await expect(months).toContainText('Waiting for 2 answers'); await expect(statement).toContainText('Not explained yet');
   await panel.getByRole('button', { name: 'Yes, ask me' }).click();
@@ -61,6 +62,7 @@ for (const [name, width, height] of [['a computer', 1280, 900], ['a phone', 390,
   await panel.getByRole('button', { name: 'Save my answers' }).click();
   await expect(panel.getByRole('heading', { name: 'Your answers are saved' })).toBeVisible();
   expect(sent).toEqual([{ answers: [{ question: 'who|address', parts: [{ direction: 'in', answer: 'person', except: [{ payment: 'a2', answer: 'new-money' }] }] }, { question: 'who|kraken', parts: [{ direction: 'in', answer: 'mine' }, { direction: 'out', answer: 'living' }] }], rest: [{ direction: 'in', answer: 'person' }] }]);
+  finish();
   // The rebuild is done: the months show the effect, no question is left, and nothing on the device knows an answer.
   await expect(months).toContainText('Changed by saved answers'); await expect(months).not.toContainText('Waiting for'); await expect(statement).toContainText('Living expenses'); await expect(statement).not.toContainText('Not explained yet');
   await expect(panel).toContainText('Saved answers changed October 2026 and November 2026.'); await expect(panel.getByRole('button')).toHaveCount(0);

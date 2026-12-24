@@ -5,7 +5,7 @@
 The chain shows where money went, but not why. DeFiMon asks about the few addresses only the wallet's owner can explain, for any wallet:
 after the first History build, and again after each new month if something new appeared.
 
-Tried on the last months of six public wallets on 24 December 2026, with nothing answered yet:
+Tried on the last months of six public wallets on 24 December 2026, on the networks each uses most, with nothing answered yet:
 
 | Net value | Money from and to people and exchanges | Asked in the first month | Explained by them | Questions for 95% |
 |---|---|---|---|---|

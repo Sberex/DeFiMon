@@ -57,7 +57,10 @@ The report generation time never determines which balance is newer.
 
 The final column uses the same screened positions, wallet token totals, Uniswap liquidity and fees, and pending
 and unclaimed Merkl balances as Wallet overview. A network with a failed replay can still contribute its checked
-closing balance. Missing checks are flagged. If every replay fails, the previous report is retained.
+closing balance, but only while the saved report was not rebuilt from that network either. If a network of the saved
+report can't be read now, for example because the data provider's monthly limit is used up, the rebuild stops and the
+previous report is retained: a report with a hole would lose months that were right. Missing checks are flagged. If
+every replay fails, the previous report is retained too.
 The rebuild checks wallet identity and timestamp, then reconciles the summed closing network values to the
 Overview total in cents before publication. Earlier monthly columns retain historical pricing.
 
