@@ -43,6 +43,7 @@ import { apiCors } from './cors.js';
 import { securityHeaders } from './security-headers.js';
 import { walletMonitorState } from '../src/liquidity-monitor-status.js';
 import { searchMarkets } from './market-search.js';
+import { createRecentSearches } from './recent-searches.js';
 import { exitService, parseExitQueries, type ExitQuery } from './exits.js';
 import type { ComparisonTarget } from '../src/market-comparison.js';
 import { getAddress, isAddress, type Address } from 'viem';
@@ -186,7 +187,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, resolveName, loadHyperliquid, rewardsFor, cookbook, loadSafetyGrades, history,
     monthsFor: walletMonths ? address => readMonths('months', address.toLowerCase()) : undefined,
     checkExits: async queries => { if (activeExits >= 3) throw Error('Exit checks are busy.'); return runExits(queries); },
-    searchRates: targets => oneMarketSearch(() => loadMarkets(targets)),
+    searchRates: targets => recentSearch(targets),
     markets: { search: (query, scope) => oneMarketSearch(() => cachedDiscovery(query, scope)), pendleAssets: loadStrategyAssets },
     pendleBasesFor: async network => ['arc', 'avalanche'].includes(network) ? new Map() : pendleSafetyMap((await pendleCatalog(network)).map(m => pendleSafetyMarket(m, networks[network].id)).filter(m => m !== null)) }));
   // Bound concurrent work. Qualifying lending snapshots are saved to Cookbook.
@@ -220,6 +221,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     activeMarkets++;
     try { return await search(); } finally { activeMarkets--; }
   }
+  // Only a search that has to be run counts towards the limit, not one that is reused.
+  const recentSearch = createRecentSearches(targets => oneMarketSearch(() => loadMarkets(targets)));
   const discoveryCache = new Map<string,{until:number;value:ReturnType<typeof discoverMarkets>}>();
   app.get('/api/leveraged-strategies/assets',async(_req,res)=>{
     res.setHeader('Cache-Control','no-store');
@@ -284,11 +287,11 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (!req.body || Object.keys(req.body).some(k => k !== 'targets') || !Array.isArray(targets) || !targets.length || targets.length > 40 || targets.some(t => !t || typeof t !== 'object' || Object.keys(t).some(k => !['id', 'network', 'supplied', 'borrowed', 'supplyBasket', 'borrowBasket', 'deposit'].includes(k)) || (t.deposit !== undefined && (typeof t.deposit !== 'number' || !(t.deposit > 0 && t.deposit <= 1e18) || t.borrowed !== undefined)) || ['supplyBasket', 'borrowBasket'].some(k => t[k] !== undefined && (!Array.isArray(t[k]) || t[k].length > 20 || t[k].some((a: unknown) => typeof a !== 'string' || !isAddress(a, { strict: false }) || /^0x0{40}$/i.test(a)))) || typeof t.id !== 'string' || t.id.length > 240 || !t.id.length || !isNetworkId(t.network) || typeof t.supplied !== 'string' || !isAddress(t.supplied ?? '', { strict: false }) || /^0x0{40}$/i.test(t.supplied) || (t.borrowed !== undefined && (typeof t.borrowed !== 'string' || !isAddress(t.borrowed, { strict: false }) || /^0x0{40}$/i.test(t.borrowed)))) || new Set(targets.map(t => t.id)).size !== targets.length) {
       res.status(400).json({ error: 'Provide between 1 and 40 unique asset-pair targets with valid networks and token contract addresses.' }); return;
     }
-    if (activeMarkets >= 2) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Market searches are busy. Try again shortly.' }); return; }
-    activeMarkets++;
-    try { res.json(await loadMarkets(targets as ComparisonTarget[])); }
-    catch { res.status(503).json({ error: 'Market search is unavailable. Current wallet balances are unchanged.' }); }
-    finally { activeMarkets--; }
+    try { res.json(await recentSearch(targets as ComparisonTarget[], req.query.fresh === '1')); }
+    catch (error) {
+      if (error instanceof Told) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Market searches are busy. Try again shortly.' }); return; }
+      res.status(503).json({ error: 'Market search is unavailable. Current wallet balances are unchanged.' });
+    }
   });
   // "Can you get out today?" (Manifest rule 33): the ways out of up to `manifest.exits.mostCoins` coins at the wallet's amounts.
   app.post('/api/exits', express.json({ limit: '32kb' }), async (req, res) => {

@@ -86,7 +86,7 @@ test('collapses lower-liquidity alternatives while keeping enough, equal and unk
   const position = protocol.positions[0]; position.assets[0].address = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'; position.assets[1].address = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'; position.assets[0].symbol = 'WETH'; position.assets[1].symbol = 'USDC'; position.assets[1].borrowed = 1000; position.debtUsd = 1000; position.assets[1].borrowRate = { apr: .06, note: '' };
   let reads = 0;
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
-  await page.route('**/api/recommendations', route => {
+  await page.route('**/api/recommendations*', route => {
     reads++; const t = route.request().postDataJSON().targets[0];
     const specs = reads === 1 ? [['Enough liquidity', 2000, .04], ['Exact liquidity', 1000, .035], ['Small liquidity', 999, .01], ['No liquidity', 0, 0], ['Unknown liquidity', null, .045]] as const : [['Small liquidity', 999, .01], ['No liquidity', 0, 0]] as const;
     const alternatives = specs.map(([label, amount, borrowApr], i) => ({ targetId: t.id, protocol: 'Morpho', network: 'arbitrum', market: `0x${String(i + 1).repeat(64)}`, label, supplyApr: 0, borrowApr, loanRate: { model: 'none', pool: label, borrowed: 1e9, supplied: 2e9, today: borrowApr, curve: [{ a: borrowApr }] }, lltv: .86, block: '100', url: 'https://app.morpho.org/', note: '', liquidity: amount === null ? null : { amount, symbol: 'USDC', token: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', note: 'Available USDC.' } }));
@@ -1276,8 +1276,10 @@ test('finds lower borrow APRs and higher Morpho vault supply APRs without changi
   fixture.protocols = [aave, morpho];
   let marketReads = 0;
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
-  await page.route('**/api/recommendations', async route => {
+  await page.route('**/api/recommendations*', async route => {
     const { targets } = route.request().postDataJSON(); marketReads++;
+    // Only the button asks for new rates: opening the page takes those of the last minutes.
+    expect(new URL(route.request().url()).search).toBe(marketReads === 1 ? '' : '?fresh=1');
     expect(targets).toHaveLength(2);
     expect(targets[0]).not.toHaveProperty('wallet');
     if (marketReads === 3) { await route.fulfill({ status: 503, json: { error: 'Market source unavailable' } }); return; }
@@ -1315,6 +1317,7 @@ test('finds lower borrow APRs and higher Morpho vault supply APRs without changi
   await expect(page.locator('.total-npl > strong')).toHaveText(totalBefore!);
   await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('button', { name: 'Recommendations', exact: true }).click();
   expect(marketReads).toBe(1);
+  await expect(page.locator('.rates-read-at')).toHaveText(/^Alternative rates were read at Nov 15, 2026.+\. They are used again for 10 minutes\. The button reads new ones\.$/);
   await page.getByRole('button', { name: 'Refresh alternative rates', exact: true }).click();
   await expect(loan.locator('tbody tr').filter({ hasText: 'Better verified market' }).locator('td').nth(2)).toHaveText('≈ 2.00%≈ 2.75% on average over the last 30 days');
   await expect(loan.getByText('0 GHO', { exact: true })).toBeHidden();

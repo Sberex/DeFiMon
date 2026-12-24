@@ -41,7 +41,8 @@
   "marketSearch": {
     "largestVaults": 12,
     "minimumVaultUsd": 100000,
-    "minimumAvailableUsd": 10000
+    "minimumAvailableUsd": 10000,
+    "reuseMinutes": 10
   },
   "lending": {
     "highestSupplyAprPercent": 120,
