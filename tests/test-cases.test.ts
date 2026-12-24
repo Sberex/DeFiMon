@@ -2,7 +2,11 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { activeLendingPositionCount, createTestCasesStore, parseTestCases } from '../server/test-cases';
+import { activeDerivativePositionCount, activeLendingPositionCount, activePoolPositionCount, createTestCasesStore, isTestCase, parseTestCases } from '../server/test-cases';
+import type { HyperliquidAccount, HyperliquidPerp } from '../src/hyperliquid';
+import type { PoolPosition, PoolResult } from '../src/pools';
+import type { RyskPosition, RyskResult } from '../src/rysk';
+import type { UniswapResult } from '../src/uniswap';
 import { snapshot } from './fixtures/cookbook';
 const first = '0x1111111111111111111111111111111111111111', second = '0x2222222222222222222222222222222222222222';
 const dirs: string[] = [];
@@ -23,6 +27,41 @@ function github(initial: string[] = []) {
   });
   return { fetcher, get: () => values };
 }
+const poolPosition = (id: string, balance = 1): PoolPosition => ({ id, pool: second, liquidity: '1', tokens: [{ address: first, symbol: 'A', decimals: 18, balance, fees: 1, priceUsd: null, valueUsd: null, feesUsd: null }], liquidityUsd: null, feesUsd: null, netValueUsd: null, feeTier: null, inRange: null, url: '', notes: [] });
+const pools = (exchange: string, positions: PoolPosition[], status: PoolResult['status'] = 'ok'): PoolResult => ({ network: 'base', chain: 'Base', exchange, name: exchange, status, blockNumber: '1', positions, coverage: '', receiptTokens: [] });
+const uniswap = (version: 3 | 4, positions: PoolPosition[]): UniswapResult => ({ network: 'ethereum', chain: 'Ethereum', version, status: 'ok', blockNumber: '1', positions: positions.map(p => ({ ...p, version, manager: second })), coverage: '', receiptTokens: [] });
+it('counts pool positions of every exchange once, and leaves out emptied and unread ones', () => {
+  const data = portfolio(0);
+  expect(activePoolPositionCount(data)).toBe(0);
+  data.uniswap = [uniswap(3, [poolPosition('7')]), uniswap(4, [poolPosition('7'), poolPosition('8', 0)])];
+  data.liquidity = [pools('curve', [poolPosition('0xAB'), poolPosition('0xab')], 'partial'), pools('balancer', [poolPosition('x')], 'error')];
+  expect(activePoolPositionCount(data)).toBe(3);
+});
+it('needs three positions of one kind, never a mix', async () => {
+  const mixed = portfolio(2); mixed.liquidity = [pools('curve', [poolPosition('a'), poolPosition('b')])]; mixed.rysk = [rysk([option('1'), option('2')])];
+  expect(isTestCase(mixed)).toBe(false);
+  expect(isTestCase(portfolio(3))).toBe(true);
+  const provider = portfolio(0, second); provider.liquidity = [pools('curve', [poolPosition('a'), poolPosition('b'), poolPosition('c')])];
+  const g = github(), store = createTestCasesStore({ path: await path(), token: () => 'test-token', fetcher: g.fetcher });
+  await store.record(mixed); await store.record(provider);
+  expect(g.get()).toEqual([second]);
+});
+const perp = (coin: string, dex: string | null = null) => ({ coin, dex, side: 'long', size: 1, leverage: 5 }) as HyperliquidPerp;
+const account = (address: string, perps: HyperliquidPerp[]) => ({ address, perps }) as HyperliquidAccount;
+const option = (id: string, state: RyskPosition['state'] = 'active') => ({ id, state }) as RyskPosition;
+const rysk = (positions: RyskPosition[]) => ({ network: 'ethereum', status: 'ok', positions }) as RyskResult;
+it('counts open perps of every sub-account and open options, and leaves out settled and unread ones', () => {
+  const data = portfolio(0);
+  expect(activeDerivativePositionCount(data)).toBe(0);
+  data.hyperliquid = { status: 'ok', updatedAt: '', warnings: [], usdcUsd: 1, accounts: [account(first, [perp('BTC'), perp('BTC', 'xyz')]), account(second, [perp('BTC')])] };
+  expect(activeDerivativePositionCount(data)).toBe(3);
+  expect(isTestCase(data)).toBe(true);
+  data.hyperliquid.status = 'error';
+  expect(activeDerivativePositionCount(data)).toBe(0);
+  data.rysk = [rysk([option('1'), option('2', 'pending'), option('3', 'settled'), option('4', 'unknown')])];
+  expect(activeDerivativePositionCount(data)).toBe(2);
+  expect(isTestCase(data)).toBe(false);
+});
 it('requires three positions, counts multiple rows once, and ignores zero or unreadable holdings', () => {
   expect(activeLendingPositionCount(portfolio(2))).toBe(2);
   const data = portfolio(3);
