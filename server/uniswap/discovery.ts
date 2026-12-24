@@ -2,6 +2,7 @@ import { uniswapNftHints } from "./nft-hints.js";
 import { isAddress, type Address } from "viem";
 import type { NetworkId } from "../../src/types.js";
 import { networks } from "../networks.js";
+import { alchemyNow } from "../nodes.js";
 import { uniswapDeployments } from "./deployments.js";
 export interface UniswapHints {
   v2: Address[];
@@ -56,7 +57,7 @@ export async function discoverUniswap(
     nfts = new Set<bigint>();
   let alchemy: URL | undefined;
   try {
-    const u = new URL(rpcUrl ?? "");
+    const u = new URL(alchemyNow(rpcUrl) ?? "");
     if (
       /(^|\.)g\.alchemy\.com$/.test(u.hostname) &&
       /^\/v2\/[A-Za-z0-9_-]+$/.test(u.pathname)

@@ -23,6 +23,7 @@ import { createMonthBlocks } from './month-blocks.js';
 import { filePriceStore, type PriceStore } from './price-cache.js';
 import { fixedYield, pendleTerm } from './fixed-yield.js';
 import { loadPrices, type Exchanged, type PriceBook, type PricePoint, type OwnTrades, type TokenUse } from './prices.js';
+import { alchemyFetch } from '../nodes.js';
 import { alchemyUrl, alchemyWalletTransactions } from './alchemy.js';
 import { blockscoutNativeMoves, type NativeMoves } from './blockscout.js';
 import { smartVaultAt } from './fluid-smart.js';
@@ -102,7 +103,7 @@ export const defaultFrom = (anchorTime: number, months = 3) => { const d = new D
  * reads what each one did, undoes them newest first starting from the snapshot, and reports month by month.
  */
 export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ report: WalletMonthsReport; ledger: LedgerFileRow[]; questions: QuestionsFile }> {
-  const log = options.log ?? (() => {}), progress = options.progress ?? (() => {}), wallet = options.address.toLowerCase(), fetcher = options.fetcher ?? fetch;
+  const log = options.log ?? (() => {}), progress = options.progress ?? (() => {}), wallet = options.address.toLowerCase(), fetcher = options.fetcher ?? alchemyFetch;
   const boundaries = monthStarts(options.from, options.anchorTime);
   const rpcs = new Map<NetworkId, { logs: Rpc; archive: Rpc; reads: ChainReads }>();
   const kept = options.cacheDir ? createKeptReads(options.cacheDir, wallet) : null;

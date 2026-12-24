@@ -1,4 +1,5 @@
 import type { NetworkId } from '../../src/types.js';
+import { backupKey } from '../nodes.js';
 import type { Rpc } from './rpc.js';
 import type { RawLog } from './types.js';
 /**
@@ -9,7 +10,7 @@ const hosts: Partial<Record<NetworkId, string>> = { ethereum: 'eth-mainnet', arb
 export function alchemyKey(env: NodeJS.ProcessEnv = process.env): string | null {
   if (env.ALCHEMY_API_KEY) return env.ALCHEMY_API_KEY.trim();
   // The key may also sit in an RPC URL the server already uses for Base (Render keeps it as BASE_RPC_URL).
-  const url = [env.BASE_ALCHEMY_URL, env.BASE_RPC_URL].map(v => v?.trim()).find(v => v && (v === env.BASE_ALCHEMY_URL?.trim() || /\.alchemy\.com\//.test(v))); if (!url) return null;
+  const url = [env.BASE_ALCHEMY_URL, env.BASE_RPC_URL].map(v => v?.trim()).find(v => v && (v === env.BASE_ALCHEMY_URL?.trim() || /\.alchemy\.com\//.test(v))); if (!url) return backupKey(env);
   const key = url.replace(/\/+$/, '').split('/').pop();
   return key && /^[A-Za-z0-9_-]{8,}$/.test(key) ? key : null;
 }

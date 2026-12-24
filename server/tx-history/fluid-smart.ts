@@ -2,6 +2,7 @@ import { BaseError, ContractFunctionRevertedError, ContractFunctionZeroDataError
 import type { NetworkId } from '../../src/types.js';
 import { dexResolverAbi, vaultResolverAbi } from '../abis/fluid.js';
 import { networks } from '../networks.js';
+import { alchemyFetch } from '../nodes.js';
 import { FLUID_VAULT_FACTORY } from './labels.js';
 const factoryAbi = parseAbi(['function ownerOf(uint256) view returns (address)']);
 /** Who owned the position NFT at a block: null when it did not exist, undefined where the factory is not at its usual address. */
@@ -24,7 +25,7 @@ async function ownerAt(client: PublicClient, nftId: bigint, blockNumber: bigint)
 export async function smartVaultAt(archiveUrl: string, network: NetworkId, nftId: bigint, block: number, wallet: string): Promise<Map<string, number> | null> {
   const deployment = networks[network]?.fluid;
   if (!deployment || /^0x0{40}$/i.test(deployment.vault)) return null;
-  const client = createPublicClient({ transport: http(archiveUrl, { retryCount: 3, timeout: 30_000 }) });
+  const client = createPublicClient({ transport: http(archiveUrl, { retryCount: 3, timeout: 30_000, fetchFn: alchemyFetch }) });
   const blockNumber = BigInt(block);
   try {
     const owner = await ownerAt(client, nftId, blockNumber);

@@ -1,3 +1,4 @@
+import { alchemyFetch } from '../nodes.js';
 import { isNetworkId } from '../../src/networks.js';
 import type { NetworkId } from '../../src/types.js';
 import type { LedgerFileRow, WalletMonthsReport } from '../../src/wallet-months.js';
@@ -32,7 +33,7 @@ export const safeReason = (error: unknown) => (error instanceof Error ? error.me
  * `failedNetworks` rather than shown as having no transactions.
  */
 export async function recentTransactions(report: Pick<WalletMonthsReport, 'address' | 'to' | 'networks' | 'holdings'>, options: { fetcher?: typeof fetch; now?: number } = {}): Promise<RecentTransactions> {
-  const fetcher = options.fetcher ?? fetch, wallet = report.address.toLowerCase(), since = Math.floor(Date.parse(report.to) / 1000);
+  const fetcher = options.fetcher ?? alchemyFetch, wallet = report.address.toLowerCase(), since = Math.floor(Date.parse(report.to) / 1000);
   const rows: LedgerFileRow[] = [], failedNetworks: NetworkId[] = [], failures: { network: NetworkId; reason: string }[] = [];
   const known = new Set(report.holdings.map(h => `${h.network}:${h.token}`));
   for (const network of report.networks.filter(isNetworkId)) {

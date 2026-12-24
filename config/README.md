@@ -266,6 +266,29 @@ Which exchanges are read, on which networks and by which contracts, is in `pools
 
 How a position is valued and how its profit is worked out: [liquidity pools](../docs/liquidity-pools.md). Restart the server and refresh the pool list after a change.
 
+## Who supplies the blockchain data
+
+DeFiMon asks these in turn. The next one is asked only when the one before can't answer:
+
+1. the configured provider of the network, usually Alchemy (`ETHEREUM_RPC_URL`, `BASE_RPC_URL` and so on);
+2. the same Alchemy address with the backup key, when `BACKUP_RPC` holds one (the key alone, or a whole Alchemy address);
+3. free public nodes, listed for each network in [`server/nodes.ts`](../server/nodes.ts).
+
+A key is left alone when Alchemy says that its month is used up or that it is not valid. "Too many requests in this second" is asked again as before. A provider that is neither Alchemy nor in the list stays alone, so an own node never sends wallet addresses elsewhere.
+
+```json
+{
+  "nodes": { "alchemyAgainMinutes": 10, "unreachableMinutes": 2 }
+}
+```
+
+- `alchemyAgainMinutes`: a refused key is tried again after this time, so DeFiMon goes back to it by itself.
+- `unreachableMinutes`: a node that did not answer at all is left alone for this long.
+
+`GET /api/health` says whose turn it is on Ethereum in `nodes`: `main`, `backup` or `public`. On public nodes everything that only Alchemy can list is marked as partial, such as unknown Uniswap positions. History needs Alchemy's list of a wallet's transactions, so it uses the two keys only: without them a rebuild stops and the last good History stays. Its GitHub workflow takes the backup key from the repository secret `BACKUP_RPC`.
+
+Only nodes that refuse an old block they don't have may be added to the list. One that answers it with today's state would make 30-day results wrong without an error.
+
 ## The rate after a loan
 
 A loan raises the rate of the pool it is taken from. How the rate rises is part of each protocol's description (`loanRates` in `config/protocols`, [specification](../docs/interest-rate-models.md)). `config.json` holds what is the same for all of them.

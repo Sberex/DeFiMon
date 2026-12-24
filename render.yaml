@@ -16,6 +16,9 @@ services:
         value: https://sberex.github.io,https://app.sberex.com
       - key: ETHEREUM_RPC_URL
         sync: false
+      # A second Alchemy key, used when the main one is refused. Free public nodes follow (server/nodes.ts).
+      - key: BACKUP_RPC
+        sync: false
       # Wallets kept out of the public Cookbook (comma-separated). Set in the Render dashboard only.
       - key: PRIVATE_WALLETS
         sync: false

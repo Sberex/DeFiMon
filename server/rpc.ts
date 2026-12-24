@@ -2,6 +2,7 @@ import { createPublicClient, defineChain, http, type ccipRequest } from 'viem';
 import { arbitrum, mainnet, plasma, base, bsc, monad, avalanche, hyperEvm, optimism, polygon, robinhood } from 'viem/chains';
 import type { RateNetworkId } from '../src/types.js';
 import { networks } from './networks.js';
+import { askInTurn, askNode, nodesFor } from './nodes.js';
 import { withRpcSlot } from './rpc-limit.js';
 export const arcChain = defineChain({
   id: 5042,
@@ -73,17 +74,20 @@ export function makeClient(
   ) {
     throw new Error(`${config.rpcVariable} must use HTTPS.`);
   }
-  const transport = http(url, {
-    fetchFn: capRetryAfter,
+  // Alchemy is followed by its backup key and free public nodes (server/nodes.ts). Another provider stays alone.
+  const nodes = nodesFor(network, url).map(node => ({ url: node, transport: http(node, {
+    fetchFn: (input, init) => askNode(input, init, capRetryAfter),
     timeout: 15_000,
     retryCount: options.retryCount ?? 2,
     ...(signal ? { fetchOptions: { signal } } : {}),
-  });
-  const limitedTransport: typeof transport = parameters => {
-    const inner = transport(parameters);
-    const request: typeof inner.request = (args, requestOptions) =>
-      withRpcSlot(url, () => inner.request(args, requestOptions), requestOptions?.signal ?? signal);
-    return { ...inner, request };
+  }) }));
+  const limitedTransport: (typeof nodes)[number]['transport'] = parameters => {
+    const inner = nodes.map(node => ({ url: node.url, transport: node.transport(parameters) }));
+    const request: (typeof inner)[number]['transport']['request'] = (args, requestOptions) => {
+      const stop = requestOptions?.signal ?? signal;
+      return askInTurn(inner.map(node => ({ url: node.url, ask: () => withRpcSlot(node.url, () => node.transport.request(args, requestOptions), stop) })), args.method, stop);
+    };
+    return { ...inner[0]!.transport, request };
   };
   return createPublicClient({
     chain: viemChains[network],

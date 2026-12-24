@@ -1,5 +1,6 @@
 import { createPublicClient, encodeAbiParameters, http, keccak256, parseAbiParameters, toHex, type Address } from 'viem';
 import type { NetworkId } from '../../src/types.js';
+import { alchemyFetch } from '../nodes.js';
 import { tokenAbi, v3Abi, v4Abi } from '../uniswap/abis.js';
 import { uniswapDeployments, v3Deployments } from '../uniswap/deployments.js';
 import { accruedFees, insideGrowth, liquidityAmounts, unpackTicks } from '../uniswap/math.js';
@@ -27,7 +28,7 @@ export function uniswapV4Contracts(network: NetworkId): { positionManager: strin
 export async function uniswapV4At(archiveUrl: string, network: NetworkId, tokenId: bigint, block: number, wrappedNative: string): Promise<Map<string, number> | null> {
   const d = uniswapDeployments[network];
   if (!d) return null;
-  const client = createPublicClient({ transport: http(archiveUrl, { retryCount: 3, timeout: 30_000 }) });
+  const client = createPublicClient({ transport: http(archiveUrl, { retryCount: 3, timeout: 30_000, fetchFn: alchemyFetch }) });
   const blockNumber = BigInt(block);
   try {
     const [key, info] = await client.readContract({ address: d.v4Manager, abi: v4Abi, functionName: 'getPoolAndPositionInfo', args: [tokenId], blockNumber });
@@ -64,7 +65,7 @@ export async function uniswapV4At(archiveUrl: string, network: NetworkId, tokenI
 export async function uniswapV3At(archiveUrl: string, network: NetworkId, tokenId: bigint, block: number): Promise<Map<string, number> | null> {
   const d = v3Deployments[network];
   if (!d) return null;
-  const client = createPublicClient({ transport: http(archiveUrl, { retryCount: 3, timeout: 30_000 }) });
+  const client = createPublicClient({ transport: http(archiveUrl, { retryCount: 3, timeout: 30_000, fetchFn: alchemyFetch }) });
   const blockNumber = BigInt(block), out = new Map<string, number>();
   let p: readonly [bigint, Address, Address, Address, number, number, number, bigint, bigint, bigint, bigint, bigint];
   try { p = await client.readContract({ address: d.v3Manager, abi: v3Abi, functionName: 'positions', args: [tokenId], blockNumber }); }
