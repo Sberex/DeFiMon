@@ -151,12 +151,14 @@ function Choices({ id, direction, chosen, choose }: { id: string; direction: Dir
 function Part({ id, part, named, pick, change }: { id: string; part: QuestionPart; named: boolean; pick?: Pick; change: (f: (p: Pick) => Pick) => void }) {
   const [shown, setShown] = useState(FIRST);
   const { payments, direction } = part, day = dayFormat([payments[0]!.time, payments.at(-1)!.time]), first = payments[0]!.time, last = payments.at(-1)!.time, on = ticked(part, pick), off = Object.keys(pick?.except ?? {}), missing = Object.values(pick?.except ?? {}).some(a => !a);
+  // An answer can't be changed once saved, so the payments that matter most stand where nobody can miss them.
+  const largest = [...payments].sort((a, b) => b.usd - a.usd);
   return <fieldset className="questions-part">
     <legend>{direction === 'in' ? 'Came in' : 'Went out'} <strong>{whole(part.usd)}</strong><small>{many(payments.length, 'payment')}, {dateText(first) === dateText(last) ? dateText(last) : `${day(first)} to ${dateText(last)}`}</small></legend>
     <Choices id={id} direction={direction} chosen={pick?.answer} choose={answer => change(p => ({ ...p, answer }))} />
-    <details><summary>See {payments.length === 1 ? 'the payment' : `the ${payments.length.toLocaleString('en-US')} payments`}{off.length > 0 && `, ${off.length} answered on ${off.length === 1 ? 'its' : 'their'} own`}</summary>
+    <details><summary>See {payments.length === 1 ? 'the payment' : `the ${payments.length.toLocaleString('en-US')} payments, largest first`}{off.length > 0 && `. ${off.length} answered on ${off.length === 1 ? 'its' : 'their'} own`}</summary>
       {payments.length > 1 && <p className="history-footnote">Was one of them for something else? Untick it and answer it on its own.</p>}
-      <ul className="questions-payments">{payments.slice(0, shown).map(p => { const apart = !!pick && p.id in pick.except, site = placeExplorer(p.network), text = `${dateText(p.time)}, ${whole(p.usd)}`; return <li key={p.id}>
+      <ul className="questions-payments">{largest.slice(0, shown).map(p => { const apart = !!pick && p.id in pick.except, site = placeExplorer(p.network), text = `${dateText(p.time)}, ${whole(p.usd)}`; return <li key={p.id}>
         <label>{payments.length > 1 && <input type="checkbox" checked={!apart} disabled={!apart && on.length === 1} onChange={() => change(x => { const { [p.id]: _, ...others } = x.except; return { ...x, except: apart ? others : { ...x.except, [p.id]: undefined } }; })} />}<span><strong>{text}</strong><small>{p.coins}{p.coins && ', '}{chain(p.network)}{named && p.address && `, ${short(p.address)}`}</small></span></label>
         {site && !p.hash.includes(' ') && <a href={`${site}/tx/${p.hash}`} target="_blank" rel="noreferrer" aria-label={`See the payment of ${text} on chain`}>See it</a>}
         {apart && <select aria-label={`What was the payment of ${text}?`} value={pick.except[p.id] ?? ''} onChange={e => { const a = e.target.value as AnswerId | ''; change(x => ({ ...x, except: { ...x.except, [p.id]: a || undefined } })); }}><option value="">What was it?</option>{choices(direction).map(([a, c]) => <option key={a} value={a}>{c.name}</option>)}</select>}
