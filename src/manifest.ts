@@ -3,7 +3,7 @@ import type { HistoryPlace } from './networks';
  * The DeFiMon Manifest's statement (docs/defimon-manifest.md): the lines every month, position and transaction uses,
  * in the order they are shown. Amounts are signed USD: what costs is negative.
  */
-export const RULES_VERSION = 'DM-1 0.4';
+export const RULES_VERSION = 'DM-1 0.5';
 export type StatementGroup = 'income' | 'expense' | 'realized' | 'exchange' | 'unrealized' | 'external' | 'unseen' | 'unclassified';
 export const STATEMENT_LINES = {
   'deposit-interest': { group: 'income', name: 'Deposit interest' },

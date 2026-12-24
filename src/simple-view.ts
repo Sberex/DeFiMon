@@ -24,7 +24,7 @@ export interface Line { name: string; term: string; usd: number; note?: string }
 
 /** What changed over the last months, up to a year, and what the money earned. */
 export interface Past { from: string; to: string; days: number; opening: number; closing: number; why: Line[]; earned: number; costs: number; keep: number; rewards: number; /** You keep, for a whole year at this pace. Null when the time is too short to say. */ aYear: number | null; /** Value of places without a history, counted in `closing` only. */ apart: { usd: number; where: string } | null;
-  /** Hyperliquid's exchange is in this history. */ exchange: boolean; /** Its value at the start, when that is an estimate. */ rough: { low: number; high: number } | null }
+  /** Questions about addresses that are open this month. */ questions: number; /** Hyperliquid's exchange is in this history. */ exchange: boolean; /** Its value at the start, when that is an estimate. */ rough: { low: number; high: number } | null }
 const MOST_MONTHS = 12, LEAST_DAYS = 28;
 export function past(report: WalletMonthsReport): Past | null {
   const all = report.statement ?? []; if (!all.length || report.columns.length !== all.length + 1) return null;
@@ -42,7 +42,7 @@ export function past(report: WalletMonthsReport): Past | null {
   ];
   return { from: columns[0]!, to: columns.at(-1)!, days: p.days, opening: p.opening, closing: p.closing, why: lines.filter((l, i) => i < 2 || Math.abs(l.usd) >= 1 || l.note),
     earned: t.operatingIncome, costs: -t.operatingExpenses, keep: t.netOperating, rewards: p.lines.rewards ?? 0, aYear: p.days >= LEAST_DAYS ? t.netOperating * 365 / p.days : null, apart: Math.abs(p.closingOnly) >= 1 ? { usd: p.closingOnly, where: list(closingOnlyPlaces(report)) } : null,
-    exchange: !!report.exchange, rough: rough && { low: rough.lowUsd, high: rough.highUsd } };
+    questions: report.questions?.now ?? 0, exchange: !!report.exchange, rough: rough && { low: rough.lowUsd, high: rough.highUsd } };
 }
 export const change = (p: Past) => { const d = p.closing - (p.apart?.usd ?? 0) - p.opening; return `${d < 0 ? 'Down' : 'Up'} ${p.rough ? 'about ' : ''}${whole(Math.abs(d))} from ${dateText(p.from)} to ${dayText(p.to)}`; };
 /** What the change leaves out: money in places whose earlier value is not known. */

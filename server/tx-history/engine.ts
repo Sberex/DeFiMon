@@ -511,7 +511,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     pools: async (n, block, loans) => pastPools(pastClient(n, rpcFor(n).archive), n, block, loans, loans.some(l => l.location.startsWith('aave3:')) ? await rpcFor(n).reads.providerPool(networks[n].aaveProvider).catch(() => null) : null),
   }).catch(error => { log(`own effect on loan rates: not known (${error instanceof Error ? error.message : 'error'})`); return undefined; });
   if (ownRates?.size) log(`own effect on loan rates: ${[...ownRates.values()].filter(v => v !== null).length} of ${ownRates.size} loan months`);
-  const contractName = (n: HistoryPlace, a: string) => { const id = nameCache[`${n}:${a}`]; return id && (id.name || id.symbol) ? displayName(id, a) : null; };
+  const contractName = (n: HistoryPlace, a: string) => { const id = nameCache[`${n}:${a}`]; return id && (id.name || id.symbol) ? displayName(id, a) : tags.bridgeOf(a); };
   progress({ stage: 'report' });
   const money = await whoPaid();
   const output = buildReport({ payments: money.lines, questions: { ...money.summary, changed: [] },
@@ -529,13 +529,17 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     const rows = results.flatMap(r => r.ledger).filter(r => r.time >= options.from), paid = moneyRows(rows, pairs), sent = new Map<string, { network: NetworkId; usd: number }>();
     const netValue = Math.max(0, ...[...boundaries, options.anchorTime].map(t => results.reduce((s, r) => s + (r.snapshots.find(x => x.time === t)?.valueUsd ?? 0), 0))), limit = questionLimit(netValue);
     await tags.find(paid.filter(r => r.party && Math.abs(principal(r)) >= 1).map(r => r.party!.address));
-    for (const r of paid) if (r.party && isNetworkId(r.network) && principal(r) < 0) { const a = r.party.address.toLowerCase(), s = sent.get(a) ?? { network: r.network, usd: 0 }; s.usd -= principal(r); sent.set(a, s); }
+    // A bridge's own wallet pays out what was sent on another network, and money can come from a network this rebuild did not read.
+    // DeFiMon can't see from where either came, so it doesn't ask.
+    const read = new Set<string>(results.map(r => r.network)), bridged = paid.filter(r => r.party ? tags.bridgeOf(r.party.address) : r.otherNetwork && !read.has(r.otherNetwork)); for (const r of bridged) r.line = 'unseen';
+    for (const r of paid) if (r.party && r.line !== 'unseen' && isNetworkId(r.network) && principal(r) < 0) { const a = r.party.address.toLowerCase(), s = sent.get(a) ?? { network: r.network, usd: 0 }; s.usd -= principal(r); sent.set(a, s); }
     const large = [...sent].filter(([a, s]) => s.usd >= limit && !tags.of(a)).sort((a, b) => b[1].usd - a[1].usd).map(([address, s]) => ({ address, network: s.network }));
     await findDepositAddresses(large, tags, n => { const url = alchemyUrl(n); return url ? createRpc(url, { fetcher }) : null; });
     await tags.save().catch(() => log('public name tags were not kept for the next run'));
     const answers = options.answers ? await options.answers() : null, sorted = sortMoney({ rows, pairs, answers, netValue, exchangeOf: tags.of, symbol, address: wallet, generatedAt: new Date().toISOString(),
       kindOf: (n, token) => n === 'hyperliquid' ? /usd|btc|eth/i.exec(token)?.[0].toUpperCase() ?? null : peggedTo(networkNames[n], token), placeName: n => isNetworkId(n) ? networkNames[n] : n });
     for (const [row, line] of sorted.lines) if (line === 'copied-address') row.line = line;
+    for (const r of bridged) sorted.lines.set(r, 'unseen');
     return sorted;
   }
 }

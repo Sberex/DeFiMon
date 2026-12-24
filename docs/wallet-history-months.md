@@ -252,11 +252,13 @@ scanned; if the saved scan belongs to another wallet or ended before the new sta
 
 ## The report
 
-Each wallet gets two files in the Drive folder **"DeFiMon wallet history months"**:
+Each wallet gets these files in the Drive folder **"DeFiMon wallet history months"**:
 
 - `<wallet>-months.json`: months (start/end Net value, money in/out, market, income split, not classified (field `unexplained`), APR,
   expected vs earned), Net value by network, holdings per position and token at each month start, rates by position
   each month, transaction counts, bridge pairs and coverage notes.
+- `<wallet>-questions.json` and `<wallet>-answers.json`: the open questions about addresses, and the owner's answers. The page never gets an answer
+  back ([monthly questions](address-questions.md)).
 - `<wallet>-ledger.json`: one row per transaction since the start of the window, **spam included** (category `Spam`,
   with the reason in `notes`; spam is still left out of the rebuild). Each row has time, network, hash, category, USD
   value, `changes` (text) and `tokens` (the same changes structured: location and its label, token address and symbol,
@@ -272,7 +274,7 @@ Each wallet gets two files in the Drive folder **"DeFiMon wallet history months"
   Reward.
 
 **The Manifest's statement.** Reports made since the [DeFiMon Manifest](defimon-manifest.md) carry `rules` (the version of
-the rules) and three more parts. Reports without `rules` are older and are replaced by the next rebuild.
+the rules) and these parts. Reports without `rules` are older and are replaced by the next rebuild.
 
 - `statement` in the months file: per month the opening and closing value, the amount on every statement line (`lines`),
   the evidence label of each line, the totals, and the unexplained money in and out apart. `opening + external + unseen +
@@ -281,6 +283,7 @@ the rules) and three more parts. Reports without `rules` are older and are repla
   sent there and what came back, at the day's prices.
 - `losses`: what single transactions cost, cause by cause and month by month, and the largest ones
   ([the loss log](defimon-manifest.md#the-loss-log)).
+- `questions`: how many questions about addresses are open in each month, and which months the newest answers changed. Counts only, never who or what.
 - `positionStatements`: the same lines per position and month, with the building blocks it is made of, what was put in
   (`paidIn`) and `difference` (closing − opening − paid in − result, 0 when the position adds up). Gas and swap cost sit
   with the position the transaction was for. `result` leaves out money in, money out and Not classified; gains on coins

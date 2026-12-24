@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import config from '../config/config.json' with { type: 'json' };
 import { answersName, addAnswers, AnswerError, openQuestions, parseAnswers, type WalletAnswers } from '../server/address-answers.js';
 import { createApp } from '../server/app.js';
-import { createExchangeTags, exchangeOfTags, type TagCache } from '../server/exchange-tags.js';
+import { bridgeOfTags, createExchangeTags, exchangeOfTags, type TagCache } from '../server/exchange-tags.js';
 import { findDepositAddresses } from '../server/tx-history/deposit-addresses.js';
 import { changedByAnswers, copies, questionLimit, sortMoney, type QuestionInput } from '../server/tx-history/questions.js';
 import type { BridgePair } from '../server/tx-history/bridges.js';
@@ -27,7 +27,7 @@ let count = 0;
 /** A payment on a day such as "10-05". Positive is money that came in. */
 const paid = (day: string, usd: number, address: string | null, token = 'usdc', more: Partial<LedgerRow> = {}): LedgerRow => ({ network: 'ethereum', hash: `0x${(++count).toString(16)}`, time: Date.parse(`2026-${day}T12:00:00Z`) / 1000, category: usd > 0 ? 'Transfer in' : 'Transfer out', valueUsd: usd, principalUsd: usd, line: usd > 0 ? 'money-in' : 'money-out',
   changes: [{ location: 'wallet', token, amount: usd, usd }], notes: [], ...(address ? { party: { address, contract: false } } : {}), ...more }) as unknown as LedgerRow;
-const sort = (rows: LedgerRow[], answers: WalletAnswers | null = null, more: Partial<QuestionInput> = {}) => sortMoney({ rows, pairs: [], answers, netValue: 100_000, exchangeOf: a => exchanges[a.toLowerCase()] ?? null, kindOf: (_, t) => ({ usdc: 'USD', eth: 'ETH' })[t] ?? null, symbol: (_, t) => t.toUpperCase(), placeName: n => n === 'solana' ? 'Solana' : n, address: wallet, generatedAt: '2026-12-02T02:00:00.000Z', ...more });
+const sort = (rows: LedgerRow[], answers: WalletAnswers | null = null, more: Partial<QuestionInput> = {}) => sortMoney({ rows, pairs: [], answers, netValue: 100_000, exchangeOf: a => exchanges[a.toLowerCase()] ?? null, kindOf: (_, t) => ({ usdc: 'USD', eth: 'ETH' })[t] ?? null, symbol: (_, t) => t.toUpperCase(), placeName: n => n === 'base' ? 'Base' : n, address: wallet, generatedAt: '2026-12-02T02:00:00.000Z', ...more });
 const answer = (file: QuestionsFile, given: AnswerInput, saved: WalletAnswers | null = null, when = '2026-12-02T09:00:00.000Z') => addAnswers(file, saved, given, new Date(when));
 const asks = (file: QuestionsFile) => file.questions.map(q => `${q.kind} ${q.key}`);
 
@@ -60,8 +60,8 @@ describe('what is asked', () => {
     const saved = answer(sort([paid('10-02', 0.4, bob)]).file, { answers: [], rest: [{ direction: 'in', answer: 'person' }] }); expect(asks(sort([paid('10-02', 0.4, bob), paid('11-02', 7_000, bob)], saved).file)).toEqual(['stands-out address:' + bob]);
   });
   it('a bridge payment without a sender is asked about by its network, and one without any name never', () => {
-    const { file } = sort([paid('10-03', 4_000, null, 'usdc', { otherNetwork: 'solana' } as Partial<LedgerRow>), paid('10-04', 6_000, null)]);
-    expect(file.questions.map(q => [q.key, questionTitle(q)])).toEqual([['bridge:solana', 'Who sent this money from Solana?']]); expect(file.left).toEqual([expect.objectContaining({ key: 'unnamed', usd: 6_000 })]);
+    const { file } = sort([paid('10-03', 4_000, null, 'usdc', { otherNetwork: 'base' } as Partial<LedgerRow>), paid('10-04', 6_000, null)]);
+    expect(file.questions.map(q => [q.key, questionTitle(q)])).toEqual([['bridge:base', 'Who sent this money from Base?']]); expect(file.left).toEqual([expect.objectContaining({ key: 'unnamed', usd: 6_000 })]);
   });
   it('transfers between the wallet’s own networks are not payments', () => {
     const out = paid('10-03', -4_000, alice), back = paid('10-03', 3_998, null); expect(sort([out, back], null, { pairs: [{ out, in: back, how: 'order' }] as BridgePair[] }).file.money).toEqual({ total: 0, notExplained: 0 });
@@ -179,6 +179,10 @@ describe('public name tags', () => {
   it('name an exchange only when the wallet is a company’s', () => {
     expect(exchangeOfTags([tag('Exchange', 'exchange'), tag('Binance 14', 'binance-14', 'name')])).toBe('Binance'); expect(exchangeOfTags([tag('Hot Wallet', 'hot-wallet'), tag('ByBit: Hot Wallet', 'bybit-hot', 'name')])).toBe('Bybit');
     expect(exchangeOfTags([tag('DEX', 'dex'), tag('Binance DEX Router', 'x', 'name')])).toBeNull(); expect(exchangeOfTags([tag('Binance 14', 'binance-14', 'name')])).toBeNull(); expect(exchangeOfTags([])).toBeNull();
+  });
+  it('name a bridge’s own wallet, which is nobody the owner could know', async () => {
+    const relay = [tag('Relay: Solver', 'relay-solver', 'name'), tag('Bridge', 'bridge'), tag('Relay', 'relay', 'protocol')]; expect([bridgeOfTags(relay), exchangeOfTags(relay), bridgeOfTags([tag('Exchange', 'exchange'), tag('Kraken 4', 'kraken-4', 'name')])]).toEqual(['Relay', null, null]);
+    const tags = createExchangeTags({ fetcher: (async () => Response.json({ addresses: { [shop]: { tags: relay } } })) as unknown as typeof fetch }); await tags.find([shop, alice]); expect([tags.bridgeOf(shop), tags.of(shop), tags.bridgeOf(alice)]).toEqual(['Relay', null, null]);
   });
   it('are looked up once and kept, and looked for again after a month when there was none', async () => {
     let saved: TagCache | null = null; const store = { read: async () => saved, write: async (c: TagCache) => { saved = structuredClone(c); } }, day = 86_400_000;

@@ -5,7 +5,18 @@
 The chain shows where money went, but not why. DeFiMon asks about the few addresses only the wallet's owner can explain, for any wallet:
 after the first History build, and again after each new month if something new appeared.
 
-@TRIAL@
+Tried on the last months of six public wallets on 24 December 2026, with nothing answered yet:
+
+| Net value | Money from and to people and exchanges | Asked in the first month | Explained by them | Questions for 95% |
+|---|---|---|---|---|
+| under $200 | $982 | 3 | 100% | 3 |
+| $34,000, 20 different contacts | $142,000 | 3 | 54% | 13 |
+| $136,000 | $70,000 | 2 | 97% | 2 |
+| $770,000 | $1.0 million | 3 | 100% | 3 |
+| $5.0 million | $5.2 million | 2 | 96% | 2 |
+| $5.5 million, a business with 25 open questions | $18.7 million | 3 | 53% | 13 |
+
+Three questions are enough for most wallets. One with many contacts needs a few months, "Answer more now", or one answer for everyone left.
 
 ## Rules for asking
 
@@ -103,6 +114,10 @@ explorers show. A name counts only when the tag also says that the wallet belong
 fiat gateway. `config/exchanges.json` lists how each exchange is written there, and a few wallets the service doesn't know. What was looked up is kept
 in `address-tags.json`; an address without a tag is looked up again after 30 days. If the service doesn't answer, the address is asked about by its
 number. Only addresses are sent, never the wallet itself.
+
+**Bridges.** Some bridges, such as Relay, pay out from an ordinary wallet of their own. Its tag says so. That money is not asked about: it came from
+where DeFiMon can't look, unless the rebuild finds the other half on one of the wallet's own networks. Money from a network that this rebuild did not
+read is treated the same way.
 
 **Deposit addresses.** An address that got a payment worth a question, and passes everything it gets on to one exchange's own wallets, is a customer's
 deposit address there. It joins that exchange's question.

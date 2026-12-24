@@ -21,12 +21,15 @@ export function exchangeOfTags(tags: PublicTag[]): string | null {
   for (const text of [...owner, ...of('protocol'), ...of('name'), ...of('generic')]) { const name = named(text); if (name) return name; }
   return null;
 }
+/** The bridge whose own wallet pays people out on the other network, such as Relay. It is nobody the owner knows. */
+export const bridgeOfTags = (tags: PublicTag[]): string | null => tags.some(t => t.tagType === 'generic' && t.slug === 'bridge') ? (tags.find(t => t.tagType === 'protocol') ?? tags.find(t => t.tagType === 'name'))?.name ?? null : null;
 /** Address → the exchange (null: looked up and none), kept between rebuilds so that an address is looked up once. */
-export type TagCache = Record<string, { exchange: string | null; at: string; /** A customer's deposit address, not a wallet of the exchange itself. */ deposit?: true }>;
+export type TagCache = Record<string, { exchange: string | null; at: string; /** A bridge's own wallet. */ bridge?: string; /** A customer's deposit address, not a wallet of the exchange itself. */ deposit?: true }>;
 export interface TagStore { read(): Promise<TagCache | null>; write(cache: TagCache): Promise<void> }
 export interface ExchangeTags {
   /** Looks up what is not known yet. An address the service did not answer for has no entry. */ find(addresses: Iterable<string>): Promise<void>;
   /** The exchange, or null when there is no tag or it could not be read. */ of(address: string): string | null;
+  /** The bridge this wallet belongs to, or null. */ bridgeOf(address: string): string | null;
   /** The same, for the exchange's own wallets only. */ houseOf(address: string): string | null;
   /** Remembers a customer's deposit address, recognized by where its money goes. */ learn(address: string, exchange: string): void;
   save(): Promise<void>;
@@ -34,8 +37,8 @@ export interface ExchangeTags {
 export function createExchangeTags({ fetcher = fetch, store, now = Date.now() }: { fetcher?: typeof fetch; store?: TagStore; now?: number } = {}): ExchangeTags {
   let cache: Promise<TagCache> | null = null, loaded: TagCache = {}, changed = false;
   const load = async () => { loaded = await (cache ??= (store?.read() ?? Promise.resolve(null)).then(c => c ?? {}, () => ({}))); return loaded; };
-  const put = (address: string, exchange: string | null, deposit = false) => { loaded[address] = { exchange, at: new Date(now).toISOString(), ...(exchange && deposit ? { deposit: true } : {}) }; changed = true; };
-  const fresh = (a: string) => listed.has(a) || (!!loaded[a] && (loaded[a].exchange !== null || now - Date.parse(loaded[a].at) < LOOK_AGAIN * DAY));
+  const put = (address: string, exchange: string | null, deposit = false, bridge: string | null = null) => { loaded[address] = { exchange, at: new Date(now).toISOString(), ...(exchange && deposit ? { deposit: true } : {}), ...(bridge && !exchange ? { bridge } : {}) }; changed = true; };
+  const fresh = (a: string) => listed.has(a) || (!!loaded[a] && (loaded[a].exchange !== null || !!loaded[a].bridge || now - Date.parse(loaded[a].at) < LOOK_AGAIN * DAY));
   return {
     async find(addresses) {
       await load();
@@ -44,10 +47,11 @@ export function createExchangeTags({ fetcher = fetch, store, now = Date.now() }:
         const part = missing.slice(i, i + AT_ONCE), r = await fetcher(`${SERVICE}?addresses=${part.join(',')}&chainId=1&tagsLimit=20`, { signal: AbortSignal.timeout(20_000), headers: { Accept: 'application/json' } });
         if (!r.ok) continue;
         const found = new Map(Object.entries((await r.json() as { addresses?: Record<string, { tags?: PublicTag[] }> }).addresses ?? {}).map(([a, v]) => [a.toLowerCase(), v.tags ?? []]));
-        for (const a of part) { const tags = found.get(a) ?? []; put(a, exchangeOfTags(tags), !tags.some(t => HOUSE.has(t.slug))); }
+        for (const a of part) { const tags = found.get(a) ?? []; put(a, exchangeOfTags(tags), !tags.some(t => HOUSE.has(t.slug)), bridgeOfTags(tags)); }
       } catch { /* The service did not answer: these addresses are looked up again next time. */ }
     },
     of: address => listed.get(address.toLowerCase()) ?? loaded[address.toLowerCase()]?.exchange ?? null,
+    bridgeOf: address => loaded[address.toLowerCase()]?.bridge ?? null,
     houseOf: address => { const a = address.toLowerCase(); return listed.get(a) ?? (loaded[a]?.deposit ? null : loaded[a]?.exchange ?? null); },
     learn: (address, exchange) => put(address.toLowerCase(), exchange, true),
     async save() { if (changed && store) { await store.write(loaded); changed = false; } },
