@@ -65,7 +65,7 @@ const read = async (w: World = {}, options: { ranges?: string[]; prices?: Record
 
 describe('position NFTs', () => {
   it('takes the contracts of every exchange from its description', () => {
-    expect(nftPlaces('bsc').map(p => p.name).sort()).toEqual(['Lista v3', 'PancakeSwap Infinity', 'PancakeSwap v3']);
+    expect(nftPlaces('bsc').map(p => p.name).sort()).toEqual(['Lista v3', 'PancakeSwap Infinity', 'PancakeSwap v3', 'SushiSwap v3']);
     expect(nftPlaces('monad')).toMatchObject([{ name: 'PancakeSwap v3', farm: undefined }]); expect(nftPlaces('polygon').some(p => p.exchange === 'pancakeswap')).toBe(false);
   });
   it('counts positions in the wallet and in the farm, with fees, CAKE and the last 30 days', async () => {

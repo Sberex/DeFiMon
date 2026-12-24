@@ -1,0 +1,41 @@
+{
+  "protocol": "project-x",
+  "name": "Project X",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. You get the mix of the two coins that your share holds at that moment.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/registries/uniswapV3.js"
+    ]
+  },
+  "pools": [
+    {
+      "id": "v3",
+      "name": "Project X",
+      "family": "price-range",
+      "networks": [
+        "hyperevm"
+      ],
+      "found": "The position NFTs in the wallet, which the position contract lists itself.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range. Fees wait beside the position.",
+      "exit": "decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "hyperevm": "0xead19ae861c29bbb2101e834922b2feee69b9091"
+        },
+        "factory": {
+          "hyperevm": "0xff7b3e8c00e57ea31477c32a5b52a58eea47b072"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/registries/uniswapV3.js"
+      ]
+    }
+  ],
+  "instruments": []
+}

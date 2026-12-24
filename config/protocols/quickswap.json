@@ -1,0 +1,67 @@
+{
+  "protocol": "quickswap",
+  "name": "QuickSwap",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. You get the mix of the two coins that your share holds at that moment.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://docs.quickswap.exchange/overview/contracts-and-addresses"
+    ]
+  },
+  "pools": [
+    {
+      "id": "v2",
+      "name": "QuickSwap v2",
+      "family": "equal-worth",
+      "networks": [
+        "polygon"
+      ],
+      "found": "The daily list analysis/pool-catalog.json, from all pairs of the exchange’s factory. The wallet’s balance is read in each LP token.",
+      "coins": "Reserves of the pair × LP tokens ÷ all LP tokens.",
+      "fees": "Growth of √(x·y) for one LP token. Fees stay in the pool.",
+      "exit": "burn pays both coins in their share.",
+      "contracts": {
+        "factory": {
+          "polygon": "0x5757371414417b8c6caad45baef941abc7d3ab32"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://docs.quickswap.exchange/overview/contracts-and-addresses"
+      ]
+    },
+    {
+      "id": "v3",
+      "name": "QuickSwap v3",
+      "family": "price-range",
+      "networks": [
+        "polygon"
+      ],
+      "found": "The position NFTs in the wallet, and those handed to the farm, which gives the owner another NFT for each.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "The pool’s counters totalFeeGrowth0Token and totalFeeGrowth1Token inside the range. Fees wait beside the position.",
+      "rewards": "The farm’s rewards are not read: old farms are named only in their events.",
+      "exit": "The farm gives the NFT back, then decreaseLiquidity and collect pay both coins.",
+      "contracts": {
+        "positions": {
+          "polygon": "0x8ef88e4c7cfbbac1c163f7eddd4b578792201de6"
+        },
+        "factory": {
+          "polygon": "0x411b0facc3489691f28ad58c47006af5e3ab3a28"
+        },
+        "farm": {
+          "polygon": "0x7f281a8cdf66ef5e9db8434ec6d97acc1bc01e78"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://docs.quickswap.exchange/overview/contracts-and-addresses",
+        "https://repo.sourcify.dev/137/0x7F281A8cdF66eF5e9db8434Ec6D97acc1bc01E78"
+      ]
+    }
+  ],
+  "instruments": []
+}

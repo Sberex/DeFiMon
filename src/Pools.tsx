@@ -37,6 +37,7 @@ function Row({ position: p, result: r }: { position: PoolPosition; result: PoolR
       <small>{p.stakedIn ? `Staked in ${p.stakedIn}` : p.inRange === null ? 'LP tokens' : p.inRange ? 'In range' : 'Out of range'}</small>
       {p.stakedIn && p.inRange !== null && <small>{p.inRange ? 'In range' : 'Out of range'}</small>}
       {p.locked && <span className="pool-locked">Locked</span>}
+      {p.closing && <span className="pool-locked">Withdraw now</span>}
       <details><summary>Position details</summary>
         <p>Pool: <code>{p.pool}</code></p>
         {p.feeTier !== null && <p>Swap fee: {(p.feeTier / 10_000).toLocaleString('en-US', { maximumFractionDigits: 4 })}%</p>}

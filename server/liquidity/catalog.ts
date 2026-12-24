@@ -6,12 +6,12 @@ import { publishedList } from '../published-list.js';
  */
 export const POOL_CATALOG_PATH = 'analysis/pool-catalog.json';
 /** Where shares can be staked, by the way the place counts rewards. */
-export const stakeKinds = ['curve-gauge', 'convex', 'stakedao-v1', 'stakedao-v2', 'pancake-farm', 'aero-gauge', 'solidly-gauge'] as const;
+export const stakeKinds = ['curve-gauge', 'convex', 'stakedao-v1', 'stakedao-v2', 'pancake-farm', 'aero-gauge', 'solidly-gauge', 'balancer-gauge'] as const;
 export type StakeKind = typeof stakeKinds[number];
-export const shareKinds = ['curve', 'pair', 'solidly', 'fluid'] as const;
+export const shareKinds = ['curve', 'pair', 'solidly', 'fluid', 'balancer'] as const;
 export type ShareKind = typeof shareKinds[number];
 export interface CatalogShare {
-  /** `curve`: any number of coins, read as Curve's pools. `pair`: two coins in equal worth, read as Uniswap v2's. `solidly`: two coins, with the fees beside the pool (Aero Basic). `fluid`: a token whose coins are lent as well as traded. */
+  /** `curve`: any number of coins, read as Curve's pools. `pair`: two coins in equal worth, read as Uniswap v2's. `solidly`: two coins, with the fees beside the pool (Aero Basic). `fluid`: a token whose coins are lent as well as traded. `balancer`: any number of coins, kept in one common vault. */
   kind: ShareKind;
   /** Exchange as in public/protocol-logos, and the name people see. */
   exchange: string; name: string;
@@ -26,6 +26,8 @@ export interface CatalogShare {
   mixed?: true;
   /** One of the coins is the LP token of this pool, which is opened as well. */
   base?: { pool: string; lp: string; coins: string[]; signed?: true };
+  /** The number of the pool in Balancer’s second vault. The third knows a pool by its address. */
+  id?: string;
   /** Swap fee in millionths, where it is one number. */
   fee?: number;
   stakes?: [StakeKind, string][];
@@ -53,7 +55,7 @@ export function parsePoolCatalog(value: unknown): PoolCatalog {
     if (network.gauges && !Object.values(network.gauges).every(list => Array.isArray(list) && list.every(address) && new Set(list).size === list.length)) throw bad();
     const known = (list: unknown) => Array.isArray(list) && list.length > 0 && list.every(c => address(c) && !!network.coins[c]);
     if (network.bins && !Object.values(network.bins).every(list => Array.isArray(list) && new Set(list.map(b => b[0])).size === list.length && list.every(b => Array.isArray(b) && address(b[0]) && known([b[1], b[2]]) && b.slice(3).every(n => Number.isInteger(n) && (n as number) > 0) && b.length === 5))) throw bad();
-    for (const s of network.shares) if (!shareKinds.includes(s.kind) || typeof s.exchange !== 'string' || typeof s.name !== 'string' || !address(s.pool) || s.lp !== undefined && !address(s.lp) || !known(s.coins) || s.base && (!address(s.base.pool) || !address(s.base.lp) || !known(s.base.coins) || !s.coins.includes(s.base.lp)) || s.stakes?.some(([kind, at]) => !stakeKinds.includes(kind) || !address(at))) throw bad();
+    for (const s of network.shares) if (!shareKinds.includes(s.kind) || typeof s.exchange !== 'string' || typeof s.name !== 'string' || !address(s.pool) || s.lp !== undefined && !address(s.lp) || s.id !== undefined && !/^0x[\da-f]{64}$/.test(s.id) || !known(s.coins) || s.base && (!address(s.base.pool) || !address(s.base.lp) || !known(s.base.coins) || !s.coins.includes(s.base.lp)) || s.stakes?.some(([kind, at]) => !stakeKinds.includes(kind) || !address(at))) throw bad();
     // A place that is listed twice would count the same money twice.
     const places = network.shares.flatMap(s => [s.lp ?? s.pool, ...(s.stakes ?? []).map(([, at]) => at)]); if (new Set(places).size !== places.length) throw bad();
   }
