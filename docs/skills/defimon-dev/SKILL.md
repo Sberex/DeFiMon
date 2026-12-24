@@ -15,7 +15,7 @@ DeFiMon is a DeFi intelligence terminal (app.sberex.com): wallet lending positio
 - When a user-supplied guide or link conflicts with on-chain facts, trust the chain and say so (e.g. Sberex USDCV vault's asset is `0x5422…6634`, not USDC).
 - Shared ChatGPT links the owner sends (methodologies, instructions) usually render empty for agents. Ask for the pasted text; if the owner says so, proceed with the requirements in the message.
 - Original scope decision: current state only, no balance history or database. Later persistence is limited to the explicit GitHub-JSON features (wallet history, saved liquidation prices, alert preferences, Cookbook, alert state).
-- Thresholds and parameters the owner may tune go in `config/config.json`, not code (Cookbook min APR 14%, test-case minimum positions 3, Uniswap time-weighted capital period 12 h).
+- Thresholds and parameters the owner may tune go in `config/config.json`, not code (Cookbook min APR 14%, test-case minimum positions 3, smallest liquidity pool outside Uniswap $10,000).
 
 ## Stack and layout
 

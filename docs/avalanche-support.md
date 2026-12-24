@@ -13,7 +13,7 @@ The public default is `https://api.avax.network/ext/bc/C/rpc`. Set `AVALANCHE_RP
 | Morpho | [Official deployed addresses, Avalanche tabs](https://docs.morpho.org/get-started/resources/addresses/) | Core `0x895383274303AA19fe978AFB4Ac55C7f094f982C`; native position/accounting/oracle verification after indexed discovery; Vault V2 factory, adapter factories and audited deposit/withdraw bundle |
 | Euler v2 | [Official core addresses](https://github.com/euler-xyz/euler-interfaces/blob/master/addresses/43114/CoreAddresses.json) | EVC subaccounts and factory-verified vaults |
 | Spark Savings | [Official address registry](https://github.com/sparkdotfi/spark-address-registry/blob/master/src/Avalanche.sol) | spUSDC Vault V2 `0x28B3a8fb53B741A8Fd78c0fb9A6B2393d896a43d`; no SparkLend borrowing pool |
-| Uniswap v2/v3/v4 | [Official SDK addresses](https://github.com/Uniswap/sdks/blob/main/sdks/sdk-core/src/addresses.ts) | Native LP/NFT balances and accrued fees; standard 30-day Fee APR readers |
+| Uniswap v2/v3/v4 | [Official SDK addresses](https://github.com/Uniswap/sdks/blob/main/sdks/sdk-core/src/addresses.ts) | Native LP/NFT balances and accrued fees; 30-day result against holding |
 
 Morpho indexed markets, deposits and owner/curator roles depend on the public Morpho API. A deployed native core does not prove that every indexer query is available. Native contract validation does not substitute for complete indexed wallet discovery, and failed discovery is shown as unavailable. The existing research API backoff was respected during validation; no alternate Morpho API endpoint was used.
 
