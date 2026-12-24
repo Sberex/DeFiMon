@@ -26,6 +26,8 @@ type Found = FoundShare | { network: NetworkId; range: { exchange: string; id: s
 
 /** Curve publishes no pool as large as this. A few entries carry a broken price and claim more. */
 const ABSURD = 2e10;
+/** Free nodes stand behind one address and some are a few blocks late, so the newest block is not asked. */
+const steadyBlock = async (client: ReturnType<typeof makeClient>) => await client.getBlockNumber() - 10n;
 const curveNetworks: Partial<Record<string, NetworkId>> = { ethereum: 'ethereum', arbitrum: 'arbitrum', base: 'base', optimism: 'optimism', polygon: 'polygon', avalanche: 'avalanche', bsc: 'bsc', hyperliquid: 'hyperevm', plasma: 'plasma', monad: 'monad', robinhood: 'robinhood' };
 interface CurvePool { address: string; lpTokenAddress?: string; blockchainId: string; usdTotal?: number; gaugeAddress?: string | null; isMetaPool?: boolean; basePoolAddress?: string; coins: { address: string; symbol: string; decimals: string | number }[] }
 const booster = parseAbi(['function poolLength() view returns(uint256)', 'function poolInfo(uint256) view returns(address,address,address,address,address,bool)']);
@@ -37,7 +39,7 @@ async function curve(): Promise<FoundShare[]> {
   // The common list leaves out the newest networks.
   for (const id of ['plasma', 'monad', 'robinhood']) { const own = await json<{ data: { poolData?: CurvePool[] } }>(`https://api-core.curve.finance/v1/getPools/all/${id}`); pools.push(...(own.data.poolData ?? []).map(p => ({ ...p, blockchainId: id }))); }
   const stakes = new Map<string, [StakeKind, string][]>(), stake = (network: string, gauge: string, kind: StakeKind, at: string) => { const key = `${network}:${lc(gauge)}`; stakes.set(key, [...(stakes.get(key) ?? []), [kind, lc(at)]]); };
-  const ethereum = makeClient('ethereum'), block = await ethereum.getBlockNumber(), ask = reader(booster);
+  const ethereum = makeClient('ethereum'), block = await steadyBlock(ethereum), ask = reader(booster);
   const [length] = await readAll(ethereum, [ask(CONVEX, 'poolLength')], block) as [bigint | null];
   if (length === null) throw new Error('Convex did not answer');
   for (const row of await readAll(ethereum, Array.from({ length: Number(length) }, (_, i) => ask(CONVEX, 'poolInfo', [BigInt(i)])), block) as (readonly [string, string, string, string, string, boolean] | null)[]) if (row) stake('ethereum', row[2], 'convex', row[3]);
@@ -59,7 +61,7 @@ async function curve(): Promise<FoundShare[]> {
   // The first pools take the number of a coin as int128.
   const unsigned = parseAbi(['function balances(uint256) view returns(uint256)']), signed = parseAbi(['function balances(int128) view returns(uint256)']), byNew = reader(unsigned), byOld = reader(signed);
   for (const network of new Set(found.map(f => f.network))) {
-    const client = network === 'ethereum' ? ethereum : makeClient(network), rows = found.filter(f => f.network === network), at = await client.getBlockNumber(), parts = rows.flatMap(f => [f.share, ...(f.share.base ? [f.share.base] : [])]);
+    const client = network === 'ethereum' ? ethereum : makeClient(network), rows = found.filter(f => f.network === network), at = await steadyBlock(client), parts = rows.flatMap(f => [f.share, ...(f.share.base ? [f.share.base] : [])]);
     const answers = await readAll(client, parts.flatMap(s => [byNew(s.pool, 'balances', [0n]), byOld(s.pool, 'balances', [0n])]), at);
     parts.forEach((s, i) => { if (answers[i * 2] === null && answers[i * 2 + 1] !== null) s.signed = true; });
     const dead = new Set(parts.filter((_, i) => answers[i * 2] === null && answers[i * 2 + 1] === null).map(s => s.pool));
@@ -86,7 +88,7 @@ const stablePool = parseAbi(['function token() view returns(address)', 'function
 async function pancakeswap(): Promise<Found[]> {
   const found: Found[] = [], chainIds: Partial<Record<NetworkId, number>> = { bsc: 56, ethereum: 1, arbitrum: 42161, base: 8453 };
   for (const network of ['bsc', 'ethereum', 'arbitrum', 'base', 'robinhood'] as NetworkId[]) {
-    const client = makeClient(network), block = await client.getBlockNumber(), farms = new Map<string, string>();
+    const client = makeClient(network), block = await steadyBlock(client), farms = new Map<string, string>();
     for (const protocol of chainIds[network] ? ['v2', 'stable'] : []) for (const f of await json<{ lpAddress: string; bCakeWrapperAddress?: string }[]>(`https://configs.pancakeswap.com/api/data/cached/farms?chainId=${chainIds[network]}&protocol=${protocol}`)) if (isAddress(f.lpAddress) && isAddress(f.bCakeWrapperAddress)) farms.set(lc(f.lpAddress), lc(f.bCakeWrapperAddress));
     const add = (p: PancakePool, name: string, kind: CatalogShare['kind'], fee: number, lp?: string) => { const token = lp ?? lc(p.id), farm = farms.get(token), list = [p.token0, p.token1]; found.push({ network, coins: Object.fromEntries(list.map(c => [lc(c.id), [String(c.symbol).slice(0, 40), Number(c.decimals)] as [string, number]])), share: { exchange: 'pancakeswap', name, kind, pool: lc(p.id), ...(lp ? { lp } : {}), coins: list.map(c => lc(c.id)), fee, ...(farm ? { stakes: [['pancake-farm', farm] as [StakeKind, string]] } : {}) } }); };
     const pairs = await pancakePools('v2', network), askPair = reader(pairPool), pairRows = await readAll(client, pairs.flatMap(p => [askPair(p.id, 'getReserves'), askPair(p.id, 'token0'), askPair(p.id, 'token1')]), block);
@@ -114,7 +116,7 @@ const coinAbi = parseAbi(['function balanceOf(address) view returns(uint256)', '
 const aeroLike = (exchange: string) => async (): Promise<Found[]> => {
   const kinds = protocolDescriptions.find(d => d.protocol === exchange)!.pools!, found: Found[] = [], askFactory = reader(factoryAbi), askPool = reader(solidly), askCoin = reader(coinAbi), askVoter = reader(voters);
   for (const network of [...new Set(kinds.flatMap(k => k.networks))]) {
-    const client = makeClient(network), block = await client.getBlockNumber(), prices = await knownPrices(network);
+    const client = makeClient(network), block = await steadyBlock(client), prices = await knownPrices(network);
     const run = async (reads: ReturnType<typeof askPool>[]) => { const out: unknown[] = []; for (let i = 0; i < reads.length; i += 4000) out.push(...await readAll(client, reads.slice(i, i + 4000), block)); return out; };
     /** Large enough by its coins with a price. With one such coin, it must hold half of the threshold. */
     const large = (coins: string[], amounts: unknown[]) => { const worth = coins.map((c, i) => { const p = prices.get(c); return p && typeof amounts[i] === 'bigint' ? Number(amounts[i]) / 10 ** p.decimals * p.price : null; }), known = worth.filter((v): v is number => v !== null), sum = known.reduce((s, v) => s + v, 0); return known.length > 0 && sum < ABSURD && sum >= minimumPoolUsd / (3 - known.length); };
@@ -143,7 +145,7 @@ const lbFactory = parseAbi(['function getNumberOfLBPairs() view returns(uint256)
 const liquidityBook = (exchange: string) => async (): Promise<Found[]> => {
   const kinds = protocolDescriptions.find(d => d.protocol === exchange)!.pools!, found: Found[] = [], askFactory = reader(lbFactory), askPair = reader(lbPair), askCoin = reader(coinAbi);
   for (const network of [...new Set(kinds.flatMap(k => k.networks))]) {
-    const client = makeClient(network), block = await client.getBlockNumber(), prices = await knownPrices(network);
+    const client = makeClient(network), block = await steadyBlock(client), prices = await knownPrices(network);
     const run = async (reads: ReturnType<typeof askPair>[]) => { const out: unknown[] = []; for (let i = 0; i < reads.length; i += 4000) out.push(...await readAll(client, reads.slice(i, i + 4000), block)); return out; };
     for (const kind of kinds.filter(k => k.networks.includes(network))) {
       const factory = kind.contracts!.factory![network]!, [length] = await run([askFactory(factory, 'getNumberOfLBPairs')]); if (typeof length !== 'bigint') throw new Error(`${kind.name} did not say how many pools it has`);
@@ -164,7 +166,7 @@ const pairFactory = parseAbi(['function allPairsLength() view returns(uint256)']
 const v2Copies = (exchange: string) => async (): Promise<Found[]> => {
   const kind = protocolDescriptions.find(d => d.protocol === exchange)!.pools!.find(k => k.family === 'equal-worth')!, found: Found[] = [], askFactory = reader(pairFactory), askCoin = reader(coinAbi);
   for (const network of kind.networks) {
-    const client = makeClient(network), block = await client.getBlockNumber(), prices = await knownPrices(network), factory = kind.contracts!.factory![network]!;
+    const client = makeClient(network), block = await steadyBlock(client), prices = await knownPrices(network), factory = kind.contracts!.factory![network]!;
     const [length] = await readAll(client, [askFactory(factory, 'allPairsLength')], block); if (typeof length !== 'bigint') throw new Error(`${kind.name} did not say how many pools it has`);
     const listed = (await listPairs(client, factory, Number(length), block)).filter(p => enough(p.coins.map((c, i) => amount(p.reserves[i], prices.get(c)))));
     const names = [...new Set(listed.flatMap(p => p.coins))], facts = await readAll(client, names.flatMap(c => [askCoin(c, 'symbol'), askCoin(c, 'decimals')]), block), coin = new Map(names.map((c, i) => [c, facts.slice(i * 2, i * 2 + 2)]));
@@ -178,7 +180,7 @@ async function balancer(): Promise<Found[]> {
   const kinds = protocolDescriptions.find(d => d.protocol === 'balancer')!.pools!, found: Found[] = [], askVault = reader(balancerVaults), askCoin = reader(coinAbi);
   const { networks: lists } = JSON.parse(await readFile('scripts/balancer-pools.json', 'utf8')) as { networks: Partial<Record<NetworkId, { v2?: string[]; v3?: string[]; gauges?: [string, string][] }>> };
   for (const [network, list] of Object.entries(lists) as [NetworkId, NonNullable<typeof lists[NetworkId]>][]) {
-    const client = makeClient(network), block = await client.getBlockNumber(), run = (reads: ReturnType<typeof askVault>[]) => readAll(client, reads, block), gauges = new Map<string, [StakeKind, string][]>();
+    const client = makeClient(network), block = await steadyBlock(client), run = (reads: ReturnType<typeof askVault>[]) => readAll(client, reads, block), gauges = new Map<string, [StakeKind, string][]>();
     for (const [at, pool] of list.gauges ?? []) gauges.set(pool, [...gauges.get(pool) ?? [], ['balancer-gauge', at]]);
     const pools = [...(list.v2 ?? []).map(id => ({ kind: 'v2', id, pool: id.slice(0, 42) })), ...(list.v3 ?? []).map(pool => ({ kind: 'v3', id: undefined, pool }))], vault = (kind: string) => kinds.find(k => k.id === kind)!.contracts!.vault![network]!;
     const rows = (await run(pools.map(p => p.id ? askVault(vault('v2'), 'getPoolTokens', [p.id]) : askVault(vault('v3'), 'getPoolTokenInfo', [p.pool])))) as (readonly unknown[] | null)[]; if (rows.includes(null)) throw new Error('Balancer did not say what its pools hold');
@@ -200,7 +202,7 @@ const smartFactory = parseAbi(['function allTokens() view returns(address[])']),
 async function fluid(): Promise<Found[]> {
   const kind = protocolDescriptions.find(d => d.protocol === 'fluid')!.pools![0], found: Found[] = [], askFactory = reader(smartFactory), askSmart = reader(smart), askCoin = reader(coinAbi), askDex = reader(dexResolverAbi);
   for (const network of kind.networks) {
-    const client = makeClient(network), block = await client.getBlockNumber(), run = (reads: ReturnType<typeof askSmart>[]) => readAll(client, reads, block);
+    const client = makeClient(network), block = await steadyBlock(client), run = (reads: ReturnType<typeof askSmart>[]) => readAll(client, reads, block);
     const [tokens] = await run([askFactory(kind.contracts!.factory![network]!, 'allTokens')]); if (!Array.isArray(tokens)) throw new Error('Fluid did not list its pool tokens');
     const list = (tokens as string[]).map(lc), rows = await run(list.flatMap(t => [askSmart(t, 'TOKEN0'), askSmart(t, 'TOKEN1'), askSmart(t, 'DEX')])), pools = list.map((lp, i) => ({ lp, coins: rows.slice(i * 3, i * 3 + 2).map(a => lc(a as string) === FLUID_NATIVE ? zeroAddress as string : lc(a as string)), dex: lc(rows[i * 3 + 2] as string) }));
     const coins = [...new Set(pools.flatMap(p => p.coins))], [facts, states] = [await run(coins.filter(c => c !== zeroAddress).flatMap(c => [askCoin(c, 'symbol'), askCoin(c, 'decimals')])), await run(pools.map(p => askDex(networks[network].fluid.dex, 'getDexState', [p.dex])))];

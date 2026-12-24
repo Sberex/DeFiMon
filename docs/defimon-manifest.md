@@ -19,7 +19,7 @@ not new accounting.
 | 8 | The loss log, and a check of a step before it is taken | built |
 | 9 | Simple view: one page in everyday words | built |
 | 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built |
-| 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | being built, exchange by exchange ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
+| 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built; the limits wait for the owner's review |
 
 The monthly questions of step 4 are [designed](address-questions.md) but not built. The owner decides when they are.
