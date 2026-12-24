@@ -181,6 +181,8 @@ function poolProblems(d: ProtocolDescription): string[] {
   }
   return problems;
 }
+/** A contract of an exchange from its description: `poolContract('aero', 'basic', 'reward', 'base')`. */
+export const poolContract = (exchange: string, kind: string, part: string, network: NetworkId) => protocolDescriptions.find(d => d.protocol === exchange)?.pools?.find(p => p.id === kind)?.contracts?.[part]?.[network];
 /** Every problem in a description, in words (empty when it is valid). */
 export function descriptionProblems(value: unknown): string[] {
   const d = value as ProtocolDescription, problems: string[] = [];

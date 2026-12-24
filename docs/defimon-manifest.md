@@ -560,6 +560,8 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Aave v2 | `aave-v2` | Money lent or pledged (deposit); Loan (debt) |
 | Aave v3 | `aave-v3` | Money lent or pledged (deposit); Loan (debt) |
 | Aave v4 | `aave-v4` | Money lent or pledged (deposit); Loan (debt) |
+| Aero | `aero` | Pool share: Slipstream and Basic, with gauges, read from `pools` |
+| Aerodrome | `aerodrome` | Pool share: the older pools on Base, with gauges, read from `pools` |
 | Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked); Waiting to be paid out (in transit, locked) |
 | Bridges | `bridges` | On the way between networks (in transit) |
 | Compound v3 | `compound-v3` | Money lent or pledged (deposit); Loan (debt); Rewards collected (reward) |
@@ -595,6 +597,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Synthetix | `synthetix` | Farm stake (deposit); Loan (debt); Stake (deposit, locked); Rewards collected (reward) |
 | Uniswap | `uniswap` | Uniswap v4 pool share (pool share); Uniswap v3 pool share (pool share); Uniswap v2 pool share (pool share); Rewards collected (reward) |
 | Usual | `usual` | Rewards collected (reward) |
+| Velodrome | `velodrome` | Pool share: the older pools on Optimism, with gauges, read from `pools` |
 | Wallet | `wallet` | Coin in the wallet (cash); Savings coin (deposit); Vault share (deposit) |
 
 ## Where the ideas come from

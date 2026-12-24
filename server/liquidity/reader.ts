@@ -11,9 +11,9 @@ import { readPoolCatalog, type CatalogNetwork, type CatalogShare, type StakeKind
 import { curveCoins, curveReads, uncertainGrowth } from './curve.js';
 import type { past } from './past.js';
 import { addProfits, type CountedReading, type PoolModel } from './profit.js';
-import { readNfts, type NftResult } from './nft.js';
+import { aeroUrl, oldGauge, readNfts, type NftResult } from './nft.js';
 import { readAll, split } from './reads.js';
-import { v2Model } from './share.js';
+import { solidlyFeeReads, solidlyFees, solidlyModel, v2Model } from './share.js';
 import { rehearseHooked } from './v4-exit.js';
 import { readStakes, type StakeRewards } from './stakes.js';
 import { poolPrices, valuePosition } from './value.js';
@@ -21,17 +21,19 @@ import { poolPrices, valuePosition } from './value.js';
 export interface FoundPool {
   exchange: string; name: string; model: PoolModel; receipt?: string;
   /** Fees that wait beside the pool, in whole coins, from the reading of now. */
-  fees?: (now: CountedReading) => number[];
+  fees?: (now: CountedReading) => number[] | null;
   /** What the whole pool holds, in the order of the position's coins; null where a coin did not answer. */
   inside?: (number | null)[];
   /** The contract that lets the position out, where a hook has to be tried. */
   manager?: Address;
 }
-const stakePlace: Record<StakeKind, string> = { 'curve-gauge': 'the Curve gauge', convex: 'Convex', 'stakedao-v1': 'Stake DAO', 'stakedao-v2': 'Stake DAO', 'pancake-farm': 'the PancakeSwap farm' };
+/** Farms and gauges that are not a coin in the wallet. */
+const noReceipt = new Set<StakeKind | null>(['convex', 'pancake-farm', 'aero-gauge', 'solidly-gauge']);
+const stakePlace: Partial<Record<StakeKind, string>> = { 'curve-gauge': 'the Curve gauge', convex: 'Convex', 'stakedao-v1': 'Stake DAO', 'stakedao-v2': 'Stake DAO', 'pancake-farm': 'the PancakeSwap farm' };
 /** Places that answer with the balance to another question than `balanceOf`. */
 const questionOf: Partial<Record<StakeKind, Question>> = { 'pancake-farm': 'userInfo' };
 const curveUrl: Partial<Record<NetworkId, string>> = { hyperevm: 'hyperliquid' }, pancakeUrl: Partial<Record<NetworkId, string>> = { ethereum: 'eth', arbitrum: 'arb' };
-const poolUrl = (network: NetworkId, s: CatalogShare) => s.exchange === 'pancakeswap' ? `https://pancakeswap.finance/liquidity/pool/${pancakeUrl[network] ?? network}/${s.pool}` : `https://www.curve.finance/dex/${curveUrl[network] ?? network}/pools/${s.pool}`;
+const poolUrl = (network: NetworkId, s: CatalogShare) => aeroUrl[s.exchange] ?? (s.exchange === 'pancakeswap' ? `https://pancakeswap.finance/liquidity/pool/${pancakeUrl[network] ?? network}/${s.pool}` : `https://www.curve.finance/dex/${curveUrl[network] ?? network}/pools/${s.pool}`);
 const usd = (v: number) => `$${v.toLocaleString('en-US')}`;
 /** The LP tokens in the wallet and in the places where they can be staked. */
 async function readShares(client: ChainClient, wallet: Address, block: bigint, network: NetworkId, catalog: CatalogNetwork): Promise<FoundPool[]> {
@@ -40,19 +42,21 @@ async function readShares(client: ChainClient, wallet: Address, block: bigint, n
   await Promise.all([...new Set(places.map(asked))].map(async q => { const list = places.filter(p => asked(p) === q), found = await scanBalances(client, wallet, list.map(p => p.at), block, q); list.forEach((p, i) => balance.set(p, found[i])); }));
   const held = places.flatMap(p => balance.get(p) ? [{ ...p, units: balance.get(p)! }] : []);
   if (!held.length) return [];
-  const staked = held.filter(h => h.kind), earned = await readStakes(client, network, block, wallet, staked.map(h => ({ kind: h.kind!, at: h.at, units: h.units }))), rewardsOf = new Map(staked.map((h, i) => [h, earned[i]]));
-  return held.map(h => ({ exchange: h.share.exchange, name: h.share.name, ...(h.kind !== 'convex' && h.kind !== 'pancake-farm' ? { receipt: h.at } : {}), model: shareModel(network, catalog, h.share, h.units, h.at, h.kind, rewardsOf.get(h)) }));
+  // Fees that wait beside a pool belong to the shares in the wallet. Where all are staked, the pool may still owe what they earned before.
+  const beside = held.filter(h => h.share.kind === 'solidly' && (!h.kind || !held.some(o => !o.kind && o.share === h.share)));
+  const staked = held.filter(h => h.kind), [earned, owed] = await Promise.all([readStakes(client, network, block, wallet, staked.map(h => ({ kind: h.kind!, at: h.at, units: h.units }))), readAll(client, beside.flatMap(h => solidlyFeeReads(h.share.pool, wallet)), block)]), rewardsOf = new Map(staked.map((h, i) => [h, earned[i]]));
+  return held.map(h => ({ exchange: h.share.exchange, name: h.share.name, ...(noReceipt.has(h.kind) ? {} : { receipt: h.at }), ...(beside.includes(h) ? { fees: (now: CountedReading) => solidlyFees(owed.slice(beside.indexOf(h) * 4, beside.indexOf(h) * 4 + 4), h.kind ? 0n : h.units, now.counters!, h.share.coins.map(c => catalog.coins[c][1])) } : {}), model: shareModel(network, catalog, h.share, h.units, h.at, h.kind, rewardsOf.get(h)) }));
 }
 export function shareModel(network: NetworkId, catalog: Pick<CatalogNetwork, 'coins'>, share: CatalogShare, units: bigint, at: string, kind: StakeKind | null, stake?: StakeRewards): PoolModel {
   const coin = (address: string): PoolToken => ({ address, symbol: catalog.coins[address][0], decimals: catalog.coins[address][1], balance: 0, fees: 0, priceUsd: null, valueUsd: null, feesUsd: null }), coins = curveCoins(share);
   const position: PoolPosition = {
     id: at, pool: share.pool, liquidity: String(units), tokens: coins.map(coin), ...(stake ? { rewards: stake.rewards } : {}), ...(share.base ? { name: share.coins.map(c => catalog.coins[c][0]).join(' / ') } : {}),
-    ...(kind ? { stakedIn: stakePlace[kind] } : {}), liquidityUsd: null, feesUsd: null, netValueUsd: null, feeTier: share.fee ?? null, inRange: null, feesInside: true,
+    ...(kind ? { stakedIn: stakePlace[kind] ?? `the ${share.name} gauge` } : {}), liquidityUsd: null, feesUsd: null, netValueUsd: null, feeTier: share.fee ?? null, inRange: null, ...(share.kind === 'solidly' ? {} : { feesInside: true }),
     url: poolUrl(network, share),
-    notes: ['Worth the coins you would get for your share of the pool today. Trading fees stay in the pool balance.', ...(share.mixed ? ['The coins of this pool also earn lending interest, which can’t be told apart from trading fees.'] : []), ...(coins.some(c => uncertainGrowth.has(c)) ? ['One of these coins also grows in a wallet. That is not taken off the result here.'] : [])],
+    notes: [`Worth the coins you would get for your share of the pool today. ${share.kind !== 'solidly' ? 'Trading fees stay in the pool balance.' : kind === 'solidly-gauge' ? oldGauge : kind ? 'A staked share earns rewards and no trading fees.' : 'Trading fees wait beside it.'}`, ...(share.mixed ? ['The coins of this pool also earn lending interest, which can’t be told apart from trading fees.'] : []), ...(coins.some(c => uncertainGrowth.has(c)) ? ['One of these coins also grows in a wallet. That is not taken off the result here.'] : [])],
   };
-  const pool = share.kind === 'pair' ? v2Model(position, share.pool, units) : curveReads(position, share, units), n = pool.reads.length;
-  return { position, reads: [...pool.reads, ...(stake?.reads ?? [])], parse: rows => { const r = pool.parse(rows); return r && (stake ? { ...r, earned: stake.earned(rows.slice(n)) } : r); }, ...(stake ? { rewards: stake.counters.map(c => ({ ...c, priceUsd: null })) } : {}) };
+  const pool = share.kind === 'pair' ? v2Model(position, share.pool, units) : share.kind === 'solidly' ? solidlyModel(position, share.pool, units, !!kind) : curveReads(position, share, units), n = pool.reads.length;
+  return { ...pool, position, reads: [...pool.reads, ...(stake?.reads ?? [])], parse: rows => { const r = pool.parse(rows); return r && (stake ? { ...r, earned: stake.earned(rows.slice(n)) } : r); }, ...(stake ? { rewards: stake.counters.map(c => ({ ...c, priceUsd: null })) } : {}) };
 }
 const coverageOf = (name: string) => `${name} pools with at least ${usd(minimumPoolUsd)} inside, held in the wallet or staked in the places DeFiMon knows. Balances are read at one block.`;
 const empty = (network: NetworkId, block: bigint | null, exchange: string, name: string): PoolResult => ({ network, chain: networks[network].name, exchange, name, status: 'ok', blockNumber: block === null ? null : String(block), positions: [], coverage: coverageOf(name), receiptTokens: [] });
@@ -77,7 +81,8 @@ export async function readLiquidity(client: ChainClient, wallet: Address, block:
   found.forEach(({ model, name, receipt, fees, inside }, i) => {
     const r = results.get(name)!, now = readings[i], p = model.position; if (receipt) r.receiptTokens.push(receipt);
     if (!now) { fail([name], 'Some positions could not be read. Their value is unknown and left out.'); r.positions.push(p); p.netValueUsd = null; p.profitNote = 'This pool did not answer.'; return; }
-    const waits = fees?.(now); p.tokens.forEach((t, j) => { t.balance = now.amounts[j]; if (waits) t.fees = waits[j]; }); valuePosition(p, price);
+    const waits = fees?.(now); if (waits === null) nfts.problems.set(name, 'The fees of some positions could not be read. They are unknown and left out.');
+    p.tokens.forEach((t, j) => { t.balance = now.amounts[j]; if (waits) t.fees = waits[j]; }); valuePosition(p, price);
     if (now.tick !== undefined && p.tickLower !== undefined) p.inRange = now.tick >= p.tickLower && now.tick < p.tickUpper!; model.now = now; model.rewards?.forEach((x, j) => { x.priceUsd = price(p.rewards![j].address); });
     if (now.share && p.liquidityUsd !== null && p.liquidityUsd / now.share < list.minimumPoolUsd) { r.message ??= leftOut; return; }
     // Only coins with a price count: a pool made of invented coins is not a pool with something inside.

@@ -47,7 +47,8 @@ export function profitBetween(model: PoolModel, then: CountedReading, now: Count
   const profit = poolProfit({ then, now, paid, prices: model.position.tokens.map(t => t.priceUsd), days }); if (!profit || !model.rewards?.length) return profit;
   let rewardsUsd: number | null = 0;
   for (const [i, r] of model.rewards.entries()) {
-    const a = then.earned?.[i], b = now.earned?.[i], amount = a == null || b == null || b < a ? null : whole(r.units * (b - a) / r.scale, r.decimals);
+    // A counter inside a price range can start below zero and run through it, like a fee counter.
+    const a = then.earned?.[i], b = now.earned?.[i], step = a == null || b == null ? HALF : sub256(b, a), amount = step >= HALF ? null : whole(r.units * step / r.scale, r.decimals);
     rewardsUsd = rewardsUsd === null || amount === null || amount > 0 && r.priceUsd === null ? null : rewardsUsd + amount * (r.priceUsd ?? 0);
   }
   return { ...profit, rewardsUsd };

@@ -6,12 +6,12 @@ import { publishedList } from '../published-list.js';
  */
 export const POOL_CATALOG_PATH = 'analysis/pool-catalog.json';
 /** Where shares can be staked, by the way the place counts rewards. */
-export const stakeKinds = ['curve-gauge', 'convex', 'stakedao-v1', 'stakedao-v2', 'pancake-farm'] as const;
+export const stakeKinds = ['curve-gauge', 'convex', 'stakedao-v1', 'stakedao-v2', 'pancake-farm', 'aero-gauge', 'solidly-gauge'] as const;
 export type StakeKind = typeof stakeKinds[number];
-export const shareKinds = ['curve', 'pair'] as const;
+export const shareKinds = ['curve', 'pair', 'solidly'] as const;
 export type ShareKind = typeof shareKinds[number];
 export interface CatalogShare {
-  /** `curve`: any number of coins, read as Curve's pools. `pair`: two coins in equal worth, read as Uniswap v2's. */
+  /** `curve`: any number of coins, read as Curve's pools. `pair`: two coins in equal worth, read as Uniswap v2's. `solidly`: two coins, with the fees beside the pool (Aero Basic). */
   kind: ShareKind;
   /** Exchange as in public/protocol-logos, and the name people see. */
   exchange: string; name: string;
@@ -34,6 +34,8 @@ export interface CatalogNetwork {
   coins: Record<string, [string, number]>; shares: CatalogShare[];
   /** Pools that live inside one common contract, so what they hold can't be read as a balance (PancakeSwap Infinity), by exchange. */
   ranges?: Record<string, string[]>;
+  /** Gauges that take position NFTs, by exchange and kind of pool as in config/protocols (`aero:slipstream`). Only they know whose NFT it is. */
+  gauges?: Record<string, string[]>;
 }
 export interface PoolCatalog { version: 1; updatedAt: string; minimumPoolUsd: number; networks: Partial<Record<NetworkId, CatalogNetwork>> }
 const address = (v: unknown): v is string => typeof v === 'string' && /^0x[\da-f]{40}$/.test(v);
@@ -44,6 +46,7 @@ export function parsePoolCatalog(value: unknown): PoolCatalog {
     if (!network || !network.coins || !Array.isArray(network.shares)) throw bad();
     for (const [a, coin] of Object.entries(network.coins)) if (!address(a) || !Array.isArray(coin) || typeof coin[0] !== 'string' || !Number.isInteger(coin[1]) || coin[1] < 0 || coin[1] > 36) throw bad();
     if (network.ranges && !Object.values(network.ranges).every(ids => Array.isArray(ids) && ids.every(id => /^0x[\da-f]{64}$/.test(id)))) throw bad();
+    if (network.gauges && !Object.values(network.gauges).every(list => Array.isArray(list) && list.every(address) && new Set(list).size === list.length)) throw bad();
     const known = (list: unknown) => Array.isArray(list) && list.length > 0 && list.every(c => address(c) && !!network.coins[c]);
     for (const s of network.shares) if (!shareKinds.includes(s.kind) || typeof s.exchange !== 'string' || typeof s.name !== 'string' || !address(s.pool) || s.lp !== undefined && !address(s.lp) || !known(s.coins) || s.base && (!address(s.base.pool) || !address(s.base.lp) || !known(s.base.coins) || !s.coins.includes(s.base.lp)) || s.stakes?.some(([kind, at]) => !stakeKinds.includes(kind) || !address(at))) throw bad();
     // A place that is listed twice would count the same money twice.

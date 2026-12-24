@@ -31,8 +31,8 @@ const cl = parseAbi([
 ]);
 const askCl = reader(cl), askV3 = reader(v3), askSlot = reader(slot), askTicks = reader(ticksV3), askStaked = reader(ticksStaked), askView = reader(view);
 const amountsAt = (position: PoolPosition, liquidity: bigint, sqrt: bigint, lower: number, upper: number) => liquidityAmounts(liquidity, sqrt, lower, upper).map((v, i) => whole(v, position.tokens[i].decimals));
-/** `idle`: the fees of this position go to somebody else while it is staked. `extra` reads the reward counters. */
-export interface RangeOptions { staked?: boolean; idle?: boolean; extra?: { reads: Read[]; earned: (rows: unknown[]) => (bigint | null)[] }; rewards?: PoolModel['rewards'] }
+/** `staked`: the pool counts staked liquidity apart (Slipstream). `idle`: the fees of this position go to somebody else while it is staked. `extra` reads the reward counters. */
+export interface RangeOptions { staked?: boolean; idle?: boolean; extra?: { reads: Read[]; earned: (rows: unknown[], tick: number) => (bigint | null)[] }; rewards?: PoolModel['rewards'] }
 export function v3Model(position: PoolPosition, pool: string, liquidity: bigint, lower: number, upper: number, options: RangeOptions = {}): PoolModel {
   const ticks = options.staked ? askStaked : askTicks, at = options.staked ? 3 : 2;
   return {
@@ -43,10 +43,29 @@ export function v3Model(position: PoolPosition, pool: string, liquidity: bigint,
       // A range nobody uses has no counters: they start when the first owner comes.
       if (!slot0 || !slot0[0] || g0 === null || g1 === null || !low || !up || BigInt(low[0]) === 0n || BigInt(up[0]) === 0n) return null;
       const tick = Number(slot0[1]), growth = [g0, g1].map((g, i) => insideGrowth(g, BigInt(low[at + i]), BigInt(up[at + i]), tick, lower, upper));
-      return { amounts: amountsAt(position, liquidity, BigInt(slot0[0]), lower, upper), tick, ...(options.idle ? {} : { counters: growth, bounds: [g0, g1] }), ...(options.extra ? { earned: options.extra.earned(rows.slice(5)) } : {}) };
+      return { amounts: amountsAt(position, liquidity, BigInt(slot0[0]), lower, upper), tick, ...(options.idle ? { counters: [0n, 0n] } : { counters: growth, bounds: [g0, g1] }), ...(options.extra ? { earned: options.extra.earned(rows.slice(5), tick) } : {}) };
     },
     counter: { units: options.idle ? 0n : liquidity, scale: Q128 },
     ...(options.rewards ? { rewards: options.rewards } : {}),
+  };
+}
+const slipstream = parseAbi(['function getRewardGrowthInside(int24,int24,uint256) view returns(uint256)', 'function stakedLiquidity() view returns(uint128)', 'function rewardRate() view returns(uint256)', 'function rewardReserve() view returns(uint256)', 'function lastUpdated() view returns(uint256)', 'function getCurrentBlockTimestamp() view returns(uint256)', 'function projectedCumulativeRewardShare(address) view returns(uint256)', 'function lastCumulativeRewardShare() view returns(uint256)']);
+const askAero = reader(slipstream), MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';
+/**
+ * What a staked position in a Slipstream pool earns: the pool's own counter inside the range, and what ran up since somebody last
+ * touched the pool (CLGauge.sol, `earned`). `voter`: Aero's new gauges are told by it; the older pools stream by themselves.
+ */
+export function gaugeReads(pool: string, gauge: string, lower: number, upper: number, voter?: string): NonNullable<RangeOptions['extra']> {
+  const n = (v: unknown) => typeof v === 'bigint' ? v : null;
+  return {
+    reads: [askAero(pool, 'getRewardGrowthInside', [lower, upper, 0n]), askAero(pool, 'stakedLiquidity'), ...(voter ? [askAero(voter, 'projectedCumulativeRewardShare', [gauge]), askAero(gauge, 'lastCumulativeRewardShare')] : [askAero(pool, 'rewardRate'), askAero(pool, 'rewardReserve'), askAero(pool, 'lastUpdated'), askAero(MULTICALL, 'getCurrentBlockTimestamp')])],
+    earned: (rows, tick) => {
+      const [inside, staked, a, b, last, now] = rows.map(n); if (inside === null || staked === null || a === null || b === null) return [null];
+      if (!staked || tick < lower || tick >= upper) return [inside];
+      if (!voter && (last === null || now === null)) return [null];
+      const ran = voter ? a > b ? a - b : 0n : now! > last! ? a * (now! - last!) > b ? b : a * (now! - last!) : 0n;
+      return [inside + ran * Q128 / staked];
+    },
   };
 }
 /** Uniswap v4: one contract holds all pools and a second one answers for them. */

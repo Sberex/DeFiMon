@@ -10,7 +10,7 @@ import type { ChainClient } from '../server/rpc';
 const at = (n: number) => `0x${n.toString(16).padStart(40, '0')}` as Address, W = at(0xaaaa), NOW = 10_000_000n, Q128 = 1n << 128n, E18 = 10n ** 18n;
 const word = (...values: (bigint | number)[]) => `0x${values.map(v => BigInt.asUintN(256, BigInt(v)).toString(16).padStart(64, '0')).join('')}` as Hex, id = (signature: string) => toFunctionSelector(`function ${signature}`), text = (s: string) => encodeAbiParameters([{ type: 'string' }], [s]), num = (data: Hex, i: number) => BigInt(`0x${data.slice(10 + i * 64, 74 + i * 64)}`);
 const [POSITIONS, FACTORY, FARM, INFINITY, MANAGER] = [1, 2, 3, 4, 5].map(n => at(0xf0 + n)), [POOL, SMALL, LM, A, B, CAKE] = [21, 22, 23, 31, 32, 33].map(at), HOOK = at(0x7777);
-const place = { exchange: 'pancakeswap', name: 'PancakeSwap v3', form: 'v3' as const, manager: POSITIONS, factory: FACTORY, farm: FARM }, infinite = { exchange: 'pancakeswap', name: 'PancakeSwap Infinity', form: 'infinity' as const, manager: INFINITY, poolManager: MANAGER };
+const place = { key: 'pancakeswap:v3', exchange: 'pancakeswap', name: 'PancakeSwap v3', form: 'v3' as const, manager: POSITIONS, factory: FACTORY, farm: FARM }, infinite = { key: 'pancakeswap:infinity', exchange: 'pancakeswap', name: 'PancakeSwap Infinity', form: 'infinity' as const, manager: INFINITY, poolManager: MANAGER };
 const key = (hooks: Address, parameters = 0n) => ({ currency0: zeroAddress as Address, currency1: B, hooks, poolManager: MANAGER, fee: 500, parameters: word(parameters) });
 const LIQUIDITY = 10n ** 22n, big = 10n ** 26n;
 interface World { counts?: Partial<Record<string, bigint | null>>; hookRefuses?: boolean; poolBalance?: bigint; indexed?: bigint[] }

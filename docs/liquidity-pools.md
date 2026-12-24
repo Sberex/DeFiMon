@@ -29,7 +29,8 @@ present size, so money put in or taken out in between does not disturb them.
 
 | Kind | Where | Coins behind one unit | Fee counter |
 |---|---|---|---|
-| Equal worth, x·y = k | Uniswap v2 and copies, Aero volatile pools | balances ÷ LP tokens | √(x·y) for one LP token |
+| Equal worth, x·y = k | Uniswap v2 and copies | balances ÷ LP tokens | √(x·y) for one LP token |
+| Fees beside the pool | Aero Basic, Aerodrome, Velodrome, volatile and stable | balances ÷ LP tokens | `index0` and `index1` |
 | Price range | Uniswap v3 and v4, PancakeSwap v3 and Infinity, Aero Slipstream | from the price and the range | `feeGrowthInside` |
 | Bins | LFJ | coins of the bin ÷ its shares | worth of one bin share at the bin's fixed price |
 | Stable coins, many coins | Curve StableSwap | balances × LP ÷ supply | `virtual_price`, less the coins' own growth |
@@ -80,6 +81,29 @@ Never use `virtual_price × $1` for the value of a Curve pool, or an exchange's 
 - At most 500 NFTs and 100 open positions of one exchange are read; the page says when a wallet has more.
 - Not read: Infinity pools with bins (about $0.2M together), and CAKE of Infinity farms, which PancakeSwap works out itself and pays once a day.
 - Shares of Lista's stable pools are pledged in Lista Lend and are counted there, so they are not read a second time.
+
+## Aero, Aerodrome and Velodrome
+
+Aerodrome (Base) and Velodrome (Optimism) became **Aero** in 2026, with new contracts on Base, Ethereum, Optimism, Arbitrum, Robinhood Chain and
+Arc. Much of the money is still in the older pools, so both are read. Aerodrome and Velodrome have three versions of the position contract each.
+
+| What | How |
+|---|---|
+| Slipstream positions in the wallet | as Uniswap v3; the fee is asked from the pool, because the position names the tick spacing instead |
+| Staked Slipstream positions | the NFT belongs to the gauge. `stakedLength` and `stakedValues` of every gauge in the daily list name the wallet's positions |
+| Basic pool shares | in the daily list, valued by the pool's balances. Fees wait beside the pool: `claimable0/1` + LP tokens × (`index0/1` − `supplyIndex0/1`) |
+| Gauges | `getRewardGrowthInside` of the pool (a price range) or the gauge's reward for one token (a share), at both blocks |
+
+- **Staked: AERO and no trading fees. Not staked: trading fees and no AERO.** The fees of staked positions go to the voters, so DeFiMon shows them
+  as zero and does not add them to the profit. The result against holding then has impermanent loss and AERO only.
+- **The older gauges stopped paying** when the exchange became Aero. What was earned before still waits and is counted. The position says that a
+  share staked there earns neither new rewards nor trading fees.
+- Outside Base, Aero pays a receipt called xAERO. It has its own price in DefiLlama.
+- **The daily list** reads every pool from the factories (about 42,000 on Base), since the exchange publishes no list. A pool counts what it holds
+  in coins that DeFiMon knows; with one such coin, it must hold half of the threshold.
+- Traps: Aero's gauge adds rewards from earlier positions to every answer of `earned(owner, positions)`, so they count with the first position only.
+  The first two versions of the older gauges keep earlier rewards in `rewards(position)`, beside `earned`; the third has them inside.
+- A counter inside a price range can start below zero and run through it. It is compared as the contracts do, modulo 2²⁵⁶.
 
 ## Uniswap v4 hooks
 

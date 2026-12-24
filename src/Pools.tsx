@@ -29,7 +29,7 @@ function Holding({ position }: { position: PoolPosition }) {
   </div>;
 }
 function Row({ position: p, result: r }: { position: PoolPosition; result: PoolResult }) {
-  const waiting = [...p.feesInside ? [] : p.tokens.map(t => ({ address: t.address, symbol: t.symbol, amount: t.fees, usd: t.feesUsd })), ...(p.rewards ?? []).map(t => ({ address: t.address, symbol: t.symbol, amount: t.amount, usd: t.valueUsd }))];
+  const waiting = [...p.feesInside ? [] : p.tokens.filter(t => t.fees !== 0 || !p.rewards?.length).map(t => ({ address: t.address, symbol: t.symbol, amount: t.fees, usd: t.feesUsd })), ...(p.rewards ?? []).map(t => ({ address: t.address, symbol: t.symbol, amount: t.amount, usd: t.valueUsd }))];
   const hook = p.hookClass ?? hookClass(p.hooks);
   return <tr>
     <td>
