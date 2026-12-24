@@ -1,3 +1,4 @@
+import { ProtocolLogo } from './ProtocolLogo';
 import type { ReactNode } from 'react';
 import { usd } from './components/institutional/position-rows';
 import { hyperliquidTotals, liquidationDistance, type HyperliquidAccount, type HyperliquidMode, type HyperliquidResult } from './hyperliquid';
@@ -61,7 +62,7 @@ export function HyperliquidView({ result, risk = false }: { result?: Hyperliquid
   if (!accounts.length && (risk || !result.warnings.length)) return null;
   const parts: [string, number | null][] = [['Trading and coins', t.tradingUsd], ['Vaults', t.vaultsUsd], ['Lending, after loans', t.loansUsd], ['Staked HYPE', t.stakedUsd]];
   return <section aria-label="Hyperliquid" className="protocol hyperliquid">
-    <div className="protocol-heading"><div><h3><a href="https://app.hyperliquid.xyz/" target="_blank" rel="noreferrer">Hyperliquid ↗</a></h3><small>{risk ? 'Open positions and loans' : 'Trading positions, vaults, coins, lending and staking'}</small></div><span className={`status ${result.status}`}>{result.status === 'ok' ? 'Checked' : result.status === 'partial' ? 'Partially checked' : 'Unavailable'}</span></div>
+    <div className="protocol-heading"><div className="protocol-name"><ProtocolLogo id="hyperliquid" name="Hyperliquid" /><div><h3><a href="https://app.hyperliquid.xyz/" target="_blank" rel="noreferrer">Hyperliquid ↗</a></h3><small>{risk ? 'Open positions and loans' : 'Trading positions, vaults, coins, lending and staking'}</small></div></div><span className={`status ${result.status}`}>{result.status === 'ok' ? 'Checked' : result.status === 'partial' ? 'Partially checked' : 'Unavailable'}</span></div>
     {accounts.length > 0 && <div className="protocol-interest"><div className="protocol-interest-totals">
       {!risk && <strong>Net value {usd(result.usdcUsd === null ? null : t.valueUsd)}</strong>}
       {!risk && parts.filter(([, v]) => v === null || Math.abs(v) >= SMALL_USD).map(([name, v]) => <span key={name}>{name} {usd(v)}</span>)}

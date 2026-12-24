@@ -1,3 +1,4 @@
+import { ProtocolLogo } from './ProtocolLogo';
 import type { WalletHistoryResponse } from './wallet-history';
 import { useState } from 'react';
 import { apiUrl } from './api';
@@ -289,15 +290,18 @@ export function RyskView({
   return (
     <section aria-label="Rysk Finance" className="protocol">
       <div className="protocol-heading">
-        <div>
-          <h3>
-            <a href="https://app.rysk.finance/" target="_blank" rel="noreferrer">
-              Rysk Finance ↗
-            </a>
-          </h3>
-          <small>
-            {risk ? 'Options risk' : 'Options / volatility yield'} · Direct V12 only · Managed vaults excluded
-          </small>
+        <div className="protocol-name">
+          <ProtocolLogo id="rysk" name="Rysk" />
+          <div>
+            <h3>
+              <a href="https://app.rysk.finance/" target="_blank" rel="noreferrer">
+                Rysk Finance ↗
+              </a>
+            </h3>
+            <small>
+              {risk ? 'Options risk' : 'Options / volatility yield'} · Direct V12 only · Managed vaults excluded
+            </small>
+          </div>
         </div>
       </div>
       {!!open.length && (
