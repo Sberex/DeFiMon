@@ -48,6 +48,7 @@
     "fullBelowPercent": 0.1,
     "minimumLentUsd": 100000,
     "minimumFreeUsd": 10000,
+    "ignoreBelowUsd": 1000,
     "testSaleUsd": 100000,
     "uncoveredPercent": 1,
     "brokenVaultPercent": 1,
