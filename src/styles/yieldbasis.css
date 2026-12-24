@@ -1,31 +1,19 @@
-/* Yieldbasis: one block for each share. */
-.yieldbasis .protocol-logo.pool-logo{background:var(--dm-surface);overflow:hidden;padding:0}
-.yb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));align-items:start;gap:var(--dm-space-4);padding:var(--dm-space-5) var(--dm-space-6)}
-.yb-position{border:1px solid var(--dm-border);border-radius:var(--dm-radius-lg);padding:var(--dm-space-4);background:var(--dm-surface);min-width:0;font-size:14px}
-.yb-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--dm-space-2);margin-bottom:var(--dm-space-3)}
-.yb-position h3{font-size:16px;margin:0}
-.yb-head p{display:flex;flex-wrap:wrap;gap:6px;margin:0}
-.yb-chip{font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--dm-unknown-soft);color:var(--dm-muted)}
-.yb-chip.yb-warn{background:var(--dm-warning-soft);color:var(--dm-warning)}
-.yb-chip.yb-bad{background:var(--dm-negative-soft);color:var(--dm-negative)}
-.yb-position dl{margin:0;display:grid;gap:6px}
-.yb-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--dm-space-3)}
-.yb-row dt{color:var(--dm-muted);flex:1 1 45%;min-width:0}
-.yb-row dd small{max-width:34ch;margin-left:auto}
-.yb-row dd{margin:0;flex:0 1 auto;max-width:60%;text-align:right;font-variant-numeric:tabular-nums lining-nums;min-width:0;overflow-wrap:anywhere}
-.yb-row dd small{display:block;font-size:12px;color:var(--dm-muted)}
-.yb-strong{border-top:1px solid var(--dm-border);padding-top:6px}
-.yb-strong:first-child{border-top:0;padding-top:0}
-.yb-strong dt{color:var(--dm-text);font-weight:600}
-.yb-strong dd{font-weight:600}
-.yb-strong dd small{font-weight:400}
-.yb-sub dt{padding-left:var(--dm-space-3)}
-.yb-up{color:var(--dm-positive)}
-.yb-down{color:var(--dm-negative)}
-.yb-note,.yb-text,.yb-position details p{font-size:13px;line-height:1.5;color:var(--dm-muted);margin:0 0 var(--dm-space-3)}
-.yb-text{margin:var(--dm-space-3) 0 0}
-.yb-position details{margin-top:var(--dm-space-3);border-top:1px solid var(--dm-border);padding-top:var(--dm-space-3)}
-.yb-position details dl{margin:var(--dm-space-3) 0}
-.yb-rests{padding:0 var(--dm-space-6) var(--dm-space-4)}
-.yb-rests .yb-grid{padding:var(--dm-space-3) 0 0}
-@media (max-width:767px){.yb-grid{padding:var(--dm-space-4)}.yb-rests{padding:0 var(--dm-space-4) var(--dm-space-4)}.yieldbasis .protocol-heading{flex-wrap:wrap;gap:1rem}}
+/* Yieldbasis. The card and its table are those of every other exchange (pools.css); only the facts of a share are its own. */
+.yb-wrap{container-type:inline-size}
+.pool-locked.yb-bad{background:var(--dm-negative-soft);color:var(--dm-negative)}
+.table-wrap>.pool-table .yb-details>td{max-width:none;padding:0;background:var(--dm-surface-alt)}
+.yb-details>td>div{position:sticky;left:0;width:100cqw;padding:16px 24px}
+.yb-details p{margin:16px 0 0;font-size:12px;line-height:1.6;color:var(--dm-muted)}
+.yb-facts{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:18px 24px}
+.yb-facts dt{font-size:12px;color:var(--dm-muted)}
+.yb-facts dd{margin:4px 0 0;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.yb-facts dd small{display:block;margin-top:4px;font-size:12px;line-height:1.5;color:var(--dm-muted)}
+.yieldbasis .position>p{font-size:12px;line-height:1.6;color:var(--dm-muted);margin:16px 0 0}
+.yieldbasis .position>.yb-remark{margin:8px 0 0}
+.yieldbasis .position-stats strong span{font-size:inherit}
+.yieldbasis .position-stats .pool-up{color:var(--dm-positive)}
+.yieldbasis .position-stats .pool-down{color:var(--dm-negative)}
+.yb-labels{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0;font-size:12px;color:var(--dm-muted)}
+.yb-rests{padding:16px 0 0}
+.yb-rests>summary{padding:0 24px 12px}
+@media(max-width:560px){.yb-details>td>div{padding:16px 14px}}
