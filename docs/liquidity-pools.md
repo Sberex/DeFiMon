@@ -32,7 +32,7 @@ present size, so money put in or taken out in between does not disturb them.
 | Equal worth, x·y = k | Uniswap v2 and copies | balances ÷ LP tokens | √(x·y) for one LP token |
 | Fees beside the pool | Aero Basic, Aerodrome, Velodrome, volatile and stable | balances ÷ LP tokens | `index0` and `index1` |
 | Price range | Uniswap v3 and v4, PancakeSwap v3 and Infinity, Aero Slipstream | from the price and the range | `feeGrowthInside` |
-| Bins | LFJ | coins of the bin ÷ its shares | worth of one bin share at the bin's fixed price |
+| Bins | LFJ, Pharaoh DLMM | coins of the bin ÷ its shares | worth of one bin share at the bin's fixed price |
 | Stable coins, many coins | Curve StableSwap | balances × LP ÷ supply | `virtual_price`, less the coins' own growth |
 | Moving price, many coins | Curve Cryptoswap | balances × LP ÷ supply | `virtual_price` |
 | Pool that also lends | Fluid DEX | coins for one share, from Fluid's resolver | none: fees and interest can't be told apart |
@@ -104,6 +104,26 @@ Arc. Much of the money is still in the older pools, so both are read. Aerodrome 
 - Traps: Aero's gauge adds rewards from earlier positions to every answer of `earned(owner, positions)`, so they count with the first position only.
   The first two versions of the older gauges keep earlier rewards in `rewards(position)`, beside `earned`; the third has them inside.
 - A counter inside a price range can start below zero and run through it. It is compared as the contracts do, modulo 2²⁵⁶.
+
+## Bins: LFJ and Pharaoh
+
+A Liquidity Book pool is a row of bins. Each bin has one fixed price and its own shares, and a position is a list of bins (`server/liquidity/bins.ts`).
+
+- **Finding the bins.** Nothing lists the bins of an owner, and one pool can have 2,800. A tiny program, sent with the request and never deployed,
+  walks from bin to bin inside the network (`getNextNonEmptyBin`) and returns only those with a balance. 6,000 bins fit in one request, and the
+  daily list says how many bins each pool has. All 37 pools take 5 requests.
+- **Fees** stay in the bin. Trading swaps one coin for the other at the bin's fixed price, so the worth at that price can grow by fees only.
+- **Rewards** come from the contract that the pool calls before every step. What waits is `getPendingRewards`. What was earned in the last days
+  has no function: for Pharaoh the counters are read from the contract's storage (its source is public), for LFJ they are Not known.
+- In Pharaoh's pools with PHAR rewards the trading fees go to voters, so their fee counter stands still.
+- Only the present bins are compared with 30 days ago. If one of them had no owner then, the shorter periods are used.
+
+## Fluid
+
+Most of Fluid's pool shares belong to vaults, where they are collateral or a loan and are read with the vault. A share outside a vault is a
+token (`fSL…`, "smart lending"). Its worth is tokens × `getUpdateExchangePrice` × the coins of one share from Fluid's resolver. The coins are
+lent as well as traded, so trading fees can't be told apart, and the profit shows only the result against holding.
+A simulated withdrawal paid the same coins for two of three owners; the third owns 99.6% of a pool, more than Fluid lets out at once.
 
 ## Uniswap v4 hooks
 

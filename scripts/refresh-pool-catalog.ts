@@ -6,7 +6,9 @@ import { minimumPoolUsd } from '../src/app-config.js';
 import type { NetworkId } from '../src/types.js';
 import { protocolDescriptions } from '../server/protocol-descriptions.js';
 import { networks } from '../server/networks.js';
-import { parsePoolCatalog, POOL_CATALOG_PATH, type CatalogNetwork, type CatalogShare, type PoolCatalog, type StakeKind } from '../server/liquidity/catalog.js';
+import { dexResolverAbi } from '../server/abis/fluid.js';
+import { walkBins } from '../server/liquidity/bins.js';
+import { parsePoolCatalog, POOL_CATALOG_PATH, type BinPool, type CatalogNetwork, type CatalogShare, type PoolCatalog, type StakeKind } from '../server/liquidity/catalog.js';
 import { reader, readAll } from '../server/liquidity/reads.js';
 import { makeClient } from '../server/rpc.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -19,7 +21,7 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
 const json = async <T>(url: string): Promise<T> => { const r = await fetch(url, { signal: AbortSignal.timeout(90_000), headers: { accept: 'application/json' } }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json() as T; };
 const lc = (a: string) => a.toLowerCase(), isAddress = (a: unknown): a is string => typeof a === 'string' && /^0x[\da-f]{40}$/i.test(a) && !/^0x0{40}$/.test(a);
 type FoundShare = { network: NetworkId; share: CatalogShare; coins: CatalogNetwork['coins'] };
-type Found = FoundShare | { network: NetworkId; range: { exchange: string; id: string } } | { network: NetworkId; gauge: { of: string; at: string } };
+type Found = FoundShare | { network: NetworkId; range: { exchange: string; id: string } } | { network: NetworkId; gauge: { of: string; at: string } } | { network: NetworkId; bin: { of: string; pool: BinPool }; coins: CatalogNetwork['coins'] };
 
 /** Curve publishes no pool as large as this. A few entries carry a broken price and claim more. */
 const ABSURD = 2e10;
@@ -95,8 +97,8 @@ async function pancakeswap(): Promise<Found[]> {
   return found;
 }
 
-/** DeFiLlama's names of the networks where Aero and its two predecessors run. */
-const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', arbitrum: 'arbitrum', base: 'base', optimism: 'optimism', robinhood: 'robinhood', arc: 'arc' };
+/** DeFiLlama's names of the networks whose pools are valued here. */
+const llamaChain: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', arbitrum: 'arbitrum', base: 'base', optimism: 'optimism', robinhood: 'robinhood', arc: 'arc', avalanche: 'avax', polygon: 'polygon', plasma: 'plasma' };
 /** Prices of the coins DeFiMon knows on a network. A pool of two other coins is not listed: nobody can say what is inside. */
 async function knownPrices(network: NetworkId): Promise<Map<string, { price: number; decimals: number }>> {
   const matches = JSON.parse(await readFile('config/token-matches.json', 'utf8')) as Record<string, Record<string, unknown>>, out = new Map<string, { price: number; decimals: number }>();
@@ -132,20 +134,81 @@ const aeroLike = (exchange: string) => async (): Promise<Found[]> => {
   return found;
 };
 
-const sources: Record<string, () => Promise<Found[]>> = { curve, pancakeswap, aero: aeroLike('aero'), aerodrome: aeroLike('aerodrome'), velodrome: aeroLike('velodrome') };
+const amount = (v: unknown, coin?: { price: number; decimals: number }) => coin && typeof v === 'bigint' ? Number(v) / 10 ** coin.decimals * coin.price : null;
+/** Enough inside by the coins with a price; with only one such coin, half of the threshold. */
+const enough = (worth: (number | null)[]) => { const known = worth.filter((v): v is number => v !== null), sum = known.reduce((s, v) => s + v, 0); return known.length > 0 && sum < ABSURD && sum >= minimumPoolUsd / (1 + worth.length - known.length); };
+const lbFactory = parseAbi(['function getNumberOfLBPairs() view returns(uint256)', 'function getLBPairAtIndex(uint256) view returns(address)']), lbPair = parseAbi(['function getTokenX() view returns(address)', 'function getTokenY() view returns(address)', 'function getReserves() view returns(uint128,uint128)', 'function getBinStep() view returns(uint16)']);
+/** Liquidity Book: every pool of the factories, and how many bins the large ones have, so that a wallet check can plan its requests. */
+const liquidityBook = (exchange: string) => async (): Promise<Found[]> => {
+  const kinds = protocolDescriptions.find(d => d.protocol === exchange)!.pools!, found: Found[] = [], askFactory = reader(lbFactory), askPair = reader(lbPair), askCoin = reader(coinAbi);
+  for (const network of [...new Set(kinds.flatMap(k => k.networks))]) {
+    const client = makeClient(network), block = await client.getBlockNumber(), prices = await knownPrices(network);
+    const run = async (reads: ReturnType<typeof askPair>[]) => { const out: unknown[] = []; for (let i = 0; i < reads.length; i += 4000) out.push(...await readAll(client, reads.slice(i, i + 4000), block)); return out; };
+    for (const kind of kinds.filter(k => k.networks.includes(network))) {
+      const factory = kind.contracts!.factory![network]!, [length] = await run([askFactory(factory, 'getNumberOfLBPairs')]); if (typeof length !== 'bigint') throw new Error(`${kind.name} did not say how many pools it has`);
+      const pools = (await run(Array.from({ length: Number(length) }, (_, i) => askFactory(factory, 'getLBPairAtIndex', [BigInt(i)])))).filter(isAddress).map(lc), rows = await run(pools.flatMap(p => [askPair(p, 'getTokenX'), askPair(p, 'getTokenY'), askPair(p, 'getReserves')]));
+      const listed = pools.flatMap((pool, i) => { const [x, y, held] = rows.slice(i * 3, i * 3 + 3); return isAddress(x) && isAddress(y) && Array.isArray(held) && enough([amount(held[0], prices.get(lc(x))), amount(held[1], prices.get(lc(y)))]) ? [{ pool, coins: [lc(x), lc(y)] }] : []; });
+      const facts = await run(listed.flatMap(p => [askPair(p.pool, 'getBinStep'), ...p.coins.flatMap(c => [askCoin(c, 'symbol'), askCoin(c, 'decimals')])]));
+      for (const [i, p] of listed.entries()) {
+        const [step, ...names] = facts.slice(i * 5, i * 5 + 5), [walk] = await walkBins(client, '0x000000000000000000000000000000000000dEaD', [{ pool: p.pool, bins: 1 }], block); if (!walk) throw new Error(`The bins of ${p.pool} could not be counted`);
+        if (typeof step !== 'number' || [names[1], names[3]].some(d => typeof d !== 'number' || d > 36)) continue;
+        found.push({ network, coins: Object.fromEntries(p.coins.map((c, j) => [c, [String(names[j * 2] ?? '?').slice(0, 40), names[j * 2 + 1] as number] as [string, number]])), bin: { of: `${exchange}:${kind.id}`, pool: [p.pool, p.coins[0], p.coins[1], step, Math.max(1, walk.bins)] } });
+      }
+    }
+  }
+  return found;
+};
+const smartFactory = parseAbi(['function allTokens() view returns(address[])']), smart = parseAbi(['function TOKEN0() view returns(address)', 'function TOKEN1() view returns(address)', 'function DEX() view returns(address)']), FLUID_NATIVE = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+/** Fluid: the pools whose shares can be held outside a vault, as a token. The rest of a pool belongs to vaults and counts as well. */
+async function fluid(): Promise<Found[]> {
+  const kind = protocolDescriptions.find(d => d.protocol === 'fluid')!.pools![0], found: Found[] = [], askFactory = reader(smartFactory), askSmart = reader(smart), askCoin = reader(coinAbi), askDex = reader(dexResolverAbi);
+  for (const network of kind.networks) {
+    const client = makeClient(network), block = await client.getBlockNumber(), run = (reads: ReturnType<typeof askSmart>[]) => readAll(client, reads, block);
+    const [tokens] = await run([askFactory(kind.contracts!.factory![network]!, 'allTokens')]); if (!Array.isArray(tokens)) throw new Error('Fluid did not list its pool tokens');
+    const list = (tokens as string[]).map(lc), rows = await run(list.flatMap(t => [askSmart(t, 'TOKEN0'), askSmart(t, 'TOKEN1'), askSmart(t, 'DEX')])), pools = list.map((lp, i) => ({ lp, coins: rows.slice(i * 3, i * 3 + 2).map(a => lc(a as string) === FLUID_NATIVE ? zeroAddress as string : lc(a as string)), dex: lc(rows[i * 3 + 2] as string) }));
+    const coins = [...new Set(pools.flatMap(p => p.coins))], [facts, states] = [await run(coins.filter(c => c !== zeroAddress).flatMap(c => [askCoin(c, 'symbol'), askCoin(c, 'decimals')])), await run(pools.map(p => askDex(networks[network].fluid.dex, 'getDexState', [p.dex])))];
+    const named = coins.filter(c => c !== zeroAddress), coin = new Map<string, unknown[]>([[zeroAddress, [networks[network].nativeSymbol, 18]], ...named.map((c, i) => [c, facts.slice(i * 2, i * 2 + 2)] as [string, unknown[]])]), key = (c: string) => `${llamaChain[network]}:${c === zeroAddress ? lc(networks[network].wrappedNative) : c}`;
+    const { coins: prices } = await json<{ coins: Record<string, { price?: number }> }>(`https://coins.llama.fi/prices/current/${coins.map(key).join(',')}`);
+    pools.forEach((p, i) => {
+      const state = states[i] as { totalSupplyShares: bigint; token0PerSupplyShare: bigint; token1PerSupplyShare: bigint } | null, info = p.coins.map(c => coin.get(c)!); if (!state || info.some(([, d]) => typeof d !== 'number')) return;
+      const worth = [state.token0PerSupplyShare, state.token1PerSupplyShare].map((per, j) => { const price = prices[key(p.coins[j])]?.price; return amount(state.totalSupplyShares * per / 10n ** 18n, price ? { price, decimals: info[j][1] as number } : undefined); });
+      if (enough(worth)) found.push({ network, coins: Object.fromEntries(p.coins.map((c, j) => [c, [String(info[j][0] ?? '?').slice(0, 40), info[j][1] as number] as [string, number]])), share: { exchange: 'fluid', name: kind.name, kind: 'fluid', pool: p.dex, lp: p.lp, coins: p.coins, mixed: true } });
+    });
+  }
+  return found;
+}
+
+const sources: Record<string, () => Promise<Found[]>> = { curve, pancakeswap, aero: aeroLike('aero'), aerodrome: aeroLike('aerodrome'), velodrome: aeroLike('velodrome'), fluid, lfj: liquidityBook('lfj'), pharaoh: liquidityBook('pharaoh') };
 const only = process.argv.slice(2);
 let previous: PoolCatalog | null = null;
 try { previous = parsePoolCatalog(JSON.parse(await readFile(POOL_CATALOG_PATH, 'utf8'))); } catch { previous = null; }
 const next: PoolCatalog = { version: 1, updatedAt: new Date().toISOString(), minimumPoolUsd, networks: {} };
 /** Curve lists some pools in two of its registries. */
-const put = (f: Found) => { const n = next.networks[f.network] ??= { coins: {}, shares: [] }; if ('range' in f) { ((n.ranges ??= {})[f.range.exchange] ??= []).push(f.range.id); return; } if ('gauge' in f) { ((n.gauges ??= {})[f.gauge.of] ??= []).push(f.gauge.at); return; } const { share, coins } = f, token = share.lp ?? share.pool; if (n.shares.some(s => (s.lp ?? s.pool) === token)) return; n.shares.push(share); Object.assign(n.coins, coins); };
+const put = (f: Found) => {
+  const n = next.networks[f.network] ??= { coins: {}, shares: [] };
+  if ('range' in f) ((n.ranges ??= {})[f.range.exchange] ??= []).push(f.range.id);
+  else if ('gauge' in f) ((n.gauges ??= {})[f.gauge.of] ??= []).push(f.gauge.at);
+  else if ('bin' in f) { ((n.bins ??= {})[f.bin.of] ??= []).push(f.bin.pool); Object.assign(n.coins, f.coins); }
+  else { const token = f.share.lp ?? f.share.pool; if (n.shares.some(s => (s.lp ?? s.pool) === token)) return; n.shares.push(f.share); Object.assign(n.coins, f.coins); }
+};
+/** The entries of an exchange in the previous list. */
+function putPrevious(exchange: string) {
+  for (const [network, n] of Object.entries(previous?.networks ?? {}) as [NetworkId, CatalogNetwork][]) {
+    const named = (list: string[]) => Object.fromEntries(list.map(c => [c, n.coins[c]])), of = <T>(lists: Record<string, T[]> | undefined) => Object.entries(lists ?? {}).filter(([key]) => key.startsWith(`${exchange}:`)).flatMap(([key, list]) => list.map(item => ({ of: key, item })));
+    for (const share of n.shares) if (share.exchange === exchange) put({ network, share, coins: named([...share.coins, ...(share.base?.coins ?? [])]) });
+    for (const id of n.ranges?.[exchange] ?? []) put({ network, range: { exchange, id } });
+    for (const g of of(n.gauges)) put({ network, gauge: { of: g.of, at: g.item } });
+    for (const b of of(n.bins)) put({ network, bin: { of: b.of, pool: b.item }, coins: named([b.item[1], b.item[2]]) });
+  }
+}
 let failed = 0;
 for (const [exchange, read] of Object.entries(sources)) {
-  const keep = () => { for (const [network, n] of Object.entries(previous?.networks ?? {}) as [NetworkId, CatalogNetwork][]) for (const share of n.shares) if (share.exchange === exchange) put({ network, share, coins: Object.fromEntries([...share.coins, ...(share.base?.coins ?? [])].map(c => [c, n.coins[c]])) }); for (const [network, n] of Object.entries(previous?.networks ?? {}) as [NetworkId, CatalogNetwork][]) { for (const id of n.ranges?.[exchange] ?? []) put({ network, range: { exchange, id } }); for (const [of, list] of Object.entries(n.gauges ?? {})) if (of.startsWith(`${exchange}:`)) for (const at of list) put({ network, gauge: { of, at } }); } };
-  if (only.length && !only.includes(exchange)) { keep(); continue; }
+  if (only.length && !only.includes(exchange)) { putPrevious(exchange); continue; }
   try { const found = await read(); if (!found.length) throw new Error('No pools'); found.forEach(put); console.log(`${exchange}: ${found.length} pools of at least $${minimumPoolUsd.toLocaleString('en-US')}`); }
-  catch (error) { failed++; keep(); console.error(`${exchange}: not read (${error instanceof Error ? error.message.slice(0, 120) : 'error'}); previous list kept`); }
+  catch (error) { failed++; putPrevious(exchange); console.error(`${exchange}: not read (${error instanceof Error ? error.message.slice(0, 120) : 'error'}); previous list kept`); }
 }
 for (const n of Object.values(next.networks)) n!.shares.sort((a, b) => a.exchange.localeCompare(b.exchange) || a.pool.localeCompare(b.pool));
-await writeFile(POOL_CATALOG_PATH, `{"version":1,"updatedAt":${JSON.stringify(next.updatedAt)},"minimumPoolUsd":${minimumPoolUsd},"networks":{\n${Object.entries(parsePoolCatalog(next).networks).map(([id, n]) => `${JSON.stringify(id)}:{"coins":{\n${Object.entries(n!.coins).sort(([a], [b]) => a.localeCompare(b)).map(([a, c]) => `${JSON.stringify(a)}:${JSON.stringify(c)}`).join(',\n')}},\n"shares":[\n${n!.shares.map(s => JSON.stringify(s)).join(',\n')}]${n!.ranges ? `,\n"ranges":${JSON.stringify(n!.ranges)}` : ''}${n!.gauges ? `,\n"gauges":${JSON.stringify(n!.gauges)}` : ''}}`).join(',\n')}}}\n`);
+/** One line for each pool and coin, so that a change of the list can be read. */
+const lines = (items: string[]) => items.join(',\n'), text = (id: string, n: CatalogNetwork) => `${JSON.stringify(id)}:{"coins":{\n${lines(Object.entries(n.coins).sort(([a], [b]) => a.localeCompare(b)).map(([a, c]) => `${JSON.stringify(a)}:${JSON.stringify(c)}`))}},\n"shares":[\n${lines(n.shares.map(s => JSON.stringify(s)))}]${(['ranges', 'gauges', 'bins'] as const).map(part => n[part] ? `,\n"${part}":${JSON.stringify(n[part])}` : '').join('')}}`;
+await writeFile(POOL_CATALOG_PATH, `{"version":1,"updatedAt":${JSON.stringify(next.updatedAt)},"minimumPoolUsd":${minimumPoolUsd},"networks":{\n${lines(Object.entries(parsePoolCatalog(next).networks).map(([id, n]) => text(id, n!)))}}}\n`);
 if (failed) process.exitCode = 1;

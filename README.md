@@ -946,6 +946,8 @@ Official deployments are pinned from [Uniswap sdk-core](https://github.com/Unisw
 
 **Aero** on Base, Ethereum, Optimism, Arbitrum, Robinhood Chain and Arc, and the older pools of **Aerodrome** (Base) and **Velodrome** (Optimism): Slipstream positions and Basic pool shares, in the wallet and in their gauges. A staked position earns AERO and no trading fees; the older gauges stopped paying, and the page says so. See [liquidity pools](docs/liquidity-pools.md#aero-aerodrome-and-velodrome).
 
+**LFJ** on Avalanche and Arbitrum and **Pharaoh DLMM** on Avalanche: pools of bins, with all bins of a wallet in one line and the rewards that wait. **Fluid** pool shares held outside a vault (`fSL…` tokens) on Ethereum, Base, Arbitrum, Polygon and Plasma.
+
 **Oku on Plasma (V3 only)** uses [the NFT position manager](https://plasmascan.to/address/0x743e03cceb4af2efa3cc76838f6e8b50b63f184c) and [its factory](https://plasmascan.to/address/0xcb2436774c3e191c85056d248ef4260ce5f27a9d). Wallet overview verifies ownership and resolves each pool by both token addresses and the fee tier. Position links open the pool on Oku. History pairs funding and collections by NFT ID, treats returned capital as an internal movement and records pool inventory changes and fees together in the pool adjustment. Run `npm run check:uniswap -- <wallet> plasma` for current positions. Saved History reports need a rebuild.
 
 No new key is required when an existing `ETHEREUM_RPC_URL`, `ARBITRUM_RPC_URL`, `BASE_RPC_URL`, `BSC_RPC_URL`, `ARC_RPC_URL` or `MONAD_RPC_URL` uses Alchemy and permits its token/NFT APIs. Public index availability varies by chain. Provider credentials remain server-side and never appear in responses. Verify with `npm run check:uniswap -- <wallet> ethereum arbitrum base`.

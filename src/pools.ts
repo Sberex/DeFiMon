@@ -52,6 +52,8 @@ export interface PoolPosition {
   /** Millionths, as the pools count it; null when it changes or is not one number. */
   feeTier: number | null;
   inRange: boolean | null;
+  /** How many bins of the pool the owner has shares of; the ticks are then the first bin and the one after the last. */
+  bins?: number;
   tickLower?: number;
   tickUpper?: number;
   hooks?: string;

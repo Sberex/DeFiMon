@@ -1,0 +1,71 @@
+{
+  "protocol": "lfj",
+  "name": "LFJ",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. The bins are paid out in the coins they hold at that moment.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://github.com/traderjoe-xyz/joe-v2",
+      "https://repo.sourcify.dev/43114/0xb43120c4745967fa9b93E79C149E66B0f2D6Fe0c",
+      "https://repo.sourcify.dev/43114/0x8e42f2F4101563bF679975178e880FD87d3eFd4e"
+    ]
+  },
+  "pools": [
+    {
+      "id": "bins-v2.2",
+      "name": "LFJ",
+      "family": "bins",
+      "networks": [
+        "avalanche",
+        "arbitrum"
+      ],
+      "found": "The daily list analysis/pool-catalog.json, from the exchange’s factory. In each pool, getNextNonEmptyBin leads through all bins, and balanceOf says which hold the wallet’s shares.",
+      "coins": "Coins of each bin (getBin) × the wallet’s shares ÷ all shares of the bin.",
+      "fees": "They stay in the bin. The counter is the worth of the shares at each bin’s fixed price, which only fees can raise.",
+      "rewards": "What waits: getPendingRewards of the contract that the pool calls before every step. What was earned in the last days can’t be read.",
+      "exit": "burn of the pool returns both coins of every bin.",
+      "contracts": {
+        "factory": {
+          "avalanche": "0xb43120c4745967fa9b93e79c149e66b0f2d6fe0c",
+          "arbitrum": "0xb43120c4745967fa9b93e79c149e66b0f2d6fe0c"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/traderjoe-xyz/joe-v2",
+        "https://repo.sourcify.dev/43114/0xb43120c4745967fa9b93E79C149E66B0f2D6Fe0c",
+        "https://repo.sourcify.dev/43114/0x8e42f2F4101563bF679975178e880FD87d3eFd4e"
+      ]
+    },
+    {
+      "id": "bins-v2.1",
+      "name": "LFJ",
+      "family": "bins",
+      "networks": [
+        "avalanche",
+        "arbitrum"
+      ],
+      "found": "The daily list analysis/pool-catalog.json, from the exchange’s factory. In each pool, getNextNonEmptyBin leads through all bins, and balanceOf says which hold the wallet’s shares.",
+      "coins": "Coins of each bin (getBin) × the wallet’s shares ÷ all shares of the bin.",
+      "fees": "They stay in the bin. The counter is the worth of the shares at each bin’s fixed price, which only fees can raise.",
+      "rewards": "What waits: getPendingRewards of the contract that the pool calls before every step. What was earned in the last days can’t be read.",
+      "exit": "burn of the pool returns both coins of every bin.",
+      "contracts": {
+        "factory": {
+          "avalanche": "0x8e42f2f4101563bf679975178e880fd87d3efd4e",
+          "arbitrum": "0x8e42f2f4101563bf679975178e880fd87d3efd4e"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://github.com/traderjoe-xyz/joe-v2",
+        "https://repo.sourcify.dev/43114/0xb43120c4745967fa9b93E79C149E66B0f2D6Fe0c",
+        "https://repo.sourcify.dev/43114/0x8e42f2F4101563bF679975178e880FD87d3eFd4e"
+      ]
+    }
+  ],
+  "instruments": []
+}

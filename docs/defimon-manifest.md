@@ -571,12 +571,13 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | ENS | `ens` | Rewards collected (reward) |
 | Ethena | `ethena` | Staked coin (deposit); Locked coin (deposit, locked); Rewards collected (reward) |
 | Euler | `euler` | Money lent or pledged (deposit); Loan (debt) |
-| Fluid | `fluid` | Money lent or pledged (deposit); Loan (debt); Pool share pledged for a loan (pool share); Loan taken as a pool share (debt); Rewards collected (reward) |
+| Fluid | `fluid` | Money lent or pledged (deposit); Loan (debt); Pool share pledged for a loan (pool share); Loan taken as a pool share (debt); Pool share outside a vault, read from `pools`; Rewards collected (reward) |
 | Frax Ether | `frax-ether` | Waiting to be paid out (in transit, locked) |
 | Frax farm | `frax-farm` | Farm stake (deposit, locked) |
 | Fraxlend | `fraxlend` | Lending share (deposit); Money pledged (deposit); Loan (debt) |
 | Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (option); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). History takes the whole account as one position |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
+| LFJ | `lfj` | Pool share: bins on Avalanche and Arbitrum, read from `pools` |
 | Lido | `lido` | Staked ETH (deposit) |
 | Lista DAO | `lista` | Money lent or pledged (deposit); Loan (debt) |
 | Locked FXS | `locked-fxs` | Locked coins (deposit, locked) |
@@ -588,6 +589,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Optimism | `optimism` | Rewards collected (reward) |
 | PancakeSwap | `pancakeswap` | Pool share: v2, StableSwap, v3 and Infinity, read from `pools` |
 | Pendle | `pendle` | Fixed-yield token (PT) (fixed claim); Bought yield (YT) (bought yield); Pendle pool share (pool share) |
+| Pharaoh | `pharaoh` | Pool share: bins on Avalanche, read from `pools` |
 | Re Protocol | `re-protocol` | Savings coin (deposit) |
 | Exit queues | `redemptions` | Waiting to be paid out (in transit, locked) |
 | Rysk | `rysk` | Money locked behind options (cash, locked); Sold option (option) |
