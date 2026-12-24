@@ -20,9 +20,11 @@ All figures were read on Ethereum at block 26,699,747 (24 December 2026, 10:49 U
 
 ## Decisions for the owner
 
+The first one is decided. The others wait for the review.
+
 | Question | Proposed | The other way |
 | --- | --- | --- |
-| Which value counts in Net value? | The share's coins less its part of the loan. It does not depend on the size of the position | What a normal withdrawal pays: 2 to 3% less for a small BTC position, much less for a large one, and no answer for the largest |
+| Which value counts in Net value? **Decided by the owner on 24 December 2026** | The share's coins less its part of the loan. It does not depend on the size of the position | What a normal withdrawal pays: 2 to 3% less for a small BTC position, much less for a large one, and no answer for the largest |
 | What is profit compared with? | The deposited coin, simply kept | The mix of coins and loan inside. This hides the loss of a pool that lags |
 | Which figure is turned into a yearly rate? | Book growth and YB rewards. The exit gap is shown in dollars for the period | Everything. A gap of one month would then read as "−226% a year" |
 | How does locked YB (veYB) count? | At the price of YB, with the label Locked and its end date, like other locked coins | Outside Net value |
