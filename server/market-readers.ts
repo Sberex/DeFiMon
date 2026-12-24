@@ -20,9 +20,9 @@ export function option(target: Target, protocol: string, network: NetworkId, blo
   const url = protocol === 'Morpho' ? `https://app.morpho.org/${network}/market/${market}` : protocol === 'Fluid' ? 'https://fluid.io/' : protocol === 'Compound' ? 'https://app.compound.finance/' : protocol === 'Euler' ? 'https://app.euler.finance/' : protocol === 'Spark' ? 'https://app.spark.finance/borrow' : 'https://app.aave.com/';
   return { targetId: target.id, protocol, network, block: String(block), market, label, supplyApr, borrowApr, lltv, url, note, ...(target.discovery ? {marketTokens:target.marketTokens ?? {supplied:target.supplies[0],...(target.borrowed?{borrowed:target.borrows[0]}:{})}} : {}) };
 }
-export async function limited<T, R>(items: T[], run: (item: T) => Promise<R>, warn: (message: string) => void): Promise<R[]> {
+export async function limited<T, R>(items: T[], run: (item: T) => Promise<R>, warn: (message: string) => void, atOnce = 4): Promise<R[]> {
   const results: R[] = []; let next = 0; const deadline = Date.now() + 45000;
-  await Promise.all(Array.from({ length: Math.min(4, items.length) }, async () => { while (next < items.length) { if (Date.now() > deadline) { warn('Search time limit reached; some markets were not checked.'); break; } const item = items[next++]; try { results.push(await run(item)); } catch { warn('Some markets could not be checked.'); } } }));
+  await Promise.all(Array.from({ length: Math.min(atOnce, items.length) }, async () => { while (next < items.length) { if (Date.now() > deadline) { warn('Search time limit reached; some markets were not checked.'); break; } const item = items[next++]; try { results.push(await run(item)); } catch { warn('Some markets could not be checked.'); } } }));
   return results;
 }
 const vaultAbi = parseAbi(['function totalAssets() view returns (uint256)']);

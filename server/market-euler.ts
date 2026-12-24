@@ -38,6 +38,7 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
     selected = relevant.filter(a => sizes.has(a));
   }
   const lending = new Map<string, EulerVault>();
+  // Reads that start together share one request.
   const options = (await runLimited(selected, async address => {
     const info = await reader.vault(address), rates = await reader.interest(address);
     const hooks = await client.readContract({ address, abi: eulerVaultAbi, functionName: 'hookConfig', blockNumber: block });
@@ -83,7 +84,7 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
       results.push(...found);
     }
     return results;
-  }, warn)).flat();
+  }, warn, 16)).flat();
   // Read together at the end: in between, these reads would split the shared requests of the other vaults.
   const models = await eulerLoanRates(client, network, [...lending.values()], block), loanRates = new Map([...lending.keys()].map((address, i) => [address, models[i]]));
   return options.map(row => row.borrowApr === null ? row : { ...row, loanRate: loanRates.get(row.market) ?? null });
