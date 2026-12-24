@@ -19,7 +19,7 @@ const report = (answered: boolean): WalletMonthsReport => ({
 });
 const payment = (id: string, day: string, usd: number, from: string) => ({ id, time: `2026-${day}T12:00:00.000Z`, network: 'ethereum' as const, hash: `0x${id}`, usd, coins: `${usd.toLocaleString('en-US')} USDC`, address: from });
 const reply = (): QuestionsReply => ({ address, waiting: false, now: 2, money: { total: 15900, notExplained: 15900 }, left: { in: { usd: 100, payments: 1 }, out: { usd: 0, payments: 0 } }, questions: [
-  { id: 'who|address', key: `address:${friend}`, kind: 'who', name: null, addresses: [friend], usd: 8000, parts: [{ direction: 'in', usd: 8000, payments: [payment('a1', '11-05', 5000, friend), payment('a2', '11-20', 3000, friend)] }] },
+  { id: 'who|address', key: `address:${friend}`, kind: 'who', name: null, addresses: [friend], usd: 8000, parts: [{ direction: 'in', usd: 8000, payments: [payment('a2', '11-05', 3000, friend), payment('a1', '11-20', 5000, friend)] }] },
   { id: 'who|kraken', key: 'exchange:Kraken', kind: 'who', name: 'Kraken', addresses: [hot, `0x${'46'.repeat(20)}`], usd: 7000, parts: [{ direction: 'in', usd: 5000, payments: [payment('b1', '10-05', 5000, hot)] }, { direction: 'out', usd: 2000, payments: [payment('b2', '11-07', 2000, hot)] }] },
   { id: 'who|later', key: `address:${hot}`, kind: 'who', name: null, addresses: [hot], usd: 800, parts: [{ direction: 'in', usd: 800, payments: [payment('c1', '11-09', 800, hot)] }] } ] });
 
@@ -47,8 +47,8 @@ for (const [name, width, height] of [['a computer', 1280, 900], ['a phone', 390,
   // One of the two payments was for something else.
   await expect(panel.getByRole('button', { name: 'Next' })).toBeDisabled(); await panel.getByText('Another person or a shop').click(); await expect(panel).toContainText('It never counts as earnings.');
   const tap = (await panel.locator('.questions-choices label').first().boundingBox())!; expect(tap.height).toBeGreaterThanOrEqual(56);
-  await panel.getByText('See the 2 payments').click(); await panel.getByRole('checkbox', { name: /20 Nov 2026, \$3,000/ }).uncheck(); await expect(panel.getByRole('button', { name: 'Next' })).toBeDisabled();
-  await panel.getByLabel('What was the payment of 20 Nov 2026, $3,000?').selectOption({ label: 'New money, such as salary' }); await panel.getByRole('button', { name: 'Next' }).click();
+  await panel.getByText('See the 2 payments, largest first').click(); await expect(panel.getByRole('checkbox').first()).toHaveAccessibleName(/20 Nov 2026, \$5,000/); await panel.getByRole('checkbox', { name: /5 Nov 2026, \$3,000/ }).uncheck(); await expect(panel.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await panel.getByLabel('What was the payment of 5 Nov 2026, $3,000?').selectOption({ label: 'New money, such as salary' }); await panel.getByRole('button', { name: 'Next' }).click();
   await expect(panel.getByRole('heading', { name: 'What is the money from and to Kraken?' })).toBeVisible();
   await panel.getByRole('group', { name: /Came in/ }).getByText('Mine, another wallet or account').click(); await panel.getByRole('group', { name: /Went out/ }).getByText('I don’t know').click();
   await panel.getByRole('button', { name: 'Check my answers' }).click();

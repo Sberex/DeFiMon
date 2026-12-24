@@ -17,6 +17,7 @@ Tried on the last months of six public wallets on 24 December 2026, on the netwo
 | $5.5 million, a business with 25 open questions | $18.7 million | 3 | 53% | 13 |
 
 Three questions are enough for most wallets. One with many contacts needs a few months, "Answer more now", or one answer for everyone left.
+The trials covered 3 to 19 months. A history of many years has more to ask about.
 
 ## Rules for asking
 
@@ -28,7 +29,7 @@ Three questions are enough for most wallets. One with many contacts needs a few 
 3. **Largest first, three a month at most.** An address is asked about from $500 or 1% of net value, whichever is smaller, so small wallets get
    questions too. The questions stop once 95% of the money is explained. The rest waits for the next month.
 4. **Show, don't ask to type.** Each question gives the full address, the amounts and the dates. The owner taps an answer. The list of payments
-   can be opened, and a payment that was for something else can be unticked and answered on its own.
+   can be opened, largest first, and a payment that was for something else can be unticked and answered on its own.
 5. **Never offer a look-alike.** Addresses that copy the first and last characters of a real one are left out and marked as spam. If real money
    went to one of them, the loss still counts.
 6. **"I don't know" is a good answer.** The money stays under Not explained yet. Nothing is guessed.
