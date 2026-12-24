@@ -1,3 +1,4 @@
+import { ProtocolLogo } from './ProtocolLogo';
 import { RyskView } from './Rysk';
 import { LiquidityMonitorStatus } from './LiquidityMonitorStatus';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -89,12 +90,12 @@ export function Alerts({ portfolio, sourcePortfolio, savedWallet, persistence, s
       <div className="protocol-list">{entries.map(entry => {
         const scope = { network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id };
         const key = alertScopeKey(scope), saved = savedWallet?.alerts?.find(a => alertScopeKey(a) === key);
-        return <article className={`protocol alert-position ${entry.protocol.id}`} key={`${portfolio.address}:${key}`}><div className="protocol-heading"><h3>{entry.protocol.name} · {entry.chain}</h3></div>{renderPosition(entry)}<AlertForm entry={entry} address={portfolio.address} saved={saved} snapshot={snapshot ?? portfolio} disabled={demo} onSaved={onSaved} /></article>;
+        return <article className={`protocol alert-position ${entry.protocol.id}`} key={`${portfolio.address}:${key}`}><div className="protocol-heading"><div className="protocol-name"><ProtocolLogo id={entry.protocol.id} name={entry.protocol.name} /><h3>{entry.protocol.name} · {entry.chain}</h3></div></div>{renderPosition(entry)}<AlertForm entry={entry} address={portfolio.address} saved={saved} snapshot={snapshot ?? portfolio} disabled={demo} onSaved={onSaved} /></article>;
       })}{retained.map(entry => {
         const key = alertScopeKey({ network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id });
         const saved = savedAlerts?.find(a => alertScopeKey(a) === key);
         return <article className={`protocol alert-position ${entry.protocol.id}`} key={`${portfolio.address}:${key}`}>
-          <div className="protocol-heading"><h3>{entry.protocol.name} · {entry.chain}</h3><span className="status">{entry.closed ? 'Closed position' : 'Position not verified'}</span></div>
+          <div className="protocol-heading"><div className="protocol-name"><ProtocolLogo id={entry.protocol.id} name={entry.protocol.name} /><h3>{entry.protocol.name} · {entry.chain}</h3></div><span className="status">{entry.closed ? 'Closed position' : 'Position not verified'}</span></div>
           <div className="position retained-alert-position"><div className="position-title"><h3>{entry.position.label}</h3></div>
             {positionLinks(entry.protocol.id, entry.chain, entry.position).map(link => <p key={link.url}>{link.label}: <a href={link.url} target="_blank" rel="noreferrer">{link.address} ↗</a></p>)}
             <p>{entry.closed ? 'No supplied assets or borrowings remain. Saved alerts are still enabled.' : 'The latest check could not confirm this position’s balances. Saved alerts are still enabled.'}</p>
