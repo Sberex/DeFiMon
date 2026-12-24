@@ -20,7 +20,7 @@ not new accounting.
 | 9 | Simple view: one page in everyday words | built |
 | 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built |
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
-| 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built; the limits wait for the owner's review |
+| 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | proposed, not built; waits for the owner's review ([specification](yieldbasis-specification.md)) |
 
 The monthly questions of step 4 are [designed](address-questions.md) but not built. The owner decides when they are.
@@ -153,7 +153,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 48. **An extreme rate is a warning, not an offer.** It appears where a market stays full because loans are not paid back. The interest is then only a number on paper. Above the limit, a place to lend is never suggested.
 49. **Nobody lends where nobody can leave.** In a full market a new deposit pays out the earlier lenders, and the new lender keeps the bad loans. It is not suggested while it is full.
 50. **Loans must be covered.** Everything pledged, at the lender's own price, must be worth at least what was lent.
-51. **Collateral is worth what a sale brings.** The sale is tested at the size of the loans. If it brings less than the part of the value at which the lender sells (LLTV), lenders lose money, whatever the lender's price source says. A redemption counts only when the coin it pays in can be sold too.
+51. **Collateral is worth what a sale brings.** The sale is tested at the size of the loans. If it brings less than the part of the value at which the lender sells (LLTV), lenders lose money, whatever the lender's price source says. A redemption counts only when the coin it pays in can be sold too. **A coin that only its issuer buys back** is no reason to leave a place out when the lender lists the market itself. The place is suggested with a caution, because lenders then have to wait for the issuer (owner's decision, 24 December 2026).
 52. **A vault is as good as the markets it lends to.** Its money in markets that fail these rules counts against it.
 53. **Not checked means not suggested.** The reason is always shown.
 
@@ -217,13 +217,13 @@ it doubles about every 5 days, up to 800% a year. A new deposit is taken out by 
 
 | Test | Left out when | Limit |
 |---|---|---|
-| Rate | It lends at more than this a year | 50% |
+| Rate | It lends at more than this a year | 120% |
 | Free coins | Less than this part of the money can be taken out: the market is full | 0.1% |
-| | All lenders together can take out less than this | $10,000 |
-| Size | Less than this is lent there | $100,000 |
+| | All lenders together can take out less than this | $1,000 |
+| Size | Less than this is lent there | $10,000 |
 | Price source | The lender's price for the collateral is zero or does not answer | |
 | Cover | The loans are larger than everything pledged, by more than this | 1% |
-| Sale | A real quote for the collateral brings less than the lender's limit (LLTV). The amount equals the market's loans, but is at most this | $100,000 |
+| Sale | A real quote for the collateral brings less than the lender's limit (LLTV). The amount equals the market's loans, but is at most this. Markets on the lender's own list get a caution instead | $100,000 |
 | Vault | More than this part of it is in markets that fail the rate, price or cover test | 1% |
 | | A market with more of the vault than this gets the sale test too | 25% |
 
@@ -244,13 +244,21 @@ it doubles about every 5 days, up to 800% a year. A new deposit is taken out by 
 | 30% to 100% | 0 | 0 | 0 |
 | Over 100% | 73 | 72 | 0 |
 
-The limit of 50% therefore lies in an empty gap. The full 72 claim to hold $210 billion, which is interest added to loans that nobody pays back.
-The other one, against LBTC, is sound and was almost full for a short time. Such a market is left out until its rate is normal again.
+The full 72 claim to hold $210 billion, which is interest added to loans that nobody pays back.
+The other one, against LBTC, is sound and was almost full for a short time. Such a market is left out until its rate is below the limit again.
 One example is a USDS market at 800%: loans of $1,415 against 128,750 BOBO, worth less than one cent.
 
+**The limits are the owner's choice of 24 December 2026.** The rate of 120% alone lets in little, because the places with extreme rates are full: of the 612 Morpho
+markets with $10,000 or more, none between 50% and 120% passes the test for free coins. The smaller sizes let in 183 more markets, 117 of them on Morpho's own list.
+The others still need a real sale of their collateral. The rate shown is the one before the user's own deposit, which lowers the rate of a small market most.
+
 The sale test was tried on 265 healthy-looking markets: 189 passed, 28 brought too little, 22 had no buyer and 26 got no answer. Most of those that failed lend
-against shares of funds and credit, such as mGLO, mF-ONE or wFalconX. Their issuers pay approved clients back, but no exchange buys the coin. They are left out
-because a quick sale is the lender's only protection.
+against shares of funds and credit, such as mGLO, mF-ONE or wFalconX. No exchange buys them, but their issuers pay approved clients back.
+
+**Coins that only the issuer buys back** (owner's decision, 24 December 2026) are not left out. No contract shows for every coin that its issuer buys it back,
+so the sign is the lender's own list: Morpho puts a market there after it has checked the collateral and the price source. None of the 72 full markets above is
+on it. The sale is still tested, and when it fails the suggestion says that lenders have to wait for the issuer. A redemption with a waiting time that the coin's
+contract shows counts for every market, with the number of days. A market on no such list still needs a real sale or such a redemption.
 
 **Not tested yet:** the coins behind Euler vaults (which loan stands on which coin is not published in one place), who can create more of a coin or change the
 lender's price source, one borrower who owes most of a market, coins with a price that a single small pool sets, and how many days a market has been full.
@@ -470,8 +478,8 @@ They are in `manifest.losses.limits` of `config/config.json`, and the owner can 
 | Slippage on a swap between pegged coins | 0.001% of the amount | The owner's rule |
 | How full a new loan may make its pool | Not past the point where the rate starts to climb steeply | The pools' own curves |
 | The wallet's share of one pool's loans | 35% | Above it, the wallet's own steps set the rate |
-| Highest rate of a suggested place to lend | 50% a year | No healthy market paid between 30% and 100% on 24 December 2026 |
-| Smallest place to lend that is suggested | $100,000 lent and $10,000 free | The same as in the plugins' market search |
+| Highest rate of a suggested place to lend | 120% a year | Owner's choice, 24 December 2026. 72 of the 73 markets above 100% were full, which leaves them out in any case |
+| Smallest place to lend that is suggested | $10,000 lent and $1,000 free | Owner's choice, 24 December 2026. The plugins' market search keeps its own minimum of $100,000 for vaults |
 
 ### How often things really broke
 

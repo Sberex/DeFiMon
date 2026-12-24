@@ -186,6 +186,13 @@ function createMorphoApi(fetcher: typeof fetch) {
         }
         return { ids: [...ids].slice(0, max), complete: complete && ids.size <= max };
       }),
+    /** Markets on Morpho's own list. Morpho puts a market there after it has checked the collateral and the price source. */
+    listedMarkets: (chainId: number): Promise<Set<string>> => cached(`listed-markets:${chainId}`, 10 * MINUTE, async () => {
+      await requireChain(chainId);
+      const { rows, complete } = await list('/v0/blue/markets', { chain_id: chainId, listed: 'true', limit: 1000 });
+      if (!complete) throw new MorphoLookupError('response');
+      return new Set(rows.filter(row => row.chain_id === chainId).map(row => marketId(row.market_id).toLowerCase()));
+    }),
   };
 }
 export type MorphoApi = ReturnType<typeof createMorphoApi>;

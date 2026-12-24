@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { zeroAddress, type Address } from 'viem';
 import type { ExitReading } from '../src/exits';
-import { clearDangers, saleDanger, sizeDangers, type LendingFacts } from '../src/lending-quality';
+import { clearDangers, saleCaution, saleDanger, sizeDangers, type LendingFacts } from '../src/lending-quality';
 import { comparisonId, leftOutMarkets, type MarketAlternative, type MarketSearch } from '../src/market-comparison';
 import type { RecommendationPosition } from '../src/recommendations';
 import { createLendingCheck, marketFacts, saleTester, vaultFacts } from '../server/lending-check';
@@ -23,7 +23,7 @@ it('names what is wrong with the market of the owner’s screenshot: 800%, full,
 it('passes a healthy market, and refuses for each danger alone', () => {
   const dangers = (f: Partial<LendingFacts>, apr = .05) => clearDangers({ supplyApr: apr, borrowApr: null, lending: { ...healthy, ...f } });
   expect(dangers({})).toEqual([]);
-  expect(dangers({}, .5)).toEqual([]); expect(dangers({}, .51)).toHaveLength(1);
+  expect(dangers({}, 1.2)).toEqual([]); expect(dangers({}, 1.21)).toHaveLength(1);
   expect(dangers({ free: 999 })).toHaveLength(1); expect(dangers({ free: 1_001 })).toEqual([]);
   expect(dangers({ uncovered: .02 })).toHaveLength(1); expect(dangers({ broken: .02 })).toHaveLength(1);
   expect(dangers({ backing: [{ ...healthy.backing[0]!, price: null }] })).toEqual(['The lender has no price for the collateral.']);
@@ -34,7 +34,7 @@ it('passes a healthy market, and refuses for each danger alone', () => {
 it('refuses tiny places and says when a size is not known', () => {
   expect(sizeDangers({ lending: healthy }, 1)).toEqual([]);
   expect(sizeDangers({ lending: { ...healthy, lent: 1_415 } }, 1)).toEqual(['Only $1,415 is lent there.']);
-  expect(sizeDangers({ lending: { ...healthy, free: 9_000 } }, 1)).toEqual(['Only $9,000 can be withdrawn right now.']);
+  expect(sizeDangers({ lending: { ...healthy, free: 900 } }, 1)).toEqual(['Only $900 can be withdrawn right now.']);
   expect(sizeDangers({ lending: healthy }, null)).toEqual(['Its size in dollars is not known.']);
   // Unknown free coins of a pooled lender are not taken for zero.
   expect(sizeDangers({}, null)).toEqual([]);
@@ -69,6 +69,20 @@ it('counts a redemption only when what it pays can be sold', async () => {
   expect(await saleTester(run({ state: 'quoted', usd: 99_900 }))(client(paysIn), 'ethereum', core, coin, loan, 1)).toMatchObject({ state: 'sells' });
   // An issuer that pays in its own broken coin.
   expect(await saleTester(run({ state: 'quoted', usd: 4_000 }))(client(paysIn), 'ethereum', core, coin, loan, 1)).toMatchObject({ state: 'thin', share: .04 });
+});
+it('takes an issuer that pays back after a waiting time for a buyer, and says how long it takes', async () => {
+  const wait = { state: 'wait' as const, amount: 50_000, days: 6.9 }, client = { readContract: async ({ functionName }: any) => functionName === 'asset' ? loan : functionName === 'decimals' ? 0 : 100_000n } as unknown as ChainClient;
+  const test = await saleTester(async () => [reading({ state: 'none', usd: null }, wait)])(client, 'ethereum', core, healthy.backing[0]!, loan, 1);
+  expect(test).toEqual({ state: 'issuer', symbol: 'COIN', days: 6.9 }); expect(saleDanger(test)).toBeNull(); expect(saleCaution(test)).toBe('COIN is bought back by its issuer, which takes about 7 days.');
+});
+it('suggests a coin that only its issuer buys back with a caution, but only in a market on the lender’s own list', async () => {
+  const fund = (listed: boolean, changes: Partial<LendingFacts> = {}) => ({ ...healthy, backing: [{ ...healthy.backing[0]!, symbol: 'mGLO', ...(listed ? { listed } : {}) }], ...changes });
+  for (const state of ['none', 'thin', 'unknown'] as const) {
+    const check = createLendingCheck({ sales: async () => ({ state, symbol: 'mGLO', share: .03, limit: .915 }), prices: prices as never });
+    const { kept, leftOut } = await check(nobody, 'ethereum', 1n, core, [row('listed', .049, fund(true)), row('unlisted', .05, fund(false)), row('listed but full', .06, fund(true, { free: 0 })), row('listed at 800%', 8, fund(true))]);
+    expect(kept.map(m => m.market)).toEqual(['listed']); expect(kept[0]).toMatchObject({ backedBy: ['mGLO'], cautions: [expect.stringContaining('until its issuer buys it back')] });
+    expect(leftOut.map(m => m.market).sort()).toEqual(['listed at 800%', 'listed but full', 'unlisted']);
+  }
 });
 it('keeps an answer, but asks again soon after a service that did not answer', async () => {
   let now = 0; const runs = vi.fn(async () => [reading({ state: 'unknown', usd: null })]), sales = saleTester(runs, () => now), go = () => sales(nobody, 'ethereum', core, healthy.backing[0]!, loan, 1);

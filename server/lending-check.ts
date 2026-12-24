@@ -1,7 +1,7 @@
 import { formatUnits, parseAbi, parseUnits, zeroAddress, type Address, type Hex } from 'viem';
 import { lendingLimits as limits } from '../src/app-config.js';
 import type { ExitReading } from '../src/exits.js';
-import { clearDangers, saleDanger, sizeDangers, type BackingCoin, type LeftOutMarket, type LendingFacts, type SaleTest } from '../src/lending-quality.js';
+import { clearDangers, saleCaution, saleDanger, sizeDangers, type BackingCoin, type LeftOutMarket, type LendingFacts, type SaleTest } from '../src/lending-quality.js';
 import type { MarketAlternative } from '../src/market-comparison.js';
 import type { NetworkId } from '../src/types.js';
 import { exitService, type ExitQuery } from './exits.js';
@@ -13,14 +13,14 @@ const abi = parseAbi(['function price() view returns (uint256)', 'function decim
 
 export interface IsolatedMarket { params: { loanToken: Address; collateralToken: Address; oracle: Address; lltv: bigint }; state: { totalSupplyAssets: bigint; totalBorrowAssets: bigint } }
 /** Morpho and the lenders that run its code keep the collateral of all markets in one contract, so what it holds is the most that can stand behind one of them. */
-export async function marketFacts(client: ChainClient, core: Address, block: bigint, { params, state }: IsolatedMarket, readPrice?: () => Promise<bigint>): Promise<LendingFacts> {
+export async function marketFacts(client: ChainClient, core: Address, block: bigint, { params, state }: IsolatedMarket, readPrice?: () => Promise<bigint>, listed = false): Promise<LendingFacts> {
   const read = <T,>(address: Address, functionName: string, args: unknown[] = []) => client.readContract({ address, abi, functionName, args, blockNumber: block } as never) as Promise<T>;
   const token = params.collateralToken, coins = Number(await read<number>(params.loanToken, 'decimals')), amount = (raw: bigint) => Number(formatUnits(raw, coins));
   const lent = amount(state.totalSupplyAssets), loans = amount(state.totalBorrowAssets), facts = { lent, free: Math.max(0, lent - loans), uncovered: 0, broken: 0, backing: [] as BackingCoin[] };
   if (token.toLowerCase() === zeroAddress || !loans) return facts;
   const [places, symbol, held, raw] = await Promise.all([read<number>(token, 'decimals'), read<string>(token, 'symbol').catch(() => `${token.slice(0, 8)}…`), read<bigint>(token, 'balanceOf', [core]), (readPrice ? readPrice() : read<bigint>(params.oracle, 'price')).catch(() => 0n)]);
   const price = raw > 0n ? Number(formatUnits(raw, 36 + coins - Number(places))) : null;
-  return { ...facts, uncovered: price === null ? 0 : Math.max(0, 1 - Number(formatUnits(held, Number(places))) * price / loans), backing: [{ token: token.toLowerCase(), symbol: symbol.slice(0, 48), price, limit: Number(params.lltv) / 1e18, loans }] };
+  return { ...facts, uncovered: price === null ? 0 : Math.max(0, 1 - Number(formatUnits(held, Number(places))) * price / loans), backing: [{ token: token.toLowerCase(), symbol: symbol.slice(0, 48), price, limit: Number(params.lltv) / 1e18, loans, ...(listed ? { listed } : {}) }] };
 }
 export interface VaultPart { id: Hex; amount: bigint }
 /** A vault is as good as the markets it lends to. */
@@ -49,13 +49,14 @@ export function saleTester(runExits: RunExits, now: () => number = Date.now) {
     const reading = await ask(token, coins), share = paid(reading) / worth;
     if (reading?.sale.state === 'dollars' || share >= limit) return { state: 'sells', symbol };
     let best = share, unknown = !reading || reading.sale.state === 'unknown';
-    if (reading?.redemption.state === 'open' || reading?.redemption.state === 'part') try {
+    const redemption = reading?.redemption;
+    if (redemption?.state === 'open' || redemption?.state === 'part' || redemption?.state === 'wait') try {
       const read = <T,>(functionName: string, args: unknown[] = [], address = token as Address) => client.readContract({ address, abi, functionName, args } as never) as Promise<T>;
       const [asset, places] = await Promise.all([read<Address>('asset'), read<number>('decimals')]), decimals = await read<number>('decimals', [], asset);
-      const amount = Number(formatUnits(await read<bigint>('convertToAssets', [parseUnits(coins.toFixed(Math.min(places, 18)), places)]), decimals)) * Math.min(1, (reading.redemption.amount ?? 0) / coins);
+      const amount = Number(formatUnits(await read<bigint>('convertToAssets', [parseUnits(coins.toFixed(Math.min(places, 18)), places)]), decimals)) * Math.min(1, (redemption.amount ?? 0) / coins);
       const next = asset.toLowerCase() === loan.toLowerCase() ? null : await ask(asset, amount);
       const back = next === null ? amount / (coins * coin.price!) : next?.sale.state === 'dollars' ? amount / worth : paid(next) / worth;
-      if (back >= limit) return { state: 'sells', symbol };
+      if (back >= limit) return redemption.state === 'wait' ? { state: 'issuer', symbol, days: redemption.days } : { state: 'sells', symbol };
       best = Math.max(best, back); if (next && next.sale.state === 'unknown') unknown = true;
     } catch { unknown = true; }
     return unknown ? { state: 'unknown', symbol } : best > 0 ? { state: 'thin', symbol, share: best, limit } : { state: 'none', symbol };
@@ -102,8 +103,9 @@ export function createLendingCheck(options: { sales?: SaleTester; prices?: typeo
         for (const row of next) {
           if (passed >= limits.mostSuggestions) return;
           const tests = await Promise.all(row.lending!.backing.map(coin => Date.now() >= until ? { state: 'unknown' as const, symbol: coin.symbol } : inTime(sales(client, network, core, coin, row.liquidity!.token as Address, priceOf(row)!), { state: 'unknown' as const, symbol: coin.symbol }, until - Date.now())));
-          const dangers = [...new Set(tests.map(saleDanger).filter(d => d !== null))];
-          if (dangers.length) refuse(row, dangers); else { kept.push(row); passed++; }
+          // A coin that only its issuer buys back is no reason to leave a place out where the lender itself lists the market.
+          const dangers = [...new Set(tests.map((t, i) => row.lending!.backing[i]!.listed ? null : saleDanger(t)).filter(d => d !== null))], cautions = [...new Set(tests.map(saleCaution).filter(c => c !== null))];
+          if (dangers.length) refuse(row, dangers); else { kept.push(cautions.length ? { ...row, cautions } : row); passed++; }
         }
       }));
     }));
