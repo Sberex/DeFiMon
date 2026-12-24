@@ -63,6 +63,26 @@ function parseLoanRates(value: unknown): LoanRatesConfig {
   return { laterDays, toleranceShare, tolerancePoints };
 }
 
+/** Which places to lend are never suggested (src/lending-quality.ts, DeFiMon Manifest rules 48 to 53). */
+export interface LendingLimits {
+  highestSupplyAprPercent: number; /** With less than this part of its money free, a market counts as full. */ fullBelowPercent: number; minimumLentUsd: number; minimumFreeUsd: number;
+  /** The sale of the collateral is tested with all loans of the market, but with no more than this. */ testSaleUsd: number;
+  uncoveredPercent: number; brokenVaultPercent: number; /** A market that holds more of a vault than this is tested like a direct loan. */ vaultMarketPercent: number;
+  /** The highest rates are tested first, until this many places on one network passed for one coin. */ mostSuggestions: number; saleCacheMinutes: number;
+}
+export const defaultLendingLimits: LendingLimits = { highestSupplyAprPercent: 50, fullBelowPercent: 0.1, minimumLentUsd: 100_000, minimumFreeUsd: 10_000, testSaleUsd: 100_000, uncoveredPercent: 1, brokenVaultPercent: 1, vaultMarketPercent: 25, mostSuggestions: 12, saleCacheMinutes: 30 };
+function parseLending(value: unknown): LendingLimits {
+  const lending = (value as { lending?: Record<string, unknown> } | null)?.lending;
+  if (lending === undefined) return defaultLendingLimits;
+  const read = (key: keyof LendingLimits) => {
+    const n = lending?.[key], whole = key === 'mostSuggestions';
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || whole && (!Number.isSafeInteger(n) || n < 1 || n > 50)) throw new Error(`config/config.json: lending.${key} must be ${whole ? 'a whole number from 1 to 50' : 'a finite, non-negative number'}.`);
+    return n;
+  };
+  return { highestSupplyAprPercent: read('highestSupplyAprPercent'), fullBelowPercent: read('fullBelowPercent'), minimumLentUsd: read('minimumLentUsd'), minimumFreeUsd: read('minimumFreeUsd'), testSaleUsd: read('testSaleUsd'), uncoveredPercent: read('uncoveredPercent'),
+    brokenVaultPercent: read('brokenVaultPercent'), vaultMarketPercent: read('vaultMarketPercent'), mostSuggestions: read('mostSuggestions'), saleCacheMinutes: read('saleCacheMinutes') };
+}
+
 /** Liquidity pools of all exchanges (src/pools.ts). A coin in a tiny pool has a price anyone can move. */
 export interface LiquidityPoolsConfig { minimumPoolUsd: number }
 export const defaultLiquidityPools: LiquidityPoolsConfig = { minimumPoolUsd: 10_000 };
@@ -74,7 +94,7 @@ function parseLiquidityPools(value: unknown): LiquidityPoolsConfig {
   return { minimumPoolUsd: minimum };
 }
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
@@ -84,7 +104,7 @@ export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liqu
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), walletHistory: parseWalletHistoryConfig(value) };
+  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), lending: parseLending(value), walletHistory: parseWalletHistoryConfig(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -97,6 +117,8 @@ export const cookbookSavingsBtcMinimumAprPercent = appConfig.cookbook.savingsBtc
 
 /** The smallest pool DeFiMon counts on every exchange except Uniswap, in USD. */
 export const minimumPoolUsd = appConfig.liquidityPools.minimumPoolUsd;
+
+export const lendingLimits = appConfig.lending;
 
 export const testCasesMinimumPositions = appConfig.testCases.minimumPositions;
 export const qualifiesForTestCases = (positionCount: number): boolean => positionCount >= testCasesMinimumPositions;

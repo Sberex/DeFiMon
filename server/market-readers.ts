@@ -53,16 +53,16 @@ export function createAaveMarketReader(providerFor: (network: NetworkId) => Addr
       client.readContract({ address: data, abi: aaveAbi, functionName: 'getReserveData', args: [r.tokenAddress], blockNumber: block }),
       client.readContract({ address: pool, abi: poolAbi, functionName: 'getConfiguration', args: [r.tokenAddress], blockNumber: block }),
     ]);
-    const token = r.tokenAddress.toLowerCase(), borrows = targets.some(t => matchesBorrow(t, token)), lends = !borrows && targets.some(t => t.largestOnly && matchesSupply(t, token));
+    const token = r.tokenAddress.toLowerCase(), borrows = targets.some(t => matchesBorrow(t, token)), lends = !borrows && targets.some(t => !t.borrowed && matchesSupply(t, token));
     // What a lender can take back doesn't depend on the borrow cap (bits 80 to 115).
     const debt = rates[3] + rates[4], [liquidity, loanRate] = await Promise.all([
       borrows || lends ? aaveLiquidity(client, data, pool, r.tokenAddress, lends ? flags.data & ~(((1n << 36n) - 1n) << 80n) : flags.data, Number(config[0]), debt, block, virtualLiquidity) : null,
       borrows ? aaveLoanRate(client, network, { data, pool, token: r.tokenAddress, decimals: Number(config[0]), ownCount: virtualLiquidity }, debt, rayApr(rates[6]), block) : null,
     ]);
-    return { address: r.tokenAddress.toLowerCase(), config, rates, bits: flags.data, liquidity, loanRate };
+    return { address: r.tokenAddress.toLowerCase(), config, rates, bits: flags.data, liquidity, loanRate, /** The amount is what lenders can take out, not what the borrow cap leaves. */ lends };
   }, warn);
   return targets.flatMap(t => rows.filter(s => matchesSupply(t, s.address) && s.config[8] && !s.config[9] && (s.bits & (1n << 60n)) === 0n).flatMap(s => {
-    if (!t.borrowed) return [{...option(marketPair(t,s.address), name, network, block, pool, 'Main market', rayApr(s.rates[5]), null, null),...(t.discovery?{liquidity:s.liquidity}:{})}];
+    if (!t.borrowed) return [{...option(marketPair(t,s.address), name, network, block, pool, 'Main market', rayApr(s.rates[5]), null, null),...(t.discovery||s.lends?{liquidity:s.liquidity}:{})}];
     if ((!s.config[5] || s.config[2] === 0n) && !(t.discovery && ['Aave v3','Aave Horizon'].includes(name))) return [];
     return rows.filter(b => matchesBorrow(t, b.address) && b.config[6] && b.config[8] && !b.config[9] && (b.bits & (1n << 60n)) === 0n && ((((s.bits >> 212n) & ((1n << 40n) - 1n)) === 0n) || (b.bits & (1n << 61n)) !== 0n)).map(b => ({ ...option(marketPair(t,s.address,b.address), name, network, block, pool, 'Main market', rayApr(s.rates[5]), rayApr(b.rates[6]), Number(s.config[2]) / 10000, 'Variable borrowing APR; standard collateral configuration. Caps, eMode and available liquidity must be checked before moving a loan.'), liquidity: b.liquidity, loanRate: b.loanRate, collateralLtv: Number(s.config[1]) / 10000 }));
   }));
@@ -91,10 +91,11 @@ export const readCompoundMarkets: Reader = async (client, network, block, target
       client.readContract({ address: market.address, abi: comet, functionName: 'isWithdrawPaused', blockNumber: block }),
     ]);
     const lent = targets.some(t => t.borrowed && matchesBorrow(t, base.toLowerCase()));
-    const [liquidity, loanRate] = lent ? await Promise.all([compoundLiquidity(client, market.address, base, block), compoundLoanRate(client, network, market.address, perSecondApr(borrow), block)]) : [null, null];
+    const lends = targets.some(t => !t.borrowed && matchesSupply(t, base.toLowerCase()));
+    const [liquidity, loanRate] = await Promise.all([lent || lends ? compoundLiquidity(client, market.address, base, block) : null, lent ? compoundLoanRate(client, network, market.address, perSecondApr(borrow), block) : null]);
     return targets.flatMap(t => {
       if (supplyPaused || (t.borrowed && borrowPaused)) return [];
-      if (!t.borrowed) return matchesSupply(t, base.toLowerCase()) ? [{...option(marketPair(t,base), 'Compound', network, block, market.address, market.label, perSecondApr(supply), null, null),...(t.discovery?{liquidity}:{})}] : [];
+      if (!t.borrowed) return matchesSupply(t, base.toLowerCase()) ? [{...option(marketPair(t,base), 'Compound', network, block, market.address, market.label, perSecondApr(supply), null, null),liquidity}] : [];
       if (!matchesBorrow(t, base.toLowerCase())) return [];
       return collateral.filter(c => matchesSupply(t, c.asset.toLowerCase()) && c.borrowCollateralFactor > 0n && c.supplyCap > 0n).map(c => ({ ...option(marketPair(t,c.asset,base), 'Compound', network, block, market.address, market.label, 0, perSecondApr(borrow), Number(c.liquidateCollateralFactor) / 1e18, 'Collateral earns no protocol lending interest. Rates exclude COMP incentives; supply caps and available liquidity may limit entry.'), liquidity, loanRate }));
     });

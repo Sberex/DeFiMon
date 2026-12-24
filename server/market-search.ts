@@ -1,14 +1,18 @@
+import { zeroAddress } from 'viem';
 import { readLidoLendMarkets } from './market-lido-lend.js';
 import { readCurveMarkets } from './market-curve-llamalend.js';
 import { CURVE_FACTORIES, CURVE_NAME, curveCoverage } from './deployments/curve-llamalend.js';
 import { readListaMarkets } from './market-lista.js';
 import { readSparkMarkets } from './market-spark.js';
 import type { ComparisonTarget, MarketSearch } from '../src/market-comparison.js';
+import type { LeftOutMarket } from '../src/lending-quality.js';
 import { networkOrder } from '../src/networks.js';
 import type { NetworkId } from '../src/types.js';
 import { resolveTokenMatches } from './token-discovery.js';
 import { networks, marketProtocolIds } from './networks.js';
 import { makeClient, type ChainClient } from './rpc.js';
+import { createLendingCheck } from './lending-check.js';
+import { listaDeployments } from './deployments/lista.js';
 import { expandTargets, readAaveMarkets, readCompoundMarkets, type Reader } from './market-readers.js';
 import { readEulerMarkets } from './market-euler.js';
 import { readV4Markets } from './market-v4.js';
@@ -22,13 +26,20 @@ export const marketReaders: Record<string, { name: string; read: Reader }> = {
  euler: { name: 'Euler', read: readEulerMarkets },
  compound: { name: 'Compound', read: readCompoundMarkets }, morpho: { name: 'Morpho', read: readMorphoMarkets }, fluid: { name: 'Fluid', read: readFluidMarkets },
 };
-export async function searchMarkets(targets: ComparisonTarget[], clientFor: (network: NetworkId) => ChainClient = makeClient, sources = marketReaders, discover = resolveTokenMatches): Promise<MarketSearch> {
+const lendingCheck = createLendingCheck();
+/** A search for a common coin leaves out more than a thousand tiny markets. The page needs only those that would have stood on top. */
+const MOST_LEFT_OUT = 50;
+function highestRates(leftOut: LeftOutMarket[]): LeftOutMarket[] {
+  const counts = new Map<string, number>();
+  return [...leftOut].sort((a, b) => b.supplyApr - a.supplyApr).filter(m => { const n = (counts.get(m.targetId) ?? 0) + 1; counts.set(m.targetId, n); return n <= MOST_LEFT_OUT; });
+}
+export async function searchMarkets(targets: ComparisonTarget[], clientFor: (network: NetworkId) => ChainClient = makeClient, sources = marketReaders, discover = resolveTokenMatches, check: ReturnType<typeof createLendingCheck> = lendingCheck): Promise<MarketSearch> {
   // The same coin on other networks is only looked up for targets that may leave their own.
   const tokenMatches = await discover(targets.filter(t => !t.ownNetworkOnly));
   const results = await Promise.all(networkOrder.map(async network => {
-    const coverage: MarketSearch['coverage'] = [], alternatives: MarketSearch['alternatives'] = [];
+    const coverage: MarketSearch['coverage'] = [], alternatives: MarketSearch['alternatives'] = [], leftOut: NonNullable<MarketSearch['leftOut']> = [];
     const expanded = expandTargets(targets, network, tokenMatches.matches);
-    if (!expanded.length) return { coverage, alternatives };
+    if (!expanded.length) return { coverage, alternatives, leftOut };
     if (sources['curve-llamalend'] && !CURVE_FACTORIES[network].length) coverage.push({ protocol: CURVE_NAME, network, status: 'unsupported', message: curveCoverage(network) });
     try {
       const client = clientFor(network);
@@ -38,16 +49,18 @@ export async function searchMarkets(targets: ComparisonTarget[], clientFor: (net
         const source = sources[id] ?? { name: id, read: async () => { throw new Error('Reader unavailable'); } }; const warnings = new Set<string>();
         try {
           const rows = await source.read(client, network, block, expanded, message => warnings.add(message));
-          alternatives.push(...rows.filter(row => Number.isFinite(row.supplyApr) && (row.borrowApr === null || Number.isFinite(row.borrowApr))));
+          const core = (id === 'lista' ? listaDeployments[network]?.core : networks[network].morphoBlue) ?? zeroAddress;
+          const safe = await check(client, network, block, core, rows.filter(row => Number.isFinite(row.supplyApr) && (row.borrowApr === null || Number.isFinite(row.borrowApr))));
+          alternatives.push(...safe.kept); leftOut.push(...safe.leftOut);
           coverage.push({ protocol: source.name, network, status: warnings.size ? 'partial' : 'ok', message: warnings.size ? [...warnings].join(' ') : undefined });
         } catch { coverage.push({ protocol: source.name, network, status: 'error', message: 'Market search could not reach or verify this source. More alternatives may exist.' }); }
       }));
     } catch {
       marketProtocolIds(network).forEach(id => coverage.push({ protocol: sources[id]?.name ?? id, network, status: 'error', message: 'Network provider unavailable. These markets were not searched.' }));
     }
-    return { coverage, alternatives };
+    return { coverage, alternatives, leftOut };
   }));
-  const all = results.flatMap(r => r.alternatives);
+  const all = results.flatMap(r => r.alternatives), leftOut = results.flatMap(r => r.leftOut);
   const sparkMarkets = new Set(all.filter(a => a.protocol === 'Spark').map(a => `${a.targetId}:${a.network}:${a.market.toLowerCase()}`));
-  return { tokenDiscovery: tokenMatches.reports, targetIds: targets.map(t => t.id), checkedAt: new Date().toISOString(), alternatives: all.filter(a => a.protocol !== 'Morpho' || !sparkMarkets.has(`${a.targetId}:${a.network}:${a.market.toLowerCase()}`)), coverage: results.flatMap(r => r.coverage) };
+  return { tokenDiscovery: tokenMatches.reports, targetIds: targets.map(t => t.id), checkedAt: new Date().toISOString(), alternatives: all.filter(a => a.protocol !== 'Morpho' || !sparkMarkets.has(`${a.targetId}:${a.network}:${a.market.toLowerCase()}`)), ...(leftOut.length ? { leftOut: highestRates(leftOut) } : {}), coverage: results.flatMap(r => r.coverage) };
 }
