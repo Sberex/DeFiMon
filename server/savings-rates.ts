@@ -47,16 +47,27 @@ export async function savingsSnapshot(client: ChainClient, network: RateNetworkI
   };
   const estimate = network === 'ethereum' ? 12n : 2n;
   const guess = number > WINDOW / estimate ? number - WINDOW / estimate : 0n;
-  let low = await read(guess), high = low, step = 128n;
+  let low = await read(guess), high = low;
+  // As many blocks as the pace since then puts between this block and the boundary, and a few more to pass it.
+  const away = target > low.timestamp ? target - low.timestamp : low.timestamp - target, passed = end.timestamp - low.timestamp;
+  let step = 128n + (passed > 0n ? away * (number - low.number) * 21n / (passed * 20n) : 0n);
   if (low.timestamp <= target) {
     for (let i = 0; i < 16; i++) { const n = low.number + step < number ? low.number + step : number; high = await read(n); if (high.timestamp > target) break; low = high; step *= 4n; }
   } else {
     for (let i = 0; i < 16; i++) { const n = high.number > step ? high.number - step : 0n; low = await read(n); if (low.timestamp <= target) break; high = low; step *= 4n; }
   }
   if (low.timestamp > target || high.timestamp <= target) throw new Error('Missing historical boundary');
-  for (let i = 0; high.number - low.number > 1n && i < 40; i++) {
-    const mid = await read((low.number + high.number) / 2n);
-    if (mid.timestamp <= target) low = mid; else high = mid;
+  // Blocks come at a steady pace, so the times at both ends say where the boundary is. When the same end moves twice in a row, the
+  // next block is taken further away each time. Halving takes over where that does not end soon.
+  let moved: 'low' | 'high' | null = null, ahead = 1n;
+  for (let i = 0; high.number - low.number > 1n && i < 60; i++) {
+    const span = high.number - low.number;
+    let n = i < 20 ? low.number + span * (target - low.timestamp) / (high.timestamp - low.timestamp) : low.number + span / 2n;
+    if (i < 20 && moved === 'low' && n < low.number + ahead) n = low.number + ahead;
+    if (i < 20 && moved === 'high' && n > high.number - ahead) n = high.number - ahead;
+    const next = await read(n <= low.number ? low.number + 1n : n >= high.number ? high.number - 1n : n), side = next.timestamp <= target ? 'low' as const : 'high' as const;
+    if (side === 'low') low = next; else high = next;
+    ahead = side === moved ? ahead * 4n : 1n; moved = side;
   }
   if (high.number - low.number !== 1n || target - low.timestamp > 3600n) throw new Error('Unverified historical boundary');
   return { client, start: low, end };

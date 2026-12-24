@@ -32,7 +32,23 @@ function fixture(options: { end?: bigint; failHistory?: boolean; stale?: boolean
 it('finds and verifies the exact 30-day historical block boundary', async () => {
   const f = fixture(); const s = await savingsSnapshot(f.client, 'ethereum');
   expect(s.start).toEqual({ number: OLD, timestamp: NOW - 30n * 86400n });
-  expect(s.end.number).toBe(END); expect(f.blocks.length).toBeLessThan(30);
+  expect(s.end.number).toBe(END); expect(f.blocks.length).toBeLessThan(8);
+});
+it('finds the boundary in few reads when the pace of blocks changes, several share one second, or a network stood still', async () => {
+  const last = 60_000_000n, times: Record<string, (n: bigint) => bigint> = {
+    // Two seconds a block, then four blocks a second for the last 10 million.
+    faster: n => n > 50_000_000n ? NOW - (last - n) / 4n : NOW - 2_500_000n - (50_000_000n - n) * 2n,
+    // A block between one and three seconds after the one before.
+    uneven: n => NOW - (last - n) * 2n + (n * 7919n % 3n - 1n),
+    // Nothing for 50 minutes, just before the day that is looked for.
+    pause: n => n >= last - 1_296_000n ? NOW - (last - n) * 2n + 60n : NOW - (last - n) * 2n - 2940n,
+  };
+  for (const [name, timeOf] of Object.entries(times)) {
+    let reads = 0;
+    const client = { getChainId: async () => 8453, getBlockNumber: async () => last, getBlock: async ({ blockNumber }: { blockNumber: bigint }) => { reads++; return { number: blockNumber, timestamp: timeOf(blockNumber) }; } } as unknown as ChainClient;
+    const { start, end } = await savingsSnapshot(client, 'base'), target = end.timestamp - 30n * 86400n;
+    expect(start.timestamp <= target && timeOf(start.number + 1n) > target, name).toBe(true); expect(reads, name).toBeLessThan(26);
+  }
 });
 it('uses oracle prices and the requested fixed 30-day formula, including round-zero adapters', async () => {
   const f = fixture(); const service = createSavingsRateService({ clientFor: () => f.client, registry: f.registry, sources: { reUSD: f.source } });
