@@ -28,7 +28,7 @@ test('DeFiMon opens on Simple view, and a wallet is checked from there', async (
   await page.route('**/api/wallet-history/*/months', r => r.fulfill({ status: 404, json: {} })); await page.route('**/api/exits', r => r.fulfill({ status: 503, json: {} }));
   await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Simple view'); await expect(page.getByRole('heading', { name: 'Your DeFi money in plain words.' })).toBeVisible();
   const icons = page.getByRole('region', { name: 'Supported protocols', exact: true }); await expect(page.locator('.institutional-welcome')).toContainText('Simple view answers four questions about your DeFi money'); await expect(icons.getByRole('listitem')).toHaveCount(33);
-  await icons.scrollIntoViewIfNeeded(); await expect.poll(() => icons.locator('img').evaluateAll(all => all.filter(i => (i as HTMLImageElement).naturalWidth > 0).length)).toBe(32);
+  await icons.scrollIntoViewIfNeeded(); await expect.poll(() => icons.locator('img').evaluateAll(all => all.filter(i => (i as HTMLImageElement).naturalWidth > 0).length)).toBe(33);
   await page.getByRole('button', { name: /Explore an example/ }).click(); await expect(page.getByRole('region', { name: 'Simple view', exact: true })).toContainText('An example with made-up amounts.');
   await page.getByLabel('Wallet address', { exact: true }).fill(address); await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
   await expect(page.locator('#simple-view-panel .loading')).toBeVisible();
