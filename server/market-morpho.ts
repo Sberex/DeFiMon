@@ -1,15 +1,40 @@
-import { parseAbi, parseUnits } from 'viem';
+import { formatUnits, parseAbi, parseUnits, type Address } from 'viem';
 import { morphoApi } from './morpho-api.js';
 import { morphoVaultDirectory, type MorphoVaultRow } from './morpho-vault-list.js';
 import { createMorphoRates } from './morpho-rates.js';
-import { morphoFactoryAbi } from './abis/morpho.js';
+import { morphoCoreAbi, morphoFactoryAbi } from './abis/morpho.js';
+import type { ChainClient } from './rpc.js';
+import type { NetworkId } from '../src/types.js';
+import { lendingLimits } from '../src/app-config.js';
 import { morphoLoanRate } from './loan-rate-models.js';
 import { liquidityQuote, tokenMetadata } from './market-liquidity.js';
 import { networks } from './networks.js';
+import { walletPrices } from './wallet-prices.js';
 import { marketFacts, vaultFacts } from './lending-check.js';
 import type { LendingFacts } from '../src/lending-quality.js';
 import { largestVaults, matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 const MAX_RECORDS = 500;
+const vaultSizeAbi = parseAbi(['function totalAssets() view returns (uint256)']);
+type Sized<T> = { item: T; token?: string; raw?: bigint };
+/** Largest first, without places that are too small to mention. Hundreds of tiny markets would otherwise use up the time of the search.
+ * A place whose size or price did not answer stays in the search, after the others. */
+export async function worthReading<T>(client: ChainClient, network: NetworkId, block: bigint, places: Sized<T>[], readPrices = walletPrices): Promise<T[]> {
+  const tokens = [...new Set(places.flatMap(p => p.token ? [p.token.toLowerCase()] : []))];
+  const coins = await Promise.all(tokens.map(async token => ({ address: token as Address, decimals: (await tokenMetadata(client, token as Address, block)).decimals })));
+  const prices = coins.length ? await readPrices(client, network, block, coins) : new Map<string, number>();
+  const usd = ({ token, raw }: Sized<T>) => { const coin = coins.find(c => c.address === token?.toLowerCase()), price = coin && prices.get(coin.address); return raw === undefined || !coin || !price ? null : Number(formatUnits(raw, coin.decimals)) * price; };
+  return places.map(place => ({ place, usd: usd(place) })).filter(p => p.usd === null || p.usd >= lendingLimits.ignoreBelowUsd).sort((a, b) => (b.usd ?? 0) - (a.usd ?? 0)).map(p => p.place.item);
+}
+/** All markets in a few requests. */
+async function largeMarkets(client: ChainClient, network: NetworkId, block: bigint, ids: `0x${string}`[]) {
+  const core = networks[network].morphoBlue!;
+  const [params, states] = await Promise.all((['idToMarketParams', 'market'] as const).map(functionName => client.multicall({ contracts: ids.map(id => ({ address: core, abi: morphoCoreAbi, functionName, args: [id] as const })), blockNumber: block, allowFailure: true, batchSize: 8192 })));
+  return worthReading(client, network, block, ids.map((item, i) => ({ item, token: (params[i].result as { loanToken: string } | undefined)?.loanToken, raw: (states[i].result as { totalSupplyAssets: bigint } | undefined)?.totalSupplyAssets })));
+}
+async function largeVaults(client: ChainClient, network: NetworkId, block: bigint, vaults: MorphoVaultRow[]) {
+  const totals = await client.multicall({ contracts: vaults.map(v => ({ address: v.address, abi: vaultSizeAbi, functionName: 'totalAssets' as const })), blockNumber: block, allowFailure: true, batchSize: 8192 });
+  return worthReading(client, network, block, vaults.map((item, i) => ({ item, token: item.asset, raw: totals[i].result as bigint | undefined })));
+}
 const freeToTake = (raw: bigint, { decimals, symbol }: { decimals: number; symbol: string }, token: string) => liquidityQuote(raw, decimals, symbol, token, 'Coins that lenders can take out now. A vault can be out of its markets only as far as these have free coins.');
 export const readMorphoMarkets: Reader = async (client, network, block, targets, warn) => {
   const api = morphoApi(fetch), chainId = networks[network].id;
@@ -26,6 +51,8 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
       if (!search.complete) warn(limitReached);
       records = search.ids;
     } catch { warn('Morpho direct-market discovery was unavailable.'); }
+    // Without the sizes every market is read, as before.
+    if (!target.borrowed && records.length) records = await largeMarkets(client, network, block, records).catch(() => records);
     const markets = await limited(records, async id => {
       const entry = await rates.marketQuote(id);
       if (target.discovery && !/^0x0{40}$/i.test(entry.params.collateralToken)) {
@@ -53,7 +80,7 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
       if (target.largestOnly) {
         sizes = await largestVaults(client, block, vaults.map(v => v.address));
         vaults = vaults.filter(v => sizes.has(v.address));
-      }
+      } else if (vaults.length) vaults = await largeVaults(client, network, block, vaults).catch(() => vaults);
     } catch { warn('Morpho vault search was unavailable. Other verified markets remain visible.'); }
     const vaultOptions = await limited(vaults, async ({ address, version, asset, factory, name }) => {
         const registered = await client.readContract({ address: factory, abi: morphoFactoryAbi, functionName: version === 1 ? 'isMetaMorpho' : 'isVaultV2', args: [address], blockNumber: block });

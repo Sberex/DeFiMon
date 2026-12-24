@@ -235,13 +235,14 @@ What is never suggested as a place to lend ([rules 48 to 53 of the Manifest](../
 
 ```json
 {
-  "lending": { "highestSupplyAprPercent": 50, "fullBelowPercent": 0.1, "minimumLentUsd": 100000, "minimumFreeUsd": 10000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
+  "lending": { "highestSupplyAprPercent": 50, "fullBelowPercent": 0.1, "minimumLentUsd": 100000, "minimumFreeUsd": 10000, "ignoreBelowUsd": 1000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
 }
 ```
 
 - `highestSupplyAprPercent`: a lending rate above this is a sign of loans that are not paid back.
 - `fullBelowPercent`: with less than this part of its money free, a market counts as full.
 - `minimumLentUsd`, `minimumFreeUsd`: smaller markets, and markets where all lenders together could take out less, are left out.
+- `ignoreBelowUsd`: Morpho markets and vaults with less than this are not read, which saves most of the search time. They are not listed as left out.
 - `testSaleUsd`: the largest sale of collateral that is tested. Smaller markets are tested with all their loans.
 - `uncoveredPercent`: how much larger than everything pledged the loans may be.
 - `brokenVaultPercent`: how much of a vault may be in markets that fail. `vaultMarketPercent`: a market with more of the vault than this gets the sale test.

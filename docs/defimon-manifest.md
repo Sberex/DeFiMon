@@ -226,6 +226,7 @@ it doubles about every 5 days, up to 800% a year. A new deposit is taken out by 
   the loss is certain. When it is enough, one market can still have a gap, which the rate and the sale show.
 - **The sale** is the exit check of [Can you get out today?](#can-you-get-out-today), with the same quotes. The highest rates are tested first, until 12 places
   passed for one lender on one network. Answers are kept for 30 minutes.
+- **Order:** Morpho places are read from the largest to the smallest. Those with less than $1,000 are neither read nor listed.
 
 **Measured on 24 December 2026** on the 408 Morpho markets with $100,000 or more in them:
 
