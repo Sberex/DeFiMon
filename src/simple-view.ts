@@ -5,6 +5,7 @@ import { betsUsd, daysText, LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypt
 import { riskNames } from './components/institutional/position-rows';
 import { networkNames } from './networks';
 import type { Portfolio, Risk } from './types';
+import { allPools } from './uniswap';
 import type { WalletMonthsReport } from './wallet-months';
 /**
  * Simple view (DeFiMon Manifest, "What people see"): four questions in plain words. It adds no figure of its own. Every
@@ -49,7 +50,8 @@ export const leftOut = (p: Past) => p.apart ? `${whole(p.apart.usd)} on ${p.apar
 export const roughStart = (p: Past) => p.rough ? `What you had on Hyperliquid on ${dayText(p.from)} is an estimate, between ${whole(p.rough.low)} and ${whole(p.rough.high)}.` : '';
 /** Is the income worth the risk? Compared with what broken coins and hacks cost on average. */
 export function worth(aYear: number, usualLoss: number): string {
-  if (aYear <= 0) return 'Right now it costs more than it earns.';
+  if (aYear < 0) return 'Right now it costs more than it earns.';
+  if (aYear === 0) return 'Right now it earns nothing.';
   const risk = `Hacks and failing coins would cost about ${about(usualLoss)} a year on average.`;
   if (usualLoss < 10) return '';
   return aYear < usualLoss ? `${risk} That is more than you keep, so the income doesn’t pay for the risk.` : aYear < usualLoss * 1.5 ? `${risk} So the income only just pays for the risk.` : risk;
@@ -58,6 +60,8 @@ export function worth(aYear: number, usualLoss: number): string {
 /** What a year at this pace leaves, whether that pays for the risk (`usualLoss`, null when that can't be said), and what is not in it. */
 export const yearText = (p: Past, usualLoss: number | null) => p.aYear === null ? '' : [p.aYear > 0 && `At this pace you keep about ${about(p.aYear)} a year${p.rewards >= 1 && p.keep > 0 ? `, and ${p.keep - p.rewards > 0 ? about((p.keep - p.rewards) * 365 / p.days) : 'nothing'} without rewards` : ''}.`, usualLoss !== null && worth(p.aYear, usualLoss)].filter(Boolean).join(' ');
 export const notInEarned = (p: Past, exchangeNow: boolean) => `${exchangeNow && !p.exchange ? 'Hyperliquid is not in the history yet. ' : ''}${p.exchange ? 'What Hyperliquid made or lost and price changes' : 'Price changes'} are not in here. They are under “Why it changed”.`;
+/** Today's rates know loans and savings only. A pool has no rate for tomorrow, so it is said where its result is. */
+export const notInRates = (exchange: boolean, pools: boolean) => [exchange && 'What Hyperliquid pays or costs is not in here.', pools && 'What your pools made or lost is not in here. It is on Wallet overview.'].filter(Boolean).join(' ');
 /** Said only when today's value is well away from the last one in the history. */
 export const sinceHistory = (p: Past, netValue: number | null) => netValue !== null && Math.abs(netValue - p.closing) > Math.max(100, netValue / 100) ? `At the last history update it was ${whole(p.closing)}.` : '';
 
@@ -66,7 +70,12 @@ export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'loans'; title: st
 export const roomOf = (p: Pick<Piece, 'healthFactor' | 'debt'>) => p.healthFactor === null || !p.debt ? null : Math.max(0, 1 - 1 / p.healthFactor);
 const LITTLE_ROOM = 0.05, MOST_DANGERS = 3;
 /** What is too small to speak about: under $1,000, or under 1% of what you have. */
-const least = (s: LossSummary) => Math.max(LOSSES.minimumUsd, s.netValue / 100);
+const least = (s: Pick<LossSummary, 'netValue'>) => Math.max(LOSSES.minimumUsd, s.netValue / 100);
+/** Pools worth speaking about, or of an unknown value. */
+export function largePools(portfolio: Pick<Portfolio, 'uniswap' | 'liquidity'>, netValue: number | null): boolean {
+  const values = allPools(portfolio).flatMap(r => r.positions.map(p => p.netValueUsd));
+  return values.includes(null) || sum(values, v => v ?? 0) >= least({ netValue: netValue ?? 0 });
+}
 /** What it is, by its coins: a market's own name says nothing to a person. The exact name comes with the expert words. */
 export function plainName(p: Piece): string {
   if (p.put) return `A promise to buy ${p.put.coin.coin} at ${whole(p.put.strike)}`;
