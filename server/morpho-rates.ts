@@ -4,6 +4,7 @@ import type { ChainClient } from './rpc.js';
 import { morphoCoreAbi as core, morphoIrmAbi as irmAbi, morphoMulticallAbi as multi } from './abis/morpho.js';
 import { MORPHO_BLUE } from './morpho-discovery.js';
 import { perSecondApr, rate, unavailableRate } from './rates.js';
+import type { VaultPart } from './lending-check.js';
 type Params = ContractFunctionReturnType<typeof core, 'view', 'idToMarketParams'>;
 type Market = ContractFunctionReturnType<typeof core, 'view', 'market'>;
 const ZERO = '0x0000000000000000000000000000000000000000';
@@ -72,6 +73,8 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
     return markets.get(id)!;
   }
   const vaults = new Map<string, Promise<InterestRate>>();
+  /** What each vault holds and lends, filled while its rate is read. */
+  const contents = new Map<string, { total: bigint; parts: VaultPart[] }>();
   function vault(address: Address, version: 1 | 2, expectedAsset: Address): Promise<InterestRate> {
     const key = `${address.toLowerCase()}:${version}:${expectedAsset.toLowerCase()}`;
     if (!vaults.has(key)) vaults.set(key, readVault(address, version, expectedAsset).catch(() => unavailableRate('Current net vault APR could not be verified for every allocation and fee. No historical average is substituted.')));
@@ -83,6 +86,8 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
     const totalAssets = await client.readContract({ address, abi: vaultAbi, functionName: 'totalAssets', blockNumber });
     if (totalAssets === 0n) throw new Error('No funded vault');
     let interestPerYear = 0;
+    const parts: VaultPart[] = [];
+    contents.set(address.toLowerCase(), { total: totalAssets, parts });
     if (version === 1) {
       const [morpho, length, fee] = await Promise.all([
         client.readContract({ address, abi: vaultAbi, functionName: vaultCoreFunction, blockNumber }),
@@ -100,6 +105,7 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
         if (!same(entry.params.loanToken, asset)) throw new Error('Wrong market asset');
         const allocated = position.supplyShares * (entry.state.totalSupplyAssets + 1n) / (entry.state.totalSupplyShares + 1_000_000n);
         interestPerYear += Number(allocated) * entry.apr;
+        parts.push({ id, amount: allocated });
       }
       return rate(interestPerYear / Number(totalAssets) * (1 - Number(fee) / 1e18), 'Current allocation-weighted Morpho V1 lending APR after performance fees, including idle cash at zero interest. Excludes incentives and intrinsic token yield.', true);
     }
@@ -123,6 +129,8 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
         const interest = await vault(getAddress(nested), 1, asset);
         if (interest.apr === null) throw new Error('Nested vault rate missing');
         interestPerYear += Number(allocation) * interest.apr;
+        const inner = contents.get(nested.toLowerCase());
+        if (inner && inner.total > 0n) parts.push(...inner.parts.map(p => ({ id: p.id, amount: p.amount * allocation / inner.total })));
       } else {
         const [morpho, count, adapterAsset] = await Promise.all([
           client.readContract({ address: adapter, abi: adapterAbi, functionName: 'morpho', blockNumber }),
@@ -141,6 +149,7 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
           if (!same(entry.params.loanToken, asset)) throw new Error('Wrong market asset');
           verifiedAllocation += allocated;
           interestPerYear += Number(allocated) * entry.apr;
+          parts.push({ id, amount: allocated });
         }
         if (verifiedAllocation !== allocation) throw new Error('Incomplete adapter allocation');
       }
@@ -159,5 +168,5 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
     const gross = realAssets > totalAssets ? cap : Math.min(interestPerYear / Number(totalAssets), cap);
     return rate(gross * (1 - (pFee ? Number(performance) / 1e18 : 0)) - (mFee ? perSecondApr(management) : 0), 'Current Morpho V2 allocation-based APR estimate after enabled performance/management fees and the distribution-rate cap. Unknown adapter types produce an unavailable rate; no historical average is used.', true);
   }
-  return { market, vault, marketQuote: marketData };
+  return { market, vault, marketQuote: marketData, /** Known once the rate of the vault was read. */ vaultContents: (address: Address) => contents.get(address.toLowerCase()) };
 }

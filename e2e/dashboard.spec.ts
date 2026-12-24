@@ -1360,6 +1360,35 @@ test('shows automatic token-match provenance, manual priority and lookup failure
   await expect(page.locator('.total-npl > strong')).toHaveText(total!);
 });
 
+test('suggests a place to lend with its collateral and free coins, and lists what was left out with the reasons', async ({ page }) => {
+  const fixture = structuredClone(example), usds = '0xdc035d45d973e3ec169d2276ddab16f1e407384f', bad = `0x74812bbe${'0'.repeat(56)}`, good = `0x77e624dd${'0'.repeat(56)}`;
+  fixture.protocols = [{ id: 'sky', name: 'Sky', status: 'ok', coverage: 'stUSDS', positions: [{ id: 'morpho-vault-0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9', label: 'Sky Staking USDS · stUSDS', suppliedUsd: 1000, debtUsd: 0, healthFactor: null, risk: 'no-debt', depositOnly: true, notes: [],
+    assets: [{ symbol: 'USDS', address: usds, supplied: 1000, borrowed: 0, priceUsd: 1, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null, supplyRate: { apr: .05, note: '' } }] }] }] as typeof fixture.protocols;
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.route('**/api/recommendations', route => {
+    const targetId = route.request().postDataJSON().targets[0].id, market = { targetId, protocol: 'Morpho', network: 'ethereum' };
+    return route.fulfill({ json: { targetIds: [targetId], checkedAt: new Date().toISOString(), coverage: [],
+      alternatives: [{ ...market, market: good, label: 'Blue lending market 0x77e624dd…', supplyApr: .0954, borrowApr: null, lltv: null, block: '1', url: 'https://app.morpho.org/ethereum/market/x', note: '', backedBy: ['stUSDS'], liquidity: { amount: 144866, symbol: 'USDS', token: usds, note: '' } }],
+      leftOut: [{ ...market, market: bad, label: 'Blue lending market 0x74812bbe…', supplyApr: 8, reasons: ['It shows 800% a year.', 'Every coin is lent out, so nobody can withdraw.'] }, { ...market, market: `0x${'1'.repeat(64)}`, label: 'Lower than yours', supplyApr: .01, reasons: ['Only $1 is lent there.'] }] } });
+  });
+  await page.goto('/?section=overview');
+  await page.getByLabel('Wallet address', { exact: true }).fill(example.address);
+  await page.getByRole('button', { name: 'Check wallet' }).click();
+  await navigate(page, 'Recommendations');
+  const card = page.locator('.recommendation-card').first();
+  await expect(card.getByText('Best verified Supply APR: ≈ 9.54%')).toBeVisible();
+  await expect(card.getByText('Lent against stUSDS')).toBeVisible();
+  await expect(card.getByRole('cell', { name: /144,866.* USDS/ })).toBeVisible();
+  await expect(card.getByText(/800/)).toBeHidden();
+  await card.getByText('Left out because you could lose your deposit (1)').click();
+  await expect(card.getByText('It shows 800% a year. Every coin is lent out, so nobody can withdraw.')).toBeVisible();
+  await expect(card.getByText('Lower than yours')).toHaveCount(0);
+  if (process.env.SHOT) await card.screenshot({ path: `${process.env.SHOT}/desktop.png` });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.SHOT) await card.screenshot({ path: `${process.env.SHOT}/mobile.png` });
+});
+
 test('keeps same-two-token Fluid vaults in overview but excludes them from recommendation cards and search targets', async ({ page }) => {
   let portfolioReads = 0, marketReads = 0;
   const fixture = structuredClone(example);

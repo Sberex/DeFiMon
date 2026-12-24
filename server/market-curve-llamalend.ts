@@ -4,6 +4,8 @@ import {
   CURVE_ZERO,
   curveMarketUrl,
 } from './curve-llamalend.js';
+import { formatUnits, parseAbi } from 'viem';
+import { liquidityQuote } from './market-liquidity.js';
 import {
   CURVE_FACTORIES,
   CURVE_NAME,
@@ -12,6 +14,7 @@ import {
 } from './deployments/curve-llamalend.js';
 import { curveLoanRates, type CurveMarket } from './loan-rate-models.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
+const discountAbi = parseAbi(['function liquidation_discount() view returns (uint256)']);
 let policyCache:
   { expires: number; promise: Promise<Map<string, number>> } | undefined;
 /** API provides deprecation/creation metadata only. Balances, addresses, rates, oracle and liquidity are on-chain. */
@@ -87,7 +90,7 @@ export function createCurveMarketReader(
             : matchesSupply(t, m.borrowed),
         ),
       );
-    const lending = new Map<string, CurveMarket>();
+    const loans = new Map<string, CurveMarket>();
     const options = (
       await limited(
         markets,
@@ -103,6 +106,22 @@ export function createCurveMarketReader(
               })
               .then((v) => v > 0n)
               .catch(() => false);
+          // A forced sale starts where the collateral is worth this much less than the loan needs.
+          const discount = targets.some((t) => !t.borrowed && matchesSupply(t, m.borrowed))
+            ? await client
+                .readContract({ address: m.controller, abi: discountAbi, functionName: 'liquidation_discount', blockNumber: block })
+                .then((v) => Number(formatUnits(v, 18)))
+                .catch(() => null)
+            : null;
+          const amount = (raw: bigint) => Number(formatUnits(raw, q.loan.decimals));
+          const lending = {
+            lent: amount(q.total),
+            // The borrow cap in q.available limits borrowers, not lenders.
+            free: amount(q.total - q.debt),
+            uncovered: 0,
+            broken: 0,
+            backing: q.debt > 0n ? [{ token: m.collateral.toLowerCase(), symbol: q.coll.symbol, price: discount === null ? null : q.price, limit: 1 - (discount ?? 0), loans: amount(q.debt) }] : [],
+          };
           return targets.flatMap((t) => {
             const borrow = !!t.borrowed;
             if (
@@ -114,7 +133,7 @@ export function createCurveMarketReader(
             )
               return [];
             if (borrow)
-              lending.set(m.controller, {
+              loans.set(m.controller, {
                 controller: m.controller,
                 version: m.version,
                 decimals: q.loan.decimals,
@@ -137,7 +156,12 @@ export function createCurveMarketReader(
                   'Curve current native APR without compounding or external rewards. Curve uses LLAMMA bands and soft liquidation; no single fixed LLTV is assumed. Collateral intrinsic yield is added separately.',
                 ),
                 url: curveMarketUrl(network, m.controller, !borrow),
-                liquidity: borrow ? q.liquidity : undefined,
+                ...(borrow
+                  ? { liquidity: q.liquidity }
+                  : {
+                      lending,
+                      liquidity: liquidityQuote(q.total - q.debt, q.loan.decimals, q.loan.symbol, m.borrowed, 'Coins of the vault that are not lent out.'),
+                    }),
               },
             ];
           });
@@ -146,8 +170,8 @@ export function createCurveMarketReader(
       )
     ).flat();
     // Read together at the end: in between, these reads would split the shared requests of the other markets.
-    const loans = await curveLoanRates(client, network, [...lending.values()], block),
-      loanOf = new Map([...lending.keys()].map((id, i) => [id as string, loans[i]!]));
+    const models = await curveLoanRates(client, network, [...loans.values()], block),
+      loanOf = new Map([...loans.keys()].map((id, i) => [id as string, models[i]!]));
     return options.flatMap((row) => {
       if (row.borrowApr === null) return [row];
       const loan = loanOf.get(row.market);

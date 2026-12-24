@@ -1,3 +1,4 @@
+import { formatUnits } from 'viem';
 import { eulerRegistry, createEulerReader, eulerAddress, resolveEulerCap } from './euler.js';
 import { eulerVaultAbi } from './abis/euler.js';
 import { eulerLoanRates, type EulerVault } from './loan-rate-models.js';
@@ -49,7 +50,13 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
         const cap = resolveEulerCap(caps[0]);
         if (cap !== null && rates.cash !== null && rates.borrowed !== null && cap <= rates.cash + rates.borrowed) continue;
         const candidate = option(marketPair(target,info.asset), 'Euler', network, block, address, info.name, rates.supplyRate.apr, null, null, 'Euler V2 EVK direct vault deposit. APR is current interest after the vault fee; custom deposit hooks and exhausted caps are excluded.');
-        candidate.url = `https://app.euler.finance/vault/${address}?network=${network}`; if (sizes.has(address)) candidate.vaultAssets = String(sizes.get(address)); if (target.largestOnly && rates.cash !== null) candidate.liquidity = liquidityQuote(rates.cash, info.decimals, info.symbol, info.asset, 'Cash in the vault that lenders can take back now.'); results.push(candidate); continue;
+        candidate.url = `https://app.euler.finance/vault/${address}?network=${network}`; if (sizes.has(address)) candidate.vaultAssets = String(sizes.get(address)); if (rates.cash !== null && rates.borrowed !== null) {
+          // Anyone can open a vault. Which loans stand on which of its accepted coins is not known, so their sale is not tested.
+          const amount = (raw: bigint) => Number(formatUnits(raw, info.decimals));
+          candidate.lending = { lent: amount(rates.cash + rates.borrowed), free: amount(rates.cash), uncovered: 0, broken: 0, backing: [] };
+          candidate.note += ' DeFiMon does not test the sale of the coins behind the loans of an Euler vault.';
+        }
+        if (rates.cash !== null) candidate.liquidity = liquidityQuote(rates.cash, info.decimals, info.symbol, info.asset, 'Cash in the vault that lenders can take back now.'); results.push(candidate); continue;
       }
       if (!matchesBorrow(target, info.asset.toLowerCase()) || (hooks[1] & (1 << 6)) !== 0) continue;
       if (rates.borrowRate.apr === null) { warn('Some Euler borrow APRs are unavailable.'); continue; }

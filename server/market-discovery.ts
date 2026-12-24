@@ -24,6 +24,8 @@ import {
   type Target,
   type Reader,
 } from './market-readers.js';
+import { clearDangers } from '../src/lending-quality.js';
+import { lendingLimits } from '../src/app-config.js';
 import { networks, marketProtocolIds } from './networks.js';
 import { AAVE_HORIZON } from './deployments/aave-horizon.js';
 import {
@@ -140,6 +142,7 @@ export function createMarketDiscovery(
     const query = parseDiscoveryQuery(input,pendleAssets),
       coverage: DiscoveryResult['coverage'] = [],
       messages: string[] = [];
+    let dangerous = 0;
     const results = await Promise.all(
       networkOrder.map(async (network) => {
         const targets = discoveryTargets(query, network, pendleAssets, scope);
@@ -206,8 +209,14 @@ export function createMarketDiscovery(
                         );
                         return false;
                       }
+                      if (clearDangers(m).length) {
+                        dangerous++;
+                        return false;
+                      }
                       return true;
                     })
+                    // What stands behind the loans is only for the check above.
+                    .map(({ lending, ...m }) => lending?.backing.length ? { ...m, backedBy: [...new Set(lending.backing.map((b) => b.symbol))] } : m)
                     .map((m) => {
                       if (
                         m.liquidity &&
@@ -560,6 +569,10 @@ export function createMarketDiscovery(
     if (!networkOrder.some((n) => discoveryTargets(query, n, pendleAssets, scope).length))
       messages.push(
         'The selected assets have no matching deployments on the supported chains.',
+      );
+    if (dangerous)
+      messages.push(
+        `${dangerous} ${dangerous === 1 ? 'market was' : 'markets were'} left out because lent money could be lost there: full with nothing to withdraw, a rate above ${lendingLimits.highestSupplyAprPercent}% a year, or loans without enough collateral. Whether the collateral of the others can be sold is not tested here.`,
       );
     return {
       query,

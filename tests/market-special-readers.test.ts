@@ -17,7 +17,7 @@ const marketRow = { chain_id: 1, market_id: `0x${'ab'.repeat(32)}` };
 const baseTarget = { id: 'pair', network: 'ethereum' as const, supplied: supply, borrowed: debt };
 vi.mock('../server/aave-v4-rates', () => ({ readV4HubRates: async () => ({ baseApr: .04, pool: { strategy: '0x1', decimals: 6, free: 100n, reinvested: 0n, drawn: 50 }, supplyRate: { apr: .02, note: '' }, index: 1n }) }));
 vi.mock('../server/fluid-rates', () => ({ fluidLendingRate: async () => ({ apr: .06 }), applyFluidRates: async (_client: unknown, _dex: unknown, _block: unknown, _vault: unknown, supplied: any[], borrowed: any[]) => { supplied.forEach((a, i) => a.supplyRate = { apr: .01 + i * .01 }); borrowed.forEach((a, i) => a.borrowRate = { apr: .03 + i * .01 }); } }));
-vi.mock('../server/morpho-rates', () => ({ createMorphoRates: () => ({ marketQuote: async () => ({ params: { collateralToken: supply, loanToken: debt, irm: '0x0000000000000000000000000000000000000000', lltv: 800000000000000000n }, state: { totalSupplyAssets: 100n, totalBorrowAssets: 50n }, apr: .02, borrowApr: .03 }), vault: async () => ({ apr: .07 }) }) }));
+vi.mock('../server/morpho-rates', () => ({ createMorphoRates: () => ({ marketQuote: async () => ({ params: { collateralToken: supply, loanToken: debt, irm: '0x0000000000000000000000000000000000000000', lltv: 800000000000000000n }, state: { totalSupplyAssets: 100n, totalBorrowAssets: 50n }, apr: .02, borrowApr: .03 }), vault: async () => ({ apr: .07 }), vaultContents: () => ({ total: 1000000n, parts: [] }) }) }));
 afterEach(() => vi.unstubAllGlobals());
 it('Aave v4 includes single-collateral risk premium and rejects paused or non-borrowable reserves', async () => {
   let flags = 4;
@@ -48,7 +48,7 @@ it('Fluid smart vaults require the entire source basket and select the correct t
 it('Morpho vault searches survive a failed direct-market query and reject wrong-asset metadata', async () => {
   const row = { chain_id: 1, name: 'Higher yield', factory_address: other };
   vi.stubGlobal('fetch', morphoFetch(null, [{ ...row, vault_address: vault, asset_address: supply }, { ...row, vault_address: other, name: 'Wrong token', asset_address: debt }]));
-  const client = { readContract: async () => true } as unknown as ChainClient;
+  const client = { readContract: async ({ functionName }: any) => functionName === 'decimals' ? 6 : functionName === 'symbol' ? 'USDC' : true } as unknown as ChainClient;
   const warnings: string[] = [];
   const result = await readMorphoMarkets(client, 'ethereum', 100n, expandTargets([{ id: 'deposit', network: 'ethereum', supplied: supply }], 'ethereum'), m => warnings.push(m));
   expect(result.map(c => c.market)).toEqual([vault]); expect(result.every(c => c.supplyApr === .07 && c.borrowApr === null)).toBe(true);

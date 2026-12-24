@@ -1,5 +1,6 @@
 import { portfolioNetwork } from './networks';
 import type { Asset, NetworkId } from './types';
+import type { LeftOutMarket, LendingFacts } from './lending-quality';
 export interface ComparisonTarget { id: string; network: NetworkId; supplied: string; borrowed?: string; supplyBasket?: string[]; borrowBasket?: string[]; /** Leaves the other networks out. Only the server sets this; the API doesn't accept it. */ ownNetworkOnly?: boolean }
 export interface MarketLiquidity { amount: number; symbol: string; token: string; note: string; rawAmount?: string; decimals?: number }
 export interface MarketAlternative {
@@ -11,6 +12,10 @@ export interface MarketAlternative {
   borrowApy?: number | null; liquidity?: MarketLiquidity | null;
   /** How the borrow rate rises with the loan (src/loan-rate.ts). Null when it could not be read: the rate after a loan is then unknown. */
   loanRate?: LoanRateModel | null;
+  /** What stands behind money lent there. Read by the server for isolated markets and vaults, and not sent to the page. */
+  lending?: LendingFacts;
+  /** The coins behind the loans of a place to lend, by name. */
+  backedBy?: string[];
   supplyApr: number; borrowApr: number | null; lltv: number | null; block: string; url: string; note: string;
 }
 export interface TokenDiscoveryReport {
@@ -20,7 +25,7 @@ export interface TokenDiscoveryReport {
   sources: { provider: 'CoinGecko' | 'CoinMarketCap'; assetId: string; url: string }[];
   warnings: string[];
 }
-export interface MarketSearch { tokenDiscovery?: TokenDiscoveryReport[]; targetIds?: string[]; checkedAt: string; alternatives: MarketAlternative[]; coverage: { protocol: string; network: NetworkId; status: 'ok' | 'partial' | 'error' | 'unsupported'; message?: string }[] }
+export interface MarketSearch { tokenDiscovery?: TokenDiscoveryReport[]; targetIds?: string[]; checkedAt: string; alternatives: MarketAlternative[]; /** Places to lend where the money could be lost, with the reasons. They are never suggested. */ leftOut?: LeftOutMarket[]; coverage: { protocol: string; network: NetworkId; status: 'ok' | 'partial' | 'error' | 'unsupported'; message?: string }[] }
 
 /** What a market that is cheaper today means for a whole loan: it stays cheaper, the loan itself makes it as dear, or it has too little to lend. */
 export type LoanFit = 'whole' | 'dearer' | 'short';
@@ -55,10 +60,17 @@ export interface BetterAlternative extends MarketAlternative {
   /** The part of the loan, in coins, up to which this market stays cheaper. Null when not known. */
   cheaperUpTo: number | null;
 }
+const lendingRate = (row: RecommendationPosition['rows'][number]) => supplyApr(row.supplied?.supplyRate, row.supplied?.intrinsicSupplyRate, row.supplied?.merklSupplyRate);
+/** Places to lend with a better rate that are not suggested, because the deposit could be lost there. */
+export function leftOutMarkets(position: RecommendationPosition, index: number, search: MarketSearch | null): LeftOutMarket[] {
+  const row = position.rows[index], baseline = row.borrowed ? null : lendingRate(row);
+  if (baseline === null) return [];
+  return (search?.leftOut ?? []).filter(m => m.targetId === comparisonId(position, index) && m.market.toLowerCase() !== position.market?.toLowerCase() && m.supplyApr + (row.supplied?.intrinsicSupplyRate?.apr ?? 0) > baseline + 1e-10);
+}
 /** Markets with a better rate today. For a loan, `fit` says whether it stays better once the whole loan is taken there. */
 export function betterAlternatives(position: RecommendationPosition, index: number, search: MarketSearch | null): BetterAlternative[] {
   const row = position.rows[index];
-  const baseline = row.borrowed ? borrowApr(row.borrowed.borrowRate, row.borrowed.merklBorrowRate) : supplyApr(row.supplied?.supplyRate, row.supplied?.intrinsicSupplyRate, row.supplied?.merklSupplyRate);
+  const baseline = row.borrowed ? borrowApr(row.borrowed.borrowRate, row.borrowed.merklBorrowRate) : lendingRate(row);
   if (baseline === null || (row.supplied?.intrinsicSupplyRate && row.supplied.intrinsicSupplyRate.apr === null && !row.borrowed)) return [];
   const seen = new Set<string>(), loan = row.borrowed, held = loan ? heldPools(position, loan) : undefined;
   return (search?.alternatives ?? []).flatMap(candidate => {
