@@ -12,6 +12,8 @@ export interface CountedReading extends PoolReading {
   bounds?: bigint[];
   /** Reward counters, in the order of `rewards`. */
   earned?: (bigint | null)[];
+  /** The part of the whole pool that this position is, from 0 to 1. */
+  share?: number;
 }
 /** How one position is read at any block. The size of the position is today's, so deposits in between do not disturb it. */
 export interface PoolModel {
@@ -22,6 +24,8 @@ export interface PoolModel {
   /** What one step of a counter pays: `units` × step ÷ `scale`, in the coin's smallest units. */
   counter?: { units: bigint; scale: bigint };
   rewards?: { units: bigint; scale: bigint; decimals: number; priceUsd: number | null }[];
+  /** The reading at the block of the wallet check, where it was already taken for the value. */
+  now?: CountedReading;
 }
 const HALF = 1n << 255n, PERIODS = [30, 7, 1] as const;
 /** What a counter paid between two readings. Null when it can't have run through: the price range was closed in between. */
@@ -52,11 +56,11 @@ export function profitBetween(model: PoolModel, then: CountedReading, now: Count
  */
 export async function addProfits(client: ChainClient, network: NetworkId, block: bigint, models: PoolModel[], at: typeof past = past): Promise<void> {
   if (!models.length) return;
-  const sizes = models.map(m => m.reads.length), all = async (m: Pick<Moment, 'client' | 'number'>, list = models) => split(await readAll(m.client, list.flatMap(x => x.reads), m.number), list === models ? sizes : list.map(x => x.reads.length)).map((rows, i) => list[i].parse(rows));
-  let now: (CountedReading | null)[], endTime: number;
-  try { const [readings, end] = await Promise.all([all({ client, number: block }), (async () => client.getBlock({ blockNumber: block }))()]); now = readings; endTime = Number(end.timestamp); }
+  const all = async (m: Pick<Moment, 'client' | 'number'>, list: PoolModel[]) => split(await readAll(m.client, list.flatMap(x => x.reads), m.number), list.map(x => x.reads.length)).map((rows, i) => list[i].parse(rows));
+  const today = new Map<PoolModel, CountedReading | null | undefined>(models.map(m => [m, m.now])), unread = models.filter(m => !m.now); let endTime: number;
+  try { const [readings, end] = await Promise.all([all({ client, number: block }, unread), (async () => client.getBlock({ blockNumber: block }))()]); unread.forEach((m, i) => today.set(m, readings[i])); endTime = Number(end.timestamp); }
   catch { for (const m of models) m.position.profitNote = 'The pool could not be read for the last 30 days. Refresh to try again.'; return; }
-  const today = new Map(models.map((m, i) => [m, now[i]])); let left = models.filter(m => today.get(m)), oldBlocks = true;
+  let left = models.filter(m => today.get(m)), oldBlocks = true;
   for (const days of PERIODS) {
     if (!left.length) break;
     let moment: Moment | null = null, then: (CountedReading | null)[] | null = null;

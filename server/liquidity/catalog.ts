@@ -1,0 +1,49 @@
+import type { NetworkId } from '../../src/types.js';
+import { publishedList } from '../published-list.js';
+/**
+ * The pools of every exchange that a wallet check looks at, with the places where their shares can be staked. Built once a day
+ * by GitHub Actions (scripts/refresh-pool-catalog.ts) from pools of at least `liquidityPools.minimumPoolUsd`.
+ */
+export const POOL_CATALOG_PATH = 'analysis/pool-catalog.json';
+/** Where shares can be staked, by the way the place counts rewards. */
+export const stakeKinds = ['curve-gauge', 'convex', 'stakedao-v1', 'stakedao-v2'] as const;
+export type StakeKind = typeof stakeKinds[number];
+export const shareKinds = ['curve'] as const;
+export type ShareKind = typeof shareKinds[number];
+export interface CatalogShare {
+  /** Exchange as in public/protocol-logos, and the name people see. */
+  exchange: string; name: string;
+  kind: ShareKind;
+  pool: string;
+  /** The LP token, where the pool itself is not one. */
+  lp?: string;
+  /** In the pool's own order; the zero address is the coin of the network. Names and decimals are in `coins` of the network. */
+  coins: string[];
+  /** Curve's first pools number their coins with another type. */
+  signed?: true;
+  /** Lent coins (cDAI, yDAI): interest and trading fees come as one. */
+  mixed?: true;
+  /** One of the coins is the LP token of this pool, which is opened as well. */
+  base?: { pool: string; lp: string; coins: string[]; signed?: true };
+  /** Swap fee in millionths, where it is one number. */
+  fee?: number;
+  stakes?: [StakeKind, string][];
+}
+export interface CatalogNetwork { coins: Record<string, [string, number]>; shares: CatalogShare[] }
+export interface PoolCatalog { version: 1; updatedAt: string; minimumPoolUsd: number; networks: Partial<Record<NetworkId, CatalogNetwork>> }
+const address = (v: unknown): v is string => typeof v === 'string' && /^0x[\da-f]{40}$/.test(v);
+export function parsePoolCatalog(value: unknown): PoolCatalog {
+  const v = value as PoolCatalog, bad = () => new Error('Invalid pool catalog');
+  if (!v || v.version !== 1 || typeof v.updatedAt !== 'string' || !Number.isFinite(Date.parse(v.updatedAt)) || typeof v.minimumPoolUsd !== 'number' || !v.networks || typeof v.networks !== 'object') throw bad();
+  for (const network of Object.values(v.networks)) {
+    if (!network || !network.coins || !Array.isArray(network.shares)) throw bad();
+    for (const [a, coin] of Object.entries(network.coins)) if (!address(a) || !Array.isArray(coin) || typeof coin[0] !== 'string' || !Number.isInteger(coin[1]) || coin[1] < 0 || coin[1] > 36) throw bad();
+    const known = (list: unknown) => Array.isArray(list) && list.length > 0 && list.every(c => address(c) && !!network.coins[c]);
+    for (const s of network.shares) if (!shareKinds.includes(s.kind) || typeof s.exchange !== 'string' || typeof s.name !== 'string' || !address(s.pool) || s.lp !== undefined && !address(s.lp) || !known(s.coins) || s.base && (!address(s.base.pool) || !address(s.base.lp) || !known(s.base.coins) || !s.coins.includes(s.base.lp)) || s.stakes?.some(([kind, at]) => !stakeKinds.includes(kind) || !address(at))) throw bad();
+    // A place that is listed twice would count the same money twice.
+    const places = network.shares.flatMap(s => [s.lp ?? s.pool, ...(s.stakes ?? []).map(([, at]) => at)]); if (new Set(places).size !== places.length) throw bad();
+  }
+  return v;
+}
+export const createPoolCatalogReader = (options: Parameters<typeof publishedList>[1] = {}) => publishedList({ path: POOL_CATALOG_PATH, parse: parsePoolCatalog, maxAgeMs: 7 * 24 * 3600_000 }, options);
+export const readPoolCatalog = createPoolCatalogReader();

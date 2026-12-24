@@ -1,0 +1,76 @@
+import type { Address } from 'viem';
+import type { NetworkId } from '../../src/types.js';
+import { minimumPoolUsd } from '../../src/app-config.js';
+import type { PoolPosition, PoolResult, PoolToken } from '../../src/pools.js';
+import { networks } from '../networks.js';
+import { protocolDescriptions } from '../protocol-descriptions.js';
+import type { ChainClient } from '../rpc.js';
+import type { walletPrices } from '../wallet-prices.js';
+import { scanBalances } from './balance-scan.js';
+import { readPoolCatalog, type CatalogNetwork, type CatalogShare, type StakeKind } from './catalog.js';
+import { curveCoins, curveReads, uncertainGrowth } from './curve.js';
+import type { past } from './past.js';
+import { addProfits, type CountedReading, type PoolModel } from './profit.js';
+import { readAll, split } from './reads.js';
+import { readStakes, type StakeRewards } from './stakes.js';
+import { poolPrices, valuePosition } from './value.js';
+/** One position found in the wallet, before it has prices. */
+export interface FoundPool { exchange: string; name: string; model: PoolModel; receipt?: string }
+const stakePlace: Record<StakeKind, string> = { 'curve-gauge': 'the Curve gauge', convex: 'Convex', 'stakedao-v1': 'Stake DAO', 'stakedao-v2': 'Stake DAO' };
+const curveUrl: Partial<Record<NetworkId, string>> = { hyperevm: 'hyperliquid' };
+const usd = (v: number) => `$${v.toLocaleString('en-US')}`;
+/** The LP tokens in the wallet and in the places where they can be staked. */
+async function readShares(client: ChainClient, wallet: Address, block: bigint, network: NetworkId, catalog: CatalogNetwork): Promise<FoundPool[]> {
+  const places = catalog.shares.flatMap(share => [{ share, at: share.lp ?? share.pool, kind: null as StakeKind | null }, ...(share.stakes ?? []).map(([kind, at]) => ({ share, at, kind: kind as StakeKind | null }))]);
+  const balances = await scanBalances(client, wallet, places.map(p => p.at), block), held = places.flatMap((p, i) => balances[i] ? [{ ...p, units: balances[i]! }] : []);
+  if (!held.length) return [];
+  const staked = held.filter(h => h.kind), earned = await readStakes(client, network, block, wallet, staked.map(h => ({ kind: h.kind!, at: h.at, units: h.units }))), rewardsOf = new Map(staked.map((h, i) => [h, earned[i]]));
+  return held.map(h => ({ exchange: h.share.exchange, name: h.share.name, ...(h.kind !== 'convex' ? { receipt: h.at } : {}), model: shareModel(network, catalog, h.share, h.units, h.at, h.kind, rewardsOf.get(h)) }));
+}
+export function shareModel(network: NetworkId, catalog: Pick<CatalogNetwork, 'coins'>, share: CatalogShare, units: bigint, at: string, kind: StakeKind | null, stake?: StakeRewards): PoolModel {
+  const coin = (address: string): PoolToken => ({ address, symbol: catalog.coins[address][0], decimals: catalog.coins[address][1], balance: 0, fees: 0, priceUsd: null, valueUsd: null, feesUsd: null }), coins = curveCoins(share);
+  const position: PoolPosition = {
+    id: at, pool: share.pool, liquidity: String(units), tokens: coins.map(coin), ...(stake ? { rewards: stake.rewards } : {}), ...(share.base ? { name: share.coins.map(c => catalog.coins[c][0]).join(' / ') } : {}),
+    ...(kind ? { stakedIn: stakePlace[kind] } : {}), liquidityUsd: null, feesUsd: null, netValueUsd: null, feeTier: share.fee ?? null, inRange: null, feesInside: true,
+    url: `https://www.curve.finance/dex/${curveUrl[network] ?? network}/pools/${share.pool}`,
+    notes: ['Worth the coins you would get for your share of the pool today. Trading fees stay in the pool balance.', ...(share.mixed ? ['The coins of this pool also earn lending interest, which can’t be told apart from trading fees.'] : []), ...(coins.some(c => uncertainGrowth.has(c)) ? ['One of these coins also grows in a wallet. That is not taken off the result here.'] : [])],
+  };
+  const pool = curveReads(position, share, units), n = pool.reads.length;
+  return { position, reads: [...pool.reads, ...(stake?.reads ?? [])], parse: rows => { const r = pool.parse(rows); return r && (stake ? { ...r, earned: stake.earned(rows.slice(n)) } : r); }, ...(stake ? { rewards: stake.counters.map(c => ({ ...c, priceUsd: null })) } : {}) };
+}
+const coverageOf = (name: string) => `${name} pools with at least ${usd(minimumPoolUsd)} inside, held in the wallet or staked in the places DeFiMon knows. Balances are read at one block.`;
+const empty = (network: NetworkId, block: bigint | null, exchange: string, name: string): PoolResult => ({ network, chain: networks[network].name, exchange, name, status: 'ok', blockNumber: block === null ? null : String(block), positions: [], coverage: coverageOf(name), receiptTokens: [] });
+/** The exchanges on a network, from `pools` in config/protocols. Uniswap has its own reader. */
+const exchangesOn = (network: NetworkId): [string, string][] => [...new Map(protocolDescriptions.filter(d => d.protocol !== 'uniswap').flatMap(d => (d.pools ?? []).filter(p => p.networks.includes(network)).map(p => [p.name, d.protocol]))).entries()].map(([name, exchange]) => [exchange, name]);
+export const unavailableLiquidity = (network: NetworkId): PoolResult[] => exchangesOn(network).map(([exchange, name]) => ({ ...empty(network, null, exchange, name), status: 'error', message: `${name} pools could not be checked on this network. Their balances are unknown.` }));
+/** Every liquidity position of a wallet outside Uniswap, on one network at one block. */
+export async function readLiquidity(client: ChainClient, wallet: Address, block: bigint, network: NetworkId, options: { catalog?: typeof readPoolCatalog; prices?: typeof walletPrices; past?: typeof past } = {}): Promise<PoolResult[]> {
+  const results = new Map(exchangesOn(network).map(([exchange, name]) => [name, empty(network, block, exchange, name)])); if (!results.size) return [];
+  const fail = (names: Iterable<string>, message: string) => { for (const n of names) { const r = results.get(n)!; r.status = r.positions.length ? 'partial' : 'error'; r.message = message; } };
+  const list = await (options.catalog ?? readPoolCatalog)(), catalog = list?.networks[network];
+  if (!list) { fail(results.keys(), 'The list of pools could not be loaded, so nobody looked for positions. Refresh to try again.'); return [...results.values()]; }
+  let found: FoundPool[];
+  try { found = catalog ? await readShares(client, wallet, block, network, catalog) : []; } catch { return unavailableLiquidity(network); }
+  if (!found.length) return [...results.values()];
+  let readings: (CountedReading | null)[];
+  try { readings = split(await readAll(client, found.flatMap(f => f.model.reads), block), found.map(f => f.model.reads.length)).map((rows, i) => found[i].model.parse(rows)); } catch { return unavailableLiquidity(network); }
+  const price = await poolPrices(client, network, block, found.flatMap(f => [...f.model.position.tokens, ...(f.model.position.rewards ?? []).map(r => ({ address: r.address, decimals: f.model.rewards![f.model.position.rewards!.indexOf(r)].decimals }))]), options.prices);
+  const kept: PoolModel[] = [];
+  found.forEach(({ model, name, receipt }, i) => {
+    const r = results.get(name)!, now = readings[i], p = model.position; if (receipt) r.receiptTokens.push(receipt);
+    if (!now) { fail([name], 'Some positions could not be read. Their value is unknown and left out.'); r.positions.push(p); p.netValueUsd = null; p.profitNote = 'This pool did not answer.'; return; }
+    p.tokens.forEach((t, j) => { t.balance = now.amounts[j]; }); valuePosition(p, price); model.now = now; model.rewards?.forEach((x, j) => { x.priceUsd = price(p.rewards![j].address); });
+    if (now.share && p.liquidityUsd !== null && p.liquidityUsd / now.share < list.minimumPoolUsd) { r.message ??= `Pools with less than ${usd(list.minimumPoolUsd)} inside are left out.`; return; }
+    if (p.netValueUsd !== null && p.netValueUsd < 0.01) return;
+    r.positions.push(p); kept.push(model);
+  });
+  await addProfits(client, network, block, kept, options.past);
+  for (const r of results.values()) {
+    // An ended reward with nothing waiting says nothing to the owner.
+    for (const p of r.positions) if (p.rewards) p.rewards = p.rewards.filter(x => x.amount !== 0);
+    if (r.status === 'ok' && r.positions.some(p => p.netValueUsd === null)) { r.status = 'partial'; r.message = 'Some coins have no price. Unknown values are left out of the wallet total.'; }
+    else if (r.status === 'ok' && r.positions.some(p => p.rewards?.some(x => x.valueUsd === null))) { r.status = 'partial'; r.message = 'Some rewards have no price. They are left out of the wallet total.'; }
+    r.positions.sort((a, b) => (b.netValueUsd ?? -1) - (a.netValueUsd ?? -1) || a.id.localeCompare(b.id));
+  }
+  return [...results.values()];
+}

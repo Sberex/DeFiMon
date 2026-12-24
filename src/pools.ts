@@ -101,9 +101,12 @@ export function poolProfit(input: { then: PoolReading; now: PoolReading; paid?: 
   const grown = then.amounts.map((_, i) => { const a = then.grows?.[i], b = now.grows?.[i]; return a && b ? b / a : 1; });
   const before = usd(then.amounts), after = usd(now.amounts), held = usd(then.amounts.map((v, i) => v * grown[i])), averageUsd = (before + after) / 2;
   if (!Number.isFinite(before + after + held) || !(averageUsd > 0) || !(before > 0)) return null;
-  // The coins' own growth, by their share in the position.
-  const own = then.amounts.reduce((s, v, i) => { const a = then.rates?.[i], b = now.rates?.[i]; return s + (v ? v * prices[i]! / before * ((a && b ? b / a : grown[i]) - 1) : 0); }, 0);
-  const paid = input.paid ? usd(input.paid) : null, kept = then.index && now.index ? averageUsd * (now.index / then.index - 1 - own) : null;
+  // The coins' own growth, by their share in the position: the middle of both readings, because the shares move in between.
+  const part = (list: number[], i: number, total: number) => list[i] && total > 0 ? list[i] * prices[i]! / total : 0;
+  const own = then.amounts.reduce((s, _, i) => { const a = then.rates?.[i], b = now.rates?.[i], growth = (a && b ? b / a : grown[i]) - 1; return growth ? s + (part(then.amounts, i, before) + part(now.amounts, i, after)) / 2 * growth : s; }, 0);
+  const paid = input.paid ? usd(input.paid) : null, grew = then.index && now.index ? averageUsd * (now.index / then.index - 1 - own) : null;
+  // Less than nothing means that the coins' growth can't be told from the fees that finely. Rounding is not meant.
+  const kept = grew !== null && grew < 0 ? grew > -averageUsd * 1e-6 ? 0 : null : grew;
   if (paid !== null && !Number.isFinite(paid)) return null;
   const feesUsd = paid === null && kept === null ? null : (paid ?? 0) + (kept ?? 0), resultUsd = after - held + (paid ?? 0);
   if (!Number.isFinite(resultUsd) || feesUsd !== null && !Number.isFinite(feesUsd)) return null;

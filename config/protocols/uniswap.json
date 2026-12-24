@@ -12,6 +12,44 @@
       "https://docs.uniswap.org/contracts/v3/overview"
     ]
   },
+  "pools": [
+    {
+      "id": "v2",
+      "name": "Uniswap v2",
+      "family": "equal-worth",
+      "networks": ["ethereum", "arbitrum", "base", "bsc", "arc", "monad", "avalanche", "robinhood", "polygon", "optimism"],
+      "found": "The daily list of v2 pools with enough inside, by the LP tokens in the wallet.",
+      "coins": "Reserves of the pair × LP tokens ÷ all LP tokens.",
+      "fees": "Growth of √(x·y) for one LP token. Fees stay in the pool.",
+      "exit": "burn pays both coins in their share.",
+      "checked": "2026-12-24",
+      "evidence": ["https://docs.uniswap.org/contracts/v2/concepts/core-concepts/pools"]
+    },
+    {
+      "id": "v3",
+      "name": "Uniswap v3",
+      "family": "price-range",
+      "networks": ["ethereum", "plasma", "arbitrum", "base", "bsc", "arc", "monad", "avalanche", "robinhood", "polygon", "optimism"],
+      "found": "The position NFTs in the wallet.",
+      "coins": "Liquidity, the price range and the pool’s price now.",
+      "fees": "feeGrowthInside of the range. Fees wait beside the position.",
+      "exit": "decreaseLiquidity and collect pay both coins.",
+      "checked": "2026-12-24",
+      "evidence": ["https://docs.uniswap.org/concepts/protocol/fees"]
+    },
+    {
+      "id": "v4",
+      "name": "Uniswap v4",
+      "family": "price-range",
+      "networks": ["ethereum", "arbitrum", "base", "bsc", "arc", "monad", "avalanche", "robinhood", "polygon", "optimism"],
+      "found": "The position NFTs in the wallet, found by their transfers.",
+      "coins": "Liquidity, the price range and the pool’s price now. Behind a hook, the coins that arrive in a test withdrawal.",
+      "fees": "feeGrowthInside of the range. Fees wait beside the position.",
+      "exit": "modifyLiquidities pays both coins. A hook may refuse it or change the amounts, so the exit is tried in a simulation.",
+      "checked": "2026-12-24",
+      "evidence": ["https://docs.uniswap.org/contracts/v4/concepts/hooks"]
+    }
+  ],
   "instruments": [
     {
       "id": "v4",

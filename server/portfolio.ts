@@ -12,6 +12,8 @@ import { SKY_COVERAGE } from './deployments/sky.js';
 import { readRysk, supportsRysk, unavailableRysk } from './rysk/reader.js';
 import { readUniswap, unavailableUniswap } from './uniswap/reader.js';
 import type { UniswapResult } from '../src/uniswap.js';
+import { readLiquidity, unavailableLiquidity } from './liquidity/reader.js';
+import type { PoolResult } from '../src/pools.js';
 import type { HyperliquidResult } from '../src/hyperliquid.js';
 import { unavailableHyperliquid } from './hyperliquid/reader.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
@@ -183,12 +185,13 @@ export async function getPortfolio(
         failure,
       ),
   };
-  const [protocolResults, initialPendle, uniswap] = await Promise.all([
+  const [protocolResults, initialPendle, uniswap, liquidity] = await Promise.all([
     Promise.all(deployment.protocolIds.filter(id => !only || only.includes(id)).map((id) => readers[id]())),
     only || !hasNativePendle(network)
       ? Promise.resolve(null)
       : readPendle(client, address, blockNumber, network),
     only ? Promise.resolve([] as UniswapResult[]) : readUniswap(client, address, blockNumber, network).catch(() => unavailableUniswap(network)),
+    only ? Promise.resolve([] as PoolResult[]) : readLiquidity(client, address, blockNumber, network).catch(() => unavailableLiquidity(network)),
   ]);
   // Start the bounded options read after the bulk RPC fan-out drains. Overlap it
   // with rate enrichment and wallet processing at the same pinned block.
@@ -240,7 +243,7 @@ export async function getPortfolio(
     network,
     protocols,
     [...(extraTokens[network] ?? []), ...registryTokens],
-    undefined, undefined, uniswap.flatMap(r => r.receiptTokens),
+    undefined, undefined, [...uniswap, ...liquidity].flatMap(r => r.receiptTokens),
   ).catch(() => unavailableWallet(network));
   if(network !== 'arc') try { discovered = await discoverPendleAssets(client,network,blockNumber,walletBalances.tokens.filter(t => (t.balance ?? 0) > 0).map(t => t.address)) || discovered; } catch { /* Keep verified wallet values. */ }
   const pendle = discovered && hasNativePendle(network) ? await readPendle(client,address,blockNumber,network).catch(() => initialPendle) : initialPendle;
@@ -250,6 +253,7 @@ export async function getPortfolio(
   const rysk = await optionsRead, pools = await poolsRead ?? new Map();
   return {
     uniswap,
+    ...(liquidity.length ? { liquidity } : {}),
     ...(rysk ? {rysk:[rysk]} : {}),
     wallets: [{...walletResult,tokens:walletResult.tokens.map(t=>({...t,...(identify(t.address)?{pendleReference:identify(t.address)}:{})}))}],
     address,
@@ -283,7 +287,7 @@ export async function getCombinedPortfolio(
   const protocols: ProtocolResult[] = [];
   const wallets: WalletBalances[] = [];
   const rysk: NonNullable<Portfolio['rysk']> = [];
-  const uniswap: UniswapResult[] = [];
+  const uniswap: UniswapResult[] = [], liquidity: PoolResult[] = [];
   const readers = [
     ['aave-v3', 'Aave v3'],
     ['aave-v4', 'Aave v4'],
@@ -305,6 +309,7 @@ export async function getCombinedPortfolio(
     if (result.status === 'fulfilled') {
       rysk.push(...(result.value.rysk ?? []));
       uniswap.push(...(result.value.uniswap ?? []));
+      liquidity.push(...(result.value.liquidity ?? []));
       wallets.push(...(result.value.wallets ?? []));
       snapshots.push({
         chain,
@@ -318,6 +323,7 @@ export async function getCombinedPortfolio(
     } else {
       if (supportsRysk(network)) rysk.push(unavailableRysk(network));
       uniswap.push(...unavailableUniswap(network));
+      liquidity.push(...unavailableLiquidity(network));
       wallets.push(
         !hasNativePendle(network)
           ? unavailableWallet(network)
@@ -365,6 +371,7 @@ export async function getCombinedPortfolio(
     ...(rysk.length ? {rysk} : {}),
     ...(hyperliquid ? {hyperliquid} : {}),
     ...(uniswap.length ? {uniswap} : {}),
+    ...(liquidity.length ? {liquidity} : {}),
     protocols,
     wallets,
   };

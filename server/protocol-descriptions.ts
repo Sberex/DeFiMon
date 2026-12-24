@@ -78,11 +78,28 @@ export interface LoanRateDescription {
   suggested?: false;
   checked: string; evidence: string[];
 }
+/** The formula of a pool (docs/liquidity-pools.md). */
+export const POOL_FAMILIES = ['equal-worth', 'price-range', 'bins', 'stable-coins', 'moving-price', 'lending-pool'] as const;
+/** One kind of liquidity pool of an exchange, and how a position in it is read (Manifest rules 40 to 47). */
+export interface PoolDescription {
+  id: string;
+  /** As shown to people. Kinds with the same name are read and shown together. */
+  name: string; family: typeof POOL_FAMILIES[number];
+  networks: NetworkId[];
+  /** In plain words: where positions are found, and what gives the coins behind one unit, the fees, and the rewards. */
+  found: string; coins: string; fees: string; rewards?: string;
+  /** How a position leaves the pool. */
+  exit: string;
+  /** The contracts the code reads, by the part they play. */
+  contracts?: Record<string, ByNetwork<string>>;
+  checked: string; evidence: string[];
+}
 export const RATE_PARAMETERS = ['target', 'steepness', 'speedPerYear', 'lowestAtTarget', 'highestAtTarget', 'cap', 'defaultCap'] as const;
 export interface ProtocolDescription {
   protocol: string; name: string; version: number;
   risk: ProtocolRisk;
   loanRates?: LoanRateDescription[];
+  pools?: PoolDescription[];
   /** The ids this protocol has in Wallet overview. */
   overview?: string[];
   instruments: Instrument[];
@@ -143,6 +160,27 @@ function loanRateProblems(d: ProtocolDescription): string[] {
   }
   return problems;
 }
+const POOL_FIELDS = new Set(['id', 'name', 'family', 'networks', 'found', 'coins', 'fees', 'rewards', 'exit', 'contracts', 'checked', 'evidence']);
+function poolProblems(d: ProtocolDescription): string[] {
+  const problems: string[] = [], ids = new Set<string>(); if (d.pools === undefined) return problems;
+  if (!Array.isArray(d.pools) || !d.pools.length) return ['pools must list kinds of pools'];
+  for (const p of d.pools) {
+    const say = (text: string) => problems.push(`pools ${String(p?.id ?? '?')}: ${text}`), fact = (x: unknown) => typeof x === 'string' && x.trim() === x && x.length > 10 && x.length <= MAX_FACT && x.endsWith('.');
+    if (!p || typeof p !== 'object') { say('not an object'); continue; }
+    if (typeof p.id !== 'string' || !p.id || ids.has(p.id)) say('id is missing or repeated');
+    ids.add(p.id);
+    for (const field of Object.keys(p)) if (!POOL_FIELDS.has(field)) say(`unknown field ${field}`);
+    if (typeof p.name !== 'string' || !p.name) say('name is missing');
+    if (!POOL_FAMILIES.includes(p.family)) say(`unknown family ${String(p.family)}`);
+    if (!Array.isArray(p.networks) || !p.networks.length || p.networks.some(n => !NETWORKS.has(n)) || new Set(p.networks).size !== p.networks.length) say('networks must list known networks once');
+    for (const field of ['found', 'coins', 'fees', 'exit'] as const) if (!fact(p[field])) say(`${field} must be a short sentence`);
+    if (p.rewards !== undefined && !fact(p.rewards)) say('rewards must be a short sentence');
+    for (const [part, by] of Object.entries(p.contracts ?? {})) for (const [n, a] of Object.entries(by)) if (!NETWORKS.has(n) || !ADDRESS.test(a)) say(`contracts.${part} needs a lower-case address by network`);
+    if (!isDate(p.checked)) say('checked must be a date');
+    if (!areLinks(p.evidence)) say('evidence must list links');
+  }
+  return problems;
+}
 /** Every problem in a description, in words (empty when it is valid). */
 export function descriptionProblems(value: unknown): string[] {
   const d = value as ProtocolDescription, problems: string[] = [];
@@ -151,8 +189,8 @@ export function descriptionProblems(value: unknown): string[] {
   if (typeof d.name !== 'string' || !d.name) problems.push('name is missing');
   if (!Number.isInteger(d.version) || d.version < 1) problems.push('version must be a whole number from 1');
   if (d.overview && (!Array.isArray(d.overview) || d.overview.some(o => typeof o !== 'string' || !o))) problems.push('overview must list ids');
-  problems.push(...riskProblems(d), ...loanRateProblems(d));
-  if (!Array.isArray(d.instruments) || !(d.instruments.length || d.claims?.length)) return [...problems, 'instruments are missing'];
+  problems.push(...riskProblems(d), ...loanRateProblems(d), ...poolProblems(d));
+  if (!Array.isArray(d.instruments) || !(d.instruments.length || d.claims?.length || d.pools?.length)) return [...problems, 'instruments are missing'];
   for (const c of d.claims ?? []) {
     if (typeof c.call !== 'string' || !(CALL.test(c.call) || SELECTOR.test(c.call))) problems.push(`claim ${String(c.call)}: call must be a function`);
     if (SELECTOR.test(c.call) && !c.paidBy) problems.push(`claim ${c.call}: a function without a name needs paidBy`);

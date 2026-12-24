@@ -239,6 +239,8 @@ An unknown amount is never taken for zero, so such a market stays in the list. I
 
 - `minimumPoolUsd`: on every exchange except Uniswap, pools with less than this inside are left out, because anyone can move the price in a tiny pool. The daily list of pools ([`analysis/pool-catalog.json`](../analysis/pool-catalog.json)) and the wallet check both read this number. Uniswap v2 has its own `uniswap.v2MinimumPoolLiquidityUsd` (1,000); positions in Uniswap v3 and v4 are always shown.
 
+Which exchanges are read, on which networks and by which contracts, is in `pools` of `config/protocols/<exchange>.json`.
+
 How a position is valued and how its profit is worked out: [liquidity pools](../docs/liquidity-pools.md). Restart the server and refresh the pool list after a change.
 
 ## The rate after a loan
