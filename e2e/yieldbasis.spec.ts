@@ -31,3 +31,11 @@ for (const width of [1440, 390]) test(`Yieldbasis is a protocol of its own at ${
   await table.locator('summary', { hasText: /^Protocol/ }).click(); await table.getByLabel('Yieldbasis').check(); await expect(table.locator('.position-data-row')).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+test('Simple view does not judge income it cannot see', async ({ page }) => {
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...example, protocols: [], wallets: [], liquidity: [result] } }));
+  await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
+  await page.goto(`/?section=simple&wallet=${example.address}`);
+  const simple = page.locator('#simple-view-panel');
+  await expect(simple).toContainText('What your pools made or lost is not in here. It is on Wallet overview.');
+  await expect(simple).not.toContainText('costs more than it earns');
+});

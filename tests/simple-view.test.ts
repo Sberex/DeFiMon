@@ -3,7 +3,7 @@ import { exitSummary, readExit, type ExitCoin } from '../src/exits.js';
 import { periodStatement } from '../src/history-period.js';
 import { lossSummary } from '../src/losses.js';
 import { statementTotals, type Lines, type StatementMonth } from '../src/manifest.js';
-import { change, dangers, missing, past, places, whatIfs, worth } from '../src/simple-view.js';
+import { change, dangers, largePools, missing, notInRates, past, places, whatIfs, worth } from '../src/simple-view.js';
 import type { Portfolio } from '../src/types.js';
 import type { WalletMonthsReport } from '../src/wallet-months.js';
 // Manifest step 9: four questions in plain words. No figure of its own.
@@ -31,8 +31,13 @@ describe('what you have and what it earned', () => {
     const months = Array.from({ length: 15 }, (_, i) => month(`${2025 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`, 100, {})); expect(past(report(months))!.from).toBe('2025-04-01T00:00:00.000Z');
     const few = { ...report([first]), columns: ['2026-12-01T00:00:00.000Z', '2026-12-10T00:00:00.000Z'] }; expect(past(few)!.aYear).toBeNull(); expect(past({ ...few, statement: undefined })).toBeNull();
   });
+  it('says where the result of pools is, once they are worth speaking about', () => {
+    const pools = (...values: (number | null)[]) => ({ liquidity: [{ positions: values.map(netValueUsd => ({ netValueUsd })) }] }) as unknown as Pick<Portfolio, 'liquidity'>;
+    expect(largePools(pools(600, 500), 50_000)).toBe(true); expect(largePools(pools(600), 50_000)).toBe(false); expect(largePools(pools(1_500), 1_000_000)).toBe(false); expect(largePools(pools(null), 50_000)).toBe(true); expect(largePools({}, 50_000)).toBe(false);
+    expect(notInRates(false, true)).toBe('What your pools made or lost is not in here. It is on Wallet overview.'); expect(notInRates(true, false)).toBe('What Hyperliquid pays or costs is not in here.');
+  });
   it('compares the income with what breaks on average', () => {
-    expect(worth(-5, 100)).toBe('Right now it costs more than it earns.'); expect(worth(1_000, 4_000)).toContain('more than you keep'); expect(worth(5_000, 4_000)).toContain('only just pays'); expect(worth(50_000, 4_000)).toBe('Hacks and failing coins would cost about $4,000 a year on average.'); expect(worth(50_000, 0)).toBe('');
+    expect(worth(-5, 100)).toBe('Right now it costs more than it earns.'); expect(worth(0, 100)).toBe('Right now it earns nothing.'); expect(worth(1_000, 4_000)).toContain('more than you keep'); expect(worth(5_000, 4_000)).toContain('only just pays'); expect(worth(50_000, 4_000)).toBe('Hacks and failing coins would cost about $4,000 a year on average.'); expect(worth(50_000, 0)).toBe('');
   });
 });
 
