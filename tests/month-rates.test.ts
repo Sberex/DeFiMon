@@ -49,6 +49,14 @@ describe('the 30-day average of a place to lend', () => {
     const [lost, young] = await createMonthRates(async () => at(client)).many('base', [{ kind: 'shares', vault: A }, { kind: 'shares', vault: B }]);
     expect(lost).toBeCloseTo(-.12, 5); expect(young).toBeNull();
   });
+  it('asks a busy provider once more, and only for the request that got no answer at all', async () => {
+    const { client, multicall } = shared({ [A]: at30(.03), [B]: 'refused' }), answer = multicall.getMockImplementation()!;
+    multicall.mockImplementationOnce(async ({ contracts }) => contracts.map(() => ({ status: 'failure' })));
+    expect((await createMonthRates(async () => at(client)).many('base', [{ kind: 'shares', vault: A }]))[0]).toBeCloseTo(.03, 6); expect(multicall).toHaveBeenCalledTimes(3);
+    multicall.mockClear(); multicall.mockImplementation(answer);
+    const [read, unread] = await createMonthRates(async () => at(client)).many('base', [{ kind: 'shares', vault: A }, { kind: 'shares', vault: B }]);
+    expect(read).toBeCloseTo(.03, 6); expect(unread).toBeNull(); expect(multicall).toHaveBeenCalledTimes(2);
+  });
   it('asks the node with old blocks when the usual one has none', async () => {
     const old = shared({ convertToAssets: at30(.03) }), poor = shared({ convertToAssets: 'refused' }), snapshot = vi.fn(async (_: string, fallback?: boolean) => at(fallback ? old.client : poor.client)), counter = { kind: 'shares', vault: A } as const;
     expect((await createMonthRates(snapshot).many('ethereum', [counter]))[0]).toBeCloseTo(.03, 6); expect(snapshot.mock.calls.map(c => c[1])).toEqual([false, true]);
