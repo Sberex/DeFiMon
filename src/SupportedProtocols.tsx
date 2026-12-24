@@ -1,3 +1,4 @@
+import { askMetric } from './app-config';
 import './styles/protocols.css';
 
 /** Protocols DeFiMon reads for a wallet, in display order. Each has a logo in public/protocol-logos. */
@@ -27,7 +28,7 @@ const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'project-x', name: 'Project X', reads: 'Price-range positions · HyperEVM' },
   { id: 'hyperswap', name: 'HyperSwap', reads: 'v2 pool shares + v3 positions · HyperEVM' },
   { id: 'nest', name: 'nest', reads: 'Price-range positions · HyperEVM' },
-  { id: 'metric', name: 'Metric', reads: 'Bins around an outside price' },
+  ...(askMetric ? [{ id: 'metric', name: 'Metric', reads: 'Bins around an outside price' }] : []),
   { id: 'balancer', name: 'Balancer', reads: 'Closed: what is left in pools and gauges' },
   { id: 'lfj', name: 'LFJ', reads: 'Pools of bins · Avalanche, Arbitrum' },
   { id: 'pharaoh', name: 'Pharaoh', reads: 'Pools of bins (DLMM) · Avalanche' },

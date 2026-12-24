@@ -7,7 +7,8 @@ import { createPast } from '../server/liquidity/past';
 import { listPairs } from '../server/liquidity/pair-list';
 import { binSlots, proposedPositions, readMetric, shareSlot, type Proposed } from '../server/liquidity/metric';
 import { appUrl, nftPlaces } from '../server/liquidity/nft';
-import { readLiquidity } from '../server/liquidity/reader';
+import { readLiquidity, unavailableLiquidity } from '../server/liquidity/reader';
+import { askMetric } from '../src/app-config';
 import { poolContract } from '../server/protocol-descriptions';
 import { networkOrder } from '../src/networks';
 import type { NetworkId } from '../src/types';
@@ -99,6 +100,14 @@ describe('Metric', () => {
     const r = (await read('base', state(), { proposed: [mine] }))('Metric'), [p] = r.positions; expect(r.status).toBe('ok');
     expect(p.tokens.map(t => t.balance)).toEqual([15_000, 10_000]); expect(p).toMatchObject({ netValueUsd: 25_000, bins: 2, inRange: true, feesInside: true, feeTier: null }); expect(p.notes).toHaveLength(1);
     expect((await read('base', state({ refuses: true }), { proposed: [mine] }))('Metric').positions[0].notes.join()).toContain('can refuse');
+  });
+  it('is switched off: its service gets no wallet address, and the page does not claim to have checked it', async () => {
+    expect(askMetric).toBe(false); const asked: string[] = [], real = globalThis.fetch; globalThis.fetch = (async (url: unknown) => { asked.push(String(url)); throw new Error('offline'); }) as typeof fetch;
+    try {
+      const c = chain(state()), all = await readLiquidity(c.client, W, NOW, 'base', { catalog: async () => list('base'), past: c.past, prices: (async () => new Map()) as never });
+      expect(all.length).toBeGreaterThan(0); expect(all.map(r => r.exchange)).not.toContain('metric'); expect(asked.filter(u => u.includes('metric'))).toEqual([]);
+    } finally { globalThis.fetch = real; }
+    for (const n of networkOrder) expect(unavailableLiquidity(n).map(r => r.exchange)).not.toContain('metric');
   });
   it('believes the network and not the service', async () => {
     expect((await read('base', state({ shares: 0n }), { proposed: [mine] }))('Metric')).toMatchObject({ status: 'ok', positions: [] });

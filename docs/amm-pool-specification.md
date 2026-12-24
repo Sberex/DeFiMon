@@ -217,7 +217,7 @@ Three consequences:
 | Lista DEX | 3 and 7 | Balances and LP supply; its v3 pools as PancakeSwap v3 | Shares of its stable pools are pledged in Lista Lend and counted there. The v3 positions are read |
 | Balancer | 6 | Pool balances in the vault, and the LP tokens that somebody owns | [Balancer has closed](https://balancer.fi/). Net value, waiting BAL and the label "Withdraw now" |
 | LFJ and other bins | 9 | Each bin's coins and shares | One position is a list of bins |
-| Metric | 10 | Shares and coins of each bin, from the pool's storage | Its own service names a wallet's positions, because the pools list none. $9.0B of trading in 30 days on $35M |
+| Metric | 10 | Shares and coins of each bin, from the pool's storage | Switched off: only its own service can name a wallet's positions, and it would get every wallet address. $9.0B of trading in 30 days on $35M |
 | KyberSwap | none | Nothing separate | Its own pools are too small today. Its hook is covered under Uniswap v4 |
 | QuickSwap v3, nest and other Algebra pools | 7 | As Uniswap v3, with other function names | Same calculation. nest gives most trading fees to its voters |
 
@@ -335,7 +335,7 @@ read after the step.
 | 3 | PancakeSwap v2, StableSwap, v3 with its farm, and Infinity; Lista v3 | 83% | built, without Infinity's bin pools (about $0.2M together) |
 | 4 | Aero Slipstream and Basic, old Aerodrome and Velodrome, with gauges | 87% | built |
 | 5 | Fluid shares outside vaults, LFJ and Pharaoh bins | 90% | built |
-| 6 | Metric, Algebra pools (QuickSwap v3, nest), smaller v2 and v3 copies (SushiSwap, QuickSwap, Project X, HyperSwap), Balancer net value | 94% | built, without the rewards of QuickSwap's farm and of nest |
+| 6 | Metric, Algebra pools (QuickSwap v3, nest), smaller v2 and v3 copies (SushiSwap, QuickSwap, Project X, HyperSwap), Balancer net value | 94% | built, without the rewards of QuickSwap's farm and of nest. Metric is switched off, which takes less than 1% away |
 
 PancakeSwap v2 is $1.0B of step 3, and much of that sits in small coins that few people trade. So step 3 brings less real money than its percentage suggests.
 

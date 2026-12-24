@@ -141,7 +141,9 @@ one request (`server/liquidity/pair-list.ts`, half a minute with a free node).
 - nest's pools give all or a part of the trading fees to voters (`communityFee`, 1000 = all). Owners get NEST, which nest pays through its own
   contract, so what waits is shown as Not known and never as zero.
 
-**Metric** (Ethereum, Base, BNB Chain, Robinhood Chain) has bins around a price from outside, and the bins move with that price.
+**Metric** (Ethereum, Base, BNB Chain, Robinhood Chain) is built and **switched off** (`liquidityPools.askMetric` in `config/config.json`), because
+its service would get the address of every checked wallet. Nothing is sent, the site does not list Metric, and its positions are not in Net value. It
+has bins around a price from outside, and the bins move with that price.
 
 - The pool lists neither its owners nor their positions. Metric's own service (`api.metric.xyz`) names a wallet's positions and gets the wallet
   address for that. It only proposes: the factory must know the pool, and shares and coins are read from the pool's storage at the block. If the

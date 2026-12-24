@@ -85,14 +85,15 @@ function parseLending(value: unknown): LendingLimits {
 }
 
 /** Liquidity pools of all exchanges (src/pools.ts). A coin in a tiny pool has a price anyone can move. */
-export interface LiquidityPoolsConfig { minimumPoolUsd: number }
-export const defaultLiquidityPools: LiquidityPoolsConfig = { minimumPoolUsd: 10_000 };
+export interface LiquidityPoolsConfig { minimumPoolUsd: number; /** Metric's pools list no owners, so its service would get every checked wallet address. Off unless the owner of this copy wants that. */ askMetric: boolean }
+export const defaultLiquidityPools: LiquidityPoolsConfig = { minimumPoolUsd: 10_000, askMetric: false };
 function parseLiquidityPools(value: unknown): LiquidityPoolsConfig {
   const pools = (value as { liquidityPools?: Record<string, unknown> } | null)?.liquidityPools;
   if (pools === undefined) return defaultLiquidityPools;
-  const minimum = pools?.minimumPoolUsd;
+  const minimum = pools?.minimumPoolUsd, askMetric = pools?.askMetric ?? false;
   if (typeof minimum !== 'number' || !Number.isFinite(minimum) || minimum < 0) throw new Error('config/config.json: liquidityPools.minimumPoolUsd must be a finite, non-negative amount in USD.');
-  return { minimumPoolUsd: minimum };
+  if (typeof askMetric !== 'boolean') throw new Error('config/config.json: liquidityPools.askMetric must be true or false.');
+  return { minimumPoolUsd: minimum, askMetric };
 }
 
 export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
@@ -118,6 +119,8 @@ export const cookbookSavingsBtcMinimumAprPercent = appConfig.cookbook.savingsBtc
 
 /** The smallest pool DeFiMon counts on every exchange except Uniswap, in USD. */
 export const minimumPoolUsd = appConfig.liquidityPools.minimumPoolUsd;
+/** Whether Metric's own service is asked for a wallet's positions. */
+export const askMetric = appConfig.liquidityPools.askMetric;
 
 export const lendingLimits = appConfig.lending;
 

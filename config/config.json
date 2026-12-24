@@ -23,7 +23,8 @@
     "v2MinimumPoolLiquidityUsd": 1000
   },
   "liquidityPools": {
-    "minimumPoolUsd": 10000
+    "minimumPoolUsd": 10000,
+    "askMetric": false
   },
   "testCases": {
     "minimumPositions": 3

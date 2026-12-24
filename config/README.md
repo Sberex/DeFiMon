@@ -255,11 +255,12 @@ Invalid values fail configuration validation. Restart the server after a change.
 
 ```json
 {
-  "liquidityPools": { "minimumPoolUsd": 10000 }
+  "liquidityPools": { "minimumPoolUsd": 10000, "askMetric": false }
 }
 ```
 
 - `minimumPoolUsd`: on every exchange except Uniswap, pools with less than this inside are left out, because anyone can move the price in a tiny pool. The daily list of pools ([`analysis/pool-catalog.json`](../analysis/pool-catalog.json)) and the wallet check both read this number. Uniswap v2 has its own `uniswap.v2MinimumPoolLiquidityUsd` (1,000); positions in Uniswap v3 and v4 are always shown.
+- `askMetric`: `false` leaves the exchange Metric out: nothing is sent to it, and the site does not list it. Metric's pools name no owners, so with `true` its own service (`api.metric.xyz`) gets the address of every checked wallet. Say so in the README and in `public/plugin/privacy.html` before switching it on.
 
 Which exchanges are read, on which networks and by which contracts, is in `pools` of `config/protocols/<exchange>.json`.
 

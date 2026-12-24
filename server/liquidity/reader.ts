@@ -1,6 +1,6 @@
 import type { Address } from 'viem';
 import type { NetworkId } from '../../src/types.js';
-import { minimumPoolUsd } from '../../src/app-config.js';
+import { askMetric, minimumPoolUsd } from '../../src/app-config.js';
 import type { PoolPosition, PoolResult, PoolToken } from '../../src/pools.js';
 import { networks } from '../networks.js';
 import { poolContract, protocolDescriptions } from '../protocol-descriptions.js';
@@ -62,17 +62,17 @@ export function shareModel(network: NetworkId, catalog: Pick<CatalogNetwork, 'co
 }
 const coverageOf = (name: string) => `${name} pools with at least ${usd(minimumPoolUsd)} inside, held in the wallet or staked in the places DeFiMon knows. Balances are read at one block.`;
 const empty = (network: NetworkId, block: bigint | null, exchange: string, name: string): PoolResult => ({ network, chain: networks[network].name, exchange, name, status: 'ok', blockNumber: block === null ? null : String(block), positions: [], coverage: coverageOf(name), receiptTokens: [] });
-/** The exchanges on a network, from `pools` in config/protocols. Uniswap has its own reader. */
-const exchangesOn = (network: NetworkId): [string, string][] => [...new Map(protocolDescriptions.filter(d => d.protocol !== 'uniswap').flatMap(d => (d.pools ?? []).filter(p => p.networks.includes(network)).map(p => [p.name, d.protocol]))).entries()].map(([name, exchange]) => [exchange, name]);
+/** The exchanges on a network, from `pools` in config/protocols. Uniswap has its own reader. An exchange that is not asked is not shown as checked. */
+const exchangesOn = (network: NetworkId, metric = askMetric): [string, string][] => [...new Map(protocolDescriptions.filter(d => d.protocol !== 'uniswap' && (metric || d.protocol !== 'metric')).flatMap(d => (d.pools ?? []).filter(p => p.networks.includes(network)).map(p => [p.name, d.protocol]))).entries()].map(([name, exchange]) => [exchange, name]);
 export const unavailableLiquidity = (network: NetworkId): PoolResult[] => exchangesOn(network).map(([exchange, name]) => ({ ...empty(network, null, exchange, name), status: 'error', message: `${name} pools could not be checked on this network. Their balances are unknown.` }));
 /** Every liquidity position of a wallet outside Uniswap, on one network at one block. */
 export async function readLiquidity(client: ChainClient, wallet: Address, block: bigint, network: NetworkId, options: { catalog?: typeof readPoolCatalog; prices?: typeof walletPrices; past?: typeof past; nfts?: typeof readNfts; bins?: typeof readBins; metric?: typeof readMetric } = {}): Promise<PoolResult[]> {
-  const results = new Map(exchangesOn(network).map(([exchange, name]) => [name, empty(network, block, exchange, name)])); if (!results.size) return [];
+  const metric = options.metric ?? (askMetric ? readMetric : null), results = new Map(exchangesOn(network, !!metric).map(([exchange, name]) => [name, empty(network, block, exchange, name)])); if (!results.size) return [];
   const fail = (names: Iterable<string>, message: string) => { for (const n of names) { const r = results.get(n)!; r.status = r.positions.length ? 'partial' : 'error'; r.message = message; } };
   const list = await (options.catalog ?? readPoolCatalog)(), catalog = list?.networks[network];
   if (!list) { fail(results.keys(), 'The list of pools could not be loaded, so nobody looked for positions. Refresh to try again.'); return [...results.values()]; }
   let found: FoundPool[], nfts: NftResult;
-  try { let binned, priced; [found, nfts, binned, priced] = await Promise.all([catalog ? readShares(client, wallet, block, network, catalog) : [], (options.nfts ?? readNfts)(client, wallet, block, network, catalog), (options.bins ?? readBins)(client, wallet, block, network, catalog), (options.metric ?? readMetric)(client, wallet, block, network)]); found = [...found, ...nfts.found, ...binned.found, ...priced.found]; for (const [n, message] of [...binned.problems, ...priced.problems]) nfts.problems.set(n, message); } catch { return unavailableLiquidity(network); }
+  try { let binned, priced; [found, nfts, binned, priced] = await Promise.all([catalog ? readShares(client, wallet, block, network, catalog) : [], (options.nfts ?? readNfts)(client, wallet, block, network, catalog), (options.bins ?? readBins)(client, wallet, block, network, catalog), metric ? metric(client, wallet, block, network) : { found: [], problems: new Map<string, string>() }]); found = [...found, ...nfts.found, ...binned.found, ...priced.found]; for (const [n, message] of [...binned.problems, ...priced.problems]) nfts.problems.set(n, message); } catch { return unavailableLiquidity(network); }
   const leftOut = `Pools with less than ${usd(list.minimumPoolUsd)} inside are left out.`;
   for (const n of nfts.small) results.get(n)!.message = leftOut;
   if (!found.length) { for (const [n, message] of nfts.problems) fail([n], message); return [...results.values()]; }

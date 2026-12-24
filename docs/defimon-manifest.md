@@ -643,7 +643,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | MakerDAO vaults | `maker` | Money pledged (deposit); Loan (debt) |
 | Maple | `maple` | Savings coin (deposit); Waiting to be paid out (in transit, locked) |
 | Merkl | `merkl` | Rewards not claimed yet (reward) |
-| Metric | `metric` | Pool share: bins around an outside price, read from `pools` |
+| Metric | `metric` | Pool share: bins around an outside price, read from `pools`. Switched off by `askMetric` in `config/config.json` |
 | Monad staking | `monad-staking` | Staked MON (deposit, locked) |
 | Morpho | `morpho` | Money lent or pledged (deposit); Loan (debt) |
 | nest | `nest` | Pool share: price ranges on HyperEVM, read from `pools` |

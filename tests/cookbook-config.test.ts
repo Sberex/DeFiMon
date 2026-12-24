@@ -48,7 +48,8 @@ it('takes the smallest pool from the config file and refuses a wrong amount', as
   expect(minimumPoolUsd).toBe(10_000);
   for (const bad of [undefined, null, -1, Infinity, NaN, '10000']) expect(() => parseAppConfig({ ...base, liquidityPools: { minimumPoolUsd: bad } })).toThrow('liquidityPools.minimumPoolUsd');
   for (const usd of [0, 25_000]) expect(parseAppConfig({ ...base, liquidityPools: { minimumPoolUsd: usd } }).liquidityPools.minimumPoolUsd).toBe(usd);
-  expect(parseAppConfig(base).liquidityPools.minimumPoolUsd).toBe(10_000);
+  expect(parseAppConfig(base).liquidityPools).toEqual({ minimumPoolUsd: 10_000, askMetric: false });
+  expect(parseAppConfig({ ...base, liquidityPools: { minimumPoolUsd: 1, askMetric: true } }).liquidityPools.askMetric).toBe(true); expect(() => parseAppConfig({ ...base, liquidityPools: { minimumPoolUsd: 1, askMetric: 'no' } })).toThrow('liquidityPools.askMetric');
 });
 
 it('validates the minimum position count without accepting zero, fractions or string values', async () => {
