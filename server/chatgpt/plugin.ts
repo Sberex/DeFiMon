@@ -9,6 +9,7 @@ import { merklBalanceTotals } from '../../src/merkl-totals.js';
 import { networkNames, networkOrder } from '../../src/networks.js';
 import { tokenSafety, type PharosGrades } from '../../src/pharos-safety.js';
 import { portfolioTotals } from '../../src/portfolio-totals.js';
+import { allPools } from '../../src/uniswap.js';
 import { overviewProtocols } from '../../src/risk-assessment.js';
 import type { HyperliquidResult } from '../../src/hyperliquid.js';
 import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
@@ -120,10 +121,10 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     ...(raw.wallets ?? []).filter(w => !unread.has(w.chain) && w.pendle && w.pendle.status !== 'ok').map(w => `Pendle wallet tokens · ${w.chain}: not fully checked`),
     ...(t.missingValuations ? [`${t.missingValuations} position(s) without a USD price`] : []),
     ...(t.missingWalletValues ? [`${t.missingWalletValues} wallet token(s) without a USD price`] : []),
-    ...(raw.uniswap ?? []).filter(u => !unread.has(u.chain) && u.status !== 'ok').map(u => `Uniswap v${u.version} liquidity · ${u.chain}: not fully checked`),
+    ...allPools(raw).filter(u => !unread.has(u.chain) && u.status !== 'ok').map(u => `${u.name} liquidity · ${u.chain}: not fully checked`),
     ...(t.exchange.partial ? ['Hyperliquid: not fully checked'] : []),
     ...(t.exchange.open ? ['Hyperliquid funding, vault, lending and staking income not included in NPL or APR'] : []),
-    ...(t.hasLiquidityPositions ? ['Uniswap liquidity income not included in APR'] : []),
+    ...(t.hasLiquidityPositions ? ['Liquidity pool income not included in APR'] : []),
     ...(rewards.aprStatus === 'partial' ? ['Some Merkl reward rates could not be verified'] : rewards.aprStatus !== 'ok' ? ['Merkl reward rates unavailable'] : []),
     ...(matched.unapplied.length ? [`${matched.unapplied.length} Merkl campaign(s) not applied`] : []),
   ])].slice(0, 12);

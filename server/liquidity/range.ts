@@ -1,0 +1,59 @@
+import { parseAbi } from 'viem';
+import type { PoolPosition } from '../../src/pools.js';
+import { insideGrowth, liquidityAmounts } from '../uniswap/math.js';
+import type { CountedReading, PoolModel } from './profit.js';
+import { reader, whole, type Read } from './reads.js';
+/**
+ * Concentrated liquidity. The same mathematics runs Uniswap v3 and v4, PancakeSwap v3 and Infinity, Aero Slipstream and
+ * the Algebra exchanges; only the way to ask for the price and the fee counters differs.
+ */
+export const Q128 = 1n << 128n;
+type Row = readonly bigint[] & readonly number[];
+const v3 = parseAbi([
+  'function feeGrowthGlobal0X128() view returns(uint256)',
+  'function feeGrowthGlobal1X128() view returns(uint256)',
+]);
+// The first two answers are the same everywhere; what follows differs between the exchanges and is not read.
+const slot = parseAbi(['function slot0() view returns(uint160,int24)']);
+const ticksV3 = parseAbi(['function ticks(int24) view returns(uint128,int128,uint256,uint256)']);
+/** Aero's pools count the staked part of the liquidity in between. */
+const ticksStaked = parseAbi(['function ticks(int24) view returns(uint128,int128,int128,uint256,uint256)']);
+const view = parseAbi([
+  'function getSlot0(bytes32) view returns(uint160,int24,uint24,uint24)',
+  'function getFeeGrowthInside(bytes32,int24,int24) view returns(uint256,uint256)',
+  'function getFeeGrowthGlobals(bytes32) view returns(uint256,uint256)',
+  'function getTickLiquidity(bytes32,int24) view returns(uint128,int128)',
+]);
+const askV3 = reader(v3), askSlot = reader(slot), askTicks = reader(ticksV3), askStaked = reader(ticksStaked), askView = reader(view);
+const amountsAt = (position: PoolPosition, liquidity: bigint, sqrt: bigint, lower: number, upper: number) => liquidityAmounts(liquidity, sqrt, lower, upper).map((v, i) => whole(v, position.tokens[i].decimals));
+/** `idle`: the fees of this position go to somebody else while it is staked. `extra` reads the reward counters. */
+export interface RangeOptions { staked?: boolean; idle?: boolean; extra?: { reads: Read[]; earned: (rows: unknown[]) => (bigint | null)[] }; rewards?: PoolModel['rewards'] }
+export function v3Model(position: PoolPosition, pool: string, liquidity: bigint, lower: number, upper: number, options: RangeOptions = {}): PoolModel {
+  const ticks = options.staked ? askStaked : askTicks, at = options.staked ? 3 : 2;
+  return {
+    position,
+    reads: [askSlot(pool, 'slot0'), askV3(pool, 'feeGrowthGlobal0X128'), askV3(pool, 'feeGrowthGlobal1X128'), ticks(pool, 'ticks', [lower]), ticks(pool, 'ticks', [upper]), ...options.extra?.reads ?? []],
+    parse: rows => {
+      const [slot0, g0, g1, low, up] = rows as [Row | null, bigint | null, bigint | null, Row | null, Row | null];
+      // A range nobody uses has no counters: they start when the first owner comes.
+      if (!slot0 || !slot0[0] || g0 === null || g1 === null || !low || !up || BigInt(low[0]) === 0n || BigInt(up[0]) === 0n) return null;
+      const tick = Number(slot0[1]), growth = [g0, g1].map((g, i) => insideGrowth(g, BigInt(low[at + i]), BigInt(up[at + i]), tick, lower, upper));
+      return { amounts: amountsAt(position, liquidity, BigInt(slot0[0]), lower, upper), ...(options.idle ? {} : { counters: growth, bounds: [g0, g1] }), ...(options.extra ? { earned: options.extra.earned(rows.slice(5)) } : {}) };
+    },
+    counter: { units: options.idle ? 0n : liquidity, scale: Q128 },
+    ...(options.rewards ? { rewards: options.rewards } : {}),
+  };
+}
+/** Uniswap v4: one contract holds all pools and a second one answers for them. */
+export function v4Model(position: PoolPosition, stateView: string, pool: string, liquidity: bigint, lower: number, upper: number): PoolModel {
+  return {
+    position,
+    reads: [askView(stateView, 'getSlot0', [pool]), askView(stateView, 'getFeeGrowthInside', [pool, lower, upper]), askView(stateView, 'getFeeGrowthGlobals', [pool]), askView(stateView, 'getTickLiquidity', [pool, lower]), askView(stateView, 'getTickLiquidity', [pool, upper])],
+    parse: rows => {
+      const [slot0, inside, global, low, up] = rows as (Row | null)[];
+      if (!slot0 || !slot0[0] || !inside || !global || !low || !up || BigInt(low[0]) === 0n || BigInt(up[0]) === 0n) return null;
+      return { amounts: amountsAt(position, liquidity, BigInt(slot0[0]), lower, upper), counters: [BigInt(inside[0]), BigInt(inside[1])], bounds: [BigInt(global[0]), BigInt(global[1])] } satisfies CountedReading;
+    },
+    counter: { units: liquidity, scale: Q128 },
+  };
+}

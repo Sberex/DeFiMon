@@ -21,7 +21,7 @@ function position(apr: number, supply: string[], borrow: string[]): Portfolio {
 }
 async function withConfig(cookbook: Record<string, number>) {
   vi.resetModules();
-  vi.doMock('../config/config.json', () => ({ default: { cookbook, uniswap: { capitalValuationPeriodHours: 12 }, testCases: { minimumPositions: 3 } } }));
+  vi.doMock('../config/config.json', () => ({ default: { cookbook, testCases: { minimumPositions: 3 } } }));
   return import('../src/cookbook');
 }
 afterEach(() => { vi.doUnmock('../config/config.json'); vi.resetModules(); });

@@ -11,7 +11,8 @@ import type { ChainClient } from './rpc.js';
 export const MULTICALL3: Address = '0xcA11bde05977b3631167028862bE2a173976CA11';
 const AGGREGATE3 = '82ad56cb';
 export interface LeanCall { target: Address; data: Hex }
-export type LeanResult = { success: true; data: Hex } | { success: false };
+/** `reason`: the contract's own error, where it gave one. */
+export type LeanResult = { success: true; data: Hex } | { success: false; reason?: Hex };
 
 const word = (value: number | bigint) => value.toString(16).padStart(64, '0');
 const pad = (hex: string) => hex.padEnd(Math.ceil(hex.length / 64) * 64, '0');
@@ -42,7 +43,8 @@ export function decodeAggregate3(result: Hex, expected: number): LeanResult[] {
   for (let i = 0; i < count; i++) {
     const tuple = start + read(start + i * 32), success = read(tuple), dataAt = tuple + read(tuple + 32), length = read(dataAt);
     if (success > 1 || (dataAt + 32 + length) * 2 > hex.length) throw Error('Malformed multicall result');
-    rows.push(success ? { success: true, data: `0x${hex.slice((dataAt + 32) * 2, (dataAt + 32 + length) * 2)}` } : { success: false });
+    const data = `0x${hex.slice((dataAt + 32) * 2, (dataAt + 32 + length) * 2)}` as Hex;
+    rows.push(success ? { success: true, data } : length ? { success: false, reason: data } : { success: false });
   }
   return rows;
 }

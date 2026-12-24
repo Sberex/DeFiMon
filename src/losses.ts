@@ -5,6 +5,7 @@ import { liquidationDistance, tradingUsdc, type HyperliquidResult } from './hype
 import { fullPool, rateAfter, type FullPool, type LoanRateModel } from './loan-rate';
 import { OWN_COIN, ethNetworks, networkNames } from './networks';
 import type { PendleBaseAsset } from './pendle-safety';
+import { allPools } from './uniswap';
 import type { Asset, ChainName, Portfolio, Position } from './types';
 /**
  * "What could you lose?" (DeFiMon Manifest, section Risk). Three numbers for every position: what this kind of risk costs in
@@ -125,7 +126,7 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
     const coins = parts > 0 ? lp.map(a => held(wallet.chain, a.address, a.symbol, a.valueUsd! / parts * t.valueUsd!)) : [held(wallet.chain, t.address, t.symbol, t.valueUsd)];
     out.push({ ...plain, id: `${wallet.chain}:${t.address}`, chain: wallet.chain, protocol: t.pendleLp || t.pendle ? 'Pendle' : null, label: t.symbol, kind: t.pendleLp ? 'pool' : t.pendle ? 'deposit' : 'wallet', tokens: [t.address.toLowerCase()], coins, owned: t.valueUsd, own: t.valueUsd });
   }
-  for (const r of portfolio.uniswap ?? []) for (const p of r.positions) if (finite(p.netValueUsd) && p.netValueUsd > 0) out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: 'Uniswap', label: p.tokens.map(t => t.symbol).join(' / '), kind: 'pool', tokens: p.tokens.map(t => t.address.toLowerCase()), coins: p.tokens.filter(t => finite(t.valueUsd)).map(t => held(r.chain, t.address, t.symbol, t.valueUsd! + (t.feesUsd ?? 0))), owned: p.netValueUsd, own: p.netValueUsd });
+  for (const r of allPools(portfolio)) for (const p of r.positions) if (finite(p.netValueUsd) && p.netValueUsd > 0) out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: r.exchange === 'uniswap' ? 'Uniswap' : r.name, label: p.tokens.map(t => t.symbol).join(' / '), kind: 'pool', tokens: p.tokens.map(t => t.address.toLowerCase()), coins: p.tokens.filter(t => finite(t.valueUsd)).map(t => held(r.chain, t.address, t.symbol, t.valueUsd! + (t.feesUsd ?? 0))), owned: p.netValueUsd, own: p.netValueUsd });
   out.push(...hyperliquidPieces(portfolio.hyperliquid));
   const seen = new Set<string>();
   for (const r of portfolio.rysk ?? []) for (const p of r.positions) {

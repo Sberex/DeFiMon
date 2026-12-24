@@ -92,6 +92,8 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       }
     }
   }
+  // History does not replay the pools of other exchanges yet. An LP token the wallet holds stays a token there.
+  for (const r of portfolio.liquidity ?? []) if (networksWanted.includes(r.network)) for (const p of r.positions) notRebuilt.push({ network: r.network, id: p.id, label: `${r.name} ${p.name ?? p.tokens.map(t => t.symbol).join('/')}`, netUsd: p.netValueUsd });
   for (const w of portfolio.wallets ?? []) {
     const network = networkOfChain(w.chain); if (!network || !networksWanted.includes(network)) continue;
     for (const t of w.tokens) {

@@ -63,21 +63,28 @@ function parseLoanRates(value: unknown): LoanRatesConfig {
   return { laterDays, toleranceShare, tolerancePoints };
 }
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; uniswap: { capitalValuationPeriodHours: number }; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
+/** Liquidity pools of all exchanges (src/pools.ts). A coin in a tiny pool has a price anyone can move. */
+export interface LiquidityPoolsConfig { minimumPoolUsd: number }
+export const defaultLiquidityPools: LiquidityPoolsConfig = { minimumPoolUsd: 10_000 };
+function parseLiquidityPools(value: unknown): LiquidityPoolsConfig {
+  const pools = (value as { liquidityPools?: Record<string, unknown> } | null)?.liquidityPools;
+  if (pools === undefined) return defaultLiquidityPools;
+  const minimum = pools?.minimumPoolUsd;
+  if (typeof minimum !== 'number' || !Number.isFinite(minimum) || minimum < 0) throw new Error('config/config.json: liquidityPools.minimumPoolUsd must be a finite, non-negative amount in USD.');
+  return { minimumPoolUsd: minimum };
+}
+
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; walletHistory: { manualSaveMinimumIntervalMinutes: number } } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
     savingsBtcMinimumAprPercent: percentage(value, 'savingsBtcMinimumAprPercent'),
   };
-  const hours = (value as { uniswap?: { capitalValuationPeriodHours?: unknown } }).uniswap?.capitalValuationPeriodHours;
-  if (typeof hours !== 'number' || !Number.isInteger(hours) || hours < 1 || hours > 720) {
-    throw new Error('config/config.json: uniswap.capitalValuationPeriodHours must be an integer from 1 to 720 hours.');
-  }
   const minimumPositions = (value as { testCases?: { minimumPositions?: unknown } }).testCases?.minimumPositions;
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, uniswap: { capitalValuationPeriodHours: hours }, testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), walletHistory: parseWalletHistoryConfig(value) };
+  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), walletHistory: parseWalletHistoryConfig(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -88,7 +95,8 @@ export const cookbookSavingsEthMinimumAprPercent = appConfig.cookbook.savingsEth
 /** Savings BTC supply with BTC-pegged borrow. */
 export const cookbookSavingsBtcMinimumAprPercent = appConfig.cookbook.savingsBtcMinimumAprPercent;
 
-export const uniswapCapitalValuationPeriodHours = appConfig.uniswap.capitalValuationPeriodHours;
+/** The smallest pool DeFiMon counts on every exchange except Uniswap, in USD. */
+export const minimumPoolUsd = appConfig.liquidityPools.minimumPoolUsd;
 
 export const testCasesMinimumPositions = appConfig.testCases.minimumPositions;
 export const qualifiesForTestCases = (positionCount: number): boolean => positionCount >= testCasesMinimumPositions;

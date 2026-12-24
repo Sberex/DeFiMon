@@ -110,6 +110,7 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
     const label = 'Uniswap v' + u.version + ' · ' + p.tokens.map(t => t.symbol).join('/');
     for (const t of p.tokens) put(u.network,loc,label,t.address,t.symbol,t.balance + (t.fees ?? 0),(t.valueUsd ?? 0) + (t.feesUsd ?? 0));
   }
+  for (const r of portfolio.liquidity ?? []) for (const p of r.positions) if (p.netValueUsd !== null) put(r.network, `pool:${r.exchange}:${p.id}`, `${r.name} · ${p.name ?? p.tokens.map(t => t.symbol).join('/')}`, 'usd', 'USD', p.netValueUsd, p.netValueUsd);
   for (const r of merklBalanceTotals(rewards,portfolio.address).networks) {
     const value = r.unclaimedUsd + r.pendingUsd;
     put(portfolioNetwork(r.chain),'merkl','Merkl rewards not claimed yet','usd','USD',value,value);

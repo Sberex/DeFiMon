@@ -1,0 +1,19 @@
+/* Liquidity pools of every exchange. */
+.pools-section{margin-top:2rem}
+.pools-section>.protocol{margin-top:1.25rem}
+.pool .protocol-logo.pool-logo{background:var(--dm-surface);overflow:hidden;padding:0}
+.pool-logo img{display:block;width:34px;height:34px;object-fit:contain;border-radius:8px}
+.pool-table{min-width:960px}
+.pool-table td{vertical-align:top;font-variant-numeric:tabular-nums}
+.pool-table td:first-child{max-width:240px}
+.pool-table details p{overflow-wrap:anywhere}
+.pool-table small{display:block}
+.pool-coins{display:grid;gap:.85rem}
+.pool-coins+small{margin-top:.6rem}
+.pool-holding{display:grid;gap:3px;min-width:0}
+.pool-holding .pool-up{color:var(--dm-positive)}
+.pool-holding .pool-down{color:var(--dm-negative)}
+.pool-locked{display:inline-block;margin:4px 0;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--dm-warning-soft);color:var(--dm-warning)}
+.pool-inactive{margin:1.25rem 0}
+.pool-inactive p{font-size:12px;color:var(--dm-muted);line-height:1.7}
+@media (max-width:600px){.pool .protocol-heading{flex-wrap:wrap;gap:1rem}}

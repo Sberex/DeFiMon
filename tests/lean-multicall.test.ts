@@ -21,7 +21,7 @@ it('encodes aggregate3 exactly like viem and decodes its results', () => {
     { success: false, returnData: '0x08c379a0' },
     { success: true, returnData: '0x' },
   ] });
-  expect(decodeAggregate3(result, 3)).toEqual([{ success: true, data: `0x${'00'.repeat(31)}05` }, { success: false }, { success: true, data: '0x' }]);
+  expect(decodeAggregate3(result, 3)).toEqual([{ success: true, data: `0x${'00'.repeat(31)}05` }, { success: false, reason: '0x08c379a0' }, { success: true, data: '0x' }]);
 });
 
 it('rejects truncated, miscounted or malformed results instead of guessing', () => {

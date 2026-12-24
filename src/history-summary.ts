@@ -84,7 +84,7 @@ export function summarizeSnapshot(snapshot: SnapshotInput, file: string, merklRe
   if (t.rewardBalances.partial) issues.push('Merkl rewards: not fully checked');
   if (t.options.partial) issues.push('Rysk: options coverage or valuation incomplete');
   if (t.exchange.partial) issues.push('Hyperliquid: not fully checked');
-  if (t.liquidity.partial) issues.push('Uniswap: not fully valued');
+  if (t.liquidity.partial) issues.push('Liquidity pools: not fully valued');
   if (t.totalInterest?.nplUsd === null) issues.push('Monthly NPL unavailable');
   // Snapshots saved before 16 Dec 2026 (version 2) dropped the Merkl reward campaigns, so their Merkl APR, and with it
   // Monthly NPL and APR, cannot be recomputed. Unknown is never zero: those figures are Unavailable, not shown without Merkl.
