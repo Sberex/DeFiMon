@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-23T15:18:54.447Z",
+ "updatedAt": "2026-12-24T08:51:54.826Z",
  "minimumLiquidityUsd": 1000,
  "networks": {
   "avalanche": {
@@ -17,9 +17,9 @@
   },
   "polygon": {
    "factory": "0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C",
-   "block": "99555742",
-   "totalPairs": 50014,
-   "pricedPairs": 48670,
+   "block": "99597860",
+   "totalPairs": 50016,
+   "pricedPairs": 48671,
    "pairs": [
     "0x93CA061a80bFb622E7B529F6de1fDe4A9129CF8E",
     "0xEdB899FF15620F6C43d8F2a763C27F209A1e35Be",
@@ -117,7 +117,7 @@
   },
   "optimism": {
    "factory": "0x0c3c1c532F1e39EdF36BE9Fe0bE1410313E074Bf",
-   "block": "161220191",
+   "block": "161251783",
    "totalPairs": 13469,
    "pricedPairs": 9927,
    "pairs": [
@@ -127,6 +127,7 @@
     "0x9935bD42103B0737e1C5A83a21407D77D4a4f639",
     "0x6D403109fB4F5Fed7c629356d53E90B6ff787075",
     "0x6463f3caD59e0874bA2797fF11028F3c365f104c",
+    "0x0DAb38FfeD0411c3467aB759BD971af49947Bc84",
     "0xD017783B085da5eb68296BD71ab7cea5F7B69C2f",
     "0xd3aE9F6C90886D9e4e10dB1945479823E762C703",
     "0x2EE4DB658906e04A10874DD8f11bFD32E4439038",
@@ -218,9 +219,9 @@
   },
   "bsc": {
    "factory": "0x8909dc15e40173ff4699343b6eb8132c65e18ec6",
-   "block": "141047588",
-   "totalPairs": 9926,
-   "pricedPairs": 8757,
+   "block": "141187908",
+   "totalPairs": 9944,
+   "pricedPairs": 8774,
    "pairs": [
     "0x8a1Ed8e124fdFBD534bF48baF732E26db9Cc0Cf4",
     "0x42f8d5b05a9A113342C1e00C8974e57DC6125A3C",
@@ -246,7 +247,6 @@
     "0x401f30267aB1124497A63566eD44b70E81C2295d",
     "0xfe755045F72740ebF417868FD191A456008C8d83",
     "0x57B3d2b228FC41dA541ea179976C846F020b066E",
-    "0x68EAa7f7A9970C986C22099ea62d89c1a683cc21",
     "0xa9Be7e6aEEeBf475e1569a1f47D5a6dd6448bD31",
     "0xa08D18c6c437677Bd2a4A65Fae5fAE991B714165",
     "0x774340E1442E9b9E24Bc904581F1c52Cdffc8475",
@@ -294,7 +294,7 @@
   },
   "arc": {
    "factory": "0x89e5db8b5aa49aa85ac63f691524311aeb649eba",
-   "block": "37892133",
+   "block": "38018394",
    "totalPairs": 894,
    "pricedPairs": 738,
    "pairs": [
