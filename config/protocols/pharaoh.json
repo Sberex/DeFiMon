@@ -1,0 +1,42 @@
+{
+  "protocol": "pharaoh",
+  "name": "Pharaoh",
+  "version": 1,
+  "risk": {
+    "behind": "The two coins in the pool. If one of them becomes worthless, the pool leaves you with that one.",
+    "loanPrice": null,
+    "wayOut": "At any time. The bins are paid out in the coins they hold at that moment.",
+    "checked": "2026-12-24",
+    "evidence": [
+      "https://docs.phar.gg/pages/contract-addresses",
+      "https://docs.phar.gg/pages/dlmm"
+    ]
+  },
+  "pools": [
+    {
+      "id": "dlmm",
+      "name": "Pharaoh DLMM",
+      "family": "bins",
+      "networks": [
+        "avalanche"
+      ],
+      "found": "The daily list analysis/pool-catalog.json, from the exchange’s factory. In each pool, getNextNonEmptyBin leads through all bins, and balanceOf says which hold the wallet’s shares.",
+      "coins": "Coins of each bin (getBin) × the wallet’s shares ÷ all shares of the bin.",
+      "fees": "They stay in the bin. The counter is the worth of the shares at each bin’s fixed price, which only fees can raise.",
+      "rewards": "What waits: getPendingRewards of the contract that the pool calls before every step. What was earned in the last days can’t be read.",
+      "exit": "burn of the pool returns both coins of every bin.",
+      "contracts": {
+        "factory": {
+          "avalanche": "0xeb480050b016f6c6d45203d2346b68bddda23d4d"
+        }
+      },
+      "checked": "2026-12-24",
+      "evidence": [
+        "https://docs.phar.gg/pages/contract-addresses",
+        "https://docs.phar.gg/pages/dlmm",
+        "https://repo.sourcify.dev/43114/0xeb480050b016f6c6d45203d2346b68bddda23d4d"
+      ]
+    }
+  ],
+  "instruments": []
+}
