@@ -18,6 +18,7 @@ import { validateStrategyQuery, strategyDiscovery } from '../src/leveraged-strat
 import { peggedFamilies } from '../src/pegged-markets.js';
 import { discoverMarkets, parseDiscoveryQuery, parseDiscoveryListQuery, filterDiscoveryList, discoveryRunQueries, mergeDiscoveryResults, type DiscoveryListQuery, type DiscoveryScope } from './market-discovery.js';
 import type { WalletHistoryStore } from './wallet-history-store.js';
+import { AnswerError } from './address-answers.js';
 import type { WalletSnapshotStore } from './wallet-snapshot-store.js';
 import { recentTransactions, type RecentTransactions } from './tx-history/recent.js';
 import { isRebuildActive, type WalletMonthsReport } from '../src/wallet-months.js';
@@ -462,8 +463,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   // Manual and extension requests share the same per-wallet dispatch and cooldown.
   const lastDispatch = new Map<string, number>();
   const pending = new Map<string, Promise<boolean>>();
-  async function startRebuild(key: string) {
-    const now = Date.now();
+  async function startRebuild(key: string, again = false) {
+    const now = Date.now(); if (again) lastDispatch.delete(key);
     for (const [wallet, at] of lastDispatch) if (now - at >= 600_000) lastDispatch.delete(wallet);
     if (lastDispatch.has(key)) return 'already-started';
     const existing = pending.get(key);
@@ -498,6 +499,31 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       if (rebuild === 'next-daily') { res.status(503).json({ error: 'GitHub could not start the rebuild. Check the server’s Actions write permission and try again.' }); return; }
       res.status(202).json({ rebuild, requestedAt: lastDispatch.get(key) });
     } catch { res.status(503).json({ error: 'Could not check this wallet’s rebuild status. Try again.' }); }
+  });
+  // Monthly questions about addresses (docs/address-questions.md). The reply holds open questions only: what somebody answered
+  // is written to the wallet's private file and never sent back, and an error says no more than that it was not saved.
+  app.get('/api/wallet-history/:address/questions', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
+    if (!walletMonths?.questions) { res.status(503).json({ error: 'Rebuilt history is not configured on this server.' }); return; }
+    try {
+      const body = await walletMonths.questions(req.params.address.toLowerCase());
+      if (body) res.json(body); else res.status(404).json({ error: 'There are no questions for this wallet yet. They come with its next history rebuild.' });
+    } catch { res.status(503).json({ error: 'The questions could not be read right now. Try again in a few minutes.' }); }
+  });
+  let activeAnswers = 0;
+  app.post('/api/wallet-history/:address/answers', express.json({ limit: '512kb' }), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Check a valid wallet address first.' }); return; }
+    if (!walletMonths?.answer) { res.status(503).json({ error: 'Answers can’t be saved on this server.' }); return; }
+    if (activeAnswers >= 4) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Nothing was saved, because the server is busy. Try again shortly.' }); return; }
+    const key = req.params.address.toLowerCase(); activeAnswers++;
+    try { await walletMonths.answer(key, req.body); }
+    catch (error) { res.status(error instanceof AnswerError ? error.status : 503).json({ error: error instanceof AnswerError ? error.message : 'Nothing was saved, because the storage did not answer. Try again in a few minutes.' }); return; }
+    finally { activeAnswers--; }
+    // Saved. A rebuild that can't start now is no error: the next daily one reads the same file.
+    const rebuild = await startRebuild(key, true).catch(() => 'next-daily' as const);
+    res.json({ saved: true, rebuild, requestedAt: lastDispatch.get(key) });
   });
   app.post('/api/wallet-history/:address/extend-history', express.json({ limit: '1kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

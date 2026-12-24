@@ -1,0 +1,33 @@
+/* Questions about addresses: one at a time, large answers, plain sentences. */
+.history .questions{padding:24px;gap:14px;font-size:15px}
+.questions h2{font-size:22px;line-height:1.3;margin:0;scroll-margin-top:150px}.questions details{margin:0}.questions label{margin:0;font-size:15px}.questions h2~*{scroll-margin-top:110px}.questions h2:focus,.questions p[tabindex]:focus{outline:none}
+.questions p{margin:0;max-width:68ch}
+.questions a{color:var(--dm-primary);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.questions .questions-count{color:var(--dm-muted);font-size:13px;font-weight:600}
+.questions .questions-waiting{padding:12px 14px;border-radius:var(--dm-radius-md);background:var(--dm-warning-soft);color:var(--dm-warning)}
+.questions summary{cursor:pointer;color:var(--dm-primary);font-size:14px;min-height:44px;padding:11px 0;overflow-wrap:anywhere}
+.questions-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.questions-buttons button:not(.text-button){min-height:48px;padding:12px 22px;border-radius:var(--dm-radius-md);border:1px solid var(--dm-primary);background:var(--dm-primary);color:#fff;font-size:15px;font-weight:650}
+.questions-buttons button:not(.text-button):hover:enabled{background:var(--dm-primary-hover)}
+.questions-buttons button.secondary:not(.text-button){background:var(--dm-surface);border-color:var(--dm-control-border);color:var(--dm-text)}.questions-buttons button.secondary:not(.text-button):hover:enabled{background:var(--dm-surface-hover)}
+.institutional .questions .text-button{background:none;border:0;padding:0 4px;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:2px}
+.questions-part{margin:0;padding:16px;border:1px solid var(--dm-border);border-radius:var(--dm-radius-lg);display:flex;flex-direction:column;gap:12px}
+.questions-part legend{float:left;width:100%;padding:0;font-size:15px;color:var(--dm-muted)}.questions-part legend+*{clear:both}
+.questions-part legend strong{color:var(--dm-text);font-size:22px;margin-left:6px;font-variant-numeric:tabular-nums}.questions-part legend small{display:block;font-size:13px}
+.questions-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.questions-choices label{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;border:2px solid var(--dm-border);border-radius:var(--dm-radius-md);background:var(--dm-surface);font-weight:600;cursor:pointer}
+.questions-choices label:hover{background:var(--dm-surface-hover)}
+.questions-choices label.chosen{border-color:var(--dm-primary);background:var(--dm-primary-soft)}
+.questions-choices label:focus-within{outline:3px solid var(--dm-focus);outline-offset:2px}.questions-choices input:focus-visible{outline:none!important}
+.questions input[type="radio"],.questions input[type="checkbox"]{width:20px;height:20px;flex:none;margin:0;accent-color:var(--dm-primary)}
+.questions .questions-effect{font-size:14px;color:var(--dm-muted)}
+.questions-payments,.questions-answers,.questions-addresses{list-style:none;margin:0;padding:0}
+.questions-payments li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 0;border-top:1px solid var(--dm-border)}
+.questions-payments li>label{font-weight:400;display:flex;align-items:center;gap:12px;flex:1 1 220px;min-height:44px}.questions-payments small,.questions-answers small{display:block;color:var(--dm-muted);font-size:13px;overflow-wrap:anywhere}
+.questions-payments a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}.questions-payments select{flex:1 1 100%;min-height:44px;padding:8px 12px;border:1px solid var(--dm-control-border);border-radius:var(--dm-radius-md);background:var(--dm-surface);color:var(--dm-text)}
+.questions-addresses li{padding:4px 0}
+.questions-answers li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--dm-border)}
+.questions-money{margin:0;display:flex;flex-wrap:wrap;gap:12px 40px}.questions-money dt{color:var(--dm-muted);font-size:13px}.questions-money dd{margin:0;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.questions-more{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:var(--dm-radius-md);background:var(--dm-surface-alt)}
+.questions-warning{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:var(--dm-radius-md);background:var(--dm-warning-soft)}
+@media(max-width:640px){.history .questions{padding:16px}.questions-choices{grid-template-columns:1fr}.questions-buttons button:not(.text-button){flex:1 1 100%}}

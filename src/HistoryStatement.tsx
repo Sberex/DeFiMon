@@ -21,14 +21,22 @@ const HELP: Record<StatementLine, string> = {
   sold: 'Selling price against the average cost of the coin',
   'swap-cost': 'What swaps gave against the market price',
   mev: 'A bot traded right before and after your swap and took the difference',
+  'copied-address': 'It looks like one you use, but belongs to someone else',
   liquidation: 'Coins a lender sold to get its loan back',
   'option-settlement': 'What buyers of your options were paid when the options ended',
   'exchange-result': 'Trading, funding, lending and vaults on Hyperliquid’s exchange, in one figure',
   price: 'Nothing was sold, so this can still change',
+  'new-money': 'Such as salary. It is not earned by your investments',
+  'living-expenses': 'Spent on your life, less refunds. Not a cost of your investments',
+  'own-accounts': 'To and from other wallets and accounts of yours',
   'money-in': 'From people and exchanges',
   'money-out': 'To people and exchanges',
+  invested: 'At what you paid. What it is worth now is not known',
+  'investment-back': 'What came back from there. The gain in it is not known',
   unseen: 'To unknown contracts and to networks DeFiMon does not read, less what came back',
-  'not-classified': 'What DeFiMon could not explain',
+  'unexplained-in': 'The payments are read on chain, but nobody has said who sent them',
+  'unexplained-out': 'The payments are read on chain, but nobody has said who got them',
+  'not-classified': 'What the known transactions do not explain',
 };
 const SURE: Record<Evidence, string> = { measured: 'Read on chain', calculated: 'Calculated', estimated: 'Estimated from prices', unknown: 'Unknown' };
 const lineIds = Object.keys(STATEMENT_LINES) as StatementLine[];
@@ -42,6 +50,7 @@ export function Statement({ period: p, from, to, closingLabel, noHistory, roughS
   const total = (plain: string, exact: string, v: number, strong = false, note?: ReactNode, about: unknown = false) => <tr className={strong ? 'statement-total' : 'statement-group'} key={plain}><th scope="row"><span>{plain}</span><small>{exact}</small>{note && <small>{note}</small>}</th><td /><td className={`numeric ${tone(v)}`}><strong>{roughly(about, money(v, true))}</strong></td></tr>;
   const balance = (plain: string, v: number, rough: SavedExchangeValue | null) => <tr className="statement-balance"><th scope="row"><span>{plain}</span><small>Net value</small>{rough && <small>{roughText(rough)}</small>}</th><td /><td className="numeric"><strong>{roughly(rough, money(v))}</strong></td></tr>;
   const moved = (plain: string, help: string, v: number, always = false, own = false) => v || always ? <tr className={own ? 'statement-other' : undefined}><th scope="row"><span>{plain}</span><small>{help}</small></th><td /><td className="numeric">{money(v, true)}</td></tr> : null;
+  const movedLine = (id: StatementLine) => <Fragment key={id}>{moved(STATEMENT_LINES[id].name, HELP[id], lines[id] ?? 0)}</Fragment>;
   const rewards = lines.rewards ?? 0;
   return <section className="history-log" aria-label="Statement">
     <div className="section-label"><h2>What you earned and what it cost</h2><span>{dateText(from)} to {dateText(to)} · USD</span></div>
@@ -55,14 +64,16 @@ export function Statement({ period: p, from, to, closingLabel, noHistory, roughS
         {(['loan-interest', 'bought-yield', 'gas', 'bridge-cost'] as const).map(line)}
         {total('You keep', 'Net operating income', totals.netOperating, true, rewards ? `Without rewards, which can stop at any time: ${money(totals.netOperating - rewards, true)}` : undefined)}
         {total('Sold and swapped', 'Realized result', totals.realized)}
-        {(['sold', 'swap-cost', 'mev', 'liquidation', 'option-settlement'] as const).map(line)}
+        {(['sold', 'swap-cost', 'mev', 'copied-address', 'liquidation', 'option-settlement'] as const).map(line)}
         {total('Net income', 'What you keep, plus the result of coins you sold', totals.netIncome, true)}
         {line('exchange-result')}
         {line('price')}
         {total('Total profit or loss', 'Total P&L', totals.totalPnl, true, p.returnPct === null ? undefined : `Return on your own money in this period: ${roughly(rough, pctText(p.returnPct))}`, rough)}
         <tr className="statement-group"><th scope="row"><span>Moved in and out</span><small>Neither profit nor loss</small></th><td /><td className="numeric"><strong>{money(p.totals.external + p.totals.unseen, true)}</strong></td></tr>
-        {(['money-in', 'money-out', 'unseen'] as const).map(id => <Fragment key={id}>{moved(STATEMENT_LINES[id].name, HELP[id], lines[id] ?? 0)}</Fragment>)}
-        {moved(STATEMENT_LINES['not-classified'].name, `${HELP['not-classified']}: ${money(p.unclassifiedIn, true)} in and ${money(p.unclassifiedOut, true)} out`, totals.notClassified, p.unclassifiedIn !== 0 || p.unclassifiedOut !== 0, true)}
+        {(['new-money', 'living-expenses', 'own-accounts', 'money-in', 'money-out', 'invested', 'investment-back', 'unseen'] as const).map(movedLine)}
+        {(lines['unexplained-in'] || lines['unexplained-out'] || p.unclassifiedIn || p.unclassifiedOut) ? <tr className="statement-group"><th scope="row"><span>Not explained yet</span><small>Not classified</small></th><td /><td className="numeric"><strong>{money(totals.notClassified, true)}</strong></td></tr> : null}
+        {(['unexplained-in', 'unexplained-out'] as const).map(movedLine)}
+        {moved(STATEMENT_LINES['not-classified'].name, `${HELP['not-classified']}: ${money(p.unclassifiedIn, true)} in and ${money(p.unclassifiedOut, true)} out`, lines['not-classified'] ?? 0, p.unclassifiedIn !== 0 || p.unclassifiedOut !== 0)}
         {moved('Wallet overview adjustment', 'Today’s check uses its own prices and reads more places than the rebuild', p.adjustment, false, true)}
         {moved('Counted now, without a history', `${noHistory}: what was there earlier is not known, so this is neither profit nor loss`, p.closingOnly, false, true)}
         {moved('Rounding', 'Every line is rounded to cents', p.rounding, false, true)}

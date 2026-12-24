@@ -2,6 +2,7 @@ import type { HistoryPlace } from './networks';
 import type { NetworkId } from './types';
 import type { LossLog, PositionStatement, StatementLine, StatementMonth, UnseenPlace } from './manifest';
 import type { ChangedMonth, FinishedMonth } from './manifest-checks';
+import type { QuestionsSummary } from './address-questions';
 /**
  * History "Months" report: the wallet rebuilt from its transactions (server/tx-history). Written to Google Drive by the
  * monitor workflow (scripts/rebuild-wallet-history.ts) and read by the History page through
@@ -92,6 +93,8 @@ export interface WalletMonthsReport {
   statement?: StatementMonth[]; positionStatements?: PositionStatement[];
   /** Money that went where DeFiMon can't look, or came back from there. Largest first. */
   unseen?: UnseenPlace[];
+  /** How many questions about addresses are open, by month (docs/address-questions.md). Never who, what or how they were answered. */
+  questions?: QuestionsSummary;
   /** Finished months as they were first saved, and those a later rebuild no longer finds the same. */
   finishedMonths?: FinishedMonth[]; changedMonths?: ChangedMonth[];
   anchor: { savedAt: string; file: string | null };

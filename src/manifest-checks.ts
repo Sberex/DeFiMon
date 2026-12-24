@@ -1,5 +1,5 @@
 import config from '../config/config.json' with { type: 'json' };
-import { LOSS_LINES, statementTotals, type StatementMonth } from './manifest';
+import { LOSS_LINES, notExplained, statementTotals, type StatementMonth } from './manifest';
 import type { SavedExchangeValue, WalletMonthsReport } from './wallet-months';
 /**
  * What must hold in every saved report (docs/defimon-manifest.md, "How the figures stay right"). The rebuild runs these
@@ -42,9 +42,9 @@ export type FinishedFigure = keyof typeof FINISHED_FIGURES;
 export type FinishedMonth = { month: string; firstSaved: string } & Record<FinishedFigure, number>;
 export interface ChangedMonth { month: string; firstSaved: string; figure: FinishedFigure; before: number; after: number }
 type Finished = Pick<WalletMonthsReport, 'statement' | 'rules' | 'generatedAt' | 'finishedMonths'> & Partial<Pick<WalletMonthsReport, 'networks'>>;
-/** Every month of the report but the last one, which is still running. */
+/** Every month of the report but the last one, which is still running. An answer about an address moves money between lines but never changes the money that moved, so both kinds count together. */
 const finished = (report: Finished): FinishedMonth[] => (report.statement ?? []).slice(0, -1).map((m: StatementMonth) =>
-  ({ month: m.month, firstSaved: report.generatedAt, opening: m.opening, closing: m.closing, external: m.totals.external, netOperating: m.totals.netOperating, netIncome: m.totals.netIncome, totalPnl: m.totals.totalPnl }));
+  ({ month: m.month, firstSaved: report.generatedAt, opening: m.opening, closing: m.closing, external: Math.round((m.totals.external + notExplained(m.lines)) * 100) / 100, netOperating: m.totals.netOperating, netIncome: m.totals.netIncome, totalPnl: m.totals.totalPnl }));
 /**
  * Compares the finished months with the figures they were first saved with, however many rebuilds ago that was, so small
  * changes cannot add up unseen. New rules start afresh, and so does a place rebuilt for the first time: their figures are

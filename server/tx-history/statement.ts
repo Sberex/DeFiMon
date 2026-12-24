@@ -12,12 +12,15 @@ const round = (v: number) => Math.round(v * 100) / 100 || 0;
 const rounded = (lines: Lines) => Object.fromEntries((Object.keys(STATEMENT_LINES) as StatementLine[]).flatMap(l => { const v = round(lines[l] ?? 0); return v ? [[l, v]] : []; })) as Lines;
 const EVIDENCE: Record<StatementLine, Evidence> = {
   'deposit-interest': 'calculated', 'loan-interest': 'calculated', 'savings-yield': 'calculated', 'fixed-yield': 'calculated', 'bought-yield': 'calculated', 'pool-result': 'estimated', rewards: 'measured', 'option-premium': 'measured',
+  'new-money': 'measured', 'living-expenses': 'measured', 'own-accounts': 'measured', invested: 'measured', 'investment-back': 'measured', 'unexplained-in': 'measured', 'unexplained-out': 'measured', 'copied-address': 'measured',
   gas: 'measured', 'bridge-cost': 'measured', sold: 'estimated', 'swap-cost': 'estimated', mev: 'estimated', liquidation: 'estimated', 'option-settlement': 'measured', 'exchange-result': 'calculated', price: 'estimated', 'money-in': 'measured', 'money-out': 'measured', unseen: 'measured', 'not-classified': 'unknown',
 };
 /** Money that changed how much of the owner's own money DeFiMon was looking at. */
 const FLOWS = new Set<StatementLine>(['money-in', 'money-out', 'unseen']);
+const MONEY = new Set<StatementLine>(['money-in', 'money-out']);
 export interface StatementInput {
   months: { month: string; opening: number; closing: number; /** When the month, or the report, ends (Unix seconds). */ end: number; /** Hyperliquid's value at one of its ends is an estimate. */ estimated?: boolean }[]; results: RebuildResult[]; pairs: BridgePair[]; prices: PriceBook;
+  /** The line of every payment from or to a person or an exchange (questions.ts). Without it they stay on Money in and Money out. */ payments?: Map<LedgerRow, StatementLine>;
   locations: Map<string, Location>; symbol: (network: HistoryPlace, token: string) => string; category?: (network: HistoryPlace, token: string) => string | undefined;
 }
 /** The block a holding is, in the Manifest's words, or null when no protocol description covers it. */
@@ -30,18 +33,20 @@ export function blockOf(input: Pick<StatementInput, 'prices' | 'locations' | 'sy
  * Not classified, with its ins and outs apart.
  */
 export function buildStatement(input: StatementInput): { months: StatementMonth[]; positions: PositionStatement[] } {
-  const { results, pairs } = input, legs = new Map<LedgerRow, BridgePair>(); for (const p of pairs) { legs.set(p.out, p); legs.set(p.in, p); }
+  const { results, pairs, payments } = input, legs = new Map<LedgerRow, BridgePair>(); for (const p of pairs) { legs.set(p.out, p); legs.set(p.in, p); }
   const released = attributeTrades(results, pairs, { sameKind }).byMonth;
   const months = input.months.map(({ month, opening, closing, end, estimated }): StatementMonth => {
     const lines: Lines = {}, add = (line: StatementLine, usd: number) => { lines[line] = (lines[line] ?? 0) + usd; };
     let knownIn = 0, knownOut = 0, counted = 0, interest = 0;
     for (const r of results) for (const b of r.lines) if (b.month === month) {
+      if (payments && MONEY.has(b.line)) continue;
       if (b.line === 'not-classified') { if (b.usd > 0) knownIn += b.usd; else knownOut += b.usd; continue; }
       if (b.line === 'deposit-interest' || b.line === 'loan-interest') { interest += Math.abs(b.usd); if (r.counted.has(`${month}|${b.location}`)) counted += Math.abs(b.usd); }
       add(b.line, b.usd);
     }
     // A matched bridge transfer is not money in or out: only what it cost is booked, when it arrives.
-    for (const [row, pair] of legs) if (monthOf(row.time) === month && !row.incomplete) { const usd = principal(row); add(row.line ?? (usd > 0 ? 'money-in' : 'money-out'), -usd); if (row === pair.in) add('bridge-cost', principal(pair.out) + principal(pair.in)); }
+    for (const [row, pair] of legs) if (monthOf(row.time) === month && !row.incomplete) { const usd = principal(row), line = row.line ?? (usd > 0 ? 'money-in' : 'money-out'); if (!payments || !MONEY.has(line)) add(line, -usd); if (row === pair.in) add('bridge-cost', principal(pair.out) + principal(pair.in)); }
+    for (const [row, line] of payments ?? []) if (monthOf(row.time) === month) add(line, principal(row));
     let flowDays = 0;
     for (const r of results) for (const row of r.ledger) if (monthOf(row.time) === month && !row.incomplete && !legs.has(row) && row.line && FLOWS.has(row.line)) flowDays += principal(row) * (end - row.time) / 86_400;
     const sold = released.get(month) ?? 0; add('sold', sold); add('price', -sold);
@@ -63,6 +68,8 @@ function positionStatements(input: StatementInput): PositionStatement[] {
     const coins = new Map<string, { owned: Set<string>; owed: Set<string> }>();
     const coin = (month: string, location: string, token: string, side: number, time: number) => { if (location === 'wallet' || location === EXCHANGE || !side) return; const block = blockOf(input, r.network, location, token, side, time), owed = block ? block === 'debt' : side < 0; const k = `${month}|${location}`, x = coins.get(k) ?? { owned: new Set<string>(), owed: new Set<string>() }; (owed ? x.owed : x.owned).add(input.symbol(r.network, token)); coins.set(k, x); };
     const held = (month: string, location: string) => { const x = coins.get(`${month}|${location}`); return x ? { coins: { owned: [...x.owned].sort(), owed: [...x.owed].sort() } } : {}; };
+    // A position keeps the plain Money in and Money out, so that nobody can read an answer there. What a thief got is a loss.
+    for (const [x, line] of input.payments ?? []) if (line === 'copied-address' && x.network === r.network) { const { lines } = row(monthOf(x.time), x.network === 'hyperliquid' ? EXCHANGE : 'wallet'), usd = principal(x); lines['money-out'] = (lines['money-out'] ?? 0) - usd; lines[line] = (lines[line] ?? 0) + usd; }
     for (const x of r.ledger) for (const c of x.changes) coin(monthOf(x.time), c.location, c.token, c.side ?? c.amount, x.time);
     for (const k of r.paid.keys()) { const [month, location] = k.split('|') as [string, string]; if (wanted.has(month)) row(month, location); }
     // The value and the blocks of each position at the month's two ends.

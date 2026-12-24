@@ -1,10 +1,22 @@
 # Monthly questions: who is behind each address
 
-**Status: designed, not built.** The owner of DeFiMon decides when it is. It is the open part of step 4 of the [Manifest](defimon-manifest.md).
+**Status: built** (step 4 of the [Manifest](defimon-manifest.md)). The questions stand at the top of History.
 
-The chain shows where money went, but not why. DeFiMon will ask about the few addresses only the wallet's owner can explain, for any wallet:
-after the first History build, and again after each new month if something new appeared. In a trial on real histories a handful of
-questions explained over 99% of the money that only the owner can explain.
+The chain shows where money went, but not why. DeFiMon asks about the few addresses only the wallet's owner can explain, for any wallet:
+after the first History build, and again after each new month if something new appeared.
+
+Tried on the last months of six public wallets on 24 December 2026, on the networks each uses most, with nothing answered yet:
+
+| Net value | Money from and to people and exchanges | Asked in the first month | Explained by them | Questions for 95% |
+|---|---|---|---|---|
+| under $200 | $982 | 3 | 100% | 3 |
+| $34,000, 20 different contacts | $142,000 | 3 | 54% | 13 |
+| $136,000 | $70,000 | 2 | 97% | 2 |
+| $770,000 | $1.0 million | 3 | 100% | 3 |
+| $5.0 million | $5.2 million | 2 | 96% | 2 |
+| $5.5 million, a business with 25 open questions | $18.7 million | 3 | 53% | 13 |
+
+Three questions are enough for most wallets. One with many contacts needs a few months, "Answer more now", or one answer for everyone left.
 
 ## Rules for asking
 
@@ -19,21 +31,22 @@ questions explained over 99% of the money that only the owner can explain.
    can be opened, and a payment that was for something else can be unticked and answered on its own.
 5. **Never offer a look-alike.** Addresses that copy the first and last characters of a real one are left out and marked as spam. If real money
    went to one of them, the loss still counts.
-6. **"I don't know" is a good answer.** The money stays under Not classified. Nothing is guessed.
+6. **"I don't know" is a good answer.** The money stays under Not explained yet. Nothing is guessed.
 7. **No answer can create income.** Answers only move money between the lines below. They can't set a price or prove that an app still owes money.
 8. **Ask once.** An answer covers past and future payments. Once saved, it can't be seen or changed. A new question appears only for a new
    address, a payment that stands out, or money that starts to flow the other way.
 
 | Answer | Money that came in | Money that went out |
 |---|---|---|
-| Mine, another wallet or account | Moved between own accounts | Moved between own accounts |
-| New money | Its own line, or Money added | Not offered |
-| Living expenses | Taken off Living expenses | Living expenses |
-| Another person or a shop | Money added | Money withdrawn |
-| An app or an investment | Investment paid back | Invested at cost, value Unknown until the app is supported |
-| I don't know | Not classified | Not classified |
+| Mine, another wallet or account | Moved between your own accounts | Moved between your own accounts |
+| New money, such as salary | New money | Not offered |
+| Living expenses | Taken off Living expenses (a refund) | Living expenses |
+| Another person or a shop | Money in | Money out |
+| An app or an investment | Investments paid back | Invested where DeFiMon can't look, at what was paid |
+| I don't know, or not answered | Not explained yet: came in | Not explained yet: went out |
 
-All these lines belong to External capital or Not classified. None of them is income or a cost of the strategy.
+The first five lines belong to External capital and the last one to Not classified. None of them is income or a cost of the strategy, so an
+answer never changes what the wallet earned, its profit or its return. An app or an investment has no known value today, and the page says so.
 
 ## The monthly round
 
@@ -47,7 +60,7 @@ All these lines belong to External capital or Not classified. None of them is in
 7. **Correct the months.** Saving the answers starts a rebuild, which moves the money in the new month and in earlier ones. A month that changed
    says so.
 8. **Close the month.** It shows "Waiting for 2 answers" until every question is answered, also with "I don't know". The figures can be used
-   meanwhile, with that money under Not classified. Open questions come back in the next round.
+   meanwhile, with that money under Not explained yet. Open questions come back in the next round.
 
 The rule for a payment that stands out was corrected by the trial. The first version, "more than twice the usual size", asked more questions and
 still missed a large payment of another kind.
@@ -55,7 +68,7 @@ still missed a large payment of another kind.
 ## For any wallet
 
 - **Is this your wallet?** Anyone can look up any wallet in DeFiMon, so this comes before the first question. Someone who is not the owner sees no
-  questions, and the money stays under Not classified.
+  questions, and the money stays under Not explained yet.
 - **Many contacts.** A business or a very active wallet still gets three questions a month at most. The owner can ask for more, or give one
   answer for everyone who is left.
 - **No sharing between wallets.** Only public name tags are used for everyone. One owner's answer is never used for another wallet.
@@ -77,11 +90,57 @@ Three limits remain, because DeFiMon has no login:
 
 - **Totals are public.** Anyone who enters the wallet address sees them and can guess some answers.
 - **Anyone can answer.** DeFiMon asks "Is this your wallet?" but can't check it, so a stranger could answer first, and that answer would stay.
-- **DeFiMon keeps private information.** The privacy page must say what is saved and how a person can have it deleted.
+- **DeFiMon keeps private information.** The [privacy page](https://sberex.github.io/DeFiMon/privacy.html) says what is saved and how a person can
+  have it deleted.
 
-## Done when
+## How it is built
 
-- No recognized contract appears in External capital, and the answers explain at least 95% of the remaining money, tried on wallets of different
-  sizes.
-- No page or server reply shows a saved answer.
-- A month with nothing new asks nothing.
+| Part | File |
+|---|---|
+| The answers, the lines they choose, and the shape of every file and reply | `src/address-questions.ts` |
+| Which exchange an address belongs to | `server/exchange-tags.ts`, `config/exchanges.json` |
+| A customer's deposit address at an exchange | `server/tx-history/deposit-addresses.ts` |
+| Sorting every payment and finding the questions | `server/tx-history/questions.ts` |
+| Checking and adding answers, and leaving out what was answered | `server/address-answers.ts` |
+| Reading the open questions and saving the answers | `server/wallet-months-store.ts`, `server/app.ts` |
+| The questions on History | `src/AddressQuestions.tsx` |
+| Tests | `tests/address-questions.test.ts`, `e2e/address-questions.spec.ts` |
+
+**Limits** stand in `config/config.json` under `manifest.questions`: 3 a month, $500, 1% of the period's largest net value (at least $1), 95%, and
+twice the largest payment before it.
+
+**Names of exchanges** come from the open tag service of the Blockscout explorer (`metadata.services.blockscout.com`, no key), which gives the names
+explorers show. A name counts only when the tag also says that the wallet belongs to a company: exchange, hot wallet, cold wallet, deposit address or
+fiat gateway. `config/exchanges.json` lists how each exchange is written there, and a few wallets the service doesn't know. What was looked up is kept
+in `address-tags.json`; an address without a tag is looked up again after 30 days. If the service doesn't answer, the address is asked about by its
+number. Only addresses are sent, never the wallet itself.
+
+**Bridges.** Some bridges, such as Relay, pay out from an ordinary wallet of their own. Its tag says so. That money is not asked about: it came from
+where DeFiMon can't look, unless the rebuild finds the other half on one of the wallet's own networks. Money from a network that this rebuild did not
+read is treated the same way.
+
+**Deposit addresses.** An address that got a payment worth a question, and passes everything it gets on to one exchange's own wallets, is a customer's
+deposit address there. It joins that exchange's question.
+
+**Copied addresses** have at least three of the same characters at the start and at the end as an address the wallet dealt with before, and at least
+seven together. Money sent to one is the loss line `copied-address`, with its own advice in the loss log.
+
+**Files** in the private Drive folder "DeFiMon wallet history months":
+
+| File | Written by | Holds |
+|---|---|---|
+| `<wallet>-questions.json` | the rebuild, after the report | Every open question, largest first, and how many of them are asked this month |
+| `<wallet>-answers.json` | the server, when the owner saves | The answers. An answer is added and never replaced |
+
+`GET /api/wallet-history/<wallet>/questions` gives the open questions, less those answered since the rebuild, and says whether answers are waiting for
+one. `POST /api/wallet-history/<wallet>/answers` checks every question and payment against that file, saves, and starts a rebuild. It answers
+`{ saved, rebuild, requestedAt }`. An answered question is refused (409), and if Drive doesn't answer nothing is saved (503). The report itself
+carries only counts (`questions`): how many are open in each month, and which months the newest answers changed.
+
+**When the answers can't be read** the rebuild stops, so that the last good History stays. The public job log says only that they could not be read.
+
+**A question for later payments.** An answer about a person or an exchange also covers its next payments. One that stands out, or money that starts to
+flow the other way, comes back as a new question. "One answer for everyone left" covers the open questions and the small amounts too. A payment whose
+sender the chain does not name is never asked about on its own, and later ones like it are not covered.
+
+**To delete someone's answers,** remove `<wallet>-answers.json` from the Drive folder and rebuild the wallet's History.

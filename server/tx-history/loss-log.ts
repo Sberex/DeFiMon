@@ -20,6 +20,7 @@ export function lossLog(rows: LedgerRow[], pairs: BridgePair[], tell: (row: Ledg
     if (row.gasUsd) count('gas', row, -row.gasUsd);
     if (row.incomplete || legs.has(row)) continue;
     if (row.attack) count('mev', row, -row.attack.usd);
+    if (row.line === 'copied-address') count(row.line, row, principal(row));
     if (row.line === 'swap-cost' || row.line === 'liquidation' || row.line === 'option-settlement') count(row.line, row, principal(row) + (row.attack?.usd ?? 0));
     if (row.looked !== undefined) {
       const month = monthOf(row.time), s = swaps.get(month) ?? { month, swaps: 0, checked: 0, read: 0, loose: 0, couldLoseUsd: 0 }; swaps.set(month, s);

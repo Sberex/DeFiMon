@@ -1,5 +1,5 @@
 import { cents, chain, dateText, dayText, money, monthName } from './history-format';
-import { statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth, type StatementTotals } from './manifest';
+import { notExplained, statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth, type StatementTotals } from './manifest';
 import { FINISHED_FIGURES, MOST_UNEXPLAINED, reportProblems, roughValue } from './manifest-checks';
 import type { SavedExchangeValue, WalletMonthsReport } from './wallet-months';
 /**
@@ -30,7 +30,7 @@ export function periodStatement(months: StatementMonth[], columns: string[]): Pe
   const ends = columns.map(c => Date.parse(c)), finish = ends.at(-1) ?? 0, days = ends.length > 1 ? (finish - ends[0]!) / DAY : 0;
   const timed = months.every(m => m.flowDays !== undefined);
   // Every payment counts for the days from the day it was made to the end of the period.
-  const flowDays = months.reduce((s, m, i) => s + (m.flowDays ?? 0) + (m.totals.external + m.totals.unseen) * (finish - (ends[i + 1] ?? finish)) / DAY, 0);
+  const flowDays = months.reduce((s, m, i) => s + (m.flowDays ?? 0) + (m.totals.external + m.totals.unseen + notExplained(m.lines)) * (finish - (ends[i + 1] ?? finish)) / DAY, 0);
   const ownMoney = timed && days ? opening + flowDays / days : null, usable = ownMoney !== null && ownMoney > 0;
   return {
     opening, closing, days, lines, evidence, totals, adjustment, closingOnly,

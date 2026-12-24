@@ -1,6 +1,6 @@
 import { rebuildWalletHistory } from '../server/tx-history/engine';
 import { networkNames } from '../src/networks';
-import type { Portfolio, MerklRewards } from '../src/types';
+import type { MerklRewards, NetworkId, Portfolio } from '../src/types';
 import { networkOrder } from '../src/networks';
 import { describe, expect, it } from 'vitest';
 import { driveScanStore, parseScanState, planScan } from '../server/tx-history/scan-state';
@@ -330,6 +330,24 @@ it('rebuilds all supported chains and reconciles pending and unclaimed rewards o
   expect(report.networks).toEqual(networkOrder);
   expect(report.closing).toMatchObject({valuedAt:updatedAt,overviewUsd:8,differenceUsd:0,closingOnly:[]});
   expect(report.months.at(-1)?.netValueEnd).toBe(8);
+});
+
+it('never replaces a saved report with one that lost a network, as when the data limit is used up', async () => {
+  const updatedAt = '2026-12-16T21:34:35.123Z', networks: NetworkId[] = ['ethereum', 'plasma'];
+  const portfolio = { address: W, updatedAt, protocols: [], networks: networks.map(n => ({chain:networkNames[n],status:'ok'})),
+    wallets: networks.map(n => ({chain:networkNames[n],status:'ok',tokens:[],pricedValueUsd:0,unpricedCount:0})) } as unknown as Portfolio;
+  const answer = (method: string) => method === 'eth_blockNumber' ? '0x10' : method === 'eth_getBlockByNumber' ? {timestamp:'0x1'} : method === 'alchemy_getAssetTransfers' ? {transfers:[]} : [];
+  // Ethereum refuses every request; Plasma answers.
+  const { logsRpc, archiveRpc } = txHistoryChain('ethereum');
+  const fetcher: typeof fetch = async (url, init) => [logsRpc, archiveRpc].includes(String(url)) ? Response.json({error:{code:-32000,message:'execution reverted'}})
+    : Response.json({result: answer(JSON.parse(String(init?.body ?? '{}')).method)});
+  const rebuild = (networksSaved?: NetworkId[]) => rebuildWalletHistory({address:W,portfolio,networks,networksSaved,anchorTime:Math.floor(Date.parse(updatedAt)/1000),from:Date.UTC(2026,11,1)/1000,fetcher});
+  // The first History of a wallet, or one that never had Ethereum, is saved with a note.
+  for (const saved of [undefined, ['plasma'] as NetworkId[]]) {
+    const { report } = await rebuild(saved);
+    expect(report.networks).toEqual(['plasma']); expect(report.coverage.notes.join(' ')).toContain('Ethereum: transaction replay unavailable');
+  }
+  await expect(rebuild(['ethereum', 'plasma'])).rejects.toThrow('Ethereum could not be read. Previous report retained.');
 });
 
 it('pairs Oku Plasma LP funding and collection by NFT without external flows or phantom opening inventory', async () => {

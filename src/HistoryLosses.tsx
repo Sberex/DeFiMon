@@ -10,6 +10,7 @@ const LIMITS = config.manifest.losses.limits, SHOWN = 10, sum = (values: number[
 const HELP: Record<LossLine, string> = {
   mev: 'Send the swap through a protected route and set a tight limit, so there is nothing to take',
   'swap-cost': 'Compare two routes, and split a large swap into parts',
+  'copied-address': 'Someone made an address that looks like one you use. Compare the whole address before you send',
   liquidation: 'Repay or add collateral while there is still room',
   'option-settlement': 'The buyer was right about the price. The premium you got is in what you earned',
   'bridge-cost': 'Move larger amounts less often, and compare bridges',
