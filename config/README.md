@@ -219,13 +219,14 @@ The server, refresh script, page filters, summary and explanatory text share thi
 
 ```json
 {
-  "marketSearch": { "largestVaults": 12, "minimumVaultUsd": 100000, "minimumAvailableUsd": 10000 }
+  "marketSearch": { "largestVaults": 12, "minimumVaultUsd": 100000, "minimumAvailableUsd": 10000, "reuseMinutes": 10 }
 }
 ```
 
 - `largestVaults`: on Morpho and Euler, how many vaults per network are compared for one coin, largest first (1 to 50). Every vault takes many requests, so a higher number makes the answer slower.
 - `minimumVaultUsd`: smaller vaults are left out.
 - `minimumAvailableUsd`: markets where less can be borrowed or taken out are left out. A larger `amountUsd` in the question counts instead.
+- `reuseMinutes`: for how long the Recommendations page and the plugins use what was found for a coin or pair again, from 0 (search every time) to 60. One search for a large wallet asks the data providers a few thousand questions, so a lower number costs more of their monthly limits. Without this line it is 10.
 
 An unknown amount is never taken for zero, so such a market stays in the list. Invalid values fail configuration validation. Restart the server after a change.
 
