@@ -40,8 +40,10 @@ export const readMorphoMarkets: Reader = async (client, network, block, targets,
   const api = morphoApi(fetch), chainId = networks[network].id;
   const rates = createMorphoRates(client, block, networks[network].morphoBlue!);
   const facts = new Map<string, Promise<LendingFacts>>();
+  let listed: Promise<Set<string>> | undefined;
+  const isListed = async (id: string) => (await (listed ??= api.listedMarkets(chainId).catch(() => { warn('Morpho’s own list of markets was unavailable, so places whose collateral only its issuer buys back can be missing.'); return new Set<string>(); }))).has(id.toLowerCase());
   /** What stands behind the loans of one market. Read once, however many vaults lend there. */
-  const factsOf = (id: `0x${string}`) => { let found = facts.get(id); if (!found) facts.set(id, found = rates.marketQuote(id).then(entry => marketFacts(client, networks[network].morphoBlue!, block, entry))); return found; };
+  const factsOf = (id: `0x${string}`) => { let found = facts.get(id); if (!found) facts.set(id, found = Promise.all([rates.marketQuote(id), isListed(id)]).then(([entry, known]) => marketFacts(client, networks[network].morphoBlue!, block, entry, undefined, known))); return found; };
   const limitReached = `Morpho search reached its ${MAX_RECORDS}-record limit. More alternatives may exist.`;
   const results = await limited(targets, async target => {
     const filter = target.borrowed ? { loans: target.anyBorrow ? undefined : target.borrows, collaterals: target.anySupply ? undefined : target.supplies } : { loans: target.supplies };

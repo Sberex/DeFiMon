@@ -1368,7 +1368,7 @@ test('suggests a place to lend with its collateral and free coins, and lists wha
   await page.route('**/api/recommendations', route => {
     const targetId = route.request().postDataJSON().targets[0].id, market = { targetId, protocol: 'Morpho', network: 'ethereum' };
     return route.fulfill({ json: { targetIds: [targetId], checkedAt: new Date().toISOString(), coverage: [],
-      alternatives: [{ ...market, market: good, label: 'Blue lending market 0x77e624dd…', supplyApr: .0954, borrowApr: null, lltv: null, block: '1', url: 'https://app.morpho.org/ethereum/market/x', note: '', backedBy: ['stUSDS'], liquidity: { amount: 144866, symbol: 'USDS', token: usds, note: '' } }],
+      alternatives: [{ ...market, market: good, label: 'Blue lending market 0x77e624dd…', supplyApr: .0954, borrowApr: null, lltv: null, block: '1', url: 'https://app.morpho.org/ethereum/market/x', note: '', backedBy: ['stUSDS'], cautions: ['No exchange pays enough for stUSDS. If the loans fail, lenders have to wait until its issuer buys it back.'], liquidity: { amount: 144866, symbol: 'USDS', token: usds, note: '' } }],
       leftOut: [{ ...market, market: bad, label: 'Blue lending market 0x74812bbe…', supplyApr: 8, reasons: ['It shows 800% a year.', 'Every coin is lent out, so nobody can withdraw.'] }, { ...market, market: `0x${'1'.repeat(64)}`, label: 'Lower than yours', supplyApr: .01, reasons: ['Only $1 is lent there.'] }] } });
   });
   await page.goto('/?section=overview');
@@ -1378,6 +1378,7 @@ test('suggests a place to lend with its collateral and free coins, and lists wha
   const card = page.locator('.recommendation-card').first();
   await expect(card.getByText('Best verified Supply APR: ≈ 9.54%')).toBeVisible();
   await expect(card.getByText('Lent against stUSDS')).toBeVisible();
+  await expect(card.getByText(/lenders have to wait until its issuer buys it back/)).toBeVisible();
   await expect(card.getByRole('cell', { name: /144,866.* USDS/ })).toBeVisible();
   await expect(card.getByText(/800/)).toBeHidden();
   await card.getByText('Left out because you could lose your deposit (1)').click();

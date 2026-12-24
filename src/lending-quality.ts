@@ -13,6 +13,8 @@ export interface BackingCoin {
   limit: number;
   /** Coins lent out against it. */
   loans: number;
+  /** The market is on the lender's own list, so the lender has checked the coin and its price source. Such a coin may be one that only its issuer buys back. */
+  listed?: boolean;
 }
 /** What was read of one isolated market or one vault. Amounts are in coins of the loan. */
 export interface LendingFacts {
@@ -24,7 +26,8 @@ export interface LendingFacts {
   /** The coins whose sale is tested. For a vault, those of its large markets. */
   backing: BackingCoin[];
 }
-export interface SaleTest { state: 'sells' | 'thin' | 'none' | 'unknown'; symbol: string; /** What a sale brings, as a part of the value the lender counts. */ share?: number; limit?: number }
+/** `issuer`: the issuer buys the coin back after `days`, and what it pays in can be sold. */
+export interface SaleTest { state: 'sells' | 'issuer' | 'thin' | 'none' | 'unknown'; symbol: string; days?: number; /** What a sale brings, as a part of the value the lender counts. */ share?: number; limit?: number }
 export interface LeftOutMarket extends Pick<MarketAlternative, 'targetId' | 'protocol' | 'network' | 'market' | 'route' | 'label' | 'supplyApr'> { reasons: string[] }
 
 const percent = (part: number) => `${(part * 100).toFixed(part < 0.1 ? 1 : 0)}%`;
@@ -52,8 +55,15 @@ export function sizeDangers({ lending: facts, liquidity }: Pick<Row, 'lending' |
   return free * price < limits.minimumFreeUsd ? [`Only ${dollars(free * price)} can be withdrawn right now.`] : [];
 }
 export function saleDanger({ state, symbol, share, limit }: SaleTest): string | null {
-  if (state === 'sells') return null;
+  if (state === 'sells' || state === 'issuer') return null;
   if (state === 'none') return `No exchange was found that buys ${symbol}, the coin behind the loans.`;
   if (state === 'unknown') return `Whether ${symbol}, the coin behind the loans, can be sold could not be checked now.`;
   return `Selling ${symbol}, the coin behind the loans, brings ${percent(share ?? 0)} of the value the lender counts. Below ${percent(limit ?? 1)} lenders lose money.`;
+}
+/** What is said beside a suggestion whose collateral no exchange buys for enough. It is suggested because the issuer buys the coin back (owner's decision, 24 December 2026). */
+export function saleCaution({ state, symbol, days }: SaleTest): string | null {
+  if (state === 'sells') return null;
+  if (state === 'issuer') return `${symbol} is bought back by its issuer${days ? `, which takes about ${Math.ceil(days)} ${Math.ceil(days) === 1 ? 'day' : 'days'}` : ''}.`;
+  if (state === 'unknown') return `Whether an exchange buys ${symbol} could not be tested now. If none does, lenders have to wait until its issuer buys it back.`;
+  return `No exchange pays enough for ${symbol}. If the loans fail, lenders have to wait until its issuer buys it back.`;
 }
