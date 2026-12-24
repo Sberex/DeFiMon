@@ -21,7 +21,7 @@ not new accounting.
 | 10 | Loan rates that move: the rate after a loan, and every loan tested with its own pool | built |
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
-| 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | proposed, not built; waits for the owner's review ([specification](yieldbasis-specification.md)) |
+| 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | the owner chose the accounting on 24 December 2026; not built, the wording of the rules waits for approval ([specification](yieldbasis-specification.md)) |
 
 The monthly questions of step 4 are [designed](address-questions.md) but not built. The owner decides when they are.
 
@@ -273,8 +273,9 @@ the measurements and the test wallets.
   book value and the change of the gap between book value and net value. The gap takes the place of impermanent loss.
 - **Why a book value is not enough:** on 24 December 2026 a share of the cbBTC market stood in the books at 1.0186 cbBTC, and its coins less its loan were worth 0.7560.
 - **History:** a deposit during such a gap can look like a gain at once in the books. Only the change of net value, counted in the coin, is the pool result.
-- **Possible loss:** the whole share, without a liquidation price of its own. The coins and the loan are both recalculated for a fall of the price, so a share can lose
-  more than the coin.
+- **Possible loss:** the whole share, without a liquidation price of its own. It is worked out on the pool's own curve, because the pool buys more of the coin while the price falls and the
+  loan stays. A share can lose more than the coin: 53% for cbBTC in a sudden fall of 20%.
+- **Compared with Uniswap v2** the specification shows eight market scenarios and five real periods. Whether the pool's middle price is near the market decides more than the coin does.
 
 ### Why loan interest changed
 

@@ -1,7 +1,7 @@
 # Yieldbasis: specification
 
 How DeFiMon will read [Yieldbasis](https://docs.yieldbasis.com/), what a position there is worth, and how its profit is worked out. Written on
-24 December 2026 and **waiting for the owner's review. Nothing is built yet.**
+24 December 2026, and reviewed a second time the same day. **The owner chose the accounting on 24 December. Nothing is built yet:** building waits for the owner's go-ahead.
 
 The accounting rules are the [Manifest](defimon-manifest.md#the-rules)'s. Rules 40 to 47 (pools) apply, and rules 54 to 57 are new and proposed here.
 All figures were read on Ethereum at block 26,699,747 (24 December 2026, 10:49 UTC). The wallets are public addresses, found on chain by the size of their holdings.
@@ -16,15 +16,17 @@ All figures were read on Ethereum at block 26,699,747 (24 December 2026, 10:49 U
 - **Profit is measured against keeping the coin** that was deposited. A cbBTC share had 9.6% a year of book growth over 30 days, while its owner
   lost 18% against simply keeping cbBTC.
 - **The method was tested on real owners.** In 13 of 13 acted-out withdrawals the coins that arrived matched the formula. Nothing was signed or sent.
+- **Compared with Uniswap v2,** a Yieldbasis pool in balance does better in slow rises, slow falls and swings when the same part of the money is in the coin. It does worse when the price jumps
+  and stays there. In any fall it loses more dollars, because all of it is in the coin and Uniswap v2 is half in dollars ([comparison](#compared-with-uniswap)).
 - **Yieldbasis gets its own card, logo and filter** in DeFiMon. It is not shown as a part of Curve.
 
-## Decisions for the owner
+## What the owner decided
 
-The first one is decided. The others wait for the review.
+All four on 24 December 2026.
 
-| Question | Proposed | The other way |
+| Question | Decided | Not chosen |
 | --- | --- | --- |
-| Which value counts in Net value? **Decided by the owner on 24 December 2026** | The share's coins less its part of the loan. It does not depend on the size of the position | What a normal withdrawal pays: 2 to 3% less for a small BTC position, much less for a large one, and no answer for the largest |
+| Which value counts in Net value? | The share's coins less its part of the loan. It does not depend on the size of the position | What a normal withdrawal pays: 2 to 3% less for a small BTC position, much less for a large one, and no answer for the largest. The book value |
 | What is profit compared with? | The deposited coin, simply kept | The mix of coins and loan inside. This hides the loss of a pool that lags |
 | Which figure is turned into a yearly rate? | Book growth and YB rewards. The exit gap is shown in dollars for the period | Everything. A gap of one month would then read as "−226% a year" |
 | How does locked YB (veYB) count? | At the price of YB, with the label Locked and its end date, like other locked coins | Outside Net value |
@@ -44,10 +46,22 @@ earn trading fees on top. Traders keep the loan at the right size, because the m
 
 There are 11 markets on Ethereum. Markets 7 to 10 are active; 0 to 6 are closed for new deposits but still hold money. 2,598 addresses hold shares.
 
-### What goes wrong in a fast fall
+### How the pool follows the price, and what goes wrong in a fast fall
 
-The pool sets its own middle price and moves it slowly. While BTC fell to $48,300, the cbBTC pool still worked around $73,600. It had bought cbBTC all the
-way down, and the loan had not shrunk with it. So one yb-cbBTC share holds 1.93 cbBTC and owes 56,661 crvUSD. Its book value uses the pool's old price.
+A pool trades best around one price, its **middle price**. When the market moves, the pool has to move its middle price too, and each step costs money: it books a part of
+the loss that the move has caused. It pays from its **reserve**, the part of the trading fees that is set aside for this, and from the loan interest, which goes back
+into the pool. When the reserve is empty the middle price stays where it is.
+
+| How far the middle price is off | Cost of one step of 0.3% |
+| --- | --- |
+| 1% | 0.004% of the pool |
+| 10% | 0.033% |
+| 25% | 0.059% |
+| 50% | 0.075% |
+
+So a pool that has fallen behind pays up to 20 times more for each step, and it falls behind further. That happened to the cbBTC pool. BTC fell from $77,100 on 30 October to $48,300, but
+the pool still works around $73,600. It bought cbBTC all the way down, and the loan did not shrink with it. One yb-cbBTC share now holds 1.93 cbBTC and owes 56,661 crvUSD. Its book
+value uses the pool's old price.
 
 | Market | Book value of one share | Its coins less its loan | Gap | Moves with the coin | Money inside |
 | --- | --- | --- | --- | --- | --- |
@@ -58,7 +72,9 @@ way down, and the loan had not shrunk with it. So one yb-cbBTC share holds 1.93 
 | 4 cbBTC (closed) | 1.1077 cbBTC | 0.6566 cbBTC | −40.7% | 3.4 times | $3.3M |
 
 "Moves with the coin" is the worth of the coins in a share divided by the share's net value, at this moment. At 2.5 times, a further fall of 1% costs about
-2.5%. The gap can close again when the price recovers or trading fees pay for it. Yieldbasis gives [no time for that](https://docs.yieldbasis.com/user/concepts/trd-and-pricing).
+2.5%. The gap can close again when the price recovers or when fees pay for it. Yieldbasis gives [no time for that](https://docs.yieldbasis.com/user/concepts/trd-and-pricing). At today's
+price, moving the cbBTC pool's middle price all the way down would cost about 7% of the pool, which is about seven months of what it can spend at the pace since 22 November. That
+is an estimate, and those weeks were unusually busy. Until then a part of the book growth will be used up, so book growth is not a promise.
 
 ## Net value
 
@@ -162,6 +178,135 @@ The old reading needs the coin's price of that day once, from Chainlink in the s
 The first owner's book value rose above the deposit at once, from 17.68 to 19.04 cbBTC, because the pool's old price was too high. The share could pay out 17.27.
 That "gain" is a gap and not income (rules 8 and 56).
 
+### Why the first one lost and the second one gained
+
+It was not the coin: ETH fell more after the deposit (−30%) than BTC (−20%). It was not the staking either. The WETH owner's unstaked half gained 2.8% in WETH, and the staked half
+lost 0.4% and earned YB instead. The difference is that one pool followed the price and the other did not.
+
+| | cbBTC pool | WETH pool |
+| --- | --- | --- |
+| Middle price against the market on the day of the deposit | 26 to 29% too high | equal |
+| Since then | up to 75% too high, now 52% | within 2% of the market almost all the time |
+| Reserve on the day of the deposit | 0.04% of the pool | 1.17% |
+| Fees earned since 30 October | 2.6% of the pool | 5.7% |
+| Rules that follow outside prices | since 21 November, when it was already 29% behind | since 29 October, before the fall |
+
+- **The WETH pool had savings by chance.** On the evening of 29 October somebody bought WETH there with $5.8M of crvUSD in one trade and paid $2,530 each, far above the market price of about $2,340. Others traded the
+  price back. In six hours the pool earned about $378,000 in fees, and its reserve grew from 0.31% to 1.13%. The owner deposited the next day.
+- **The cbBTC pool's reserve was used up on 5 November** and never held more than 0.14% again. It could pay for only a few small steps while BTC fell from $80,000 to $59,000. When BTC
+  lost 27% more between 3 and 5 December, the share held so much borrowed money that it lost 34% against cbBTC in three days.
+- **The WETH pool is less safe today than its result suggests.** Its reserve fell from 1.27% on 22 November to 0.22%. Since 5 December a new setting keeps all its fees for the owners, so
+  only loan interest fills the reserve. At the pace of the last week it is empty within days, and after that a fast fall would hit it as well.
+
+## Compared with Uniswap
+
+Uniswap v2 is the simplest pool: half coin, half dollars, over all prices, and no loan. Uniswap v3 lets the owner choose a price range. Inside it the same money earns more fees; outside it
+earns nothing. Yieldbasis holds the coin only, because the loan pays for the dollar half.
+
+| Before fees, when the price is multiplied by `h` | $100 becomes |
+| --- | --- |
+| Keep the coin | 100 × h |
+| Uniswap v2 | 100 × √h |
+| Yieldbasis, as long as the pool keeps up | 100 × h |
+| Yieldbasis, when it does not | less, because of the loan |
+
+### In a fast fall
+
+Both start in balance, and the price falls so fast that Yieldbasis cannot move its middle price at all.
+
+| Price falls by | Keep the coin | Uniswap v2 | Yieldbasis | Yieldbasis moves with the coin after that |
+| --- | --- | --- | --- | --- |
+| 5% | −5% | −2.4% | −5.1% | 1.15 times |
+| 9% | −9% | −4.7% | −10.4% | 1.3 times |
+| 17% | −17% | −8.7% | −21.0% | 1.6 times |
+| 23% | −23% | −12.3% | −31.2% | 1.9 times |
+| 33% | −33% | −18.4% | −49.4% | 2.4 times |
+
+**Yieldbasis loses more, for three reasons:**
+
+1. **All the money is in the coin.** In Uniswap v2 half is in dollars, which do not fall.
+2. **The loan stays.** The pool behind a $100 share is worth about $200, and about $100 of it is borrowed. When the coin falls by 23%, even a Uniswap v2 pool loses 12%. On $200 that is $24, and all of it comes out of the owner's $100.
+3. **It buys more on the way down.** Its money is packed around the middle price, so it takes in the falling coin faster than Uniswap v2 does.
+
+Uniswap v2 cannot get stuck. It has no middle price to move and no loan, so it is back where it was when the price is back. It can't reach zero before the coin does.
+
+### What really happened
+
+$100 put in, by the real pools' own counters, with fees and without YB rewards. Uniswap v3 is the 0.3% pool with a range of 25% on both sides of the first price.
+
+| Period | Price | Keep the coin | Keep half in dollars | Uniswap v2 | Uniswap v3 | Yieldbasis |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rise, 16 to 23 September | BTC +14% | 114.2 | 107.1 | 106.9 | 105.2 | 114.1 |
+| | ETH +15% | 115.4 | 107.7 | 107.5 | 105.6 | **115.4** |
+| Sideways, 23 September to 21 October | BTC −2% | 97.6 | 98.8 | 98.9 | **99.5** | 97.7 |
+| Fast fall, 3 to 5 December | BTC −27% | 72.9 | 86.5 | 85.6 | 82.4 | **48.2** |
+| | ETH −20% | 79.6 | 89.8 | 89.8 | **90.7** | 81.7 |
+| The cbBTC owner's time, from 22 November | BTC −18% | 81.8 | 90.9 | 90.9 | **93.5** | **68.3** |
+| The WETH owner's time, from 30 October | ETH −30% | 70.1 | **85.1** | 85.0 | 76.1 | 72.1 |
+
+Yieldbasis is cbBTC market 8 and WETH market 10, not staked. In the WBTC market $100 became 57.1 in the fast fall and 75.7 in the cbBTC owner's time.
+The Uniswap v2 pool for BTC holds only $78,000; the one for ETH holds $16M.
+
+**Even the good result needs the right comparison.** The WETH owner did 2.8% better than keeping WETH, but still ended with fewer dollars than in Uniswap v2, because ETH fell and
+Uniswap v2 was half in dollars. With the same part of the money in the coin, half in Yieldbasis and half kept in dollars, $100 became 86.0, against 85.0 in Uniswap v2. For the cbBTC
+owner it became 84.1 against 90.9.
+
+### Market scenarios
+
+The same $100 for 60 days in a model of the Yieldbasis contracts. The second Yieldbasis column starts with a middle price 26% too high, as the cbBTC pool had on 22 November.
+
+| Scenario | Keep the coin | Uniswap v2 | Uniswap v3, 25% range | Yieldbasis, in balance | Yieldbasis, already behind |
+| --- | --- | --- | --- | --- | --- |
+| Calm, same price | 100.0 | 100.1 | **101.0** | 100.2 | 100.6 |
+| Swings of 15%, same price at the end | 100.0 | 100.9 | **109.3** | 102.6 | 111.5 |
+| Slow rise of 43% | 142.9 | 120.6 | 111.8 | **146.4** | 159.2 |
+| Jump of 43% in 6 hours, stays | **142.9** | 120.9 | 108.3 | 135.8 | 159.7 |
+| Slow fall of 30% | 70.0 | **84.4** | 79.7 | 71.8 | 44.7 |
+| The real fall of 3 to 5 December, then flat | 73.9 | **87.1** | 81.7 | 75.7 | 54.4 |
+| Crash of 30% in 6 hours, stays | 70.0 | **84.6** | 76.6 | 62.4 | 45.3 |
+| Crash of 30% in 6 hours, back after 20 days | 100.0 | 101.1 | **108.8** | 102.3 | 106.7 |
+
+Bold is the best result for somebody who enters today, without the last column. In the last scenario the balanced pool was 15% below the coin on the way, and the lagging one 37%.
+
+With the same part of the money in the coin, half in Yieldbasis and half in dollars, only the skill of the pool is left:
+
+| Scenario | Uniswap v2 | Half Yieldbasis in balance, half dollars | Better |
+| --- | --- | --- | --- |
+| Calm | 100.1 | 100.1 | equal |
+| Swings | 100.9 | 101.3 | Yieldbasis |
+| Slow rise | 120.6 | 123.2 | Yieldbasis |
+| Jump up | 120.9 | 117.9 | Uniswap v2 |
+| Slow fall | 84.4 | 85.9 | Yieldbasis |
+| The real December fall | 87.1 | 87.8 | Yieldbasis |
+| Crash, stays | 84.6 | 81.2 | Uniswap v2 |
+| Crash, comes back | 101.1 | 101.1 | equal |
+
+### When which one is better
+
+| | Yieldbasis | Uniswap v2 | Uniswap v3 with a range |
+| --- | --- | --- | --- |
+| **Best when** | the price rises, or moves without sudden jumps, and the pool is in balance | the price falls, or jumps in one day | the price swings inside the range |
+| **Worst when** | the price moves faster than the pool can follow, above all when the reserve is empty or the pool is already behind | the price rises a lot: half of the coins are sold on the way | the price leaves the range and does not come back |
+| **Suits somebody who** | wants to keep all of the coin and earn on it | is content with half coin, half dollars, and does not want to watch it | watches the range and moves it |
+| **Can it go to zero before the coin?** | yes | no | no |
+
+So Yieldbasis is not simply better. It solves the impermanent loss of Uniswap v2 in slow markets, and takes on the risk of a loan in fast ones. **What decides is the state of the pool on the day
+of the deposit:** the middle price against the market, and the reserve. DeFiMon shows both on the card.
+
+A pool that is far behind is a bet with a loan. It gains more than the coin when the price comes back (111.5 and 159.2 above) and loses much more when it falls again (44.7).
+
+### How the model was made, and its limits
+
+- It follows the contracts' source: the pool's curve, the cost and the limits of each step of the middle price, the loan and its cap of 53.1% of the book value, and the interest that goes back.
+  Its curve gives today's `virtual_price` of all four pools exactly.
+- **Checked on real prices since 24 November:** the worth of a share was off by 0.4% on average for cbBTC, 1.3% for WBTC and 1.9% for WETH. The end was 0.820 against 0.810 for cbBTC.
+- Fees are not known in advance. The model lets them grow with the size of the price movement, at the rates measured in the real pools of Yieldbasis and of Uniswap over the same days.
+- Each scenario is the middle of 16 random paths. YB rewards, gas and the split between staked and unstaked shares are left out.
+- It uses today's settings. Under the older ones the cbBTC pool did worse: from 30 October it lost 25% against cbBTC, while the model with today's settings and
+  the reserve of that day (0.055%) ends between 0% and +1%.
+- **With an almost empty reserve the result is a matter of luck.** The same run with a reserve of 0.02% loses 19 to 23%. So the scenarios show which way each product leans, and are not a forecast.
+- A crash of 30% in 6 hours is harsher than anything in these 110 days, when the largest fall in 6 hours was 11.5%.
+
 ## Risk
 
 | Fact for the protocol file | Text |
@@ -171,8 +316,18 @@ That "gain" is a gap and not income (rules 8 and 56).
 | Way out | At any time in one coin, at a cost when the pool is out of balance. Staked shares leave the gauge first. |
 
 - **The most to lose** is the whole share. There is no liquidation price of one's own.
-- **When the price falls,** the coins and the loan of a share are recalculated: `c × new price + s`. With today's coins a cbBTC share reaches zero at a BTC price of about $29,300 (−39%), WBTC at
-  $24,200 and tBTC at $24,900. It would be sooner in reality, because the pool keeps buying the coin while it falls. The page calls it an upper limit and never a forecast.
+- **When the price falls,** the loss is worked out on the pool's own curve, with the loan and the middle price as they are now. The pool buys more of the coin on the way down, so the loss is larger than
+  the coins of today suggest. The first version of this page used `c × new price + s`, which is too kind: for a fall of 30% it gave −29% for WETH, and the curve gives −41%.
+
+| Price falls at once by | cbBTC share | WBTC share | WETH share |
+| --- | --- | --- | --- |
+| 10% | −26% | −21% | −11% |
+| 20% | −53% | −43% | −25% |
+| 30% | −82% | −66% | −41% |
+| The share is worth zero at | $30,800 (−36%) | $27,100 (−44%) | $590 (−62%) |
+
+- **This is the case without any catching up.** In a slow fall a healthy pool follows and loses about as much as the coin. The page calls it a possible loss and never a forecast.
+- **An early sign:** the pool's reserve, `virtual_price − lp_xcp_profit`, and how far `price_scale` is from the market price. The card shows both, and step 4 can alert on them.
 - **Seen in the last 30 days:** BTC fell 19%, and a cbBTC share lost 33% of its dollar value.
 - **Net position** shows the whole amount of the coin behind the share and the crvUSD as a minus, so 1 cbBTC of net value counts as 2.5 cbBTC of exposure today.
 - **A closed or stopped market.** Closed markets say "Closed for new deposits: move or withdraw". When a market is stopped (`is_killed`), only the balanced withdrawal works and
@@ -183,7 +338,7 @@ That "gain" is a gap and not income (rules 8 and 56).
 - **Its own protocol:** "Yieldbasis · Ethereum" with its logo, on the start page, in the protocol list, in the positions table and its filter, and in History. The amounts count in Net value.
 - **One row for each market,** and one each for staked and not staked. Name: `cbBTC market 8`. The two are not joined, because they earn different things.
 - **The card,** from top to bottom: net value in dollars and in the coin; result against keeping the coin over 30 days with its three lines; "A normal withdrawal pays now"; labels.
-- **Details:** coins inside, part of the loan, book value ("Yieldbasis shows"), exit gap, how strongly it moves with the coin, contract addresses and links.
+- **Details:** coins inside, part of the loan, the pool's middle price against the market, its reserve, book value ("Yieldbasis shows"), exit gap, how strongly it moves with the coin, contract addresses and links.
 - **Words:** "exit gap" and not TRD, "book value" and not Fundamental Value, "part of the loan" and not debt. Simple view says: "You have 19.78 cbBTC there. You put in a coin, and the pool borrows to trade with it."
 - **Example of a card:**
 
@@ -234,6 +389,9 @@ Rests under $5 are left out. The exact numbers of the ten positions that decide 
 
 The result here is without YB. "Then" is block 26,484,527. Wallet 5 took out one gauge share within the 30 days, so its YB is $5,469 in its own record and slightly less by the counter.
 
+The 13 wallets are in both of DeFiMon's lists: in the wallet history, where they were checked on 24 December 2026, and in the test cases, through `analysis/test-cases.json`. After the merge the monitor
+job joins that file with the full private list and removes it from the repository, as it does with every copy there.
+
 ### What was tested
 
 | Test | Result |
@@ -257,7 +415,9 @@ is so far off that the market's price read fails; that state was not seen.
 6. A failed read of one market leaves the others visible, and the total is marked partial. A refused normal withdrawal does not make the value unknown.
 7. No loan of Yieldbasis appears in Borrowed, in Health factor or in loan alerts.
 8. The website shows Yieldbasis as its own protocol on a computer and on a phone, with the words above.
-9. The live site is checked with wallets 3, 4, 6 and 8, using the header for test scripts.
+9. A pool in balance gives the table "In a fast fall", and today's pools give the table of possible losses, each within 0.2 points.
+10. For the two owners' periods, DeFiMon's own pool code gives the Uniswap v2 results of the comparison (90.9 and 85.0) within 0.1.
+11. The live site is checked with wallets 3, 4, 6 and 8, using the header for test scripts.
 
 ## Building it
 
@@ -293,7 +453,8 @@ is so far off that the market's price read fails; that state was not seen.
 
 ## Changes to the Manifest
 
-Proposed with this page, in the building block Pool share with the label Shared:
+Proposed with this page. They put the four decisions above into words. In the Manifest they stay marked as proposed until the owner approves them. They sit in the
+building block Pool share with the label Shared:
 
 | Rule | Words |
 | --- | --- |
