@@ -26,7 +26,7 @@ the ones of the test wallets at 19:03 UTC. All wallets are public addresses of l
 | --- | --- | --- |
 | Does funding count in APR and Monthly NPL? | **No.** It has its own line and its own yearly rate beside the trade. Funding changes every hour and can turn around | Count it like loan interest. A wallet that holds a coin and sells it short would then show its yield, but a quiet week would look like a lasting income |
 | At which price do open trades count? | **The exchange's mark price,** the one that decides a forced close. The cost of closing stands beside it | After the cost of closing. For the largest GMX test wallet this is $935 less on $447,241 |
-| May DeFiMon ask these exchanges about a wallet? | **Yes, for the exchanges that are switched on.** Each one then sees every address that is checked, as Merkl, Morpho and Metric do | Only exchanges that can be read on chain (GMX, Veranta). Lighter, Aster and Arcus, the largest, would be left out |
+| May DeFiMon ask these exchanges about a wallet? | **Decided by the owner on 24 December 2026: yes, with an off switch for each exchange.** Each one then sees every address that is checked, as Merkl, Morpho and Metric do | Only exchanges that can be read on chain (GMX, Veranta). Lighter, Aster and Arcus, the largest, would be left out |
 | Which bands for a forced close? | **The health factor's own:** High risk under 9.1%, Watch under 23.1% | Separate bands. A coin other than BTC and ETH moves more than 9.1% on about 6 days in 100 |
 | In which order is it built? | **By money and by how well they can be read:** Lighter, Aster and Arcus first ([steps](#building-it)) | Another order |
 
