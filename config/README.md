@@ -274,7 +274,7 @@ DeFiMon asks these in turn. The next one is asked only when the one before can't
 2. the same Alchemy address with the backup key, when `BACKUP_RPC` holds one (the key alone, or a whole Alchemy address);
 3. free public nodes, listed for each network in [`server/nodes.ts`](../server/nodes.ts).
 
-A key is left alone when Alchemy says that its month is used up or that it is not valid. "Too many requests in this second" is asked again as before. A provider that is neither Alchemy nor in the list stays alone, so an own node never sends wallet addresses elsewhere.
+A key is left alone when Alchemy says that its month is used up or that it is not valid. After "too many requests in this second" the next one answers for a second. A provider that is neither Alchemy nor in the list stays alone, so an own node never sends wallet addresses elsewhere.
 
 ```json
 {
@@ -283,7 +283,7 @@ A key is left alone when Alchemy says that its month is used up or that it is no
 ```
 
 - `alchemyAgainMinutes`: a refused key is tried again after this time, so DeFiMon goes back to it by itself.
-- `unreachableMinutes`: a node that did not answer at all is left alone for this long.
+- `unreachableMinutes`: a node that gave no answer in 15 seconds, or failed three times in a row, is left alone for this long.
 
 `GET /api/health` says whose turn it is on Ethereum in `nodes`: `main`, `backup` or `public`. On public nodes everything that only Alchemy can list is marked as partial, such as unknown Uniswap positions. History needs Alchemy's list of a wallet's transactions, so it uses the two keys only: without them a rebuild stops and the last good History stays. Its GitHub workflow takes the backup key from the repository secret `BACKUP_RPC`.
 

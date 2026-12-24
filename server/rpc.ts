@@ -75,10 +75,11 @@ export function makeClient(
     throw new Error(`${config.rpcVariable} must use HTTPS.`);
   }
   // Alchemy is followed by its backup key and free public nodes (server/nodes.ts). Another provider stays alone.
-  const nodes = nodesFor(network, url).map(node => ({ url: node, transport: http(node, {
+  // Asking the next one is faster than asking the same one again, so only the last one gets more tries.
+  const nodes = nodesFor(network, url).map((node, i, all) => ({ url: node, transport: http(node, {
     fetchFn: (input, init) => askNode(input, init, capRetryAfter),
     timeout: 15_000,
-    retryCount: options.retryCount ?? 2,
+    retryCount: i < all.length - 1 ? 0 : options.retryCount ?? 2,
     ...(signal ? { fetchOptions: { signal } } : {}),
   }) }));
   const limitedTransport: (typeof nodes)[number]['transport'] = parameters => {

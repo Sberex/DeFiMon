@@ -55,9 +55,16 @@ describe('who is asked for blockchain data', () => {
     serve({ [MAIN]: () => json({ error: { code: -32600, message: 'ETH_MAINNET is not enabled for this app' } }, 403), [BACKUP]: () => json({ result: '0x7' }) });
     expect(await makeClient('ethereum').request({ method: 'eth_blockNumber' })).toBe('0x7'); expect(alchemyNow('https://base-mainnet.g.alchemy.com/v2/main-key-0000')).toContain('main-key-0000');
   });
-  it('asks the same key again after "too many requests in this second"', async () => {
-    let first = true; const asked = serve({ [MAIN]: () => { if (first) { first = false; return json({ error: { code: 429, message: 'Your app has exceeded its compute units per second capacity.' } }, 429); } return json({ result: '0x9' }); } });
-    expect(await makeClient('ethereum').request({ method: 'eth_blockNumber' })).toBe('0x9'); expect(asked).toEqual([MAIN, MAIN]); expect(nodeInUse(MAIN)).toBe('main');
+  it('asks the next one for a second after "too many requests in this second"', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); let busy = true;
+    const asked = serve({ [MAIN]: () => busy ? json({ error: { code: 429, message: 'Your app has exceeded its compute units per second capacity.' } }, 429) : json({ result: '0x9' }), [BACKUP]: () => json({ result: '0x7' }) }), ask = () => makeClient('ethereum').request({ method: 'eth_blockNumber' });
+    expect(await ask()).toBe('0x7'); expect(await ask()).toBe('0x7'); expect(asked).toEqual([MAIN, BACKUP, BACKUP]);
+    busy = false; vi.setSystemTime(Date.now() + 1_100); expect(await ask()).toBe('0x9'); expect(nodeInUse(MAIN)).toBe('main');
+  });
+  it('leaves a node alone after three failures in a row, not after one', async () => {
+    const asked = serve({ [MAIN]: () => new Response('bad gateway', { status: 502 }), [BACKUP]: () => json({ result: '0x7' }) }), ask = () => makeClient('ethereum').request({ method: 'eth_blockNumber' });
+    for (let i = 0; i < 5; i++) expect(await ask()).toBe('0x7');
+    expect(asked.filter(url => url === MAIN)).toHaveLength(3);
   });
   it('takes a contract\'s refusal as the answer', async () => {
     const asked = serve({ [MAIN]: () => json({ error: { code: 3, message: 'execution reverted', data: '0x' } }) });
