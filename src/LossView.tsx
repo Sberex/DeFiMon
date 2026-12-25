@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { money } from './history-format';
-import { LOSSES, RISK_RATES, cashBacked, betsUsd, daysText, forcedSaleAt, isCrypto, lossSummary, totalFall, type TradingAccount, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk, type PoolLoans } from './losses';
+import { LOSSES, RISK_RATES, cashBacked, betsUsd, daysText, forcedSaleAt, isCrypto, lossSummary, totalFall, untested, type TradingAccount, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk, type PoolLoans } from './losses';
 import { riskLevelBands } from './app-config';
 import { riskNames } from './components/institutional/position-rows';
 import { ratePercent } from './planned-step';
@@ -37,7 +37,7 @@ function PriceMoves({ all, netValue, up = false }: { all: Piece[]; netValue: num
   const lines = [{ name: 'BTC', is: (c: Held) => c.moves === 'BTC' }, { name: 'ETH', is: (c: Held) => c.moves === 'ETH' }, ...others].map(l => ({ ...l, usd: value(l.is) })).filter(l => l.usd >= Math.max(LOSSES.minimumUsd, Math.abs(total) / 100, netValue / 100)).sort((a, b) => b.usd - a.usd);
   if (!lines.length) return null;
   const shown = lines.slice(0, LOSSES.mostPriceLines), rest = lines.length - shown.length, together = total >= Math.max(LOSSES.minimumUsd, netValue / 100), steps = [0.1, 0.2, 0.3, 0.5], move = (is: (c: Held) => boolean, x: number): Fall => c => is(c) ? way * x : 0;
-  const sale = (is: (c: Held) => boolean) => { const at = forcedSaleAt(all, is, up); return at ? <Named name={`${up ? 'Rises' : 'Falls'} ${percent(at.fall, 0)}`} note={at.piece.label} /> : 'None'; };
+  const sale = (is: (c: Held) => boolean) => { const at = forcedSaleAt(all, is, up), unread = all.some(p => untested(p) && (up ? p.owed : p.coins).some(is)); return at ? <Named name={`${up ? 'Rises' : 'Falls'} ${percent(at.fall, 0)}`} note={at.piece.label} /> : unread ? 'Not known' : 'None'; };
   const row = (name: string, is: (c: Held) => boolean, usd: number) => ({ key: name, cells: [name, whole(usd), ...steps.map(x => lost(totalFall(all, move(is, x)).loss)), sale(is)] });
   const rows = shown.map(l => row(l.name, l.is, l.usd)); if (lines.length > 1 && together) rows.push(row('All of them together', moves, total));
   if (together) rows.push({ key: 'share', cells: ['Share of your net value', '', ...steps.map(x => percent(netValue > 0 ? totalFall(all, move(moves, x)).loss / netValue : 0)), ''] });
@@ -130,7 +130,7 @@ export function LossView({ portfolio, netValue }: { portfolio: Portfolio; netVal
   if (!s || !s.pieces.length) return null;
   const all = s.pieces.map(r => r.piece), behind = [...s.issuers, ...s.protocols].sort((a, b) => b.own - a.own), issuer = s.scenarios.find(x => x.name.endsWith(' breaks')), over = [...s.issuers, ...s.protocols].filter(c => c.overLimit), limit = LOSSES.limits;
   const tile = (label: string, value: string, note: string, bad = false) => <div><span>{label}</span><strong className={bad ? 'loss-over' : undefined}>{value}</strong><small>{note}</small></div>;
-  const nonCash = s.issuers.some(i => i.ifBreaks && !cashBacked({ coin: '', issuer: i.name, backing: i.backing, moves: 'stable' }));
+  const unread = all.filter(untested).length, nonCash = s.issuers.some(i => i.ifBreaks && !cashBacked({ coin: '', issuer: i.name, backing: i.backing, moves: 'stable' }));
   return <section className="loss-view" aria-label="What could you lose?">
     <div className="section-label"><h3>What could you lose?</h3></div>
     <p>Possible losses in dollars, beside the risk labels. They are not in your net value or your results, because they have not happened.</p>
@@ -146,6 +146,6 @@ export function LossView({ portfolio, netValue }: { portfolio: Portfolio; netVal
     <Behind rows={behind} netValue={s.netValue} /><Dependence rows={behind} netValue={s.netValue} />
     <TradingAccounts accounts={s.accounts} /><PriceMoves all={all} netValue={s.netValue} /><PriceMoves all={all} netValue={s.netValue} up /><SmallFalls all={all} /><LoanRates rooms={s.rooms.filter(r => r.piece.debt >= LOSSES.minimumUsd)} pools={s.pools} /><Lent all={all} />
     <Positions risks={s.pieces} /><Chances />
-    <p className="loss-note">Falls assume the lender’s price falls with the coin, that each loan is closed in full, and that you do nothing. Many lenders use the issuer’s own value, so for them a write-down is more dangerous than a market dip.</p>
+    <p className="loss-note">Falls assume that the lender’s price falls with the coin and that you do nothing. A forced sale closes as much of the loan, and costs as much, as that lender’s own rules say. Where they could not be read, it closes the whole loan and costs {LOSSES.forcedSalePercent}% of it.{unread > 0 && ` For ${unread === 1 ? 'one loan' : `${unread} loans`} the distance to a forced sale could not be read, so none is counted.`} Many lenders use the issuer’s own value, so for them a write-down is more dangerous than a market dip.</p>
   </section>;
 }

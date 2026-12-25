@@ -74,7 +74,7 @@ export const sinceHistory = (p: Past, netValue: number | null) => netValue !== n
 
 export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'loans' | 'trades'; title: string; usd: number; lead: string; text: string; help: string; term: string }
 /** The fall of what backs a loan, against what is owed, that starts a forced sale. */
-export const roomOf = (p: Pick<Piece, 'healthFactor' | 'debt'>) => p.healthFactor === null || !p.debt ? null : Math.max(0, 1 - 1 / p.healthFactor);
+export const roomOf = (p: Pick<Piece, 'healthFactor' | 'debt' | 'band'>) => !p.debt ? null : p.band ? Math.max(0, p.band.start) : p.healthFactor === null ? null : Math.max(0, 1 - 1 / p.healthFactor);
 const LITTLE_ROOM = parameters.simpleView.littleRoomPercent / 100, MOST_DANGERS = 3;
 /** What is too small to speak about: under $1,000, or under 1% of what you have. */
 const least = (s: Pick<LossSummary, 'netValue'>) => Math.max(LOSSES.minimumUsd, s.netValue / 100);
@@ -122,8 +122,8 @@ export function dangers(s: LossSummary, exits: ExitSummary | null): Danger[] {
     text: `DeFiMon tested your whole amount today. ${list(lateCoins.slice(0, 3))}${lateCoins.length > 3 ? ` and ${lateCoins.length - 3} more` : ''} can’t all be turned into dollars within 7 days.`, help: 'Find out how each company pays out, and how long it takes, before you add more.' });
   const tight = all.filter(p => !told.has(p) && p.debt > 0 && p.own >= LOSSES.minimumUsd).map(p => ({ p, room: roomOf(p), days: loanRoom(p).days })).filter(l => l.room !== null && (l.room <= LITTLE_ROOM || l.days !== null && l.days < LOSSES.limits.daysToReact)).sort((a, b) => a.room! - b.room!);
   if (tight.length) {
-    const usd = sum(tight, l => l.p.own), one = tight.length === 1, first = tight[0]!, days = tight.flatMap(l => l.days === null ? [] : [l.days]).sort((a, b) => a - b)[0], hf = tight.map(l => l.p.healthFactor!), lo = Math.min(...hf).toFixed(4), hi = Math.max(...hf).toFixed(4);
-    out.push({ id: 'loans', title: one ? 'One loan has little room' : `${tight.length} loans have little room`, usd, lead: `The most you can lose here. ${of(usd)}`, term: `Liquidation and interest rate risk. Health factor ${lo === hi ? lo : `${lo} to ${hi}`}`,
+    const usd = sum(tight, l => l.p.own), one = tight.length === 1, first = tight[0]!, days = tight.flatMap(l => l.days === null ? [] : [l.days]).sort((a, b) => a - b)[0], hf = tight.flatMap(l => l.p.healthFactor ?? []), lo = Math.min(...hf).toFixed(4), hi = Math.max(...hf).toFixed(4);
+    out.push({ id: 'loans', title: one ? 'One loan has little room' : `${tight.length} loans have little room`, usd, lead: `The most you can lose here. ${of(usd)}`, term: `Liquidation and interest rate risk.${hf.length ? ` Health factor ${lo === hi ? lo : `${lo} to ${hi}`}` : ''}`,
       text: first.room === 0 ? `The lender can sell the coins behind ${first.p.label} now.` : `If the coins behind ${one ? 'it' : 'the tightest one'} fall ${small(first.room!)} against what you borrowed, a forced sale starts.${days !== undefined && days < LOSSES.limits.daysToReact ? ` If the ${one ? 'pool it is' : 'pools they are'} borrowed from ${one ? 'runs empty and stays' : 'run empty and stay'} empty, interest alone brings ${one ? 'a' : 'the first'} forced sale after ${daysText(days).toLowerCase()}.` : ''}`,
       help: one ? 'Repay part of it.' : `Repay part of them. Start with ${plainName(first.p)} (${first.p.protocol}, ${first.p.chain}), which has the least room.` });
   }

@@ -4,6 +4,7 @@ import type { ChainClient } from '../rpc.js';
 import { applyFluidRates, fluidLendingRate } from '../fluid-rates.js';
 import { networks } from '../networks.js';
 import { riskLevel } from '../risk.js';
+import type { ForcedSaleRule } from '../../src/forced-sale.js';
 import { dexResolverAbi, lendingResolverAbi, vaultResolverAbi } from '../abis/fluid.js';
 
 // Official mainnet deployments; pinned ABI provenance is in abis/fluid.ts.
@@ -201,7 +202,10 @@ export async function readFluid(client: ChainClient, wallet: Address, blockNumbe
       const debtUsd = value(assets, 'borrowed');
       if (suppliedUsd === null || debtUsd === null) { warnings.add('Some positions have no verified USD price. Their balances and oracle-based risk are shown, but dollar totals are incomplete.'); notes.push('An independent USD price is unavailable for one or more assets. A dash is unknown, not zero.'); }
       if (position.borrow > 0n && health === null) { warnings.add('Some borrowing positions have unavailable liquidation data.'); notes.push('Fluid’s liquidation oracle or threshold is unavailable. Risk and liquidation prices are unknown.'); }
-      return { marketAddress: vault.vault, liquidationModel: vault.isSmartCol || vault.isSmartDebt ? 'oracle-ratio' : 'linear', id: `fluid-nft-${id}`, label: `Vault ${c.vaultId} · ${supply.map(a => a.symbol).join('/')} / ${debt.map(a => a.symbol).join('/') || 'no debt'} · NFT ${id}`, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(position.borrow > 0n ? 1 : 0, health), assets, notes, liquidationQuote };
+      // Fluid sells only what brings the loan back to its limit. Past the highest limit the protocol takes over everything.
+      const penalty = vault.configs.liquidationPenalty / 10000, highest = vault.configs.liquidationMaxLimit / 10000, limit = threshold / 10000;
+      const forcedSale: ForcedSaleRule | undefined = position.borrow > 0n && penalty >= 0 && penalty < 1 ? { penalty, closes: 'needed', target: 1, ...(highest > limit && highest <= 1 ? { lostBelow: limit / highest } : {}) } : undefined;
+      return { ...(forcedSale ? { forcedSale } : {}), marketAddress: vault.vault, liquidationModel: vault.isSmartCol || vault.isSmartDebt ? 'oracle-ratio' : 'linear', id: `fluid-nft-${id}`, label: `Vault ${c.vaultId} · ${supply.map(a => a.symbol).join('/')} / ${debt.map(a => a.symbol).join('/') || 'no debt'} · NFT ${id}`, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(position.borrow > 0n ? 1 : 0, health), assets, notes, liquidationQuote };
     } catch {
       warnings.add('Some Fluid vault positions could not be read. Their balances and risk are unknown.');
       return unknownPosition(`fluid-nft-${id}`, `Fluid vault · NFT ${id}`);

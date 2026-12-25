@@ -38,6 +38,7 @@ function fixture(
     fee?: bigint;
     oracle?: bigint;
     wrongGauge?: boolean;
+    prices?: [bigint, bigint];
   } = {},
 ) {
   const factory = CURVE_FACTORIES.ethereum.find(
@@ -104,6 +105,8 @@ function fixture(
       if (f === 'convertToAssets') return args[0] * 2n;
       if (f === 'user_state') return [100n * E, 50n * E, 180n * E, 10n];
       if (f === 'health') return E / 5n;
+      if (f === 'user_prices' && options.prices) return options.prices;
+      if (f === 'liquidation_discounts' && options.prices) return E / 50n;
       throw Error(`Unexpected method ${f}`);
     },
   );
@@ -165,6 +168,30 @@ it('keeps converted borrowed-token cash as collateral during soft liquidation', 
   });
   expect(loan.assets[0].supplyRate?.apr).toBe(0);
   expect(loan.healthFactor).toBeNull();
+  // Neither price could be read: nothing is claimed about a forced sale.
+  expect(loan).not.toHaveProperty('exchangeBand');
+  expect(loan).not.toHaveProperty('forcedSale');
+});
+it('says between which prices the collateral is exchanged, and what a forced sale costs', async () => {
+  // The coin is worth 2 crvUSD. The exchange starts at 1.8 and is complete at 1.5.
+  const loan = (
+    await readCurveLlamalend(
+      fixture(1, { loan: true, prices: [(18n * E) / 10n, (15n * E) / 10n] }).client,
+      wallet,
+      123n,
+    )
+  ).positions[0];
+  expect(loan.exchangeBand!.start).toBeCloseTo(0.1, 9);
+  expect(loan.exchangeBand!.end).toBeCloseTo(0.25, 9);
+  expect(loan.forcedSale).toEqual({ penalty: 0.02, closes: 'all' });
+  expect(loan.notes.join(' ')).toContain('Curve starts to exchange the collateral when it is worth 1.80000 crvUSD');
+  // Prices in the wrong order are not used.
+  const wrong = await readCurveLlamalend(
+    fixture(1, { loan: true, prices: [E, 2n * E] }).client,
+    wallet,
+    123n,
+  );
+  expect(wrong.positions[0]).not.toHaveProperty('exchangeBand');
 });
 it('converts direct plus gauge-staked vault shares once and exposes receipts for exclusion', async () => {
   const p = await readCurveLlamalend(

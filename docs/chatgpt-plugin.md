@@ -37,7 +37,7 @@ Every tool with an `address` accepts an ENS name there. `server/ens.ts` looks it
 | ofWhichRewards | The part of the rate beside it that Merkl pays: `aprPercent`, and `firstEndsAt` when the first of these programmes ends. Left out without a reward |
 | borrowApr30DayAveragePercent | What the loan's market charged on average over the last 30 days, before rewards. Null when it is not known, for example for a market younger than that |
 | priceUsd, valueUsd | Per coin |
-| liquidationPriceUsd | Per collateral coin, while every other price stays the same. Null when DeFiMon has no estimate, such as Aave accounts in efficiency mode |
+| liquidationPriceUsd | Per collateral coin, while every other price stays the same. Null when DeFiMon has no estimate, such as an Aave account whose limits in efficiency mode do not add up to its own limit |
 | fallToLiquidationPercent | How far all collateral can fall together against the loan: 1 − 1 ÷ health factor. It is there whenever the health factor is |
 | liquidationRatio | The lender's own ratio now and where liquidation starts (Morpho, Fluid, Lista, Lido Lend). It decides, because the lender's price source can differ from the USD prices |
 

@@ -12,6 +12,7 @@ export const eulerVaultAbi = parseAbi([
  'function cash() view returns (uint256)', 'function totalBorrows() view returns (uint256)', 'function interestRate() view returns (uint256)', 'function interestFee() view returns (uint16)',
  'function caps() view returns (uint16 supplyCap,uint16 borrowCap)', 'function hookConfig() view returns (address hookTarget,uint32 hookedOperations)',
  'function LTVList() view returns (address[])', 'function LTVBorrow(address) view returns (uint16)', 'function LTVLiquidation(address) view returns (uint16)',
+ 'function maxLiquidationDiscount() view returns (uint16)',
  'function accountLiquidity(address,bool liquidation) view returns (uint256 collateralValue,uint256 liabilityValue)',
 ]);
 export const eulerOracleAbi = parseAbi(['function getQuote(uint256 amount,address base,address quote) view returns (uint256)']);

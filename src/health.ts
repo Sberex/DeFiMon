@@ -1,5 +1,5 @@
 import { EXITS, type Exit } from './exits';
-import { LOSSES, coinFacts, daysText, loanRoom, type Piece } from './losses';
+import { LOSSES, coinFacts, daysText, loanRoom, untested, type Piece } from './losses';
 import { networkNames } from './networks';
 /**
  * The health of a position (DeFiMon Manifest, section Risk). It says whether something is wrong today; the risk label says
@@ -42,7 +42,8 @@ export function positionHealth(all: Piece[], exits: Exit[] | null): PositionHeal
     if (room && !room.known && piece.loans?.length && piece.healthFactor !== null && piece.healthFactor > 1 && Math.log(piece.healthFactor) < LOSSES.highestRatePercent / 100 * LOSSES.limits.daysToReact / 365) found.push({ state: 'unknown', reason: 'How its loan rate rises when its pool fills up could not be read' });
     const lent = piece.coins.filter(c => c.free !== undefined && c.free !== null), locked = lent.reduce((s, c) => s + c.usd - c.free!, 0);
     if (locked >= LOSSES.minimumUsd && locked > lent.reduce((s, c) => s + c.usd, 0) * EXITS.stuckBelowPercent / 100) found.push({ state: 'weakened', reason: `Almost all of its lending pool is lent out: ${percent(1 - locked / lent.reduce((s, c) => s + c.usd, 0))} of the deposit could be taken out today` });
-    if (piece.debt > 0 && piece.healthFactor === null && piece.closesAfter === undefined) found.push({ state: 'unknown', reason: 'The distance to a forced sale could not be read' });
+    if (piece.band && piece.band.start <= 0) found.push({ state: 'weakened', reason: 'The lender is exchanging the collateral into the borrowed coin now' });
+    if (untested(piece)) found.push({ state: 'unknown', reason: 'The distance to a forced sale could not be read' });
     const order = { impaired: 0, weakened: 1, unknown: 2 }, sorted = [...found].sort((a, b) => order[a.state] - order[b.state]);
     // Only an impaired coin is counted at what it sells for; the rest keeps the value DeFiMon shows.
     const impaired = own.filter(e => coinFindings(e).some(f => f.state === 'impaired') || piece.coins.some(c => issuerTrouble.has(c.coin))), lost = impaired.reduce((s, e) => s + piece.owned * Math.max(0, e.usd - Math.max(e.now ?? 0, e.week ?? 0)) / e.usd * share(piece, e), 0);

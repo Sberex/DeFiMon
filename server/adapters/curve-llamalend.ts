@@ -22,6 +22,7 @@ import {
 import { limited } from '../market-readers.js';
 import { walletPrices } from '../wallet-prices.js';
 import { rate, unavailableRate } from '../rates.js';
+import { curveLiquidationAbi } from '../abis/curve-llamalend.js';
 const usd = (amount: number, price: number | null) =>
   amount === 0 ? 0 : price === null ? null : amount * price;
 export async function readCurveLlamalend(
@@ -142,6 +143,36 @@ export async function readCurveLlamalend(
             })
             .then((v) => Number(v) / 1e18)
             .catch(() => null);
+          // Between these two prices Curve exchanges the collateral bit by bit. Below the second one all of it is exchanged.
+          const [bounds, discount] = await Promise.all([
+            client
+              .readContract({
+                address: m.controller,
+                abi: curveLiquidationAbi,
+                functionName: 'user_prices',
+                args: [wallet],
+                blockNumber: block,
+              })
+              .then((v) => v.map((x) => Number(x) / 1e18))
+              .catch(() => null),
+            client
+              .readContract({
+                address: m.controller,
+                abi: curveLiquidationAbi,
+                functionName: 'liquidation_discounts',
+                args: [wallet],
+                blockNumber: block,
+              })
+              .then((v) => Number(v) / 1e18)
+              .catch(() => null),
+          ]);
+          const banded =
+            state[2] > 0n &&
+            oracle !== null &&
+            oracle > 0 &&
+            bounds !== null &&
+            bounds[0] >= bounds[1] &&
+            bounds[1] > 0;
           const collateral = curveUnits(state[0], info.coll.decimals),
             converted = curveUnits(state[1], info.loan.decimals),
             debt = curveUnits(state[2], info.loan.decimals);
@@ -205,7 +236,23 @@ export async function readCurveLlamalend(
                         ? 'watch'
                         : 'lower',
             liquidationModel: 'unavailable',
+            ...(banded
+              ? {
+                  exchangeBand: {
+                    start: 1 - bounds[0] / oracle,
+                    end: 1 - bounds[1] / oracle,
+                  },
+                }
+              : {}),
+            ...(state[2] > 0n && discount !== null && discount > 0 && discount < 1
+              ? { forcedSale: { penalty: discount, closes: 'all' as const } }
+              : {}),
             notes: [
+              ...(banded
+                ? [
+                    `Curve starts to exchange the collateral when it is worth ${bounds[0].toPrecision(6)} ${info.loan.symbol} (${oracle.toPrecision(6)} now), and all of it is exchanged at ${bounds[1].toPrecision(6)}.`,
+                  ]
+                : []),
               `Curve health: ${health === null ? 'unavailable' : `${(health * 100).toFixed(2)}%`}. Curve health is not an Aave health factor; a fixed LLTV or independent single liquidation price is not assumed.`,
               `${Number(state[3])} LLAMMA bands. ${converted > 0 ? 'Soft liquidation has converted collateral into the borrowed token; both balances remain included as supplied collateral.' : 'No converted borrowed-token collateral is currently held in LLAMMA.'}`,
               'Collateral intrinsic yield is counted separately; lending-vault APR is never applied to pledged collateral. Trading fees, soft-liquidation losses and external rewards are not projected as interest.',

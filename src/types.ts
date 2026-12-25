@@ -103,6 +103,10 @@ export interface Position {
   receiptTokens?: string[];
   liquidationModel?: 'linear' | 'oracle-ratio' | 'unavailable';
   liquidationQuote?: { current: number; threshold: number; unit: string };
+  /** What this lender's own rules take when it closes the loan by force. Left out when they could not be read. */
+  forcedSale?: import('./forced-sale').ForcedSaleRule;
+  /** Curve: where the exchange of the collateral starts and ends, measured from the lender's price now. */
+  exchangeBand?: import('./forced-sale').ExchangeBand;
 }
 export interface ProtocolResult {
   id: string; name: string; status: 'ok' | 'partial' | 'error' | 'not-integrated'; coverage: string;
