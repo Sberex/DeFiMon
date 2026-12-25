@@ -23,6 +23,7 @@ not new accounting.
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
 | 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk, warnings and the lines in History, the explained profit, the two returns and the monthly check of our own warnings built on 25 December 2026 ([specification](derivatives-specification.md#building-it)) |
+| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 100 | **proposed on 25 December 2026, waits for the owner's review** ([specification](lending-specification.md)) |
 
 ## The ten blocks
 
@@ -216,6 +217,23 @@ to it: the result without rewards, because rewards can stop at any time, and the
 85. **Spare money is measured in bad days.** The question is whether there is money for a margin call, and how much more could be sent at once.
 86. **A trade that is large for its market is marked,** from 10% of what the market trades in a day, because it cannot be closed at the price shown.
 
+**Lending at every protocol** ([how it is read](#lending-at-every-protocol-rules-87-to-100), **proposed on 25 December 2026, not approved and not built yet**):
+
+87. **What is sold together is one position.** The account that the lender closes as a whole is valued, measured and shown as a whole, also when it lies in several coins, vaults or sub-accounts.
+88. **A deposit is worth what its borrowers can pay back.** When a market is full and the coins behind its loans do not cover them at the market's price, only the covered part is net value. The claim on paper stands beside it.
+89. **Interest that cannot be paid is not income.** It is in no yearly rate, not in Monthly NPL and not on the statement.
+90. **A loan can take its collateral, and nothing else.** A debt that is larger than its collateral makes the pair worth zero. Free deposits of the same wallet still count.
+91. **One coin has one price at one moment,** at every lender. The lender's own price is used only for the distance to a forced sale.
+92. **The lender's price is compared with the market's.** More than 1% apart is said, and so is a loan that is healthy at only one of the two.
+93. **Every loan shows how far it is from a forced sale,** worked out with that lender's own rule and equal to the lender's own figure. When it can't be worked out it is Unknown, never "no forced sale".
+94. **A forced sale costs what the lender's own rules say:** the part that is closed, times that lender's penalty.
+95. **Rates are compared in one form and over one period.** Every rate is turned into a simple yearly rate, and all parts of one figure come from the same days.
+96. **Two yearly figures stand side by side:** at today's rates, and what the last 30 days paid.
+97. **A fixed rate is earned day by day.** A claim or a loan with an end date is worth the amount due, less the interest until that day. The amount due and the date stand beside it.
+98. **A date can close a loan too.** The days that are left are shown, and warned about like a price that is near.
+99. **A lender's own rewards count like any other reward,** from the moment they can be claimed.
+100. **A lender is added when the figures agree.** Balances, net value and health of public test wallets must equal the lender's own at the same block.
+
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
 
@@ -348,6 +366,17 @@ the measurements and the test wallets.
 - **One share of Rysk Accumulator** = (free + locked USDC) ÷ all shares while HYPE is at or above the agreed price, otherwise locked USDC ÷ that price as HYPE, and the free USDC.
 - **Bad day** = Σ (size × each day's real price move), over the last 365 days, average of the worst 2.5%. **Spare money** = `E − M`.
 - **Explained profit:** on nine test accounts without a new trade, prices and funding explained the change of 13 hours to the cent for seven. The others left $1.52, and funding that had not been asked for.
+
+### Lending at every protocol (rules 87 to 100)
+
+**Proposed on 25 December 2026. Nothing of it is built, and the owner has not approved it yet.** The [specification](lending-specification.md) has the formulas, the comparison with the lenders that DeFiMon reads today, the lenders worth adding and the test wallets.
+
+- **Nine families of lenders** differ in three things only: what one account is, what starts a forced sale, and how a rate is given. Everything after that is the same.
+- **Covered part of a deposit** = (free coins + for each loan the smaller of the loan and its collateral at the market's price, less the cost of the sale) ÷ all deposits. On 25 December 2026 four Morpho markets owed $1.48 billion with $19M behind it. DeFiMon counts such a claim in full while the market's price source answers, and as zero when it is silent.
+- **Simple yearly rate** of a rate with compounding `y` = ((1 + y)^(30 ÷ 365) − 1) × 365 ÷ 30. A counter that grows: (now ÷ before − 1) × 365 ÷ days.
+- **Distance to a forced sale** = 1 − 1 ÷ health factor when the collateral falls, and health factor − 1 when the borrowed coin rises.
+- **Claim with an end date** = amount due ÷ (1 + rate × days left ÷ 365).
+- **What stays:** the bands of the health factor, the formulas of Monthly NPL and APR, and Merkl rewards inside the rates.
 
 ### Why loan interest changed
 
