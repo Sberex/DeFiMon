@@ -1,7 +1,8 @@
 import parameters from '../../config/config.json' with { type: 'json' };
 import type { NetworkId } from '../../src/types.js';
 import type { Info } from './client.js';
-import { LIMITS } from './reader.js';
+import { LIMITS, type VaultDetails } from './reader.js';
+import { leaderPartAt, type VaultMove } from './vaults.js';
 /**
  * What a wallet held on Hyperliquid's own exchange at past moments. The exchange answers for the present only, and old
  * HyperEVM blocks do not know it either, so this comes from Hyperliquid's record of each account (`portfolio`): its value
@@ -16,14 +17,19 @@ export interface PastMove {
   time: number; usdc: number; coin: string; amount: number; hash: string; /** The account at the other end. Null for Hyperliquid's old bridge to Arbitrum. */ other: string | null;
   /** Over Hyperliquid's own route from or to a network. */ bridge: boolean; /** That network, when the record says which. */ network: NetworkId | null; /** Payments added up in this one. */ count: number;
 }
-export interface ExchangePast { values: PastValue[]; moves: PastMove[] }
+export interface ExchangePast {
+  values: PastValue[]; moves: PastMove[];
+  /** The vault leaders' unpaid part of the profit at each moment asked for, in USDC. Hyperliquid's records hold it; the wallet would not get it. Without an entry it is not known. */ leaders: Map<number, number>;
+}
+/** A vault share of the closing check: Hyperliquid's own figure and what was paid for it. */
+export interface PastVault { account: string; address: string; fee: number; equity: number; paid: number }
 export interface PastRequest {
   wallet: string; /** Its accounts counted at the closing check. Those that are empty by now are found here. */ accounts: string[];
-  /** Moments to value, in seconds. */ times: number[]; /** First and last second of the report. */ from: number; end: number;
+  /** Moments to value, in seconds. */ times: number[]; /** Vault shares with a leader who takes a part, and the moments to work that part out for. */ vaults?: PastVault[]; leaderTimes?: number[]; /** First and last second of the report. */ from: number; end: number;
   /** Waits between requests, given their weight. Hyperliquid allows 1,200 a minute from one address. */ pause?: (weight: number) => Promise<void>;
 }
 type Series = [string, { accountValueHistory: [number, string][]; pnlHistory: [number, string][] }][];
-interface Delta { type: string; usdc?: string; usdcValue?: string; amount?: string; fee?: string; user?: string; destination?: string; token?: string; feeToken?: string }
+interface Delta { type: string; vault?: string; requestedUsd?: string; basis?: string; usdc?: string; usdcValue?: string; amount?: string; fee?: string; user?: string; destination?: string; token?: string; feeToken?: string }
 interface LedgerItem { time: number; hash: string; delta: Delta }
 interface Fill { time: number; tid: number; coin: string; px: string; sz: string; side: 'A' | 'B'; startPosition: string; fee: string }
 interface Funding { time: number; delta: { coin: string; szi: string; usdc: string; nSamples?: number | null } }
@@ -63,7 +69,7 @@ function around(series: Point[][], at: number): [Point, Point] | null {
   return best;
 }
 
-export async function readExchangePast(info: Info, { wallet, accounts, times, from, end, pause = async () => {} }: PastRequest): Promise<ExchangePast | null> {
+export async function readExchangePast(info: Info, { wallet, accounts, times, vaults = [], leaderTimes = times, from, end, pause = async () => {} }: PastRequest): Promise<ExchangePast | null> {
   const ask = async <T,>(request: Parameters<Info>[0], weight: (answer: T) => number = () => 20) => { const answer = await info<T>(request); await pause(weight(answer)); return answer; };
   const many = <T,>(rows: T[]) => 20 + Math.ceil(rows.length / 20);
   const seriesOf = async (user: string) => {
@@ -86,15 +92,20 @@ export async function readExchangePast(info: Info, { wallet, accounts, times, fr
   }
   if (!records.size) return null;
 
-  const first = from * 1000, last = end * 1000, values = times.map((time): PastValue => ({ time, usdc: 0, low: 0, high: 0 })), moves: PastMove[] = [], small = new Map<string, PastMove>();
+  const first = from * 1000, last = end * 1000, values = times.map((time): PastValue => ({ time, usdc: 0, low: 0, high: 0 })), moves: PastMove[] = [], small = new Map<string, PastMove>(), leaders = new Map<number, number>(leaderTimes.map(t => [t, 0]));
   for (const [account, series] of records) {
-    const brackets = times.map(t => around(series, t * 1000)), since = Math.min(first, ...brackets.flatMap(b => b ? [b[0].time] : []));
+    const brackets = times.map(t => around(series, t * 1000)), own = vaults.filter(v => v.account.toLowerCase() === account), since = Math.min(first, ...brackets.flatMap(b => b ? [b[0].time] : []), ...(own.length ? leaderTimes.map(t => t * 1000) : []));
     const ledger = new Map<string, LedgerItem>();
     for (let next = since; ;) {
       const page = await ask<LedgerItem[]>({ type: 'userNonFundingLedgerUpdates', user: account, startTime: next, endTime: Date.now() }, many), before = ledger.size;
       for (const x of page) ledger.set(`${x.time}:${x.hash}:${JSON.stringify(x.delta)}`, x);
       if (page.length < 500 || ledger.size === before) break;
       next = page.at(-1)!.time;
+    }
+    for (const v of own) {
+      const record = (await ask<VaultDetails>({ type: 'vaultDetails', vaultAddress: v.address, user: account })).portfolio, shares = [...ledger.values()].filter(x => x.delta.vault?.toLowerCase() === v.address.toLowerCase()).flatMap(({ time, delta: d }): VaultMove[] =>
+        d.type === 'vaultDeposit' ? [{ time, vault: v.address, usdc: num(d.usdc), paid: num(d.usdc) }] : d.type === 'vaultWithdraw' ? [{ time, vault: v.address, usdc: -num(d.requestedUsd), paid: -num(d.basis) }] : []);
+      for (const t of leaderTimes) { const part = leaderPartAt({ ...v, record }, shares, t * 1000); if (part === null) leaders.delete(t); else if (leaders.has(t)) leaders.set(t, leaders.get(t)! + part); }
     }
     const flows = [...ledger.values()].map(x => ({ ...x, ...moved(x.delta, account) })).filter(x => x.usdc).sort((a, b) => a.time - b.time);
     const flow = (from: number, to: number) => flows.reduce((s, x) => s + (x.time > from && x.time <= to ? x.usdc : 0), 0);
@@ -120,7 +131,7 @@ export async function readExchangePast(info: Info, { wallet, accounts, times, fr
       if (sum) Object.assign(sum, { usdc: sum.usdc + x.usdc, amount: sum.amount + x.amount, count: sum.count + 1, time: move.time, hash: x.hash }); else small.set(key, move);
     }
   }
-  return { values, moves: [...moves, ...small.values()].sort((a, b) => a.time - b.time) };
+  return { values, moves: [...moves, ...small.values()].sort((a, b) => a.time - b.time), leaders };
 }
 
 /**

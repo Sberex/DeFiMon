@@ -17,15 +17,22 @@ export interface HyperliquidPerp {
 export interface HyperliquidBalance { symbol: string; /** Its contract on HyperEVM, when it has one. */ evmAddress: string | null; amount: number; valueUsdc: number | null; outcome?: boolean }
 export interface HyperliquidLoan { symbol: string; evmAddress: string | null; supplied: number; borrowed: number; suppliedUsdc: number | null; borrowedUsdc: number | null; supplyApr: number | null; borrowApr: number | null; /** Share of its value Hyperliquid lends against. */ ltv: number | null }
 export interface HyperliquidVault {
-  address: string; /** Null when its details could not be read. */ name: string | null; equityUsdc: number;
-  /** Hyperliquid's own estimate from the vault's recent result, as a fraction. */ apr: number | null;
-  allTimePnlUsdc: number | null; since: number | null; /** Milliseconds; null when it can be withdrawn. */ lockedUntil: number | null; vaultUsdc: number | null; leaderFee: number | null; leads: boolean; closed: boolean;
+  address: string; /** Null when its details could not be read. */ name: string | null;
+  /** What a withdrawal would pay: after the leader's part of the profit. Before it when `leaderPartUsdc` is null. */ equityUsdc: number;
+  /** The leader's part of the profit that is not paid yet. Hyperliquid's own figure still holds it. Null when it could not be read. */ leaderPartUsdc: number | null;
+  /** Paid in for the shares that are still there. */ paidUsdc: number | null;
+  /** What the vault itself made in the last 30 days (`days` when it is younger), with its largest fall then and ever, as fractions. */ month: { days: number; result: number; fall: number; largestFall: number } | null;
+  /** After the leader's part. */ allTimePnlUsdc: number | null; since: number | null; /** Milliseconds; null when it can be withdrawn. */ lockedUntil: number | null; vaultUsdc: number | null; /** What the whole vault can pay out now. */ payableUsdc: number | null; leaderFee: number | null; leads: boolean; closed: boolean;
+}
+export interface HyperliquidStake {
+  amount: number; leaving: number; valueUsdc: number | null; /** When the last leaving coins are free, in milliseconds. */ freeOn: number | null; /** Coins with a validator that is suspended and pays nothing. Null when not read. */ suspended: number | null;
+  /** The last 30 days: rewards in HYPE and at the price of their day, the yearly rate they come to, and what the price of HYPE did. Null when not read. */ month: { rewards: number; rewardsUsdc: number | null; rate: number | null; priceUsdc: number | null } | null;
 }
 export interface HyperliquidAccount {
   address: string; /** Null for the wallet itself, the given name for a sub-account. */ name: string | null; mode: HyperliquidMode;
   /** Equity in the separate trading accounts. Zero when the coin balances hold it already. */ perpUsdc: number;
   perps: HyperliquidPerp[]; balances: HyperliquidBalance[]; loans: HyperliquidLoan[]; loanHealthFactor: number | null;
-  vaults: HyperliquidVault[]; staked: { amount: number; leaving: number; valueUsdc: number | null } | null;
+  vaults: HyperliquidVault[]; staked: HyperliquidStake | null;
   /** Hyperliquid may start closing cross positions when `ratio` reaches `limit`. */ margin: { ratio: number; limit: number } | null;
   netUsdc: number; unpriced: number; /** Hyperliquid's own total for the account, read to check ours. Null when it was not given. */ officialUsdc: number | null;
 }
@@ -33,6 +40,8 @@ export interface HyperliquidResult { status: 'ok' | 'partial' | 'error'; updated
 
 const sum = <T,>(all: T[], f: (x: T) => number) => all.reduce((s, x) => s + f(x), 0);
 export const vaultsUsdc = (a: HyperliquidAccount) => sum(a.vaults, v => v.equityUsdc);
+/** What is still in Hyperliquid's own figures and not in ours. */
+export const leaderPartsUsdc = (a: HyperliquidAccount) => sum(a.vaults, v => v.leaderPartUsdc ?? 0);
 export const balancesUsdc = (a: HyperliquidAccount) => sum(a.balances, b => b.valueUsdc ?? 0);
 /** A portfolio-margin account shows its loans inside its balances, so they are never added a second time. */
 export const loansUsdc = (a: HyperliquidAccount) => a.mode === 'portfolio-margin' ? 0 : sum(a.loans, l => (l.suppliedUsdc ?? 0) - (l.borrowedUsdc ?? 0));

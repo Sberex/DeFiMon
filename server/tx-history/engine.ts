@@ -38,7 +38,7 @@ import { txDetail, type TxDetail } from './tx-detail.js';
 import { contractUses, displayName, identifyContract, protocolsUsed, type ContractUse, type NameCache } from './protocols.js';
 import { createInfo, type Info } from '../hyperliquid/client.js';
 import { readExchangePast } from '../hyperliquid/past.js';
-import { rebuildExchange, unsavedTimes } from './exchange.js';
+import { rebuildExchange, timesBeforeLeaders, unsavedTimes } from './exchange.js';
 import type { LedgerRow } from './rebuild.js';
 import { networks } from '../networks.js';
 import { ownBorrowing, pastClient, pastPools } from './own-borrowing.js';
@@ -168,7 +168,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     if (!totals.hasKnown) throw new Error('not read at the closing check');
     progress({ stage: 'scan', network: 'hyperliquid', done: 0, total: 1 });
     // 1,200 points a minute is what Hyperliquid allows one address.
-    const found = await readExchangePast(options.hyperliquid ?? createInfo(fetcher), { wallet, accounts: now.accounts.map(a => a.address), times: unsavedTimes(boundaries, options.exchangeSaved), from: options.from, end: options.anchorTime,
+    const found = await readExchangePast(options.hyperliquid ?? createInfo(fetcher), { wallet, accounts: now.accounts.map(a => a.address), times: unsavedTimes(boundaries, options.exchangeSaved), leaderTimes: timesBeforeLeaders(boundaries, options.exchangeSaved),
+      vaults: now.accounts.flatMap(a => a.vaults.flatMap(v => v.leaderPartUsdc !== null && v.leaderFee && !v.leads && v.paidUsdc !== null ? [{ account: a.address, address: v.address, fee: v.leaderFee, equity: v.equityUsdc + v.leaderPartUsdc, paid: v.paidUsdc }] : [])), from: options.from, end: options.anchorTime,
       ...(options.hyperliquid ? {} : { pause: weight => new Promise(done => setTimeout(done, weight * 55)) }) });
     progress({ stage: 'scan', network: 'hyperliquid', done: 1, total: 1 });
     if (found) log(`hyperliquid: ${found.values.length} new month starts, ${found.moves.length} transfers`);

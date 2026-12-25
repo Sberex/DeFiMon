@@ -1,7 +1,7 @@
 import { ProtocolLogo } from './ProtocolLogo';
 import type { ReactNode } from 'react';
 import { usd } from './components/institutional/position-rows';
-import { hyperliquidTotals, liquidationDistance, type HyperliquidAccount, type HyperliquidMode, type HyperliquidResult } from './hyperliquid';
+import { hyperliquidTotals, liquidationDistance, type HyperliquidAccount, type HyperliquidMode, type HyperliquidResult, type HyperliquidStake } from './hyperliquid';
 const SMALL_USD = 0.01;
 const amount = (n: number) => n.toLocaleString('en-US', { maximumSignificantDigits: 7 }), price = (n: number | null) => n === null ? 'None' : n.toLocaleString('en-US', { maximumSignificantDigits: 6 });
 const percent = (n: number | null, signed = false) => n === null ? 'Unavailable' : `${signed && n > 0 ? '+' : ''}${(n * 100).toFixed(2)}%`;
@@ -11,6 +11,17 @@ const vaultUrl = (address: string) => `https://app.hyperliquid.xyz/vaults/${addr
 
 function Table({ name, head, wide = false, children }: { name: string; head: string[]; wide?: boolean; children: ReactNode }) {
   return <><h4 className="hyperliquid-table-title">{name}</h4>{wide && <p className="table-scroll-hint">Swipe the table to see more</p>}<div className="table-wrap"><table className={`hyperliquid-table${wide ? ' wide' : ''}`}><caption className="sr-only">{name} on Hyperliquid</caption><thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div></>;
+}
+
+/** Rewards and price apart: a falling price must not hide the rewards, and a rising one is no yield. */
+function Staked({ stake: s, dollars, signed }: { stake: HyperliquidStake; dollars: (n: number | null) => string; signed: (n: number) => string }) {
+  const m = s.month, line = (n: number | null) => n === null ? 'Unavailable' : signed(n);
+  return <Table name="Staking" wide head={['Coin', 'Amount', 'Value', 'Rewards, last 30 days', 'Price change, last 30 days', 'Withdrawal']}>
+    <tr><td><strong>HYPE, staked</strong>{!!s.suspended && <small>{amount(s.suspended)} with a suspended validator, which pays nothing</small>}</td>
+      <td>{amount(s.amount)}{s.leaving > 0 && <small>{amount(s.leaving)} on its way out</small>}</td><td>{dollars(s.valueUsdc)}</td>
+      <td>{m ? line(m.rewardsUsdc) : 'Unavailable'}{m && <small>{amount(m.rewards)} HYPE{m.rate !== null && `, ${percent(m.rate)} a year`}</small>}</td><td>{m ? line(m.priceUsdc) : 'Unavailable'}</td>
+      <td>{s.freeOn === null ? '8 days' : `Last coins free on ${day(s.freeOn)}`}<small>{s.freeOn === null ? '1 with the validator, 7 in the queue' : 'Others take 8 days'}</small></td></tr>
+  </Table>;
 }
 
 function Account({ account: a, usdc, risk }: { account: HyperliquidAccount; usdc: number | null; risk: boolean }) {
@@ -33,24 +44,24 @@ function Account({ account: a, usdc, risk }: { account: HyperliquidAccount; usdc
         <td>{signed(p.fundingUsdc)} since opened<small>{p.fundingApr === null ? 'Current rate unavailable' : `Now ${p.fundingApr < 0 ? 'pays' : 'receives'} ${percent(Math.abs(p.fundingApr))} a year`}</small></td>
       </tr>; })}
     </Table>}
-    {!risk && a.vaults.length > 0 && <Table name="Vaults" wide head={['Vault', 'Your money', 'Your P&L, all time', 'APR, recent', 'Withdrawal', 'Whole vault']}>
+    {!risk && a.vaults.length > 0 && <Table name="Vaults" wide head={['Vault', 'Your money', 'Your P&L, all time', 'The vault, last 30 days', 'Withdrawal', 'Whole vault']}>
       {a.vaults.map(v => <tr key={v.address}>
         <td><strong><a href={vaultUrl(v.address)} target="_blank" rel="noreferrer">{v.name ?? 'Vault'} ↗</a></strong><small><code>{v.address}</code></small>{v.leads && <small>You lead this vault</small>}{v.closed && <small>Closed to new deposits</small>}</td>
-        <td>{dollars(v.equityUsdc)}{v.since !== null && <small>Since {day(v.since)}</small>}</td>
+        <td>{dollars(v.equityUsdc)}{!!v.leaderPartUsdc && <small>After the leader’s {percent(v.leaderFee)} of the profit, {dollars(v.leaderPartUsdc)}. Hyperliquid shows {dollars(v.equityUsdc + v.leaderPartUsdc)}</small>}{v.leaderPartUsdc === null && <small>Before the leader’s part of the profit, which could not be read</small>}{v.since !== null && <small>Since {day(v.since)}</small>}</td>
         <td>{v.allTimePnlUsdc === null ? 'Unavailable' : signed(v.allTimePnlUsdc)}</td>
-        <td>{percent(v.apr)}{!!v.leaderFee && <small>Leader keeps {percent(v.leaderFee)} of profit</small>}</td>
+        <td>{v.month === null ? 'Unavailable' : <>{percent(v.month.result, true)}{v.month.days < 30 && ` in ${v.month.days} days`}<small>Largest fall {percent(v.month.fall)}, ever {percent(v.month.largestFall)}</small></>}</td>
         <td>{v.lockedUntil === null ? 'Not locked' : `Locked until ${day(v.lockedUntil)}`}</td>
-        <td>{dollars(v.vaultUsdc)}</td>
+        <td>{dollars(v.vaultUsdc)}{v.payableUsdc !== null && <small>{dollars(v.payableUsdc)} can be paid out now</small>}</td>
       </tr>)}
     </Table>}
+    {!risk && a.staked && <Staked stake={a.staked} dollars={dollars} signed={signed} />}
     {a.loans.length > 0 && <Table name="Lending" head={['Coin', 'Supplied', 'Supply APR', 'Borrowed', 'Borrow APR']}>
       {a.loans.map(l => <tr key={l.symbol}><td><strong>{l.symbol}</strong></td><td>{l.supplied ? amount(l.supplied) : '—'}{l.supplied > 0 && <small>{dollars(l.suppliedUsdc)}</small>}</td><td>{l.supplied ? percent(l.supplyApr) : '—'}</td><td>{l.borrowed ? amount(l.borrowed) : '—'}{l.borrowed > 0 && <small>{dollars(l.borrowedUsdc)}</small>}</td><td>{l.borrowed ? percent(l.borrowApr) : '—'}</td></tr>)}
     </Table>}
     {a.loanHealthFactor !== null && <p className="hyperliquid-account-note">Health factor of the loans, from Hyperliquid: {a.loanHealthFactor.toFixed(4)}. It counts pledged coins at the share Hyperliquid lends against them.</p>}
-    {!risk && (shown.length > 0 || a.perpUsdc !== 0 || a.staked) && <Table name="Balances" head={['Where', 'Amount', 'Value']}>
+    {!risk && (shown.length > 0 || a.perpUsdc !== 0) && <Table name="Balances" head={['Where', 'Amount', 'Value']}>
       {a.perpUsdc !== 0 && <tr><td><strong>Trading balance</strong><small>Includes unrealized P&L</small></td><td>—</td><td>{dollars(a.perpUsdc)}</td></tr>}
       {shown.map((b, i) => <tr key={`${b.symbol}:${i}`}><td><strong>{b.symbol}</strong>{b.outcome && <small>Share in a yes/no market</small>}{b.symbol === 'USDC' && a.mode !== 'separate' && <small>{b.amount < 0 ? 'Borrowed for trading' : 'Includes unrealized P&L'}</small>}</td><td>{amount(b.amount)}</td><td>{dollars(b.valueUsdc)}</td></tr>)}
-      {a.staked && <tr><td><strong>HYPE, staked</strong>{a.staked.leaving > 0 && <small>{amount(a.staked.leaving)} on its way out</small>}</td><td>{amount(a.staked.amount)}</td><td>{dollars(a.staked.valueUsdc)}</td></tr>}
     </Table>}
     {!risk && hidden > 0 && <p className="hyperliquid-account-note">{hidden} balance{hidden === 1 ? '' : 's'} under $0.01 not listed.</p>}
   </div>;
@@ -73,7 +84,8 @@ export function HyperliquidView({ result, risk = false }: { result?: Hyperliquid
     {accounts.length > 0 && !risk && <details className="wallet-coverage"><summary>How these figures work</summary>
       <p>Read from Hyperliquid’s public API at {new Date(result.updatedAt).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC. It always answers with the current state, so these figures are not tied to a block.</p>
       <p>Hyperliquid counts in USDC. DeFiMon turns that into dollars with the Chainlink USDC price{result.usdcUsd === null ? ', which could not be read' : ` (${result.usdcUsd.toFixed(5)})`}. Coins use the price of their own market on Hyperliquid; a coin that is hardly traded may sell for less.</p>
-      <p>Each account is compared with Hyperliquid’s own total. The vault APR is Hyperliquid’s figure from recent results. It can turn negative and is not a promise.</p>
+      <p>Each account is compared with Hyperliquid’s own total. Its total still holds the vault leaders’ part of the profit, which is taken at a withdrawal, so DeFiMon takes it off first.</p>
+      <p>A vault’s result comes from the vault’s own record of its value and profit. It trades, so this is a result and not a rate of interest. A fall between two points of the record is not seen. Staking rewards count at the price of the day they came.</p>
     </details>}
   </section>;
 }

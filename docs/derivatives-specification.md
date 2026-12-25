@@ -2,7 +2,7 @@
 
 How DeFiMon reads trades with margin on any exchange: what they are worth, what they earned and what they can lose. One method for perpetual futures (perps),
 interest rate swaps and options, and for the vaults, pools and staking that belong to the same exchanges. Written on 24 December 2026, second version on 25 December.
-**For review: nothing on this page is built yet.** Hyperliquid and Rysk are already in DeFiMon, and [this table](#what-changes-for-hyperliquid-and-rysk) says what would change for them.
+**The owner approved all seven steps on 25 December 2026.** [This table](#building-it) says which are live. Hyperliquid and Rysk were in DeFiMon before, and [another table](#what-changes-for-hyperliquid-and-rysk) says what changes for them.
 
 The accounting is the [Manifest](defimon-manifest.md)'s. Rules 58 to 86 there are proposed together with this page. Figures of trades were read on 24 December 2026 at 19:03 UTC, figures of vaults,
 pools and staking on 25 December between 8:15 and 8:35 UTC. All wallets are public addresses, taken from leaderboards, open position lists and the depositors of a vault.
@@ -465,7 +465,7 @@ Vault returns come from the vault's own record of value and result, which has a 
 ```
 
 - **Profit is counted in two lines.** Rewards are income, each day's at the price of that day (`delegatorRewards`). The price move of HYPE is a price move. With this, a falling price never hides the rewards, and a rising one never looks like a yield.
-- **The rate:** rewards of 30 days ÷ staked coins × 365 ÷ 30. Four large stakers got 1.83 to 2.20% a year. 438.2M HYPE are staked, and the rate falls when more are. Rewards are staked again by themselves, so there is nothing to collect and nothing to count twice.
+- **The rate:** rewards of 30 days ÷ the coins that were with a validator on each of those days × 365. Five stakers got 2.19 to 2.24% a year. Counted over all their coins, also those that wait, it was 1.83 to 2.20%. 438.2M HYPE are staked, and the rate falls when more are. Rewards are staked again by themselves, so there is nothing to collect and nothing to count twice.
 - **A check:** deposits − withdrawals + rewards = coins now. It is exact for `0x856c35038594767646266bc7fd68dc26480e910d` (235,697.5074 HYPE). Four other stakers have 209 to 22,385 HYPE less. The most likely reason is
   [payments for faster orders](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/priority-fees), which are taken from the coins that are not delegated and appear in no list a wallet can ask for. The difference is a cost with the label Estimated,
   "Paid for faster orders, or not explained".
@@ -729,17 +729,18 @@ private list and removes it from the repository. Numbers 34 to 47 are saved in t
 
 ## Building it
 
-Nothing starts before the owner's review. One pull request for each step.
+The owner's answer of 25 December 2026: "Build all seven steps". Each goes live after its checks.
 
 | Step | What | State |
 | --- | --- | --- |
-| 1 | The common form, net value and distance to a forced close, with Hyperliquid moved onto it; falls and rises on Risk assessment; **vault shares after the leader's part**, staking in two lines | waits for review |
-| 2 | Lighter (both, with LLP and staked LIT), Aster, Arcus (with pTokens) | waits for review |
-| 3 | Rysk Accumulator, then Rysk Premium | waits for review |
-| 4 | GMX (with GM, GLV and staking), Boros, Veranta (with avUSDC and staking) | waits for review |
-| 5 | RISEx, Nado (with NLP), Polymarket Perps; gTokens, OLP and ALP as single shares | waits for review |
-| 6 | What the wallet really bets on, bad day, spare money, large trades, price check, when you can have it; Simple view; alerts | waits for review |
-| 7 | History: the new lines, the explained profit, the two returns, the month starts | waits for review |
+| 1a | **Hyperliquid vault shares after the leader's part**, also in History; the vault's own result; staking in two lines | live, [how it works](hyperliquid.md#how-the-value-is-counted) |
+| 1b | The common form, net value and distance to a forced close, with Hyperliquid moved onto it; falls and rises on Risk assessment | next |
+| 2 | Lighter (both, with LLP and staked LIT), Aster, Arcus (with pTokens) | waits for its turn |
+| 3 | Rysk Accumulator, then Rysk Premium | waits for its turn |
+| 4 | GMX (with GM, GLV and staking), Boros, Veranta (with avUSDC and staking) | waits for its turn |
+| 5 | RISEx, Nado (with NLP), Polymarket Perps; gTokens, OLP and ALP as single shares | waits for its turn |
+| 6 | What the wallet really bets on, bad day, spare money, large trades, price check, when you can have it; Simple view; alerts | waits for its turn |
+| 7 | History: the new lines, the explained profit, the two returns, the month starts | waits for its turn |
 
 - **Month starts** cannot be asked for later on every exchange. Lighter, Arcus and Nado keep records of past values. For the others the value has to be saved on the day, so History begins when the exchange is switched on.
 - **Weight.** One to three questions for each exchange and wallet, side by side with the networks, with a time limit. A slow exchange never holds back the rest. None of them uses the Alchemy limit, except contracts on chain.

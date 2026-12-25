@@ -179,7 +179,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 56. **A book value is shown beside net value and never counted.** A gain that comes only from the gap between the two is not income.
 57. **A gap that can close again is not made into a yearly rate.** It is shown in dollars for the days that were read.
 
-**Trades with margin** ([how they are read](#trades-with-margin-vaults-and-staking-rules-58-to-86), proposed on 24 and 25 December 2026, waiting for the owner's review. Rules 62, 65 and the bands of 68 are decided by the owner):
+**Trades with margin** ([how they are read](#trades-with-margin-vaults-and-staking-rules-58-to-86), approved by the owner on 25 December 2026, being built. Rules 62, 65 and the bands of 68 are decided by the owner):
 
 58. **The size of a trade is not money you have.** Only the account's equity is net value: margin coins at their price, less loans, plus what closing the trades would pay, plus funding and fees that wait.
 59. **An exchange's own figure is opened before it is used.** DeFiMon adds the account up itself and compares. Pool shares, coins beside the margin and isolated margin are counted once.

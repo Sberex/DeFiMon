@@ -19,6 +19,8 @@ for (const width of [1440, 390]) test(`Hyperliquid positions and vaults at ${wid
   await expect(vaults).toContainText('Hyperliquidity Provider (HLP)');
   await expect(vaults).toContainText('$71,000');
   await expect(vaults).toContainText('Locked until');
+  await expect(vaults).toContainText('Largest fall 0.66%, ever 5.77%');
+  await expect(card.getByRole('table', { name: 'Staking on Hyperliquid' })).toContainText('0.18 HYPE, 2.20% a year');
   await expect(card).toContainText('1 balance under $0.01 not listed');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   if (process.env.SHOT) await card.screenshot({ path: `${process.env.SHOT}-${width}.png` });

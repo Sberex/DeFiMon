@@ -15,11 +15,16 @@ export interface ExchangeInput {
   /** Month starts of earlier rebuilds. */ saved?: SavedExchangeValue[]; /** Dollars for one USDC at a time: Hyperliquid counts in USDC. */ usdc: (time: number) => number;
 }
 /** Month starts that no earlier rebuild has saved. */
+/** Month starts whose value may still hold the vault leaders' part of the profit. */
+export const timesBeforeLeaders = (boundaries: number[], saved: SavedExchangeValue[] = []) => boundaries.filter(t => saved.find(v => Date.parse(v.time) / 1000 === t)?.leaderUsd === undefined);
 export const unsavedTimes = (boundaries: number[], saved: SavedExchangeValue[] = []) => boundaries.filter(t => !saved.some(v => Date.parse(v.time) / 1000 === t));
 /** The exchange's part of the rebuild, and every month start known by now. `past` has the ones that were not saved yet. */
 export function rebuildExchange(past: ExchangePast, r: ExchangeInput): { result: RebuildResult; values: SavedExchangeValue[] } {
   const usd = (usdc: number, time: number) => round(usdc * r.usdc(time));
-  const values = [...r.saved ?? [], ...past.values.map(v => ({ time: new Date(v.time * 1000).toISOString(), usd: usd(v.usdc, v.time), lowUsd: usd(v.low, v.time), highUsd: usd(v.high, v.time) }))].sort((a, b) => a.time.localeCompare(b.time));
+  const values: SavedExchangeValue[] = [...r.saved ?? [], ...past.values.map((v): SavedExchangeValue => ({ time: new Date(v.time * 1000).toISOString(), usd: usd(v.usdc, v.time), lowUsd: usd(v.low, v.time), highUsd: usd(v.high, v.time) }))].sort((a, b) => a.time.localeCompare(b.time)).map((v): SavedExchangeValue => {
+    const time = Date.parse(v.time) / 1000, part = past.leaders.get(time); if (v.leaderUsd !== undefined || part === undefined) return v;
+    const leaderUsd = usd(part, time); return { time: v.time, usd: round(v.usd - leaderUsd), lowUsd: round(v.lowUsd - leaderUsd), highUsd: round(v.highUsd - leaderUsd), leaderUsd };
+  });
   const at = new Map(values.map(v => [Date.parse(v.time) / 1000, v.usd]));
   return { result: exchangeResult([...r.boundaries.map(t => ({ time: t, usd: at.get(t)! })), { time: r.anchorTime, usd: r.closingUsd }], past.moves.map(m => row(m, r.usdc(m.time)))), values };
 }
