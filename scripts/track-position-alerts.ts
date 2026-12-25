@@ -5,6 +5,7 @@ import { getAddress } from 'viem';
 import { alertRunEvent } from '../server/alert-run.js';
 import { parseWalletHistory } from '../src/wallet-history.js';
 import { applyMerklApr } from '../src/merkl-rates.js';
+import { merklUnknownOn } from '../src/merkl-wallet.js';
 import type { MerklRewards, Portfolio } from '../src/types.js';
 import { advancePositionAlerts, emptyPositionAlertState, emptyPositionNotifications, enabledPositionWatches, evaluatePosition, parsePositionAlertState, parsePositionNotifications, type PositionObservation, type PositionWatch } from '../server/position-alert-tracker.js';
 import { dataFilesFromEnv } from '../server/data-files.js';
@@ -48,7 +49,7 @@ try {
         if (!response.ok) throw Error(`HTTP ${response.status}`);
         const portfolio: Portfolio = await response.json();
         if (portfolio.address?.toLowerCase() !== address.toLowerCase() || !Array.isArray(portfolio.protocols)) throw Error('Unexpected wallet response');
-        const ratesComplete = !!merkl && merkl.address?.toLowerCase() === address.toLowerCase() && merkl.aprStatus === 'ok';
+        const ratesComplete = !!merkl && merkl.address?.toLowerCase() === address.toLowerCase() && merkl.aprStatus === 'ok' && !merklUnknownOn(portfolio).length;
         const checked = applyMerklApr(portfolio, ratesComplete ? merkl : null).portfolio, checkedAt = new Date().toISOString();
         observations.push(...group.map(watch => evaluatePosition(checked, watch, checkedAt, ratesComplete)));
       } catch (error) {

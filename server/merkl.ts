@@ -2,7 +2,7 @@ import { applyMerklUsdPrices } from './usd-valuation.js';
 import { formatUnits, getAddress, isAddress, type Address } from 'viem';
 import type { MerklNetworkRewards, MerklRewards, MerklTokenReward } from '../src/types.js';
 import { networkOrder } from '../src/networks.js';
-import { readMerklApr } from './merkl-apr.js';
+import { readOwnList } from './merkl-own.js';
 import { networks } from './networks.js';
 // Public @merkl/api@1.20.21: UserController rewards.summary GET and UserRewardsSummaryResourceDto.
 export const MERKL_API = 'https://api.merkl.xyz/v4';
@@ -37,7 +37,7 @@ function tokenReward(value: unknown, chainId: number, now: number): MerklTokenRe
   return { address: getAddress(token.address.toLowerCase()), symbol: token.symbol, decimals, unclaimed, pending, unclaimedRaw: String(unclaimedRaw), pendingRaw: String(pendingRaw), priceUsd, unclaimedUsd: usd(unclaimed), pendingUsd: usd(pending) };
 }
 export function unavailableMerkl(address: string, message = 'Merkl rewards are unavailable. Check access to api.merkl.xyz and refresh. Reward balances are unknown.'): MerklRewards {
-  return { address, updatedAt: new Date().toISOString(), status: 'error', message, aprStatus: 'error', opportunities: [], aprMessage: 'Merkl APR lookup is unavailable. Displayed rates and NPL exclude unverified Merkl incentives.', networks: networkOrder.map(id => ({ chain: networks[id].name, status: 'error', rewards: [], unclaimedUsd: null, pendingUsd: null, message })) };
+  return { address, updatedAt: new Date().toISOString(), status: 'error', message, aprStatus: 'error', opportunities: [], aprMessage: 'Merkl’s own list for this wallet could not be read. Rewards that only certain wallets get are left out of the rates.', networks: networkOrder.map(id => ({ chain: networks[id].name, status: 'error', rewards: [], unclaimedUsd: null, pendingUsd: null, message })) };
 }
 export function parseMerklRewards(address: Address, value: unknown, now = Date.now() / 1000): MerklRewards {
   if (!Array.isArray(value) || value.length > 1000) throw new Error('Invalid Merkl response');
@@ -137,6 +137,6 @@ export async function readMerklBalances(address: Address, fetcher: typeof fetch 
 }
 
 export async function readMerklRewards(address: Address, fetcher: typeof fetch = fetch, options: MerklBalanceReadOptions = {}): Promise<MerklRewards> {
-  const [balances, apr] = await Promise.all([readMerklBalances(address, fetcher,options), readMerklApr(address, fetcher)]);
+  const [balances, apr] = await Promise.all([readMerklBalances(address, fetcher,options), readOwnList(address, fetcher)]);
   return { ...await applyMerklUsdPrices(balances), ...apr };
 }

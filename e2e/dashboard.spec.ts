@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { combinedExample, example } from '../src/example';
-import { portfolio as aprPortfolio, rewards as aprRewards } from '../tests/fixtures/merkl-apr';
+import { portfolio as plainPortfolio, rewards as savedRewards } from '../tests/fixtures/merkl-apr';
+import { checked as withRewards, checkedLenders, listed as listedReward } from '../tests/fixtures/merkl-wallet';
+/** A wallet check with Merkl programmes at its places, and Merkl's own list for that wallet. */
+const aprPortfolio = () => checkedLenders(plainPortfolio()), aprRewards = () => ({ ...savedRewards(), opportunities: savedRewards().opportunities!.map(({ rules: _rules, ...o }) => o) });
 async function navigate(page: import('@playwright/test').Page, name: string) {
   const trigger = page.getByRole('button', {name:'Open navigation'});
   if (await trigger.isVisible()) await trigger.click();
@@ -923,7 +926,7 @@ test('Merkl balances remain visible when the lending provider fails', async ({ p
 
 
 test('applies live Merkl supply and borrow APR to matching Fluid vaults and net-borrowing Aave positions', async ({ page }) => {
-  const fixture = aprPortfolio();
+  const fixture = await aprPortfolio();
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
   await page.route('**/api/rewards/*', route => route.fulfill({ json: aprRewards() }));
   await page.goto('/?section=overview');
@@ -943,35 +946,52 @@ test('applies live Merkl supply and borrow APR to matching Fluid vaults and net-
   await expect(aaveBorrow.locator('.asset-rate')).toContainText('≈ 4.95%');
   await expect(aaveBorrow.getByText('Merkl rebate: −1.05%', { exact: true })).toBeVisible();
   await aaveBorrow.getByText('Merkl reward details', { exact: true }).click();
-  await expect(aaveBorrow.getByText(/Estimated eligible share: 60.00%/)).toBeVisible();
+  await expect(aaveBorrow.getByText(/pays only for the part above other balances of this wallet: 60.00%/)).toBeVisible();
   await navigate(page, 'Wallet overview');
   await expect(page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong')).toHaveText('≈ $13.16');
   await expect(page.locator('.summary.primary strong')).toHaveText('$2,000.00');
-  const opportunities = page.getByRole('table', { name: 'Merkl APR opportunities and position matching' });
-  await expect(opportunities.getByText('Applied to 1 position', { exact: true })).toHaveCount(3);
+  const counted = page.getByRole('table', { name: 'Merkl rewards in your rates' });
+  await expect(counted.getByText('1 position', { exact: true })).toHaveCount(3); await expect(counted.getByRole('link', { name: 'Borrow USDC on Aave V4' })).toHaveAttribute('href', 'https://app.merkl.xyz/opportunities/13158230964923482281');
+  await expect(page.locator('.merkl-not-counted')).toHaveCount(0); await expect(page.locator('.merkl-apr-notice')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await fluid.screenshot({ path: '/tmp/defimon-merkl-apr-mobile.png' });
 });
 
-test('Merkl APR failures preserve base rates and clearly exclude unverified incentives from NPL', async ({ page }) => {
-  let reads = 0; const fixture = aprPortfolio();
-  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
-  await page.route('**/api/rewards/*', route => { reads++; return route.fulfill({ json: reads === 1 ? aprRewards() : { ...aprRewards(), aprStatus: 'error', aprMessage: 'Merkl APR lookup is unavailable. Displayed rates and NPL exclude unverified Merkl incentives.', opportunities: [] } }); });
+test('rates say when Merkl did not answer, and rewards that Merkl pays elsewhere are named', async ({ page }) => {
+  let reads = 0; const fixture = await aprPortfolio(), silent = { ...plainPortfolio(), merkl: { networks: [{ chain: 'Ethereum', status: 'missing', readAt: null }, { chain: 'Plasma', status: 'missing', readAt: null }], programmes: [] } };
+  const elsewhere = { ...aprRewards(), opportunities: [...aprRewards().opportunities, { id: '99', chainId: 8453, protocol: 'other', type: 'OTHER', action: 'LEND', name: 'Deposit USDC in another vault', identifier: '', tokens: [], apr: .031, status: 'ready' }] };
+  await page.route('**/api/portfolio/*', route => { reads++; return route.fulfill({ json: reads === 1 ? fixture : silent }); });
+  await page.route('**/api/rewards/*', route => route.fulfill({ json: elsewhere }));
   await page.goto('/?section=overview');
   await page.getByLabel('Wallet address', { exact: true }).fill(fixture.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
-  const total = page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong');
-  await expect(total).toHaveText('≈ $13.16');
+  const total = page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong'), notice = page.locator('.merkl-apr-notice');
+  await expect(total).toHaveText('≈ $13.16'); await expect(notice).toHaveText('Merkl pays this wallet one reward at places that DeFiMon does not read. See Merkl rewards below.');
+  await page.getByText('Rewards not in your rates (1)', { exact: true }).click();
+  const others = page.getByRole('table', { name: 'Merkl rewards not in your rates' }); await expect(others.locator('tbody tr')).toContainText('Deposit USDC in another vault'); await expect(others.locator('tbody tr')).toContainText('3.10%'); await expect(others.locator('tbody tr')).toContainText('Base');
+  await page.getByRole('region', { name: 'Merkl rewards', exact: true }).screenshot({ path: 'test-results/merkl-rewards.png' });
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(total).toHaveText('≈ -$7.50');
-  await expect(page.locator('.merkl-apr-notice')).toContainText('exclude unverified Merkl incentives');
+  await expect(notice).toContainText('Merkl did not answer, so rewards on Ethereum, Plasma are not known. The rates and monthly NPL leave them out.');
   await expect(page.locator('article.fluid tbody tr').first().locator('td').nth(4).locator('.asset-rate')).toContainText('6.00%');
   await expect(page.locator('.summary.primary strong')).toHaveText('$2,000.00');
 });
 
+test('a coin that Merkl pays for holding earns interest in the wallet', async ({ page }) => {
+  const fixture = structuredClone(example); fixture.protocols = []; const usde = '0x4c9EDD5852cd905f086C759E8383e09bff1E68B3';
+  fixture.wallets = [{ chain: 'Ethereum', status: 'ok', pricedValueUsd: 12_000, unpricedCount: 0, coverage: 'Test', tokens: [{ address: usde, symbol: 'USDe', balance: 12_000, priceUsd: 1, valueUsd: 12_000, category: 'Stablecoin' }] }];
+  const p = await withRewards(fixture, [listedReward({ id: '5', chainId: 1, type: 'ERC20LOGPROCESSOR', name: 'Hold USDe', campaigns: [{ type: 'ERC20LOGPROCESSOR', rewardToken: { type: 'TOKEN', isTest: false }, params: { targetToken: usde } }] }, .05)]);
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: p })); await page.route('**/api/rewards/*', route => route.fulfill({ status: 503, json: {} }));
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  const row = page.getByRole('region', { name: 'Interest bearing tokens' }).locator('tbody tr'); await expect(row).toHaveCount(1);
+  await expect(row).toContainText('≈ 5.00%'); await expect(row).toContainText('Merkl: +5.00%'); await expect(row).toContainText('$50.00');
+  await expect(page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong')).toHaveText('≈ $50.00');
+  await row.screenshot({ path: 'test-results/merkl-coin.png' });
+});
+
 test('Merkl vault rewards do not leak into a different Fluid vault', async ({ page }) => {
-  const fixture = aprPortfolio();
+  const fixture = await aprPortfolio();
   const other = structuredClone(fixture.protocols[1].positions[0]); other.id = 'fluid-nft-other'; other.marketAddress = '0x1111111111111111111111111111111111111111'; other.label = 'Other Fluid vault';
   fixture.protocols[1].positions.push(other);
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
@@ -986,8 +1006,8 @@ test('Merkl vault rewards do not leak into a different Fluid vault', async ({ pa
 });
 
 
-test('a late Merkl APR lookup preserves liquidation scenario inputs and calculated prices', async ({ page }) => {
-  const fixture = aprPortfolio(); const pos = fixture.protocols[0].positions[0];
+test('Merkl’s late own list preserves liquidation scenario inputs and calculated prices', async ({ page }) => {
+  const fixture = await aprPortfolio(); const pos = fixture.protocols[0].positions[0];
   pos.suppliedUsd = 10000;
   pos.assets.push({ address: '0x2222222222222222222222222222222222222222', symbol: 'WETH', supplied: 2, borrowed: 0, priceUsd: 3000, collateral: true, liquidationThreshold: .85, liquidationPriceUsd: null, supplyRate: { apr: .03, note: '' } });
   let release!: () => void;
@@ -1001,7 +1021,8 @@ test('a late Merkl APR lookup preserves liquidation scenario inputs and calculat
   await aave.getByLabel('USDT liquidation price (USD)').fill('0.8');
   await aave.getByRole('button', { name: 'Calculate', exact: true }).click();
   await expect(aave.locator('.calculated-price strong')).toHaveText('$4,188.24');
-  release();
+  await expect(aave.locator('tbody tr').first().locator('td').nth(4).getByText('Merkl rebate: −1.05%', { exact: true })).toBeVisible();
+  release(); await expect(page.getByText('Checking Merkl rewards…', { exact: true })).toHaveCount(0);
   await expect(aave.locator('tbody tr').first().locator('td').nth(4).getByText('Merkl rebate: −1.05%', { exact: true })).toBeVisible();
   await expect(aave.getByLabel('USDT liquidation price (USD)')).toHaveValue('0.8');
   await expect(aave.locator('.calculated-price strong')).toHaveText('$4,188.24');
@@ -3041,9 +3062,8 @@ test('Monad appears in wallet lookup, native/token balances, protocol links and 
 
 test('includes verified Aave v4 USDe net-lending rewards in supply APR and NPL only while the health-factor condition holds', async ({ page }) => {
   const { v4LendingFixture } = await import('../tests/fixtures/merkl-v4-lending');
-  const { parseMerklOpportunity, resolveMerklRules } = await import('../server/merkl-apr');
-  const { raw, campaign, p } = v4LendingFixture();
-  const r = aprRewards(); r.opportunities = [resolveMerklRules(parseMerklOpportunity(raw)!, campaign, p.address as `0x${string}`)];
+  const { campaign, p: plain } = v4LendingFixture(), p = await withRewards(plain, [listedReward(campaign, .0525)]);
+  const r = { ...aprRewards(), opportunities: [] };
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: p }));
   await page.route('**/api/rewards/*', route => route.fulfill({ json: r }));
   await page.goto('/?section=overview');
@@ -3055,10 +3075,10 @@ test('includes verified Aave v4 USDe net-lending rewards in supply APR and NPL o
   await expect(supply.getByText('Merkl: +5.25%', { exact: true })).toBeVisible();
   await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ -$1.24 / month');
   await supply.getByText('Merkl reward details', { exact: true }).click();
-  await expect(supply).toContainText('maximum health-factor conditions were checked');
+  await expect(supply).toContainText('It is paid separately, and it can change or end.');
   p.protocols[0].positions[0].healthFactor = 2.01;
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(supply.locator('.asset-rate')).toContainText('0.00%');
+  await expect(supply.locator('.asset-rate')).toContainText('0.00%'); await page.getByText('Rewards not in your rates (1)', { exact: true }).click(); await expect(page.getByRole('table', { name: 'Merkl rewards not in your rates' })).toContainText('It needs a health factor of 2 or less.');
   await expect(supply.getByText('Merkl: +5.25%', { exact: true })).toHaveCount(0);
   await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ -$44.99 / month');
 });
@@ -3084,8 +3104,8 @@ test('Leveraged search accepts USDe Stablecoin collateral and ranks Merkl-funded
 
 test('Plasma USDe positions include both eligible supply incentives and net USDT0 borrowing rebates',async({page})=>{
  const {plasmaMerklFixture}=await import('../tests/fixtures/merkl-v3-plasma');
- const {readMerklApr}=await import('../server/merkl-apr');const f=plasmaMerklFixture();
- const rewards={address:f.p.address,status:'ok',networks:[],updatedAt:new Date().toISOString(),...await readMerklApr(f.p.address as `0x${string}`,f.fetcher,()=>f.client)};
+ const fixture=plasmaMerklFixture(),f={p:await withRewards(fixture.p,[listedReward(fixture.supplyDetail,.0475),listedReward(fixture.borrowDetail,.00830172048376129)],fixture.client)};
+ const rewards={address:f.p.address,status:'ok',networks:[],updatedAt:new Date().toISOString(),aprStatus:'ok',opportunities:[]};
  await page.route('**/api/portfolio/*',route=>route.fulfill({json:f.p}));await page.route('**/api/rewards/*',route=>route.fulfill({json:rewards}));
  await page.goto('/?section=overview');await page.getByLabel('Wallet address',{exact:true}).fill(f.p.address);await page.getByRole('button',{name:'Check wallet'}).click();
  const protocol=page.locator('article.aave-v3'),rows=protocol.locator('tbody tr');
@@ -3101,9 +3121,8 @@ test('Plasma USDe positions include both eligible supply incentives and net USDT
 });
 
 test('Morpho USDe collateral incentives increase supply income and NPL without rebating PYUSD debt',async({page})=>{
- const {morphoCollateralFixture}=await import('../tests/fixtures/merkl-morpho-collateral');const f=morphoCollateralFixture();
- const {readMerklApr}=await import('../server/merkl-apr');
- const rewards={address:f.p.address,status:'ok',updatedAt:new Date().toISOString(),networks:[],...await readMerklApr(f.p.address as `0x${string}`,f.fetcher,()=>f.client)};
+ const {morphoCollateralFixture}=await import('../tests/fixtures/merkl-morpho-collateral');const fixture=morphoCollateralFixture(),f={p:await withRewards(fixture.p,[listedReward(fixture.campaign,.0475)])};
+ const rewards={address:f.p.address,status:'ok',updatedAt:new Date().toISOString(),networks:[],aprStatus:'ok',opportunities:[]};
  await page.route('**/api/portfolio/*',r=>r.fulfill({json:f.p}));await page.route('**/api/rewards/*',r=>r.fulfill({json:rewards}));
  await page.goto('/?section=overview');await page.getByLabel('Wallet address',{exact:true}).fill(f.p.address);await page.getByRole('button',{name:'Check wallet'}).click();
  const protocol=page.locator('article.morpho'),rows=protocol.locator('tbody tr');
@@ -3113,8 +3132,8 @@ test('Morpho USDe collateral incentives increase supply income and NPL without r
  await expect(rows.last().getByText(/Merkl rebate/)).toHaveCount(0);
  await expect(protocol.locator('.protocol-monthly-npl')).toHaveText('Monthly NPL: ≈ $13.41 / month');
  await expect(protocol.locator('.position-net-apr strong')).toHaveText('≈ 16.09%');
- const opportunity=page.getByRole('table',{name:'Merkl APR opportunities and position matching'}).locator('tbody tr');
- await expect(opportunity.locator('td').nth(2)).toHaveText('Collateral');await expect(opportunity).toContainText('Applied to 1 position');
+ const opportunity=page.getByRole('table',{name:'Merkl rewards in your rates'}).locator('tbody tr');
+ await expect(opportunity.locator('td').nth(2)).toHaveText('Collateral');await expect(opportunity).toContainText('1 position');
 });
 
 test('Uniswap liquidity and unclaimed fees appear before Pendle and count once in wallet Net value', async ({ page }) => {

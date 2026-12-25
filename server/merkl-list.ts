@@ -1,8 +1,9 @@
 import settings from '../config/config.json' with { type: 'json' };
 import { parseAbi, type Address } from 'viem';
 import type { MerklProgramme, RewardSide } from '../src/merkl-programmes.js';
-import type { NetworkId } from '../src/types.js';
-import { networkOrder } from '../src/networks.js';
+import type { NetworkId, Portfolio } from '../src/types.js';
+import { pickProgrammes } from '../src/merkl-wallet.js';
+import { networkNames, networkOrder } from '../src/networks.js';
 import { networks } from './networks.js';
 import type { ChainClient } from './rpc.js';
 
@@ -66,8 +67,8 @@ export function readProgrammes(opportunities: unknown[], now: number): MerklRead
   const out: MerklProgramme[] = [], unplaced: MerklReading['unplaced'] = [];
   let dailyUsd = 0;
   const aaveTokens = new Set<string>();
-  const parents = new Map<string, string>();
-  for (const o of opportunities as Obj[]) for (const c of list(o?.campaigns)) if (c?.id && c.parentCampaignId) parents.set(String(c.id), String(c.parentCampaignId));
+  const parents = new Map<string, string>(), pageOf = new Map<string, string>();
+  for (const o of opportunities as Obj[]) for (const c of list(o?.campaigns)) if (c?.id) { pageOf.set(String(c.id), String(o.id)); if (c.parentCampaignId) parents.set(String(c.id), String(c.parentCampaignId)); }
   const above = (id: string) => { const seen: string[] = []; for (let up = parents.get(id); up && !seen.includes(up); up = parents.get(up)) seen.push(up); return seen; };
   for (const o of opportunities as Obj[]) for (const c of list(o?.campaigns)) {
     if (!(Number(c?.startTimestamp) <= now && Number(c?.endTimestamp) > now)) continue;
@@ -78,7 +79,7 @@ export function readProgrammes(opportunities: unknown[], now: number): MerklRead
     if (!(daily > 0)) continue;
     const parentsOf = above(c.id);
     if (!parentsOf.length) dailyUsd += daily;
-    const x: MerklProgramme = { id: c.id, opportunity: o.id, name, url, chainId, access: 'open', places: [], netOf: [], apr: shared > 0 ? daily * 365 / shared : null, dailyUsd: daily, sharedUsd: shared > 0 ? shared : 0, steady: steady(method), endsAt: new Date(Number(c.endTimestamp) * 1000).toISOString(), above: parentsOf, noDebtIn: [], excludedWallets: [] };
+    const x: MerklProgramme = { id: c.id, opportunity: o.id, name, url, chainId, access: 'open', places: [], netOf: [], apr: shared > 0 ? daily * 365 / shared : null, dailyUsd: daily, sharedUsd: shared > 0 ? shared : 0, steady: steady(method), endsAt: new Date(Number(c.endTimestamp) * 1000).toISOString(), above: parentsOf, aboveOpportunities: parentsOf.flatMap(id => pageOf.get(id) ?? []), noDebtIn: [], excludedWallets: [] };
     const limit = (access: 'some' | 'unknown', why: string) => { if (x.access !== 'unknown') { x.access = access; x.why = why; } };
     if (elsewhere.has(c.type)) continue;
     try {
@@ -201,3 +202,5 @@ export function createMerklList(options: MerklListOptions = {}) {
 }
 export type MerklList = ReturnType<typeof createMerklList>;
 export const merklList = createMerklList();
+/** One network's wallet check with the programmes at its places. The rates are added where they are shown (src/merkl-rates.ts). */
+export const withMerkl = (portfolio: Portfolio, network: NetworkId, list: MerklLookup): Portfolio => ({ ...portfolio, merkl: { networks: [{ chain: networkNames[network], status: list.status, readAt: list.readAt }], programmes: pickProgrammes(portfolio, list.at) } });

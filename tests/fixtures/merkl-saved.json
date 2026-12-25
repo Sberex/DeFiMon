@@ -1,0 +1,145 @@
+{
+ "plasma": [
+  {
+   "id": "8495869860536674397",
+   "type": "AAVE_SUPPLY",
+   "chainId": 9745,
+   "protocol": "aave",
+   "action": "LEND",
+   "identifier": "0x7519403E12111ff6b710877Fcd821D0c12CAF43ABORROW_BL",
+   "name": "AAVE_SUPPLY",
+   "tokens": [
+    "0x7519403E12111ff6b710877Fcd821D0c12CAF43A",
+    "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34"
+   ],
+   "apr": 0.0475,
+   "status": "ready",
+   "rules": {
+    "kind": "aave-v3",
+    "side": "LEND",
+    "net": false,
+    "target": {
+     "pool": "0x925a2a7214ed92428b5b1b090f80b25700095e12",
+     "wrapper": "0x7519403e12111ff6b710877fcd821d0c12caf43a",
+     "underlying": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34"
+    },
+    "offsets": [],
+    "excludedBorrowings": [
+     {
+      "pool": "0x925a2a7214ed92428b5b1b090f80b25700095e12",
+      "wrapper": "0xea650893085dad858150915291645f57164a4257",
+      "underlying": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34"
+     }
+    ],
+    "maximumHealthFactor": 2,
+    "requiredPool": "0x925a2a7214ed92428b5b1b090f80b25700095e12",
+    "pool": "0x925a2a7214ed92428b5b1b090f80b25700095e12"
+   }
+  },
+  {
+   "id": "699654958170586655",
+   "type": "AAVE_NET_BORROWING",
+   "chainId": 9745,
+   "protocol": "aave",
+   "action": "BORROW",
+   "identifier": "f740d3e02581e9c4",
+   "name": "AAVE_NET_BORROWING",
+   "tokens": [
+    "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "0xCBBC427b5658672768E11BFDa00879839DB4785F"
+   ],
+   "apr": 0.00830172048376129,
+   "status": "ready",
+   "rules": {
+    "kind": "aave-v3",
+    "side": "BORROW",
+    "net": true,
+    "target": {
+     "pool": "0x925a2a7214ed92428b5b1b090f80b25700095e12",
+     "wrapper": "0xcbbc427b5658672768e11bfda00879839db4785f",
+     "underlying": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb"
+    },
+    "offsets": [
+     {
+      "pool": "0x925a2a7214ed92428b5b1b090f80b25700095e12",
+      "wrapper": "0x5d72a9d9a9510cd8cbdba12ac62593a58930a948",
+      "underlying": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb"
+     },
+     {
+      "pool": "0x925a2a7214ed92428b5b1b090f80b25700095e12",
+      "wrapper": "0xad571979b4245e163a7e2119eb4dfd94afdaebc5",
+      "underlying": "0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3"
+     }
+    ],
+    "excludedBorrowings": [],
+    "pool": "0x925a2a7214ed92428b5b1b090f80b25700095e12"
+   }
+  }
+ ],
+ "morpho": [
+  {
+   "id": "3421223714494547515",
+   "type": "MORPHOCOLLATERAL",
+   "chainId": 1,
+   "protocol": "morpho",
+   "action": "BORROW",
+   "identifier": "0xaf2e077047775d7cac1f270bba9cb4c6286114b5",
+   "name": "Deposit USDe as collateral on USDe/PYUSD 91.5%",
+   "tokens": [
+    "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3"
+   ],
+   "apr": 0.0475,
+   "status": "ready",
+   "rules": {
+    "kind": "morpho-collateral",
+    "market": "0xaf2e077047775d7cac1f270bba9cb4c6286114b5000d4d647a1b577c7e28d41b",
+    "collateral": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+    "loan": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+    "lltv": "915000000000000000",
+    "core": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+   }
+  }
+ ],
+ "v4": [
+  {
+   "id": "5823100896258797331",
+   "type": "AAVE_V4_HUB_NET_LENDING",
+   "chainId": 1,
+   "protocol": "aave",
+   "action": "LEND",
+   "identifier": "78146c09dd5ee539",
+   "name": "Lend USDe on Aave V4 (looping required)",
+   "tokens": [
+    "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3"
+   ],
+   "apr": 0.0525,
+   "status": "ready",
+   "rules": {
+    "kind": "aave-v4-net-lend",
+    "hubs": [
+     {
+      "address": "0x06002e9c4412CB7814a791eA3666D905871E536A",
+      "borrowAssets": [
+       {
+        "id": "3",
+        "token": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3"
+       }
+      ],
+      "supplyAssets": [
+       {
+        "id": "3",
+        "token": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3"
+       }
+      ]
+     }
+    ],
+    "healthFactorHooks": [
+     {
+      "spoke": "0xba1B3D55D249692b669A164024A838309B7508AF",
+      "maximum": 2
+     }
+    ]
+   }
+  }
+ ]
+}

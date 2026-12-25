@@ -1,14 +1,21 @@
 import type { WalletBalances, WalletToken } from './types';
-export const interestBearingToken = (t: WalletToken) => t.interestBearing === true || t.category === 'Savings stablecoin' || t.pendle?.kind === 'PT';
+const finite = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
+const growing = (t: WalletToken) => t.interestBearing === true || t.category === 'Savings stablecoin' || t.pendle?.kind === 'PT';
+/** Coins that earn by themselves, and coins that Merkl pays for holding. */
+export const interestBearingToken = (t: WalletToken) => growing(t) || !!t.merklSupplyRate;
+/** The coin's own yield plus what Merkl pays for holding it. Null when a part is not known. */
+export function walletTokenApr(t: WalletToken): number | null {
+  const own = t.intrinsicSupplyRate ? t.intrinsicSupplyRate.apr : growing(t) ? null : 0, reward = t.merklSupplyRate ? t.merklSupplyRate.apr : 0;
+  return finite(own) && finite(reward) ? own + reward : null;
+}
 /** Pendle LP, PT and YT tokens are shown in the Pendle section only; their value still enters wallet Net value once via pricedValueUsd, and PT income enters Total NPL once. */
 export const walletTableToken = (t: WalletToken) => !t.pendleLp && !t.pendle;
 /** Wallets with Pendle-section tokens removed, for Wallet tokens displays only (never for totals). */
 export const walletTableWallets = (wallets: WalletBalances[]) => wallets.map(w => ({ ...w, pendle: undefined, tokens: w.tokens.filter(walletTableToken) }));
-const finite = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 export function walletTokenInterest(token: WalletToken): { earnedTokens: number | null; earnedUsd: number | null } {
   if (!interestBearingToken(token) || token.excludedReason || token.balance === 0) return { earnedTokens: 0, earnedUsd: 0 };
   if (!finite(token.balance) || token.balance < 0) return { earnedTokens: null, earnedUsd: null };
-  const apr = token.intrinsicSupplyRate?.apr;
+  const apr = walletTokenApr(token);
   const earnedTokens = finite(token.balance) && token.balance >= 0 && finite(apr) ? token.balance * apr / 12 : null;
   const earnedUsd = finite(token.valueUsd) && token.valueUsd >= 0 && finite(apr) ? token.valueUsd * apr / 12 : null;
   return { earnedTokens: finite(earnedTokens) ? earnedTokens : null, earnedUsd: finite(earnedUsd) ? earnedUsd : null };
@@ -43,7 +50,7 @@ export function walletInterestIssues(wallets: WalletBalances[]) {
     for (const token of wallet.tokens.filter(t => interestBearingToken(t) && !t.excludedReason && t.balance !== 0)) {
       const reasons: string[] = [];
       if (!finite(token.balance) || token.balance < 0) reasons.push('balance unavailable');
-      if (!finite(token.intrinsicSupplyRate?.apr)) reasons.push('intrinsic APR unavailable');
+      if (walletTokenApr(token) === null) reasons.push('intrinsic APR unavailable');
       if (!finite(token.valueUsd) || token.valueUsd < 0) reasons.push('USD value unavailable');
       if (reasons.length) issues.push({ ...context, asset: token.symbol, reason: reasons.join('; ') });
     }
