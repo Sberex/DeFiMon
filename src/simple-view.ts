@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import type { ExitSummary } from './exits';
 import { dateText, dayText, money } from './history-format';
 import { closingOnlyPlaces, periodStatement, roughAt } from './history-period';
@@ -26,7 +27,7 @@ export interface Line { name: string; term: string; usd: number; note?: string }
 /** What changed over the last months, up to a year, and what the money earned. */
 export interface Past { from: string; to: string; days: number; opening: number; closing: number; why: Line[]; earned: number; costs: number; keep: number; rewards: number; /** You keep, for a whole year at this pace. Null when the time is too short to say. */ aYear: number | null; /** Value of places without a history, counted in `closing` only. */ apart: { usd: number; where: string } | null;
   /** Questions about addresses that are open this month. */ questions: number; /** Hyperliquid's exchange is in this history. */ exchange: boolean; /** Its value at the start, when that is an estimate. */ rough: { low: number; high: number } | null }
-const MOST_MONTHS = 12, LEAST_DAYS = 28;
+const MOST_MONTHS = parameters.simpleView.mostMonths, LEAST_DAYS = parameters.simpleView.minimumDays;
 export function past(report: WalletMonthsReport): Past | null {
   const all = report.statement ?? []; if (!all.length || report.columns.length !== all.length + 1) return null;
   const months = all.slice(-MOST_MONTHS), columns = report.columns.slice(-months.length - 1), p = periodStatement(months, columns), t = p.totals, rough = roughAt(report, columns[0]);
@@ -70,7 +71,7 @@ export const sinceHistory = (p: Past, netValue: number | null) => netValue !== n
 export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'loans'; title: string; usd: number; lead: string; text: string; help: string; term: string }
 /** The fall of what backs a loan, against what is owed, that starts a forced sale. */
 export const roomOf = (p: Pick<Piece, 'healthFactor' | 'debt'>) => p.healthFactor === null || !p.debt ? null : Math.max(0, 1 - 1 / p.healthFactor);
-const LITTLE_ROOM = 0.05, MOST_DANGERS = 3;
+const LITTLE_ROOM = parameters.simpleView.littleRoomPercent / 100, MOST_DANGERS = 3;
 /** What is too small to speak about: under $1,000, or under 1% of what you have. */
 const least = (s: Pick<LossSummary, 'netValue'>) => Math.max(LOSSES.minimumUsd, s.netValue / 100);
 /** Pools worth speaking about, or of an unknown value. */
@@ -92,7 +93,7 @@ function stuck(all: Piece[], exits: ExitSummary | null) {
   const late = new Map((exits?.exits ?? []).filter(e => e.verdict !== 'unknown' && e.usd > 0).map(e => [`${networkNames[e.network]}:${e.token.toLowerCase()}`, Math.max(0, e.usd - (e.week ?? 0)) / e.usd]));
   return all.map(p => {
     if (p.pooled) return { usd: p.pooled.way.refused ? Math.max(0, p.own) : 0, coins: [`${p.pooled.coin} in ${p.protocol}`] };
-    const parts = p.tokens.map((t, i) => ({ part: late.get(`${p.chain}:${t.toLowerCase()}`) ?? 0, usd: p.tokens.length === 1 ? p.owned : p.coins[i]?.usd ?? 0, coin: p.tokens.length === 1 ? p.coins.map(c => c.coin) : [p.coins[i]?.coin ?? ''] })).filter(x => x.part > 0.05);
+    const parts = p.tokens.map((t, i) => ({ part: late.get(`${p.chain}:${t.toLowerCase()}`) ?? 0, usd: p.tokens.length === 1 ? p.owned : p.coins[i]?.usd ?? 0, coin: p.tokens.length === 1 ? p.coins.map(c => c.coin) : [p.coins[i]?.coin ?? ''] })).filter(x => x.part * 100 > parameters.simpleView.stuckPercent);
     return { usd: Math.min(Math.max(0, p.own), sum(parts, x => x.part * x.usd)), coins: parts.flatMap(x => x.coin) };
   });
 }

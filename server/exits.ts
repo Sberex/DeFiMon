@@ -20,7 +20,7 @@ const SHARED_HOLDERS: Partial<Record<NetworkId, Address[]>> = {
 const KYBER: Partial<Record<NetworkId, string>> = { ethereum: 'ethereum', base: 'base', arbitrum: 'arbitrum', plasma: 'plasma', monad: 'monad', bsc: 'bsc', avalanche: 'avalanche', hyperevm: 'hyperevm', robinhood: 'robinhood', polygon: 'polygon', optimism: 'optimism' };
 /** Where most coins have their buyers, tried in this order. */
 const SELL_ON: NetworkId[] = ['ethereum', 'arbitrum', 'base'];
-const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE', NOBODY = '0x1000000000000000000000000000000000000001', DAY = 86_400, SMALL_SALE = 1_000, /** The quote service refuses a burst of questions for about a second. */ RETRY_MS = 1_200;
+const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE', NOBODY = '0x1000000000000000000000000000000000000001', DAY = 86_400, SMALL_SALE = EXITS.smallSaleUsd, /** The quote service refuses a burst of questions for about a second. */ RETRY_MS = 1_200;
 /** Services that answer with a price for a coin: rounded to three figures, so the amount says little about anyone. */
 const rounded = (n: number) => Number(n.toPrecision(3));
 const units = (n: number, decimals: number) => parseUnits(n.toFixed(Math.min(decimals, 18)), decimals);

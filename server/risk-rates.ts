@@ -1,10 +1,11 @@
+import parameters from '../config/config.json' with { type: 'json' };
 /**
  * How often things really broke (DeFiMon Manifest, section Risk). Pure arithmetic on DefiLlama's data: the script
  * scripts/refresh-risk-rates.ts reads it once a month and stores the result with its date in config/risk-rates.json.
  */
 export interface CoinHistory { symbol: string; mechanism: string; /** Day number → price in dollars. */ prices: Map<number, number>; /** Day number → dollars in circulation. */ circulating: Map<number, number> }
 export interface BreakRate { percentAYear: number; low: number; high: number; events: number; coins: number; coinYears: number }
-export const BREAK = { minimumUsd: 10_000_000, under: 0.8, days: 30 };
+export const BREAK = { minimumUsd: parameters.coinBreaks.minimumUsd, under: parameters.coinBreaks.underUsd, days: parameters.coinBreaks.days };
 const round = (n: number, digits = 1) => Number(n.toFixed(digits));
 
 /** The range that holds the true rate in 95 of 100 cases when `events` were seen (exact Poisson limits). */

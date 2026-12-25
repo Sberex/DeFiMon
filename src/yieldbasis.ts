@@ -26,7 +26,7 @@ export function wayOut(p: PoolPosition): WayOut | null {
   if (refused && l.smallCost !== null) reasons.push('A normal withdrawal of all of it is refused: it is too large for the pool today');
   return { state: reasons.length ? 'weakened' : 'healthy', reasons, refused };
 }
-export const POOLED_LIMITS = config.manifest.pooledLoans;
+export const POOLED_LIMITS = config.pooledLoans;
 /**
  * The gap is over its limit, or an early sign of one: the pool trades far from the market, or it has nothing saved to follow a
  * fast fall. The sign is said only while there is no gap yet.

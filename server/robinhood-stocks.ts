@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { isAddress, parseAbi, type Address } from 'viem';
 import type { NetworkId } from '../src/types.js';
 import { chainlinkPrices, type OracleQuote, type PriceContext } from './price-oracles.js';
@@ -9,18 +10,18 @@ import { makeClient, type ChainClient } from './rpc.js';
  * Robinhood publishes the price of one token itself; it is used only when it agrees with the multiplier read on chain.
  */
 export const ROBINHOOD_PRICES_URL = 'https://api.robinhood.com/rhj/prices';
-const CHAIN_ID = 4663;
+const CHAIN_ID = 4663, WIDEST = 1 + parameters.prices.stockWidestSpreadPercent / 100;
 const stockAbi = parseAbi(['function uiMultiplier() view returns (uint256)']);
 interface StockPrice { share: number; token: number; at: number }
 const number = (value: unknown) => typeof value === 'string' && /^\d+(\.\d+)?$/.test(value) ? Number(value) : NaN;
 
-/** Middle of bid and ask, or nothing when the quote is halted, crossed, wider than 10% or not a dollar quote. */
+/** Middle of bid and ask, or nothing when the quote is halted, crossed, too wide (`prices.stockWidestSpreadPercent`) or not a dollar quote. */
 export function parseStockPrices(body: unknown): Map<string, StockPrice> {
   const quotes = (body as { quotes?: unknown })?.quotes, prices = new Map<string, StockPrice>();
   if (!Array.isArray(quotes) || quotes.length > 5000) throw Error('Unexpected Robinhood price response');
   for (const q of quotes) {
     const bid = number(q?.bid), ask = number(q?.ask), tokenBid = number(q?.tokenBid), tokenAsk = number(q?.tokenAsk), at = Date.parse(q?.generatedAt);
-    if (q?.currency !== 'USD' || q.isTradingHalt !== false || !Number.isFinite(at) || !(bid > 0) || !(ask >= bid) || !(tokenBid > 0) || !(tokenAsk >= tokenBid) || ask > bid * 1.1 || tokenAsk > tokenBid * 1.1 || !Array.isArray(q.deployments)) continue;
+    if (q?.currency !== 'USD' || q.isTradingHalt !== false || !Number.isFinite(at) || !(bid > 0) || !(ask >= bid) || !(tokenBid > 0) || !(tokenAsk >= tokenBid) || ask > bid * WIDEST || tokenAsk > tokenBid * WIDEST || !Array.isArray(q.deployments)) continue;
     for (const d of q.deployments) if (d?.chainId === CHAIN_ID && isAddress(d.contractAddress, { strict: false })) prices.set(d.contractAddress.toLowerCase(), { share: (bid + ask) / 2, token: (tokenBid + tokenAsk) / 2, at });
   }
   return prices;
@@ -59,7 +60,7 @@ export function createRobinhoodStockReader(options: { fetcher?: typeof fetch; cl
     for (const { address, multiplier } of stocks) {
       const price = prices?.get(address);
       if (multiplier === null && !price) continue;
-      const verified = !!price && multiplier !== null && multiplier > 0 && Math.abs(price.token / (price.share * multiplier) - 1) <= .005 && now() - price.at <= 600000 && price.at - now() <= 300000;
+      const verified = !!price && multiplier !== null && multiplier > 0 && Math.abs(price.token / (price.share * multiplier) - 1) <= parameters.prices.stockDifferencePercent / 100 && now() - price.at <= parameters.prices.stockOldestMinutes * 60_000 && price.at - now() <= 300000;
       result.set(address, {
         priceUsd: verified ? price.token : null,
         source: { kind: 'robinhood', network, address, description: 'Robinhood stock token price', blockNumber: context ? String(context.blockNumber) : null, updatedAt: price ? new Date(price.at).toISOString() : null, status: verified ? 'ok' : 'unavailable' },

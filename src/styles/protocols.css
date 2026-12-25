@@ -8,3 +8,9 @@
 .simple-view .protocol-icons{padding:28px}.simple-view .protocol-icons h3{font-size:22px}
 @media(max-width:1000px){.protocol-icons ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.protocol-icons{padding:16px}.simple-view .protocol-icons{padding:20px}.protocol-icons ul{gap:16px 8px}}
+/* Logo beside a protocol's name in cards and tables. */
+span.protocol-logo.protocol-image{background:var(--dm-surface);overflow:hidden;padding:0}
+.protocol-logo.protocol-image img{display:block;width:100%;height:100%;object-fit:contain}
+span.protocol-logo.small{width:22px;height:22px;border-radius:6px;font-size:13px}
+.logo-line{display:flex;align-items:center;gap:8px}
+.institutional .consolidated-positions th[scope=row]>.logo-line{display:flex}

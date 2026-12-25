@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import type { MarketAlternative } from '../src/market-comparison.js';
 import type { NetworkId } from '../src/types.js';
 import { rateWithDeposit, type DepositTerms } from './deposit-rate.js';
@@ -24,7 +25,7 @@ export function withDeposits(rows: FoundMarket[], targets: Pick<Target, 'id' | '
   return rows.map(({ terms, ...row }) => { const deposit = deposits.get(row.targetId); return terms === undefined || deposit === undefined ? row : { ...row, afterDeposit: rateWithDeposit(row.supplyApr, terms, deposit) }; });
 }
 /** Averages are an extra: the search doesn't wait longer than this for them. */
-const LONGEST_MS = 12_000;
+const LONGEST_MS = parameters.loanRates.averageWaitSearchSeconds * 1000;
 export async function withMonths(network: NetworkId, rows: FoundMarket[], averages: Pick<typeof monthRates, 'many'> = monthRates, longestMs = LONGEST_MS): Promise<MarketAlternative[]> {
   const counted = rows.filter(row => row.counter), counters = counted.map(row => row.counter!);
   let timer: ReturnType<typeof setTimeout> | undefined;

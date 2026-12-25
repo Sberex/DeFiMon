@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { cents, chain, dateText, dayText, money, monthName } from './history-format';
 import { notExplained, statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth, type StatementTotals } from './manifest';
 import { FINISHED_FIGURES, MOST_UNEXPLAINED, reportProblems, roughValue } from './manifest-checks';
@@ -48,7 +49,7 @@ export const roughText = (v: SavedExchangeValue) => `Hyperliquid’s part is an 
 export const earlierNetIncome = (report: Pick<WalletMonthsReport, 'months'>) => report.months.every(m => m.pnl) ? sum(report.months.map(m => m.pnl!.total - m.market)) : null;
 
 /** More months than this are shown by year: a row or column for each would run off the page. */
-const MONTHS_IN_A_TABLE = 24;
+const MONTHS_IN_A_TABLE = parameters.walletHistory.monthsInTable;
 export const isLong = (report: Pick<WalletMonthsReport, 'months'>) => report.months.length > MONTHS_IN_A_TABLE;
 /** The calendar years of the report, oldest first. */
 export const yearsOf = (report: Pick<WalletMonthsReport, 'months'>) => [...new Set(report.months.map(m => m.month.slice(0, 4)))];

@@ -10,7 +10,7 @@ import appConfig from '../../config/config.json' with { type: 'json' };
  * Scanning every pair sent ~30 MB of requests per wallet check and used most of the Render plan's bandwidth.
  */
 export const V2_POOLS_PATH = 'analysis/uniswap-v2-liquid-pools.json';
-export const v2MinimumPoolLiquidityUsd = (appConfig as { uniswap?: { v2MinimumPoolLiquidityUsd?: number } }).uniswap?.v2MinimumPoolLiquidityUsd ?? 1000;
+export const v2MinimumPoolLiquidityUsd = appConfig.uniswap.v2MinimumPoolLiquidityUsd;
 export interface V2PoolList {
   version: 1;
   updatedAt: string;
@@ -26,6 +26,6 @@ export function parseV2PoolList(value: unknown): V2PoolList {
   return v;
 }
 /** A list older than this is not used: pools may have gained liquidity since. */
-export const V2_POOLS_MAX_AGE_MS = 3 * 24 * 3600_000;
+export const V2_POOLS_MAX_AGE_MS = appConfig.uniswap.v2ListOldestDays * 86_400_000;
 export const createV2PoolListReader = (options: Parameters<typeof publishedList>[1] = {}) => publishedList({ path: V2_POOLS_PATH, parse: parseV2PoolList, maxAgeMs: V2_POOLS_MAX_AGE_MS }, options);
 export const readV2PoolList = createV2PoolListReader();

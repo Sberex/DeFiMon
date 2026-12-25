@@ -147,7 +147,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     const secs = monthSeconds.get(g.month); if (!secs) continue;
     const sup = g.parts.filter(p => p.usdSeconds > 0), bor = g.parts.filter(p => p.usdSeconds < 0);
     const S = sup.reduce((s, p) => s + p.usdSeconds, 0) / secs, B = -bor.reduce((s, p) => s + p.usdSeconds, 0) / secs;
-    if (S < 1000 && B < 1000) continue;
+    if (S < config.manifest.ratesFromUsd && B < config.manifest.ratesFromUsd) continue;
     const apr = (p: RebuildResult['usage'][number]) => p.usdSeconds ? Math.abs(p.earnedUsd) / (Math.abs(p.usdSeconds) / 31_536_000) * 100 : 0;
     const supplyApr = S ? sup.reduce((s, p) => s + p.earnedUsd, 0) / (S * secs / 31_536_000) * 100 : null;
     const borrowApr = B ? -bor.reduce((s, p) => s + p.earnedUsd, 0) / (B * secs / 31_536_000) * 100 : null;

@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { encodeAbiParameters, getAddress, isAddress, keccak256, parseAbiParameters, zeroAddress, type Address, type Hex } from 'viem';
 import { MorphoLookupError, morphoNetworkError } from './morpho-errors.js';
 /**
@@ -33,13 +34,13 @@ export function parseMorphoMarket(value: unknown, chainId: number): MorphoMarket
   if (keccak256(encodeAbiParameters(parseAbiParameters('address,address,address,address,uint256'), [loan, collateral, oracle, irm, lltv])) !== id) throw new MorphoLookupError('response');
   return { id, loan, collateral: collateral === zeroAddress ? null : collateral, oracle, irm, lltv };
 }
-const MINUTE = 60_000, MAX_IN_FLIGHT = 6, MAX_CACHED = 5000;
+const MINUTE = 60_000, MAX_IN_FLIGHT = parameters.morpho.requestsAtOnce, MAX_CACHED = 5000;
 /** Below Morpho's limit of 834 requests in 10 minutes, because crossing it blocks this server for 7 days. */
-const BUDGET = 700, BUDGET_MS = 10 * MINUTE;
+const BUDGET = parameters.morpho.requestsPerTenMinutes, BUDGET_MS = 10 * MINUTE;
 /** Burn addresses hold dust in thousands of vaults, and every vault takes its own requests. All networks together. */
-const MAX_HOLDINGS = 100;
+const MAX_HOLDINGS = parameters.morpho.mostHoldings;
 /** Morpho needs about 7 seconds for each page of a burn address's vaults. No new page is asked for after this. */
-const HOLDINGS_MS = 20_000;
+const HOLDINGS_MS = parameters.morpho.holdingsSeconds * 1000;
 const amount = (value: unknown) => typeof value === 'string' && /^\d{1,78}$/.test(value) ? BigInt(value) : 0n;
 /** Loans and collateral first, then the largest shares, so what is cut off is dust. */
 function largestHoldings(list: MorphoList): MorphoList {

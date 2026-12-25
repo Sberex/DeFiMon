@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import type { NetworkId } from '../../src/types.js';
 import { publishedList } from '../published-list.js';
 /**
@@ -61,5 +62,5 @@ export function parsePoolCatalog(value: unknown): PoolCatalog {
   }
   return v;
 }
-export const createPoolCatalogReader = (options: Parameters<typeof publishedList>[1] = {}) => publishedList({ path: POOL_CATALOG_PATH, parse: parsePoolCatalog, maxAgeMs: 7 * 24 * 3600_000 }, options);
+export const createPoolCatalogReader = (options: Parameters<typeof publishedList>[1] = {}) => publishedList({ path: POOL_CATALOG_PATH, parse: parsePoolCatalog, maxAgeMs: parameters.liquidityPools.listOldestDays * 86_400_000 }, options);
 export const readPoolCatalog = createPoolCatalogReader();

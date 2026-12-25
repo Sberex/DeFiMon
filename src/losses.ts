@@ -13,7 +13,7 @@ import { leftAfter, shareName, wayOut, type WayOut } from './yieldbasis';
  * an average year, a bad case, and where the loss stops. They stand beside the risk label and never enter the statement.
  * The chances are measured averages for a type of coin (config/risk-rates.json), never a forecast for one coin.
  */
-export const RISK_RATES = rates, LOSSES = config.manifest.losses;
+export const RISK_RATES = rates, LOSSES = config.losses;
 
 /** What moves a coin's price: `stable` coins follow a currency, everything else follows BTC, ETH or the rest of crypto. */
 export type Moves = 'stable' | 'BTC' | 'ETH' | 'other' | 'commodity';
@@ -232,7 +232,7 @@ export function forcedSaleAt(all: Piece[], falls: (coin: HeldCoin) => boolean): 
 const tested = (piece: Piece) => (piece.loans ?? []).map(loan => ({ loan, usd: loan.coins * loan.price, full: loan.model && loan.rate !== null ? fullPool(loan.rate, loan.model) : null }));
 export interface LoanRoom { piece: Piece; /** Earned less paid a year, before rewards. */ net: number | null; /** How far the loan's yearly rate can rise before it costs more than the coins earn, as a fraction. */ room: number | null;
   /** The pool's rate model is known for every coin of this loan. Without it nothing is said about a full pool. */ known: boolean;
-  /** What the loan would cost a year on the day its pools fill up, and after `manifest.losses.fullPoolDays` days. */ full: { now: number; later: number } | null;
+  /** What the loan would cost a year on the day its pools fill up, and after `losses.fullPoolDays` days. */ full: { now: number; later: number } | null;
   /** Interest of those days, and of the same days at today's rate. */ week: { full: number; today: number } | null;
   /** Days until interest alone leads to a forced sale if the pools fill up today and stay full. Null = never, or not known. */ days: number | null }
 const LONGEST = 3650;

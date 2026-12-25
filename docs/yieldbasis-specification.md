@@ -343,19 +343,15 @@ A pool that is far behind is a bet with a loan. It gains more than the coin when
 
 - **Its own protocol:** "Yieldbasis · Ethereum" with its logo, on the start page, in the protocol list, in the positions table and its filter, and in History. The amounts count in Net value.
 - **One row for each market,** and one each for staked and not staked. Name: `cbBTC market 8`. The two are not joined, because they earn different things.
-- **The card,** from top to bottom: net value in dollars and in the coin; result against keeping the coin over 30 days with its three lines; "A normal withdrawal pays now"; labels.
-- **Details:** coins inside, part of the loan, the pool's middle price against the market, its reserve, book value ("Yieldbasis shows"), exit gap, how strongly it moves with the coin, contract addresses and links.
+- **The same card as every other exchange** (`PoolCard` in `src/Pools.tsx`), under its own heading: the logo, "Checked", the net value, and one table over the whole width. Its columns: position (staked or not, labels, what the owner should know first), balance (the coins that the share pays out after the loan), unclaimed fees and rewards, net value, what a normal withdrawal pays with "Yieldbasis shows" (book value) under it, and the result against holding with its lines.
+- **Position details** open under the row: coins inside, part of the loan, exit gap, how strongly it moves with the coin, the pool's middle price against the market, its reserve, and the pool's address. In the table of positions an opened row shows the same figures in the form of an opened loan.
+- **The result** shows the percent and the dollars of the 30 days. Other pools show a yearly rate there. Here only trading fees and YB rewards have one, because the exit gap can close again (Manifest rule 57).
 - **Words:** "exit gap" and not TRD, "book value" and not Fundamental Value, "part of the loan" and not debt. Simple view says: "You have 19.78 cbBTC there. You put in a coin, and the pool borrows to trade with it."
-- **Example of a card:**
+- **Example of a row:**
 
-| cbBTC market 8 | Not staked · Weakened |
-| --- | --- |
-| Net value | $954,976 (19.7839 cbBTC) |
-| Result against keeping cbBTC, 30 days | −$205,655 (−17.7%) |
-| Trading fees after costs | +$10,115 (9.6% a year) |
-| Change of the exit gap | −$215,771 |
-| A normal withdrawal pays now | $865,805 |
-| Yieldbasis shows (book value) | $1,286,284 |
+| Position | Balance | Unclaimed fees and rewards | Net value (USD) | A normal withdrawal pays | Against holding |
+| --- | --- | --- | --- | --- | --- |
+| cbBTC market 8 · Not staked · Weakened | 19.783887 cbBTC, $954,976.23 | — | $954,976.23 | $865,804.71. Yieldbasis shows: $1,286,284.33 | −17.72%, −$205,655.25 in 30 days. Trading fees after costs: +$10,115.47, 9.61% a year. Change of the exit gap: −$215,770.72 |
 
 ## Test wallets
 
@@ -450,7 +446,7 @@ is so far off that the market's price read fails; that state was not seen.
 | State, exit gap and warnings | `src/yieldbasis.ts` |
 | The card | `src/Yieldbasis.tsx`. Rests under $5 are folded away |
 | History | `server/tx-history/yieldbasis.ts`: what one transaction did, what was there at each month start, and the periods of the pool result. [How the replay uses it](wallet-history-rebuild-algorithm.md#85-yieldbasis) |
-| Limits of the warnings | `manifest.pooledLoans` in `config/config.json` |
+| Limits of the warnings | `pooledLoans` in `config/config.json` |
 
 - **The warning** uses the wallet's switch "Tell me when a limit is crossed or a position weakens" on Alerts, once a day. It comes when a share pays out 10% less than Yieldbasis shows. Before
   there is such a gap, it comes when the pool's middle price is 10% away from the market, or when its reserve is under 0.1%.

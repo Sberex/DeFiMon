@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import config from '../config/exchanges.json' with { type: 'json' };
 /**
  * Which exchange an address belongs to, by its public name tag. The tags come from Blockscout's open tag service (the names
@@ -6,7 +7,7 @@ import config from '../config/exchanges.json' with { type: 'json' };
  */
 const SERVICE = 'https://metadata.services.blockscout.com/api/v1/metadata', AT_ONCE = 50, DAY = 86_400_000;
 /** A tag that was not there is looked for again after this many days. */
-const LOOK_AGAIN = 30;
+const LOOK_AGAIN = parameters.manifest.questions.lookAgainDays;
 /** Kinds of tag that only a company's own or its customers' deposit wallets have. A decentralized exchange has another one. */
 const HOUSE = new Set(['exchange', 'hot-wallet', 'cold-wallet', 'fiat-gateway']), COMPANY = new Set([...HOUSE, 'deposit-address']);
 const exchanges = Object.entries(config.exchanges as Record<string, { tags: string[]; wallets?: string[] }>);

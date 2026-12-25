@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { parseAbi, zeroAddress, type Address } from 'viem';
 import type { NetworkId } from '../../src/types.js';
 import { peggedTo } from '../../src/losses.js';
@@ -34,7 +35,7 @@ export const escrows = ['vestingInvestors', 'vestingTeam', 'vestingDevelopment',
 const feeds = { BTC: contract('btcPrice'), ETH: contract('ethPrice'), stable: contract('crvusdPrice') };
 const COVERAGE = 'Every Yieldbasis market, whatever its size: shares in the wallet, staked shares, the wallet’s Hybrid Vault, locked YB and vesting plans. Balances are read at one block.';
 /** A withdrawal of about this size shows what a pool pays to anybody. */
-const SMALL_USD = 1000;
+const SMALL_USD = parameters.liquidityPools.smallWithdrawalUsd;
 export interface Market { index: number; asset: Address; symbol: string; decimals: number; pool: Address; /** Owes the loan of the whole market. */ amm: Address; share: Address; gauge: Address | null; stable: Address; /** Which price feed the coin follows, for comparing two days. */ peg: 'BTC' | 'ETH' | null; /** A newer market of the same coin exists. */ closed: boolean }
 /** Every market the factory knows. New ones appear by themselves. */
 export async function readMarkets(client: ChainClient, block: bigint): Promise<Market[]> {

@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { createPublicClient, custom } from 'viem';
 import type { NetworkId, Position } from '../../src/types.js';
 import { isNetworkId } from '../../src/networks.js';
@@ -19,7 +20,7 @@ import { holdingKey, ownRateKey } from './types.js';
  * month; its rate rule then says what it would have charged with the loan of the month before. An estimate: a month has
  * many moments, and this looks at two of them.
  */
-const LEAST_USD = 1_000;
+const LEAST_USD = parameters.manifest.interestChangeUsd;
 export interface PastLoan { location: string; token: string; /** Where an Aave v4 or Euler loan comes from: `aave4hub:hub:asset` or `euler:vault`. */ link?: string }
 const same = (a: string | undefined, b: string | undefined) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 /** The loan in the shape the pool reader knows from a wallet check. Null for lenders it can't read. */

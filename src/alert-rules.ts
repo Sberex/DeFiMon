@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { isNetworkId, networkNames, portfolioNetwork } from './networks';
 import { overviewProtocols } from './risk-assessment';
 import type { Portfolio, Position, ProtocolResult } from './types';
@@ -8,13 +9,17 @@ export interface AlertRules {
   newLiquidityAdded: boolean;
   liquidityWithdrawn: boolean;
   utilizationAbove: PercentageAlert;
-  healthFactorBelow: { enabled: boolean; threshold: 1.01 };
+  healthFactorBelow: { enabled: boolean; threshold: number };
   positionAprBelow: PercentageAlert;
 }
 export interface PositionAlertInput { network: keyof typeof networkNames; protocol: string; positionId: string; rules: AlertRules }
 export interface PositionAlerts extends PositionAlertInput { updatedAt: string }
+/** The health factor that every “Health factor is lower than” alert watches. */
+export const healthFactorAlert: number = parameters.alerts.healthFactorBelow;
 export const alertScopeKey = (v: Pick<PositionAlertInput, 'network' | 'protocol' | 'positionId'>) => JSON.stringify([v.network, v.protocol, v.positionId.toLowerCase()]);
-export const defaultAlertRules = (): AlertRules => ({ borrowAprAboveSupplyApr: false, newLiquidityAdded: false, liquidityWithdrawn: false, utilizationAbove: { enabled: false, thresholdPercent: null }, healthFactorBelow: { enabled: false, threshold: 1.01 }, positionAprBelow: { enabled: false, thresholdPercent: null } });
+export const defaultAlertRules = (): AlertRules => ({ borrowAprAboveSupplyApr: false, newLiquidityAdded: false, liquidityWithdrawn: false, utilizationAbove: { enabled: false, thresholdPercent: null }, healthFactorBelow: { enabled: false, threshold: healthFactorAlert }, positionAprBelow: { enabled: false, thresholdPercent: null } });
+/** Saved rules hold the health factor of the day they were saved. The one in config.json counts, so another number is accepted and replaced. */
+const threshold = (v: unknown) => typeof v === 'number' && v > 1 && v < 2;
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const keys = (v: Record<string, unknown>, allowed: string[]) => Object.keys(v).every(k => allowed.includes(k));
 export function parsePositionAlertInput(value: unknown): PositionAlertInput {
@@ -28,15 +33,15 @@ export function parsePositionAlertInput(value: unknown): PositionAlertInput {
     if (proximityPercent !== undefined && (typeof proximityPercent !== 'number' || !Number.isFinite(proximityPercent) || proximityPercent < 0 || proximityPercent > 100)) return fail();
     if (overdueHours !== undefined && (typeof overdueHours !== 'number' || !Number.isInteger(overdueHours) || overdueHours < 1 || overdueHours > 720)) return fail();
     const disabled = defaultAlertRules();
-    if (!keys(r, ['rysk', ...Object.keys(disabled)]) || Object.entries(disabled).some(([k,v]) => k in r && JSON.stringify(r[k]) !== JSON.stringify(v))) return fail();
+    if (!keys(r, ['rysk', ...Object.keys(disabled)]) || Object.entries(disabled).some(([k,v]) => k in r && (k === 'healthFactorBelow' ? !object(r[k]) || !keys(r[k], ['enabled', 'threshold']) || r[k].enabled !== false || !threshold(r[k].threshold) : JSON.stringify(r[k]) !== JSON.stringify(v)))) return fail();
     return { network: value.network, protocol: 'rysk', positionId: value.positionId, rules: { ...disabled, rysk: { enabled: r.rysk.enabled, proximityPercent, overdueHours } } };
   }
-  if (!keys(r, ['borrowAprAboveSupplyApr', 'newLiquidityAdded', 'liquidityWithdrawn', 'utilizationAbove', 'healthFactorBelow', 'positionAprBelow']) || typeof r.borrowAprAboveSupplyApr !== 'boolean' || r.newLiquidityAdded !== undefined && typeof r.newLiquidityAdded !== 'boolean' || r.liquidityWithdrawn !== undefined && typeof r.liquidityWithdrawn !== 'boolean' || !object(r.healthFactorBelow) || !keys(r.healthFactorBelow, ['enabled', 'threshold']) || typeof r.healthFactorBelow.enabled !== 'boolean' || r.healthFactorBelow.threshold !== 1.01) return fail();
+  if (!keys(r, ['borrowAprAboveSupplyApr', 'newLiquidityAdded', 'liquidityWithdrawn', 'utilizationAbove', 'healthFactorBelow', 'positionAprBelow']) || typeof r.borrowAprAboveSupplyApr !== 'boolean' || r.newLiquidityAdded !== undefined && typeof r.newLiquidityAdded !== 'boolean' || r.liquidityWithdrawn !== undefined && typeof r.liquidityWithdrawn !== 'boolean' || !object(r.healthFactorBelow) || !keys(r.healthFactorBelow, ['enabled', 'threshold']) || typeof r.healthFactorBelow.enabled !== 'boolean' || !threshold(r.healthFactorBelow.threshold)) return fail();
   const percentage = (v: unknown, utilization: boolean): PercentageAlert => {
     if (!object(v) || !keys(v, ['enabled', 'thresholdPercent']) || typeof v.enabled !== 'boolean' || !(v.thresholdPercent === null || typeof v.thresholdPercent === 'number' && Number.isFinite(v.thresholdPercent)) || v.enabled && v.thresholdPercent === null || utilization && typeof v.thresholdPercent === 'number' && (v.thresholdPercent < 0 || v.thresholdPercent > 100)) return fail();
     return { enabled: v.enabled, thresholdPercent: v.thresholdPercent };
   };
-  return { network: value.network, protocol: value.protocol, positionId: value.positionId, rules: { borrowAprAboveSupplyApr: r.borrowAprAboveSupplyApr, newLiquidityAdded: r.newLiquidityAdded === true, liquidityWithdrawn: r.liquidityWithdrawn === true, utilizationAbove: percentage(r.utilizationAbove, true), healthFactorBelow: { enabled: r.healthFactorBelow.enabled, threshold: 1.01 }, positionAprBelow: percentage(r.positionAprBelow, false) } };
+  return { network: value.network, protocol: value.protocol, positionId: value.positionId, rules: { borrowAprAboveSupplyApr: r.borrowAprAboveSupplyApr, newLiquidityAdded: r.newLiquidityAdded === true, liquidityWithdrawn: r.liquidityWithdrawn === true, utilizationAbove: percentage(r.utilizationAbove, true), healthFactorBelow: { enabled: r.healthFactorBelow.enabled, threshold: healthFactorAlert }, positionAprBelow: percentage(r.positionAprBelow, false) } };
 }
 export function alertPositions(portfolio: Portfolio) {
   return overviewProtocols(portfolio.protocols).filter(p => ['ok', 'partial'].includes(p.status)).flatMap(protocol => protocol.positions.filter(p => p.assets.some(a => Number.isFinite(a.supplied) && a.supplied > 0 || Number.isFinite(a.borrowed) && a.borrowed > 0)).map(position => ({ protocol, position, network: portfolioNetwork(protocol.chain ?? portfolio.chain), chain: protocol.chain ?? networkNames[portfolioNetwork(portfolio.chain)] })));

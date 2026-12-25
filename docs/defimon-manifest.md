@@ -200,7 +200,7 @@ time), **Estimated** (from a price source or a model) or **Unknown**.
 ### How a loan rate is tested (rules 36 to 38)
 
 `src/loan-rate.ts` (`fullPool`), `src/losses.ts` (`loanRoom`, `poolLoans`); `server/position-pools.ts` reads the pool behind each loan and
-deposit in the same block as the wallet check. Settings: `manifest.losses` in `config/config.json`.
+deposit in the same block as the wallet check. Settings: `losses` in `config/config.json`.
 
 | Test | How |
 |---|---|
@@ -247,7 +247,7 @@ it doubles about every 5 days, up to 800% a year. A new deposit is taken out by 
 
 | Test | Left out when | Limit |
 |---|---|---|
-| Rate | It lends at more than this a year | 120% |
+| Rate | It lends at more than this a year | 1200% (120% until the owner raised it on 24 December 2026) |
 | Free coins | Less than this part of the money can be taken out: the market is full | 0.1% |
 | | All lenders together can take out less than this | $1,000 |
 | Size | Less than this is lent there | $10,000 |
@@ -410,7 +410,7 @@ saved wallet, `POST /api/wallet-history/<wallet>/limit-alerts`). It needs the da
   (Uniswap v2, v3 and v4 and their copies, Curve, Fluid, Balancer). One contract that trades the same way within six places
   before the swap, and the other way within six after it, is an attack. The loss is the difference between the price it left for
   the swap and the price once it had traded back. The log says how many swaps could be checked.
-- **Allowed slippage.** Two coins with the same peg need no more than `manifest.losses.limits.peggedSlippagePercent` (0.001%).
+- **Allowed slippage.** Two coins with the same peg need no more than `losses.limits.peggedSlippagePercent` (0.001%).
   The limit is read from the numbers sent with the transaction, whatever the router: the least the swap accepts, or the most it
   pays. Swaps whose limit can't be found are left out of the count, and so are attacked ones, which ended at their limit.
 - **Bridges:** the largest amount on the way at once, against `oneBridgeTransferPercent` of net value.
@@ -432,14 +432,14 @@ When coins only came in or only went out, `server/tx-history/unseen.ts` asks who
 
 ### Can you get out today?
 
-`POST /api/exits` (`server/exits.ts`, `src/exits.ts`) tests every coin worth `manifest.exits.minimumUsd` or more, at the wallet's
+`POST /api/exits` (`server/exits.ts`, `src/exits.ts`) tests every coin worth `exits.minimumUsd` or more, at the wallet's
 whole amount. Loan collateral counts in full, because closing the loan means selling all of it.
 
 1. **Redemption.** For a standard vault (ERC-4626) DeFiMon asks how many shares the holder may redeem, then tries the redemption
    as a call that changes nothing, from the contract that holds the coins. The try decides, not what the vault says about
    itself: strUSD says everything can be redeemed, but refuses and asks for a wait of 7 days.
 2. **Sale.** The whole amount is priced at KyberSwap, in USDC and then USDT. While the price is more than
-   `manifest.exits.costlyPercent` under the coin's worth, Pendle is asked too (it sells its own PT, YT and pool shares).
+   `exits.costlyPercent` under the coin's worth, Pendle is asked too (it sells its own PT, YT and pool shares).
 3. **Another network.** A coin that sells badly on its network, and exists on Ethereum, Arbitrum or Base as well, is priced there.
 
 The two ways overlap, so the better one counts and they are never added up. States: **Open**; **Open, at a cost** (over 1%);
@@ -448,7 +448,7 @@ whether the issuer pays the coin back could not be tested); **Not known** when a
 and a failed check is never shown as nothing.
 
 The quote services get the coin and an amount rounded to three figures, never the wallet. Answers are kept for
-`manifest.exits.cacheMinutes`. Limits: each coin is priced alone, so several coins of one issuer sold together would bring less;
+`exits.cacheMinutes`. Limits: each coin is priced alone, so several coins of one issuer sold together would bring less;
 issuers with their own redemption rules (sUSDai, reUSD, etrUSD, aHYPER) are tested by sale only.
 
 ### Is something wrong today?
@@ -458,7 +458,7 @@ It uses the answer of the exit check, so nothing is asked twice. The risk labels
 
 | State | When |
 | --- | --- |
-| Impaired | The vault pays under `manifest.losses.frozenBelowPercent` (1%) of a coin's redemption, or the lender can sell the collateral now. An issuer that stops paying reaches the coin on every network and inside every pool share |
+| Impaired | The vault pays under `losses.frozenBelowPercent` (1%) of a coin's redemption, or the lender can sell the collateral now. An issuer that stops paying reaches the coin on every network and inside every pool share |
 | Weakened | Even a sale of about $1,000 brings 1% or more under DeFiMon's value; the whole amount is hard to sell; interest alone leads to a forced sale in under `daysToReact` (7) days if the loan's pool fills up and stays full; or a lending pool could pay out less than half of the deposit today |
 | Can't be checked | The way out, or the distance to a forced sale, could not be read; or the loan has a thin cushion and the rate rule of its pool could not be read. A danger already found stays visible |
 | Healthy | Nothing of the above |
@@ -478,11 +478,11 @@ request of its own. Possible losses stand beside the risk labels and never enter
 2. **A broken coin** loses 60% for a holder. A loan backed by it loses all of your own money once the fall is larger than your
    cushion. Bought yield (YT) loses everything.
 3. **By issuer and protocol.** Your own money, loans taken off, grouped by `_issuer` in `config/token-matches.json`. Above
-   `manifest.losses.limits.oneIssuerPercent` (25%) it is marked.
+   `losses.limits.oneIssuerPercent` (25%) it is marked.
    Under it, **How each of them works, and how you get out** shows the three risk facts of the protocol descriptions for the
    names this wallet depends on (`src/protocol-risks.ts`).
 4. **Price falls.** Collateral and debt fall by the chosen share and the health factor moves with them. Below 1 the loan counts
-   as closed in full: on Morpho at the market's own discount, elsewhere at `manifest.losses.forcedSalePercent` (5%, an estimate).
+   as closed in full: on Morpho at the market's own discount, elsewhere at `losses.forcedSalePercent` (5%, an estimate).
 5. **Loan rates.** How far a rate can rise before the loan costs more than its coins earn, before rewards; the rate if its pool
    fills up, on that day and after 7 days; the days until a forced sale then; and the wallet's part of the pool's loans. Two
    events under *What if…* add up the extra interest: a bad month for loan rates, and all pools full for 7 days. An unknown rate
@@ -515,7 +515,7 @@ the dollar are treated as steady; the chance that a wrapped BTC or staked ETH co
 
 ### Starting limits
 
-They are in `manifest.losses.limits` of `config/config.json`, and the owner can change them.
+They are in `losses.limits` of `config/config.json`, and the owner can change them.
 
 | Limit | Value | Where it comes from |
 |---|---|---|
@@ -527,7 +527,7 @@ They are in `manifest.losses.limits` of `config/config.json`, and the owner can 
 | Slippage on a swap between pegged coins | 0.001% of the amount | The owner's rule |
 | How full a new loan may make its pool | Not past the point where the rate starts to climb steeply | The pools' own curves |
 | The wallet's share of one pool's loans | 35% | Above it, the wallet's own steps set the rate |
-| Highest rate of a suggested place to lend | 120% a year | Owner's choice, 24 December 2026. 72 of the 73 markets above 100% were full, which leaves them out in any case |
+| Highest rate of a suggested place to lend | 1200% a year | Owner's choice, 24 December 2026, raised from 120% the same day. 72 of the 73 markets above 100% were full, which leaves them out in any case |
 | Smallest place to lend that is suggested | $10,000 lent and $1,000 free | Owner's choice, 24 December 2026. The plugins' market search keeps its own minimum of $100,000 for vaults |
 
 ### How often things really broke
@@ -558,7 +558,7 @@ comes from the wallet snapshot, the saved History or `src/losses.ts`.
    History, also without rewards, beside the average yearly cost of hacks and failing coins. A wallet with no saved History gets
    the same three lines for a month, from today's rates, and the page says so.
 3. **What could go wrong?** At most three dangers, largest first: crypto prices, one company, coins that are hard to sell, loans
-   with little room. A danger is shown from 1% of net value and at least `manifest.losses.minimumUsd`. The dangers overlap, so they
+   with little room. A danger is shown from 1% of net value and at least `losses.minimumUsd`. The dangers overlap, so they
    are never added up. What could not be tested is said in words, never shown as zero.
 4. **What if prices fall?** What would be left after a fall of 10, 20, 30 or 50%, and whether a forced sale starts.
 

@@ -1,8 +1,9 @@
+import { ProtocolLogo } from './ProtocolLogo';
 import { RyskView } from './Rysk';
 import { LiquidityMonitorStatus } from './LiquidityMonitorStatus';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiUrl } from './api';
-import { alertPositions, alertScopeKey, defaultAlertRules, parsePositionAlertInput, retainedAlertPositions, type AlertRules, type PositionAlerts } from './alert-rules';
+import { alertPositions, alertScopeKey, defaultAlertRules, healthFactorAlert, parsePositionAlertInput, retainedAlertPositions, type AlertRules, type PositionAlerts } from './alert-rules';
 import { parseWalletHistory, type SavedWallet, type WalletHistoryResponse } from './wallet-history';
 import { positionLinks } from './position-links';
 import { marketAlertsSupported } from './alert-support';
@@ -44,7 +45,7 @@ function AlertForm({ entry, address, saved, snapshot, disabled, onSaved }: { ent
     <fieldset disabled={disabled || saving}><legend>Alert conditions</legend>
       <label className="alert-option"><input type="checkbox" checked={rules.borrowAprAboveSupplyApr} onChange={e => setRules({ ...rules, borrowAprAboveSupplyApr: e.target.checked })} />Borrow APR higher than supply APR</label>
       {(market || rules.utilizationAbove.enabled) && <div className="alert-option"><label><input type="checkbox" checked={rules.utilizationAbove.enabled} onChange={e => setRules({ ...rules, utilizationAbove: { ...rules.utilizationAbove, enabled: e.target.checked } })} />Utilization ratio higher than</label><input aria-label="Utilization threshold (%)" type="number" min="0" max="100" step="any" value={utilization} required={rules.utilizationAbove.enabled} onChange={e => setUtilization(e.target.value)} /><span>%</span></div>}
-      <label className="alert-option"><input type="checkbox" checked={rules.healthFactorBelow.enabled} onChange={e => setRules({ ...rules, healthFactorBelow: { enabled: e.target.checked, threshold: 1.01 } })} />Health factor is lower than 1.01</label>
+      <label className="alert-option"><input type="checkbox" checked={rules.healthFactorBelow.enabled} onChange={e => setRules({ ...rules, healthFactorBelow: { enabled: e.target.checked, threshold: healthFactorAlert } })} />Health factor is lower than {healthFactorAlert}</label>
       <div className="alert-option"><label><input type="checkbox" checked={rules.positionAprBelow.enabled} onChange={e => setRules({ ...rules, positionAprBelow: { ...rules.positionAprBelow, enabled: e.target.checked } })} />Position total APR is lower than</label><input aria-label="Position APR threshold (%)" type="number" step="any" value={positionApr} required={rules.positionAprBelow.enabled} onChange={e => setPositionApr(e.target.value)} /><span>%</span></div>
       {(market || rules.newLiquidityAdded) && <label className="alert-option"><input type="checkbox" checked={rules.newLiquidityAdded ?? false} onChange={e => setRules({ ...rules, newLiquidityAdded: e.target.checked })} />New liquidity added to the market</label>}
       {(market || rules.liquidityWithdrawn) && <label className="alert-option"><input type="checkbox" checked={rules.liquidityWithdrawn ?? false} onChange={e => setRules({ ...rules, liquidityWithdrawn: e.target.checked })} />Liquidity is withdrawn from the market</label>}
@@ -89,12 +90,12 @@ export function Alerts({ portfolio, sourcePortfolio, savedWallet, persistence, s
       <div className="protocol-list">{entries.map(entry => {
         const scope = { network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id };
         const key = alertScopeKey(scope), saved = savedWallet?.alerts?.find(a => alertScopeKey(a) === key);
-        return <article className={`protocol alert-position ${entry.protocol.id}`} key={`${portfolio.address}:${key}`}><div className="protocol-heading"><h3>{entry.protocol.name} · {entry.chain}</h3></div>{renderPosition(entry)}<AlertForm entry={entry} address={portfolio.address} saved={saved} snapshot={snapshot ?? portfolio} disabled={demo} onSaved={onSaved} /></article>;
+        return <article className={`protocol alert-position ${entry.protocol.id}`} key={`${portfolio.address}:${key}`}><div className="protocol-heading"><div className="protocol-name"><ProtocolLogo id={entry.protocol.id} name={entry.protocol.name} /><h3>{entry.protocol.name} · {entry.chain}</h3></div></div>{renderPosition(entry)}<AlertForm entry={entry} address={portfolio.address} saved={saved} snapshot={snapshot ?? portfolio} disabled={demo} onSaved={onSaved} /></article>;
       })}{retained.map(entry => {
         const key = alertScopeKey({ network: entry.network, protocol: entry.protocol.id, positionId: entry.position.id });
         const saved = savedAlerts?.find(a => alertScopeKey(a) === key);
         return <article className={`protocol alert-position ${entry.protocol.id}`} key={`${portfolio.address}:${key}`}>
-          <div className="protocol-heading"><h3>{entry.protocol.name} · {entry.chain}</h3><span className="status">{entry.closed ? 'Closed position' : 'Position not verified'}</span></div>
+          <div className="protocol-heading"><div className="protocol-name"><ProtocolLogo id={entry.protocol.id} name={entry.protocol.name} /><h3>{entry.protocol.name} · {entry.chain}</h3></div><span className="status">{entry.closed ? 'Closed position' : 'Position not verified'}</span></div>
           <div className="position retained-alert-position"><div className="position-title"><h3>{entry.position.label}</h3></div>
             {positionLinks(entry.protocol.id, entry.chain, entry.position).map(link => <p key={link.url}>{link.label}: <a href={link.url} target="_blank" rel="noreferrer">{link.address} ↗</a></p>)}
             <p>{entry.closed ? 'No supplied assets or borrowings remain. Saved alerts are still enabled.' : 'The latest check could not confirm this position’s balances. Saved alerts are still enabled.'}</p>

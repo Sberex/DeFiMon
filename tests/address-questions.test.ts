@@ -223,5 +223,5 @@ describe('on the History page', () => {
     await publishHistory({ find: async () => null, download: async () => '', upload: async n => { order.push(n); return { id: n }; }, update: async () => {} }, base, { version: 1, address: wallet, generatedAt: base.generatedAt, rows: [] }, file).catch(e => { throw e; });
     expect(order.slice(-2)).toEqual([walletMonthsName(wallet), questionsName(wallet)]);
   });
-  it('the numbers behind the questions stand in the configuration', () => { expect(config.manifest.questions).toEqual({ perMonth: 3, minimumUsd: 500, percentOfNetValue: 1, enoughPercent: 95, standsOutTimes: 2 }); });
+  it('the numbers behind the questions stand in the configuration', () => { expect(config.manifest.questions).toMatchObject({ perMonth: 3, minimumUsd: 500, percentOfNetValue: 1, enoughPercent: 95, standsOutTimes: 2 }); });
 });

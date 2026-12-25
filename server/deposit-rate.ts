@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { rateAtUse, useOf, type LoanRateModel } from '../src/loan-rate.js';
 import type { AfterDeposit } from '../src/market-comparison.js';
 /**
@@ -35,13 +36,13 @@ export const curveTerms = (model: LoanRateModel | null): DepositTerms | null => 
   return { pools: [{ part: 1, use, now: model.today, with: coins => rateAtUse(model, use(coins)) }] };
 };
 /** The deposit is divided as the vault divides its money now. A small part whose market has no known model keeps its rate. */
-const SMALL_PART = 0.01;
+const SMALL_PART = parameters.loanRates.unknownPartPercent / 100;
 export function vaultTerms(parts: { part: number; model: LoanRateModel | null; borrowersPay: number }[]): DepositTerms | null {
   const pools = parts.map(({ part, model, borrowersPay }) => lentPool(model, part) ?? (part < SMALL_PART ? { part, now: borrowersPay, with: () => borrowersPay } : null));
   return pools.some(p => p === null) ? null : { pools: pools as DepositPool[], spread: true };
 }
 /** Lenders can't get much more than borrowers pay. A premium for risky collateral (Aave v4) is the only reason for more. */
-const MOST_PASSED_ON = 1.5;
+const MOST_PASSED_ON = parameters.loanRates.mostPassedOnTimes;
 export function rateWithDeposit(now: number, terms: DepositTerms | null, deposit: number): AfterDeposit {
   const unknown: AfterDeposit = { apr: null }, shape = { ...(terms?.spread ? { spread: true as const } : {}), ...(terms?.fixed ? { fixed: true as const } : {}) };
   if (!terms || !Number.isFinite(now) || !(deposit >= 0)) return unknown;

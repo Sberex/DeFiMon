@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { Fragment, useState } from 'react';
 import { chain, money, roughly, tone } from './history-format';
 import type { Ledger } from './history-ledger';
@@ -7,7 +8,7 @@ import { TxHead, TxRow } from './HistoryTxRow';
 import { STATEMENT_LINES, type StatementLine } from './manifest';
 
 /** Without “Show all”, this many positions from each end of the list. */
-const ENDS = 8, FIRST = 25;
+const ENDS = parameters.walletHistory.positionsFromEachEnd, FIRST = parameters.walletHistory.transactionsShown;
 const coinsOf = (p: PeriodPosition) => [p.coins.owned.length > 0 && `held ${p.coins.owned.slice(0, 4).join(', ')}`, p.coins.owed.length > 0 && `owed ${p.coins.owed.slice(0, 4).join(', ')}`].filter(Boolean).join(' · ');
 
 /** What each position earned or lost in the period, from the most earned to the most lost. Each one opens to its lines and transactions. */

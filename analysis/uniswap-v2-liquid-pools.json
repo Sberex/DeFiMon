@@ -1,13 +1,13 @@
 {
  "version": 1,
- "updatedAt": "2026-12-24T10:19:27.717Z",
+ "updatedAt": "2026-12-24T21:05:39.981Z",
  "minimumLiquidityUsd": 1000,
  "networks": {
   "avalanche": {
    "factory": "0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C",
-   "block": "103210055",
-   "totalPairs": 12268,
-   "pricedPairs": 12202,
+   "block": "104006642",
+   "totalPairs": 12270,
+   "pricedPairs": 12204,
    "pairs": [
     "0x09868d624C7833E203d79f2edDd6DB51B9665615",
     "0x2562557Ff2379059F578B5B0fBF272cAA5111EeC",
@@ -17,7 +17,7 @@
   },
   "polygon": {
    "factory": "0x9e5A52f57b3038F1B8EeE45F28b3C1967e22799C",
-   "block": "99601362",
+   "block": "99627211",
    "totalPairs": 50016,
    "pricedPairs": 48671,
    "pairs": [
@@ -117,7 +117,7 @@
   },
   "optimism": {
    "factory": "0x0c3c1c532F1e39EdF36BE9Fe0bE1410313E074Bf",
-   "block": "161254403",
+   "block": "161273796",
    "totalPairs": 13469,
    "pricedPairs": 9927,
    "pairs": [
@@ -137,9 +137,9 @@
   },
   "arbitrum": {
    "factory": "0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9",
-   "block": "533648315",
-   "totalPairs": 8906,
-   "pricedPairs": 7955,
+   "block": "536395747",
+   "totalPairs": 8934,
+   "pricedPairs": 8000,
    "pairs": [
     "0xF64Dfe17C8b87F012FCf50FbDA1D62bfA148366a",
     "0xd04Bc65744306A5C149414dd3CD5c984D9d3470d",
@@ -219,9 +219,9 @@
   },
   "bsc": {
    "factory": "0x8909dc15e40173ff4699343b6eb8132c65e18ec6",
-   "block": "141199561",
-   "totalPairs": 9945,
-   "pricedPairs": 8775,
+   "block": "141285693",
+   "totalPairs": 9951,
+   "pricedPairs": 8778,
    "pairs": [
     "0x8a1Ed8e124fdFBD534bF48baF732E26db9Cc0Cf4",
     "0x42f8d5b05a9A113342C1e00C8974e57DC6125A3C",
@@ -274,9 +274,9 @@
     "0x93b3677C4f7aE10fd8E6FAB12711f6f97664a19F",
     "0x0543167F6DAc50d2Ef254D0723C6853Bb60cFD89",
     "0xBA4F0968b1C84FB00F1B025E27AbF83158A1DF2c",
-    "0x6ee94C448D5f279210E8f1Ccc5aEb712DBFB8D6F",
     "0x03770cc1066624623bA39726014b3eE49c3D5A77",
-    "0x23b84B010566A10b02E8072fcCD1165BA4C848Bf"
+    "0x23b84B010566A10b02E8072fcCD1165BA4C848Bf",
+    "0x02DA1d0C199406aA420B60cC967d6FC47c2904f7"
    ]
   },
   "monad": {
@@ -294,7 +294,7 @@
   },
   "arc": {
    "factory": "0x89e5db8b5aa49aa85ac63f691524311aeb649eba",
-   "block": "38028946",
+   "block": "38106422",
    "totalPairs": 894,
    "pricedPairs": 738,
    "pairs": [

@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import type { Address } from 'viem';
 import type {
   NetworkId,
@@ -198,9 +199,9 @@ export async function readCurveLlamalend(
                   ? 'unknown'
                   : health <= 0
                     ? 'liquidatable'
-                    : health < 0.1
+                    : health * 100 < parameters.riskLevels.curve.highBelowPercent
                       ? 'high'
-                      : health < 0.3
+                      : health * 100 < parameters.riskLevels.curve.watchBelowPercent
                         ? 'watch'
                         : 'lower',
             liquidationModel: 'unavailable',

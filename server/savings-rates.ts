@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { isAddress, parseAbi, type Address } from 'viem';
 import type { IntrinsicRate, NetworkId, RateNetworkId, ProtocolResult } from '../src/types.js';
 import { rateNetworkNames, rateNetworkOrder, isNetworkId } from '../src/networks.js';
@@ -92,7 +93,7 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
   async function snapshot(network: RateNetworkId, fallback = false) {
     const key = `${network}:${fallback ? 'archive-fallback' : 'configured'}`;
     const cached = snapshots.get(key); if (cached && cached.expires > now()) return cached.promise;
-    const entry = { expires: now() + 300000, promise: savingsSnapshot(fallback ? archiveFallbackFor(network)! : clientFor(network), network, now) };
+    const entry = { expires: now() + parameters.savingsRates.cacheMinutes * 60_000, promise: savingsSnapshot(fallback ? archiveFallbackFor(network)! : clientFor(network), network, now) };
     snapshots.set(key, entry);
     entry.promise.catch(() => { if (snapshots.get(key) === entry) snapshots.delete(key); });
     return entry.promise;
@@ -177,7 +178,7 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
             ? round[0] === 0n && round[2] === 0n && round[3] === (source!.computedTimestamp === 'none' ? 0n : timestamp) && round[4] === 0n
             : round[2] > 0n;
           const observedAt = source!.computed && source!.computedTimestamp === 'none' ? timestamp : round[3];
-          if (!validStart || round[1] <= 0n || round[3] < round[2] || observedAt > timestamp || timestamp - observedAt > BigInt(source!.maxAgeSeconds ?? 259200) || round[4] < round[0] || precision > 36 || !description || (source!.description && description !== source!.description) || (source!.decimals !== undefined && precision !== source!.decimals)) throw new Error('Invalid oracle observation');
+          if (!validStart || round[1] <= 0n || round[3] < round[2] || observedAt > timestamp || timestamp - observedAt > BigInt(source!.maxAgeSeconds ?? parameters.savingsRates.oldestOracleDays * 86_400) || round[4] < round[0] || precision > 36 || !description || (source!.description && description !== source!.description) || (source!.decimals !== undefined && precision !== source!.decimals)) throw new Error('Invalid oracle observation');
           return { value: round[1], decimals: precision, description };
         };
         const [a, b] = await Promise.all([read(s.start.number, s.start.timestamp), read(s.end.number, s.end.timestamp)]);
@@ -221,9 +222,9 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
   function quote(group: string, context: Context): Promise<IntrinsicRate> {
     const cached = quotes.get(group); if (cached && cached.expires > now()) return cached.promise;
     if (quotes.size >= 256) quotes.delete(quotes.keys().next().value!);
-    const entry = { expires: now() + 300000, promise: Promise.resolve().then(() => load(group, context)) };
+    const entry = { expires: now() + parameters.savingsRates.cacheMinutes * 60_000, promise: Promise.resolve().then(() => load(group, context)) };
     quotes.set(group, entry);
-    entry.promise = entry.promise.then(result => { entry.expires = now() + (result.apr === null ? 60000 : 300000); return result.apr !== null ? { ...result, verifiedAt: new Date(now()).toISOString() } : result; });
+    entry.promise = entry.promise.then(result => { entry.expires = now() + (result.apr === null ? parameters.savingsRates.retryMinutes : parameters.savingsRates.cacheMinutes) * 60_000; return result.apr !== null ? { ...result, verifiedAt: new Date(now()).toISOString() } : result; });
     return entry.promise;
   }
   return { quote, /** The last block and the one 30 days before it, found once for all who ask. */ snapshot };

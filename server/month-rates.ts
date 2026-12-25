@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { parseAbi, type Abi, type Address, type Hex } from 'viem';
 import type { NetworkId } from '../src/types.js';
 import { fluidMarketAbi } from './abis/fluid-markets.js';
@@ -24,7 +25,7 @@ const abi = parseAbi([
   'function totalsBasic() view returns ((uint64 baseSupplyIndex,uint64 baseBorrowIndex,uint64 trackingSupplyIndex,uint64 trackingBorrowIndex,uint104 totalSupplyBase,uint104 totalBorrowBase,uint40 lastAccrualTime,uint8 pauseFlags))',
   'function interestAccumulator() view returns (uint256)', 'function get_rate_mul() view returns (uint256)',
 ]);
-const YEAR = 365 * 86_400, LEAST_DAYS = 20, KEEP_MS = 3_600_000, RETRY_MS = 60_000, MOST_KEPT = 5_000;
+const YEAR = 365 * 86_400, LEAST_DAYS = parameters.loanRates.averageMinimumDays, KEEP_MS = parameters.loanRates.averageCacheMinutes * 60_000, RETRY_MS = 60_000, MOST_KEPT = 5_000;
 interface Reading { value: number; /** When the counter was last moved: some markets move it only when somebody uses them. */ time: number }
 /** So many shares that a month's interest shows in the coins' smallest unit, and few enough for Euler, which counts to 2^112. */
 const SHARES = 10n ** 30n;

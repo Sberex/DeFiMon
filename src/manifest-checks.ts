@@ -9,7 +9,7 @@ export const MOST_UNEXPLAINED = config.manifest.unexplained, POSITION_GAP = conf
 /** The amount that may stay unexplained in a month, or change in a finished one: $100 or 0.1% of net value, whichever is larger. */
 export const monthTolerance = (netValue: number) => Math.max(MOST_UNEXPLAINED.usd, Math.abs(netValue) * MOST_UNEXPLAINED.percentOfNetValue / 100);
 /** An exchange value known only within more than 1% (and $1,000) is an estimate, and is shown as one. */
-export const roughValue = (v: SavedExchangeValue) => v.highUsd - v.lowUsd > Math.max(1_000, Math.abs(v.usd) / 100);
+export const roughValue = (v: SavedExchangeValue) => v.highUsd - v.lowUsd > Math.max(config.manifest.roughValue.usd, Math.abs(v.usd) * config.manifest.roughValue.percent / 100);
 /** Saved amounts are rounded one by one, so a sum of many may be off by this much. */
 const ROUNDING = 1;
 

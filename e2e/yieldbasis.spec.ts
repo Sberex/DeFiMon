@@ -18,16 +18,22 @@ for (const width of [1440, 390]) test(`Yieldbasis is a protocol of its own at ${
   await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
   await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
   await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
-  const card = page.getByRole('article', { name: 'Yieldbasis · Ethereum' }), one = card.getByRole('region', { name: 'cbBTC market 8', exact: true });
-  await expect(card).toContainText('Net value: $1,960,758.23'); await expect(one).toContainText('Not staked'); await expect(one).toContainText('Weakened');
-  for (const text of ['$954,976', '19.7839 cbBTC', 'Result against keeping cbBTC, 30 days', '−$205,655 (−17.7%)', '+$10,115 (9.6% a year)', '−$215,771', '$865,805', '$1,286,284']) await expect(one).toContainText(text);
+  const card = page.getByRole('article', { name: 'Yieldbasis · Ethereum' }), rows = card.locator('tbody > tr'), one = rows.filter({ hasText: 'cbBTC market 8' });
+  await expect(card).toContainText('Net value: $1,960,758.23'); await expect(rows).toHaveCount(3); await expect(one).toContainText('Not staked'); await expect(one).toContainText('Weakened');
+  for (const text of ['$954,976.23', '19.783887 cbBTC', '−17.72%', '−$205,655.25 in 30 days', 'Trading fees after costs: +$10,115.47, 9.61% a year', '$865,804.71', 'Yieldbasis shows: $1,286,284.33']) await expect(one).toContainText(text);
   // The gap can close again, so it never gets a yearly rate.
-  await expect(one.locator('.yb-row', { hasText: 'Change of the exit gap' })).not.toContainText('a year');
-  await expect(one.getByText('Your part of the pool’s loan')).toBeHidden(); await one.getByText('Position details').click(); await expect(one).toContainText('1,482,329 crvUSD'); await expect(one).toContainText('−26%, −53%, −82%'); await expect(one).toContainText('51.9% above the market');
-  const other = card.getByRole('region', { name: 'cbBTC market 4, staked' }); await expect(other).toContainText('Closed for new deposits: move or withdraw.'); await expect(other).toContainText('Refused'); await expect(other).toContainText('YB rewards');
-  await expect(card.getByRole('region', { name: 'Locked YB' })).toContainText('Locked until 27 December 2029.');
+  await expect(one.getByText('Change of the exit gap')).toHaveText('Change of the exit gap: −$215,770.72');
+  // The same card and table as every other exchange, over the whole width.
+  const pools = card.getByRole('table', { name: 'Yieldbasis positions on Ethereum' }); await expect(pools.getByRole('columnheader')).toHaveText(['Position', 'Balance', 'Unclaimed fees and rewards', 'Net value (USD)', 'A normal withdrawal pays', 'Against holding']);
+  expect((await pools.boundingBox())!.width).toBeGreaterThanOrEqual((await card.boundingBox())!.width - 2);
+  await expect(card.getByText('Your part of the pool’s loan')).toBeHidden(); await one.getByText('Position details').click(); const facts = card.locator('.yb-details'); await expect(facts).toContainText('1,482,329 crvUSD'); await expect(facts).toContainText('−26%, −53%, −82%'); await expect(facts).toContainText('51.9% above the market');
+  // On a phone the table scrolls, and the facts stay as wide as the card.
+  expect((await facts.locator('dl').boundingBox())!.width).toBeLessThanOrEqual((await card.boundingBox())!.width);
+  const other = rows.filter({ hasText: 'cbBTC market 4' }); await expect(other).toContainText('Staked'); await expect(other).toContainText('Closed for new deposits: move or withdraw.'); await expect(other).toContainText('Refused'); await expect(other).toContainText('YB rewards: +$11,335.63');
+  await expect(rows.filter({ hasText: 'Locked YB' })).toContainText('Locked until 27 December 2029.');
   // One row for each holding in the table, with its own filter, and nothing borrowed.
   const table = page.getByRole('region', { name: 'Positions workspace' }), row = table.locator('.position-data-row', { hasText: 'cbBTC market 8' }); await expect(row).toContainText('$0.00'); await expect(row).toContainText('Last 30 days, against keeping the coin'); await expect(row).toContainText('No loan of your own');
+  await row.getByRole('button').first().click(); const opened = table.getByRole('region', { name: 'cbBTC market 8', exact: true }); await expect(opened).toContainText('Against keeping cbBTC'); await expect(opened).toContainText('−$205,655.25'); await expect(opened).toContainText('−17.72% in 30 days'); await expect(opened).toContainText('Your part of the pool’s loan'); await row.getByRole('button').first().click();
   await table.locator('summary', { hasText: /^Protocol/ }).click(); await table.getByLabel('Yieldbasis').check(); await expect(table.locator('.position-data-row')).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

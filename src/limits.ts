@@ -3,7 +3,7 @@ import { positionHealth } from './health';
 import { LOSSES, concentrations, pieces, poolLoans, scenarios } from './losses';
 import type { Portfolio } from './types';
 import { gapWarning, shareName } from './yieldbasis';
-/** A limit of `manifest.losses.limits` that is crossed today, or a position with something wrong. `id` stays the same from check to check. */
+/** A limit of `losses.limits` that is crossed today, or a position with something wrong. `id` stays the same from check to check. */
 export interface Crossing { id: string; text: string }
 const percent = (part: number) => `${Math.round(part * 100)}%`;
 /** Everything that is over a limit in one wallet check. `exits` is null when the ways out were not tested: then nothing is said about them. */

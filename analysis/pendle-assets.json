@@ -3839,6 +3839,14 @@
         "proName": "rETH-WETH BLP"
       },
       "expiry": "2024-12-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x0000000000000000000000000000000000000000",
+        "0x1e19cf2d73a72ef1332c882f20534b6519be0276",
+        "0xae78736cd615f374d3085123a210448e74fc6393",
+        "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+      ],
+      "redemptionVerifiedBlock": "26702212",
+      "yieldToken": "0x1e19cf2d73a72ef1332c882f20534b6519be0276",
       "address": "0x2ec8c498ec997ad963969a2c93bf7150a1f5b213"
     },
     {
@@ -4045,6 +4053,12 @@
         "proName": "S*USDT"
       },
       "expiry": "2024-06-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x38ea452219524bb87e18de1c24d3bb59510bd783",
+        "0xdac17f958d2ee523a2206206994597c13d831ec7"
+      ],
+      "redemptionVerifiedBlock": "26702212",
+      "yieldToken": "0x38ea452219524bb87e18de1c24d3bb59510bd783",
       "address": "0x30e0dc9a1d33eac83211a1113de238b3ce826950"
     },
     {

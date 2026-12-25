@@ -67,7 +67,7 @@ after = shown now + rate(u') − charged now
 - **Same pool.** All Fluid vaults of a network draw a coin from one pool, and all Aave v4 markets of a hub do. Moving a loan inside one pool leaves its use and its rate as they are. `pool` names the pool in every model.
 - **Later.** For a moving curve the rate after 7 days is shown too, as if nobody else moved.
 - **Unknown.** A model is used only when it gives the rate charged now, or the one the contract would set now, within 2% of the rate or 0.1 percentage points. Otherwise the rate after the loan is *not known*. It is never replaced by today's rate, and a market with an unknown rate can't be called the best.
-- **Limits.** A loan is marked when it takes the pool past the bend of its curve, where the rate climbs steeply (`bendOf`: the target of a moving curve, or the corner with the largest rise of the slope), or when it would be more than 35% of the pool's loans (`manifest.losses.limits.onePoolLoansPercent`). A marked market is not called the best.
+- **Limits.** A loan is marked when it takes the pool past the bend of its curve, where the rate climbs steeply (`bendOf`: the target of a moving curve, or the corner with the largest rise of the slope), or when it would be more than 35% of the pool's loans (`losses.limits.onePoolLoansPercent`). A marked market is not called the best.
 
 ### A worked example
 

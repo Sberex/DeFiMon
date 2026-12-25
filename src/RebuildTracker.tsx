@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl } from './api';
 import { placeNames } from './networks';
@@ -5,7 +6,7 @@ import { isRebuildActive, REBUILD_WATCH_MS, parseRebuildProgress, type RebuildPr
 
 /** Fired by the manual and extra-month controls when a rebuild was started, so the tracker starts watching at once. */
 export const REBUILD_STARTED_EVENT = 'defimon:history-rebuild-started';
-const POLL_MS = 15_000, SHOW_FINISHED_MS = 30 * 60_000;
+const POLL_MS = parameters.walletHistory.progressSeconds * 1000, SHOW_FINISHED_MS = parameters.walletHistory.showFinishedMinutes * 60_000;
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' GMT';
 const stepText: Record<RebuildProgress['networks'][number]['step'], string> = { waiting: 'waiting', scan: 'finding transactions', receipts: 'downloading', decode: 'decoding', done: 'done' };
 
@@ -61,12 +62,12 @@ export function RebuildTracker({ address, onBusy, onFinished }: { address: strin
   const from = progress ? new Date(progress.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : null;
   return <section className="protocol rebuild-tracker" aria-label="History rebuild progress">
     {waiting && !running ? <>
-      <div className="section-label"><h2>Rebuild starting</h2><span>checks every 15 seconds</span></div>
+      <div className="section-label"><h2>Rebuild starting</h2><span>checks every {parameters.walletHistory.progressSeconds} seconds</span></div>
       <p className="history-schedule-note">The rebuild has been started and is waiting for a GitHub runner (usually under a minute, longer when another wallet is being rebuilt).</p>
       <div className="rebuild-bar" role="progressbar" aria-label="Rebuild progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}><span style={{ width: '2%' }} /></div>
     </> : progress && <>
       <div className="section-label"><h2>{progress.status === 'running' ? 'Rebuild in progress' : progress.status === 'done' ? 'Rebuild finished' : 'Rebuild failed'}</h2>
-        <span>{progress.status === 'failed' ? new Date(progress.finishedAt ?? progress.updatedAt).toUTCString() : progress.status === 'running' ? `started ${time(progress.startedAt)} · updated ${time(progress.updatedAt)} · checks every 15 seconds` : `finished ${time(progress.finishedAt!)}`}</span></div>
+        <span>{progress.status === 'failed' ? new Date(progress.finishedAt ?? progress.updatedAt).toUTCString() : progress.status === 'running' ? `started ${time(progress.startedAt)} · updated ${time(progress.updatedAt)} · checks every ${parameters.walletHistory.progressSeconds} seconds` : `finished ${time(progress.finishedAt!)}`}</span></div>
       <p className="history-schedule-note">{progress.status === 'running' ? `${progress.step} · history from ${from}` : progress.status === 'done' ? `The months below now reach back to ${from}.` : progress.error ?? 'The rebuild stopped with an error.'}</p>
       {running && Date.now() - Date.parse(progress.updatedAt) >= 30 * 60_000 &&
         <p className="history-schedule-note">This step is taking longer than usual. History is still checking for completion and will refresh automatically.</p>}

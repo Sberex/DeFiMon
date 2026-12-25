@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import config from '../config/token-matches.json';
 import { networkOrder } from './networks';
 import type { DiscoveryMarket, DiscoveryQuery, DiscoveryResult } from './market-discovery';
@@ -14,7 +15,7 @@ export interface PeggedMarketsQuery {
   /** Chosen borrow groups; an empty list means Any pegged asset of the family. */
   borrow: string[];
 }
-export const PEGGED_MARKETS_MAX_ASSETS = 20;
+export const PEGGED_MARKETS_MAX_ASSETS: number = parameters.marketSearch.mostCoins;
 const tokens = Object.entries(config) as [string, Record<string, unknown>][];
 
 export interface PeggedMarketsFamily<F extends PegFamily = PegFamily> {

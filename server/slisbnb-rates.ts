@@ -1,3 +1,4 @@
+import parameters from '../config/config.json' with { type: 'json' };
 import type { IntrinsicRate, NetworkId, ProtocolResult } from '../src/types.js';
 
 // Lista's BSC slisBNB contract, also verified against this official Moolah market.
@@ -25,8 +26,8 @@ export function createSlisBnbRateService(fetcher: typeof fetch = fetch, now = Da
   }
   return () => {
     if (cache && cache.expires > now()) return cache.promise;
-    const entry = { expires: now() + 300000, promise: Promise.resolve().then(load) }; cache = entry;
-    entry.promise = entry.promise.then(quote => { entry.expires = now() + (quote.apr === null ? 60000 : 300000); return quote; });
+    const entry = { expires: now() + parameters.savingsRates.cacheMinutes * 60_000, promise: Promise.resolve().then(load) }; cache = entry;
+    entry.promise = entry.promise.then(quote => { entry.expires = now() + (quote.apr === null ? parameters.savingsRates.retryMinutes : parameters.savingsRates.cacheMinutes) * 60_000; return quote; });
     return entry.promise;
   };
 }
