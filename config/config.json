@@ -304,10 +304,10 @@
       "// arcus": "Arcus and its pTokens",
       "arcus": true
     },
-    "// giveUpSeconds": "The wallet check goes on without an exchange after this long",
+    "// giveUpSeconds": "The wallet check goes on without an exchange after this long, but never before the networks are read",
     "giveUpSeconds": 20,
-    "// timeoutSeconds": "Wait this long for one answer",
-    "timeoutSeconds": 10,
+    "// timeoutSeconds": "Wait this long for one answer. A busy server needs more time to take an answer in",
+    "timeoutSeconds": 20,
     "// marketsMinutes": "Ask again for markets, limits, funding and pools, which are the same for every wallet, after this long",
     "marketsMinutes": 5,
     "// pricesSeconds": "Ask again for the dollar price of USDC, USDT, USDG and USD1 after this long",

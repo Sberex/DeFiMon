@@ -278,10 +278,11 @@ export async function getCombinedPortfolio(
   extraTokens: ExtraTokens = {},
   /** Exchanges are not networks, so they are read beside them. Left out by the borrower scans. */
   loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>,
-  loadExchanges?: (wallet: string) => Promise<ExchangeResult[]>,
+  loadExchanges?: (wallet: string, meanwhile?: Promise<unknown>) => Promise<ExchangeResult[]>,
 ): Promise<Portfolio> {
   const address = getAddress(wallet);
-  const exchangeRead = loadHyperliquid?.(address).catch(() => unavailableHyperliquid()), othersRead = loadExchanges?.(address);
+  let networksRead = () => {};
+  const exchangeRead = loadHyperliquid?.(address).catch(() => unavailableHyperliquid()), othersRead = loadExchanges?.(address, new Promise<void>(resolve => { networksRead = resolve; }));
   othersRead?.catch(() => {});
   const networkIds = networkOrder;
   // Each network pins its own block. One failed provider must not discard the
@@ -289,6 +290,7 @@ export async function getCombinedPortfolio(
   const results = await Promise.allSettled(
     networkIds.map((network) => load(address, network, extraTokens)),
   );
+  networksRead();
   const snapshots: NonNullable<Portfolio['networks']> = [];
   const protocols: ProtocolResult[] = [];
   const wallets: WalletBalances[] = [];

@@ -9,7 +9,7 @@ DeFiMon asks the public service of each exchange, without a signature, for the w
 `exchanges.ask` in [`config/config.json`](../config/config.json). An exchange that is switched off is never asked.
 
 Lists that are the same for every wallet (markets, limits, funding, pools) are kept for 5 minutes. A wallet without an account costs one question for each exchange, and the exchanges are asked at the same time as the networks.
-An exchange that fails or needs longer than `exchanges.giveUpSeconds` is named on the page, its money is left out and the totals are marked partial.
+An exchange that fails, or needs longer than both `exchanges.giveUpSeconds` and the reading of the networks, is named on the page, its money is left out and the totals are marked partial.
 
 | Exchange | Questions about a wallet | Lists |
 | --- | --- | --- |
