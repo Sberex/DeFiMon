@@ -1,6 +1,6 @@
 import settings from '../config/config.json' with { type: 'json' };
 import { applyMerklApr } from '../src/merkl-rates.js';
-import { chainOfNumber, merklUnknownOn } from '../src/merkl-wallet.js';
+import { chainOfNumber, merklUnknownOn, type MerklLine } from '../src/merkl-wallet.js';
 import { networkNames, networkOrder } from '../src/networks.js';
 import type { ChainName, MerklRewards, NetworkId, Portfolio } from '../src/types.js';
 import type { MerklReading } from './merkl-list.js';
@@ -36,14 +36,16 @@ export interface PaidReward { id: string; name: string; usd: number }
 export const paidOn = async (day: string, wallet: string, chainId: number, fetcher: typeof fetch = fetch): Promise<PaidReward[]> =>
   (await readPaid(day, wallet, [chainId], fetcher)).filter(r => r.usd >= settings.merkl.dailyCheckLeastUsd);
 export interface CheckedWallet { address: string; chain: ChainName; /** Dollars a day that DeFiMon counts too. Null when the wallet or Merkl's list could not be read. */ foundUsd: number | null; found: number; missed: (PaidReward & { why: string })[] }
+/** The amount stands beside it already, so the page's longer sentence about it is not repeated. */
+const whyMissed = (line?: MerklLine) => !line ? 'The programme has ended, or its place is not known' : line.elsewhere ? 'No position was found' : line.reason ?? 'It is not counted';
 /** What Merkl paid this wallet on one network yesterday, against the programmes that DeFiMon counts now. */
 export function checkedWallet(portfolio: Portfolio, rewards: MerklRewards, chain: ChainName, paid: PaidReward[]): CheckedWallet {
-  if (rewards.aprStatus !== 'ok' || !portfolio.merkl || merklUnknownOn(portfolio).length > 0) return { address: portfolio.address, chain, foundUsd: null, found: 0, missed: [] };
+  if (rewards.aprStatus !== 'ok' || !portfolio.merkl || merklUnknownOn(portfolio).includes(chain)) return { address: portfolio.address, chain, foundUsd: null, found: 0, missed: [] };
   const lines = new Map(applyMerklApr(portfolio, rewards).lines.map(l => [l.id, l])), counted = new Set([...lines.values()].filter(l => l.positions).map(l => l.id));
   // Merkl names the upper level of a reward that it shows at two. DeFiMon counts the lower one, and it is the same money.
   for (const p of portfolio.merkl.programmes) if (counted.has(p.opportunity)) for (const id of p.aboveOpportunities) counted.add(id);
   const found = paid.filter(p => counted.has(p.id));
-  const missed = paid.filter(p => !found.includes(p)).map(p => ({ ...p, why: lines.get(p.id)?.reason ?? 'The programme has ended, or its place is not known' }));
+  const missed = paid.filter(p => !found.includes(p)).map(p => ({ ...p, why: whyMissed(lines.get(p.id)) }));
   return { address: portfolio.address, chain, foundUsd: found.reduce((sum, p) => sum + p.usd, 0), found: found.length, missed };
 }
 /** The wallets of one day: some at a time, so that all have their turn. */

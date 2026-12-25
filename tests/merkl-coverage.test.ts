@@ -57,7 +57,7 @@ describe('public test wallets', () => {
   const rewards = (...ids: string[]) => ({ address: wallet, status: 'ok', aprStatus: 'ok', updatedAt: '', networks: [], opportunities: ids.map(id => ({ id, chainId: 8453, protocol: '', type: '', action: 'HOLD', name: `Reward ${id}`, identifier: '', apr: .1, campaigns: [] })) }) as unknown as MerklRewards;
   const paid = (...ids: string[]) => ids.map(id => ({ id, name: `Reward ${id}`, usd: 10 }));
   it('are compared with what Merkl paid them, so a closed position is no gap', () => {
-    expect(checkedWallet(portfolio, rewards('1', '8', '9'), 'Base', paid('1', '9'))).toMatchObject({ found: 1, foundUsd: 10, missed: [{ name: 'Reward 9', usd: 10 }] });
+    expect(checkedWallet(portfolio, rewards('1', '8', '9'), 'Base', paid('1', '9'))).toMatchObject({ found: 1, foundUsd: 10, missed: [{ name: 'Reward 9', usd: 10, why: 'No position was found' }] });
     expect(checkedWallet(portfolio, rewards('1'), 'Base', paid('1', '7')).missed).toMatchObject([{ id: '7', why: 'The programme has ended, or its place is not known' }]);
   });
   it('count a reward as found when Merkl names its upper level and DeFiMon counts the lower one', () => {
@@ -72,6 +72,9 @@ describe('public test wallets', () => {
   it('are not called missing when the wallet or the list could not be read', () => {
     expect(checkedWallet(portfolio, { ...rewards('9'), aprStatus: 'error' }, 'Base', paid('9')).foundUsd).toBeNull();
     expect(checkedWallet({ ...portfolio, merkl: { networks: [{ chain: 'Base', status: 'missing', readAt: null }], programmes: [] } } as Portfolio, rewards('9'), 'Base', paid('9')).foundUsd).toBeNull();
+    // Another network without an answer says nothing about this one.
+    const other = { ...portfolio, merkl: { ...portfolio.merkl!, networks: [...portfolio.merkl!.networks, { chain: 'Polygon', status: 'missing', readAt: null }] } } as Portfolio;
+    expect(checkedWallet(other, rewards('1'), 'Base', paid('1')).foundUsd).toBe(10);
   });
   it('all have their turn', () => {
     const seen = new Set(Array.from({ length: checks.wallets.length }, (_, day) => walletsOfDay(checks.wallets, day, 3)).flat()); expect(seen.size).toBe(checks.wallets.length);
