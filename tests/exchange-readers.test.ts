@@ -31,6 +31,11 @@ describe('Lighter', () => {
     expect(pool).toMatchObject({ name: 'Lighter’s own pool (LLP)', kind: 'pool', paidUsd: 97_865.534183, wayOut: '5 minutes after paying in' }); expect(pool!.valueUsd).toBeCloseTo(99_999, -2); expect(pool!.resultUsd).toBeCloseTo(pool!.valueUsd! - pool!.paidUsd!);
     expect(a.month!.days).toBeGreaterThanOrEqual(29); expect(exchangeTotals([r]).valueUsd).toBeCloseTo(a.equityUsd + stake!.valueUsd! + pool!.valueUsd!);
   });
+  it('says what the market trades in a day, and how far its price is from the price outside', async () => {
+    const markets = copy(saved.lighter.markets); for (const m of markets.order_book_details) Object.assign(m, { daily_quote_token_volume: 1_000_000, mark_price: '58.29', index_price: '57.15' });
+    const of = async (list: unknown) => (await createLighter('lighter', answers(lighterAnswers({ orderBookDetails: list })), dollar, () => NOW)(WALLET)).accounts[0]!.trades[0]!.facts!;
+    const facts = await of(markets); expect(facts.day).toBeCloseTo(999_800); expect(facts.apart).toBeCloseTo(0.02, 3); expect(await of(saved.lighter.markets)).toEqual({ day: null, apart: null });
+  });
   it('never takes the dollar coin as $1', async () => {
     const r = await createLighter('lighter', answers(lighterAnswers()), dollar, () => NOW)(WALLET); expect(r.accounts[0]!.equityUsd).toBeCloseTo(188_282.31 * 0.9998, 0);
     await expect(createLighter('lighter', answers(lighterAnswers()), async () => null, () => NOW)(WALLET)).rejects.toThrow('No dollar price');
@@ -119,6 +124,8 @@ describe('asking exchanges', () => {
   });
   it('looks a dollar coin up and never guesses', async () => {
     const llama = (async () => Response.json({ coins: { 'ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': { price: 0.93, confidence: 0.99, timestamp: Date.now() / 1000 } } })) as unknown as typeof fetch;
-    expect(await createDollarPrices(async () => new Map(), llama)('USDC')).toBe(0.93); expect(await createDollarPrices(async () => { throw new Error('x'); }, (async () => new Response('', { status: 500 })) as unknown as typeof fetch)('USDC')).toBeNull(); expect(await createDollarPrices()('NOPE')).toBeNull();
+    expect(await createDollarPrices(async () => new Map(), llama)('USDC')).toBe(0.93);
+    let n = 0; const once = (async (...args: Parameters<typeof fetch>) => { if (!n++) throw new Error('busy'); return llama(...args); }) as typeof fetch; expect(await createDollarPrices(async () => new Map(), once)('USDC')).toBe(0.93);
+    expect(await createDollarPrices(async () => { throw new Error('x'); }, (async () => new Response('', { status: 500 })) as unknown as typeof fetch)('USDC')).toBeNull(); expect(await createDollarPrices()('NOPE')).toBeNull();
   });
 });

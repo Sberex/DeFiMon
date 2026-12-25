@@ -1,6 +1,6 @@
 import type { ExchangeAccount, ExchangeCoin, ExchangeId, ExchangeResult, ExchangeShare, ExchangeTrade } from '../../src/exchanges.js';
 import { equityOf, exchangeNames } from '../../src/exchanges.js';
-import { amount, differs, dollars, EXCHANGES, known, label, need, num, Refused, remember, type Ask } from './client.js';
+import { amount, differs, dollars, EXCHANGES, factsOf, known, label, need, num, Refused, remember, type Ask } from './client.js';
 import { isDollarCoin, type DollarPrice } from './dollar-coins.js';
 /**
  * Lighter, on its own network and on Robinhood Chain: two exchanges with separate accounts. `total_asset_value` is the
@@ -12,7 +12,7 @@ const PLACES = {
 } as const satisfies Partial<Record<ExchangeId, unknown>>;
 export type LighterId = keyof typeof PLACES;
 const NO_ACCOUNT = /account not found/i, DAY = 86_400_000, FUNDINGS_A_YEAR = 3 * 365, MAIN = 0, SUB = 1;
-interface RawMarket { market_id: number; market_type?: string; maintenance_margin_fraction: number; base_interest_rate?: string }
+interface RawMarket { market_id: number; market_type?: string; maintenance_margin_fraction: number; base_interest_rate?: string; mark_price?: string; index_price?: string; daily_quote_token_volume?: number }
 interface RawAsset { asset_id: number; symbol: string; l1_address?: string; index_price: string; liquidation_threshold: string }
 interface RawPosition { market_id: number; symbol: string; sign: number; position: string; avg_entry_price: string; position_value: string; unrealized_pnl: string; realized_pnl: string; liquidation_price: string; total_funding_paid_out?: string; margin_mode: number; allocated_margin: string; initial_margin_fraction: string }
 interface RawShare { public_pool_index: number; shares_amount: number | string; principal_amount: string }
@@ -71,7 +71,7 @@ export function createLighter(id: LighterId, ask: Ask, dollarPrice: DollarPrice,
         return {
           id: String(p.market_id), market: label(p.symbol), coin: label(p.symbol), kind: market?.base_interest_rate === '0.0100' ? 'crypto' : 'other', side, size, sizeUsd, entryPrice: entry && entry * price, markPrice: sizeUsd / size, valueUsd: open + posted, isolatedUsd: alone ? posted + open : null,
           maintenanceUsd: Number.isFinite(fraction) ? sizeUsd * fraction / 10_000 : null, closePrice: close > 0 ? close * price : null, leverage: needs > 0 ? 100 / needs : null, priceUsd: realized === null ? null : realized * price + open, fundingUsd: paid === null ? null : paid * price,
-          fundingApr: rate === undefined || !Number.isFinite(rate) ? null : rate * FUNDINGS_A_YEAR * (side === 'long' ? -1 : 1),
+          fundingApr: rate === undefined || !Number.isFinite(rate) ? null : rate * FUNDINGS_A_YEAR * (side === 'long' ? -1 : 1), ...(market ? { facts: factsOf(num(market.daily_quote_token_volume) * price, num(market.mark_price), num(market.index_price)) } : {}),
         };
       }).sort((x, y) => y.sizeUsd - x.sizeUsd);
       const equityUsd = equityOf({ coins, trades, waitingUsd: 0 }), theirs = need(a.total_asset_value, 'the account') * price, beside = sum(coins.filter(c => c.symbol !== place.settles).map(c => c.valueUsd ?? 0)) + sum((a.assets ?? []).filter(c => c.symbol === place.settles).map(c => num(c.balance) * price)), ownTotalUsd = theirs + beside;

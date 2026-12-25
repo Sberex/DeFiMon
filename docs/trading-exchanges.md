@@ -32,6 +32,18 @@ An exchange that fails, or needs longer than both `exchanges.giveUpSeconds` and 
 
 Lighter answers about 60 questions a minute from one address on the internet. "Too many requests" is tried again after 1 and 3 seconds.
 
+**Prices of past days** (`server/price-days.ts`) are asked for the markets of open trades, to work out [a bad day](defimon-manifest.md#a-bad-day-large-trades-and-the-price). Such a question names a market and never a wallet, and each answer is kept until the
+next day (UTC). At most 25 questions a minute go to Hyperliquid, for all wallets together, because its limit is shared with the balances.
+
+| Trades on | Daily prices from |
+| --- | --- |
+| Lighter, on both networks | `candles` |
+| Aster | `klines` of `fapi.asterdex.com`; what a market trades from `ticker/24hr` |
+| Arcus | `candles` |
+| Nado | `candlesticks` of its archive; what a market trades from `v2/tickers` |
+| Polymarket Perps | `klines` |
+| Hyperliquid, RISEx, GMX, Veranta, and every market above with less than a year of its own | `candleSnapshot` of Hyperliquid, for the market of the same name. Shares, metals and fuels are at its market `xyz` |
+
 ## How the value is counted
 
 Net value = coins less loans + unrealized P&L at the exchange's mark price + funding that is not booked yet + pools, vaults and stakes. The size of a position is never net value. An account that owes more than it holds counts as zero.

@@ -1,12 +1,12 @@
 import type { ExchangeAccount, ExchangeCoin, ExchangeResult, ExchangeTrade } from '../../src/exchanges.js';
 import { equityOf } from '../../src/exchanges.js';
-import { differs, dollars, EXCHANGES, known, label, num, remember, type Ask } from './client.js';
+import { differs, dollars, EXCHANGES, factsOf, known, label, num, remember, type Ask } from './client.js';
 import type { DollarPrice } from './dollar-coins.js';
 /**
  * Nado on Ink. A wallet has cross accounts (`default`, `default_1`, …) and one more account for each isolated trade. Everything is
  * counted in USDT0, with 18 decimals. Results move between a trade's own cash and the coin balance at any time, so only both together count.
  */
-const GATEWAY = 'https://gateway.prod.nado.xyz/v1/query', ARCHIVE = 'https://archive.prod.nado.xyz/v1', APP = 'https://app.nado.xyz', SETTLES = 'USDT0', DAYS_A_YEAR = 365, notCrypto = new Set(EXCHANGES.notCrypto);
+const GATEWAY = 'https://gateway.prod.nado.xyz/v1/query', ARCHIVE = 'https://archive.prod.nado.xyz/v1', TICKERS = 'https://archive.prod.nado.xyz/v2/tickers?market=perp', APP = 'https://app.nado.xyz', SETTLES = 'USDT0', DAYS_A_YEAR = 365, notCrypto = new Set(EXCHANGES.notCrypto);
 /** Coins of the account by number: the one everything is counted in, Nado's own pool, and USDC. */
 const DOLLARS = 0, POOL = 11, USDC = 5, SETTLES_AT = '0x0200c29006150606b650577bbe7b6248f58470c1';
 const whole = (x: unknown, what: string) => { const n = num(x); if (!Number.isFinite(n)) throw new Error(`Nado gave no number for ${what}`); return n / 1e18; };
@@ -27,6 +27,7 @@ export function createNado(ask: Ask, dollarPrice: DollarPrice, now: () => number
   const query = async <T>(body: unknown) => { const { data } = await ask<{ status: string; data?: T }>(GATEWAY, body); if (!data) throw new Error('Nado gave no data'); return data; };
   const names = remember(keep, async () => new Map(Object.values((await query<{ symbols: Record<string, { product_id: number; symbol: string }> }>({ type: 'symbols' })).symbols).map(s => [s.product_id, label(s.symbol)])), stale, now);
   const rates = remember(keep, async () => { const ids = [...(await names())].filter(([, n]) => n.endsWith('-PERP')).map(([id]) => id), all = await ask<Record<string, { product_id: number; funding_rate_x18: string }>>(ARCHIVE, { funding_rates: { product_ids: ids } }); return new Map(Object.values(all).map(r => [r.product_id, num(r.funding_rate_x18) / 1e18])); }, 0, now);
+  const volumes = remember(keep, async () => new Map(Object.values(await ask<Record<string, { product_id: number; quote_volume: number }>>(TICKERS)).map(t => [t.product_id, num(t.quote_volume)])), stale, now);
   /** What every open trade cost and the funding it got since it was opened. */
   const opened = async (subaccount: string) => { const at = Math.floor(now() / 1000), { snapshots } = await ask<{ snapshots: Record<string, Record<string, Event[]>> }>(ARCHIVE, { account_snapshots: { subaccounts: [subaccount], timestamps: [at], active: true } }); return new Map(Object.values(snapshots[subaccount] ?? {}).flat().map(e => [`${e.isolated}:${e.product_id}`, e])); };
   async function month(subaccount: string, price: number): Promise<ExchangeAccount['month']> {
@@ -38,7 +39,7 @@ export function createNado(ask: Ask, dollarPrice: DollarPrice, now: () => number
     const [info, apart] = await Promise.all([query<Info>({ type: 'subaccount_info', subaccount: own.subaccount }), anyIsolated ? query<{ isolated_positions: Isolated[] }>({ type: 'isolated_positions', subaccount: own.subaccount }).then(x => x.isolated_positions) : []]);
     const spotOf = new Map(info.spot_products.map(p => [p.product_id, p])), perpOf = new Map(info.perp_products.map(p => [p.product_id, p])), held = info.spot_balances.map(b => ({ id: b.product_id, n: whole(b.balance.amount, 'a coin') })).filter(b => b.n !== 0), open = info.perp_balances.filter(b => num(b.balance.amount) !== 0 || num(b.balance.v_quote_balance) !== 0);
     if (!held.length && !open.length && !apart.length) return null;
-    const [nameOf, eventOf, rateOf] = await Promise.all([names(), open.length || apart.length ? opened(own.subaccount).catch(() => null) : null, open.length || apart.length ? rates().catch(() => null) : null]);
+    const [nameOf, volumeOf, eventOf, rateOf] = await Promise.all([names(), open.length || apart.length ? volumes().catch(() => null) : null, open.length || apart.length ? opened(own.subaccount).catch(() => null) : null, open.length || apart.length ? rates().catch(() => null) : null]);
     if ((open.length || apart.length) && !eventOf) miss('Nado did not say what the trades cost. Their result since the opening is missing.');
     const isolatedCash = total(apart.map(p => whole(p.quote_balance.balance.amount, 'the money of a trade'))), dust = total(open.filter(b => num(b.balance.amount) === 0).map(b => whole(b.balance.v_quote_balance, 'closed profit')));
 
@@ -56,6 +57,8 @@ export function createNado(ask: Ask, dollarPrice: DollarPrice, now: () => number
       return {
         id: alone ? `${b.product_id}:isolated` : String(b.product_id), market: name, coin, kind: notCrypto.has(coin) ? 'other' : 'crypto', side, size, sizeUsd: size * mark * price, entryPrice: known(cost / units * price), markPrice: mark * price, valueUsd: value * price, isolatedUsd: alone ? (value + whole(alone.quote_balance.balance.amount, name)) * price : null,
         maintenanceUsd: needs * price, closePrice: null, leverage: null, priceUsd: known((units * mark - cost) * price), fundingUsd: known(funding * price), fundingApr: rate !== undefined && Number.isFinite(rate) ? rate * DAYS_A_YEAR * (side === 'long' ? -1 : 1) : null,
+        // Nado counts at the price of its oracle, which is the price outside.
+        ...(volumeOf ? { facts: factsOf((volumeOf.get(b.product_id) ?? NaN) * price, mark, mark) } : {}),
       };
     };
     const shared = open.filter(b => num(b.balance.amount) !== 0).map(b => trade(b, perpOf.get(b.product_id), null)), trades = [...shared, ...apart.map(x => trade(x.base_balance, x.base_product, x))].sort((a, b) => b.sizeUsd - a.sizeUsd);

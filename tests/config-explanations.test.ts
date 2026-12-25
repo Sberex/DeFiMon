@@ -19,3 +19,7 @@ it('refuses numbers that would stop a part of DeFiMon', () => {
   for (const [name, value] of [['searchesAtOnce', 0], ['searchesAtOnce', 1.5], ['cacheMinutes', 0], ['minimumUsd', -1], ['minimumUsd', '100'], ['healthFactorBelow', 1], ['requestsPerTenMinutes', 834], ['expiryHours', [48, 0]]] as const) expect(problem(name, value), name).toHaveLength(1);
   for (const [name, value] of [['reuseMinutes', 0], ['minimumUsd', 0], ['mostPassedOnTimes', 1.5], ['healthFactorBelow', 1.02], ['requestsPerTenMinutes', 833], ['ethereum', false]] as const) expect(problem(name, value), name).toEqual([]);
 });
+it('takes a real date for a day, and no other text', () => {
+  const problem = (value: unknown) => configProblems({ '// crashDay': 'Text', crashDay: value });
+  expect(problem('2025-10-10')).toEqual([]); for (const wrong of ['10 October 2025', '2025-13-10', '']) expect(problem(wrong)).toEqual(['crashDay must be a date such as 2025-10-10']);
+});

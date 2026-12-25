@@ -113,6 +113,7 @@ export interface Portfolio {
   hyperliquid?: import('./hyperliquid').HyperliquidResult;
   /** Other exchanges where this wallet trades with margin, or that could not be read (src/exchanges.ts). */
   exchanges?: import('./exchanges').ExchangeResult[];
+  /** What the coins of the open trades did on two hard days, for "What if". */ tradingDays?: import('./bad-day').TradingDays;
   uniswap?: import('./uniswap').UniswapResult[];
   /** Liquidity pools of every other exchange (src/pools.ts). */
   liquidity?: import('./pools').PoolResult[];

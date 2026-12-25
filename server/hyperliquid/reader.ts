@@ -2,6 +2,8 @@ import parameters from '../../config/config.json' with { type: 'json' };
 import { configuredTokenRegistry } from '../token-registry.js';
 import { chainlinkPrices } from '../price-oracles.js';
 import { accountUsdc, leaderPartsUsdc, type HyperliquidAccount, type HyperliquidBalance, type HyperliquidLoan, type HyperliquidMode, type HyperliquidPerp, type HyperliquidResult, type HyperliquidStake, type HyperliquidVault } from '../../src/hyperliquid.js';
+import type { MarketFacts } from '../../src/bad-day.js';
+import { factsOf } from '../exchanges/client.js';
 import { alchemyFetch } from '../nodes.js';
 import { alchemyHyperliquid } from '../tx-history/alchemy.js';
 import { chainSpotPrices } from './chain-prices.js';
@@ -24,7 +26,7 @@ const USDC = 0, HYPE = 150, HLP = '0xdfc24b077bc1425ad1dea75bcb6f8158e10df303', 
 
 interface Token { index: number; name: string; szDecimals?: number; evmContract: { address: string } | null }
 interface SpotMeta { tokens: Token[]; universe: { name: string; index?: number; tokens: [number, number] }[] }
-interface Context { coin?: string; markPx: string | null; funding?: string }
+interface Context { coin?: string; markPx: string | null; funding?: string; oraclePx?: string | null; dayNtlVlm?: string }
 interface PerpState { marginSummary: { accountValue: string }; crossMarginSummary: { accountValue: string }; crossMaintenanceMarginUsed: string; assetPositions: { position: { coin: string; szi: string; leverage: { type: string; value: number }; maxLeverage?: number; entryPx: string | null; positionValue: string; unrealizedPnl: string; liquidationPx: string | null; marginUsed: string; cumFunding: { sinceOpen: string } } }[] }
 interface SpotState { balances: { coin: string; token?: number; total: string }[]; portfolioMarginRatio?: string }
 interface LendState { tokenToState: [number, { borrow: { value: string }; supply: { value: string } }][]; healthFactor: string | null }
@@ -81,13 +83,13 @@ export function createHyperliquidReader({ node = null, chainPrices = chainSpotPr
   }, now);
   const mids = remember(MINUTE, () => info<Record<string, string>>({ type: 'allMids' }), now);
   const reserves = remember(MINUTE, async () => new Map(await info<[number, Reserve][]>({ type: 'allBorrowLendReserveStates' })), now);
-  const fundingByDex = new Map<string, () => Promise<Map<string, number | null>>>();
-  /** Current funding of each market, for an hour. */
+  const fundingByDex = new Map<string, () => Promise<Map<string, { hourly: number | null; facts: MarketFacts }>>>();
+  /** Current funding of each market for an hour, what it trades in a day, and its price against the price outside. */
   const funding = (dex: string | null) => {
     const key = dex ?? '';
     if (!fundingByDex.has(key)) fundingByDex.set(key, remember(MINUTE, async () => {
       const [meta, contexts] = await info<[{ universe: { name: string }[] }, Context[]]>({ type: 'metaAndAssetCtxs', ...(dex ? { dex } : {}) });
-      return new Map(meta.universe.map((u, i) => [u.name, maybe(contexts[i]?.funding)]));
+      return new Map(meta.universe.map((u, i) => [u.name, { hourly: maybe(contexts[i]?.funding), facts: factsOf(maybe(contexts[i]?.dayNtlVlm) ?? NaN, maybe(contexts[i]?.markPx) ?? NaN, maybe(contexts[i]?.oraclePx) ?? NaN) }]));
     }, now));
     return fundingByDex.get(key)!();
   };
@@ -151,13 +153,13 @@ export function createHyperliquidReader({ node = null, chainPrices = chainSpotPr
       const [rates, category] = await Promise.all([funding(m.dex).catch(() => null), m.dex ? kinds().catch(() => null) : null]);
       for (const { position: p } of m.state.assetPositions) {
         const size = number(p.szi); if (!size) continue;
-        const long = size > 0, worth = number(p.positionValue), hourly = rates?.get(p.coin) ?? null;
+        const long = size > 0, worth = number(p.positionValue), seen = rates?.get(p.coin), hourly = seen?.hourly ?? null;
         const perp: HyperliquidPerp = {
           coin: text(m.dex ? p.coin.replace(`${m.dex}:`, '') : p.coin, 24), dex: m.dex, kind: !m.dex || category?.get(p.coin) === 'crypto' ? 'crypto' : 'other',
           side: long ? 'long' : 'short', size: Math.abs(size), entryPrice: maybe(p.entryPx), markPrice: worth / Math.abs(size), liquidationPrice: maybe(p.liquidationPx), valueUsdc: worth * rate, unrealizedPnlUsdc: number(p.unrealizedPnl) * rate,
           marginUsdc: number(p.marginUsed) * rate, leverage: number(p.leverage.value), isolated: p.leverage.type === 'isolated',
           // Hyperliquid counts funding as a cost: what was paid is positive there.
-          fundingUsdc: -number(p.cumFunding.sinceOpen) * rate, fundingApr: hourly === null ? null : (long ? -1 : 1) * hourly * HOURS_A_YEAR,
+          fundingUsdc: -number(p.cumFunding.sinceOpen) * rate, fundingApr: hourly === null ? null : (long ? -1 : 1) * hourly * HOURS_A_YEAR, ...(seen ? { facts: { ...seen.facts } } : {}),
           // Half of the margin that the market's highest leverage asks for.
           needsUsdc: worth * rate / 2 / (maybe(p.maxLeverage) || number(p.leverage.value) || 1), pool: null,
         };

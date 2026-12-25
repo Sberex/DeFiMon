@@ -21,11 +21,12 @@ export function createDollarPrices(read = preferredUsdPrices, fetcher: typeof fe
   const lookUp = async (symbol: string) => {
     const addresses = configuredTokenRegistry[symbol]?.addresses ?? {}, at = TRIED.flatMap(network => addresses[network] ? [{ network, address: addresses[network]! }] : []);
     for (const { network, address } of at) { const price = (await read(network, [address]).catch(() => null))?.get(address.toLowerCase())?.priceUsd ?? null; if (price !== null) return price; }
-    for (const { network, address } of at) { const price = await llama(network, address, fetcher).catch(() => null); if (price !== null) return price; }
+    // One missed answer would hide a whole account, so the second source is asked twice.
+    for (const { network, address } of [...at, ...at]) { const price = await llama(network, address, fetcher).catch(() => null); if (price !== null) return price; }
     throw new Error(`No price for ${symbol}`);
   };
   return symbol => {
-    if (!readers.has(symbol)) readers.set(symbol, remember(EXCHANGES.pricesSeconds * 1000, () => lookUp(symbol)));
+    if (!readers.has(symbol)) readers.set(symbol, remember(EXCHANGES.pricesSeconds * 1000, () => lookUp(symbol), OLDEST_SECONDS * 1000));
     return readers.get(symbol)!().catch(() => null);
   };
 }
