@@ -7352,6 +7352,13 @@
         "proName": "sUSDS"
       },
       "expiry": "2027-05-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x6b175474e89094c44da98b954eedeac495271d0f",
+        "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+        "0xdc035d45d973e3ec169d2276ddab16f1e407384f"
+      ],
+      "redemptionVerifiedBlock": "26708643",
+      "yieldToken": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
       "address": "0x50d24456ed009a1461a159a2b4dcd12adfe6a60b"
     },
     {
