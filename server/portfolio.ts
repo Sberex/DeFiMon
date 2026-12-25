@@ -19,6 +19,7 @@ import type { PoolResult } from '../src/pools.js';
 import type { HyperliquidResult } from '../src/hyperliquid.js';
 import type { ExchangeResult } from '../src/exchanges.js';
 import { unavailableHyperliquid } from './hyperliquid/reader.js';
+import { countSharesOnce } from './exchanges/count-once.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
 import { readCurveLlamalend } from './adapters/curve-llamalend.js';
 import { CURVE_NAME, curveCoverage } from './deployments/curve-llamalend.js';
@@ -384,6 +385,6 @@ export async function getCombinedPortfolio(
     ...(uniswap.length ? {uniswap} : {}),
     ...(liquidity.length ? {liquidity} : {}),
     protocols,
-    wallets,
+    wallets: countSharesOnce(wallets, exchanges),
   };
 }

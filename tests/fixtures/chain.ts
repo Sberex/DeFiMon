@@ -7,7 +7,7 @@ export type Say = (target: string, fn: string, args: readonly unknown[], block: 
 export function fakeChain(abi: Abi, say: Say, timeOf: (block: bigint) => number): ChainClient & { asked: string[] } {
   const asked: string[] = [];
   return {
-    asked, getBlock: async ({ blockNumber }: { blockNumber: bigint }) => ({ number: blockNumber, timestamp: BigInt(timeOf(blockNumber)) }),
+    asked, getBlock: async ({ blockNumber = 1n }: { blockNumber?: bigint } = {}) => ({ number: blockNumber, timestamp: BigInt(timeOf(blockNumber)) }),
     call: async ({ data, blockNumber }: { data: Hex; blockNumber: bigint }) => {
       const calls = decodeFunctionData({ abi: multicall3Abi, data }).args![0] as readonly { target: Address; callData: Hex }[];
       const rows = calls.map(c => {

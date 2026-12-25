@@ -3,6 +3,9 @@ import { getCombinedPortfolio } from '../server/portfolio';
 import { example } from '../src/example';
 import { networks } from '../server/networks';
 import type { NetworkId, Portfolio } from '../src/types';
+import type { ExchangeResult } from '../src/exchanges';
+import { portfolioTotals } from '../src/portfolio-totals';
+import { getAddress } from 'viem';
 const wallet = example.address as `0x${string}`;
 function snapshot(network: NetworkId): Portfolio {
   return { ...structuredClone(example), chain: networks[network].name, blockNumber: network === 'ethereum' ? '101' : network === 'plasma' ? '202' : '303', updatedAt: network === 'ethereum' ? '2026-11-13T12:00:01Z' : network === 'plasma' ? '2026-11-13T12:00:02Z' : '2026-11-13T12:00:03Z',
@@ -74,4 +77,12 @@ it('preserves per-chain liquidity coverage when combining portfolio snapshots', 
   });
   expect(result.uniswap?.filter(r => r.version === 3).map(r => r.chain)).toEqual(['Ethereum', 'Plasma', 'Arbitrum', 'Base', 'Binance Smart Chain', 'Arc', 'Monad', 'Avalanche', 'Robinhood Chain', 'Polygon', 'Optimism']);
   expect(result.uniswap?.every(r => r.status === 'ok')).toBe(true);
+});
+it('counts a pool share once when the wallet table knows the coin too, and keeps the coin when the share has no value', async () => {
+  const gm = '0x70d95587d40a2caf56bd97485ab3eec10bee6336', load = async (_address: string, network: NetworkId): Promise<Portfolio> => ({ ...snapshot(network), protocols: [], wallets: network !== 'arbitrum' ? [] : [{ chain: 'Arbitrum' as const, status: 'ok' as const, coverage: 'test', pricedValueUsd: 150, unpricedCount: 0,
+    tokens: [{ address: gm, symbol: 'GM', balance: 50, priceUsd: 2, valueUsd: 100 }, { address: 'native', symbol: 'ETH', balance: 0.01, priceUsd: 5000, valueUsd: 50 }] }] });
+  const share = (valueUsd: number | null, chain = 'Arbitrum'): ExchangeResult => ({ exchange: 'gmx', url: '', status: 'ok', updatedAt: '', warnings: [], accounts: [], shares: [{ id: 'gm', name: 'GM ETH/USD', kind: 'pool', url: null, amount: 50, symbol: 'GM', valueUsd, paidUsd: null, resultUsd: null, wayOut: '', freeOn: null, notes: [], coin: 'USDC', token: { chain, address: getAddress(gm) } }] });
+  const once = async (e: ExchangeResult) => { const p = await getCombinedPortfolio(wallet, load, {}, undefined, async () => [e]); return { w: p.wallets![0]!, total: portfolioTotals(p, null).netPortfolioValue }; };
+  const both = await once(share(100)); expect(both.w).toMatchObject({ pricedValueUsd: 50, unpricedCount: 0 }); expect(both.w.tokens[0]).toMatchObject({ balance: 50, excludedReason: 'Counted under GMX, so it isn’t added here.' }); expect(both.total).toBe(150);
+  expect((await once(share(null))).w.pricedValueUsd).toBe(150); expect((await once(share(100, 'Avalanche'))).w.pricedValueUsd).toBe(150);
 });

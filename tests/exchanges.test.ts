@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hyperliquidFixture as fixture } from '../e2e/fixtures/hyperliquid';
 import { activeDerivativePositionCount } from '../server/test-cases';
-import { arcusFixture, asterFixture, lighterFixture, unreadFixture } from '../e2e/fixtures/exchanges';
+import { arcusFixture, asterFixture, borosFixture, gmxFixture, lighterFixture, unreadFixture, verantaFixture } from '../e2e/fixtures/exchanges';
 import { closeAt, equityOf, exchangeRooms, exchangesUsed, exchangeTotals, exchangeValue, marginOf, roomOf, roomRisk, settledCoins, tradeRoom, type ExchangeAccount, type ExchangeResult, type ExchangeTrade } from '../src/exchanges';
 import { hyperliquidRooms, type HyperliquidAccount, type HyperliquidPerp } from '../src/hyperliquid';
 import { afterFall, forcedSaleAt, monthRise, pieceRisk, pieces, scenarios, totalFall, tradingAccounts, type Fall } from '../src/losses';
@@ -112,5 +112,32 @@ describe('the other exchanges in every total', () => {
     expect(of('pBTC3x')).toMatchObject({ kind: 'trading', protocol: 'Arcus', closesAfter: 0.32 }); expect(afterFall(of('pBTC3x'), move(0.1)).loss).toBeCloseTo(1_800); expect(afterFall(of('pBTC3x'), move(0.4))).toMatchObject({ loss: 6_000, forcedSale: true });
     const trading = of('Trading account'); expect(afterFall(trading, move(-0.1)).loss).toBeCloseTo(12_000 - 500 - 100, 0); expect(afterFall(trading, move(-0.5)).loss).toBeCloseTo(41_000 - 2_500, -3); expect(afterFall(trading, move(-0.5)).forcedSale).toBe(true);
     expect(of('Staked LIT').coins[0]).toMatchObject({ coin: 'LIT', moves: 'other' }); expect(of('Coins')).toMatchObject({ kind: 'loan', debt: 300, own: 4_720 });
+  });
+});
+
+describe('trades with money of their own, swaps of rates and pools', () => {
+  const all = [gmxFixture, borosFixture, verantaFixture], portfolio = (exchanges: ExchangeResult[]) => ({ address: '0x' + 'a'.repeat(40), chain: 'Ethereum', blockNumber: '1', updatedAt: '', protocols: [], wallets: [], exchanges }) as unknown as Portfolio, piece = (of: ExchangeResult, label: string) => pieces(portfolio([of])).find(p => p.label === label)!;
+  it('counts every place once and keeps swaps out of the bets on prices', () => {
+    expect(all.map(r => exchangeTotals([r]).valueUsd)).toEqual([7_950, 20_300, 1_590]); expect(exchangeTotals(all)).toMatchObject({ positions: 3, swaps: 2, swapsUsd: 580_000, longsUsd: 24_000, shortsUsd: 7_200 }); expect(portfolioTotals(portfolio(all), null).netPortfolioValue).toBeCloseTo(29_840);
+    expect(pieces(portfolio(all)).reduce((s, p) => s + p.own, 0)).toBeCloseTo(29_840);
+  });
+  it('puts a result to the coin behind the trade, and the coins of a pool to the wallet’s coins', () => {
+    const { rows } = netPositionSummary(portfolio(all)), of = (symbol: string, chain: string) => rows.find(r => r.symbol === symbol && r.chain === chain);
+    expect(of('WBTC', 'GMX')).toMatchObject({ walletUsd: 4_900 }); expect(of('USDC', 'GMX')).toMatchObject({ suppliedUsd: 900, category: 'Stablecoin' }); expect(of('WETH', 'GMX')).toMatchObject({ suppliedUsd: 1_100 }); expect(of('GMX', 'GMX')).toMatchObject({ suppliedUsd: 1_000 });
+    expect(of('WETH', 'Boros')).toMatchObject({ walletUsd: 20_300, category: 'Other' }); expect(of('USDC', 'Veranta')).toMatchObject({ walletUsd: 1_190 });
+  });
+  it('lets BTC behind a BTC trade fall with it, and never takes the same money twice', () => {
+    const p = piece(gmxFixture, 'Trading account (Arbitrum)'), a = gmxFixture.accounts[0]!, rooms = exchangeRooms(a); expect(p.debt).toBe(0);
+    // 4,900 less 100 against 20,000 + 4,000 of BTC less 0.5% of the size: closed after a fall of 20.1%.
+    expect(rooms.falls).toBeCloseTo(4_800 / 23_900, 4); expect(rooms.label).toBe('watch'); expect(p.closesAfter).toBeCloseTo(rooms.falls!); expect(rooms.rises).toBeNull();
+    expect(afterFall(p, move(0.1)).loss).toBeCloseTo(2_000 + 490); expect(afterFall(p, move(0.1)).forcedSale).toBe(false); expect(afterFall(p, move(0.5))).toMatchObject({ loss: 4_900, forcedSale: true });
+  });
+  it('says of rate swaps how much of the money they need, not a price', () => {
+    const p = piece(borosFixture, 'Trading account (Margin in WETH)'), [row] = tradingAccounts(portfolio([borosFixture])); expect(p).toMatchObject({ kind: 'trading' }); expect(p.bets).toBeUndefined(); expect(p.closesAfter).toBeUndefined(); expect(p.swapsUse).toBeCloseTo(1_500 / 20_300);
+    expect(row).toMatchObject({ longs: 0, shorts: 0, falls: null, rises: null, label: 'lower', swaps: { usd: 580_000 } }); expect(afterFall(p, move(0.1))).toMatchObject({ forcedSale: false }); expect(afterFall(p, move(0.1)).loss).toBeCloseTo(2_030);
+  });
+  it('closes each trade of an account alone, and leaves metals out of a fall of crypto', () => {
+    const p = piece(verantaFixture, 'Trading account'), rooms = exchangeRooms(verantaFixture.accounts[0]!); expect(rooms.falls).toBeCloseTo(63 / 2_000); expect(rooms.rises).toBeCloseTo(330 / 3_600); expect(rooms.label).toBe('high');
+    const crash = afterFall(p, c => c.moves === 'stable' || c.moves === 'commodity' ? 0 : 0.3); expect(crash).toMatchObject({ loss: 200, forcedSale: true }); expect(piece(gmxFixture, 'GM ETH/USD [WETH-USDC]').coins.map(c => [c.symbol, c.moves, c.usd])).toEqual([['WETH', 'ETH', 1_100], ['USDC', 'stable', 900]]);
   });
 });

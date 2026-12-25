@@ -33,6 +33,7 @@ export function configProblems(settings: Settings, path = ''): string[] {
     }
     const missing = Object.hasOwn(settings, `// ${name}`) ? [] : [`${at} has no explanation. Add a line "// ${name}" above it`];
     if (value && typeof value === 'object' && !Array.isArray(value)) return [...missing, ...configProblems(value as Settings, `${at}.`)];
+    if (Array.isArray(value) && value.length && value.every(n => typeof n === 'string' && n.trim())) return missing;
     const numbers = Array.isArray(value) ? value : [value], problem = numbers.map(n => typeof n === 'number' ? numberProblem(name, n) : typeof n === 'boolean' ? null : 'must be a number, true or false').find(Boolean);
     return problem ? [...missing, `${at} ${problem}`] : missing;
   });

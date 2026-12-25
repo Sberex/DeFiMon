@@ -1,0 +1,46 @@
+{
+  "protocol": "veranta",
+  "name": "Veranta",
+  "version": 1,
+  "overview": [
+    "veranta"
+  ],
+  "risk": {
+    "behind": "Contracts on Base, before called Avantis. The pool avUSDC pays the traders’ profits, first from a reserve, then from its own money.",
+    "loanPrice": "The price that Veranta takes from outside sources for each trade.",
+    "wayOut": "A trade closes any time while its market is open. avUSDC is paid back at once, for a fee.",
+    "checked": "2026-12-25",
+    "evidence": [
+      "https://docs.veranta.xyz/liquidity-providers/veranta-lp-vault-avusdc",
+      "https://docs.veranta.xyz/avnt-token/staking-security-module"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "balance",
+      "name": "Money behind a position",
+      "block": "cash",
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.veranta.xyz/"
+    },
+    {
+      "id": "perp",
+      "name": "Open trading position",
+      "block": "margin-trade",
+      "position": "exchange",
+      "evidence": "https://docs.veranta.xyz/"
+    },
+    {
+      "id": "avusdc",
+      "name": "avUSDC, a share of the pool",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.veranta.xyz/liquidity-providers/veranta-lp-vault-avusdc"
+    }
+  ]
+}

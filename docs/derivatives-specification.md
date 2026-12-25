@@ -97,7 +97,7 @@ Shares of the exchange's pools, coins outside the margin, and staked coins are *
 | Nado | `healths[2]` (all assets less all debts) | A negative coin balance is a loan. Shares of its pool NLP are coins there. Several sub-accounts, named `default`, `default_1`, … | 4 of 4 equal to the cent |
 | GMX | `netValue` = collateral + profit − borrow fee − funding fee | Funding that can be claimed is outside: $4,543 for one test wallet. The collateral can be BTC or ETH, and then its price moves too | 4 of 4 equal to the cent |
 | Boros | `netBalance` = cash + value of the swaps | Kept apart by margin coin and counted **in that coin** (BTC, ETH, USDT, BNB, HYPE) | 3 of 3 equal, and 30 more before |
-| Veranta (formerly Avantis) | None | Collateral + profit − rollover fee ± funding. The answer has no price, so the oracle's is needed | Fields read, sum not yet tested |
+| Veranta (formerly Avantis) | None | Collateral + profit − rollover fee ± funding. The answer has no price, so the contract's last one is used | Three wallets read; the exchange gives no total to compare |
 | Polymarket Perps | `equity` | Only the total and the unrealized profit are public. It is shown as the exchange's own figure | Cannot be tested |
 
 Every account's sum is compared with the exchange's. More than 2% and $25 apart marks the card "Partially checked" with both figures, as for Hyperliquid today.
@@ -518,7 +518,7 @@ is the same. On 25 December 2026 all 13 were read: 12 are empty, and one holds $
 | **Gains** | gUSDC, gDAI, gETH, gGAINS, gBTCUSD | `convertToAssets` | Ask in one 3-day period, collect 1 to 3 periods later, in that period only. Whoever misses it starts again | Read. On Arbitrum the traders have since won another 0.4% of gUSDC, which its price only shows in the next period |
 | **Veranta** | avUSDC, $9.1M | `convertToAssets`, $1.4392. A withdrawal pays $1.4321 | 0.5% less than the price | Read |
 | **Ostium** | OLP | `shareToAssetsPrice`, set once a day | 2 to 3 days, then collect | Read: **$0.36**. The vault was robbed of $23.75M on 15 July 2026, see below |
-| **Boros** | Money lent to a rate market | `lpPrice` × LP, **in the margin coin** | Until the market ends | Price read. A wallet's LP not tested |
+| **Boros** | Money lent to a rate market | `lpPrice` × LP, **in the margin coin** | Until the market ends | Wallet 25: 2.729 LP = 0.7202 ETH and 31,237.5 LP = 4,920.3 USDT |
 | RISEx, Polymarket Perps | None found in their documentation | | | |
 
 | Exchange | Staking | Rewards | Way out |
@@ -697,10 +697,12 @@ Chosen from the largest traders of each exchange, so that every case occurs. Net
 | 45 | Rysk Accumulator | `0x8d7a001cfc096c3c6b747fb9d56ddfafdce27524` | $2,178.69 | Half of the 32.42 shares on their way out |
 | 46 | Rysk Accumulator | `0xc1f59e072a8e75e911171d6e8e5b17ca19f4aa1f` | $3,362.06 | 2,209.13 USDC ready to collect, and 17.16 shares |
 | 47 | Arcus pTokens | `0xf6c1dca6220983e07930a1a6298f4d00692e3089` | $5,887 in pBTC3x, about $36,500 in all five | 201.80 pBTC3x. The contract's own figure is 1.3% lower |
+| 48 | GMX pools and staking | `0x7811df09c3415e99beb22122123932e2fe1ef0b0` | $192,674 | Two GM and two GLV shares, staked GMX with a request, esGMX and esGMX that turns into GMX |
+| 49 | GMX pools | `0x360e68faccca8ca495c1b759fd9eee466db9fb32` | $3,915 | Thirty small GM shares |
 
 GMX has the claimable funding in it. The first 33 are saved in the wallet history: 31 through a check of the live site on 24 December 2026, the first one earlier and number 13 separately the same day. The 31 with three or more trades on one exchange
 are in `analysis/test-cases.json`. Wallets 1 and 2 are not, because they have two trades and one. Wallet 4 qualifies with its 29 swaps on Boros. After the merge the monitor job joins that file with the
-private list and removes it from the repository. Numbers 34 to 47 are saved in the wallet history as well, each through a check of the live site on 25 December 2026. They are not in the test cases, which ask for three positions of one kind. Open trades change every minute, so the figures above are a record of that moment.
+private list and removes it from the repository. Numbers 34 to 49 are saved in the wallet history as well, each through a check of the live site on 25 December 2026. They are not in the test cases, which ask for three positions of one kind. Open trades change every minute, so the figures above are a record of that moment.
 
 ### Acceptance tests
 
@@ -737,8 +739,8 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | 1b | The common form, net value and distance to a forced close, with Hyperliquid moved onto it; falls and rises on Risk assessment | live, [the forced close](#1-how-far-to-a-forced-close) |
 | 2 | Lighter (both, with LLP and staked LIT), Aster, Arcus (with pTokens) | live, [how it works](trading-exchanges.md) |
 | 3 | Rysk Accumulator and Rysk Premium | live, [how it works](rysk-finance.md#shares-of-rysks-vaults) |
-| 4 | GMX (with GM, GLV and staking), Boros, Veranta (with avUSDC and staking) | next |
-| 5 | RISEx, Nado (with NLP), Polymarket Perps; gTokens, OLP and ALP as single shares | waits for its turn |
+| 4 | GMX (with GM, GLV and staking), Boros (with its pools), Veranta (with avUSDC). Staked AVNT is left out: its contract is not known | live, [how it works](trading-exchanges.md) |
+| 5 | RISEx, Nado (with NLP), Polymarket Perps; gTokens, OLP and ALP as single shares | next |
 | 6 | What the wallet really bets on, bad day, spare money, large trades, price check, when you can have it; Simple view; alerts | waits for its turn |
 | 7 | History: the new lines, the explained profit, the two returns, the month starts | waits for its turn |
 
@@ -766,11 +768,10 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 
 ### Not tested yet
 
-- Veranta's sum, because its answer has no price. GMX's trades were compared on chain for one position, the rest came from GMX' own service.
-- Aster and Polymarket have nothing to compare with.
+- Aster, Veranta and Polymarket have nothing to compare with.
 - Profit over time was checked on Lighter and Arcus, and earlier on Hyperliquid.
 - Margin in coins that count for less than their price (haircuts) is in the formula, but no test wallet has a large amount.
-- Shares of Aster's vaults, staked ASTER, GMX, AVNT, GAINS and PENDLE and a wallet's LP on Boros were read about but not measured on a wallet. Nobody has a share worth measuring in Rysk Premium today.
+- Shares of Aster's vaults, staked ASTER, AVNT, GAINS and PENDLE were read about but not measured on a wallet. Nobody has a share worth measuring in Rysk Premium today.
 - Accumulator has not yet ended a round below its price, so the case "paid out in HYPE" is known only from the contract's own preview.
 - That missing staked HYPE are payments for faster orders is a conclusion. Hyperliquid's documentation says where the payments come from, but no list for a wallet names them.
 

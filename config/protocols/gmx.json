@@ -1,0 +1,69 @@
+{
+  "protocol": "gmx",
+  "name": "GMX",
+  "version": 1,
+  "overview": [
+    "gmx"
+  ],
+  "risk": {
+    "behind": "Contracts on Arbitrum and Avalanche. The pools GM and GLV pay the traders’ profits. An older version lost $42M to an attack in July 2025. This version was not hit.",
+    "loanPrice": "Prices from Chainlink, with a lower and a higher end.",
+    "wayOut": "A trade closes any time. A pool pays out at once, as far as it has free coins. Staked GMX takes 180 days.",
+    "checked": "2026-12-25",
+    "evidence": [
+      "https://docs.gmx.io/docs/providing-liquidity",
+      "https://docs.gmx.io/docs/tokenomics/rewards",
+      "https://defillama.com/hacks"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "balance",
+      "name": "Coins behind a position",
+      "block": "cash",
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.gmx.io/docs/api/contracts/reader"
+    },
+    {
+      "id": "perp",
+      "name": "Open trading position",
+      "block": "margin-trade",
+      "position": "exchange",
+      "evidence": "https://docs.gmx.io/docs/api/contracts/reader"
+    },
+    {
+      "id": "gm",
+      "name": "GM, a share of one market’s pool",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.gmx.io/docs/providing-liquidity"
+    },
+    {
+      "id": "glv",
+      "name": "GLV, a share of many GM pools",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.gmx.io/docs/providing-liquidity"
+    },
+    {
+      "id": "stake",
+      "name": "Staked GMX and esGMX",
+      "block": "deposit",
+      "labels": [
+        "locked"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.gmx.io/docs/tokenomics/rewards"
+    }
+  ]
+}
