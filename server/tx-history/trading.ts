@@ -10,17 +10,21 @@ import type { ExchangePast } from '../hyperliquid/past.js';
  * Every rebuild reads the trading exchanges again. The profit since the last reading is explained by what the exchange's lists say, and the
  * two returns come from its record of values (docs/trading-exchanges.md, "In History").
  */
+/** An exchange with a past: what it says, and dollars for one of the coin it counts in. */
+export interface PastPlace { records: Pick<ExchangePast, 'moves' | 'accounts'> & TradeRecords; price: (time: number) => number; /** What the rebuild books as made there. */ resultUsd: number; /** Pool shares in the wallet, which the network's replay follows. */ apart?: ReadonlySet<string> }
 export interface FollowInput {
   hyperliquid?: HyperliquidResult | null; exchanges?: ExchangeResult[]; saved?: TradingAccounts[]; from: number; end: number; log?: (message: string) => void;
-  /** Exchanges with records: what they say, and dollars for one of the coin they count in. */ past: Map<HistoryPlace, { records: Pick<ExchangePast, 'moves' | 'accounts'> & TradeRecords; price: (time: number) => number; /** What the rebuild books as made there. */ resultUsd: number }>;
+  past: Map<HistoryPlace, PastPlace>;
 }
 const seconds = (time: string) => Date.parse(time) / 1000;
+/** A reading without the shares that count as coins of the wallet. */
+export const withoutShares = (r: TradingReading, apart: ReadonlySet<string> = new Set()): TradingReading => ({ ...r, usd: Math.round((r.usd - r.coins.reduce((s, c) => s + (apart.has(c.key) ? c.amount * c.price : 0), 0)) * 100) / 100, coins: r.coins.filter(c => !apart.has(c.key)) });
 export async function followTrading({ hyperliquid, exchanges = [], saved = [], from, end, past, log = () => {} }: FollowInput): Promise<TradingAccounts[]> {
   const time = new Date(end * 1000).toISOString(), now = new Map<HistoryPlace, TradingReading>(), out: TradingAccounts[] = [];
   if (hyperliquid && hyperliquid.status !== 'error') now.set('hyperliquid', readingOfHyperliquid(hyperliquid, hyperliquidTotals(hyperliquid).valueUsd, time));
   for (const r of exchanges) if (r.status !== 'error') now.set(r.exchange, readingOf(r, exchangeValue(r), time));
   for (const place of ['hyperliquid', ...exchangeIds] as const) {
-    const had = saved.find(s => s.place === place), latest = now.get(place), found = past.get(place);
+    const before = saved.find(s => s.place === place), found = past.get(place), had = before && { ...before, reading: withoutShares(before.reading, found?.apart) }, seen = now.get(place), latest = seen && withoutShares(seen, found?.apart);
     // Not read this time: the next rebuild explains both days together.
     if (!latest) { if (had) out.push(had); continue; }
     const reading: TradingReading = { ...latest, ...(found?.records.put === undefined ? {} : { put: found.records.put }) }; if (!had && !reading.usd && !reading.trades.length) continue;

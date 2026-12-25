@@ -58,7 +58,7 @@ USDC, USDT, USDG, USD1 and PUSD count at their market price (Chainlink, then Def
 | **Arcus** | Its `equity` leaves out funding since the last change of each position (`sinceChange`, plus when received). DeFiMon adds it and says so |
 | Arcus pTokens | The wallet's part of the account that trades for the token, now. The contract's own `convertToAssets` stands still between deposits: up to 12% away |
 | **GMX** | Every position has money of its own. Its worth is that money + profit − fee for borrowing − funding that waits, as GMX' own `netValue`. Coins count at the lower of GMX' two prices. The fee and the effect on the price of closing now stand beside the position and are not taken off |
-| GMX, waiting money | Funding that can be collected is added: what grows with open positions (`getAccountPositionInfoList`) and what was left from before (`CLAIMABLE_FUNDING_AMOUNT`). Coins in the GMX account (`MULTICHAIN_BALANCE`) are added too |
+| GMX, waiting money | Funding that can be collected is added: what grows with open positions (`getAccountPositionInfoList`) and what was left from before (`CLAIMABLE_FUNDING_AMOUNT`). Coins in the GMX account (`MULTICHAIN_BALANCE`) are added too, and so are coins that wait in open orders (`getAccountOrders`; they left the wallet when the order was placed) |
 | GM and GLV | GM: `getMarketTokenPrice` with the lower prices. GLV: the lower price of GMX' service. The coins inside (WETH, WBTC, USDC …) follow from what each pool holds, so a fall of ETH shows in a GM share. A share that the coin list knows as a wallet coin too (GM ETH/USD, GLV [USDG-USDG]) counts on GMX' card only; the wallet table names it and says so (`countSharesOnce`) |
 | Staked GMX | GMX, esGMX and esGMX that turns into GMX, at the price of GMX. The collected rewards are paid only when GMX costs $90, so they are a sentence and not a value |
 | **Boros** | Rate swaps. Each margin coin has an account of its own, counted **in that coin** with 18 decimals. Value = cash + `positionValue` of the swaps = Boros' `netBalance`, compared for each account |
@@ -111,8 +111,35 @@ Five of the readers keep records of the past, so History follows them back like 
 - **Saved once, kept for good.** Every rebuild saves the month starts and how far each month was read, and the next one reads on from there. A new exchange starts with the last `exchanges.records.mostMonths` months; older ones keep one figure.
 - **When an exchange does not answer,** a wallet with saved values keeps its last report. A wallet without them gets the closing value only.
 
-**No records:** Aster, GMX, Boros, Veranta, Polymarket Perps, the pools of Gains, Ostium and Aster, and Arcus accounts with pTokens (their value lies in another account). Polymarket shows a profit for each day, but it does not explain the value.
-For these every rebuild saves what it saw (`readings` in the report), because a past day cannot be asked for later. They do not have a history on the page yet.
+### Exchanges without records
+
+Aster, GMX, Boros, Veranta and Polymarket Perps do not say what an account was worth on a past day. Polymarket shows a profit for each day, but it does not explain the value. So DeFiMon writes down what it saw at every rebuild (`readings` in the report) and works from that.
+
+**The rule.** Result = change of the value between two rebuilds − money paid in + money taken out. With $10,000 on GMX on 1 January, $2,000 added and $13,000 at the end, January made +$1,000.
+
+- **A month start** between two saved values gets a share of the result made between them, by time, and every payment on its own day. The two values are the range, shown with ≈ when it is wide.
+- **Before the first saved value nothing is known.** History says "Not known", never $0. The money seen first stands on its own line, "Counted for the first time, without a history", and is not a profit.
+- **The first usable value** is the first rebuild after this was built, on 25 December 2026. Two rebuilds are needed for a result, and 1 January 2027 is the first month start that can be known.
+- The result stands in one figure, "Other result on trading exchanges". Funding, closed trades and fees are not split, because no list names them.
+
+**Money that moved** is found in the wallet's own transactions (`server/exchanges/payments.ts`):
+
+| Exchange | A payment is |
+| --- | --- |
+| GMX, on Arbitrum and Avalanche | What the wallet pays or gets in a transaction in which GMX' event contract names it |
+| Boros, Veranta | The same, with their own contracts |
+| Aster | The deposit and withdrawal events of its treasury on each network, less its fee |
+| Polymarket Perps | The deposit and withdrawal events of its contract on Polygon |
+
+- Such a transaction is no longer read as a swap when only one side of it is in the wallet. A GMX order pays today and is filled later, so its money looked like a loss before. When both sides are worth the same (within `exchanges.records.samePercent`), it stays a swap.
+- A network on which the wallet used one of these exchanges must be read in full, or nothing is said about that exchange.
+- GM, GLV and avUSDC are coins in the wallet. They stay with their network and are not counted a second time here.
+
+**When the change can't be explained, it is not a profit.** This happens when a payment was missed, for example one that somebody else made for the account. A gain of more than `exchanges.records.mostGainPercent` of the money there, of which price moves explain less than half, is set apart as money that was not seen. So is every change with a payment without a price, or with an answer that came only in part. A loss always counts as a loss. An empty account earns nothing before its first payment.
+
+**Checked** on 25 December 2026 with a public GMX account of $251,656, followed for 24 minutes: it fell by $2,639.07. Price moves explain −$2,660, coins that came in +$13.07, and $7.87 is left.
+
+**Still without a history:** the pools of Gains, Ostium and Aster, and Arcus accounts with pTokens (their value lies in another account). Their money stands in the last column only.
 
 ### How the trading did
 
@@ -152,12 +179,14 @@ Code: `server/exchanges/records.ts` reads, `server/tx-history/exchange.ts` books
 - Aster does not say which positions have their own margin. All its margin coins are taken to back all positions. If a position has less money of its own, its forced close is nearer than shown.
 - Shares of Aster's vaults cannot be found by address. Staked ASTER is read, but no staker was found to test it with.
 - Yes/no bets on Lighter are named as not counted.
-- GMX: money that waits in open orders, and GMX on networks other than Arbitrum and Avalanche.
+- GMX on networks other than Arbitrum and Avalanche.
+- Boros: money on its way out, for about 15 minutes after a withdrawal is asked for.
+- Aster accounts filled from Solana or SUI: a payment from there is not seen, so History can't tell it from a profit and sets a large gain apart.
 - Boros lists only the first account of a wallet (number 0). Other accounts are not covered, and the page says so.
 - Veranta: **staked AVNT is not covered.** Its documents name no contract, its site does not open from the test machine, and the large holders of AVNT that were looked at are exchange pools.
 - **Trading positions on Gains and Ostium are not read,** only their pools. The cards say so.
 - What a pool earned since the money came in, except where the exchange or a locked deposit gives the price paid.
-- History has no past values of the exchanges without records ([In History](#in-history)). Their money stands in the last column only, as "no history yet".
+- History knows the exchanges without records only from the first saved value on ([how](#exchanges-without-records)).
 - Trading results, funding, pool results and staking rewards are not in APR and Monthly NPL. That was the owner's decision.
 
 Adding a market on GMX or Nado that follows a share, metal, currency or fuel: its name goes to `exchanges.notCrypto`, or a fall of crypto is counted for it.

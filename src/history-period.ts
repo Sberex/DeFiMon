@@ -10,7 +10,7 @@ import type { WalletMonthsReport } from './wallet-months';
  */
 export interface PeriodStatement {
   opening: number; closing: number; days: number; lines: Lines; evidence: Partial<Record<StatementLine, Evidence>>; totals: StatementTotals;
-  unclassifiedIn: number; unclassifiedOut: number; /** Wallet overview's value of the closing day minus the rebuilt one, for the places that were rebuilt. */ adjustment: number; /** Closing value of the places without a history. */ closingOnly: number; rounding: number;
+  unclassifiedIn: number; unclassifiedOut: number; /** Wallet overview's value of the closing day minus the rebuilt one, for the places that were rebuilt. */ adjustment: number; /** What was counted for the first time: the closing value of places without a history, and exchanges when DeFiMon first saw them. */ closingOnly: number; rounding: number;
   /** The owner's own money at work: the opening value plus what moved in or out, each payment for the days it was there. */
   ownMoney: number | null;
   /** Total P&L over that money (the Modified Dietz method), in percent for the period. Null when the own money is zero or less. */
@@ -32,7 +32,7 @@ export function periodStatement(months: StatementMonth[], columns: string[]): Pe
   const ends = columns.map(c => Date.parse(c)), finish = ends.at(-1) ?? 0, days = ends.length > 1 ? (finish - ends[0]!) / DAY : 0;
   const timed = months.every(m => m.flowDays !== undefined);
   // Every payment counts for the days from the day it was made to the end of the period.
-  const flowDays = months.reduce((s, m, i) => s + (m.flowDays ?? 0) + (m.totals.external + m.totals.unseen + notExplained(m.lines)) * (finish - (ends[i + 1] ?? finish)) / DAY, 0);
+  const flowDays = months.reduce((s, m, i) => s + (m.flowDays ?? 0) + (m.totals.external + m.totals.unseen + notExplained(m.lines) + (m.closingOnlyUsd ?? 0)) * (finish - (ends[i + 1] ?? finish)) / DAY, 0);
   const ownMoney = timed && days ? opening + flowDays / days : null, usable = ownMoney !== null && ownMoney > 0;
   return {
     opening, closing, days, lines, evidence, totals, adjustment, closingOnly,
@@ -41,8 +41,11 @@ export function periodStatement(months: StatementMonth[], columns: string[]): Pe
     ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, earnedApr: usable ? (totals.netOperating - funding(lines)) * 365 / days / ownMoney * 100 : null,
   };
 }
+/** Exchanges whose past days only DeFiMon itself has seen, with the first of them (docs/trading-exchanges.md, "Exchanges without records"). */
+export const ownReadings = (report: Pick<WalletMonthsReport, 'exchanges' | 'networks'>) => (report.exchanges ?? []).flatMap(x => x.readings?.[0] && report.networks.includes(x.place) ? [{ place: x.place, from: x.readings[0].time, usd: x.readings[0].usd }] : []);
 /** The places whose value `closingOnly` holds, in words. */
-export const closingOnlyPlaces = (report: Pick<WalletMonthsReport, 'closing' | 'netValueByChain'>) => (report.closing?.closingOnly ?? []).filter(n => cents(report.netValueByChain.find(c => c.network === n)?.values.at(-1) ?? 0)).map(chain);
+export const closingOnlyPlaces = (report: Pick<WalletMonthsReport, 'closing' | 'netValueByChain' | 'exchanges' | 'networks' | 'columns'>) => [...new Set([...(report.closing?.closingOnly ?? []).filter(n => cents(report.netValueByChain.find(c => c.network === n)?.values.at(-1) ?? 0)),
+  ...ownReadings(report).filter(x => cents(x.usd) && Date.parse(x.from) > Date.parse(report.columns[0]!) && Date.parse(x.from) <= Date.parse(report.columns.at(-1)!)).map(x => x.place)])].map(chain);
 /** What trading exchanges held at a moment that their records give only roughly. */
 export interface Rough { places: HistoryPlace[]; lowUsd: number; highUsd: number }
 /** Of all exchanges, or of one. Null when nothing there is an estimate. */

@@ -51,14 +51,17 @@ export function createBlockClock(rpc: Rpc): (timestamp: number) => Promise<numbe
  * Every log where the wallet is an indexed topic (position 1, 2 or 3), window by window. A provider that refuses a
  * window as too wide makes the window shrink. Returns logs sorted by block and log index.
  */
-export async function walletLogs(rpc: Rpc, wallet: string, fromBlock: number, toBlock: number, maxRange: number, onProgress?: (done: number, total: number) => void): Promise<RawLog[]> {
+export const walletLogs = (rpc: Rpc, wallet: string, fromBlock: number, toBlock: number, maxRange: number, onProgress?: (done: number, total: number) => void) =>
+  scanLogs(rpc, [1, 2, 3].map(position => ({ topics: [...Array<null>(position).fill(null), pad(wallet)] })), fromBlock, toBlock, maxRange, onProgress);
+/** Every log that one of the filters finds, in the same way. */
+export async function scanLogs(rpc: Rpc, filters: { address?: string; topics: (string | string[] | null)[] }[], fromBlock: number, toBlock: number, maxRange: number, onProgress?: (done: number, total: number) => void): Promise<RawLog[]> {
   if (!Number.isSafeInteger(maxRange) || maxRange < 1) throw new Error('Invalid log window');
-  const topic = pad(wallet), out: RawLog[] = [], windows: [number, number][] = [];
+  const out: RawLog[] = [], windows: [number, number][] = [];
   for (let a = fromBlock; a <= toBlock; a += maxRange) windows.push([a, Math.min(a + maxRange - 1, toBlock)]);
   let done = 0;
   async function scan([a, b]: [number, number]): Promise<RawLog[]> {
     try {
-      const parts = await Promise.all([1, 2, 3].map(position => rpc.call<RawLog[]>('eth_getLogs', [{ fromBlock: hex(a), toBlock: hex(b), topics: [...Array(position).fill(null), topic] }])));
+      const parts = await Promise.all(filters.map(f => rpc.call<RawLog[]>('eth_getLogs', [{ fromBlock: hex(a), toBlock: hex(b), ...f }])));
       return parts.flat();
     } catch (error) {
       const message = (error as Error).message;

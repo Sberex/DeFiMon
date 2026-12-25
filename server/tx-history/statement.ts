@@ -20,7 +20,7 @@ const EVIDENCE: Record<StatementLine, Evidence> = {
 const FLOWS = new Set<StatementLine>(['money-in', 'money-out', 'unseen']);
 const MONEY = new Set<StatementLine>(['money-in', 'money-out']);
 export interface StatementInput {
-  months: { month: string; opening: number; closing: number; /** When the month, or the report, ends (Unix seconds). */ end: number; /** What an exchange held at one of its ends is an estimate. */ estimated?: boolean }[]; results: RebuildResult[]; pairs: BridgePair[]; prices: PriceBook;
+  months: { month: string; opening: number; closing: number; /** When the month, or the report, ends (Unix seconds). */ end: number; /** What an exchange held at one of its ends is an estimate. */ estimated?: boolean; /** What exchanges held when DeFiMon first saw them. */ joined?: { time: number; usd: number }[] }[]; results: RebuildResult[]; pairs: BridgePair[]; prices: PriceBook;
   /** The line of every payment from or to a person or an exchange (questions.ts). Without it they stay on Money in and Money out. */ payments?: Map<LedgerRow, StatementLine>;
   locations: Map<string, Location>; symbol: (network: HistoryPlace, token: string) => string; category?: (network: HistoryPlace, token: string) => string | undefined;
 }
@@ -36,7 +36,7 @@ export function blockOf(input: Pick<StatementInput, 'prices' | 'locations' | 'sy
 export function buildStatement(input: StatementInput): { months: StatementMonth[]; positions: PositionStatement[] } {
   const { results, pairs, payments } = input, legs = new Map<LedgerRow, BridgePair>(); for (const p of pairs) { legs.set(p.out, p); legs.set(p.in, p); }
   const released = attributeTrades(results, pairs, { sameKind }).byMonth;
-  const months = input.months.map(({ month, opening, closing, end, estimated }): StatementMonth => {
+  const months = input.months.map(({ month, opening, closing, end, estimated, joined = [] }): StatementMonth => {
     const lines: Lines = {}, add = (line: StatementLine, usd: number) => { lines[line] = (lines[line] ?? 0) + usd; };
     let knownIn = 0, knownOut = 0, counted = 0, interest = 0;
     for (const r of results) for (const b of r.lines) if (b.month === month) {
@@ -48,15 +48,15 @@ export function buildStatement(input: StatementInput): { months: StatementMonth[
     // A matched bridge transfer is not money in or out: only what it cost is booked, when it arrives.
     for (const [row, pair] of legs) if (monthOf(row.time) === month && !row.incomplete) { const usd = principal(row), line = row.line ?? (usd > 0 ? 'money-in' : 'money-out'); if (!payments || !MONEY.has(line)) add(line, -usd); if (row === pair.in) add('bridge-cost', principal(pair.out) + principal(pair.in)); }
     for (const [row, line] of payments ?? []) if (monthOf(row.time) === month) add(line, principal(row));
-    let flowDays = 0;
+    let flowDays = joined.reduce((s, x) => s + x.usd * (end - x.time) / 86_400, 0);
     for (const r of results) for (const row of r.ledger) if (monthOf(row.time) === month && !row.incomplete && !legs.has(row) && row.line && FLOWS.has(row.line)) flowDays += principal(row) * (end - row.time) / 86_400;
     const sold = released.get(month) ?? 0; add('sold', sold); add('price', -sold);
-    const explained = Object.values(lines).reduce((s, v) => s + v, 0), rest = closing - opening - explained, other = rest - knownIn - knownOut;
+    const explained = Object.values(lines).reduce((s, v) => s + v, 0), first = joined.reduce((s, x) => s + x.usd, 0), rest = closing - opening - explained - first, other = rest - knownIn - knownOut;
     lines['not-classified'] = rest;
     const evidence: StatementMonth['evidence'] = {}, shown = rounded(lines);
     for (const l of Object.keys(shown) as StatementLine[]) evidence[l] = (l === 'deposit-interest' || l === 'loan-interest') && interest && counted / interest > 0.99 ? 'measured' : estimated && EXCHANGE_LINES.some(e => e === l) ? 'estimated' : EVIDENCE[l];
     return { month, opening: round(opening), closing: round(closing), lines: shown, evidence, totals: Object.fromEntries(Object.entries(statementTotals(lines)).map(([k, v]) => [k, round(v)])) as unknown as StatementMonth['totals'],
-      unclassifiedIn: round(knownIn + Math.max(0, other)), unclassifiedOut: round(knownOut + Math.min(0, other)), flowDays: round(flowDays) };
+      unclassifiedIn: round(knownIn + Math.max(0, other)), unclassifiedOut: round(knownOut + Math.min(0, other)), flowDays: round(flowDays), ...(first ? { valuationAdjustment: round(first), closingOnlyUsd: round(first) } : {}) };
   });
   return { months, positions: positionStatements(input) };
 }
@@ -83,7 +83,7 @@ function positionStatements(input: StatementInput): PositionStatement[] {
         const x = row(month, location), opening = a.get(location)?.usd ?? 0, closing = b.get(location)?.usd ?? 0, paidIn = r.paid.get(`${month}|${location}`) ?? 0, lines = rounded(x.lines), loc = input.locations.get(location);
         if (Math.max(Math.abs(opening), Math.abs(closing), Math.abs(paidIn)) < SMALL && !Object.values(lines).some(v => Math.abs(v) >= SMALL)) continue;
         out.push({ month, network: r.network, location, label: location === 'wallet' ? 'Wallet' : loc?.label ?? location, ...held(month, location), protocol: describeHolding({ network: r.network, location, token: '', amount: 1, kind: loc?.kind })?.name ?? loc?.protocol ?? '', blocks: [...new Set([...a.get(location)?.blocks ?? [], ...b.get(location)?.blocks ?? []])].sort(),
-          opening: round(opening), closing: round(closing), paidIn: round(paidIn), lines, result: round(statementTotals(x.lines).totalPnl), difference: round(closing - opening - paidIn - x.inside) });
+          opening: round(opening), closing: round(closing), paidIn: round(paidIn), lines, result: round(statementTotals(x.lines).totalPnl), difference: round(closing - opening - paidIn - x.inside - (isExchangeAccount(location) ? r.joined?.[month] ?? 0 : 0)) });
       }
     });
   }

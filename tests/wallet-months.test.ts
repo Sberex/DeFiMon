@@ -195,7 +195,7 @@ describe('Wallet overview closing valuation', () => {
     const seen = past(r)!; expect(change(seen)).toBe('Up $150 from 1 Nov 2026 to 16 Dec'); expect(leftOut(seen)).toBe('$650 on Avalanche and Hyperliquid has no history yet, so it is not in this change.');
     expect(seen.why.reduce((s, l) => s + l.usd, 0)).toBeCloseTo(150, 2);
     const html = renderToStaticMarkup(createElement(MonthsReport, { report: r }));
-    expect(html).toContain('Closing balances only · Avalanche, Hyperliquid'); expect(html).toContain('Counted now, without a history'); expect(html).toContain('The change leaves out $650.00 without a history: Avalanche, Hyperliquid');
+    expect(html).toContain('Closing balances only · Avalanche, Hyperliquid'); expect(html).toContain('Counted for the first time, without a history'); expect(html).toContain('The change leaves out $650.00 without a history: Avalanche, Hyperliquid');
   });
   it('says so when Hyperliquid could not be read, and never as $0', () => {
     const r = report(); closeAtOverview(r, onHyperliquid({ status: 'error', accounts: [] }), null);

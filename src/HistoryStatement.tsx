@@ -81,7 +81,7 @@ export function Statement({ period: p, from, to, closingLabel, noHistory, roughS
         {(['unexplained-in', 'unexplained-out'] as const).map(movedLine)}
         {moved(STATEMENT_LINES['not-classified'].name, `${HELP['not-classified']}: ${money(p.unclassifiedIn, true)} in and ${money(p.unclassifiedOut, true)} out`, lines['not-classified'] ?? 0, p.unclassifiedIn !== 0 || p.unclassifiedOut !== 0)}
         {moved('Wallet overview adjustment', 'Today’s check uses its own prices and reads more places than the rebuild', p.adjustment, false, true)}
-        {moved('Counted now, without a history', `${noHistory}: what was there earlier is not known, so this is neither profit nor loss`, p.closingOnly, false, true)}
+        {moved('Counted for the first time, without a history', `${noHistory}: what was there earlier is not known, so this is neither profit nor loss`, p.closingOnly, false, true)}
         {moved('Rounding', 'Every line is rounded to cents', p.rounding, false, true)}
         {balance(closingLabel, p.closing, roughEnd)}
       </tbody>

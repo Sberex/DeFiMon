@@ -359,7 +359,11 @@
       "// lighterTrades": "Lighter lists only this many of the latest trades of an account. Months before the first of them are not split",
       "lighterTrades": 3000,
       "// risexFundingDays": "RISEx lists the funding of about this many days",
-      "risexFundingDays": 26
+      "risexFundingDays": 26,
+      "// mostGainPercent": "Aster, GMX, Boros, Veranta and Polymarket Perps keep no usable record. A gain between two rebuilds above this percent of the own money, of which prices explain less than half, is not called profit: money may have come in unseen",
+      "mostGainPercent": 100,
+      "// samePercent": "A transaction with such an exchange that gave back as much as it took, up to this percent, is a swap for the wallet and no payment",
+      "samePercent": 5
     },
     "// explained": "In History every day's profit on an exchange has to be explained by prices, funding, fees, trades, coins and money moved",
     "explained": {

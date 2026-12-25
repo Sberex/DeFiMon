@@ -37,7 +37,7 @@ export function matchBridges(rows: LedgerRow[], symbolOf: (network: HistoryPlace
   const onNetworks = legs.filter(r => isNetworkId(r.network)), dollars = (r: LedgerRow) => [...symbols(r)].some(s => s.includes('usd'));
   for (const same of [true, false]) for (const b of bridges.filter(r => isExchangeId(r.network) && !used.has(r))) {
     const leaves = principal(b) < 0, best = closest(b, free(onNetworks).filter(p => (principal(p) > 0) === leaves && near(b, p, 0.01, Math.min(5, Math.abs(principal(b)) / 10)) && (same ? p.hash.toLowerCase() === b.hash.toLowerCase()
-      : !isNetworkId(p.otherNetwork) && dollars(p) && p.time >= b.time - (b.within ?? 0) - (leaves ? 2 * MINUTE : DAY) && p.time <= b.time + (leaves ? DAY : 2 * MINUTE))));
+      : !isNetworkId(p.otherNetwork) && !(isExchangeId(p.otherNetwork) && p.otherNetwork !== b.network) && dollars(p) && p.time >= b.time - (b.within ?? 0) - (leaves ? 2 * MINUTE : DAY) && p.time <= b.time + (leaves ? DAY : 2 * MINUTE))));
     if (best) { if (leaves) pair(b, best, 'exchange'); else pair(best, b, 'exchange'); }
   }
   // Reserve exact pairs before any amount-based guess can consume their receipts.

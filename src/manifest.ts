@@ -67,9 +67,9 @@ export interface StatementMonth {
   month: string; opening: number; closing: number; lines: Lines; evidence: Partial<Record<StatementLine, Evidence>>; totals: StatementTotals;
   /** What the calculation could not explain, in and out apart, so two gaps never hide each other. Payments nobody has explained yet have lines of their own. */
   unclassifiedIn: number; unclassifiedOut: number;
-  /** Last month only: Wallet overview's value of the closing day minus the replay's. */
+  /** Last month: Wallet overview's value of the closing day minus the replay's. Any month: `closingOnlyUsd`. */
   valuationAdjustment?: number;
-  /** The part of `valuationAdjustment` in places without a history (`closing.closingOnly`): what they held before is not known, so it is not a gain. */
+  /** The part of `valuationAdjustment` that was counted for the first time, in places without a history (`closing.closingOnly`) or when DeFiMon first saw an exchange: what was there before is not known, so it is not a gain. */
   closingOnlyUsd?: number;
   /** Money moved in or out (and out of view), each payment times the days left until the month's end. For the return. */
   flowDays?: number;

@@ -33,6 +33,7 @@ export const gmxAbi: Abi = parseAbi([
   `function getAccountPositions(address dataStore, address account, uint256 start, uint256 end) view returns (${POSITION}[])`,
   `function getAccountPositionInfoList(address dataStore, address referralStorage, address account, address[] markets, ${PRICES}[] marketPrices, address uiFeeReceiver, uint256 start, uint256 end) view returns ((bytes32 positionKey, ${POSITION} position, ${FEES} fees, (int256 priceImpactUsd, uint256 executionPrice, bool balanceWasImproved, int256 proportionalPendingImpactUsd, int256 totalImpactUsd, uint256 priceImpactDiffUsd) executionPriceResult, int256 basePnlUsd, int256 uncappedBasePnlUsd, int256 pnlAfterPriceImpactUsd, int256 positionValueInUsd)[])`,
   `function getMarketTokenPrice(address dataStore, (address marketToken, address indexToken, address longToken, address shortToken) market, ${BOTH} indexTokenPrice, ${BOTH} longTokenPrice, ${BOTH} shortTokenPrice, bytes32 pnlFactorType, bool maximize) view returns (int256, (int256 poolValue, int256 longPnl, int256 shortPnl, int256 netPnl, uint256 longTokenAmount, uint256 shortTokenAmount, uint256 longTokenUsd, uint256 shortTokenUsd, uint256 totalBorrowingFees, uint256 borrowingFeePoolFactor, uint256 impactPoolAmount, uint256 lentImpactPoolAmount))`,
+  'function getAccountOrders(address dataStore, address account, uint256 start, uint256 end) view returns ((bytes32 orderKey, ((address account, address receiver, address cancellationReceiver, address callbackContract, address uiFeeReceiver, address market, address initialCollateralToken, address[] swapPath) addresses, (uint8 orderType, uint8 decreasePositionSwapType, uint256 sizeDeltaUsd, uint256 initialCollateralDeltaAmount, uint256 triggerPrice, uint256 acceptablePrice, uint256 executionFee, uint256 callbackGasLimit, uint256 minOutputAmount, uint256 uiFeeFactor, uint256 updatedAtTime, uint256 validFromTime, uint256 srcChainId) numbers, (bool isLong, bool shouldUnwrapNativeToken, bool isFrozen, bool autoCancel) flags, bytes32[] dataList) order)[])',
   'function getUint(bytes32) view returns (uint256)', 'function balanceOf(address) view returns (uint256)', 'function depositBalances(address, address) view returns (uint256)', 'function claimable(address) view returns (uint256)',
   'function pendingUnstakeAmount(address) view returns (uint256)', 'function unstakeRequestKeys(address) view returns (bytes32[])', 'function getUnstakeRequest(bytes32) view returns ((uint256 amount, uint256 requestedAt))', 'function unstakeDelay() view returns (uint256)',
   'function balances(address) view returns (uint256)', 'function cumulativeClaimAmounts(address) view returns (uint256)', 'function claimedAmounts(address) view returns (uint256)',
@@ -49,6 +50,9 @@ interface World { markets: Map<string, Market>; coins: Map<string, Coin>; glvs: 
 interface Price { min: bigint; max: bigint }
 type Pair = { min: bigint; max: bigint };
 interface RawPosition { addresses: { market: Address; collateralToken: Address }; numbers: { sizeInUsd: bigint; sizeInTokens: bigint; collateralAmount: bigint }; flags: { isLong: boolean } }
+interface RawOrder { order: { addresses: { initialCollateralToken: Address }; numbers: { orderType: number; initialCollateralDeltaAmount: bigint } } }
+/** Orders to sell or to close take their coins from the trade. All others hold coins of their own until they are filled: swaps, and orders that open a trade or add to one. */
+const HOLDS_COINS = new Set([0, 1, 2, 3, 8]);
 interface RawInfo { position: RawPosition; fees: { funding: { fundingFeeAmount: bigint; claimableLongTokenAmount: bigint; claimableShortTokenAmount: bigint }; borrowing: { borrowingFeeUsd: bigint }; positionFeeAmount: bigint; totalDiscountAmount: bigint }; executionPriceResult: { totalImpactUsd: bigint }; basePnlUsd: bigint }
 const STABLE = /^(USDC|USDT|USDG|USDe|DAI)(\.e)?$/, notCrypto = new Set(EXCHANGES.notCrypto);
 const lower = (a: string) => a.toLowerCase() as Address, usd = (value: bigint) => whole(value, USD), total = (all: number[]) => all.reduce((s, x) => s + x, 0);
@@ -75,17 +79,18 @@ export function createGmx(service: Ask, clientOf: (chain: GmxChain) => ChainClie
     const inside = [...new Set([...markets.flatMap(m => [m.long, m.short]), ...world.glvs.map(g => g.address), ...markets.map(m => m.address)])], funds = markets.flatMap(m => [...new Set([m.long, m.short])].map(token => ({ market: m.address, token })));
     const pools: { address: Address; name: string }[] = [...markets, ...world.glvs];
     const groups: Read[][] = [
-      [ask(c.reader, 'getAccountPositions', [c.store, wallet, 0n, BigInt(HOLDS)])], pools.map(p => ask(p.address, 'balanceOf', [wallet])), funds.map(f => store(key(CLAIMABLE, f.market, f.token, wallet))), inside.map(token => store(key(INSIDE, wallet, token))),
+      [ask(c.reader, 'getAccountPositions', [c.store, wallet, 0n, BigInt(HOLDS)]), ask(c.reader, 'getAccountOrders', [c.store, wallet, 0n, BigInt(HOLDS)])], pools.map(p => ask(p.address, 'balanceOf', [wallet])), funds.map(f => store(key(CLAIMABLE, f.market, f.token, wallet))), inside.map(token => store(key(INSIDE, wallet, token))),
       [ask(c.staked, 'depositBalances', [wallet, c.gmx]), ask(c.staked, 'depositBalances', [wallet, c.escrowed]), ask(c.escrowed, 'balanceOf', [wallet]), ask(c.staked, 'claimable', [wallet]), ask(c.router, 'pendingUnstakeAmount', [wallet]), ask(c.extended, 'claimable', [wallet])],
       c.vesters.flatMap(v => [ask(v, 'balances', [wallet]), ask(v, 'cumulativeClaimAmounts', [wallet]), ask(v, 'claimedAmounts', [wallet])]),
     ];
-    const [[raw], held, waits, stored, stake, vest] = split(await readAll(client, groups.flat(), at), groups.map(g => g.length)) as [unknown[], (bigint | null)[], (bigint | null)[], (bigint | null)[], (bigint | null)[], (bigint | null)[]];
+    const [[raw, asked], held, waits, stored, stake, vest] = split(await readAll(client, groups.flat(), at), groups.map(g => g.length)) as [unknown[], (bigint | null)[], (bigint | null)[], (bigint | null)[], (bigint | null)[], (bigint | null)[]];
     if (!raw) throw new Error(`GMX on ${c.name} did not answer`);
     const positions = raw as RawPosition[], big = (x: bigint | null | undefined) => x ?? 0n, unread = [...held, ...waits, ...stored, ...stake, ...vest].filter(x => x === null).length;
+    const orders = ((asked ?? []) as RawOrder[]).filter(o => HOLDS_COINS.has(o.order.numbers.orderType) && o.order.numbers.initialCollateralDeltaAmount > 0n); if (asked === null) miss(`Orders on GMX (${c.name}) could not be read. Money that waits in them is not in the total.`);
     if (unread) miss(`${unread} balances on GMX (${c.name}) could not be read. The total may be too low.`);
     const extra = big(stake[5]), turning = total(c.vesters.map((_, i) => whole(big(vest[3 * i]) + big(vest[3 * i + 1]) - big(vest[3 * i + 2]), SHARE)));
     const inAccount = new Map(inside.map((token, i) => [token, big(stored[i])])), poolUnits = pools.map((p, i) => big(held[i]) + (inAccount.get(p.address) ?? 0n)), hasStake = stake.some(x => big(x) > 0n) || turning > 0;
-    if (!positions.length && !poolUnits.some(x => x > 0n) && !waits.some(x => big(x) > 0n) && !stored.some(x => big(x) > 0n) && !hasStake) return { account: null, shares: [] };
+    if (!positions.length && !orders.length && !poolUnits.some(x => x > 0n) && !waits.some(x => big(x) > 0n) && !stored.some(x => big(x) > 0n) && !hasStake) return { account: null, shares: [] };
 
     // Only now prices are needed. They come with a lower and a higher end, and what the wallet owns counts at the lower one.
     const tickers = new Map((await service<{ tokenAddress: Address; minPrice: string; maxPrice: string }[]>(`${c.service}prices/tickers`)).map((t): [string, Price] => [lower(t.tokenAddress), { min: BigInt(t.minPrice), max: BigInt(t.maxPrice) }]));
@@ -115,8 +120,9 @@ export function createGmx(service: Ask, clientOf: (chain: GmxChain) => ChainClie
       };
     }).sort((a, b) => b.sizeUsd - a.sizeUsd);
     const claims = total(list.map(p => { const m = world.markets.get(lower(p.position.addresses.market))!; return worth(m.long, p.fees.funding.claimableLongTokenAmount) + (m.long === m.short ? 0 : worth(m.short, p.fees.funding.claimableShortTokenAmount)); })) + total(funds.map((f, i) => big(waits[i]) > 0n ? worth(f.token, big(waits[i])) : 0));
-    const asCoin = (address: string, amount: bigint, backs: number): ExchangeCoin => { const x = coinOf(address), value = worth(address, amount); return { symbol: x.symbol, address: x.address, amount: whole(amount, x.decimals), priceUsd: unit(address), valueUsd: value, backs, stable: STABLE.test(x.symbol) }; };
-    const coins = [...[...collateral].map(([a, n]) => asCoin(a, n, 1)), ...[...inAccount].filter(([a, n]) => n > 0n && !pools.some(p => p.address === a)).map(([a, n]) => asCoin(a, n, 0))].sort((a, b) => b.valueUsd! - a.valueUsd!);
+    const asCoin = (address: string, amount: bigint, backs: number, note?: string): ExchangeCoin => { const x = coinOf(address), value = worth(address, amount); return { symbol: x.symbol, address: x.address, amount: whole(amount, x.decimals), priceUsd: unit(address), valueUsd: value, backs, stable: STABLE.test(x.symbol), ...(note ? { note } : {}) }; };
+    const waiting = new Map<string, bigint>(); for (const { order } of orders) { const own = lower(order.addresses.initialCollateralToken); waiting.set(own, (waiting.get(own) ?? 0n) + order.numbers.initialCollateralDeltaAmount); }
+    const coins = [...[...waiting].map(([a, n]) => asCoin(a, n, 0, 'Waits in open orders')), ...[...collateral].map(([a, n]) => asCoin(a, n, 1)), ...[...inAccount].filter(([a, n]) => n > 0n && !pools.some(p => p.address === a)).map(([a, n]) => asCoin(a, n, 0))].sort((a, b) => b.valueUsd! - a.valueUsd!);
     const account: ExchangeAccount | null = trades.length || coins.length || claims >= EXCHANGES.smallestUsd ? { id, name: c.name, coins, trades, waitingUsd: claims, equityUsd: equityOf({ coins, trades, waitingUsd: claims }), ownTotalUsd: null, month: null } : null;
 
     // Shares of the pools that stand against the traders, at the lower of GMX's two prices.
