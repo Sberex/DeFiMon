@@ -3,7 +3,7 @@
 One way to find the [Merkl](https://app.merkl.xyz) reward of any market, pool or vault that DeFiMon shows or suggests. Written on 25 December 2026.
 **For the owner's review. Nothing on this page is built yet.**
 
-Figures were read from Merkl between 15:15 and 16:30 UTC that day, on the 12 networks where DeFiMon reads positions. Rewards change daily. Wallets are public addresses from Merkl's own lists of recipients.
+Figures were read from Merkl between 15:00 and 15:30 UTC that day, on the 12 networks where DeFiMon reads positions. Rewards change daily. Wallets are public addresses from Merkl's own lists of recipients.
 
 ## Summary
 
