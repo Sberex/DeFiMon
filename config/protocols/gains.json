@@ -1,0 +1,42 @@
+{
+  "protocol": "gains",
+  "name": "Gains",
+  "version": 1,
+  "overview": [
+    "gains"
+  ],
+  "risk": {
+    "behind": "Contracts on Arbitrum, Base and Polygon. The pools pay the traders’ profits, so a share can lose value.",
+    "loanPrice": "Chainlink prices for the coin of each pool.",
+    "wayOut": "Ask for the money, then collect it in one period of about 3 days, 1 to 3 periods later. A locked deposit waits until its date.",
+    "checked": "2026-12-25",
+    "evidence": [
+      "https://docs.gains.trade/liquidity-farming-pools/gtoken-vaults"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "gtoken",
+      "name": "Share of a pool, such as gUSDC",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.gains.trade/liquidity-farming-pools/gtoken-vaults"
+    },
+    {
+      "id": "locked",
+      "name": "Locked deposit in a pool",
+      "block": "pool-share",
+      "labels": [
+        "shared",
+        "locked"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.gains.trade/liquidity-farming-pools/gtoken-vaults"
+    }
+  ]
+}

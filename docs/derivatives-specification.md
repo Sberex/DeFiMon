@@ -93,12 +93,12 @@ Shares of the exchange's pools, coins outside the margin, and staked coins are *
 | Lighter, on its own network and on Robinhood Chain | `total_asset_value` = collateral + unrealized profit | Built: see [how it is counted](trading-exchanges.md#how-the-value-is-counted). Pool shares and other coins stand apart. The two are separate exchanges with separate accounts. One wallet can have several | 6 of 6 equal to the cent |
 | Aster | No total. `walletBalance` for each coin and `unrealizedProfit` for each trade | Built. Work the sum out. USD1 can be negative, which is a loan. A private account answers `accountPrivacy: enabled`, and so does an address that never used Aster | Read for 3 wallets. No figure of its own to compare with |
 | Arcus | `equity` | Built. **Leaves out funding since the last change of a trade** (`cumulativeFunding.sinceChange`): −$52 to +$526 in the test wallets | 5 of 5 within $1 before that funding |
-| RISEx | `total_account_value` | Profit of closed trades waits in `quote_balance` and is in neither cash nor unrealized profit. Waiting funding has the opposite sign: plus means paid | 3 of 3 equal to the cent |
-| Nado | `healths[2]` (all assets less all debts) | A negative coin balance is a loan. Shares of its pool NLP are coins there. Several sub-accounts, named `default`, `default_1`, … | 4 of 4 equal to the cent |
+| RISEx | `total_account_value` | Built. Profit of closed trades waits in `quote_balance` and is in neither cash nor unrealized profit. Waiting funding has the opposite sign: plus means paid | 3 of 3 equal to the cent |
+| Nado | `healths[2]` (all assets less all debts) | Built. A negative coin balance is a loan. Shares of its pool NLP are coins there. Several sub-accounts, named `default`, `default_1`, … | 4 of 4 equal to the cent |
 | GMX | `netValue` = collateral + profit − borrow fee − funding fee | Funding that can be claimed is outside: $4,543 for one test wallet. The collateral can be BTC or ETH, and then its price moves too | 4 of 4 equal to the cent |
 | Boros | `netBalance` = cash + value of the swaps | Kept apart by margin coin and counted **in that coin** (BTC, ETH, USDT, BNB, HYPE) | 3 of 3 equal, and 30 more before |
 | Veranta (formerly Avantis) | None | Collateral + profit − rollover fee ± funding. The answer has no price, so the contract's last one is used | Three wallets read; the exchange gives no total to compare |
-| Polymarket Perps | `equity` | Only the total and the unrealized profit are public. It is shown as the exchange's own figure | Cannot be tested |
+| Polymarket Perps | `equity` | Built. Only the total and the unrealized profit are public. It is shown as the exchange's own figure | Cannot be tested |
 
 Every account's sum is compared with the exchange's. More than 2% and $25 apart marks the card "Partially checked" with both figures, as for Hyperliquid today.
 
@@ -515,7 +515,7 @@ is the same. On 25 December 2026 all 13 were read: 12 are empty, and one holds $
 | **Arcus** | pTokens: shares of an account that holds one market 1, 3 or 5 times | The live account's worth ÷ all shares. **Not** the contract's `convertToAssets`, which stands still between deposits | Sell it, or ask for it back and collect it later, without a fixed time | Contract against live account: −12.2% (pBTC) to +10.0% (sBTC) |
 | **Nado** | NLP, $6.4M | Coin 11 of the account × its price. It is already inside the account's total, so it is a line of that account and never added again | 4 days after the deposit, then $1 and 0.1%, at least $2 | Price × all shares = the worth of the pool's accounts, $6,437,191 on both sides |
 | **GMX** | GM (one market) and GLV (many) | GLV: the price of GMX' service. GM: `getMarketTokenPrice` of the Reader. Lower and upper price, and the lower one counts | At once, as far as the pool has free coins | 3 of 3 GLVs: the sum of their markets ÷ all shares lies between the two prices |
-| **Gains** | gUSDC, gDAI, gETH, gGAINS, gBTCUSD | `convertToAssets` | Ask in one 3-day period, collect 1 to 3 periods later, in that period only. Whoever misses it starts again | Read. On Arbitrum the traders have since won another 0.4% of gUSDC, which its price only shows in the next period |
+| **Gains** | gUSDC, gDAI, gETH, gGNS, gBTCUSD | `convertToAssets` | Ask in one 3-day period, collect 1 to 3 periods later, in that period only. Whoever misses it starts again | Read. On Arbitrum the traders have since won another 0.4% of gUSDC, which its price only shows in the next period |
 | **Veranta** | avUSDC, $9.1M | `convertToAssets`, $1.4392. A withdrawal pays $1.4321 | 0.5% less than the price | Read |
 | **Ostium** | OLP | `shareToAssetsPrice`, set once a day | 2 to 3 days, then collect | Read: **$0.36**. The vault was robbed of $23.75M on 15 July 2026, see below |
 | **Boros** | Money lent to a rate market | `lpPrice` × LP, **in the margin coin** | Until the market ends | Wallet 25: 2.729 LP = 0.7202 ETH and 31,237.5 LP = 4,920.3 USDT |
@@ -699,6 +699,12 @@ Chosen from the largest traders of each exchange, so that every case occurs. Net
 | 47 | Arcus pTokens | `0xf6c1dca6220983e07930a1a6298f4d00692e3089` | $5,887 in pBTC3x, about $36,500 in all five | 201.80 pBTC3x. The contract's own figure is 1.3% lower |
 | 48 | GMX pools and staking | `0x7811df09c3415e99beb22122123932e2fe1ef0b0` | $192,674 | Two GM and two GLV shares, staked GMX with a request, esGMX and esGMX that turns into GMX |
 | 49 | GMX pools | `0x360e68faccca8ca495c1b759fd9eee466db9fb32` | $3,915 | Thirty small GM shares |
+| 50 | Nado | `0x480fb6b1c9bdda022caebbda6cabd0d617dfdba0` | $61.39 | Two isolated positions, each an account of its own |
+| 51 | RISEx | `0x88d1be6ccb7e1ead57a8b3e928c18c1782fcaed4` | $13,193 | One isolated position |
+| 52 | Pools of Gains | `0x11f7b18a78f7294b8ad1f075dd7554163a07df31` | $411,416 | Two locked deposits of gUSDC, nothing in the wallet itself |
+| 53 | Pools of Gains | `0x37728ee6e3d4604af6361127c671f37da78feb3e` | $356,745 | gUSDC on two networks, all of one asked back, and gETH |
+| 54 | OLP of Ostium | `0xa76e0fdc290a2df9ac750ff1e7315a20628b529c` | $7,497 | Two locked deposits that are free now, $21,394 paid in |
+| 55 | ALP of Aster | `0x41be49a140ce4ee46894a91f38527181c3958ba1` | $96.98 | Read on BNB Chain, with the coins inside |
 
 GMX has the claimable funding in it. The first 33 are saved in the wallet history: 31 through a check of the live site on 24 December 2026, the first one earlier and number 13 separately the same day. The 31 with three or more trades on one exchange
 are in `analysis/test-cases.json`. Wallets 1 and 2 are not, because they have two trades and one. Wallet 4 qualifies with its 29 swaps on Boros. After the merge the monitor job joins that file with the
@@ -740,8 +746,8 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | 2 | Lighter (both, with LLP and staked LIT), Aster, Arcus (with pTokens) | live, [how it works](trading-exchanges.md) |
 | 3 | Rysk Accumulator and Rysk Premium | live, [how it works](rysk-finance.md#shares-of-rysks-vaults) |
 | 4 | GMX (with GM, GLV and staking), Boros (with its pools), Veranta (with avUSDC). Staked AVNT is left out: its contract is not known | live, [how it works](trading-exchanges.md) |
-| 5 | RISEx, Nado (with NLP), Polymarket Perps; gTokens, OLP and ALP as single shares | next |
-| 6 | What the wallet really bets on, bad day, spare money, large trades, price check, when you can have it; Simple view; alerts | waits for its turn |
+| 5 | RISEx, Nado (with NLP), Polymarket Perps; the pools of Gains (gUSDC, gDAI, gETH, gGNS, gBTCUSD), OLP and ALP as single shares, with locked and staked ones | live, [how it works](trading-exchanges.md) |
+| 6 | What the wallet really bets on, bad day, spare money, large trades, price check, when you can have it; Simple view; alerts | next |
 | 7 | History: the new lines, the explained profit, the two returns, the month starts | waits for its turn |
 
 - **Month starts** cannot be asked for later on every exchange. Lighter, Arcus and Nado keep records of past values. For the others the value has to be saved on the day, so History begins when the exchange is switched on.
@@ -764,11 +770,12 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 - HLP's money lies in several smaller vaults of the exchange. Who adds them to HLP counts it twice.
 - A vault's own address is no wallet. Its money belongs to the depositors.
 - The records of Rysk's Accumulator count a deposit in USDC and a withdrawal in shares, under similar names.
-- Tokens of a pool can lie in the pool's own contract while they wait to leave: 32% of gUSDC and 16% of OLP did. A look at the wallet alone misses them.
+- Tokens of a pool can lie in the pool's own contract: 32% of gUSDC and 16% of OLP did, and 56% of ALP. They are locked or staked deposits, and at Ostium also withdrawals that wait. A look at the wallet alone misses them.
 
 ### Not tested yet
 
 - Aster, Veranta and Polymarket have nothing to compare with.
+- The largest holder of ALP found has $97, and nobody was found with a waiting deposit or withdrawal at Ostium. Those rules follow the contract's code.
 - Profit over time was checked on Lighter and Arcus, and earlier on Hyperliquid.
 - Margin in coins that count for less than their price (haircuts) is in the formula, but no test wallet has a large amount.
 - Shares of Aster's vaults, staked ASTER, AVNT, GAINS and PENDLE were read about but not measured on a wallet. Nobody has a share worth measuring in Rysk Premium today.

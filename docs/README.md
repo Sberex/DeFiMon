@@ -22,7 +22,7 @@ Every specification of DeFiMon is in this folder. Examples are invented or use p
 
 - **Pools and coins:** [liquidity pools](liquidity-pools.md), [BTC coins](btc-pegged-assets.md), [Pendle registry](pendle-assets-registry.md),
   [prices from Chainlink](chainlink-usd-valuation.md), [new coin candidates](token-candidates-import.md), [collateral list](collateral-inventory.md)
-- **Protocols:** [Hyperliquid](hyperliquid.md), [Lighter, Aster, Arcus, GMX, Boros and Veranta](trading-exchanges.md), [Lido Lend](lido-lend.md), [Ethena](ethena.md), [Avant rates](avant-rate-sources.md),
+- **Protocols:** [Hyperliquid](hyperliquid.md), [trading exchanges](trading-exchanges.md) (Lighter, Aster, Arcus, GMX, Boros, Veranta, RISEx, Nado, Polymarket Perps, and the pools of Gains and Ostium), [Lido Lend](lido-lend.md), [Ethena](ethena.md), [Avant rates](avant-rate-sources.md),
   [Morpho data](morpho-api.md), [Morpho vault deposits and withdrawals](morpho-vault-actions.md), [Merkl rewards](merkl-net-value.md)
 - **Networks:** [Avalanche](avalanche-support.md), [HyperEVM](hyperevm-support.md), [Optimism](optimism-support.md),
   [Polygon](polygon-support.md), [Robinhood Chain](robinhood-chain.md)

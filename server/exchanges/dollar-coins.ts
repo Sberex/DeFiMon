@@ -4,11 +4,11 @@ import { preferredUsdPrices } from '../robinhood-stocks.js';
 import { configuredTokenRegistry } from '../token-registry.js';
 import { EXCHANGES, remember } from './client.js';
 /** Coins that exchanges count in. Their price is always looked up and never taken as $1. */
-export const DOLLAR_COINS = ['USDC', 'USDT', 'USDG', 'USD1', 'USDF', 'U', 'BUSD'] as const;
+export const DOLLAR_COINS = ['USDC', 'USDT', 'USDG', 'USD1', 'USDF', 'U', 'BUSD', 'PUSD'] as const;
 export const isDollarCoin = (symbol: string) => (DOLLAR_COINS as readonly string[]).includes(symbol);
 export type DollarPrice = (symbol: string) => Promise<number | null>;
 /** Networks whose contract of a coin has a public price, in the order they are tried. */
-const TRIED: NetworkId[] = ['ethereum', 'robinhood', 'bsc'];
+const TRIED: NetworkId[] = ['ethereum', 'robinhood', 'bsc', 'polygon'];
 const OLDEST_SECONDS = parameters.prices.oldestMinutes * 60, LEAST_CONFIDENCE = parameters.prices.minimumConfidencePercent / 100;
 async function llama(network: NetworkId, address: string, fetcher: typeof fetch): Promise<number | null> {
   const key = `${network}:${address.toLowerCase()}`, response = await fetcher(`https://coins.llama.fi/prices/current/${key}`, { signal: AbortSignal.timeout(8000), cache: 'no-store' }); if (!response.ok) return null;

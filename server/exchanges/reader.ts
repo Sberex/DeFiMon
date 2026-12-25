@@ -1,12 +1,18 @@
 import { exchangeNames, type ExchangeId, type ExchangeResult } from '../../src/exchanges.js';
 import { makeClient } from '../rpc.js';
+import { createAlp, withAlp } from './alp.js';
 import { createArcus } from './arcus.js';
 import { createAster } from './aster.js';
 import { createBoros } from './boros.js';
 import { createAsk, EXCHANGES } from './client.js';
 import { dollarPrices } from './dollar-coins.js';
+import { createGains } from './gains.js';
 import { createGmx } from './gmx.js';
 import { createLighter } from './lighter.js';
+import { createNado } from './nado.js';
+import { createOstium } from './ostium.js';
+import { createPolymarket } from './polymarket.js';
+import { createRisex } from './risex.js';
 import { createVeranta } from './veranta.js';
 /** Every exchange whose switch is on (config/config.json, exchanges.ask). An exchange that is off never sees an address. */
 export type ReadExchange = (address: string) => Promise<ExchangeResult>;
@@ -16,9 +22,12 @@ export const exchangeReaders: ExchangeReaders = {
   ...(switches.lighter ? { lighter: createLighter('lighter', ask, dollarPrices) } : {}), ...(switches.lighterRobinhood ? { 'lighter-robinhood': createLighter('lighter-robinhood', ask, dollarPrices) } : {}),
   ...(switches.boros ? { boros: createBoros(ask) } : {}), ...(switches.veranta ? { veranta: createVeranta(() => makeClient('base'), dollarPrices) } : {}),
   ...(switches.gmx ? { gmx: createGmx(ask, network => makeClient(network)) } : {}),
-  ...(switches.aster ? { aster: createAster(ask, dollarPrices) } : {}), ...(switches.arcus ? { arcus: createArcus(ask, dollarPrices, () => makeClient('robinhood')) } : {}),
+  ...(switches.aster ? { aster: withAlp(createAster(ask, dollarPrices), createAlp(() => makeClient('bsc'))) } : {}), ...(switches.arcus ? { arcus: createArcus(ask, dollarPrices, () => makeClient('robinhood')) } : {}),
+  ...(switches.risex ? { risex: createRisex(ask, dollarPrices) } : {}), ...(switches.nado ? { nado: createNado(ask, dollarPrices) } : {}), ...(switches.polymarket ? { polymarket: createPolymarket(ask, dollarPrices) } : {}),
+  ...(switches.gains ? { gains: createGains(network => makeClient(network)) } : {}), ...(switches.ostium ? { ostium: createOstium(() => makeClient('arbitrum'), dollarPrices) } : {}),
 };
-const urls: Record<ExchangeId, string> = { lighter: 'https://app.lighter.xyz', 'lighter-robinhood': 'https://rh.lighter.xyz', aster: 'https://www.asterdex.com', arcus: 'https://arcus.xyz', gmx: 'https://app.gmx.io', boros: 'https://boros.pendle.finance', veranta: 'https://www.veranta.xyz' };
+const urls: Record<ExchangeId, string> = { lighter: 'https://app.lighter.xyz', 'lighter-robinhood': 'https://rh.lighter.xyz', aster: 'https://www.asterdex.com', arcus: 'https://arcus.xyz', gmx: 'https://app.gmx.io', boros: 'https://boros.pendle.finance', veranta: 'https://www.veranta.xyz',
+  risex: 'https://app.rise.trade', nado: 'https://app.nado.xyz', polymarket: 'https://polymarket.com/perps', gains: 'https://gains.trade/vault', ostium: 'https://app.ostium.com/vault' };
 /**
  * Asked at the same time. One that fails or takes too long becomes a named gap and holds up nothing: `meanwhile` is the rest of the
  * wallet check, and an exchange may take as long as that does. Exchanges without an account are left out.

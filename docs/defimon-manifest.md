@@ -741,7 +741,12 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | GMX | `gmx` | Coins behind a position (cash); Open trading position (trade with margin); GM, a share of one market’s pool (pool share, shared); GLV, a share of many GM pools (pool share, shared); Staked GMX and esGMX (deposit, locked) |
 | Boros | `boros` | Money behind the swaps (cash); Rate swap (trade with margin); Share of a rate pool (pool share, shared) |
 | Veranta | `veranta` | Money behind a position (cash); Open trading position (trade with margin); avUSDC, a share of the pool (pool share, shared) |
-| Aster | `aster` | Money in the trading account (cash); Open trading position (trade with margin); Staked ASTER (deposit, locked) |
+| RISEx | `risex` | Coin on the exchange (cash); Open trading position (trade with margin) |
+| Nado | `nado` | Coin on the exchange, less loans in dollars (cash); Open trading position (trade with margin); NLP, a share of the exchange’s pool (pool share, shared) |
+| Polymarket Perps | `polymarket` | Coin on the exchange (cash); Open trading position (trade with margin) |
+| Gains | `gains` | Share of a pool, such as gUSDC (pool share, shared); Locked deposit in a pool (pool share, shared, locked) |
+| Ostium | `ostium` | OLP, a share of the pool (pool share, shared); Locked OLP deposit (pool share, shared, locked) |
+| Aster | `aster` | Money in the trading account (cash); Open trading position (trade with margin); Staked ASTER (deposit, locked); ALP, a share of the pool on BNB Chain (pool share, shared) |
 | Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked); Waiting to be paid out (in transit, locked) |
 | Balancer | `balancer` | Pool share: v2 and v3 pools of the closed exchange, with gauges, read from `pools` |
 | Bridges | `bridges` | On the way between networks (in transit) |
