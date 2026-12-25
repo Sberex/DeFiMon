@@ -9,3 +9,5 @@ Only the reward response for the displayed wallet is used. Readable token values
 Accumulated rewards do not enter monthly NPL. Forecast income continues to use matched live Merkl incentive APR. Portfolio APR uses the displayed Net value as its denominator, including these accumulated rewards.
 
 Merkl’s index and prices may lag earnings or claims. Reward values are indicative, not guaranteed immediately claimable amounts.
+
+How the reward rate of a market, pool or vault is found is in the [Merkl rewards specification](merkl-rewards-specification.md), which is for review.
