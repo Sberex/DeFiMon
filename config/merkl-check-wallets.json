@@ -1,0 +1,19 @@
+{
+  "//": "Public wallets from Merkl's own lists of recipients. The daily check (npm run check:merkl-coverage) compares some of them each day with what Merkl says they earn.",
+  "wallets": [
+    { "address": "0x68e7E72938db36a5CBbCa7b52c71DBBaaDfB8264", "network": "base" },
+    { "address": "0x5DA07af8913A4EAf09E5F569c20138b658906c17", "network": "ethereum" },
+    { "address": "0x5d7162F6a49ac7850d1bE3c795f50F5c8181C1C2", "network": "hyperevm" },
+    { "address": "0x61AEF0Bb9AD09C0d736b047F2b7Bc69E566467eA", "network": "base" },
+    { "address": "0x6Dda2295552072A1d991178449a4Bf365258Ab7B", "network": "ethereum" },
+    { "address": "0x17c66750BCA729aFfA4890dB1A0439AbBe9DA399", "network": "monad" },
+    { "address": "0x7bee8D37FBA61a6251a08b957d502C56E2A50FAb", "network": "base" },
+    { "address": "0x5bB2719f3282EC4EA21DC2D8d790c9eA6581F3D7", "network": "ethereum" },
+    { "address": "0x0f3Bcc7d2A19F285B93d42d1b11ad45954157922", "network": "robinhood" },
+    { "address": "0xBa2A9B1382d5Ffe91E53892F2F5aA92F1a746ab8", "network": "base" },
+    { "address": "0xf484725b49dCDFb6c9162eF34CB61ECF1DD0db01", "network": "ethereum" },
+    { "address": "0x28355886A65848488Cf0A3646fca395DB0A762B1", "network": "monad" },
+    { "address": "0x732FE63200dd4a5eBA02FfA11f150A4c81b01e84", "network": "base" },
+    { "address": "0xf8403bB6074F275362209011819Af1466144a75D", "network": "base" }
+  ]
+}

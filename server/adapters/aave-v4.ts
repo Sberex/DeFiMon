@@ -10,7 +10,7 @@ import { AAVE_V4_SPOKES, AAVE_V4_TOKENIZATION_SPOKES } from '../deployments/aave
 type Market = { readonly address: Address; readonly label: string };
 type Deployment = { readonly spokes: readonly Market[]; readonly tokenizations: readonly Market[]; coverage?: string };
 type UserReserve = ContractFunctionReturnType<typeof spokeAbi, 'view', 'getUserPosition'>;
-export const AAVE_V4_COVERAGE = 'Ethereum: 14 lending markets and 37 tokenized-deposit contracts from the pinned official Aave address book. Direct positions only; excludes linked accounts and treasury infrastructure.';
+export const AAVE_V4_COVERAGE = 'Ethereum: 17 lending markets and 38 tokenized-deposit contracts from the pinned official Aave address book. Direct positions only; excludes linked accounts and treasury infrastructure.';
 const deployed: Deployment = { spokes: AAVE_V4_SPOKES, tokenizations: AAVE_V4_TOKENIZATION_SPOKES };
 const units = (value: bigint, decimals: number) => Number(formatUnits(value, decimals));
 

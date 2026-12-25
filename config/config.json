@@ -652,7 +652,13 @@
     "// poolSameSizePercent": "What Merkl paid in the last 30 days counts in a pool's result when the position had this size then, give or take this many percent",
     "poolSameSizePercent": 10,
     "// poolProgrammes": "Of a wallet with more pool programmes in 30 days than this, only the largest are looked up",
-    "poolProgrammes": 12
+    "poolProgrammes": 12,
+    "// unplacedAlertPercent": "The daily check opens an issue on GitHub when DeFiMon does not know the place or the condition of more than this many percent of the money that Merkl pays",
+    "unplacedAlertPercent": 5,
+    "// dailyCheckWallets": "The daily check compares this many public test wallets with what Merkl paid them the day before, in turn",
+    "dailyCheckWallets": 3,
+    "// dailyCheckLeastUsd": "Payments below this many dollars a day are left out of that comparison",
+    "dailyCheckLeastUsd": 1
   },
   "// walletNames": "ENS names such as vitalik.eth",
   "walletNames": {

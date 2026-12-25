@@ -61,7 +61,7 @@ A place key is the network plus the contract or market number that Merkl itself 
 | Key | Covers | Live programmes | Paid per day |
 | --- | --- | --- | --- |
 | `token : network : address` | Aave v3 and Spark receipts and debt, vault shares (Morpho, Euler, Yearn), Curve and gauge shares, Pendle, coins held in a wallet, shares of exchange vaults (GMX, Hyperliquid) | 149 | $290,000 |
-| `morpho : network : market : collateral, loan or debt` | Morpho markets | 27 | $100,500 |
+| `morpho : network : market : collateral, loan or debt`, and `any` in place of the market when a programme pays for a coin in every market | Morpho markets | 27 | $100,500 |
 | `aave4-hub : network : hub : asset` and `aave4-spoke : network : spoke : hub : asset` | Aave v4 | 29 | $53,800 |
 | `pool : network : pool` | Uniswap v3 and v4, PancakeSwap, SushiSwap, QuickSwap, HyperSwap, Ekubo | 51 | $4,500 |
 | `euler : network : vault` | Euler lending and borrowing | 9 | $2,700 |
@@ -154,8 +154,8 @@ PT, YT and the pool share are coins with an address, so they match by `token`. P
 ## Not missing anything
 
 1. **Unknown programmes are reported, not dropped.** If a programme of an unknown kind names an address that a wallet or a market uses, the page shows "Possible reward, not counted".
-2. **Merkl's own list for the wallet is the second check.** Merkl says what a wallet earns now. A reward there that DeFiMon matched to nothing is shown under Merkl rewards as "Earning at a place DeFiMon does not read".
-3. **A daily check** lists new kinds of programme, their dollars per day, and rewards of the public test wallets that were not matched. It raises an issue on GitHub when more than 5% of the money cannot be placed.
+2. **Merkl's own list for the wallet is the second check.** Merkl says what a wallet earns now. A reward there that DeFiMon matched to nothing is shown under Merkl rewards with the reason. The list keeps closed positions while their programme runs, so a second question tells them apart: what Merkl paid the wallet on the last whole day. Only what was paid then is called a place that DeFiMon does not read.
+3. **A daily check** lists new kinds of programme and their dollars per day. It also compares three public test wallets a day with what Merkl really paid them the day before, and names each reward that DeFiMon does not count. It raises an issue on GitHub when more than 5% of the money cannot be placed.
 4. **When Merkl does not answer,** the last good list is used for up to 6 hours, with its time. After that the reward is "Not known", never 0%.
 
 ## On the page
@@ -211,7 +211,18 @@ The six that were not found have one cause: DeFiMon did not show the position. F
 | HyperSwap WHYPE-USDC, HyperEVM, `0x5d71…C1C2` | $9.29 | $8.53 on 24 December |
 | Uniswap v4 SPY-GOOGL, Robinhood Chain, `0x0f3B…7922` | $48.70 | $48.30 in the last 24 hours |
 
-**Not tested:** Pendle positions with a live programme, and any reward for trading.
+**What was really paid.** Merkl's own list also holds positions that are closed, so the built version was compared with what Merkl paid the 14 wallets on 24 December. DeFiMon counts 37 of 41 rewards, and $44,600 of $45,000. The four others:
+
+| Reward | Paid that day | Why it is not counted |
+| --- | --- | --- |
+| Lend USDe on Aave with a loan, Ethereum | $293 | The position was closed since |
+| A vault of Tezos Fusion, Base | $72 | DeFiMon does not read this vault |
+| Superform, Base | $37 | DeFiMon does not read Superform |
+| Curvance, Monad | $1 | DeFiMon does not read Curvance |
+
+**All programmes.** On 25 December Merkl paid $601,000 a day on the 12 networks. DeFiMon cannot place 1.7% of it: Zama, Dolomite, Puffer, DeReFi and Glider, none of which it reads.
+
+**Not tested:** Pendle positions with a live programme, and any reward for trading. No programme for the share of an exchange was open to everybody on that day, so that part was tested with invented programmes only.
 
 ## Building it
 
@@ -223,8 +234,8 @@ In this order. Each step is tested, put live and checked before the next.
 | 2 | Recommendations: rewards on both sides, conditions after the move, comparison of the whole position | live |
 | 3 | Wallet overview: loans, vaults, coins in the wallet, Pendle, and Merkl's own list as the second check. The old rules are removed | live |
 | 4 | Pools: each position's own reward, and what was really paid | live |
-| 5 | Shares of exchange vaults and staking, Cookbook, alerts, Simple view and the plugins' answers | not built yet |
-| 6 | The daily check | not built yet |
+| 5 | Shares of exchange vaults and staking, Cookbook, alerts, Simple view and the plugins' answers | live |
+| 6 | The daily check, and what it found: three Aave v4 markets on Ethereum that DeFiMon did not read, and Uniswap v4 positions that no index lists | live |
 
 Tests that must pass: the examples above from a saved copy of Merkl's list, one test for each kind of programme and each condition, no reward counted twice, and place keys from every reader.
 
@@ -233,7 +244,7 @@ Tests that must pass: the examples above from a saved copy of Merkl's list, one 
 - Private programmes are not visible to anyone but their members.
 - Merkl measures over time, and DeFiMon reads one moment. A wallet that joined today gets less than a full day.
 - Merkl updates about every 2 to 8 hours. On its first day a new programme can show a low rate.
-- Rewards held by a contract in between, such as a wrapper that DeFiMon does not know, are matched only through Merkl's own list for the wallet.
+- Rewards held by a contract in between, such as a wrapper that DeFiMon does not know, are matched only through Merkl's own list for the wallet. The same goes for a vault that hands on the reward of the markets it lends to: the page names the reward, but the vault's rate does not include it.
 - Rewards of other services, such as Turtle or a protocol's own programme outside Merkl, are not covered.
 
 ## Sources

@@ -42,6 +42,6 @@ test('Simple view does not judge income it cannot see', async ({ page }) => {
   await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
   await page.goto(`/?section=simple&wallet=${example.address}`);
   const simple = page.locator('#simple-view-panel');
-  await expect(simple).toContainText('What your pools made or lost is not in here. It is on Wallet overview.');
+  await expect(simple).toContainText('What your pools made or lost with fees and prices is not in here. It is on Wallet overview.');
   await expect(simple).not.toContainText('costs more than it earns');
 });

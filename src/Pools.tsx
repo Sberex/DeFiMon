@@ -20,7 +20,7 @@ export function MerklPaid({ position: { merklPaid: m, profit } }: { position: Po
   return <small>{m.usd === null ? 'Merkl rewards: not known, left out' : `Merkl paid ${dollars.format(m.usd)} in ${m.days < 1.5 ? '1 day' : `${Math.round(m.days)} days`}${!profit ? '' : m.sameSize === false ? '. The position had another size then, so this is not in the result' : '. Its size at the start is not known, so this is not in the result'}.`}</small>;
 }
 /** What Merkl pays this position now. A pool's average is shown beside it, because one position can earn several times more or less. */
-export function MerklNow({ position: { merkl: m, merklNote } }: { position: PoolPosition }) {
+export function MerklNow({ position: { merkl: m, merklNote } }: { position: Pick<PoolPosition, 'merkl' | 'merklNote'> }) {
   if (!m) return merklNote ? <small>Merkl pays for this pool. {merklNote}</small> : null;
   return <div className="pool-merkl"><strong>Merkl pays {plain(m.apr)} a year now</strong>
     {m.monthlyUsd !== null && <span>About {dollars.format(m.monthlyUsd)} a month</span>}

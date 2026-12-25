@@ -34,6 +34,7 @@ Every tool with an `address` accepts an ENS name there. `server/ens.ts` looks it
 | netValueUsd, aprPercent | Supplied minus borrowed, and Monthly NPL × 12 ÷ net value |
 | monthlyEarnedUsd, monthlyPaidUsd, monthlyNplUsd | Interest earned, paid, and the difference |
 | supplyAprPercent, borrowAprPercent | Per coin, with intrinsic yield and Merkl rewards inside, each once |
+| ofWhichRewards | The part of the rate beside it that Merkl pays: `aprPercent`, and `firstEndsAt` when the first of these programmes ends. Left out without a reward |
 | borrowApr30DayAveragePercent | What the loan's market charged on average over the last 30 days, before rewards. Null when it is not known, for example for a market younger than that |
 | priceUsd, valueUsd | Per coin |
 | liquidationPriceUsd | Per collateral coin, while every other price stays the same. Null when DeFiMon has no estimate, such as Aave accounts in efficiency mode |
@@ -41,6 +42,10 @@ Every tool with an `address` accepts an ENS name there. `server/ens.ts` looks it
 | liquidationRatio | The lender's own ratio now and where liquidation starts (Morpho, Fluid, Lista, Lido Lend). It decides, because the lender's price source can differ from the USD prices |
 
 A missing rate, price or value is null, never zero. New figures are rounded to eight digits; health factors are not rounded.
+
+**Pools and exchanges.** `poolsWithMerklRewards` lists up to 10 liquidity pools that Merkl pays for now, and `poolsAndStakes` of an exchange has the same fields: `merklAprPercent`, `merklMonthlyUsd` and `merklFirstEndsAt`. These rewards are in `estimatedMonthlyNplUsd`. Trading fees and price results are not.
+
+**Saved positions.** When the programme of a saved reward has ended, `get_best_positions` leaves the reward out of the APR. `rewardsEndedAt` says since when, and `aprPercentAtSnapshot` what the APR was when the position was saved.
 
 ## Questions about one loan
 
@@ -104,7 +109,7 @@ Filters work on single positions before they are grouped, so a market shows its 
 | youHave | Net value, and what could not be read |
 | whyItChanged | Status `ready`, `none` (no history started) or `error` (not read), and the lines that explain the change |
 | earnedSoFar | Earned, costs and what is kept over the history, or null without one |
-| earningAtTodaysRates | Monthly income and costs at today's rates |
+| earningAtTodaysRates | Monthly income and costs at today's rates. `ofWhichRewardsUsd` is the part that Merkl pays, for loans, coins, pools and shares of exchanges |
 | whatCouldGoWrong | Up to three dangers with the possible loss, why, and what would help. They can overlap |
 | whatIf | Loss and what is left after falls of 10 to 50%, or after named events |
 | whereIsTheMoney | Positions from 1% of net value, with the room before a forced sale |

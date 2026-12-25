@@ -4,7 +4,8 @@ import { lossSummary } from '../../src/losses.js';
 import { networkNames, networkOrder } from '../../src/networks.js';
 import type { PendleSafetyMap } from '../../src/pendle-safety.js';
 import { exchangesUsed } from '../../src/exchanges.js';
-import { change, dangers, dangersNote, exitsNote, ifNothingDone, leftOut, lossesNote, missing, notInEarned, notInRates, past, places, roughStart, share, sinceHistory, unpricedNote, whatIfs, worth, yearText, type Past } from '../../src/simple-view.js';
+import { monthlyMerkl } from '../../src/merkl-wallet.js';
+import { change, dangers, dangersNote, exitsNote, ifNothingDone, leftOut, lossesNote, missing, notInEarned, notInRates, past, places, rewardsNote, roughStart, share, sinceHistory, unpricedNote, whatIfs, worth, yearText, type Past } from '../../src/simple-view.js';
 import { parseWalletMonths } from '../../src/wallet-months.js';
 import type { PendleBaseAsset } from '../../src/pendle-safety.js';
 import type { portfolioTotals } from '../../src/portfolio-totals.js';
@@ -68,8 +69,8 @@ export async function simpleView(portfolio: Portfolio, totals: Pick<ReturnType<t
     } : { status: history.state, summary: history.state === 'none' ? 'There is no history of this wallet yet. It can be started on the History page of DeFiMon.' : 'The history could not be read right now.' },
     earnedSoFar: p ? { from: p.from, to: p.to, earnedUsd: p.earned, paidInCostsUsd: p.costs, youKeepUsd: p.keep, ofWhichRewardsUsd: p.rewards, aYearAtThisPaceUsd: p.aYear, note: sentences(yearText(p, s && !exchanges.length ? s.usual.value : null), notInEarned(p, exchanges)) } : null,
     earningAtTodaysRates: earning ? {
-      earnsAMonthUsd: earning.earnedUsd, costsAMonthUsd: earning.paidUsd, youKeepAMonthUsd: earning.nplUsd,
-      note: ['This is what today’s rates bring, not what you have earned.', exchanges.length ? notInRates(exchanges, false) : s ? worth(earning.nplUsd! * 12, s.usual.value) : ''].filter(Boolean).join(' '),
+      earnsAMonthUsd: earning.earnedUsd, costsAMonthUsd: earning.paidUsd, youKeepAMonthUsd: earning.nplUsd, ofWhichRewardsUsd: monthlyMerkl(portfolio),
+      note: ['This is what today’s rates bring, not what you have earned.', rewardsNote(monthlyMerkl(portfolio)), exchanges.length ? notInRates(exchanges, false) : s ? worth(earning.nplUsd! * 12, s.usual.value) : ''].filter(Boolean).join(' '),
     } : { earnsAMonthUsd: null, costsAMonthUsd: null, youKeepAMonthUsd: null, note: 'The rates could not be read, so this is not known.' },
     whatCouldGoWrong: {
       note: s ? unread && !found.length ? 'No danger was found in what could be read. Part of the wallet could not be read, so this doesn’t mean it is safe.' : dangersNote(found.length, s) : 'Without a net value this can’t be calculated.',

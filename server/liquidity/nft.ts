@@ -6,7 +6,7 @@ import { networks } from '../networks.js';
 import { protocolDescriptions } from '../protocol-descriptions.js';
 import type { ChainClient } from '../rpc.js';
 import { sub256 } from '../uniswap/math.js';
-import { v4ExplorerCandidates, v4TransferCandidates } from '../uniswap/transfers.js';
+import { publicNftCandidates, v4TransferCandidates } from '../uniswap/transfers.js';
 import { scanBalances } from './balance-scan.js';
 import type { CatalogNetwork } from './catalog.js';
 import { clModel, gaugeReads, Q128, v3Model, type Layout, type RangeOptions } from './range.js';
@@ -57,7 +57,7 @@ const missing = 'Some position NFTs could not be found or read. Their value is u
 /** Infinity's position contract does not list a wallet's NFTs, so indexes propose them and `ownerOf` decides. */
 async function infinityIds(client: ChainClient, network: NetworkId, wallet: Address, block: bigint, at: string, count: bigint): Promise<{ ids: bigint[]; complete: boolean }> {
   const mine = new Set<bigint>();
-  for (const candidates of [() => v4TransferCandidates(client, wallet, at as Address, block), () => v4ExplorerCandidates(network, wallet, at as Address, block)]) {
+  for (const candidates of [() => v4TransferCandidates(client, wallet, at as Address, block), () => publicNftCandidates(network, wallet, at as Address, block)]) {
     try {
       for await (const ids of candidates()) {
         const owners = await readAll(client, ids.map(id => askNft(at, 'ownerOf', [id])), block);

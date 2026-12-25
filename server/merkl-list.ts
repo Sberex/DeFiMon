@@ -39,6 +39,7 @@ const rules: Record<string, Rule> = {
   AAVE_V4_HUB_NET_BORROWING: (p, c) => ({ places: hubAssets(p, c, 'borrowAssetIds', 'borrow'), netOf: hubAssets(p, c, 'supplyAssetIds', 'supply') }),
   AAVE_V4_SPOKE_NET_BORROWING: (p, c) => ({ places: spokeAssets(p, c, 'borrowTokens', 'borrow'), netOf: spokeAssets(p, c, 'supplyTokens', 'supply') }),
   MORPHOSUPPLY: morpho('loan', 'supply'), MORPHOCOLLATERAL: morpho('collateral', 'supply'), MORPHOBORROW: morpho('debt', 'borrow'),
+  MORPHOSUPPLY_SINGLETOKEN: (p, c) => ({ places: [`morpho:${c}:any:${address(p.targetToken)}:loan|supply`] }),
   EULER: (p, c) => { if (![0, 1].includes(p.subCampaignType)) throw Error('Euler kind'); return { places: [`euler:${c}:${address(p.evkAddress)}|${p.subCampaignType ? 'borrow' : 'supply'}`] }; },
   FLUIDVAULT_BORROW: fluid('borrow'), FLUIDVAULT_COLLATERAL: fluid('supply'),
   COMPOUND_V3_BORROW_FROM_COLLATERAL: (p, c) => ({ places: [`compound:${c}:${address(p.targetToken)}:${address(p.collateralToken)}|borrow`] }),
@@ -62,7 +63,7 @@ const steady = (m: Obj) => ['FIX_APR', 'ERC4626_APR'].includes(m.distributionMet
 export interface MerklReading {
   programmes: MerklProgramme[];
   /** Kinds that no line above covers, with the dollars they pay a day. For the daily check. */
-  unplaced: { type: string; name: string; url: string; chainId: number; dailyUsd: number }[];
+  unplaced: { id: string; type: string; name: string; url: string; chainId: number; dailyUsd: number }[];
   /** Aave v3 receipts and debt tokens that the programmes name. */
   aaveTokens: string[];
   /** Dollars a day of every programme that pays a coin with a price, with money shown at two levels counted once. */
@@ -92,7 +93,7 @@ export function readProgrammes(opportunities: unknown[], now: number): MerklRead
       const read = rule(p, chainId); if (!read.places.length) throw Error('places');
       Object.assign(x, { places: read.places, netOf: read.netOf ?? [], ...(read.pool ? { pool: read.pool } : {}) });
     } catch {
-      if (!parentsOf.length) unplaced.push({ type: String(c.type), name, url, chainId, dailyUsd: daily });
+      if (!parentsOf.length) unplaced.push({ id: c.id, type: String(c.type), name, url, chainId, dailyUsd: daily });
       // The addresses it names still lead to it, but the plain coin of the market would lead to every holder of that coin.
       const coins = new Set(list(o.tokens).map(t => String(t?.address).toLowerCase()));
       const named = Object.entries(p).filter(([k, v]) => !/reward|creator|list|underlying/i.test(k) && typeof v === 'string' && /^0x[\da-f]{40}$/i.test(v)).map(([, v]) => String(v).toLowerCase()).filter(v => !coins.has(v));
@@ -198,6 +199,15 @@ export function createMerklList(options: MerklListOptions = {}) {
       const found = index, live = (p: MerklProgramme) => Date.parse(p.endsAt) > now();
       return { status: now() - entry.readAt < S.listMinutes * 60_000 ? 'ok' : 'old', readAt: new Date(entry.readAt).toISOString(), at: place => (found.get(place) ?? []).filter(live) };
     },
+    /**
+     * The list as it is in memory, for shares of exchanges, which are read beside the networks. Conditions about loans are
+     * matched only after `lookup` has read the Aave markets, so without that such a programme is left out.
+     */
+    remembered(network: NetworkId): MerklLookup['at'] {
+      const entry = kept.get(network); if (!entry || now() - entry.readAt > S.oldListHours * 3_600_000) return () => [];
+      const live = (p: MerklProgramme) => Date.parse(p.endsAt) > now();
+      return place => (entry.index?.get(place) ?? entry.reading.programmes.filter(p => p.places.includes(place) && !p.netOf.length && !p.noDebtIn.length)).filter(live);
+    },
     /** Everything that was read, for the daily check. */
     async all(): Promise<Partial<Record<NetworkId, MerklReading>>> {
       await Promise.all(networkOrder.map(refresh));
@@ -209,3 +219,13 @@ export type MerklList = ReturnType<typeof createMerklList>;
 export const merklList = createMerklList();
 /** One network's wallet check with the programmes at its places. The rates are added where they are shown (src/merkl-rates.ts). */
 export const withMerkl = (portfolio: Portfolio, network: NetworkId, list: MerklLookup, paid: WalletMerkl['paid'] = []): Portfolio => ({ ...portfolio, merkl: { networks: [{ chain: networkNames[network], status: list.status, readAt: list.readAt }], programmes: pickProgrammes(portfolio, list.at), ...(paid.length ? { paid } : {}) } });
+/** Adds the programmes at the wallet's shares of exchanges to a check of all networks. */
+export function withShareProgrammes(portfolio: Portfolio, remembered: MerklList['remembered'] = merklList.remembered): Portfolio {
+  if (!portfolio.merkl) return portfolio;
+  const { address, chain, blockNumber, updatedAt, exchanges, hyperliquid } = portfolio, known = new Map(portfolio.merkl.programmes.map(p => [p.id, p]));
+  const lists = new Map(networkOrder.map(n => [String(networks[n].id), remembered(n)]));
+  for (const p of pickProgrammes({ address, chain, blockNumber, updatedAt, protocols: [], exchanges, hyperliquid }, place => lists.get(place.split(':')[1]!)?.(place) ?? [])) {
+    const before = known.get(p.id); known.set(p.id, before ? { ...before, places: [...new Set([...before.places, ...p.places])] } : p);
+  }
+  return { ...portfolio, merkl: { ...portfolio.merkl, programmes: [...known.values()] } };
+}

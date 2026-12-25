@@ -34,6 +34,7 @@
     "check:susdai-apr": "tsx scripts/check-susdai-apr.ts",
     "check:recommendations": "tsx scripts/check-recommendations.ts",
     "check:merkl": "tsx scripts/check-merkl.ts",
+    "check:merkl-coverage": "tsx scripts/check-merkl-coverage.ts",
     "check:pendle": "tsx scripts/check-pendle.ts",
     "check:lido-apr": "tsx scripts/check-lido-apr.ts",
     "check:lido-lend": "tsx scripts/check-lido-lend.ts",

@@ -46,6 +46,12 @@ describe('the market that showed 0%', () => {
     expect((await setup().apply([other], client, 'base')).markets[0].merklPrograms).toBeUndefined();
     expect((await setup().apply([elsewhere], client, 'ethereum')).markets[0].merklPrograms).toBeUndefined();
   });
+  it('is found in every market of Morpho when Merkl pays for lending the coin in any of them', async () => {
+    const o = structuredClone(programme(copy(), 'Deposit USDe as collateral')); Object.assign(o, { id: '77', type: 'MORPHOSUPPLY_SINGLETOKEN' }); Object.assign(o.campaigns[0], { id: '77-c', type: 'MORPHOSUPPLY_SINGLETOKEN', params: { targetToken: coin.usdc, hooks: [] } });
+    const lend = { ...baseUsde(), supplyAsset: asset(coin.usdc), borrowAsset: null, borrowApr: null }, find = async (m: ReturnType<typeof baseUsde>) => (await setup([o]).apply([m], client, 'base')).markets[0].merklPrograms?.length ?? 0;
+    expect(await find(lend)).toBe(1); expect(await find({ ...lend, supplyAsset: asset(coin.ausd) })).toBe(0); expect(await find(baseUsde())).toBe(0); expect(await find({ ...lend, protocol: 'Lista DAO' })).toBe(0);
+    expect(await find({ ...lend, market: aavePool })).toBe(0);
+  });
 });
 describe('what is really paid', () => {
   it('does not count the lender’s interest again when Merkl promises a total rate', async () => {

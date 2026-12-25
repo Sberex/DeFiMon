@@ -3,9 +3,10 @@ import type { Section } from './components/institutional/AppShell';
 import { useExits } from './ExitCheck';
 import { loadWalletMonths } from './load-wallet-months';
 import { lossSummary } from './losses';
+import { monthlyMerkl } from './merkl-wallet';
 import type { MonthlyInterest } from './monthly-interest';
 import { exchangesUsed } from './exchanges';
-import { change, dangers, dangersNote, exitsNote, ifNothingDone, largePools, leftOut, lossesNote, missing, notInEarned, notInRates, past, places, roughStart, share, signed, sinceHistory, unpricedNote, whatIfs, whole, worth, yearText, type Line, type Past } from './simple-view';
+import { change, dangers, dangersNote, exitsNote, ifNothingDone, largePools, leftOut, lossesNote, missing, notInEarned, notInRates, past, places, rewardsNote, roughStart, share, signed, sinceHistory, unpricedNote, whatIfs, whole, worth, yearText, type Line, type Past } from './simple-view';
 import { ProtocolIcons, simpleViewNote } from './SupportedProtocols';
 import type { Portfolio } from './types';
 import { usePendleBases } from './use-pendle-bases';
@@ -52,7 +53,7 @@ export function SimpleView({ portfolio, netValue, interest, demo, settled, onSec
         <p>{yearText(p, s && !exchanges.length ? s.usual.value : null)}</p><p className="simple-quiet">{notInEarned(p, exchanges)}</p></>
         : history.state === 'loading' ? <p role="status">Reading the history…</p>
         : interest && interest.nplUsd !== null ? <><div className="simple-figures">{figure('Earns a month', 'Operating income', interest.earnedUsd === null ? 'Not known' : whole(interest.earnedUsd))}{figure('Costs a month', 'Operating expenses', interest.paidUsd === null ? 'Not known' : whole(interest.paidUsd))}{figure('You keep a month', 'Net operating income', whole(interest.nplUsd), interest.nplUsd < 0 ? 'simple-down' : 'simple-up')}</div>
-          <p>This is what today’s rates bring, not what you have earned. {exchanges.length || pools ? notInRates(exchanges, pools) : s && worth(interest.nplUsd * 12, s.usual.value)}</p></> : <p>The rates could not be read, so this is not known.</p>}
+          <p>This is what today’s rates bring, not what you have earned. {rewardsNote(monthlyMerkl(portfolio))} {exchanges.length || pools ? notInRates(exchanges, pools) : s && worth(interest.nplUsd * 12, s.usual.value)}</p></> : <p>The rates could not be read, so this is not known.</p>}
     </section>
     <section className="simple-card" aria-label="What could go wrong?"><h3>What could go wrong?</h3>
       {!s ? <p>Without a net value this can’t be calculated.</p> : <><p className="simple-quiet">{dangersNote(found.length, s)}</p>

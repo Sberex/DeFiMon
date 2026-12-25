@@ -97,7 +97,7 @@ export function monthlyInterestIssues(protocols: ProtocolResult[]): InterestIssu
   return issues;
 }
 /** Sum each protocol/network once; Fluid's vault rows are already inside its protocol total. */
-export function totalMonthlyInterest(protocols: ProtocolResult[], wallets: WalletBalances[] = [], /** What Merkl pays liquidity pools in a month. */ poolRewardsUsd = 0): MonthlyInterest & { partial: boolean; issues: InterestIssue[] } {
+export function totalMonthlyInterest(protocols: ProtocolResult[], wallets: WalletBalances[] = [], /** What Merkl pays pools and shares of exchanges in a month. */ poolRewardsUsd = 0): MonthlyInterest & { partial: boolean; issues: InterestIssue[] } {
   const totals = protocols.map(protocolMonthlyInterest);
   const walletIncome = walletCategoryInterest(wallets);
   return { ...net(sum([...totals.map(p => p.earnedUsd), walletIncome.earnedUsd, poolRewardsUsd]), sum(totals.map(p => p.paidUsd))), partial: protocols.some(p => p.status !== 'ok') || wallets.some(w => w.status !== 'ok') || walletIncome.earnedUsd === null, issues: [...monthlyInterestIssues(protocols), ...walletInterestIssues(wallets)] };

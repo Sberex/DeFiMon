@@ -34,9 +34,23 @@ export const AAVE_V4_SPOKES = [
     label: 'USDG MAPLE',
     address: '0x774b9655413c34809c1f1b16b654465A89EBE989',
   },
+  // The Hub that Sentora curates (@aave-dao/aave-address-book 5.4.1, AaveV4EthereumSentoraCurated).
+  {
+    label: 'SENTORA RLUSD YIELD',
+    address: '0x9EbF0C19BF7dFE859820Cc09E846114b53814e52',
+  },
+  {
+    label: 'SENTORA OUSD YIELD',
+    address: '0xbb97b61Ad6747D337E5805F2d159d275BB1f0828',
+  },
+  {
+    label: 'SENTORA BLUECHIP',
+    address: '0xA37e7cdC557f3C7f745FB3F337b6439979662c46',
+  },
 ] as const;
 export const AAVE_V4_TOKENIZATION_SPOKES = [
   { label: 'CORE WETH', address: '0x7320CF22Ac095bA2a2e0a652F77efB836c2E751b' },
+  { label: 'CORE USAT', address: '0x099dE2AE0b5122112549Dc4bB868edb66631e937' },
   {
     label: 'CORE wstETH',
     address: '0xcb0E7dA9c635628f6d4827355AeCa75aB8d3560f',

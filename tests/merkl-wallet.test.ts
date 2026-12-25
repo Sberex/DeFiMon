@@ -28,7 +28,7 @@ describe('every lender that a wallet check reads', () => {
     expect(places('aave-v3', { marketAddress: a })).toEqual([`aave3:1:${a}:${coin}|supply`, `aave3:1:${a}:${coin}|borrow`]);
     expect(places('spark', { id: 'spark-main', marketAddress: a })).toEqual([`aave3:1:${a}:${coin}|supply`, `aave3:1:${a}:${coin}|borrow`]);
     expect(places('lista', { id: `lista-market-${number}` }, { borrowed: 0 })).toEqual([`morpho:1:${number}:collateral|supply`]);
-    expect(places('morpho', { id: `morpho-market-${number}` }, { collateralSupplied: 40 })).toEqual([`morpho:1:${number}:collateral|supply`, `morpho:1:${number}:loan|supply`, `morpho:1:${number}:debt|borrow`]);
+    expect(places('morpho', { id: `morpho-market-${number}` }, { collateralSupplied: 40 })).toEqual([`morpho:1:${number}:collateral|supply`, `morpho:1:${number}:loan|supply`, `morpho:1:any:${coin}:loan|supply`, `morpho:1:${number}:debt|borrow`]);
     expect(places('morpho', { id: `morpho-vault-${a}` }, { borrowed: 0 })).toEqual([`token:1:${a}|supply`]);
     expect(places('euler', { marketAddress: a, receiptTokens: [a, b] }, { eulerVaults: [{ address: a, supplied: 0, borrowed: 50 }, { address: b, supplied: 100, borrowed: 0 }] })).toEqual([`euler:1:${a}|borrow`, `euler:1:${b}|supply`, `token:1:${b}|supply`]);
     expect(places('fluid', { id: 'fluid-nft-1', marketAddress: a })).toEqual([`fluid:1:${a}|supply`, `fluid:1:${a}|borrow`]);
@@ -126,8 +126,14 @@ describe('Morpho, coins in the wallet and Pendle', () => {
     const small = await checked(holder({ balance: 5, valueUsd: 5 }), [hold('1', {}, {}, 10)]); expect(applyMerklApr(small, null).lines[0].reason).toContain('Too little money');
   });
   it('shows what Merkl pays at places that were not read', async () => {
-    const p = await checked(holder(), [hold('1')]), result = applyMerklApr(p, own(p, ['1', '77'], { chainId: 8453 }));
-    expect(result.lines).toMatchObject([{ id: '1', positions: 1 }, { id: '77', positions: 0, elsewhere: true, chain: 'Base' }]);
+    const p = await checked(holder(), [hold('1')]), result = applyMerklApr(p, own(p, ['1', '77']));
+    expect(result.lines).toMatchObject([{ id: '1', positions: 1 }, { id: '77', positions: 0, elsewhere: true, chain: 'Ethereum' }]);
+    const base = applyMerklApr(p, own(p, ['77'], { chainId: 8453 })).lines.find(l => l.id === '77')!; expect(base.elsewhere).toBeUndefined(); expect(base.reason).toBe('This network was not read in this check.');
+  });
+  it('does not say that DeFiMon misses a place when the last payments do not name the reward', async () => {
+    const p = await checked(holder(), [hold('1')]), mine = own(p, ['77', '78']); mine.opportunities![0].paidUsd = 0; mine.opportunities![1].paidUsd = 71.546;
+    const lines = applyMerklApr(p, mine).lines.filter(l => !l.positions);
+    expect(lines.map(l => [l.id, l.elsewhere])).toEqual([['77', undefined], ['78', true]]); expect(lines[0].reason).toContain('probably closed'); expect(lines[1].reason).toContain('Merkl paid $71.55 for it');
   });
   it('drops a programme that ended, and says when Merkl did not answer', async () => {
     const p = await checked(holder(), [hold('1')]); p.merkl!.programmes[0].endsAt = '2026-01-01T00:00:00Z'; expect(applyMerklApr(p, null).lines).toEqual([]);
@@ -147,7 +153,11 @@ describe('Merkl’s own list for a wallet', () => {
   it('is unknown when Merkl fails, without showing why', async () => {
     const failed = await readOwnList(m.usde as `0x${string}`, (async () => { throw Error('private-provider-secret'); }) as typeof fetch);
     expect(failed.aprStatus).toBe('error'); expect(JSON.stringify(failed)).not.toContain('private-provider-secret');
-    expect((await readOwnList(m.usde as `0x${string}`, (async () => Response.json([entry('1')])) as typeof fetch)).aprStatus).toBe('ok');
+  });
+  it('says what was paid the day before, and leaves it out when that is not known', async () => {
+    const read = (paid: () => Response) => readOwnList(m.usde as `0x${string}`, (async (url: string) => url.includes('/earned/') ? paid() : Response.json([entry('1'), entry('2')])) as typeof fetch);
+    expect(await read(() => Response.json({ opportunities: [{ amountUSD: 12.5, opportunity: { id: '1', name: 'Lend' } }] }))).toMatchObject({ aprStatus: 'ok', opportunities: [{ id: '1', paidUsd: 12.5 }, { id: '2', paidUsd: 0 }] });
+    const unknown = await read(() => new Response('', { status: 500 })); expect(unknown.aprStatus).toBe('ok'); expect(unknown.opportunities![0]).not.toHaveProperty('paidUsd');
   });
 });
 it('still reads checks that were saved with the older rules', () => {

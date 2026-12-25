@@ -1,5 +1,5 @@
 import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookbookSavingsEthMinimumAprPercent } from './app-config';
-import type { ChainName, Portfolio, Position } from './types';
+import type { Asset, ChainName, Portfolio, Position } from './types';
 import { annualizedNplApr, positionMonthlyInterest } from './monthly-interest';
 import { isBadDebtPosition } from './risk-assessment';
 import { OWN_COIN, ethNetworks, networkNames, portfolioNetwork } from './networks';
@@ -62,6 +62,8 @@ export interface CookbookPosition {
   snapshotAt: string; blockNumber?: string | null; apr: number; netValueUsd: number; monthlyNplUsd: number;
   verification: 'verified' | 'unavailable'; position: Position;
 }
+/** What `cookbookPositions` leaves out of a saved rate. Never saved. */
+export interface EndedRewards { names: string[]; /** The last day one of them paid. */ endedAt: string; /** The rate as it was saved. */ savedApr: number }
 export interface CookbookScope {
   protocolId: string; protocolName: string; chain: ChainName;
   checkedAt: string; blockNumber: string | null; complete: boolean; positions: CookbookPosition[];
@@ -163,8 +165,19 @@ export function mergeCookbooks(a: CookbookFile, b: CookbookFile): CookbookFile {
   out.updatedAt = out.wallets.flatMap(w => w.scopes.map(s => s.checkedAt)).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null;
   return filterCookbookHealth(out);
 }
-export function cookbookPositions(file: CookbookFile) {
-  return file.wallets.flatMap(w => w.scopes.flatMap(s => s.positions.filter(p => qualifiesForCookbookApr(p.apr, p.position, s.chain) && hasCookbookEligibleHealth(p.position)).map(p => ({ ...p, address: w.address, protocolId: s.protocolId, protocolName: s.protocolName, chain: s.chain, checkedAt: s.checkedAt, blockNumber: p.blockNumber ?? s.blockNumber })))).sort((a, b) => b.apr - a.apr || b.netValueUsd - a.netValueUsd);
+/** A saved rate without the Merkl programmes that have ended since. The saved file keeps them, and older snapshots do not know the end. */
+function withoutEnded(saved: CookbookPosition, now: number): CookbookPosition & { ended?: EndedRewards } {
+  const over = (c: { endsAt?: string }) => !!c.endsAt && Date.parse(c.endsAt) <= now;
+  const gone = saved.position.assets.flatMap(a => [a.merklSupplyRate, a.merklBorrowRate]).flatMap(r => r?.components ?? []).filter(over);
+  if (!gone.length) return saved;
+  const without = (rate: Asset['merklSupplyRate']) => { const components = rate?.components.filter(c => !over(c)); return rate && components?.length ? { ...rate, apr: components.reduce((sum, c) => sum + c.appliedApr, 0), components } : undefined; };
+  const position = { ...saved.position, assets: saved.position.assets.map(a => ({ ...a, merklSupplyRate: without(a.merklSupplyRate), merklBorrowRate: without(a.merklBorrowRate) })) };
+  const monthlyNplUsd = positionMonthlyInterest(position).nplUsd, apr = annualizedNplApr(monthlyNplUsd, saved.netValueUsd);
+  if (!finite(monthlyNplUsd) || !finite(apr)) return saved;
+  return { ...saved, position, monthlyNplUsd, apr, ended: { names: [...new Set(gone.map(c => c.name))], endedAt: gone.map(c => c.endsAt!).sort().at(-1)!, savedApr: saved.apr } };
+}
+export function cookbookPositions(file: CookbookFile, now = Date.now()) {
+  return file.wallets.flatMap(w => w.scopes.flatMap(s => s.positions.map(p => withoutEnded(p, now)).filter(p => qualifiesForCookbookApr(p.apr, p.position, s.chain) && hasCookbookEligibleHealth(p.position)).map(p => ({ ...p, address: w.address, protocolId: s.protocolId, protocolName: s.protocolName, chain: s.chain, checkedAt: s.checkedAt, blockNumber: p.blockNumber ?? s.blockNumber })))).sort((a, b) => b.apr - a.apr || b.netValueUsd - a.netValueUsd);
 }
 
 /** Group collateral/debt asset sets, using supplied assets when collateral is unavailable. */

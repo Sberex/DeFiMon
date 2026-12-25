@@ -2,6 +2,7 @@ import type { MerklRewards, Portfolio } from './types';
 import { exchangeTotals } from './exchanges';
 import { hyperliquidTotals } from './hyperliquid';
 import { ryskTotals } from './rysk';
+import { shareRewardsMonthly } from './merkl-wallet';
 import { poolRewardsMonthly, poolTotals } from './pools';
 import { allPools } from './uniswap';
 import { merklBalanceTotals } from './merkl-totals';
@@ -28,7 +29,7 @@ export function portfolioTotals(data: Portfolio | null, rewards: MerklRewards | 
   const pools = allPools(data), liquidity = poolTotals(pools);
   const rewardBalances = merklBalanceTotals(rewards, data?.address);
   const netPortfolioValue = options.hasKnown || exchange.open && exchange.hasKnown || margin.open || rewardBalances.hasKnown || liquidity.hasKnown || hasKnownWallet || (hasKnownTotals && (pricedPositions.length > 0 || !missingValuations)) ? supplied - borrowed + walletValue + options.valueUsd + exchange.valueUsd + margin.valueUsd + liquidity.valueUsd + rewardBalances.valueUsd : null;
-  const totalInterest = data ? availableMonthlyInterest(data.protocols, data.wallets, poolRewardsMonthly(pools)) : null;
+  const totalInterest = data ? availableMonthlyInterest(data.protocols, data.wallets, poolRewardsMonthly(pools) + shareRewardsMonthly(data)) : null;
   const hasLiquidityPositions = pools.some(r => r.positions.length > 0);
   const partialApr = !!(options.open || options.partial || exchange.open || exchange.partial || margin.open || margin.partial || rewardBalances.partial || liquidity.partial || hasLiquidityPositions || totalInterest?.partial || missingValuations > 0 || missingWalletValues > 0 || data?.wallets?.some(w => w.status !== 'ok'));
   const missingReaders = data?.protocols.filter(p => p.status !== 'ok' || p.balanceDiscoveryComplete === false).length ?? 0;

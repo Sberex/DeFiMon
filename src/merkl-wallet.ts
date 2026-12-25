@@ -6,7 +6,7 @@
 import settings from '../config/config.json' with { type: 'json' };
 import { countOnce, rateWith, type MerklProgramme, type RewardSide } from './merkl-programmes';
 import { networkNames, networkOrder, portfolioNetwork } from './networks';
-import type { PoolMerkl, PoolPosition } from './pools';
+import { poolRewardsMonthly, type PoolMerkl, type PoolPosition } from './pools';
 import { allPools } from './uniswap';
 import type { Asset, ChainName, MerklAprQuote, MerklRewards, Portfolio, Position, ProtocolResult, WalletToken } from './types';
 
@@ -46,7 +46,9 @@ const placesOf: Record<string, Places> = {
     const at = [`aave4-hub:${c}:${low(r.hub)}:${r.assetId}`, ...(p.marketAddress ? [`aave4-spoke:${c}:${low(p.marketAddress)}:${low(r.hub)}:${r.assetId}`] : [])];
     return [supply(at, r.supplied), borrow(at, r.borrowed)];
   }),
-  morpho, lista: morpho, 'lido-lend': morpho,
+  // Some programmes pay for lending a coin in any market of Morpho itself.
+  morpho: (c, p, a) => morpho(c, p, a).map(x => x.places[0]?.endsWith(':loan|supply') ? { ...x, places: [...x.places, `morpho:${c}:any:${low(a.address)}:loan|supply`] } : x),
+  lista: morpho, 'lido-lend': morpho,
   euler: (c, p, a) => (a.eulerVaults ?? (p.receiptTokens?.length === 1 ? [{ address: p.receiptTokens[0], supplied: a.supplied, borrowed: a.borrowed }] : [])).flatMap(v => [supply([`euler:${c}:${low(v.address)}`, `token:${c}:${low(v.address)}`], v.supplied), borrow([`euler:${c}:${low(v.address)}`], v.borrowed)]),
   fluid: (c, p, a) => p.id.startsWith('fluid-lending-') || !p.marketAddress ? shares(c, p, a) : [supply([`fluid:${c}:${low(p.marketAddress)}`], a.supplied), borrow([`fluid:${c}:${low(p.marketAddress)}`], a.borrowed)],
   compound: (c, p, a) => !p.marketAddress ? [] : [...(a.collateral ? [] : shares(c, p, a)), borrow(p.assets.filter(x => x.collateral && x.supplied > 0).map(x => `compound:${c}:${low(p.marketAddress!)}:${low(x.address)}`), a.borrowed)],
@@ -63,8 +65,18 @@ export function poolPlaces(chain: number, p: PoolPosition): string[] {
 }
 
 /** Money of the wallet at one place: part of a lending position, or a coin that it holds. */
-interface Holding { chain: number; side: RewardSide; places: string[]; usd: number | null; /** Part of the row's balance (0 to 1). */ part: number; asset?: Asset; token?: WalletToken; pool?: PoolPosition; position?: Position; protocol?: ProtocolResult }
+interface Holding { chain: number; side: RewardSide; places: string[]; usd: number | null; /** Part of the row's balance (0 to 1). */ part: number; asset?: Asset; token?: WalletToken; pool?: PoolPosition; /** Pool shares and vaults have no rate of their own, so the reward stands on its own line. */ alone?: { merkl?: PoolMerkl; merklNote?: string }; position?: Position; protocol?: ProtocolResult }
 const price = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+/** Shares of exchanges that the wallet can hold as a coin, and the vaults of Hyperliquid's own exchange, which have an address too. */
+function exchangeShares(portfolio: Pick<Portfolio, 'exchanges' | 'hyperliquid'>) {
+  return [
+    // A share without a value is counted in the wallet table instead (server/exchanges/count-once.ts).
+    ...(portfolio.exchanges ?? []).flatMap(r => r.shares).flatMap(s => s.token && price(s.valueUsd) ? [{ chain: chainNumbers[s.token.chain as ChainName], address: s.token.address, usd: s.valueUsd, row: s }] : []),
+    ...(portfolio.hyperliquid?.accounts ?? []).flatMap(a => a.vaults).filter(v => v.equityUsdc > 0).map(v => ({ chain: chainNumbers.HyperEVM, address: v.address, usd: portfolio.hyperliquid?.usdcUsd ? v.equityUsdc * portfolio.hyperliquid.usdcUsd : null, row: v })),
+  ];
+}
+/** What Merkl pays the shares of exchanges in a month. Their own results are known only for the past. */
+export const shareRewardsMonthly = (portfolio: Pick<Portfolio, 'exchanges' | 'hyperliquid'>) => exchangeShares(portfolio).reduce((sum, x) => sum + (x.row.merkl?.monthlyUsd ?? 0), 0);
 export function walletHoldings(portfolio: Portfolio): Holding[] {
   const own = networkNames[portfolioNetwork(portfolio.chain)], out: Holding[] = [];
   for (const protocol of portfolio.protocols) {
@@ -78,8 +90,9 @@ export function walletHoldings(portfolio: Portfolio): Holding[] {
   }
   for (const r of allPools(portfolio)) for (const pool of r.positions) {
     if (!(Number(pool.liquidity) > 0) && !(pool.liquidityUsd! > 0)) continue;
-    out.push({ chain: chainNumbers[r.chain], side: 'supply', places: poolPlaces(chainNumbers[r.chain], pool).map(p => `${p}|supply`), usd: pool.liquidityUsd, part: 1, pool });
+    out.push({ chain: chainNumbers[r.chain], side: 'supply', places: poolPlaces(chainNumbers[r.chain], pool).map(p => `${p}|supply`), usd: pool.liquidityUsd, part: 1, pool, alone: pool });
   }
+  for (const x of exchangeShares(portfolio)) out.push({ chain: x.chain, side: 'supply', places: [`token:${x.chain}:${low(x.address)}|supply`], usd: x.usd, part: 1, alone: x.row });
   for (const wallet of portfolio.wallets ?? []) for (const token of wallet.tokens) {
     // The value of an excluded coin is counted at its protocol, or it is spam.
     if (token.excludedReason || !(token.balance !== null && token.balance > 0) || !/^0x[\da-f]{40}$/i.test(token.address)) continue;
@@ -100,7 +113,7 @@ export interface MerklLine {
   id: string; name: string; url?: string; chain: ChainName | null; side: string; apr: number | null; endsAt?: string;
   /** Positions and coins whose rate includes it. None: `reason` says why. */
   positions: number; reason?: string;
-  /** On Merkl's own list for this wallet, but at no place that DeFiMon read. */
+  /** Merkl pays this wallet for it, but at no place that DeFiMon read. Left out when the last payments don't name it. */
   elsewhere?: true;
 }
 export interface MerklMatchResult { portfolio: Portfolio; matches: { id: string; positions: number }[]; unapplied: { id: string; name: string; reason: string }[]; lines: MerklLine[] }
@@ -157,27 +170,29 @@ function addTo(row: Asset | WalletToken, side: RewardSide, component: MerklAprQu
   const key = side === 'supply' ? 'merklSupplyRate' : 'merklBorrowRate', target = row as Asset, components = [...(target[key]?.components ?? []), component];
   target[key] = { apr: components.reduce((sum, c) => sum + c.appliedApr, 0), estimated: true, note: NOTE, components };
 }
+type Alone = NonNullable<Holding['alone']>;
+interface Found { p: MerklProgramme; row: Alone; usd: number | null; rate: number; average: number }
 /**
- * Gives every pool position its rewards. Where Merkl paid far more or less on the last full day than the estimate says, that amount
+ * Gives every pool position and every share of an exchange its rewards. Where Merkl paid far more or less on the last full day than the estimate says, that amount
  * is used: in pools whose owners move their ranges often, one reading of the liquidity says little. Returns the rate of each programme.
  */
-function addPoolRewards(found: { p: MerklProgramme; pool: PoolPosition; rate: number; average: number }[], holdings: Holding[], paid: NonNullable<WalletMerkl['paid']>): Map<string, number> {
-  const parts = new Map<PoolPosition, PoolMerkl['parts']>(), days = new Map<PoolPosition, NonNullable<PoolMerkl['paid']>>(), own = new Map<string, { usd: number; earns: number }>();
+function addPoolRewards(found: Found[], holdings: Holding[], paid: NonNullable<WalletMerkl['paid']>): Map<string, number> {
+  const parts = new Map<Alone, { usd: number | null; list: PoolMerkl['parts'] }>(), days = new Map<Alone, NonNullable<PoolMerkl['paid']>>(), own = new Map<string, { usd: number; earns: number }>();
   for (const opportunity of new Set(found.map(x => x.p.opportunity))) {
-    const list = found.filter(x => x.p.opportunity === opportunity), day = paid.find(x => x.opportunity === opportunity && list.every(({ p }) => p.pool && paidFor(p, x.day))), estimate = list.reduce((sum, x) => sum + x.rate * (x.pool.liquidityUsd ?? 0) / 365, 0);
+    const list = found.filter(x => x.p.opportunity === opportunity), day = paid.find(x => x.opportunity === opportunity && list.every(({ p }) => p.pool && paidFor(p, x.day))), estimate = list.reduce((sum, x) => sum + x.rate * (x.usd ?? 0) / 365, 0);
     // A position that is out of range now can have earned yesterday, so more was paid than the others explain.
     const left = holdings.some(h => h.pool?.inRange === false && list.some(x => x.p.places.some(place => h.places.includes(place))));
     const times = day && day.usd > 0 && estimate > 0 ? day.usd / estimate : 1, use = times < 1 / farApart || times > farApart && !left ? times : 1;
-    for (const { p, pool, rate, average } of list) {
-      const apr = rate * use, usd = pool.liquidityUsd ?? 0, before = own.get(p.id);
-      parts.set(pool, [...(parts.get(pool) ?? []), { id: p.id, name: p.name, url: p.url, endsAt: p.endsAt, apr, basis: !p.pool ? 'share' : use === 1 ? 'estimate' : 'paid', averageApr: average }]);
-      if (p.pool) own.set(p.id, { usd: (before?.usd ?? 0) + usd, earns: (before?.earns ?? 0) + usd * apr });
+    for (const { p, row, usd, rate, average } of list) {
+      const apr = rate * use, before = own.get(p.id);
+      parts.set(row, { usd, list: [...(parts.get(row)?.list ?? []), { id: p.id, name: p.name, url: p.url, endsAt: p.endsAt, apr, basis: !p.pool ? 'share' : use === 1 ? 'estimate' : 'paid', averageApr: average }] });
+      if (p.pool) own.set(p.id, { usd: (before?.usd ?? 0) + (usd ?? 0), earns: (before?.earns ?? 0) + (usd ?? 0) * apr });
     }
-    if (day) for (const pool of new Set(list.map(x => x.pool))) days.set(pool, { day: day.day, usd: (days.get(pool)?.usd ?? 0) + day.usd });
+    if (day) for (const row of new Set(list.map(x => x.row))) days.set(row, { day: day.day, usd: (days.get(row)?.usd ?? 0) + day.usd });
   }
-  for (const [pool, list] of parts) {
+  for (const [row, { usd, list }] of parts) {
     const apr = list.reduce((sum, x) => sum + x.apr, 0);
-    pool.merkl = { apr, monthlyUsd: price(pool.liquidityUsd) ? pool.liquidityUsd * apr / 12 : null, parts: list, ...(days.has(pool) ? { paid: days.get(pool)! } : {}) };
+    row.merkl = { apr, monthlyUsd: price(usd) ? usd * apr / 12 : null, parts: list, ...(days.has(row) ? { paid: days.get(row)! } : {}) };
   }
   return new Map([...own].filter(([, x]) => x.usd > 0).map(([id, x]) => [id, x.earns / x.usd]));
 }
@@ -187,17 +202,18 @@ export function applyWalletMerkl(original: Portfolio & { merkl: WalletMerkl }, r
   for (const a of portfolio.protocols.flatMap(p => p.positions.flatMap(p => p.assets))) { delete a.merklSupplyRate; delete a.merklBorrowRate; }
   for (const t of (portfolio.wallets ?? []).flatMap(w => w.tokens)) delete t.merklSupplyRate;
   for (const p of allPools(portfolio).flatMap(r => r.positions)) { delete p.merkl; delete p.merklNote; }
+  for (const x of exchangeShares(portfolio)) delete x.row.merkl;
   const mine = rewards && low(rewards.address) === low(portfolio.address) && rewards.aprStatus !== 'error' ? rewards.opportunities ?? null : null, own = mine && new Set(mine.map(o => o.id));
   const holdings = walletHoldings(portfolio), judged = new Map(programmes.map(p => [p.id, judge(p, holdings, portfolio, own)]));
-  const counted = new Map<string, Set<unknown>>(), pooled: { p: MerklProgramme; pool: PoolPosition; rate: number; average: number }[] = [], still = new Map<string, string>();
+  const counted = new Map<string, Set<unknown>>(), pooled: Found[] = [], still = new Map<string, string>();
   for (const h of holdings) {
     const here = programmes.filter(p => p.places.some(x => h.places.includes(x)) && 'at' in judged.get(p.id)!);
     for (const p of countOnce(here)) {
-      if (h.pool) {
-        const average = (judged.get(p.id) as { rate: number }).rate, own = p.pool ? poolRate(p, h.pool) : { rate: average };
-        if ('reason' in own) { still.set(p.id, own.reason); h.pool.merklNote = own.reason; continue; }
-        pooled.push({ p, pool: h.pool, rate: own.rate, average });
-        counted.set(p.id, (counted.get(p.id) ?? new Set()).add(h.pool));
+      if (h.alone) {
+        const average = (judged.get(p.id) as { rate: number }).rate, own = p.pool && h.pool ? poolRate(p, h.pool) : { rate: average };
+        if ('reason' in own) { still.set(p.id, own.reason); h.alone.merklNote = own.reason; continue; }
+        pooled.push({ p, row: h.alone, usd: h.usd, rate: own.rate, average });
+        counted.set(p.id, (counted.get(p.id) ?? new Set()).add(h.alone));
         continue;
       }
       const j = judged.get(p.id) as { rate: number; listed: number };
@@ -207,7 +223,7 @@ export function applyWalletMerkl(original: Portfolio & { merkl: WalletMerkl }, r
     }
   }
   const ownRate = addPoolRewards(pooled, holdings, portfolio.merkl.paid ?? []);
-  const lines: MerklLine[] = [], seen = new Set<string>();
+  const lines: MerklLine[] = [], seen = new Set<string>(), read = new Set<ChainName>((portfolio.networks ?? portfolio.merkl.networks.map(n => ({ chain: n.chain, status: 'ok' }))).filter(n => n.status === 'ok').map(n => n.chain));
   for (const p of programmes) {
     seen.add(p.opportunity); p.aboveOpportunities.forEach(id => seen.add(id));
     const j = judged.get(p.id)!, positions = counted.get(p.id)?.size ?? 0;
@@ -216,9 +232,20 @@ export function applyWalletMerkl(original: Portfolio & { merkl: WalletMerkl }, r
     if ('at' in j && !positions && !reason) continue;
     lines.push({ id: p.opportunity, name: p.name, url: p.url, chain: chainOfNumber(p.chainId), side: p.places[0]?.endsWith('|borrow') ? 'Borrow' : /:collateral\|/.test(p.places[0] ?? '') ? 'Collateral' : 'Supply', apr: ownRate.get(p.id) ?? ('at' in j ? j.listed : p.apr), endsAt: p.endsAt, positions, ...(reason ? { reason } : {}) });
   }
-  for (const o of mine ?? []) if (!seen.has(o.id)) lines.push({ id: o.id, name: o.name, url: `https://app.merkl.xyz/opportunities/${encodeURIComponent(o.id)}`, chain: chainOfNumber(o.chainId), side: o.action === 'BORROW' ? 'Borrow' : 'Supply', apr: o.apr, positions: 0, elsewhere: true, reason: 'Earning at a place DeFiMon does not read, or in a position that was not found.' });
+  for (const o of mine ?? []) if (!seen.has(o.id)) lines.push({ id: o.id, name: o.name, url: `https://app.merkl.xyz/opportunities/${encodeURIComponent(o.id)}`, chain: chainOfNumber(o.chainId), side: o.action === 'BORROW' ? 'Borrow' : 'Supply', apr: o.apr, positions: 0, ...notFound(o.paidUsd, read.has(chainOfNumber(o.chainId)!)) });
   lines.sort((a, b) => Number(b.positions > 0) - Number(a.positions > 0));
   return { portfolio, lines, matches: lines.filter(l => l.positions).map(l => ({ id: l.id, positions: l.positions })), unapplied: lines.filter(l => !l.positions).map(l => ({ id: l.id, name: l.name, reason: l.reason! })) };
+}
+function notFound(paidUsd: number | undefined, networkRead: boolean): Pick<MerklLine, 'elsewhere' | 'reason'> {
+  if (!networkRead) return { reason: 'This network was not read in this check.' };
+  if (paidUsd !== undefined && paidUsd < .01) return { reason: 'No position was found for it, and Merkl’s payments of the last whole day don’t name it. It is probably closed.' };
+  return { elsewhere: true, reason: paidUsd ? `Merkl paid $${paidUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} for it on the last whole day, but no position was found. It is at a place DeFiMon does not read, or it was closed since.` : 'No position was found for it. It is at a place DeFiMon does not read, or it is closed.' };
+}
+/** What Merkl pays the whole wallet in a month at today's rates. It is part of Monthly NPL already. */
+export function monthlyMerkl(portfolio: Portfolio): number {
+  const rows = [...portfolio.protocols.filter(p => ['ok', 'partial'].includes(p.status)).flatMap(p => p.positions.flatMap(p => p.assets)).map(a => (a.supplied * (a.merklSupplyRate?.apr ?? 0) + a.borrowed * (a.merklBorrowRate?.apr ?? 0)) * (a.priceUsd ?? 0) / 12),
+    ...(portfolio.wallets ?? []).flatMap(w => w.tokens).filter(t => !t.excludedReason).map(t => (t.valueUsd ?? 0) * (t.merklSupplyRate?.apr ?? 0) / 12), poolRewardsMonthly(allPools(portfolio)), shareRewardsMonthly(portfolio)];
+  return rows.reduce((sum, usd) => sum + (Number.isFinite(usd) ? usd : 0), 0);
 }
 /** Networks whose rewards are not known now, for a message beside the rates. */
 export const merklUnknownOn = (portfolio: Pick<Portfolio, 'merkl'> | null | undefined): ChainName[] => (portfolio?.merkl?.networks ?? []).filter(n => n.status === 'missing').map(n => n.chain);

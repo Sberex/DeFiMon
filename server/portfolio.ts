@@ -37,7 +37,7 @@ import type {
   ProtocolResult,
   WalletBalances,
 } from '../src/types.js';
-import { merklList, withMerkl } from './merkl-list.js';
+import { merklList, withMerkl, withShareProgrammes } from './merkl-list.js';
 import { addPoolFacts } from './merkl-pools.js';
 import { applyWalletInterest } from './wallet-interest.js';
 import { applySlisBnbRates } from './slisbnb-rates.js';
@@ -387,7 +387,7 @@ export async function getCombinedPortfolio(
         networkIds.findIndex((id) => networks[id].name === b.chain),
   );
   const hyperliquid = await exchangeRead, exchanges = await othersRead, tradingDays = await daysRead;
-  return {
+  return withShareProgrammes({
     address,
     chain: combinedNetworkName,
     blockNumber: null,
@@ -402,5 +402,5 @@ export async function getCombinedPortfolio(
     ...(merkl.networks.length ? { merkl } : {}),
     protocols,
     wallets: countSharesOnce(wallets, exchanges),
-  };
+  });
 }
