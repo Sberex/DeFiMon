@@ -22,7 +22,7 @@ not new accounting.
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
-| 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk, warnings and the lines in History, the explained profit and the two returns built on 25 December 2026 ([specification](derivatives-specification.md#building-it)) |
+| 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk, warnings and the lines in History, the explained profit, the two returns and the monthly check of our own warnings built on 25 December 2026 ([specification](derivatives-specification.md#building-it)) |
 
 ## The ten blocks
 
@@ -212,7 +212,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 81. **Every day's profit has to be explained:** prices, funding, fees, new and closed trades, margin coins, money in and out. The rest is shown, and a large rest marks the account.
 82. **Two returns stand side by side:** how good the trading was, whatever was paid in, and what your own money earned. Both after all costs.
 83. **An exchange's price is compared with an outside price.** More than 1% apart is said. So is a price that only the exchange itself knows.
-84. **A bad day is worked out from the trades you have now:** the average of the worst 2.5% of the last 365 days, with the part of the trades it is known for.
+84. **A bad day is worked out from the trades you have now:** the average of the worst 2.5% of the last 365 days, with the part of the trades it is known for. DeFiMon counts every month whether the figure held.
 85. **Spare money is measured in bad days.** The question is whether there is money for a margin call, and how much more could be sent at once.
 86. **A trade that is large for its market is marked,** from 10% of what the market trades in a day, because it cannot be closed at the price shown.
 
@@ -554,6 +554,8 @@ A trading account that is at high risk (a forced close less than 9.1% away) is a
 5. **Large for this market.** A trade of more than 10% of what its market trades on an average day of the last month. Where no such record is read, the last 24 hours count.
 6. **The price outside.** A mark price more than 1% away from the exchange's own index or oracle is named. More than 25% of net value on prices that only the exchange sets is said too: markets without an index, and shares,
    metals and fuels while their own markets are closed, from Friday 21:00 to Sunday 22:00 UTC.
+7. **We check our own figure.** Once a month DeFiMon counts on how many days public test accounts lost more than the line where the worst 2.5% of the days begin
+   ([how, and the first count](derivatives-specification.md#checking-our-own-warnings)). The page names the count. With more than twice as many days it says that the figure is being checked.
 
 None of this changes a risk label or net value. When the past prices come late (8 seconds), the page says "Not known yet" and the next check has them.
 

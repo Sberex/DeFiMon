@@ -2,9 +2,9 @@
 
 How DeFiMon reads trades with margin on any exchange: what they are worth, what they earned and what they can lose. One method for perpetual futures (perps),
 interest rate swaps and options, and for the vaults, pools and staking that belong to the same exchanges. Written on 24 December 2026, second version on 25 December.
-**The owner approved all seven steps on 25 December 2026.** [This table](#building-it) says which are live. Hyperliquid and Rysk were in DeFiMon before, and [another table](#what-changes-for-hyperliquid-and-rysk) says what changes for them.
+**The owner approved all seven steps on 25 December 2026, and [all of them are live](#building-it).** Hyperliquid and Rysk were in DeFiMon before, and [another table](#what-changes-for-hyperliquid-and-rysk) says what changes for them.
 
-The accounting is the [Manifest](defimon-manifest.md)'s. Rules 58 to 86 there are proposed together with this page. Figures of trades were read on 24 December 2026 at 19:03 UTC, figures of vaults,
+The accounting is the [Manifest](defimon-manifest.md)'s. Rules 58 to 86 there came with this page and were approved together with it. Figures of trades were read on 24 December 2026 at 19:03 UTC, figures of vaults,
 pools and staking on 25 December between 8:15 and 8:35 UTC. All wallets are public addresses, taken from leaderboards, open position lists and the depositors of a vault.
 
 ## Summary
@@ -15,10 +15,10 @@ pools and staking on 25 December between 8:15 and 8:35 UTC. All wallets are publ
 - **Profit has four parts:** the price result, funding, borrow fees, trading fees. Together they must equal what the account is worth now, less what it was worth before, less
   money put in, plus money taken out.
 - **Risk is one number for every account:** how far prices can move, up or down, before the exchange closes trades by force. It uses the same bands as the health factor.
-  DeFiMon tests only falling prices today, so a wallet that bets on falling prices sees no danger.
+  Before, DeFiMon tested only falling prices, so a wallet that bets on falling prices saw no danger.
 - **Tested on real accounts.** The net value formula gave the exchange's own total in 17 of 17 accounts on Lighter, RISEx, Nado and GMX. On Arcus it finds funding that the exchange's total leaves out.
 - **A share of a vault is worth what the wallet would get, not what the vault shows.** Hyperliquid shows a vault share before the manager's 10% of the profit is taken off. One test wallet
-  is shown $67,511 and would get $62,669. DeFiMon shows the higher figure today.
+  is shown $67,511 and would get $62,669. DeFiMon counts the lower figure.
 - **Rysk Accumulator can be valued live from its contract.** Rysk sets the official share price only on Fridays. Opened up, one share is worth $67.21 today, and the official price is $66.34.
 - **Every day's profit has to be explained** by prices, funding, fees and new trades, as banks do it. Tried on nine test accounts without a new trade, it explained the change to the cent for seven. It also found a wrong
   sign in the first version of this page.
@@ -235,7 +235,7 @@ The rest of the RISEx account is its funding, which was not asked for in this te
 | Figure | What it answers | How |
 | --- | --- | --- |
 | **How good was the trading?** | Compares one account or vault with another | Time-weighted: the returns between the days when money moved are joined. The size of deposits has no influence |
-| **What did your money earn?** | The owner's own experience, with the timing of deposits | Money-weighted: the yearly rate at which all money put in and taken out leads to today's value |
+| **What did your money earn?** | The owner's own experience, with the timing of deposits | Money-weighted: the rate at which all money put in and taken out leads to today's value, for the whole time shown and not yearly |
 | **Largest fall** | What had to be endured for it | Largest fall from a high point to a low point, in percent, with its dates |
 
 - The two returns can have different signs. Someone who put most of the money in just before a fall lost money in an account with a good record. The first figure alone would hide it.
@@ -385,6 +385,11 @@ Added to the falls and rises of Risk assessment:
 
 Banks count how often a day was worse than their measure allowed, and lose the right to use a measure that is wrong too often. DeFiMon does the same once a month with the test wallets and publishes the count on this page: days that lost more
 than the line which only one day in 40 should cross. More than twice as many means the figure is marked "being checked" until it is repaired. Only after three months of this can the new figures become part of a label.
+
+- **How it counts.** `scripts/check-warnings.ts`, on the first day of a month: the trades of the perps test wallets above, as they were a month ago, meet the real prices of every day of the month since. The line of a day comes from the 365 days before it, never from the day itself.
+- **Where it stands.** The count is in [`config/warning-check.json`](../config/warning-check.json), and Risk assessment names it under the bad days. The last twelve months count together, because one day on which everything falls is a bad day for all accounts at once.
+- **First count,** 25 December 2026, with the trades of that day, for June to November 2026: 124 of 4,701 days in up to 29 accounts, 2.6% or one day in 38. The months differ much: October had 0.7%, November 4.5%.
+- **What it cannot say.** The accounts are few and own much of the same coins, so a month is not 30 independent tries for each of them. The first count uses trades that are open today: those that went wrong before are no longer among them. From January on this is no longer so.
 
 ## Vaults, pools and staking
 
@@ -751,7 +756,7 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | 6b | A bad day from real prices, large trades, the price check | live, [how it works](defimon-manifest.md#a-bad-day-large-trades-and-the-price) |
 | 7a | History: month starts and the five new lines, for Hyperliquid, Lighter, Arcus, Nado and RISEx. The others are saved from now on | live, [how it works](trading-exchanges.md#in-history) |
 | 7b | The explained profit, the two returns and the largest fall, on History | live, [how it works](trading-exchanges.md#how-the-trading-did) |
-| 7c | The monthly check of our own warnings | next |
+| 7c | The monthly check of our own warnings | live, [how it counts](#checking-our-own-warnings) |
 
 - **Month starts** cannot be asked for later on every exchange. Hyperliquid, Lighter, Arcus, Nado and RISEx keep records of past values. For the others the value has to be saved on the day, which every rebuild does since step 7a.
 - **Weight.** One to three questions for each exchange and wallet, side by side with the networks, with a time limit. A slow exchange never holds back the rest. None of them uses the Alchemy limit, except contracts on chain.
@@ -798,7 +803,7 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 
 ## Changes to the Manifest
 
-Proposed, to be confirmed with this page: [rules 58 to 86](defimon-manifest.md#the-rules), the block Trade with margin, five lines of the statement (Funding received, Funding paid, Closed trades, Trading fees, Open trades), and the risk of rising prices.
+Approved with this page: [rules 58 to 86](defimon-manifest.md#the-rules), the block Trade with margin, five lines of the statement (Funding received, Funding paid, Closed trades, Trading fees, Open trades), and the risk of rising prices.
 
 ## Sources
 

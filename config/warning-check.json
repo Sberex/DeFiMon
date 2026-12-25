@@ -1,0 +1,48 @@
+{
+  "measured": "2026-12-25",
+  "about": "Made by scripts/check-warnings.ts once a month. Days on which the trades of public test accounts lost more than the line that one day in 40 should cross (docs/derivatives-specification.md, Checking our own warnings). The trades that the next count uses are in analysis/warning-check-trades.json",
+  "months": [
+    {
+      "month": "2026-06",
+      "days": 633,
+      "worse": 18,
+      "accounts": 23,
+      "tradesOf": "2026-12-25"
+    },
+    {
+      "month": "2026-07",
+      "days": 721,
+      "worse": 9,
+      "accounts": 24,
+      "tradesOf": "2026-12-25"
+    },
+    {
+      "month": "2026-08",
+      "days": 801,
+      "worse": 27,
+      "accounts": 27,
+      "tradesOf": "2026-12-25"
+    },
+    {
+      "month": "2026-09",
+      "days": 812,
+      "worse": 25,
+      "accounts": 28,
+      "tradesOf": "2026-12-25"
+    },
+    {
+      "month": "2026-10",
+      "days": 868,
+      "worse": 6,
+      "accounts": 28,
+      "tradesOf": "2026-12-25"
+    },
+    {
+      "month": "2026-11",
+      "days": 866,
+      "worse": 39,
+      "accounts": 29,
+      "tradesOf": "2026-12-25"
+    }
+  ]
+}

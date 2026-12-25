@@ -7,6 +7,7 @@ import { Table } from './LossView';
 import { exchangeNames } from './exchanges';
 import type { Portfolio } from './types';
 import { usePendleBases } from './use-pendle-bases';
+import { EXPECTED, warningCheck } from './warning-check';
 
 const whole = (n: number) => money(Math.round(n)).replace(/\.00$/, ''), times = (n: number) => `${n.toFixed(n >= 10 ? 0 : 1)} times`, share = (n: number) => n > 0 && n < 0.01 ? 'under 1%' : `${Math.round(n * 100)}%`, small = (n: number) => `${n >= 0.1 ? Math.round(n * 100) : (n * 100).toFixed(1)}%`;
 const Named = ({ name, note }: { name: string; note?: string }) => <>{name}{note && <small>{note}</small>}</>;
@@ -42,6 +43,8 @@ export function BetsView({ portfolio, netValue }: { portfolio: Portfolio; netVal
     <Markets portfolio={portfolio} netValue={netValue} />
   </section>;
 }
+const checked = warningCheck(), monthText = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const checkedText = checked && `One day in ${Math.round(100 / EXPECTED)} should be as bad as these worst days. DeFiMon checks this every month with ${checked.accounts} public accounts: ${checked.from === checked.to ? `in ${monthText(checked.to)}` : `from ${monthText(checked.from)} to ${monthText(checked.to)}`} it was ${checked.worsePercent ? `one day in ${Math.round(100 / checked.worsePercent)}` : 'no day'}.`;
 /** Most accounts are closed because money is missing on one day, not because the bet was wrong in the end. */
 function SpareMoney({ accounts, all }: { accounts: TradingAccount[]; all: Piece[] }) {
   const open = accounts.filter(a => a.longs + a.shorts > 0 && a.own >= 1); if (!open.length) return null;
@@ -50,7 +53,8 @@ function SpareMoney({ accounts, all }: { accounts: TradingAccount[]; all: Piece[
   return <><h4>Is there money when a trade goes wrong?</h4><p>Spare money is what an account can lose before the exchange closes trades. {ready >= 1 ? <>You have <strong>{whole(ready)}</strong> of dollar coins ready to send there: in your wallet, and on accounts without trades.</> : 'You have no dollar coins ready to send there: none in your wallet, and none on an account without trades.'} Money in a vault, a queue or a lock is not ready.</p>
     <Table name="Spare money by trading account" columns={[{ label: 'Account' }, { label: 'Your money', numeric: true }, { label: 'A bad day', numeric: true }, { label: 'Spare money', numeric: true }, { label: 'What would cost half of it' }, { label: 'Its largest trade alone' }]}
       rows={open.map(a => { const h = halves(a); return { key: a.id, cells: [<Named key="name" name={a.name} note={a.note} />, whole(a.own), badDay(a), a.spare === null ? <Named key="spare" name="By trade" note="Each trade has money of its own" /> : <Named key="spare" name={whole(a.spare)} note={lasts(a)} />, <Named key="half" name={h.together} note={h.note} />, h.alone] }; })} />
-    {open.some(a => a.badDay) && <p className="loss-note">A bad day is worked out from the trades you have now and the real prices of the last {MARKETS.badDay.days} days: the average of the worst {MARKETS.badDay.worstPercent}% of these days, from close to close. It is no forecast, and it changes when you change your trades.</p>}
+    {open.some(a => a.badDay) && <p className="loss-note">A bad day is worked out from the trades you have now and the real prices of the last {MARKETS.badDay.days} days: the average of the worst {MARKETS.badDay.worstPercent}% of these days, from close to close. It is no forecast, and it changes when you change your trades.{checkedText && ` ${checkedText}`}</p>}
+    {checked?.beingChecked && open.some(a => a.badDay) && <p className="notice">This figure is being checked: more than twice as many days were worse than it allows. Take a bad day as larger than shown until this note is gone.</p>}
     {worst.length > 0 && <ul>{worst.map(w => <li key={w}>{w}</li>)}</ul>}</>;
 }
 const dated = (on: string) => new Date(on).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
