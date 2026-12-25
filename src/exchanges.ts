@@ -19,7 +19,7 @@ export const exchangeLogo = (id: ExchangeId) => id.replace('-robinhood', '');
 export interface ExchangeCoin {
   symbol: string; /** Its contract, where it has one. */ address: string | null; /** Negative for a loan of the exchange. */ amount: number; priceUsd: number | null; valueUsd: number | null;
   /** The part of its value that stands behind the trades when the exchange checks for a forced close. 0 for a coin that lies beside them. */ backs: number;
-  /** It follows the dollar, so a fall of the market does not change it. */ stable: boolean; /** Why it lies there, when it backs no trade. */ note?: string;
+  /** It follows the dollar, so a fall of the market does not change it. */ stable: boolean; /** Why it lies there, when it backs no trade. */ note?: string; /** The longest wait until it can be taken out, in days. */ waitDays?: number;
 }
 export interface ExchangeTrade {
   id: string; market: string; /** The coin, company or commodity whose price it follows. */ coin: string; kind: 'crypto' | 'other';
@@ -45,7 +45,7 @@ export interface ExchangeAccount {
 export interface ExchangeShare {
   id: string; name: string; kind: 'pool' | 'vault' | 'stake'; url: string | null; /** Coins or shares, with their name. */ amount: number; symbol: string; valueUsd: number | null;
   /** Put in, for what is still there. */ paidUsd: number | null; /** The value less what was put in. */ resultUsd: number | null;
-  /** How and when the money comes back, in words. */ wayOut: string; /** Milliseconds; null when it is not locked. */ freeOn: number | null; notes: string[];
+  /** How and when the money comes back, in words. */ wayOut: string; /** The longest it takes from asking until the money is there, in days; 0 at once. Left out when nobody says. */ waitDays?: number; /** Milliseconds; null when it is not locked. */ freeOn: number | null; notes: string[];
   /** The coin it is paid out in, whose price it follows. */ coin: string;
   /** The wallet coin that this share is, with its network: counted here and not again in the wallet. */ token?: { chain: string; address: string };
   /** What the pool holds for these shares, when it is more than dollars. */ holds?: { symbol: string; address: string; usd: number; stable: boolean }[];

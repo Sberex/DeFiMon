@@ -1,6 +1,8 @@
 import type { ExitSummary } from './exits';
 import { positionHealth } from './health';
-import { LOSSES, concentrations, pieces, poolLoans, scenarios } from './losses';
+import { LOSSES, concentrations, pieces, poolLoans, scenarios, tradingAccounts } from './losses';
+import { riskLevelBands } from './app-config';
+import { slowPart, whenFree } from './when';
 import type { Portfolio } from './types';
 import { gapWarning, shareName } from './yieldbasis';
 /** A limit of `losses.limits` that is crossed today, or a position with something wrong. `id` stays the same from check to check. */
@@ -15,8 +17,12 @@ export function crossings(portfolio: Portfolio, netValue: number, exits: ExitSum
   if (bad && bad.share * 100 > limits.badMonthPercent) out.push({ id: 'bad-month', text: `A bad month for crypto would cost ${percent(bad.share)} of your net value. Your limit is ${limits.badMonthPercent}%.` });
   for (const p of poolLoans(all)) if (p.overLimit) out.push({ id: `pool:${p.pool}`, text: `You owe ${percent(p.share)} of everything lent out in one pool of ${p.coin} (${p.pieces[0]!.protocol}, ${p.pieces[0]!.chain}), so your own steps set its rate. Your limit is ${limits.onePoolLoansPercent}%.` });
   // What could not be tested counts as neither fast nor slow.
-  const slow = exits && exits.value > 0 ? exits.exits.reduce((s, e) => s + (e.verdict === 'unknown' ? 0 : Math.max(0, e.usd - (e.week ?? 0))), 0) / exits.value : 0;
-  if (slow * 100 > limits.slowExitPercent) out.push({ id: 'slow-exit', text: `${percent(slow)} of your coins can’t be turned into dollars within 7 days. Your limit is ${limits.slowExitPercent}%.` });
+  const slow = exits ? slowPart(whenFree(portfolio, all, exits)) : 0;
+  if (slow * 100 > limits.slowExitPercent) out.push({ id: 'slow-exit', text: `${percent(slow)} of your money can’t be had within 7 days, or nobody says when. Your limit is ${limits.slowExitPercent}%.` });
+  for (const a of tradingAccounts(portfolio)) if ((a.label === 'high' || a.label === 'liquidatable') && a.own >= LOSSES.minimumUsd) {
+    const up = (a.rises ?? Infinity) < (a.falls ?? Infinity), room = Math.min(a.rises ?? Infinity, a.falls ?? Infinity), where = `${a.name} (${a.note})`;
+    out.push({ id: `close:${a.id}`, text: a.swaps && !Number.isFinite(room) ? `${where}: your rate swaps need ${percent(a.swaps.used ?? 1)} of the money behind them. At 100% the exchange closes them by force.` : a.label === 'liquidatable' || room <= 0 ? `${where}: the exchange can close your trades by force now.` : `${where}: the exchange closes your trades by force if prices ${up ? 'rise' : 'fall'} ${(room * 100).toFixed(1)}%. High risk starts under ${((1 - 1 / riskLevelBands.standard.highBelow) * 100).toFixed(1)}%.` });
+  }
   for (const h of positionHealth(all, exits?.exits ?? null)) if ((h.state === 'weakened' || h.state === 'impaired') && h.piece.own >= LOSSES.minimumUsd)
     out.push({ id: `${h.state}:${h.piece.id}`, text: `${h.piece.label} (${h.piece.protocol ?? 'your wallet'}, ${h.piece.chain}): ${h.reasons[0]}.` });
   for (const r of portfolio.liquidity ?? []) for (const p of r.positions) {

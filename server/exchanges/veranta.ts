@@ -68,7 +68,7 @@ export function createVeranta(chain: () => ChainClient, dollarPrice: DollarPrice
     if (trades.length || coins.length) result.accounts.push(account);
     if (units > 0n) {
       const amount = money(units), value = one === null ? null : amount * money(one) * dollar; if (value === null) miss('avUSDC could not be valued. It is left out of the total.');
-      if (value === null || value >= EXCHANGES.smallestUsd) result.shares.push({ id: VAULT.toLowerCase(), name: 'avUSDC', kind: 'pool', url: `${networkExplorers.Base}/token/${VAULT}`, amount, symbol: 'avUSDC', coin: 'USDC', valueUsd: value, paidUsd: null, resultUsd: null, wayOut: one && paidOut ? `At once, for ${((1 - Number(paidOut) / Number(one)) * 100).toFixed(1)}% less` : 'At once, for a fee', freeOn: null, notes: ['It earns the traders’ fees and stands against their trades.'], token: { chain: 'Base', address: VAULT } });
+      if (value === null || value >= EXCHANGES.smallestUsd) result.shares.push({ id: VAULT.toLowerCase(), name: 'avUSDC', kind: 'pool', url: `${networkExplorers.Base}/token/${VAULT}`, amount, symbol: 'avUSDC', coin: 'USDC', valueUsd: value, paidUsd: null, resultUsd: null, wayOut: one && paidOut ? `At once, for ${((1 - Number(paidOut) / Number(one)) * 100).toFixed(1)}% less` : 'At once, for a fee', waitDays: 0, freeOn: null, notes: ['It earns the traders’ fees and stands against their trades.'], token: { chain: 'Base', address: VAULT } });
     }
     return result;
   };

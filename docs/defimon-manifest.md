@@ -524,6 +524,28 @@ by cash. `_crashFallPercent` marks stable coins that fell in crypto's worst mont
 Limits: the lender's price is assumed to fall with the coin, though many lenders use the issuer's own value; currencies other than
 the dollar are treated as steady; the chance that a wrapped BTC or staked ETH coin breaks has not been measured.
 
+### What your wallet really bets on
+
+`src/bets.ts`, shown under *What could you lose?* (`src/BetsView.tsx`). Every coin is added up once over all places: held, lent out, pledged, inside pools, owed, and
+traded long and short on every exchange.
+
+1. **One coin, one row.** WBTC and cbBTC count as BTC, staked ETH as ETH. `_follows` in `config/token-matches.json` says it for the others: kHYPE follows HYPE, XAUt follows gold.
+   A put that was sold and is in the money counts as its coins.
+2. **Three figures:** everything added up, what is left when long and short of the *same* coin are set off, and the largest single bet. Different coins are never set off.
+3. **A hedge is named with its weakness.** The exchange does not see the coin in the wallet, so the page says at which rise it closes the short.
+4. **Is there money when a trade goes wrong?** Spare money of each account (equity less maintenance margin), the common move that costs half of the account, the move of its largest trade that does the same,
+   and the dollar coins that could be sent at once: in the wallet, or on an account without trades. Savings coins do not count as ready.
+5. **More events under *What if…*:** every trade goes wrong at once, the largest trade alone goes wrong, an exchange closes the hedge before prices fall, funding turns, a vault has its largest fall again.
+   Their sizes are in `losses` of `config/config.json`.
+
+A trading account that is at high risk (a forced close less than 9.1% away) is a warning of its own in *Tell me when a limit is crossed*, and a danger in Simple view from Watch on.
+
+### When can you have it?
+
+`src/when.ts`, shown under *Can you get out today?* when a wallet has money where the exit test does not look. Your own money, loans taken off, by the longest time until you can use it: at once, within
+a day, a week, a month, and later or not known. Coins on networks take the time that the exit test found. Exchanges, vaults, stakes and locks have a time of their own (`waitDays` and `freeOn` of a share).
+More than `losses.limits.slowExitPercent` (15%) that cannot be had within 7 days is marked. What nobody tested is named and is in no group.
+
 ### What each transaction can lose
 
 | Transaction | You can lose | Check before signing |

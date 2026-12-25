@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { money } from './history-format';
-import { LOSSES, RISK_RATES, cashBacked, betsUsd, daysText, forcedSaleAt, isCrypto, lossSummary, totalFall, tradingAccounts, type TradingAccount, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk, type PoolLoans } from './losses';
+import { LOSSES, RISK_RATES, cashBacked, betsUsd, daysText, forcedSaleAt, isCrypto, lossSummary, totalFall, type TradingAccount, type Backing, type Concentration, type Fall, type LoanRoom, type Piece, type PieceRisk, type PoolLoans } from './losses';
 import { riskLevelBands } from './app-config';
 import { riskNames } from './components/institutional/position-rows';
 import { ratePercent } from './planned-step';
@@ -144,7 +144,7 @@ export function LossView({ portfolio, netValue }: { portfolio: Portfolio; netVal
     <h4>What if…</h4>
     <Table name="Scenarios" columns={[{ label: 'What happens' }, { label: 'You would lose', numeric: true }, { label: 'Share of your net value', numeric: true }, { label: 'Forced sales', numeric: true }]} rows={s.scenarios.map(x => ({ key: x.name, cells: [<Named name={x.name} note={x.detail} />, lost(x.loss), percent(x.share), loans(x.forcedSales, all.some(p => p.bets?.length))] }))} />
     <Behind rows={behind} netValue={s.netValue} /><Dependence rows={behind} netValue={s.netValue} />
-    <TradingAccounts accounts={tradingAccounts(portfolio)} /><PriceMoves all={all} netValue={s.netValue} /><PriceMoves all={all} netValue={s.netValue} up /><SmallFalls all={all} /><LoanRates rooms={s.rooms.filter(r => r.piece.debt >= LOSSES.minimumUsd)} pools={s.pools} /><Lent all={all} />
+    <TradingAccounts accounts={s.accounts} /><PriceMoves all={all} netValue={s.netValue} /><PriceMoves all={all} netValue={s.netValue} up /><SmallFalls all={all} /><LoanRates rooms={s.rooms.filter(r => r.piece.debt >= LOSSES.minimumUsd)} pools={s.pools} /><Lent all={all} />
     <Positions risks={s.pieces} /><Chances />
     <p className="loss-note">Falls assume the lender’s price falls with the coin, that each loan is closed in full, and that you do nothing. Many lenders use the issuer’s own value, so for them a write-down is more dangerous than a market dip.</p>
   </section>;

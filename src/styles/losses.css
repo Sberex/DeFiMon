@@ -2,6 +2,8 @@
 .loss-view p{margin:0}
 .loss-view h4{margin:14px 0 0;font-size:15px}
 .loss-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.loss-summary.three{grid-template-columns:repeat(3,minmax(0,1fr))}.loss-summary.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.loss-view ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .loss-summary>div{background:var(--dm-surface);border:1px solid var(--dm-border);border-radius:var(--dm-radius-md);padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .loss-summary span{font-size:12px;font-weight:600;color:var(--dm-muted)}
 .loss-summary strong{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -25,8 +27,8 @@
 /* Whole sentences: wide columns, and one under the other on a phone. */
 .loss-view .loss-facts a{text-decoration:underline}
 .loss-view .loss-facts td{min-width:220px;max-width:360px;line-height:1.45}
-@media(max-width:850px){.loss-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.loss-summary strong{font-size:18px}}
-@media(max-width:360px){.loss-summary{grid-template-columns:1fr}}
+@media(max-width:850px){.loss-summary,.loss-summary.three,.loss-summary.five{grid-template-columns:repeat(2,minmax(0,1fr))}.loss-summary strong{font-size:18px}}
+@media(max-width:360px){.loss-summary,.loss-summary.three,.loss-summary.five{grid-template-columns:1fr}}
 @media(max-width:640px){
   .loss-view .table-scroll{border:0;background:none;overflow:visible}
   .loss-view table{min-width:0;display:block}.loss-view thead{display:none}.loss-view tbody{display:flex;flex-direction:column;gap:10px}
@@ -35,6 +37,7 @@
   .loss-view tbody th{grid-column:1/-1}.loss-view tbody td,.loss-view tbody td.numeric{text-align:left;white-space:normal;font-weight:600}
   .loss-view tbody td::before{content:attr(data-label);display:block;font-size:11px;font-weight:400;color:var(--dm-muted)}
   .loss-view tbody td:empty{display:none}
+  .when-free tbody td:last-child{grid-column:1/-1}
 }
 /* A planned step: what you plan on the left, the amounts beside it, the answer in one sentence under them. */
 .step-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}

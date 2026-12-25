@@ -66,8 +66,8 @@ export function createAster(ask: Ask, dollarPrice: DollarPrice, now: () => numbe
     const equityUsd = equityOf({ coins, trades, waitingUsd: 0 }); if (Math.abs(equityUsd) >= EXCHANGES.smallestUsd || trades.length) result.accounts.push({ id: 'main', name: null, coins, trades, waitingUsd: 0, equityUsd, ownTotalUsd: null, month: null });
     if (staked) {
       const unit = await beside('ASTER'); if (unit === null) miss('No price for ASTER. The stake is left out of the total.');
-      const row = (id: string, name: string, held: number, wayOut: string): ExchangeShare[] => held > 0 ? [{ id, name, kind: 'stake', url: URL, amount: held, symbol: 'ASTER', coin: 'ASTER', valueUsd: unit === null ? null : held * unit, paidUsd: null, resultUsd: null, wayOut, freeOn: null, notes: [] }] : [];
-      result.shares.push(...row('staked', 'Staked ASTER', amount(staking.totalStakedAmount) + amount(staking.totalPendingStakeAmount), 'At the end of the lock. Leaving early costs part of the stake'), ...row('leaving', 'ASTER on its way out of staking', amount(staking.totalPendingUnstakeAmount), 'At the end of the waiting time'), ...row('rewards', 'Staking rewards waiting', amount(staking.totalUnclaimedRewards), 'At any time'));
+      const row = (id: string, name: string, held: number, wayOut: string, waitDays?: number): ExchangeShare[] => held > 0 ? [{ id, name, kind: 'stake', url: URL, amount: held, symbol: 'ASTER', coin: 'ASTER', valueUsd: unit === null ? null : held * unit, paidUsd: null, resultUsd: null, wayOut, ...(waitDays === undefined ? {} : { waitDays }), freeOn: null, notes: [] }] : [];
+      result.shares.push(...row('staked', 'Staked ASTER', amount(staking.totalStakedAmount) + amount(staking.totalPendingStakeAmount), 'At the end of the lock. Leaving early costs part of the stake'), ...row('leaving', 'ASTER on its way out of staking', amount(staking.totalPendingUnstakeAmount), 'At the end of the waiting time'), ...row('rewards', 'Staking rewards waiting', amount(staking.totalUnclaimedRewards), 'At any time', 0));
     }
     return result;
   };
