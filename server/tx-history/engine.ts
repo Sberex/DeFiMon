@@ -39,9 +39,11 @@ import { txDetail, type TxDetail } from './tx-detail.js';
 import { contractUses, displayName, identifyContract, protocolsUsed, type ContractUse, type NameCache } from './protocols.js';
 import { createInfo, type Info } from '../hyperliquid/client.js';
 import { createAsk } from '../exchanges/client.js';
+import { exchangeOf, followedIds, isFollowed, namedPayments, polymarketPayments, PUSD, receiptsOn, type NamedPayment, type WithExchange } from '../exchanges/payments.js';
 import { placePast, recordReaders, type RecordReaders } from '../exchanges/records.js';
 import { readTrades } from '../hyperliquid/parts.js';
 import { readExchangePast } from '../hyperliquid/past.js';
+import { followOwnReadings, markPayment, type SeenPayment } from './own-readings.js';
 import { keepReadings, monthsToSplit, readPlaces, rebuildExchange, splitMonths, timesBeforeLeaders, unsavedTimes } from './exchange.js';
 import type { LedgerRow } from './rebuild.js';
 import { networks } from '../networks.js';
@@ -136,6 +138,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const exchanged: Exchanged = new Map(), trades: OwnTrades = new Map();
   // Kept for the ledger file: each transaction's detail, and spam transactions (left out of the rebuild) with their reason.
   const details = new Map<string, TxDetail>(), spamRows: LedgerRow[] = [];
+  // Money moved to and from exchanges without records: the transactions with each, and the payments that its contracts name.
+  const withExchange = new Map<string, WithExchange>(), named: SeenPayment[] = [];
   // Contracts the wallet dealt with in each (non-spam) transaction, for the list of protocols it used.
   const uses: ContractUse[] = [];
   /**
@@ -227,7 +231,9 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     // Yieldbasis is followed by reading its contracts. Without an answer its positions stay out of the replay, and the report says so.
     const yieldbasis = await openBook(network, archive, closingBlock);
     for (const token of yieldbasis ? [...yieldbasis.book.receipts, ...yieldbasis.book.coins] : []) known.add(`${network}:${token}`);
-    for (const token of yieldbasis?.book.receipts ?? []) anchor.holdings.delete(holdingKey(network, 'wallet', token));
+    // Shares and receipts that an exchange's own figure counts are no coins of the wallet as well.
+    const receiptsThere = new Set(receiptsOn(network));
+    for (const token of [...yieldbasis?.book.receipts ?? [], ...receiptsThere]) anchor.holdings.delete(holdingKey(network, 'wallet', token));
     const verdicts = new Map<string, TokenVerdict>();
     for (const token of moved) { const info = await reads.token(token); verdicts.set(`${network}:${token}`, checkTransferToken({ network, address: token, symbol: info.symbol, name: info.name ?? null }, current.get(token) ?? null, known).verdict); }
     const transfersOf = (t: (typeof txs)[number]): HistoryTransfer[] => t.receipt.logs.filter(l => l.topics[0] === TRANSFER && l.topics.length === 3).map(l => ({ token: { network, address: l.address }, from: `0x${l.topics[1]!.slice(26)}`, to: `0x${l.topics[2]!.slice(26)}`, amount: BigInt(l.data === '0x' ? 0 : l.data) }));
@@ -255,10 +261,13 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       };
       if (check.spam) { spam++; await spamRow(check.reason ?? 'Spam'); return null; }
       const e = await interpretTransaction(t, { wallet, network, reads, wrappedNative: chain.wrappedNative, isSpam, locations, rateLinks, eulerVaults, queued, yieldbasis: yieldbasis?.book });
+      for (const key of [...e.deltas.keys()]) if (receiptsThere.has(splitKey(key).token)) e.deltas.delete(key);
       calls.set(t.hash, t);
+      const exchange = exchangeOf(t, wallet); if (exchange) withExchange.set(`${network}:${t.hash}`, exchange);
+      named.push(...namedPayments(network, t.receipt.logs, wallet).map(p => ({ ...p, hash: t.hash, time: t.timestamp })));
       if (e.category === 'Spam') { spam++; await spamRow(e.spam ?? 'Only spam tokens moved.'); return null; }
       if (t.timestamp >= options.from && t.timestamp <= options.anchorTime) {
-        const handled = [...e.deltas.keys()].some(k => { const l = splitKey(k).location; return l !== 'wallet' && l !== 'pending'; });
+        const handled = [...e.deltas.keys()].some(k => { const l = splitKey(k).location; return l !== 'wallet' && l !== 'pending'; }) || !!exchange;
         uses.push(...(await contractUses(t, network, wallet, reads, isSpam)).filter(u => u.address !== chain.wrappedNative).map(u => ({ ...u, handled })));
       }
       if (!anchor.nativeTracked.has(network)) e.gasNative = 0;
@@ -308,7 +317,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     // indexes left out is looked for where a balance does not follow from the known ones.
     const reader = createOnchainReader({ network, wallet, archive, reads, wrappedNative: chain.wrappedNative, eulerVaults });
     const receiptTokens = anchor.notRebuilt.filter(p => p.network === network).flatMap(p => p.receipts ?? []);
-    const walletTokens = [...new Set([...[...anchor.holdings.keys(), ...events.flatMap(e => [...e.deltas.keys()])].map(k => splitKey(k)).filter(k => k.network === network && k.location === 'wallet' && k.token.startsWith('0x')).map(k => k.token), ...receiptTokens])].filter(t => !isSpam(t) && !yieldbasis?.book.receipts.has(t));
+    const walletTokens = [...new Set([...[...anchor.holdings.keys(), ...events.flatMap(e => [...e.deltas.keys()])].map(k => splitKey(k)).filter(k => k.network === network && k.location === 'wallet' && k.token.startsWith('0x')).map(k => k.token), ...receiptTokens])].filter(t => !isSpam(t) && !yieldbasis?.book.receipts.has(t) && !receiptsThere.has(t));
     const markTimes = [...boundaries.filter(b => b < options.anchorTime), options.anchorTime + 1];
     // Read together (the RPC client limits how many run at once): a history of nine years has more than a hundred month starts.
     const marks: MonthMark[] = !events.length && !walletTokens.length && !yieldbasis?.today ? [] : await Promise.all(markTimes.map(async time => {
@@ -440,6 +449,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   for (const [n, t] of [...tokens.values()]) { const unit = pendleTerm(n, t)?.unit; if (unit && wanted.includes(unit.network)) tokens.set(`${unit.network}:${unit.token}`, [unit.network, unit.token]); }
   if (onExchange) tokens.set(`arbitrum:${USDC}`, ['arbitrum', USDC]);
   for (const { reader: { priced } } of others.places) tokens.set(priced.join(':'), priced);
+  const listed = await searchPayments(); named.push(...listed?.payments ?? []);
+  for (const p of named) tokens.set(`${p.network}:${p.token}`, [p.network, p.token]);
   // When the wallet had each token. A stock that the replay cannot explain was there from the start.
   const use: TokenUse = new Map(), stock = new Map<string, number>(), wrap = (n: NetworkId, t: string) => t === 'native' ? txHistoryChain(n).wrappedNative : t;
   for (const [k, v] of anchor.holdings) { const s = splitKey(k); if (isNetworkId(s.network)) { const id = `${s.network}:${wrap(s.network, s.token)}`; stock.set(id, (stock.get(id) ?? 0) + v); } }
@@ -458,6 +469,8 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   // A position that is a wallet coin with a price is now part of the replay.
   const replayed = (p: (typeof anchor.notRebuilt)[number]) => !!p.receipts?.length && p.receipts.every(t => anchor.holdings.has(holdingKey(p.network, 'wallet', t)) && prices.price(p.network, t, options.anchorTime) !== null);
   anchor.notRebuilt = anchor.notRebuilt.filter(p => !replayed(p));
+  // Money paid to such an exchange or by it did not come in or go out, and was not swapped.
+  for (const p of perNetwork) for (const e of p.events) { const exchange = withExchange.get(`${p.network}:${e.hash}`); if (exchange) markPayment(e, exchange, token => prices.price(p.network, token, e.timestamp)); }
   const results: RebuildResult[] = [];
   for (const { network, events, marks, reader, yieldbasis } of perNetwork) {
     const reads = rpcFor(network).reads;
@@ -537,7 +550,10 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
       results.push(result); locations.set(account.id, account); exchanges.push({ place, accounts, values, ...(split.length ? { split } : {}) }); past.set(place, { records, price: coin, resultUsd: made(result) });
     } catch (error) { if (saved) throw error; log(`${place}: ${error instanceof Error ? error.message : 'error'}`); failures.push(`${name}’s earlier records could not be used, so only its closing balance is included.`); }
   }
-  exchanges.push(...keepReadings(overview.exchanges ?? [], options.exchangesSaved, new Set(exchanges.map(x => x.place)), options.anchorTime));
+  const own = await followOwnReadings({ exchanges: overview.exchanges, saved: options.exchangesSaved, trading: options.tradingSaved, boundaries, from: options.from, end: options.anchorTime, replayed: new Set(perNetwork.map(p => p.network)), withExchange, rows: results.flatMap(r => r.ledger), named, listed,
+    usdOf: async p => { const price = prices.price(p.network, p.token, p.time); return price === null ? null : Number(p.units) / 10 ** (p.token === 'native' ? 18 : (await rpcFor(p.network).reads.token(p.token)).decimals) * price; }, log });
+  for (const x of own) { exchanges.push(x.saved); if (!x.followed) continue; const account = exchangeAccount(x.saved.place); results.push(x.followed.result); locations.set(account.id, account); past.set(x.saved.place, { ...x.followed.past, resultUsd: made(x.followed.result) }); }
+  exchanges.push(...keepReadings(overview.exchanges ?? [], options.exchangesSaved?.filter(s => !isFollowed(s.place)), new Set([...exchanges.map(x => x.place), ...followedIds]), options.anchorTime));
   const trading = await followTrading({ hyperliquid: overview.hyperliquid, exchanges: overview.exchanges, saved: options.tradingSaved, from: options.from, end: options.anchorTime, past, log });
   const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
   // Sent to a network DeFiMon reads and never seen there: the order may have gone on to another one.
@@ -562,6 +578,18 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   // What was read about past blocks serves the next rebuild. Two days are more than any network needs to make a block final.
   if (kept) await Promise.all([...rpcs.keys()].map(async n => kept.save(n, await blockAt(n, options.anchorTime - 2 * 86_400)))).catch(() => log('Reads of past blocks were not kept for the next run'));
   return { ...output, questions: money.file };
+  /** Payments of Polymarket Perps, whose contract has to be searched. Null when nobody needs them or the search failed. */
+  async function searchPayments(): Promise<{ block: number; payments: SeenPayment[] } | null> {
+    const had = options.exchangesSaved?.find(s => s.place === 'polymarket'), since = had?.readings?.find(r => r.sharesUsd !== undefined); if (!since || !perNetwork.some(p => p.network === 'polygon') || !had?.readings?.some(r => r.usd) && !overview.exchanges?.some(r => r.exchange === 'polymarket' && r.accounts.length)) return null;
+    // Alchemy reads ten blocks at a time here. The public node reads thousands.
+    const { logsRpc, maxLogRange } = txHistoryChain('polygon', {}), rpc = createRpc(logsRpc, { fetcher }), listed = had?.listed;
+    try {
+      const from = listed ? listed.block + 1 : await blockAt('polygon', Date.parse(since.time) / 1000 - 3_600), block = await blockAtTime(rpc, options.anchorTime), found: NamedPayment[] = from > block ? [] : await polymarketPayments(rpc, wallet, from, block, maxLogRange);
+      const times = new Map(await Promise.all([...new Set(found.map(p => p.block))].map(async b => [b, parseInt((await rpc.call<{ timestamp: string }>('eth_getBlockByNumber', [`0x${b.toString(16)}`, false])).timestamp, 16)] as const)));
+      log(`polymarket: ${found.length} new payments found in blocks ${from} to ${block}`);
+      return { block, payments: [...(listed?.payments ?? []).map((p): SeenPayment => ({ place: 'polymarket', network: 'polygon', hash: p.hash, block: 0, token: PUSD, units: BigInt(Math.round(p.amount * 1e6)), time: p.time })), ...found.map(p => ({ ...p, time: times.get(p.block)! }))] };
+    } catch (error) { log(`polymarket: payments not read (${error instanceof Error ? error.message.split('\n')[0] : 'error'})`); return null; }
+  }
   /** Who is behind every payment from and to people and exchanges: public name tags first, then the owner's saved answers. */
   async function whoPaid() {
     const rows = results.flatMap(r => r.ledger).filter(r => r.time >= options.from), paid = moneyRows(rows, pairs), sent = new Map<string, { network: NetworkId; usd: number }>();

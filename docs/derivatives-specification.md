@@ -754,11 +754,11 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | 5 | RISEx, Nado (with NLP), Polymarket Perps; the pools of Gains (gUSDC, gDAI, gETH, gGNS, gBTCUSD), OLP and ALP as single shares, with locked and staked ones | live, [how it works](trading-exchanges.md) |
 | 6a | What the wallet really bets on, spare money, more *What if…* events, when you can have it; Simple view; a warning before a forced close | live, [how it works](defimon-manifest.md#what-your-wallet-really-bets-on) |
 | 6b | A bad day from real prices, large trades, the price check | live, [how it works](defimon-manifest.md#a-bad-day-large-trades-and-the-price) |
-| 7a | History: month starts and the five new lines, for Hyperliquid, Lighter, Arcus, Nado and RISEx. The others are saved from now on | live, [how it works](trading-exchanges.md#in-history) |
+| 7a | History: month starts and the five new lines, for Hyperliquid, Lighter, Arcus, Nado and RISEx | live, [how it works](trading-exchanges.md#in-history) |
 | 7b | The explained profit, the two returns and the largest fall, on History | live, [how it works](trading-exchanges.md#how-the-trading-did) |
 | 7c | The monthly check of our own warnings | live, [how it counts](#checking-our-own-warnings) |
 
-- **Month starts** cannot be asked for later on every exchange. Hyperliquid, Lighter, Arcus, Nado and RISEx keep records of past values. For the others the value has to be saved on the day, which every rebuild does since step 7a.
+- **Month starts** cannot be asked for later on every exchange. Hyperliquid, Lighter, Arcus, Nado and RISEx keep records of past values. For Aster, GMX, Boros, Veranta and Polymarket Perps every rebuild saves the value, and History works from these ([how](trading-exchanges.md#exchanges-without-records)). The first month start that can be known this way is 1 January 2027.
 - **Weight.** One to three questions for each exchange and wallet, side by side with the networks, with a time limit. A slow exchange never holds back the rest. None of them uses the Alchemy limit, except contracts on chain.
 - **A switch for each exchange** in `config/config.json`, with the bands and limits of this page.
 

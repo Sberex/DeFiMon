@@ -27,7 +27,9 @@ describe('GMX', () => {
   });
   const store = new Map<string, bigint>([[gmxKeys.leastUsd, usd(1)], [gmxKeys.leastPart(btcPool), usd(0.005)], [gmxKeys.leastPart(ethPool), usd(0.005)], [gmxKeys.claimable(ethPool, usdc, WALLET), units(20, 6)], [gmxKeys.inside(WALLET, usdc), units(100, 6)]]);
   const wallet: Record<string, bigint> = { [ethPool]: units(100, 18), [glv]: units(10, 18), [btcPool]: units(0.001, 18) };
-  const say: Say = (target, fn, args): Answer | undefined => fn === 'getAccountPositions' ? [long, short] : fn === 'getAccountPositionInfoList' ? [info(long, 1_000, { funding: units(0.0001, 8), claim: units(3, 6), borrow: 10, fee: units(0.0001, 8), impact: -2 }), info(short, 495)]
+  const order = (orderType: number, token: string, amount: bigint) => ({ orderKey: '0x' + '0'.repeat(64), order: { addresses: { account: WALLET, receiver: WALLET, cancellationReceiver: zero, callbackContract: zero, uiFeeReceiver: zero, market: ethPool, initialCollateralToken: token, swapPath: [] }, dataList: [], flags: { isLong: true, shouldUnwrapNativeToken: false, isFrozen: false, autoCancel: false },
+    numbers: { orderType, decreasePositionSwapType: 0, sizeDeltaUsd: 0n, initialCollateralDeltaAmount: amount, triggerPrice: 0n, acceptablePrice: 0n, executionFee: 0n, callbackGasLimit: 0n, minOutputAmount: 0n, uiFeeFactor: 0n, updatedAtTime: 0n, validFromTime: 0n, srcChainId: 0n } } });
+  const say: Say = (target, fn, args): Answer | undefined => fn === 'getAccountOrders' ? [] : fn === 'getAccountPositions' ? [long, short] : fn === 'getAccountPositionInfoList' ? [info(long, 1_000, { funding: units(0.0001, 8), claim: units(3, 6), borrow: 10, fee: units(0.0001, 8), impact: -2 }), info(short, 495)]
     : fn === 'getUint' ? store.get(args[0] as string) ?? 0n : fn === 'balanceOf' ? wallet[target] ?? 0n : fn === 'depositBalances' ? target === staked && String(args[1]).toLowerCase() === gmx ? units(50, 18) : 0n : fn === 'pendingUnstakeAmount' ? units(20, 18) : fn === 'unstakeDelay' ? 15_552_000n : fn === 'unstakeRequestKeys' ? ['0x' + '1'.repeat(64)] as never : fn === 'getUnstakeRequest' ? { amount: units(20, 18), requestedAt: BigInt(NOW_S) }
     : fn === 'getMarketTokenPrice' ? [usd(1.5), { poolValue: 0n, longPnl: 0n, shortPnl: 0n, netPnl: 0n, longTokenAmount: 0n, shortTokenAmount: 0n, longTokenUsd: 0n, shortTokenUsd: 0n, totalBorrowingFees: 0n, borrowingFeePoolFactor: 0n, impactPoolAmount: 0n, lentImpactPoolAmount: 0n }] : 0n;
   const read = (s: Say) => createGmx(service, () => fakeChain(gmxAbi, s, () => NOW_S), ['arbitrum'], () => NOW)(WALLET);
@@ -44,6 +46,14 @@ describe('GMX', () => {
     const settled = settledCoins(acc); expect(settled.find(c => c.symbol === 'WBTC')!.valueUsd).toBeCloseTo(1_985); expect(settled.reduce((s, c) => s + c.valueUsd!, 0)).toBeCloseTo(acc.equityUsd);
     const rooms = exchangeRooms(acc); expect(rooms.falls).toBeCloseTo(1 - (9_062 / 0.2199) / 50_000, 2); expect(rooms.rises).toBeGreaterThan(0.1); expect(rooms.label).toBe('watch');
   });
+  it('counts coins that wait in orders, but not those that an order to close would take from the trade', async () => {
+    // Orders to buy at a limit (3 and 8) hold their coins. A stop-loss (6) names an amount that still lies in the trade.
+    const orders = [order(3, usdc, units(300, 6)), order(8, usdc, units(100, 6)), order(1, weth, units(0.5, 18)), order(6, usdc, units(500, 6))], waits = (asked: Answer | null): Say => (t, fn, args, b) => fn === 'getAccountOrders' ? asked as Answer : say(t, fn, args, b);
+    const before = (await read(say)).accounts[0]!, r = await read(waits(orders as Answer)), account = r.accounts[0]!; expect(r.status).toBe('ok'); expect(account.equityUsd - before.equityUsd).toBeCloseTo(400 * 0.9998 + 0.5 * 1_599);
+    expect(account.coins.filter(c => c.note).map(c => [c.symbol, c.amount, c.backs, c.note])).toEqual([['WETH', 0.5, 0, 'Waits in open orders'], ['USDC', 400, 0, 'Waits in open orders']]);
+    const nothing: Say = (t, fn, args, b) => fn === 'getAccountOrders' ? [order(3, usdc, units(300, 6))] as Answer : fn === 'getAccountPositions' ? [] : ['getUint', 'balanceOf', 'depositBalances', 'pendingUnstakeAmount'].includes(fn) ? 0n : say(t, fn, args, b); expect((await read(nothing)).accounts[0]!.equityUsd).toBeCloseTo(300 * 0.9998);
+    const blind = await read(waits(null)); expect(blind).toMatchObject({ status: 'partial' }); expect(blind.warnings[0]).toContain('Money that waits in them is not in the total');
+  });
   it('values pools by what the contracts and GMX say, leaves dust out, and does not count rewards that may never come', async () => {
     const { shares } = await read(say); expect(shares.map(s => [s.name, Math.round(s.valueUsd! * 100) / 100])).toEqual([['Staked GMX on Arbitrum', 750], ['GM ETH/USD [WETH-USDC]', 150], ['GLV [WETH-USDC]', 12]]);
     expect(shares[0]).toMatchObject({ kind: 'stake', wayOut: '180 days after you ask for it' }); expect(shares[0]!.notes[0]).toContain('$90'); expect(shares[0]!.notes[1]).toContain('You asked for 20 of your stake back. The first part is free on 23 June 2027.');
@@ -51,7 +61,7 @@ describe('GMX', () => {
     expect(shares[1]!.holds!.map(h => [h.symbol, h.stable])).toEqual([['WETH', false], ['USDC', true]]); expect(shares[1]!.holds!.reduce((s, h) => s + h.usd, 0)).toBeCloseTo(150);
   });
   it('is silent about a wallet without anything, and never takes a missing answer for nothing', async () => {
-    expect(await read((t, fn, args) => fn === 'getAccountPositions' ? [] : fn === 'getUint' || fn === 'balanceOf' || fn === 'depositBalances' || fn === 'pendingUnstakeAmount' ? 0n : say(t, fn, args, 1n))).toMatchObject({ status: 'ok', accounts: [], shares: [] });
+    expect(await read((t, fn, args) => fn === 'getAccountPositions' || fn === 'getAccountOrders' ? [] : fn === 'getUint' || fn === 'balanceOf' || fn === 'depositBalances' || fn === 'pendingUnstakeAmount' ? 0n : say(t, fn, args, 1n))).toMatchObject({ status: 'ok', accounts: [], shares: [] });
     await expect(read((t, fn, args) => fn === 'getAccountPositions' ? null : say(t, fn, args, 1n))).rejects.toThrow('GMX did not answer');
     const partly = await read((t, fn, args) => fn === 'balanceOf' && t === glv ? null : say(t, fn, args, 1n)); expect(partly.status).toBe('partial'); expect(partly.warnings[0]).toContain('The total may be too low');
   });

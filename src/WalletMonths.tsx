@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import parameters from '../config/config.json' with { type: 'json' };
 import { apiUrl } from './api';
 import { KpiCard } from './components/institutional/PortfolioSummary';
-import { cents, chain, dayFormat, money, monthName, pctText, roughly, tone, utcTime } from './history-format';
+import { cents, chain, dateText, dayFormat, money, monthName, pctText, roughly, tone, utcTime } from './history-format';
 import { useLedger, type Ledger } from './history-ledger';
 import { AddressQuestions } from './AddressQuestions';
-import { closingOnlyPlaces, periodPositions, periodStatement, isLong, reportChecks, roughAt, selectPeriod, yearColumns, yearsOf, type PeriodStatement } from './history-period';
+import { closingOnlyPlaces, ownReadings, periodPositions, periodStatement, isLong, reportChecks, roughAt, selectPeriod, yearColumns, yearsOf, type PeriodStatement } from './history-period';
 import { LossLogSection } from './HistoryLosses';
 import { TradingSection } from './HistoryTrading';
 import { Positions } from './HistoryPositions';
@@ -55,6 +55,8 @@ function networkValue(report: WalletMonthsReport, network: HistoryPlace, i: numb
   const closing = report.columns[i] === report.anchor.savedAt;
   if (closing && report.closing?.unavailable.includes(network) && !value) return 'Unavailable';
   if (!closing && (report.closing?.closingOnly.includes(network) || report.closing?.unavailable.includes(network))) return 'Not rebuilt';
+  // Before DeFiMon first saw it nobody can say what was there.
+  const seen = ownReadings(report).find(x => x.place === network)?.from; if (seen && Date.parse(report.columns[i]!) < Date.parse(seen) && !value) return 'Not known';
   return money(value);
 }
 
@@ -109,8 +111,8 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       {p && <EarlierDefinition report={report} period={p} />}
       <p>Coins you held on the first day start at that day’s price; what they cost earlier is unknown. Sold coins are counted at average cost. The return divides the total profit or loss by the opening value plus the money moved in or out, each payment for the days it was there; it is not a yearly rate.</p>
       <p>History starts from the wallet valuation shown above and works backward through the available on-chain transactions. Between transactions, deposits and debts grow at the rate recorded on chain at that time. Savings tokens such as sUSDai and wstETH are valued by their on-chain exchange rate; their growth counts as yield, the rest of their price change as a price move. Bridges between your own networks are paired and count as internal moves. The native balance is checked on chain at every month start.</p>
-      {(!!report.exchange || !!report.exchanges?.some(x => x.values.length)) && <p>Trading exchanges keep their records apart from every network. What the wallet had there at each month start comes from the exchange’s record of the account, and every transfer in and out is counted on its own. What is left is the result there. Funding, closed trades and fees come from the exchange’s lists, and open trades are the change of their result at the exchange’s own price. What the lists do not name stays in one figure. Older records are weeks apart, so an older month start can be an estimate. DeFiMon marks it with ≈ and keeps every value once it is saved.</p>}
-      {!!report.exchanges?.some(x => x.readings) && <p>{report.exchanges.filter(x => x.readings).map(x => chain(x.place)).join(', ')} {report.exchanges.filter(x => x.readings).length > 1 ? 'keep' : 'keeps'} no record of past days that DeFiMon can use. DeFiMon now saves what the wallet has there at every rebuild, so a later month can begin with it.</p>}
+      {(!!report.exchange || !!report.exchanges?.some(x => x.values.length && !x.readings)) && <p>Trading exchanges keep their records apart from every network. What the wallet had there at each month start comes from the exchange’s record of the account, and every transfer in and out is counted on its own. What is left is the result there. Funding, closed trades and fees come from the exchange’s lists, and open trades are the change of their result at the exchange’s own price. What the lists do not name stays in one figure. Older records are weeks apart, so an older month start can be an estimate. DeFiMon marks it with ≈ and keeps every value once it is saved.</p>}
+      <OwnReadings report={full} />
       {report.coverage.priceGaps.length > 0 && <p>Prices filled from coarser data: {report.coverage.priceGaps.map(g => `${g.token} ${dayText(g.from)}–${dayText(g.to)} (${g.filledWith})`).join('; ')}.</p>}
       {report.coverage.unpricedTokens.length > 0 && <p>Tokens missing a historical price at one or more points in the replay: {report.coverage.unpricedTokens.length}.</p>}
       {report.coverage.measured && <p>Balances counted on chain at month starts: {report.coverage.measured.read}{report.coverage.measured.failed > 0 && ` (${report.coverage.measured.failed} could not be read and use the calculated figure)`}.{!!report.coverage.recoveredTransactions && ` ${report.coverage.recoveredTransactions} missing transactions were found because a balance did not add up.`}</p>}
@@ -118,6 +120,15 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       {report.coverage.notes.map(n => <p key={n}>{n}</p>)}
     </details>
   </div>;
+}
+
+/** How the exchanges are followed that keep no record of past days. */
+function OwnReadings({ report }: { report: WalletMonthsReport }) {
+  const followed = ownReadings(report), others = (report.exchanges ?? []).filter(x => x.readings?.some(r => r.usd) && !followed.some(f => f.place === x.place)), list = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`, keep = (n: number) => n > 1 ? 'keep' : 'keeps';
+  return <>
+    {!!followed.length && <p>{list(followed.map(x => chain(x.place)))} {keep(followed.length)} no record of past days that DeFiMon can use, so DeFiMon saves what the wallet has there at every rebuild. The history there begins with the first of these values: {list(followed.map(x => `${chain(x.place)} on ${dateText(x.from)}`))}. What was there earlier is not known. A month start between two rebuilds lies between their two values, and payments come from the contracts of the exchange. A gain that is larger than the money there, and that no payment and no price explains, is not called profit: it stands under “Moved where DeFiMon can’t look”.</p>}
+    {!!others.length && <p>{list(others.map(x => chain(x.place)))} {keep(others.length)} no record of past days that DeFiMon can use. DeFiMon saves what the wallet has there at every rebuild, and counts only its latest value.</p>}
+  </>;
 }
 
 /** The rows of a table over time: every month, or every year of a long history. */
@@ -142,7 +153,7 @@ function MonthsTable({ report, total }: { report: WalletMonthsReport; total: Per
       <tbody>{rows.map(r => { const own = statement.filter(x => r.months.some(m => m.month === x.month)); return own.length > 0 && line(r.label, periodStatement(own, r.columns), r.columns[0], r.columns.at(-1), r.months); })}</tbody>
       {months.length > 1 && <tfoot>{line('Whole period', total, columns[0], columns.at(-1))}</tfoot>}
     </table></div>
-    <p className="history-footnote">Return is for the {isLong(report) ? 'year' : 'month'} itself{isLong(report) ? '. Choose a year above to see its months.' : ', not a yearly rate.'} Amounts not explained yet stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}{total.closingOnly !== 0 && ` It also holds ${money(total.closingOnly, true)} without a history (${closingOnlyPlaces(report).join(', ')}).`}</p>
+    <p className="history-footnote">Return is for the {isLong(report) ? 'year' : 'month'} itself{isLong(report) ? '. Choose a year above to see its months.' : ', not a yearly rate.'} Amounts not explained yet stay outside the result.{total.adjustment !== 0 && ` The last value also holds the Wallet overview adjustment of ${money(total.adjustment, true)}.`}{total.closingOnly !== 0 && ` ${money(total.closingOnly, true)} was counted for the first time, without a history (${closingOnlyPlaces(report).join(', ')}).`}</p>
   </section>;
 }
 

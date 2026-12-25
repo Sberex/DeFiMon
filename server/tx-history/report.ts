@@ -59,6 +59,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   const inTransit = (t: number, network: HistoryPlace) => input.pairs.filter(p => p.out.network === network && p.out.time < t && t <= p.in.time).reduce((s, p) => s - principal(p.out), 0);
   const nvAt = (r: RebuildResult, t: number) => r.snapshots.find(s => s.time === t)?.valueUsd ?? 0;
   const netValueByChain = results.map(r => ({ network: r.network, values: columns.map(t => round(nvAt(r, t) + inTransit(t, r.network))), other: columns.map(t => { const s = r.snapshots.find(x => x.time === t); return round((s?.holdings[`${r.network}|pending|usd`] ?? 0) + inTransit(t, r.network)); }) }));
+  const sumJoined = (month: string) => results.reduce((s, r) => s + (r.joined?.[month] ?? 0), 0);
   const total = (i: number) => netValueByChain.reduce((s, c) => s + c.values[i]!, 0);
   const months: MonthRow[] = [];
   const trades = attributeTrades(results, input.pairs);
@@ -110,14 +111,14 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     const pnl = { operatingIncome, operatingExpenses, netOperating, gas, execution, liquidation, released,
       closedPools, openPools, realized, unrealized, total: netOperating + realized + unrealized,
       deposits, withdrawals, internalVolume, unresolved: sum(x => x.unresolved) };
-    const base = start + moneyInOut / 2;
+    const joined = sumJoined(m), base = start + moneyInOut / 2;
     const exp = results.reduce((s, r) => { const e = r.expected[m]; return e ? s + e.supply + e.borrow + e.yield : s; }, 0);
     const hasExp = results.some(r => r.expected[m]);
     const counts: Record<string, number> = {}; for (const r of results) for (const [k, v] of Object.entries(r.months[m]?.counts ?? {})) counts[k] = (counts[k] ?? 0) + v;
     months.push({
       month: m, days: round(days, 2), partial, netValueStart: round(start), netValueEnd: round(end), moneyInOut: round(moneyInOut), market: round(market),
       income: Object.fromEntries(Object.entries(income).map(([k, v]) => [k, round(v)])) as unknown as MonthRow['income'],
-      unexplained: round(end - start - moneyInOut - market - income.total), aprPct: base > 0 ? round(income.total * 365 / days / base * 100) : null,
+      unexplained: round(end - start - moneyInOut - market - income.total - joined), ...(joined ? { valuationAdjustment: round(joined) } : {}), aprPct: base > 0 ? round(income.total * 365 / days / base * 100) : null,
       expected: hasExp ? round(exp * days / 365) : null, earnedFromRates: round(income.interestEarned + income.interestPaid + income.savingsYield),
       pnl: Object.fromEntries(Object.entries(pnl).map(([k, v]) => [k, round(v)])) as unknown as typeof pnl,
       counts, liquidations: sum(x => x.liquidations),
@@ -125,7 +126,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
   }
   const describing = { prices: input.prices, locations: input.locations, symbol: input.symbol, category: configuredTokenCategory };
   const unsure = new Set([...input.exchange ?? [], ...(input.exchanges ?? []).flatMap(x => x.values)].filter(roughValue).map(v => Date.parse(v.time) / 1000));
-  const statement = buildStatement({ ...describing, results, pairs: input.pairs, ...(input.payments ? { payments: input.payments } : {}), months: months.map((m, i) => ({ month: m.month, opening: total(i), closing: total(i + 1), end: columns[i + 1]!, estimated: unsure.has(columns[i]!) || unsure.has(columns[i + 1]!) })) });
+  const statement = buildStatement({ ...describing, results, pairs: input.pairs, ...(input.payments ? { payments: input.payments } : {}), months: months.map((m, i) => ({ month: m.month, opening: total(i), closing: total(i + 1), end: columns[i + 1]!, joined: input.exchanges?.flatMap(x => { const usd = results.find(r => r.network === x.place)?.joined?.[m.month], first = x.readings?.[0]; return usd && first ? [{ time: Date.parse(first.time) / 1000, usd }] : []; }) ?? [], estimated: unsure.has(columns[i]!) || unsure.has(columns[i + 1]!) })) });
   // Holdings at each month start, per position and token.
   const rows = new Map<string, HoldingRow>();
   for (const r of results) columns.forEach((t, ci) => {

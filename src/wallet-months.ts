@@ -48,7 +48,7 @@ export interface MonthlyPnl {
 }
 export interface MonthRow {
   pnl?: MonthlyPnl;
-  /** Last period only. Mark and coverage differences are outside trading performance. */
+  /** Mark and coverage differences, and money that was counted for the first time. They are outside trading performance. */
   valuationAdjustment?: number;
   month: string; days: number; partial: boolean; netValueStart: number; netValueEnd: number;
   moneyInOut: number; market: number; income: MonthIncome; unexplained: number; aprPct: number | null;
@@ -92,8 +92,13 @@ export interface SavedExchangeValue { time: string; usd: number; lowUsd: number;
  * bit up to `until` and kept once it is over.
  */
 export interface SavedExchangeParts { month: string; until: string; received?: number; paid?: number; closed?: number; fees?: number; open?: number; /** What the open trades had won when the month began. Left out where the exchange keeps that itself. */ openAtStart?: number }
-/** A trading exchange other than Hyperliquid. Without records of its own, only what DeFiMon saw there itself is saved, for later months. */
-export interface SavedExchange { place: ExchangeId; accounts: string[]; values: SavedExchangeValue[]; split?: SavedExchangeParts[]; readings?: { time: string; usd: number }[] }
+/**
+ * What DeFiMon itself saw on an exchange at a rebuild. `sharesUsd`: pool shares that are coins of the wallet, left out of `usd`; without it they are in.
+ * `unseenUsd`: the part of the change since the reading before that no payment and no price explains, so it is neither profit nor loss.
+ */
+export interface ExchangeReading { time: string; usd: number; sharesUsd?: number; unseenUsd?: number }
+/** A trading exchange other than Hyperliquid. Without records of its own, month starts come from what DeFiMon saw there itself. */
+export interface SavedExchange { place: ExchangeId; accounts: string[]; values: SavedExchangeValue[]; split?: SavedExchangeParts[]; readings?: ExchangeReading[]; /** Payments that had to be searched for in an exchange's contract, in its coin, up to this block. */ listed?: { block: number; payments: { time: number; hash: string; amount: number }[] } }
 /**
  * How the trading on an exchange did over the time of the report, from the exchange's own record. `tradingPct`: the returns between the days
  * when money moved, joined together. `moneyPct`: the growth that leads from every payment to today's value. Both are for the whole time, not

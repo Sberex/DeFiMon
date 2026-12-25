@@ -72,11 +72,12 @@ Closing value = opening value + external flows + total P&L + unexplained + Overv
 The adjustment covers differences in pricing and coverage. It has no effect on income, P&L or APR.
 Places without a history (a failed replay) are counted at the closing check only. Their
 value is part of the saved `valuationAdjustment` and stored apart as `closingOnlyUsd`. The page shows it on its own line,
-"Counted now, without a history", and leaves it out of the change since the start: what was there earlier is not known.
+"Counted for the first time, without a history", and leaves it out of the change since the start: what was there earlier is not known.
 
 Hyperliquid's exchange (HyperCore) is not a network, but it is rebuilt like one, as the place `hyperliquid`: its value at
 each month start, its transfers, and what it made or lost ([how](hyperliquid.md#in-history)). Lighter, Arcus, Nado and RISEx work the same way, each as
-a place of its own ([how](trading-exchanges.md#in-history)). Older month
+a place of its own ([how](trading-exchanges.md#in-history)). Aster, GMX, Boros, Veranta and Polymarket Perps keep no records, so
+their history starts with the first value that DeFiMon saved ([how](trading-exchanges.md#exchanges-without-records)). Older month
 starts can be estimates; the page marks them with ≈ and gives the range. When its records could not be read, only the
 closing value counts, split into trading account and coins, lending, vaults and staked HYPE. When the closing value itself
 could not be read it is listed as unavailable, never as $0.

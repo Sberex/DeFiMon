@@ -71,6 +71,7 @@ export interface RebuildResult {
   lines: BookedLine[]; counted: Set<string>;
   /** Money put into a position minus money taken out, at the day's prices: `<month>|<location>` → USD. */
   paid: Map<string, number>;
+  /** By month: what an exchange held when DeFiMon first saw it. */ joined?: Record<string, number>;
   unmodeledRates: Record<string, number>; snapped: { location: string; token: string; amount: number; time: number }[]; unpricedTokens: string[];
 }
 type Obs = { t: number; supply: number | null; borrow: number | null };

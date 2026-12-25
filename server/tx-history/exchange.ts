@@ -18,7 +18,7 @@ const round = (v: number) => Math.round(v * 100) / 100, seconds = (iso: string) 
 export interface ExchangeInput {
   place?: Place; boundaries: number[]; anchorTime: number; /** What Wallet overview counts there at the end. */ closingUsd: number;
   /** Month starts of earlier rebuilds. */ saved?: SavedExchangeValue[]; /** Dollars for one of the coin the exchange counts in, at a time. */ usdc: (time: number) => number;
-  /** What each month's trades brought. */ parts?: SavedExchangeParts[];
+  /** What each month's trades brought. */ parts?: SavedExchangeParts[]; /** Where DeFiMon's own readings begin. What was there earlier is not known. */ first?: { time: number; usd: number };
 }
 /** Month starts whose value may still hold the vault leaders' part of the profit. */
 export const timesBeforeLeaders = (boundaries: number[], saved: SavedExchangeValue[] = []) => boundaries.filter(t => saved.find(v => seconds(v.time) === t)?.leaderUsd === undefined);
@@ -32,11 +32,12 @@ export function rebuildExchange(past: ExchangePast, r: ExchangeInput): { result:
     const leaderUsd = usd(part, time); return { time: v.time, usd: round(v.usd - leaderUsd), lowUsd: round(v.lowUsd - leaderUsd), highUsd: round(v.highUsd - leaderUsd), leaderUsd };
   });
   const at = new Map(values.map(v => [seconds(v.time), v.usd]));
-  return { result: exchangeResult(place, [...r.boundaries.map(t => ({ time: t, usd: at.get(t)! })), { time: r.anchorTime, usd: r.closingUsd }], past.moves.map(m => row(place, m, r.usdc(m.time))), new Map(r.parts?.map(p => [p.month, inDollars(p, r.usdc(seconds(p.until)))]))), values };
+  return { result: exchangeResult(place, [...r.boundaries.map(t => ({ time: t, usd: r.first && !at.has(t) ? null : at.get(t)! })), { time: r.anchorTime, usd: r.closingUsd }], past.moves.map(m => row(place, m, r.usdc(m.time))), new Map(r.parts?.map(p => [p.month, inDollars(p, r.usdc(seconds(p.until)))])), r.first?.usd), values };
 }
 const row = (place: Place, m: PastMove, price: number): LedgerRow => {
   const usd = m.usdc * price, party = m.other && !m.bridge ? { address: m.other, contract: false } : undefined, otherNetwork = m.network ?? undefined, category = m.bridge ? 'Bridge' : usd > 0 ? 'Transfer in' : 'Transfer out';
-  const notes = party ? [m.count > 1 ? `${m.count.toLocaleString('en-US')} small payments ${usd > 0 ? 'from' : 'to'} ${party.address}, added up for the month.` : `${usd > 0 ? 'From' : 'To'} ${party.address} on ${placeNames[place]}.`] : m.within ? [`${placeNames[place]} names what moved between two of its records, not each payment and its hour.`] : [];
+  const notes = party ? [m.count > 1 ? `${m.count.toLocaleString('en-US')} small payments ${usd > 0 ? 'from' : 'to'} ${party.address}, added up for the month.` : `${usd > 0 ? 'From' : 'To'} ${party.address} on ${placeNames[place]}.`] : m.unexplained ? [`What the wallet had on ${placeNames[place]} changed by this much between two readings, and DeFiMon sees no payment or price that explains it. It is neither profit nor loss.`]
+    : m.within ? [`${placeNames[place]} names what moved between two of its records, not each payment and its hour.`] : [];
   return { network: place, hash: m.hash, time: m.time, category, valueUsd: usd, principalUsd: usd, changes: [{ location: exchangeAccount(place).id, token: m.coin.toLowerCase(), amount: m.amount, usd }], notes,
     line: moneyLine({ category, otherNetwork, party }, usd), ...(m.within ? { within: m.within } : {}), ...(party ? { party } : {}), ...(otherNetwork ? { otherNetwork } : {}) };
 };
@@ -44,22 +45,25 @@ type Split = Parts & { open?: number };
 const SPLIT = [['received', 'funding-received'], ['paid', 'funding-paid'], ['closed', 'closed-trades'], ['fees', 'trading-fees'], ['open', 'open-trades']] as const;
 const inDollars = (p: SavedExchangeParts, price: number): Split => Object.fromEntries(SPLIT.flatMap(([k]) => p[k] === undefined ? [] : [[k, p[k] * price]]));
 /** Turns the values and the transfers between them into the rebuild's own form. Each month's result is what the transfers do not explain. */
-function exchangeResult(place: HistoryPlace & Place, points: { time: number; usd: number }[], ledger: LedgerRow[], parts: Map<string, Split>): RebuildResult {
-  const location = exchangeAccount(place).id, months: RebuildResult['months'] = {}, lines = new Map<string, BookedLine>(), paid = new Map<string, number>(), key = holdingKey(place, location, 'usd');
+function exchangeResult(place: HistoryPlace & Place, points: { time: number; /** Null: not known, and never zero. */ usd: number | null }[], ledger: LedgerRow[], parts: Map<string, Split>, firstUsd = 0): RebuildResult {
+  const location = exchangeAccount(place).id, months: RebuildResult['months'] = {}, lines = new Map<string, BookedLine>(), paid = new Map<string, number>(), key = holdingKey(place, location, 'usd'), joined: NonNullable<RebuildResult['joined']> = {};
   const book = (month: string, line: BookedLine['line'], usd: number, inside: boolean) => { if (!usd) return; const k = `${month}|${line}`, b = lines.get(k) ?? { month, network: place, location, token: 'usd', line, usd: 0, inside }; b.usd += usd; lines.set(k, b); };
   for (const r of ledger) {
     const month = monthOf(r.time), m = months[month] ??= emptyMonth(), usd = r.principalUsd!;
     m.moneyInOut += usd; m.counts[r.category] = (m.counts[r.category] ?? 0) + 1; book(month, r.line!, usd, false); paid.set(`${month}|${location}`, (paid.get(`${month}|${location}`) ?? 0) + usd);
   }
   points.slice(0, -1).forEach((start, i) => {
-    const month = monthOf(start.time), m = months[month] ??= emptyMonth(), result = points[i + 1]!.usd - start.usd - m.moneyInOut, split = parts.get(month); let rest = result;
+    const month = monthOf(start.time), end = points[i + 1]!.usd; if (end === null) return;
+    // The month in which it was seen first: what was there then is neither profit nor money that came in.
+    if (start.usd === null) joined[month] = firstUsd;
+    const m = months[month] ??= emptyMonth(), result = end - (start.usd ?? firstUsd) - m.moneyInOut, split = parts.get(month); let rest = result;
     m.market += result;
     for (const [part, line] of SPLIT) { const usd = split?.[part] ?? 0; rest -= usd; book(month, line, usd, true); }
     // Where everything is split, less than a dollar is the price of the dollar coin and rounding.
     book(month, split && SPLIT.every(([k]) => split[k] !== undefined) && Math.abs(rest) < 1 ? 'open-trades' : 'exchange-result', rest, true);
   });
   return {
-    network: place, ledger, months, paid, lines: [...lines.values()], snapshots: points.map(p => ({ time: p.time, holdings: { [key]: p.usd }, valueUsd: p.usd, unpriced: [] })),
+    network: place, ledger, months, paid, lines: [...lines.values()], snapshots: points.map(p => ({ time: p.time, holdings: p.usd === null ? {} : { [key]: p.usd }, valueUsd: p.usd ?? 0, unpriced: [] })), joined,
     usage: [], expected: {}, gaps: [], measured: { read: 0, failed: 0 }, counted: new Set(), unmodeledRates: {}, snapped: [], unpricedTokens: [],
   };
 }
@@ -105,7 +109,7 @@ export async function readPlaces({ wallet, now, saved = [], readers, from, end, 
   }));
   return { places: places.sort((a, b) => exchangeIds.indexOf(a.place) - exchangeIds.indexOf(b.place)), failures };
 }
-/** What DeFiMon itself saw on the exchanges without records, one figure for each rebuild. Of past months only the figures next to a month start are kept. */
+/** What DeFiMon itself saw on the other exchanges without records, one figure for each rebuild. Of past months only the figures next to a month start are kept. */
 export function keepReadings(now: ExchangeResult[], saved: SavedExchange[] = [], replayed: ReadonlySet<ExchangeId>, end: number): SavedExchange[] {
   const out: SavedExchange[] = [];
   for (const place of exchangeIds) {

@@ -1,10 +1,12 @@
 import { networkNetValues } from '../../src/network-net-values.js';
 import { merklBalanceTotals } from '../../src/merkl-totals.js';
 import { hyperliquidTotals } from '../../src/hyperliquid.js';
-import { accountValue, exchangeNames, exchangeValue } from '../../src/exchanges.js';
+import { accountValue, exchangeNames, exchangeValue, type ExchangeResult } from '../../src/exchanges.js';
 import { historyPlaces, isExchangeId, isNetworkId, placeNames, portfolioNetwork, type HistoryPlace } from '../../src/networks.js';
 import { portfolioTotals } from '../../src/portfolio-totals.js';
 import { EXCHANGE, EXCHANGE_ACCOUNT, exchangeAccount } from './types.js';
+import { isFollowed } from '../exchanges/payments.js';
+import { ownPart } from '../exchanges/readings.js';
 import { closingRows } from './yieldbasis.js';
 import { isShares } from '../../src/shares.js';
 import type { MerklRewards, Portfolio } from '../../src/types.js';
@@ -28,6 +30,13 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   const breakdown = networkNetValues(portfolio, rewards);
   const raw = new Map<HistoryPlace, number>();
   for (const row of breakdown) raw.set(placeOf(row.chain), (raw.get(placeOf(row.chain)) ?? 0) + row.netValueUsd);
+  // Pool shares that lie in the wallet are coins of their network where the replay follows them, and not a part of the exchange as well.
+  const inWallet = (portfolio.exchanges ?? []).flatMap(r => r.status === 'error' ? [] : r.shares.flatMap(s => {
+    const network = s.token && portfolioNetwork(s.token.chain), token = s.token?.address.toLowerCase(); if (!network || !s.valueUsd || !report.holdings.some(h => h.network === network && h.location === 'wallet' && h.token === token && h.usd[report.columns.length - 1] !== null)) return [];
+    return [{ exchange: r.exchange, id: s.id, network, token: token!, symbol: s.symbol, amount: s.amount, usd: s.valueUsd }];
+  }));
+  for (const s of inWallet) { raw.set(s.network, (raw.get(s.network) ?? 0) + s.usd); raw.set(s.exchange, (raw.get(s.exchange) ?? 0) - s.usd); if (!cents(raw.get(s.exchange)!)) raw.delete(s.exchange); }
+  const outside = (r: ExchangeResult): ExchangeResult => ({ ...r, shares: r.shares.filter(s => !inWallet.some(x => x.exchange === r.exchange && x.id === s.id)) });
   const check = cents(breakdown.reduce((sum,row) => sum + row.netValueUsd, 0));
   if (check !== target) throw new Error('Wallet overview network values do not reconcile with the checked subtotal.');
   const previous = last.netValueEnd;
@@ -53,9 +62,12 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   const actual = report.netValueByChain.reduce((s,r) => s + cents(r.values[end]),0);
   if (actual !== target) throw new Error('Closing network balances differ from Wallet overview.');
   last.netValueEnd = actual / 100;
-  last.valuationAdjustment = (actual - cents(previous)) / 100;
-  const withoutHistory = report.netValueByChain.reduce((s, r) => s + (missing.includes(r.network) ? cents(r.values[end] ?? 0) : 0), 0) / 100;
-  const statement = report.statement?.at(-1); if (statement) { statement.closing = last.netValueEnd; statement.valuationAdjustment = last.valuationAdjustment; if (withoutHistory) statement.closingOnlyUsd = withoutHistory; }
+  const adjustment = (actual - cents(previous)) / 100, added = (before: number | undefined, more: number) => Math.round(((before ?? 0) + more) * 100) / 100;
+  last.valuationAdjustment = added(last.valuationAdjustment, adjustment);
+  const withoutHistory = report.netValueByChain.reduce((s, r) => s + (missing.includes(r.network) ? cents(r.values[end] ?? 0) : 0), 0) / 100
+    // Shares without a past price that lie in the wallet, on an exchange that is followed.
+    + (portfolio.exchanges ?? []).filter(r => isFollowed(r.exchange) && replayed(r.exchange) && r.status !== 'error').reduce((s, r) => s + cents(exchangeValue(outside(r)) - exchangeValue(ownPart(r))), 0) / 100;
+  const statement = report.statement?.at(-1); if (statement) { statement.closing = last.netValueEnd; statement.valuationAdjustment = last.valuationAdjustment; if (withoutHistory) statement.closingOnlyUsd = added(statement.closingOnlyUsd, withoutHistory); }
   report.closing = {
     overviewUsd: target / 100, replayUsd: previous, differenceUsd: (actual - target) / 100,
     partial: totals.partialCoverage,
@@ -107,8 +119,9 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   if (replayed('hyperliquid')) put('hyperliquid', EXCHANGE, EXCHANGE_ACCOUNT.label, 'usd', 'USD', exchange.valueUsd, exchange.valueUsd);
   else for (const [id, label, usd] of [['trading', 'Trading account and coins', exchange.tradingUsd], ['loans', 'Lending', exchange.loansUsd], ['vaults', 'Vaults', exchange.vaultsUsd], ['staked', 'Staked HYPE', exchange.stakedUsd]] as const)
     put('hyperliquid', `hyperliquid:${id}`, label, 'usd', 'USD', usd, usd);
-  for (const r of portfolio.exchanges ?? []) if (r.status !== 'error') {
-    if (replayed(r.exchange)) { put(r.exchange, exchangeAccount(r.exchange).id, EXCHANGE_ACCOUNT.label, 'usd', 'USD', exchangeValue(r), exchangeValue(r)); continue; }
+  for (const s of inWallet) put(s.network, 'wallet', 'Wallet', s.token, s.symbol, s.amount, s.usd);
+  for (const answer of portfolio.exchanges ?? []) if (answer.status !== 'error') {
+    const r = outside(answer); if (replayed(r.exchange)) { put(r.exchange, exchangeAccount(r.exchange).id, EXCHANGE_ACCOUNT.label, 'usd', 'USD', exchangeValue(r), exchangeValue(r)); continue; }
     for (const a of r.accounts) put(r.exchange, `${r.exchange}:${a.id}`, `${exchangeNames[r.exchange]} · ${a.name ?? 'Trading account'}`, 'usd', 'USD', accountValue(a), accountValue(a));
     for (const s of r.shares) put(r.exchange, `${r.exchange}:${s.id}`.toLowerCase(), `${exchangeNames[r.exchange]} · ${s.name}`, 'usd', 'USD', s.valueUsd, s.valueUsd);
   }
