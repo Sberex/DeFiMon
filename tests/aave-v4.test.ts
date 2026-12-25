@@ -33,6 +33,7 @@ function fixture(options: { empty?: boolean; noDebt?: boolean; failAccount?: boo
       case 'getUserSuppliedAssets': return args[0] === 0n ? 10n * E18 : options.disabledDeposit ? 1000_000000n : 0n;
       case 'getUserTotalDebt': return args[0] === 1n && !options.noDebt ? 15000_500000n : 0n; // Includes .5 USDC premium debt.
       case 'getUserReserveStatus': return [args[0] === 0n, args[0] === 1n && !options.noDebt];
+      case 'getLiquidationConfig': return { targetHealthFactor: parseUnits('1.24', 18), healthFactorForMaxBonus: parseUnits('.9', 18), liquidationBonusFactor: 9000 };
       case 'getDynamicReserveConfig':
         expect(args[1]).toBe(7); // Never the reserve's current key 99.
         return { collateralFactor: 8000, maxLiquidationBonus: 10500, liquidationFee: 1000 };
@@ -66,6 +67,8 @@ describe('Aave v4 lending positions', () => {
     expect(p.assets[0]).toMatchObject({ supplied: 10, borrowed: 0, priceUsd: 3000, liquidationThreshold: .8 });
     expect(p.assets[1].borrowed).toBe(15000.5);
     expect(p.assets[0].liquidationPriceUsd).toBeCloseTo(1875.0625);
+    // Only what brings the loan back to a health factor of 1.24 is closed, with a bonus from 4.5% to 5%.
+    expect(p.forcedSale).toMatchObject({ closes: 'needed', target: 1.24, grows: { fullAt: .9 } }); expect(p.forcedSale!.penalty).toBeCloseTo(.05); expect((p.forcedSale!.grows as { from: number }).from).toBeCloseTo(.045);
     expect(m.blocks.every(b => b === 123n)).toBe(true);
   });
   it('uses the wallet config key and includes disabled collateral in net value without counting it as protection', async () => {

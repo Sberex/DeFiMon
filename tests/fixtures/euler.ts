@@ -45,6 +45,7 @@ export function eulerFixture(options: { network?: NetworkId; mainLoan?: boolean;
       case 'hookConfig': return [ZERO, options.paused ? 65 : 0];
       case 'LTVList': return a === debt ? [collateral] : [];
       case 'LTVBorrow': return args[0].toLowerCase() === collateral ? 7500 : 0;
+      case 'maxLiquidationDiscount': return 1500;
       case 'LTVLiquidation': return args[0].toLowerCase() === collateral ? 8000 : 0;
       case 'accountLiquidity': if (options.oracleFailure) throw new Error('private-provider-key'); return [4800n * E18, 1000n * E18];
       case 'oracle': return deposit;

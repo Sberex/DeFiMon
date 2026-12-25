@@ -100,8 +100,29 @@ it('shows verified eMode LLTV only for category members and keeps native risk', 
     const p = (await readAave(client, wallet, 100n)).positions[0];
     expect(p.assets[0].lltv).toBe(member ? .93 : .85);
     expect(p.healthFactor).toBe(1.7);
-    expect(p.assets[0].liquidationPriceUsd).toBeNull();
+    // The account counts with 85%. A limit of 93% does not lead to that, so it is not used for a price.
+    if (member) { expect(p).toMatchObject({ liquidationModel: 'unavailable', assets: [{ liquidationThreshold: null, liquidationPriceUsd: null }] }); expect(p.notes.join(' ')).toContain('could not be verified'); }
+    else { expect(p.liquidationModel).toBe('linear'); expect(p.assets[0].liquidationThreshold).toBe(.85); expect(p.assets[0].liquidationPriceUsd).toBeCloseTo(1764.705882); }
   }
+});
+it('works out the forced sale in efficiency mode once the limits agree with the account, with the bonus of the category', async () => {
+  const f = fixture(1n);
+  const client = { ...f.client, readContract: async (args: any) => {
+    // $30,000 of WETH with a limit of 95% against $15,000: health 1.9.
+    if (args.functionName === 'getUserAccountData') return [3000000000000n, 1500000000000n, 0n, 9500n, 9300n, 1900000000000000000n];
+    if (args.functionName === 'getEModeCategoryCollateralConfig') return { liquidationThreshold: 9500, ltv: 9300, liquidationBonus: 10100 };
+    if (args.functionName === 'getEModeCategoryCollateralBitmap') return 8n;
+    if (args.functionName === 'getReserveData') return { id: 3 };
+    return f.client.readContract(args);
+  } } as unknown as ChainClient;
+  const p = (await readAave(client, wallet, 100n)).positions[0];
+  expect(p.liquidationModel).toBe('linear'); expect(p.assets[0]).toMatchObject({ lltv: .95, liquidationThreshold: .95 });
+  expect(p.assets[0].liquidationPriceUsd).toBeCloseTo(15_000 / 10 / .95, 6);
+  expect(p.forcedSale).toMatchObject({ closes: 'half', allUnderUsd: 2000 }); expect(p.forcedSale!.penalty).toBeCloseTo(.01, 9);
+  expect(p.notes.join(' ')).toContain('Together the limits agree');
+  // Outside efficiency mode the coin's own bonus counts, and SparkLend has no rule for small loans.
+  expect((await readAave(fixture().client, wallet, 100n)).positions[0].forcedSale!.penalty).toBeCloseTo(.05, 9);
+  expect((await readAave(fixture().client, wallet, 100n, 'ethereum', { provider: token, id: 'spark', name: 'SparkLend', legacyEMode: true })).positions[0].forcedSale).not.toHaveProperty('allUnderUsd');
 });
 it('recognizes eMode collateral with zero ordinary LLTV and uses native collateral value for Bad debt checks', async () => {
   const f = fixture(1n);

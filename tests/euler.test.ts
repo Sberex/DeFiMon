@@ -28,6 +28,9 @@ it.each(['ethereum', 'arbitrum', 'plasma', 'base'] as const)('reads isolated loa
   expect(result.positions).toHaveLength(2);
   const loan = result.positions.find(p => p.marketAddress?.toLowerCase() === debt)!;
   expect(loan).toMatchObject({ suppliedUsd: 6000, debtUsd: 1000, healthFactor: 4.8, risk: 'lower' });
+  // At most 15% off the collateral, and only what the loan is short.
+  expect(loan.forcedSale).toMatchObject({ closes: 'all', grows: 'late' }); expect(loan.forcedSale!.penalty).toBeCloseTo(1 / .85 - 1);
+  expect(result.positions.find(p => p !== loan)).not.toHaveProperty('forcedSale');
   expect(loan.assets.find(a => a.address.toLowerCase() === WETH)).toMatchObject({ supplied: 2, liquidationThreshold: .8, collateral: true });
   expect(loan.assets.find(a => a.address.toLowerCase() === USDC)?.borrowRate?.apr).toBeCloseTo(.031556952);
   expect(loan.receiptTokens?.map(a => a.toLowerCase())).toEqual([debt, collateral]);

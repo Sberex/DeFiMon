@@ -4,6 +4,7 @@ import type { Asset, Position, ProtocolResult, NetworkId } from '../../src/types
 import { perSecondApr, rate, unavailableRate } from '../rates.js';
 import { networks } from '../networks.js';
 import { liquidationPrices, riskLevel } from '../risk.js';
+import { weightedPenalty } from '../../src/forced-sale.js';
 // Official deployments: compound-finance/comet/deployments/mainnet/{usdc,weth}/roots.json.
 type Market = { address: Address; label: string };
 const abi = parseAbi([
@@ -63,6 +64,8 @@ async function readMarket(client: ChainClient, wallet: Address, blockNumber: big
     borrowRate = rate(perSecondApr(borrowRaw), 'Current Compound borrowing APR at accrued utilization; excludes COMP rewards.');
   } catch { /* Rates unavailable; preserve account balances. */ }
   const baseAsset: Asset = { supplyRate, borrowRate, symbol, address: base, supplied: n(supply, decimals), borrowed: n(borrow, decimals), priceUsd: n(price, 8), collateral: false, liquidationThreshold: null, liquidationPriceUsd: null };
+  /** Compound takes all collateral and pays back its value times this factor, less the debt. */
+  const kept: { usd: number; penalty: number | null }[] = [];
   const collateral = await Promise.all(Array.from({ length: count }, async (_, i) => {
     const info = await client.readContract({ address, abi, functionName: 'getAssetInfo', args: [i], blockNumber });
     const balance = await client.readContract({ address, abi, functionName: 'collateralBalanceOf', args: [wallet, info.asset], blockNumber });
@@ -72,6 +75,7 @@ async function readMarket(client: ChainClient, wallet: Address, blockNumber: big
       client.readContract({ address, abi, functionName: 'getPrice', args: [info.priceFeed], blockNumber }),
     ]);
     if (assetPrice === 0n) throw new Error('Zero oracle price');
+    kept.push({ usd: Number(balance) / Number(info.scale) * n(assetPrice, 8), penalty: typeof info.liquidationFactor === 'bigint' && info.liquidationFactor <= 10n ** 18n ? 1 - n(info.liquidationFactor, 18) : null });
     return { supplyRate: rate(0, 'Compound v3 collateral is not lent out and earns no protocol supply interest. Excludes intrinsic token yield and incentives.'), symbol: assetSymbol, address: info.asset, supplied: Number(balance) / Number(info.scale), borrowed: 0, priceUsd: n(assetPrice, 8), collateral: true, liquidationThreshold: n(info.liquidateCollateralFactor, 18), liquidationPriceUsd: null } satisfies Asset;
   }));
   const assets = [baseAsset, ...collateral.filter((a): a is NonNullable<typeof a> => a !== null)].filter(a => a.supplied > 0 || a.borrowed > 0);
@@ -82,7 +86,8 @@ async function readMarket(client: ChainClient, wallet: Address, blockNumber: big
   const health = debtUsd > 0 ? weighted / debtUsd : null;
   // A WETH market counts in ETH: its own coin is always exactly 1 there, and the prices of its collateral are in ETH too.
   const priceUnit = base.toLowerCase() === wrappedNative.toLowerCase() && price === 10n ** 8n ? { priceUnit: base } : {};
-  return { ...priceUnit, marketAddress: address, id: address, label: market.label, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(debtUsd, health), assets: liquidationPrices(assets, debtUsd, weighted), notes: ['Borrowing interest is simulated to the selected block without sending a transaction.', 'Liquidation prices use Compound’s liquidation collateral factors, not its borrowing limits. Each estimate holds other prices fixed.'] };
+  const penalty = debtUsd > 0 ? weightedPenalty(kept) : undefined;
+  return { ...priceUnit, ...(penalty === undefined ? {} : { forcedSale: { penalty, closes: 'collateral' as const } }), marketAddress: address, id: address, label: market.label, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(debtUsd, health), assets: liquidationPrices(assets, debtUsd, weighted), notes: ['Borrowing interest is simulated to the selected block without sending a transaction.', 'Liquidation prices use Compound’s liquidation collateral factors, not its borrowing limits. Each estimate holds other prices fixed.'] };
 }
 export async function readCompound(client: ChainClient, wallet: Address, blockNumber: bigint, network: NetworkId = 'ethereum'): Promise<ProtocolResult> {
   const deployment = networks[network];

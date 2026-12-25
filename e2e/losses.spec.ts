@@ -48,3 +48,14 @@ for (const width of [1440, 390]) test(`A planned step is tested with and without
   await section.screenshot({ path: `test-results/planned-step-${width}.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+test('A loan in efficiency mode has a forced sale at its own fall, and an unread one is not called safe', async ({ page }) => {
+  // weETH against WETH with a limit of 95%, as saved before the limit was passed on: it closes after a fall of 3%, and half of it costs 1%.
+  const weeth = '0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee', weth = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', crvusd = '0xf939e0a03fb07f59a73314e73794be0e57ac1b4e';
+  const loan = { ...position('emode', 'weETH / WETH', 233_150, 214_800, 1.03116, [{ ...asset('weETH', weeth, 233_150, 0, null, 0.02), lltv: 0.95 }, asset('WETH', weth, 0, 214_800, null, 0.02)]), forcedSale: { penalty: 0.01, closes: 'half', allUnderUsd: 2000 } };
+  const show = async (positions: object[]) => { await page.unrouteAll(); await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...portfolio, protocols: [{ ...portfolio.protocols[0], positions }] } })); for (const path of ['rewards/*', 'safety-grades', 'exits']) await page.route(`**/api/${path}`, r => r.fulfill({ status: 503, json: {} })); await page.goto(`/?wallet=${address}&section=risk`); };
+  const section = page.getByRole('region', { name: 'What could you lose?', exact: true });
+  await show([loan]); await expect(section).toContainText('as that lender’s own rules say'); await expect(section).not.toContainText('could not be read, so none is counted');
+  // Curve without its two prices: nothing says how far the sale is.
+  await show([loan, { ...position('curve', 'WETH / crvUSD', 20_000, 10_000, 1, [asset('WETH', weth, 20_000, 0, null, 0), asset('crvUSD', crvusd, 0, 10_000, null, 0.05)]), healthFactor: null }]);
+  await expect(section).toContainText('For one loan the distance to a forced sale could not be read, so none is counted.'); await expect(section.getByRole('region', { name: 'Losses if crypto prices fall', exact: true }).locator('tbody tr').first()).toContainText('Not known');
+});

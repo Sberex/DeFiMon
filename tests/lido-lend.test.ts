@@ -51,6 +51,7 @@ it('counts every collateral bucket once and uses all deposited collateral for he
  expect(p.assets[1]).toMatchObject({supplied:125,collateralSupplied:100,liquidationThreshold:.98});
  expect(p.suppliedUsd).toBe(312500);expect(p.debtUsd).toBe(160000);
  expect(p.healthFactor).toBeCloseTo(125*1.25*.98/80);
+ expect(p.forcedSale).toMatchObject({closes:'all'});expect(p.forcedSale!.penalty).toBeCloseTo(.00604,4);
  expect(p.liquidationQuote?.threshold).toBeCloseTo(80/125/.98);
  expect(p.assets[1].liquidationPriceUsd).toBeCloseTo(80/125/.98*2000);
  expect(protocolMonthlyInterest(r).paidUsd).toBeCloseTo(160000*.1/12);

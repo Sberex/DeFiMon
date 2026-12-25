@@ -1,10 +1,10 @@
 # Lending protocols: one specification
 
 How DeFiMon reads a deposit or a loan at any lender: what it is worth, what it earns and what it can lose. One method for every lender, so that a loan at
-Aave and the same loan at Morpho, Fluid or Venus give figures that can be compared. Written on 25 December 2026. **It is a proposal and waits for the
-owner's review.** Nothing in the app has changed yet.
+Aave and the same loan at Morpho, Fluid or Venus give figures that can be compared. Written on 25 December 2026. **It is in work:** the owner
+chose on the same day to fix the two faults first ([steps 1 and 2](#building-it)). Step 1 is built. The other steps are proposals and wait for the owner.
 
-The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 100 there come with this page and are marked as proposed. How a loan's rate moves is in
+The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 100 there come with this page, and each one says whether it is built. How a loan's rate moves is in
 [interest rate models](interest-rate-models.md). Figures were read on 25 December 2026 between 18:00 and 20:00 UTC. All wallets are public addresses, taken from the lenders' largest users.
 
 ## Summary
@@ -15,7 +15,7 @@ The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 100 there c
 - **Fault 1: a deposit in a failed market counts in full or not at all, and both are wrong.** Four Morpho markets owe their lenders $1.48 billion on paper. The coins behind these loans are worth about $19M. When the
   market's price source still answers, DeFiMon counts the whole claim with its interest of 800% a year: one public wallet shows a net value of $10.0M and $6.5M of Monthly NPL today, and about $0.2M is really there. When the price source
   is silent, the claim counts as zero, although a part of it is covered.
-- **Fault 2: some loans are never tested for a forced sale.** For loans in Aave's and Spark's efficiency mode, and for Curve, the possible-loss tests always answer "no forced sale". That is so for all 30 Aave v3
+- **Fault 2: some loans were never tested for a forced sale** (fixed in step 1). For loans in Aave's and Spark's efficiency mode, and for Curve, the possible-loss tests always answered "no forced sale". That was so for all 30 Aave v3
   and Spark loans in the saved public positions, $854M of debt.
 - **The yearly rate mixes periods.** The loan is counted at today's rate, a savings coin at its last 30 days, a Pendle PT at a rate with compounding. For a large ETH loan the result is 12.4% a year. With 30 days
   for every part it is 9.3%.
@@ -153,7 +153,7 @@ For a **deposit without a loan**, questions 1 to 4 are asked about the borrowers
 
 ### What a forced sale costs
 
-DeFiMon uses the real figure for Morpho and Lista, and 5% of the whole debt for everyone else. All the others can be read on chain:
+DeFiMon reads these figures on chain together with the position (`src/forced-sale.ts`). Until step 1 it used the real figure for Morpho and Lista only, and 5% of the whole debt for everyone else. The 5% stays for a lender whose rule could not be read:
 
 | Lender | Penalty | What is closed |
 | --- | --- | --- |
@@ -161,11 +161,14 @@ DeFiMon uses the real figure for Morpho and Lista, and 5% of the whole debt for 
 | SparkLend | 4.5% to 10%, 1% to 2% in efficiency mode | Half, or all |
 | Compound v3 | 0% to 25% by coin. WETH 7%, wstETH 9%, COMP 25%. In the ETH market mostly 2.5% to 5% | Everything: the protocol takes all collateral and gives back the rest in the borrowed coin |
 | Fluid | 0.1% to 5% (middle 2.5%) | Only what is needed |
-| Euler v2 | Grows with how late the sale is, up to 15% | Up to all |
+| Euler v2 | Grows with how late the sale is, up to 15% off the collateral | Up to all |
+| Aave v4 | 0.9 to 1 times the highest penalty of the coin, more the later the sale is | What brings the health factor back to 1.24 in the main market, about 1.01 to 1.03 in the others |
+| Lido Lend | 0.6%, Morpho's formula at a limit of 98% | Up to all |
+| Curve LlamaLend | The discount of the loan (`liquidation_discounts`) | Exchanged bit by bit between two prices of the loan (`user_prices`). A loan that has less than nothing left is closed |
 | Morpho, Lista | `min(1.15, 1 ÷ (0.3 × limit + 0.7)) − 1`: 2.6% at a limit of 91.5%, 4.4% at 86% | Up to all |
 | Venus | 10% for USDT | Half |
 
-For the ETH loan in the example above, the flat 5% gives a cost of $10.7M. The real rule is 1% of half the loan: $1.1M.
+For the ETH loan in the example above, the flat 5% gave a cost of $10.7M. The real rule is 1% of half the loan: $1.1M.
 
 ## One form for every lender
 
@@ -193,16 +196,16 @@ Checked in the code and with the live figures of the test wallets. "Yes" means i
 
 | Lender | Balances and health | Forced sale tested | Real penalty | Deposits in failed markets | 30 days for both sides | Own rewards |
 | --- | --- | --- | --- | --- | --- | --- |
-| Aave v3, Horizon | Yes | **No in efficiency mode** | No, 5% | Pool deficit not read | Loans only | Merkl |
-| Aave v4 | Yes | Yes | No, 5% | Not read | Loans only | Merkl |
-| SparkLend, Spark savings | Yes | **No in efficiency mode** | No, 5% | Not read | Loans only | Merkl |
+| Aave v3, Horizon | Yes | Yes, since step 1 also in efficiency mode | Yes | Pool deficit not read | Loans only | Merkl |
+| Aave v4 | Yes | Yes | Yes | Not read | Loans only | Merkl |
+| SparkLend, Spark savings | Yes | Yes, since step 1 also in efficiency mode | Yes | Not read | Loans only | Merkl |
 | Morpho markets and vaults | Yes | Yes | Yes | **Counted in full** | Loans only | Merkl |
-| Compound v3 | Yes | Yes | No, 5% | Not read | Loans only | **COMP is missing** |
-| Fluid | Yes | Yes | No, 5% | Not read | Loans only | Merkl |
-| Euler v2 | Yes, but a deposit in a sub-account that backs nothing is not found | Yes | No, 5% | **Counted in full** | Loans only | Merkl |
+| Compound v3 | Yes | Yes | Yes | Not read | Loans only | **COMP is missing** |
+| Fluid | Yes | Yes | Yes | Not read | Loans only | Merkl |
+| Euler v2 | Yes, but a deposit in a sub-account that backs nothing is not found | Yes | Yes | **Counted in full** | Loans only | Merkl |
 | Lista | Yes | Yes | Yes | **Counted in full** | Loans only | Not checked |
-| Lido Lend | Yes | Yes | No, 5% | **Counted in full** | Loans only | Not checked |
-| Curve LlamaLend | Yes, with Curve's own health | **Never** | No, 5% | Not read | Loans only | **CRV is missing** |
+| Lido Lend | Yes | Yes | Yes | **Counted in full** | Loans only | Not checked |
+| Curve LlamaLend | Yes, with Curve's own health | Yes, since step 1, with Curve's two prices | Yes | Not read | Loans only | **CRV is missing** |
 
 ### The differences, and what to do
 
@@ -211,13 +214,13 @@ Ordered by how much they change what a person sees.
 | # | Difference | Measured | Proposal |
 | --- | --- | --- | --- |
 | 1 | A deposit in a failed market counts in full while the market's price source answers, with its unpaid interest as Monthly NPL, and as zero when it is silent. New deposits there are not suggested (rules 48 to 51), but old ones look excellent | $1.48 billion of claims in four markets, $19M behind them. One wallet: net value $10.0M and an APR of 782% are shown, about $0.2M is there. Another: $1.99M counts as zero, $44,000 of it is covered | Rules 88 and 89. The readings exist in `server/lending-check.ts` |
-| 2 | In efficiency mode the limit of the collateral is not passed on, so the tests see no way to a forced sale. Curve has no health factor, so it is skipped. The page then says that nothing is sold by force | 30 of 30 Aave v3 and Spark loans in Cookbook, $854M of debt. A test wallet with $18.1M of its own: ETH staked at ether.fi falls 10% against ETH, and the answer is still "no forced sale" | Use the verified limit that is already read (`lltv`). For Curve use its own prices. Show the liquidation price in efficiency mode too. **Worth doing first, without the rest** |
+| 2 | **Fixed in step 1.** In efficiency mode the limit of the collateral was not passed on, so the tests saw no way to a forced sale. Curve has no health factor, so it was skipped. The page then said that nothing is sold by force | 30 of 30 Aave v3 and Spark loans in Cookbook, $854M of debt. A test wallet with $18.1M of its own: ETH staked at ether.fi falls 10% against ETH, and the answer is still "no forced sale" | Use the verified limit that is already read (`lltv`). For Curve use its own prices. Show the liquidation price in efficiency mode too |
 | 3 | One APR from different periods | 12.4% against 9.3% in the example | Rules 95 and 96 |
 | 4 | PT yield counts with compounding, all other yields without | 56 leveraged PT positions: 38.8% shown, 34.2% on the same basis, up to 15.6 points apart | Rule 95, if the owner agrees |
 | 5 | The lender's price is described per protocol and not compared per loan | 304 loans: 52 over 0.5% apart, 34 over 1%, 4 over 3%. Six have a health factor over 1 only at the lender's price | Rule 92 |
-| 6 | A forced sale costs 5% of the whole loan everywhere except at Morpho and Lista | Real figures from 0.1% to 25% | Rule 94 |
+| 6 | **Fixed in step 1.** A forced sale cost 5% of the whole loan everywhere except at Morpho and Lista | Real figures from 0.1% to 25% | Rule 94 |
 | 7 | With bad debt the whole position disappears from the totals, also deposits that back nothing. At Aave, Compound and Fluid a broken price source does not count as bad debt, elsewhere it does | From the code | Rule 90, and the same test at every lender |
-| 8 | A loan in a coin that moves shows no price at which its rise closes it. The test "a month of fast rising prices" appears only for wallets with trades on margin | From the code | Rule 67 for loans too |
+| 8 | **Fixed in step 1.** The test "a month of fast rising prices" appeared only for wallets with trades on margin, not for a loan in a coin that moves | From the code | Rule 67 for loans too |
 | 9 | COMP, CRV and other rewards of the lender itself are missing, while pools do count their gauge rewards | $8,200 for the largest Compound lender, 0.01% of the deposit | Rule 99 |
 | 10 | Each lender brings its own dollar price, so one coin can have two prices in one wallet | 41 cases in Cookbook, the largest 0.40% (sUSDai at Fluid and Morpho), the others under 0.1% | Rule 91 |
 | 11 | Fluid positions that hold shares of a trading pool do not show the trading income, while the same share in a wallet does | From the code | Two readings of the share, as rules 42 and 43 |
@@ -315,11 +318,11 @@ Each lender passes the same tests before it is shown. Numbers 1 to 5 run on the 
 
 ## Building it
 
-Each step is a pull request of its own and is useful without the next one. Nothing starts before the owner approves.
+Each step is a pull request of its own and is useful without the next one. The owner approved steps 1 and 2 on 25 December 2026. The others start after the owner's word.
 
 | Step | What | Changes a figure people see |
 | --- | --- | --- |
-| 1 | Loans in efficiency mode and at Curve are tested for a forced sale. Liquidation price in efficiency mode. Real penalties for every lender. Loans in a coin that moves are tested for a rise | Possible losses, liquidation price |
+| 1, **built** | Loans in efficiency mode and at Curve are tested for a forced sale. Liquidation price in efficiency mode. Real penalties for every lender. Loans in a coin that moves are tested for a rise | Possible losses, liquidation price |
 | 2 | Deposits in failed markets count with their covered part, and their interest is not income. Bad debt no longer hides free deposits | Net value, Monthly NPL, APR |
 | 3 | One form of rate and the 30-day figure beside today's | APR, a second figure |
 | 4 | One price for one coin, and the health factor at the market's price beside the lender's | Net value by up to 0.4%, a new line in the details |

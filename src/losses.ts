@@ -3,6 +3,7 @@ import rates from '../config/risk-rates.json' with { type: 'json' };
 import tokens from '../config/token-matches.json' with { type: 'json' };
 import { hyperliquidRooms, liquidationDistance, tradingUsdc, type HyperliquidResult } from './hyperliquid';
 import { closeAt, exchangeCompanies, roomRisk, exchangeNames, exchangeRooms, marginOf, settledCoins, tradeRoom, type ExchangeName, type ExchangeResult } from './exchanges';
+import { forcedSaleCost, morphoPenalty, type ExchangeBand, type ForcedSaleRule } from './forced-sale';
 import { fullPool, rateAfter, type FullPool, type LoanRateModel } from './loan-rate';
 import { OWN_COIN, ethNetworks, networkNames } from './networks';
 import type { BadDay, DayMoves, TradingDays } from './bad-day';
@@ -67,7 +68,7 @@ export interface Piece {
   /** Open trading positions. They are not coins or loans: only the change of their price is won or lost. */ bets?: Bet[]; margins?: Margin[]; /** The smallest common price move that closes one of them by force. */ closesAfter?: number; /** Rate swaps: the part of the money behind them that they need. */ swapsUse?: number;
   /** Contracts that have to be sold or redeemed to leave, in the order of `coins`; one for a vault deposit or a pool share. */ tokens: string[];
   coins: HeldCoin[]; owed: HeldCoin[]; owned: number; debt: number; own: number;
-  healthFactor: number | null; /** Both sides follow the same thing (two dollar coins, two forms of ETH), so tighter bands apply. */ pegged?: boolean; /** Lost in a forced sale, as a share of the debt that is closed. */ saleCost: number;
+  healthFactor: number | null; /** Both sides follow the same thing (two dollar coins, two forms of ETH), so tighter bands apply. */ pegged?: boolean; /** Lost in a forced sale, as a share of the whole debt. Used where the lender's own rule is not known. */ saleCost: number; /** That rule, when it could be read (Manifest rule 94). */ saleRule?: ForcedSaleRule; /** Curve: its health is no health factor, so the fall that starts the exchange of the coins is given. */ band?: ExchangeBand;
   /** Puts sold, by the owner or by a vault for the owner's part: what the buyers may still demand if the coin falls. */ puts?: { coin: CoinFacts; symbol: string; quantity: number; strike: number; price: number }[];
   /** A share of a pool that borrows for all its owners (Manifest rule 54). `owed` is its part of that loan, which is not a debt of the owner: `debt` stays 0. */ pooled?: { coin: string; amount: number | null; way: WayOut; /** What is left after a sudden fall, on the pool's own curve. Null when it is not known. */ falls: number[] | null; gone: number | null };
   /** Interest a year at today's rates, before rewards. Null when a rate is not known. */ earns: number | null; costs: number | null; /** What the debt cost on average over the last 30 days, as a yearly rate before rewards. Null when that isn't known for every coin owed. */ monthRate?: number | null; /** The same debt as `owed`, coin by coin with its pool. */ loans?: OwedLoan[];
@@ -81,10 +82,10 @@ const monthRate = (owed: Asset[]): number | null => {
   const usd = owed.reduce((s, a) => s + a.borrowed * a.priceUsd!, 0);
   return usd > 0 && owed.every(a => finite(a.borrowRate30d)) ? owed.reduce((s, a) => s + a.borrowed * a.priceUsd! * a.borrowRate30d!, 0) / usd : null;
 };
-/** Morpho sells the whole loan at a set discount; elsewhere the cost is an estimate from the settings. */
+/** Morpho sells the whole loan at a set discount. Where a lender's own rule could not be read, the cost is an estimate from the settings. */
 function saleCost(protocol: string, position: Position): number {
   const lltv = position.assets.find(a => a.supplied > 0 && a.liquidationThreshold)?.liquidationThreshold;
-  return position.morphoMarket && lltv ? Math.min(1.15, 1 / (0.3 * lltv + 0.7)) - 1 : LOSSES.forcedSalePercent / 100;
+  return position.morphoMarket && lltv ? morphoPenalty(lltv) : LOSSES.forcedSalePercent / 100;
 }
 /** What a trade follows: shares of companies, metals and the like do not move with crypto. */
 const betCoin = (name: string, kind: 'crypto' | 'other', usd: number): HeldCoin => ({ coin: name, issuer: null, backing: null, moves: kind === 'other' ? 'commodity' : name === 'BTC' || name === 'ETH' ? name : 'other', symbol: name, usd, limit: 0, ...(bySymbol.get(name)?.follows ? { follows: bySymbol.get(name)!.follows } : {}) });
@@ -159,14 +160,16 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
   for (const protocol of portfolio.protocols) for (const position of protocol.positions) {
     if (!finite(position.suppliedUsd) || !finite(position.debtUsd) || !(position.suppliedUsd > 0)) continue;
     const chain = protocol.chain ?? first, priced = position.assets.filter(a => finite(a.priceUsd));
+    // A coin whose limit could not be read counts like the others behind the loan. That is exact for one coin, and when all of them fall together.
+    const limits = priced.filter(a => a.collateral && a.supplied > 0).map(a => a.liquidationThreshold ?? a.lltv), known = limits.every(l => l !== undefined), limitOf = (a: Asset) => !a.collateral ? 0 : known ? a.liquidationThreshold ?? a.lltv ?? 0 : 1;
     // A deposit in a savings vault carries the vault's risk, whatever coin the deposit is counted in.
     const receipts = position.debtUsd > 0 || priced.length !== 1 ? [] : [...new Set((position.receiptTokens ?? []).map(r => byContract.get(`${chain}:${r.toLowerCase()}`)).filter(f => f !== undefined))];
-    const coins = priced.filter(a => a.supplied > 0).map(a => ({ ...held(chain, a.address, a.symbol, a.supplied * a.priceUsd!, a.collateral ? a.liquidationThreshold ?? 0 : 0), ...(receipts.length === 1 ? receipts[0] : {}), ...(a.poolFree === undefined ? {} : { free: a.poolFree === null ? null : Math.min(a.supplied, a.poolFree) * a.priceUsd! }) })), owed = priced.filter(a => a.borrowed > 0).map(a => held(chain, a.address, a.symbol, a.borrowed * a.priceUsd!));
+    const coins = priced.filter(a => a.supplied > 0).map(a => ({ ...held(chain, a.address, a.symbol, a.supplied * a.priceUsd!, limitOf(a)), ...(receipts.length === 1 ? receipts[0] : {}), ...(a.poolFree === undefined ? {} : { free: a.poolFree === null ? null : Math.min(a.supplied, a.poolFree) * a.priceUsd! }) })), owed = priced.filter(a => a.borrowed > 0).map(a => held(chain, a.address, a.symbol, a.borrowed * a.priceUsd!));
     const market = position.marketAddress, vault = market && position.receiptTokens?.some(r => r.toLowerCase() === market.toLowerCase()) ? market : null;
     const yearly = (list: Asset[], amount: (a: Asset) => number, rate: (a: Asset) => number | null) => list.reduce<number | null>((s, a) => { const r = rate(a); return s === null || r === null ? null : s + amount(a) * a.priceUsd! * r; }, 0);
     out.push({
       id: `${chain}:${position.id}`, chain, protocol: protocol.name, label: position.label, kind: position.debtUsd > 0 ? 'loan' : 'deposit', tokens: vault ? [vault.toLowerCase()] : priced.filter(a => a.supplied > 0).map(a => a.address.toLowerCase()), coins, owed, owned: position.suppliedUsd, debt: position.debtUsd, own: position.suppliedUsd - position.debtUsd,
-      healthFactor: position.debtUsd > 0 ? position.healthFactor : null, ...(position.riskBands === 'pegged' ? { pegged: true } : {}), saleCost: saleCost(protocol.id, position),
+      healthFactor: position.debtUsd > 0 ? position.healthFactor : null, ...(position.riskBands === 'pegged' ? { pegged: true } : {}), saleCost: saleCost(protocol.id, position), ...(position.forcedSale ? { saleRule: position.forcedSale } : {}), ...(position.debtUsd > 0 && position.exchangeBand ? { band: position.exchangeBand } : {}),
       earns: yearly(priced.filter(a => a.supplied > 0), a => a.supplied, apr), costs: yearly(priced.filter(a => a.borrowed > 0), a => a.borrowed, a => a.borrowRate?.apr ?? null),
       ...(position.debtUsd > 0 ? { monthRate: monthRate(priced.filter(a => a.borrowed > 0)), loans: priced.filter(a => a.borrowed > 0).map(a => ({ coin: a.symbol, coins: a.borrowed, price: a.priceUsd!, rate: a.borrowRate?.apr ?? null, model: a.loanRate ?? null })) } : {}),
     });
@@ -206,6 +209,12 @@ export function followed(c: Pick<HeldCoin, 'coin' | 'moves' | 'follows'>, traded
 export interface FallResult { /** Lost to prices, then on top of it to forced sales; together never more than your own money. */ prices: number; sales: number; loss: number; /** Won instead: a short when prices fall, a long when they rise. */ gain: number; forcedSale: boolean; healthFactor: number | null }
 /** 0.1 = the coin falls 10%, −0.1 = it rises 10%. `owed` tells a coin that is owed from one that is held. */
 export type Fall = (coin: HeldCoin, owed: boolean) => number;
+/** Curve sells the coins behind a loan bit by bit between two prices: the part that is done after this fall, over zero from the moment it starts. */
+function exchanged(piece: Piece, band: ExchangeBand, fall: Fall): number {
+  const [held] = piece.coins, [owed] = piece.owed; if (!held || !owed) return 0;
+  const room = 1 - fall(owed, true), down = room > 0 ? 1 - (1 - fall(held, false)) / room : 0;
+  return down < band.start ? 0 : Math.max(1e-6, Math.min(1, band.end > band.start ? (down - band.start) / (band.end - band.start) : 1));
+}
 /** What a piece loses when each coin falls by `fall(coin)`, if the lender's price falls with it and nobody reacts. */
 export function afterFall(piece: Piece, fall: Fall): FallResult {
   const cut = (list: HeldCoin[], owed: boolean) => list.reduce((s, c) => s + c.usd * fall(c, owed), 0);
@@ -221,7 +230,8 @@ export function afterFall(piece: Piece, fall: Fall): FallResult {
   // A pool with a loan inside buys more of the coin on the way down, so its own curve says what is left.
   const pooled = piece.pooled?.falls && piece.coins[0] ? (piece.coins.reduce((s, c) => s + c.usd, 0) - piece.owed.reduce((s, c) => s + c.usd, 0)) * (1 - leftAfter(piece.pooled.falls, piece.pooled.gone, fall(piece.coins[0], false))) : null;
   const own = Math.max(0, piece.own), change = pooled ?? cut(piece.coins, false) - cut(piece.owed, true) + option + bets, prices = Math.min(own, Math.max(0, change));
-  const called = healthFactor !== null && healthFactor < 1 && piece.debt > 0, forcedSale = called || closed, sales = Math.min(own - prices, (called ? owedAfter * piece.saleCost : 0) + taken);
+  const sale = piece.band ? exchanged(piece, piece.band, fall) : healthFactor !== null && healthFactor < 1 && piece.debt > 0 ? 1 : 0, called = sale > 0, forcedSale = called || closed;
+  const cost = !called ? 0 : piece.saleRule ? forcedSaleCost(piece.saleRule, healthFactor ?? 1, owedAfter, piece.coins.reduce((s, c) => s + (c.limit > 0 ? c.usd * (1 - fall(c, false)) : 0), 0)) * sale : owedAfter * piece.saleCost, sales = Math.min(own - prices, cost + taken);
   return { prices, sales, loss: prices + sales, gain: Math.max(0, -change - sales), forcedSale, healthFactor };
 }
 /** All positions together. What one wins is set against what another loses, so a hedge counts. */
@@ -286,12 +296,14 @@ export function concentrations(all: Piece[], netValue: number): Concentration[] 
   return [...rows.values()].map(r => ({ ...r, share: netValue > 0 ? r.own / netValue : 0, overLimit: netValue > 0 && r.own / netValue > limit })).sort((a, b) => b.own - a.own);
 }
 
+/** A loan whose distance to a forced sale could not be read. Nothing may say that it is safe from one. */
+export const untested = (p: Piece) => p.debt > 0 && p.healthFactor === null && !p.band && p.closesAfter === undefined && !p.bets?.length;
 /** The smallest fall (or rise, with `up`) of the chosen coins that leads to a forced sale of any loan or trade, or null when none does. */
 export function forcedSaleAt(all: Piece[], falls: (coin: HeldCoin) => boolean, up = false): { fall: number; piece: Piece } | null {
   const most = up ? LOSSES.largestRisePercent / 100 : 0.999;
   let nearest: { fall: number; piece: Piece } | null = null;
   for (const piece of all) {
-    if (!piece.bets?.some(b => falls(b.coin)) && (piece.healthFactor === null || !(up ? piece.owed : piece.coins).some(falls))) continue;
+    if (!piece.bets?.some(b => falls(b.coin)) && (piece.healthFactor === null && !piece.band || !(up ? piece.owed : piece.coins).some(falls))) continue;
     const sold = (x: number) => afterFall(piece, c => falls(c) ? up ? -x : x : 0).forcedSale;
     if (!sold(most)) continue;
     let low = 0, high = most; for (let i = 0; i < 40; i++) { const mid = (low + high) / 2; if (sold(mid)) high = mid; else low = mid; }
@@ -382,8 +394,8 @@ export function scenarios(all: Piece[], netValue: number, days?: TradingDays): S
   const bad = totalFall(all, monthFall(rates.badMonth)), worst = totalFall(all, monthFall(rates.worstMonth));
   out.push(row('A bad month for crypto', falls(rates.badMonth), bad.loss, bad.forcedSales), row('Crypto’s worst month in six years', [falls(rates.worstMonth), ...crashed].join(', '), worst.loss, worst.forcedSales));
   const rise = totalFall(all, monthRise);
-  // A hedge can be closed by force although the wallet as a whole loses nothing.
-  if (all.some(p => p.bets?.length) && (rise.loss >= LOSSES.minimumUsd || rise.forcedSales > 0)) out.push(row('A month of fast rising prices', `BTC +${rates.risingMonth.risePercent.BTC}%, ETH +${rates.risingMonth.risePercent.ETH}%, other coins +${rates.risingMonth.risePercent.other}%`, rise.loss, rise.forcedSales));
+  // Trades lose then, and so do loans in a coin that rises. A hedge can be closed by force although the wallet as a whole loses nothing.
+  if (all.some(p => p.bets?.length || p.debt > 0 && p.owed.some(isCrypto)) && (rise.loss >= LOSSES.minimumUsd || rise.forcedSales > 0)) out.push(row('A month of fast rising prices', `BTC +${rates.risingMonth.risePercent.BTC}%, ETH +${rates.risingMonth.risePercent.ETH}%, other coins +${rates.risingMonth.risePercent.other}%`, rise.loss, rise.forcedSales));
   for (const x of [...dayEvents(all, days), ...tradeEvents(all)]) if (x.loss >= LOSSES.minimumUsd) out.push(row(x.name, x.detail, x.loss, x.forcedSales));
   const loans = all.filter(p => p.loans?.length), rooms = loans.map(loanRoom), untested = rooms.filter(r => !r.known).length;
   if (loans.length) out.push(row('A bad month for loan rates', `Every loan costs ${LOSSES.badMonthRatePoints} points more for 30 days, or as much as its pool can charge. The extra interest`, loans.reduce((s, p) => s + badRateMonth(p), 0)));

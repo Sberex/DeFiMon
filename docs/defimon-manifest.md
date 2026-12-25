@@ -23,7 +23,7 @@ not new accounting.
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
 | 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk, warnings and the lines in History, the explained profit, the two returns and the monthly check of our own warnings built on 25 December 2026 ([specification](derivatives-specification.md#building-it)) |
-| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 100 | **proposed on 25 December 2026, waits for the owner's review** ([specification](lending-specification.md)) |
+| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 100 | **in work:** the owner chose on 25 December 2026 to fix two faults first. Rules 93 and 94, and rule 67 for loans, are built. Rules 88 to 90 come next. The others wait for the owner ([specification](lending-specification.md)) |
 
 ## The ten blocks
 
@@ -217,7 +217,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 85. **Spare money is measured in bad days.** The question is whether there is money for a margin call, and how much more could be sent at once.
 86. **A trade that is large for its market is marked,** from 10% of what the market trades in a day, because it cannot be closed at the price shown.
 
-**Lending at every protocol** ([how it is read](#lending-at-every-protocol-rules-87-to-100), **proposed on 25 December 2026, not approved and not built yet**):
+**Lending at every protocol** ([how it is read](#lending-at-every-protocol-rules-87-to-100), **proposed on 25 December 2026; the label says which ones are built or approved**):
 
 87. **What is sold together is one position.** The account that the lender closes as a whole is valued, measured and shown as a whole, also when it lies in several coins, vaults or sub-accounts.
 88. **A deposit is worth what its borrowers can pay back.** When a market is full and the coins behind its loans do not cover them at the market's price, only the covered part is net value. The claim on paper stands beside it.
@@ -225,8 +225,8 @@ to it: the result without rewards, because rewards can stop at any time, and the
 90. **A loan can take its collateral, and nothing else.** A debt that is larger than its collateral makes the pair worth zero. Free deposits of the same wallet still count.
 91. **One coin has one price at one moment,** at every lender. The lender's own price is used only for the distance to a forced sale.
 92. **The lender's price is compared with the market's.** More than 1% apart is said, and so is a loan that is healthy at only one of the two.
-93. **Every loan shows how far it is from a forced sale,** worked out with that lender's own rule and equal to the lender's own figure. When it can't be worked out it is Unknown, never "no forced sale".
-94. **A forced sale costs what the lender's own rules say:** the part that is closed, times that lender's penalty.
+93. **Every loan shows how far it is from a forced sale,** worked out with that lender's own rule and equal to the lender's own figure. When it can't be worked out it is Unknown, never "no forced sale". **Built.**
+94. **A forced sale costs what the lender's own rules say:** the part that is closed, times that lender's penalty. **Built.**
 95. **Rates are compared in one form and over one period.** Every rate is turned into a simple yearly rate, and all parts of one figure come from the same days.
 96. **Two yearly figures stand side by side:** at today's rates, and what the last 30 days paid.
 97. **A fixed rate is earned day by day.** A claim or a loan with an end date is worth the amount due, less the interest until that day. The amount due and the date stand beside it.
@@ -536,8 +536,12 @@ request of its own. Possible losses stand beside the risk labels and never enter
    `losses.limits.oneIssuerPercent` (25%) it is marked.
    Under it, **How each of them works, and how you get out** shows the three risk facts of the protocol descriptions for the
    names this wallet depends on (`src/protocol-risks.ts`).
-4. **Price falls.** Collateral and debt fall by the chosen share and the health factor moves with them. Below 1 the loan counts
-   as closed in full: on Morpho at the market's own discount, elsewhere at `losses.forcedSalePercent` (5%, an estimate).
+4. **Price falls.** Collateral and debt fall by the chosen share and the health factor moves with them. Below 1 the
+   lender's own rule is used (rule 94, `src/forced-sale.ts`): which part of the loan is closed, and at what penalty. Curve has
+   no such line. It exchanges the collateral bit by bit between two prices, and the cost grows with the part that is exchanged.
+   Only when a lender's rule could not be read, the loan counts as closed in full at `losses.forcedSalePercent` (5%, an
+   estimate). A loan whose distance to a forced sale is not known is named, and *First forced sale* then says *Not known*
+   instead of *None* (rule 93). A loan in a coin that moves is also tested for a rise of that coin (rule 67).
 5. **Loan rates.** How far a rate can rise before the loan costs more than its coins earn, before rewards; the rate if its pool
    fills up, on that day and after 7 days; the days until a forced sale then; and the wallet's part of the pool's loans. Two
    events under *What if…* add up the extra interest: a bad month for loan rates, and all pools full for 7 days. An unknown rate

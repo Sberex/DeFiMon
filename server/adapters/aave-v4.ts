@@ -4,6 +4,7 @@ import type { ChainClient } from '../rpc.js';
 import { readV4HubRates, v4BorrowRate } from '../aave-v4-rates.js';
 import { unavailableRate, weightedRate } from '../rates.js';
 import { liquidationPrices, riskLevel } from '../risk.js';
+import { weightedPenalty, type ForcedSaleRule } from '../../src/forced-sale.js';
 import { aaveV4SpokeAbi as spokeAbi, aaveV4OracleAbi as oracleAbi, aaveV4TokenAbi as tokenAbi } from '../abis/aave-v4.js';
 import { AAVE_V4_SPOKES, AAVE_V4_TOKENIZATION_SPOKES } from '../deployments/aave-v4.js';
 
@@ -49,6 +50,16 @@ export function mergeV4Assets(assets: Asset[]): Asset[] {
   return [...merged.values()].map(({ asset, weightedCollateral }) => ({ ...asset, liquidationThreshold: asset.collateral && asset.supplied > 0 ? weightedCollateral / asset.supplied : null, lltvNote: asset.collateral ? 'Effective liquidation factor weighted by supplied balances across this token’s reserves; excludes disabled collateral.' : undefined }));
 }
 
+/** Aave v4 closes only what brings a loan back to a set health factor, and its bonus grows the later the sale is. */
+async function v4ForcedSale(client: ChainClient, spoke: Address, blockNumber: bigint, penalty: number | undefined): Promise<ForcedSaleRule | undefined> {
+  if (penalty === undefined) return undefined;
+  try {
+    const c = await client.readContract({ address: spoke, abi: spokeAbi, functionName: 'getLiquidationConfig', blockNumber });
+    const target = units(c.targetHealthFactor, 18), fullAt = units(c.healthFactorForMaxBonus, 18), first = Number(c.liquidationBonusFactor) / 10000;
+    if (!(target >= 1 && target < 10) || !(fullAt >= 0 && fullAt < 1) || !(first >= 0 && first <= 1)) return undefined;
+    return { penalty, closes: 'needed', target, grows: { from: penalty * first, fullAt } };
+  } catch { return undefined; /* The general estimate is used then. */ }
+}
 export async function readAaveV4(client: ChainClient, wallet: Address, blockNumber: bigint, deployment: Deployment = deployed): Promise<ProtocolResult> {
   // A provider can fail an individual Multicall row even after transport retries.
   // Retry that read directly, preserving the verified snapshot block and args.
@@ -106,6 +117,8 @@ export async function readAaveV4(client: ChainClient, wallet: Address, blockNumb
       // Attach a rejection handler immediately while the independent reserve reads complete.
       const accountResult = accountRead.then(value => ({ ok: true as const, value }), () => ({ ok: false as const }));
       const oracleVerified = getOracle(market).then(() => true, () => false);
+      /** The highest bonus of each coin behind the loan, as 10500 for 5%. */
+      const bonuses: { usd: number | null; penalty: number | null }[] = [];
       const assets = mergeV4Assets((await mapLimited(active, async ({ id, user }: { id: bigint; user: UserReserve }): Promise<Asset | null> => {
         const [reserve, supplied, borrowed, status] = await Promise.all([
           client.readContract({ address: market.address, abi: spokeAbi, functionName: 'getReserve', args: [id], blockNumber }),
@@ -124,6 +137,7 @@ export async function readAaveV4(client: ChainClient, wallet: Address, blockNumb
           const price = await client.readContract({ address: oracle, abi: oracleAbi, functionName: 'getReservePrice', args: [id], blockNumber });
           if (price > 0n) priceUsd = units(price, 8);
         } catch { /* Keep balances when a valuation feed is unavailable. */ }
+        if ((config?.collateralFactor ?? 0) > 0) bonuses.push({ usd: priceUsd === null ? null : units(supplied, reserve.decimals) * priceUsd, penalty: Number(config!.maxLiquidationBonus) / 10000 - 1 });
         const interest = await hubRates(reserve.hub, BigInt(reserve.assetId), reserve.underlying);
         return { v4Reserves: [{ hub: reserve.hub, assetId: String(reserve.assetId), supplied: units(supplied, reserve.decimals), borrowed: units(borrowed, reserve.decimals) }], supplyRate: interest?.supplyRate ?? unavailableRate(), borrowRate: v4BorrowRate(interest, user, borrowed), address: reserve.underlying, symbol: token.symbol, supplied: units(supplied, reserve.decimals), borrowed: units(borrowed, reserve.decimals), priceUsd, collateral: status[0] && (config?.collateralFactor ?? 0) > 0, liquidationThreshold: config ? config.collateralFactor / 10000 : null, liquidationPriceUsd: null };
       })).filter((a): a is Asset => a !== null));
@@ -135,6 +149,7 @@ export async function readAaveV4(client: ChainClient, wallet: Address, blockNumb
       const hasDebt = account.ok ? account.value.totalDebtValueRay > 0n : assets.some(a => a.borrowed > 0);
       const health = hasDebt && account.ok ? units(account.value.healthFactor, 18) : null;
       const weightedCollateralUsd = account.ok && usdUnitsVerified ? units(account.value.totalCollateralValue, 26) * units(account.value.avgCollateralFactor, 18) : null;
+      const forcedSale = hasDebt ? await v4ForcedSale(client, market.address, blockNumber, weightedPenalty(bonuses)) : undefined;
       const notes = [
         'This market has its own collateral and debt. Assets in another Aave v4 market do not protect this borrowing position.',
         'Balances include accrued interest. Debt includes both ordinary borrowing and the additional risk-premium charge.',
@@ -145,7 +160,7 @@ export async function readAaveV4(client: ChainClient, wallet: Address, blockNumb
       if (suppliedUsd === null || debtUsd === null || assets.some(a => a.priceUsd === null)) { warnings.add('Some Aave v4 assets have unavailable USD prices; their dollar values are unknown.'); notes.push('A dash is unknown, not zero. Positions with unknown dollar values are excluded from the combined dollar totals.'); }
       const estimated = account.ok && weightedCollateralUsd !== null && debtUsd !== null ? liquidationPrices(assets, debtUsd, weightedCollateralUsd) : assets;
       verifiedChecks++;
-      return { marketAddress: market.address, liquidationModel: account.ok && weightedCollateralUsd !== null ? 'linear' : 'unavailable', id: `aave-v4-${market.address}`, label: `Aave v4 · ${market.label}`, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(hasDebt ? 1 : 0, health), assets: estimated, notes };
+      return { ...(forcedSale ? { forcedSale } : {}), marketAddress: market.address, liquidationModel: account.ok && weightedCollateralUsd !== null ? 'linear' : 'unavailable', id: `aave-v4-${market.address}`, label: `Aave v4 · ${market.label}`, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(hasDebt ? 1 : 0, health), assets: estimated, notes };
     } catch {
       warnings.add('Some Aave v4 lending markets could not be checked. Their positions, balances, and risk are unknown.');
       return unknownMarket(market);

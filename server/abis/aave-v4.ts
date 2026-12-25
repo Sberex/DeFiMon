@@ -10,6 +10,7 @@ export const aaveV4SpokeAbi = parseAbi([
   'function getUserSuppliedAssets(uint256 reserveId, address user) view returns (uint256)',
   'function getUserTotalDebt(uint256 reserveId, address user) view returns (uint256)',
   'function getUserReserveStatus(uint256 reserveId, address user) view returns (bool, bool)',
+  'function getLiquidationConfig() view returns ((uint128 targetHealthFactor, uint64 healthFactorForMaxBonus, uint16 liquidationBonusFactor))',
   'function getDynamicReserveConfig(uint256 reserveId, uint32 dynamicConfigKey) view returns ((uint16 collateralFactor, uint32 maxLiquidationBonus, uint16 liquidationFee))',
   'function getUserAccountData(address user) view returns ((uint256 riskPremium, uint256 avgCollateralFactor, uint256 healthFactor, uint256 totalCollateralValue, uint256 totalDebtValueRay, uint256 activeCollateralCount, uint256 borrowCount))',
 ]);

@@ -37,7 +37,7 @@ it('simulates accrual before balances, uses liquidation factors, and pins all re
         case 'symbol': return 'TEST';
         case 'decimals': return 6;
         case 'getPrice': return 100000000n;
-        case 'getAssetInfo': return { asset: token, priceFeed: token, scale: 1000000n, borrowCollateralFactor: 500000000000000000n, liquidateCollateralFactor: 800000000000000000n };
+        case 'getAssetInfo': return { asset: token, priceFeed: token, scale: 1000000n, borrowCollateralFactor: 500000000000000000n, liquidateCollateralFactor: 800000000000000000n, liquidationFactor: 930000000000000000n };
         case 'collateralBalanceOf': return 2000_000000n;
         default: throw new Error(functionName);
       }
@@ -49,6 +49,7 @@ it('simulates accrual before balances, uses liquidation factors, and pins all re
   expect(result.positions[0].suppliedUsd).toBe(2000);
   expect(result.positions[0].debtUsd).toBe(1000);
   expect(result.positions[0].healthFactor).toBeCloseTo(1.6);
+  expect(result.positions[0].forcedSale).toMatchObject({ closes: 'collateral' }); expect(result.positions[0].forcedSale!.penalty).toBeCloseTo(.07);
   expect(result.positions[0].assets.find(a => a.collateral)?.liquidationPriceUsd).toBeCloseTo(.625);
   expect(result.positions[0].assets.find(a => a.borrowed > 0)?.borrowRate?.apr).toBeCloseTo(0.063072);
   expect(result.positions[0].assets.find(a => a.collateral)?.supplyRate?.apr).toBe(0);
