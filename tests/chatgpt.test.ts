@@ -79,6 +79,10 @@ test('each position carries its own rates, monthly income and distance to liquid
     suppliedAssets:[{ supplyAprPercent:null, liquidationPriceUsd:null }] });
   expect(positionDetails({ ...position, suppliedUsd:null, assets:[{ ...usd3Asset, priceUsd:null }, usdc] })).toMatchObject({ netValueUsd:null, aprPercent:null, monthlyNplUsd:null,
     suppliedAssets:[{ valueUsd:null, priceUsd:null, supplyAprPercent:10 }] });
+  // A deposit that the borrowers can't pay back says what is owed on paper, and counts only what comes back.
+  const failed = positionDetails({ ...position, suppliedUsd:200, debtUsd:0, healthFactor:null, risk:'no-debt', covered:{ part:0.02, claim:10_000, symbol:'USDC', paperApr:8 }, assets:[{ ...usd3Asset, supplied:200, uncovered:9_800 }] });
+  expect(failed).toMatchObject({ netValueUsd:200, depositNotPaidBackInFull:{ coinsOwedOnPaper:10_000, coin:'USDC', partPaidBackPercent:2 } });
+  expect(positionDetails({ ...position, covered:{ part:1, claim:1, symbol:'USDC', paperApr:0 } })).not.toHaveProperty('depositNotPaidBackInFull');
   // Without a loan there is nothing to liquidate.
   const deposit = positionDetails({ ...position, debtUsd:0, healthFactor:null, risk:'no-debt', assets:[usd3Asset] });
   expect(deposit).toMatchObject({ aprPercent:10, monthlyPaidUsd:0, fallToLiquidationPercent:null });

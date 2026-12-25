@@ -12,7 +12,7 @@ import { networkNames, networkOrder } from '../../src/networks.js';
 import { tokenSafety, type PharosGrades } from '../../src/pharos-safety.js';
 import { portfolioTotals } from '../../src/portfolio-totals.js';
 import { allPools } from '../../src/uniswap.js';
-import { overviewProtocols } from '../../src/risk-assessment.js';
+import { isBadDebtPosition, overviewProtocols } from '../../src/risk-assessment.js';
 import { accountValue, exchangeNames, exchangeRooms, exchangeTotals, type ExchangeResult } from '../../src/exchanges.js';
 import type { HyperliquidResult } from '../../src/hyperliquid.js';
 import type { PoolMerkl } from '../../src/pools.js';
@@ -158,7 +158,7 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     networkChecks: raw.networks?.map(({chain, status, updatedAt, blockNumber}) => ({chain, status, updatedAt, blockNumber})),
     failedNetworks: raw.networks?.filter(n => n.status === 'error').map(n => n.chain) ?? [],
     incompleteReaders: t.missingReaders, unpricedPositions: t.missingValuations,
-    excludedBadDebtCount: raw.protocols.reduce((sum,p,i) => sum + p.positions.length - protocols[i].positions.length, 0),
+    excludedBadDebtCount: raw.protocols.reduce((sum, p) => sum + p.positions.filter(pos => isBadDebtPosition(p.id, pos)).length, 0),
     positionCount: positions.length, positions: positions.slice(0, 30),
   };
 }

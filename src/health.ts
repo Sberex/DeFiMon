@@ -35,6 +35,7 @@ export function positionHealth(all: Piece[], exits: Exit[] | null): PositionHeal
     if (piece.pooled) for (const reason of piece.pooled.way.reasons) found.push({ state: piece.pooled.way.state as Finding['state'], reason });
     else if (exits && piece.kind !== 'option' && piece.own >= EXITS.minimumUsd && !own.length) found.push({ state: 'unknown', reason: 'Its way out was not tested' });
     for (const c of piece.coins) { const f = issuerTrouble.get(c.coin); if (f && !found.some(x => x.reason === f.reason)) found.push(f); }
+    if (piece.unpaid) found.push({ state: 'impaired', reason: `The borrowers can pay back only ${piece.unpaid.part < 0.0001 ? 'less than 0.01%' : percent(piece.unpaid.part)} of this deposit` });
     if (piece.healthFactor !== null && piece.healthFactor < 1) found.push({ state: 'impaired', reason: 'The lender can sell the collateral now' });
     const room = piece.debt > 0 ? loanRoom(piece) : null;
     if (room && room.days !== null && room.days > 0 && room.days < LOSSES.limits.daysToReact) found.push({ state: 'weakened', reason: `If its pool fills up and stays full, interest alone leads to a forced sale after ${daysText(room.days).toLowerCase()}` });

@@ -76,6 +76,8 @@ export interface Asset {
   borrowRate30d?: number | null;
   /** A deposit that its protocol lends to others: coins the pool has left to pay out now. Null when that could not be read, left out when the deposit is not lent out. */
   poolFree?: number | null;
+  /** Coins of a deposit that its borrowers can't pay back. They are owed on paper only and are not in `supplied` (Manifest rule 88). */
+  uncovered?: number;
   /** Native Aave v3 variable debt; receipt-based incentives exclude stable-rate debt. */
   aaveVariableBorrowed?: number;
   merklSupplyRate?: MerklAprQuote; merklBorrowRate?: MerklAprQuote;
@@ -99,6 +101,8 @@ export interface Position {
   depositOnly?: boolean;
   morphoMarket?: { loanAsset: { address: string; symbol: string }; collateralAsset: { address: string; symbol: string } | null; supplyOnly: boolean };
   collateralOracleChecks?: { asset: string; oracle: string; status: 'ok' | 'unavailable' | 'zero' }[];
+  /** What the borrowers behind a deposit can pay back. Left out when nothing pointed to a loss. */
+  covered?: import('./covered-part').CoveredDeposit;
   riskAssessment?: { reasons: string[] };
   receiptTokens?: string[];
   liquidationModel?: 'linear' | 'oracle-ratio' | 'unavailable';

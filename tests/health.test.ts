@@ -46,6 +46,7 @@ describe('the health of a position', () => {
   it('a loan that interest would soon close is weakened, also before the ways out are known', () => {
     const near = piece({ healthFactor: 1.01 }); expect(positionHealth([near], null)[0]!.reasons[0]).toBe('If its pool fills up and stays full, interest alone leads to a forced sale after 6 days'); expect(positionHealth([near], null)[0]).toMatchObject({ state: 'weakened' });
     expect(positionHealth([piece({ healthFactor: 0.99 })], null)[0]!.state).toBe('impaired');
+    expect(positionHealth([piece({ ...held, unpaid: { part: 0.021 } })], null)[0]).toMatchObject({ state: 'impaired', reasons: ['The borrowers can pay back only 2.1% of this deposit'] });
   });
   it('an unreadable pool matters only where the cushion is thin', () => {
     const blind = (healthFactor: number) => positionHealth([piece({ healthFactor, loans: [{ coin: 'USDC', coins: 80_000, price: 1, rate: 0.06, model: null }] })], [exit(untested, fair)])[0]!;

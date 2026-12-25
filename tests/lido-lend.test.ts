@@ -72,6 +72,14 @@ it('values vault shares in underlying WETH, marks receipts, and includes lending
  expect(protocolMonthlyInterest(r).earnedUsd).toBeCloseTo(110000*.05/12);
  expect(recommendationPositions([r])[0]).toMatchObject({deposit:true,protocol:'Lido Lend'});
 });
+it('counts a deposit in a full market with what its collateral pays back, for direct lenders and the vault',async()=>{
+ const full={...state,totalBorrowAssets:1000n*e-1n,totalBorrowShares:1000n*e*1000000n};mocks.market.mockResolvedValue({params,state:full});
+ // The contract holds wstETH worth about 200 of the 1,000 WETH owed. Nothing is free.
+ const read=async(held:bigint)=>{const c=fixture({empty:true,directSupply:true,vault:true}),inner=c.readContract as any;c.readContract=vi.fn(async(q:any)=>q.functionName==='balanceOf'&&q.address.toLowerCase()===d.collateral.toLowerCase()?held:inner(q)) as any;return (await readLidoLend(c,wallet,123n)).positions;};
+ const failed=await read(160n*e);expect(failed).toHaveLength(2);
+ for(const p of failed){const part=p.covered!.part!;expect(part).toBeGreaterThan(.19);expect(part).toBeLessThan(.201);expect(p.assets[0].supplied+p.assets[0].uncovered!).toBeCloseTo(p.covered!.claim,9);expect(p.suppliedUsd).toBeCloseTo(p.covered!.claim*part*2000,4);expect(p.assets[0].supplyRate!.apr).toBe(0);}
+ for(const p of await read(900n*e))expect(p).not.toHaveProperty('covered');
+});
 it('keeps vault balances when loan discovery fails, and keeps loan balances when vault discovery fails',async()=>{
  const r=await readLidoLend(fixture({failLoan:true,vault:true}),wallet,123n);
  expect(r.balanceDiscoveryComplete).toBe(false);expect(r.positions[1].suppliedUsd).toBe(110000);expect(r.positions[0].suppliedUsd).toBeNull();

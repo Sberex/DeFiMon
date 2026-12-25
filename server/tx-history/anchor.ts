@@ -1,4 +1,5 @@
-import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
+import { failedDeposit } from '../../src/covered-part.js';
+import type { Asset, MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import { networks } from '../networks.js';
 import { AAVE_HORIZON } from '../deployments/aave-horizon.js';
 import { listaDeployments } from '../deployments/lista.js';
@@ -11,6 +12,8 @@ export interface Anchor { holdings: Map<string, number>; rates: Map<string, Anch
   /** Merkl campaign APR (percent) on each position's supplied side at the anchor, value-weighted (from the snapshot's saved campaigns). */
   rewardsApr: Map<string, number> }
 const lc = (s: string) => s.toLowerCase();
+/** What the contracts say is held, also the part of a vault that its borrowers can't pay back. */
+const held = (a: Asset) => (a.supplied ?? 0) + (a.uncovered ?? 0);
 const networkOfChain = (chain: string | undefined): NetworkId | null => (Object.entries(networks).find(([, n]) => n.name === chain)?.[0] as NetworkId | undefined) ?? null;
 /**
  * Turns a Wallet overview result (a saved snapshot) into the engine's holdings: one entry per position and token, in
@@ -28,7 +31,9 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
     if (!networksWanted.includes(network)) continue;
     const reads = readsFor(network);
     for (const p of protocol.positions) {
-      const active = p.assets.some(a => (a.supplied ?? 0) > 0 || (a.borrowed ?? 0) > 0);
+      // A deposit that its borrowers can't pay back grows on paper only. Its claim is no income, so it is left out by name.
+      if (failedDeposit(p) && !p.covered!.vault && !p.debtUsd) { notRebuilt.push({ network, id: p.id, label: p.label, netUsd: p.suppliedUsd }); continue; }
+      const active = p.assets.some(a => held(a) > 0 || (a.borrowed ?? 0) > 0);
       if (!active) continue;
       let location: string | null = null, shares: string | null = null;
       const market = p.marketAddress ? lc(p.marketAddress) : null;
@@ -58,7 +63,7 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       if (shares) {
         // Deposit held as vault shares in the wallet: convert the snapshot's asset amount back to shares.
         const asset = p.assets[0]!, info = await reads.token(lc(asset.address)), vault = await reads.token(shares);
-        const raw = await reads.convertToShares(shares, BigInt(Math.round((asset.supplied ?? 0) * 10 ** info.decimals)), 'latest');
+        const raw = await reads.convertToShares(shares, BigInt(Math.round(held(asset) * 10 ** info.decimals)), 'latest');
         if (raw === null) { notRebuilt.push({ network, id: p.id, label: p.label, netUsd: p.suppliedUsd }); continue; }
         add(holdingKey(network, 'wallet', shares), Number(raw) / 10 ** vault.decimals); continue;
       }
@@ -73,7 +78,7 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       if (rewardUsd > 0 && suppliedUsd > 0) rewardsApr.set(`${network}|${location}`, rewardUsd / suppliedUsd * 100);
       for (const a of p.assets) {
         const token = lc(a.address === 'native' ? networks[network].wrappedNative : a.address), key = holdingKey(network, location, token);
-        add(key, (a.supplied ?? 0) - (a.borrowed ?? 0));
+        add(key, held(a) - (a.borrowed ?? 0));
         rates.set(key, { supply: a.supplyRate?.apr ?? null, borrow: a.borrowRate?.apr ?? null });
       }
     }

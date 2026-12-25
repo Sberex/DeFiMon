@@ -35,6 +35,16 @@ it('compares debt with unweighted pledged collateral, excluding ordinary loan-to
     expect(badDebtReasons(id, p)).toEqual([]);
   }
 });
+it('takes only the loan and its collateral out of net value, never a deposit that backs nothing (Manifest rule 90)', () => {
+  // $100 owed against $80, and $50 lent without backing anything.
+  const p = position({ suppliedUsd: 130, debtUsd: 100, healthFactor: .7, assets: [asset({ symbol: 'WETH', supplied: 80, collateral: true }), asset({ symbol: 'USDT', supplied: 50 }), asset({ supplied: 0, borrowed: 100 })] });
+  for (const id of ['aave-v3', 'morpho', 'compound']) expect(protocolMonthlyInterest(protocol([p], id))).toMatchObject({ netValueUsd: 50, paidUsd: 0, earnedUsd: .5 });
+  // One row can hold both: 80 of the 130 back the loan.
+  const merged = position({ suppliedUsd: 130, debtUsd: 100, assets: [asset({ supplied: 130, collateral: true, collateralSupplied: 80 }), asset({ supplied: 0, borrowed: 100 })] }); expect(protocolMonthlyInterest(protocol([merged], 'aave-v4')).netValueUsd).toBe(50);
+  // Nothing beside the pair, or a silent price source and no test of the deposit: nothing counts.
+  expect(protocolMonthlyInterest(protocol([{ ...p, assets: [p.assets[0]!, p.assets[2]!] }])).netValueUsd).toBe(0);
+  expect(protocolMonthlyInterest(protocol([{ ...p, collateralOracleChecks: [{ asset: 'WETH', oracle: 'oracle', status: 'zero' }] }])).netValueUsd).toBe(0);
+});
 it('retains unknown rates and incomplete discovery while excluded-only readable positions contribute zero', () => {
   const bad = position({ collateralOracleChecks: [{ asset: 'msY', oracle: 'oracle', status: 'unavailable' }] });
   expect(totalMonthlyInterest([{ ...protocol([bad]), status: 'partial' }])).toMatchObject({ nplUsd: 0, earnedUsd: 0, paidUsd: 0, issues: [] });

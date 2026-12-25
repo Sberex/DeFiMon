@@ -242,6 +242,29 @@ test('separates Bad debt from overview, totals and recommendation requests, and 
   await expect(overview.getByRole('heading', { name: /msY/ })).toBeVisible(); await expect(page.locator('.summary.primary strong')).toHaveText('$6,001,100.00');
   await navigate(page, 'Risk assessment'); await expect(risk.locator('.position')).toHaveCount(2);
 });
+test('counts a deposit in a failed market with the part its borrowers can pay back, and says what is owed on paper', async ({ page }) => {
+  const usdc = { address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', symbol: 'USDC', borrowed: 0, priceUsd: 1, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null };
+  const deposit = { debtUsd: 0, healthFactor: null, risk: 'no-debt' as const, notes: [] };
+  const fixture = structuredClone(example); fixture.wallets = [];
+  fixture.protocols = [{ ...fixture.protocols[0], id: 'morpho', name: 'Morpho', status: 'ok', positions: [
+    { ...deposit, id: 'morpho-vault-safe', label: 'Healthy USDC deposit', suppliedUsd: 1000, assets: [{ ...usdc, supplied: 1000, supplyRate: { apr: .12, note: '' } }] },
+    { ...deposit, id: 'morpho-vault-failed', label: 'USDC vault with a failed market', suppliedUsd: 2000, covered: { part: .02, claim: 100000, symbol: 'USDC', paperApr: .05, vault: { failed: .98, unknown: 0 } }, assets: [{ ...usdc, supplied: 2000, uncovered: 98000, supplyRate: { apr: 0, note: '' } }] },
+    // The lender's price source is silent as well. This alone made the whole deposit Bad debt before.
+    { ...deposit, id: `morpho-market-0x${'2'.repeat(64)}`, label: 'Direct deposit in a failed market', suppliedUsd: null, covered: { part: null, claim: 700, symbol: 'USDC', paperApr: 8 }, collateralOracleChecks: [{ asset: 'msY', oracle: usdc.address, status: 'unavailable' }], assets: [{ ...usdc, supplied: 700, supplyRate: { apr: 0, note: '' } }] },
+  ] }];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  await expect(page.locator('.summary.primary strong')).toHaveText('$3,000.00'); await expect(page.locator('.total-npl > strong')).toHaveText('≈ $10.00');
+  await expect(page.getByText('One deposit counts with only the part that its borrowers can pay back.', { exact: false })).toBeVisible();
+  const words = '100,000 USDC is owed to you on paper. About 98% of the vault is lost, or lent in markets whose borrowers can’t pay it back.';
+  const overview = page.getByRole('region', { name: 'Wallet results', exact: true }); await expect(overview.getByText(words, { exact: false })).toHaveCount(1);
+  await navigate(page, 'Risk assessment'); const risk = page.getByRole('region', { name: 'Risk assessment', exact: true });
+  await expect(risk.locator('.position')).toHaveCount(2); await expect(risk.getByText(words, { exact: false })).toBeVisible(); await expect(risk.getByText('Not paid back in full', { exact: true })).toHaveCount(2);
+  await expect(risk.getByText('Excluded from overview totals and recommendations', { exact: true })).toHaveCount(1);
+  await expect(risk.getByText('its value is Unknown and it is left out of the totals', { exact: false })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: '/tmp/defimon-failed-deposit-mobile.png', fullPage: true });
+});
 test('shows clearly labeled example positions and partial protocol coverage', async ({ page }) => {
   await page.goto('/?section=overview');
   await expect(page.getByRole('heading', { name: /A clear view of your on-chain portfolio/ })).toBeVisible();

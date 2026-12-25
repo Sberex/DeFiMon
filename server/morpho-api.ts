@@ -11,6 +11,8 @@ type Obj = Record<string, unknown>;
 type Params = Record<string, string | number | undefined>;
 export interface MorphoTokenInfo { address: Address; name: string; symbol: string; decimals: number }
 export interface MorphoMarketInfo { id: Hex; loan: Address; collateral: Address | null; oracle: Address; irm: Address; lltv: bigint }
+/** A debt in shares of the market's debt, so that interest since the last reading does not matter, and its collateral in the coin's smallest unit. */
+export interface MorphoLoan { shares: bigint; collateral: bigint }
 export interface MorphoList { rows: Obj[]; complete: boolean }
 export const morphoObject = (value: unknown): Obj => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new MorphoLookupError('response');
@@ -42,6 +44,7 @@ const MAX_HOLDINGS = parameters.morpho.mostHoldings;
 /** Morpho needs about 7 seconds for each page of a burn address's vaults. No new page is asked for after this. */
 const HOLDINGS_MS = parameters.morpho.holdingsSeconds * 1000;
 const amount = (value: unknown) => typeof value === 'string' && /^\d{1,78}$/.test(value) ? BigInt(value) : 0n;
+const whole = (value: unknown) => { if (typeof value !== 'string' || !/^\d{1,78}$/.test(value)) throw new MorphoLookupError('response'); return BigInt(value); };
 /** Loans and collateral first, then the largest shares, so what is cut off is dust. */
 function largestHoldings(list: MorphoList): MorphoList {
   if (list.rows.length <= MAX_HOLDINGS) return list;
@@ -167,6 +170,14 @@ function createMorphoApi(fetcher: typeof fetch) {
       const v = await get(`/v0/vaults-v${version}/${chainId}:${address}`);
       if (v.chain_id !== chainId || morphoAddress(v.address).toLowerCase() !== address.toLowerCase()) throw new MorphoLookupError('response');
       return v;
+    }),
+    /** The loans of one market, the largest debt first, also those without any collateral left. */
+    loans: (chainId: number, id: Hex): Promise<MorphoLoan[]> => cached(`loans:${chainId}:${id.toLowerCase()}`, parameters.lending.loansCacheMinutes * MINUTE, async () => {
+      const { rows } = await list(`/v0/blue/markets/${chainId}:${id}/borrow-positions`, { limit: 1000 }, { maxPages: 3 });
+      return rows.map(row => {
+        if (row.chain_id !== chainId || marketId(row.market_id).toLowerCase() !== id.toLowerCase()) throw new MorphoLookupError('response');
+        return { shares: whole(row.borrow_shares), collateral: whole(row.collateral_assets) };
+      });
     }),
     /** Vaults on Morpho's own public list. Morpho leaves out every vault that it has not listed: see morpho-vault-list.ts. */
     listedVaults: (chainId: number, version: 1 | 2): Promise<MorphoList> => cached(`vaults:${chainId}:${version}`, 10 * MINUTE, async () => {

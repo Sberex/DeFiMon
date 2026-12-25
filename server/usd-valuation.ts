@@ -26,7 +26,7 @@ export async function applyProtocolUsdPrices(protocols: ProtocolResult[], networ
         return {...a,protocolPriceUsd:a.protocolPriceUsd === undefined?a.priceUsd:a.protocolPriceUsd,priceUsd:q.priceUsd,usdPriceSource:q.source};
       });
       // Unknown/empty position placeholders stay unknown; balances are never manufactured.
-      const suppliedUsd=assets.some(a=>a.supplied>0&&quotes.has(a.address.toLowerCase()))?sum(assets.map(a=>value(a.supplied,a.priceUsd))):position.suppliedUsd;
+      const suppliedUsd=position.covered?.part===null?null:assets.some(a=>a.supplied>0&&quotes.has(a.address.toLowerCase()))?sum(assets.map(a=>value(a.supplied,a.priceUsd))):position.suppliedUsd;
       const debtUsd=assets.some(a=>a.borrowed>0&&quotes.has(a.address.toLowerCase()))?sum(assets.map(a=>value(a.borrowed,a.priceUsd))):position.debtUsd;
       const collateralValueUsd=position.collateralValueUsd===undefined?undefined:sum(assets.filter(a=>a.collateral).map(a=>value(a.collateralSupplied??a.supplied,a.priceUsd)));
       const underlying=assets[0];

@@ -8,6 +8,8 @@ import { fetchMorphoPortfolioDiscovery } from '../morpho-associated-vaults.js';
 import { rate, weightedRate } from '../rates.js';
 import { networks } from '../networks.js';
 import { riskLevel } from '../risk.js';
+import { createCoverTest, isFull, PAID_BACK, vaultCover } from '../covered-part.js';
+import type { CoveredDeposit } from '../../src/covered-part.js';
 import { type MorphoDiscovery, type MorphoMarketRef, type MorphoToken, type MorphoVaultRef } from '../morpho-discovery.js';
 import { morphoCoreAbi as coreAbi, morphoFactoryAbi as factoryAbi, morphoMulticallAbi as multiAbi, morphoOracleAbi as oracleAbi, morphoVaultAbi as vaultAbi } from '../abis/morpho.js';
 export const MORPHO_COVERAGE = 'Ethereum Morpho Blue direct markets, vault V1/V2 deposits, and associated creator/curator/owner vaults including zero deposits. New positions may take time to appear in Morpho’s lookup service. Excludes legacy Optimizers and linked accounts.';
@@ -42,7 +44,16 @@ function total(assets: Asset[], side: 'supplied' | 'borrowed') {
   if (assets.some(a => a[side] > 0 && a.priceUsd === null)) return null;
   return assets.reduce((sum, a) => sum + a[side] * (a.priceUsd ?? 0), 0);
 }
-export async function readMorpho(client: ChainClient, wallet: Address, blockNumber: bigint, discover?: (wallet: Address) => Promise<MorphoDiscovery>, network: NetworkId = 'ethereum', options?: { core: Address; family: 'lista'; legacyVaults?: { address: Address; asset: Address }[]; readBorrow?: (id: Hex, params: { loanToken: Address; collateralToken: Address }) => Promise<{ debt: bigint; borrowRate: InterestRate } | null> }): Promise<ProtocolResult> {
+interface Counted { supplied: number; uncovered?: number; supplyRate: InterestRate; covered?: CoveredDeposit }
+/** The part of a claim that is net value, and its rate: interest that can't be paid is not income (Manifest rules 88 and 89). `part` is undefined when nothing pointed to a loss. */
+export function counted(claim: number, symbol: string, part: number | null | undefined, paper: InterestRate): Counted {
+  if (part === undefined) return { supplied: claim, supplyRate: paper };
+  if (part !== null && part >= PAID_BACK) return { supplied: claim, supplyRate: paper, covered: { part: 1, claim, symbol, paperApr: paper.apr } };
+  const covered = { part, claim, symbol, paperApr: paper.apr }, supplyRate = rate(0, 'The borrowers of this market cannot pay all of its loans back, so the interest it shows is not counted.');
+  // An unknown part keeps the claim in sight. Its dollar value is Unknown.
+  return part === null ? { supplied: claim, supplyRate, covered } : { supplied: claim * part, uncovered: claim * (1 - part), supplyRate, covered };
+}
+export async function readMorpho(client: ChainClient, wallet: Address, blockNumber: bigint, discover?: (wallet: Address) => Promise<MorphoDiscovery>, network: NetworkId = 'ethereum', options?: { core: Address; family: 'lista'; legacyVaults?: { address: Address; asset: Address }[]; readBorrow?: (id: Hex, params: { loanToken: Address; collateralToken: Address }) => Promise<{ debt: bigint; borrowRate: InterestRate } | null> }, coverTest?: ReturnType<typeof createCoverTest>): Promise<ProtocolResult> {
   const deployment = networks[network];
   if (!(options?.core ?? deployment.morphoBlue)) throw new Error('Unsupported Morpho network');
   const morphoBlue = options?.core ?? deployment.morphoBlue!;
@@ -50,6 +61,8 @@ export async function readMorpho(client: ChainClient, wallet: Address, blockNumb
   if (!discovery.successfulFamilies) throw new MorphoDiscoveryUnavailable(discovery.failures ?? []);
   const warnings = new Set(discovery.warnings);
   const interest = createMorphoRates(client, blockNumber, morphoBlue, options?.family === 'lista' ? 'MOOLAH' : 'MORPHO');
+  // Lista has no list of a market's loans, so only the upper limit is known there.
+  const cover = coverTest ?? createCoverTest(client, network, blockNumber, morphoBlue, options?.family === 'lista' ? { loansOf: async () => null } : {});
   const metadata = new Map<string, Promise<{ symbol: string; decimals: number }>>();
   async function token(t: MorphoToken) {
     const key = t.address.toLowerCase();
@@ -105,7 +118,9 @@ export async function readMorpho(client: ChainClient, wallet: Address, blockNumb
       const health = morphoHealth(position.collateral, borrowRaw, oraclePrice, params.lltv);
       const currentRates = await interest.market(params, market);
       if (broker) currentRates.borrowRate = broker.borrowRate;
-      const loanAsset: Asset = { ...currentRates, symbol: loan.symbol, address: loan.address, supplied: units(supplyRaw, loan.decimals), borrowed: units(borrowRaw, loan.decimals), priceUsd: loan.priceUsd, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null };
+      const claim = units(supplyRaw, loan.decimals), found = supplyRaw > 0n && ref.collateral ? await cover({ id: ref.id, claim: supplyRaw, params, state: market, lenderPrice: oraclePrice, loan, collateral: ref.collateral }) : undefined;
+      const { supplied, uncovered, covered, supplyRate } = counted(claim, loan.symbol, found, currentRates.supplyRate);
+      const loanAsset: Asset = { ...currentRates, supplyRate, symbol: loan.symbol, address: loan.address, supplied, ...(uncovered ? { uncovered } : {}), borrowed: units(borrowRaw, loan.decimals), priceUsd: loan.priceUsd, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null };
       const assets = [loanAsset];
       let collateralAsset: Asset | undefined;
       if (collateral) {
@@ -131,13 +146,13 @@ export async function readMorpho(client: ChainClient, wallet: Address, blockNumb
         liquidationQuote = { current: Number(oraclePrice) / 1e36 * scaling, threshold, unit: `${loan.symbol} per ${collateral.symbol}` };
         if (oraclePrice > 0n && collateralAsset && loan.priceUsd !== null && !same(collateral.address, loan.address)) collateralAsset.liquidationPriceUsd = threshold * loan.priceUsd;
       }
-      const suppliedUsd = total(assets, 'supplied'); const debtUsd = total(assets, 'borrowed');
+      const suppliedUsd = covered?.part === null ? null : total(assets, 'supplied'); const debtUsd = total(assets, 'borrowed');
       const supplyOnly = position.supplyShares > 0n && position.borrowShares === 0n && position.collateral === 0n;
       const marketCollateral = collateral ?? ref.collateral;
       const morphoMarket = { loanAsset: { address: loan.address, symbol: loan.symbol }, collateralAsset: marketCollateral ? { address: marketCollateral.address, symbol: marketCollateral.symbol } : null, supplyOnly };
-      if (suppliedUsd === null || debtUsd === null) warnings.add('Some Morpho USD prices are unavailable. Token balances and oracle-based risk remain visible; dollar totals are incomplete.');
+      if (total(assets, 'supplied') === null || debtUsd === null) warnings.add('Some Morpho USD prices are unavailable. Token balances and oracle-based risk remain visible; dollar totals are incomplete.');
       if (borrowRaw > 0n && oraclePrice === 0n) warnings.add('A Morpho liquidation oracle reports zero: the protocol values that collateral at zero for borrowing risk.');
-      return { collateralOracleChecks, morphoMarket, id: `morpho-market-${ref.id}`, label: supplyOnly ? `Morpho lending deposit · ${loan.symbol} · ${marketCollateral?.symbol ?? 'unsecured'} / ${loan.symbol} · ${ref.id.slice(0, 10)}…` : `Morpho · ${marketCollateral?.symbol ?? 'no collateral'} / ${loan.symbol} · ${ref.id.slice(0, 10)}…`, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(borrowRaw > 0n ? 1 : 0, health), assets: assets.filter(a => a.supplied > 0 || a.borrowed > 0), liquidationQuote, notes: [
+      return { ...(covered ? { covered } : {}), collateralOracleChecks, morphoMarket, id: `morpho-market-${ref.id}`, label: supplyOnly ? `Morpho lending deposit · ${loan.symbol} · ${marketCollateral?.symbol ?? 'unsecured'} / ${loan.symbol} · ${ref.id.slice(0, 10)}…` : `Morpho · ${marketCollateral?.symbol ?? 'no collateral'} / ${loan.symbol} · ${ref.id.slice(0, 10)}…`, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(borrowRaw > 0n ? 1 : 0, health), assets: assets.filter(a => a.supplied > 0 || a.borrowed > 0 || a.uncovered), liquidationQuote, notes: [
         ...(supplyOnly ? [`This is your direct ${loan.symbol} lending deposit in one Morpho market, displayed in deposit format. You have no pledged collateral or borrowing in this market. ${marketCollateral ? `${marketCollateral.symbol} is the market's accepted collateral, not an asset you supplied.` : 'This market has no collateral token.'} It is not a curated ERC-4626 vault.`] : []),
         'Each Morpho market has separate collateral and debt. Loan-token lending deposits do not protect a borrowing position, even in this same market.',
         `Interest is simulated to the displayed ${deployment.name} block without sending a transaction. Supply rounds down and debt rounds up using Morpho’s virtual assets and shares.`,
@@ -148,6 +163,16 @@ export async function readMorpho(client: ChainClient, wallet: Address, blockNumb
       warnings.add('Some Morpho markets could not be read or verified. Their balances and risk are unknown.');
       return unknown(`morpho-market-${ref.id}`, `Morpho market · ${ref.id.slice(0, 10)}…`);
     }
+  }
+  /** Only the part of a vault that its markets can pay back is counted, and none of the interest of the others (rules 52, 88 and 89). */
+  async function countedVault(address: Address, claim: number, symbol: string, paper: InterestRate): Promise<Counted> {
+    const inside = interest.vaultContents(address), sums = new Map<Hex, bigint>();
+    for (const p of inside?.parts ?? []) sums.set(p.id, (sums.get(p.id) ?? 0n) + p.amount);
+    if (!inside || !inside.total || paper.apr === null) return { supplied: claim, supplyRate: paper };
+    const found = vaultCover(inside, await Promise.all([...sums].map(async ([id, amount]) => { const quote = await interest.marketQuote(id); return { amount: Number(amount), apr: quote.apr, part: isFull(quote.state) ? await cover({ id, claim: amount, params: quote.params, state: quote.state }) : undefined }; })));
+    if (!found) return { supplied: claim, supplyRate: paper };
+    const { part, apr, failed, unknown } = found, supplyRate = { ...paper, apr, note: `${paper.note} The interest of markets whose borrowers can't pay it back is left out.` };
+    return part === 1 ? { supplied: claim, supplyRate } : { supplied: claim * part, uncovered: claim * (1 - part), supplyRate, covered: { part, claim, symbol, paperApr: paper.apr, vault: { failed, unknown } } };
   }
   async function readVault(ref: MorphoVaultRef): Promise<Position | null> {
     try {
@@ -192,14 +217,15 @@ export async function readMorpho(client: ChainClient, wallet: Address, blockNumb
         vaultTotalRaw = assets;
         raw = shares === 0n ? 0n : shares * (assets + 1n) / (supply + virtual);
       }
-      const supplyRate = await interest.vault(ref.address, ref.version, ref.asset.address);
-      const underlyingToken = await token(ref.asset); const supplied = units(raw, underlyingToken.decimals);
-      const suppliedUsd = supplied === 0 ? 0 : underlyingToken.priceUsd === null ? null : supplied * underlyingToken.priceUsd;
+      const vaultRate = await interest.vault(ref.address, ref.version, ref.asset.address);
+      const underlyingToken = await token(ref.asset);
+      const { supplied, covered, uncovered, supplyRate } = raw > 0n ? await countedVault(ref.address, units(raw, underlyingToken.decimals), underlyingToken.symbol, vaultRate) : { supplied: 0, supplyRate: vaultRate, covered: undefined, uncovered: undefined };
+      const suppliedUsd = covered?.part === null ? null : supplied === 0 ? 0 : underlyingToken.priceUsd === null ? null : supplied * underlyingToken.priceUsd;
       const totalAssets = vaultTotalRaw === null ? null : units(vaultTotalRaw, underlyingToken.decimals);
       const vaultAssetsUsd = totalAssets === 0 ? 0 : totalAssets === null || underlyingToken.priceUsd === null ? null : totalAssets * underlyingToken.priceUsd;
       const vault = { address: ref.address, version: ref.version, roles, totalAssets, totalAssetsUsd: vaultAssetsUsd !== null && Number.isFinite(vaultAssetsUsd) ? vaultAssetsUsd : null };
-      if (suppliedUsd === null) warnings.add('Some Morpho vaults have unavailable USD prices. Their underlying token quantities are still shown.');
-      return { vault, id: `morpho-vault-${ref.address}`, label: `Morpho vault V${ref.version} · ${ref.name}`, suppliedUsd, debtUsd: 0, healthFactor: null, risk: 'no-debt', assets: [{ supplyRate, address: underlyingToken.address, symbol: underlyingToken.symbol, supplied, borrowed: 0, priceUsd: underlyingToken.priceUsd, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null }], notes: ['Vault shares are converted once to current underlying assets. The vault’s own loans are not added again as wallet deposits.', ref.version === 2 ? 'Vault V2 interest and fee-share minting are simulated in one read-only call before valuing this position.' : 'Vault V1 underlying value comes from its current ERC-4626 share conversion.', 'This is a deposit-only holding: there is no wallet borrowing balance or collateral liquidation price.', 'Vault-wide assets belong to all depositors and are never included as the wallet’s own balance. Creator roles use Morpho API creation records; owner/curator roles are rechecked on chain where available.'] };
+      if (supplied > 0 && underlyingToken.priceUsd === null) warnings.add('Some Morpho vaults have unavailable USD prices. Their underlying token quantities are still shown.');
+      return { ...(covered ? { covered } : {}), vault, id: `morpho-vault-${ref.address}`, label: `Morpho vault V${ref.version} · ${ref.name}`, suppliedUsd, debtUsd: 0, healthFactor: null, risk: 'no-debt', assets: [{ supplyRate, address: underlyingToken.address, symbol: underlyingToken.symbol, supplied, ...(uncovered ? { uncovered } : {}), borrowed: 0, priceUsd: underlyingToken.priceUsd, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null }], notes: ['Vault shares are converted once to current underlying assets. The vault’s own loans are not added again as wallet deposits.', ref.version === 2 ? 'Vault V2 interest and fee-share minting are simulated in one read-only call before valuing this position.' : 'Vault V1 underlying value comes from its current ERC-4626 share conversion.', 'This is a deposit-only holding: there is no wallet borrowing balance or collateral liquidation price.', 'Vault-wide assets belong to all depositors and are never included as the wallet’s own balance. Creator roles use Morpho API creation records; owner/curator roles are rechecked on chain where available.'] };
     } catch {
       warnings.add('Some Morpho vault holdings could not be read or verified. Their balances are unknown.');
       return { ...unknown(`morpho-vault-${ref.address}`, `Morpho vault · ${ref.name}`), vault: { address: ref.address, version: ref.version, roles: [], totalAssets: null, totalAssetsUsd: null } };
