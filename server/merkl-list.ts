@@ -2,7 +2,7 @@ import settings from '../config/config.json' with { type: 'json' };
 import { parseAbi, type Address } from 'viem';
 import type { MerklProgramme, RewardSide } from '../src/merkl-programmes.js';
 import type { NetworkId, Portfolio } from '../src/types.js';
-import { pickProgrammes } from '../src/merkl-wallet.js';
+import { pickProgrammes, type WalletMerkl } from '../src/merkl-wallet.js';
 import { networkNames, networkOrder } from '../src/networks.js';
 import { networks } from './networks.js';
 import type { ChainClient } from './rpc.js';
@@ -46,6 +46,11 @@ const rules: Record<string, Rule> = {
   UNISWAP_V3: pool, UNISWAP_V4: pool, PANCAKESWAP: pool, SUSHI_SWAP: pool, QUICKSWAP_ALGEBRA_12: pool, HYPERSWAP: pool, EKUBO_V3: pool,
   UNISWAP_V4_SUBSCRIPTION: (p, c) => ({ places: [`subscribed:${c}:${address(p.subscriptionContract)}:${long(p.poolId)}|supply`], pool: weights(p) }),
 };
+/** Where one campaign pays, for campaigns that have ended too. Empty for a kind that has no line above. */
+export function campaignPlaces(campaign: unknown): string[] {
+  const c = campaign as Obj;
+  try { return rules[c.type]?.(c.params ?? {}, Number(c.computeChainId)).places ?? []; } catch { return []; }
+}
 /** Payments that don't depend on one place: for sending coins, for lists kept elsewhere, or for contracts that pass rewards on. */
 const elsewhere = new Set(['ENCOMPASSING', 'TRANSFER', 'UNCLAIMED_DISTRIBUTOR', 'MORPHO_IDLE_LIQUIDITY', 'BALANCER_SINGLETON_FORWARDING', 'ERC20_MAPPING', 'FRONTIER_VAULT_FORWARDING']);
 /** Conditions that leave the reward open to an ordinary wallet: sanctions, excluded addresses and an extra for invited friends. */
@@ -79,7 +84,7 @@ export function readProgrammes(opportunities: unknown[], now: number): MerklRead
     if (!(daily > 0)) continue;
     const parentsOf = above(c.id);
     if (!parentsOf.length) dailyUsd += daily;
-    const x: MerklProgramme = { id: c.id, opportunity: o.id, name, url, chainId, access: 'open', places: [], netOf: [], apr: shared > 0 ? daily * 365 / shared : null, dailyUsd: daily, sharedUsd: shared > 0 ? shared : 0, steady: steady(method), endsAt: new Date(Number(c.endTimestamp) * 1000).toISOString(), above: parentsOf, aboveOpportunities: parentsOf.flatMap(id => pageOf.get(id) ?? []), noDebtIn: [], excludedWallets: [] };
+    const x: MerklProgramme = { id: c.id, opportunity: o.id, name, url, chainId, access: 'open', places: [], netOf: [], apr: shared > 0 ? daily * 365 / shared : null, dailyUsd: daily, sharedUsd: shared > 0 ? shared : 0, steady: steady(method), startsAt: new Date(Number(c.startTimestamp) * 1000).toISOString(), endsAt: new Date(Number(c.endTimestamp) * 1000).toISOString(), above: parentsOf, aboveOpportunities: parentsOf.flatMap(id => pageOf.get(id) ?? []), noDebtIn: [], excludedWallets: [] };
     const limit = (access: 'some' | 'unknown', why: string) => { if (x.access !== 'unknown') { x.access = access; x.why = why; } };
     if (elsewhere.has(c.type)) continue;
     try {
@@ -203,4 +208,4 @@ export function createMerklList(options: MerklListOptions = {}) {
 export type MerklList = ReturnType<typeof createMerklList>;
 export const merklList = createMerklList();
 /** One network's wallet check with the programmes at its places. The rates are added where they are shown (src/merkl-rates.ts). */
-export const withMerkl = (portfolio: Portfolio, network: NetworkId, list: MerklLookup): Portfolio => ({ ...portfolio, merkl: { networks: [{ chain: networkNames[network], status: list.status, readAt: list.readAt }], programmes: pickProgrammes(portfolio, list.at) } });
+export const withMerkl = (portfolio: Portfolio, network: NetworkId, list: MerklLookup, paid: WalletMerkl['paid'] = []): Portfolio => ({ ...portfolio, merkl: { networks: [{ chain: networkNames[network], status: list.status, readAt: list.readAt }], programmes: pickProgrammes(portfolio, list.at), ...(paid.length ? { paid } : {}) } });

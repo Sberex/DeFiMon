@@ -224,7 +224,7 @@ export async function readUniswap(
       notes: [
         version === 2
           ? "V2 trading fees stay in the pool balance; there is nothing to claim separately."
-          : "Net value is the liquidity you can withdraw plus unclaimed trading fees. Rewards from other programmes are not included.",
+          : "Net value is the liquidity you can withdraw plus unclaimed trading fees.",
       ],
       ...extra,
     };

@@ -97,19 +97,19 @@ export function monthlyInterestIssues(protocols: ProtocolResult[]): InterestIssu
   return issues;
 }
 /** Sum each protocol/network once; Fluid's vault rows are already inside its protocol total. */
-export function totalMonthlyInterest(protocols: ProtocolResult[], wallets: WalletBalances[] = []): MonthlyInterest & { partial: boolean; issues: InterestIssue[] } {
+export function totalMonthlyInterest(protocols: ProtocolResult[], wallets: WalletBalances[] = [], /** What Merkl pays liquidity pools in a month. */ poolRewardsUsd = 0): MonthlyInterest & { partial: boolean; issues: InterestIssue[] } {
   const totals = protocols.map(protocolMonthlyInterest);
   const walletIncome = walletCategoryInterest(wallets);
-  return { ...net(sum([...totals.map(p => p.earnedUsd), walletIncome.earnedUsd]), sum(totals.map(p => p.paidUsd))), partial: protocols.some(p => p.status !== 'ok') || wallets.some(w => w.status !== 'ok') || walletIncome.earnedUsd === null, issues: [...monthlyInterestIssues(protocols), ...walletInterestIssues(wallets)] };
+  return { ...net(sum([...totals.map(p => p.earnedUsd), walletIncome.earnedUsd, poolRewardsUsd]), sum(totals.map(p => p.paidUsd))), partial: protocols.some(p => p.status !== 'ok') || wallets.some(w => w.status !== 'ok') || walletIncome.earnedUsd === null, issues: [...monthlyInterestIssues(protocols), ...walletInterestIssues(wallets)] };
 }
 /** Readable cash-flow subtotal for the dashboard; strict position totals stay unknown
  * when a component is unreadable. Unknown income/costs are omitted explicitly,
  * and a missing-only portfolio never becomes a fabricated zero subtotal. */
-export function availableMonthlyInterest(protocols: ProtocolResult[], wallets: WalletBalances[] = []): MonthlyInterest & { partial: boolean; issues: InterestIssue[] } {
-  const complete = totalMonthlyInterest(protocols, wallets);
+export function availableMonthlyInterest(protocols: ProtocolResult[], wallets: WalletBalances[] = [], poolRewardsUsd = 0): MonthlyInterest & { partial: boolean; issues: InterestIssue[] } {
+  const complete = totalMonthlyInterest(protocols, wallets, poolRewardsUsd);
   if (complete.nplUsd !== null) return complete;
-  const earned: number[] = [], paid: number[] = [];
-  let activeKnown = false;
+  const earned: number[] = poolRewardsUsd > 0 ? [poolRewardsUsd] : [], paid: number[] = [];
+  let activeKnown = poolRewardsUsd > 0;
   function add(amount: number, price: number | null, rate: InterestRate | undefined, values: number[], incentive = false, direction = 1) {
     const value = usd(monthly(amount, rate?.apr), price);
     if (!finite(value)) return;

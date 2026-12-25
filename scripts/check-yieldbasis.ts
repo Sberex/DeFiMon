@@ -30,7 +30,7 @@ function show(p: PoolPosition) {
   const rewards = (p.rewards ?? []).map(w => ` + ${w.amount} ${w.symbol} (${usd(w.valueUsd)})`).join('');
   console.log(`  ${place}: ${usd(p.netValueUsd)} = ${p.tokens.map(t => `${t.balance.toFixed(6)} ${t.symbol}`).join(' + ')}${rewards}`);
   if (l) console.log(`    ${l.amount?.toFixed(6)} ${l.coin}, shown there as ${usd(l.bookUsd)}, strength ${l.strength?.toFixed(3)}, a withdrawal pays ${usd(l.paysUsd)}, a small one costs ${percent(l.smallCost, 2)}, middle ${percent(l.middle, 1)}, reserve ${percent(l.reserve, 3)}, after a fall of 10, 20, 30%: ${l.falls ? [2, 4, 6].map(i => percent(l.falls![i] - 1, 1)).join(' ') : 'not known'}, worth nothing after ${l.gone === undefined ? 'not known' : percent(l.gone, 1)}${l.closed ? ', closed' : ''}${l.stopped ? ', STOPPED' : ''}`);
-  console.log(x ? `    ${x.days.toFixed(1)} days: ${usd(x.resultUsd)} = growth ${usd(x.feesUsd)} + gap ${usd(x.impermanentLossUsd)}; YB ${x.rewardsUsd === undefined ? 'none' : usd(x.rewardsUsd)}; against keeping the coin ${usd(againstHolding(x))}` : `    ${p.profitNote}`);
+  console.log(x ? `    ${x.days.toFixed(1)} days: ${usd(x.resultUsd)} = growth ${usd(x.feesUsd)} + gap ${usd(x.impermanentLossUsd)}; YB ${x.rewardsUsd === undefined ? 'none' : usd(x.rewardsUsd)}; against keeping the coin ${usd(againstHolding(x, p.merklPaid))}` : `    ${p.profitNote}`);
   if (args.includes('--notes')) for (const n of p.notes) console.log(`      ${n}`);
 }
 const options = spec ? await specOptions() : {};

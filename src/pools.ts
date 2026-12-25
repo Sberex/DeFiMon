@@ -33,6 +33,18 @@ export interface PoolProfit {
   /** Rewards earned in the same days, beside the result. Null when there are rewards that could not be read. */
   rewardsUsd?: number | null;
 }
+/**
+ * What Merkl pays this position now, on the worth of its liquidity (docs/merkl-rewards-specification.md, "Pools"). A pool's average is
+ * not a position's rate: the reward is divided by fees earned and by the amount of each coin. `paid`: the estimate was far from what
+ * Merkl paid the day before, so that amount is used.
+ */
+export interface PoolMerkl {
+  /** 0.05 is 5% a year. */
+  apr: number; monthlyUsd: number | null;
+  parts: { id: string; name: string; url: string; endsAt: string; apr: number; basis: 'share' | 'estimate' | 'paid'; /** The average of everybody in the pool. */ averageApr: number }[];
+  /** What Merkl paid this wallet for the same pools on the last full day, for all its positions there. */
+  paid?: { day: string; usd: number };
+}
 /** What a simulated withdrawal gave. Nothing is signed or sent. */
 export interface PoolExit { outcome: 'pays' | 'differs' | 'refused' | 'unknown'; /** Who refused: the pool's hook or a coin itself. */ by?: 'hook' | 'coin' }
 /**
@@ -94,6 +106,19 @@ export interface PoolPosition {
   /** The pool keeps the trading fees in its balances, so there is nothing to claim. */
   feesInside?: boolean;
   profit?: PoolProfit;
+  /**
+   * What Merkl really paid for this position in the days of `profit`, or in 30 days without one. Null: Merkl's answer or a price is missing.
+   * The profit is worked out for the size of today, so the payment belongs to it only when the position had that size then (`sameSize`).
+   */
+  merklPaid?: { usd: number | null; days: number; sameSize?: boolean };
+  /** Added where the rates are shown (src/merkl-wallet.ts), never by the server. */
+  merkl?: PoolMerkl;
+  /** Why a Merkl programme of this pool pays the position nothing now, or why its rate is not known. */
+  merklNote?: string;
+  /** Places for Merkl that only the contracts tell, such as Convex's number of a pool. */
+  merklPlaces?: string[];
+  /** All liquidity at the pool's price now, as `liquidity` counts it. Read only where a Merkl programme needs it. */
+  activeLiquidity?: string;
   /** Why there is no profit figure. */
   profitNote?: string;
   exit?: PoolExit;
@@ -157,8 +182,10 @@ export function poolProfit(input: { then: PoolReading; now: PoolReading; paid?: 
 /** An amount of the profit as a yearly rate on the average worth of the position (0.05 is 5%). */
 export const yearlyRate = (usd: number, profit: Pick<PoolProfit, 'averageUsd' | 'days'>) => usd / profit.averageUsd * 365 / profit.days;
 
-/** What the owner has more, or less, than somebody who kept the same coins: fees, impermanent loss and rewards together. */
-export const againstHolding = (profit: PoolProfit) => profit.resultUsd + (profit.rewardsUsd ?? 0);
+/** What the owner has more, or less, than somebody who kept the same coins: fees, impermanent loss and all rewards together. */
+export const againstHolding = (profit: PoolProfit, merklPaid?: PoolPosition['merklPaid']) => profit.resultUsd + (profit.rewardsUsd ?? 0) + (merklPaid?.sameSize ? merklPaid.usd ?? 0 : 0);
+/** What Merkl pays the pool positions in a month. The rest of a pool's result is known only for the past, so it has no monthly figure. */
+export const poolRewardsMonthly = (results: { positions: Pick<PoolPosition, 'merkl'>[] }[]) => results.flatMap(r => r.positions).reduce((sum, p) => sum + (p.merkl?.monthlyUsd ?? 0), 0);
 
 /** What a Uniswap v4 hook may do. Its rights are the last 14 bits of its address, so no list of hooks is needed. */
 export type HookClass = 'none' | 'watches' | 'trade' | 'own-price' | 'exit' | 'payout';
