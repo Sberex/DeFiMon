@@ -5,7 +5,8 @@ import { LIDO_LEND as d, LIDO_LEND_COVERAGE } from '../deployments/lido-lend.js'
 import { lidoLendControllerAbi, lidoLendGuardianAbi, lidoLendVaultAbi, verifiedLidoLendMarket } from '../lido-lend.js';
 import { morphoCoreAbi, morphoOracleAbi } from '../abis/morpho.js';
 import { createMorphoRates } from '../morpho-rates.js';
-import { morphoHealth, morphoSharesToAssets } from './morpho.js';
+import { counted, morphoHealth, morphoSharesToAssets } from './morpho.js';
+import { createCoverTest } from '../covered-part.js';
 import { rate, unavailableRate } from '../rates.js';
 import { walletPrices } from '../wallet-prices.js';
 import { riskLevel } from '../risk.js';
@@ -27,6 +28,9 @@ export async function readLidoLend(client: ChainClient, wallet: Address, block: 
     return {supplyRate:renameRate(r.supplyRate),borrowRate:renameRate(r.borrowRate)};
   });
   void rates.catch(() => {});
+  /** One contract holds the collateral of this one market, so what it holds is what stands behind the loans. */
+  const cover = createCoverTest(client,network,block,d.core,{loansOf:async()=>null});
+  const paidBack = async (claim: bigint, lenderPrice?: bigint | null) => { const [q,p] = await Promise.all([market,prices]), coin = (a: string) => ({decimals:18,priceUsd:p.get(a.toLowerCase())??null}); return claim === 0n ? undefined : cover({id:d.id,claim,params:q.params,state:q.state,...(lenderPrice===undefined?{}:{lenderPrice}),loan:coin(d.loan),collateral:coin(d.collateral)}); };
   const [loan,vault] = await Promise.all([
     (async (): Promise<Position | null> => {
       const [q, corePosition, position, values] = await Promise.all([
@@ -61,15 +65,16 @@ export async function readLidoLend(client: ChainClient, wallet: Address, block: 
       if(oracle !== null && oracle <= 0n) warnings.add('Lido Lend collateral oracle returned zero.');
       const loanPrice = values.get(d.loan.toLowerCase()) ?? null, collateralPrice = values.get(d.collateral.toLowerCase()) ?? null;
       const quotes = await rates.catch(() => ({supplyRate:unavailableRate(),borrowRate:unavailableRate()}));
-      const assets: Asset[] = [{address:d.loan,symbol:'WETH',supplied:units(supplied),borrowed:units(debt),priceUsd:loanPrice,collateral:false,liquidationThreshold:null,liquidationPriceUsd:null,...quotes}];
+      const {covered,uncovered,...lent}=counted(units(supplied),'WETH',await paidBack(supplied,oracle),quotes.supplyRate);
+      const assets: Asset[] = [{address:d.loan,symbol:'WETH',borrowed:units(debt),priceUsd:loanPrice,collateral:false,liquidationThreshold:null,liquidationPriceUsd:null,...quotes,...lent,...(uncovered?{uncovered}:{})}];
       if(collateral > 0n) assets.push({address:d.collateral,symbol:'wstETH',supplied:units(collateral),borrowed:0,priceUsd:collateralPrice,collateral:true,collateralSupplied:activeKnown?units(active):undefined,lltv:.98,liquidationThreshold:.98,liquidationPriceUsd:debt>0n&&loanPrice!==null?units(debt)/units(collateral)/.98*loanPrice:null,supplyRate:rate(0,'Lido Lend collateral earns no lending interest. Intrinsic wstETH staking yield is added separately.'),lltvNote:'All deposited collateral, including collateral still activating, protects against liquidation at the 98% LLTV. Only eligible active collateral raises the borrow limit.'});
       // Lido Lend: every deposit protects from liquidation immediately; activation only gates new borrowing.
       const health = oracle !== null && oracle > 0n ? morphoHealth(collateral,debt,oracle,d.lltv) : null;
-      const suppliedUsd = assets.some(a=>a.supplied>0&&a.priceUsd===null)?null:assets.reduce((s,a)=>s+a.supplied*(a.priceUsd??0),0);
+      const suppliedUsd = covered?.part===null||assets.some(a=>a.supplied>0&&a.priceUsd===null)?null:assets.reduce((s,a)=>s+a.supplied*(a.priceUsd??0),0);
       const debtUsd = debt===0n?0:loanPrice===null?null:units(debt)*loanPrice;
       if(suppliedUsd===null||debtUsd===null) warnings.add('Some Lido Lend USD prices are unavailable. Known token balances remain visible.');
       if((supplied>0n&&quotes.supplyRate.apr===null)||(debt>0n&&quotes.borrowRate.apr===null)) warnings.add('Some Lido Lend current lending rates are unavailable.');
-      return {id:`lido-lend-market-${d.id}`,label:'Lido Lend · wstETH / WETH',marketAddress:d.core,depositOnly:supplied>0n&&collateral===0n&&debt===0n,assets,suppliedUsd,debtUsd,healthFactor:health,risk:debt>0n?riskLevel(debtUsd??1,health):'no-debt',liquidationModel:'oracle-ratio',...(debt>0n?{forcedSale:{penalty:morphoPenalty(units(d.lltv)),closes:'all' as const}}:{}),...(collateral>0n&&debt>0n&&oracle!==null&&oracle>0n?{liquidationQuote:{current:Number(oracle)/1e36,threshold:units(debt)/units(collateral)/.98,unit:'WETH per wstETH'}}:{}),collateralOracleChecks:[{asset:'wstETH',oracle:d.oracle,status:oracle===null?'unavailable':oracle<=0n?'zero':'ok'}],notes:[`Controller collateral: ${units(position.active)} active; ${units(position.activating)} activating; ${units(position.dust)} dust. Total collateral is counted once.`, 'Balances, debt and rates are read at one Ethereum block. Health factor and liquidation use Lido Lend’s own oracle and all deposited collateral (active, activating and dust), as Lido’s app does; only active collateral raises the borrow limit. Reporting USD prices are separate.',...(position.banned?['The controller has flagged this position as banned; settlement restrictions apply.']:[]),...(position.isNextToSettle?['This position is next in the protocol settlement queue.']:[])]};
+      return {...(covered?{covered}:{}),id:`lido-lend-market-${d.id}`,label:'Lido Lend · wstETH / WETH',marketAddress:d.core,depositOnly:supplied>0n&&collateral===0n&&debt===0n,assets,suppliedUsd,debtUsd,healthFactor:health,risk:debt>0n?riskLevel(debtUsd??1,health):'no-debt',liquidationModel:'oracle-ratio',...(debt>0n?{forcedSale:{penalty:morphoPenalty(units(d.lltv)),closes:'all' as const}}:{}),...(collateral>0n&&debt>0n&&oracle!==null&&oracle>0n?{liquidationQuote:{current:Number(oracle)/1e36,threshold:units(debt)/units(collateral)/.98,unit:'WETH per wstETH'}}:{}),collateralOracleChecks:[{asset:'wstETH',oracle:d.oracle,status:oracle===null?'unavailable':oracle<=0n?'zero':'ok'}],notes:[`Controller collateral: ${units(position.active)} active; ${units(position.activating)} activating; ${units(position.dust)} dust. Total collateral is counted once.`, 'Balances, debt and rates are read at one Ethereum block. Health factor and liquidation use Lido Lend’s own oracle and all deposited collateral (active, activating and dust), as Lido’s app does; only active collateral raises the borrow limit. Reporting USD prices are separate.',...(position.banned?['The controller has flagged this position as banned; settlement restrictions apply.']:[]),...(position.isNextToSettle?['This position is next in the protocol settlement queue.']:[])]};
     })().catch(() => {complete=false;warnings.add('Lido Lend borrowing/direct lending balances could not be checked.');return unknown('lido-lend-market-unavailable','Lido Lend lending market');}),
     (async (): Promise<Position | null> => {
       const shares=await client.readContract({address:d.vault,abi:lidoLendVaultAbi,functionName:'balanceOf',args:[wallet],blockNumber:block});
@@ -82,8 +87,9 @@ export async function readLidoLend(client: ChainClient, wallet: Address, block: 
       if(asset.toLowerCase()!==d.loan.toLowerCase()||id.toLowerCase()!==d.id) throw Error('Lido Lend vault identity mismatch');
       const price=values.get(d.loan.toLowerCase())??null;
       const quote=await rates.then(r=>({...r.supplyRate,estimated:true,note:'Current Lido Lend market lending APR after its protocol fee. Estimated vault yield; excludes reward incentives. Shares are valued using on-chain convertToAssets.'})).catch(()=>unavailableRate('Lido Lend vault current lending rate is unavailable.'));
+      const {covered,uncovered,...lent}=counted(units(amount),'WETH',await paidBack(amount),quote);
       if(price===null||quote.apr===null) warnings.add('Lido Lend vault price or current lending rate is unavailable. Known deposits remain visible.');
-      return {id:`lido-lend-vault-${d.vault}`,label:'Lido Lend · WETH lending vault',marketAddress:d.vault,depositOnly:true,receiptTokens:[d.vault],assets:[{address:d.loan,symbol:'WETH',supplied:units(amount),borrowed:0,priceUsd:price,collateral:false,liquidationThreshold:null,liquidationPriceUsd:null,supplyRate:quote}],suppliedUsd:price===null?null:units(amount)*price,debtUsd:0,healthFactor:null,risk:'no-debt',notes:['Directly held ERC-4626 vault shares are converted to underlying WETH at the same block. Receipt shares are excluded from wallet totals. No separate Lido staking yield applies to WETH.']};
+      return {...(covered?{covered}:{}),id:`lido-lend-vault-${d.vault}`,label:'Lido Lend · WETH lending vault',marketAddress:d.vault,depositOnly:true,receiptTokens:[d.vault],assets:[{address:d.loan,symbol:'WETH',borrowed:0,priceUsd:price,collateral:false,liquidationThreshold:null,liquidationPriceUsd:null,...lent,...(uncovered?{uncovered}:{})}],suppliedUsd:price===null||covered?.part===null?null:lent.supplied*price,debtUsd:0,healthFactor:null,risk:'no-debt',notes:['Directly held ERC-4626 vault shares are converted to underlying WETH at the same block. Receipt shares are excluded from wallet totals. No separate Lido staking yield applies to WETH.']};
     })().catch(()=>{complete=false;warnings.add('Lido Lend WETH vault balances could not be checked.');return unknown(`lido-lend-vault-${d.vault}`,'Lido Lend WETH vault',[d.vault]);}),
   ]);
   return {id:'lido-lend',name:'Lido Lend',status:warnings.size?'partial':'ok',coverage:LIDO_LEND_COVERAGE,balanceDiscoveryComplete:complete,message:warnings.size?[...warnings].join(' '):undefined,positions:[loan,vault].filter((p): p is Position => p!==null)};

@@ -6,7 +6,13 @@ import { morphoHealth, morphoSharesToAssets, readMorpho } from '../server/adapte
 import { MORPHO_BLUE, type MorphoDiscovery, type MorphoMarketRef, type MorphoToken, type MorphoVaultRef } from '../server/morpho-discovery';
 import { morphoCoreAbi as coreAbi, morphoMulticallAbi as multiAbi, morphoVaultAbi as vaultAbi } from '../server/abis/morpho';
 import type { ChainClient } from '../server/rpc';
-import { badDebtReasons } from '../src/risk-assessment';
+import { badDebtReasons, isBadDebtPosition, overviewProtocols } from '../src/risk-assessment';
+import { createCoverTest, type LoansOf } from '../server/covered-part';
+import { coveredText, failedDeposit } from '../src/covered-part';
+import { positionMonthlyInterest, protocolMonthlyInterest } from '../src/monthly-interest';
+import { pieces } from '../src/losses';
+import { positionHealth } from '../src/health';
+import type { Portfolio } from '../src/types';
 const wallet = '0x1111111111111111111111111111111111111111';
 const USDC = '0x2222222222222222222222222222222222222222';
 const ETH = '0x3333333333333333333333333333333333333333';
@@ -18,11 +24,11 @@ const FACTORY = '0x8888888888888888888888888888888888888888';
 const E18 = 10n ** 18n; const E6 = 10n ** 6n;
 const loan: MorphoToken = { address: USDC, symbol: 'USDC', decimals: 6, priceUsd: 1 };
 const collateral: MorphoToken = { address: ETH, symbol: 'WETH', decimals: 18, priceUsd: 3000 };
-function fixture(options: { network?: NetworkId; emptyVault?: boolean; vaults?: boolean; market?: boolean; noDebt?: boolean; noCollateral?: boolean; closed?: boolean; oracleFail?: boolean; oracleZero?: boolean; loanSupply?: bigint; missingLoanPrice?: boolean; missingCollateralPrice?: boolean; sameAsset?: boolean; unregistered?: boolean; invalidId?: boolean; metadataMismatch?: boolean; failSimulation?: boolean; loanPrice?: number } = {}) {
+function fixture(options: { network?: NetworkId; emptyVault?: boolean; vaults?: boolean; market?: boolean; noDebt?: boolean; noCollateral?: boolean; closed?: boolean; oracleFail?: boolean; oracleZero?: boolean; loanSupply?: bigint; missingLoanPrice?: boolean; missingCollateralPrice?: boolean; sameAsset?: boolean; unregistered?: boolean; invalidId?: boolean; metadataMismatch?: boolean; failSimulation?: boolean; loanPrice?: number; /** Everything is lent out. */ full?: boolean; loans?: Awaited<ReturnType<LoansOf>>; collateralUsd?: number | null; /** WETH in Morpho's contract. */ held?: bigint } = {}) {
   const coreAddress = networks[options.network ?? 'ethereum'].morphoBlue!;
   const params = { loanToken: USDC, collateralToken: options.sameAsset ? USDC : ETH, oracle: ORACLE, irm: IRM, lltv: 860000000000000000n } as const;
   const id = keccak256(encodeAbiParameters(parseAbiParameters('address,address,address,address,uint256'), [params.loanToken, params.collateralToken, params.oracle, params.irm, params.lltv]));
-  const marketRef: MorphoMarketRef = { id: options.invalidId ? `0x${'a'.repeat(64)}` : id, loan: { ...loan, priceUsd: options.missingLoanPrice ? null : options.loanPrice ?? 1 }, collateral: options.sameAsset ? { ...loan } : { ...collateral, priceUsd: options.missingCollateralPrice ? null : 3000 } };
+  const marketRef: MorphoMarketRef = { id: options.invalidId ? `0x${'a'.repeat(64)}` : id, loan: { ...loan, priceUsd: options.missingLoanPrice ? null : options.loanPrice ?? 1 }, collateral: options.sameAsset ? { ...loan } : { ...collateral, priceUsd: options.missingCollateralPrice ? null : options.collateralUsd === undefined ? 3000 : options.collateralUsd } };
   const v1: MorphoVaultRef = { address: V1, name: 'Vault one', factory: FACTORY, version: 1, asset: loan };
   const v2: MorphoVaultRef = { address: V2, name: 'Vault two', factory: FACTORY, version: 2, asset: loan };
   const discovery: MorphoDiscovery = { markets: options.market === false ? [] : [marketRef], vaults: options.vaults ? [v1, v2] : [], successfulFamilies: 3, warnings: [] };
@@ -40,7 +46,7 @@ function fixture(options: { network?: NetworkId; emptyVault?: boolean; vaults?: 
         case 'owner': case 'curator': return wallet;
         case 'totalAssets': return options.emptyVault ? 0n : 1000n * E6;
         case 'asset': return USDC;
-        case 'balanceOf': return options.closed || options.emptyVault ? 0n : 2n * E18;
+        case 'balanceOf': if (address === ETH) return (options.held ?? 1000n) * E18; return options.closed || options.emptyVault ? 0n : 2n * E18;
         case 'convertToAssets': return 120n * E6;
         default: throw new Error(functionName);
       }
@@ -55,7 +61,7 @@ function fixture(options: { network?: NetworkId; emptyVault?: boolean; vaults?: 
       if (batch[0].target.toLowerCase() === coreAddress.toLowerCase()) {
         const names = batch.map(c => decodeFunctionData({ abi: coreAbi, data: c.callData }).functionName);
         simulated.push(names); expect(names).toEqual(['accrueInterest', 'market', 'position']);
-        const market = { totalSupplyAssets: 1_000_000n * E6, totalSupplyShares: 1_000_000n * E6 * 1_000_000n, totalBorrowAssets: 500_000n * E6, totalBorrowShares: 500_000n * E6 * 1_000_000n, lastUpdate: 123n, fee: 0n };
+        const market = { totalSupplyAssets: 1_000_000n * E6, totalSupplyShares: 1_000_000n * E6 * 1_000_000n, totalBorrowAssets: (options.full ? 1_000_000n : 500_000n) * E6, totalBorrowShares: (options.full ? 1_000_000n : 500_000n) * E6 * 1_000_000n, lastUpdate: 123n, fee: 0n };
         const position = { supplyShares: options.closed ? 0n : (options.loanSupply ?? 500n) * E6 * 1_000_000n, borrowShares: options.noDebt || options.closed ? 0n : 2000n * E6 * 1_000_000n, collateral: options.closed || options.noCollateral ? 0n : options.sameAsset ? 10000n * E6 : 2n * E18 };
         output = ['0x', encodeFunctionResult({ abi: coreAbi, functionName: 'market', result: market }), encodeFunctionResult({ abi: coreAbi, functionName: 'position', result: position })];
       } else {
@@ -66,15 +72,54 @@ function fixture(options: { network?: NetworkId; emptyVault?: boolean; vaults?: 
       return { data: encodeFunctionResult({ abi: multiAbi, functionName: 'aggregate3', result: output.map(returnData => ({ success: true, returnData })) }) };
     },
   } as unknown as ChainClient;
-  return { client, discovery, blocks, simulated, calls, read: () => readMorpho(client, wallet, 123n, async () => discovery, options.network) };
+  return { client, discovery, blocks, simulated, calls, read: () => readMorpho(client, wallet, 123n, async () => discovery, options.network, undefined, createCoverTest(client, options.network ?? 'ethereum', 123n, coreAddress, { loansOf: async () => options.loans ?? null, prices: async () => new Map() })) };
 }
 describe('Morpho Blue markets', () => {
   it('checks market collateral oracles even for a supply-only deposit with no wallet borrowing', async () => {
-    const r = await fixture({ noDebt: true, noCollateral: true, oracleFail: true }).read();
+    const r = await fixture({ noDebt: true, noCollateral: true, oracleFail: true, full: true }).read();
     expect(r.positions[0].assets[0].supplied).toBe(500);
     expect(r.positions[0].collateralOracleChecks?.[0].status).toBe('unavailable');
+    // Nobody lists the loans, and the contract holds enough for all of them: what they pay back is not known.
+    expect(r.positions[0]).toMatchObject({ suppliedUsd: null, covered: { part: null, claim: 500 } });
     expect(badDebtReasons('morpho', r.positions[0])).toHaveLength(1);
+    // With half of the market's money free, this small deposit can leave whole.
+    const free = (await fixture({ noDebt: true, noCollateral: true, oracleFail: true }).read()).positions[0]; expect(free).toMatchObject({ suppliedUsd: 500, covered: { part: 1 } }); expect(badDebtReasons('morpho', free)).toEqual([]);
     expect(JSON.stringify(r)).not.toContain('secret provider details');
+  });
+  /** One loan of 990,000 USDC with 5 WETH behind it, one of 10,000 with 10 WETH. */
+  const loans = [{ shares: 990_000n * E6 * 1_000_000n, collateral: 5n * E18 }, { shares: 10_000n * E6 * 1_000_000n, collateral: 10n * E18 }], lender = { noDebt: true, noCollateral: true, full: true, loans };
+  it('counts a deposit in a failed market with the part its borrowers can pay back, and none of its interest', async () => {
+    // 5 WETH bring 15,000 / 1.0438 = 14,370. With the other loan 24,370 of 1,000,000 USDC come back.
+    const part = (15_000 / (1 / (.3 * .86 + .7)) + 10_000) / 1_000_000;
+    for (const silent of [false, true]) {
+      const r = await fixture({ ...lender, oracleFail: silent }).read(), p = r.positions[0]!;
+      expect(p.covered).toMatchObject({ claim: 500, symbol: 'USDC' }); expect(p.covered!.part).toBeCloseTo(part, 9);
+      expect(p.suppliedUsd).toBeCloseTo(500 * part, 6); expect(p.assets[0]).toMatchObject({ supplyRate: { apr: 0 } }); expect(p.assets[0]!.supplied + p.assets[0]!.uncovered!).toBeCloseTo(500, 9);
+      expect(positionMonthlyInterest(p).nplUsd).toBe(0); expect(failedDeposit(p)).toBe(true);
+      // It is no Bad debt: the part that comes back is in the totals.
+      expect(badDebtReasons('morpho', p)).toEqual([]); expect(protocolMonthlyInterest(r).netValueUsd).toBeCloseTo(500 * part, 6);
+      expect(coveredText(p)).toContain('500 USDC is owed to you on paper. The borrowers can pay back about 2.44% of it');
+      const [piece] = pieces({ address: wallet, chain: 'Ethereum', blockNumber: '1', updatedAt: '', protocols: [r] } as unknown as Portfolio); expect(positionHealth([piece!], null)[0]).toMatchObject({ state: 'impaired', reasons: ['The borrowers can pay back only 2.4% of this deposit'] });
+    }
+  });
+  it('believes the contract when the books name more collateral than it holds, and an unpriced coin that is not there', async () => {
+    const p = (await fixture({ ...lender, held: 1n }).read()).positions[0]!; expect(p.covered!.part).toBeCloseTo(3_000 * .958 / 1_000_000, 9);
+    const none = (await fixture({ ...lender, collateralUsd: null, loans: [{ shares: 1_000_000n * E6 * 1_000_000n, collateral: 1n }] }).read()).positions[0]!; expect(none).toMatchObject({ suppliedUsd: 0, covered: { part: 0 }, assets: [{ supplied: 0, uncovered: 500 }] });
+    const unknown = (await fixture({ ...lender, collateralUsd: null }).read()).positions[0]!; expect(unknown).toMatchObject({ suppliedUsd: null, covered: { part: null } }); expect(isBadDebtPosition('morpho', unknown)).toBe(true); expect(coveredText(unknown)).toContain('its value is Unknown');
+  });
+  it('counts a full market in full when its loans are covered, and tests one whose lender price is far from the market', async () => {
+    const good = [{ shares: 1_000_000n * E6 * 1_000_000n, collateral: 500n * E18 }];
+    expect((await fixture({ ...lender, loans: good }).read()).positions[0]).toMatchObject({ suppliedUsd: 500, covered: { part: 1 } });
+    // WETH trades at 2,000 while the lender still counts 3,000: loans at their limit of 86% are not covered. The deposit is larger than what is free.
+    const p = (await fixture({ noDebt: true, noCollateral: true, loanSupply: 600_000n, collateralUsd: 2_000, loans: [{ shares: 500_000n * E6 * 1_000_000n, collateral: 100n * E18 }] }).read()).positions[0]!;
+    expect(p.covered!.part).toBeCloseTo(500 / 600, 6);
+    expect((await fixture({ noDebt: true, noCollateral: true, loanSupply: 600_000n, collateralUsd: 2_900 }).read()).positions[0]).not.toHaveProperty('covered');
+  });
+  it('leaves out only the loan and its collateral when the loan is a bad debt', async () => {
+    // $2,000 owed against 2 WETH that the market now pays $900 for: $1,800. The 500 USDC lent beside it back nothing and still count.
+    const r = await fixture({ collateralUsd: 900 }).read(); expect(badDebtReasons('morpho', r.positions[0]!)).toHaveLength(1);
+    const [left] = overviewProtocols([r])[0]!.positions; expect(left).toMatchObject({ suppliedUsd: 500, debtUsd: 0, healthFactor: null, assets: [{ symbol: 'USDC', supplied: 500, borrowed: 0 }] });
+    expect(protocolMonthlyInterest(r).netValueUsd).toBe(500); expect(overviewProtocols(overviewProtocols([r]))[0]!.positions).toHaveLength(1);
   });
   it('simulates interest before reading shares and uses raw oracle scaling for risk and liquidation boundaries', async () => {
     const m = fixture(); const r = await m.read(); const p = r.positions[0];

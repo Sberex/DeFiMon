@@ -69,6 +69,11 @@ export function morphoSupplyApr(borrowApr: number, supply: bigint, borrow: bigin
   if (fee > 10n ** 18n) throw new Error('Invalid market fee');
   return supply === 0n ? 0 : borrowApr * Number(borrow) / Number(supply) * (1 - Number(fee) / 1e18);
 }
+/**
+ * `net` turns what the markets pay on all the vault's money in a year into what its owners get, after fees. `idle` is money
+ * that is not lent. What `total` names beyond both is lost: a V1 vault keeps its losses in its total (`lostAssets`).
+ */
+export interface VaultContents { total: bigint; idle: bigint; parts: VaultPart[]; net: (gross: number) => number }
 export function createMorphoRates(client: ChainClient, blockNumber: bigint, morphoBlue: Address = MORPHO_BLUE, vaultCoreFunction: 'MORPHO' | 'MOOLAH' = 'MORPHO') {
   async function market(params: Params, state: Market) {
     try {
@@ -102,7 +107,7 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
   }
   const vaults = new Map<string, Promise<InterestRate>>();
   /** What each vault holds and lends, filled while its rate is read. */
-  const contents = new Map<string, { total: bigint; parts: VaultPart[] }>();
+  const contents = new Map<string, VaultContents>();
   function vault(address: Address, version: 1 | 2, expectedAsset: Address): Promise<InterestRate> {
     const key = `${address.toLowerCase()}:${version}:${expectedAsset.toLowerCase()}`;
     if (!vaults.has(key)) vaults.set(key, readVault(address, version, expectedAsset).catch(() => unavailableRate('Current net vault APR could not be verified for every allocation and fee. No historical average is substituted.')));
@@ -116,7 +121,7 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
     let interestPerYear = 0;
     const parts: VaultPart[] = [];
     // Only a complete reading is kept: another vault can ask for this one as a vault of the wrong version, which fails halfway.
-    const known = () => contents.set(address.toLowerCase(), { total: totalAssets, parts });
+    const known = (idle: bigint, net: VaultContents['net']) => contents.set(address.toLowerCase(), { total: totalAssets, idle, parts, net });
     if (version === 1) {
       const [morpho, length, fee] = await Promise.all([
         client.readContract({ address, abi: vaultAbi, functionName: vaultCoreFunction, blockNumber }),
@@ -136,12 +141,14 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
         interestPerYear += Number(allocated) * entry.apr;
         parts.push({ id, amount: allocated });
       }
-      known();
-      return rate(interestPerYear / Number(totalAssets) * (1 - Number(fee) / 1e18), 'Current allocation-weighted Morpho V1 lending APR after performance fees, including idle cash at zero interest. Excludes incentives and intrinsic token yield.', true);
+      const net = (gross: number) => gross * (1 - Number(fee) / 1e18);
+      known(0n, net);
+      return rate(net(interestPerYear / Number(totalAssets)), 'Current allocation-weighted Morpho V1 lending APR after performance fees, including idle cash at zero interest. Excludes incentives and intrinsic token yield.', true);
     }
     const length = await client.readContract({ address, abi: vaultAbi, functionName: 'adaptersLength', blockNumber });
     if (length > 64n) throw new Error('Too many adapters');
-    let realAssets = await client.readContract({ address: asset, abi: erc20, functionName: 'balanceOf', args: [address], blockNumber });
+    const idle = await client.readContract({ address: asset, abi: erc20, functionName: 'balanceOf', args: [address], blockNumber });
+    let realAssets = idle, innerIdle = 0n;
     const seenAdapters = new Set<string>();
     for (let i = 0n; i < length; i++) {
       const adapter = await client.readContract({ address, abi: vaultAbi, functionName: 'adapters', args: [i], blockNumber });
@@ -160,7 +167,7 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
         if (interest.apr === null) throw new Error('Nested vault rate missing');
         interestPerYear += Number(allocation) * interest.apr;
         const inner = contents.get(nested.toLowerCase());
-        if (inner && inner.total > 0n) parts.push(...inner.parts.map(p => ({ id: p.id, amount: p.amount * allocation / inner.total })));
+        if (inner && inner.total > 0n) { parts.push(...inner.parts.map(p => ({ id: p.id, amount: p.amount * allocation / inner.total }))); innerIdle += inner.idle * allocation / inner.total; }
       } else {
         const [morpho, count, adapterAsset] = await Promise.all([
           client.readContract({ address: adapter, abi: adapterAbi, functionName: 'morpho', blockNumber }),
@@ -194,9 +201,9 @@ export function createMorphoRates(client: ChainClient, blockNumber: bigint, morp
     const feeEnabled = async (fee: bigint, recipient: Address) => fee > 0n && await client.readContract({ address, abi: vaultAbi, functionName: 'canReceiveShares', args: [recipient], blockNumber });
     const [pFee, mFee] = await Promise.all([feeEnabled(performance, performanceRecipient), feeEnabled(management, managementRecipient)]);
     const cap = perSecondApr(maxRate);
-    known();
-    const gross = realAssets > totalAssets ? cap : Math.min(interestPerYear / Number(totalAssets), cap);
-    return rate(gross * (1 - (pFee ? Number(performance) / 1e18 : 0)) - (mFee ? perSecondApr(management) : 0), 'Current Morpho V2 allocation-based APR estimate after enabled performance/management fees and the distribution-rate cap. Unknown adapter types produce an unavailable rate; no historical average is used.', true);
+    const net = (gross: number) => Math.min(gross, cap) * (1 - (pFee ? Number(performance) / 1e18 : 0)) - (mFee ? perSecondApr(management) : 0);
+    known(idle + innerIdle, net);
+    return rate(net(realAssets > totalAssets ? cap : interestPerYear / Number(totalAssets)), 'Current Morpho V2 allocation-based APR estimate after enabled performance/management fees and the distribution-rate cap. Unknown adapter types produce an unavailable rate; no historical average is used.', true);
   }
   return { market, vault, marketQuote: marketData, /** Known once the rate of the vault was read. */ vaultContents: (address: Address) => contents.get(address.toLowerCase()) };
 }

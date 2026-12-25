@@ -1,7 +1,7 @@
 import { cookbookMinimumAprPercent, cookbookSavingsBtcMinimumAprPercent, cookbookSavingsEthMinimumAprPercent } from './app-config';
 import type { Asset, ChainName, Portfolio, Position } from './types';
 import { annualizedNplApr, positionMonthlyInterest } from './monthly-interest';
-import { isBadDebtPosition } from './risk-assessment';
+import { isBroken } from './risk-assessment';
 import { OWN_COIN, ethNetworks, networkNames, portfolioNetwork } from './networks';
 import { pendleChainIds } from './pendle-safety';
 import tokenMatches from '../config/token-matches.json' with { type: 'json' };
@@ -128,8 +128,8 @@ export function updateCookbook(file: CookbookFile, portfolio: Portfolio, options
     for (const position of protocol.positions) {
       const id = position.id.toLowerCase(); seen.add(id);
       // A failed placeholder is not a new health assessment or proof of closure.
-      if (protocol.status !== 'ok' && position.assets.length === 0 && position.suppliedUsd === null && position.debtUsd === null && !isBadDebtPosition(protocol.id, position)) continue;
-      if (!hasCookbookEligibleHealth(position) || isBadDebtPosition(protocol.id, position)) { positions.delete(id); continue; }
+      if (protocol.status !== 'ok' && position.assets.length === 0 && position.suppliedUsd === null && position.debtUsd === null && !isBroken(protocol.id, position)) continue;
+      if (!hasCookbookEligibleHealth(position) || isBroken(protocol.id, position)) { positions.delete(id); continue; }
       const net = finite(position.suppliedUsd) && finite(position.debtUsd) ? position.suppliedUsd - position.debtUsd : null;
       const monthly = positionMonthlyInterest(position).nplUsd;
       const apr = annualizedNplApr(monthly, net);

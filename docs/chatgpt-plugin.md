@@ -39,6 +39,7 @@ Every tool with an `address` accepts an ENS name there. `server/ens.ts` looks it
 | priceUsd, valueUsd | Per coin |
 | liquidationPriceUsd | Per collateral coin, while every other price stays the same. Null when DeFiMon has no estimate, such as an Aave account whose limits in efficiency mode do not add up to its own limit |
 | fallToLiquidationPercent | How far all collateral can fall together against the loan: 1 − 1 ÷ health factor. It is there whenever the health factor is |
+| depositNotPaidBackInFull | Only for a deposit that its borrowers can't pay back in full: the coins owed on paper, and the part that can be paid back (null when it is not known). The other figures hold only that part, and the interest on paper is not in them |
 | liquidationRatio | The lender's own ratio now and where liquidation starts (Morpho, Fluid, Lista, Lido Lend). It decides, because the lender's price source can differ from the USD prices |
 
 A missing rate, price or value is null, never zero. New figures are rounded to eight digits; health factors are not rounded.

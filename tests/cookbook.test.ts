@@ -44,6 +44,12 @@ it('excludes Bad debt and does not turn unknown or zero net value into a qualify
   bad.protocols[0].positions[0].collateralOracleChecks = [];
   bad.protocols[0].positions[0].suppliedUsd = 500;
   expect(cookbookPositions(updateCookbook(file, bad))).toEqual([]);
+  // Nor is a deposit that its borrowers can't pay back in full an example to follow. One that was tested and is whole stays.
+  const failed = snapshot(.8, '2026-11-20T12:00:00.000Z'), claim = { claim: 1000, symbol: 'USDC', paperApr: .8 };
+  failed.protocols[0].positions[0].covered = { ...claim, part: .5 };
+  expect(cookbookPositions(updateCookbook(file, failed))).toEqual([]);
+  failed.protocols[0].positions[0].covered = { ...claim, part: 1 };
+  expect(cookbookPositions(updateCookbook(file, failed))).toHaveLength(1);
 });
 it('preserves deletion tombstones and rejects older responses without merging unrelated networks away', () => {
   const old = updateCookbook(emptyCookbook(), snapshot());

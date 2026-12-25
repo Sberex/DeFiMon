@@ -267,16 +267,18 @@ An unknown amount is never taken for zero, so such a market stays in the list. I
 
 ## Places to lend
 
-What is never suggested as a place to lend ([rules 48 to 53 of the Manifest](../docs/defimon-manifest.md#is-a-place-to-lend-safe-enough-to-suggest-rules-48-to-53)).
+What is never suggested as a place to lend, and when an old deposit there is worth less than its claim ([rules 48 to 53 of the Manifest](../docs/defimon-manifest.md#is-a-place-to-lend-safe-enough-to-suggest-rules-48-to-53)).
 
 ```json
 {
-  "lending": { "highestSupplyAprPercent": 1200, "fullBelowPercent": 0.1, "minimumLentUsd": 10000, "minimumFreeUsd": 1000, "ignoreBelowUsd": 1000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
+  "lending": { "highestSupplyAprPercent": 1200, "fullBelowPercent": 0.1, "paidBackFromPercent": 99, "loansCacheMinutes": 10, "minimumLentUsd": 10000, "minimumFreeUsd": 1000, "ignoreBelowUsd": 1000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
 }
 ```
 
 - `highestSupplyAprPercent`: a lending rate above this is a sign of loans that are not paid back.
 - `fullBelowPercent`: with less than this part of its money free, a market counts as full.
+- `paidBackFromPercent` (above 0, up to 100): when the borrowers of a failed market can pay back at least this part of a deposit, it counts in full. Under it, only that part is net value and its interest is not income (rules 88 and 89). Prices of two services can differ by about a percent, so 100 would mark sound deposits.
+- `loansCacheMinutes`: how long the list of a market's loans is kept. It is read only for markets that look failed.
 - `minimumLentUsd`, `minimumFreeUsd`: smaller markets, and markets where all lenders together could take out less, are left out.
 - `ignoreBelowUsd`: Morpho markets and vaults with less than this are not read, which saves most of the search time. They are not listed as left out.
 - `testSaleUsd`: the largest sale of collateral that is tested. Smaller markets are tested with all their loans. A market on the lender's own list that fails is suggested with a caution, because the issuer may be the only buyer of its collateral.

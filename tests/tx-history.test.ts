@@ -138,6 +138,17 @@ describe('transaction history engine', () => {
     expect(a.holdings.get(holdingKey('ethereum', `morpho:0xf820fb4680712cd7263a0d3d024d5b5aea82fd70:${ID}`, USDC))).toBe(500);
     expect(a.holdings.get(holdingKey('ethereum', 'wallet', VAULT))).toBe(150);
   });
+  it('leaves a deposit that its borrowers cannot pay back out by name, and books all shares of a vault that lost money', async () => {
+    const ID = `0x${'8'.repeat(64)}`, VAULT = '0x4a7999c55d3a93daf72ea112985e57c2e3b9e95d', asset = { address: USDC, symbol: 'USDC', borrowed: 0, priceUsd: 1, collateral: false, supplyRate: { apr: 0 } };
+    const portfolio = { address: W, wallets: [], uniswap: [], protocols: [{ id: 'morpho', name: 'Morpho', chain: 'Ethereum', positions: [
+      { id: `morpho-market-${ID}`, label: 'Failed market', suppliedUsd: 20, debtUsd: 0, covered: { part: 0.02, claim: 1_000, symbol: 'USDC', paperApr: 8 }, assets: [{ ...asset, supplied: 20, uncovered: 980 }] },
+      { id: `morpho-vault-${VAULT}`, label: 'Vault', marketAddress: VAULT, receiptTokens: [VAULT], suppliedUsd: 75, debtUsd: 0, covered: { part: 0.75, claim: 100, symbol: 'USDC', paperApr: 0.05, vault: { failed: 0.25, unknown: 0 } }, assets: [{ ...asset, supplied: 75, uncovered: 25 }] },
+    ] }] } as never;
+    const a = await anchorFromPortfolio(portfolio, ['ethereum'], () => ({ ...reads, token: async (x: string) => ({ address: x, symbol: 'X', decimals: 6 }), convertToShares: async (_: string, assets: bigint) => assets / 2n }) as unknown as ChainReads);
+    expect(a.notRebuilt).toEqual([{ network: 'ethereum', id: `morpho-market-${ID}`, label: 'Failed market', netUsd: 20 }]);
+    // 100 coins on paper are 50 shares, whatever they are worth today.
+    expect([...a.holdings]).toEqual([[holdingKey('ethereum', 'wallet', VAULT), 50]]);
+  });
   it('anchors Uniswap v4 liquidity with its fees, and does not flag a position the wallet holds as a token', async () => {
     const STUSDS = '0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9';
     const portfolio = {
