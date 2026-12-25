@@ -12830,6 +12830,11 @@
         "proName": "rsETH"
       },
       "expiry": "2024-08-22T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xa1290d69c65a6fe4df752f95823fae25cb99e5a7"
+      ],
+      "redemptionVerifiedBlock": "26709460",
+      "yieldToken": "0xa1290d69c65a6fe4df752f95823fae25cb99e5a7",
       "address": "0x99184849e35d91dd85f50993bbb03a42fc0a6fe7"
     },
     {
@@ -21370,6 +21375,11 @@
         "proName": "rsETH"
       },
       "expiry": "2025-06-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xa1290d69c65a6fe4df752f95823fae25cb99e5a7"
+      ],
+      "redemptionVerifiedBlock": "26709460",
+      "yieldToken": "0xa1290d69c65a6fe4df752f95823fae25cb99e5a7",
       "address": "0xfd482179ddee989c45eab19991852f80ff31457a"
     },
     {
