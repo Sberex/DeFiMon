@@ -75,13 +75,13 @@ it('counts coins, loans and staked HYPE on Hyperliquid like a chain of its own, 
  const p={...structuredClone(example),protocols:[],wallets:[],networks:[],hyperliquid:structuredClone(hyperliquidFixture)};
  const s=netPositionSummary(p),row=(symbol:string)=>s.rows.find(r=>r.symbol===symbol)!;
  expect(s.rows.every(r=>r.chain==='Hyperliquid')).toBe(true);
- // USDC: 5,000 in coins and 20,000 in the trading account, less a loan of 1,500.
+ // USDC: 10,600 in coins and 14,400 in the trading account, less a loan of 1,500.
  expect(row('USDC')).toMatchObject({category:'Stablecoin',group:'USDC',walletUsd:25_000,borrowedUsd:1_500,contributionUsd:23_500});
  expect(row('HYPE')).toMatchObject({category:'Other',suppliedUsd:14_000,contributionUsd:-14_000,locations:['Hyperliquid · Lending','Hyperliquid · Staked HYPE']});
  expect(row('UBTC')).toMatchObject({category:'Other',walletUsd:12_000});
  expect(s.stablecoinLeverageUsd).toBe(23_500);expect(s.netLbsUsd).toBe(0);expect(s.incomplete).toBe(false);
  // In portfolio margin the balances hold the loans already: a negative balance is what is owed.
  const account=p.hyperliquid.accounts[0]!;account.mode='portfolio-margin';account.balances[0]={symbol:'USDC',evmAddress:null,amount:-1_500,valueUsdc:-1_500};
- expect(netPositionSummary(p).rows.find(r=>r.symbol==='USDC')).toMatchObject({walletUsd:20_000,borrowedUsd:1_500});
+ expect(netPositionSummary(p).rows.find(r=>r.symbol==='USDC')).toMatchObject({walletUsd:14_400,borrowedUsd:1_500});
  p.hyperliquid.usdcUsd=null;const unknown=netPositionSummary(p);expect(unknown.incomplete).toBe(true);expect(unknown.rows.find(r=>r.symbol==='USDC')).toMatchObject({walletUsd:0,unpricedWallet:1,unpricedBorrowed:1});
 });

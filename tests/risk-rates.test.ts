@@ -21,10 +21,10 @@ it('measures hacks against deposits, less what was returned', () => {
   expect(() => hackRate([], deposits, [2023])).toThrow('missing');
 });
 it('finds the worst months', () => {
-  const r = monthFalls(days(1_000, d => d < 500 ? 100 : 60)); expect(r).toEqual({ bad: 40, worst: 40 }); expect(() => monthFalls(days(100, () => 1))).toThrow('Less than a year');
+  const r = monthFalls(days(1_000, d => d < 500 ? 100 : 60)); expect(r).toEqual({ bad: 40, worst: 40, rise: 0 }); expect(() => monthFalls(days(100, () => 1))).toThrow('Less than a year');
 });
 it('asks a person to look when the data changes too much', () => {
-  const rate = { percentAYear: 9, low: 5, high: 15, events: 14, coins: 92, coinYears: 157 }, base = { coinBreak: { cash: rate, other: rate }, hack: { percentAYear: 1.6 }, badMonth: { fallPercent: { BTC: 33 } } };
+  const rate = { percentAYear: 9, low: 5, high: 15, events: 14, coins: 92, coinYears: 157 }, base = { coinBreak: { cash: rate, other: rate }, hack: { percentAYear: 1.6 }, badMonth: { fallPercent: { BTC: 33 } }, risingMonth: { risePercent: { BTC: 47 } } };
   expect(suspicious(base, base)).toEqual([]); expect(suspicious(base, { ...base, coinBreak: { cash: rate, other: { ...rate, coins: 40, coinYears: 60 } } })[0]).toContain('shrank');
-  expect(suspicious(base, { ...base, hack: { percentAYear: 16 }, badMonth: { fallPercent: { BTC: 0 } } })).toHaveLength(2);
+  expect(suspicious(base, { ...base, hack: { percentAYear: 16 }, badMonth: { fallPercent: { BTC: 0 } }, risingMonth: { risePercent: { BTC: 90 } } })).toHaveLength(3);
 });

@@ -40,18 +40,19 @@ export function hackRate(hacks: Hack[], deposits: { date: number; tvl: number }[
   if (!rates.length || !rates.every(Number.isFinite)) throw new Error('Hacks or deposits are missing for a year.');
   return { percentAYear: round(rates.reduce((s, r) => s + r, 0) / rates.length), low: round(Math.min(...rates)), high: round(Math.max(...rates)) };
 }
-/** Falls over 30 days in whole percent: the average of the worst 2.5%, and the worst of all. */
-export function monthFalls(prices: Map<number, number>): { bad: number; worst: number } {
-  const changes = [...prices].flatMap(([d, p]) => prices.has(d - 30) ? [p / prices.get(d - 30)! - 1] : []).sort((a, b) => a - b), tail = changes.slice(0, Math.max(1, Math.floor(changes.length * 0.025)));
+/** Moves over 30 days in whole percent: the average of the worst 2.5%, the worst of all, and the average of the best 2.5%, which is what hurts a short. */
+export function monthFalls(prices: Map<number, number>): { bad: number; worst: number; rise: number } {
+  const changes = [...prices].flatMap(([d, p]) => prices.has(d - 30) ? [p / prices.get(d - 30)! - 1] : []).sort((a, b) => a - b), part = Math.max(1, Math.floor(changes.length * 0.025)), tail = changes.slice(0, part);
   if (changes.length < 365) throw new Error('Less than a year of prices.');
-  return { bad: Math.round(-tail.reduce((s, x) => s + x, 0) / tail.length * 100), worst: Math.round(-changes[0]! * 100) };
+  return { bad: Math.round(-tail.reduce((s, x) => s + x, 0) / tail.length * 100), worst: Math.round(-changes[0]! * 100), rise: Math.round(changes.slice(-part).reduce((s, x) => s + x, 0) / part * 100) };
 }
-interface Rates { coinBreak: { cash: BreakRate; other: BreakRate }; hack: { percentAYear: number }; badMonth: { fallPercent: Record<string, number> } }
+interface Rates { coinBreak: { cash: BreakRate; other: BreakRate }; hack: { percentAYear: number }; badMonth: { fallPercent: Record<string, number> }; risingMonth: { risePercent: Record<string, number> } }
 /** A new figure far from the last one is more often broken data than a changed world: a person has to look first. */
 export function suspicious(before: Rates, after: Rates): string[] {
   const out: string[] = [], jump = (name: string, a: number, b: number) => { if (!(b > 0) || Math.max(a, b) / Math.min(a, b) > 1.5) out.push(`${name} went from ${a}% to ${b}%`); };
   for (const kind of ['cash', 'other'] as const) { const a = before.coinBreak[kind], b = after.coinBreak[kind]; if (b.coinYears < a.coinYears * 0.9 || b.coins < a.coins * 0.9) out.push(`The sample of ${kind} coins shrank from ${a.coinYears} to ${b.coinYears} coin-years`); }
   jump('Broken coins', before.coinBreak.other.percentAYear, after.coinBreak.other.percentAYear); jump('Hacks', before.hack.percentAYear, after.hack.percentAYear);
   for (const [coin, fall] of Object.entries(before.badMonth.fallPercent)) jump(`A bad month for ${coin}`, fall, after.badMonth.fallPercent[coin] ?? 0);
+  for (const [coin, rise] of Object.entries(before.risingMonth.risePercent)) jump(`A month of rising prices for ${coin}`, rise, after.risingMonth.risePercent[coin] ?? 0);
   return out;
 }

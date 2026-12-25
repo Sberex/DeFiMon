@@ -1,12 +1,12 @@
 import config from '../config/config.json' with { type: 'json' };
 import rates from '../config/risk-rates.json' with { type: 'json' };
 import tokens from '../config/token-matches.json' with { type: 'json' };
-import { liquidationDistance, tradingUsdc, type HyperliquidResult } from './hyperliquid';
+import { hyperliquidRooms, liquidationDistance, tradingUsdc, type HyperliquidResult } from './hyperliquid';
 import { fullPool, rateAfter, type FullPool, type LoanRateModel } from './loan-rate';
 import { OWN_COIN, ethNetworks, networkNames } from './networks';
 import type { PendleBaseAsset } from './pendle-safety';
 import { allPools } from './uniswap';
-import type { Asset, ChainName, Portfolio, Position } from './types';
+import type { Asset, ChainName, Portfolio, Position, Risk } from './types';
 import { leftAfter, shareName, wayOut, type WayOut } from './yieldbasis';
 /**
  * "What could you lose?" (DeFiMon Manifest, section Risk). Three numbers for every position: what this kind of risk costs in
@@ -53,11 +53,14 @@ export interface HeldCoin extends CoinFacts { symbol: string; usd: number; /** S
 export interface OwedLoan { coin: string; /** How many coins, and what one is worth. */ coins: number; price: number; /** What the lender charges a year, before rewards. */ rate: number | null; /** Null when the pool's rate model is not known: then nobody can say what the rate does next. */ model: LoanRateModel | null }
 export type PieceKind = 'loan' | 'deposit' | 'wallet' | 'pool' | 'option' | 'trading';
 /** `usd` of the coin is the size of the position; `room` is the move against it that closes it by force, or null when none is given. */
-export interface Bet { coin: HeldCoin; side: 'long' | 'short'; room: number | null }
+export interface Bet { coin: HeldCoin; side: 'long' | 'short'; room: number | null; /** The least money it needs behind it, in dollars. */ needs?: number;
+  /** The margin account that it shares with other trades (`Piece.margins`). Such trades are closed together, so `room` is not used. */ pool?: number; /** Isolated: all that can be lost with it. */ most?: number }
+/** Money that several trades share. `coins` are those in it whose price moves. */
+export interface Margin { equity: number; coins: HeldCoin[] }
 /** One position, or one coin in the wallet itself. */
 export interface Piece {
   id: string; chain: ChainName | 'Hyperliquid'; protocol: string | null; label: string; kind: PieceKind;
-  /** Open trading positions. They are not coins or loans: only the change of their price is won or lost. */ bets?: Bet[]; /** The smallest price move that closes one of them by force. */ closesAfter?: number;
+  /** Open trading positions. They are not coins or loans: only the change of their price is won or lost. */ bets?: Bet[]; margins?: Margin[]; /** The smallest common price move that closes one of them by force. */ closesAfter?: number;
   /** Contracts that have to be sold or redeemed to leave, in the order of `coins`; one for a vault deposit or a pool share. */ tokens: string[];
   coins: HeldCoin[]; owed: HeldCoin[]; owned: number; debt: number; own: number;
   healthFactor: number | null; /** Both sides follow the same thing (two dollar coins, two forms of ETH), so tighter bands apply. */ pegged?: boolean; /** Lost in a forced sale, as a share of the debt that is closed. */ saleCost: number;
@@ -79,6 +82,18 @@ function saleCost(protocol: string, position: Position): number {
   const lltv = position.assets.find(a => a.supplied > 0 && a.liquidationThreshold)?.liquidationThreshold;
   return position.morphoMarket && lltv ? Math.min(1.15, 1 / (0.3 * lltv + 0.7)) - 1 : LOSSES.forcedSalePercent / 100;
 }
+/** What a trade follows: shares of companies, metals and the like do not move with crypto. */
+const betCoin = (name: string, kind: 'crypto' | 'other', usd: number): HeldCoin => ({ coin: name, issuer: null, backing: null, moves: kind === 'other' ? 'commodity' : name === 'BTC' || name === 'ETH' ? name : 'other', symbol: name, usd, limit: 0 });
+/** One account that trades with margin, for the table on Risk assessment. */
+export interface TradingAccount { id: string; name: string; note: string; own: number; longs: number; shorts: number; falls: number | null; rises: number | null; /** The move against every trade at once that would do it. */ allWrong: number | null; label: Risk }
+export function tradingAccounts(portfolio: Portfolio): TradingAccount[] {
+  const rate = portfolio.hyperliquid?.usdcUsd, of = (list: { side: 'long' | 'short' }[], side: 'long' | 'short', usd: (x: never) => number) => list.reduce((s, x) => s + (x.side === side ? usd(x as never) : 0), 0);
+  const own: TradingAccount[] = !rate ? [] : portfolio.hyperliquid!.accounts.filter(a => a.perps.length).map(a => {
+    const r = hyperliquidRooms(a), size = (p: { valueUsdc: number }) => p.valueUsdc * rate;
+    return { id: `Hyperliquid:${a.address}`, name: 'Hyperliquid', note: a.name ?? 'Main account', own: tradingUsdc(a) * rate, longs: of(a.perps, 'long', size), shorts: of(a.perps, 'short', size), falls: r.falls, rises: r.rises, allWrong: r.allWrong, label: r.label };
+  });
+  return own.sort((a, b) => Math.min(a.falls ?? Infinity, a.rises ?? Infinity) - Math.min(b.falls ?? Infinity, b.rises ?? Infinity));
+}
 /** Trading positions, coins, vaults, loans and staked HYPE on Hyperliquid. Open positions change the USDC balance, so their size is neither owned nor owed. */
 function hyperliquidPieces(result: HyperliquidResult | undefined): Piece[] {
   const out: Piece[] = [], rate = result?.usdcUsd; if (!result || !rate) return out;
@@ -87,13 +102,10 @@ function hyperliquidPieces(result: HyperliquidResult | undefined): Piece[] {
   const plain = { chain: 'Hyperliquid' as const, protocol: 'Hyperliquid', tokens: [], saleCost: LOSSES.forcedSalePercent / 100, earns: null, costs: null };
   for (const a of result.accounts) {
     const id = `Hyperliquid:${a.address}`, of = a.name ? ` (${a.name})` : '', own = tradingUsdc(a) * rate;
-    const coins = a.balances.filter(b => (b.valueUsdc ?? 0) > 0).map(b => coin(b.symbol, b.evmAddress, b.valueUsdc!)), owed = a.balances.filter(b => (b.valueUsdc ?? 0) < 0).map(b => coin(b.symbol, b.evmAddress, -b.valueUsdc!)), bets: Bet[] = [];
+    const coins = a.balances.filter(b => (b.valueUsdc ?? 0) > 0).map(b => coin(b.symbol, b.evmAddress, b.valueUsdc!)), margins = a.pools.map((p): Margin => ({ equity: p.equityUsdc * rate, coins: p.balances ? [...coins] : [] })), rooms = hyperliquidRooms(a), owed = a.balances.filter(b => (b.valueUsdc ?? 0) < 0).map(b => coin(b.symbol, b.evmAddress, -b.valueUsdc!)), bets: Bet[] = [];
     if (a.perpUsdc > 0) coins.push(coin('USDC', null, a.perpUsdc));
-    for (const p of a.perps) {
-      bets.push({ coin: { coin: p.coin, issuer: null, backing: null, moves: p.kind === 'other' ? 'commodity' : p.coin === 'BTC' || p.coin === 'ETH' ? p.coin : 'other', symbol: p.coin, usd: p.valueUsdc * rate, limit: 0 }, side: p.side, room: liquidationDistance(p) });
-    }
-    const rooms = bets.flatMap(b => b.room ?? []);
-    if (own > 0) out.push({ ...plain, id: `${id}:trading`, label: `${a.perps.length ? 'Trading account' : 'Coins'}${of}`, kind: a.perps.length ? 'trading' : owed.length ? 'loan' : 'deposit', coins, owed, owned: own + sum(owed), debt: sum(owed), own, healthFactor: null, ...(bets.length ? { bets } : {}), ...(rooms.length ? { closesAfter: Math.min(...rooms) } : {}) });
+    for (const p of a.perps) bets.push({ coin: betCoin(p.coin, p.kind, p.valueUsdc * rate), side: p.side, needs: p.needsUsdc * rate, ...(p.pool === null ? { room: liquidationDistance(p), most: p.marginUsdc * rate } : { room: null, pool: p.pool }) });
+    if (own > 0) out.push({ ...plain, id: `${id}:trading`, label: `${a.perps.length ? 'Trading account' : 'Coins'}${of}`, kind: a.perps.length ? 'trading' : owed.length ? 'loan' : 'deposit', coins, owed, owned: own + sum(owed), debt: sum(owed), own, healthFactor: null, ...(bets.length ? { bets, margins } : {}), ...(rooms.nearest === null ? {} : { closesAfter: rooms.nearest }) });
     for (const v of a.vaults) out.push({ ...plain, id: `${id}:${v.address}`, label: v.name ?? 'Vault', kind: 'deposit', coins: [coin('USDC', null, v.equityUsdc)], owed: [], owned: v.equityUsdc * rate, debt: 0, own: v.equityUsdc * rate, healthFactor: null });
     if (a.staked?.valueUsdc) out.push({ ...plain, id: `${id}:staked`, label: `Staked HYPE${of}`, kind: 'deposit', coins: [coin('HYPE', null, a.staked.valueUsdc)], owed: [], owned: a.staked.valueUsdc * rate, debt: 0, own: a.staked.valueUsdc * rate, healthFactor: null });
     if (a.mode !== 'portfolio-margin' && a.loans.some(l => l.suppliedUsdc)) {
@@ -143,8 +155,8 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
   return out;
 }
 
-export interface FallResult { /** Lost to prices, then on top of it to forced sales; together never more than your own money. */ prices: number; sales: number; loss: number; forcedSale: boolean; healthFactor: number | null }
-/** 0.1 = the coin falls 10%. `owed` tells a coin that is owed from one that is held. */
+export interface FallResult { /** Lost to prices, then on top of it to forced sales; together never more than your own money. */ prices: number; sales: number; loss: number; /** Won instead: a short when prices fall, a long when they rise. */ gain: number; forcedSale: boolean; healthFactor: number | null }
+/** 0.1 = the coin falls 10%, −0.1 = it rises 10%. `owed` tells a coin that is owed from one that is held. */
 export type Fall = (coin: HeldCoin, owed: boolean) => number;
 /** What a piece loses when each coin falls by `fall(coin)`, if the lender's price falls with it and nobody reacts. */
 export function afterFall(piece: Piece, fall: Fall): FallResult {
@@ -153,16 +165,26 @@ export function afterFall(piece: Piece, fall: Fall): FallResult {
   const owedAfter = piece.debt - cut(piece.owed, true), before = covered(() => 0);
   const healthFactor = piece.healthFactor === null || !piece.debt || !before ? piece.healthFactor : piece.healthFactor * covered(fall) / before / (owedAfter / piece.debt);
   const option = piece.put ? Math.max(0, piece.put.strike - piece.put.price * (1 - fall({ ...piece.coins[0], ...piece.put.coin }, false))) - Math.max(0, piece.put.strike - piece.put.price) : 0;
-  const bets = (piece.bets ?? []).reduce((s, b) => s + (b.side === 'long' ? 1 : -1) * b.coin.usd * fall(b.coin, false), 0), closed = (piece.bets ?? []).some(b => b.side === 'long' && b.room !== null && fall(b.coin, false) > 0 && fall(b.coin, false) >= b.room);
+  // Trades with money of their own stop there. Trades that share a margin account are closed together, and then all of it is gone.
+  const against = (b: Bet) => (b.side === 'long' ? 1 : -1) * fall(b.coin, false), lostOn = (b: Bet) => b.coin.usd * against(b), own1 = (piece.bets ?? []).filter(b => b.pool === undefined);
+  const shut = own1.filter(b => b.room !== null && against(b) > 0 && against(b) >= b.room), alone = own1.reduce((s, b) => s + (shut.includes(b) ? b.most ?? lostOn(b) : Math.min(b.most ?? Infinity, lostOn(b))), 0);
+  const pools = (piece.margins ?? []).map((m, i) => { const trades = (piece.bets ?? []).filter(b => b.pool === i), moved = trades.reduce((s, b) => s + lostOn(b), 0), needs = trades.reduce((s, b) => s + (b.needs ?? 0) * (1 - fall(b.coin, false)), 0), coins = cut(m.coins, false); return { moved, extra: needs > 0 && m.equity - coins - moved <= needs ? m.equity - coins - moved : null }; });
+  const bets = alone + pools.reduce((s, p) => s + p.moved + Math.min(0, p.extra ?? 0), 0), taken = pools.reduce((s, p) => s + Math.max(0, p.extra ?? 0), 0), closed = shut.length > 0 || pools.some(p => p.extra !== null);
   // A pool with a loan inside buys more of the coin on the way down, so its own curve says what is left.
   const pooled = piece.pooled?.falls && piece.coins[0] ? (piece.coins.reduce((s, c) => s + c.usd, 0) - piece.owed.reduce((s, c) => s + c.usd, 0)) * (1 - leftAfter(piece.pooled.falls, piece.pooled.gone, fall(piece.coins[0], false))) : null;
-  const own = Math.max(0, piece.own), prices = Math.min(own, Math.max(0, pooled ?? cut(piece.coins, false) - cut(piece.owed, true) + option * (piece.put?.quantity ?? 0) + bets));
-  const called = healthFactor !== null && healthFactor < 1 && piece.debt > 0, forcedSale = called || closed, sales = called ? Math.min(own - prices, owedAfter * piece.saleCost) : 0;
-  return { prices, sales, loss: prices + sales, forcedSale, healthFactor };
+  const own = Math.max(0, piece.own), change = pooled ?? cut(piece.coins, false) - cut(piece.owed, true) + option * (piece.put?.quantity ?? 0) + bets, prices = Math.min(own, Math.max(0, change));
+  const called = healthFactor !== null && healthFactor < 1 && piece.debt > 0, forcedSale = called || closed, sales = Math.min(own - prices, (called ? owedAfter * piece.saleCost : 0) + taken);
+  return { prices, sales, loss: prices + sales, gain: Math.max(0, -change - sales), forcedSale, healthFactor };
 }
-export const totalFall = (all: Piece[], fall: Fall) => all.reduce((t, p) => { const r = afterFall(p, fall); return { prices: t.prices + r.prices, sales: t.sales + r.sales, loss: t.loss + r.loss, forcedSales: t.forcedSales + (r.forcedSale ? 1 : 0) }; }, { prices: 0, sales: 0, loss: 0, forcedSales: 0 });
+/** All positions together. What one wins is set against what another loses, so a hedge counts. */
+export function totalFall(all: Piece[], fall: Fall) {
+  const t = all.reduce((t, p) => { const r = afterFall(p, fall); return { prices: t.prices + r.prices, sales: t.sales + r.sales, gain: t.gain + r.gain, forcedSales: t.forcedSales + (r.forcedSale ? 1 : 0) }; }, { prices: 0, sales: 0, gain: 0, forcedSales: 0 });
+  return { prices: Math.max(0, t.prices - t.gain), sales: t.sales, loss: Math.max(0, t.prices + t.sales - t.gain), forcedSales: t.forcedSales };
+}
 type Month = { fallPercent: { BTC: number; ETH: number; other: number } };
 export const monthFall = (month: Month): Fall => (c, owed) => c.moves === 'stable' ? month === rates.worstMonth && !owed ? (c.crashFall ?? 0) / 100 : 0 : c.moves === 'commodity' ? 0 : month.fallPercent[c.moves] / 100;
+/** Prices rise as in the best months. Only a wallet that is short, or owes coins, loses then. */
+export const monthRise: Fall = c => c.moves === 'stable' || c.moves === 'commodity' ? 0 : -rates.risingMonth.risePercent[c.moves] / 100;
 /** Open trading positions in these coins: long ones less short ones. */
 export const betsUsd = (p: Piece, of: (c: HeldCoin) => boolean) => (p.bets ?? []).reduce((s, b) => s + (of(b.coin) ? (b.side === 'long' ? 1 : -1) * b.coin.usd : 0), 0);
 /** Coins whose price moves with crypto. */
@@ -190,7 +212,8 @@ export function usualLoss(piece: Piece): Range {
 export interface PieceRisk { piece: Piece; usual: Range; badCase: { loss: number; /** The event, in plain words. */ event: string }; most: number }
 export function pieceRisk(piece: Piece): PieceRisk {
   const month = afterFall(piece, monthFall(rates.badMonth)), coins = [...new Set(piece.coins.filter(canBreak).map(c => c.coin))].map(coin => ({ loss: breakLoss(piece, coin), event: `${coin} breaks` }));
-  const badCase = [{ loss: month.loss, event: 'A bad month for crypto' }, ...coins].sort((a, b) => b.loss - a.loss)[0];
+  const rise = piece.bets?.length || piece.owed.some(isCrypto) ? [{ loss: afterFall(piece, monthRise).loss, event: 'Crypto prices rise fast' }] : [];
+  const badCase = [{ loss: month.loss, event: 'A bad month for crypto' }, ...rise, ...coins].sort((a, b) => b.loss - a.loss)[0];
   return { piece, usual: usualLoss(piece), badCase, most: Math.max(0, piece.own) };
 }
 
@@ -215,14 +238,15 @@ export function concentrations(all: Piece[], netValue: number): Concentration[] 
   return [...rows.values()].map(r => ({ ...r, share: netValue > 0 ? r.own / netValue : 0, overLimit: netValue > 0 && r.own / netValue > limit })).sort((a, b) => b.own - a.own);
 }
 
-/** The smallest fall of the chosen coins that leads to a forced sale of any loan, or null when none does. */
-export function forcedSaleAt(all: Piece[], falls: (coin: HeldCoin) => boolean): { fall: number; piece: Piece } | null {
+/** The smallest fall (or rise, with `up`) of the chosen coins that leads to a forced sale of any loan or trade, or null when none does. */
+export function forcedSaleAt(all: Piece[], falls: (coin: HeldCoin) => boolean, up = false): { fall: number; piece: Piece } | null {
+  const most = up ? LOSSES.largestRisePercent / 100 : 0.999;
   let nearest: { fall: number; piece: Piece } | null = null;
   for (const piece of all) {
-    if (!piece.bets?.some(b => b.side === 'long' && falls(b.coin)) && (piece.healthFactor === null || !piece.coins.some(falls))) continue;
-    const sold = (x: number) => afterFall(piece, c => falls(c) ? x : 0).forcedSale;
-    if (!sold(0.999)) continue;
-    let low = 0, high = 0.999; for (let i = 0; i < 40; i++) { const mid = (low + high) / 2; if (sold(mid)) high = mid; else low = mid; }
+    if (!piece.bets?.some(b => falls(b.coin)) && (piece.healthFactor === null || !(up ? piece.owed : piece.coins).some(falls))) continue;
+    const sold = (x: number) => afterFall(piece, c => falls(c) ? up ? -x : x : 0).forcedSale;
+    if (!sold(most)) continue;
+    let low = 0, high = most; for (let i = 0; i < 40; i++) { const mid = (low + high) / 2; if (sold(mid)) high = mid; else low = mid; }
     if (!nearest || high < nearest.fall) nearest = { fall: high, piece };
   }
   return nearest;
@@ -279,6 +303,9 @@ export function scenarios(all: Piece[], netValue: number): Scenario[] {
   const crashed = [...new Map(all.flatMap(p => p.coins).filter(c => c.crashFall).map(c => [c.coin, `${c.coin} −${c.crashFall}%`])).values()];
   const bad = totalFall(all, monthFall(rates.badMonth)), worst = totalFall(all, monthFall(rates.worstMonth));
   out.push(row('A bad month for crypto', falls(rates.badMonth), bad.loss, bad.forcedSales), row('Crypto’s worst month in six years', [falls(rates.worstMonth), ...crashed].join(', '), worst.loss, worst.forcedSales));
+  const rise = totalFall(all, monthRise);
+  // A hedge can be closed by force although the wallet as a whole loses nothing.
+  if (all.some(p => p.bets?.length) && (rise.loss >= LOSSES.minimumUsd || rise.forcedSales > 0)) out.push(row('A month of fast rising prices', `BTC +${rates.risingMonth.risePercent.BTC}%, ETH +${rates.risingMonth.risePercent.ETH}%, other coins +${rates.risingMonth.risePercent.other}%`, rise.loss, rise.forcedSales));
   const loans = all.filter(p => p.loans?.length), rooms = loans.map(loanRoom), untested = rooms.filter(r => !r.known).length;
   if (loans.length) out.push(row('A bad month for loan rates', `Every loan costs ${LOSSES.badMonthRatePoints} points more for 30 days, or as much as its pool can charge. The extra interest`, loans.reduce((s, p) => s + badRateMonth(p), 0)));
   if (untested < loans.length) out.push(row(`Every pool you borrow from is full for ${LOSSES.fullPoolDays} days`, `The extra interest${untested ? `. ${untested} ${untested === 1 ? 'loan is' : 'loans are'} not in it, because how ${untested === 1 ? 'its rate rises is' : 'their rates rise is'} not known` : ''}`, rooms.reduce((s, r) => s + (r.week ? Math.max(0, r.week.full - r.week.today) : 0), 0), rooms.filter(r => r.days !== null && r.days <= LOSSES.fullPoolDays).length));

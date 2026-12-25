@@ -1,0 +1,27 @@
+import { test, expect, type Locator } from '@playwright/test';
+import { example } from '../src/example';
+import type { HyperliquidResult } from '../src/hyperliquid';
+import { hyperliquidFixture } from './fixtures/hyperliquid';
+/** A second account that bets on falling prices: 30,000 of its own money, short 100,000 ETH and 20,000 SOL. */
+const short = (coin: string, valueUsdc: number, needsUsdc: number) => ({ coin, dex: null, kind: 'crypto' as const, side: 'short' as const, size: 1, entryPrice: valueUsdc, markPrice: valueUsdc, liquidationPrice: valueUsdc * 1.2, valueUsdc, unrealizedPnlUsdc: 0, marginUsdc: 2_000, leverage: 10, isolated: false, needsUsdc, pool: 0, fundingUsdc: 0, fundingApr: 0.05 });
+const row = (table: Locator, text: string) => table.locator('tbody tr').filter({ hasText: text }).first();
+const result: HyperliquidResult = { ...hyperliquidFixture, accounts: [hyperliquidFixture.accounts[0]!, { ...hyperliquidFixture.accounts[0]!, address: '0x' + 'b'.repeat(40), name: 'Shorts', perpUsdc: 30_000, netUsdc: 30_000, officialUsdc: 30_000, balances: [], loans: [], loanHealthFactor: null, vaults: [], staked: null, pools: [{ equityUsdc: 30_000, needsUsdc: 2_000, balances: false }], perps: [short('ETH', 100_000, 1_500), short('SOL', 20_000, 500)] }] };
+for (const width of [1440, 390]) test(`Risk assessment shows falling and rising prices at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...example, protocols: [], wallets: [], hyperliquid: result } }));
+  await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
+  await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
+  await page.goto(`/?section=risk&wallet=${example.address}`);
+  const view = page.getByRole('region', { name: 'What could you lose?', exact: true });
+  const accounts = view.getByRole('region', { name: 'Trading accounts' });
+  // Spare money 28,000 against 120,000 of shorts plus 2,000 of margin that grows with them: 23.0%.
+  await expect(row(accounts, 'Shorts')).toContainText('Prices rise 23%');
+  await expect(row(accounts, 'Shorts')).toContainText('Watch closely');
+  await expect(row(accounts, 'Main account')).toContainText('Prices fall 50% or rise 50%');
+  const rising = view.getByRole('region', { name: 'Losses if prices rise' });
+  await expect(row(rising, 'ETH')).toContainText('Rises 28%');
+  await expect(row(rising, 'SOL')).toContainText('−$2,000');
+  await expect(view.getByRole('region', { name: 'Scenarios' })).toContainText('A month of fast rising prices');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.SHOT) await view.screenshot({ path: `${process.env.SHOT}-${width}.png` });
+});
