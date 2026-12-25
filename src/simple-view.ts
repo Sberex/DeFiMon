@@ -69,7 +69,7 @@ export const notInRates = (exchanges: string[], pools: boolean) => [exchanges.le
 /** Said only when today's value is well away from the last one in the history. */
 export const sinceHistory = (p: Past, netValue: number | null) => netValue !== null && Math.abs(netValue - p.closing) > Math.max(100, netValue / 100) ? `At the last history update it was ${whole(p.closing)}.` : '';
 
-export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'loans'; title: string; usd: number; lead: string; text: string; help: string; term: string }
+export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'loans' | 'trades'; title: string; usd: number; lead: string; text: string; help: string; term: string }
 /** The fall of what backs a loan, against what is owed, that starts a forced sale. */
 export const roomOf = (p: Pick<Piece, 'healthFactor' | 'debt'>) => p.healthFactor === null || !p.debt ? null : Math.max(0, 1 - 1 / p.healthFactor);
 const LITTLE_ROOM = parameters.simpleView.littleRoomPercent / 100, MOST_DANGERS = 3;
@@ -123,6 +123,13 @@ export function dangers(s: LossSummary, exits: ExitSummary | null): Danger[] {
     out.push({ id: 'loans', title: one ? 'One loan has little room' : `${tight.length} loans have little room`, usd, lead: `The most you can lose here. ${of(usd)}`, term: `Liquidation and interest rate risk. Health factor ${lo === hi ? lo : `${lo} to ${hi}`}`,
       text: first.room === 0 ? `The lender can sell the coins behind ${first.p.label} now.` : `If the coins behind ${one ? 'it' : 'the tightest one'} fall ${small(first.room!)} against what you borrowed, a forced sale starts.${days !== undefined && days < LOSSES.limits.daysToReact ? ` If the ${one ? 'pool it is' : 'pools they are'} borrowed from ${one ? 'runs empty and stays' : 'run empty and stay'} empty, interest alone brings ${one ? 'a' : 'the first'} forced sale after ${daysText(days).toLowerCase()}.` : ''}`,
       help: one ? 'Repay part of it.' : `Repay part of them. Start with ${plainName(first.p)} (${first.p.protocol}, ${first.p.chain}), which has the least room.` });
+  }
+  const near = s.accounts.filter(a => (a.label === 'watch' || a.label === 'high' || a.label === 'liquidatable') && a.longs + a.shorts > 0 && a.own >= LOSSES.minimumUsd).sort((a, b) => Math.min(a.falls ?? Infinity, a.rises ?? Infinity) - Math.min(b.falls ?? Infinity, b.rises ?? Infinity));
+  if (near.length) {
+    const [a] = near, usd = sum(near, x => x.own), one = near.length === 1, up = (a!.rises ?? Infinity) < (a!.falls ?? Infinity), room = Math.min(a!.rises ?? Infinity, a!.falls ?? Infinity), bet = a!.longs && a!.shorts ? `${whole(a!.longs + a!.shorts)} in trades both ways` : `a bet of ${whole(a!.longs + a!.shorts)} on ${a!.shorts ? 'falling' : 'rising'} prices`;
+    out.push({ id: 'trades', title: one ? 'An exchange may close your trades' : `Exchanges may close trades on ${near.length} accounts`, usd, lead: `The most you can lose here. ${of(usd)}`, term: `Liquidation risk of margin trades. ${near.map(x => `${x.name}, ${x.note}`).join('; ')}`,
+      text: `${one ? 'You have' : 'On the tightest one you have'} ${whole(a!.own)} on ${a!.name}, with ${bet}. ${a!.label === 'liquidatable' ? 'The exchange can close your trades now, and most of that money would be gone.' : `If prices ${up ? 'rise' : 'fall'} ${small(room)}, the exchange closes your trades and most of that money is gone.`}`,
+      help: 'Close part of the trades, or send more dollars there.' });
   }
   return out.filter(d => d.usd >= least(s)).sort((a, b) => b.usd - a.usd).slice(0, MOST_DANGERS);
 }

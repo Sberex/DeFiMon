@@ -20,7 +20,7 @@ describe('what is over a limit', () => {
   it('names the issuer and the protocol that hold too much, and every position with something wrong', () => {
     expect(crossings(portfolio(), 100_000, open).map(c => c.id)).toEqual(['protocol:Aave v3', 'issuer:3Jane']);
     const found = crossings(portfolio(), 100_000, closed); expect(found.map(c => c.id)).toEqual(['protocol:Aave v3', 'issuer:3Jane', 'slow-exit', 'impaired:Ethereum:loop']);
-    expect(found[0]!.text).toBe('Aave v3 holds 40% of your net value. Your limit is 25%.'); expect(found[2]!.text).toBe('70% of your coins can’t be turned into dollars within 7 days. Your limit is 15%.');
+    expect(found[0]!.text).toBe('Aave v3 holds 40% of your net value. Your limit is 25%.'); expect(found[2]!.text).toBe('70% of your money can’t be had within 7 days, or nobody says when. Your limit is 15%.');
     expect(found[3]!.text).toBe('USD3 / USDC (Aave v3, Ethereum): Withdrawals of USD3 are closed: its vault pays almost nothing today.');
   });
   it('says nothing about ways out that were not tested, and nothing without a net value', () => {

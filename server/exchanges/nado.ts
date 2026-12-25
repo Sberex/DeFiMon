@@ -44,7 +44,7 @@ export function createNado(ask: Ask, dollarPrice: DollarPrice, now: () => number
 
     const coins = held.filter(b => b.id !== DOLLARS).map(({ id, n }): ExchangeCoin => {
       const p = spotOf.get(id), symbol = id === POOL ? 'NLP' : nameOf.get(id) ?? `Coin ${id}`; if (!p) throw new Error(`Nado gave no price for ${symbol}`);
-      const unit = whole(p.oracle_price_x18, symbol) * price; return { symbol, address: null, amount: n, priceUsd: unit, valueUsd: n * unit, backs: weight(p, n), stable: id === USDC || id === POOL, ...(id === POOL ? { note: 'Nado’s own pool. It can be taken out 4 days after paying in, for a small fee' } : {}) };
+      const unit = whole(p.oracle_price_x18, symbol) * price; return { symbol, address: null, amount: n, priceUsd: unit, valueUsd: n * unit, backs: weight(p, n), stable: id === USDC || id === POOL, ...(id === POOL ? { note: 'Nado’s own pool. It can be taken out 4 days after paying in, for a small fee', waitDays: 4 } : {}) };
     });
     // The money of isolated trades and the profit of closed ones are USDT0 too.
     const main = (held.find(b => b.id === DOLLARS)?.n ?? 0) + isolatedCash + dust; if (main) coins.push({ symbol: SETTLES, address: SETTLES_AT, amount: main, priceUsd: price, valueUsd: main * price, backs: 1, stable: true });

@@ -1,5 +1,6 @@
 {
   "WMON": {
+    "_follows": "MON",
     "_category": "Other",
     "monad": "0x3bd359c1119da7da1d913d1c4d2b7c461115433a",
     "_priceOracles": [
@@ -5264,6 +5265,7 @@
     "ethereum": "0x582d872a1b094fc48f5de31d3b73f2d9be47def1"
   },
   "XAUt": {
+    "_follows": "XAU",
     "_issuer": "Tether",
     "_backing": "commodity",
     "_category": "Other",
@@ -5703,6 +5705,7 @@
     "energi": "0x462b35452e552a66b519ecf70aedb1835d434965"
   },
   "PAXG": {
+    "_follows": "XAU",
     "_issuer": "Paxos",
     "_backing": "commodity",
     "_category": "Other",
@@ -9799,6 +9802,7 @@
     "ethereum": "0x516d31321928700c6b4fb0db0c8c6bc5d6799787"
   },
   "XAUM": {
+    "_follows": "XAU",
     "_issuer": "Matrixdock",
     "_backing": "commodity",
     "_category": "Other",
@@ -14758,6 +14762,7 @@
     "hyperevm": "0x9b498c3c8a0b8cd8ba1d9851d40d186f1872b44e"
   },
   "XAUT0": {
+    "_follows": "XAU",
     "_issuer": "Tether",
     "_backing": "commodity",
     "_category": "Other",
@@ -18479,6 +18484,7 @@
     "ethereum": "0xcafc59d86fad601ea321c44439fe9d5b8f02ef0f"
   },
   "SHMON": {
+    "_follows": "MON",
     "_category": "Other",
     "monad": "0x1b68626dca36c7fe922fd2d55e4f631d962de19c"
   },
@@ -18645,6 +18651,7 @@
     "ethereum": "0xf3527ef8de265eaa3716fb312c12847bfba66cef"
   },
   "LHYPE": {
+    "_follows": "HYPE",
     "_category": "Other",
     "hyperevm": "0x5748ae796ae46a4f1348a1693de4b50560485562"
   },
@@ -23345,6 +23352,7 @@
     ]
   },
   "sPOL": {
+    "_follows": "POL",
     "_category": "Other",
     "ethereum": "0x3b790d651e950497c7723d47b24e6f61534f7969",
     "polygon": "0xd1cd49a08aef3af93457aec17c786c2b7f48ecd7"
@@ -24324,6 +24332,7 @@
     "ethereum": "0xec1c5a043a6eb6453ef29eddb0ea428eb5a4ce85"
   },
   "wstLINK": {
+    "_follows": "LINK",
     "_category": "Other",
     "ethereum": "0x911d86c72155c33993d594b0ec7e6206b4c803da",
     "arbitrum": "0x3106e2e148525b3db36795b04691d444c24972fb"
@@ -24587,6 +24596,7 @@
     "base": "0x9c5c365e764829876243d0b289733b9d2b729685"
   },
   "JitoSOL": {
+    "_follows": "SOL",
     "_category": "Other",
     "base": "0x97be14dd8f994a5364573bc035d85309e7cb34de",
     "_priceOracles": [
@@ -25334,6 +25344,7 @@
     ]
   },
   "sMON": {
+    "_follows": "MON",
     "_category": "Other",
     "monad": "0xa3227c5969757783154c60bf0bc1944180ed81b9"
   },
@@ -25729,6 +25740,7 @@
     "hyperevm": "0x0ad339d66bf4aed5ce31c64bc37b3244b6394a77"
   },
   "kHYPE": {
+    "_follows": "HYPE",
     "_category": "Other",
     "hyperevm": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
     "_priceOracles": [
@@ -25751,10 +25763,12 @@
     ]
   },
   "wstHYPE": {
+    "_follows": "HYPE",
     "_category": "Other",
     "hyperevm": "0x94e8396e0869c9f2200760af0621afd240e1cf38"
   },
   "beHYPE": {
+    "_follows": "HYPE",
     "_category": "Other",
     "hyperevm": "0xd8fc8f0b03eba61f64d08b0bef69d80916e5dda9"
   },
@@ -25777,19 +25791,23 @@
     "avalanche": "0x50b7545627a5162f82a992c33b87adc75187b218"
   },
   "WAVAX": {
+    "_follows": "AVAX",
     "_category": "Other",
     "avalanche": "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7"
   },
   "sAVAX": {
+    "_follows": "AVAX",
     "_category": "Other",
     "avalanche": "0x2b2c81e08f1af8835a78bb2a90ae924ace0ea4be"
   },
   "WHYPE": {
+    "_follows": "HYPE",
     "_category": "Other",
     "hyperevm": "0x5555555555555555555555555555555555555555",
     "optimism": "0xd83e3d560ba6f05094d9d8b3eb8aaea571d1864e"
   },
   "WBNB": {
+    "_follows": "BNB",
     "_category": "Other",
     "bsc": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
     "avalanche": "0x442f7f22b1ee2c842beaff52880d4573e9201158",
@@ -26257,6 +26275,7 @@
     "arbitrum": "0x68731d6f14b827bbcffbebb62b19daa18de1d79c"
   },
   "MATIC": {
+    "_follows": "POL",
     "_category": "Other",
     "ethereum": "0x7d1afa7b718fb893db30a3abc0cfc608aacfebb0"
   },
@@ -26348,6 +26367,7 @@
     "base": "0xb200000000000000000000c2e324d24d7eecd1fb"
   },
   "lstHYPE": {
+    "_follows": "HYPE",
     "_category": "Other",
     "hyperevm": "0x81e064d0eb539de7c3170edf38c1a42cbd752a76"
   },
@@ -26748,6 +26768,7 @@
     "optimism": "0x909369940f22dc1c143ac78753a33f41597138b1"
   },
   "slisBNB": {
+    "_follows": "BNB",
     "_issuer": "Lista",
     "_category": "Other",
     "bsc": "0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b"
@@ -26778,6 +26799,7 @@
     "ethereum": "0x35fa164735182de50811e8e2e824cfb9b6118ac2"
   },
   "asBNB": {
+    "_follows": "BNB",
     "_issuer": "Aster",
     "_category": "Other",
     "bsc": "0x77734e70b6e88b4d82fe632a168edf6e700912b6"
@@ -26892,6 +26914,7 @@
     "ethereum": "0xb73ee5488647a6302ebf5fee8af3152f6960ae4c"
   },
   "kmHYPE": {
+    "_follows": "HYPE",
     "_issuer": "Kinetiq",
     "_category": "Other",
     "hyperevm": "0x360c140e5344a1a0593d44b4ea6fc7c3daf0c473"
@@ -26946,6 +26969,7 @@
     "base": "0x15d0e0c55a3e7ee67152ad7e89acf164253ff68d"
   },
   "USOL": {
+    "_follows": "SOL",
     "_issuer": "Unit",
     "_category": "Other",
     "hyperevm": "0x068f321fa8fb9f0d135f290ef6a3e2813e1c8a29"
@@ -27746,6 +27770,7 @@
     "robinhood": "0xd7321801caae694090694ff55a9323139f043b88"
   },
   "WPOL": {
+    "_follows": "POL",
     "_category": "Other",
     "polygon": "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
     "_priceOracles": [
@@ -27874,6 +27899,7 @@
     "polygon": "0xfa68fb4628dff1028cfec22b4162fccd0d45efb6"
   },
   "stMATIC": {
+    "_follows": "POL",
     "_category": "Other",
     "polygon": "0x3a58a54c066fdc0f2d55fc9c89f0415c92ebf3c4"
   },

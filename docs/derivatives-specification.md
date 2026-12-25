@@ -747,7 +747,8 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | 3 | Rysk Accumulator and Rysk Premium | live, [how it works](rysk-finance.md#shares-of-rysks-vaults) |
 | 4 | GMX (with GM, GLV and staking), Boros (with its pools), Veranta (with avUSDC). Staked AVNT is left out: its contract is not known | live, [how it works](trading-exchanges.md) |
 | 5 | RISEx, Nado (with NLP), Polymarket Perps; the pools of Gains (gUSDC, gDAI, gETH, gGNS, gBTCUSD), OLP and ALP as single shares, with locked and staked ones | live, [how it works](trading-exchanges.md) |
-| 6 | What the wallet really bets on, bad day, spare money, large trades, price check, when you can have it; Simple view; alerts | next |
+| 6a | What the wallet really bets on, spare money, more *What if…* events, when you can have it; Simple view; a warning before a forced close | live, [how it works](defimon-manifest.md#what-your-wallet-really-bets-on) |
+| 6b | A bad day from real prices, large trades, the price check | next |
 | 7 | History: the new lines, the explained profit, the two returns, the month starts | waits for its turn |
 
 - **Month starts** cannot be asked for later on every exchange. Lighter, Arcus and Nado keep records of past values. For the others the value has to be saved on the day, so History begins when the exchange is switched on.
