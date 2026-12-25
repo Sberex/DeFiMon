@@ -13,6 +13,7 @@ import { resolveTokenMatches } from './token-discovery.js';
 import { networks, marketProtocolIds } from './networks.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import { createLendingCheck } from './lending-check.js';
+import { marketsWithRewards } from './market-merkl.js';
 import { monthRates } from './month-rates.js';
 import { withDeposits, withMonths, type FoundMarket } from './rate-facts.js';
 import { listaDeployments } from './deployments/lista.js';
@@ -36,7 +37,7 @@ function highestRates(leftOut: LeftOutMarket[]): LeftOutMarket[] {
   const counts = new Map<string, number>();
   return [...leftOut].sort((a, b) => b.supplyApr - a.supplyApr).filter(m => { const n = (counts.get(m.targetId) ?? 0) + 1; counts.set(m.targetId, n); return n <= MOST_LEFT_OUT; });
 }
-export async function searchMarkets(targets: ComparisonTarget[], clientFor: (network: NetworkId) => ChainClient = makeClient, sources = marketReaders, discover = resolveTokenMatches, check: ReturnType<typeof createLendingCheck> = lendingCheck, averages: Pick<typeof monthRates, 'many' | 'prepare'> = monthRates): Promise<MarketSearch> {
+export async function searchMarkets(targets: ComparisonTarget[], clientFor: (network: NetworkId) => ChainClient = makeClient, sources = marketReaders, discover = resolveTokenMatches, check: ReturnType<typeof createLendingCheck> = lendingCheck, averages: Pick<typeof monthRates, 'many' | 'prepare'> = monthRates, rewards = marketsWithRewards): Promise<MarketSearch> {
   // The same coin on other networks is only looked up for targets that may leave their own.
   const tokenMatches = await discover(targets.filter(t => !t.ownNetworkOnly));
   const results = await Promise.all(networkOrder.map(async network => {
@@ -59,6 +60,10 @@ export async function searchMarkets(targets: ComparisonTarget[], clientFor: (net
           coverage.push({ protocol: source.name, network, status: warnings.size ? 'partial' : 'ok', message: warnings.size ? [...warnings].join(' ') : undefined });
         } catch { coverage.push({ protocol: source.name, network, status: 'error', message: 'Market search could not reach or verify this source. More alternatives may exist.' }); }
       }));
+      const rewarded = await rewards(found.splice(0), m => m.marketTokens ?? {}, client, network);
+      // The pair served only to find the rewards. The page knows the coins it asked for.
+      found.push(...rewarded.markets.map(({ marketTokens, ...m }) => m));
+      coverage.push(...rewarded.coverage.filter(c => c.status !== 'ok'));
     } catch {
       marketProtocolIds(network).forEach(id => coverage.push({ protocol: sources[id]?.name ?? id, network, status: 'error', message: 'Network provider unavailable. These markets were not searched.' }));
     }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { betterAlternatives, groupByFit, comparisonTargets, type MarketAlternative, type MarketSearch } from '../src/market-comparison';
+import { betterAlternatives, betterOf, groupByFit, comparisonTargets, type MarketAlternative, type MarketSearch } from '../src/market-comparison';
 import { fluidPool, linesThrough, v4Pool, type LoanRateModel } from '../src/loan-rate';
 import { recommendationPositions } from '../src/recommendations';
 import { correspondingTokens } from '../server/market-tokens';
@@ -9,6 +9,8 @@ const position = () => {
   p.market = '0x1111111111111111111111111111111111111111';
   p.rows[0].supplied!.address = '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0';
   p.rows[0].borrowed!.address = '0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f';
+  // Its collateral earns nothing at the lender, as in most tests below, so only the loan decides.
+  p.rows[0].supplied!.supplyRate = { apr: 0, note: '' }; p.rows[0].supplied!.merklSupplyRate = undefined;
   return p;
 };
 const candidate = (targetId: string, changes: Partial<MarketAlternative> = {}): MarketAlternative => ({ targetId, protocol: 'Morpho', network: 'arbitrum', market: '0x2222222222222222222222222222222222222222', label: 'Test market', supplyApr: 0, borrowApr: .03, lltv: .8, block: '100', url: 'https://app.morpho.org/', note: '', ...changes });
@@ -191,4 +193,37 @@ it('limits a deposit to the room under the supply cap', () => {
   const id = comparisonTargets([p])[0].id, place = (market: string, free: number) => candidate(id, { market, supplyApr: .08, borrowApr: null, afterDeposit: { apr: .07 }, supplyRoom: { free, cap: 5000 } });
   const found = betterAlternatives(p, 0, search([place('all', 1000), place('some', 400), place('none', 2)]));
   expect(found.map(c => [c.market, c.fit, c.part?.amount])).toEqual([['all', 'whole', undefined], ['some', 'capped', 400], ['none', 'full', 2]]);
+});
+
+/** An invented position with the rates of 25 December 2026: 1,000,000 USDe at 5.24% against 800,000 USDC at 4.39%. */
+const looped = () => {
+  const p = position(), [row] = p.rows; Object.assign(row.supplied!, { supplied: 1_000_000, collateralSupplied: undefined, priceUsd: 1, liquidationThreshold: .915, v4Reserves: undefined, intrinsicSupplyRate: undefined, supplyRate: { apr: 0, note: '' }, merklSupplyRate: { apr: .0524, note: '', components: [] } });
+  Object.assign(row.borrowed!, { borrowed: 800_000, priceUsd: 1, borrowRate: { apr: .0439, note: '' }, merklBorrowRate: undefined, v4Reserves: undefined }); p.healthFactor = 1.14; p.debtUsd = 800_000;
+  return { p, id: comparisonTargets([p])[0].id };
+};
+const reward = (side: 'supply' | 'borrow', apr: number, more = {}) => ({ id: side, name: 'Reward', side, apr, url: '', note: '', endAt: '2027-01-01T00:00:00.000Z', ...more });
+it('does not suggest a cheaper loan when the lost reward on its collateral costs more', () => {
+  const { p, id } = looped(), [found] = betterAlternatives(p, 0, search([candidate(id, { borrowApr: .0397, merklPrograms: [reward('supply', .0475)] })]));
+  expect(found).toMatchObject({ fit: 'worse', rewards: { supply: .0475, borrow: 0 } }); expect(found.difference).toBeCloseTo(.0042, 10); expect(found.collateralDifference).toBeCloseTo(-.0049, 10); expect(found.yearlyGainUsd).toBeCloseTo(-1540, 4);
+  expect(groupByFit([found])).toMatchObject({ visible: [], worse: [found] });
+});
+it('suggests a loan that costs more when its collateral earns more than that, and counts rewards on both sides', () => {
+  const { p, id } = looped(), found = betterAlternatives(p, 0, search([
+    candidate(id, { market: 'a', borrowApr: .05, merklPrograms: [reward('supply', .08)] }), candidate(id, { market: 'b', borrowApr: .06, merklPrograms: [reward('supply', .0524), reward('borrow', .03)] }), candidate(id, { market: 'c', borrowApr: .05 }),
+  ]));
+  expect(found.map(c => [c.market, c.fit, Math.round(c.yearlyGainUsd!)])).toEqual([['b', 'whole', 11120], ['a', 'whole', 22720]]); expect([...found].sort(betterOf)[0].market).toBe('a'); expect(found[0].comparedApr).toBeCloseTo(.03, 10);
+});
+it('shares a fixed budget with your own money, and drops a reward that needs a lower health factor', () => {
+  const { p, id } = looped(), budget = { dailyUsd: 100_000 / 365, sharedUsd: 1_000_000, steady: false };
+  const [thin] = betterAlternatives(p, 0, search([candidate(id, { borrowApr: .03, merklPrograms: [reward('supply', .1, budget)] })])); expect(thin.rewards.supply).toBeCloseTo(.05, 10); expect(thin.fit).toBe('whole');
+  const [healthy] = betterAlternatives(p, 0, search([candidate(id, { borrowApr: .03, merklPrograms: [reward('supply', .1, { maximumHealthFactor: .9 })] })])); expect(healthy).toMatchObject({ fit: 'worse', rewards: { supply: 0 } });
+});
+it('compares only the loan where a price is not known, and says that by an unknown gain', () => {
+  const { p, id } = looped(); p.rows[0].supplied!.priceUsd = null;
+  expect(betterAlternatives(p, 0, search([candidate(id, { borrowApr: .0397 })]))[0]).toMatchObject({ fit: 'whole', yearlyGainUsd: null });
+});
+it('adds the reward to a place to lend, with your deposit sharing it', () => {
+  const p = position(); p.rows[0].borrowed = undefined; Object.assign(p.rows[0].supplied!, { supplied: 1000, priceUsd: 1, supplyRate: { apr: .05, note: '' }, intrinsicSupplyRate: undefined });
+  const [found] = betterAlternatives(p, 0, search([candidate(comparisonTargets([p])[0].id, { supplyApr: .02, borrowApr: null, afterDeposit: { apr: .019 }, merklPrograms: [reward('supply', .08, { dailyUsd: 80 / 365, sharedUsd: 1000, steady: false })] })]));
+  expect(found).toMatchObject({ fit: 'whole' }); expect(found.comparedApr).toBeCloseTo(.059, 10);
 });

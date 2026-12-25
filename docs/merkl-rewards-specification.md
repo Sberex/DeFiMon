@@ -1,7 +1,7 @@
 # Merkl rewards: specification
 
 One way to find the [Merkl](https://app.merkl.xyz) reward of any market, pool or vault that DeFiMon shows or suggests. Written on 25 December 2026.
-**For the owner's review. Nothing on this page is built yet.**
+**Approved by the owner the same day ("build it").** [Building it](#building-it) says which steps are live.
 
 Figures were read from Merkl between 15:00 and 15:30 UTC that day, on the 12 networks where DeFiMon reads positions. Rewards change daily. Wallets are public addresses from Merkl's own lists of recipients.
 
@@ -209,16 +209,16 @@ The six that were not found have one cause: DeFiMon did not show the position. F
 
 ## Building it
 
-After the review, in this order. Each step is tested, put live and checked before the next.
+In this order. Each step is tested, put live and checked before the next.
 
-| Step | What changes |
-| --- | --- |
-| 1 | The common list, the keys and the rate. Market discovery and strategies use them, and rewards counted too high are corrected everywhere |
-| 2 | Recommendations: rewards on both sides, conditions after the move, comparison of the whole position |
-| 3 | Wallet overview: loans, vaults, coins in the wallet, Pendle, and Merkl's own list as the second check. The old rules are removed |
-| 4 | Pools: each position's own reward, and what was really paid |
-| 5 | Shares of exchange vaults and staking, Cookbook, alerts, Simple view and the plugins' answers |
-| 6 | The daily check |
+| Step | What changes | State |
+| --- | --- | --- |
+| 1 | The common list, the keys and the rate. Market discovery and strategies use them, and rewards counted too high are corrected everywhere | built |
+| 2 | Recommendations: rewards on both sides, conditions after the move, comparison of the whole position | built |
+| 3 | Wallet overview: loans, vaults, coins in the wallet, Pendle, and Merkl's own list as the second check. The old rules are removed | not built yet |
+| 4 | Pools: each position's own reward, and what was really paid | not built yet |
+| 5 | Shares of exchange vaults and staking, Cookbook, alerts, Simple view and the plugins' answers | not built yet |
+| 6 | The daily check | not built yet |
 
 Tests that must pass: the examples above from a saved copy of Merkl's list, one test for each kind of programme and each condition, no reward counted twice, and place keys from every reader.
 

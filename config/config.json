@@ -631,6 +631,19 @@
     "// holdingsSeconds": "Stop asking for more pages of positions after this long",
     "holdingsSeconds": 20
   },
+  "// merkl": "Reward programmes of merkl.xyz",
+  "merkl": {
+    "// listMinutes": "The list of all live programmes is loaded again after this long",
+    "listMinutes": 15,
+    "// oldListHours": "When Merkl does not answer, the last list may be used for this long. After that a reward is \"Not known\"",
+    "oldListHours": 6,
+    "// timeoutSeconds": "Wait this long for an answer",
+    "timeoutSeconds": 12,
+    "// leastSharedUsd": "A reward counts in the rate of a suggested market only when at least this many dollars share it already. With less, one deposit changes it completely",
+    "leastSharedUsd": 1000,
+    "// endsSoonDays": "A suggestion says so when its reward ends within this many days",
+    "endsSoonDays": 7
+  },
   "// walletNames": "ENS names such as vitalik.eth",
   "walletNames": {
     "// timeoutSeconds": "Wait this long for an answer",
