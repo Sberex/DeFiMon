@@ -24,8 +24,8 @@ function toCloses(rows: [ms: number, close: number, low: number, units: number][
 const NAMES: Record<string, string> = { XAU: 'GOLD', XAG: 'SILVER', WTI: 'CL', WTIOIL: 'CL', USOIL: 'CL' };
 const elsewhere = (t: Pick<ExchangeTrade, 'coin' | 'kind'>) => t.kind === 'other' ? `xyz:${NAMES[t.coin] ?? t.coin}` : t.coin.replace(/^1000(?=[A-Z])/, 'k');
 export type Market = Pick<ExchangeTrade, 'id' | 'market' | 'coin' | 'kind'>;
-export function createPriceDays(ask: Ask = createAsk(undefined, []), now: () => number = Date.now) {
-  const saved = new Map<string, { day: number; closes: Promise<Closes | null> }>(), from = () => now() - (MARKETS.badDay.days + MARKETS.badDay.moreDays) * DAY;
+export function createPriceDays(ask: Ask = createAsk(undefined, []), now: () => number = Date.now, lookBack = MARKETS.badDay.days + MARKETS.badDay.moreDays) {
+  const saved = new Map<string, { day: number; closes: Promise<Closes | null> }>(), from = () => now() - lookBack * DAY;
   /** "No such market" is an answer. A fault is not, so it is asked again the next time. */
   const keep = (key: string, read: () => Promise<Closes | null>) => {
     const day = dayNumber(now()), old = saved.get(key); if (old?.day === day) return old.closes;
@@ -36,12 +36,12 @@ export function createPriceDays(ask: Ask = createAsk(undefined, []), now: () => 
   let asked: number[] = [];
   const allowed = () => { const t = now(); asked = asked.filter(x => t - x < 60_000); if (asked.length >= MARKETS.badDay.hyperliquidAMinute) throw new Error('Enough questions for this minute'); asked.push(t); };
   const hyperliquid = (coin: string) => keep(`hyperliquid:${coin}`, async () => { allowed(); return toCloses((await ask<{ t: number; c: string; l: string; v: string }[] | null>(HYPERLIQUID, { type: 'candleSnapshot', req: { coin, interval: '1d', startTime: from(), endTime: now() } }) ?? []).map(c => [c.t, num(c.c), num(c.l), num(c.v)])); });
-  const lighter = (host: string) => (t: Market) => async () => toCloses((await ask<{ c?: { t: number; c: number; l: number; v: number }[] }>(`https://${host}/api/v1/candles?market_id=${encodeURIComponent(t.id)}&resolution=1d&start_timestamp=${from()}&end_timestamp=${now()}&count_back=${MARKETS.badDay.days + MARKETS.badDay.moreDays}`)).c?.map(c => [c.t, c.c, c.l, c.v]) ?? []);
+  const lighter = (host: string) => (t: Market) => async () => toCloses((await ask<{ c?: { t: number; c: number; l: number; v: number }[] }>(`https://${host}/api/v1/candles?market_id=${encodeURIComponent(t.id)}&resolution=1d&start_timestamp=${from()}&end_timestamp=${now()}&count_back=${lookBack}`)).c?.map(c => [c.t, c.c, c.l, c.v]) ?? []);
   const own: Partial<Record<ExchangeId, (t: Market) => () => Promise<Closes | null>>> = {
     lighter: lighter('mainnet.zklighter.elliot.ai'), 'lighter-robinhood': lighter('api.rh.lighter.xyz'),
-    aster: t => async () => toCloses((await ask<[number, string, string, string, string, string][]>(`https://fapi.asterdex.com/fapi/v3/klines?symbol=${encodeURIComponent(t.market)}&interval=1d&limit=${MARKETS.badDay.days + MARKETS.badDay.moreDays}`)).map(c => [c[0], num(c[4]), num(c[3]), num(c[5])])),
+    aster: t => async () => toCloses((await ask<[number, string, string, string, string, string][]>(`https://fapi.asterdex.com/fapi/v3/klines?symbol=${encodeURIComponent(t.market)}&interval=1d&limit=${lookBack}`)).map(c => [c[0], num(c[4]), num(c[3]), num(c[5])])),
     arcus: t => async () => toCloses((await ask<{ candles: { openTime: number; close: string; low: string; volume: string }[] }>(`https://api.arcus.xyz/v1/candles?market=${encodeURIComponent(t.market)}&timeframe=1d&from=${from()}000&to=${now()}000`)).candles.map(c => [c.openTime / 1000, num(c.close), num(c.low), num(c.volume)])),
-    nado: t => async () => toCloses((await ask<{ candlesticks: { timestamp: string; close_x18: string; low_x18: string; volume: string }[] }>('https://archive.prod.nado.xyz/v1', { candlesticks: { product_id: Number.parseInt(t.id, 10), granularity: 86_400, limit: MARKETS.badDay.days + MARKETS.badDay.moreDays } })).candlesticks.map(c => [num(c.timestamp) * 1000, num(c.close_x18) / whole, num(c.low_x18) / whole, num(c.volume) / whole])),
+    nado: t => async () => toCloses((await ask<{ candlesticks: { timestamp: string; close_x18: string; low_x18: string; volume: string }[] }>('https://archive.prod.nado.xyz/v1', { candlesticks: { product_id: Number.parseInt(t.id, 10), granularity: 86_400, limit: lookBack } })).candlesticks.map(c => [num(c.timestamp) * 1000, num(c.close_x18) / whole, num(c.low_x18) / whole, num(c.volume) / whole])),
     polymarket: t => async () => toCloses((await ask<{ data: [number, string, string, string, string, string][] }>(`https://api.perpetuals.polymarket.com/v1/info/klines?instrument_id=${encodeURIComponent(t.id)}&interval=1d&start_timestamp=${from()}&end_timestamp=${now()}`)).data.map(c => [c[0], num(c[4]), num(c[3]), num(c[5])])),
   };
   return {

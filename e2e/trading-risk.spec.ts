@@ -45,6 +45,7 @@ for (const width of [1440, 390]) test(`Risk assessment adds up every bet and say
   await expect(row(bets.getByRole('region', { name: 'Spare money by trading account' }), 'Lighter')).toContainText('Prices rise');
   const spare = row(bets.getByRole('region', { name: 'Spare money by trading account' }), 'Lighter');
   await expect(spare).toContainText('−$9,000'); await expect(spare).toContainText('bad days');
+  await expect(bets).toContainText('One day in 40 should be as bad as these worst days. DeFiMon checks this every month with');
   await expect(bets).toContainText('the worst day for these trades was 5 February 2026. They would have lost $14,000.');
   await expect(bets).toContainText('BTC on Lighter: your short of $90,000 is 30% of what its market trades in a day.');
   await expect(bets).toContainText('SOL on Lighter: the exchange’s price is 1.6% above the price outside.');

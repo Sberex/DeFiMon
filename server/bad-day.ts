@@ -9,15 +9,20 @@ import { closeOn, createPriceDays, dayNumber, movesKnown, type Closes, type Mark
 export interface DayBet { coin: string; /** Plus for a long and for a coin that is held. */ usd: number; closes: Closes | null }
 const RULES = MARKETS.badDay, DAY = 86_400_000, dateOf = (day: number) => new Date(day * DAY).toISOString().slice(0, 10), sum = <T,>(all: T[], f: (x: T) => number) => all.reduce((s, x) => s + f(x), 0);
 const moveOn = (c: Closes | null, day: number) => { const now = c && closeOn(c, day), before = c && closeOn(c, day - 1); return now === null || !before ? null : now / before - 1; };
-/** `today` is not over yet, so the last day that counts is the one before. */
-export function badDay(bets: DayBet[], today: number): BadDay | null {
+/** What the trades would have lost on each day from `from` until the day before `to`, where enough of them has a price; and the part of their size that has a history at all. */
+export function lossesOf(bets: DayBet[], from: number, to: number): { known: number; results: { loss: number; day: number }[] } | null {
   const size = sum(bets, b => Math.abs(b.usd)); if (!size) return null;
-  const good = bets.filter(b => movesKnown(b.closes) >= RULES.leastDays), covered = sum(good, b => Math.abs(b.usd)), known = covered / size, results: { loss: number; day: number }[] = [];
-  for (let day = today - RULES.days; day < today; day++) {
+  const good = bets.filter(b => movesKnown(b.closes) >= RULES.leastDays), covered = sum(good, b => Math.abs(b.usd)), results: { loss: number; day: number }[] = [];
+  for (let day = from; day < to; day++) {
     let there = 0, made = 0; for (const b of good) { const move = moveOn(b.closes, day); if (move === null) continue; there += Math.abs(b.usd); made += b.usd * move; }
     if (covered > 0 && there >= covered * RULES.knownPercent / 100) results.push({ loss: -made, day });
   }
-  const days = results.length; if (known * 100 < RULES.knownPercent || days < RULES.leastDays) return { known, days, usd: null, worst: null };
+  return { known: covered / size, results };
+}
+/** `today` is not over yet, so the last day that counts is the one before. */
+export function badDay(bets: DayBet[], today: number): BadDay | null {
+  const found = lossesOf(bets, today - RULES.days, today); if (!found) return null;
+  const { known, results } = found, days = results.length; if (known * 100 < RULES.knownPercent || days < RULES.leastDays) return { known, days, usd: null, worst: null };
   results.sort((a, b) => b.loss - a.loss); const bad = results.slice(0, Math.max(1, Math.round(days * RULES.worstPercent / 100)));
   return { known, days, usd: Math.max(0, sum(bad, r => r.loss) / bad.length), worst: { usd: Math.max(0, results[0]!.loss), on: dateOf(results[0]!.day) } };
 }

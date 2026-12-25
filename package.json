@@ -42,6 +42,7 @@
     "check:ethena": "tsx scripts/check-ethena.ts",
     "refresh:cookbook": "tsx scripts/refresh-cookbook.ts",
     "refresh:risk-rates": "tsx scripts/refresh-risk-rates.ts",
+    "check:warnings": "tsx scripts/check-warnings.ts",
     "refresh:uniswap-v2-pools": "tsx scripts/refresh-uniswap-v2-pools.ts",
     "check:yieldbasis": "tsx scripts/check-yieldbasis.ts",
     "refresh:pool-catalog": "tsx scripts/refresh-pool-catalog.ts",
