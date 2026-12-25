@@ -22,6 +22,8 @@ export interface MerklProgramme {
   /** The rate does not fall when more people join. */
   steady: boolean;
   endsAt: string;
+  /** Missing in checks saved on 25 December 2026. */
+  startsAt?: string;
   /** Programmes above this one that show the same money again, such as an Aave Hub above its Spoke. */
   above: string[];
   /** Their numbers on Merkl's own list for a wallet. */

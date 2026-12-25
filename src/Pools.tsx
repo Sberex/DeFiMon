@@ -13,11 +13,26 @@ const short = (id: string) => `${id.slice(0, 8)}…${id.slice(-6)}`;
 export function Coins({ rows, chain }: { rows: { address: string; symbol: string; amount: number | null; usd: number | null }[]; chain: ChainName }) {
   return <div className="pool-coins">{rows.map((t, i) => <div key={`${t.address}:${i}`}><span>{amount(t.amount)} <AssetName symbol={t.symbol} address={t.address} chain={chain} /></span><small>{money(t.usd)}</small></div>)}</div>;
 }
+const day = (at: string, year = true) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }), plain = (v: number) => `${(v * 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+/** What Merkl paid in the days of the result, where it is not part of it: the position had another size then, or there is no result. */
+export function MerklPaid({ position: { merklPaid: m, profit } }: { position: PoolPosition }) {
+  if (!m || m.usd !== null && m.usd < 0.005 || m.usd !== null && profit && m.sameSize) return null;
+  return <small>{m.usd === null ? 'Merkl rewards: not known, left out' : `Merkl paid ${dollars.format(m.usd)} in ${m.days < 1.5 ? '1 day' : `${Math.round(m.days)} days`}${!profit ? '' : m.sameSize === false ? '. The position had another size then, so this is not in the result' : '. Its size at the start is not known, so this is not in the result'}.`}</small>;
+}
+/** What Merkl pays this position now. A pool's average is shown beside it, because one position can earn several times more or less. */
+export function MerklNow({ position: { merkl: m, merklNote } }: { position: PoolPosition }) {
+  if (!m) return merklNote ? <small>Merkl pays for this pool. {merklNote}</small> : null;
+  return <div className="pool-merkl"><strong>Merkl pays {plain(m.apr)} a year now</strong>
+    {m.monthlyUsd !== null && <span>About {dollars.format(m.monthlyUsd)} a month</span>}
+    {m.parts.map(x => <small key={x.id}><a href={x.url} target="_blank" rel="noreferrer">{x.name}</a>{m.parts.length > 1 && `, ${plain(x.apr)}`}, until {day(x.endsAt)}.{x.basis !== 'share' && ` The average of this pool is ${plain(x.averageApr)}.`}{x.basis === 'paid' && ' Your rate follows what Merkl paid the day before.'}</small>)}
+    {m.paid && <small>Paid for your positions in this pool on {day(m.paid.day, false)}: {dollars.format(m.paid.usd)}</small>}
+  </div>;
+}
 /** The result of the last days against keeping the same coins, then what it is made of (Manifest rules 42-47). */
 function Holding({ position }: { position: PoolPosition }) {
   const p = position.profit;
-  if (!p) return <div className="pool-holding"><span>Not known</span><small>{position.profitNote ?? 'The profit of this pool could not be worked out.'}</small></div>;
-  const total = againstHolding(p), rate = yearlyRate(total, p), days = p.days < 1.5 ? '1 day' : `${Math.round(p.days)} days`;
+  if (!p) return <div className="pool-holding"><span>Not known</span><small>{position.profitNote ?? 'The profit of this pool could not be worked out.'}</small><MerklPaid position={position} /><MerklNow position={position} /></div>;
+  const total = againstHolding(p, position.merklPaid), rate = yearlyRate(total, p), days = p.days < 1.5 ? '1 day' : `${Math.round(p.days)} days`;
   const line = (label: string, usd: number, more?: ReactNode) => <small>{label}: <b>{signed(usd)}</b>{more}</small>;
   return <div className="pool-holding">
     <strong className={Math.abs(rate) < 0.00005 ? undefined : rate > 0 ? 'pool-up' : 'pool-down'}>{percent(rate)} a year</strong>
@@ -25,7 +40,9 @@ function Holding({ position }: { position: PoolPosition }) {
     {p.feesUsd !== null ? line('Trading fees', p.feesUsd) : <small>Trading fees and impermanent loss: not known separately</small>}
     {p.impermanentLossUsd !== null && line(p.impermanentLossUsd > 0.005 ? 'Gain from price moves' : 'Impermanent loss', p.impermanentLossUsd)}
     {p.rewardsUsd !== undefined && (p.rewardsUsd === null ? <small>Rewards: not known, left out</small> : line('Rewards', p.rewardsUsd))}
+    {position.merklPaid?.sameSize && !!position.merklPaid.usd && line('Merkl rewards', position.merklPaid.usd)}
     {p.coinYieldUsd !== undefined && Math.abs(p.coinYieldUsd) >= 0.005 && line('The coins’ own growth', p.coinYieldUsd, ', which a holder gets too')}
+    <MerklPaid position={position} /><MerklNow position={position} />
   </div>;
 }
 function Row({ position: p, result: r }: { position: PoolPosition; result: PoolResult }) {
@@ -84,7 +101,7 @@ export function PoolsView({ results }: { results: PoolResult[] }) {
   const active = order.filter(r => r.positions.length), failed = order.filter(r => !r.positions.length && r.status !== 'ok'), other = order.filter(r => !r.positions.length && r.status === 'ok');
   return <section className="pools-section" aria-label="Liquidity pools">
     <div className="section-label"><h2>Liquidity pools</h2><span>{active.length ? [...new Set(active.map(r => r.name))].join(' · ') : 'All exchanges'}</span></div>
-    <p className="pendle-intro">A pool position is worth the coins you would take out today, plus the fees and rewards that wait for you. It counts once in Net value. “Against holding” compares your last 30 days in the pool with keeping the same coins, both at today’s prices. It is the past, not a forecast, and it is not part of the wallet’s APR. <a href="https://github.com/Sberex/DeFiMon/blob/main/docs/liquidity-pools.md" target="_blank" rel="noreferrer">How it is worked out</a></p>
+    <p className="pendle-intro">A pool position is worth the coins you would take out today, plus the fees and rewards that wait for you. It counts once in Net value. “Against holding” compares your last 30 days in the pool with keeping the same coins, both at today’s prices. It is the past, not a forecast, and it is not part of the wallet’s APR. Only what Merkl pays a position now is counted there and in Monthly NPL. <a href="https://github.com/Sberex/DeFiMon/blob/main/docs/liquidity-pools.md" target="_blank" rel="noreferrer">How it is worked out</a></p>
     {failed.map(r => <FailedPool key={key(r)} result={r} />)}
     {active.map(r => <Card key={key(r)} result={r} />)}
     {other.length > 0 && <details className="pool-inactive"><summary>Other pool checks ({other.length})</summary><p>{other.map(r => `${r.name} · ${r.chain}`).join(', ')}. No positions found.</p></details>}

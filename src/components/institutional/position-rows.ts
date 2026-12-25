@@ -41,7 +41,7 @@ export function yieldbasisRows(results: PoolResult[] = []): PositionRow[] {
         const protocol: ProtocolResult = { id: r.exchange, name: r.name, status: r.status, coverage: r.coverage, chain: r.chain, positions: [] }, state = wayOut(p)?.state, coin = p.tokens[0], label = shareName(p);
         const assets = coin ? [{ symbol: coin.symbol, address: coin.address, supplied: p.loan ? p.loan.amount ?? 0 : coin.balance, borrowed: 0, priceUsd: coin.priceUsd, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null }] : [];
         return { key: `${r.exchange}:${r.chain}:${p.id}`, protocol, chain: r.chain, position: { id: p.id, label, suppliedUsd: p.netValueUsd, debtUsd: 0, healthFactor: null, risk: 'no-debt' as const, assets, notes: p.notes, marketAddress: p.pool }, suppliedUsd: p.netValueUsd, debtUsd: 0, netUsd: p.netValueUsd, monthlyNplUsd: null, positionApr: null, interestPartial: false, risk: 'no-debt' as const, healthFactor: null, borrowing: false, searchText: [r.name, r.chain, label, p.pool, p.id, ...p.tokens.flatMap(t => [t.symbol, t.address])].join(' ').toLowerCase(),
-            pool: { position: p, resultUsd: p.profit ? againstHolding(p.profit) : null, days: p.profit?.days ?? null, state: state === 'weakened' ? 'Weakened' : state === 'impaired' ? 'Impaired' : p.locked ? 'Locked' : null } };
+            pool: { position: p, resultUsd: p.profit ? againstHolding(p.profit, p.merklPaid) : null, days: p.profit?.days ?? null, state: state === 'weakened' ? 'Weakened' : state === 'impaired' ? 'Impaired' : p.locked ? 'Locked' : null } };
     }));
 }
 /** Shares of option vaults and trading pools in the same table. What such a product owes or bets on is no loan of the owner. */

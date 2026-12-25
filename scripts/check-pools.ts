@@ -19,6 +19,6 @@ for (const network of networkOrder.filter(n => !wanted.length || wanted.includes
     const x = p.profit;
     console.log(`  ${r.name} ${p.name ?? p.tokens.map(t => t.symbol).join('/')}${p.tokenId ? ` #${p.tokenId}` : ''}${p.stakedIn ? ` in ${p.stakedIn}` : ''}${p.locked ? ' LOCKED' : ''}: ${usd(p.netValueUsd)} = ${p.tokens.map(t => `${t.balance.toPrecision(6)} ${t.symbol}`).join(' + ')}`);
     for (const w of p.rewards ?? []) console.log(`    waits: ${w.amount} ${w.symbol} ${usd(w.valueUsd)}`);
-    console.log(x ? `    ${x.days.toFixed(1)} days against holding ${usd(againstHolding(x))} (${(yearlyRate(againstHolding(x), x) * 100).toFixed(2)}% a year): fees ${usd(x.feesUsd)}, impermanent loss ${usd(x.impermanentLossUsd)}, rewards ${usd(x.rewardsUsd)}, own growth ${usd(x.coinYieldUsd)}` : `    ${p.profitNote}`);
+    console.log(x ? `    ${x.days.toFixed(1)} days against holding ${usd(againstHolding(x, p.merklPaid))} (${(yearlyRate(againstHolding(x, p.merklPaid), x) * 100).toFixed(2)}% a year): fees ${usd(x.feesUsd)}, impermanent loss ${usd(x.impermanentLossUsd)}, rewards ${usd(x.rewardsUsd)}, own growth ${usd(x.coinYieldUsd)}` : `    ${p.profitNote}`);
   }
 }

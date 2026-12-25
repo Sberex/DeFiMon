@@ -38,6 +38,7 @@ import type {
   WalletBalances,
 } from '../src/types.js';
 import { merklList, withMerkl } from './merkl-list.js';
+import { addPoolFacts } from './merkl-pools.js';
 import { applyWalletInterest } from './wallet-interest.js';
 import { applySlisBnbRates } from './slisbnb-rates.js';
 import { applyLidoRates } from './lido-rates.js';
@@ -204,6 +205,8 @@ export async function getPortfolio(
     only ? Promise.resolve([] as PoolResult[]) : readShares(client, address, blockNumber, network),
   ]);
   const liquidity = [...exchanges, ...yieldbasis, ...shares];
+  // Runs beside everything below, and never fails.
+  const poolRewards = rewardList.then(list => addPoolFacts({ address, uniswap, liquidity }, network, client, blockNumber, list));
   // Start the bounded options read after the bulk RPC fan-out drains. Overlap it
   // with rate enrichment and wallet processing at the same pinned block.
   const poolsRead = only && !options.pools ? null : readPools(client, network, blockNumber, protocolResults);
@@ -272,7 +275,7 @@ export async function getPortfolio(
     blockNumber: String(blockNumber),
     updatedAt: new Date().toISOString(),
     protocols: protocols.map(p=>withPools(p,pools)).map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identify(a.address)?{pendleReference:identify(a.address)}:{})}))},network))})),
-  }, network, await rewardList);
+  }, network, await rewardList, await poolRewards);
 }
 
 export async function getCombinedPortfolio(
@@ -332,6 +335,7 @@ export async function getCombinedPortfolio(
       liquidity.push(...(result.value.liquidity ?? []));
       wallets.push(...(result.value.wallets ?? []));
       merkl.networks.push(...(result.value.merkl?.networks ?? [])); merkl.programmes.push(...(result.value.merkl?.programmes ?? []));
+      if (result.value.merkl?.paid) merkl.paid = [...(merkl.paid ?? []), ...result.value.merkl.paid];
       snapshots.push({
         chain,
         blockNumber: result.value.blockNumber,

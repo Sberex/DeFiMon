@@ -376,7 +376,16 @@ Built on 25 December 2026 from [one specification](docs/merkl-rewards-specificat
 - **Nothing twice.** Merkl can show the same money at two levels. Only the lowest one that matches counts.
 - **Second check.** Everything on Merkl's own list that matches no place is shown under Merkl rewards as "Earning at a place DeFiMon does not read".
 
-The section shows two tables: the rewards in your rates, and, folded, the rewards that are not in your rates with the reason. A coin that Merkl pays for holding moves to "Interest bearing tokens". Rewards of liquidity pools and of exchange vaults are not in the rates yet; see [Building it](docs/merkl-rewards-specification.md#building-it).
+The section shows two tables: the rewards in your rates, and, folded, the rewards that are not in your rates with the reason. A coin that Merkl pays for holding moves to "Interest bearing tokens". Rewards of exchange vaults are not in the rates yet; see [Building it](docs/merkl-rewards-specification.md#building-it).
+
+**Liquidity pools.** A pool programme divides its money by fees earned and by the amount of each coin, so the pool's average is not a position's rate. Each position shows its own:
+
+- **Now.** Fee weight × the position's part of the active liquidity, plus the coin weights × its part of the money in the pool (Merkl's total). Nothing while it is out of range, unless the programme pays for that. Pools with a share token (Curve, Balancer, their gauges, Convex, Stake DAO) have one rate for all holders, found by the address of the share or the gauge.
+- **Compared with yesterday.** `server/merkl-pools.ts` asks Merkl what it paid this wallet for the pool on the last full day. When the estimate is more than `merkl.poolPaidFarApart` (2) times away, the paid amount is used, and the page says so.
+- **Paid in 30 days.** Merkl's payments for each position number stand in their own line under "Against holding". They are part of the result only when the position had the same size then, give or take `merkl.poolSameSizePercent` (10%), because the result is worked out for the size of today.
+- **Totals.** What Merkl pays now is part of Monthly NPL and the wallet's APR. Trading fees and impermanent loss are not, because they are known only for the past.
+
+Position numbers staked in an exchange's farm belong to the farm, so nothing is counted for them.
 
 Borrow APR can become negative when the reward exceeds the interest. Merkl pays separately: the lender still charges full interest. Monthly figures assume unchanged rates, balances and prices. Prices, liquidation rules, health and Net value are not changed by rewards.
 

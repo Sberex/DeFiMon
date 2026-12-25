@@ -646,7 +646,13 @@
     "// leastSharedUsd": "A reward counts in the rate of a suggested market only when at least this many dollars share it already. With less, one deposit changes it completely",
     "leastSharedUsd": 1000,
     "// endsSoonDays": "A suggestion says so when its reward ends within this many days",
-    "endsSoonDays": 7
+    "endsSoonDays": 7,
+    "// poolPaidFarApart": "The estimate of a pool position's reward is replaced by what Merkl paid the day before when the two differ by more than this many times",
+    "poolPaidFarApart": 2,
+    "// poolSameSizePercent": "What Merkl paid in the last 30 days counts in a pool's result when the position had this size then, give or take this many percent",
+    "poolSameSizePercent": 10,
+    "// poolProgrammes": "Of a wallet with more pool programmes in 30 days than this, only the largest are looked up",
+    "poolProgrammes": 12
   },
   "// walletNames": "ENS names such as vitalik.eth",
   "walletNames": {

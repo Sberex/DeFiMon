@@ -17,6 +17,9 @@
 .pool-holding{display:grid;gap:3px;min-width:0}
 .pool-holding .pool-up{color:var(--dm-positive)}
 .pool-holding .pool-down{color:var(--dm-negative)}
+.pool-merkl{display:grid;gap:3px;margin-top:.6rem;padding-top:.6rem;border-top:1px solid var(--dm-border)}
+.pool-merkl small{line-height:1.5}
+.pool-merkl a{color:var(--dm-primary)}
 .pool-locked{display:inline-block;margin:4px 0;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--dm-warning-soft);color:var(--dm-warning)}
 .pool-inactive{margin:1.25rem 0}
 .pool-inactive p{font-size:12px;color:var(--dm-muted);line-height:1.7}

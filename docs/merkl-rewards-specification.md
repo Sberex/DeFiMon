@@ -134,12 +134,12 @@ A pool programme pays for three things, with weights that Merkl publishes: fees 
 
 - **The pool's average must not be shown as yours.** In one Uniswap v4 pool on Monad the average was 12.4%, and single positions earned from 7.0% to 27.4%.
 - **Out of range earns nothing,** unless the programme says otherwise.
-- **What Merkl really paid each position is shown beside the estimate.** Merkl publishes it for each position number.
-- **The estimate fails in some pools.** Where a programme pays only for fees and owners move their ranges often (SPY-GOOGL on Robinhood Chain), one reading was wrong for most of the money. If the estimate and the paid amount are far apart, DeFiMon uses the paid amount.
+- **What Merkl really paid each position is shown beside the estimate.** Merkl publishes it for each position number. The page shows it for the last 30 days, and what the wallet got for the pool yesterday.
+- **The estimate can fail.** Where a programme pays only for fees and owners move their ranges often (SPY-GOOGL on Robinhood Chain), one reading was wrong for most of the money. If the estimate and the paid amount are far apart, DeFiMon uses the paid amount.
 - **For a suggested pool** without a chosen range, the pool's average is shown and called "pool average".
 - **Curve, Balancer and other pools with a share token** need no formula. The share or the gauge share has its own key and one rate for all.
 
-The reward is added to the pool's 30-day profit as its own line, to its APR and to Monthly NPL. Fees stay separate.
+The reward is added to the pool's 30-day profit as its own line, to its APR and to Monthly NPL. Fees stay separate. The profit is worked out for the size that the position has today, so a payment for another size is shown beside it and not added.
 
 ### Pendle
 
@@ -203,9 +203,15 @@ PT, YT and the pool share are coins with an address, so they match by `token`. P
 
 The six that were not found have one cause: DeFiMon did not show the position. Four are shares of vaults or pools that DeFiMon does not read, and two are Uniswap v4 positions that the local test could not load. The programmes themselves were matched to their addresses. The second check above would show all six. Two more programmes on Merkl's list pay points and are left out of the table.
 
-**Pools.** For 110 positions in the Uniswap v4 USDC-cbBTC pool on Monad, the formula was compared with what Merkl paid. The parts differed by 0.9% in total.
+**Pools.** For 110 positions in the Uniswap v4 USDC-cbBTC pool on Monad, the formula was compared with what Merkl paid. The parts differed by 0.9% in total. The built version was then compared on three public wallets on 25 December:
 
-**Not tested:** positions of HyperSwap by formula, Pendle positions with a live programme, and any reward for trading.
+| Position | Estimate for a day | Merkl paid |
+| --- | --- | --- |
+| Uniswap v4 USDC-cbBTC, Monad, two positions of `0x17c6…A399` | $101 | $94 on 24 December |
+| HyperSwap WHYPE-USDC, HyperEVM, `0x5d71…C1C2` | $9.29 | $8.53 on 24 December |
+| Uniswap v4 SPY-GOOGL, Robinhood Chain, `0x0f3B…7922` | $48.70 | $48.30 in the last 24 hours |
+
+**Not tested:** Pendle positions with a live programme, and any reward for trading.
 
 ## Building it
 
@@ -215,8 +221,8 @@ In this order. Each step is tested, put live and checked before the next.
 | --- | --- | --- |
 | 1 | The common list, the keys and the rate. Market discovery and strategies use them, and rewards counted too high are corrected everywhere | live |
 | 2 | Recommendations: rewards on both sides, conditions after the move, comparison of the whole position | live |
-| 3 | Wallet overview: loans, vaults, coins in the wallet, Pendle, and Merkl's own list as the second check. The old rules are removed | built |
-| 4 | Pools: each position's own reward, and what was really paid | not built yet |
+| 3 | Wallet overview: loans, vaults, coins in the wallet, Pendle, and Merkl's own list as the second check. The old rules are removed | live |
+| 4 | Pools: each position's own reward, and what was really paid | live |
 | 5 | Shares of exchange vaults and staking, Cookbook, alerts, Simple view and the plugins' answers | not built yet |
 | 6 | The daily check | not built yet |
 

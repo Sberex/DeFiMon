@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Arrow } from './Arrow';
-import { Coins, FailedPool, PoolCard, amount, money, percent, signed } from './Pools';
+import { Coins, FailedPool, MerklNow, PoolCard, amount, money, percent, signed } from './Pools';
 import type { PoolPosition, PoolResult } from './pools';
 import type { ChainName } from './types';
 import { networkExplorers } from './networks';
@@ -40,7 +40,7 @@ function Row({ position: p, chain }: { position: PoolPosition; chain: ChainName 
     <td>{s.options.length ? s.options.map((o, i) => <div key={i}>{promise(o)}<small>{ends(o).replace(/^u/, 'U')}</small>{o.used ? <small>Counts as used today</small> : null}</div>) : s.shares ? 'None now' : '—'}</td>
     <td><Waiting share={s} chain={chain} /></td>
     <td><strong>{money(p.netValueUsd)}</strong></td>
-    <td><div className="pool-holding">{result ? <><strong className={result.tone}>{result.share === null ? '' : percent(result.share)}</strong><span>{signed(result.usd)} {span(p)}</span><small>Against {s.against}</small></> : <><span>{s.shares ? 'Not known' : '—'}</span><small>{p.profitNote}</small></>}</div></td>
+    <td><div className="pool-holding">{result ? <><strong className={result.tone}>{result.share === null ? '' : percent(result.share)}</strong><span>{signed(result.usd)} {span(p)}</span><small>Against {s.against}</small></> : <><span>{s.shares ? 'Not known' : '—'}</span><small>{p.profitNote}</small></>}<MerklNow position={p} /></div></td>
   </tr>{open && <tr className="yb-details"><td colSpan={6}><div><Facts position={p} chain={chain} /></div></td></tr>}</>;
 }
 /** One holding, opened in the table of positions. */

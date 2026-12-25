@@ -1,7 +1,7 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import { useState, type ReactNode } from 'react';
 import { Arrow } from './Arrow';
-import { Coins, FailedPool, PoolCard, money, percent, signed } from './Pools';
+import { Coins, FailedPool, MerklNow, MerklPaid, PoolCard, money, percent, signed } from './Pools';
 import { againstHolding, yearlyRate, type PoolPosition, type PoolResult } from './pools';
 import { exitGap, exitGapShare, shareName, wayOut } from './yieldbasis';
 import './styles/yieldbasis.css';
@@ -18,7 +18,7 @@ const isOpen = (p: PoolPosition) => !!p.loan && p.liquidityUsd !== 0;
 /** The last days against keeping the coin. Only what grows steadily gets a yearly rate: a gap can close again (Manifest rule 57). */
 function result(p: PoolPosition) {
   const x = p.profit; if (!x) return null;
-  const total = againstHolding(x), before = x.averageUsd - x.resultUsd / 2, book = p.loan?.bookUsd == null || x.feesUsd === null ? null : p.loan.bookUsd - x.feesUsd / 2;
+  const total = againstHolding(x, p.merklPaid), before = x.averageUsd - x.resultUsd / 2, book = p.loan?.bookUsd == null || x.feesUsd === null ? null : p.loan.bookUsd - x.feesUsd / 2;
   const rate = (usd: number, average: number) => `, ${percent(yearlyRate(usd, { days: x.days, averageUsd: average })).replace('+', '')} a year`;
   return {
     total, share: before > 0 ? total / before : null, days: x.days < 1.5 ? '1 day' : `${Math.round(x.days)} days`, tone: Math.abs(total) < 0.005 ? undefined : total > 0 ? 'pool-up' : 'pool-down',
@@ -26,6 +26,7 @@ function result(p: PoolPosition) {
       ...x.feesUsd === null ? [] : [{ name: 'Trading fees after costs', usd: signed(x.feesUsd), rate: book !== null && book > 0 ? rate(x.feesUsd, book) : '' }],
       ...x.impermanentLossUsd === null ? [] : [{ name: 'Change of the exit gap', usd: signed(x.impermanentLossUsd), rate: '' }],
       ...x.rewardsUsd === undefined ? [] : [{ name: 'YB rewards', ...x.rewardsUsd === null ? { usd: 'Not known', rate: ', left out' } : { usd: signed(x.rewardsUsd), rate: rate(x.rewardsUsd, x.averageUsd) } }],
+      ...p.merklPaid?.sameSize && p.merklPaid.usd ? [{ name: 'Merkl rewards', usd: signed(p.merklPaid.usd), rate: rate(p.merklPaid.usd, x.averageUsd) }] : [],
     ],
   };
 }
@@ -59,11 +60,12 @@ function Facts({ position: p, before }: { position: PoolPosition; before?: React
   </dl>{p.notes.map(n => <p key={n}>{n}</p>)}</>;
 }
 function Holding({ position: p }: { position: PoolPosition }) {
-  const r = result(p); if (!r) return <div className="pool-holding"><span>Not known</span><small>{p.profitNote ?? 'The result of this share could not be worked out.'}</small></div>;
+  const r = result(p); if (!r) return <div className="pool-holding"><span>Not known</span><small>{p.profitNote ?? 'The result of this share could not be worked out.'}</small><MerklNow position={p} /></div>;
   return <div className="pool-holding">
     {r.share !== null && <strong className={r.tone}>{percent(r.share)}</strong>}
     <span>{signed(r.total)} in {r.days}</span>
     {r.lines.map(l => <small key={l.name}>{l.name}: <b>{l.usd}</b>{l.rate}</small>)}
+    <MerklPaid position={p} /><MerklNow position={p} />
   </div>;
 }
 function Row({ position: p }: { position: PoolPosition }) {
