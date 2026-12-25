@@ -1,10 +1,11 @@
-import { formatUnits } from 'viem';
+import { formatUnits, type Address } from 'viem';
 import { eulerRegistry, createEulerReader, eulerAddress, resolveEulerCap } from './euler.js';
 import { eulerVaultAbi } from './abis/euler.js';
 import { eulerLoanRates, type EulerVault } from './loan-rate-models.js';
 import { marketTerms } from './deposit-rate.js';
 import { rateFacts, type FoundMarket } from './rate-facts.js';
 import { liquidityQuote } from './market-liquidity.js';
+import { roomLeft, withRoom, type Room } from './supply-room.js';
 import { largestVaults, matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 export const createEulerMarketReader = (runLimited = limited, maximumVaults = 4096, prefilterCollateral = false): Reader => async (client, network, block, targets, warn) => {
   const registry = await eulerRegistry(client, network, block, warn, maximumVaults), reader = createEulerReader(client, network, block);
@@ -40,6 +41,12 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
     selected = relevant.filter(a => sizes.has(a));
   }
   const lending = new Map<string, EulerVault>();
+  const roomOf = async (vault: Address, decimals: number): Promise<Room> => {
+    try {
+      const [caps, { cash, borrowed }] = await Promise.all([client.readContract({ address: vault, abi: eulerVaultAbi, functionName: 'caps', blockNumber: block }), reader.interest(vault)]), cap = resolveEulerCap(caps[0]);
+      return cap === null ? undefined : cash === null || borrowed === null ? null : roomLeft(cap, cash + borrowed, decimals);
+    } catch { return null; }
+  };
   // Reads that start together share one request.
   const options = (await runLimited(selected, async address => {
     const info = await reader.vault(address), rates = await reader.interest(address);
@@ -59,6 +66,7 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
           candidate.lending = { lent: amount(rates.cash + rates.borrowed), free: amount(rates.cash), uncovered: 0, broken: 0, backing: [] };
           candidate.note += ' DeFiMon does not test the sale of the coins behind the loans of an Euler vault.';
         }
+        if (!target.discovery && cap !== null) candidate.supplyRoom = rates.cash === null || rates.borrowed === null ? null : roomLeft(cap, rates.cash + rates.borrowed, info.decimals);
         if (rates.cash !== null) candidate.liquidity = liquidityQuote(rates.cash, info.decimals, info.symbol, info.asset, 'Cash in the vault that lenders can take back now.');
         Object.assign(candidate, rateFacts(target, { kind: 'shares', vault: address }));
         if (candidate.terms !== undefined && rates.cash !== null && rates.borrowed !== null && rates.borrowRate.apr !== null) lending.set(address, { address, decimals: info.decimals, cash: rates.cash, borrowed: rates.borrowed, rateNow: rates.borrowRate.apr });
@@ -74,15 +82,16 @@ export const createEulerMarketReader = (runLimited = limited, maximumVaults = 40
         if (underlying && !matchesSupply(target, underlying)) return [];
         const collateralInfo = await reader.vault(collateralAddress);
         if (!matchesSupply(target, collateralInfo.asset.toLowerCase())) return [];
-        const [borrowLtv, liquidationLtv, collateralRate, collateralHooks] = await Promise.all([
+        const [borrowLtv, liquidationLtv, collateralRate, collateralHooks, room] = await Promise.all([
           client.readContract({ address, abi: eulerVaultAbi, functionName: 'LTVBorrow', args: [collateralAddress], blockNumber: block }),
           client.readContract({ address, abi: eulerVaultAbi, functionName: 'LTVLiquidation', args: [collateralAddress], blockNumber: block }),
           reader.interest(collateralAddress),
           client.readContract({ address: collateralAddress, abi: eulerVaultAbi, functionName: 'hookConfig', blockNumber: block }),
+          target.discovery ? undefined : roomOf(collateralAddress, collateralInfo.decimals),
         ]);
         if (borrowLtv === 0 || liquidationLtv > 10000 || (collateralHooks[1] & 1) !== 0) return [];
         if (collateralRate.supplyRate.apr === null) { warn('Some Euler collateral lending APRs are unavailable.'); return []; }
-        return [{ ...option(marketPair(target,collateralInfo.asset,info.asset), 'Euler', network, block, address, info.name, collateralRate.supplyRate.apr, rates.borrowRate.apr!, liquidationLtv / 10000, 'Euler V2 isolated debt vault with the listed receipt vault accepted as collateral. Current liquidation LTV may ramp over time. Borrow APR excludes compounding; Borrow APY uses Euler’s compounding formula at the same block. External incentives and custom borrow/deposit hooks are excluded.'), borrowApy: rates.borrowApy, route: collateralAddress.toLowerCase(), collateralVault: { address: collateralAddress, label: collateralInfo.name, url: `https://app.euler.finance/vault/${collateralAddress}?network=${network}` }, liquidity, url: `https://app.euler.finance/vault/${address}?network=${network}`, ...rateFacts(target, { kind: 'euler', vault: address }) }];
+        return [{ ...option(marketPair(target,collateralInfo.asset,info.asset), 'Euler', network, block, address, info.name, collateralRate.supplyRate.apr, rates.borrowRate.apr!, liquidationLtv / 10000, 'Euler V2 isolated debt vault with the listed receipt vault accepted as collateral. Current liquidation LTV may ramp over time. Borrow APR excludes compounding; Borrow APY uses Euler’s compounding formula at the same block. External incentives and custom borrow/deposit hooks are excluded.'), borrowApy: rates.borrowApy, route: collateralAddress.toLowerCase(), collateralVault: { address: collateralAddress, label: collateralInfo.name, url: `https://app.euler.finance/vault/${collateralAddress}?network=${network}` }, liquidity, url: `https://app.euler.finance/vault/${address}?network=${network}`, ...(target.discovery ? {} : { collateralLtv: borrowLtv / 10000, ...withRoom(room) }), ...rateFacts(target, { kind: 'euler', vault: address }) }];
       }, warn);
       const found = rows.flat();
       if (found.length && rates.cash !== null && rates.borrowed !== null) lending.set(address, { address, decimals: info.decimals, cash: rates.cash, borrowed: rates.borrowed, rateNow: rates.borrowRate.apr });

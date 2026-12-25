@@ -81,6 +81,33 @@ test('shows the rate with the loan in it and sets aside markets that the loan ma
   await dearer.screenshot({ path: 'test-results/over-limit.png' });
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+test('offers only the part of a loan that fits under a supply cap, and folds places without room', async ({ page }) => {
+  const fixture = structuredClone(example), protocol = fixture.protocols[0]; fixture.protocols = [protocol]; protocol.positions = [protocol.positions[0]];
+  // 10 WETH at $4,000, 85% counted, against 17,000 USDC at 6%: health factor 2.
+  const position = protocol.positions[0]; position.healthFactor = 2; position.debtUsd = 17_000; position.suppliedUsd = 40_000; position.assets = [{ ...position.assets[0], address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', symbol: 'WETH', supplied: 10, borrowed: 0, priceUsd: 4000, collateral: true, liquidationThreshold: .85 }, { ...position.assets[1], address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', symbol: 'USDC', supplied: 0, borrowed: 17_000, priceUsd: 1, borrowRate: { apr: .06, note: '' } }];
+  let whole = false;
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.route('**/api/recommendations*', route => {
+    const t = route.request().postDataJSON().targets[0], specs = [['Compound', 'Full market', .02, { free: .000005, cap: 900 }], ['Aave v3', 'Part market', .04, { free: 4, cap: 30_000 }], ...(whole ? [['Euler', 'Unread cap', .03, null], ['Morpho', 'No cap', .05, undefined]] as const : [])] as const;
+    return route.fulfill({ json: { alternatives: specs.map(([protocol, label, borrowApr, supplyRoom], i) => ({ targetId: t.id, protocol, network: 'arbitrum', market: `0x${String(i + 1).repeat(40)}`, label, supplyApr: 0, borrowApr, supplyRoom, loanRate: { model: 'none', pool: label, borrowed: 1e6, supplied: 2e6, today: borrowApr, curve: [{ a: borrowApr }] }, lltv: .85, block: '100', url: 'https://app.aave.com/', note: '', liquidity: { amount: 1e6, symbol: 'USDC', token: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', note: 'Available USDC.' } })), coverage: [], checkedAt: new Date().toISOString() } });
+  });
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  await navigate(page, 'Recommendations');
+  const pair = page.getByRole('region', { name: 'Alternatives for WETH - USDC', exact: true }), part = pair.locator('.partial-moves'), full = pair.locator('.full-places');
+  await expect(pair.locator('.best-alternative-rate')).toHaveText('Best verified Borrow APR with a part of your loan: ≈ 4.00%2.00 percentage points lower, for 6,800 USDC');
+  await expect(pair.getByText('No better place has room for your whole loan.', { exact: true })).toBeVisible();
+  await expect(part.getByRole('heading')).toHaveText('Refinance a part of your loan (1)'); const row = part.locator('tbody tr'); await expect(row).toHaveCount(1);
+  await expect(row.locator('td').nth(1)).toHaveText('6,800 USDCof your 17,000 USDCWith 4 WETH as collateralHealth factor 2.0000 there, 2.0000 for the rest'); await expect(row).toContainText('before this part'); await expect(row.locator('.rate-improvement')).toHaveText('2.00 percentage points');
+  await expect(full).not.toHaveAttribute('open'); await full.locator('summary').click(); await expect(full.locator('summary')).toHaveText('No room left under the supply cap (1)'); await expect(full.locator('li')).toContainText('Compound · Arbitrum'); await expect(full.locator('li')).toContainText('of 900.');
+  await page.setViewportSize({ width: 1440, height: 1600 });
+  await pair.screenshot({ path: 'test-results/supply-cap.png' });
+  await row.getByText('Market details').click(); await expect(row).toContainText('Supply cap: room for 4 more WETH of 30,000 in total.');
+  await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); await pair.screenshot({ path: 'test-results/supply-cap-mobile.png' });
+  // A place that takes the whole loan comes first, and one with an unread cap is never the best.
+  whole = true; await page.getByRole('button', { name: 'Refresh alternative rates', exact: true }).click();
+  await expect(pair.locator('.best-alternative-rate strong')).toHaveText('Best verified Borrow APR with your loan: ≈ 5.00%');
+  await expect(pair.getByRole('table', { name: 'Better rates for WETH - USDC' }).locator('tbody tr').filter({ hasText: 'Unread cap' })).toContainText('Its supply cap could not be read. Check that your WETH still fits.');
+});
 test('collapses lower-liquidity alternatives while keeping enough, equal and unknown capacity visible', async ({ page }) => {
   const fixture = structuredClone(example), protocol = fixture.protocols[0]; fixture.protocols = [protocol]; protocol.positions = [protocol.positions[0]];
   const position = protocol.positions[0]; position.assets[0].address = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'; position.assets[1].address = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'; position.assets[0].symbol = 'WETH'; position.assets[1].symbol = 'USDC'; position.assets[1].borrowed = 1000; position.debtUsd = 1000; position.assets[1].borrowRate = { apr: .06, note: '' };

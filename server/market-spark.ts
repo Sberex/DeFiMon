@@ -9,6 +9,7 @@ import { marketTerms } from './deposit-rate.js';
 import { rateFacts } from './rate-facts.js';
 import { liquidityQuote, tokenMetadata } from './market-liquidity.js';
 import { networks } from './networks.js';
+import { depositRoom, withRoom } from './supply-room.js';
 const lend = createAaveMarketReader(() => SPARK_LEND.provider, 'Spark', false);
 const zero = '0x0000000000000000000000000000000000000000';
 export const readSparkMarkets: Reader = async (client, network, block, targets, warn) => {
@@ -37,7 +38,7 @@ export const readSparkMarkets: Reader = async (client, network, block, targets, 
     if (quote.supplyRate.apr === null) { warn('Some Spark savings rates could not be checked.'); return []; }
     const capacity = await client.readContract({ address: vault.address, abi: sparkVaultAbi, functionName: 'maxDeposit', args: [zero], blockNumber: block });
     if (capacity === 0n) return [];
-    return targets.filter(t => !t.borrowed && matchesSupply(t, quote.asset.toLowerCase())).map(t => ({ ...option(marketPair(t,quote.asset), 'Spark', network, block, vault.address, quote.name, quote.supplyRate.apr!, null, null, 'Spark savings deposit APR, without compounding or external rewards. Deposits depend on current capacity and access rules.'), url: 'https://app.spark.finance/savings', ...rateFacts(t, { kind: 'shares', vault: vault.address }, { pools: [], fixed: true }) }));
+    return targets.filter(t => !t.borrowed && matchesSupply(t, quote.asset.toLowerCase())).map(t => ({ ...option(marketPair(t,quote.asset), 'Spark', network, block, vault.address, quote.name, quote.supplyRate.apr!, null, null, 'Spark savings deposit APR, without compounding or external rewards. Deposits depend on current capacity and access rules.'), url: 'https://app.spark.finance/savings', ...(t.discovery ? {} : withRoom(depositRoom(capacity, quote.decimals))), ...rateFacts(t, { kind: 'shares', vault: vault.address }, { pools: [], fixed: true }) }));
   }, warn);
   return [...await loans, ...(await isolated).flat(), ...(await vaults).flat()];
 };

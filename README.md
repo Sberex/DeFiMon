@@ -623,6 +623,16 @@ Lenders charge more as more of a pool is borrowed, so a loan raises the rate of 
 
 `npm run check:loan-rates -- <network> <supply> <borrow>` compares the calculated rates with the answers of the lenders' own contracts.
 
+### Supply caps
+
+Many lenders accept only a limited amount of each coin (a supply cap). DeFiMon reads how much still fits at the search block: Compound (each collateral coin), Aave v3 and SparkLend (what the pool owes its treasury counts too), Aave v4 (each market of a hub), Euler (the collateral vault), Fluid vaults with a pair as collateral (shares of the pool), and what Spark savings and Lista DAO vaults say they still accept. Morpho, Lido Lend, Curve and ordinary Fluid vaults set no cap on collateral. The calculation is `src/supply-cap.ts`, the readers are in `server/supply-room.ts`.
+
+- **Refinance a part of your loan** lists cheaper markets with room for a part only: how much of the loan can move, the collateral that goes with it, the rate with that part, and the health factors of the part and of the loan that stays. The part keeps at least the present health factor and stays inside the new lender's borrowing limit. Without prices, and for a pair as collateral, the loan and its collateral move in equal parts.
+- A market with no room, or room for less than `marketSearch.minimumPartialMoveUsd` (100 USD) of the loan, is not suggested. It stands collapsed under **No room left under the supply cap**.
+- A cap that could not be read is said beside the market, and such a market is never the best one.
+- Collateral that already stands in the same place (another loan coin of the same Aave v4 market, or the same Euler collateral vault) needs no new room.
+- Deposits follow the same rule under **Move a part of your deposit**. Not checked: deposit caps of Morpho vaults, and Aave's debt ceiling for isolated collateral. Market discovery doesn't use supply caps.
+
 Borrowing alternatives with verified Available liquidity below the active row's borrowed token amount are collapsed under **Lower liquidity markets**, with the part of the loan that would fit and still be cheaper. The comparison uses normalized token quantities across matched networks, not USD values; equality stays in the main list. Both lists retain descending liquidity order, and the headline rate uses the main list. Unknown/invalid liquidity remains visibly unavailable rather than being assumed zero. Opening a list never changes wallet totals.
 
 

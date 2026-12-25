@@ -1,6 +1,7 @@
 import { portfolioNetwork } from './networks';
 import type { Asset, NetworkId } from './types';
 import type { LeftOutMarket, LendingFacts } from './lending-quality';
+import { healthAfterPart, loanThatFits, type MovingLoan, type SupplyRoom } from './supply-cap';
 export interface ComparisonTarget { id: string; network: NetworkId; supplied: string; borrowed?: string; supplyBasket?: string[]; borrowBasket?: string[]; /** Leaves the other networks out. Only the server sets this; the API doesn't accept it. */ ownNetworkOnly?: boolean; /** Coins of a deposit that could move: the rate of a place to lend is worked out with them in it. */ deposit?: number }
 export interface MarketLiquidity { amount: number; symbol: string; token: string; note: string; rawAmount?: string; decimals?: number }
 /** What a place to lend pays once your deposit is in it. A deposit makes the pool emptier, which lowers its rate. */
@@ -15,6 +16,7 @@ export interface AfterDeposit {
   fixed?: true;
 }
 export interface MarketAlternative {
+  /** The most that can be borrowed against the collateral, where it is lower than `lltv`. */
   collateralLtv?: number;
   requiredTokens?: {supplied:string[]; borrowed:string[]}; marketTokens?: {supplied:string; borrowed?:string}; targetId: string; protocol: string; network: NetworkId; market: string; route?: string; label: string;
   collateralVault?: { address: string; label: string; url: string };
@@ -23,6 +25,8 @@ export interface MarketAlternative {
   borrowApy?: number | null; liquidity?: MarketLiquidity | null;
   /** How the borrow rate rises with the loan (src/loan-rate.ts). Null when it could not be read: the rate after a loan is then unknown. */
   loanRate?: LoanRateModel | null;
+  /** Room under the lender's cap for the supplied coin. Left out where there is no cap, null when it could not be read. */
+  supplyRoom?: SupplyRoom | null;
   /** What stands behind money lent there. Read by the server for isolated markets and vaults, and not sent to the page. */
   lending?: LendingFacts;
   /** The coins behind the loans of a place to lend, by name. */
@@ -44,14 +48,19 @@ export interface TokenDiscoveryReport {
 }
 export interface MarketSearch { tokenDiscovery?: TokenDiscoveryReport[]; targetIds?: string[]; checkedAt: string; alternatives: MarketAlternative[]; /** Places to lend where the money could be lost, with the reasons. They are never suggested. */ leftOut?: LeftOutMarket[]; coverage: { protocol: string; network: NetworkId; status: 'ok' | 'partial' | 'error' | 'unsupported'; message?: string }[] }
 
-/** What a market with a better rate today means for a whole loan or deposit: it stays better, your own money makes it no better, or it has too little to lend. */
-export type LoanFit = 'whole' | 'dearer' | 'short';
+/**
+ * What a market with a better rate today means for a whole loan or deposit: it stays better, your own money makes it no better, it has
+ * too little to lend, the supply cap leaves room for a part only (`capped`), or for nothing worth moving (`full`).
+ */
+export type LoanFit = 'whole' | 'dearer' | 'short' | 'capped' | 'full';
 export const groupByFit = <T extends { fit: LoanFit }>(alternatives: T[]) => ({
   visible: alternatives.filter(a => a.fit === 'whole'), dearer: alternatives.filter(a => a.fit === 'dearer'), insufficient: alternatives.filter(a => a.fit === 'short'),
+  capped: alternatives.filter(a => a.fit === 'capped'), full: alternatives.filter(a => a.fit === 'full'),
 });
 /** Coins that can be borrowed at the market snapshot. Null when that is not known, which is never taken for zero. */
 export const availableToBorrow = ({ liquidity }: Pick<MarketAlternative, 'liquidity'>) => liquidity && Number.isFinite(liquidity.amount) && liquidity.amount >= 0 ? liquidity.amount : null;
 
+import { marketSearch } from './app-config';
 import type { RecommendationPosition } from './recommendations';
 import { cheaperPart, fluidPool, loanCost, v4Pool, type LoanCost, type LoanRateModel } from './loan-rate';
 import { supplyApr, borrowApr } from './monthly-interest';
@@ -72,10 +81,20 @@ export interface BetterAlternative extends MarketAlternative {
   /** The rate that was compared: with the loan or the deposit in it, or today's where that rate is not known. */
   comparedApr: number; difference: number;
   fit: LoanFit;
-  /** Only for loans. */
+  /** Only for loans. Where a supply cap leaves room for a part, it is the cost of that part. */
   cost: LoanCost | null;
+  /** Set where the supply cap leaves room for a part only: the coins of the loan (or deposit) to move, and the collateral that goes with them. */
+  part?: { amount: number; collateral: number; /** Health factors of the part there, and of the loan that stays. Null when not known. */ health: { there: number | null; rest: number | null } };
   /** The part of the loan, in coins, up to which this market stays cheaper. Null when not known. */
   cheaperUpTo: number | null;
+}
+/** A part that is worth less than this is not worth the move. Without a price only nothing at all is too little. */
+const tooSmall = (amount: number, asset: Asset) => amount <= 0 || asset.priceUsd !== null && amount * asset.priceUsd < marketSearch.minimumPartialMoveUsd;
+/** The room under the cap, or undefined when no coins have to be added there: no cap, or the collateral stands in that very place already. */
+function roomFor(position: RecommendationPosition, supplied: Asset, candidate: MarketAlternative): SupplyRoom | null | undefined {
+  if (candidate.supplyRoom === undefined || candidate.borrowApr === null || candidate.network !== portfolioNetwork(position.chain)) return candidate.supplyRoom;
+  const place = candidate.route?.split(':')[0], heldInV4 = candidate.market.toLowerCase() === position.market?.toLowerCase() && supplied.v4Reserves?.some(r => r.supplied >= supplied.supplied * (1 - 1e-6) && `${r.hub}/${r.assetId}`.toLowerCase() === place);
+  return heldInV4 || candidate.collateralVault && position.receipts?.includes(candidate.collateralVault.address.toLowerCase()) ? undefined : candidate.supplyRoom;
 }
 const lendingRate = (row: RecommendationPosition['rows'][number]) => supplyApr(row.supplied?.supplyRate, row.supplied?.intrinsicSupplyRate, row.supplied?.merklSupplyRate);
 /** Places to lend with a better rate that are not suggested, because the deposit could be lost there. */
@@ -90,7 +109,7 @@ export function betterAlternatives(position: RecommendationPosition, index: numb
   const baseline = row.borrowed ? borrowApr(row.borrowed.borrowRate, row.borrowed.merklBorrowRate) : lendingRate(row);
   if (baseline === null || (row.supplied?.intrinsicSupplyRate && row.supplied.intrinsicSupplyRate.apr === null && !row.borrowed)) return [];
   const seen = new Set<string>(), loan = row.borrowed, held = loan ? heldPools(position, loan) : undefined;
-  return (search?.alternatives ?? []).flatMap(candidate => {
+  return (search?.alternatives ?? []).flatMap((candidate): BetterAlternative[] => {
     if (candidate.targetId !== comparisonId(position, index)) return [];
     const heldRoutes = row.supplied?.v4Reserves ? new Set(row.supplied.v4Reserves.filter(s => s.supplied > 0).flatMap(s => row.borrowed ? (row.borrowed.v4Reserves ?? []).filter(b => b.borrowed > 0).map(b => `${s.hub.toLowerCase()}/${s.assetId}:${b.hub.toLowerCase()}/${b.assetId}`) : [`${s.hub.toLowerCase()}/${s.assetId}`])) : null;
     const sameCurrentRoute = !candidate.route || !heldRoutes || heldRoutes.has(candidate.route);
@@ -102,12 +121,20 @@ export function betterAlternatives(position: RecommendationPosition, index: numb
     if (seen.has(key)) return []; seen.add(key);
     if (!loan) {
       const after = candidate.afterDeposit?.apr ?? null, compared = after === null ? apr : after + (row.supplied?.intrinsicSupplyRate?.apr ?? 0);
-      return [{ ...candidate, comparedApr: compared, difference: compared - baseline, fit: compared > baseline + 1e-10 ? 'whole' as const : 'dearer' as const, cost: null, cheaperUpTo: null }];
+      const deposit = row.supplied!, room = candidate.supplyRoom, part = room && room.free < deposit.supplied ? { amount: room.free, collateral: 0, health: { there: null, rest: null } } : undefined;
+      const fit: LoanFit = part && tooSmall(part.amount, deposit) ? 'full' : compared <= baseline + 1e-10 ? 'dearer' : part ? 'capped' : 'whole';
+      return [{ ...candidate, comparedApr: compared, difference: compared - baseline, fit, cost: null, cheaperUpTo: null, ...(part ? { part } : {}) }];
     }
-    const cost = loanCost(candidate, loan.borrowed, held), compared = cost?.after ?? apr, available = availableToBorrow(candidate);
-    const fit: LoanFit = available !== null && available < loan.borrowed ? 'short' : compared < baseline - 1e-10 ? 'whole' : 'dearer';
-    const cheaperUpTo = cost?.samePool ? Math.min(loan.borrowed, available ?? loan.borrowed) : cheaperPart(apr, candidate.loanRate, baseline, Math.min(loan.borrowed, available ?? loan.borrowed));
-    return [{ ...candidate, comparedApr: compared, difference: baseline - compared, fit, cost, cheaperUpTo }];
+    const collateral = row.supplied!, supplied = collateral.collateralSupplied ?? collateral.supplied, room = roomFor(position, collateral, candidate);
+    const moving: MovingLoan = { borrowed: loan.borrowed, supplied, borrowedPrice: loan.priceUsd, suppliedPrice: collateral.priceUsd, healthFactor: position.healthFactor ?? null, debtUsd: position.debtUsd ?? null, countedNow: collateral.liquidationThreshold };
+    const fits = room ? loanThatFits(moving, room, candidate.lltv, candidate.collateralLtv) : loan.borrowed;
+    const limited = fits < loan.borrowed * (1 - 1e-9), available = availableToBorrow(candidate), most = Math.min(fits, available ?? Infinity);
+    // Of a loan that is limited by the cap only the part that fits is taken there.
+    const amount = limited ? most : loan.borrowed, cost = loanCost(candidate, amount, held), compared = cost?.after ?? apr;
+    const cheaperUpTo = cost?.samePool ? Math.min(loan.borrowed, most) : cheaperPart(apr, candidate.loanRate, baseline, Math.min(loan.borrowed, most));
+    const fit: LoanFit = limited && tooSmall(fits, loan) ? 'full' : available !== null && available < Math.min(loan.borrowed, fits) ? 'short' : compared >= baseline - 1e-10 ? 'dearer' : limited ? 'capped' : 'whole';
+    const part = limited ? { amount, collateral: fits > 0 ? room!.free * amount / fits : 0 } : undefined;
+    return [{ ...candidate, supplyRoom: room, comparedApr: compared, difference: baseline - compared, fit, cost, cheaperUpTo, ...(part ? { part: { ...part, health: room!.paired ? { there: null, rest: null } : healthAfterPart(moving, part, candidate.lltv) } } : {}) }];
   }).sort((a, b) => {
     if (row.borrowed) {
       const byLiquidity = (availableToBorrow(b) ?? -1) - (availableToBorrow(a) ?? -1);

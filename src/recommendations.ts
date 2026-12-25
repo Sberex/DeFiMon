@@ -6,6 +6,9 @@ export const isMorphoVaultPosition = (position: Position) => !!position.vault ||
 export const isMorphoDepositPosition = (position: Position) => position.depositOnly === true || isMorphoVaultPosition(position) || (position.morphoMarket?.supplyOnly === true && position.debtUsd === 0 && position.assets.some(a => a.supplied > 0) && position.assets.every(a => a.borrowed === 0 && !a.collateral));
 export interface RecommendationPosition {
   key: string; protocolId: string; market?: string; protocol: string; chain: ChainName; label: string; vault: boolean; deposit: boolean;
+  healthFactor?: number | null; debtUsd?: number | null;
+  /** The vaults that hold its coins (Euler), in small letters. */
+  receipts?: string[];
   rows: { supplied?: Asset; borrowed?: Asset }[];
 }
 /** Keep pairs inside their original loan; a multi-asset loan has no single allocated collateral/debt pair. */
@@ -24,7 +27,7 @@ export function recommendationPositions(protocols: ProtocolResult[], fallbackCha
         (supplied.length ? supplied : [undefined]).flatMap(supply =>
           (borrowed.length ? borrowed : [undefined]).map(borrow => ({ supplied: supply, borrowed: borrow })));
       const chain = protocol.chain ?? fallbackChain;
-      return [{ key: `${protocol.id}:${chain}:${position.id}`, protocolId: protocol.id, market: position.vault?.address ?? position.marketAddress ?? position.id.match(/0x[0-9a-f]{64}|0x[0-9a-f]{40}/i)?.[0], protocol: protocol.name, chain, label: position.label, vault, deposit, rows }];
+      return [{ key: `${protocol.id}:${chain}:${position.id}`, protocolId: protocol.id, market: position.vault?.address ?? position.marketAddress ?? position.id.match(/0x[0-9a-f]{64}|0x[0-9a-f]{40}/i)?.[0], protocol: protocol.name, chain, label: position.label, vault, deposit, healthFactor: position.healthFactor, debtUsd: position.debtUsd, ...(position.receiptTokens ? { receipts: position.receiptTokens.map(a => a.toLowerCase()) } : {}), rows }];
     });
   });
 }

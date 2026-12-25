@@ -10,6 +10,7 @@ import { asksDeposit, rateFacts } from './rate-facts.js';
 import { useOf } from '../src/loan-rate.js';
 import { matchesSupply, matchesBorrow, marketPair, limited, option, type Reader } from './market-readers.js';
 import { liquidityQuote, tokenMetadata } from './market-liquidity.js';
+import { depositRoom, withRoom } from './supply-room.js';
 export const listaAccessAbi = parseAbi(['function paused() view returns(bool)', 'function brokers(bytes32) view returns(address)', 'function getWhiteList(bytes32) view returns(address[])', 'function getWhiteList() view returns(address[])', 'function maxDeposit(address) view returns(uint256)']);
 const zero = '0x0000000000000000000000000000000000000000';
 export const readListaMarkets: Reader = async (client, network, block, targets, warn) => {
@@ -58,7 +59,7 @@ export const readListaMarkets: Reader = async (client, network, block, targets, 
       return { part, borrowersPay: (borrowApr ?? 0) * useOf(Number(state.totalBorrowAssets), Number(state.totalSupplyAssets)), model: borrowApr === null ? null : await listaLoanRate(client, network, deployment.core, id, params.irm, state, info.decimals, borrowApr, block) };
     })));
     const liquidity = liquidityQuote(parseUnits(lending.free.toFixed(Math.min(info.decimals, 18)), info.decimals), info.decimals, info.symbol, v.asset, 'Coins that lenders can take out now, as far as the markets of the vault have free coins.');
-    return targets.filter(t => !t.borrowed && matchesSupply(t, v.asset.toLowerCase())).map(t => ({ ...option(marketPair(t,v.asset), 'Lista DAO', network, block, v.address, v.name, rate.apr!, null, null, listaNote(rate.note)), url: listaUrl(network, v.address, true), lending, liquidity, ...rateFacts(t, { kind: 'shares', vault: v.address }, terms) }));
+    return targets.filter(t => !t.borrowed && matchesSupply(t, v.asset.toLowerCase())).map(t => ({ ...option(marketPair(t,v.asset), 'Lista DAO', network, block, v.address, v.name, rate.apr!, null, null, listaNote(rate.note)), url: listaUrl(network, v.address, true), lending, liquidity, ...(t.discovery ? {} : withRoom(depositRoom(capacity, info.decimals))), ...rateFacts(t, { kind: 'shares', vault: v.address }, terms) }));
   }, warn);
   return [...markets.flat(), ...vaults.flat()];
 };

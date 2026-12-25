@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { expandTargets, readAaveMarkets, readCompoundMarkets } from '../server/market-readers';
+import { aaveRoom, compoundRoom, depositRoom, v4Room } from '../server/supply-room';
 import { searchMarkets } from '../server/market-search';
 import type { ChainClient } from '../server/rpc';
 import { marketProtocolIds } from '../server/networks';
@@ -82,4 +83,24 @@ it('includes zero-standard-threshold collateral for discovery eMode verification
  }} as unknown as ChainClient;
  expect(await readAaveMarkets(client,'ethereum',100n,targets,()=>{})).toEqual([]);
  expect(await readAaveMarkets(client,'ethereum',100n,targets.map(t=>({...t,discovery:true})),()=>{})).toHaveLength(1);
+});
+
+it('reads the room under the supply cap of each lender, and never takes an unread cap for none', async () => {
+  // Compound on 25 December 2026: 899.99999961 of 900 cbBTC.
+  const cbbtc = { asset: supply as `0x${string}`, scale: 10n ** 8n, supplyCap: 900n * 10n ** 8n }, market = borrow as `0x${string}`;
+  const answers = (results: Record<string, unknown>) => ({ readContract: async ({ functionName, blockNumber }: any) => { expect(blockNumber).toBe(100n); if (!(functionName in results)) throw Error('No answer'); return results[functionName]; } }) as unknown as ChainClient;
+  expect(await compoundRoom(answers({ totalsCollateral: [89_999_999_961n, 0n] }), market, cbbtc, 100n)).toEqual({ free: .00000039, cap: 900 });
+  expect(await compoundRoom(answers({}), market, cbbtc, 100n)).toBeNull();
+  // Aave v3: 1,000 coins of cap, 900 supplied and 50 × 1.2 owed to the treasury. No cap is 0.
+  expect(aaveRoom(1000n << 116n, 900n * 10n ** 6n, 50n * 10n ** 6n, 12n * 10n ** 26n, 6)).toEqual({ free: 40, cap: 1000 });
+  expect(aaveRoom((1n << 80n) | (1n << 152n), 1n, 0n, 0n, 6)).toBeUndefined();
+  const spoke = (change: object) => answers({ getSpoke: { addCap: 600, active: true, halted: false, ...change }, getSpokeAddedAssets: 16_561_367_228n }), v4 = (change: object) => v4Room(spoke(change), market, 1n, market, 8, 100n);
+  expect(await v4({})).toEqual({ free: 434.38632772, cap: 600 }); expect(await v4({ addCap: 2 ** 40 - 1 })).toBeUndefined(); expect(await v4({ halted: true })).toEqual({ free: 0, cap: 600 }); expect(await v4Room(answers({}), market, 1n, market, 8, 100n)).toBeNull();
+  expect(depositRoom(5n * 10n ** 6n, 6)).toEqual({ free: 5 }); expect(depositRoom(2n ** 256n - 1n, 6)).toBeUndefined();
+});
+it('Compound rows carry the room and the borrowing limit for recommendations, and market discovery stays as it was', async () => {
+  const client = { readContract: async ({ functionName }: any) => ({ isSupplyPaused: false, isWithdrawPaused: false, baseToken: borrow, getUtilization: 50n, numAssets: 1, getSupplyRate: 1n, getBorrowRate: 2n, totalsCollateral: [4n * 10n ** 18n, 0n],
+    getAssetInfo: { asset: supply, scale: 10n ** 18n, borrowCollateralFactor: 8n * 10n ** 17n, liquidateCollateralFactor: 85n * 10n ** 16n, supplyCap: 10n * 10n ** 18n } } as Record<string, unknown>)[functionName] } as unknown as ChainClient;
+  expect((await readCompoundMarkets(client, 'ethereum', 100n, targets, () => {}))[0]).toMatchObject({ supplyRoom: { free: 6, cap: 10 }, collateralLtv: .8, lltv: .85 });
+  const [found] = await readCompoundMarkets(client, 'ethereum', 100n, targets.map(t => ({ ...t, discovery: true })), () => {}); expect(found).not.toHaveProperty('supplyRoom'); expect(found).not.toHaveProperty('collateralLtv');
 });

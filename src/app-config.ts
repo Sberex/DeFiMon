@@ -39,16 +39,16 @@ function parseWalletHistoryConfig(value: unknown): { manualSaveMinimumIntervalMi
 }
 
 /** What "Where to lend or borrow" in the plugins leaves out: a rate in an almost empty market or vault is of no use to anyone. */
-export interface MarketSearchConfig { /** Per lender and network, the vaults that hold the most of a coin. */ largestVaults: number; minimumVaultUsd: number; minimumAvailableUsd: number; /** Suggestions for a coin or pair are read again only after this long. */ reuseMinutes: number }
-export const defaultMarketSearch: MarketSearchConfig = { largestVaults: 12, minimumVaultUsd: 100_000, minimumAvailableUsd: 10_000, reuseMinutes: 10 };
+export interface MarketSearchConfig { /** Per lender and network, the vaults that hold the most of a coin. */ largestVaults: number; minimumVaultUsd: number; minimumAvailableUsd: number; /** Suggestions for a coin or pair are read again only after this long. */ reuseMinutes: number; /** Where a supply cap leaves room for a part of a loan or deposit: the smallest part that is suggested. */ minimumPartialMoveUsd: number }
+export const defaultMarketSearch: MarketSearchConfig = { largestVaults: 12, minimumVaultUsd: 100_000, minimumAvailableUsd: 10_000, reuseMinutes: 10, minimumPartialMoveUsd: 100 };
 function parseMarketSearch(value: unknown): MarketSearchConfig {
   const search = (value as { marketSearch?: Record<string, unknown> } | null)?.marketSearch;
   if (search === undefined) return defaultMarketSearch;
-  const { largestVaults, minimumVaultUsd, minimumAvailableUsd, reuseMinutes = defaultMarketSearch.reuseMinutes } = search ?? {};
+  const { largestVaults, minimumVaultUsd, minimumAvailableUsd, reuseMinutes = defaultMarketSearch.reuseMinutes, minimumPartialMoveUsd = defaultMarketSearch.minimumPartialMoveUsd } = search ?? {};
   if (typeof largestVaults !== 'number' || !Number.isSafeInteger(largestVaults) || largestVaults < 1 || largestVaults > 50) throw new Error('config/config.json: marketSearch.largestVaults must be a whole number from 1 to 50.');
   const usd = (key: string, amount: unknown) => { if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) throw new Error(`config/config.json: marketSearch.${key} must be a finite, non-negative amount in USD.`); return amount; };
   if (typeof reuseMinutes !== 'number' || !Number.isFinite(reuseMinutes) || reuseMinutes < 0 || reuseMinutes > 60) throw new Error('config/config.json: marketSearch.reuseMinutes must be a number of minutes from 0 to 60.');
-  return { largestVaults, minimumVaultUsd: usd('minimumVaultUsd', minimumVaultUsd), minimumAvailableUsd: usd('minimumAvailableUsd', minimumAvailableUsd), reuseMinutes };
+  return { largestVaults, minimumVaultUsd: usd('minimumVaultUsd', minimumVaultUsd), minimumAvailableUsd: usd('minimumAvailableUsd', minimumAvailableUsd), reuseMinutes, minimumPartialMoveUsd: usd('minimumPartialMoveUsd', minimumPartialMoveUsd) };
 }
 
 /** When a provider of blockchain data that refused is asked again (server/nodes.ts). */
