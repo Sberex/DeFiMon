@@ -3,6 +3,7 @@ import { orderOverviewMarkets } from '../../overview-order';
 import { annualizedNplApr, positionMonthlyInterest } from '../../monthly-interest';
 import { againstHolding, type PoolPosition, type PoolResult } from '../../pools';
 import { isYieldbasis, shareName, wayOut } from '../../yieldbasis';
+import { isShares } from '../../shares';
 export const riskNames: Record<Risk, string> = { 'no-debt': 'No borrowing', lower: 'Lower risk', watch: 'Watch closely', high: 'High risk', liquidatable: 'Liquidation threshold reached', unknown: 'Risk unavailable' };
 export const riskOrder: Record<Risk, number> = { liquidatable: 5, high: 4, watch: 3, unknown: 2, lower: 1, 'no-debt': 0 };
 export const usd = (n: number | null) => n === null ? 'Unavailable' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(n);
@@ -41,6 +42,15 @@ export function yieldbasisRows(results: PoolResult[] = []): PositionRow[] {
         const assets = coin ? [{ symbol: coin.symbol, address: coin.address, supplied: p.loan ? p.loan.amount ?? 0 : coin.balance, borrowed: 0, priceUsd: coin.priceUsd, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null }] : [];
         return { key: `${r.exchange}:${r.chain}:${p.id}`, protocol, chain: r.chain, position: { id: p.id, label, suppliedUsd: p.netValueUsd, debtUsd: 0, healthFactor: null, risk: 'no-debt' as const, assets, notes: p.notes, marketAddress: p.pool }, suppliedUsd: p.netValueUsd, debtUsd: 0, netUsd: p.netValueUsd, monthlyNplUsd: null, positionApr: null, interestPartial: false, risk: 'no-debt' as const, healthFactor: null, borrowing: false, searchText: [r.name, r.chain, label, p.pool, p.id, ...p.tokens.flatMap(t => [t.symbol, t.address])].join(' ').toLowerCase(),
             pool: { position: p, resultUsd: p.profit ? againstHolding(p.profit) : null, days: p.profit?.days ?? null, state: state === 'weakened' ? 'Weakened' : state === 'impaired' ? 'Impaired' : p.locked ? 'Locked' : null } };
+    }));
+}
+/** Shares of option vaults and trading pools in the same table. What such a product owes or bets on is no loan of the owner. */
+export function shareRows(results: PoolResult[] = []): PositionRow[] {
+    return results.filter(isShares).flatMap(r => r.positions.filter(p => p.share).map(p => {
+        const protocol: ProtocolResult = { id: r.exchange, name: r.name, status: r.status, coverage: r.coverage, chain: r.chain, positions: [] }, label = p.name ?? r.name;
+        const assets = p.tokens.map(t => ({ symbol: t.symbol, address: t.address, supplied: t.balance, borrowed: 0, priceUsd: t.priceUsd, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null }));
+        return { key: `${r.exchange}:${r.chain}:${p.id}`, protocol, chain: r.chain, position: { id: p.id, label, suppliedUsd: p.netValueUsd, debtUsd: 0, healthFactor: null, risk: 'no-debt' as const, assets, notes: p.notes, marketAddress: p.pool }, suppliedUsd: p.netValueUsd, debtUsd: 0, netUsd: p.netValueUsd, monthlyNplUsd: null, positionApr: null, interestPartial: false, risk: 'no-debt' as const, healthFactor: null, borrowing: false, searchText: [r.name, r.chain, label, p.id, ...p.tokens.flatMap(t => [t.symbol, t.address])].join(' ').toLowerCase(),
+            pool: { position: p, resultUsd: p.profit?.resultUsd ?? null, days: p.profit?.days ?? null, state: p.share!.options.some(o => o.used) ? 'The promise counts as used' : null } };
     }));
 }
 const riskWatchLevels: Risk[] = ['liquidatable', 'high', 'watch', 'unknown'];

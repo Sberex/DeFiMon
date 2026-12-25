@@ -12,7 +12,7 @@ export type Block = typeof BLOCKS[number];
 export const LABELS = ['locked', 'shared'] as const;
 export type BlockLabel = typeof LABELS[number];
 /** Where History keeps a holding: the first part of a location id (`aave3:<pool>` belongs to the family `aave3`). */
-export const POSITIONS = ['wallet', 'aave3', 'aave4', 'comet', 'morpho', 'euler', 'fluid-nft', 'univ3', 'univ4', 'held', 'redeem', 'merkl', 'pending', 'curve-loan', 'fraxlend-loan', 'maker', 'aave1', 'synthetix', 'monad-stake', 'rysk', 'yieldbasis', 'yieldbasis-waiting', 'yieldbasis-vault', 'hypercore', 'exchange'] as const;
+export const POSITIONS = ['wallet', 'aave3', 'aave4', 'comet', 'morpho', 'euler', 'fluid-nft', 'univ3', 'univ4', 'held', 'redeem', 'merkl', 'pending', 'curve-loan', 'fraxlend-loan', 'maker', 'aave1', 'synthetix', 'monad-stake', 'rysk', 'yieldbasis', 'yieldbasis-waiting', 'yieldbasis-vault', 'hypercore', 'exchange', 'rysk-share'] as const;
 export type PositionFamily = typeof POSITIONS[number];
 type ByNetwork<T> = Partial<Record<NetworkId, T>>;
 /** A read that returns the wallet's amount: `take` adds up the named return values out of `values`. */
@@ -79,7 +79,7 @@ export interface LoanRateDescription {
   checked: string; evidence: string[];
 }
 /** The formula of a pool (docs/liquidity-pools.md). */
-export const POOL_FAMILIES = ['equal-worth', 'price-range', 'bins', 'stable-coins', 'moving-price', 'lending-pool'] as const;
+export const POOL_FAMILIES = ['equal-worth', 'price-range', 'bins', 'stable-coins', 'moving-price', 'lending-pool', 'option-vault', 'traders-pool'] as const;
 /** One kind of liquidity pool of an exchange, and how a position in it is read (Manifest rules 40 to 47). */
 export interface PoolDescription {
   id: string;

@@ -6,6 +6,7 @@ import { historyPlaces, isExchangeId, isNetworkId, placeNames, portfolioNetwork,
 import { portfolioTotals } from '../../src/portfolio-totals.js';
 import { EXCHANGE, EXCHANGE_ACCOUNT } from './types.js';
 import { closingRows } from './yieldbasis.js';
+import { isShares } from '../../src/shares.js';
 import type { MerklRewards, Portfolio } from '../../src/types.js';
 import type { WalletMonthsReport } from '../../src/wallet-months.js';
 
@@ -117,7 +118,7 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
     for (const t of p.tokens) put(u.network,loc,label,t.address,t.symbol,t.balance + (t.fees ?? 0),(t.valueUsd ?? 0) + (t.feesUsd ?? 0));
   }
   for (const r of portfolio.liquidity ?? []) for (const p of r.positions) if (p.netValueUsd !== null) if (r.exchange === 'yieldbasis') for (const x of closingRows(p)) put(r.network, x.location, x.label, x.token, x.symbol, x.amount, x.usd);
-  else put(r.network, `pool:${r.exchange}:${p.id}`, `${r.name} · ${p.name ?? p.tokens.map(t => t.symbol).join('/')}`, 'usd', 'USD', p.netValueUsd, p.netValueUsd);
+  else put(r.network, isShares(r) ? `${r.exchange}-share:${p.id}` : `pool:${r.exchange}:${p.id}`, `${r.name} · ${p.name ?? p.tokens.map(t => t.symbol).join('/')}`, 'usd', 'USD', p.netValueUsd, p.netValueUsd);
   for (const r of merklBalanceTotals(rewards,portfolio.address).networks) {
     const value = r.unclaimedUsd + r.pendingUsd;
     put(portfolioNetwork(r.chain),'merkl','Merkl rewards not claimed yet','usd','USD',value,value);

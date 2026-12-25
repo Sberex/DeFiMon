@@ -2,7 +2,9 @@
   "protocol": "rysk",
   "name": "Rysk",
   "version": 1,
-  "overview": ["rysk"],
+  "overview": [
+    "rysk"
+  ],
   "risk": {
     "behind": "Rysk’s contracts hold the money you set aside for each option you sold.",
     "loanPrice": "At the end of the option, the price from Pyth, compared with Chainlink. If the two differ too much, everything waits.",
@@ -12,12 +14,97 @@
       "https://docs.rysk.finance/resources/oracle.md"
     ]
   },
+  "pools": [
+    {
+      "id": "two-coins",
+      "name": "Rysk vaults",
+      "family": "option-vault",
+      "networks": [
+        "ethereum",
+        "hyperevm"
+      ],
+      "found": "Shares in the wallet, shares not collected yet, and both queues are read in every vault of the list.",
+      "coins": "The vault’s free and locked coins as they would be if its options ended now, divided by all shares.",
+      "fees": "Rysk and the manager take their part of each option premium before it reaches the shares.",
+      "exit": "A withdrawal is asked for in shares and paid between two rounds of options.",
+      "contracts": {
+        "Accumulator BTC": {
+          "ethereum": "0x591646ab2a6e449f6abf246e2660421d6a54409c"
+        },
+        "Accumulator ETH": {
+          "ethereum": "0x13786962d147887f0eec4571e0585f9d76716447"
+        },
+        "Accumulator HYPE": {
+          "hyperevm": "0xade51f1c5de15010adacccf2d19ad0d0bb610204"
+        },
+        "KPK WETH/USDC Physical Vault": {
+          "ethereum": "0x597b71795a0358137a5eae5ee6f35c4f58f53f13"
+        },
+        "KPK USDC/WETH Physical Vault": {
+          "ethereum": "0x0fc2c168eb667d8a3a79d8d93fa104b35b0ab17c"
+        }
+      },
+      "checked": "2026-12-25",
+      "evidence": [
+        "https://docs.rysk.finance/",
+        "https://sourcify.dev/#/lookup/0xF301Af40A0B88371D1b4B2c0E5c43128fcC2A24C",
+        "https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives-specification.md"
+      ]
+    },
+    {
+      "id": "one-coin",
+      "name": "Rysk vaults",
+      "family": "option-vault",
+      "networks": [
+        "ethereum",
+        "hyperevm"
+      ],
+      "found": "Shares in the wallet, shares not collected yet, and both queues are read in every vault of the list.",
+      "coins": "The vault’s free and locked coins as they would be if its options ended now, divided by all shares.",
+      "fees": "Rysk and the manager take their part of each option premium before it reaches the shares.",
+      "exit": "A withdrawal is asked for in shares and paid between two rounds of options.",
+      "contracts": {
+        "Hyperion HiHYPE/USDH PUT": {
+          "hyperevm": "0x0fe45639d2d4f8c3c999946a44c287fcff5fa541"
+        },
+        "Hyperion HiHYPE/USDH CALL": {
+          "hyperevm": "0xd1ee594e67ef8e09903961d735ab7ad3009522f9"
+        },
+        "Hyperion HiHYPE/USDC PUT": {
+          "hyperevm": "0xa26801f689fbdf0ff96eff52077b958d1062ba85"
+        },
+        "Arrakis wCOINx Call Vault": {
+          "ethereum": "0x7b258f15a5b981f97eca4794bdeedd3aa24ea423"
+        },
+        "KPK WETH Call Vault": {
+          "ethereum": "0x06e6bc81c15a5d73fc35b79ff67ff57d258d77c8"
+        },
+        "KPK WETH Put Vault": {
+          "ethereum": "0x1195826418541cb3e80a22ef5736a6794393c91a"
+        },
+        "Sentinel wSPYx Call Vault": {
+          "ethereum": "0xce930ac025cc5675ec49cba71cc5ed0c7518c19a"
+        },
+        "Hyperion HiHYPE/USDC CALL": {
+          "hyperevm": "0xca5b1d5d204c6a69f91d643332f4d3a0cfb2bc50"
+        }
+      },
+      "checked": "2026-12-25",
+      "evidence": [
+        "https://docs.rysk.finance/",
+        "https://sourcify.dev/#/lookup/0xF301Af40A0B88371D1b4B2c0E5c43128fcC2A24C",
+        "https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives-specification.md"
+      ]
+    }
+  ],
   "instruments": [
     {
       "id": "margin",
       "name": "Money locked behind options",
       "block": "cash",
-      "labels": ["locked"],
+      "labels": [
+        "locked"
+      ],
       "position": "rysk",
       "side": "supplied",
       "evidence": "https://docs.rysk.finance/resources/important-contracts.md"
@@ -29,6 +116,13 @@
       "position": "rysk",
       "side": "borrowed",
       "evidence": "https://docs.rysk.finance/resources/important-contracts.md"
+    },
+    {
+      "id": "vault-share",
+      "name": "Share of an option vault",
+      "block": "option",
+      "position": "rysk-share",
+      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives-specification.md"
     }
   ]
 }

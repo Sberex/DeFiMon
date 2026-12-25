@@ -16,7 +16,7 @@ const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'lighter', name: 'Lighter', reads: 'Trading positions, coins, pools, staked LIT · both networks' },
   { id: 'aster', name: 'Aster', reads: 'Trading positions, coins and staked ASTER' },
   { id: 'arcus', name: 'Arcus', reads: 'Trading positions, coins and pTokens' },
-  { id: 'rysk', name: 'Rysk', reads: 'V12 options positions · Ethereum, HyperEVM' },
+  { id: 'rysk', name: 'Rysk', reads: 'V12 options, shares of Accumulator and Premium · Ethereum, HyperEVM' },
   { id: 'lista', name: 'Lista DAO', reads: 'Integration in progress' },
   { id: 'curve-llamalend', name: 'Curve LlamaLend', reads: 'Loans + lending vaults · Ethereum, Arbitrum' },
   { id: 'uniswap', name: 'Uniswap v2 / v3 / v4', reads: 'v2 LP tokens + v3/v4 liquidity NFTs' },
