@@ -264,7 +264,13 @@
     "// hysteresisPercent": "The price must move away by this many extra percent before the same warning can come again",
     "hysteresisPercent": 0.25,
     "// receiptVaults": "Most vaults whose opening transaction is looked up in one wallet check, to find the premium",
-    "receiptVaults": 8
+    "receiptVaults": 8,
+    "// vaults": "Read shares of Rysk's option vaults, Accumulator and Premium (true or false)",
+    "vaults": true,
+    "// vaultRounds": "Most rounds of options looked at in one vault, newest first. Older rounds are settled",
+    "vaultRounds": 10,
+    "// vaultDifferencePercent": "The options found must explain the money a vault has locked to this percent. If not, the value of its shares is shown as unknown",
+    "vaultDifferencePercent": 0.1
   },
   "// hyperliquid": "Hyperliquid exchange",
   "hyperliquid": {

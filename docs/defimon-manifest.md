@@ -776,7 +776,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | QuickSwap | `quickswap` | Pool share: v2, and v3 with its farm, on Polygon, read from `pools` |
 | Re Protocol | `re-protocol` | Savings coin (deposit) |
 | Exit queues | `redemptions` | Waiting to be paid out (in transit, locked) |
-| Rysk | `rysk` | Money locked behind options (cash, locked); Sold option (option) |
+| Rysk | `rysk` | Money locked behind options (cash, locked); Sold option (option); Share of an option vault (option) |
 | Sky | `sky` | Savings coin (deposit); USDS in a reward pool (deposit) |
 | Spark | `spark` | Money lent or pledged (deposit); Loan (debt) |
 | Stake DAO | `stake-dao` | Rewards collected (reward) |

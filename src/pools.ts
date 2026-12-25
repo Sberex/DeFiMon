@@ -1,4 +1,5 @@
 import type { ChainName, NetworkId } from './types';
+import type { TradingShare } from './shares';
 /**
  * Liquidity pool positions on every exchange DeFiMon reads (DeFiMon Manifest, rules 40-47; docs/liquidity-pools.md).
  * A pool position is worth the coins its owner would take out. Its profit is two readings of the pool, now and 30 days
@@ -98,6 +99,8 @@ export interface PoolPosition {
   exit?: PoolExit;
   /** Only for products with a loan inside. */
   loan?: PooledLoan;
+  /** Only for products that sell options or stand against traders with everybody's money (src/shares.ts). */
+  share?: TradingShare;
   /** The money can't leave now (Manifest rule 46). It still counts in Net value. */
   locked?: boolean;
   /** The exchange has closed and only pays out, so the owner should leave. */

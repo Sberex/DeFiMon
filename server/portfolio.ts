@@ -14,6 +14,7 @@ import { readUniswap, unavailableUniswap } from './uniswap/reader.js';
 import type { UniswapResult } from '../src/uniswap.js';
 import { readLiquidity, unavailableLiquidity } from './liquidity/reader.js';
 import { readYieldbasis, unavailableYieldbasis } from './liquidity/yieldbasis.js';
+import { readShares, unavailableShares } from './shares/reader.js';
 import type { PoolResult } from '../src/pools.js';
 import type { HyperliquidResult } from '../src/hyperliquid.js';
 import type { ExchangeResult } from '../src/exchanges.js';
@@ -187,7 +188,7 @@ export async function getPortfolio(
         failure,
       ),
   };
-  const [protocolResults, initialPendle, uniswap, exchanges, yieldbasis] = await Promise.all([
+  const [protocolResults, initialPendle, uniswap, exchanges, yieldbasis, shares] = await Promise.all([
     Promise.all(deployment.protocolIds.filter(id => !only || only.includes(id)).map((id) => readers[id]())),
     only || !hasNativePendle(network)
       ? Promise.resolve(null)
@@ -195,8 +196,9 @@ export async function getPortfolio(
     only ? Promise.resolve([] as UniswapResult[]) : readUniswap(client, address, blockNumber, network).catch(() => unavailableUniswap(network)),
     only ? Promise.resolve([] as PoolResult[]) : readLiquidity(client, address, blockNumber, network).catch(() => unavailableLiquidity(network)),
     only ? Promise.resolve([] as PoolResult[]) : readYieldbasis(client, address, blockNumber, network).catch(() => unavailableYieldbasis(network)),
+    only ? Promise.resolve([] as PoolResult[]) : readShares(client, address, blockNumber, network),
   ]);
-  const liquidity = [...exchanges, ...yieldbasis];
+  const liquidity = [...exchanges, ...yieldbasis, ...shares];
   // Start the bounded options read after the bulk RPC fan-out drains. Overlap it
   // with rate enrichment and wallet processing at the same pinned block.
   const poolsRead = only && !options.pools ? null : readPools(client, network, blockNumber, protocolResults);
@@ -331,7 +333,7 @@ export async function getCombinedPortfolio(
     } else {
       if (supportsRysk(network)) rysk.push(unavailableRysk(network));
       uniswap.push(...unavailableUniswap(network));
-      liquidity.push(...unavailableLiquidity(network), ...unavailableYieldbasis(network));
+      liquidity.push(...unavailableLiquidity(network), ...unavailableYieldbasis(network), ...unavailableShares(network));
       wallets.push(
         !hasNativePendle(network)
           ? unavailableWallet(network)

@@ -82,7 +82,7 @@ export function largePools(portfolio: Pick<Portfolio, 'uniswap' | 'liquidity'>, 
 }
 /** What it is, by its coins: a market's own name says nothing to a person. The exact name comes with the expert words. */
 export function plainName(p: Piece): string {
-  if (p.put) return `A promise to buy ${p.put.coin.coin} at ${whole(p.put.strike)}`;
+  if (p.puts?.length) { const [first] = p.puts; return `${p.kind === 'option' ? 'A promise' : 'Share of a vault that promised'} to buy ${first!.symbol} at ${whole(first!.strike)}`; }
   const total = sum(p.coins, c => c.usd), by = new Map<string, number>(); for (const c of p.coins) by.set(c.coin, (by.get(c.coin) ?? 0) + c.usd);
   const large = [...by].sort((a, b) => b[1] - a[1]).filter(([, usd]) => usd >= total / 20).map(([coin]) => coin), names = large.length > 3 ? `${large.slice(0, 3).join(', ')} and ${large.length - 3} more` : list(large) || p.label;
   if (p.kind === 'trading') return `Trading with ${names}`;

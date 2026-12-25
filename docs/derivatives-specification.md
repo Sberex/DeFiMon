@@ -504,7 +504,7 @@ $70.06 and the options end on 1 January 2027.
   when the options end below their price.
 
 **Two more vaults** wait on Ethereum: BTC at $40,000 and ETH at $1,500. **Rysk Premium** has 13 pools of the same family, run by outside managers. They set their own price for each round, sell through a fee of 5%, and can hold shares nobody has collected. Their formula
-is the same; their values were not measured yet.
+is the same. On 25 December 2026 all 13 were read: 12 are empty, and one holds $1.51. DeFiMon reads the 10 that are open to the public, so new money there is seen.
 
 ### The same services on the other exchanges
 
@@ -618,7 +618,7 @@ DeFiMon never asks for a key. Such an exchange can be named by the owner as "mov
 | Hyperliquid: vaults | Before the leader's part of the profit, so up to 10% of the profit too high | After it. Result of 30 days and largest fall instead of Hyperliquid's yearly rate. The vault's own trades count in what the wallet bets on |
 | Hyperliquid: staking | Coins × price | The same value. Rewards and price in two lines, the measured rate, days until the coins are free, suspended validators |
 | Rysk: options | Net value without time value | The same |
-| Rysk: Accumulator and Premium | Not read | [Net value from the contract](#rysk-accumulator), profit, the sold put in possible losses |
+| Rysk: Accumulator and Premium | Read since step 3 | [Net value from the contract](#rysk-accumulator), profit, the sold put in possible losses |
 
 ## How it looks in DeFiMon
 
@@ -736,8 +736,8 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | 1a | **Hyperliquid vault shares after the leader's part**, also in History; the vault's own result; staking in two lines | live, [how it works](hyperliquid.md#how-the-value-is-counted) |
 | 1b | The common form, net value and distance to a forced close, with Hyperliquid moved onto it; falls and rises on Risk assessment | live, [the forced close](#1-how-far-to-a-forced-close) |
 | 2 | Lighter (both, with LLP and staked LIT), Aster, Arcus (with pTokens) | live, [how it works](trading-exchanges.md) |
-| 3 | Rysk Accumulator, then Rysk Premium | next |
-| 4 | GMX (with GM, GLV and staking), Boros, Veranta (with avUSDC and staking) | waits for its turn |
+| 3 | Rysk Accumulator and Rysk Premium | live, [how it works](rysk-finance.md#shares-of-rysks-vaults) |
+| 4 | GMX (with GM, GLV and staking), Boros, Veranta (with avUSDC and staking) | next |
 | 5 | RISEx, Nado (with NLP), Polymarket Perps; gTokens, OLP and ALP as single shares | waits for its turn |
 | 6 | What the wallet really bets on, bad day, spare money, large trades, price check, when you can have it; Simple view; alerts | waits for its turn |
 | 7 | History: the new lines, the explained profit, the two returns, the month starts | waits for its turn |
@@ -770,7 +770,7 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 - Aster and Polymarket have nothing to compare with.
 - Profit over time was checked on Lighter and Arcus, and earlier on Hyperliquid.
 - Margin in coins that count for less than their price (haircuts) is in the formula, but no test wallet has a large amount.
-- Shares of Aster's vaults, staked ASTER, GMX, AVNT, GAINS and PENDLE, a wallet's LP on Boros, and the values of Rysk Premium were read about but not measured on a wallet.
+- Shares of Aster's vaults, staked ASTER, GMX, AVNT, GAINS and PENDLE and a wallet's LP on Boros were read about but not measured on a wallet. Nobody has a share worth measuring in Rysk Premium today.
 - Accumulator has not yet ended a round below its price, so the case "paid out in HYPE" is known only from the contract's own preview.
 - That missing staked HYPE are payments for faster orders is a conclusion. Hyperliquid's documentation says where the payments come from, but no list for a wallet names them.
 

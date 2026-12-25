@@ -8,7 +8,7 @@ All specifications, with what is built and what is not: [docs/README.md](docs/RE
 
 - [Hyperliquid](docs/hyperliquid.md) — read-only trading positions, vault deposits, coins, lending and staked HYPE on Hyperliquid's own exchange, with sub-accounts. Each account is compared with Hyperliquid's own total.
 - [Lighter, Aster and Arcus](docs/trading-exchanges.md) — read-only trading positions, coins, pools, pTokens and staking on both Lighter exchanges, Aster and Arcus, each with an off switch in `config/config.json`.
-- [Rysk Finance](docs/rysk-finance.md) — read-only V12 covered calls and cash-secured puts on Ethereum and HyperEVM. Wallet overview separates collateral, premiums and settlements from lending. Open shorts are valued at their intrinsic outcome (put at or above strike = locked collateral, below = the underlying; calls mirror this).
+- [Rysk Finance](docs/rysk-finance.md) — read-only V12 covered calls and cash-secured puts on Ethereum and HyperEVM. Wallet overview separates collateral, premiums and settlements from lending. Open shorts are valued at their intrinsic outcome (put at or above strike = locked collateral, below = the underlying; calls mirror this). Shares of Rysk Accumulator and Rysk Premium are read too, wherever they are: in the wallet, not collected yet or on their way out.
 
 Token metadata includes a [Pharos comparison audit](config/token-matches.pharos.json), optional **Safety Score** page links, and verified 30-day ERC-4626 rate sources. See [config documentation](config/README.md#pharos-comparison-and-safety-score-links) for identity rules and source coverage.
 

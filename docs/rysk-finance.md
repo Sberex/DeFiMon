@@ -52,8 +52,32 @@ The reference price is spot before expiry and the finalized Rysk expiry oracle p
 
 **Premium APR** = Premium ÷ Collateral × 31,536,000 (seconds in a 365-day year) ÷ (Expiry − Deal time). It uses verified historical Chainlink prices at opening, or token amounts directly when premium and collateral are the same token (e.g. USDC puts). HyperEVM uses a matching configured asset on Ethereum and a reference block at or up to 11 seconds before opening. Missing prices leave premiums in token units. Derivatives do not increase monthly lending income. Older snapshots without Rysk have unknown coverage.
 
+## Shares of Rysk's vaults
+
+A vault sells options with the money of many people. [Accumulator](https://app.rysk.finance/accumulator/) buys a coin at a fixed price when somebody asks for it, and earns a premium for that promise. Rysk Premium has ten public pools of the same kind that outside managers run.
+
+**Net value = your shares × what one share holds now + deposits that wait + money ready to collect.**
+
+What one share holds is the vault's free and locked coins, divided by all shares, as if its options ended now. This is the same rule as for options you sold yourself, so the worth of the time that is left is not in it.
+
+| Where shares can be | Read with |
+| --- | --- |
+| In the wallet | `balanceOf` |
+| Not collected yet, which is normal: nobody has to collect them | `getRedeemableShares` |
+| On their way out, until the vault has paid | `withdrawalReceipts` |
+
+- **Everything comes from the contracts.** Rysk does not learn which wallet is checked. A wallet without a share costs one request on each network.
+- **The options must explain the locked money.** DeFiMon reads the last ten rounds of options of a vault and adds up what they lock. If that differs from the vault's own number by more than 0.1%, the value is shown as unknown. The limits are `rysk.vaultRounds` and `rysk.vaultDifferencePercent` in `config/config.json`, the switch is `rysk.vaults`.
+- **Result.** Shares that were never collected still have their receipt, so the result counts from the day they were made: 100,000 USDC of 30 November 2026 were 104,710.51 USDC on 25 December. For other shares it is one share now against one share 30 days ago, or 14, 7 or 1 in a young vault, at today's prices.
+- **Possible loss.** The sold put is in Risk assessment with the wallet's part. Up to the agreed price a fall costs nothing.
+- **The price Rysk shows** is set on Fridays. DeFiMon shows it with its date and never counts it.
+- **Checked** on 25 December 2026 with five public wallets (42 to 46 of the [test wallets](derivatives-specification.md#test-wallets)). All shares of the vault add up to its supply, and its four kinds of free money add up to its USDC.
+- **Not covered.** The case that a round ends below its price is known only from the contract's preview. Test pools of Rysk itself are left out. History shows today's value and no earlier months.
+
+The code is `server/shares/rysk.ts`, `src/shares.ts` and `src/Shares.tsx`. The list of vaults is in `config/protocols/rysk.json`.
+
 ## Monitoring and exclusions
 
 Enable alerts in the option details. Scheduled checks use saved position IDs and private Google Drive state with the existing Telegram delivery workflow. A shared Telegram destination is required. Preferences include proximity (zero disables it) and overdue hours. Default expiry reminders are 48, 24 and 2 hours. Crossings use a hysteresis band. Two consecutive observations confirm outages and recoveries. Scheduling is best effort.
 
-Managed Premium and Accumulator products await verified deployment rosters, NAV and receipt rules. Legacy Arbitrum, long options, market-maker inventory, linked accounts, trading, points, option time value and modeled marks, full historical upgrade indexing and options P&L are outside current coverage.
+Legacy Arbitrum, long options, market-maker inventory, linked accounts, trading, points, option time value and modeled marks, full historical upgrade indexing and options P&L are outside current coverage.
