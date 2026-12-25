@@ -1,12 +1,13 @@
-# Lighter, Aster and Arcus in DeFiMon
+# Lighter, Aster, Arcus, GMX, Boros and Veranta in DeFiMon
 
 Exchanges where a wallet trades with margin, beside [Hyperliquid](hyperliquid.md). Wallet overview shows a card for each one where the wallet has something: open positions, coins, pools, vaults and staking.
 Net value, Networks breakdown, Net position, Risk assessment and Simple view count the same figures. The reasons and the measurements are in the [specification](derivatives-specification.md).
 
 ## What is asked, and what an exchange sees
 
-DeFiMon asks the public service of each exchange, without a signature, for the wallet's address. **So each exchange sees every address that is checked.** The owner allowed this on 24 December 2026, with an off switch for each one:
+DeFiMon asks the public service of Lighter, Aster, Arcus and Boros, without a signature, for the wallet's address. **So each of these exchanges sees every address that is checked.** The owner allowed this on 24 December 2026, with an off switch for each one:
 `exchanges.ask` in [`config/config.json`](../config/config.json). An exchange that is switched off is never asked.
+**GMX and Veranta are read from their contracts**, so they never learn an address. GMX' service is asked only for markets, tokens and prices, which are the same for every wallet.
 
 Lists that are the same for every wallet (markets, limits, funding, pools) are kept for 5 minutes. A wallet without an account costs one question for each exchange, and the exchanges are asked at the same time as the networks.
 An exchange that fails, or needs longer than both `exchanges.giveUpSeconds` and the reading of the networks, is named on the page, its money is left out and the totals are marked partial.
@@ -17,6 +18,9 @@ An exchange that fails, or needs longer than both `exchanges.giveUpSeconds` and 
 | Lighter on Robinhood Chain, `api.rh.lighter.xyz` | the same | the same |
 | Aster, `tapi.asterdex.com` | `aster_getBalance` | `exchangeInfo`, `premiumIndex`, `fundingInfo`, `assetIndex`, the limits of each market, spot prices |
 | Arcus, `api.arcus.xyz` | `account` for account 0, for 1 to 4 when 0 is in use, `portfolio` | `markets`, `spotAssets`; pTokens on chain through Robinhood Chain's node |
+| Boros, `api-boros.pendle.finance/apis/v1` | `accounts/market-acc-infos-by-root`, `accounts/amm-states`, and `accounts/active-positions` when there are swaps | `assets`, `markets/by-ids` |
+| GMX, contracts on Arbitrum and Avalanche | One request on each network for positions, pool shares, waiting funding, GMX account and staking; one or two more when there is something | `markets/info`, `tokens`, `glvs/info`, `prices/tickers` from `arbitrum-api.gmxinfra.io` and `avalanche-api.gmxinfra.io` |
+| Veranta, contracts on Base | Two requests, and two or three more when there are positions | none |
 
 Lighter answers about 60 questions a minute from one address on the internet. "Too many requests" is tried again after 1 and 3 seconds.
 
@@ -33,13 +37,27 @@ USDC, USDT, USDG and USD1 count at their market price (Chainlink, then DefiLlama
 | **Aster** | It gives no total, entry price, funding paid or 30-day record. The entry price follows from size, mark price and unrealized P&L. A negative balance is a loan. AFEE and BONUSUSD are vouchers and not counted |
 | **Arcus** | Its `equity` leaves out funding since the last change of each position (`sinceChange`, plus when received). DeFiMon adds it and says so |
 | Arcus pTokens | The wallet's part of the account that trades for the token, now. The contract's own `convertToAssets` stands still between deposits: up to 12% away |
+| **GMX** | Every position has money of its own. Its worth is that money + profit − fee for borrowing − funding that waits, as GMX' own `netValue`. Coins count at the lower of GMX' two prices. The fee and the effect on the price of closing now stand beside the position and are not taken off |
+| GMX, waiting money | Funding that can be collected is added: what grows with open positions (`getAccountPositionInfoList`) and what was left from before (`CLAIMABLE_FUNDING_AMOUNT`). Coins in the GMX account (`MULTICHAIN_BALANCE`) are added too |
+| GM and GLV | GM: `getMarketTokenPrice` with the lower prices. GLV: the lower price of GMX' service. The coins inside (WETH, WBTC, USDC …) follow from what each pool holds, so a fall of ETH shows in a GM share |
+| Staked GMX | GMX, esGMX and esGMX that turns into GMX, at the price of GMX. The collected rewards are paid only when GMX costs $90, so they are a sentence and not a value |
+| **Boros** | Rate swaps. Each margin coin has an account of its own, counted **in that coin** with 18 decimals. Value = cash + `positionValue` of the swaps = Boros' `netBalance`, compared for each account |
+| Boros' pools | `depositValue` in the margin coin × its price. Paid in = LP × `averageLpPrice`. After the market has ended the share is still there and earns nothing |
+| **Veranta** | Money of the position + size × (price − entry) − rollover fee − funding, never under zero. Profit-based fees stand beside it as the cost of closing. Money in open orders is added |
+| Veranta's price | `pairFundingFees` of the contract `0x81F2…77e5` keeps the price of the last trade or update. Crypto: not used when older than `prices.oldestMinutes`. Shares, metals and currencies: the last price of the day, up to `exchanges.closedMarketHours`, because their markets close |
+| avUSDC | `convertToAssets`. Taking it out pays `previewRedeem`, 0.5% less, and that stands beside it |
 
-Every account of Lighter and Arcus is compared with the exchange's own total. More than 2% and $25 apart marks the card "Partially checked" and shows both figures. On 25 December 2026 ten of eleven public accounts were equal to the cent, and one of $3.8M was $1.75 apart.
+Every account of Lighter, Arcus and Boros is compared with the exchange's own total. More than 2% and $25 apart marks the card "Partially checked" and shows both figures. On 25 December 2026 ten of eleven public accounts were equal to the cent, and one of $3.8M was $1.75 apart.
+All accounts of three Boros wallets were equal to the cent. GMX' service names a value for each position: every position of four wallets was equal to the cent with prices of the same second. Veranta names none.
 
 ## Forced close
 
 The distance and its bands are worked out as for [any exchange](derivatives-specification.md#1-how-far-to-a-forced-close). Lighter names the price of a forced close; the formula gave the same price for all 45 positions with such a price in six test wallets.
 Aster and Arcus name none, so the page works it out and says "Worked out by DeFiMon". Coins behind the positions count for the part the exchange accepts: 80% for ASTER on Aster, 85% for a share of a company on Arcus.
+
+- **GMX:** worked out from the limits in its DataStore: the larger of `MIN_COLLATERAL_USD` and the size × `MIN_COLLATERAL_FACTOR_FOR_LIQUIDATION`. When the money is the coin of the market itself (WBTC behind a BTC long), it falls with the price and the forced close comes nearer. Within 0.04% of the price GMX' own page shows, 0.1% for gold.
+- **Veranta:** the contract's own price. A position is closed when 85% of its money is lost.
+- **Boros:** no price closes a swap, because the money and the swaps are counted in the same coin. Rates do. The page shows how much of the money the swaps need: at 100% Boros closes them. The label comes from what is left: under 9.1% is high risk, under 23.1% is watch.
 
 ## What is not known
 
@@ -47,7 +65,13 @@ Aster and Arcus name none, so the page works it out and says "Worked out by DeFi
 - Aster does not say which positions have their own margin. All its margin coins are taken to back all positions. If a position has less money of its own, its forced close is nearer than shown.
 - Shares of Aster's vaults and of its pool ALP cannot be found by address. Staked ASTER is read, but no staker was found to test it with.
 - Yes/no bets on Lighter are named as not counted.
+- GMX: money that waits in open orders, and GMX on networks other than Arbitrum and Avalanche.
+- Boros lists only the first account of a wallet (number 0). Other accounts are not covered, and the page says so.
+- Veranta: **staked AVNT is not covered.** Its documents name no contract, its site does not open from the test machine, and the large holders of AVNT that were looked at are exchange pools.
+- What GMX, Boros' pools and avUSDC earned since the money came in, except where Boros gives the price paid.
 - History has no past values of these exchanges yet. Their money stands in the last column only, as "no history yet".
 - Trading results, funding, pool results and staking rewards are not in APR and Monthly NPL. That was the owner's decision.
 
-Code: `server/exchanges/` reads, `src/exchanges.ts` holds the common form and the formulas, `src/Exchanges.tsx` is the card. Tests: `tests/exchange-readers.test.ts` with saved answers, `tests/exchanges.test.ts`, `e2e/exchanges.spec.ts`.
+Adding a market on GMX that follows a share, metal or fuel: its name goes to `exchanges.notCrypto`, or a fall of crypto is counted for it.
+
+Code: `server/exchanges/` reads, `src/exchanges.ts` holds the common form and the formulas, `src/Exchanges.tsx` is the card. Tests: `tests/exchange-readers.test.ts` and `tests/exchange-contracts.test.ts` with saved answers, `tests/exchanges.test.ts`, `e2e/exchanges.spec.ts`.

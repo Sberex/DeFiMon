@@ -2,18 +2,23 @@ import { exchangeNames, type ExchangeId, type ExchangeResult } from '../../src/e
 import { makeClient } from '../rpc.js';
 import { createArcus } from './arcus.js';
 import { createAster } from './aster.js';
+import { createBoros } from './boros.js';
 import { createAsk, EXCHANGES } from './client.js';
 import { dollarPrices } from './dollar-coins.js';
+import { createGmx } from './gmx.js';
 import { createLighter } from './lighter.js';
+import { createVeranta } from './veranta.js';
 /** Every exchange whose switch is on (config/config.json, exchanges.ask). An exchange that is off never sees an address. */
 export type ReadExchange = (address: string) => Promise<ExchangeResult>;
 export type ExchangeReaders = Partial<Record<ExchangeId, ReadExchange>>;
 const ask = createAsk(), switches = EXCHANGES.ask;
 export const exchangeReaders: ExchangeReaders = {
   ...(switches.lighter ? { lighter: createLighter('lighter', ask, dollarPrices) } : {}), ...(switches.lighterRobinhood ? { 'lighter-robinhood': createLighter('lighter-robinhood', ask, dollarPrices) } : {}),
+  ...(switches.boros ? { boros: createBoros(ask) } : {}), ...(switches.veranta ? { veranta: createVeranta(() => makeClient('base'), dollarPrices) } : {}),
+  ...(switches.gmx ? { gmx: createGmx(ask, network => makeClient(network)) } : {}),
   ...(switches.aster ? { aster: createAster(ask, dollarPrices) } : {}), ...(switches.arcus ? { arcus: createArcus(ask, dollarPrices, () => makeClient('robinhood')) } : {}),
 };
-const urls: Record<ExchangeId, string> = { lighter: 'https://app.lighter.xyz', 'lighter-robinhood': 'https://rh.lighter.xyz', aster: 'https://www.asterdex.com', arcus: 'https://arcus.xyz' };
+const urls: Record<ExchangeId, string> = { lighter: 'https://app.lighter.xyz', 'lighter-robinhood': 'https://rh.lighter.xyz', aster: 'https://www.asterdex.com', arcus: 'https://arcus.xyz', gmx: 'https://app.gmx.io', boros: 'https://boros.pendle.finance', veranta: 'https://www.veranta.xyz' };
 /**
  * Asked at the same time. One that fails or takes too long becomes a named gap and holds up nothing: `meanwhile` is the rest of the
  * wallet check, and an exchange may take as long as that does. Exchanges without an account are left out.

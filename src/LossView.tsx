@@ -50,11 +50,11 @@ function TradingAccounts({ accounts }: { accounts: TradingAccount[] }) {
   if (!accounts.length) return null;
   const far = (a: TradingAccount) => {
     const moves = [a.falls !== null && `fall ${percent(a.falls)}`, a.rises !== null && `rise ${percent(a.rises)}`].filter(Boolean);
-    return a.label === 'unknown' ? 'Not known' : a.label === 'liquidatable' ? 'Now' : moves.length ? `Prices ${moves.join(' or ')}` : 'Not by a common move';
+    return a.label === 'unknown' ? 'Not known' : a.label === 'liquidatable' ? 'Now' : a.swaps && !moves.length ? 'By rates, not by prices' : moves.length ? `Prices ${moves.join(' or ')}` : 'Not by a common move';
   };
   return <><h4>Your trading accounts</h4><p>An exchange closes trades by force when the money behind them gets too small. For that all prices have to move together this far. The limits are those of a health factor: under {percent(1 - 1 / riskLevelBands.standard.highBelow)} is high risk, under {percent(1 - 1 / riskLevelBands.standard.watchBelow)} is watch.</p>
     <Table name="Trading accounts" columns={[{ label: 'Account' }, { label: 'Your money', numeric: true }, { label: 'On rising prices', numeric: true }, { label: 'On falling prices', numeric: true }, { label: 'Forced close' }, { label: 'If every trade goes wrong at once', numeric: true }, { label: 'Risk' }]}
-      rows={accounts.map(a => ({ key: a.id, cells: [<Named name={a.name} note={a.note} />, whole(a.own), whole(a.longs), <Named name={whole(a.shorts)} note={a.own > 0 ? `Together ${((a.longs + a.shorts) / a.own).toFixed(1)} times your money` : ''} />, far(a), a.allWrong === null ? 'Not known' : `After ${percent(a.allWrong)}`, <span className={a.label === 'high' || a.label === 'liquidatable' ? 'loss-over' : undefined}>{riskNames[a.label]}</span>] }))} />
+      rows={accounts.map(a => ({ key: a.id, cells: [<Named name={a.name} note={a.note} />, whole(a.own), whole(a.longs), <Named name={whole(a.shorts)} note={a.swaps && !(a.longs + a.shorts) ? `Rate swaps on ${whole(a.swaps.usd)}` : a.own > 0 ? `Together ${((a.longs + a.shorts) / a.own).toFixed(1)} times your money` : ''} />, far(a), a.swaps && a.swaps.used !== null ? `They need ${percent(a.swaps.used)} of the money` : a.allWrong === null ? 'Not known' : `After ${percent(a.allWrong)}`, <span className={a.label === 'high' || a.label === 'liquidatable' ? 'loss-over' : undefined}>{riskNames[a.label]}</span>] }))} />
     {accounts.some(a => a.longs > 0 && a.shorts > 0) && <p className="loss-note">Longs and shorts protect each other only while their prices move together. The column before the last shows how thin the account is when they do not.</p>}</>;
 }
 /** Loans against coins that should hold a steady price: a small fall takes a large part of your own money. */

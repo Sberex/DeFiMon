@@ -1,0 +1,46 @@
+{
+  "protocol": "boros",
+  "name": "Boros",
+  "version": 1,
+  "overview": [
+    "boros"
+  ],
+  "risk": {
+    "behind": "Pendle runs it on Arbitrum. You swap a fixed rate against a funding rate that can jump. In a pool you take the other side of these swaps.",
+    "loanPrice": "The average rate of recent trades in the same market.",
+    "wayOut": "A swap closes any time, if someone takes the other side. All of them end on a set date.",
+    "checked": "2026-12-25",
+    "evidence": [
+      "https://docs.pendle.finance/boros-docs/risk-parameters/margin-and-liquidations",
+      "https://docs.pendle.finance/boros-dev/Mechanics/AMM"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "balance",
+      "name": "Money behind the swaps",
+      "block": "cash",
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.pendle.finance/boros-docs/risk-parameters/margin-and-liquidations"
+    },
+    {
+      "id": "swap",
+      "name": "Rate swap",
+      "block": "margin-trade",
+      "position": "exchange",
+      "evidence": "https://docs.pendle.finance/boros-docs/risk-parameters/margin-and-liquidations"
+    },
+    {
+      "id": "pool",
+      "name": "Share of a rate pool",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.pendle.finance/boros-dev/Mechanics/AMM"
+    }
+  ]
+}

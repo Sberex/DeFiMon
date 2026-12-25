@@ -111,13 +111,14 @@ export function netPositionSummary(portfolio: Portfolio, pendleBases: Map<string
   for (const r of portfolio.exchanges ?? []) {
     if (r.status !== 'ok') incomplete = true;
     const chain = exchangeNames[r.exchange], put = (symbol: string, address: string | null, stable: boolean, side: 'wallet' | 'supplied' | 'borrowed', usd: number | null, place?: string) => {
-      const key = `${chain}:${address ?? symbol}`, known = address ? identities.get(`${exchangeNetworks[r.exchange]}:${address}`) : undefined;
+      // One coin is one row, also when an exchange keeps it on two networks.
+      const key = `${chain}:${symbol}`, known = address ? identities.get(`${exchangeNetworks[r.exchange]}:${address}`) : undefined;
       if (!assets.has(key)) assets.set(key, { key, chain, address: '', symbol, group: known?.group, category: known?.category ?? (stable ? 'Stablecoin' : 'Other'), suppliedUsd: 0, borrowedUsd: 0, walletUsd: 0, unpricedSupplied: 0, unpricedBorrowed: 0, unpricedWallet: 0, locations: [] });
-      const row = assets.get(key)!; if (place) row.locations.push(`${exchangeCompanies[r.exchange]} · ${place}`);
+      const row = assets.get(key)!; if (known && !row.group) { row.group = known.group; row.category = known.category; } if (place) row.locations.push(`${exchangeCompanies[r.exchange]} · ${place}`);
       if (usd !== null) row[`${side}Usd`] += usd; else { row[side === 'wallet' ? 'unpricedWallet' : side === 'supplied' ? 'unpricedSupplied' : 'unpricedBorrowed']++; incomplete = true; }
     };
     for (const a of r.accounts) for (const c of settledCoins(a)) if (c.amount) { const owed = c.amount < 0; put(c.symbol, c.address, c.stable, owed ? 'borrowed' : 'wallet', c.valueUsd === null ? null : Math.abs(c.valueUsd), owed ? 'Loan' : a.name ?? undefined); }
-    for (const s of r.shares) if (s.kind === 'stake') put(s.coin, null, false, 'supplied', s.valueUsd, s.name);
+    for (const s of r.shares) if (s.kind === 'stake') put(s.coin, null, false, 'supplied', s.valueUsd, s.name); else for (const h of s.holds ?? []) put(h.symbol, h.address, h.stable, 'supplied', h.usd, s.name);
   }
   const rows = [...assets.values()].sort((a, b) => a.symbol.localeCompare(b.symbol) || a.chain.localeCompare(b.chain) || a.address.localeCompare(b.address));
   if (rows.some(r => r.classificationUnavailable && (r.suppliedUsd > 0 || r.borrowedUsd > 0 || r.walletUsd > 0 || r.unpricedSupplied + r.unpricedBorrowed + r.unpricedWallet > 0))) incomplete = true;

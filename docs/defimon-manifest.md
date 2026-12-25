@@ -738,6 +738,9 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Aero | `aero` | Pool share: Slipstream and Basic, with gauges, read from `pools` |
 | Aerodrome | `aerodrome` | Pool share: the older pools on Base, with gauges, read from `pools` |
 | Arcus | `arcus` | Money in the trading account (cash); Open trading position (trade with margin); pToken, a share of an account that trades (pool share, shared) |
+| GMX | `gmx` | Coins behind a position (cash); Open trading position (trade with margin); GM, a share of one market’s pool (pool share, shared); GLV, a share of many GM pools (pool share, shared); Staked GMX and esGMX (deposit, locked) |
+| Boros | `boros` | Money behind the swaps (cash); Rate swap (trade with margin); Share of a rate pool (pool share, shared) |
+| Veranta | `veranta` | Money behind a position (cash); Open trading position (trade with margin); avUSDC, a share of the pool (pool share, shared) |
 | Aster | `aster` | Money in the trading account (cash); Open trading position (trade with margin); Staked ASTER (deposit, locked) |
 | Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked); Waiting to be paid out (in transit, locked) |
 | Balancer | `balancer` | Pool share: v2 and v3 pools of the closed exchange, with gauges, read from `pools` |

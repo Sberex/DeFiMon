@@ -142,7 +142,7 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     netValueUsd: t.netPortfolioValue, suppliedUsd: known ? t.supplied : null, borrowedUsd: known ? t.borrowed : null,
     estimatedMonthlyNplUsd: t.totalInterest?.nplUsd ?? null,
     hyperliquid: raw.hyperliquid ? { status: raw.hyperliquid.status, netValueUsd: t.exchange.hasKnown ? t.exchange.valueUsd : null, vaultsUsd: t.exchange.vaultsUsd, openPositions: t.exchange.positions, exposureUsd: t.exchange.exposureUsd } : null,
-    exchanges: (raw.exchanges ?? []).map(r => { const x = exchangeTotals([r]); return { exchange: exchangeNames[r.exchange], status: r.status, netValueUsd: x.hasKnown ? x.valueUsd : null, openPositions: x.positions, longsUsd: x.longsUsd, shortsUsd: x.shortsUsd,
+    exchanges: (raw.exchanges ?? []).map(r => { const x = exchangeTotals([r]); return { exchange: exchangeNames[r.exchange], status: r.status, netValueUsd: x.hasKnown ? x.valueUsd : null, openPositions: x.positions, longsUsd: x.longsUsd, shortsUsd: x.shortsUsd, ...(x.swaps ? { rateSwaps: x.swaps, rateSwapsSizeUsd: x.swapsUsd } : {}),
       accounts: r.accounts.map(a => { const rooms = exchangeRooms(a); return { name: a.name ?? 'Main account', netValueUsd: accountValue(a), openPositions: a.trades.length, commonFallToForcedClosePercent: rooms.falls === null ? null : rooms.falls * 100, commonRiseToForcedClosePercent: rooms.rises === null ? null : rooms.rises * 100, riskLabel: rooms.label }; }), poolsAndStakes: r.shares.map(s => ({ name: s.name, valueUsd: s.valueUsd })) }; }),
     merklIncluded: rewardsSummary(rewards, raw.address),
     networkChecks: raw.networks?.map(({chain, status, updatedAt, blockNumber}) => ({chain, status, updatedAt, blockNumber})),

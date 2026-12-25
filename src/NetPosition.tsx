@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { hyperliquidTotals } from './hyperliquid';
 import { netPositionSummary } from './net-position';
-import { exchangeTotals } from './exchanges';
+import { exchangesUsed, exchangeTotals } from './exchanges';
 import { networkExplorers, type PlaceName } from './networks';
 import { useSafetyScores } from './SafetyScore';
 import type { ChainName, Portfolio } from './types';
@@ -14,7 +14,7 @@ export function NetPosition({portfolio, loading}: {portfolio: Portfolio | null; 
   useEffect(() => { if (!loading) for (const chain of chains.split('|').filter(Boolean)) void ensurePendle(chain as ChainName); }, [chains, ensurePendle, loading]);
   return <section className="net-position" aria-label="Net position"><div className="section-label"><h2>Net position</h2></div>
     {exchange.open && <p className="notice">Coins, loans and staked HYPE on Hyperliquid’s exchange are counted here like those on any network. {[exchange.positions > 0 && `Open trading positions (${exchange.exposureUsd === null ? 'value unknown' : money(exchange.exposureUsd)})`, exchange.vaultsUsd !== 0 && `vault deposits (${exchange.vaultsUsd === null ? 'value unknown' : money(exchange.vaultsUsd)})`].filter(Boolean).join(' and ').replace(/^v/, 'V')}{(exchange.positions > 0 || exchange.vaultsUsd !== 0) && ' are not: they are neither coins you own nor coins you owe. '}Loans there are not in Net LBS position, because Monthly NPL leaves Hyperliquid out.</p>}
-    {others.open && <p className="notice">Coins, loans and staked coins on Lighter, Aster and Arcus are counted here too, with the unrealized P&L of open positions. The positions themselves ({money(others.exposureUsd)}) and shares of pools and vaults are not: they are neither coins you own nor coins you owe.</p>}
+    {others.open && <p className="notice">Coins, loans and staked coins on {exchangesUsed({ exchanges: portfolio?.exchanges }).join(', ')} are counted here too, with the unrealized P&L of open positions and the coins inside GMX and Boros pools. The positions themselves ({money(others.exposureUsd + others.swapsUsd)}) and shares of other pools and vaults are not: they are neither coins you own nor coins you owe.</p>}
     {portfolio?.rysk?.some(r => r.positions.some(p => p.state !== 'settled')) && <p className="notice">Rysk options are shown separately in Wallet overview. Locked collateral and possible delivery are excluded from stablecoin exposure.</p>}
     <p>Net stablecoin position = Supplied stablecoins + Supplied savings stablecoins − Supplied other assets − Borrowed stablecoins − Borrowed savings stablecoins + Borrowed other assets + Wallet stablecoins + Wallet savings stablecoins − Wallet other assets.</p>
     <p>Stablecoin leverage = Supplied stablecoins + Supplied savings stablecoins − Borrowed stablecoins − Borrowed savings stablecoins + Wallet stablecoins + Wallet savings stablecoins.</p>
