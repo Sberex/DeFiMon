@@ -1,10 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
 import { chain, dateText, dayFormat, money, pctText, roughly, tone, utcTime } from './history-format';
-import { earlierNetIncome, roughText, type Check, type PeriodStatement } from './history-period';
+import { earlierNetIncome, roughText, type Check, type PeriodStatement, type Rough } from './history-period';
 import { useFirstRows } from './HistoryMore';
-import { STATEMENT_LINES, type Evidence, type StatementLine, type UnseenPlace } from './manifest';
+import { EXCHANGE_LINES, onExchanges, STATEMENT_LINES, TRADE_LINES, type Evidence, type StatementLine, type UnseenPlace } from './manifest';
 import { placeExplorer } from './networks';
-import type { SavedExchangeValue, WalletMonthsReport } from './wallet-months';
+import type { WalletMonthsReport } from './wallet-months';
 
 /** What each line means, in one plain sentence. */
 const HELP: Record<StatementLine, string> = {
@@ -24,7 +24,12 @@ const HELP: Record<StatementLine, string> = {
   'copied-address': 'It looks like one you use, but belongs to someone else',
   liquidation: 'Coins a lender sold to get its loan back',
   'option-settlement': 'What buyers of your options were paid when the options ended',
-  'exchange-result': 'Trading, funding, lending and vaults on Hyperliquid’s exchange, in one figure',
+  'funding-received': 'What traders on the other side paid you while your trades were open. It changes every hour and can turn around, so no yearly rate counts it',
+  'funding-paid': 'What you paid them while your trades were open',
+  'closed-trades': 'Trades on exchanges that you closed, against their average opening price',
+  'trading-fees': 'What exchanges took for opening and closing trades',
+  'exchange-result': 'Vaults, pools, stakes and coins on trading exchanges, and all of it for months that their records do not split',
+  'open-trades': 'Trades on exchanges that are still open. They can still change',
   price: 'Nothing was sold, so this can still change',
   'new-money': 'Such as salary. It is not earned by your investments',
   'living-expenses': 'Spent on your life, less refunds. Not a cost of your investments',
@@ -42,13 +47,13 @@ const SURE: Record<Evidence, string> = { measured: 'Read on chain', calculated: 
 const lineIds = Object.keys(STATEMENT_LINES) as StatementLine[];
 
 /** The period from its opening value to its closing value, in plain lines. The exact term stands under each plain one. */
-export function Statement({ period: p, from, to, closingLabel, noHistory, roughStart, roughEnd }: { period: PeriodStatement; from: string; to: string; closingLabel: string; /** The places in `period.closingOnly`. */ noHistory: string; /** Hyperliquid's part of the first and last value, when it is an estimate. */ roughStart: SavedExchangeValue | null; roughEnd: SavedExchangeValue | null }) {
-  const rough = p.totals.exchange ? roughStart ?? roughEnd : null;
+export function Statement({ period: p, from, to, closingLabel, noHistory, roughStart, roughEnd }: { period: PeriodStatement; from: string; to: string; closingLabel: string; /** The places in `period.closingOnly`. */ noHistory: string; /** What exchanges held at the first and the last moment, when it is an estimate. */ roughStart: Rough | null; roughEnd: Rough | null }) {
+  const rough = onExchanges(p.lines) ? roughStart ?? roughEnd : null;
   const { lines, totals } = p, scale = Math.max(1, ...lineIds.filter(l => ['income', 'expense', 'realized', 'exchange', 'unrealized'].includes(STATEMENT_LINES[l].group)).map(l => Math.abs(lines[l] ?? 0)));
   const bar = (v: number) => <div className="statement-bar" aria-hidden="true"><i className={v < 0 ? 'down' : 'up'} style={v < 0 ? { right: '50%', width: `${Math.max(0.5, -v / scale * 50)}%` } : { left: '50%', width: `${Math.max(0.5, v / scale * 50)}%` }} /></div>;
-  const line = (id: StatementLine) => { const v = lines[id]; return v ? <tr key={id}><th scope="row"><span>{STATEMENT_LINES[id].name}</span><small>{HELP[id]}</small></th><td>{bar(v)}</td><td className={`numeric ${tone(v)}`}>{roughly(id === 'exchange-result' && rough, money(v, true))}{p.evidence[id] && <small>{SURE[p.evidence[id]]}</small>}</td></tr> : null; };
+  const line = (id: StatementLine) => { const v = lines[id]; return v ? <tr key={id}><th scope="row"><span>{STATEMENT_LINES[id].name}</span><small>{HELP[id]}</small></th><td>{bar(v)}</td><td className={`numeric ${tone(v)}`}>{roughly(EXCHANGE_LINES.some(l => l === id) && rough, money(v, true))}{p.evidence[id] && <small>{SURE[p.evidence[id]]}</small>}</td></tr> : null; };
   const total = (plain: string, exact: string, v: number, strong = false, note?: ReactNode, about: unknown = false) => <tr className={strong ? 'statement-total' : 'statement-group'} key={plain}><th scope="row"><span>{plain}</span><small>{exact}</small>{note && <small>{note}</small>}</th><td /><td className={`numeric ${tone(v)}`}><strong>{roughly(about, money(v, true))}</strong></td></tr>;
-  const balance = (plain: string, v: number, rough: SavedExchangeValue | null) => <tr className="statement-balance"><th scope="row"><span>{plain}</span><small>Net value</small>{rough && <small>{roughText(rough)}</small>}</th><td /><td className="numeric"><strong>{roughly(rough, money(v))}</strong></td></tr>;
+  const balance = (plain: string, v: number, rough: Rough | null) => <tr className="statement-balance"><th scope="row"><span>{plain}</span><small>Net value</small>{rough && <small>{roughText(rough)}</small>}</th><td /><td className="numeric"><strong>{roughly(rough, money(v))}</strong></td></tr>;
   const moved = (plain: string, help: string, v: number, always = false, own = false) => v || always ? <tr className={own ? 'statement-other' : undefined}><th scope="row"><span>{plain}</span><small>{help}</small></th><td /><td className="numeric">{money(v, true)}</td></tr> : null;
   const movedLine = (id: StatementLine) => <Fragment key={id}>{moved(STATEMENT_LINES[id].name, HELP[id], lines[id] ?? 0)}</Fragment>;
   const rewards = lines.rewards ?? 0;
@@ -59,14 +64,15 @@ export function Statement({ period: p, from, to, closingLabel, noHistory, roughS
       <tbody>
         {balance(`You had on ${dayFormat([from, to])(from)}`, p.opening, roughStart)}
         {total('Earned', 'Operating income', totals.operatingIncome)}
-        {(['deposit-interest', 'savings-yield', 'fixed-yield', 'pool-result', 'rewards', 'option-premium'] as const).map(line)}
+        {(['deposit-interest', 'savings-yield', 'fixed-yield', 'pool-result', 'rewards', 'option-premium', 'funding-received'] as const).map(line)}
         {total('Paid in costs', 'Operating expenses', totals.operatingExpenses)}
-        {(['loan-interest', 'bought-yield', 'gas', 'bridge-cost'] as const).map(line)}
+        {(['loan-interest', 'bought-yield', 'funding-paid', 'gas', 'bridge-cost'] as const).map(line)}
         {total('You keep', 'Net operating income', totals.netOperating, true, rewards ? `Without rewards, which can stop at any time: ${money(totals.netOperating - rewards, true)}` : undefined)}
-        {total('Sold and swapped', 'Realized result', totals.realized)}
-        {(['sold', 'swap-cost', 'mev', 'copied-address', 'liquidation', 'option-settlement'] as const).map(line)}
-        {total('Net income', 'What you keep, plus the result of coins you sold', totals.netIncome, true)}
+        {total('Sold, swapped and closed', 'Realized result', totals.realized)}
+        {(['sold', 'swap-cost', 'mev', 'copied-address', 'liquidation', 'option-settlement', 'closed-trades', 'trading-fees'] as const).map(line)}
+        {total('Net income', 'What you keep, plus the result of what you sold and closed', totals.netIncome, true)}
         {line('exchange-result')}
+        {line('open-trades')}
         {line('price')}
         {total('Total profit or loss', 'Total P&L', totals.totalPnl, true, p.returnPct === null ? undefined : `Return on your own money in this period: ${roughly(rough, pctText(p.returnPct))}`, rough)}
         <tr className="statement-group"><th scope="row"><span>Moved in and out</span><small>Neither profit nor loss</small></th><td /><td className="numeric"><strong>{money(p.totals.external + p.totals.unseen, true)}</strong></td></tr>
@@ -125,5 +131,5 @@ export function UnseenPlaces({ places }: { places: UnseenPlace[] }) {
 /** The step from the Net income History showed before the Manifest to the one it shows now. */
 export function EarlierDefinition({ report, period }: { report: WalletMonthsReport; period: PeriodStatement }) {
   const earlier = earlierNetIncome(report); if (earlier === null) return null;
-  return <p>Net income now includes the result of coins you sold. The earlier definition left out every price move: it gave {money(earlier, true)} for this period, and {money(period.totals.netIncome - earlier, true)} leads from there to today’s {money(period.totals.netIncome, true)}. Total profit or loss is the same under both.</p>;
+  return <p>Net income now includes the result of coins you sold{TRADE_LINES.some(l => period.lines[l]) && ', of closed trades and of funding'}. The earlier definition left out every price move: it gave {money(earlier, true)} for this period, and {money(period.totals.netIncome - earlier, true)} leads from there to today’s {money(period.totals.netIncome, true)}. Total profit or loss is the same under both.</p>;
 }

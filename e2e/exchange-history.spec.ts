@@ -1,0 +1,20 @@
+import { expect, test } from '@playwright/test';
+import { example } from '../src/example';
+import { exchangeReport } from '../tests/fixtures/exchange-report';
+// What trades on an exchange brought, month by month, on History.
+const address = example.address.toLowerCase(), report = exchangeReport(600, address);
+for (const width of [1440, 390]) test(`History names funding, closed trades, fees and open trades at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/api/rewards/*', route => route.fulfill({ json: { address, updatedAt: new Date().toISOString(), status: 'ok', networks: [] } }));
+  await page.route('**/api/wallet-history/*/recent', route => route.fulfill({ json: { address, since: report.to, checkedAt: report.to, rows: [], failedNetworks: [] } }));
+  await page.route('**/api/wallet-history/*/months', route => route.fulfill({ json: report }));
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), walletHistory: { wallet: { address, lastCheckedAt: report.to, manualLiquidationPrices: [], historySchedule: { enabled: true, intervalHours: 24, enabledAt: report.from, updatedAt: report.from } }, persistence: { mode: 'github', synced: true } } } }));
+  await page.goto(`/?wallet=${example.address}&section=history`);
+  const statement = page.getByRole('region', { name: 'Statement', exact: true }), row = (name: string) => statement.getByRole('row', { name: new RegExp(`^${name}`) });
+  await expect(row('Funding received')).toContainText('+$100.00'); await expect(row('Funding paid')).toContainText('−$45.00'); await expect(row('Closed trades')).toContainText('+$400.00'); await expect(row('Trading fees')).toContainText('−$25.00');
+  await expect(row('Open trades')).toContainText('≈ +$50.00'); await expect(row('Other result on trading exchanges')).toContainText('≈ +$120.00'); await expect(row('You had on 1 Nov')).toContainText('What was on Nado is an estimate, between $9,400.00 and $10,600.00');
+  await expect(page.getByRole('region', { name: 'Net income' })).toContainText('not counting +$55.00 of funding');
+  await expect(page.getByRole('region', { name: 'Net value by network', exact: true }).getByRole('row', { name: /^Nado/ })).toContainText('$9,600.00');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  if (process.env.SHOT) { await statement.screenshot({ path: `${process.env.SHOT}-statement-${width}.png` }); await page.getByRole('region', { name: 'Months', exact: true }).screenshot({ path: `${process.env.SHOT}-months-${width}.png` }); await page.locator('.history-kpis').screenshot({ path: `${process.env.SHOT}-kpis-${width}.png` }); }
+});

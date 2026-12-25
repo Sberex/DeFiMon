@@ -90,6 +90,33 @@ Aster and Arcus name none, so the page works it out and says "Worked out by DeFi
 - **Nado:** worked out from its weights for each coin and market. Positions that protect each other need less than their sum; then Nado's own figure for the whole account (`healths[1]`) says how much less.
 - **Polymarket Perps:** worked out: a position needs 0.5 ÷ the highest leverage of its market, whatever its size. It does not say which positions have money of their own, so all money is taken to stand behind all of them, and the page says that such a position closes sooner.
 
+## In History
+
+Five of the readers keep records of the past, so History follows them back like [Hyperliquid](hyperliquid.md#in-history): value at each month start, money moved in and out, and what the trades brought.
+
+| Exchange | Value of a past day from | Funding, closed trades and fees from | How far back |
+| --- | --- | --- | --- |
+| Lighter, on both networks | `pnl` for each day: profit of trades, coins, pools and stakes, and all money moved | `positionFunding` and `trades` | From the first day |
+| Arcus | `portfolio`, one figure a day | `funding` and `fills` | From the first day |
+| Nado | `portfolio`: every hour for a day, coarser before | `account_snapshots` at both ends of the month | From the first day |
+| RISEx | `portfolio/chart` plus all payments | `trade-history`; `funding-payments` | Value from the first day, funding for about 26 days |
+
+- **Between two days** a value changes by profit and by money that moved. Each gives the other, so a payment that no list names is found as well. It carries only the day, and History matches it with the wallet's own transfer of that day.
+- **A month start** between two points gets a share of the profit made between them. The two points are the range, shown with ≈ when it is wide.
+- **Closed trades** follow the average opening price. Lighter names no result of a trade, so it is worked out from the size and cost before it. Nado names no fee: there, closed trades are after fees.
+- **Open trades** are what the exchange's own trading profit leaves after funding, closed trades and fees.
+- **Lighter books a coin that is bought or sold on its spot market** against the profit of trades on the same day. Only the two together are right.
+- **What a list no longer reaches is not guessed.** A list longer than `exchanges.records.mostPages` pages, or a month older than the exchange keeps, leaves that part out. The month's result then stands in one figure, "Other result on trading exchanges".
+- **Saved once, kept for good.** Every rebuild saves the month starts and how far each month was read, and the next one reads on from there. A new exchange starts with the last `exchanges.records.mostMonths` months; older ones keep one figure.
+- **When an exchange does not answer,** a wallet with saved values keeps its last report. A wallet without them gets the closing value only.
+
+**No records:** Aster, GMX, Boros, Veranta, Polymarket Perps, the pools of Gains, Ostium and Aster, and Arcus accounts with pTokens (their value lies in another account). Polymarket shows a profit for each day, but it does not explain the value.
+For these every rebuild saves what it saw (`readings` in the report), because a past day cannot be asked for later. They do not have a history on the page yet.
+
+Checked on 25 December 2026 with six wallets of the [specification](derivatives-specification.md#test-wallets), numbers 1, 2, 6, 13, 15 and 19: the lines of every month add up from value to value, and the last value is the one on Wallet overview.
+
+Code: `server/exchanges/records.ts` reads, `server/tx-history/exchange.ts` books. Tests: `tests/exchange-history.test.ts`, `e2e/exchange-history.spec.ts`.
+
 ## What is not known
 
 - **A private Aster account looks the same as no account.** Aster answers `accountPrivacy: enabled` for both, so the page says nothing about either. Whoever hides an account there does not see it here.
@@ -101,7 +128,7 @@ Aster and Arcus name none, so the page works it out and says "Worked out by DeFi
 - Veranta: **staked AVNT is not covered.** Its documents name no contract, its site does not open from the test machine, and the large holders of AVNT that were looked at are exchange pools.
 - **Trading positions on Gains and Ostium are not read,** only their pools. The cards say so.
 - What a pool earned since the money came in, except where the exchange or a locked deposit gives the price paid.
-- History has no past values of these exchanges yet. Their money stands in the last column only, as "no history yet".
+- History has no past values of the exchanges without records ([In History](#in-history)). Their money stands in the last column only, as "no history yet".
 - Trading results, funding, pool results and staking rewards are not in APR and Monthly NPL. That was the owner's decision.
 
 Adding a market on GMX or Nado that follows a share, metal, currency or fuel: its name goes to `exchanges.notCrypto`, or a fall of crypto is counted for it.

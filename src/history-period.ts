@@ -1,8 +1,9 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import { cents, chain, dateText, dayText, money, monthName } from './history-format';
-import { notExplained, statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth, type StatementTotals } from './manifest';
+import { funding, notExplained, statementTotals, type Evidence, type Lines, type PositionStatement, type StatementLine, type StatementMonth, type StatementTotals } from './manifest';
 import { FINISHED_FIGURES, MOST_UNEXPLAINED, reportProblems, roughValue } from './manifest-checks';
-import type { SavedExchangeValue, WalletMonthsReport } from './wallet-months';
+import { placeNames, type HistoryPlace } from './networks';
+import type { WalletMonthsReport } from './wallet-months';
 /**
  * The History page's figures for the chosen period, from the saved statement (docs/defimon-manifest.md). Saved amounts are
  * rounded one by one; what rounding leaves is shown on its own line and never put into a real one.
@@ -14,7 +15,7 @@ export interface PeriodStatement {
   ownMoney: number | null;
   /** Total P&L over that money (the Modified Dietz method), in percent for the period. Null when the own money is zero or less. */
   returnPct: number | null;
-  /** Net operating income over that money, per year, looking back. */
+  /** Net operating income over that money, per year, looking back. Funding is left out: it changes every hour and can turn around. */
   earnedApr: number | null;
 }
 const LEAST: Evidence[] = ['measured', 'calculated', 'estimated', 'unknown'], sum = (values: number[]) => values.reduce((s, v) => s + cents(v), 0) / 100;
@@ -37,14 +38,21 @@ export function periodStatement(months: StatementMonth[], columns: string[]): Pe
     opening, closing, days, lines, evidence, totals, adjustment, closingOnly,
     unclassifiedIn: sum(months.map(m => m.unclassifiedIn)), unclassifiedOut: sum(months.map(m => m.unclassifiedOut)),
     rounding: (cents(closing) - cents(opening) - cents(totals.external) - cents(totals.unseen) - cents(totals.totalPnl) - cents(totals.notClassified) - cents(adjustment) - cents(closingOnly)) / 100,
-    ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, earnedApr: usable ? totals.netOperating * 365 / days / ownMoney * 100 : null,
+    ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, earnedApr: usable ? (totals.netOperating - funding(lines)) * 365 / days / ownMoney * 100 : null,
   };
 }
 /** The places whose value `closingOnly` holds, in words. */
 export const closingOnlyPlaces = (report: Pick<WalletMonthsReport, 'closing' | 'netValueByChain'>) => (report.closing?.closingOnly ?? []).filter(n => cents(report.netValueByChain.find(c => c.network === n)?.values.at(-1) ?? 0)).map(chain);
-/** Hyperliquid's value at that time when its records give it only roughly, else null. */
-export const roughAt = (report: Pick<WalletMonthsReport, 'exchange'>, column: string | undefined): SavedExchangeValue | null => report.exchange?.find(v => column && Date.parse(v.time) === Date.parse(column) && roughValue(v)) ?? null;
-export const roughText = (v: SavedExchangeValue) => `Hyperliquid’s part is an estimate, between ${money(v.lowUsd)} and ${money(v.highUsd)}`;
+/** What trading exchanges held at a moment that their records give only roughly. */
+export interface Rough { places: HistoryPlace[]; lowUsd: number; highUsd: number }
+/** Of all exchanges, or of one. Null when nothing there is an estimate. */
+export function roughAt(report: Pick<WalletMonthsReport, 'exchange' | 'exchanges'>, column: string | undefined, only?: HistoryPlace): Rough | null {
+  const saved: { place: HistoryPlace; values: NonNullable<WalletMonthsReport['exchange']> }[] = [{ place: 'hyperliquid', values: report.exchange ?? [] }, ...report.exchanges ?? []];
+  const rough = saved.flatMap(s => !column || only && s.place !== only ? [] : s.values.filter(v => Date.parse(v.time) === Date.parse(column) && roughValue(v)).map(v => ({ place: s.place, ...v })));
+  return rough.length ? { places: rough.map(r => r.place), lowUsd: sum(rough.map(r => r.lowUsd)), highUsd: sum(rough.map(r => r.highUsd)) } : null;
+}
+export const roughNames = ({ places }: Pick<Rough, 'places'>) => { const names = places.map(p => placeNames[p]); return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`; };
+export const roughText = (r: Rough) => `What was on ${roughNames(r)} is an estimate, between ${money(r.lowUsd)} and ${money(r.highUsd)}`;
 /** Net income as History counted it before the Manifest: every price move left out, those of sold coins too. */
 export const earlierNetIncome = (report: Pick<WalletMonthsReport, 'months'>) => report.months.every(m => m.pnl) ? sum(report.months.map(m => m.pnl!.total - m.market)) : null;
 
@@ -97,7 +105,7 @@ export function reportChecks(full: WalletMonthsReport, report: WalletMonthsRepor
   const have: Check = (() => {
     const question = 'What you have', rough = roughAt(full, report.columns.at(-1));
     if (rough) return { question, state: 'partly', why: `${roughText(rough)}.` };
-    if (!atEnd) return !counted ? { question, state: 'partly', why: 'The balances of that day were calculated, not counted on chain.' } : counted.failed ? { question, state: 'partly', why: `${counted.failed} balance${counted.failed === 1 ? '' : 's'} could not be read on chain and use the calculated figure.` } : { question, state: 'checked', why: `Balances were counted on chain that day${full.exchange ? ', and Hyperliquid’s part comes from its own records' : ''}.` };
+    if (!atEnd) return !counted ? { question, state: 'partly', why: 'The balances of that day were calculated, not counted on chain.' } : counted.failed ? { question, state: 'partly', why: `${counted.failed} balance${counted.failed === 1 ? '' : 's'} could not be read on chain and use the calculated figure.` } : { question, state: 'checked', why: `Balances were counted on chain that day${full.exchange || full.exchanges?.some(x => x.values.length) ? ', and what trading exchanges held comes from their own records' : ''}.` };
     if (!closing) return { question, state: 'unavailable', why: 'This report was not compared with Wallet overview.' };
     const missing = [older && 'it uses an older saved check', closing.unavailable.length > 0 && 'some networks could not be read', closing.partial && 'some coins or positions have no known value'].filter(Boolean);
     return missing.length ? { question, state: 'partly', why: `It equals Wallet overview, but ${missing.join(', and ')}.` } : { question, state: 'checked', why: 'It equals Wallet overview.' };
@@ -111,7 +119,7 @@ export function reportChecks(full: WalletMonthsReport, report: WalletMonthsRepor
     const gaps = [off.length > 0 && `${off.map(m => `${money(m.amount)} in ${monthName(m.month)}`).slice(0, 3).join(', ')}${off.length > 3 ? ` and ${off.length - 3} more months` : ''} could not be explained`,
       apart.length > 0 && `the positions do not add up to the wallet in ${apart.map(p => monthName(p.month)).slice(0, 3).join(', ')}`,
       one && `${FINISHED_FIGURES[one.figure]} of ${monthName(one.month)} changed from ${money(one.before, true)} to ${money(one.after, true)} since it was first saved on ${dateText(one.firstSaved)}${months > 1 ? `, and ${months - 1} more month${months > 2 ? 's' : ''} changed` : ''}`,
-      rough.length > 0 && `what Hyperliquid held on ${rough.map(dayText).join(' and ')} is an estimate, so its result is one as well`,
+      rough.length > 0 && `what ${roughNames({ places: [...new Set(rough.flatMap(c => roughAt(full, c)!.places))] })} held on ${rough.map(dayText).join(' and ')} is an estimate, so the result there is one as well`,
       !!closing?.closingOnly.length && 'some networks have a closing balance only'].filter(Boolean);
     return gaps.length ? { question, state: 'partly', why: `${gaps.join('; ')}.`.replace(/^[a-z]/, c => c.toUpperCase()) } : { question, state: 'checked', why: `Every month is explained to within ${money(MOST_UNEXPLAINED.usd)} or ${MOST_UNEXPLAINED.percentOfNetValue}% of net value.` };
   })();

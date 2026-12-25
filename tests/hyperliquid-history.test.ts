@@ -136,10 +136,10 @@ describe('Hyperliquid in the rebuild', () => {
   });
   it('marks the estimate and its range on History and Simple view', async () => {
     const { report: r } = await report(), html = renderToStaticMarkup(createElement(MonthsReport, { report: r }));
-    expect(html).toContain('Result on Hyperliquid'); expect(html).toContain('≈ $20,333.33<small class="months-sub">$19,000.00 to $21,000.00</small>');
-    expect(html).toContain('Hyperliquid’s part is an estimate, between $19,000.00 and $21,000.00'); expect(html).toContain('What Hyperliquid held on 1 Nov is an estimate'); expect(html).not.toContain('Counted now, without a history');
+    expect(html).toContain('Other result on trading exchanges'); expect(html).toContain('≈ $20,333.33<small class="months-sub">$19,000.00 to $21,000.00</small>');
+    expect(html).toContain('What was on Hyperliquid is an estimate, between $19,000.00 and $21,000.00'); expect(html).toContain('What Hyperliquid held on 1 Nov is an estimate'); expect(html).not.toContain('Counted now, without a history');
     const p = past(r)!; expect(change(p)).toBe('Up about $367 from 1 Nov 2026 to 10 Dec'); expect(roughStart(p)).toBe('What you had on Hyperliquid on 1 Nov is an estimate, between $19,000 and $21,000.');
-    expect(p.why.map(l => [l.name, l.usd])).toEqual([['Earned, after costs', 0], ['Prices and sales', 0], ['Made on Hyperliquid', 866.67], ['You moved out', -500]]); expect(p.exchange).toBe(true);
+    expect(p.why.map(l => [l.name, l.usd])).toEqual([['Earned, after costs', 0], ['Prices and sales', 0], ['Made on Hyperliquid', 866.67], ['You moved out', -500]]); expect(p.exchanges).toEqual(['Hyperliquid']);
   });
   it('starts the finished months afresh when a place joins the history', async () => {
     const { report: r } = await report(), before = { ...r, networks: ['arbitrum' as const], statement: r.statement!.map(m => ({ ...m, opening: 1 })) };

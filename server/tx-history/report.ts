@@ -1,5 +1,5 @@
 import type { HistoryPlace } from '../../src/networks.js';
-import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type ProtocolUseRow, type SavedExchangeValue, type WalletMonthsReport } from '../../src/wallet-months.js';
+import { WALLET_MONTHS_VERSION, type HoldingRow, type LedgerFileRow, type MonthRow, type PositionRateRow, type ProtocolUseRow, type SavedExchange, type SavedExchangeParts, type SavedExchangeValue, type WalletMonthsReport } from '../../src/wallet-months.js';
 import { describe, type TxDetail } from './tx-detail.js';
 import { attributeTrades } from './pnl.js';
 import { lossLog } from './loss-log.js';
@@ -27,7 +27,7 @@ export interface ReportInput {
   /** Protocols the wallet used in the window (server/tx-history/protocols.ts). */
   protocols?: ProtocolUseRow[];
   /** Hyperliquid's exchange at month starts (server/tx-history/exchange.ts). */
-  exchange?: SavedExchangeValue[];
+  exchange?: SavedExchangeValue[]; exchangeParts?: SavedExchangeParts[]; /** The other trading exchanges. */ exchanges?: SavedExchange[];
   /** How much of a loan's rate came from borrowing more or less than the month before (server/tx-history/own-borrowing.ts). */
   ownRates?: ReadonlyMap<string, number | null>;
   /** The line of every payment from or to people and exchanges, and what is still to be asked about them (server/tx-history/questions.ts). */
@@ -124,7 +124,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     });
   }
   const describing = { prices: input.prices, locations: input.locations, symbol: input.symbol, category: configuredTokenCategory };
-  const unsure = new Set((input.exchange ?? []).filter(roughValue).map(v => Date.parse(v.time) / 1000));
+  const unsure = new Set([...input.exchange ?? [], ...(input.exchanges ?? []).flatMap(x => x.values)].filter(roughValue).map(v => Date.parse(v.time) / 1000));
   const statement = buildStatement({ ...describing, results, pairs: input.pairs, ...(input.payments ? { payments: input.payments } : {}), months: months.map((m, i) => ({ month: m.month, opening: total(i), closing: total(i + 1), end: columns[i + 1]!, estimated: unsure.has(columns[i]!) || unsure.has(columns[i + 1]!) })) });
   // Holdings at each month start, per position and token.
   const rows = new Map<string, HoldingRow>();
@@ -196,7 +196,7 @@ export function buildReport(input: ReportInput): { report: WalletMonthsReport; l
     version: WALLET_MONTHS_VERSION, address: input.address.toLowerCase(), generatedAt: new Date().toISOString(), from: iso(input.from), to: iso(input.anchorTime),
     losses: lossLog(allLedger, input.pairs, r => sentence(r, false), new Map(statement.months.map(m => [m.month, m.opening]))),
     rules: RULES_VERSION, statement: statement.months, positionStatements: statement.positions, unseen: unseenPlaces(allLedger, input.pairs, input.contractName ?? (() => null)),
-    anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, ...(input.exchange ? { exchange: input.exchange } : {}), months, holdings, positionRates,
+    anchor: { savedAt: iso(input.anchorTime), file: input.anchorFile }, networks: results.map(r => r.network), columns: columns.map(iso), netValueByChain, ...(input.exchange ? { exchange: input.exchange } : {}), ...(input.exchangeParts?.length ? { exchangeParts: input.exchangeParts } : {}), ...(input.exchanges?.length ? { exchanges: input.exchanges } : {}), months, holdings, positionRates,
     ...(input.protocols ? { protocols: input.protocols } : {}), ...(input.questions ? { questions: input.questions } : {}),
     transactions: { total: ledger.filter(r => r.category !== 'Spam').length, byCategory, spamRemoved: input.spamRemoved, byNetwork },
     bridges: { pairs: input.pairs.length, byMethod, costUsd: round(input.pairs.reduce((s, p) => s + principal(p.out) + principal(p.in), 0)), unmatched: input.unmatched.filter(r => r.time >= input.from).map(r => ({ network: r.network, hash: r.hash, time: iso(r.time), valueUsd: round(r.valueUsd) })) },

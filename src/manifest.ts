@@ -3,7 +3,7 @@ import type { HistoryPlace } from './networks';
  * The DeFiMon Manifest's statement (docs/defimon-manifest.md): the lines every month, position and transaction uses,
  * in the order they are shown. Amounts are signed USD: what costs is negative.
  */
-export const RULES_VERSION = 'DM-1 0.5';
+export const RULES_VERSION = 'DM-1 0.6';
 export type StatementGroup = 'income' | 'expense' | 'realized' | 'exchange' | 'unrealized' | 'external' | 'unseen' | 'unclassified';
 export const STATEMENT_LINES = {
   'deposit-interest': { group: 'income', name: 'Deposit interest' },
@@ -12,8 +12,10 @@ export const STATEMENT_LINES = {
   'pool-result': { group: 'income', name: 'Pool result' },
   rewards: { group: 'income', name: 'Rewards' },
   'option-premium': { group: 'income', name: 'Option premiums' },
+  'funding-received': { group: 'income', name: 'Funding received' },
   'loan-interest': { group: 'expense', name: 'Loan interest' },
   'bought-yield': { group: 'expense', name: 'Cost of bought yield' },
+  'funding-paid': { group: 'expense', name: 'Funding paid' },
   gas: { group: 'expense', name: 'Gas' },
   'bridge-cost': { group: 'expense', name: 'Bridge cost' },
   sold: { group: 'realized', name: 'Gains and losses on coins sold' },
@@ -21,9 +23,12 @@ export const STATEMENT_LINES = {
   mev: { group: 'realized', name: 'Lost to MEV attacks' },
   liquidation: { group: 'realized', name: 'Liquidations' },
   'option-settlement': { group: 'realized', name: 'Option settlements' },
+  'closed-trades': { group: 'realized', name: 'Closed trades' },
+  'trading-fees': { group: 'realized', name: 'Trading fees' },
   'copied-address': { group: 'realized', name: 'Sent to a copied address' },
-  // Hyperliquid gives one figure for all it did there, so it can't be split into the lines above and below.
-  'exchange-result': { group: 'exchange', name: 'Result on Hyperliquid' },
+  // What an exchange's records do not split: vaults, pools, stakes and coins there, and every month they no longer reach.
+  'exchange-result': { group: 'exchange', name: 'Other result on trading exchanges' },
+  'open-trades': { group: 'unrealized', name: 'Open trades' },
   price: { group: 'unrealized', name: 'Price moves on what is still held' },
   // Who is behind a payment is the owner's to say (docs/address-questions.md). Until then it stands under "not explained yet".
   'new-money': { group: 'external', name: 'New money' },
@@ -39,12 +44,19 @@ export const STATEMENT_LINES = {
   'not-classified': { group: 'unclassified', name: 'Balances that don’t add up' },
 } as const satisfies Record<string, { group: StatementGroup; name: string }>;
 export type StatementLine = keyof typeof STATEMENT_LINES;
+/** What the trades on an exchange brought, where its records say so. */
+export const TRADE_LINES = ['funding-received', 'funding-paid', 'closed-trades', 'trading-fees', 'open-trades'] as const satisfies readonly StatementLine[];
+/** Lines that rest on what an exchange was worth at the start or the end of a month. */
+export const EXCHANGE_LINES = ['exchange-result', 'open-trades'] as const satisfies readonly StatementLine[];
+export const onExchanges = (lines: Lines) => EXCHANGE_LINES.some(l => lines[l]);
+/** Funding changes every hour and can turn around, so it is income or cost but never part of a yearly rate. */
+export const funding = (lines: Lines) => (lines['funding-received'] ?? 0) + (lines['funding-paid'] ?? 0);
 /** What a payment nobody has explained yet added to or took from the wallet. It is a real payment, so it is no gap in the calculation. */
 export const notExplained = (lines: Lines) => (lines['unexplained-in'] ?? 0) + (lines['unexplained-out'] ?? 0);
 /** How far a number can be trusted: read on chain; from rates and time; from a price source or model; not known. */
 export type Evidence = 'measured' | 'calculated' | 'estimated' | 'unknown';
 export type Lines = Partial<Record<StatementLine, number>>;
-export interface StatementTotals { operatingIncome: number; operatingExpenses: number; netOperating: number; realized: number; netIncome: number; /** Made or lost on an exchange that gives one figure for everything. */ exchange: number; unrealized: number; totalPnl: number; external: number; /** Sent to, less received from, unknown contracts and networks DeFiMon does not read: neither spent nor earned. */ unseen: number; notClassified: number }
+export interface StatementTotals { operatingIncome: number; operatingExpenses: number; netOperating: number; realized: number; netIncome: number; /** Made or lost on trading exchanges, as far as their records do not split it. */ exchange: number; unrealized: number; totalPnl: number; external: number; /** Sent to, less received from, unknown contracts and networks DeFiMon does not read: neither spent nor earned. */ unseen: number; notClassified: number }
 export function statementTotals(lines: Lines): StatementTotals {
   const sum = (group: StatementGroup) => (Object.keys(lines) as StatementLine[]).reduce((s, l) => s + (STATEMENT_LINES[l].group === group ? lines[l] ?? 0 : 0), 0);
   const operatingIncome = sum('income'), operatingExpenses = sum('expense'), netOperating = operatingIncome + operatingExpenses, realized = sum('realized'), exchange = sum('exchange'), unrealized = sum('unrealized');

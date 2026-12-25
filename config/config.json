@@ -344,6 +344,19 @@
     "timeoutSeconds": 20,
     "// closedMarketHours": "Shares, metals and currencies on Veranta have no new price while their markets are closed. The last one counts for this long",
     "closedMarketHours": 96,
+    "// records": "History: how the exchanges' own records of past days are read",
+    "records": {
+      "// sameMinutes": "A point of the record this close to the start of a month is taken as that moment",
+      "sameMinutes": 10,
+      "// mostPages": "Most pages of trades or funding read for one account in one rebuild. With more, that part of the month is not split",
+      "mostPages": 60,
+      "// mostMonths": "When an exchange joins a history, the result of its trades is split into funding, closed trades, fees and open trades for this many months. Older ones keep one figure",
+      "mostMonths": 4,
+      "// pauseMs": "Wait between two pages, in thousandths of a second. Lighter allows about 60 questions a minute",
+      "pauseMs": 1100,
+      "// risexFundingDays": "RISEx lists the funding of about this many days",
+      "risexFundingDays": 26
+    },
     "// markets": "How the price and the size of the market behind each trade are judged",
     "markets": {
       "// largeTradePercent": "A trade larger than this part of what its market trades in a day is marked as large",
