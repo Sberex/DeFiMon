@@ -62,32 +62,35 @@ function compared(pair: Pair, search: MarketSearch) {
   const { position, loan, collateral } = pair, debtUsd = usd(loan, 'borrowed'), hf = position.healthFactor, pledged = usd(collateral, 'supplied');
   // Only a loan of one coin against one coin can be moved as a whole, so only there the new health factor and the collateral's interest are known.
   const whole = position.assets.filter(a => a.supplied > 0).length === 1 && position.assets.filter(a => a.borrowed > 0).length === 1, paysNow = lenderPays(collateral);
-  let worse = 0, tooLarge = 0, tooLittle = 0, dearer = 0;
+  let worse = 0, tooLarge = 0, tooLittle = 0, dearer = 0, noRoom = 0;
   const found = betterAlternatives(pair.place, pair.row, search).flatMap(c => {
+    if (c.fit === 'full') { noRoom++; return []; }
+    // Of a loan that is limited by a supply cap only this part moves, with the collateral that still fits.
+    const part = c.fit === 'capped' ? c.part! : null, movedUsd = part && collateral.priceUsd !== null ? part.collateral * collateral.priceUsd : null, partUsd = part && loan.priceUsd !== null ? part.amount * loan.priceUsd : null;
     // The largest collateral has to carry the loan alone where the others are not known to be accepted.
     const share = pledged && debtUsd !== null ? debtUsd / pledged : null, alone = share && c.lltv !== null ? c.lltv / share : null;
-    const health = whole && hf !== null && collateral.liquidationThreshold && c.lltv !== null ? hf * c.lltv / collateral.liquidationThreshold : null;
-    if ((health ?? alone ?? Infinity) <= 1 || share !== null && c.collateralLtv !== undefined && share > c.collateralLtv) { tooLarge++; return []; }
+    const health = part ? part.health.there : whole && hf !== null && collateral.liquidationThreshold && c.lltv !== null ? hf * c.lltv / collateral.liquidationThreshold : null;
+    if ((health ?? (part ? null : alone) ?? Infinity) <= 1 || (part?.health.rest ?? Infinity) <= 1 || !part && share !== null && c.collateralLtv !== undefined && share > c.collateralLtv) { tooLarge++; return []; }
     // Cheaper today, but not once the whole loan is taken there.
     if (c.fit === 'dearer') { dearer++; return []; }
     // The rate with the whole loan in it: not known where only a part can move, or where the lender's rate model could not be read.
     const after = c.fit === 'short' ? null : c.cost?.after ?? null;
-    const gain = after === null || debtUsd === null || whole && (pledged === null || paysNow === null) ? null : debtUsd * c.difference + (whole ? pledged! * (c.supplyApr - paysNow!) : 0);
+    const gain = part ? after === null || partUsd === null || movedUsd === null || paysNow === null ? null : partUsd * c.difference + movedUsd * (c.supplyApr - paysNow) : after === null || debtUsd === null || whole && (pledged === null || paysNow === null) ? null : debtUsd * c.difference + (whole ? pledged! * (c.supplyApr - paysNow!) : 0);
     if (gain !== null && gain <= 0) { worse++; return []; }
     const available = availableToBorrow(c);
-    if (available !== null && available < loan.borrowed) { tooLittle++; if (available < loan.borrowed / 10) return []; }
-    return [{ c, after, health, gain, available, over: loanWarnings(c.cost), covers: available === null ? null : available >= loan.borrowed }];
+    if (!part && available !== null && available < loan.borrowed) { tooLittle++; if (available < loan.borrowed / 10) return []; }
+    return [{ c, after, health, gain, available, over: loanWarnings(c.cost), part, covers: part ? false : available === null ? null : available >= loan.borrowed }];
   }).sort((a, b) => Number(b.covers === true) - Number(a.covers === true) || Number(a.covers === false) - Number(b.covers === false) || Number(b.after !== null) - Number(a.after !== null) || Number(!!a.over.length) - Number(!!b.over.length) || (b.gain ?? 0) - (a.gain ?? 0) || a.c.comparedApr - b.c.comparedApr);
   return {
-    alternatives: found.slice(0, MOST_ALTERNATIVES).map(({ c, after, health, gain, available, over, covers }) => ({
+    alternatives: found.slice(0, MOST_ALTERNATIVES).map(({ c, after, health, gain, available, over, covers, part }) => ({
       network: networkNames[c.network], sameNetwork: networkNames[c.network] === pair.chain, protocol: c.protocol, market: c.label.slice(0, 100), link: c.url,
       borrowAprPercent: percent(after), borrowAprBeforeLoanPercent: percent(c.borrowApr), ...(after !== null && c.cost?.later != null ? { borrowAprLater: { days: c.cost.days, percent: percent(c.cost.later) } } : {}),
-      ...(over.length && covers !== false ? { overLimits: over } : {}), cheaperByPercentagePoints: after === null ? null : percent(c.difference), ...(covers === false ? { cheaperForUpToUsd: c.cheaperUpTo === null || loan.priceUsd === null ? null : short(c.cheaperUpTo * loan.priceUsd) } : {}), collateralEarnsThereAprPercent: percent(c.supplyApr),
+      ...(over.length && (part || covers !== false) ? { overLimits: over } : {}), cheaperByPercentagePoints: after === null ? null : percent(c.difference), ...(covers === false ? { cheaperForUpToUsd: c.cheaperUpTo === null || loan.priceUsd === null ? null : short((part?.amount ?? c.cheaperUpTo) * loan.priceUsd) } : {}), ...(part ? { limitedBySupplyCap: true, collateralToMove: { coin: symbol(collateral), amount: Number(part.collateral.toPrecision(6)) }, healthFactorOfTheRest: short(part.health.rest) } : c.supplyRoom === null ? { supplyCapNotKnown: true } : {}), collateralEarnsThereAprPercent: percent(c.supplyApr),
       gainPerYearUsd: short(gain), availableToBorrowUsd: available === null || loan.priceUsd === null ? null : short(available * loan.priceUsd), enoughToBorrowForWholeLoan: covers,
       liquidationLimitPercent: percent(c.lltv), ...(health === null ? {} : { healthFactorThere: short(health), riskLabelThere: riskNames[riskLevel(1, health, riskLevelBands[position.riskBands ?? 'standard'])] }),
     })),
     moreAlternatives: Math.max(0, found.length - MOST_ALTERNATIVES),
-    leftOut: { cheaperOnlyBeforeTheLoan: dearer, cheaperLoanButWorseOverall: worse, loanTooLargeForItsLimit: tooLarge, tooLittleToBorrowForTheWholeLoan: tooLittle },
+    leftOut: { cheaperOnlyBeforeTheLoan: dearer, cheaperLoanButWorseOverall: worse, loanTooLargeForItsLimit: tooLarge, tooLittleToBorrowForTheWholeLoan: tooLittle, noRoomUnderTheSupplyCap: noRoom },
   };
 }
 
@@ -116,7 +119,7 @@ export async function betterRates(reading: LoanReading, { loan, anyNetwork }: Ra
     }),
     loansNotCompared: wanted.slice(MOST_LOANS, MOST_LOANS + 20).map(p => ({ loanId: p.id, network: p.chain, protocol: p.protocol, borrowedCoin: symbol(p.loan), borrowedUsd: short(usd(p.loan, 'borrowed')) })),
     notFullySearched: gaps.slice(0, MOST_NAMED), moreNotFullySearched: Math.max(0, gaps.length - MOST_NAMED),
-    note: 'borrowApr30DayAveragePercent is what the market of the loan charged over the last 30 days, before rewards: one moment’s rate is not a forecast. borrowAprPercent of an alternative is its rate with the whole loan taken there, because a loan raises the rate of its market. borrowAprBeforeLoanPercent is its rate now. Where borrowAprPercent is null, the rate with the loan is not known: say so and never give the rate now as the cost. borrowAprLater is where a moving rate goes if nothing else changes. overLimits names the limits for one lending pool that the loan would cross there: say them, and never call such a market the best. Moving a loan costs network fees, sometimes a swap, and a bridge to another network. None of that is in gainPerYearUsd. Reward programmes of the new market are not counted either, so its real cost can be lower. Where comparedByLargestCollateralOnly is true, the other coins of the loan may not be accepted there, so say that the whole loan may not fit, and gainPerYearUsd counts only the loan. Rates change all the time.',
+    note: 'borrowApr30DayAveragePercent is what the market of the loan charged over the last 30 days, before rewards: one moment’s rate is not a forecast. borrowAprPercent of an alternative is its rate with the whole loan taken there, because a loan raises the rate of its market. borrowAprBeforeLoanPercent is its rate now. Where borrowAprPercent is null, the rate with the loan is not known: say so and never give the rate now as the cost. borrowAprLater is where a moving rate goes if nothing else changes. overLimits names the limits for one lending pool that the loan would cross there: say them, and never call such a market the best. Where limitedBySupplyCap is true, the lender accepts only a little more of the collateral coin: only cheaperForUpToUsd of the loan can move, together with collateralToMove, and borrowAprPercent, gainPerYearUsd and healthFactorThere are for that part; healthFactorOfTheRest is for the loan that stays where it is now. noRoomUnderTheSupplyCap counts cheaper markets that accept no more of it. Where supplyCapNotKnown is true, say that the room for the collateral was not checked. Moving a loan costs network fees, sometimes a swap, and a bridge to another network. None of that is in gainPerYearUsd. Reward programmes of the new market are not counted either, so its real cost can be lower. Where comparedByLargestCollateralOnly is true, the other coins of the loan may not be accepted there, so say that the whole loan may not fit, and gainPerYearUsd counts only the loan. Rates change all the time.',
   };
 }
 

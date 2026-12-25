@@ -1,6 +1,7 @@
 import { sameTwoAssetBasket } from '../src/recommendation-filters.js';
 import { parseAbi, type Address } from 'viem';
-import { fluidMarketLiquidity } from './fluid-market-liquidity.js';
+import { fluidMarketLiquidity, fluidPairRoom } from './fluid-market-liquidity.js';
+import { withRoom, type Room } from './supply-room.js';
 import { fluidMarketAbi } from './abis/fluid-markets.js';
 import { lendingResolverAbi } from './abis/fluid.js';
 import { createFluidLoanRates } from './loan-rate-models.js';
@@ -30,15 +31,16 @@ export const readFluidMarkets: Reader = async (client, network, block, targets, 
     const supplies = suppliesRequired.map(a => makeAsset(a, 1, 0)), borrows = borrowsRequired.map(a => makeAsset(a, 0, 1));
     await applyFluidRates(client, config.dex, block, vault, supplies, borrows);
     const added = Number(vault.exchangePricesAndRates.borrowRateVault) / 1e4, raw = [vault.constantVariables.borrowToken.token0, vault.constantVariables.borrowToken.token1];
-    const [liquidity, models] = await Promise.all([
+    const [liquidity, rooms, models] = await Promise.all([
       fluidMarketLiquidity(client, network, block, vault),
+      vault.isSmartCol && relevant.some(t => !t.discovery) ? fluidPairRoom(client, network, block, vault.constantVariables.supply, suppliesRequired as Address[]) : new Map<string, Room>(),
       // A pair is charged the pool's rate plus the vault's own part. Without the pool's rate in it, the pair is lent without interest.
       Promise.all(borrows.map((b, i) => b.borrowRate?.apr == null ? null : loanRates(raw[i]!, b.borrowRate.apr, { pair: vault.isSmartDebt, magnifier: vault.configs.borrowRateMagnifier, withoutInterest: vault.isSmartDebt && Math.abs(b.borrowRate.apr - added) < 1e-9 }))),
     ]);
     return relevant.flatMap(t => supplies.filter(a=>matchesSupply(t,a.address)).flatMap(sa=>borrows.filter(a=>matchesBorrow(t,a.address)).flatMap(ba=>{
       const sr=sa.supplyRate?.apr,br=ba.borrowRate?.apr;
       if(sr==null||br==null){warn('Some Fluid vault rates are unavailable.');return [];}
-      return [{...option(marketPair(t,sa.address,ba.address),'Fluid',network,block,address,`Vault ${vault.constantVariables.vaultId}`,sr,br,vault.configs.liquidationThreshold/10000,vault.isSmartCol||vault.isSmartDebt?'Smart-pool per-token interest component; excludes trading income. The full listed collateral and debt token baskets must be maintained. Borrow fees, limits and liquidity can affect entry.':'Current T1 vault rates after magnifiers. Borrow fees, vault limits and available liquidity must be checked before moving a loan.'),liquidity:liquidity.get(ba.address)??null,loanRate:models[borrows.indexOf(ba)]??null,url:`https://fluid.io/${networks[network].id}/borrowing/vaults/${vault.constantVariables.vaultId}`,...(t.discovery?{requiredTokens:{supplied:suppliesRequired,borrowed:borrowsRequired}}:{}),/* A vault that lends a pair counts its debt in shares of the pair, which says nothing about one coin. */...(vault.isSmartDebt?{}:rateFacts(t,{kind:'fluid',vault:address}))}];
+      return [{...option(marketPair(t,sa.address,ba.address),'Fluid',network,block,address,`Vault ${vault.constantVariables.vaultId}`,sr,br,vault.configs.liquidationThreshold/10000,vault.isSmartCol||vault.isSmartDebt?'Smart-pool per-token interest component; excludes trading income. The full listed collateral and debt token baskets must be maintained. Borrow fees, limits and liquidity can affect entry.':'Current T1 vault rates after magnifiers. Borrow fees, vault limits and available liquidity must be checked before moving a loan.'),liquidity:liquidity.get(ba.address)??null,loanRate:models[borrows.indexOf(ba)]??null,...(t.discovery?{}:withRoom(rooms.get(sa.address))),url:`https://fluid.io/${networks[network].id}/borrowing/vaults/${vault.constantVariables.vaultId}`,...(t.discovery?{requiredTokens:{supplied:suppliesRequired,borrowed:borrowsRequired}}:{}),/* A vault that lends a pair counts its debt in shares of the pair, which says nothing about one coin. */...(vault.isSmartDebt?{}:rateFacts(t,{kind:'fluid',vault:address}))}];
     })));
   }, warn) : [];
   const deposits = targets.filter(t => !t.borrowed);

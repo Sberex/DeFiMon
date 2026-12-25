@@ -144,6 +144,8 @@
     "minimumVaultUsd": 100000,
     "// minimumAvailableUsd": "Plugins: markets where less can be borrowed or taken out are left out",
     "minimumAvailableUsd": 10000,
+    "// minimumPartialMoveUsd": "Recommendations: where a supply cap leaves room for a part of a loan or deposit only, parts below this are not suggested",
+    "minimumPartialMoveUsd": 100,
     "// reuseMinutes": "A finished search is used again for this long (0 to 60). Less costs more Alchemy units",
     "reuseMinutes": 10,
     "// failedReuseMinutes": "The same for a search in which many lenders could not be read",

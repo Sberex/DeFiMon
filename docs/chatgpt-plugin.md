@@ -60,7 +60,9 @@ A loan raises the rate of the pool it is taken from, so alternatives are compare
 | overLimits | The limits for one lending pool that the loan would cross there: the pool gets into the steep part of its curve, or the loan is more than 35% of everything lent out ([limits](defimon-manifest.md#how-a-loan-rate-is-tested-rules-36-to-38)). Such a market comes after those within the limits. Left out when none is crossed |
 | cheaperForUpToUsd | Only where the whole loan doesn't fit: the part that can be borrowed there below the present rate |
 | gainPerYearUsd | Debt × the difference in borrow rate (with the loan in it), plus, when one coin backs one debt, the difference in what the collateral earns at the lender. Costs of moving are not inside. Null when a part is unknown |
-| enoughToBorrowForWholeLoan | False when less can be borrowed there than the loan. Markets with less than a tenth of it are left out. Null when unknown |
+| enoughToBorrowForWholeLoan | False when less can be borrowed there than the loan, or when a supply cap leaves room for a part only. Markets with less than a tenth of it are left out. Null when unknown |
+| limitedBySupplyCap, collateralToMove, healthFactorOfTheRest | Only where the lender accepts too little more of the collateral for the whole loan. The rate, gain and health factor there are for the part in cheaperForUpToUsd |
+| supplyCapNotKnown | True when the lender's supply cap could not be read |
 | healthFactorThere, riskLabelThere | The health factor times the new liquidation limit ÷ the present one. Only for one coin against one debt |
 | comparedByLargestCollateralOnly | The loan has several collateral coins and only the largest was compared |
 | leftOut | How many cheaper markets were not shown, because they are only cheaper before the loan (`cheaperOnlyBeforeTheLoan`), the move would lose money, the loan is too large for the limit there, or too little can be borrowed |

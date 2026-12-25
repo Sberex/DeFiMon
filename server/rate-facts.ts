@@ -20,9 +20,10 @@ export const rateFacts = (t: Target, counter: RateCounter, terms: DepositTerms |
 /** The rate models of deposits are read only when somebody asks what a deposit changes. */
 export const asksDeposit = (targets: Target[], supplies: (t: Target) => boolean) => targets.some(t => !t.borrowed && !t.discovery && t.deposit !== undefined && supplies(t));
 
+/** Under a supply cap only a part of the deposit may fit: the rate is then the one with that part. */
 export function withDeposits(rows: FoundMarket[], targets: Pick<Target, 'id' | 'deposit'>[]): FoundMarket[] {
   const deposits = new Map(targets.map(t => [t.id, t.deposit]));
-  return rows.map(({ terms, ...row }) => { const deposit = deposits.get(row.targetId); return terms === undefined || deposit === undefined ? row : { ...row, afterDeposit: rateWithDeposit(row.supplyApr, terms, deposit) }; });
+  return rows.map(({ terms, ...row }) => { const deposit = deposits.get(row.targetId); return terms === undefined || deposit === undefined ? row : { ...row, afterDeposit: rateWithDeposit(row.supplyApr, terms, Math.min(deposit, row.supplyRoom?.free ?? deposit)) }; });
 }
 /** Averages are an extra: the search doesn't wait longer than this for them. */
 const LONGEST_MS = parameters.loanRates.averageWaitSearchSeconds * 1000;

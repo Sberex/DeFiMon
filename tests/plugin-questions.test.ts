@@ -59,6 +59,15 @@ test('better rates counts the loan itself: a small pool that is cheaper today is
   expect(loan.alternatives![1]).toMatchObject({ overLimits: ['It would fill the pool to 90%. Above 80% the rate climbs steeply.', 'You would owe 44% of everything lent out there.'] }); expect(loan.alternatives![0]).not.toHaveProperty('overLimits');
 });
 
+test('better rates moves only the part of a loan that a supply cap leaves room for', async () => {
+  // Room for 10 of the 50 WETH: a fifth of the loan at the same health factor.
+  const search = answers(t => [offer(t, { market: 'part', label: 'Part', borrowApr: 0.03, supplyRoom: { free: 10, cap: 900 } }), offer(t, { market: 'full', borrowApr: 0.01, supplyRoom: { free: 0.00001, cap: 900 } }), offer(t, { market: 'unread', label: 'Unread cap', borrowApr: 0.05, supplyRoom: null })]);
+  const [loan] = (await betterRates(loansOf(wallet([position('one')])), {}, search)).loans;
+  expect(loan.leftOut).toMatchObject({ noRoomUnderTheSupplyCap: 1 });
+  expect(loan.alternatives).toMatchObject([{ market: 'Unread cap', supplyCapNotKnown: true, enoughToBorrowForWholeLoan: true },
+    { market: 'Part', limitedBySupplyCap: true, enoughToBorrowForWholeLoan: false, cheaperForUpToUsd: 8_000, collateralToMove: { coin: 'WETH', amount: 10 }, borrowAprPercent: 3, gainPerYearUsd: 400, healthFactorThere: 2, healthFactorOfTheRest: 2 }]);
+});
+
 test('better rates compares at most four loans at once, each on its own network, and any other by its id', async () => {
   const reading = loansOf(wallet([1, 2, 3, 4, 5].map(n => position('x'.repeat(n), n * 10_000)))), search = answers(t => [offer(t)]);
   const many = await betterRates(reading, {}, search), asked = search.mock.calls[0][0];
@@ -181,6 +190,6 @@ test('only the vaults that hold the most are read, and an unread or empty one is
 test('the limits of the market search are checked', () => {
   const base = { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, testCases: { minimumPositions: 3 } };
   expect(parseAppConfig(base).marketSearch).toEqual(defaultMarketSearch);
-  const own = { largestVaults: 5, minimumVaultUsd: 0, minimumAvailableUsd: 1, reuseMinutes: 0 }; expect(parseAppConfig({ ...base, marketSearch: own }).marketSearch).toEqual(own);
-  for (const bad of [{ largestVaults: 0 }, { largestVaults: 1.5 }, { minimumVaultUsd: -1 }, { minimumAvailableUsd: '5' }, { reuseMinutes: -1 }, { reuseMinutes: 61 }, { reuseMinutes: '5' }]) expect(() => parseAppConfig({ ...base, marketSearch: { ...own, ...bad } })).toThrow('marketSearch');
+  const own = { largestVaults: 5, minimumVaultUsd: 0, minimumAvailableUsd: 1, reuseMinutes: 0, minimumPartialMoveUsd: 5 }; expect(parseAppConfig({ ...base, marketSearch: own }).marketSearch).toEqual(own);
+  for (const bad of [{ largestVaults: 0 }, { largestVaults: 1.5 }, { minimumVaultUsd: -1 }, { minimumAvailableUsd: '5' }, { reuseMinutes: -1 }, { reuseMinutes: 61 }, { reuseMinutes: '5' }, { minimumPartialMoveUsd: -1 }]) expect(() => parseAppConfig({ ...base, marketSearch: { ...own, ...bad } })).toThrow('marketSearch');
 });

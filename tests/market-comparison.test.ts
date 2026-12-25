@@ -146,3 +146,49 @@ it('compares a deposit by the rate with the deposit in it, and never calls an un
   // The coin's own growth is the same everywhere, so it counts on both sides.
   expect(visible[0].comparedApr).toBeCloseTo(.1, 12); expect(visible[0].difference).toBeCloseTo(.03, 12); expect(dearer[1].difference).toBeCloseTo(-.01, 12);
 });
+
+/** 10 coins at $4,000 (82.5% counted) against 20,000 GHO at 5.5%: health factor 1.65. */
+const capped = (change: Partial<MarketAlternative> = {}, debtUsd = 20_000) => {
+  const p = position(), [row] = p.rows; Object.assign(row.supplied!, { supplied: 10, priceUsd: 4000, liquidationThreshold: .825, v4Reserves: undefined }); Object.assign(row.borrowed!, { borrowed: 20_000, priceUsd: 1 }); p.healthFactor = 1.65; p.debtUsd = debtUsd;
+  return { p, found: betterAlternatives(p, 0, search([candidate(comparisonTargets([p])[0].id, { lltv: .825, loanRate: pool(1_000_000), liquidity: gho(200_000), ...change })]))[0] };
+};
+it('leaves out a place whose supply cap is reached, as with $0.02 of room at Compound', () => {
+  const { found } = capped({ supplyRoom: { free: .00000039, cap: 900 } });
+  expect(found.fit).toBe('full'); const groups = groupByFit([found]); expect(groups.visible).toEqual([]); expect(groups.capped).toEqual([]); expect(groups.full).toHaveLength(1);
+  expect(capped({ supplyRoom: { free: 0, cap: 900 } }).found.fit).toBe('full');
+});
+it('offers the part of a loan that the room under a supply cap can carry at the same health factor', () => {
+  const { found } = capped({ supplyRoom: { free: 4, cap: 900 } });
+  expect(found.fit).toBe('capped'); expect(found.part!.amount).toBeCloseTo(8000, 6); expect(found.part!.collateral).toBeCloseTo(4, 9); expect(found.part!.health.there).toBeCloseTo(1.65, 9); expect(found.part!.health.rest).toBeCloseTo(1.65, 9);
+  // The rate counts only the part that moves: 8,000 more in a pool of a million.
+  expect(found.cost!.useAfter).toBeCloseTo(.808, 9); expect(found.cheaperUpTo).toBeCloseTo(8000, 6);
+  // A lender that counts less of the collateral carries less, and the loan that stays gets weaker.
+  const weaker = capped({ supplyRoom: { free: 4, cap: 900 }, lltv: .66 }).found; expect(weaker.part!.amount).toBeCloseTo(6400, 6); expect(weaker.part!.health.there).toBeCloseTo(1.65, 9); expect(weaker.part!.health.rest!).toBeLessThan(1.65);
+  // Never above what the lender lets anyone borrow.
+  expect(capped({ supplyRoom: { free: 4, cap: 900 }, collateralLtv: .4 }).found.part!.amount).toBeCloseTo(6400, 6);
+});
+it('keeps the whole loan where the cap leaves enough room, has none, or could not be read', () => {
+  expect(capped({ supplyRoom: { free: 10, cap: 900 } }).found).toMatchObject({ fit: 'whole' }); expect(capped({ supplyRoom: { free: 10, cap: 900 } }).found).not.toHaveProperty('part');
+  expect(capped().found.fit).toBe('whole'); expect(capped({ supplyRoom: null }).found).toMatchObject({ fit: 'whole', supplyRoom: null });
+});
+it('takes too little to lend, a dearer part and a collateral pair into account under a supply cap', () => {
+  expect(capped({ supplyRoom: { free: 4, cap: 900 }, liquidity: gho(5000) }).found).toMatchObject({ fit: 'short', cheaperUpTo: 5000 });
+  expect(capped({ supplyRoom: { free: 4, cap: 900 }, loanRate: pool(20_000) }).found.fit).toBe('dearer');
+  // Half of a pair says nothing about its loan, so both move in equal parts.
+  expect(capped({ supplyRoom: { free: 5, cap: 900, paired: true }, lltv: .5 }).found.part).toMatchObject({ amount: 10_000, health: { there: null, rest: null } });
+});
+it('needs no room where the collateral already stands in the same place', () => {
+  const { p } = capped(), id = comparisonTargets([p])[0].id, full = { free: 0, cap: 900 }; p.rows[0].supplied!.v4Reserves = [{ hub: '0xHub', assetId: '1', supplied: 10, borrowed: 0 }]; p.rows[0].borrowed!.v4Reserves = [{ hub: '0xHub', assetId: '2', supplied: 0, borrowed: 20_000 }]; p.receipts = ['0xvault'];
+  const vault = (address: string) => ({ address, label: '', url: '' });
+  const found = betterAlternatives(p, 0, search([
+    candidate(id, { market: p.market!, network: 'ethereum', route: '0xhub/1:0xhub/3', supplyRoom: full }), candidate(id, { market: p.market!, network: 'ethereum', route: '0xhub/4:0xhub/3', supplyRoom: full }),
+    candidate(id, { market: 'a', network: 'ethereum', collateralVault: vault('0xVault'), supplyRoom: full }), candidate(id, { market: 'b', network: 'ethereum', collateralVault: vault('0xOther'), supplyRoom: full }), candidate(id, { market: 'c', network: 'base', collateralVault: vault('0xVault'), supplyRoom: full }),
+  ]));
+  expect(found.map(c => [c.market === p.market ? c.route : c.market, c.fit])).toEqual([['0xhub/1:0xhub/3', 'whole'], ['0xhub/4:0xhub/3', 'full'], ['a', 'whole'], ['b', 'full'], ['c', 'full']]);
+});
+it('limits a deposit to the room under the supply cap', () => {
+  const p = position(); p.rows[0].borrowed = undefined; Object.assign(p.rows[0].supplied!, { supplied: 1000, priceUsd: 1, supplyRate: { apr: .05, note: '' }, intrinsicSupplyRate: undefined, merklSupplyRate: undefined });
+  const id = comparisonTargets([p])[0].id, place = (market: string, free: number) => candidate(id, { market, supplyApr: .08, borrowApr: null, afterDeposit: { apr: .07 }, supplyRoom: { free, cap: 5000 } });
+  const found = betterAlternatives(p, 0, search([place('all', 1000), place('some', 400), place('none', 2)]));
+  expect(found.map(c => [c.market, c.fit, c.part?.amount])).toEqual([['all', 'whole', undefined], ['some', 'capped', 400], ['none', 'full', 2]]);
+});

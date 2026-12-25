@@ -2,10 +2,23 @@ import type { Address } from 'viem';
 import type { NetworkId } from '../src/types.js';
 import type { MarketLiquidity } from '../src/market-comparison.js';
 import type { ChainClient } from './rpc.js';
+import { roomLeft, type Room } from './supply-room.js';
 import { networks } from './networks.js';
 import { fluidLiquidityAbi } from './abis/fluid-market-liquidity.js';
 import { liquidityQuote, minimum, remaining, tokenMetadata } from './market-liquidity.js';
 import { normalizeMarketToken } from './market-tokens.js';
+/** A vault whose collateral is a pair takes shares of a Fluid pool, and the pool limits its shares. A vault with one collateral coin has no cap. */
+export async function fluidPairRoom(client: ChainClient, network: NetworkId, blockNumber: bigint, supply: Address, coins: Address[]): Promise<Map<string, Room>> {
+  try {
+    const { result: pool } = await client.simulateContract({ address: networks[network].fluid.dex, abi: fluidLiquidityAbi, functionName: 'getDexEntireData', args: [supply], blockNumber });
+    const tokens = [pool.constantViews.token0, pool.constantViews.token1].map(a => normalizeMarketToken(a, network) as Address), perShare = [pool.dexState.token0PerSupplyShare, pool.dexState.token1PerSupplyShare];
+    if (pool.dex.toLowerCase() !== supply.toLowerCase() || perShare.some(p => p <= 0n)) throw new Error('Wrong pool');
+    const { maxSupplyShares: most } = pool.configs, held = pool.dexState.totalSupplyShares;
+    // The highest number means that the pool set no limit.
+    if (most >= 1n << 127n) return new Map();
+    return new Map(await Promise.all(tokens.map(async (token, i): Promise<[string, Room]> => [token, { ...roomLeft(most * perShare[i]! / 10n ** 18n, held * perShare[i]! / 10n ** 18n, (await tokenMetadata(client, token, blockNumber)).decimals), paired: true }])));
+  } catch { return new Map(coins.map(coin => [coin, null])); }
+}
 export interface FluidLiquidityInput { isSmartDebt: boolean; constantVariables: { borrow: Address; borrowToken: { token0: Address; token1: Address } }; limitsAndAvailability: { borrowable: bigint } }
 export async function fluidMarketLiquidity(client: ChainClient, network: NetworkId, blockNumber: bigint, vault: FluidLiquidityInput): Promise<Map<string, MarketLiquidity>> {
   const result = new Map<string, MarketLiquidity>();
