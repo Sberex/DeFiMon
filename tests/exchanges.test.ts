@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { hyperliquidFixture as fixture } from '../e2e/fixtures/hyperliquid';
-import { equityOf, exchangeTotals, exchangeValue, roomOf, roomRisk, tradeRoom, type ExchangeAccount, type ExchangeResult, type ExchangeTrade } from '../src/exchanges';
+import { activeDerivativePositionCount } from '../server/test-cases';
+import { arcusFixture, asterFixture, lighterFixture, unreadFixture } from '../e2e/fixtures/exchanges';
+import { closeAt, equityOf, exchangeRooms, exchangesUsed, exchangeTotals, exchangeValue, marginOf, roomOf, roomRisk, settledCoins, tradeRoom, type ExchangeAccount, type ExchangeResult, type ExchangeTrade } from '../src/exchanges';
 import { hyperliquidRooms, type HyperliquidAccount, type HyperliquidPerp } from '../src/hyperliquid';
 import { afterFall, forcedSaleAt, monthRise, pieceRisk, pieces, scenarios, totalFall, tradingAccounts, type Fall } from '../src/losses';
+import { netPositionSummary } from '../src/net-position';
+import { networkNetValues } from '../src/network-net-values';
+import { portfolioTotals } from '../src/portfolio-totals';
 import type { Portfolio } from '../src/types';
 // docs/derivatives-specification.md, "How far to a forced close": five public accounts as they stood on 24 December 2026.
 const pool = (equity: number, longs: number, shorts: number, maintenance: number) => roomOf({ equity, maintenance, net: longs - shorts, gross: longs + shorts });
@@ -30,15 +35,15 @@ describe('how far to a forced close', () => {
 
 describe('the common form', () => {
   const trade = (side: 'long' | 'short', valueUsd: number): ExchangeTrade => ({ id: side, market: 'BTC', coin: 'BTC', kind: 'crypto', side, size: 1, sizeUsd: 50_000, entryPrice: 1, markPrice: 50_000, valueUsd, isolatedUsd: null, maintenanceUsd: 500, closePrice: null, leverage: null, priceUsd: null, fundingUsd: null, fundingApr: null });
-  const account = (cash: number, trades: ExchangeTrade[], waitingUsd = 0): ExchangeAccount => { const a = { id: '1', name: null, coins: [{ symbol: 'USDC', address: null, amount: cash, priceUsd: 1, valueUsd: cash }], trades, waitingUsd, equityUsd: 0, ownTotalUsd: null, month: null }; return { ...a, equityUsd: equityOf(a) }; };
-  const result = (more: Partial<ExchangeResult>): ExchangeResult => ({ exchange: 'lighter', name: 'Lighter', url: '', status: 'ok', updatedAt: '', warnings: [], accounts: [], shares: [], coins: [], ...more });
+  const account = (cash: number, trades: ExchangeTrade[], waitingUsd = 0): ExchangeAccount => { const a = { id: '1', name: null, coins: [{ symbol: 'USDC', address: null, amount: cash, priceUsd: 1, valueUsd: cash, backs: 1, stable: true }], trades, waitingUsd, equityUsd: 0, ownTotalUsd: null, month: null }; return { ...a, equityUsd: equityOf(a) }; };
+  const result = (more: Partial<ExchangeResult>): ExchangeResult => ({ exchange: 'lighter', url: '', status: 'ok', updatedAt: '', warnings: [], accounts: [], shares: [], ...more });
   it('counts coins, trades and waiting funding once, never the size, and nothing below zero', () => {
     const a = account(10_000, [trade('long', -1_500), trade('short', 700)], 20); expect(a.equityUsd).toBe(9_220);
     const r = result({ accounts: [a, account(100, [trade('long', -900)])] }); expect(exchangeValue(r)).toBe(9_220);
     expect(exchangeTotals([r])).toMatchObject({ open: true, partial: false, valueUsd: 9_220, positions: 3, exposureUsd: 150_000 });
   });
   it('says what is missing and never counts it as zero in silence', () => {
-    const share = { id: 's', name: 'LLP', kind: 'pool' as const, url: null, amount: 1, symbol: 'LLP', valueUsd: null, paidUsd: null, resultUsd: null, wayOut: '', freeOn: null, notes: [] };
+    const share = { id: 's', name: 'LLP', kind: 'pool' as const, url: null, amount: 1, symbol: 'LLP', valueUsd: null, paidUsd: null, resultUsd: null, wayOut: '', freeOn: null, notes: [], coin: 'USDC' };
     expect(exchangeTotals([result({ shares: [share] })])).toMatchObject({ partial: true, open: true }); expect(exchangeTotals([result({ status: 'error' })])).toMatchObject({ partial: true, hasKnown: false, open: false });
     expect(exchangeTotals()).toMatchObject({ open: false, partial: false, valueUsd: 0 });
   });
@@ -75,5 +80,37 @@ describe('rising and falling prices on Hyperliquid', () => {
     expect(tradingAccounts(p).map(a => [a.note, a.longs, a.shorts, a.label])).toEqual([['Shorts', 0, 100_000, 'lower'], ['Main account', 10_000, 0, 'lower']]);
     const names = (all: Portfolio) => scenarios(pieces(all), 80_000).map(s => s.name); expect(names(p)).toContain('A month of fast rising prices'); expect(names(portfolio([far]))).not.toContain('A month of fast rising prices');
     expect(monthRise({ moves: 'stable' } as never, false)).toBe(0); expect(monthRise({ moves: 'commodity' } as never, false)).toBe(0);
+  });
+});
+
+describe('the other exchanges in every total', () => {
+  const all = [lighterFixture, asterFixture, arcusFixture, unreadFixture], portfolio = (exchanges: ExchangeResult[]) => ({ address: '0x' + 'a'.repeat(40), chain: 'Ethereum', blockNumber: '1', updatedAt: '', protocols: [], wallets: [], exchanges }) as unknown as Portfolio;
+  it('enters net value once, by exchange, and makes APR a partial figure', () => {
+    const t = portfolioTotals(portfolio(all), null); expect(t.netPortfolioValue).toBeCloseTo(65_620, 2); expect(t.partialApr).toBe(true);
+    expect(networkNetValues(portfolio(all)).map(r => [r.chain, Math.round(r.netValueUsd)])).toEqual([['Lighter', 54_900], ['Arcus', 6_000], ['Aster', 4_720]]);
+    expect(portfolioTotals(portfolio([unreadFixture]), null)).toMatchObject({ netPortfolioValue: null, partialCoverage: true }); expect(exchangesUsed(portfolio(all))).toEqual(['Lighter', 'Aster', 'Arcus']); expect(activeDerivativePositionCount(portfolio(all))).toBe(13);
+  });
+  it('puts the result of open trades to the dollar coin, and loans to what is owed', () => {
+    const coins = settledCoins(lighterFixture.accounts[0]!); expect(coins.find(c => c.symbol === 'USDC')).toMatchObject({ valueUsd: 42_000, amount: 42_000 }); expect(settledCoins({ coins: [], trades: [], waitingUsd: 5 })).toMatchObject([{ symbol: 'USDC', valueUsd: 5 }]);
+    const { rows, incomplete } = netPositionSummary(portfolio(all)), row = (symbol: string, chain: string) => rows.find(r => r.symbol === symbol && r.chain === chain);
+    expect(incomplete).toBe(true); expect(row('USDC', 'Lighter')).toMatchObject({ walletUsd: 42_000, category: 'Stablecoin' }); expect(row('USD1', 'Aster')).toMatchObject({ borrowedUsd: 300, walletUsd: 0 }); expect(row('USDT', 'Aster')).toMatchObject({ walletUsd: 5_020 });
+    expect(rows.filter(r => r.suppliedUsd > 0).map(r => r.symbol)).toEqual(['LIT']); expect(row('BTC', 'Arcus')).toBeUndefined();
+  });
+  it('measures the distance of shared and isolated trades', () => {
+    const a = lighterFixture.accounts[0]!, m = marginOf(a)!, rooms = exchangeRooms(a); expect(m).toMatchObject({ equity: 41_000 - 0.0025 + 0.0025, maintenance: 2_420, net: -119_000, gross: 121_000 });
+    expect(rooms.rises).toBeCloseTo((41_000 - 2_420) / (119_000 + 2_420), 4); expect(rooms.falls).toBeCloseTo(0.18); expect(rooms.nearest).toBeCloseTo(0.18); expect(rooms.label).toBe('watch');
+    const eth = a.trades[0]!, sol = a.trades[1]!; expect(closeAt(a, eth)).toEqual({ price: 131.4, own: true }); expect(closeAt(a, sol)).toMatchObject({ own: false }); expect(closeAt(a, sol)!.price).toBeCloseTo(100 * (1 + 38_580 / 20_400), 2);
+    expect(exchangeRooms({ ...a, trades: a.trades.map(t => ({ ...t, maintenanceUsd: null })) }).label).toBe('unknown'); expect(exchangeRooms({ ...a, trades: [] }).label).toBe('no-debt');
+  });
+  it('counts a coin behind the trades for less, and moves it with its price', () => {
+    const base = lighterFixture.accounts[0]!, coin = { symbol: 'BTC', address: null, amount: 1, priceUsd: 10_000, valueUsd: 10_000, backs: 0.8, stable: false }, a = { ...base, coins: [coin], trades: [base.trades[1]!], waitingUsd: 0, equityUsd: 9_500 };
+    expect(marginOf(a)).toEqual({ equity: 7_500, maintenance: 400, net: -20_000 + 8_000, gross: 20_000 });
+  });
+  it('lists accounts and pToken shares by distance, and loses no more than there is', () => {
+    expect(tradingAccounts(portfolio(all)).map(a => [a.name, a.note, a.label])).toEqual([['Lighter', 'Main account', 'watch'], ['Arcus', 'Shares of an account: pBTC3x', 'lower']]);
+    const list = pieces(portfolio(all)), of = (label: string) => list.find(p => p.label === label)!; expect(list.reduce((s, p) => s + p.own, 0)).toBeCloseTo(65_620, 2);
+    expect(of('pBTC3x')).toMatchObject({ kind: 'trading', protocol: 'Arcus', closesAfter: 0.32 }); expect(afterFall(of('pBTC3x'), move(0.1)).loss).toBeCloseTo(1_800); expect(afterFall(of('pBTC3x'), move(0.4))).toMatchObject({ loss: 6_000, forcedSale: true });
+    const trading = of('Trading account'); expect(afterFall(trading, move(-0.1)).loss).toBeCloseTo(12_000 - 500 - 100, 0); expect(afterFall(trading, move(-0.5)).loss).toBeCloseTo(41_000 - 2_500, -3); expect(afterFall(trading, move(-0.5)).forcedSale).toBe(true);
+    expect(of('Staked LIT').coins[0]).toMatchObject({ coin: 'LIT', moves: 'other' }); expect(of('Coins')).toMatchObject({ kind: 'loan', debt: 300, own: 4_720 });
   });
 });

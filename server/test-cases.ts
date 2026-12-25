@@ -32,11 +32,12 @@ export function activePoolPositionCount(portfolio: Portfolio): number {
   }
   return positions.size;
 }
-/** Open perps on Hyperliquid's exchange, sub-accounts included, and open options on Rysk. */
+/** Open perps on every exchange, sub-accounts included, and open options on Rysk. */
 export function activeDerivativePositionCount(portfolio: Portfolio): number {
   const perps = portfolio.hyperliquid && portfolio.hyperliquid.status !== 'error' ? portfolio.hyperliquid.accounts.flatMap(a => a.perps.map(p => JSON.stringify([a.address.toLowerCase(), p.dex, p.coin]))) : [];
   const options = (portfolio.rysk ?? []).filter(r => r.status !== 'error').flatMap(r => r.positions.filter(p => p.state !== 'settled' && p.state !== 'unknown').map(p => p.id));
-  return new Set(perps).size + new Set(options).size;
+  const others = (portfolio.exchanges ?? []).filter(r => r.status !== 'error').reduce((n, r) => n + r.accounts.reduce((m, a) => m + a.trades.length, 0), 0);
+  return new Set(perps).size + others + new Set(options).size;
 }
 /** Enough positions of one kind: lending, liquidity pools, or perps and options. The kinds are not added together. */
 export const isTestCase = (portfolio: Portfolio): boolean => [activeLendingPositionCount, activePoolPositionCount, activeDerivativePositionCount].some(count => qualifiesForTestCases(count(portfolio)));

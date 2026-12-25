@@ -543,7 +543,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
     await findDepositAddresses(large, tags, n => { const url = alchemyUrl(n); return url ? createRpc(url, { fetcher }) : null; });
     await tags.save().catch(() => log('public name tags were not kept for the next run'));
     const answers = options.answers ? await options.answers() : null, sorted = sortMoney({ rows, pairs, answers, netValue, exchangeOf: tags.of, symbol, address: wallet, generatedAt: new Date().toISOString(),
-      kindOf: (n, token) => n === 'hyperliquid' ? /usd|btc|eth/i.exec(token)?.[0].toUpperCase() ?? null : peggedTo(networkNames[n], token), placeName: n => isNetworkId(n) ? networkNames[n] : n });
+      kindOf: (n, token) => isNetworkId(n) ? peggedTo(networkNames[n], token) : /usd|btc|eth/i.exec(token)?.[0].toUpperCase() ?? null, placeName: n => isNetworkId(n) ? networkNames[n] : n });
     for (const [row, line] of sorted.lines) if (line === 'copied-address') row.line = line;
     for (const r of bridged) sorted.lines.set(r, 'unseen');
     return sorted;

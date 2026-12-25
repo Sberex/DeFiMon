@@ -3,14 +3,14 @@ import type { ReactNode } from 'react';
 import { usd } from './components/institutional/position-rows';
 import { hyperliquidTotals, liquidationDistance, type HyperliquidAccount, type HyperliquidMode, type HyperliquidResult, type HyperliquidStake } from './hyperliquid';
 const SMALL_USD = 0.01;
-const amount = (n: number) => n.toLocaleString('en-US', { maximumSignificantDigits: 7 }), price = (n: number | null) => n === null ? 'None' : n.toLocaleString('en-US', { maximumSignificantDigits: 6 });
-const percent = (n: number | null, signed = false) => n === null ? 'Unavailable' : `${signed && n > 0 ? '+' : ''}${(n * 100).toFixed(2)}%`;
-const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const amount = (n: number) => n.toLocaleString('en-US', { maximumSignificantDigits: 7 }), price = (n: number | null) => n === null ? 'None' : n.toLocaleString('en-US', { maximumSignificantDigits: 6 });
+export const percent = (n: number | null, signed = false) => n === null ? 'Unavailable' : `${signed && n > 0 ? '+' : ''}${(n * 100).toFixed(2)}%`;
+export const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const modes: Record<HyperliquidMode, string> = { separate: 'Trading and coins kept apart', unified: 'One balance for trading and coins', 'portfolio-margin': 'Portfolio margin' };
 const vaultUrl = (address: string) => `https://app.hyperliquid.xyz/vaults/${address}`, explorerUrl = (address: string) => `https://app.hyperliquid.xyz/explorer/address/${address}`;
 
-function Table({ name, head, wide = false, children }: { name: string; head: string[]; wide?: boolean; children: ReactNode }) {
-  return <><h4 className="hyperliquid-table-title">{name}</h4>{wide && <p className="table-scroll-hint">Swipe the table to see more</p>}<div className="table-wrap"><table className={`hyperliquid-table${wide ? ' wide' : ''}`}><caption className="sr-only">{name} on Hyperliquid</caption><thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div></>;
+export function Table({ name, head, wide = false, place = 'Hyperliquid', children }: { name: string; head: string[]; wide?: boolean; place?: string; children: ReactNode }) {
+  return <><h4 className="hyperliquid-table-title">{name}</h4>{wide && <p className="table-scroll-hint">Swipe the table to see more</p>}<div className="table-wrap"><table className={`hyperliquid-table${wide ? ' wide' : ''}`}><caption className="sr-only">{name} on {place}</caption><thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div></>;
 }
 
 /** Rewards and price apart: a falling price must not hide the rewards, and a rising one is no yield. */

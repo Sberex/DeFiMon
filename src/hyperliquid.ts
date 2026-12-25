@@ -3,8 +3,7 @@
  * read as a normal network and are not in here. Hyperliquid counts everything in USDC, so amounts are in USDC and turn
  * into dollars with one verified USDC price.
  */
-import { roomOf, roomRisk, type Room } from './exchanges';
-import type { Risk } from './types';
+import { roomsOf, type Rooms } from './exchanges';
 /** How the account keeps its money: one shared balance, or separate trading and coin balances. */
 export type HyperliquidMode = 'separate' | 'unified' | 'portfolio-margin';
 export type HyperliquidMarketKind = 'crypto' | 'other';
@@ -55,12 +54,10 @@ export const accountUsdc = (a: Omit<HyperliquidAccount, 'netUsdc' | 'officialUsd
 export const liquidationDistance = (p: HyperliquidPerp) => p.liquidationPrice === null || !(p.markPrice > 0) ? null : Math.max(0, (p.side === 'long' ? p.markPrice - p.liquidationPrice : p.liquidationPrice - p.markPrice) / p.markPrice);
 
 /** Every margin account of its own, and the nearest forced close of any trade, for a move of all prices together. */
-export function hyperliquidRooms(a: HyperliquidAccount): { pools: Room[]; falls: number | null; rises: number | null; nearest: number | null; /** The same, with the price of every trade moving against it at once. */ allWrong: number | null; label: Risk } {
-  const nearestOf = (list: (number | null)[]) => list.reduce<number | null>((m, x) => x === null ? m : m === null ? x : Math.min(m, x), null), moving = a.balances.filter(b => b.symbol !== 'USDC' && b.valueUsdc !== null).reduce((s, b) => s + b.valueUsdc!, 0);
-  const pools = a.pools.map((p, i) => { const own = a.perps.filter(x => x.pool === i); return roomOf({ equity: p.equityUsdc, maintenance: p.needsUsdc, net: sum(own, x => x.side === 'long' ? x.valueUsdc : -x.valueUsdc) + (p.balances ? moving : 0), gross: sum(own, x => x.valueUsdc) }); });
-  const alone = (side: 'long' | 'short') => a.perps.filter(p => p.pool === null && p.side === side).map(liquidationDistance), falls = nearestOf([...pools.map(p => p.falls), ...alone('long')]), rises = nearestOf([...pools.map(p => p.rises), ...alone('short')]), nearest = nearestOf([falls, rises]), allWrong = nearestOf([...pools.map(p => p.allWrong), ...alone('long'), ...alone('short')]);
-  // Without a common move that closes anything the account is far from it; a trade whose distance is missing is not known.
-  return { pools, falls, rises, nearest, allWrong, label: !a.perps.length ? 'no-debt' : nearest !== null ? roomRisk(nearest) : a.perps.some(p => p.pool === null && p.liquidationPrice === null) ? 'unknown' : 'lower' };
+export function hyperliquidRooms(a: HyperliquidAccount): Rooms {
+  const moving = a.balances.filter(b => b.symbol !== 'USDC' && b.valueUsdc !== null).reduce((s, b) => s + b.valueUsdc!, 0);
+  const pools = a.pools.map((p, i) => { const own = a.perps.filter(x => x.pool === i); return { equity: p.equityUsdc, maintenance: p.needsUsdc, net: sum(own, x => x.side === 'long' ? x.valueUsdc : -x.valueUsdc) + (p.balances ? moving : 0), gross: sum(own, x => x.valueUsdc) }; });
+  const rooms = roomsOf(pools, a.perps.filter(p => p.pool === null).map(p => ({ side: p.side, room: liquidationDistance(p) }))); return a.perps.length ? rooms : { ...rooms, label: 'no-debt' };
 }
 
 export function hyperliquidTotals(result?: HyperliquidResult | null) {

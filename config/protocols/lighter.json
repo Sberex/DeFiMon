@@ -1,0 +1,59 @@
+{
+  "protocol": "lighter",
+  "name": "Lighter",
+  "version": 1,
+  "overview": [
+    "lighter",
+    "lighter-robinhood"
+  ],
+  "risk": {
+    "behind": "Lighter’s own network runs the exchange and keeps the coins in its contract. In a pool, the pool’s trading can lose your money.",
+    "loanPrice": "Lighter’s mark price. It mixes prices from outside exchanges with its own order book.",
+    "wayOut": "Trading money leaves any time. Its own pool LLP pays 5 minutes after a deposit. Staked LIT takes 3 days.",
+    "checked": "2026-12-25",
+    "evidence": [
+      "https://docs.lighter.xyz/trading/pnl-and-total-account-value",
+      "https://docs.lighter.xyz/trading/public-pools",
+      "https://docs.lighter.xyz/about-lighter/lit-utility"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "balance",
+      "name": "Money in the trading account",
+      "block": "cash",
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.lighter.xyz/trading/pnl-and-total-account-value"
+    },
+    {
+      "id": "perp",
+      "name": "Open trading position",
+      "block": "margin-trade",
+      "position": "exchange",
+      "evidence": "https://docs.lighter.xyz/trading/pnl-and-total-account-value"
+    },
+    {
+      "id": "pool",
+      "name": "Share of a trading pool",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.lighter.xyz/trading/public-pools"
+    },
+    {
+      "id": "stake",
+      "name": "Staked LIT",
+      "block": "deposit",
+      "labels": [
+        "locked"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.lighter.xyz/about-lighter/lit-utility"
+    }
+  ]
+}

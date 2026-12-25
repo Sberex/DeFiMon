@@ -90,9 +90,9 @@ Shares of the exchange's pools, coins outside the margin, and staked coins are *
 | Exchange | Its figure | What has to be added or taken care of | How it was tested |
 | --- | --- | --- | --- |
 | Hyperliquid | `accountValue`; in the newer account types the coin balances already hold it | Built: see [Hyperliquid](hyperliquid.md) | In use |
-| Lighter, on its own network and on Robinhood Chain | `total_asset_value` = collateral + unrealized profit | Pool shares and other coins stand apart. The two are separate exchanges with separate accounts. One wallet can have several | 6 of 6 equal to the cent |
-| Aster | No total. `walletBalance` for each coin and `unrealizedProfit` for each trade | Work the sum out. USD1 can be negative, which is a loan. A private account answers `accountPrivacy: enabled` | Read for 3 wallets. No figure of its own to compare with |
-| Arcus | `equity` | **Leaves out funding since the last change of a trade** (`cumulativeFunding.sinceChange`): −$52 to +$526 in the test wallets | 5 of 5 within $1 before that funding |
+| Lighter, on its own network and on Robinhood Chain | `total_asset_value` = collateral + unrealized profit | Built: see [how it is counted](trading-exchanges.md#how-the-value-is-counted). Pool shares and other coins stand apart. The two are separate exchanges with separate accounts. One wallet can have several | 6 of 6 equal to the cent |
+| Aster | No total. `walletBalance` for each coin and `unrealizedProfit` for each trade | Built. Work the sum out. USD1 can be negative, which is a loan. A private account answers `accountPrivacy: enabled`, and so does an address that never used Aster | Read for 3 wallets. No figure of its own to compare with |
+| Arcus | `equity` | Built. **Leaves out funding since the last change of a trade** (`cumulativeFunding.sinceChange`): −$52 to +$526 in the test wallets | 5 of 5 within $1 before that funding |
 | RISEx | `total_account_value` | Profit of closed trades waits in `quote_balance` and is in neither cash nor unrealized profit. Waiting funding has the opposite sign: plus means paid | 3 of 3 equal to the cent |
 | Nado | `healths[2]` (all assets less all debts) | A negative coin balance is a loan. Shares of its pool NLP are coins there. Several sub-accounts, named `default`, `default_1`, … | 4 of 4 equal to the cent |
 | GMX | `netValue` = collateral + profit − borrow fee − funding fee | Funding that can be claimed is outside: $4,543 for one test wallet. The collateral can be BTC or ETH, and then its price moves too | 4 of 4 equal to the cent |
@@ -121,7 +121,7 @@ None of the three is taken off net value. The owner's decision stands: open trad
 
 | Case | What the page says |
 | --- | --- |
-| The account is private | "Private: this wallet hides its Aster account". Not in the total, and the total is marked partial |
+| The account is private (Aster) | Nothing. Aster gives the same answer for an address that never used it, so a notice would stand on almost every wallet. [What is not known](trading-exchanges.md#what-is-not-known) says so |
 | The exchange does not answer | "Not known", never zero |
 | A coin or a trade has no price | That coin or trade is named as missing, the rest counts |
 | No account there | Nothing is shown |
@@ -510,7 +510,7 @@ is the same; their values were not measured yet.
 
 | Exchange | Pool or vault | How a share is valued | Way out | Test |
 | --- | --- | --- | --- | --- |
-| **Lighter** | LLP, $120M | The record `pnl`: paid in − taken out + `pool_pnl`. **Not** the pool's `total_asset_value` ÷ all shares: it leaves out the coins the pool owns, and would show $124,798 instead of **$130,646** for `0x0f0c…1403` | 5 minutes. No wait on Robinhood Chain. Deposits only up to 10 USDC for each staked LIT | Equal to the pool's own sum: $120.0M |
+| **Lighter** | LLP, $120M | Share × (`total_asset_value` + `total_spot_value`). It equals the record `pnl` (paid in − taken out + `pool_pnl`). **Not** `total_asset_value` alone: it leaves out the coins the pool owns, and would show $124,798 instead of **$130,646** for `0x0f0c…1403` | 5 minutes. No wait on Robinhood Chain. Deposits only up to 10 USDC for each staked LIT | Equal to the pool's own sum: $120.0M |
 | **Aster** | Vaults of managers; pool ALP on BNB Chain and Arbitrum | ALP: `alpPrice` in the contract, $1.7428. Manager's part 0 to 100% of the profit, at the withdrawal | ALP: 48 hours, then a fee of about 0.25%, and at most half of the pool of the others. Vaults: from 1 day on, set by the manager | ALP's price read. No way was found to ask for a wallet's vault shares |
 | **Arcus** | pTokens: shares of an account that holds one market 1, 3 or 5 times | The live account's worth ÷ all shares. **Not** the contract's `convertToAssets`, which stands still between deposits | Sell it, or ask for it back and collect it later, without a fixed time | Contract against live account: −12.2% (pBTC) to +10.0% (sBTC) |
 | **Nado** | NLP, $6.4M | Coin 11 of the account × its price. It is already inside the account's total, so it is a line of that account and never added again | 4 days after the deposit, then $1 and 0.1%, at least $2 | Price × all shares = the worth of the pool's accounts, $6,437,191 on both sides |
@@ -577,10 +577,10 @@ A new exchange needs a reader that fills this form, and a description file. Net 
 | `waiting[]` | Funding and fees that are not booked, each with its sign as **plus = to the wallet** |
 | `sinceOpening` | Price result closed, funding, fees. Not known when the exchange does not say |
 | `ownTotal` | The exchange's own figure, and what it leaves out |
-| `state` | read, private, no answer, partly read |
+| `state` | read, no answer, partly read |
 | `shares[]` | Pool shares, vaults, stakes and coins outside the margin: own part, value before and after the manager's part, what was paid, money in each queue, days until it is free, date of the price, content when it can be read |
 
-The description file `config/protocols/<exchange>.json` names the instruments with the new block **Trade with margin** (`margin-trade`). Hyperliquid's perps use the block Option today, which earns a "premium". That does not fit.
+The description file `config/protocols/<exchange>.json` names the instruments with the new block **Trade with margin** (`margin-trade`). Hyperliquid's perps used the block Option before, which earns a "premium". That did not fit.
 Vaults and pools use the block Pool share, and staking the block Deposit with the label Locked, as on Hyperliquid today. No other new block is needed.
 
 ## Exchanges
@@ -590,11 +590,11 @@ Volume of one day and open trades from [DefiLlama](https://defillama.com/perps),
 | Exchange | Volume | Open trades | How it is read |
 | --- | --- | --- | --- |
 | Hyperliquid | $7,061M | $5,296M | Built |
-| Aster | $1,383M | $831M | Its service, by address, unless the account is private |
-| Lighter, both networks | $2,481M | $492M | Its service, by address. About 60 questions a minute |
+| Aster | $1,383M | $831M | Built. Its service, by address, unless the account is private |
+| Lighter, both networks | $2,481M | $492M | Built. Its service, by address. About 60 questions a minute |
 | Boros (Pendle) | not listed | $127M | Its service, by address |
 | Veranta | $149M | $66M | Contract on Base, `0x44914408af82bC9983bbb330e3578E1105e11d4e`, or its service |
-| Arcus | $110M | $52M | Its service, by address |
+| Arcus | $110M | $52M | Built. Its service, by address |
 | GMX, on EVM networks | part of $133M | $38M | On chain. Arbitrum: Reader `0xAda708aFf0f1D784D28cd8Ff4d6D977fF9599e5D`, DataStore `0xFD70de6b91282D8017aA4E741e9Ae325CAb992d8` |
 | Polymarket Perps | $73M | $34M | Its service, by address: total and unrealized profit only |
 | RISEx | $122M | $30M | Its service, by address |
@@ -696,7 +696,7 @@ Chosen from the largest traders of each exchange, so that every case occurs. Net
 | 44 | Rysk Accumulator | `0xc20b51ad516e303f6882d687217f5cd0c5b54de3` | 67,000 USDC | Only a deposit in the queue |
 | 45 | Rysk Accumulator | `0x8d7a001cfc096c3c6b747fb9d56ddfafdce27524` | $2,178.69 | Half of the 32.42 shares on their way out |
 | 46 | Rysk Accumulator | `0xc1f59e072a8e75e911171d6e8e5b17ca19f4aa1f` | $3,362.06 | 2,209.13 USDC ready to collect, and 17.16 shares |
-| 47 | Arcus pToken | `0xf6c1dca6220983e07930a1a6298f4d00692e3089` | $5,887 | 201.80 pBTC3x. The contract's own figure is 1.3% lower |
+| 47 | Arcus pTokens | `0xf6c1dca6220983e07930a1a6298f4d00692e3089` | $5,887 in pBTC3x, about $36,500 in all five | 201.80 pBTC3x. The contract's own figure is 1.3% lower |
 
 GMX has the claimable funding in it. The first 33 are saved in the wallet history: 31 through a check of the live site on 24 December 2026, the first one earlier and number 13 separately the same day. The 31 with three or more trades on one exchange
 are in `analysis/test-cases.json`. Wallets 1 and 2 are not, because they have two trades and one. Wallet 4 qualifies with its 29 swaps on Boros. After the merge the monitor job joins that file with the
@@ -735,8 +735,8 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | --- | --- | --- |
 | 1a | **Hyperliquid vault shares after the leader's part**, also in History; the vault's own result; staking in two lines | live, [how it works](hyperliquid.md#how-the-value-is-counted) |
 | 1b | The common form, net value and distance to a forced close, with Hyperliquid moved onto it; falls and rises on Risk assessment | live, [the forced close](#1-how-far-to-a-forced-close) |
-| 2 | Lighter (both, with LLP and staked LIT), Aster, Arcus (with pTokens) | next |
-| 3 | Rysk Accumulator, then Rysk Premium | waits for its turn |
+| 2 | Lighter (both, with LLP and staked LIT), Aster, Arcus (with pTokens) | live, [how it works](trading-exchanges.md) |
+| 3 | Rysk Accumulator, then Rysk Premium | next |
 | 4 | GMX (with GM, GLV and staking), Boros, Veranta (with avUSDC and staking) | waits for its turn |
 | 5 | RISEx, Nado (with NLP), Polymarket Perps; gTokens, OLP and ALP as single shares | waits for its turn |
 | 6 | What the wallet really bets on, bad day, spare money, large trades, price check, when you can have it; Simple view; alerts | waits for its turn |
@@ -754,7 +754,8 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 - Unrealized profit is not enough where closed profit waits in the trade (RISEx, Nado).
 - The exchange's price of a forced close can be missing or far out of reach in a cross account. That means "not near", not "safe".
 - Portfolio margin and unified accounts count the same money in two places ([Hyperliquid](hyperliquid.md#how-the-value-is-counted)).
-- Aster leaves out fields that have no value, `markPrice` among them.
+- Aster leaves out fields that have no value, `markPrice` among them. Its limits for each market are public: `bapi/futures/v1/friendly/future/common/brackets`.
+- Lighter's list of pools starts just below the number that is asked. The answer has to be checked for the pool that was meant.
 - Nado refuses questions that do not accept compressed answers.
 - Boros' amounts have 18 decimals whatever the coin.
 - Shares of an account that trades (Arcus pTokens, pool shares) are worth their part of that account and not $1.

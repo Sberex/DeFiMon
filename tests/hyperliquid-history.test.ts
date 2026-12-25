@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { Info } from '../server/hyperliquid/client.js';
 import { readExchangePast } from '../server/hyperliquid/past.js';
 import { matchBridges } from '../server/tx-history/bridges.js';
+import { arcusFixture, lighterFixture, unreadFixture } from '../e2e/fixtures/exchanges.js';
+import type { ExchangeResult } from '../src/exchanges.js';
 import { closeAtOverview } from '../server/tx-history/closing.js';
 import { rebuildExchange, unsavedTimes } from '../server/tx-history/exchange.js';
 import type { PriceBook } from '../server/tx-history/prices.js';
@@ -92,17 +94,22 @@ const arbitrum = (): RebuildResult => { const row: LedgerRow = { network: 'arbit
   return { network: 'arbitrum', snapshots: [value(sec(NOV), 1_000), value(sec(DEC), 5_000), value(sec(END), 5_000)], months: { '2026-11': buckets }, ledger: [row], usage: [], expected: {}, gaps: [], measured: { read: 0, failed: 0 }, lines: [{ month: '2026-11', network: 'arbitrum', location: 'wallet', token: '0xaf88', line: 'money-in', usd: 4_000, inside: false }], counted: new Set(), paid: new Map([['2026-11|wallet', 4_000]]), unmodeledRates: {}, snapped: [], unpricedTokens: [] }; };
 /** November: 20,000 to start with (known within 2,000), 4,000 to Arbitrum, 500 to a friend, 1,500 made. December: 300 lost. */
 const world = (): World => ({ portfolio: { [WALLET]: { allTime: [[NOV - DAY, 19_000, 0], [NOV + DAY / 2, 21_000, 2_000], [END, 16_700, 2_200]], month: [[DEC - DAY, 17_000, 2_500], [DEC + DAY, 17_000, 2_500], [END, 16_700, 2_200]] } }, ledger: { [WALLET]: [send(NOV + DAY, WALLET, USDC_OUT, 4_000), send(NOV + 2 * DAY, WALLET, FRIEND, 500)] } });
-async function report(info = hyperliquid(world()).info, saved?: SavedExchangeValue[]) {
+async function report(info = hyperliquid(world()).info, saved?: SavedExchangeValue[], exchanges: ExchangeResult[] = []) {
   const boundaries = [sec(NOV), sec(DEC)], found = (await readExchangePast(info, { wallet: WALLET, accounts: [WALLET], times: unsavedTimes(boundaries, saved), from: sec(NOV), end: sec(END) }))!;
   const exchange = rebuildExchange(found, { boundaries, anchorTime: sec(END), closingUsd: 16_700, saved, usdc: () => 1 }), results = [arbitrum(), exchange.result], symbol = (n: string, t: string) => n === 'hyperliquid' ? t.toUpperCase() : 'USDC';
   const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
   const built = buildReport({ address: WALLET, from: sec(NOV), anchorTime: sec(END), anchorFile: 'fresh wallet check', boundaries: [sec(NOV), sec(DEC)], results, pairs, unmatched, prices, locations: new Map([[EXCHANGE, EXCHANGE_ACCOUNT]]), symbol, notRebuilt: [], spamRemoved: 0, notes: [], exchange: exchange.values });
-  const portfolio = { address: WALLET, chain: 'Arbitrum', updatedAt: new Date(END).toISOString(), protocols: [], wallets: [{ chain: 'Arbitrum', status: 'ok', pricedValueUsd: 5_000, unpricedCount: 0, tokens: [{ address: '0xaf88', symbol: 'USDC', balance: 5_000, valueUsd: 5_000 }] }], hyperliquid: account(16_700) } as unknown as Portfolio;
+  const portfolio = { address: WALLET, chain: 'Arbitrum', updatedAt: new Date(END).toISOString(), protocols: [], wallets: [{ chain: 'Arbitrum', status: 'ok', pricedValueUsd: 5_000, unpricedCount: 0, tokens: [{ address: '0xaf88', symbol: 'USDC', balance: 5_000, valueUsd: 5_000 }] }], hyperliquid: account(16_700), exchanges } as unknown as Portfolio;
   closeAtOverview(built.report, portfolio, null);
   return { ...built, pairs };
 }
 
 describe('Hyperliquid in the rebuild', () => {
+  it('counts exchanges without a history at the end only, and names one that did not answer', async () => {
+    const { report: r } = await report(undefined, undefined, [lighterFixture, arcusFixture, unreadFixture]), last = r.statement!.at(-1)!;
+    expect(r.closing).toMatchObject({ closingOnly: ['lighter', 'arcus'], unavailable: ['lighter-robinhood'], differenceUsd: 0 }); expect(last.closingOnlyUsd).toBeCloseTo(60_900, 2); expect(last.closing).toBeCloseTo(5_000 + 16_700 + 60_900, 2);
+    expect(r.netValueByChain.find(c => c.network === 'lighter')!.values).toEqual([0, 0, 54_900]); expect(r.holdings.filter(h => h.network === 'lighter' || h.network === 'arcus').map(h => [h.label, h.usd.at(-1)])).toEqual([['Lighter · Trading account', 42_000], ['Lighter · Lighter’s own pool (LLP)', 10_400], ['Lighter · Staked LIT', 2_500], ['Arcus · pBTC3x', 6_000]]);
+  });
   it('counts a transfer to a network once, a payment as money out, and the rest as one result', async () => {
     const { report: r, ledger, pairs } = await report(), [nov, dec] = r.statement!;
     expect(r.networks).toEqual(['arbitrum', 'hyperliquid']); expect(pairs.map(p => [p.out.network, p.in.network])).toEqual([['hyperliquid', 'arbitrum']]);

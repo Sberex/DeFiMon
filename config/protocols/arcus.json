@@ -1,0 +1,47 @@
+{
+  "protocol": "arcus",
+  "name": "Arcus",
+  "version": 1,
+  "overview": [
+    "arcus"
+  ],
+  "risk": {
+    "behind": "Arcus runs the exchange on Robinhood Chain. It lost money to an accounting fault on 10 November 2026, since repaired.",
+    "loanPrice": "Arcus’ mark price.",
+    "wayOut": "Trading money leaves any time. A pToken is sold, or paid back later without a fixed time.",
+    "checked": "2026-12-25",
+    "evidence": [
+      "https://docs.arcus.xyz/",
+      "https://docs.arcus.xyz/concepts/ptokens",
+      "https://defillama.com/hacks"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "balance",
+      "name": "Money in the trading account",
+      "block": "cash",
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.arcus.xyz/"
+    },
+    {
+      "id": "perp",
+      "name": "Open trading position",
+      "block": "margin-trade",
+      "position": "exchange",
+      "evidence": "https://docs.arcus.xyz/"
+    },
+    {
+      "id": "ptoken",
+      "name": "pToken, a share of an account that trades",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.arcus.xyz/concepts/ptokens"
+    }
+  ]
+}

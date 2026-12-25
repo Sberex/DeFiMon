@@ -1,18 +1,18 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { parseAbiItem, toFunctionSelector, type AbiEvent } from 'viem';
-import type { HistoryPlace } from '../src/networks.js';
+import { isNetworkId, type HistoryPlace } from '../src/networks.js';
 import type { NetworkId } from '../src/types.js';
 /**
  * Protocol descriptions (config/protocols/*.json): how each protocol is put together from the DeFiMon Manifest's
  * building blocks (docs/defimon-manifest.md), and where on chain its numbers are read. The accounting comes with the
  * block, so a new protocol needs a description and no new accounting.
  */
-export const BLOCKS = ['cash', 'deposit', 'debt', 'fixed-claim', 'bought-yield', 'pool-share', 'option', 'reward', 'in-transit'] as const;
+export const BLOCKS = ['cash', 'deposit', 'debt', 'fixed-claim', 'bought-yield', 'pool-share', 'option', 'margin-trade', 'reward', 'in-transit'] as const;
 export type Block = typeof BLOCKS[number];
 export const LABELS = ['locked', 'shared'] as const;
 export type BlockLabel = typeof LABELS[number];
 /** Where History keeps a holding: the first part of a location id (`aave3:<pool>` belongs to the family `aave3`). */
-export const POSITIONS = ['wallet', 'aave3', 'aave4', 'comet', 'morpho', 'euler', 'fluid-nft', 'univ3', 'univ4', 'held', 'redeem', 'merkl', 'pending', 'curve-loan', 'fraxlend-loan', 'maker', 'aave1', 'synthetix', 'monad-stake', 'rysk', 'yieldbasis', 'yieldbasis-waiting', 'yieldbasis-vault', 'hypercore'] as const;
+export const POSITIONS = ['wallet', 'aave3', 'aave4', 'comet', 'morpho', 'euler', 'fluid-nft', 'univ3', 'univ4', 'held', 'redeem', 'merkl', 'pending', 'curve-loan', 'fraxlend-loan', 'maker', 'aave1', 'synthetix', 'monad-stake', 'rysk', 'yieldbasis', 'yieldbasis-waiting', 'yieldbasis-vault', 'hypercore', 'exchange'] as const;
 export type PositionFamily = typeof POSITIONS[number];
 type ByNetwork<T> = Partial<Record<NetworkId, T>>;
 /** A read that returns the wallet's amount: `take` adds up the named return values out of `values`. */
@@ -283,7 +283,7 @@ export interface Described { protocol: string; name: string; instrument: Instrum
 export function describeHolding(h: Holding, descriptions: readonly ProtocolDescription[] = protocolDescriptions): Described | null {
   const cut = h.location.indexOf(':'), family = /^fluid-nft-/.test(h.location) ? 'fluid-nft' : cut < 0 ? h.location : h.location.slice(0, cut), contract = cut < 0 ? '' : h.location.slice(cut + 1).split(':')[0]!.toLowerCase();
   const side = h.amount < 0 ? 'borrowed' : 'supplied', token = h.token.toLowerCase();
-  const here = <T,>(by?: ByNetwork<T>) => h.network === 'hyperliquid' ? undefined : by?.[h.network];
+  const here = <T,>(by?: ByNetwork<T>) => isNetworkId(h.network) ? by?.[h.network] : undefined;
   let best: { score: number; found: Described } | null = null;
   for (const d of descriptions) for (const i of d.instruments) {
     if (i.position !== family || (i.side && i.side !== side) || (i.kind && i.kind !== h.kind)) continue;

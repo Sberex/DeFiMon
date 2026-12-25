@@ -1,5 +1,5 @@
 import { openPriceCache, steps, type Period, type PriceCache, type PriceStore } from './price-cache.js';
-import type { HistoryPlace } from '../../src/networks.js';
+import { isNetworkId, type HistoryPlace } from '../../src/networks.js';
 import type { NetworkId } from '../../src/types.js';
 import { configuredTokenRegistry, type RegistryToken } from '../token-registry.js';
 import type { ChainReads } from './chain-reads.js';
@@ -370,8 +370,8 @@ export async function loadPrices(tokens: [NetworkId, string][], start: number, e
   for (const id of own.keys()) rateSources[id] ??= 'what the wallet itself paid and got for it';
   const book: PriceBook = {
     gaps, rateSources,
-    rate(n, a, t) { if (n === 'hyperliquid') return null; const r = rateOf(n, norm(n, a)); return r ? interpolate(r, t) : null; },
-    price(n, a, t) { return a === 'usd' ? 1 : n === 'hyperliquid' ? null : quote(n, a, t, new Set()); },
+    rate(n, a, t) { if (!isNetworkId(n)) return null; const r = rateOf(n, norm(n, a)); return r ? interpolate(r, t) : null; },
+    price(n, a, t) { return a === 'usd' ? 1 : !isNetworkId(n) ? null : quote(n, a, t, new Set()); },
   };
   function quote(n: NetworkId, a: string, t: number, asking: Set<string>): number | null {
     const token = norm(n, a), share = shareRates.get(`${n}:${token}`);

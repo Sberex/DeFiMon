@@ -111,6 +111,8 @@ export interface Portfolio {
   rysk?: import('./rysk').RyskResult[];
   /** Hyperliquid's own exchange, read once for a check of all networks. */
   hyperliquid?: import('./hyperliquid').HyperliquidResult;
+  /** Other exchanges where this wallet trades with margin, or that could not be read (src/exchanges.ts). */
+  exchanges?: import('./exchanges').ExchangeResult[];
   uniswap?: import('./uniswap').UniswapResult[];
   /** Liquidity pools of every other exchange (src/pools.ts). */
   liquidity?: import('./pools').PoolResult[];
