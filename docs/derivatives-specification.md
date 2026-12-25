@@ -168,10 +168,10 @@ None of the three is taken off net value. The owner's decision stands: open trad
 | Funding and borrow fees paid | **Funding paid**, operating expenses (new) |
 | A trade is closed, in whole or in part | **Closed trades**, realized result (new), at the average opening price. This holds also when the exchange moves the profit to the cash balance earlier |
 | Trading fees | **Trading fees**, realized result (new), beside swap cost |
-| Forced close | Liquidation: the fee and what was lost beyond the price result |
+| Forced close | Closed trades and Trading fees: the exchanges list it as a trade like any other |
 | Month end | **Open trades**, unrealized (new): the change of the price result of trades still open |
 | Rate swap settles | Funding received or paid |
-| The exchange gives only one profit figure | One line for that exchange outside Net income, as "Result on Hyperliquid" today |
+| The exchange gives only one profit figure, or its lists do not reach the month | One line outside Net income, "Other result on trading exchanges" |
 
 Funding is shown apart because it is earned by waiting and the price result by being right. International accounting leaves this split to the reporter. No rule was found that names funding of perps.
 
@@ -559,10 +559,9 @@ The Manifest's limit stays: more than 15% of net value that cannot be out within
 | What happens | Line |
 | --- | --- |
 | Money goes into a vault, a pool or a stake, or comes back | None. The part that is profit goes to the lines below |
-| Result of a vault or pool while the share is held | Open trades, unrealized |
-| A share is given back | Closed trades, realized, after the manager's part |
+| Result of a vault or pool on the exchange, held or given back | Other result on trading exchanges, after the manager's part. The records do not say which part was taken out |
 | The manager's part, fees for leaving | Inside that result, and named in its details |
-| Staking rewards | Rewards, operating income, at the price of the day |
+| Staking on the exchange, with its rewards | Other result on trading exchanges, because the records give rewards and price in one figure |
 | Premium inside Accumulator | Option premiums, operating income, when a round of options ends |
 | Coins taken as a penalty or for faster orders | Operating expenses |
 
@@ -615,7 +614,7 @@ DeFiMon never asks for a key. Such an exchange can be named by the owner as "mov
 | Hyperliquid: price rises | No loss is shown for a short | Falls and rises |
 | Hyperliquid: forced close of a long | Judged by the trade's own price, also when several trades share the margin | Judged by the whole account |
 | Hyperliquid: Net position | Leaves open trades out | A second line with them, so a hedge can be seen |
-| Hyperliquid: History | One line for the whole result | The four lines from the day it is built, as far as the exchange's records reach. Older months keep the one line |
+| Hyperliquid: History | One line for the whole result | Five lines from the day it is built, as far as the exchange's records reach. Older months keep the one line |
 | Hyperliquid: vaults | Before the leader's part of the profit, so up to 10% of the profit too high | After it. Result of 30 days and largest fall instead of Hyperliquid's yearly rate. The vault's own trades count in what the wallet bets on |
 | Hyperliquid: staking | Coins × price | The same value. Rewards and price in two lines, the measured rate, days until the coins are free, suspended validators |
 | Rysk: options | Net value without time value | The same |
@@ -750,9 +749,10 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | 5 | RISEx, Nado (with NLP), Polymarket Perps; the pools of Gains (gUSDC, gDAI, gETH, gGNS, gBTCUSD), OLP and ALP as single shares, with locked and staked ones | live, [how it works](trading-exchanges.md) |
 | 6a | What the wallet really bets on, spare money, more *What if…* events, when you can have it; Simple view; a warning before a forced close | live, [how it works](defimon-manifest.md#what-your-wallet-really-bets-on) |
 | 6b | A bad day from real prices, large trades, the price check | live, [how it works](defimon-manifest.md#a-bad-day-large-trades-and-the-price) |
-| 7 | History: the new lines, the explained profit, the two returns, the month starts; the monthly check of our own warnings | next |
+| 7a | History: month starts and the five new lines, for Hyperliquid, Lighter, Arcus, Nado and RISEx. The others are saved from now on | live, [how it works](trading-exchanges.md#in-history) |
+| 7b | The explained profit, the two returns and the largest fall; the monthly check of our own warnings | next |
 
-- **Month starts** cannot be asked for later on every exchange. Lighter, Arcus and Nado keep records of past values. For the others the value has to be saved on the day, so History begins when the exchange is switched on.
+- **Month starts** cannot be asked for later on every exchange. Hyperliquid, Lighter, Arcus, Nado and RISEx keep records of past values. For the others the value has to be saved on the day, which every rebuild does since step 7a.
 - **Weight.** One to three questions for each exchange and wallet, side by side with the networks, with a time limit. A slow exchange never holds back the rest. None of them uses the Alchemy limit, except contracts on chain.
 - **A switch for each exchange** in `config/config.json`, with the bands and limits of this page.
 

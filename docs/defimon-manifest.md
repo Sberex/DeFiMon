@@ -22,7 +22,7 @@ not new accounting.
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
-| 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk and warnings built on 25 December 2026; History is next ([specification](derivatives-specification.md#building-it)) |
+| 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk, warnings and the lines in History built on 25 December 2026; the explained profit is next ([specification](derivatives-specification.md#building-it)) |
 
 ## The ten blocks
 
@@ -75,26 +75,26 @@ What common transactions do to net value, with invented amounts:
 
 | Line | What is in it |
 |---|---|
-| Operating income | Deposit interest, savings-coin yield, fixed yield, pool result, rewards, option premiums |
-| Operating expenses | Loan interest, cost of bought yield, gas, bridge costs |
+| Operating income | Deposit interest, savings-coin yield, fixed yield, pool result, rewards, option premiums, funding received |
+| Operating expenses | Loan interest, cost of bought yield, funding paid, gas, bridge costs |
 | **Net operating income** | Income minus expenses |
-| Realized result | Gains and losses on coins that were sold, swap cost, MEV attacks, money sent to a copied address, liquidations, option settlement |
+| Realized result | Gains and losses on coins that were sold, swap cost, MEV attacks, money sent to a copied address, liquidations, option settlement, closed trades, trading fees |
 | **Net income** | Net operating income plus the realized result |
-| Result on Hyperliquid | What trading, funding, lending and vaults made or lost on Hyperliquid's own exchange, in one figure. Hyperliquid's records do not split it, so it is in neither Net income nor the unrealized change |
-| Unrealized change | Price moves of coins still held |
-| **Total P&L** | Net income plus the result on Hyperliquid plus the unrealized change |
+| Other result on trading exchanges | What vaults, pools, stakes, loans and coins on a trading exchange made or lost, and the trades of a month that the exchange's records do not split. One figure, in neither Net income nor the unrealized change |
+| Unrealized change | Price moves of coins still held, and of open trades |
+| **Total P&L** | Net income plus the other result on trading exchanges plus the unrealized change |
 | External capital | Money that came from people and exchanges, or went to them, once the owner has said what it was: new money, living expenses, moved between own accounts, money in, money out, invested where DeFiMon can't look, investments paid back. Never income, never a cost |
 | Moved where DeFiMon can't look | Sent to a contract nobody has described or to a network DeFiMon does not read, less what came back. Not spent and not earned |
 | Not classified | Payments nobody has explained yet (came in, went out), and balances the known transactions do not explain. Always shown |
 
-**Proposed lines for trades with margin (step 14).** They come in where an exchange's records can split the result; elsewhere one line for the exchange stays, as for Hyperliquid today.
+**Lines for trades with margin (step 14).** They come in where [an exchange's records](trading-exchanges.md#in-history) can split the result. Elsewhere it stays in "Other result on trading exchanges".
 
 | Line | Group | What is in it |
 |---|---|---|
 | Funding received | Operating income | Funding, and what a rate swap pays |
 | Funding paid | Operating expenses | Funding, borrow fees of a trade, and what a rate swap costs |
 | Closed trades | Realized result | Price result of the part that was closed, by average opening price |
-| Trading fees | Realized result | Fees for opening and closing |
+| Trading fees | Realized result | Fees for opening and closing. Nado names none, so there they are inside closed trades |
 | Open trades | Unrealized change | Change of the price result of trades still open |
 
 The code is `src/manifest.ts` (the lines and their groups) and `server/tx-history/statement.ts`. The replay books every

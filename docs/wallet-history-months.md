@@ -75,7 +75,8 @@ value is part of the saved `valuationAdjustment` and stored apart as `closingOnl
 "Counted now, without a history", and leaves it out of the change since the start: what was there earlier is not known.
 
 Hyperliquid's exchange (HyperCore) is not a network, but it is rebuilt like one, as the place `hyperliquid`: its value at
-each month start, its transfers, and one figure for what it made or lost ([how](hyperliquid.md#in-history)). Older month
+each month start, its transfers, and what it made or lost ([how](hyperliquid.md#in-history)). Lighter, Arcus, Nado and RISEx work the same way, each as
+a place of its own ([how](trading-exchanges.md#in-history)). Older month
 starts can be estimates; the page marks them with ≈ and gives the range. When its records could not be read, only the
 closing value counts, split into trading account and coins, lending, vaults and staked HYPE. When the closing value itself
 could not be read it is listed as unavailable, never as $0.
@@ -114,7 +115,8 @@ Reports generated before this change require a rebuild to reconcile.
    value has zero execution impact. Incomplete prices and one-sided orders are flagged. Their known residual
    stays not classified. Unrelated orders never offset each other through a synthetic pending balance.
 8. **Bridges.** Matching uses the bridge's message number (LayerZero, Chainlink CCIP, Circle CCTP v1), else amount, time and
-   the network the message names.
+   the network the message names. A trading exchange writes down its own side of a payment: it is matched by the same transaction, else by a dollar coin and the
+   same amount (±1%, or $5) within a day, because some exchanges name only the day and a withdrawal can wait for hours.
    Each matched leg is excluded from external capital in its own month. In-transit principal stays on the
    sending network until arrival. The signed difference in USD is booked on arrival and can include price
    changes. Unmatched bridge legs remain external flows until paired.
@@ -294,6 +296,9 @@ the rules) and these parts. Reports without `rules` are older and are replaced b
 - `line` on every ledger row (`moved` when money only changed place) and `block` on every token of it.
 
 - `coins` on every position (held and owed), and `flowDays` on every month, for the page's labels and return.
+
+- `exchange` and `exchangeParts`: Hyperliquid's month starts as first saved, and what its trades brought in each month, with the moment up to which they were read (`until`).
+- `exchanges`: the same for every other trading exchange (`values`, `parts`), and for those without records what DeFiMon saw at each rebuild (`readings`).
 
 The older fields stay in the file: `market` still contains fixed yield and bought yield, `pnl` still uses the earlier
 definitions. The page uses them only for the step from the earlier Net income to today's.

@@ -286,6 +286,8 @@ export function describeHolding(h: Holding, descriptions: readonly ProtocolDescr
   const here = <T,>(by?: ByNetwork<T>) => isNetworkId(h.network) ? by?.[h.network] : undefined;
   let best: { score: number; found: Described } | null = null;
   for (const d of descriptions) for (const i of d.instruments) {
+    // One name for the accounts of every exchange: the place says whose it is.
+    if (family === 'exchange' && !d.overview?.includes(h.network)) continue;
     if (i.position !== family || (i.side && i.side !== side) || (i.kind && i.kind !== h.kind)) continue;
     let score = i.kind ? 2 : 1;
     if (i.core) { if (!here(i.core)?.includes(contract)) continue; score = 4; }

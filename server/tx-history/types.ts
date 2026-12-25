@@ -1,3 +1,4 @@
+import { exchangeNames, type ExchangeId } from '../../src/exchanges.js';
 import type { HistoryPlace } from '../../src/networks.js';
 import type { NetworkId } from '../../src/types.js';
 /** One log as returned by eth_getLogs / receipts (hex strings, lower-case addresses). */
@@ -17,6 +18,9 @@ export interface Location { id: string; label: string; protocol: string; kind: '
 export const MERKL_LOCATION = 'merkl';
 /** The whole account on Hyperliquid's exchange, sub-accounts included (held in USD). */
 export const EXCHANGE = 'hypercore', EXCHANGE_ACCOUNT: Location = { id: EXCHANGE, label: 'Exchange account', protocol: 'Hyperliquid', kind: 'exchange' };
+/** The same for every other trading exchange: one location for all its accounts. */
+export const exchangeAccount = (place: 'hyperliquid' | ExchangeId): Location => place === 'hyperliquid' ? EXCHANGE_ACCOUNT : { id: `exchange:${place}`, label: 'Exchange account', protocol: exchangeNames[place], kind: 'exchange' };
+export const isExchangeAccount = (location: string) => location === EXCHANGE || location.startsWith('exchange:');
 /** Holding key: `${place}|${locationId}|${token}` (token = lower-case address or "native"). */
 export type HoldingKey = string;
 export const holdingKey = (network: HistoryPlace, location: string, token: string): HoldingKey => `${network}|${location}|${token}`;

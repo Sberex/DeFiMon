@@ -15,7 +15,7 @@ export interface PastValue { time: number; usdc: number; low: number; high: numb
 /** Money into (+) or out of (−) the wallet's accounts together. */
 export interface PastMove {
   time: number; usdc: number; coin: string; amount: number; hash: string; /** The account at the other end. Null for Hyperliquid's old bridge to Arbitrum. */ other: string | null;
-  /** Over Hyperliquid's own route from or to a network. */ bridge: boolean; /** That network, when the record says which. */ network: NetworkId | null; /** Payments added up in this one. */ count: number;
+  /** Over Hyperliquid's own route from or to a network. */ bridge: boolean; /** That network, when the record says which. */ network: NetworkId | null; /** The record only says that it happened within this many seconds before `time`. */ within?: number; /** Payments added up in this one. */ count: number;
 }
 export interface ExchangePast {
   values: PastValue[]; moves: PastMove[];

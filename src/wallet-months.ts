@@ -1,4 +1,5 @@
 import type { HistoryPlace } from './networks';
+import type { ExchangeId } from './exchanges';
 import type { NetworkId } from './types';
 import type { LossLog, PositionStatement, StatementLine, StatementMonth, UnseenPlace } from './manifest';
 import type { ChangedMonth, FinishedMonth } from './manifest-checks';
@@ -84,6 +85,14 @@ export interface ProtocolUseRow {
  * `leaderUsd` is the vault leaders' unpaid part of the profit, already taken off. Values without it were saved before 25 December 2026 and still hold that part.
  */
 export interface SavedExchangeValue { time: string; usd: number; lowUsd: number; highUsd: number; leaderUsd?: number }
+/**
+ * What the trades of one month brought there, in the dollar coin the exchange counts in: funding, closed trades, fees, and the change of
+ * the trades still open. A part that is not known is left out. Some exchanges drop their records after weeks, so a month is read bit by
+ * bit up to `until` and kept once it is over.
+ */
+export interface SavedExchangeParts { month: string; until: string; received?: number; paid?: number; closed?: number; fees?: number; open?: number; /** What the open trades had won when the month began. Left out where the exchange keeps that itself. */ openAtStart?: number }
+/** A trading exchange other than Hyperliquid. Without records of its own, only what DeFiMon saw there itself is saved, for later months. */
+export interface SavedExchange { place: ExchangeId; accounts: string[]; values: SavedExchangeValue[]; parts?: SavedExchangeParts[]; readings?: { time: string; usd: number }[] }
 export interface WalletMonthsReport {
   version: typeof WALLET_MONTHS_VERSION; address: string; generatedAt: string; from: string; to: string;
   closing?: {
@@ -106,7 +115,8 @@ export interface WalletMonthsReport {
   columns: string[];
   netValueByChain: { network: HistoryPlace; values: number[]; other: number[] }[];
   /** Hyperliquid's exchange at month starts, kept from the first rebuild that could read them. Left out when the wallet never used it. */
-  exchange?: SavedExchangeValue[];
+  exchange?: SavedExchangeValue[]; exchangeParts?: SavedExchangeParts[];
+  /** The other trading exchanges the wallet used. */ exchanges?: SavedExchange[];
   months: MonthRow[];
   holdings: HoldingRow[];
   /** What transactions cost, kind by kind and the largest one by one (reports made before 22 Dec 2026 leave it out). */

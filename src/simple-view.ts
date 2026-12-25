@@ -1,10 +1,10 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import type { ExitSummary } from './exits';
 import { dateText, dayText, money } from './history-format';
-import { closingOnlyPlaces, periodStatement, roughAt } from './history-period';
-import { STATEMENT_LINES, type StatementLine } from './manifest';
+import { closingOnlyPlaces, periodStatement, roughAt, roughNames } from './history-period';
+import { funding, STATEMENT_LINES, TRADE_LINES, type StatementLine } from './manifest';
 import { betsUsd, daysText, LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypto, cashBacked, loanRoom, totalFall, type LossSummary, type Piece } from './losses';
-import { exchangeNames } from './exchanges';
+import { exchangeCompanies, exchangeNames } from './exchanges';
 import { riskNames } from './components/institutional/position-rows';
 import { networkNames } from './networks';
 import type { Portfolio, Risk } from './types';
@@ -27,7 +27,7 @@ export interface Line { name: string; term: string; usd: number; note?: string }
 
 /** What changed over the last months, up to a year, and what the money earned. */
 export interface Past { from: string; to: string; days: number; opening: number; closing: number; why: Line[]; earned: number; costs: number; keep: number; rewards: number; /** You keep, for a whole year at this pace. Null when the time is too short to say. */ aYear: number | null; /** Value of places without a history, counted in `closing` only. */ apart: { usd: number; where: string } | null;
-  /** Questions about addresses that are open this month. */ questions: number; /** Hyperliquid's exchange is in this history. */ exchange: boolean; /** Its value at the start, when that is an estimate. */ rough: { low: number; high: number } | null }
+  /** Questions about addresses that are open this month. */ questions: number; /** Trading exchanges in this history. */ exchanges: string[]; /** Part of what you keep. It can turn around, so no year is counted from it. */ funding: number; /** What exchanges held at the start, when that is an estimate. */ rough: { names: string; low: number; high: number } | null }
 const MOST_MONTHS = parameters.simpleView.mostMonths, LEAST_DAYS = parameters.simpleView.minimumDays;
 export function past(report: WalletMonthsReport): Past | null {
   const all = report.statement ?? []; if (!all.length || report.columns.length !== all.length + 1) return null;
@@ -35,23 +35,24 @@ export function past(report: WalletMonthsReport): Past | null {
   // The rebuilt value differs a little from Wallet overview's. Nobody can say why, so it is not explained either.
   const unknown = p.adjustment + p.rounding, into = p.unclassifiedIn + (p.lines['unexplained-in'] ?? 0) + Math.max(0, unknown), out = p.unclassifiedOut + (p.lines['unexplained-out'] ?? 0) + Math.min(0, unknown);
   const both = (group: string) => { const all = (Object.keys(STATEMENT_LINES) as StatementLine[]).filter(l => STATEMENT_LINES[l].group === group).map(l => p.lines[l] ?? 0), up = sum(all, n => Math.max(0, n)), down = sum(all, n => Math.min(0, n)); return up && down ? { note: `${signed(up)} in, ${signed(down)} out` } : {}; };
+  const exchanges = [...report.exchange ? ['Hyperliquid'] : [], ...new Set((report.exchanges ?? []).filter(x => x.values.length).map(x => exchangeCompanies[x.place]))], traded = TRADE_LINES.some(l => p.lines[l]), estimate = rough ? { note: 'An estimate, like the value it starts from' } : {}, on = exchanges.length > 1 ? 'trading exchanges' : exchanges[0] ?? 'trading exchanges';
   const lines: Line[] = [
     { name: t.netOperating < 0 ? 'Costs, after what it earned' : 'Earned, after costs', term: 'Net operating income', usd: t.netOperating },
-    { name: 'Prices and sales', term: 'Realized and unrealized result', usd: t.realized + t.unrealized },
-    { name: t.exchange < 0 ? 'Lost on Hyperliquid' : 'Made on Hyperliquid', term: 'Trading, funding, lending and vaults in one figure', usd: t.exchange, ...(rough && t.exchange ? { note: 'An estimate, like the value it starts from' } : {}) },
+    { name: traded ? 'Prices, sales and trades' : 'Prices and sales', term: 'Realized and unrealized result', usd: t.realized + t.unrealized, ...(p.lines['open-trades'] ? estimate : {}) },
+    { name: traded ? `Other result on ${on}` : `${t.exchange < 0 ? 'Lost' : 'Made'} on ${on}`, term: traded ? 'Vaults, pools, stakes and coins there' : 'Trading, funding, lending and vaults in one figure', usd: t.exchange, ...(t.exchange ? estimate : {}) },
     { name: t.external < 0 ? 'You moved out' : 'You moved in', term: 'External capital', usd: t.external, ...both('external') },
     { name: 'Moved where DeFiMon can’t look', term: 'Unknown contracts and networks', usd: t.unseen },
     { name: 'Not explained yet', term: 'Not classified', usd: into + out, ...(into >= 1 && out <= -1 ? { note: `${signed(into)} and ${signed(out)}` } : {}) },
   ];
   return { from: columns[0]!, to: columns.at(-1)!, days: p.days, opening: p.opening, closing: p.closing, why: lines.filter((l, i) => i < 2 || Math.abs(l.usd) >= 1 || l.note),
-    earned: t.operatingIncome, costs: -t.operatingExpenses, keep: t.netOperating, rewards: p.lines.rewards ?? 0, aYear: p.days >= LEAST_DAYS ? t.netOperating * 365 / p.days : null, apart: Math.abs(p.closingOnly) >= 1 ? { usd: p.closingOnly, where: list(closingOnlyPlaces(report)) } : null,
-    questions: report.questions?.now ?? 0, exchange: !!report.exchange, rough: rough && { low: rough.lowUsd, high: rough.highUsd } };
+    earned: t.operatingIncome, costs: -t.operatingExpenses, keep: t.netOperating, rewards: p.lines.rewards ?? 0, aYear: p.days >= LEAST_DAYS ? (t.netOperating - funding(p.lines)) * 365 / p.days : null, apart: Math.abs(p.closingOnly) >= 1 ? { usd: p.closingOnly, where: list(closingOnlyPlaces(report)) } : null,
+    questions: report.questions?.now ?? 0, exchanges, funding: funding(p.lines), rough: rough && { names: roughNames(rough), low: rough.lowUsd, high: rough.highUsd } };
 }
 export const change = (p: Past) => { const d = p.closing - (p.apart?.usd ?? 0) - p.opening; return `${d < 0 ? 'Down' : 'Up'} ${p.rough ? 'about ' : ''}${whole(Math.abs(d))} from ${dateText(p.from)} to ${dayText(p.to)}`; };
 /** What the change leaves out: money in places whose earlier value is not known. */
 export const leftOut = (p: Past) => p.apart ? `${whole(p.apart.usd)} on ${p.apart.where} has no history yet, so it is not in this change.` : '';
 /** Why the change is only roughly known. */
-export const roughStart = (p: Past) => p.rough ? `What you had on Hyperliquid on ${dayText(p.from)} is an estimate, between ${whole(p.rough.low)} and ${whole(p.rough.high)}.` : '';
+export const roughStart = (p: Past) => p.rough ? `What you had on ${p.rough.names} on ${dayText(p.from)} is an estimate, between ${whole(p.rough.low)} and ${whole(p.rough.high)}.` : '';
 /** Is the income worth the risk? Compared with what broken coins and hacks cost on average. */
 export function worth(aYear: number, usualLoss: number): string {
   if (aYear < 0) return 'Right now it costs more than it earns.';
@@ -62,8 +63,8 @@ export function worth(aYear: number, usualLoss: number): string {
 }
 
 /** What a year at this pace leaves, whether that pays for the risk (`usualLoss`, null when that can't be said), and what is not in it. */
-export const yearText = (p: Past, usualLoss: number | null) => p.aYear === null ? '' : [p.aYear > 0 && `At this pace you keep about ${about(p.aYear)} a year${p.rewards >= 1 && p.keep > 0 ? `, and ${p.keep - p.rewards > 0 ? about((p.keep - p.rewards) * 365 / p.days) : 'nothing'} without rewards` : ''}.`, usualLoss !== null && worth(p.aYear, usualLoss)].filter(Boolean).join(' ');
-export const notInEarned = (p: Past, exchanges: string[]) => { const absent = exchanges.filter(e => e !== 'Hyperliquid' || !p.exchange); return `${absent.length ? `${list(absent)} ${absent.length > 1 ? 'are' : 'is'} not in the history yet. ` : ''}${p.exchange ? 'What Hyperliquid made or lost and price changes' : 'Price changes'} are not in here. They are under “Why it changed”.`; };
+export const yearText = (p: Past, usualLoss: number | null) => p.aYear === null ? '' : [p.aYear > 0 && `At this pace you keep about ${about(p.aYear)} a year${p.rewards >= 1 && p.keep > 0 ? `, and ${p.keep - p.funding - p.rewards > 0 ? about((p.keep - p.funding - p.rewards) * 365 / p.days) : 'nothing'} without rewards` : ''}.`, Math.abs(p.funding) >= 1 && `The ${whole(Math.abs(p.funding))} of funding you ${p.funding > 0 ? 'received' : 'paid'} is not in it, because it can turn around at any time.`, usualLoss !== null && worth(p.aYear, usualLoss)].filter(Boolean).join(' ');
+export const notInEarned = (p: Past, exchanges: string[]) => { const absent = exchanges.filter(e => !p.exchanges.includes(e)); return `${absent.length ? `${list(absent)} ${absent.length > 1 ? 'are' : 'is'} not in the history yet. ` : ''}${p.exchanges.length ? `What trades on ${list(p.exchanges)} made or lost and price changes` : 'Price changes'} are not in here. They are under “Why it changed”.`; };
 /** Today's rates know loans and savings only. A pool has no rate for tomorrow, so it is said where its result is. */
 export const notInRates = (exchanges: string[], pools: boolean) => [exchanges.length > 0 && `What ${list(exchanges)} ${exchanges.length > 1 ? 'pay or cost' : 'pays or costs'} is not in here.`, pools && 'What your pools made or lost is not in here. It is on Wallet overview.'].filter(Boolean).join(' ');
 /** Said only when today's value is well away from the last one in the history. */

@@ -1,10 +1,10 @@
 import { networkNetValues } from '../../src/network-net-values.js';
 import { merklBalanceTotals } from '../../src/merkl-totals.js';
 import { hyperliquidTotals } from '../../src/hyperliquid.js';
-import { accountValue, exchangeNames } from '../../src/exchanges.js';
+import { accountValue, exchangeNames, exchangeValue } from '../../src/exchanges.js';
 import { historyPlaces, isExchangeId, isNetworkId, placeNames, portfolioNetwork, type HistoryPlace } from '../../src/networks.js';
 import { portfolioTotals } from '../../src/portfolio-totals.js';
-import { EXCHANGE, EXCHANGE_ACCOUNT } from './types.js';
+import { EXCHANGE, EXCHANGE_ACCOUNT, exchangeAccount } from './types.js';
 import { closingRows } from './yieldbasis.js';
 import { isShares } from '../../src/shares.js';
 import type { MerklRewards, Portfolio } from '../../src/types.js';
@@ -108,6 +108,7 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   else for (const [id, label, usd] of [['trading', 'Trading account and coins', exchange.tradingUsd], ['loans', 'Lending', exchange.loansUsd], ['vaults', 'Vaults', exchange.vaultsUsd], ['staked', 'Staked HYPE', exchange.stakedUsd]] as const)
     put('hyperliquid', `hyperliquid:${id}`, label, 'usd', 'USD', usd, usd);
   for (const r of portfolio.exchanges ?? []) if (r.status !== 'error') {
+    if (replayed(r.exchange)) { put(r.exchange, exchangeAccount(r.exchange).id, EXCHANGE_ACCOUNT.label, 'usd', 'USD', exchangeValue(r), exchangeValue(r)); continue; }
     for (const a of r.accounts) put(r.exchange, `${r.exchange}:${a.id}`, `${exchangeNames[r.exchange]} · ${a.name ?? 'Trading account'}`, 'usd', 'USD', accountValue(a), accountValue(a));
     for (const s of r.shares) put(r.exchange, `${r.exchange}:${s.id}`.toLowerCase(), `${exchangeNames[r.exchange]} · ${s.name}`, 'usd', 'USD', s.valueUsd, s.valueUsd);
   }
