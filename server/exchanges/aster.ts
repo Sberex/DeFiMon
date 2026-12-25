@@ -37,6 +37,8 @@ export function createAster(ask: Ask, dollarPrice: DollarPrice, now: () => numbe
     const result: ExchangeResult = { exchange: 'aster', url: URL, status: 'ok', updatedAt: new Date(now()).toISOString(), warnings: [], accounts: [], shares: [] };
     const miss = (text: string) => { result.status = 'partial'; if (!result.warnings.includes(text)) result.warnings.push(text); };
     const answer = await ask<{ result?: Balance; error?: { message?: string } }>(INFO, { jsonrpc: '2.0', id: 1, method: 'aster_getBalance', params: [address, 'latest'] }), raw = answer.result;
+    // An address that never opened an account gets an error with these words instead of an empty account.
+    if (/account does not exist/i.test(answer.error?.message ?? '')) return result;
     if (!raw) throw new Error('Aster gave no account'); if (raw.accountPrivacy !== 'disabled') return result;
     const real = (all: Held[] | undefined) => (all ?? []).filter(c => !VOUCHERS.has(c.asset) && need(c.walletBalance, `the ${label(c.asset)} balance`) !== 0);
     const margin = real(raw.perpAssets), free = real(raw.spotAssets), open = (raw.positions ?? []).flatMap(p => p.positions).filter(p => num(p.positionAmount) !== 0), staking = raw.staking ?? {}, staked = Object.values(staking).some(v => amount(v) > 0);

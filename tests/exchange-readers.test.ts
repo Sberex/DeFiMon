@@ -62,6 +62,10 @@ describe('Lighter', () => {
 
 describe('Aster', () => {
   const all = (balance: unknown = saved.aster.balance) => ({ 'tapi.asterdex.com': balance, exchangeInfo: saved.aster.exchangeInfo, premiumIndex: saved.aster.premiumIndex, fundingInfo: saved.aster.fundingInfo, brackets: saved.aster.brackets, assetIndex: saved.aster.assetIndex, 'ticker/price': [] });
+  it('says nothing about an address that never opened an account', async () => {
+    expect(await createAster(answers(all({ id: 1, jsonrpc: '2.0', error: { code: -32603, message: 'The account does not exist, please open a futures account.' } })), one)(WALLET)).toMatchObject({ status: 'ok', warnings: [], accounts: [], shares: [] });
+    await expect(createAster(answers(all({ id: 1, jsonrpc: '2.0', error: { code: -32000, message: 'Internal error' } })), one)(WALLET)).rejects.toThrow('no account');
+  });
   it('counts a negative balance as a loan and works prices out', async () => {
     const r = await createAster(answers(all()), dollar, () => NOW)(WALLET), a = r.accounts[0]!; expect(r).toMatchObject({ status: 'ok', warnings: [] }); expect(a.trades).toHaveLength(29);
     const loan = a.coins.find(c => c.symbol === 'USD1')!; expect(loan.amount).toBeLessThan(0); expect(loan.valueUsd).toBeCloseTo(loan.amount * 0.9995); expect(loan.backs).toBeCloseTo(1.01);
@@ -102,6 +106,11 @@ describe('asking exchanges', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}), asked: string[] = [];
     const read = createExchangesReader({ lighter: fine, aster: async a => { asked.push(a); throw new Error('down'); }, arcus: () => new Promise(() => {}) }, 20), found = await read(WALLET.toUpperCase().replace('0X', '0x')); warn.mockRestore();
     expect(found.map(r => [r.exchange, r.status])).toEqual([['aster', 'error'], ['arcus', 'error']]); expect(asked).toEqual([WALLET]); expect(exchangeTotals(found)).toMatchObject({ partial: true, open: false, valueUsd: 0 });
+  });
+  it('gives an exchange as long as the rest of the wallet check takes, and no longer', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}), late = async () => { await new Promise(r => setTimeout(r, 40)); return { ...await fine(), warnings: ['late'] }; }; let done = () => {};
+    const read = createExchangesReader({ lighter: late, arcus: () => new Promise(() => {}) }, 5), busy = new Promise<void>(r => { done = r; }), answer = read(WALLET, busy); setTimeout(() => done(), 80); const found = await answer; warn.mockRestore();
+    expect(found.map(r => [r.exchange, r.status])).toEqual([['lighter', 'ok'], ['arcus', 'error']]);
   });
   it('tries again only when that can help, and sends the address alone', async () => {
     let n = 0; const calls: RequestInit[] = [], fetcher = (async (_: string, init: RequestInit) => { calls.push(init); return ++n < 3 ? new Response('busy', { status: 429 }) : Response.json({ ok: true }); }) as unknown as typeof fetch;
