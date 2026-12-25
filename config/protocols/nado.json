@@ -1,0 +1,46 @@
+{
+  "protocol": "nado",
+  "name": "Nado",
+  "version": 1,
+  "overview": [
+    "nado"
+  ],
+  "risk": {
+    "behind": "Contracts on Ink, with a service of Nado that puts orders together. Its pool NLP trades with your money and can lose it.",
+    "loanPrice": "Prices that Nado takes from outside sources.",
+    "wayOut": "Trading money leaves any time. NLP pays 4 days after a deposit, for $1 and 0.1%.",
+    "checked": "2026-12-25",
+    "evidence": [
+      "https://docs.nado.xyz/core/nlp",
+      "https://docs.nado.xyz/"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "balance",
+      "name": "Coin on the exchange, less loans in dollars",
+      "block": "cash",
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.nado.xyz/"
+    },
+    {
+      "id": "perp",
+      "name": "Open trading position",
+      "block": "margin-trade",
+      "position": "exchange",
+      "evidence": "https://docs.nado.xyz/"
+    },
+    {
+      "id": "nlp",
+      "name": "NLP, a share of the exchange’s pool",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.nado.xyz/core/nlp"
+    }
+  ]
+}

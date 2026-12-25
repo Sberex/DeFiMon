@@ -1,0 +1,43 @@
+{
+  "protocol": "ostium",
+  "name": "Ostium",
+  "version": 1,
+  "overview": [
+    "ostium"
+  ],
+  "risk": {
+    "behind": "Contracts on Arbitrum. The pool OLP pays the traders’ profits. On 15 July 2026 an attacker with a stolen key took $23.75M from it, and a share has been worth much less since.",
+    "loanPrice": "The pool’s own price, set once a day.",
+    "wayOut": "Ask for the money, then collect it after 3 daily settlements. A locked deposit waits until its date.",
+    "checked": "2026-12-25",
+    "evidence": [
+      "https://docs.ostium.com/vault/reference/olp-token",
+      "https://defillama.com/hacks"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "olp",
+      "name": "OLP, a share of the pool",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.ostium.com/vault/reference/olp-token"
+    },
+    {
+      "id": "locked",
+      "name": "Locked OLP deposit",
+      "block": "pool-share",
+      "labels": [
+        "shared",
+        "locked"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.ostium.com/vault/reference/olp-token"
+    }
+  ]
+}

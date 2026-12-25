@@ -1,0 +1,35 @@
+{
+  "protocol": "risex",
+  "name": "RISEx",
+  "version": 1,
+  "overview": [
+    "risex"
+  ],
+  "risk": {
+    "behind": "RISEx’s own network RISE runs the exchange and keeps the coins. On 3 August 2026 an attacker took $673,000 through a wrong permission.",
+    "loanPrice": "RISEx’s mark price.",
+    "wayOut": "Trading money leaves any time.",
+    "checked": "2026-12-25",
+    "evidence": [
+      "https://docs.risechain.com/docs/risex",
+      "https://defillama.com/hacks"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "balance",
+      "name": "Coin on the exchange",
+      "block": "cash",
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.risechain.com/docs/risex"
+    },
+    {
+      "id": "perp",
+      "name": "Open trading position",
+      "block": "margin-trade",
+      "position": "exchange",
+      "evidence": "https://docs.risechain.com/docs/risex"
+    }
+  ]
+}

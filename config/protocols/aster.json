@@ -8,11 +8,12 @@
   "risk": {
     "behind": "Aster keeps the coins and runs the exchange. A private account can’t be read, and looks the same as no account.",
     "loanPrice": "Aster’s mark price.",
-    "wayOut": "Trading money leaves any time. Staked ASTER stays locked until its date, and leaving early costs part of it.",
+    "wayOut": "Trading money leaves any time. ALP pays 48 hours after a deposit, for a fee. Staked ASTER stays locked until its date, and leaving early costs part of it.",
     "checked": "2026-12-25",
     "evidence": [
       "https://docs.asterdexcorp.com/",
-      "https://docs.asterdexcorp.com/aster-chain/staking"
+      "https://docs.asterdexcorp.com/aster-chain/staking",
+      "https://docs.asterdexcorp.com/earn/overview/aster-alp"
     ]
   },
   "instruments": [
@@ -41,6 +42,17 @@
       "position": "exchange",
       "side": "supplied",
       "evidence": "https://docs.asterdexcorp.com/aster-chain/staking"
+    },
+    {
+      "id": "alp",
+      "name": "ALP, a share of the pool on BNB Chain",
+      "block": "pool-share",
+      "labels": [
+        "shared"
+      ],
+      "position": "exchange",
+      "side": "supplied",
+      "evidence": "https://docs.asterdexcorp.com/earn/overview/aster-alp"
     }
   ]
 }

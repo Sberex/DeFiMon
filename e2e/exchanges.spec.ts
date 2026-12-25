@@ -1,6 +1,6 @@
 import { test, expect, type Locator } from '@playwright/test';
 import { example } from '../src/example';
-import { arcusFixture, asterFixture, borosFixture, gmxFixture, lighterFixture, unreadFixture, verantaFixture } from './fixtures/exchanges';
+import { arcusFixture, asterFixture, borosFixture, gainsFixture, gmxFixture, lighterFixture, nadoFixture, ostiumFixture, polymarketFixture, unreadFixture, verantaFixture } from './fixtures/exchanges';
 for (const width of [1440, 390]) test(`Exchanges are shown and counted at ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...example, protocols: [], wallets: [], exchanges: [lighterFixture, asterFixture, arcusFixture, unreadFixture] } }));
@@ -46,4 +46,18 @@ for (const width of [1440, 390]) test(`Trades with money of their own, rate swap
   await expect(row).toContainText('By rates, not by prices'); await expect(row).toContainText('They need 7.4% of the money'); if (process.env.SHOT) await accounts.screenshot({ path: `${process.env.SHOT}-risk2-${width}.png` });
   await page.goto(`/?section=simple&wallet=${example.address}`); await expect(page.getByRole('region', { name: 'Simple view' })).toContainText('Its rate swaps need 7.4% of this money');
   if (process.env.SHOT) await page.getByRole('region', { name: 'Simple view' }).screenshot({ path: `${process.env.SHOT}-simple2-${width}.png` });
+});
+for (const width of [1440, 390]) test(`An account with a pool share, one that gives only a total, and pools alone are shown at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...example, protocols: [], wallets: [], exchanges: [nadoFixture, polymarketFixture, gainsFixture, ostiumFixture] } }));
+  await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', networks: [] } }));
+  await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
+  await page.goto(`/?section=overview&wallet=${example.address}`);
+  const [nado, polymarket, gains, ostium] = ['Nado', 'Polymarket Perps', 'Gains', 'Ostium'].map(name => page.getByRole('region', { name, exact: true })) as [Locator, Locator, Locator, Locator];
+  await expect(nado).toContainText('Net value $7,600.00'); await expect(polymarket).toContainText('Net value $900,000.00'); await expect(gains).toContainText('Net value $3,000.00'); await expect(ostium).toContainText('Net value $360.00'); await expect(page.getByText('$910,960.00').first()).toBeVisible();
+  const coins = nado.getByRole('table', { name: 'Coins on Nado' }); await expect(coins).toContainText('4 days after paying in'); await expect(coins).toContainText('Loan from the exchange'); await expect(coins).toContainText('with closed profit and funding that wait in them'); await expect(nado.getByRole('table', { name: 'Open positions on Nado' })).toContainText('+$200.00');
+  await expect(polymarket.getByRole('table', { name: 'Open positions on Polymarket' })).toContainText('Far away'); await expect(gains).toContainText('Pool shares only. Trading positions are not covered'); await expect(gains).not.toContainText('open position'); await expect(gains.getByRole('table')).toContainText('Free on 1 Aug 2027');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.SHOT) for (const [name, card] of [['nado', nado], ['polymarket', polymarket], ['gains', gains], ['ostium', ostium]] as const) await card.screenshot({ path: `${process.env.SHOT}-${name}-${width}.png` });
+  await page.goto(`/?section=risk&wallet=${example.address}`); await expect(page.getByRole('region', { name: 'Polymarket Perps', exact: true }).first()).toContainText('A position with money of its own closes sooner than shown here');
 });

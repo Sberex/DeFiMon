@@ -5,14 +5,16 @@ import type { Risk } from './types';
  * exchange"). A reader fills it; net value, distance to a forced close, page and risk then work without new code.
  * All amounts are dollars at verified prices. Plus always means: to the wallet.
  */
-export type ExchangeId = 'lighter' | 'lighter-robinhood' | 'aster' | 'arcus' | 'gmx' | 'boros' | 'veranta';
-export const exchangeNames = { lighter: 'Lighter', 'lighter-robinhood': 'Lighter on Robinhood Chain', aster: 'Aster', arcus: 'Arcus', gmx: 'GMX', boros: 'Boros', veranta: 'Veranta' } as const satisfies Record<ExchangeId, string>;
+export type ExchangeId = 'lighter' | 'lighter-robinhood' | 'aster' | 'arcus' | 'gmx' | 'boros' | 'veranta' | 'risex' | 'nado' | 'polymarket' | 'gains' | 'ostium';
+export const exchangeNames = { lighter: 'Lighter', 'lighter-robinhood': 'Lighter on Robinhood Chain', aster: 'Aster', arcus: 'Arcus', gmx: 'GMX', boros: 'Boros', veranta: 'Veranta', risex: 'RISEx', nado: 'Nado', polymarket: 'Polymarket Perps', gains: 'Gains', ostium: 'Ostium' } as const satisfies Record<ExchangeId, string>;
 export type ExchangeName = typeof exchangeNames[ExchangeId];
-/** The network whose list of coins an exchange uses. */
-export const exchangeNetworks = { lighter: 'Ethereum', 'lighter-robinhood': 'Robinhood Chain', aster: 'Binance Smart Chain', arcus: 'Robinhood Chain', gmx: 'Arbitrum', boros: 'Arbitrum', veranta: 'Base' } as const satisfies Record<ExchangeId, string>;
+/** The network whose list of coins an exchange uses. RISE and Ink are not among DeFiMon's networks, so their coins go by name. */
+export const exchangeNetworks = { lighter: 'Ethereum', 'lighter-robinhood': 'Robinhood Chain', aster: 'Binance Smart Chain', arcus: 'Robinhood Chain', gmx: 'Arbitrum', boros: 'Arbitrum', veranta: 'Base', risex: 'RISE', nado: 'Ink', polymarket: 'Polygon', gains: 'Arbitrum', ostium: 'Arbitrum' } as const satisfies Record<ExchangeId, string>;
 /** Two exchanges of one company count as one when a company can fail. */
-export const exchangeCompanies = { lighter: 'Lighter', 'lighter-robinhood': 'Lighter', aster: 'Aster', arcus: 'Arcus', gmx: 'GMX', boros: 'Boros', veranta: 'Veranta' } as const satisfies Record<ExchangeId, string>;
+export const exchangeCompanies = { lighter: 'Lighter', 'lighter-robinhood': 'Lighter', aster: 'Aster', arcus: 'Arcus', gmx: 'GMX', boros: 'Boros', veranta: 'Veranta', risex: 'RISEx', nado: 'Nado', polymarket: 'Polymarket', gains: 'Gains', ostium: 'Ostium' } as const satisfies Record<ExchangeId, string>;
 export const exchangeIds = Object.keys(exchangeNames) as ExchangeId[];
+/** Exchanges where only shares of the pool are read, and no trades. */
+export const poolsOnly = (id: ExchangeId) => id === 'gains' || id === 'ostium';
 export const exchangeLogo = (id: ExchangeId) => id.replace('-robinhood', '');
 export interface ExchangeCoin {
   symbol: string; /** Its contract, where it has one. */ address: string | null; /** Negative for a loan of the exchange. */ amount: number; priceUsd: number | null; valueUsd: number | null;
