@@ -47,6 +47,7 @@ describe('GMX', () => {
   it('values pools by what the contracts and GMX say, leaves dust out, and does not count rewards that may never come', async () => {
     const { shares } = await read(say); expect(shares.map(s => [s.name, Math.round(s.valueUsd! * 100) / 100])).toEqual([['Staked GMX on Arbitrum', 750], ['GM ETH/USD [WETH-USDC]', 150], ['GLV [WETH-USDC]', 12]]);
     expect(shares[0]).toMatchObject({ kind: 'stake', wayOut: '180 days after you ask for it' }); expect(shares[0]!.notes[0]).toContain('$90'); expect(shares[0]!.notes[1]).toContain('You asked for 20 of your stake back. The first part is free on 23 June 2027.');
+    expect(shares[1]!.token?.chain).toBe('Arbitrum'); expect(shares[1]!.token?.address).toBe(shares[1]!.id);
     expect(shares[1]!.holds!.map(h => [h.symbol, h.stable])).toEqual([['WETH', false], ['USDC', true]]); expect(shares[1]!.holds!.reduce((s, h) => s + h.usd, 0)).toBeCloseTo(150);
   });
   it('is silent about a wallet without anything, and never takes a missing answer for nothing', async () => {

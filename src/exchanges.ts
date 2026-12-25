@@ -45,6 +45,7 @@ export interface ExchangeShare {
   /** Put in, for what is still there. */ paidUsd: number | null; /** The value less what was put in. */ resultUsd: number | null;
   /** How and when the money comes back, in words. */ wayOut: string; /** Milliseconds; null when it is not locked. */ freeOn: number | null; notes: string[];
   /** The coin it is paid out in, whose price it follows. */ coin: string;
+  /** The wallet coin that this share is, with its network: counted here and not again in the wallet. */ token?: { chain: string; address: string };
   /** What the pool holds for these shares, when it is more than dollars. */ holds?: { symbol: string; address: string; usd: number; stable: boolean }[];
   /** Shares of an account that holds one trade: what the wallet's part of that trade is worth. */ bet?: { coin: string; kind: 'crypto' | 'other'; side: 'long' | 'short'; sizeUsd: number; /** The move that closes it by force. */ room: number | null };
 }
