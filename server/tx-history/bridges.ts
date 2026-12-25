@@ -11,7 +11,8 @@ const waits = (out: LedgerRow) => out.network === 'hyperliquid' ? -120 : 0;
  * Pairs money leaving one network with money arriving on another, so bridges count as internal moves, not money in/out.
  * 1. The same message number on both sides (LayerZero, Chainlink CCIP, Circle CCTP v1). 2. Bridge legs with the same value
  * (±2%, or $5) within 6 hours. 3. An order filled on another network: what comes back arrives where it was sent from, often
- * as another coin (PYUSD sent to Arbitrum returns as sUSDai). 4. A bridge leg whose other side looks like a plain transfer:
+ * as another coin (PYUSD sent to Arbitrum returns as sUSDai). Never on a trading exchange: what differs there is a trade's
+ * result, not the cost of a move. 4. A bridge leg whose other side looks like a plain transfer:
  * ±1% within 3 hours, with a coin of the same symbol. 5. A relay: the coin goes to a contract on one network, and somebody
  * pays the same coin out on another within an hour (±1%, or $3). A named destination must fit, and the closest match wins.
  * 6. Trading exchanges write down their own side: the same transaction, or the same amount (±1%, or $5) of a dollar coin
@@ -45,7 +46,7 @@ export function matchBridges(rows: LedgerRow[], symbolOf: (network: HistoryPlace
     const best = closest(o, free(ins).filter(i => !(o.bridgeGuid && i.bridgeGuid) && i.network !== o.network && fits(o, i) && i.time - o.time >= waits(o) && i.time - o.time <= 6 * HOUR && near(o, i, 0.02, 5)));
     if (best) pair(o, best, 'amount+time');
   }
-  for (const o of free(outs).filter(o => o.otherNetwork)) {
+  for (const o of free(outs).filter(o => o.otherNetwork && !isExchangeId(o.otherNetwork))) {
     const best = closest(o, free(ins).filter(i => i.network === o.network && i.otherNetwork === o.otherNetwork && i.time >= o.time && i.time - o.time <= 6 * HOUR && near(o, i, 0.02, 5)));
     if (best) pair(o, best, 'order');
   }

@@ -90,6 +90,8 @@ describe('payments to and from an exchange', () => {
   it('pairs what the wallet sent with what the exchange got, never with another exchange', () => {
     const row = (network: LedgerRow['network'], usd: number, otherNetwork?: string, hash = '0x1') => ({ network, hash, time: JAN, category: 'Bridge', valueUsd: usd, principalUsd: usd, changes: [{ location: network === 'arbitrum' ? 'wallet' : exchangeAccount(network as 'gmx').id, token: 'usd', amount: usd }], notes: [], ...(otherNetwork ? { otherNetwork } : {}) }) as unknown as LedgerRow;
     expect(matchBridges([row('arbitrum', -500, 'gmx'), row('gmx', 500, 'arbitrum')], () => 'USD').pairs).toHaveLength(1); expect(matchBridges([row('arbitrum', -500, 'gmx'), row('lighter', 500, undefined, '0x2')], () => 'USD').pairs).toEqual([]);
+    // A trade opened with $500 and closed at $495 an hour later lost $5: that is no cost of moving money. An order filled on another network is.
+    const back = (place: string) => matchBridges([row('arbitrum', -500, place), { ...row('arbitrum', 495, place, '0x3'), time: JAN + 3_600 }], () => 'USD').pairs.map(p => p.how); expect(back('gmx')).toEqual([]); expect(back('base')).toEqual(['order']);
   });
 });
 
