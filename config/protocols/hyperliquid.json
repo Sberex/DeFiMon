@@ -28,7 +28,7 @@
   ],
   "instruments": [
     { "id": "balance", "name": "Money in the trading account", "block": "cash", "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/account-abstraction-modes" },
-    { "id": "perp", "name": "Open trading position", "block": "option", "position": "hypercore", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations" },
+    { "id": "perp", "name": "Open trading position", "block": "margin-trade", "position": "hypercore", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations" },
     { "id": "vault", "name": "Share of a trading vault", "block": "pool-share", "labels": ["locked", "shared"], "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/vaults/for-vault-depositors-legacy" },
     { "id": "stake", "name": "Staked HYPE", "block": "deposit", "labels": ["locked"], "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/hypercore/staking" },
     { "id": "lent", "name": "Money lent", "block": "deposit", "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/portfolio-margin" },

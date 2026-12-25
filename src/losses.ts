@@ -2,6 +2,7 @@ import config from '../config/config.json' with { type: 'json' };
 import rates from '../config/risk-rates.json' with { type: 'json' };
 import tokens from '../config/token-matches.json' with { type: 'json' };
 import { hyperliquidRooms, liquidationDistance, tradingUsdc, type HyperliquidResult } from './hyperliquid';
+import { closeAt, exchangeCompanies, roomRisk, exchangeNames, exchangeRooms, marginOf, settledCoins, tradeRoom, type ExchangeName, type ExchangeResult } from './exchanges';
 import { fullPool, rateAfter, type FullPool, type LoanRateModel } from './loan-rate';
 import { OWN_COIN, ethNetworks, networkNames } from './networks';
 import type { PendleBaseAsset } from './pendle-safety';
@@ -59,7 +60,7 @@ export interface Bet { coin: HeldCoin; side: 'long' | 'short'; room: number | nu
 export interface Margin { equity: number; coins: HeldCoin[] }
 /** One position, or one coin in the wallet itself. */
 export interface Piece {
-  id: string; chain: ChainName | 'Hyperliquid'; protocol: string | null; label: string; kind: PieceKind;
+  id: string; chain: ChainName | 'Hyperliquid' | ExchangeName; protocol: string | null; label: string; kind: PieceKind;
   /** Open trading positions. They are not coins or loans: only the change of their price is won or lost. */ bets?: Bet[]; margins?: Margin[]; /** The smallest common price move that closes one of them by force. */ closesAfter?: number;
   /** Contracts that have to be sold or redeemed to leave, in the order of `coins`; one for a vault deposit or a pool share. */ tokens: string[];
   coins: HeldCoin[]; owed: HeldCoin[]; owned: number; debt: number; own: number;
@@ -92,7 +93,12 @@ export function tradingAccounts(portfolio: Portfolio): TradingAccount[] {
     const r = hyperliquidRooms(a), size = (p: { valueUsdc: number }) => p.valueUsdc * rate;
     return { id: `Hyperliquid:${a.address}`, name: 'Hyperliquid', note: a.name ?? 'Main account', own: tradingUsdc(a) * rate, longs: of(a.perps, 'long', size), shorts: of(a.perps, 'short', size), falls: r.falls, rises: r.rises, allWrong: r.allWrong, label: r.label };
   });
-  return own.sort((a, b) => Math.min(a.falls ?? Infinity, a.rises ?? Infinity) - Math.min(b.falls ?? Infinity, b.rises ?? Infinity));
+  const others = (portfolio.exchanges ?? []).flatMap((r): TradingAccount[] => {
+    const size = (t: { sizeUsd: number }) => t.sizeUsd, name = exchangeNames[r.exchange];
+    return [...r.accounts.filter(a => a.trades.length).map(a => { const x = exchangeRooms(a); return { id: `${name}:${a.id}`, name, note: a.name ?? 'Main account', own: Math.max(0, a.equityUsd), longs: of(a.trades, 'long', size), shorts: of(a.trades, 'short', size), falls: x.falls, rises: x.rises, allWrong: x.allWrong, label: x.label }; }),
+      ...r.shares.flatMap(s => { const b = s.bet; return b && s.valueUsd ? [{ id: `${name}:${s.id}`, name, note: `Shares of an account: ${s.name}`, own: s.valueUsd, longs: b.side === 'long' ? b.sizeUsd : 0, shorts: b.side === 'short' ? b.sizeUsd : 0, falls: b.side === 'long' ? b.room : null, rises: b.side === 'short' ? b.room : null, allWrong: b.room, label: roomRisk(b.room) }] : []; })];
+  });
+  return [...own, ...others].sort((a, b) => Math.min(a.falls ?? Infinity, a.rises ?? Infinity) - Math.min(b.falls ?? Infinity, b.rises ?? Infinity));
 }
 /** Trading positions, coins, vaults, loans and staked HYPE on Hyperliquid. Open positions change the USDC balance, so their size is neither owned nor owed. */
 function hyperliquidPieces(result: HyperliquidResult | undefined): Piece[] {
@@ -111,6 +117,26 @@ function hyperliquidPieces(result: HyperliquidResult | undefined): Piece[] {
     if (a.mode !== 'portfolio-margin' && a.loans.some(l => l.suppliedUsdc)) {
       const lent = a.loans.filter(l => l.suppliedUsdc).map(l => coin(l.symbol, l.evmAddress, l.suppliedUsdc!, l.ltv ?? 0)), borrowed = a.loans.filter(l => l.borrowedUsdc).map(l => coin(l.symbol, l.evmAddress, l.borrowedUsdc!));
       out.push({ ...plain, id: `${id}:lending`, label: `Lending${of}`, kind: borrowed.length ? 'loan' : 'deposit', coins: lent, owed: borrowed, owned: sum(lent), debt: sum(borrowed), own: sum(lent) - sum(borrowed), healthFactor: borrowed.length ? a.loanHealthFactor : null });
+    }
+  }
+  return out;
+}
+/** The same for every exchange in the common form (src/exchanges.ts). */
+function exchangePieces(results: readonly ExchangeResult[] = []): Piece[] {
+  const out: Piece[] = [], sum = (list: HeldCoin[]) => list.reduce((s, c) => s + c.usd, 0);
+  for (const r of results) {
+    const chain = exchangeNames[r.exchange], plain = { chain, protocol: exchangeCompanies[r.exchange], tokens: [], saleCost: LOSSES.forcedSalePercent / 100, earns: null, costs: null, healthFactor: null };
+    const coin = (symbol: string, stable: boolean, usd: number): HeldCoin => ({ ...(bySymbol.get(symbol) ?? { issuer: null, backing: null, moves: stable ? 'stable' as const : 'other' as const }), coin: symbol, symbol, usd, limit: 0 });
+    for (const a of r.accounts) {
+      const own = Math.max(0, a.equityUsd), of = a.name ? ` (${a.name})` : '', settled = settledCoins(a), coins = settled.filter(c => (c.valueUsd ?? 0) > 0).map(c => coin(c.symbol, c.stable, c.valueUsd!)), owed = settled.filter(c => (c.valueUsd ?? 0) < 0).map(c => coin(c.symbol, c.stable, -c.valueUsd!)); if (!(own > 0)) continue;
+      const pool = marginOf(a), alone = a.trades.reduce((s, t) => s + (t.isolatedUsd ?? 0), 0), rooms = exchangeRooms(a), margins: Margin[] = [{ equity: pool?.equity ?? own - alone, coins: a.coins.filter(c => !c.stable && (c.valueUsd ?? 0) * c.backs > 0).map(c => coin(c.symbol, false, c.valueUsd! * c.backs)) }];
+      const bets = a.trades.map((t): Bet => ({ coin: betCoin(t.coin, t.kind, t.sizeUsd), side: t.side, ...(t.maintenanceUsd === null ? {} : { needs: t.maintenanceUsd }), ...(t.isolatedUsd === null ? { room: null, pool: 0 } : { room: tradeRoom({ ...t, closePrice: closeAt(a, t)?.price ?? null }), most: Math.max(0, t.isolatedUsd) }) }));
+      out.push({ ...plain, id: `${chain}:${a.id}`, label: `${bets.length ? 'Trading account' : 'Coins'}${of}`, kind: bets.length ? 'trading' : owed.length ? 'loan' : 'deposit', coins, owed, owned: own + sum(owed), debt: sum(owed), own, ...(bets.length ? { bets, margins } : {}), ...(rooms.nearest === null ? {} : { closesAfter: rooms.nearest }) });
+    }
+    for (const s of r.shares) if (s.valueUsd !== null && s.valueUsd > 0) {
+      const base = { ...plain, id: `${chain}:${s.id}`, label: s.name, owed: [], owned: s.valueUsd, debt: 0, own: s.valueUsd };
+      if (s.bet) out.push({ ...base, kind: 'trading', coins: [coin('USDG', true, s.valueUsd)], bets: [{ coin: betCoin(s.bet.coin, s.bet.kind, s.bet.sizeUsd), side: s.bet.side, room: s.bet.room, most: s.valueUsd }], ...(s.bet.room === null ? {} : { closesAfter: s.bet.room }) });
+      else out.push({ ...base, kind: 'deposit', coins: [coin(s.coin, s.kind !== 'stake', s.valueUsd)] });
     }
   }
   return out;
@@ -144,7 +170,7 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
     const side = (sign: 1 | -1) => p.tokens.filter(t => finite(t.valueUsd) && t.valueUsd * sign > 0).map(t => held(r.chain, t.address, t.symbol, t.valueUsd! * sign));
     out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: r.name, label: shareName(p), kind: 'pool', tokens: p.tokens.filter(t => (t.valueUsd ?? 0) > 0).map(t => t.address.toLowerCase()), coins: side(1), owed: side(-1), owned: p.netValueUsd, own: p.netValueUsd, pooled: { coin: p.loan.coin, amount: p.loan.amount, way: wayOut(p)!, falls: p.loan.falls ?? null, gone: p.loan.gone ?? null } });
   } else if (finite(p.netValueUsd) && p.netValueUsd > 0) out.push({ ...plain, id: `${r.chain}:${p.id}`, chain: r.chain, protocol: r.exchange === 'uniswap' ? 'Uniswap' : r.name, label: p.tokens.map(t => t.symbol).join(' / '), kind: 'pool', tokens: p.tokens.map(t => t.address.toLowerCase()), coins: p.tokens.filter(t => finite(t.valueUsd)).map(t => held(r.chain, t.address, t.symbol, t.valueUsd! + (t.feesUsd ?? 0))), owned: p.netValueUsd, own: p.netValueUsd });
-  out.push(...hyperliquidPieces(portfolio.hyperliquid));
+  out.push(...hyperliquidPieces(portfolio.hyperliquid), ...exchangePieces(portfolio.exchanges));
   const seen = new Set<string>();
   for (const r of portfolio.rysk ?? []) for (const p of r.positions) {
     if (p.state === 'settled' || seen.has(p.id) || !finite(p.netUsd) || !(p.netUsd > 0)) continue; seen.add(p.id);

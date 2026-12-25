@@ -1,7 +1,7 @@
 # The DeFiMon Manifest: one standard for reading DeFi transactions
 
 The Manifest is the accounting standard behind DeFiMon's History. It says what every transaction means for a wallet's
-money: did it earn, did it cost, or did it only move something. Any protocol is described with the same nine building
+money: did it earn, did it cost, or did it only move something. Any protocol is described with the same ten building
 blocks, and each block has one fixed way to count earnings and losses. A new protocol therefore needs a description,
 not new accounting.
 
@@ -24,7 +24,7 @@ not new accounting.
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
 | 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | **for review, not built** ([specification](derivatives-specification.md)) |
 
-## The nine blocks
+## The ten blocks
 
 | Block | Id | What it is | Where value is earned | Where value is lost |
 |---|---|---|---|---|
@@ -35,12 +35,11 @@ not new accounting.
 | Bought yield | `bought-yield` | A right that expires | Yield and rewards collected | Its purchase price, used up by the expiry |
 | Pool share | `pool-share` | Part of a trading pool | A result better than holding the same coins | A result worse than holding them |
 | Option | `option` | A promise to buy or sell | The premium received | Settlement against you |
+| Trade with margin | `margin-trade` | A bet on a price or a rate, with money put down behind it: a perp or a rate swap | A price that moves your way, funding received | A price that moves against you, funding, fees, a forced close |
 | Reward | `reward` | A claimable incentive | Its value when it becomes claimable | Its price after that |
 | In transit | `in-transit` | On a bridge or in an exit queue | Yield, if it still grows | The bridge's or queue's cost |
 
-**Proposed as the tenth block (step 14):** Trade with margin, `margin-trade`. A bet on a price or a rate, with money put down behind it: a perp or a rate swap. Value is earned
-when the price moves your way and when funding is received. It is lost when the price moves against you, through funding, fees and a forced close. Until it is approved, Hyperliquid's perps use the block Option. Vaults and pools of an
-exchange stay in the block Pool share, and staking in the block Deposit with the label Locked.
+Only the result of a Trade with margin and the money behind it are yours, never its size. Vaults and pools of an exchange stay in the block Pool share, and staking in the block Deposit with the label Locked.
 
 Two labels can sit on any block. **Locked** means you cannot leave before a date or without a cost. **Shared** means the
 amount can change because of what other people do.
@@ -337,7 +336,7 @@ the measurements and the test wallets.
 
 ### Trades with margin, vaults and staking (rules 58 to 86)
 
-**Proposed, not built.** The [specification](derivatives-specification.md) has the formulas, what each exchange's figure holds, the measurements and 47 test wallets.
+**Approved on 25 December 2026 and built in seven steps.** [This table](derivatives-specification.md#building-it) says which are live. The [specification](derivatives-specification.md) has the formulas, what each exchange's figure holds, the measurements and 47 test wallets.
 
 - **Net value** `E` = margin coins × price − loans + Σ (size × mark price + the trade's own cash) + funding and fees that wait. On four exchanges it gave the exchange's own total in 17 of 17 accounts.
 - **Why a shortcut is not enough:** cash plus unrealized profit gives $1.12M for a RISEx account worth $1.95M, because profit of closed trades waits in a third place.
@@ -692,7 +691,7 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
 | `loanRates` | How the rate of a loan is set, one entry for each kind of rate contract: `family`, `how` in plain words, how `use` is counted, the numbers that are the same everywhere with the contracts they were checked on, and the functions that give the others. Every protocol with a loan must have it ([specification](interest-rate-models.md)) |
 | `pools` | For an exchange: one entry for each kind of pool, with its `family` of formula, where the pools are found, what is read for the coins, the fees and the rewards, and how a position leaves ([specification](liquidity-pools.md)) |
 | `risk` | Three facts for the person whose money is there, in short plain sentences: `behind` (who can lose or block it), `loanPrice` (whose price decides when a loan is closed by force; `null` where nothing can be borrowed) and `wayOut`. `alsoNamed`: other names the app shows. `checked` is the day the facts were read, `evidence` the links |
-| `block`, `labels` | One of the nine blocks; `locked` and `shared` |
+| `block`, `labels` | One of the ten blocks; `locked` and `shared` |
 | `position` | The kind of place History keeps it in: `wallet`, or a position family such as `aave3`, `morpho`, `euler`, `fluid-nft`, `held` |
 | `core` | Only these contracts of the family. Spark runs Aave's code, Lido Lend and Lista run Morpho's, each at its own address |
 | `side`, `kind` | Only what is owned or only what is owed; only Fluid vaults that hold pool shares (`smart-vault`) |
@@ -738,6 +737,8 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Aave v4 | `aave-v4` | Money lent or pledged (deposit); Loan (debt) |
 | Aero | `aero` | Pool share: Slipstream and Basic, with gauges, read from `pools` |
 | Aerodrome | `aerodrome` | Pool share: the older pools on Base, with gauges, read from `pools` |
+| Arcus | `arcus` | Money in the trading account (cash); Open trading position (trade with margin); pToken, a share of an account that trades (pool share, shared) |
+| Aster | `aster` | Money in the trading account (cash); Open trading position (trade with margin); Staked ASTER (deposit, locked) |
 | Axis | `axis` | Savings coin (deposit); Early-access deposit (deposit, locked); Waiting to be paid out (in transit, locked) |
 | Balancer | `balancer` | Pool share: v2 and v3 pools of the closed exchange, with gauges, read from `pools` |
 | Bridges | `bridges` | On the way between networks (in transit) |
@@ -753,7 +754,8 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Frax farm | `frax-farm` | Farm stake (deposit, locked) |
 | Fraxlend | `fraxlend` | Lending share (deposit); Money pledged (deposit); Loan (debt) |
 | HyperSwap | `hyperswap` | Pool share: v2 and v3 on HyperEVM, read from `pools` |
-| Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (option); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). History takes the whole account as one position |
+| Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (trade with margin); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). History takes the whole account as one position |
+| Lighter | `lighter` | Money in the trading account (cash); Open trading position (trade with margin); Share of a trading pool (pool share, shared); Staked LIT (deposit, locked) |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |
 | LFJ | `lfj` | Pool share: bins on Avalanche and Arbitrum, read from `pools` |
 | Lido | `lido` | Staked ETH (deposit) |

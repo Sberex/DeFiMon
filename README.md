@@ -7,6 +7,7 @@ A read-only Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, A
 All specifications, with what is built and what is not: [docs/README.md](docs/README.md).
 
 - [Hyperliquid](docs/hyperliquid.md) — read-only trading positions, vault deposits, coins, lending and staked HYPE on Hyperliquid's own exchange, with sub-accounts. Each account is compared with Hyperliquid's own total.
+- [Lighter, Aster and Arcus](docs/trading-exchanges.md) — read-only trading positions, coins, pools, pTokens and staking on both Lighter exchanges, Aster and Arcus, each with an off switch in `config/config.json`.
 - [Rysk Finance](docs/rysk-finance.md) — read-only V12 covered calls and cash-secured puts on Ethereum and HyperEVM. Wallet overview separates collateral, premiums and settlements from lending. Open shorts are valued at their intrinsic outcome (put at or above strike = locked collateral, below = the underlying; calls mirror this).
 
 Token metadata includes a [Pharos comparison audit](config/token-matches.pharos.json), optional **Safety Score** page links, and verified 30-day ERC-4626 rate sources. See [config documentation](config/README.md#pharos-comparison-and-safety-score-links) for identity rules and source coverage.
@@ -755,7 +756,7 @@ Aave v3 on Ethereum also checks **Aave Horizon** through its own addresses provi
 
 **What single transactions cost you.** Under the statement, History lists money lost to MEV bots, swaps, liquidations, bridges and gas, the largest losses one by one, and swaps between pegged coins that allowed more than 0.001% slippage ([how it works](docs/defimon-manifest.md#the-loss-log)).
 
-The accounting rules, the nine building blocks and how to describe a new protocol: [The DeFiMon Manifest](docs/defimon-manifest.md). Every protocol has a description file in `config/protocols/`.
+The accounting rules, the ten building blocks and how to describe a new protocol: [The DeFiMon Manifest](docs/defimon-manifest.md). Every protocol has a description file in `config/protocols/`.
 
 How the rebuild works, step by step: [docs/wallet-history-rebuild-algorithm.md](docs/wallet-history-rebuild-algorithm.md). Procedure for AI agents running or extending it: [docs/skills/wallet-history-rebuild/SKILL.md](docs/skills/wallet-history-rebuild/SKILL.md).
 

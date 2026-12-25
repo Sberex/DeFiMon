@@ -10,6 +10,7 @@ import { createWalletSnapshotStore } from './wallet-snapshot-store.js';
 import { dataFilesFromEnv } from './data-files.js';
 import { walletMonthsStoreFromEnv } from './wallet-months-store.js';
 import { historySummaryStoreFromEnv } from './history-summary-store.js';
+import { readExchanges } from './exchanges/reader.js';
 import { readHyperliquid } from './hyperliquid/reader.js';
 import { createApp } from './app.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
@@ -18,7 +19,7 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy
 const defaultSyncDelay = parameters.dataRefresh.cookbookUploadMinutes * 60_000;
 const cookbookSyncDelay = Number(process.env.COOKBOOK_SYNC_DELAY_MS ?? defaultSyncDelay);
 const cookbook = createCookbookStore({ syncDelayMs: Number.isFinite(cookbookSyncDelay) ? cookbookSyncDelay : defaultSyncDelay });
-const app = createApp(undefined, undefined, undefined, cookbook, createTestCasesStore(), createWalletHistoryStore(), undefined, undefined, undefined, undefined, undefined, undefined, createWalletSnapshotStore(), dataFilesFromEnv(), historySummaryStoreFromEnv(), walletMonthsStoreFromEnv(), undefined, undefined, undefined, readHyperliquid);
+const app = createApp(undefined, undefined, undefined, cookbook, createTestCasesStore(), createWalletHistoryStore(), undefined, undefined, undefined, undefined, undefined, undefined, createWalletSnapshotStore(), dataFilesFromEnv(), historySummaryStoreFromEnv(), walletMonthsStoreFromEnv(), undefined, undefined, undefined, readHyperliquid, undefined, readExchanges);
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 app.use(express.static(dist));
 app.get('/{*path}', (req, res) => {

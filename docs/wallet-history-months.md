@@ -238,7 +238,7 @@ wallet's tokens, and is not listed as not rebuilt.
 ## Farms, locks and shares: protocol descriptions
 
 The accounting rules are in [The DeFiMon Manifest](defimon-manifest.md). `config/protocols/*.json` describe every
-protocol in its nine building blocks. Coins staked in a described farm stay the
+protocol in its ten building blocks. Coins staked in a described farm stay the
 wallet's position (`held:<contract>`) instead of looking like money sent away, and a described share without a market
 price (staked AAVE, Fraxlend shares) is valued through its underlying coin. `npm run check:config` checks every file.
 

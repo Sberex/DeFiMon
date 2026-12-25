@@ -12,6 +12,7 @@ import { tokenSafety, type PharosGrades } from '../../src/pharos-safety.js';
 import { portfolioTotals } from '../../src/portfolio-totals.js';
 import { allPools } from '../../src/uniswap.js';
 import { overviewProtocols } from '../../src/risk-assessment.js';
+import { accountValue, exchangeNames, exchangeRooms, exchangeTotals, type ExchangeResult } from '../../src/exchanges.js';
 import type { HyperliquidResult } from '../../src/hyperliquid.js';
 import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import type { CookbookStore } from '../cookbook-store.js';
@@ -41,6 +42,7 @@ interface Readers extends SimpleViewReaders {
   searchRates?: (targets: ComparisonTarget[]) => Promise<MarketSearch>;
   markets?: Omit<MarketReaders, 'safetyGrades'>;
   loadHyperliquid?: (address: string) => Promise<HyperliquidResult>;
+  loadExchanges?: (address: string) => Promise<ExchangeResult[]>;
   rewardsFor: (address: Address) => Promise<MerklRewards>;
   cookbook?: Pick<CookbookStore, 'read'>;
   loadSafetyGrades: () => Promise<PharosGrades>;
@@ -125,6 +127,8 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     ...allPools(raw).filter(u => !unread.has(u.chain) && u.status !== 'ok').map(u => `${u.name} liquidity · ${u.chain}: not fully checked`),
     ...(t.exchange.partial ? ['Hyperliquid: not fully checked'] : []),
     ...(t.exchange.open ? ['Hyperliquid funding, vault, lending and staking income not included in NPL or APR'] : []),
+    ...(raw.exchanges ?? []).filter(r => r.status !== 'ok').map(r => `${exchangeNames[r.exchange]}: not fully checked`),
+    ...(t.margin.open ? ['Trading results, funding, pool and staking income on exchanges not included in NPL or APR'] : []),
     ...(t.hasLiquidityPositions ? ['Liquidity pool income not included in APR'] : []),
     ...(rewards.aprStatus === 'partial' ? ['Some Merkl reward rates could not be verified'] : rewards.aprStatus !== 'ok' ? ['Merkl reward rates unavailable'] : []),
     ...(matched.unapplied.length ? [`${matched.unapplied.length} Merkl campaign(s) not applied`] : []),
@@ -138,6 +142,8 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     netValueUsd: t.netPortfolioValue, suppliedUsd: known ? t.supplied : null, borrowedUsd: known ? t.borrowed : null,
     estimatedMonthlyNplUsd: t.totalInterest?.nplUsd ?? null,
     hyperliquid: raw.hyperliquid ? { status: raw.hyperliquid.status, netValueUsd: t.exchange.hasKnown ? t.exchange.valueUsd : null, vaultsUsd: t.exchange.vaultsUsd, openPositions: t.exchange.positions, exposureUsd: t.exchange.exposureUsd } : null,
+    exchanges: (raw.exchanges ?? []).map(r => { const x = exchangeTotals([r]); return { exchange: exchangeNames[r.exchange], status: r.status, netValueUsd: x.hasKnown ? x.valueUsd : null, openPositions: x.positions, longsUsd: x.longsUsd, shortsUsd: x.shortsUsd,
+      accounts: r.accounts.map(a => { const rooms = exchangeRooms(a); return { name: a.name ?? 'Main account', netValueUsd: accountValue(a), openPositions: a.trades.length, commonFallToForcedClosePercent: rooms.falls === null ? null : rooms.falls * 100, commonRiseToForcedClosePercent: rooms.rises === null ? null : rooms.rises * 100, riskLabel: rooms.label }; }), poolsAndStakes: r.shares.map(s => ({ name: s.name, valueUsd: s.valueUsd })) }; }),
     merklIncluded: rewardsSummary(rewards, raw.address),
     networkChecks: raw.networks?.map(({chain, status, updatedAt, blockNumber}) => ({chain, status, updatedAt, blockNumber})),
     failedNetworks: raw.networks?.filter(n => n.status === 'error').map(n => n.chain) ?? [],
@@ -187,7 +193,7 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
   }, ({address}) => forWallet(readers, address, async owner => {
     const [answer] = await Promise.all([limits.portfolios(owner, async () => {
       const startedAt = Date.now(), signal = AbortSignal.timeout(READ_MS);
-      const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, (wallet, network, tokens) => readers.load(wallet, network, tokens, { signal }), {}, readers.loadHyperliquid), readers.rewardsFor(owner)]);
+      const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, (wallet, network, tokens) => readers.load(wallet, network, tokens, { signal }), {}, readers.loadHyperliquid, readers.loadExchanges), readers.rewardsFor(owner)]);
       const matched = counted(raw, rewards);
       void recent.keep(owner, Promise.resolve(loansOf(matched.portfolio)));
       return { ...overview(raw, rewards, matched), simpleView: await simpleView(matched.portfolio, matched.totals, readers, startedAt) };

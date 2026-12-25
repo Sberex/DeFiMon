@@ -3,7 +3,8 @@ import { exitCoins, exitSummary, readExit, type ExitReading, type ExitSummary } 
 import { lossSummary } from '../../src/losses.js';
 import { networkNames, networkOrder } from '../../src/networks.js';
 import type { PendleSafetyMap } from '../../src/pendle-safety.js';
-import { change, dangers, dangersNote, exitsNote, ifNothingDone, leftOut, lossesNote, missing, notInEarned, past, places, roughStart, share, sinceHistory, unpricedNote, whatIfs, worth, yearText, type Past } from '../../src/simple-view.js';
+import { exchangesUsed } from '../../src/exchanges.js';
+import { change, dangers, dangersNote, exitsNote, ifNothingDone, leftOut, lossesNote, missing, notInEarned, notInRates, past, places, roughStart, share, sinceHistory, unpricedNote, whatIfs, worth, yearText, type Past } from '../../src/simple-view.js';
 import { parseWalletMonths } from '../../src/wallet-months.js';
 import type { PendleBaseAsset } from '../../src/pendle-safety.js';
 import type { portfolioTotals } from '../../src/portfolio-totals.js';
@@ -53,7 +54,7 @@ const clip = (text: string) => text.length > 600 ? `${text.slice(0, 599)}…` : 
 
 /** `portfolio` has reward rates applied and Bad debt left out, as for net value. */
 export async function simpleView(portfolio: Portfolio, totals: Pick<ReturnType<typeof portfolioTotals>, 'netPortfolioValue' | 'totalInterest'>, readers: SimpleViewReaders, startedAt = Date.now()) {
-  const netValue = totals.netPortfolioValue, interest = totals.totalInterest, exchange = !!portfolio.hyperliquid?.accounts.length;
+  const netValue = totals.netPortfolioValue, interest = totals.totalInterest, exchanges = exchangesUsed(portfolio);
   const [history, exits, bases] = await Promise.all([historyOf(portfolio.address, readers.monthsFor), exitsOf(portfolio, readers.checkExits, Math.min(EXIT_WAIT_MS, Math.max(LEAST_EXIT_WAIT_MS, startedAt + ANSWER_MS - Date.now()))), pendleBases(portfolio, readers.pendleBasesFor)]);
   const s = netValue !== null && netValue > 0 ? lossSummary(portfolio, netValue, bases) : null, found = s ? dangers(s, exits.summary) : [], ask = s && whatIfs(s), rows = s ? places(portfolio, s) : [];
   const p = history.state === 'ready' ? history.past : null, sentences = (...all: string[]) => clip(all.filter(Boolean).join(' '));
@@ -65,10 +66,10 @@ export async function simpleView(portfolio: Portfolio, totals: Pick<ReturnType<t
       status: 'ready', from: p.from, to: p.to, valueAtStartUsd: p.opening, valueAtEndUsd: p.closing, summary: sentences(change(p) + '.', leftOut(p), roughStart(p), sinceHistory(p, netValue)),
       lines: p.why.map(l => ({ name: l.name, usd: l.usd, exactTerm: l.term, note: l.note ?? null })),
     } : { status: history.state, summary: history.state === 'none' ? 'There is no history of this wallet yet. It can be started on the History page of DeFiMon.' : 'The history could not be read right now.' },
-    earnedSoFar: p ? { from: p.from, to: p.to, earnedUsd: p.earned, paidInCostsUsd: p.costs, youKeepUsd: p.keep, ofWhichRewardsUsd: p.rewards, aYearAtThisPaceUsd: p.aYear, note: sentences(yearText(p, s && !exchange ? s.usual.value : null), notInEarned(p, exchange)) } : null,
+    earnedSoFar: p ? { from: p.from, to: p.to, earnedUsd: p.earned, paidInCostsUsd: p.costs, youKeepUsd: p.keep, ofWhichRewardsUsd: p.rewards, aYearAtThisPaceUsd: p.aYear, note: sentences(yearText(p, s && !exchanges.length ? s.usual.value : null), notInEarned(p, exchanges)) } : null,
     earningAtTodaysRates: earning ? {
       earnsAMonthUsd: earning.earnedUsd, costsAMonthUsd: earning.paidUsd, youKeepAMonthUsd: earning.nplUsd,
-      note: ['This is what today’s rates bring, not what you have earned.', exchange ? 'What Hyperliquid pays or costs is not in here.' : s ? worth(earning.nplUsd! * 12, s.usual.value) : ''].filter(Boolean).join(' '),
+      note: ['This is what today’s rates bring, not what you have earned.', exchanges.length ? notInRates(exchanges, false) : s ? worth(earning.nplUsd! * 12, s.usual.value) : ''].filter(Boolean).join(' '),
     } : { earnsAMonthUsd: null, costsAMonthUsd: null, youKeepAMonthUsd: null, note: 'The rates could not be read, so this is not known.' },
     whatCouldGoWrong: {
       note: s ? unread && !found.length ? 'No danger was found in what could be read. Part of the wallet could not be read, so this doesn’t mean it is safe.' : dangersNote(found.length, s) : 'Without a net value this can’t be calculated.',

@@ -48,6 +48,7 @@ import { createRecentSearches } from './recent-searches.js';
 import { exitService, parseExitQueries, type ExitQuery } from './exits.js';
 import type { ComparisonTarget } from '../src/market-comparison.js';
 import { getAddress, isAddress, type Address } from 'viem';
+import type { ExchangeResult } from '../src/exchanges.js';
 import type { HyperliquidResult } from '../src/hyperliquid.js';
 import { getCombinedPortfolio, getPortfolio } from './portfolio.js';
 import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../src/types.js';
@@ -55,7 +56,7 @@ import { isNetworkId } from '../src/networks.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { networks } from './networks.js';
 import { useSavedRyskOpenings } from './rysk/saved-openings.js';
-export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[]; pools?: boolean; signal?: AbortSignal }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher(), checkExits = exitService(), loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>, resolveName: NameResolver = resolveWalletName) {
+export function createApp(load: (wallet: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { protocols?: readonly string[]; pools?: boolean; signal?: AbortSignal }) => Promise<Portfolio> = (wallet, network, extraTokens, options) => getPortfolio(wallet, network, extraTokens, options), loadRewards: (wallet: Address) => Promise<MerklRewards> = readMerklRewards, loadMarkets = searchMarkets, cookbook?: CookbookStore, testCases?: TestCasesStore, history?: WalletHistoryStore, loadDiscovery = discoverMarkets, loadSafetyGrades = readPharosGrades, loadSavingsCatalog = readSavingsCatalogRate, borrowers = createStrategyBorrowerService({ cookbook }), loadStrategyAssets = loadPendleStrategyAssets, loadPeggedCatalog = readPeggedCatalogRate, snapshots?: WalletSnapshotStore, dataFiles: DataFiles | null = null, historySummaries: HistorySummaryStore | null = null, walletMonths: WalletMonthsStore | null = null, loadRecent: (report: WalletMonthsReport) => Promise<RecentTransactions> = recentTransactions, dispatchRebuild: RebuildDispatcher = githubRebuildDispatcher(), checkExits = exitService(), loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>, resolveName: NameResolver = resolveWalletName, loadExchanges?: (wallet: string) => Promise<ExchangeResult[]>) {
   const app = express();
   // Wallets with history on reuse their verified Rysk premium transactions instead of searching logs.
   useSavedRyskOpenings(history ?? null);
@@ -185,7 +186,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   // The page and the plugins share one limit on exit checks: each one asks price services about many coins.
   let activeExits = 0;
   const runExits = async (queries: ExitQuery[]) => { activeExits++; try { return await checkExits(queries); } finally { activeExits--; } };
-  if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, resolveName, loadHyperliquid, rewardsFor, cookbook, loadSafetyGrades, history,
+  if (process.env.DEFIMON_MCP_ENABLED === 'true') app.use('/mcp', chatGptRouter({ load, resolveName, loadHyperliquid, loadExchanges, rewardsFor, cookbook, loadSafetyGrades, history,
     monthsFor: walletMonths ? address => readMonths('months', address.toLowerCase()) : undefined,
     checkExits: async queries => { if (activeExits >= parameters.server.exitChecksAtOnce) throw Error('Exit checks are busy.'); return runExits(queries); },
     searchRates: targets => recentSearch(targets),
@@ -601,7 +602,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     const historySnapshot = monitor ? undefined : history?.recordCheck(getAddress(req.params.address), testScriptSource(req.headers) ?? (req.query.initiator === 'user' ? 'web' : 'other')).catch(() => ({ wallet: null, persistence: { mode: dataFiles ? 'drive' as const : 'local' as const, synced: false, message: 'Wallet history could not be loaded or saved. Existing records have not been replaced.' } }));
     try {
       const rewardsSnapshot = cookbook && !monitor ? rewardsFor(getAddress(req.params.address)) : null;
-      const portfolio = network === 'all' ? await getCombinedPortfolio(req.params.address as Address, load, extraTokens, loadHyperliquid) : protocolsOnly ? await load(req.params.address as Address, network, extraTokens, { protocols: protocolsOnly }) : await load(req.params.address as Address, network, extraTokens);
+      const portfolio = network === 'all' ? await getCombinedPortfolio(req.params.address as Address, load, extraTokens, loadHyperliquid, loadExchanges) : protocolsOnly ? await load(req.params.address as Address, network, extraTokens, { protocols: protocolsOnly }) : await load(req.params.address as Address, network, extraTokens);
       if (cookbook && !monitor) {
         try { await cookbook.record(applyMerklApr(portfolio, await rewardsSnapshot).portfolio); }
         catch { res.setHeader('X-Cookbook-Save', 'unavailable'); }

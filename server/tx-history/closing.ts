@@ -1,7 +1,8 @@
 import { networkNetValues } from '../../src/network-net-values.js';
 import { merklBalanceTotals } from '../../src/merkl-totals.js';
 import { hyperliquidTotals } from '../../src/hyperliquid.js';
-import { historyPlaces, placeNames, portfolioNetwork, type HistoryPlace } from '../../src/networks.js';
+import { accountValue, exchangeNames } from '../../src/exchanges.js';
+import { historyPlaces, isExchangeId, isNetworkId, placeNames, portfolioNetwork, type HistoryPlace } from '../../src/networks.js';
 import { portfolioTotals } from '../../src/portfolio-totals.js';
 import { EXCHANGE, EXCHANGE_ACCOUNT } from './types.js';
 import { closingRows } from './yieldbasis.js';
@@ -9,8 +10,8 @@ import type { MerklRewards, Portfolio } from '../../src/types.js';
 import type { WalletMonthsReport } from '../../src/wallet-months.js';
 
 const cents = (v: number) => Math.round(v * 100);
-/** Hyperliquid's exchange is a place of its own: `portfolioNetwork` alone would put its money on Ethereum. */
-const placeOf = (chain: string): HistoryPlace => chain === placeNames.hyperliquid ? 'hyperliquid' : portfolioNetwork(chain);
+/** An exchange is a place of its own: `portfolioNetwork` alone would put its money on Ethereum. */
+const placeOf = (chain: string): HistoryPlace => historyPlaces.find(p => !isNetworkId(p) && placeNames[p] === chain) ?? portfolioNetwork(chain);
 
 /** The input is the same screened portfolio used by Wallet overview. Keep replay
  * prices in the performance calculation. Only replace the final balance column. */
@@ -30,10 +31,10 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   if (check !== target) throw new Error('Wallet overview network values do not reconcile with the checked subtotal.');
   const previous = last.netValueEnd;
   const exchange = hyperliquidTotals(portfolio.hyperliquid), exchangeUnread = !!portfolio.hyperliquid && !exchange.hasKnown;
-  const replayed = (n: HistoryPlace) => report.networks.includes(n);
-  const networks = historyPlaces.filter(n => replayed(n) || raw.has(n) || n === 'hyperliquid' && exchangeUnread ||
+  const replayed = (n: HistoryPlace) => report.networks.includes(n), unread = (n: HistoryPlace) => isExchangeId(n) && !!portfolio.exchanges?.some(r => r.exchange === n && r.status === 'error');
+  const networks = historyPlaces.filter(n => replayed(n) || raw.has(n) || n === 'hyperliquid' && exchangeUnread || unread(n) ||
     portfolio.networks?.some(x => x.chain === placeNames[n]) || portfolio.wallets?.some(x => x.chain === placeNames[n]));
-  const unavailable = networks.filter(n => n === 'hyperliquid' ? exchangeUnread : portfolio.networks?.some(x => x.chain === placeNames[n] && x.status === 'error'));
+  const unavailable = networks.filter(n => n === 'hyperliquid' ? exchangeUnread : isExchangeId(n) ? unread(n) : portfolio.networks?.some(x => x.chain === placeNames[n] && x.status === 'error'));
   const missing = networks.filter(n => !replayed(n) && !unavailable.includes(n));
   // Round cumulative totals so that the displayed networks add up to the cent.
   let running = 0;
@@ -105,6 +106,10 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
   if (replayed('hyperliquid')) put('hyperliquid', EXCHANGE, EXCHANGE_ACCOUNT.label, 'usd', 'USD', exchange.valueUsd, exchange.valueUsd);
   else for (const [id, label, usd] of [['trading', 'Trading account and coins', exchange.tradingUsd], ['loans', 'Lending', exchange.loansUsd], ['vaults', 'Vaults', exchange.vaultsUsd], ['staked', 'Staked HYPE', exchange.stakedUsd]] as const)
     put('hyperliquid', `hyperliquid:${id}`, label, 'usd', 'USD', usd, usd);
+  for (const r of portfolio.exchanges ?? []) if (r.status !== 'error') {
+    for (const a of r.accounts) put(r.exchange, `${r.exchange}:${a.id}`, `${exchangeNames[r.exchange]} · ${a.name ?? 'Trading account'}`, 'usd', 'USD', accountValue(a), accountValue(a));
+    for (const s of r.shares) put(r.exchange, `${r.exchange}:${s.id}`.toLowerCase(), `${exchangeNames[r.exchange]} · ${s.name}`, 'usd', 'USD', s.valueUsd, s.valueUsd);
+  }
   for (const u of portfolio.uniswap ?? []) for (const p of u.positions) {
     if (p.netValueUsd === null) continue;
     const loc = 'univ' + u.version + ':' + (p.tokenId ?? p.id);

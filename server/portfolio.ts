@@ -16,6 +16,7 @@ import { readLiquidity, unavailableLiquidity } from './liquidity/reader.js';
 import { readYieldbasis, unavailableYieldbasis } from './liquidity/yieldbasis.js';
 import type { PoolResult } from '../src/pools.js';
 import type { HyperliquidResult } from '../src/hyperliquid.js';
+import type { ExchangeResult } from '../src/exchanges.js';
 import { unavailableHyperliquid } from './hyperliquid/reader.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
 import { readCurveLlamalend } from './adapters/curve-llamalend.js';
@@ -275,11 +276,13 @@ export async function getCombinedPortfolio(
     extraTokens?: ExtraTokens,
   ) => Promise<Portfolio> = getPortfolio,
   extraTokens: ExtraTokens = {},
-  /** Hyperliquid's exchange is not a network, so it is read beside them. Left out by the borrower scans. */
+  /** Exchanges are not networks, so they are read beside them. Left out by the borrower scans. */
   loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>,
+  loadExchanges?: (wallet: string) => Promise<ExchangeResult[]>,
 ): Promise<Portfolio> {
   const address = getAddress(wallet);
-  const exchangeRead = loadHyperliquid?.(address).catch(() => unavailableHyperliquid());
+  const exchangeRead = loadHyperliquid?.(address).catch(() => unavailableHyperliquid()), othersRead = loadExchanges?.(address);
+  othersRead?.catch(() => {});
   const networkIds = networkOrder;
   // Each network pins its own block. One failed provider must not discard the
   // other network or turn unchecked positions into a verified empty balance.
@@ -364,7 +367,7 @@ export async function getCombinedPortfolio(
       networkIds.findIndex((id) => networks[id].name === a.chain) -
         networkIds.findIndex((id) => networks[id].name === b.chain),
   );
-  const hyperliquid = await exchangeRead;
+  const hyperliquid = await exchangeRead, exchanges = await othersRead;
   return {
     address,
     chain: combinedNetworkName,
@@ -373,6 +376,7 @@ export async function getCombinedPortfolio(
     networks: snapshots,
     ...(rysk.length ? {rysk} : {}),
     ...(hyperliquid ? {hyperliquid} : {}),
+    ...(exchanges?.length ? {exchanges} : {}),
     ...(uniswap.length ? {uniswap} : {}),
     ...(liquidity.length ? {liquidity} : {}),
     protocols,

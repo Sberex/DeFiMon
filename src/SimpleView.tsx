@@ -4,6 +4,7 @@ import { useExits } from './ExitCheck';
 import { loadWalletMonths } from './load-wallet-months';
 import { lossSummary } from './losses';
 import type { MonthlyInterest } from './monthly-interest';
+import { exchangesUsed } from './exchanges';
 import { change, dangers, dangersNote, exitsNote, ifNothingDone, largePools, leftOut, lossesNote, missing, notInEarned, notInRates, past, places, roughStart, share, signed, sinceHistory, unpricedNote, whatIfs, whole, worth, yearText, type Line, type Past } from './simple-view';
 import { ProtocolIcons, simpleViewNote } from './SupportedProtocols';
 import type { Portfolio } from './types';
@@ -28,7 +29,7 @@ export interface SimpleViewProps { /** Without Bad debt, as in net value. */ por
 /** Four questions on one page (Manifest, "What people see"). The detailed pages are one click away. */
 export function SimpleView({ portfolio, netValue, interest, demo, settled, onSection }: SimpleViewProps) {
   /** Their income is not read, so nothing is said about whether the income pays for the risk. */
-  const exchange = !!portfolio.hyperliquid?.accounts.length, pools = largePools(portfolio, netValue);
+  const exchanges = exchangesUsed(portfolio), pools = largePools(portfolio, netValue);
   const [expert, setExpert] = useState(false), [picked, setPicked] = useState(0);
   const bases = usePendleBases(portfolio), history = useHistory(demo ? null : portfolio.address), exits = useExits(portfolio, !demo && settled);
   const s = useMemo(() => netValue !== null && netValue > 0 ? lossSummary(portfolio, netValue, bases) : null, [portfolio, netValue, bases]);
@@ -48,10 +49,10 @@ export function SimpleView({ portfolio, netValue, interest, demo, settled, onSec
     </section>
     <section className="simple-card" aria-label="Is it earning?"><h3>Is it earning?</h3>
       {p ? <><div className="simple-figures">{figure('Earned', 'Operating income', whole(p.earned))}{figure('Paid in costs', 'Operating expenses', whole(p.costs))}{figure('You keep', 'Net operating income', whole(p.keep), p.keep < 0 ? 'simple-down' : 'simple-up')}</div>
-        <p>{yearText(p, s && !exchange ? s.usual.value : null)}</p><p className="simple-quiet">{notInEarned(p, exchange)}</p></>
+        <p>{yearText(p, s && !exchanges.length ? s.usual.value : null)}</p><p className="simple-quiet">{notInEarned(p, exchanges)}</p></>
         : history.state === 'loading' ? <p role="status">Reading the history…</p>
         : interest && interest.nplUsd !== null ? <><div className="simple-figures">{figure('Earns a month', 'Operating income', interest.earnedUsd === null ? 'Not known' : whole(interest.earnedUsd))}{figure('Costs a month', 'Operating expenses', interest.paidUsd === null ? 'Not known' : whole(interest.paidUsd))}{figure('You keep a month', 'Net operating income', whole(interest.nplUsd), interest.nplUsd < 0 ? 'simple-down' : 'simple-up')}</div>
-          <p>This is what today’s rates bring, not what you have earned. {exchange || pools ? notInRates(exchange, pools) : s && worth(interest.nplUsd * 12, s.usual.value)}</p></> : <p>The rates could not be read, so this is not known.</p>}
+          <p>This is what today’s rates bring, not what you have earned. {exchanges.length || pools ? notInRates(exchanges, pools) : s && worth(interest.nplUsd * 12, s.usual.value)}</p></> : <p>The rates could not be read, so this is not known.</p>}
     </section>
     <section className="simple-card" aria-label="What could go wrong?"><h3>What could go wrong?</h3>
       {!s ? <p>Without a net value this can’t be calculated.</p> : <><p className="simple-quiet">{dangersNote(found.length, s)}</p>

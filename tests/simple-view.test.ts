@@ -34,7 +34,7 @@ describe('what you have and what it earned', () => {
   it('says where the result of pools is, once they are worth speaking about', () => {
     const pools = (...values: (number | null)[]) => ({ liquidity: [{ positions: values.map(netValueUsd => ({ netValueUsd })) }] }) as unknown as Pick<Portfolio, 'liquidity'>;
     expect(largePools(pools(600, 500), 50_000)).toBe(true); expect(largePools(pools(600), 50_000)).toBe(false); expect(largePools(pools(1_500), 1_000_000)).toBe(false); expect(largePools(pools(null), 50_000)).toBe(true); expect(largePools({}, 50_000)).toBe(false);
-    expect(notInRates(false, true)).toBe('What your pools made or lost is not in here. It is on Wallet overview.'); expect(notInRates(true, false)).toBe('What Hyperliquid pays or costs is not in here.');
+    expect(notInRates([], true)).toBe('What your pools made or lost is not in here. It is on Wallet overview.'); expect(notInRates(['Hyperliquid'], false)).toBe('What Hyperliquid pays or costs is not in here.'); expect(notInRates(['Hyperliquid', 'Lighter'], false)).toBe('What Hyperliquid and Lighter pay or cost is not in here.');
   });
   it('compares the income with what breaks on average', () => {
     expect(worth(-5, 100)).toBe('Right now it costs more than it earns.'); expect(worth(0, 100)).toBe('Right now it earns nothing.'); expect(worth(1_000, 4_000)).toContain('more than you keep'); expect(worth(5_000, 4_000)).toContain('only just pays'); expect(worth(50_000, 4_000)).toBe('Hacks and failing coins would cost about $4,000 a year on average.'); expect(worth(50_000, 0)).toBe('');
