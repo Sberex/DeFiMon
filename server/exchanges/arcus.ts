@@ -3,7 +3,7 @@ import type { ExchangeAccount, ExchangeCoin, ExchangeResult, ExchangeShare, Exch
 import { equityOf, exchangeRooms } from '../../src/exchanges.js';
 import { networkExplorers } from '../../src/networks.js';
 import type { ChainClient } from '../rpc.js';
-import { amount, differs, dollars, EXCHANGES, known, label, need, num, Refused, remember, type Ask } from './client.js';
+import { amount, differs, dollars, EXCHANGES, factsOf, known, label, need, num, Refused, remember, type Ask } from './client.js';
 import { isDollarCoin, type DollarPrice } from './dollar-coins.js';
 /**
  * Arcus on Robinhood Chain. Its own total (`equity`) leaves out funding since the last change of each trade, which is
@@ -14,7 +14,7 @@ const API = 'https://api.arcus.xyz/v1/', APP = 'https://arcus.xyz', SETTLES = 'U
 const USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168', factoryAbi = parseAbi(['function pTokenCount() view returns (uint256)', 'function pTokenAt(uint256) view returns (address)']);
 interface RawPosition { marketId: number; marketDisplayName: string; side: string; size: string; averageEntryPrice: string; cumulativeFunding: { sinceOpen?: string; sinceChange?: string }; leverage?: string; marginMode: string; borrowedCapital: string; marginUsed: string; unrealizedPnl: string; markPx: string }
 interface RawAccount { accountIndex: number; isVault?: boolean; netQuoteBalance: string; equity: string; unsettledInterest?: string; pendingDeposits?: string; pendingWithdrawals?: string; positions?: Record<string, RawPosition>; spotPositions?: Record<string, { spotAssetId: number; spotAssetDisplayName: string; size: string; oraclePrice: string; multiplier: string }> }
-interface RawMarket { marketId: number; baseAsset: string; category: string; maintenanceMarginFraction: string; fundingRate: string }
+interface RawMarket { marketId: number; baseAsset: string; category: string; maintenanceMarginFraction: string; fundingRate: string; markPrice?: string; oraclePrice?: string; volume24hNotional?: string }
 export interface PToken { address: Address; symbol: string; supply: number }
 const total = (all: number[]) => all.reduce((s, x) => s + x, 0);
 
@@ -42,7 +42,7 @@ export function createArcus(ask: Ask, dollarPrice: DollarPrice, chain: () => Cha
       if (!Number.isFinite(fraction)) miss(`The limit for ${label(p.marketDisplayName)} is missing, so the distance to a forced close is not known.`);
       return {
         id: String(p.marketId), market: label(p.marketDisplayName), coin: label(market?.baseAsset ?? p.marketDisplayName.replace(/-USD$/, '')), kind: market?.category === 'CRYPTO' ? 'crypto' : 'other', side, size, sizeUsd: size * mark, entryPrice: entry && entry * price, markPrice: mark, valueUsd: profit + posted, isolatedUsd: alone ? posted + profit + waits : null,
-        maintenanceUsd: Number.isFinite(fraction) ? size * mark * fraction : null, closePrice: null, leverage: known(num(p.leverage)), priceUsd: profit, fundingUsd: paid === null ? null : paid * price, fundingApr: Number.isFinite(rate) ? rate * HOURS_A_YEAR * (side === 'long' ? -1 : 1) : null,
+        maintenanceUsd: Number.isFinite(fraction) ? size * mark * fraction : null, closePrice: null, leverage: known(num(p.leverage)), priceUsd: profit, fundingUsd: paid === null ? null : paid * price, fundingApr: Number.isFinite(rate) ? rate * HOURS_A_YEAR * (side === 'long' ? -1 : 1) : null, ...(market ? { facts: factsOf(num(market.volume24hNotional) * price, num(market.markPrice), num(market.oraclePrice)) } : {}),
       };
     }).sort((x, y) => y.sizeUsd - x.sizeUsd);
     // The account's cash already holds what every trade was opened with, so that part is taken out again.

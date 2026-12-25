@@ -1,3 +1,4 @@
+import { farApart, largePart, type MarketFacts } from './bad-day';
 import { ProtocolLogo } from './ProtocolLogo';
 import type { ReactNode } from 'react';
 import { usd } from './components/institutional/position-rows';
@@ -9,6 +10,8 @@ export const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { da
 const modes: Record<HyperliquidMode, string> = { separate: 'Trading and coins kept apart', unified: 'One balance for trading and coins', 'portfolio-margin': 'Portfolio margin' };
 const vaultUrl = (address: string) => `https://app.hyperliquid.xyz/vaults/${address}`, explorerUrl = (address: string) => `https://app.hyperliquid.xyz/explorer/address/${address}`;
 
+/** Said only when the exchange's price is well away from the price outside. */
+export const ApartNote = ({ facts }: { facts?: MarketFacts }) => { const apart = farApart(facts); return apart === null ? null : <small className="market-note">{(Math.abs(apart) * 100).toFixed(1)}% {apart > 0 ? 'above' : 'below'} the price outside</small>; };
 export function Table({ name, head, wide = false, place = 'Hyperliquid', children }: { name: string; head: string[]; wide?: boolean; place?: string; children: ReactNode }) {
   return <><h4 className="hyperliquid-table-title">{name}</h4>{wide && <p className="table-scroll-hint">Swipe the table to see more</p>}<div className="table-wrap"><table className={`hyperliquid-table${wide ? ' wide' : ''}`}><caption className="sr-only">{name} on {place}</caption><thead><tr>{head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div></>;
 }
@@ -37,8 +40,8 @@ function Account({ account: a, usdc, risk }: { account: HyperliquidAccount; usdc
     {a.perps.length > 0 && <Table name="Open positions" wide head={['Market', 'Size', 'Entry price', 'Price now', 'Forced closing price', 'Unrealized P&L', 'Margin', 'Funding']}>
       {a.perps.map(p => { const room = liquidationDistance(p); return <tr key={`${p.dex}:${p.coin}`}>
         <td><strong>{p.coin}</strong><small>{p.side === 'long' ? 'Long' : 'Short'} · {p.leverage}× {p.isolated ? 'isolated' : 'cross'}</small>{p.dex && <small>{p.dex} market</small>}</td>
-        <td>{amount(p.size)} {p.coin}<small>{dollars(p.valueUsdc)}</small></td>
-        <td>{price(p.entryPrice)}</td><td>{price(p.markPrice)}</td>
+        <td>{amount(p.size)} {p.coin}<small>{dollars(p.valueUsdc)}</small>{largePart(p.valueUsdc, p.facts) !== null && <small className="market-note">Large for this market</small>}</td>
+        <td>{price(p.entryPrice)}</td><td>{price(p.markPrice)}<ApartNote facts={p.facts} /></td>
         <td>{price(p.liquidationPrice)}{room !== null && <small>{room >= 1 ? `${Math.round(room * 100).toLocaleString('en-US')}%` : percent(room)} away</small>}</td>
         <td>{signed(p.unrealizedPnlUsdc)}</td><td>{dollars(p.marginUsdc)}</td>
         <td>{signed(p.fundingUsdc)} since opened<small>{p.fundingApr === null ? 'Current rate unavailable' : `Now ${p.fundingApr < 0 ? 'pays' : 'receives'} ${percent(Math.abs(p.fundingApr))} a year`}</small></td>

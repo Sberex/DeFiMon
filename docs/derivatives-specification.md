@@ -108,9 +108,9 @@ Banks have every price checked by people who do not trade, and sort values by ho
 
 | Fact | How | Limit |
 | --- | --- | --- |
-| **The exchange's price against an outside price** | Mark price against the exchange's own index, and against DeFiMon's market price for the coin. On Hyperliquid's 177 markets half were less than 0.08% apart. Two were more than 1% apart, one of them (INIT) 8.2% | More than 1%: the row says so and names both prices. The mark price still counts |
+| **The exchange's price against an outside price** | Mark price against the exchange's own index or oracle, both from one answer, so that they are of the same moment. On Hyperliquid's 177 markets half were less than 0.08% apart. Two were more than 1% apart, one of them (INIT) 8.2% | More than 1%: the row says by how much. The mark price still counts |
 | **Where the price comes from** | `A` a coin that trades in many places; `B` worked out from such prices, as a pool share or a rate swap; `C` only the exchange's own price, as for small markets and shares of companies at the weekend | More than 25% of net value on `C` is said on the page |
-| **What closing would cost** | Fees, the gap between buying and selling price, and the size against the market. A trade that takes more than 10 days to close is what European bank rules call a concentrated position | More than 10% of the market's volume of one day: "Large for this market" |
+| **What closing would cost** | Fees, the gap between buying and selling price, and the size against the market. A trade that takes more than 10 days to close is what European bank rules call a concentrated position | More than 10% of what the market trades on an average day of the last month (of the last 24 hours where no such record is read): "Large for this market" |
 
 The third one matters more than it seems. The wallet `0xa7a4…e278` is short $488,233 of VVV on a market that traded $301,609 in a day. That is 162% of the day and 77% of the trades open there. The account's value is right, but nobody
 could close that trade at the mark price.
@@ -318,7 +318,7 @@ For each coin, the page adds up coins held, collateral, loans, pool shares, and 
 | Largest single bet | The coin with the largest amount after hedges |
 
 **How good is the hedge?** "95% of your 10 BTC are hedged." The coin and the trade have two prices, and they can move apart: a staked coin against its base coin, a small coin on two exchanges. The gap now and its
-largest in 30 days stand beside the pair.
+largest in 30 days stand beside the pair. *(This gap is not built yet: a staked coin and its base coin need the rate between them for every one of the 30 days.)*
 
 **Margin that falls together with the trade.** Who is long ETH with ETH as margin loses twice. The margin coins are in `N` of the formula in part 1, so the distance already knows it. The page also says it in words.
 
@@ -332,7 +332,8 @@ Distances and round falls treat all coins alike. This figure does not: it takes 
 - **Bad day** = the average of the worst 2.5% of these days (nine days of a year). Banks have to measure the risk of their trading books this way ([expected shortfall at 97.5%](https://www.bis.org/basel_framework/chapter/MAR/33.htm)). It keeps
   the moves of coins together as they really happened, and it needs no assumption about normal days.
 - **Worst day,** with its date, stands beside it.
-- **Known for how much of the trades.** The share of the size that has a price history is always shown. Under 90% the page says "Known for 54% of your trades" and gives no total. The history comes from the exchange of the trade, with at least 90 days.
+- **Known for how much of the trades.** The share of the size that has a price history is always shown. Under 90% the page says "Known for 54% of your trades" and gives no total. The history comes from the exchange of the trade, with at least 90 days,
+  or from Hyperliquid's market of the same name when that goes back further.
 
 | Test account | Own money | Known for | Bad day | Worst day | Spare money covers |
 | --- | --- | --- | --- | --- | --- |
@@ -340,7 +341,7 @@ Distances and round falls treat all coins alike. This figure does not: it takes 
 | Lighter `0x080f…347f` | $97,859 | 54% | −$25,816 for this part | −$41,873 on 5 February 2026 | not known |
 | Lighter `0xbd1b…2362` | $36,747 | 32% | −$5,053 for this part | −$8,096 on 27 January 2026 | not known |
 
-The history was taken from Hyperliquid for this test, which has few shares of companies. That is why two accounts are only partly known.
+The history was taken from Hyperliquid alone for this test, which has few shares of companies. That is why two accounts are only partly known. With the exchange's own prices, as built, the second account is known for 92%.
 
 For comparison: European funds may lose at most 20% within a month in a case that occurs once in a hundred ([CESR/10-788](https://www.esma.europa.eu/sites/default/files/library/2015/11/10_788.pdf)). The first account can lose 51% in a day.
 
@@ -362,7 +363,7 @@ Added to the falls and rises of Risk assessment:
 
 | Event | What is worked out |
 | --- | --- |
-| The worst day again | Each coin's real move on the wallet's worst day of the last year, and on 10 October 2025, for coins that existed then. The others are named |
+| The worst day again | Each coin's real move on the wallet's worst day of the last year, and on 10 October 2025 to the lowest price of that day, for coins that existed then. The others are named |
 | Every trade wrong at once | The figure of part 1, in dollars |
 | The largest trade alone goes 25% wrong | One coin, all others unchanged |
 | The exchange closes your hedge, then prices fall 20% | The trade is taken away at the mark price, the coin stays |
@@ -748,8 +749,8 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | 4 | GMX (with GM, GLV and staking), Boros (with its pools), Veranta (with avUSDC). Staked AVNT is left out: its contract is not known | live, [how it works](trading-exchanges.md) |
 | 5 | RISEx, Nado (with NLP), Polymarket Perps; the pools of Gains (gUSDC, gDAI, gETH, gGNS, gBTCUSD), OLP and ALP as single shares, with locked and staked ones | live, [how it works](trading-exchanges.md) |
 | 6a | What the wallet really bets on, spare money, more *What if…* events, when you can have it; Simple view; a warning before a forced close | live, [how it works](defimon-manifest.md#what-your-wallet-really-bets-on) |
-| 6b | A bad day from real prices, large trades, the price check | next |
-| 7 | History: the new lines, the explained profit, the two returns, the month starts | waits for its turn |
+| 6b | A bad day from real prices, large trades, the price check | live, [how it works](defimon-manifest.md#a-bad-day-large-trades-and-the-price) |
+| 7 | History: the new lines, the explained profit, the two returns, the month starts; the monthly check of our own warnings | next |
 
 - **Month starts** cannot be asked for later on every exchange. Lighter, Arcus and Nado keep records of past values. For the others the value has to be saved on the day, so History begins when the exchange is switched on.
 - **Weight.** One to three questions for each exchange and wallet, side by side with the networks, with a time limit. A slow exchange never holds back the rest. None of them uses the Alchemy limit, except contracts on chain.

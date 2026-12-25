@@ -17,6 +17,7 @@ import { readYieldbasis, unavailableYieldbasis } from './liquidity/yieldbasis.js
 import { readShares, unavailableShares } from './shares/reader.js';
 import type { PoolResult } from '../src/pools.js';
 import type { HyperliquidResult } from '../src/hyperliquid.js';
+import type { TradingDays } from '../src/bad-day.js';
 import type { ExchangeResult } from '../src/exchanges.js';
 import { unavailableHyperliquid } from './hyperliquid/reader.js';
 import { countSharesOnce } from './exchanges/count-once.js';
@@ -282,11 +283,15 @@ export async function getCombinedPortfolio(
   /** Exchanges are not networks, so they are read beside them. Left out by the borrower scans. */
   loadHyperliquid?: (wallet: string) => Promise<HyperliquidResult>,
   loadExchanges?: (wallet: string, meanwhile?: Promise<unknown>) => Promise<ExchangeResult[]>,
+  /** Adds what the open trades would lose on a bad day, from public prices. */
+  loadBadDays?: (hyperliquid?: HyperliquidResult, exchanges?: ExchangeResult[]) => Promise<TradingDays | null>,
 ): Promise<Portfolio> {
   const address = getAddress(wallet);
   let networksRead = () => {};
   const exchangeRead = loadHyperliquid?.(address).catch(() => unavailableHyperliquid()), othersRead = loadExchanges?.(address, new Promise<void>(resolve => { networksRead = resolve; }));
   othersRead?.catch(() => {});
+  // It starts when the exchanges have answered, while the networks are still being read.
+  const daysRead = Promise.all([exchangeRead, othersRead]).then(([hyperliquid, others]) => loadBadDays?.(hyperliquid, others) ?? null).catch(() => null);
   const networkIds = networkOrder;
   // Each network pins its own block. One failed provider must not discard the
   // other network or turn unchecked positions into a verified empty balance.
@@ -372,7 +377,7 @@ export async function getCombinedPortfolio(
       networkIds.findIndex((id) => networks[id].name === a.chain) -
         networkIds.findIndex((id) => networks[id].name === b.chain),
   );
-  const hyperliquid = await exchangeRead, exchanges = await othersRead;
+  const hyperliquid = await exchangeRead, exchanges = await othersRead, tradingDays = await daysRead;
   return {
     address,
     chain: combinedNetworkName,
@@ -382,6 +387,7 @@ export async function getCombinedPortfolio(
     ...(rysk.length ? {rysk} : {}),
     ...(hyperliquid ? {hyperliquid} : {}),
     ...(exchanges?.length ? {exchanges} : {}),
+    ...(tradingDays ? {tradingDays} : {}),
     ...(uniswap.length ? {uniswap} : {}),
     ...(liquidity.length ? {liquidity} : {}),
     protocols,

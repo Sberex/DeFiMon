@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { largePart } from './bad-day';
 import { usd } from './components/institutional/position-rows';
 import { closeAt, exchangeCompanies, exchangeLogo, exchangeNames, exchangeRooms, exchangeTotals, poolsOnly, tradeRoom, type ExchangeAccount, type ExchangeId, type ExchangeResult, type ExchangeShare, type ExchangeTrade } from './exchanges';
-import { amount, day, percent, price, Table } from './Hyperliquid';
+import { amount, ApartNote, day, percent, price, Table } from './Hyperliquid';
 import { ProtocolLogo } from './ProtocolLogo';
 import config from '../config/config.json' with { type: 'json' };
 /** Every exchange in the common form (src/exchanges.ts) gets the same card. */
@@ -22,7 +23,7 @@ function Trades({ trades, account: a, company }: { trades: ExchangeTrade[]; acco
   return <><Table name="Open positions" place={company} wide head={['Market', 'Size', 'Entry price', 'Price now', 'Forced closing price', 'Unrealized P&L', 'Funding']}>
     {shown.map(t => { const close = closeAt(a, t), room = tradeRoom({ ...t, closePrice: close?.price ?? null }), far = !!close && !close.own && room !== null && (room > 10 || t.side === 'long' && room > .99); return <tr key={t.id}>
       <td><strong>{t.market}</strong><small>{t.side === 'long' ? 'Long' : 'Short'}{t.leverage !== null && ` · ${Number(t.leverage.toFixed(1))}×`}{t.isolatedUsd !== null && ' · isolated'}</small></td>
-      <td>{amount(t.size)}<small>{usd(t.sizeUsd)}</small></td><td>{t.entryPrice === null ? 'Unavailable' : price(t.entryPrice)}</td><td>{price(t.markPrice)}</td>
+      <td>{amount(t.size)}<small>{usd(t.sizeUsd)}</small>{largePart(t.sizeUsd, t.facts) !== null && <small className="market-note">Large for this market</small>}</td><td>{t.entryPrice === null ? 'Unavailable' : price(t.entryPrice)}</td><td>{price(t.markPrice)}<ApartNote facts={t.facts} /></td>
       <td>{far ? <>Far away<small>This price alone can hardly do it</small></> : <>{price(close?.price ?? null)}{room !== null && <small>{away(room)}</small>}{close && !close.own && <small>Worked out by DeFiMon</small>}</>}</td>
       <td>{t.priceUsd === null ? plus(t.valueUsd) : plus(t.priceUsd)}{t.isolatedUsd !== null && <small>{ownMargin(t)}</small>}{!!t.closingCostUsd && t.closingCostUsd >= SMALL_USD && <small>Closing it now costs about {usd(t.closingCostUsd)}</small>}</td>
       <td>{funding(t)}</td>

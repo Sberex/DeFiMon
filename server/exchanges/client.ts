@@ -1,4 +1,5 @@
 import parameters from '../../config/config.json' with { type: 'json' };
+import type { MarketFacts } from '../../src/bad-day.js';
 /** Public read-only services of exchanges. They get a wallet address and nothing else, and only while their switch is on. */
 export const EXCHANGES = parameters.exchanges;
 /** The exchange answered, but not with data. `body` tells "no such account" from a fault. */
@@ -35,6 +36,8 @@ export const num = (value: unknown): number => typeof value === 'number' ? value
 /** For amounts that an exchange leaves out when there are none. */
 export const amount = (value: unknown): number => value === undefined || value === null || value === '' ? 0 : num(value);
 export const known = (value: number): number | null => Number.isFinite(value) ? value : null;
+/** What a market trades in a day, in dollars, and its price against the price outside. Both prices come from one answer, so they are of the same moment. */
+export const factsOf = (day: number, mark: number, outside: number): MarketFacts => ({ day: known(day), apart: mark > 0 && outside > 0 ? mark / outside - 1 : null });
 /** Something that has to be a number for the total to be right. */
 export function need(value: unknown, what: string): number { const n = num(value); if (!Number.isFinite(n)) throw new Error(`The exchange gave no number for ${what}`); return n; }
 export const differs = (ours: number, theirs: number) => Math.abs(ours - theirs) > EXCHANGES.differenceUsd && Math.abs(ours - theirs) > Math.abs(theirs) * EXCHANGES.differencePercent / 100;

@@ -22,7 +22,7 @@ not new accounting.
 | 11 | Liquidity pools of every exchange: one way to value them, profit against holding, a tested exit for pools with a hook | built ([specification](amm-pool-specification.md), [how it is read](liquidity-pools.md)) |
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
-| 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | **for review, not built** ([specification](derivatives-specification.md)) |
+| 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk and warnings built on 25 December 2026; History is next ([specification](derivatives-specification.md#building-it)) |
 
 ## The ten blocks
 
@@ -539,6 +539,23 @@ traded long and short on every exchange.
    Their sizes are in `losses` of `config/config.json`.
 
 A trading account that is at high risk (a forced close less than 9.1% away) is a warning of its own in *Tell me when a limit is crossed*, and a danger in Simple view from Watch on.
+
+### A bad day, large trades and the price
+
+`server/bad-day.ts`, `server/price-days.ts` and `src/bad-day.ts`, shown in the same part of the page. The limits are in `exchanges.markets` of `config/config.json`.
+
+1. **A bad day** is worked out from the trades the account has now and the real prices of the last 365 days: the average loss on the worst 2.5% of these days, from close to close (UTC). Coins that back the trades count too.
+   The worst day stands beside it with its date.
+2. **Known, or no figure.** At least 90% of the size of the trades needs a price history of at least 90 days. Below that the page says for how much the past prices are known, and names no amount. A coin that joined later
+   counts from its first day.
+3. **In bad days.** Spare money divided by a bad day. Under 1 the page says "One bad day would be enough", and that is a warning of its own in *Tell me when a limit is crossed*.
+4. **Two real days again,** under *What if…*: the worst day of the last year for these trades, and 10 October 2025 at the lowest prices of that day. They move everything the wallet has in these coins. A day on which the wallet
+   would have gained is not listed.
+5. **Large for this market.** A trade of more than 10% of what its market trades on an average day of the last month. Where no such record is read, the last 24 hours count.
+6. **The price outside.** A mark price more than 1% away from the exchange's own index or oracle is named. More than 25% of net value on prices that only the exchange sets is said too: markets without an index, and shares,
+   metals and fuels while their own markets are closed, from Friday 21:00 to Sunday 22:00 UTC.
+
+None of this changes a risk label or net value. When the past prices come late (8 seconds), the page says "Not known yet" and the next check has them.
 
 ### When can you have it?
 

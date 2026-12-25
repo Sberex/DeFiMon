@@ -1,6 +1,6 @@
 import type { ExchangeResult, ExchangeTrade } from '../../src/exchanges.js';
 import { equityOf } from '../../src/exchanges.js';
-import { amount, differs, dollars, EXCHANGES, known, label, need, num, remember, type Ask } from './client.js';
+import { amount, differs, dollars, EXCHANGES, factsOf, known, label, need, num, remember, type Ask } from './client.js';
 import type { DollarPrice } from './dollar-coins.js';
 /**
  * RISEx on its own network. The profit of closed trades can wait in a trade's own cash (`quote_balance`), where neither the coins nor
@@ -10,7 +10,7 @@ const API = 'https://api.rise.trade/v1/', APP = 'https://app.rise.trade', SETTLE
 interface RawPosition { market_id: string; market_name: string; size: string; quote_balance: string; mark_price: string; avg_entry_price: string; unrealized_pnl: string; maintenance_margin_requirement: string; liquidation_price: string; leverage: string; margin_mode: number; /** Already inside `usdc_balance`. */ isolated_usdc_balance?: string }
 interface Details { summary: { usdc_balance: string; total_account_value: string }; positions: RawPosition[] }
 interface Funding { unsettled_funding: string; total_accrued_funding: string }
-interface RawMarket { market_id: string; base_asset_symbol: string; category?: string; current_funding_rate?: string; funding_interval?: string }
+interface RawMarket { market_id: string; base_asset_symbol: string; category?: string; current_funding_rate?: string; funding_interval?: string; mark_price?: string; index_price?: string; quote_volume_24h?: string }
 const total = (all: number[]) => all.reduce((s, x) => s + x, 0);
 
 export function createRisex(ask: Ask, dollarPrice: DollarPrice, now: () => number = Date.now) {
@@ -39,7 +39,7 @@ export function createRisex(ask: Ask, dollarPrice: DollarPrice, now: () => numbe
       return {
         id: p.market_id, market: name, coin: label(name.split('/')[0]), kind: !market?.category || market.category === 'crypto' ? 'crypto' : 'other', side, size: Math.abs(size), sizeUsd: Math.abs(size) * mark * price, entryPrice: entry > 0 ? entry * price : null, markPrice: mark * price, valueUsd: value * price,
         isolatedUsd: alone ? (need(p.isolated_usdc_balance, name) + value + (waits[i] ?? 0)) * price : null, maintenanceUsd: Number.isFinite(needs) ? needs * price : null, closePrice: close > 0 ? close * price : null, leverage: num(p.leverage) > 0 ? num(p.leverage) : null,
-        priceUsd: known(num(p.unrealized_pnl) * price), fundingUsd: f ? known(-num(f.total_accrued_funding) * price) : null, fundingApr: Number.isFinite(rate) && hours > 0 ? rate * HOURS_A_YEAR / hours * (side === 'long' ? -1 : 1) : null,
+        priceUsd: known(num(p.unrealized_pnl) * price), fundingUsd: f ? known(-num(f.total_accrued_funding) * price) : null, fundingApr: Number.isFinite(rate) && hours > 0 ? rate * HOURS_A_YEAR / hours * (side === 'long' ? -1 : 1) : null, ...(market ? { facts: factsOf(num(market.quote_volume_24h) * price, num(market.mark_price), num(market.index_price)) } : {}),
       };
     });
     const held = cash + left, coins = held ? [{ symbol: SETTLES, address: null, amount: held, priceUsd: price, valueUsd: held * price, backs: 1, stable: true }] : [], waitingUsd = waiting * price, equityUsd = equityOf({ coins, trades, waitingUsd }), ownTotalUsd = theirs * price;

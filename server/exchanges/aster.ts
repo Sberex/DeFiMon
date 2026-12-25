@@ -1,6 +1,6 @@
 import type { ExchangeCoin, ExchangeResult, ExchangeShare, ExchangeTrade } from '../../src/exchanges.js';
 import { equityOf } from '../../src/exchanges.js';
-import { amount, EXCHANGES, known, label, need, num, remember, type Ask } from './client.js';
+import { amount, EXCHANGES, factsOf, known, label, need, num, remember, type Ask } from './client.js';
 import { isDollarCoin, type DollarPrice } from './dollar-coins.js';
 /**
  * Aster gives the coins and trades of an address, but no total, no entry price and no margin of a single trade.
@@ -19,7 +19,8 @@ export function createAster(ask: Ask, dollarPrice: DollarPrice, now: () => numbe
   const keep = EXCHANGES.marketsMinutes * 60_000, stale = 3 * keep;
   const markets = remember(keep, async () => new Map((await ask<{ symbols: { symbol: string; baseAsset: string; quoteAsset: string; underlyingSubType?: string[] }[] }>(`${FUTURES}exchangeInfo`)).symbols.map((s): [string, Market] => [s.symbol, { coin: label(s.baseAsset), quote: s.quoteAsset, kind: s.underlyingSubType?.some(t => NOT_CRYPTO.has(t)) ? 'other' : 'crypto' }])), stale, now);
   const limits = remember(keep, async () => new Map((await ask<{ data: { brackets: { symbol: string; riskBrackets: Bracket[] }[] } }>(LIMITS, {})).data.brackets.map(b => [b.symbol, b.riskBrackets])), stale, now);
-  const premium = remember(keep, async () => new Map((await ask<{ symbol: string; indexPrice: string; lastFundingRate: string }[]>(`${FUTURES}premiumIndex`)).map(p => [p.symbol, { index: num(p.indexPrice), rate: num(p.lastFundingRate) }])), 0, now);
+  const premium = remember(keep, async () => new Map((await ask<{ symbol: string; markPrice?: string; indexPrice: string; lastFundingRate: string }[]>(`${FUTURES}premiumIndex`)).map(p => [p.symbol, { mark: num(p.markPrice), index: num(p.indexPrice), rate: num(p.lastFundingRate) }])), 0, now);
+  const volumes = remember(keep, async () => new Map((await ask<{ symbol: string; quoteVolume: string }[]>(`${FUTURES}ticker/24hr`)).map(t => [t.symbol, num(t.quoteVolume)])), stale, now);
   const hours = remember(keep, async () => new Map((await ask<{ symbol: string; fundingIntervalHours: number }[]>(`${FUTURES}fundingInfo`)).map(f => [f.symbol, f.fundingIntervalHours])), stale, now);
   const margins = remember(EXCHANGES.pricesSeconds * 1000, async () => new Map((await ask<{ symbol: string; index: string; bidBuffer: string; askBuffer: string }[]>(`${FUTURES}assetIndex`)).map(a => [a.symbol, { usd: num(a.index), bid: num(a.bidBuffer), ask: num(a.askBuffer) }])), 0, now);
   const spot = remember(keep, async () => new Map((await ask<{ symbol: string; price: string; time: number }[]>(SPOT)).map(p => [p.symbol, { price: num(p.price), at: p.time }])), 0, now);
@@ -43,7 +44,7 @@ export function createAster(ask: Ask, dollarPrice: DollarPrice, now: () => numbe
     const real = (all: Held[] | undefined) => (all ?? []).filter(c => !VOUCHERS.has(c.asset) && need(c.walletBalance, `the ${label(c.asset)} balance`) !== 0);
     const margin = real(raw.perpAssets), free = real(raw.spotAssets), open = (raw.positions ?? []).flatMap(p => p.positions).filter(p => num(p.positionAmount) !== 0), staking = raw.staking ?? {}, staked = Object.values(staking).some(v => amount(v) > 0);
     if (!margin.length && !free.length && !open.length && !staked) return result;
-    const [index, marketOf, limitOf, rateOf, every] = await Promise.all([margins(), open.length ? markets() : new Map<string, Market>(), open.length ? limits().catch(() => null) : null, open.length ? premium().catch(() => null) : null, open.length ? hours().catch(() => null) : null]);
+    const [index, volumeOf, marketOf, limitOf, rateOf, every] = await Promise.all([margins(), open.length ? volumes().catch(() => null) : null, open.length ? markets() : new Map<string, Market>(), open.length ? limits().catch(() => null) : null, open.length ? premium().catch(() => null) : null, open.length ? hours().catch(() => null) : null]);
 
     const coin = async (c: Held, behind: boolean): Promise<ExchangeCoin> => {
       const symbol = label(c.asset), held = num(c.walletBalance), at = index.get(`${c.asset}USD`), unit = await beside(c.asset), cut = held < 0 ? at?.ask : at?.bid;
@@ -55,11 +56,11 @@ export function createAster(ask: Ask, dollarPrice: DollarPrice, now: () => numbe
     for (const p of open) {
       const market = marketOf.get(p.symbol), unit = market ? await dollarPrice(market.quote) : null; if (!market || unit === null) throw new Error(`Aster: the coin that ${label(p.symbol)} is counted in has no price`);
       const units = num(p.positionAmount), size = Math.abs(units), notional = Math.abs(need(p.notionalValue, p.symbol)), profit = need(p.unrealizedProfit, p.symbol), side = p.positionSide === 'SHORT' || p.positionSide !== 'LONG' && units < 0 ? 'short' : 'long', mark = notional / size;
-      const bracket = limitOf?.get(p.symbol)?.find(b => notional >= b.bracketNotionalFloor && notional <= b.bracketNotionalCap), needs = bracket ? notional * bracket.bracketMaintenanceMarginRate - bracket.cumFastMaintenanceAmount : NaN, rate = rateOf?.get(p.symbol)?.rate, every8 = every?.get(p.symbol);
+      const bracket = limitOf?.get(p.symbol)?.find(b => notional >= b.bracketNotionalFloor && notional <= b.bracketNotionalCap), needs = bracket ? notional * bracket.bracketMaintenanceMarginRate - bracket.cumFastMaintenanceAmount : NaN, seen = rateOf?.get(p.symbol), rate = seen?.rate, every8 = every?.get(p.symbol);
       if (!Number.isFinite(needs)) miss(`The limit for ${label(p.symbol)} is missing, so the distance to a forced close is not known.`);
       trades.push({
         id: label(p.id), market: label(p.symbol), coin: market.coin, kind: market.kind, side, size, sizeUsd: notional * unit, entryPrice: known((side === 'long' ? mark - profit / size : mark + profit / size) * unit), markPrice: mark * unit, valueUsd: profit * unit, isolatedUsd: null,
-        maintenanceUsd: Number.isFinite(needs) ? needs * unit : null, closePrice: null, leverage: null, priceUsd: profit * unit, fundingUsd: null, fundingApr: rate !== undefined && every8! > 0 && Number.isFinite(rate) ? rate * HOURS_A_YEAR / every8! * (side === 'long' ? -1 : 1) : null,
+        maintenanceUsd: Number.isFinite(needs) ? needs * unit : null, closePrice: null, leverage: null, priceUsd: profit * unit, fundingUsd: null, fundingApr: rate !== undefined && every8! > 0 && Number.isFinite(rate) ? rate * HOURS_A_YEAR / every8! * (side === 'long' ? -1 : 1) : null, ...(seen ? { facts: factsOf((volumeOf?.get(p.symbol) ?? NaN) * unit, seen.mark, seen.index) } : {}),
       });
     }
     trades.sort((a, b) => b.sizeUsd - a.sizeUsd);

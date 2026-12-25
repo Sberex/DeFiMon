@@ -1,4 +1,5 @@
 import { riskLevelBands } from './app-config';
+import type { BadDay, MarketFacts } from './bad-day';
 import type { Risk } from './types';
 /**
  * One form for every exchange where a wallet trades with margin (docs/derivatives-specification.md, "One form for every
@@ -32,13 +33,14 @@ export interface ExchangeTrade {
   /** `fundingUsd` and `fundingApr` hold the fee for borrowing too, and `fundingUsd` only what still waits: the rest was settled before. */ fundingWaits?: true;
   /** Put to one trade and still among the coins of the account, so `valueUsd` leaves it out. Money that is not dollars moves with its price. */ margin?: { symbol: string; usd: number; stable: boolean; /** It is the coin that the trade follows. */ sameCoin: boolean };
   /** A swap of a fixed rate against a funding rate. Its size is what the rates are counted on, and no price moves it. Long pays the fixed rate and receives the floating one. All rates are a year's, as fractions. */ swap?: { fixed: number | null; /** The fixed rate that the market asks now. */ now: number | null; floating: number | null; /** The market's rate at which it is closed by force. */ closes: number | null; /** Milliseconds. */ ends: number | null; sizeCoin: string };
-  /** DeFiMon worked `closePrice` out from the exchange's own formula. */ closeWorkedOut?: true; /** Fee and price impact of closing it now. Shown and never taken off. */ closingCostUsd?: number | null;
+  /** DeFiMon worked `closePrice` out from the exchange's own formula. */ closeWorkedOut?: true; /** Fee and price impact of closing it now. Shown and never taken off. */ closingCostUsd?: number | null; /** The market it is traded on. */ facts?: MarketFacts;
 }
 export interface ExchangeAccount {
   id: string; /** Null for the main account. */ name: string | null; coins: ExchangeCoin[]; trades: ExchangeTrade[];
   /** Funding and interest that have grown but are not booked yet. */ waitingUsd: number;
   /** Coins less loans, plus the value of the trades, plus what waits. This is the net value. */ equityUsd: number;
   /** The exchange's own total for the same things, to compare with. Null when it gives none. */ ownTotalUsd: number | null;
+  /** What the trades would have lost on a bad day. Left out when the prices were not read. */ badDay?: BadDay;
   /** The last 30 days of trading: what it made, and what was put in less taken out. Null when the exchange does not say. */ month: { days: number; resultUsd: number; movedUsd: number } | null;
 }
 /** A pool share, a vault share or a stake: its own row, counted once and never as margin. */

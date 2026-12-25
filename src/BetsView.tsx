@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
+import { MARKETS, farApart, largePart, ownPriceOnly, type MarketFacts } from './bad-day';
 import { realBets, readyToSend, type CoinBet } from './bets';
 import { money } from './history-format';
 import { LOSSES, halfGone, pieces, tradingAccounts, type Piece, type TradingAccount } from './losses';
 import { Table } from './LossView';
+import { exchangeNames } from './exchanges';
 import type { Portfolio } from './types';
 import { usePendleBases } from './use-pendle-bases';
 
@@ -37,13 +39,35 @@ export function BetsView({ portfolio, netValue }: { portfolio: Portfolio; netVal
     {rest > 0 && <p className="loss-note">{rest} smaller {rest === 1 ? 'coin is' : 'coins are'} only in the figures above. Different coins are never set off against each other, even when they usually move together.</p>}
     {notes.length > 0 && <ul>{notes.map(n => <li key={n}>{n}</li>)}</ul>}
     <SpareMoney accounts={accounts} all={all} />
+    <Markets portfolio={portfolio} netValue={netValue} />
   </section>;
 }
 /** Most accounts are closed because money is missing on one day, not because the bet was wrong in the end. */
 function SpareMoney({ accounts, all }: { accounts: TradingAccount[]; all: Piece[] }) {
   const open = accounts.filter(a => a.longs + a.shorts > 0 && a.own >= 1); if (!open.length) return null;
+  const worst = open.flatMap(a => { const w = a.badDay?.worst; return w && w.usd >= LOSSES.minimumUsd ? [`${a.name} (${a.note}): the worst day for these trades was ${dated(w.on)}. They would have lost ${whole(w.usd)}${w.usd > a.own ? ', more than the account has' : ''}.`] : []; });
   const ready = readyToSend(all), halves = (a: TradingAccount) => { const h = halfGone(a); return { together: h.together === null ? 'No common move' : `Prices ${h.up ? 'rise' : 'fall'} ${small(h.together)}`, note: h.closesFirst ? 'The forced close comes first' : undefined, alone: h.alone === null || !a.biggest ? '' : `${a.biggest.coin} ${a.biggest.side === 'long' ? 'falls' : 'rises'} ${small(h.alone)}` }; };
   return <><h4>Is there money when a trade goes wrong?</h4><p>Spare money is what an account can lose before the exchange closes trades. {ready >= 1 ? <>You have <strong>{whole(ready)}</strong> of dollar coins ready to send there: in your wallet, and on accounts without trades.</> : 'You have no dollar coins ready to send there: none in your wallet, and none on an account without trades.'} Money in a vault, a queue or a lock is not ready.</p>
-    <Table name="Spare money by trading account" columns={[{ label: 'Account' }, { label: 'Your money', numeric: true }, { label: 'Spare money', numeric: true }, { label: 'What would cost half of it' }, { label: 'Its largest trade alone' }]}
-      rows={open.map(a => { const h = halves(a); return { key: a.id, cells: [<Named key="name" name={a.name} note={a.note} />, whole(a.own), a.spare === null ? <Named key="spare" name="By trade" note="Each trade has money of its own" /> : whole(a.spare), <Named key="half" name={h.together} note={h.note} />, h.alone] }; })} /></>;
+    <Table name="Spare money by trading account" columns={[{ label: 'Account' }, { label: 'Your money', numeric: true }, { label: 'A bad day', numeric: true }, { label: 'Spare money', numeric: true }, { label: 'What would cost half of it' }, { label: 'Its largest trade alone' }]}
+      rows={open.map(a => { const h = halves(a); return { key: a.id, cells: [<Named key="name" name={a.name} note={a.note} />, whole(a.own), badDay(a), a.spare === null ? <Named key="spare" name="By trade" note="Each trade has money of its own" /> : <Named key="spare" name={whole(a.spare)} note={lasts(a)} />, <Named key="half" name={h.together} note={h.note} />, h.alone] }; })} />
+    {open.some(a => a.badDay) && <p className="loss-note">A bad day is worked out from the trades you have now and the real prices of the last {MARKETS.badDay.days} days: the average of the worst {MARKETS.badDay.worstPercent}% of these days, from close to close. It is no forecast, and it changes when you change your trades.</p>}
+    {worst.length > 0 && <ul>{worst.map(w => <li key={w}>{w}</li>)}</ul>}</>;
+}
+const dated = (on: string) => new Date(on).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const badDay = (a: TradingAccount) => !a.badDay ? <Named key="bad" name="Not known yet" note="Prices of past days were not read" /> : a.badDay.usd === null ? <Named key="bad" name="Not known" note={a.badDay.known * 100 < MARKETS.badDay.knownPercent ? `Past prices for ${share(a.badDay.known)} of the trades` : `Past prices for ${a.badDay.days} days only`} /> : <Named key="bad" name={`−${whole(a.badDay.usd)}`} note={`${share(a.badDay.usd / a.own)} of your money${a.badDay.days < MARKETS.badDay.days * 0.95 ? `, from ${a.badDay.days} days` : ''}`} />;
+const lasts = (a: TradingAccount) => { const bad = a.badDay?.usd; if (!bad || a.spare === null) return undefined; const n = a.spare / bad; return n < 1 ? 'One bad day would be enough' : n > 20 ? 'Over 20 bad days' : `${n.toFixed(1)} bad days`; };
+/** What the exchange can't tell: is the price right, and could the trade be closed at it? */
+function Markets({ portfolio, netValue }: { portfolio: Portfolio; netValue: number }) {
+  const rate = portfolio.hyperliquid?.usdcUsd ?? null, trades: { coin: string; side: string; where: string; usd: number; facts?: MarketFacts; own: boolean }[] = [
+    ...(rate === null ? [] : portfolio.hyperliquid!.accounts).flatMap(a => a.perps.map(p => ({ coin: p.coin, side: p.side, where: 'Hyperliquid', usd: p.valueUsdc * rate!, facts: p.facts && { ...p.facts, day: p.facts.day === null ? null : p.facts.day * rate! }, own: ownPriceOnly(p, Date.parse(portfolio.hyperliquid!.updatedAt)) }))),
+    ...(portfolio.exchanges ?? []).flatMap(r => r.accounts.flatMap(a => a.trades.filter(t => !t.swap).map(t => ({ coin: t.coin, side: t.side, where: exchangeNames[r.exchange], usd: t.sizeUsd, facts: t.facts, own: ownPriceOnly(t, Date.parse(r.updatedAt)) })))),
+  ].filter(t => t.usd >= LOSSES.minimumUsd).sort((a, b) => b.usd - a.usd);
+  const large = trades.flatMap(t => { const part = largePart(t.usd, t.facts); return part === null ? [] : [{ ...t, part }]; }).sort((a, b) => b.part - a.part), apart = trades.flatMap(t => { const by = farApart(t.facts); return by === null ? [] : [{ ...t, by }]; }), alone = trades.filter(t => t.own).reduce((s, t) => s + t.usd, 0), most = LOSSES.mostPriceLines;
+  const lines = [
+    ...large.slice(0, most).map(t => `${t.coin} on ${t.where}: your ${t.side} of ${whole(t.usd)} is ${t.part >= 1 ? `${t.part.toFixed(1)} times what` : `${share(t.part)} of what`} its market trades in a day. Closing it would move the price against you.`),
+    ...apart.slice(0, most).map(t => `${t.coin} on ${t.where}: the exchange’s price is ${(Math.abs(t.by) * 100).toFixed(1)}% ${t.by > 0 ? 'above' : 'below'} the price outside. Your trade counts at the exchange’s price.`),
+    ...(alone * 100 > netValue * MARKETS.ownPricePercent ? [`Trades of ${whole(alone)} follow prices that only the exchange itself sets now: it names no price from outside, or the markets outside are closed.`] : []),
+  ];
+  if (!lines.length) return null;
+  return <><h4>Is the price right, and could you close?</h4><p>Your trades count at the exchange’s price. These are the ones where that price may not be what you would get.</p><ul>{lines.map(l => <li key={l}>{l}</li>)}</ul></>;
 }

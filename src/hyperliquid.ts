@@ -3,6 +3,7 @@
  * read as a normal network and are not in here. Hyperliquid counts everything in USDC, so amounts are in USDC and turn
  * into dollars with one verified USDC price.
  */
+import type { BadDay, MarketFacts } from './bad-day';
 import { roomsOf, type Rooms } from './exchanges';
 /** How the account keeps its money: one shared balance, or separate trading and coin balances. */
 export type HyperliquidMode = 'separate' | 'unified' | 'portfolio-margin';
@@ -12,7 +13,7 @@ export interface HyperliquidPerp {
   side: 'long' | 'short'; size: number; entryPrice: number | null; markPrice: number; liquidationPrice: number | null;
   valueUsdc: number; unrealizedPnlUsdc: number; marginUsdc: number; leverage: number; isolated: boolean; /** The least money this trade needs behind it. Hyperliquid gives it for all trades together; it is shared out by size and highest leverage. */ needsUsdc: number; /** Its place in the account's `pools`. Null for an isolated trade. */ pool: number | null;
   /** Received since the position was opened; negative when paid. */ fundingUsdc: number;
-  /** Current funding for this side for a year, as a fraction; positive when the wallet receives it. Null when not read. */ fundingApr: number | null;
+  /** Current funding for this side for a year, as a fraction; positive when the wallet receives it. Null when not read. */ fundingApr: number | null; /** The market it is traded on. */ facts?: MarketFacts;
 }
 /** `valueUsdc` is null for a coin without a price. A negative amount is a loan of a portfolio-margin account. */
 export interface HyperliquidBalance { symbol: string; /** Its contract on HyperEVM, when it has one. */ evmAddress: string | null; amount: number; valueUsdc: number | null; outcome?: boolean }
@@ -36,6 +37,7 @@ export interface HyperliquidAccount {
   vaults: HyperliquidVault[]; staked: HyperliquidStake | null;
   /** Money that stands behind all cross trades of one kind, and the least it must be. */ pools: { equityUsdc: number; needsUsdc: number; /** The balances themselves are the margin, so their prices count too. */ balances: boolean }[];
   /** Hyperliquid may start closing cross positions when `ratio` reaches `limit`. */ margin: { ratio: number; limit: number } | null;
+  /** In dollars. */ badDay?: BadDay;
   netUsdc: number; unpriced: number; /** Hyperliquid's own total for the account, read to check ours. Null when it was not given. */ officialUsdc: number | null;
 }
 export interface HyperliquidResult { status: 'ok' | 'partial' | 'error'; updatedAt: string; warnings: string[]; usdcUsd: number | null; accounts: HyperliquidAccount[] }
