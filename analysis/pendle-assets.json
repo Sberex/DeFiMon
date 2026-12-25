@@ -26883,6 +26883,11 @@
         "proName": "wBETH"
       },
       "expiry": "2024-12-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xa2e3356610840701bdf5611a53974510ae27e2e1"
+      ],
+      "redemptionVerifiedBlock": "141464610",
+      "yieldToken": "0xa2e3356610840701bdf5611a53974510ae27e2e1",
       "address": "0x080f52a881ba96eee2268682733c857c560e5dd4"
     },
     {
