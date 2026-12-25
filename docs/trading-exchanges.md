@@ -106,6 +106,7 @@ Five of the readers keep records of the past, so History follows them back like 
 - **Closed trades** follow the average opening price. Lighter names no result of a trade, so it is worked out from the size and cost before it. Nado names no fee: there, closed trades are after fees.
 - **Open trades** are what the exchange's own trading profit leaves after funding, closed trades and fees.
 - **Lighter books a coin that is bought or sold on its spot market** against the profit of trades on the same day. Only the two together are right.
+- **Lighter lists only the latest 3,000 trades** of an account (`exchanges.records.lighterTrades`, measured on two wallets; its documents do not say so). For the time before the first of them closed trades and fees are not known.
 - **What a list no longer reaches is not guessed.** A list longer than `exchanges.records.mostPages` pages, or a month older than the exchange keeps, leaves that part out. The month's result then stands in one figure, "Other result on trading exchanges".
 - **Saved once, kept for good.** Every rebuild saves the month starts and how far each month was read, and the next one reads on from there. A new exchange starts with the last `exchanges.records.mostMonths` months; older ones keep one figure.
 - **When an exchange does not answer,** a wallet with saved values keeps its last report. A wallet without them gets the closing value only.
@@ -113,9 +114,37 @@ Five of the readers keep records of the past, so History follows them back like 
 **No records:** Aster, GMX, Boros, Veranta, Polymarket Perps, the pools of Gains, Ostium and Aster, and Arcus accounts with pTokens (their value lies in another account). Polymarket shows a profit for each day, but it does not explain the value.
 For these every rebuild saves what it saw (`readings` in the report), because a past day cannot be asked for later. They do not have a history on the page yet.
 
+### How the trading did
+
+The section "Trading accounts" on History shows, for every exchange with records and for the whole report (`trading` in the report, `server/exchanges/performance.ts`):
+
+- **How good was the trading?** The result of each interval of the record on the own money at its beginning, joined together. Money that comes in counts from the beginning of the interval, money that goes out until its end, so a large deposit just before midnight cannot blow up a day.
+- **What did your money earn?** The one growth that leads from every payment to the last value.
+- **Largest fall,** from a high point of the first figure to the lowest point after it, with both dates. Lighter, Arcus and RISEx have a point for every day. Hyperliquid has one a week for the time before the last 30 days, so a short fall before that is not seen.
+- **Under `exchanges.returns.leastDays` days** there is a result in dollars and no return. Nothing is made yearly under a year.
+
+### Where each day's result came from
+
+Every rebuild keeps one reading of each account: trades with size and price, coins, shares. The next one explains the change since (`src/explained.ts`, `server/tx-history/trading.ts`):
+
+| Part | From |
+| --- | --- |
+| Prices | Size of each trade at the first reading × the move of the exchange's price |
+| Funding | The exchange's list; what the open trades say when none of them changed |
+| New and closed trades | Closed trades from the list, plus the change of the open ones, less the line Prices |
+| Fees | The exchange's list |
+| Coins and shares there | Amount at the first reading × the move of the price |
+| Money in or out | The exchange's list of payments. Arcus has none: there it is the value less all profit so far, at both readings |
+| Not explained | What is left. Above `exchanges.explained.restUsd` dollars **and** `restPercent` percent of the own money the day reads "Partly explained" |
+
+- Aster, GMX, Boros, Veranta, Polymarket Perps and the pools give no lists. A day without new trades and payments is explained all the same; otherwise these end up in "Not explained", and the page says so.
+- When an exchange or its lists do not answer, the reading stays, and the next rebuild explains both days together.
+
+**Tried on 25 December 2026** with two readings of seven test wallets, half a minute to 15 minutes apart. Nothing was left on Lighter, Arcus, Nado and RISEx, also for a Nado account with 37 trades that had closed some ($0.01). A Lighter account with 25 trades left $2.00 of $93,741. On Hyperliquid $129 was left of $16.1M, because the prices of one check are a few seconds apart.
+
 Checked on 25 December 2026 with six wallets of the [specification](derivatives-specification.md#test-wallets), numbers 1, 2, 6, 13, 15 and 19: the lines of every month add up from value to value, and the last value is the one on Wallet overview.
 
-Code: `server/exchanges/records.ts` reads, `server/tx-history/exchange.ts` books. Tests: `tests/exchange-history.test.ts`, `e2e/exchange-history.spec.ts`.
+Code: `server/exchanges/records.ts` reads, `server/tx-history/exchange.ts` books. Tests: `tests/exchange-history.test.ts`, `tests/explained.test.ts`, `e2e/exchange-history.spec.ts`.
 
 ## What is not known
 

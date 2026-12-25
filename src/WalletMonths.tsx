@@ -7,6 +7,7 @@ import { useLedger, type Ledger } from './history-ledger';
 import { AddressQuestions } from './AddressQuestions';
 import { closingOnlyPlaces, periodPositions, periodStatement, isLong, reportChecks, roughAt, selectPeriod, yearColumns, yearsOf, type PeriodStatement } from './history-period';
 import { LossLogSection } from './HistoryLosses';
+import { TradingSection } from './HistoryTrading';
 import { Positions } from './HistoryPositions';
 import { useFirstRows } from './HistoryMore';
 import { InterestChange } from './HistoryInterest';
@@ -94,6 +95,7 @@ export function MonthsReport({ report: full }: { report: WalletMonthsReport }) {
       <MonthsTable report={report} total={p} />
       <InterestChange key={period} full={full} report={report} />
     </> : <p className="notice">This saved report was made with the earlier rules. What you earned, what it cost and each position’s result appear after the next rebuild.</p>}
+    <TradingSection trading={full.trading} />
     <UnseenPlaces places={full.unseen ?? []} />
     <ExpectedEarned report={report} />
     <PositionRates report={report} />

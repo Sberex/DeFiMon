@@ -1,7 +1,7 @@
 import { MARKETS, type BadDay, type DayMoves, type MarketFacts, type TradingDays } from '../src/bad-day.js';
-import type { ExchangeResult } from '../src/exchanges.js';
+import type { ExchangeId, ExchangeResult } from '../src/exchanges.js';
 import type { HyperliquidResult } from '../src/hyperliquid.js';
-import { closeOn, createPriceDays, dayNumber, movesKnown, type Closes, type PriceDays } from './price-days.js';
+import { closeOn, createPriceDays, dayNumber, movesKnown, type Closes, type Market, type PriceDays } from './price-days.js';
 /**
  * What the trades that are open now would have made on each of the last 365 days (Manifest rule 84). The average of the worst 2.5% of
  * those days is a bad day. Coins behind the trades whose price moves are in it, because they are lost on the same day.
@@ -30,26 +30,31 @@ export function movesOn(bets: DayBet[], day: number, lowest = false): DayMoves {
 /** Several questions at a time, never all of them. */
 async function each<T>(all: T[], run: (x: T) => Promise<void>, atOnce = 5) { const queue = [...all]; await Promise.all(Array.from({ length: atOnce }, async () => { for (let x = queue.shift(); x; x = queue.shift()) await run(x); })); }
 
-interface Account { bets: DayBet[]; /** The same trades with their facts, where an average day of the market says more than the last 24 hours. */ traded: { bet: DayBet; facts?: MarketFacts; price: number }[]; put: (day: BadDay) => void }
+/** What a trade or a coin behind trades is worth, and where the daily prices of its market come from: Hyperliquid's name of it, or the exchange. */
+export interface Traded { coin: string; usd: number; from: { hyperliquid: string } | { exchange: ExchangeId; market: Market }; /** Of a trade: its market, where an average day says more than the last 24 hours. */ facts?: MarketFacts; price?: number }
+export interface TradedAccount { trades: Traded[]; put: (day: BadDay) => void }
+/** Every account that trades, with its trades and the coins behind them whose price moves. Rate swaps follow no price. */
+export function tradedAccounts(hyperliquid?: HyperliquidResult | null, exchanges: ExchangeResult[] = []): TradedAccount[] {
+  const out: TradedAccount[] = [], rate = hyperliquid?.usdcUsd ?? null, held = (symbol: string, usd: number): Traded[] => usd ? [{ coin: symbol, usd, from: { hyperliquid: symbol } }] : [];
+  for (const a of hyperliquid?.accounts ?? []) if (a.perps.length && rate) out.push({ put: day => { a.badDay = day; }, trades: [
+    ...a.perps.map((p): Traded => ({ coin: p.coin, usd: (p.side === 'long' ? 1 : -1) * p.valueUsdc * rate, from: { hyperliquid: p.dex ? `${p.dex}:${p.coin}` : p.coin }, facts: p.facts, price: p.markPrice })),
+    ...a.balances.flatMap(b => b.symbol !== 'USDC' && a.pools.some(p => p.balances) ? held(b.symbol.replace(/^U(?=BTC$|ETH$|SOL$)/, ''), (b.valueUsdc ?? 0) * rate) : [])] });
+  for (const r of exchanges) for (const a of r.accounts) if (a.trades.some(t => !t.swap)) out.push({ put: day => { a.badDay = day; }, trades: [
+    ...a.trades.flatMap((t): Traded[] => t.swap ? [] : [{ coin: t.coin, usd: (t.side === 'long' ? 1 : -1) * t.sizeUsd, from: { exchange: r.exchange, market: { id: t.id, market: t.market, coin: t.coin, kind: t.kind } }, facts: t.facts, price: t.markPrice }]), ...a.coins.flatMap(c => !c.stable && c.backs ? held(c.symbol, c.valueUsd ?? 0) : [])] });
+  return out;
+}
+export const closesOf = (prices: PriceDays, { from }: Pick<Traded, 'from'>) => 'exchange' in from ? prices.of(from.exchange, from.market) : prices.hyperliquid(from.hyperliquid);
+export const marketKey = ({ from }: Pick<Traded, 'from'>) => 'exchange' in from ? `${from.exchange}:${from.market.id.split(':')[0]}:${from.market.market}` : `hyperliquid:${from.hyperliquid}`;
 /**
  * Adds a bad day to every account that trades, and the two test days for the whole wallet. It never fails and never waits longer than its
  * limit: prices that are late are kept for the next check, and this one says nothing about them.
  */
 export function createBadDays(prices: PriceDays = createPriceDays(), now: () => number = Date.now, limitMs = RULES.seconds * 1000) {
   return async (hyperliquid?: HyperliquidResult | null, exchanges: ExchangeResult[] = []): Promise<TradingDays | null> => {
-    const wanted = new Map<string, { usd: number; bets: DayBet[]; read: () => Promise<Closes | null> }>(), accounts: Account[] = [], rate = hyperliquid?.usdcUsd ?? null;
-    const bet = (list: DayBet[], key: string, coin: string, usd: number, read: () => Promise<Closes | null>) => { const b = { coin, usd, closes: null }; list.push(b); const w = wanted.get(key) ?? { usd: 0, bets: [], read }; w.usd += Math.abs(usd); w.bets.push(b); wanted.set(key, w); return b; };
-    const held = (list: DayBet[], symbol: string, usd: number) => { if (usd) bet(list, `hyperliquid:${symbol}`, symbol, usd, () => prices.hyperliquid(symbol)); };
-    for (const a of hyperliquid?.accounts ?? []) if (a.perps.length && rate) {
-      const list: DayBet[] = [], traded: Account['traded'] = []; accounts.push({ bets: list, traded, put: day => { a.badDay = day; } });
-      for (const p of a.perps) { const name = p.dex ? `${p.dex}:${p.coin}` : p.coin; traded.push({ facts: p.facts, price: p.markPrice, bet: bet(list, `hyperliquid:${name}`, p.coin, (p.side === 'long' ? 1 : -1) * p.valueUsdc * rate, () => prices.hyperliquid(name)) }); }
-      for (const b of a.balances) if (b.symbol !== 'USDC' && a.pools.some(p => p.balances)) held(list, b.symbol.replace(/^U(?=BTC$|ETH$|SOL$)/, ''), (b.valueUsdc ?? 0) * rate);
-    }
-    for (const r of exchanges) for (const a of r.accounts) if (a.trades.some(t => !t.swap)) {
-      const list: DayBet[] = [], traded: Account['traded'] = []; accounts.push({ bets: list, traded, put: day => { a.badDay = day; } });
-      for (const t of a.trades) if (!t.swap) traded.push({ facts: t.facts, price: t.markPrice, bet: bet(list, `${r.exchange}:${t.id.split(':')[0]}:${t.market}`, t.coin, (t.side === 'long' ? 1 : -1) * t.sizeUsd, () => prices.of(r.exchange, t)) });
-      for (const c of a.coins) if (!c.stable && c.backs) held(list, c.symbol, c.valueUsd ?? 0);
-    }
+    const wanted = new Map<string, { usd: number; bets: DayBet[]; read: () => Promise<Closes | null> }>();
+    const accounts = tradedAccounts(hyperliquid, exchanges).map(a => ({ ...a, bets: a.trades.map(t => {
+      const b: DayBet = { coin: t.coin, usd: t.usd, closes: null }, key = marketKey(t), w = wanted.get(key) ?? { usd: 0, bets: [], read: () => closesOf(prices, t) }; w.usd += Math.abs(t.usd); w.bets.push(b); wanted.set(key, w); return b;
+    }) }));
     if (!accounts.length) return null;
     // The largest first, until nearly everything is known. BTC and ETH are asked for the coins that lie beside the trades.
     const all = [...wanted.values()].sort((a, b) => b.usd - a.usd), total = sum(all, w => w.usd); let seen = 0;
@@ -59,7 +64,7 @@ export function createBadDays(prices: PriceDays = createPriceDays(), now: () => 
     try { if (await Promise.race([reading.then(() => false as const), late])) return null; } finally { clearTimeout(timer); }
     const today = dayNumber(now()); for (const a of accounts) {
       const day = badDay(a.bets, today); if (day) a.put(day);
-      for (const t of a.traded) if (t.facts && t.bet.closes?.units !== undefined) t.facts.day = t.bet.closes.units * t.price;
+      for (const [i, t] of a.trades.entries()) { const units = a.bets[i]!.closes?.units; if (t.facts && t.price !== undefined && units !== undefined) t.facts.day = units * t.price; }
     }
     const every = accounts.flatMap(a => a.bets), whole = badDay(every, today), on = (date: string, lowest = false) => { const m = movesOn([...every, ...beside], dayNumber(Date.parse(date)), lowest); return Object.keys(m.moves).length ? m : null; };
     return { worst: whole?.worst ? on(whole.worst.on) : null, crash: on(RULES.crashDay, true) };

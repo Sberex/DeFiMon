@@ -1,5 +1,6 @@
 import type { HistoryPlace } from './networks';
 import type { ExchangeId } from './exchanges';
+import type { ExplainedDay, TradingReading } from './explained';
 import type { NetworkId } from './types';
 import type { LossLog, PositionStatement, StatementLine, StatementMonth, UnseenPlace } from './manifest';
 import type { ChangedMonth, FinishedMonth } from './manifest-checks';
@@ -92,7 +93,15 @@ export interface SavedExchangeValue { time: string; usd: number; lowUsd: number;
  */
 export interface SavedExchangeParts { month: string; until: string; received?: number; paid?: number; closed?: number; fees?: number; open?: number; /** What the open trades had won when the month began. Left out where the exchange keeps that itself. */ openAtStart?: number }
 /** A trading exchange other than Hyperliquid. Without records of its own, only what DeFiMon saw there itself is saved, for later months. */
-export interface SavedExchange { place: ExchangeId; accounts: string[]; values: SavedExchangeValue[]; parts?: SavedExchangeParts[]; readings?: { time: string; usd: number }[] }
+export interface SavedExchange { place: ExchangeId; accounts: string[]; values: SavedExchangeValue[]; split?: SavedExchangeParts[]; readings?: { time: string; usd: number }[] }
+/**
+ * How the trading on an exchange did over the time of the report, from the exchange's own record. `tradingPct`: the returns between the days
+ * when money moved, joined together. `moneyPct`: the growth that leads from every payment to today's value. Both are for the whole time, not
+ * a year, and null when it is too short.
+ */
+export interface TradingReturns { from: string; to: string; days: number; /** What was made there, as in the statement. */ resultUsd: number; tradingPct: number | null; moneyPct: number | null; /** The largest fall from a high point to a low point, in percent. */ fall: { percent: number; from: string; to: string } | null }
+/** One exchange, Hyperliquid included: what DeFiMon saw there last, how the days before were explained, and the returns where the exchange keeps a record. */
+export interface TradingAccounts { place: HistoryPlace; reading: TradingReading; days: ExplainedDay[]; returns?: TradingReturns }
 export interface WalletMonthsReport {
   version: typeof WALLET_MONTHS_VERSION; address: string; generatedAt: string; from: string; to: string;
   closing?: {
@@ -117,6 +126,7 @@ export interface WalletMonthsReport {
   /** Hyperliquid's exchange at month starts, kept from the first rebuild that could read them. Left out when the wallet never used it. */
   exchange?: SavedExchangeValue[]; exchangeParts?: SavedExchangeParts[];
   /** The other trading exchanges the wallet used. */ exchanges?: SavedExchange[];
+  /** Every day's profit explained, and the two returns, exchange by exchange. */ trading?: TradingAccounts[];
   months: MonthRow[];
   holdings: HoldingRow[];
   /** What transactions cost, kind by kind and the largest one by one (reports made before 22 Dec 2026 leave it out). */

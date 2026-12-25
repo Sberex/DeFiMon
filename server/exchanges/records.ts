@@ -12,7 +12,7 @@ export interface Point { time: number; value: number; profit: number; trading: n
 export interface Move { time: number; /** It happened within this many seconds before `time`. */ within: number; usdc: number; hash: string }
 /** Money that trades brought (+) or cost (−). A part that the exchange does not say is left out, never zero. */
 export interface Parts { received?: number; paid?: number; closed?: number; fees?: number }
-export interface AccountRecord { points: Point[]; /** Payments with their exact time. */ moves: Move[]; /** Fails when the exchange does not answer, so that it is asked again next time. */ parts: (from: number, to: number) => Promise<Parts> }
+export interface AccountRecord { /** Money put in less taken out so far, where the exchange lists no payments. */ put?: number; points: Point[]; /** Payments with their exact time. */ moves: Move[]; /** Fails when the exchange does not answer, so that it is asked again next time. */ parts: (from: number, to: number) => Promise<Parts> }
 /** The accounts with a record, or null when the record leaves out something that Wallet overview counts. */
 export interface RecordReader { coin: string; /** Where the price of that coin is taken from. */ priced: [NetworkId, string]; read: (address: string, now: ExchangeResult | null, accounts: string[], from: number, end: number) => Promise<AccountRecord[] | null> }
 const USDC: RecordReader['priced'] = ['arbitrum', '0xaf88d065e77c8cc2239327c5edb3a432268e5831'], USDG: RecordReader['priced'] = ['robinhood', '0x5fc5360d0400a0fd4f2af552add042d716f1d168'];
@@ -40,7 +40,7 @@ export function hiddenMoves({ points, moves }: Pick<AccountRecord, 'points' | 'm
   });
 }
 /** What an exchange says about its trades. The open ones follow from what they had won at a moment, or from the whole profit of a span of time less its parts. */
-export interface TradeRecords { parts: (from: number, to: number) => Promise<Parts>; /** Null when it cannot be worked out. */ openAt?: (time: number) => Promise<number | null>; openFrom?: (from: number, to: number, parts: Parts) => number | undefined }
+export interface TradeRecords { /** Money put in less taken out so far by the record, where payments are not listed one by one. */ put?: number; parts: (from: number, to: number) => Promise<Parts>; /** Null when it cannot be worked out. */ openAt?: (time: number) => Promise<number | null>; openFrom?: (from: number, to: number, parts: Parts) => number | undefined }
 /** All accounts of the wallet on one exchange together, in the form of Hyperliquid's past. Money that only changed the account is left out. `closing`: what they hold at `end`. */
 export function placePast(coin: string, accounts: AccountRecord[], times: number[], from: number, end: number, closing: number): ExchangePast & TradeRecords {
   const values = times.map((time): PastValue => { const all = accounts.map(a => pointAt(a, time)); return { time, usdc: sum(all.map(v => v.value)), low: sum(all.map(v => v.low)), high: sum(all.map(v => v.high)) }; });
@@ -49,14 +49,17 @@ export function placePast(coin: string, accounts: AccountRecord[], times: number
   const moves = [...together.values()].filter(m => Math.abs(m.usdc) >= 0.01).sort((a, b) => a.time - b.time).map((m): PastMove => ({ time: m.time, within: m.within, usdc: m.usdc, coin, amount: m.usdc, hash: m.hash, other: null, bridge: true, network: null, count: 1 }));
   // What changed since the last point of the record is the work of the trades, unless a payment explains it.
   const trading = (time: number) => { const all = accounts.map(a => pointAt(a, time)), made = sum(all.map(a => a.trading)); return time < end ? made : made + closing - sum(all.map(a => a.value)); };
-  return { values, moves, leaders: new Map(), parts: async (a, b) => { let all: Parts = { received: 0, paid: 0, closed: 0, fees: 0 }; for (const x of accounts) all = addParts(all, await x.parts(a, b)); return all; },
+  return { values, moves, leaders: new Map(), accounts, ...(accounts.some(a => a.put !== undefined) ? { put: sum(accounts.map(a => a.put ?? 0)) } : {}), parts: async (a, b) => { let all: Parts = { received: 0, paid: 0, closed: 0, fees: 0 }; for (const x of accounts) all = addParts(all, await x.parts(a, b)); return all; },
     openFrom: (a, b, { received, paid, closed, fees }) => received === undefined || paid === undefined || closed === undefined || fees === undefined ? undefined : trading(b) - trading(a) - received - paid - closed - fees };
 }
 
-/** Reads page after page until `more` finds no next one. Too many pages give null: a part of a list is no answer. */
-async function pages<T>(read: (page: number, last: T[] | null) => Promise<{ rows: T[]; more: boolean }>, pause: () => Promise<void>): Promise<T[] | null> {
+/**
+ * Reads page after page until `more` finds no next one. Too many pages give null: a part of a list is no answer. `covers`: the part of the
+ * whole time that a page holds. When the first one shows that the list is far too long, the others are not asked for.
+ */
+async function pages<T>(read: (page: number, last: T[] | null) => Promise<{ rows: T[]; more: boolean }>, pause: () => Promise<void>, covers?: (rows: T[]) => number): Promise<T[] | null> {
   const all: T[] = [];
-  for (let page = 0, last: T[] | null = null; page < RECORDS.mostPages; page++) { if (page) await pause(); const { rows, more } = await read(page, last); all.push(...rows); if (!more || !rows.length) return all; last = rows; }
+  for (let page = 0, last: T[] | null = null; page < RECORDS.mostPages; page++) { if (page) await pause(); const { rows, more } = await read(page, last); all.push(...rows); if (!more || !rows.length) return all; if (!page && covers && covers(rows) * RECORDS.mostPages * 1.5 < 1) return null; last = rows; }
   return null;
 }
 const split = (payments: number[] | null): Parts => payments ? { received: sum(payments.filter(x => x > 0)), paid: sum(payments.filter(x => x < 0)) } : {};
@@ -93,13 +96,14 @@ export function lighterRecords(api: string, coin: string, priced: RecordReader['
         if (read++) await pause(); const x: { trades: LighterTrade[]; next_cursor?: string } = await get(`trades?account_index=${index}&sort_by=timestamp&limit=100${older ? `&cursor=${encodeURIComponent(older)}` : ''}`);
         trades.push(...x.trades); older = x.trades.length === 100 && x.next_cursor || null;
       }
-      return older === null || trades.at(-1)!.timestamp / 1000 <= a ? once(trades, t => `${t.trade_id}|${t.timestamp}`).filter(t => t.timestamp / 1000 > a && t.timestamp / 1000 <= b && t.market_kind !== 'spot') : null;
+      // A list that ends at Lighter's limit is cut there, and says nothing about the time before its last trade.
+      return older === null && trades.length < RECORDS.lighterTrades - 100 || trades.length && trades.at(-1)!.timestamp / 1000 <= a ? once(trades, t => `${t.trade_id}|${t.timestamp}`).filter(t => t.timestamp / 1000 > a && t.timestamp / 1000 <= b && t.market_kind !== 'spot') : null;
     };
     return { points, moves, parts: async (a, b) => {
       let next = ''; const funding = await pages<{ timestamp: number; change: string }>(async () => {
         const x = await get<{ position_fundings: { timestamp: number; change: string }[]; next_cursor?: string }>(`positionFunding?account_index=${index}&limit=100&start_timestamp=${a * 1000}&end_timestamp=${b * 1000}${next ? `&cursor=${encodeURIComponent(next)}` : ''}`); next = x.next_cursor ?? '';
         return { rows: x.position_fundings.filter(f => f.timestamp > a && f.timestamp <= b), more: !!next && x.position_fundings.length === 100 };
-      }, pause), closed = await tradesOf(a, b);
+      }, pause, rows => (rows[0]!.timestamp - rows.at(-1)!.timestamp) / (b - a)), closed = await tradesOf(a, b);
       return { ...split(funding?.map(f => need(f.change, 'funding')) ?? null), ...(closed ? closedOnLighter(closed, Number(index)) : {}) };
     } };
   })) };
@@ -125,10 +129,10 @@ export function arcusRecords(ask: Ask, wait = RECORDS.pauseMs): RecordReader {
     const daily = all.get('totalAll'), made = new Map(daily?.pnlHistory), points = (daily?.accountEquityHistory ?? []).map(([t, v]): Point => ({ time: Math.min(end, t / 1e6 + DAY), value: need(v, 'a past day'), profit: need(made.get(t), 'a past day'), trading: need(perp.get(t) ?? made.get(t), 'a past day') }));
     if (points[0]) points.unshift({ ...points[0], time: points[0].time - DAY, value: 0 });
     const list = async <T extends { [k: string]: unknown }>(what: 'funding' | 'fills', field: string, time: (r: T) => number, id: (r: T) => string, a: number, b: number) => {
-      const rows = await pages<T>(async (_, last) => { const rows = (await ask<Record<string, T[]>>(`${API}${what}?${at}&limit=1000&from=${a * 1e6}&to=${last ? time(last.at(-1)!) : b * 1e6}`))[field] ?? []; return { rows, more: rows.length === 1000 && !(last && time(last.at(-1)!) === time(rows.at(-1)!)) }; }, pause);
+      const rows = await pages<T>(async (_, last) => { const rows = (await ask<Record<string, T[]>>(`${API}${what}?${at}&limit=1000&from=${a * 1e6}&to=${last ? time(last.at(-1)!) : b * 1e6}`))[field] ?? []; return { rows, more: rows.length === 1000 && !(last && time(last.at(-1)!) === time(rows.at(-1)!)) }; }, pause, rows => (time(rows[0]!) - time(rows.at(-1)!)) / ((b - a) * 1e6));
       return rows && once(rows, id).filter(r => time(r) > a * 1e6 && time(r) <= b * 1e6);
     };
-    return { points, moves: [], parts: async (a, b) => {
+    return { points, moves: [], put: (points.at(-1)?.value ?? 0) - (points.at(-1)?.profit ?? 0), parts: async (a, b) => {
       const funding = await list<{ marketId: number; payment: string; time: number }>('funding', 'fundingPayments', r => r.time, r => `${r.time}|${r.marketId}`, a, b), fills = await list<{ tradeId: string; orderId: string; closedPnl: string; fee: string; createdAt: number }>('fills', 'fills', r => r.createdAt, r => `${r.tradeId}|${r.orderId}`, a, b);
       return { ...split(funding?.map(f => need(f.payment, 'funding')) ?? null), ...(fills ? { closed: sum(fills.map(f => need(f.closedPnl, 'a closed trade'))), fees: -sum(fills.map(f => need(f.fee, 'a fee'))) } : {}) };
     } };
@@ -164,7 +168,7 @@ export function nadoRecords(ask: Ask): RecordReader {
 /** RISEx keeps the profit of each day, and every payment. The two together are the value of a day. */
 export function risexRecords(ask: Ask, wait = RECORDS.pauseMs): RecordReader {
   const pause = () => new Promise<void>(done => setTimeout(done, wait)), get = async <T,>(path: string) => { const { data } = await ask<{ data?: T }>(`https://api.rise.trade/v1/${path}`); if (!data) throw new Error('RISEx gave no data'); return data; };
-  const NANO = 1e9, list = <T,>(path: string, field: string) => pages<T>(async page => { const x = await get<Record<string, unknown>>(`${path}&page=${page + 1}`); return { rows: (x[field] ?? []) as T[], more: x.has_next_page === true }; }, pause);
+  const NANO = 1e9, list = <T,>(path: string, field: string, covers?: (rows: T[]) => number) => pages<T>(async page => { const x = await get<Record<string, unknown>>(`${path}&page=${page + 1}`); return { rows: (x[field] ?? []) as T[], more: x.has_next_page === true }; }, pause, covers);
   return { coin: 'USDC', priced: USDC, read: async (address, now, _, from, end) => {
     const chart = async (period: string, product: string) => (await get<{ data: { timestamp: string; value: string }[] }>(`portfolio/chart?account=${address}&period=${period}&product=${product}`)).data.map(p => ({ time: Math.min(end, Math.floor(num(p.timestamp) / NANO)), value: need(p.value, 'a past day') }));
     const [long, days, trading] = [await chart('ALL', 'all'), await chart('3M', 'all'), await chart('3M', 'perps')], payments = await list<{ type: string; amount: string; transaction_hash: string; block_time: string }>(`account/transfer-history?account=${address}&limit=100`, 'items'); if (!payments || !long.length || !days.length) throw new Error('RISEx gave no record');
@@ -175,7 +179,7 @@ export function risexRecords(ask: Ask, wait = RECORDS.pauseMs): RecordReader {
       value: paidIn(p.time) + p.value + missing }));
     return [{ points, moves: moves.filter(m => m.time > from - 40 * DAY), parts: async (a, b) => {
       const span = `account=${address}&limit=1000&start_time=${a}000000000&end_time=${b}000000000`, young = end - a < RECORDS.risexFundingDays * DAY;
-      const funding = young ? await list<{ funding_payment: string }>(`account/funding-payments?${span}`, 'records') : null, trades = await list<{ realized_pnl: string; fee: string }>(`trade-history?${span}`, 'trades'), fees = trades ? sum(trades.map(t => need(t.fee, 'a fee'))) : 0;
+      const funding = young ? await list<{ funding_payment: string }>(`account/funding-payments?${span}`, 'records') : null, trades = await list<{ realized_pnl: string; fee: string; time?: string }>(`trade-history?${span}`, 'trades', rows => rows[0]!.time && rows.at(-1)!.time ? (num(rows[0]!.time) - num(rows.at(-1)!.time)) / NANO / (b - a) : 1), fees = trades ? sum(trades.map(t => need(t.fee, 'a fee'))) : 0;
       // Their result of a trade is after its fee.
       return { ...split(funding?.map(f => need(f.funding_payment, 'funding')) ?? null), ...(trades ? { closed: sum(trades.map(t => need(t.realized_pnl, 'a closed trade'))) + fees, fees: -fees } : {}) };
     } }];

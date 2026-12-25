@@ -18,7 +18,7 @@ export interface PastMove {
   /** Over Hyperliquid's own route from or to a network. */ bridge: boolean; /** That network, when the record says which. */ network: NetworkId | null; /** The record only says that it happened within this many seconds before `time`. */ within?: number; /** Payments added up in this one. */ count: number;
 }
 export interface ExchangePast {
-  values: PastValue[]; moves: PastMove[];
+  values: PastValue[]; moves: PastMove[]; /** The record of each account: its values, its profit so far and every payment. */ accounts?: { points: { time: number; value: number; profit: number; trading: number }[]; moves: { time: number; within: number; usdc: number; hash: string }[] }[];
   /** The vault leaders' unpaid part of the profit at each moment asked for, in USDC. Hyperliquid's records hold it; the wallet would not get it. Without an entry it is not known. */ leaders: Map<number, number>;
 }
 /** A vault share of the closing check: Hyperliquid's own figure and what was paid for it. */
@@ -69,6 +69,12 @@ function around(series: Point[][], at: number): [Point, Point] | null {
   return best;
 }
 
+/** The four records of an account as one. Each counts its profit from its own first point, and all of them end now. */
+function joined(series: Point[][]) {
+  const all = new Map<number, Point>(), now = series.at(-1)?.at(-1)?.profit ?? 0;
+  for (const points of [...series].reverse()) { const lift = now - (points.at(-1)?.profit ?? 0); for (const p of points) all.set(p.time, { ...p, profit: p.profit + lift }); }
+  return [...all.values()].sort((a, b) => a.time - b.time).map(p => ({ time: Math.floor(p.time / 1000), value: p.usdc, profit: p.profit, trading: p.profit }));
+}
 export async function readExchangePast(info: Info, { wallet, accounts, times, vaults = [], leaderTimes = times, from, end, pause = async () => {} }: PastRequest): Promise<ExchangePast | null> {
   const ask = async <T,>(request: Parameters<Info>[0], weight: (answer: T) => number = () => 20) => { const answer = await info<T>(request); await pause(weight(answer)); return answer; };
   const many = <T,>(rows: T[]) => 20 + Math.ceil(rows.length / 20);
@@ -92,7 +98,7 @@ export async function readExchangePast(info: Info, { wallet, accounts, times, va
   }
   if (!records.size) return null;
 
-  const first = from * 1000, last = end * 1000, values = times.map((time): PastValue => ({ time, usdc: 0, low: 0, high: 0 })), moves: PastMove[] = [], small = new Map<string, PastMove>(), leaders = new Map<number, number>(leaderTimes.map(t => [t, 0]));
+  const kept: NonNullable<ExchangePast['accounts']> = [], first = from * 1000, last = end * 1000, values = times.map((time): PastValue => ({ time, usdc: 0, low: 0, high: 0 })), moves: PastMove[] = [], small = new Map<string, PastMove>(), leaders = new Map<number, number>(leaderTimes.map(t => [t, 0]));
   for (const [account, series] of records) {
     const brackets = times.map(t => around(series, t * 1000)), own = vaults.filter(v => v.account.toLowerCase() === account), since = Math.min(first, ...brackets.flatMap(b => b ? [b[0].time] : []), ...(own.length ? leaderTimes.map(t => t * 1000) : []));
     const ledger = new Map<string, LedgerItem>();
@@ -108,6 +114,7 @@ export async function readExchangePast(info: Info, { wallet, accounts, times, va
       for (const t of leaderTimes) { const part = leaderPartAt({ ...v, record }, shares, t * 1000); if (part === null) leaders.delete(t); else if (leaders.has(t)) leaders.set(t, leaders.get(t)! + part); }
     }
     const flows = [...ledger.values()].map(x => ({ ...x, ...moved(x.delta, account) })).filter(x => x.usdc).sort((a, b) => a.time - b.time);
+    kept.push({ points: joined(series), moves: flows.map(x => ({ time: Math.floor(x.time / 1000), within: 0, usdc: x.usdc, hash: x.hash })) });
     const flow = (from: number, to: number) => flows.reduce((s, x) => s + (x.time > from && x.time <= to ? x.usdc : 0), 0);
     for (const [i, bracket] of brackets.entries()) {
       if (!bracket) continue;
@@ -131,7 +138,7 @@ export async function readExchangePast(info: Info, { wallet, accounts, times, va
       if (sum) Object.assign(sum, { usdc: sum.usdc + x.usdc, amount: sum.amount + x.amount, count: sum.count + 1, time: move.time, hash: x.hash }); else small.set(key, move);
     }
   }
-  return { values, moves: [...moves, ...small.values()].sort((a, b) => a.time - b.time), leaders };
+  return { values, moves: [...moves, ...small.values()].sort((a, b) => a.time - b.time), leaders, accounts: kept };
 }
 
 /**

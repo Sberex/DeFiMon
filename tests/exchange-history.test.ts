@@ -64,6 +64,13 @@ describe('Lighter', () => {
     expect(await account!.parts(NOV, DEC)).toEqual({ received: 4, paid: -1, closed: 20, fees: 0 }); expect(await account!.parts(DEC, END)).toMatchObject({ received: 0, closed: 0 });
     expect(asked.filter(q => q.includes('trades?'))).toHaveLength(1);
   });
+  it('Lighter: a list that ends at the latest 3,000 trades says nothing about the time before', async () => {
+    // Two trades an hour, all in December: the list is cut there, and November had trades as well.
+    const cut = Array.from({ length: 3_000 }, (_, i) => trade({ trade_id: i, timestamp: (DEC + DAY - i * 20) * 1000 })), day = (t: number) => ({ timestamp: t, trade_pnl: 0, trade_spot_pnl: 0, inflow: 0, outflow: 0, spot_inflow: 0, spot_outflow: 0, pool_pnl: 0, pool_inflow: 0, pool_outflow: 0, staking_pnl: 0, staking_inflow: 0, staking_outflow: 0 });
+    const ask = (async (url: string) => { if (!url.includes('trades?')) return url.includes('pnl?') ? { pnl: [day(NOV), day(DEC)] } : url.includes('positionFunding') ? { position_fundings: [] } : { deposits: [], withdraws: [] }; const from = Number(/cursor=(\d+)/.exec(url)?.[1] ?? 0); return { trades: cut.slice(from, from + 100), next_cursor: from < 3_000 ? String(from + 100) : '' }; }) as never;
+    const [account] = (await lighterRecords('https://lighter/', 'USDC', USDC, ask, 0).read(WALLET, null, ['7'], NOV, END))!;
+    expect(await account!.parts(NOV, DEC)).toEqual({ received: 0, paid: 0 }); expect(await account!.parts(DEC + DAY - 3_600, DEC + DAY)).toHaveProperty('closed');
+  });
 });
 
 describe('Arcus, RISEx and Nado', () => {

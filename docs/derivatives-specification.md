@@ -210,7 +210,7 @@ there is, because a wrong sign, a missing trade or an old price all end up in th
 E_1 - E_0 = \underbrace{\sum_i q_i (m_{i,1} - m_{i,0})}_{\text{prices}} + \text{funding} - \text{fees} + \text{new and closed trades} + \text{margin coins} + \text{money in} - \text{money out} + \text{rest}
 ```
 
-`q` are the trades of the earlier reading. DeFiMon can do this whenever it has two readings of a wallet: each saved check, each daily alert run, each month.
+`q` are the trades of the earlier reading. DeFiMon does this with the readings of two rebuilds of History, so every day for a wallet with a daily rebuild.
 
 **Tried on the test wallets,** from 24 December 19:03 to 25 December 08:27 UTC. Nine of the accounts had not traded in between:
 
@@ -750,7 +750,8 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | 6a | What the wallet really bets on, spare money, more *What if…* events, when you can have it; Simple view; a warning before a forced close | live, [how it works](defimon-manifest.md#what-your-wallet-really-bets-on) |
 | 6b | A bad day from real prices, large trades, the price check | live, [how it works](defimon-manifest.md#a-bad-day-large-trades-and-the-price) |
 | 7a | History: month starts and the five new lines, for Hyperliquid, Lighter, Arcus, Nado and RISEx. The others are saved from now on | live, [how it works](trading-exchanges.md#in-history) |
-| 7b | The explained profit, the two returns and the largest fall; the monthly check of our own warnings | next |
+| 7b | The explained profit, the two returns and the largest fall, on History | live, [how it works](trading-exchanges.md#how-the-trading-did) |
+| 7c | The monthly check of our own warnings | next |
 
 - **Month starts** cannot be asked for later on every exchange. Hyperliquid, Lighter, Arcus, Nado and RISEx keep records of past values. For the others the value has to be saved on the day, which every rebuild does since step 7a.
 - **Weight.** One to three questions for each exchange and wallet, side by side with the networks, with a time limit. A slow exchange never holds back the rest. None of them uses the Alchemy limit, except contracts on chain.

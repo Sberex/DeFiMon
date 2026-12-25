@@ -73,6 +73,7 @@
 .months-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px}
 .months-filters span{color:var(--dm-muted)}
 .months-method p{margin:8px 0 0;font-size:13px}
+.trading-days summary{cursor:pointer;font-size:13px;font-weight:600;padding:4px 0 8px}.trading-days .history-footnote{margin-top:8px}
 @media (max-width:640px){.months-bar{grid-template-columns:90px minmax(0,1fr) max-content;gap:6px;font-size:12px}}
 .history-log table.months-rates{font-size:12px}.months-rates th,.months-rates td{padding:8px 8px}
 /* Months tables have many columns: size them to their content instead of the even 13% split used by the snapshot log.
