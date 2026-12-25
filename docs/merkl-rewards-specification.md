@@ -16,11 +16,11 @@ Figures were read from Merkl between 15:00 and 15:30 UTC that day, on the 12 net
 - **The test also found a mistake that is live now:** some rewards are counted too high. AUSD on Aave (Monad) shows a reward of 5.20%, and Merkl pays 2.97%.
 - **Rewards alone do not make a move worthwhile.** Moving a USDe position from Aave v4 to the market above lowers the loan's rate and also lowers the reward, so it would earn less ([example](#recommendations)).
 
-## What the owner needs to decide
+## What the owner decided
 
-| Question | Proposed | Instead |
+| Question | Decided on 25 December 2026 | Not chosen |
 | --- | --- | --- |
-| How is a cheaper loan judged when the reward on the collateral changes too? | By the result of the whole position: what the collateral earns less what the loan costs, in dollars a year. Suggest it only when that improves | Keep comparing the loan's rate alone, and show the reward beside it |
+| How is a cheaper loan judged when the reward on the collateral changes too? | By the result of the whole position: what the collateral earns less what the loan costs, in dollars a year. A move is suggested only when that improves | Comparing the loan's rate alone, with the reward shown beside it |
 
 The rest of this page follows the rules DeFiMon already has: unknown is never shown as zero, nothing is counted twice, and coins and markets are known by address.
 
