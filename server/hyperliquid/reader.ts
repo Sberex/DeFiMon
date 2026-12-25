@@ -25,7 +25,7 @@ const USDC = 0, HYPE = 150, HLP = '0xdfc24b077bc1425ad1dea75bcb6f8158e10df303', 
 interface Token { index: number; name: string; szDecimals?: number; evmContract: { address: string } | null }
 interface SpotMeta { tokens: Token[]; universe: { name: string; index?: number; tokens: [number, number] }[] }
 interface Context { coin?: string; markPx: string | null; funding?: string }
-interface PerpState { marginSummary: { accountValue: string }; crossMarginSummary: { accountValue: string }; crossMaintenanceMarginUsed: string; assetPositions: { position: { coin: string; szi: string; leverage: { type: string; value: number }; entryPx: string | null; positionValue: string; unrealizedPnl: string; liquidationPx: string | null; marginUsed: string; cumFunding: { sinceOpen: string } } }[] }
+interface PerpState { marginSummary: { accountValue: string }; crossMarginSummary: { accountValue: string }; crossMaintenanceMarginUsed: string; assetPositions: { position: { coin: string; szi: string; leverage: { type: string; value: number }; maxLeverage?: number; entryPx: string | null; positionValue: string; unrealizedPnl: string; liquidationPx: string | null; marginUsed: string; cumFunding: { sinceOpen: string } } }[] }
 interface SpotState { balances: { coin: string; token?: number; total: string }[]; portfolioMarginRatio?: string }
 interface LendState { tokenToState: [number, { borrow: { value: string }; supply: { value: string } }][]; healthFactor: string | null }
 interface Reserve { borrowYearlyRate: string; supplyYearlyRate: string; ltv: string }
@@ -142,8 +142,8 @@ export function createHyperliquidReader({ node = null, chainPrices = chainSpotPr
       return [{ symbol: `Outcome ${text(b.coin, 24)}`, evmAddress: null, amount, valueUsdc: price === null ? null : amount * price, outcome: true }];
     }).sort((a, b) => Math.abs(b.valueUsdc ?? 0) - Math.abs(a.valueUsdc ?? 0));
 
-    let perpUsdc = 0, noCollateralPrice = false; const perps: HyperliquidPerp[] = [];
-    for (const m of states) {
+    let perpUsdc = 0, noCollateralPrice = false; const perps: HyperliquidPerp[] = [], poolOf = new Map<HyperliquidPerp, number>();
+    for (const [i, m] of states.entries()) {
       const equity = number(m.state.marginSummary.accountValue), rate = prices.get(m.collateral);
       if (rate === undefined) { if (equity || m.state.assetPositions.length) noCollateralPrice = true; continue; }
       if (mode === 'separate') perpUsdc += equity * rate;
@@ -152,13 +152,16 @@ export function createHyperliquidReader({ node = null, chainPrices = chainSpotPr
       for (const { position: p } of m.state.assetPositions) {
         const size = number(p.szi); if (!size) continue;
         const long = size > 0, worth = number(p.positionValue), hourly = rates?.get(p.coin) ?? null;
-        perps.push({
+        const perp: HyperliquidPerp = {
           coin: text(m.dex ? p.coin.replace(`${m.dex}:`, '') : p.coin, 24), dex: m.dex, kind: !m.dex || category?.get(p.coin) === 'crypto' ? 'crypto' : 'other',
           side: long ? 'long' : 'short', size: Math.abs(size), entryPrice: maybe(p.entryPx), markPrice: worth / Math.abs(size), liquidationPrice: maybe(p.liquidationPx), valueUsdc: worth * rate, unrealizedPnlUsdc: number(p.unrealizedPnl) * rate,
           marginUsdc: number(p.marginUsed) * rate, leverage: number(p.leverage.value), isolated: p.leverage.type === 'isolated',
           // Hyperliquid counts funding as a cost: what was paid is positive there.
           fundingUsdc: -number(p.cumFunding.sinceOpen) * rate, fundingApr: hourly === null ? null : (long ? -1 : 1) * hourly * HOURS_A_YEAR,
-        });
+          // Half of the margin that the market's highest leverage asks for.
+          needsUsdc: worth * rate / 2 / (maybe(p.maxLeverage) || number(p.leverage.value) || 1), pool: null,
+        };
+        perps.push(perp); if (!perp.isolated) poolOf.set(perp, mode === 'separate' ? i : mode === 'unified' ? m.collateral : 0);
       }
       if (!rates) missing.add('current funding rates');
     }
@@ -182,7 +185,14 @@ export function createHyperliquidReader({ node = null, chainPrices = chainSpotPr
     const used = [...ratios.values()].filter(r => r.used > 0).map(r => r.backing > 0 ? r.used / r.backing : 1), portfolioRatio = maybe(spotState.portfolioMarginRatio);
     const margin = mode === 'portfolio-margin' ? portfolioRatio === null ? null : { ratio: portfolioRatio, limit: 0.95 } : used.length ? { ratio: Math.max(...used), limit: 1 } : null;
 
-    const parts = { address: user.toLowerCase(), name, mode, perpUsdc, perps, balances, loans, loanHealthFactor: maybe(lend.healthFactor), vaults, staked, margin };
+    const pools: HyperliquidAccount['pools'] = [], rateOf = (key: number) => prices.get(mode === 'separate' ? states[key]!.collateral : key) ?? 0, whole = perpUsdc + balances.reduce((s, b) => s + (b.valueUsdc ?? 0), 0);
+    for (const key of new Set(poolOf.values())) {
+      const own = perps.filter(p => poolOf.get(p) === key), r = ratios.get(key), counted = own.reduce((s, p) => s + p.needsUsdc, 0), pm = mode === 'portfolio-margin', needsUsdc = pm ? margin ? whole * margin.ratio / margin.limit : counted : (r?.used ?? 0) * rateOf(key);
+      for (const p of own) { p.pool = pools.length; if (counted) p.needsUsdc *= needsUsdc / counted; }
+      pools.push({ equityUsdc: pm ? whole : (r?.backing ?? 0) * rateOf(key), needsUsdc, balances: pm });
+    }
+
+    const parts = { address: user.toLowerCase(), name, mode, perpUsdc, perps, balances, loans, loanHealthFactor: maybe(lend.healthFactor), vaults, staked, margin, pools };
     const unpriced = balances.filter(b => b.valueUsdc === null).length + (mode === 'portfolio-margin' ? 0 : loans.filter(l => l.suppliedUsdc === null || l.borrowedUsdc === null).length) + (staked && staked.valueUsdc === null ? 1 : 0) + (noCollateralPrice ? 1 : 0);
     return { ...parts, netUsdc: accountUsdc(parts), unpriced, officialUsdc };
   }

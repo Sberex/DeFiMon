@@ -47,5 +47,13 @@
       "ETH": 54,
       "other": 54
     }
+  },
+  "risingMonth": {
+    "meaning": "The average of the best 2.5% of all 30-day periods in six years. It hurts whoever is short or owes coins",
+    "risePercent": {
+      "BTC": 47,
+      "ETH": 61,
+      "other": 115
+    }
   }
 }

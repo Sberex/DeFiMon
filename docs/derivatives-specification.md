@@ -300,7 +300,7 @@ So "Watch" is not safe for a small coin. It is reached about once in 200 days in
 - **When a forced close is reached,** the maintenance margin counts as lost too, because exchanges keep a part of it or all of it.
 - **The most to lose** is the isolated margin of a trade, or the equity of a cross account. Nobody can ask for more on the exchanges described here.
 - **A bad month** for falls is already in `config/risk-rates.json`. Rises are new. From overlapping months of the same 1,001 days, the average of the worst 2.5% was +43% for BTC, +67% for ETH and +159% for the others.
-  The monthly job measures them again with the method used for falls.
+  DeFiMon uses the method it uses for falls, six years of prices, and measures again every month. On 25 December 2026 that gave +47%, +61% and +115%.
 - **An option is worked out anew at every price,** not with its present slope, because a sold put loses faster the deeper the fall.
 - **Funding.** From 240 days of BTC, ETH, SOL and HYPE on Hyperliquid, longs paid 0.4 to 0.9% of the size in an average month, and 1.2% in the worst. The page shows what a month costs at today's rate, and at 1% of the size.
   Smaller coins can cost much more.
@@ -734,8 +734,8 @@ The owner's answer of 25 December 2026: "Build all seven steps". Each goes live 
 | Step | What | State |
 | --- | --- | --- |
 | 1a | **Hyperliquid vault shares after the leader's part**, also in History; the vault's own result; staking in two lines | live, [how it works](hyperliquid.md#how-the-value-is-counted) |
-| 1b | The common form, net value and distance to a forced close, with Hyperliquid moved onto it; falls and rises on Risk assessment | next |
-| 2 | Lighter (both, with LLP and staked LIT), Aster, Arcus (with pTokens) | waits for its turn |
+| 1b | The common form, net value and distance to a forced close, with Hyperliquid moved onto it; falls and rises on Risk assessment | live, [the forced close](#1-how-far-to-a-forced-close) |
+| 2 | Lighter (both, with LLP and staked LIT), Aster, Arcus (with pTokens) | next |
 | 3 | Rysk Accumulator, then Rysk Premium | waits for its turn |
 | 4 | GMX (with GM, GLV and staking), Boros, Veranta (with avUSDC and staking) | waits for its turn |
 | 5 | RISEx, Nado (with NLP), Polymarket Perps; gTokens, OLP and ALP as single shares | waits for its turn |

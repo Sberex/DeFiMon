@@ -51,7 +51,8 @@ Net value = trading and coins + lending after loans + vaults + staked HYPE. Each
 - Hyperliquid allows 1,200 points a minute from one internet address. After "too many requests" every question waits 1, 2 and then 4 seconds and is asked again (without an Alchemy key also 8 and 12 seconds). When all tries fail, nothing more is asked for 10 seconds. After 45 seconds in total the card says "Unavailable" and why.
 - Alchemy limits by the second. A wallet with six accounts asks about 100 questions; these wait and are asked again the same way, with shorter waits.
 - The health factor of loans is Hyperliquid's own. It counts pledged coins at the share that can be borrowed against them.
-- Risk assessment tests what happens when prices fall. A short position loses when its price rises; its forced closing price is in the positions table, but there is no loss figure for a rise.
+- Risk assessment tests falling and rising prices, and shows for each trading account how far all prices can move together before Hyperliquid closes trades by force. The least money a trade needs is its size ÷ 2 ÷ the highest leverage of its market, scaled to the total that Hyperliquid reports. Large trades can need more, because their limits rise in steps.
+- A trade with isolated margin has its own distance, from Hyperliquid's own price of the forced close.
 - Net position counts coins, loans and staked HYPE on the exchange, with "Hyperliquid" as their network. Open positions and vault deposits are not in it: they are neither coins owned nor coins owed. Net LBS position leaves Hyperliquid out, because Monthly NPL does.
 - Alerts, Recommendations and the Cookbook do not read Hyperliquid's exchange.
 

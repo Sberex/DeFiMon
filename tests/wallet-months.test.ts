@@ -180,7 +180,7 @@ describe('Wallet overview closing valuation', () => {
   });
   /** Trading 300, vaults 250, staked 50 USDC on Hyperliquid's own exchange, at $1 each. */
   const onHyperliquid = (extra: object = {}) => ({ ...portfolio, hyperliquid: { status: 'ok', updatedAt: portfolio.updatedAt, warnings: [], usdcUsd: 1, accounts: [{
-    address, name: null, mode: 'separate', perpUsdc: 300, perps: [], balances: [], loans: [], loanHealthFactor: null, vaults: [{ address: '0x1', name: 'HLP', equityUsdc: 250 }],
+    address, name: null, mode: 'separate', perpUsdc: 300, perps: [], pools: [], balances: [], loans: [], loanHealthFactor: null, vaults: [{ address: '0x1', name: 'HLP', equityUsdc: 250 }],
     staked: { amount: 2, leaving: 0, valueUsdc: 50 }, margin: null, netUsdc: 600, unpriced: 0, officialUsdc: null }], ...extra } }) as unknown as Portfolio;
   it('keeps money on Hyperliquid’s exchange apart from Ethereum and never calls it a gain', () => {
     const r: WalletMonthsReport = { ...report(), statement: statement() }, before = periodStatement(r.statement!, r.columns);
