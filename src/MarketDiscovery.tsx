@@ -517,8 +517,7 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                             {market.protocolBorrowApy !== undefined && (
                               <p>
                                 Protocol APY{market.loan?.cost && ' before your loan'}:{' '}
-                                {percent(market.protocolBorrowApy)} · Merkl
-                                reward APY: {percent(p.apy)}
+                                {percent(market.protocolBorrowApy)}
                               </p>
                             )}
                           </details>

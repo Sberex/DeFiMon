@@ -21,7 +21,7 @@ export function expandTargets(targets: ComparisonTarget[], network: NetworkId, m
 }
 export function option(target: Target, protocol: string, network: NetworkId, block: bigint, market: string, label: string, supplyApr: number, borrowApr: number | null, lltv: number | null, note = ''): MarketAlternative {
   const url = protocol === 'Morpho' ? `https://app.morpho.org/${network}/market/${market}` : protocol === 'Fluid' ? 'https://fluid.io/' : protocol === 'Compound' ? 'https://app.compound.finance/' : protocol === 'Euler' ? 'https://app.euler.finance/' : protocol === 'Spark' ? 'https://app.spark.finance/borrow' : 'https://app.aave.com/';
-  return { targetId: target.id, protocol, network, block: String(block), market, label, supplyApr, borrowApr, lltv, url, note, ...(target.discovery ? {marketTokens:target.marketTokens ?? {supplied:target.supplies[0],...(target.borrowed?{borrowed:target.borrows[0]}:{})}} : {}) };
+  return { targetId: target.id, protocol, network, block: String(block), market, label, supplyApr, borrowApr, lltv, url, note, ...(target.discovery || target.marketTokens ? {marketTokens:target.marketTokens ?? {supplied:target.supplies[0],...(target.borrowed?{borrowed:target.borrows[0]}:{})}} : {}) };
 }
 export async function limited<T, R>(items: T[], run: (item: T) => Promise<R>, warn: (message: string) => void, atOnce = 4): Promise<R[]> {
   const results: R[] = []; let next = 0; const deadline = Date.now() + 45000;

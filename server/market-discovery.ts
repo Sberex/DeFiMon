@@ -549,7 +549,6 @@ export function createMarketDiscovery(
             configured.markets,
             client,
             network,
-            block,
           );
           coverage.push(...rewarded.coverage);
           messages.push(...rewarded.messages);
