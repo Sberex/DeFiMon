@@ -354,8 +354,26 @@
       "mostMonths": 4,
       "// pauseMs": "Wait between two pages, in thousandths of a second. Lighter allows about 60 questions a minute",
       "pauseMs": 1100,
+      "// lighterTrades": "Lighter lists only this many of the latest trades of an account. Months before the first of them are not split",
+      "lighterTrades": 3000,
       "// risexFundingDays": "RISEx lists the funding of about this many days",
       "risexFundingDays": 26
+    },
+    "// explained": "In History every day's profit on an exchange has to be explained by prices, funding, fees, trades, coins and money moved",
+    "explained": {
+      "// restUsd": "What is left without an explanation is marked when it is above this many dollars and above restPercent as well",
+      "restUsd": 25,
+      "// restPercent": "What is left without an explanation is marked when it is above this part of the own money, in percent, and above restUsd as well",
+      "restPercent": 0.1,
+      "// days": "How many days of these explanations are kept",
+      "days": 31
+    },
+    "// returns": "How the return of a trading account is worked out from the exchange's record",
+    "returns": {
+      "// leastDays": "With fewer days there is a result in dollars and no return",
+      "leastDays": 30,
+      "// leastUsd": "Days with less own money than this many dollars are left out of the return",
+      "leastUsd": 1
     },
     "// markets": "How the price and the size of the market behind each trade are judged",
     "markets": {

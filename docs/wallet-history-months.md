@@ -298,7 +298,8 @@ the rules) and these parts. Reports without `rules` are older and are replaced b
 - `coins` on every position (held and owed), and `flowDays` on every month, for the page's labels and return.
 
 - `exchange` and `exchangeParts`: Hyperliquid's month starts as first saved, and what its trades brought in each month, with the moment up to which they were read (`until`).
-- `exchanges`: the same for every other trading exchange (`values`, `parts`), and for those without records what DeFiMon saw at each rebuild (`readings`).
+- `exchanges`: the same for every other trading exchange (`values`, `split`), and for those without records what DeFiMon saw at each rebuild (`readings`).
+- `trading`: for every trading exchange the last reading, the last 31 days explained, the two returns and the largest fall ([how](trading-exchanges.md#how-the-trading-did)).
 
 The older fields stay in the file: `market` still contains fixed yield and bought yield, `pnl` still uses the earlier
 definitions. The page uses them only for the step from the earlier Net income to today's.

@@ -5,7 +5,7 @@ import { overviewProtocols } from '../../src/risk-assessment.js';
 import { closeAtOverview } from './closing.js';
 import type { MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import { applyMerklApr } from '../../src/merkl-rates.js';
-import type { LedgerFileRow, SavedExchange, SavedExchangeParts, SavedExchangeValue, WalletMonthsReport } from '../../src/wallet-months.js';
+import type { LedgerFileRow, SavedExchange, SavedExchangeParts, SavedExchangeValue, TradingAccounts, WalletMonthsReport } from '../../src/wallet-months.js';
 import { checkTransaction, checkTransferToken, keepExchangedTokens, markUnsolicitedTokens, type HistoryTransfer, type TokenVerdict } from '../spam-tokens.js';
 import { anchorFromPortfolio } from './anchor.js';
 import { onwardNetwork } from './bridge-messages.js';
@@ -52,6 +52,7 @@ import { buildReport } from './report.js';
 import { createRpc, withEarlyNode, type Rpc } from './rpc.js';
 import { blockAtTime, createBlockClock, loadTransactions, walletLogs } from './scan.js';
 import { SCAN_STATE_VERSION, planScan, type ScanStore } from './scan-state.js';
+import { followTrading, type FollowInput } from './trading.js';
 import { EXCHANGE, EXCHANGE_ACCOUNT, exchangeAccount, holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, type RawLog } from './types.js';
 import config from '../../config/config.json' with { type: 'json' };
 /** Circle's USDC on Arbitrum, for its price. */
@@ -70,7 +71,7 @@ export interface RebuildOptions {
   /** Month starts of Hyperliquid's exchange saved by earlier rebuilds, and how it is asked (the public service when left out). */
   exchangeSaved?: SavedExchangeValue[]; exchangePartsSaved?: SavedExchangeParts[]; hyperliquid?: Info;
   /** The other trading exchanges as earlier rebuilds saved them, and who reads their past (those whose switch is on when left out). */
-  exchangesSaved?: SavedExchange[]; exchangeRecords?: RecordReaders;
+  exchangesSaved?: SavedExchange[]; /** What earlier rebuilds saw on the exchanges, to explain the profit since. */ tradingSaved?: TradingAccounts[]; exchangeRecords?: RecordReaders;
   /** Places the saved report was rebuilt from. When one of them can't be read now the rebuild stops, so that the last good History stays. */
   networksSaved?: HistoryPlace[];
   /** Names of contracts identified in earlier runs (`network:address` → identity), read and written back so each contract is looked up once. */
@@ -185,7 +186,9 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   /** Funding, closed trades, fees and open trades there by month. A failure only leaves the months unsplit. */
   async function splitHyperliquid(accounts: HyperliquidAccount[]) {
     const saved = options.exchangePartsSaved ?? [], months = monthsToSplit(boundaries, options.anchorTime, saved), from = Math.min(...months.map(m => m.saved?.openAtStart === undefined ? m.from : Date.parse(m.saved.until) / 1000));
-    return !months.length ? saved : splitMonths(readTrades(options.hyperliquid ?? createInfo(fetcher), accounts, from, options.anchorTime, options.hyperliquid ? undefined : pause), months, saved, m => log(`hyperliquid: ${m}`));
+    const last = Date.parse(options.tradingSaved?.find(t => t.place === 'hyperliquid')?.reading.time ?? '') / 1000 || Infinity;
+    const records = readTrades(options.hyperliquid ?? createInfo(fetcher), accounts, Math.min(from, last), options.anchorTime, options.hyperliquid ? undefined : pause);
+    return { records, parts: !months.length ? saved : await splitMonths(records, months, saved, m => log(`hyperliquid: ${m}`)) };
   }
   async function collect(network: NetworkId) {
     const chain = txHistoryChain(network), { logs, archive, reads } = rpcFor(network);
@@ -521,20 +524,21 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   if (protocols) log(`protocols used: ${protocols.length} (${protocols.filter(p => p.status === 'unsupported').length} not in DeFiMon)`);
   // Hyperliquid counts in USDC, valued like the USDC on the networks its transfers come from.
   const usdc = (t: number) => { const p = prices.price('arbitrum', USDC, t) ?? onExchange?.latest; if (!p) throw new Error('No USDC price for Hyperliquid. Previous report retained.'); return p; };
-  const parts = onExchange ? await splitHyperliquid(onExchange.now.accounts) : [];
+  const split = onExchange && await splitHyperliquid(onExchange.now.accounts), parts = split?.parts ?? [], past: FollowInput['past'] = new Map(), made = (r: RebuildResult) => Object.values(r.months).reduce((s, m) => s + m.market, 0);
   const exchange = onExchange && rebuildExchange(onExchange.found, { boundaries, anchorTime: options.anchorTime, closingUsd: onExchange.closingUsd, saved: options.exchangeSaved, usdc, parts });
-  if (exchange) { results.push(exchange.result); locations.set(EXCHANGE, EXCHANGE_ACCOUNT); }
+  if (exchange) { results.push(exchange.result); locations.set(EXCHANGE, EXCHANGE_ACCOUNT); past.set('hyperliquid', { records: { ...onExchange!.found, ...split!.records }, price: usdc, resultUsd: made(exchange.result) }); }
   const exchanges: SavedExchange[] = [];
-  for (const { place, reader, accounts, records, saved, closingUsd } of others.places) {
+  for (const { place, reader, accounts, records: read, saved, closingUsd } of others.places) {
     const name = exchangeNames[place], coin = (t: number) => { const p = prices.price(...reader.priced, t); if (!p) throw new Error(`No ${reader.coin} price for ${name}. Previous report retained.`); return p; };
     // What was saved must not go missing. An exchange that is new here only waits for the next rebuild.
     try {
-      const past = placePast(reader.coin, records, unsavedTimes(boundaries, saved?.values), options.from, options.anchorTime, closingUsd / coin(options.anchorTime)), split = await splitMonths(past, monthsToSplit(boundaries, options.anchorTime, saved?.parts), saved?.parts, m => log(`${place}: ${m}`));
-      const { result, values } = rebuildExchange(past, { place, boundaries, anchorTime: options.anchorTime, closingUsd, saved: saved?.values, usdc: coin, parts: split }), account = exchangeAccount(place);
-      results.push(result); locations.set(account.id, account); exchanges.push({ place, accounts, values, ...(split.length ? { parts: split } : {}) });
+      const records = placePast(reader.coin, read, unsavedTimes(boundaries, saved?.values), options.from, options.anchorTime, closingUsd / coin(options.anchorTime)), split = await splitMonths(records, monthsToSplit(boundaries, options.anchorTime, saved?.split), saved?.split, m => log(`${place}: ${m}`));
+      const { result, values } = rebuildExchange(records, { place, boundaries, anchorTime: options.anchorTime, closingUsd, saved: saved?.values, usdc: coin, parts: split }), account = exchangeAccount(place);
+      results.push(result); locations.set(account.id, account); exchanges.push({ place, accounts, values, ...(split.length ? { split } : {}) }); past.set(place, { records, price: coin, resultUsd: made(result) });
     } catch (error) { if (saved) throw error; log(`${place}: ${error instanceof Error ? error.message : 'error'}`); failures.push(`${name}’s earlier records could not be used, so only its closing balance is included.`); }
   }
   exchanges.push(...keepReadings(overview.exchanges ?? [], options.exchangesSaved, new Set(exchanges.map(x => x.place)), options.anchorTime));
+  const trading = await followTrading({ hyperliquid: overview.hyperliquid, exchanges: overview.exchanges, saved: options.tradingSaved, from: options.from, end: options.anchorTime, past, log });
   const { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), symbol);
   // Sent to a network DeFiMon reads and never seen there: the order may have gone on to another one.
   await Promise.all(unmatched.filter(r => r.valueUsd < 0 && isNetworkId(r.otherNetwork)).map(async r => { if (!isNetworkId(r.network)) return; const call = await rpcFor(r.network).reads.callData(r.hash), next = call && onwardNetwork(call, r.otherNetwork!, r.network); if (next) r.otherNetwork = next; }));
@@ -550,7 +554,7 @@ export async function rebuildWalletHistory(options: RebuildOptions): Promise<{ r
   const money = await whoPaid();
   const output = buildReport({ payments: money.lines, questions: { ...money.summary, changed: [] },
     address: wallet, from: options.from, anchorTime: options.anchorTime, anchorFile: options.anchorFile ?? null, boundaries, results, pairs, unmatched, prices, locations, symbol,
-    notRebuilt: anchor.notRebuilt.map(({ receipts: _, ...p }) => p), recovered, unidentified, rewardsApr: anchor.rewardsApr, ...(ownRates ? { ownRates } : {}), spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}), contractName, ...(exchange ? { exchange: exchange.values, exchangeParts: parts } : {}), exchanges,
+    notRebuilt: anchor.notRebuilt.map(({ receipts: _, ...p }) => p), recovered, unidentified, rewardsApr: anchor.rewardsApr, ...(ownRates ? { ownRates } : {}), spamRemoved: perNetwork.reduce((s, p) => s + p.spam, 0), details, spamRows, ...(protocols ? { protocols } : {}), contractName, ...(exchange ? { exchange: exchange.values, exchangeParts: parts } : {}), exchanges, trading,
     notes: [...failures, 'Native-token moves without a log (plain transfers inside contracts) are found by checking the balance on chain at each month start; the difference shows as Not classified.'],
   });
   closeAtOverview(output.report, overview, options.rewards ?? null);
