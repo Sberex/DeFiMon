@@ -1,11 +1,13 @@
 import parameters from '../../config/config.json' with { type: 'json' };
 import { configuredTokenRegistry } from '../token-registry.js';
 import { chainlinkPrices } from '../price-oracles.js';
-import { accountUsdc, type HyperliquidAccount, type HyperliquidBalance, type HyperliquidLoan, type HyperliquidMode, type HyperliquidPerp, type HyperliquidResult, type HyperliquidVault } from '../../src/hyperliquid.js';
+import { accountUsdc, leaderPartsUsdc, type HyperliquidAccount, type HyperliquidBalance, type HyperliquidLoan, type HyperliquidMode, type HyperliquidPerp, type HyperliquidResult, type HyperliquidStake, type HyperliquidVault } from '../../src/hyperliquid.js';
 import { alchemyFetch } from '../nodes.js';
 import { alchemyHyperliquid } from '../tx-history/alchemy.js';
 import { chainSpotPrices } from './chain-prices.js';
 import { createInfo, createNodeInfo, HyperliquidBusy, nodeAnswers, remember, type Info } from './client.js';
+import { freeOn, stakeMonth, type StakeEvent, type StakeReward } from './staking.js';
+import { leaderPart, vaultMonth, type VaultRecord } from './vaults.js';
 /**
  * Reads one wallet's accounts on Hyperliquid's exchange. Nothing is signed.
  *
@@ -18,7 +20,7 @@ import { createInfo, createNodeInfo, HyperliquidBusy, nodeAnswers, remember, typ
  * account's sum is then compared with Hyperliquid's own total for it; a difference is reported, never hidden.
  */
 export const LIMITS = { subAccounts: parameters.hyperliquid.mostSubAccounts, vaultDetails: parameters.hyperliquid.mostVaultDetails, /** Largest accepted difference from Hyperliquid's own total: prices move between two reads. */ differencePercent: parameters.hyperliquid.differencePercent, differenceUsdc: parameters.hyperliquid.differenceUsdc };
-const USDC = 0, HYPE = 150, ZERO = '0x0000000000000000000000000000000000000000', HOURS_A_YEAR = 24 * 365;
+const USDC = 0, HYPE = 150, HLP = '0xdfc24b077bc1425ad1dea75bcb6f8158e10df303', ZERO = '0x0000000000000000000000000000000000000000', HOURS_A_YEAR = 24 * 365;
 
 interface Token { index: number; name: string; szDecimals?: number; evmContract: { address: string } | null }
 interface SpotMeta { tokens: Token[]; universe: { name: string; index?: number; tokens: [number, number] }[] }
@@ -27,7 +29,7 @@ interface PerpState { marginSummary: { accountValue: string }; crossMarginSummar
 interface SpotState { balances: { coin: string; token?: number; total: string }[]; portfolioMarginRatio?: string }
 interface LendState { tokenToState: [number, { borrow: { value: string }; supply: { value: string } }][]; healthFactor: string | null }
 interface Reserve { borrowYearlyRate: string; supplyYearlyRate: string; ltv: string }
-interface VaultDetails { name: string; leader: string; apr: number | null; leaderCommission: number | null; isClosed: boolean; followerState: { allTimePnl: string; vaultEntryTime: number } | null; portfolio: [string, { accountValueHistory: [number, string][] }][] }
+export interface VaultDetails { name: string; leader: string; leaderCommission: number | null; isClosed: boolean; maxDistributable?: number; followerState: { vaultEquity: string; pnl: string; allTimePnl: string; vaultEntryTime: number } | null; portfolio: VaultRecord }
 type Portfolio = [string, { accountValueHistory: [number, string][] }][];
 interface SubAccount { name: string; subAccountUser: string; clearinghouseState?: { marginSummary?: { accountValue?: string } } }
 
@@ -95,16 +97,31 @@ export function createHyperliquidReader({ node = null, chainPrices = chainSpotPr
   };
 
   /** A vault never changes its name, so one good answer is enough for everyone. */
-  const vaultNames = new Map([['0xdfc24b077bc1425ad1dea75bcb6f8158e10df303', 'Hyperliquidity Provider (HLP)']]);
+  const vaultNames = new Map([[HLP, 'Hyperliquidity Provider (HLP)']]);
   async function readVault(user: string, row: { vaultAddress: string; equity: string; lockedUntilTimestamp?: number }, details: boolean, missing: Set<string>): Promise<HyperliquidVault> {
     const locked = row.lockedUntilTimestamp ?? null;
-    const address = row.vaultAddress.toLowerCase(), base: HyperliquidVault = { address, name: vaultNames.get(address) ?? null, equityUsdc: number(row.equity), apr: null, allTimePnlUsdc: null, since: null, lockedUntil: locked !== null && locked > now() ? locked : null, vaultUsdc: null, leaderFee: null, leads: false, closed: false };
+    // Hyperliquid's figure still holds the leader's part of the profit. Its own vault, HLP, takes none.
+    const address = row.vaultAddress.toLowerCase(), equity = number(row.equity), base: HyperliquidVault = { address, name: vaultNames.get(address) ?? null, equityUsdc: equity, leaderPartUsdc: address === HLP ? 0 : null, paidUsdc: null, month: null, allTimePnlUsdc: null, since: null, lockedUntil: locked !== null && locked > now() ? locked : null, vaultUsdc: null, payableUsdc: null, leaderFee: null, leads: false, closed: false };
     if (!details) return base;
     try {
-      const d = await info<VaultDetails>({ type: 'vaultDetails', vaultAddress: row.vaultAddress, user });
+      const d = await info<VaultDetails>({ type: 'vaultDetails', vaultAddress: row.vaultAddress, user }), f = d.followerState, fee = maybe(d.leaderCommission), leads = d.leader?.toLowerCase() === user.toLowerCase();
       if (text(d.name)) vaultNames.set(address, text(d.name));
-      return { ...base, name: text(d.name) || base.name, apr: maybe(d.apr), allTimePnlUsdc: maybe(d.followerState?.allTimePnl), since: d.followerState?.vaultEntryTime ?? null, vaultUsdc: maybe(new Map(d.portfolio).get('day')?.accountValueHistory.at(-1)?.[1]), leaderFee: maybe(d.leaderCommission), leads: d.leader?.toLowerCase() === user.toLowerCase(), closed: d.isClosed === true };
+      const worth = maybe(f?.vaultEquity), made = maybe(f?.pnl), paid = worth === null || made === null ? null : worth - made, part = fee === 0 || leads ? 0 : fee === null || paid === null ? base.leaderPartUsdc : leaderPart(fee, equity, paid), allTime = maybe(f?.allTimePnl);
+      return { ...base, name: text(d.name) || base.name, equityUsdc: equity - (part ?? 0), leaderPartUsdc: part, paidUsdc: paid, month: vaultMonth(d.portfolio, now()), allTimePnlUsdc: allTime === null ? null : allTime - (part ?? 0), since: f?.vaultEntryTime ?? null,
+        vaultUsdc: maybe(new Map(d.portfolio).get('day')?.accountValueHistory.at(-1)?.[1]), payableUsdc: maybe(d.maxDistributable), leaderFee: fee, leads, closed: d.isClosed === true };
     } catch { missing.add('vault details'); return base; }
+  }
+
+  const hypeDays = remember(HOUR, async () => new Map((await info<{ t: number; o: string }[]>({ type: 'candleSnapshot', req: { coin: '@107', interval: '1d', startTime: now() - 32 * 24 * HOUR, endTime: now() } })).map(c => [c.t, number(c.o)])), now);
+  const jailed = remember(HOUR, async () => new Set((await info<{ validator: string; isJailed: boolean }[]>({ type: 'validatorSummaries' })).filter(v => v.isJailed).map(v => v.validator.toLowerCase())), now);
+  /** Coins, rewards and price apart. The coins and their value never wait for the rest. */
+  async function readStake(user: string, s: { delegated: string; undelegated: string; totalPendingWithdrawal: string }, price: number | null, missing: Set<string>): Promise<HyperliquidStake | null> {
+    const delegated = number(s.delegated), leaving = number(s.totalPendingWithdrawal), amount = delegated + number(s.undelegated) + leaving; if (!(amount > 0)) return null;
+    const base: HyperliquidStake = { amount, leaving, valueUsdc: price === null ? null : amount * price, freeOn: null, suspended: null, month: null };
+    try {
+      const [rewards, events, prices, out, places] = await Promise.all([info<StakeReward[]>({ type: 'delegatorRewards', user }), info<StakeEvent[]>({ type: 'delegatorHistory', user }), hypeDays().catch(() => new Map<number, number>()), jailed().catch(() => null), info<{ validator: string; amount: string }[]>({ type: 'delegations', user }).catch(() => null)]);
+      return { ...base, freeOn: leaving > 0 ? freeOn(events, now()) : null, suspended: out && places ? places.reduce((n, p) => n + (out.has(p.validator.toLowerCase()) ? number(p.amount) : 0), 0) : null, month: stakeMonth({ rewards, events, delegated, total: amount, price, prices, now: now() }) };
+    } catch { missing.add('staking rewards'); return base; }
   }
 
   async function readAccount(user: string, name: string | null, officialUsdc: number | null, missing: Set<string>): Promise<HyperliquidAccount> {
@@ -152,8 +169,7 @@ export function createHyperliquidReader({ node = null, chainPrices = chainSpotPr
       const supplied = number(s.supply.value), borrowed = number(s.borrow.value), r = terms?.get(index);
       return { ...token(index), supplied, borrowed, suppliedUsdc: value(index, supplied), borrowedUsdc: value(index, borrowed), supplyApr: maybe(r?.supplyYearlyRate), borrowApr: maybe(r?.borrowYearlyRate), ltv: maybe(r?.ltv) };
     });
-    const rows = vaultRows.filter(v => number(v.equity) >= 0.01).sort((a, b) => number(b.equity) - number(a.equity)), vaults = await Promise.all(rows.map((v, i) => readVault(user, v, i < LIMITS.vaultDetails, missing)));
-    const leaving = number(staking.totalPendingWithdrawal), hype = number(staking.delegated) + number(staking.undelegated) + leaving, staked = hype > 0 ? { amount: hype, leaving, valueUsdc: value(HYPE, hype) } : null;
+    const rows = vaultRows.filter(v => number(v.equity) >= 0.01).sort((a, b) => number(b.equity) - number(a.equity)), [staked, ...vaults] = await Promise.all([readStake(user, staking, prices.get(HYPE) ?? null, missing), ...rows.map((v, i) => readVault(user, v, i < LIMITS.vaultDetails, missing))]);
 
     // The closest account to a forced closing: used margin against what backs it, for each coin that backs positions.
     const ratios = new Map<number, { used: number; backing: number }>();
@@ -194,17 +210,19 @@ export function createHyperliquidReader({ node = null, chainPrices = chainSpotPr
       const accounts = answers.filter(a => a !== null && !empty(a)) as HyperliquidAccount[], who = (a: HyperliquidAccount) => a.name ? `Sub-account ${a.name}` : 'The main account', failed = answers.filter(a => a === null).length;
       if (failed) warnings.push(`${failed} account${failed === 1 ? '' : 's'} could not be read and ${failed === 1 ? 'is' : 'are'} not in the total.`);
       if (price === null) warnings.push('The dollar price of USDC could not be read, so nothing here is in the net value.');
-      let off = false;
+      let off = false, before = false;
       for (const a of accounts) {
         if (a.officialUsdc === null) missing.add('Hyperliquid’s own total to compare with');
-        const difference = a.officialUsdc === null ? 0 : Math.abs(a.netUsdc - a.officialUsdc), scale = Math.max(Math.abs(a.officialUsdc ?? 0), a.perps.reduce((s, p) => s + p.valueUsdc, 0) / 10);
-        if (difference > Math.max(LIMITS.differenceUsdc, scale * LIMITS.differencePercent / 100)) { off = true; warnings.push(`${who(a)}: DeFiMon counts ${Math.round(a.netUsdc).toLocaleString('en-US')} USDC, Hyperliquid says ${Math.round(a.officialUsdc!).toLocaleString('en-US')}.`); }
+        // Hyperliquid's own total holds the leaders' part of the profit as well.
+        const ours = a.netUsdc + leaderPartsUsdc(a), difference = a.officialUsdc === null ? 0 : Math.abs(ours - a.officialUsdc), scale = Math.max(Math.abs(a.officialUsdc ?? 0), a.perps.reduce((s, p) => s + p.valueUsdc, 0) / 10);
+        if (difference > Math.max(LIMITS.differenceUsdc, scale * LIMITS.differencePercent / 100)) { off = true; warnings.push(`${who(a)}: DeFiMon counts ${Math.round(ours).toLocaleString('en-US')} USDC, Hyperliquid says ${Math.round(a.officialUsdc!).toLocaleString('en-US')}.`); }
+        const open = a.vaults.filter(v => v.leaderPartUsdc === null).length; if (open) { before = true; warnings.push(`${who(a)}: the leader’s part of the profit could not be read for ${open} vault${open === 1 ? '' : 's'}. The value there is before it, so it can be too high.`); }
         if (a.unpriced) warnings.push(`${who(a)}: ${a.unpriced} balance${a.unpriced === 1 ? '' : 's'} without a price ${a.unpriced === 1 ? 'is' : 'are'} not in the total.`);
       }
-      if (missing.size) warnings.push(`Not read this time: ${[...missing].join(', ').replace(/, ([^,]*)$/, ' and $1')}. The value is not affected.`);
+      if (missing.size) warnings.push(`Not read this time: ${[...missing].join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${before ? 'Nothing else in the value is affected' : 'The value is not affected'}.`);
       if (!accounts.length && !failed) return { status: warnings.length ? 'partial' : 'ok', updatedAt: updatedAt(), warnings, usdcUsd: price, accounts: [] };
       if (!accounts.length) return { status: 'error', updatedAt: updatedAt(), warnings, usdcUsd: price, accounts: [] };
-      return { status: off || failed || unread || skipped.length || price === null || accounts.some(a => a.unpriced) ? 'partial' : 'ok', updatedAt: updatedAt(), warnings: [...new Set(warnings)], usdcUsd: price, accounts };
+      return { status: off || before || failed || unread || skipped.length || price === null || accounts.some(a => a.unpriced) ? 'partial' : 'ok', updatedAt: updatedAt(), warnings: [...new Set(warnings)], usdcUsd: price, accounts };
     } catch (error) { return unavailableHyperliquid(now(), error instanceof HyperliquidBusy); }
   }
 

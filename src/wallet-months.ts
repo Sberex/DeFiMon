@@ -79,8 +79,11 @@ export interface ProtocolUseRow {
   /** Network of `exampleHash` (left out by reports made before it was recorded). */
   exampleNetwork?: NetworkId;
 }
-/** What the wallet had on Hyperliquid's exchange at a month start, in USD. It lies between `lowUsd` and `highUsd`. */
-export interface SavedExchangeValue { time: string; usd: number; lowUsd: number; highUsd: number }
+/**
+ * What the wallet had on Hyperliquid's exchange at a month start, in USD. It lies between `lowUsd` and `highUsd`.
+ * `leaderUsd` is the vault leaders' unpaid part of the profit, already taken off. Values without it were saved before 25 December 2026 and still hold that part.
+ */
+export interface SavedExchangeValue { time: string; usd: number; lowUsd: number; highUsd: number; leaderUsd?: number }
 export interface WalletMonthsReport {
   version: typeof WALLET_MONTHS_VERSION; address: string; generatedAt: string; from: string; to: string;
   closing?: {

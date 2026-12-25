@@ -11,7 +11,7 @@ export const hyperliquidFixture: HyperliquidResult = {
     ],
     balances: [{ symbol: 'USDC', evmAddress: null, amount: 5_000, valueUsdc: 5_000 }, { symbol: 'UBTC', evmAddress: '0x9fdbda0a5e284c32744d2f17ee5c74b284993463', amount: 0.25, valueUsdc: 12_000 }, { symbol: 'DUST', evmAddress: null, amount: 1, valueUsdc: 0.001 }],
     loans: [{ symbol: 'HYPE', evmAddress: null, supplied: 100, borrowed: 0, suppliedUsdc: 7_000, borrowedUsdc: 0, supplyApr: 0, borrowApr: 0.05, ltv: 0.65 }, { symbol: 'USDC', evmAddress: null, supplied: 0, borrowed: 1_500, suppliedUsdc: 0, borrowedUsdc: 1_500, supplyApr: 0.028, borrowApr: 0.05, ltv: 0 }],
-    vaults: [{ address: '0xdfc24b077bc1425ad1dea75bcb6f8158e10df303', name: 'Hyperliquidity Provider (HLP)', equityUsdc: 71_000, apr: 0.084, allTimePnlUsdc: 6_000, since: 1_734_786_976_034, lockedUntil: 1_798_200_000_000, vaultUsdc: 136_000_000, leaderFee: 0, leads: false, closed: false }],
-    staked: { amount: 100, leaving: 10, valueUsdc: 7_000 },
+    vaults: [{ address: '0xdfc24b077bc1425ad1dea75bcb6f8158e10df303', name: 'Hyperliquidity Provider (HLP)', equityUsdc: 71_000, leaderPartUsdc: 0, paidUsdc: 65_000, month: { days: 30, result: 0.0059, fall: 0.0066, largestFall: 0.0577 }, allTimePnlUsdc: 6_000, since: 1_734_786_976_034, lockedUntil: 1_798_200_000_000, vaultUsdc: 136_000_000, payableUsdc: 4_600_000, leaderFee: 0, leads: false, closed: false }],
+    staked: { amount: 100, leaving: 10, valueUsdc: 7_000, freeOn: 1_798_300_000_000, suspended: 0, month: { rewards: 0.18, rewardsUsdc: 12.4, rate: 0.022, priceUsdc: -350 } },
   }],
 };

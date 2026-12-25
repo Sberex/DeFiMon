@@ -105,12 +105,12 @@ describe('Hyperliquid through a data provider', () => {
   it('gives the whole value while Hyperliquid itself refuses, and says what is missing', async () => {
     const r = await at(api({ user }), refused()), a = r.accounts[0]!;
     // Coins 4,000 + 500, trading 3,000, lending 1,000 − 300, vault 700, staked 150.
-    expect(r.status).toBe('ok'); expect(a.netUsdc).toBeCloseTo(9050, 6); expect(a.officialUsdc).toBeNull(); expect(a.vaults[0]).toMatchObject({ name: 'Hyperliquidity Provider (HLP)', equityUsdc: 700, apr: null });
-    expect(r.warnings).toEqual(['Not read this time: current funding rates, vault details and Hyperliquid’s own total to compare with. The value is not affected.']);
+    expect(r.status).toBe('ok'); expect(a.netUsdc).toBeCloseTo(9050, 6); expect(a.officialUsdc).toBeNull(); expect(a.vaults[0]).toMatchObject({ name: 'Hyperliquidity Provider (HLP)', equityUsdc: 700, leaderPartUsdc: 0, month: null });
+    expect(r.warnings).toEqual(['Not read this time: current funding rates, vault details, staking rewards and Hyperliquid’s own total to compare with. The value is not affected.']);
     expect(hyperliquidTotals(r)).toMatchObject({ hasKnown: true, partial: false, valueUsd: 9050 });
   });
   it('compares with Hyperliquid’s own total when it is given', async () => {
-    const node = api({ user }); expect(await at(node, api({ official: 9050 }))).toMatchObject({ status: 'ok', warnings: [] }); expect(node).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'portfolio' }));
+    const node = api({ user }); expect(await at(node, api({ official: 9050 }))).toMatchObject({ status: 'ok', warnings: ['Not read this time: staking rewards. The value is not affected.'] }); expect(node).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'portfolio' }));
     expect((await at(api({ user }), api({ official: 12_000 }))).status).toBe('partial');
   });
   it('asks Hyperliquid when the provider fails, and stays unknown when both do', async () => {
