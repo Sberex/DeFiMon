@@ -1,4 +1,5 @@
 import { farApart, largePart, type MarketFacts } from './bad-day';
+import { MerklNow } from './Pools';
 import { ProtocolLogo } from './ProtocolLogo';
 import type { ReactNode } from 'react';
 import { usd } from './components/institutional/position-rows';
@@ -51,7 +52,7 @@ function Account({ account: a, usdc, risk }: { account: HyperliquidAccount; usdc
       {a.vaults.map(v => <tr key={v.address}>
         <td><strong><a href={vaultUrl(v.address)} target="_blank" rel="noreferrer">{v.name ?? 'Vault'} ↗</a></strong><small><code>{v.address}</code></small>{v.leads && <small>You lead this vault</small>}{v.closed && <small>Closed to new deposits</small>}</td>
         <td>{dollars(v.equityUsdc)}{!!v.leaderPartUsdc && <small>After the leader’s {percent(v.leaderFee)} of the profit, {dollars(v.leaderPartUsdc)}. Hyperliquid shows {dollars(v.equityUsdc + v.leaderPartUsdc)}</small>}{v.leaderPartUsdc === null && <small>Before the leader’s part of the profit, which could not be read</small>}{v.since !== null && <small>Since {day(v.since)}</small>}</td>
-        <td>{v.allTimePnlUsdc === null ? 'Unavailable' : signed(v.allTimePnlUsdc)}</td>
+        <td>{v.allTimePnlUsdc === null ? 'Unavailable' : signed(v.allTimePnlUsdc)}<MerklNow position={v} /></td>
         <td>{v.month === null ? 'Unavailable' : <>{percent(v.month.result, true)}{v.month.days < 30 && ` in ${v.month.days} days`}<small>Largest fall {percent(v.month.fall)}, ever {percent(v.month.largestFall)}</small></>}</td>
         <td>{v.lockedUntil === null ? 'Not locked' : `Locked until ${day(v.lockedUntil)}`}</td>
         <td>{dollars(v.vaultUsdc)}{v.payableUsdc !== null && <small>{dollars(v.payableUsdc)} can be paid out now</small>}</td>

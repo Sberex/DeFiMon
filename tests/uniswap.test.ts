@@ -159,7 +159,7 @@ function fixture(
     blocks,
     readContract,
     publicTransfers:
-      async function* () {} as typeof import("../server/uniswap/transfers").v4ExplorerCandidates,
+      async function* () {} as typeof import("../server/uniswap/transfers").publicNftCandidates,
   };
 }
 it("reads all three versions at one block, verifies identities, separates principal/fees and values them once", async () => {
@@ -579,6 +579,26 @@ it("verifies public NFT log identity, recipient and block instead of trusting an
       "Unverified public NFT transfer identity",
     );
   }
+});
+
+it("takes position numbers from Merkl's payments when no index lists the NFTs", async () => {
+  const { publicNftCandidates } = await import("../server/uniswap/transfers");
+  const reasons = ["UNISWAP_V4_0x" + "7".repeat(64) + "_649630", "636182_14487461181767304055", "4577553", "0x" + "5".repeat(64), "0"];
+  const asked: string[] = [];
+  const fetcher = (async (url: string | URL) => {
+    asked.push(String(url));
+    return String(url).startsWith("https://api.merkl.xyz/")
+      ? Response.json([{ rewards: [{ breakdowns: reasons.map((reason) => ({ reason })) }] }])
+      : new Response("default backend", { status: 404 });
+  }) as typeof fetch;
+  const ids = [];
+  for await (const page of publicNftCandidates("monad", wallet, d.v4Manager, 123n, fetcher)) ids.push(...page);
+  expect(ids).toEqual([4577553n, 649630n, 636182n]);
+  expect(asked.at(-1)).toBe(`https://api.merkl.xyz/v4/users/${wallet}/rewards?chainId=143`);
+  await expect(async () => {
+    for await (const _page of publicNftCandidates("monad", wallet, d.v4Manager, 123n, (async () => new Response("", { status: 500 })) as unknown as typeof fetch)) {
+    }
+  }).rejects.toThrow("Merkl did not answer");
 });
 
 it("checks Oku Plasma V3 only and includes liquidity and fees once", async () => {

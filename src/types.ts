@@ -152,6 +152,7 @@ export interface MerklOpportunity {
   id: string; chainId: number; protocol: string; type: string; action: 'LEND' | 'BORROW' | 'OTHER';
   name: string; identifier: string; tokens: string[]; apr: number;
   status: 'ready' | 'unsupported'; reason?: string;
+  /** Dollars that Merkl paid this wallet for it on the last whole day in UTC. Missing when that is not known. */ paidUsd?: number;
   rules?: MerklMorphoCollateralRules | MerklV3Rules | { kind: 'fluid-vault'; vault: string } | { kind: 'aave-v4-net-borrow'; hubs: MerklV4Hub[] } | { kind: 'aave-v4-net-lend'; hubs: MerklV4Hub[]; healthFactorHooks: { spoke: string; maximum: number }[] };
 }
 export interface MerklMorphoCollateralRules {kind:'morpho-collateral';market:string;collateral:string;loan:string;lltv:string;core?:string}

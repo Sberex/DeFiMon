@@ -31,15 +31,18 @@ export function positionDetails(pos: Position) {
     ...(pos.liquidationQuote ? { liquidationRatio: { current: short(pos.liquidationQuote.current), liquidatesAt: short(pos.liquidationQuote.threshold), unit: pos.liquidationQuote.unit.slice(0, 100) } } : {}),
     suppliedAssets: pos.assets.filter(a => a.supplied > 0).map(a => ({
       ...identity(a), collateral: a.collateral, valueUsd: worth(a.supplied, a.priceUsd),
-      supplyAprPercent: percent(supplyApr(a.supplyRate, a.intrinsicSupplyRate, a.merklSupplyRate)),
+      supplyAprPercent: percent(supplyApr(a.supplyRate, a.intrinsicSupplyRate, a.merklSupplyRate)), ...ofWhichRewards(a.merklSupplyRate),
       priceUsd: short(a.priceUsd), liquidationPriceUsd: short(a.liquidationPriceUsd),
     })),
     borrowedAssets: pos.assets.filter(a => a.borrowed > 0).map(a => ({
       ...identity(a), valueUsd: worth(a.borrowed, a.priceUsd),
-      borrowAprPercent: percent(borrowApr(a.borrowRate, a.merklBorrowRate)), ...(a.borrowRate30d === undefined ? {} : { borrowApr30DayAveragePercent: percent(a.borrowRate30d) }), priceUsd: short(a.priceUsd),
+      borrowAprPercent: percent(borrowApr(a.borrowRate, a.merklBorrowRate)), ...ofWhichRewards(a.merklBorrowRate), ...(a.borrowRate30d === undefined ? {} : { borrowApr30DayAveragePercent: percent(a.borrowRate30d) }), priceUsd: short(a.priceUsd),
     })),
   };
 }
+
+/** The part of a rate that Merkl pays, and when the first of these programmes ends. */
+export const ofWhichRewards = (rate: Asset['merklSupplyRate']) => { const ends = rate?.components.flatMap(c => c.endsAt ? [c.endsAt] : []).sort()[0]; return rate?.apr ? { ofWhichRewards: { aprPercent: percent(rate.apr), firstEndsAt: ends ?? null } } : {}; };
 
 type Entry = ReturnType<typeof cookbookPositions>[number];
 export const riskFilters = ['lower', 'watch', 'high'] as const;
@@ -84,7 +87,7 @@ const MINIMUM_USD = parameters.plugins.minimumPositionUsd;
 export function bestPositions(file: CookbookFile, { minimumAprPercent = 0, limit = 10, network, coin, risk }: BestPositionsQuery, now = Date.now()) {
   const markets = new Map<string, { best: Entry; details: ReturnType<typeof positionDetails>; saved: number }>(), expired = new Set<string>();
   // Highest APR first, so the first position of a market is its best.
-  for (const entry of cookbookPositions(file)) {
+  for (const entry of cookbookPositions(file, now)) {
     if (entry.netValueUsd < MINIMUM_USD || entry.apr * 100 < minimumAprPercent || network && entry.chain !== networkNames[network] || coin && !hasCoin(entry, coin)) continue;
     // Older snapshots predate the peg-family field.
     const details = positionDetails(entry.position.pegFamily ? entry.position : applyPeggedRisk(entry.position, portfolioNetwork(entry.chain)));
@@ -102,6 +105,7 @@ export function bestPositions(file: CookbookFile, { minimumAprPercent = 0, limit
         network: best.chain, protocol: best.protocolName, market: marketName(best.position.label),
         ...details, aprPercent: best.apr * 100, savedPositions: saved,
         ...(expiry === null ? {} : { expiresAt: new Date(expiry).toISOString() }),
+        ...(best.ended ? { rewardsEndedAt: best.ended.endedAt, aprPercentAtSnapshot: best.ended.savedApr * 100 } : {}),
         asOf: best.snapshotAt, verification: best.verification,
       };
     }),

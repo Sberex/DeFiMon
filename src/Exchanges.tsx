@@ -3,6 +3,7 @@ import { largePart } from './bad-day';
 import { usd } from './components/institutional/position-rows';
 import { closeAt, exchangeCompanies, exchangeLogo, exchangeNames, exchangeRooms, exchangeTotals, poolsOnly, tradeRoom, type ExchangeAccount, type ExchangeId, type ExchangeResult, type ExchangeShare, type ExchangeTrade } from './exchanges';
 import { amount, ApartNote, day, percent, price, Table } from './Hyperliquid';
+import { MerklNow } from './Pools';
 import { ProtocolLogo } from './ProtocolLogo';
 import config from '../config/config.json' with { type: 'json' };
 /** Every exchange in the common form (src/exchanges.ts) gets the same card. */
@@ -70,7 +71,7 @@ function Shares({ shares, company }: { shares: ExchangeShare[]; company: string 
   return <><Table name="Pools, vaults and staking" place={company} wide head={['Name', 'Amount', 'Value', 'Paid in', 'Result', 'Getting it back']}>
     {shown.map(s => <tr key={s.id}>
       <td><strong>{s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.name} ↗</a> : s.name}</strong>{s.bet && <small>{s.bet.side === 'long' ? 'Long' : 'Short'} {s.bet.coin}, {usd(s.bet.sizeUsd)}{s.bet.room !== null && `. Forced close ${away(s.bet.room)}`}</small>}{held(s) && <small>{held(s)}</small>}{s.notes.map(n => <small key={n}>{n}</small>)}</td>
-      <td>{amount(s.amount)} {s.symbol}</td><td>{usd(s.valueUsd)}</td><td>{s.paidUsd === null ? 'Not given' : usd(s.paidUsd)}</td><td>{s.resultUsd === null ? 'Not given' : <>{plus(s.resultUsd)}{!!s.paidUsd && <small>{percent(s.resultUsd / s.paidUsd, true)}</small>}</>}</td>
+      <td>{amount(s.amount)} {s.symbol}</td><td>{usd(s.valueUsd)}</td><td>{s.paidUsd === null ? 'Not given' : usd(s.paidUsd)}</td><td>{s.resultUsd === null ? 'Not given' : <>{plus(s.resultUsd)}{!!s.paidUsd && <small>{percent(s.resultUsd / s.paidUsd, true)}</small>}</>}<MerklNow position={s} /></td>
       <td>{s.freeOn === null ? s.wayOut : `Free on ${day(s.freeOn)}`}</td></tr>)}
   </Table>{button}</>;
 }
@@ -84,7 +85,7 @@ const closing: Partial<Record<ExchangeId, string>> = {
 };
 
 function Card({ result: r, risk }: { result: ExchangeResult; risk: boolean }) {
-  const name = exchangeNames[r.exchange], company = exchangeCompanies[r.exchange], t = exchangeTotals([r]), accounts = r.accounts.filter(a => !risk || a.trades.length > 0), bets = risk ? r.shares.filter(s => s.bet) : r.shares;
+  const name = exchangeNames[r.exchange], company = exchangeCompanies[r.exchange], t = exchangeTotals([r]), accounts = r.accounts.filter(a => !risk || a.trades.length > 0), bets = risk ? r.shares.filter(s => s.bet) : r.shares, merkl = r.shares.some(s => s.merkl) ? ', but what Merkl pays for them is' : '';
   if (!accounts.length && !bets.length && (risk || !r.warnings.length)) return null;
   const parts: [string, number][] = [['Trading accounts', t.accountsUsd], ['Pools, vaults and staking', t.sharesUsd]];
   return <section aria-label={name} className="protocol hyperliquid">
@@ -94,7 +95,7 @@ function Card({ result: r, risk }: { result: ExchangeResult; risk: boolean }) {
       {!risk && parts.every(([, v]) => v >= SMALL_USD) && parts.map(([part, v]) => <span key={part}>{part} {usd(v)}</span>)}
       {t.positions > 0 && <span>{t.positions} open position{t.positions === 1 ? '' : 's'}: long {usd(t.longsUsd)}, short {usd(t.shortsUsd)}</span>}{t.swaps > 0 && <span>{t.swaps} rate swap{t.swaps === 1 ? '' : 's'} on {usd(t.swapsUsd)}</span>}
       {t.positions + t.swaps > 0 && <><span>Unrealized P&L {plus(r.accounts.reduce((s, a) => s + a.trades.reduce((n, x) => n + (x.priceUsd ?? x.valueUsd), 0), 0))}</span></>}
-    </div>{poolsOnly(r.exchange) ? <p>What a pool earns raises the price of its shares. It is not in Monthly NPL.</p> : <p>{risk ? closing[r.exchange] ?? `${company} closes positions by force when the money behind them no longer covers its limit. Positions that share their money are closed together, so the price moves with the rest of the account.` : `The size of a ${r.exchange === 'boros' ? 'rate swap' : 'position'} is not your money: only its unrealized P&L counts in Net value. Trading results, funding, pool results and staking rewards are not in Monthly NPL.`}</p>}</div>}
+    </div>{poolsOnly(r.exchange) ? <p>What a pool earns raises the price of its shares. It is not in Monthly NPL{merkl}.</p> : <p>{risk ? closing[r.exchange] ?? `${company} closes positions by force when the money behind them no longer covers its limit. Positions that share their money are closed together, so the price moves with the rest of the account.` : `The size of a ${r.exchange === 'boros' ? 'rate swap' : 'position'} is not your money: only its unrealized P&L counts in Net value. Trading results, funding, pool results and staking rewards are not in Monthly NPL${merkl}.`}</p>}</div>}
     {r.warnings.map(w => <p key={w} className="notice protocol-warning">{w}</p>)}
     {accounts.map(a => <Account key={a.id} account={a} result={r} risk={risk} />)}
     {bets.length > 0 && <div className="position hyperliquid-account"><Shares shares={bets} company={company} /></div>}

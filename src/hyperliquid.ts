@@ -5,6 +5,7 @@
  */
 import type { BadDay, MarketFacts } from './bad-day';
 import { roomsOf, type Rooms } from './exchanges';
+import type { PoolMerkl } from './pools';
 /** How the account keeps its money: one shared balance, or separate trading and coin balances. */
 export type HyperliquidMode = 'separate' | 'unified' | 'portfolio-margin';
 export type HyperliquidMarketKind = 'crypto' | 'other';
@@ -25,6 +26,7 @@ export interface HyperliquidVault {
   /** Paid in for the shares that are still there. */ paidUsdc: number | null;
   /** What the vault itself made in the last 30 days (`days` when it is younger), with its largest fall then and ever, as fractions. */ month: { days: number; result: number; fall: number; largestFall: number } | null;
   /** After the leader's part. */ allTimePnlUsdc: number | null; since: number | null; /** Milliseconds; null when it can be withdrawn. */ lockedUntil: number | null; vaultUsdc: number | null; /** What the whole vault can pay out now. */ payableUsdc: number | null; leaderFee: number | null; leads: boolean; closed: boolean;
+  /** What Merkl pays for the money in it now. */ merkl?: PoolMerkl;
 }
 export interface HyperliquidStake {
   amount: number; leaving: number; valueUsdc: number | null; /** When the last leaving coins are free, in milliseconds. */ freeOn: number | null; /** Coins with a validator that is suspended and pays nothing. Null when not read. */ suspended: number | null;

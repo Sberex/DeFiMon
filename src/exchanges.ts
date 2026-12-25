@@ -1,5 +1,6 @@
 import { riskLevelBands } from './app-config';
 import type { BadDay, MarketFacts } from './bad-day';
+import type { PoolMerkl } from './pools';
 import type { Risk } from './types';
 /**
  * One form for every exchange where a wallet trades with margin (docs/derivatives-specification.md, "One form for every
@@ -50,6 +51,7 @@ export interface ExchangeShare {
   /** How and when the money comes back, in words. */ wayOut: string; /** The longest it takes from asking until the money is there, in days; 0 at once. Left out when nobody says. */ waitDays?: number; /** Milliseconds; null when it is not locked. */ freeOn: number | null; notes: string[];
   /** The coin it is paid out in, whose price it follows. */ coin: string;
   /** The wallet coin that this share is, with its network: counted here and not again in the wallet. */ token?: { chain: string; address: string };
+  /** What Merkl pays for holding it now. */ merkl?: PoolMerkl;
   /** What the pool holds for these shares, when it is more than dollars. */ holds?: { symbol: string; address: string; usd: number; stable: boolean }[];
   /** Shares of an account that holds one trade: what the wallet's part of that trade is worth. */ bet?: { coin: string; kind: 'crypto' | 'other'; side: 'long' | 'short'; sizeUsd: number; /** The move that closes it by force. */ room: number | null };
 }

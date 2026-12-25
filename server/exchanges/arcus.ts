@@ -68,7 +68,7 @@ export function createArcus(ask: Ask, dollarPrice: DollarPrice, chain: () => Cha
     const held = await chain().multicall({ allowFailure: false, contracts: tokens.flatMap(t => [{ address: t.address, abi: erc20Abi, functionName: 'balanceOf', args: [address as Address] }, { address: t.address, abi: erc20Abi, functionName: 'decimals' }] as const) });
     const mine = tokens.flatMap((t, i) => { const units = Number(held[2 * i]) / 10 ** Number(held[2 * i + 1]); return units > 0 ? [{ ...t, units }] : []; });
     return Promise.all(mine.map(async (t): Promise<ExchangeShare> => {
-      const base = { id: t.address, name: t.symbol, kind: 'vault' as const, url: `${networkExplorers['Robinhood Chain']}/token/${t.address}`, amount: t.units, symbol: t.symbol, coin: SETTLES, paidUsd: null, resultUsd: null, wayOut: 'Sell it, or ask for the money back and collect it later. There is no fixed time', freeOn: null };
+      const base = { id: t.address, name: t.symbol, kind: 'vault' as const, token: { chain: 'Robinhood Chain', address: t.address }, url: `${networkExplorers['Robinhood Chain']}/token/${t.address}`, amount: t.units, symbol: t.symbol, coin: SETTLES, paidUsd: null, resultUsd: null, wayOut: 'Sell it, or ask for the money back and collect it later. There is no fixed time', freeOn: null };
       try {
         const live = await raw(t.address, 0); if (!live) throw new Error('No account');
         const a = await account(live, price, miss), part = t.units / t.supply, trade = a.trades[0], rooms = exchangeRooms(a);

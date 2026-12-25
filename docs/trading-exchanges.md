@@ -187,7 +187,7 @@ Code: `server/exchanges/records.ts` reads, `server/tx-history/exchange.ts` books
 - **Trading positions on Gains and Ostium are not read,** only their pools. The cards say so.
 - What a pool earned since the money came in, except where the exchange or a locked deposit gives the price paid.
 - History knows the exchanges without records only from the first saved value on ([how](#exchanges-without-records)).
-- Trading results, funding, pool results and staking rewards are not in APR and Monthly NPL. That was the owner's decision.
+- Trading results, funding, pool results and staking rewards are not in APR and Monthly NPL. That was the owner's decision. What Merkl pays for a pool, vault or staked share is in them, because it is known for today ([Merkl rewards](../README.md#what-merkl-pays-now)).
 
 Adding a market on GMX or Nado that follows a share, metal, currency or fuel: its name goes to `exchanges.notCrypto`, or a fall of crypto is counted for it.
 

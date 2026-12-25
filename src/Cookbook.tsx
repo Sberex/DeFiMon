@@ -65,7 +65,7 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
         <td>{asset.chain}</td><td>{asset.positionCount.toLocaleString('en-US')}</td><td title={`Snapshot: ${asset.snapshotAt}`}><strong>{intrinsicApr(asset.intrinsicApr)}</strong></td>
       </tr>)}</tbody></table></div> : <p>No supplied assets in the saved positions.</p>}
     </section>}
-    <p className="recommendations-intro">Snapshots of lending positions from analysed wallets. APR is monthly NPL × 12 ÷ net value, including the verified intrinsic yield and matched rewards shown in the snapshot. Only positions with a known Health factor strictly above 1 qualify. Rates, balances and risk can change after the snapshot.</p>
+    <p className="recommendations-intro">Snapshots of lending positions from analysed wallets. APR is monthly NPL × 12 ÷ net value, including the verified intrinsic yield and matched rewards shown in the snapshot. A Merkl reward that has ended since is taken out. Only positions with a known Health factor strictly above 1 qualify. Rates, balances and risk can change after the snapshot.</p>
     <div className="cookbook-toolbar"><button type="button" className="secondary" disabled={loading} onClick={() => setRetry(n => n + 1)}>{loading ? 'Loading snapshots…' : 'Reload snapshots'}</button></div>
     {result?.persistence.message && <p className="notice cookbook-persistence" role="status">{result.persistence.message}</p>}
     {error && <p className="notice" role="alert">{error}</p>}
@@ -76,6 +76,7 @@ export function Cookbook({ revision, renderPosition }: { revision: object | null
       {openGroups.has(group.id) && <div className="protocol-list">{group.entries.map(entry => <article className={`protocol cookbook-entry ${entry.protocolId}`} key={`${entry.address}:${entry.chain}:${entry.protocolId}:${entry.position.id}`}>
       <div className="cookbook-source"><div><strong className="logo-line"><ProtocolLogo id={entry.protocolId} name={entry.protocolName} small /><span>{entry.protocolName} · {entry.chain}</span></strong><p>Source wallet: <a className="cookbook-wallet" href={`${explorers[entry.chain]}/address/${entry.address}`} target="_blank" rel="noreferrer"><code>{entry.address}</code> <ExternalLinkIcon /></a></p><p>Snapshot: <time dateTime={entry.snapshotAt} title={entry.snapshotAt}>{new Date(entry.snapshotAt).toLocaleString(undefined, { timeZone: 'UTC' })} GMT</time>{entry.blockNumber && ` · Block ${entry.blockNumber}`}</p></div><strong className="cookbook-apr">{(entry.apr * 100).toFixed(2)}% APR</strong></div>
       {entry.verification === 'unavailable' && <p className="notice">The latest check could not verify this position’s balances or APR. Showing its last verified snapshot above; it has not been confirmed as closed.</p>}
+      {entry.ended && <p className="notice">{entry.ended.names.length === 1 ? `The Merkl reward “${entry.ended.names[0]}” ended` : `${entry.ended.names.length} Merkl rewards ended`} on {new Date(entry.ended.endedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}, so the rates here leave {entry.ended.names.length === 1 ? 'it' : 'them'} out. At the snapshot the position earned {(entry.ended.savedApr * 100).toFixed(2)}% APR.</p>}
       {renderPosition(entry, result!.data)}
     </article>)}</div>}
     </details>)}</div>

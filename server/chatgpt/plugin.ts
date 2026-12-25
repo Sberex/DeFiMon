@@ -15,11 +15,12 @@ import { allPools } from '../../src/uniswap.js';
 import { overviewProtocols } from '../../src/risk-assessment.js';
 import { accountValue, exchangeNames, exchangeRooms, exchangeTotals, type ExchangeResult } from '../../src/exchanges.js';
 import type { HyperliquidResult } from '../../src/hyperliquid.js';
+import type { PoolMerkl } from '../../src/pools.js';
 import type { ExtraTokens, MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import type { CookbookStore } from '../cookbook-store.js';
 import { getCombinedPortfolio } from '../portfolio.js';
 import { marketReaders } from '../market-search.js';
-import { bestPositions, positionDetails, riskFilters } from './positions.js';
+import { bestPositions, percent, positionDetails, riskFilters, short } from './positions.js';
 import { error, limits, recentReadings, reply, type Answer, type Limits } from './answers.js';
 import { betterRates, loanId, loansOf, stepKinds, tryStep, type LoanReading } from './loans.js';
 import { findMarkets, type MarketReaders } from './markets.js';
@@ -106,6 +107,10 @@ export function counted(raw: Portfolio, rewards: MerklRewards) {
   return { portfolio, totals: portfolioTotals(portfolio, rewards), elsewhere: matched.lines.filter(l => l.elsewhere).length };
 }
 
+/** What Merkl pays now for a pool or a share. It is in estimatedMonthlyNplUsd already. */
+const merklOf = (m: PoolMerkl | undefined) => m ? { merklAprPercent: percent(m.apr), merklMonthlyUsd: short(m.monthlyUsd), merklFirstEndsAt: m.parts.map(p => p.endsAt).sort()[0] ?? null } : {};
+const MOST_POOLS = 10;
+
 export function overview(raw: Portfolio, rewards: MerklRewards, matched = counted(raw, rewards)) {
   const { portfolio: { protocols }, totals: t } = matched;
   const positions = protocols.flatMap(p => p.status === 'ok' || p.status === 'partial'
@@ -113,6 +118,8 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
       ...(pos.debtUsd ? { loanId: loanId(p.chain ?? raw.chain, pos) } : {}), network: p.chain ?? raw.chain, protocol: p.name, market: pos.label.slice(0, 100),
       suppliedUsd: pos.suppliedUsd, borrowedUsd: pos.debtUsd, ...positionDetails(pos),
     })) : []).sort((a,b) => (a.healthFactor ?? Infinity) - (b.healthFactor ?? Infinity));
+  const rewarded = allPools(matched.portfolio).flatMap(r => r.positions.filter(p => p.merkl).map(p => ({ network: r.chain, protocol: r.name, coins: p.tokens.map(x => x.symbol.slice(0, 48)).join('/'), valueUsd: short(p.netValueUsd), ...merklOf(p.merkl) })))
+    .sort((a, b) => (b.merklMonthlyUsd ?? 0) - (a.merklMonthlyUsd ?? 0));
   const known = t.pricedPositions.length > 0 || (t.hasKnownTotals && !t.missingValuations);
   // A network that could not be read is named once, so its protocols don't push other reasons off the list.
   const unread = new Set<string>((raw.networks ?? []).filter(n => n.status !== 'ok').map(n => n.chain));
@@ -129,8 +136,8 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     ...(t.exchange.partial ? ['Hyperliquid: not fully checked'] : []),
     ...(t.exchange.open ? ['Hyperliquid funding, vault, lending and staking income not included in NPL or APR'] : []),
     ...(raw.exchanges ?? []).filter(r => r.status !== 'ok').map(r => `${exchangeNames[r.exchange]}: not fully checked`),
-    ...(t.margin.open ? ['Trading results, funding, pool and staking income on exchanges not included in NPL or APR'] : []),
-    ...(t.hasLiquidityPositions ? ['Liquidity pool income not included in APR'] : []),
+    ...(t.margin.open ? ['Trading results, funding, pool and staking income on exchanges not included in NPL or APR, only what Merkl pays for their shares'] : []),
+    ...(t.hasLiquidityPositions ? ['Fees and price results of liquidity pools not included in NPL or APR, only what Merkl pays for them'] : []),
     ...(merklUnknownOn(raw).length ? [`Merkl rewards not known on ${merklUnknownOn(raw).join(', ')}`] : []),
     ...(rewards.aprStatus !== 'ok' ? ['Merkl’s own list for this wallet could not be read, so rewards for certain wallets only are left out'] : []),
     ...(matched.elsewhere ? [`Merkl pays ${matched.elsewhere} reward(s) at places that DeFiMon does not read`] : []),
@@ -144,8 +151,9 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     netValueUsd: t.netPortfolioValue, suppliedUsd: known ? t.supplied : null, borrowedUsd: known ? t.borrowed : null,
     estimatedMonthlyNplUsd: t.totalInterest?.nplUsd ?? null,
     hyperliquid: raw.hyperliquid ? { status: raw.hyperliquid.status, netValueUsd: t.exchange.hasKnown ? t.exchange.valueUsd : null, vaultsUsd: t.exchange.vaultsUsd, openPositions: t.exchange.positions, exposureUsd: t.exchange.exposureUsd } : null,
-    exchanges: (raw.exchanges ?? []).map(r => { const x = exchangeTotals([r]); return { exchange: exchangeNames[r.exchange], status: r.status, netValueUsd: x.hasKnown ? x.valueUsd : null, openPositions: x.positions, longsUsd: x.longsUsd, shortsUsd: x.shortsUsd, ...(x.swaps ? { rateSwaps: x.swaps, rateSwapsSizeUsd: x.swapsUsd } : {}),
-      accounts: r.accounts.map(a => { const rooms = exchangeRooms(a); return { name: a.name ?? 'Main account', netValueUsd: accountValue(a), openPositions: a.trades.length, commonFallToForcedClosePercent: rooms.falls === null ? null : rooms.falls * 100, commonRiseToForcedClosePercent: rooms.rises === null ? null : rooms.rises * 100, riskLabel: rooms.label }; }), poolsAndStakes: r.shares.map(s => ({ name: s.name, valueUsd: s.valueUsd })) }; }),
+    exchanges: (matched.portfolio.exchanges ?? []).map(r => { const x = exchangeTotals([r]); return { exchange: exchangeNames[r.exchange], status: r.status, netValueUsd: x.hasKnown ? x.valueUsd : null, openPositions: x.positions, longsUsd: x.longsUsd, shortsUsd: x.shortsUsd, ...(x.swaps ? { rateSwaps: x.swaps, rateSwapsSizeUsd: x.swapsUsd } : {}),
+      accounts: r.accounts.map(a => { const rooms = exchangeRooms(a); return { name: a.name ?? 'Main account', netValueUsd: accountValue(a), openPositions: a.trades.length, commonFallToForcedClosePercent: rooms.falls === null ? null : rooms.falls * 100, commonRiseToForcedClosePercent: rooms.rises === null ? null : rooms.rises * 100, riskLabel: rooms.label }; }), poolsAndStakes: r.shares.map(s => ({ name: s.name, valueUsd: s.valueUsd, ...merklOf(s.merkl) })) }; }),
+    ...(rewarded.length ? { poolsWithMerklRewards: rewarded.slice(0, MOST_POOLS) } : {}),
     merklIncluded: rewardsSummary(rewards, raw.address),
     networkChecks: raw.networks?.map(({chain, status, updatedAt, blockNumber}) => ({chain, status, updatedAt, blockNumber})),
     failedNetworks: raw.networks?.filter(n => n.status === 'error').map(n => n.chain) ?? [],

@@ -188,7 +188,7 @@ it('merges same-token reserves with enabled-only collateral weights and debt exp
   expect(() => mergeV4Assets([a, { ...a, priceUsd: 2900 }])).toThrow('Inconsistent reserve prices');
 });
 it('pins unique official lending/tokenization deployments without double counting infrastructure', () => {
-  expect(AAVE_V4_SPOKES).toHaveLength(14); expect(AAVE_V4_TOKENIZATION_SPOKES).toHaveLength(37);
+  expect(AAVE_V4_SPOKES).toHaveLength(17); expect(AAVE_V4_TOKENIZATION_SPOKES).toHaveLength(38);
   const addresses = [...AAVE_V4_SPOKES, ...AAVE_V4_TOKENIZATION_SPOKES].map(s => s.address.toLowerCase());
-  expect(new Set(addresses).size).toBe(51);
+  expect(new Set(addresses).size).toBe(55);
 });

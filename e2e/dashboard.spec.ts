@@ -960,7 +960,7 @@ test('applies live Merkl supply and borrow APR to matching Fluid vaults and net-
 
 test('rates say when Merkl did not answer, and rewards that Merkl pays elsewhere are named', async ({ page }) => {
   let reads = 0; const fixture = await aprPortfolio(), silent = { ...plainPortfolio(), merkl: { networks: [{ chain: 'Ethereum', status: 'missing', readAt: null }, { chain: 'Plasma', status: 'missing', readAt: null }], programmes: [] } };
-  const elsewhere = { ...aprRewards(), opportunities: [...aprRewards().opportunities, { id: '99', chainId: 8453, protocol: 'other', type: 'OTHER', action: 'LEND', name: 'Deposit USDC in another vault', identifier: '', tokens: [], apr: .031, status: 'ready' }] };
+  const elsewhere = { ...aprRewards(), opportunities: [...aprRewards().opportunities, { id: '99', chainId: 1, protocol: 'other', type: 'OTHER', action: 'LEND', name: 'Deposit USDC in another vault', identifier: '', tokens: [], apr: .031, status: 'ready' }] };
   await page.route('**/api/portfolio/*', route => { reads++; return route.fulfill({ json: reads === 1 ? fixture : silent }); });
   await page.route('**/api/rewards/*', route => route.fulfill({ json: elsewhere }));
   await page.goto('/?section=overview');
@@ -969,7 +969,7 @@ test('rates say when Merkl did not answer, and rewards that Merkl pays elsewhere
   const total = page.getByRole('region', { name: 'Monthly net income (NPL)', exact: true }).locator('strong'), notice = page.locator('.merkl-apr-notice');
   await expect(total).toHaveText('≈ $13.16'); await expect(notice).toHaveText('Merkl pays this wallet one reward at places that DeFiMon does not read. See Merkl rewards below.');
   await page.getByText('Rewards not in your rates (1)', { exact: true }).click();
-  const others = page.getByRole('table', { name: 'Merkl rewards not in your rates' }); await expect(others.locator('tbody tr')).toContainText('Deposit USDC in another vault'); await expect(others.locator('tbody tr')).toContainText('3.10%'); await expect(others.locator('tbody tr')).toContainText('Base');
+  const others = page.getByRole('table', { name: 'Merkl rewards not in your rates' }); await expect(others.locator('tbody tr')).toContainText('Deposit USDC in another vault'); await expect(others.locator('tbody tr')).toContainText('3.10%'); await expect(others.locator('tbody tr')).toContainText('Ethereum');
   await page.getByRole('region', { name: 'Merkl rewards', exact: true }).screenshot({ path: 'test-results/merkl-rewards.png' });
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(total).toHaveText('≈ -$7.50');

@@ -57,6 +57,8 @@ const placesOf: Record<string, (chain: number, m: Market, pair: Pair) => string[
   // Morpho, and the lenders built on it: an isolated market has a long number, a vault has an address.
   const morpho = (c: number, m: Market, { borrowed }: Pair) => !isMarketId(m.market) ? [`token:${c}:${low(m.market)}|supply`]
     : borrowed ? [`morpho:${c}:${low(m.market)}:collateral|supply`, `morpho:${c}:${low(m.market)}:debt|borrow`] : [`morpho:${c}:${low(m.market)}:loan|supply`];
+  /** Some programmes pay for lending a coin in any market of Morpho itself. */
+  const anywhere = (c: number, m: Market, { supplied, borrowed }: Pair) => isMarketId(m.market) && supplied && !borrowed ? [`morpho:${c}:any:${supplied}:loan|supply`] : [];
   const share = (c: number, m: Market) => [`token:${c}:${low(m.market)}|supply`];
   return {
     'Aave v3': aave3, 'Aave Horizon': aave3,
@@ -65,7 +67,7 @@ const placesOf: Record<string, (chain: number, m: Market, pair: Pair) => string[
       const at = (hub: string, asset: string, side: RewardSide) => [`aave4-hub:${c}:${low(hub)}:${asset}|${side}`, `aave4-spoke:${c}:${low(m.market)}:${low(hub)}:${asset}|${side}`];
       return !route ? share(c, m) : [...at(route[1], route[2], 'supply'), ...(route[3] ? at(route[3], route[4], 'borrow') : [])];
     },
-    Morpho: morpho, Spark: morpho, 'Lista DAO': morpho, 'Lido Lend': morpho, 'Curve LlamaLend': share,
+    Morpho: (c, m, pair) => [...morpho(c, m, pair), ...anywhere(c, m, pair)], Spark: morpho, 'Lista DAO': morpho, 'Lido Lend': morpho, 'Curve LlamaLend': share,
     Fluid: (c, m, { borrowed }) => borrowed ? [`fluid:${c}:${low(m.market)}|supply`, `fluid:${c}:${low(m.market)}|borrow`] : [`token:${c}:${low(m.market)}|supply`],
     Euler: (c, m, { borrowed }) => {
       const vault = low(borrowed ? m.collateralVault?.address ?? m.market : m.market);

@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { emptyCookbook, updateCookbook } from '../src/cookbook';
 import { example } from '../src/example';
+import type { ExchangeResult, ExchangeShare } from '../src/exchanges';
 import type { MerklProgramme } from '../src/merkl-programmes';
 import type { PoolPosition, PoolResult } from '../src/pools';
+import { snapshot } from '../tests/fixtures/cookbook';
 /** Made-up positions in one pool that Merkl pays $100 a day: one in range, one out of range, and one that is younger than 30 days. */
 const POOL = `0x${'5'.repeat(64)}`, coin = (address: string, symbol: string, balance: number, priceUsd: number) => ({ address, symbol, decimals: 18, balance, fees: 0, priceUsd, valueUsd: balance * priceUsd, feesUsd: 0 });
 const one: PoolPosition = {
@@ -28,4 +31,24 @@ for (const width of [1440, 390]) test(`every pool position shows its own Merkl r
   await expect(page.getByRole('table', { name: 'Merkl rewards in your rates' })).toContainText('2 positions');
   await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `test-results/pool-rewards-${width}.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+for (const width of [1440, 390]) test(`shares of exchanges show their Merkl reward, and Cookbook leaves out one that has ended, at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  const GM = `0x${'6'.repeat(40)}`, share: ExchangeShare = { id: GM, name: 'GM ETH/USD [WETH-USDC]', kind: 'pool', url: null, amount: 1_000, symbol: 'GM', coin: 'USDC', valueUsd: 12_000, paidUsd: null, resultUsd: null, wayOut: 'At once', freeOn: null, notes: [], token: { chain: 'Arbitrum', address: GM } };
+  const paid: MerklProgramme = { ...programme, id: 'p2', opportunity: 'o2', name: 'Hold GM ETH/USD', chainId: 42161, places: [`token:42161:${GM}|supply`], dailyUsd: 100, sharedUsd: 730_000, apr: .05, pool: undefined };
+  const exchanges: ExchangeResult[] = [{ exchange: 'gmx', url: 'https://app.gmx.io', status: 'ok', updatedAt: '', warnings: [], accounts: [], shares: [share] }];
+  await page.route('**/api/portfolio/*', r => r.fulfill({ json: { ...example, exchanges, merkl: { networks: [{ chain: 'Arbitrum', status: 'ok', readAt: '2026-12-25T12:00:00Z' }], programmes: [paid] } } }));
+  await page.route('**/api/rewards/*', r => r.fulfill({ json: { address: example.address, status: 'ok', aprStatus: 'ok', opportunities: [], networks: [] } }));
+  await page.route('**/api/safety-grades', r => r.fulfill({ json: { schemaVersion: 1, grades: [] } }));
+  const saved = snapshot(.4); saved.protocols[0]!.positions[0]!.assets[0]!.merklSupplyRate = { apr: .05, note: '', components: [{ id: 'x', name: 'Lend Collateral', listedApr: .05, appliedApr: .05, note: '', endsAt: '2026-12-01T00:00:00Z' }] };
+  await page.route('**/api/cookbook', r => r.fulfill({ json: { data: updateCookbook(emptyCookbook(), saved), persistence: { mode: 'local', synced: true } } }));
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet', exact: true }).click();
+  const card = page.getByRole('region', { name: 'GMX', exact: true });
+  for (const text of ['Merkl pays 5.00% a year now', 'About $50.00 a month', 'until 2 Jan 2099', 'are not in Monthly NPL, but what Merkl pays for them is']) await expect(card).toContainText(text);
+  await expect(card).not.toContainText('The average of this pool');
+  await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `test-results/share-rewards-${width}.png` });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.goto('/?section=cookbook'); const cookbook = page.getByRole('region', { name: 'Cookbook', exact: true }); await cookbook.locator('.cookbook-position-group summary').click();
+  await expect(cookbook.locator('.cookbook-entry')).toContainText('The Merkl reward “Lend Collateral” ended on 1 Dec 2026, so the rates here leave it out. At the snapshot the position earned 50.00% APR.'); await expect(cookbook.locator('.cookbook-apr')).toHaveText('40.00% APR');
+  await cookbook.locator('.cookbook-entry').screenshot({ path: `test-results/cookbook-ended-${width}.png` });
 });

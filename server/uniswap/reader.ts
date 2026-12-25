@@ -1,4 +1,4 @@
-import { v4TransferCandidates, v4ExplorerCandidates } from "./transfers.js";
+import { v4TransferCandidates, publicNftCandidates } from "./transfers.js";
 import { uniswapNftHints } from "./nft-hints.js";
 import {
   encodeAbiParameters,
@@ -97,7 +97,7 @@ export async function readUniswap(
     discover?: typeof discoverUniswap;
     discoverV2Fallback?: typeof discoverV2FromFactory;
     prices?: typeof walletPrices;
-    publicTransfers?: typeof v4ExplorerCandidates;
+    publicTransfers?: typeof publicNftCandidates;
     past?: typeof past;
   } = {},
 ): Promise<UniswapResult[]> {
@@ -570,7 +570,7 @@ export async function readUniswap(
       if (BigInt(verified.size) !== v4Count) {
         try {
           for await (const candidates of (
-            options.publicTransfers ?? v4ExplorerCandidates
+            options.publicTransfers ?? publicNftCandidates
           )(network, wallet, d.v4Manager, block)) {
             await limited(candidates, readCandidate);
             if (BigInt(verified.size) === v4Count) break;

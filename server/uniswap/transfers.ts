@@ -1,4 +1,7 @@
+import settings from "../../config/config.json" with { type: "json" };
 import { isAddress, toHex, type Address } from "viem";
+import type { NetworkId } from "../../src/types.js";
+import { networks } from "../networks.js";
 import type { ChainClient } from "../rpc.js";
 /** Enhanced RPC history supplies candidates only. The native NFT count and ownerOf prove completeness. */
 export async function* v4TransferCandidates(
@@ -72,7 +75,7 @@ export async function* v4TransferCandidates(
 
 /** Public indexed Transfer logs also work with ordinary RPC endpoints that have no enhanced APIs. */
 export async function* v4ExplorerCandidates(
-  network: import("../../src/types.js").NetworkId,
+  network: NetworkId,
   wallet: Address,
   manager: Address,
   block: bigint,
@@ -138,4 +141,45 @@ export async function* v4ExplorerCandidates(
     yield [...ids];
     if (data.result.length < 1000) return;
   }
+}
+
+/** Merkl writes the number of a rewarded position NFT into the reason of each payment, so it knows positions that no index lists. */
+export async function* merklNftCandidates(
+  network: NetworkId,
+  wallet: Address,
+  fetcher: typeof fetch = fetch,
+) {
+  const response = await fetcher(
+    `https://api.merkl.xyz/v4/users/${wallet}/rewards?chainId=${networks[network].id}`,
+    {
+      signal: AbortSignal.timeout(settings.merkl.timeoutSeconds * 1000),
+      headers: { Accept: "application/json" },
+      redirect: "error",
+    },
+  );
+  if (!response.ok) throw Error("Merkl did not answer");
+  const data = await response.json();
+  if (!Array.isArray(data)) throw Error("Invalid Merkl answer");
+  const ids = new Set<bigint>();
+  for (const { reason } of data.flatMap((x) => x?.rewards ?? []).flatMap((r) => r?.breakdowns ?? []))
+    // Position numbers are short. The longer numbers in a reason name something else.
+    for (const part of String(reason).split("_"))
+      if (/^[1-9]\d{0,11}$/.test(part)) ids.add(BigInt(part));
+  if (ids.size) yield [...ids].sort((a, b) => (a < b ? 1 : -1)).slice(0, 500);
+}
+
+/** The indexes that need no key, one after the other. The caller stops as soon as every NFT is found. */
+export async function* publicNftCandidates(
+  network: NetworkId,
+  wallet: Address,
+  manager: Address,
+  block: bigint,
+  fetcher: typeof fetch = fetch,
+) {
+  try {
+    yield* v4ExplorerCandidates(network, wallet, manager, block, fetcher);
+  } catch {
+    /* The next one may know. The count of the contract decides whether anything is missing. */
+  }
+  yield* merklNftCandidates(network, wallet, fetcher);
 }
