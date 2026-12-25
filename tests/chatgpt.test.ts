@@ -137,8 +137,11 @@ test('MCP explains why a wallet result is partial', () => {
     protocols:[{id:'morpho',name:'Morpho',coverage:'',status:'ok' as const,positions:[]}] };
   const clean = overview(base, rewards);
   expect(clean).toMatchObject({ partial:false, partialReasons:[] });
-  expect(overview(base, { ...rewards, aprStatus:'partial' }).partialReasons).toEqual(['Some Merkl reward rates could not be verified']);
-  expect(overview(base, { ...rewards, aprStatus:'error' }).partialReasons).toEqual(['Merkl reward rates unavailable']);
+  expect(overview(base, { ...rewards, aprStatus:'error' }).partialReasons).toEqual(['Merkl’s own list for this wallet could not be read, so rewards for certain wallets only are left out']);
+  const merkl = (status:'ok'|'missing') => ({ networks:[{ chain:'Ethereum' as const, status, readAt:null }], programmes:[] });
+  expect(overview({ ...base, merkl:merkl('missing') }, rewards)).toMatchObject({ partial:true, partialReasons:['Merkl rewards not known on Ethereum'] });
+  const reward = { id:'1', chainId:1, protocol:'x', type:'X', action:'LEND' as const, name:'Elsewhere', identifier:'', tokens:[], apr:.04, status:'ready' as const };
+  expect(overview({ ...base, merkl:merkl('ok') }, { ...rewards, opportunities:[reward] })).toMatchObject({ partial:true, partialReasons:['Merkl pays 1 reward(s) at places that DeFiMon does not read'] });
   const wallet = { chain:'Base' as const, status:'partial' as const, tokens:[], pricedValueUsd:3, unpricedCount:0, coverage:'' };
   expect(overview({ ...base, wallets:[wallet] }, rewards)).toMatchObject({
     partial:true, partialReasons:['Wallet tokens · Base: not fully checked'],

@@ -37,6 +37,7 @@ import type {
   ProtocolResult,
   WalletBalances,
 } from '../src/types.js';
+import { merklList, withMerkl } from './merkl-list.js';
 import { applyWalletInterest } from './wallet-interest.js';
 import { applySlisBnbRates } from './slisbnb-rates.js';
 import { applyLidoRates } from './lido-rates.js';
@@ -108,6 +109,8 @@ export async function getPortfolio(
     throw new Error(
       `The configured provider is not ${deployment.name} mainnet.`,
     );
+  // Shared by every wallet and kept for some minutes, so it seldom costs a request.
+  const rewardList = merklList.lookup(network, client);
   const failure = `Could not read this protocol on ${deployment.name}. Its balances are unknown. Check the ${deployment.name} provider connection and try again.`;
   const readers: Record<string, () => Promise<ProtocolResult>> = {
     'lido-lend': () => isolateProtocol('lido-lend', 'Lido Lend', LIDO_LEND_COVERAGE, () => readLidoLend(client, address, blockNumber, network), failure),
@@ -229,7 +232,7 @@ export async function getPortfolio(
     const pools = await poolsRead ?? new Map();
     let identifyOnly = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
     if(network !== 'arc')try{const file=await pendleRegistry.read();identifyOnly=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
-    return {
+    return withMerkl({
       uniswap: [],
       wallets: [],
       address,
@@ -237,7 +240,7 @@ export async function getPortfolio(
       blockNumber: String(blockNumber),
       updatedAt: new Date().toISOString(),
       protocols: protocols.map(p=>withPools(p,pools)).map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identifyOnly(a.address)?{pendleReference:identifyOnly(a.address)}:{})}))},network))})),
-    };
+    }, network, await rewardList);
   }
   let registryTokens: string[] = [];
   if(network !== 'arc') try {
@@ -259,7 +262,7 @@ export async function getPortfolio(
   if(network !== 'arc')try{const file=await pendleRegistry.read();identify=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
   const walletResult = await applyWalletInterest(await applyWalletUsdPrices(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,{ client, blockNumber }),network,protocols);
   const rysk = await optionsRead, pools = await poolsRead ?? new Map();
-  return {
+  return withMerkl({
     uniswap,
     ...(liquidity.length ? { liquidity } : {}),
     ...(rysk ? {rysk:[rysk]} : {}),
@@ -269,7 +272,7 @@ export async function getPortfolio(
     blockNumber: String(blockNumber),
     updatedAt: new Date().toISOString(),
     protocols: protocols.map(p=>withPools(p,pools)).map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identify(a.address)?{pendleReference:identify(a.address)}:{})}))},network))})),
-  };
+  }, network, await rewardList);
 }
 
 export async function getCombinedPortfolio(
@@ -304,6 +307,7 @@ export async function getCombinedPortfolio(
   const wallets: WalletBalances[] = [];
   const rysk: NonNullable<Portfolio['rysk']> = [];
   const uniswap: UniswapResult[] = [], liquidity: PoolResult[] = [];
+  const merkl: NonNullable<Portfolio['merkl']> = { networks: [], programmes: [] };
   const readers = [
     ['aave-v3', 'Aave v3'],
     ['aave-v4', 'Aave v4'],
@@ -327,6 +331,7 @@ export async function getCombinedPortfolio(
       uniswap.push(...(result.value.uniswap ?? []));
       liquidity.push(...(result.value.liquidity ?? []));
       wallets.push(...(result.value.wallets ?? []));
+      merkl.networks.push(...(result.value.merkl?.networks ?? [])); merkl.programmes.push(...(result.value.merkl?.programmes ?? []));
       snapshots.push({
         chain,
         blockNumber: result.value.blockNumber,
@@ -390,6 +395,7 @@ export async function getCombinedPortfolio(
     ...(tradingDays ? {tradingDays} : {}),
     ...(uniswap.length ? {uniswap} : {}),
     ...(liquidity.length ? {liquidity} : {}),
+    ...(merkl.networks.length ? { merkl } : {}),
     protocols,
     wallets: countSharesOnce(wallets, exchanges),
   };

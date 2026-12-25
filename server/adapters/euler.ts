@@ -64,7 +64,7 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
           try { threshold = Number(await client.readContract({ address: controller, abi: eulerVaultAbi, functionName: 'LTVLiquidation', args: [address], blockNumber })) / 10000; if (threshold > 1) throw new Error('Invalid LTV'); }
           catch { threshold = null; warn('Some Euler collateral liquidation factors could not be read. Their price estimates are unavailable.'); }
         }
-        return { info, asset: { address: info.asset, symbol: info.symbol, supplied: units(supplied, info.decimals), borrowed: units(borrowed, info.decimals), priceUsd: null, collateral: controller !== undefined && collateralVaults.some(c => same(c, address)) && supplied > 0n, liquidationThreshold: threshold, liquidationPriceUsd: null, supplyRate: current.supplyRate, borrowRate: current.borrowRate } satisfies Asset };
+        return { info, asset: { eulerVaults: [{ address, supplied: units(supplied, info.decimals), borrowed: units(borrowed, info.decimals) }], address: info.asset, symbol: info.symbol, supplied: units(supplied, info.decimals), borrowed: units(borrowed, info.decimals), priceUsd: null, collateral: controller !== undefined && collateralVaults.some(c => same(c, address)) && supplied > 0n, liquidationThreshold: threshold, liquidationPriceUsd: null, supplyRate: current.supplyRate, borrowRate: current.borrowRate } satisfies Asset };
       }));
       const active = rows.filter((r): r is NonNullable<typeof r> => r !== null);
       if (!active.length) return;
@@ -123,6 +123,7 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
       if (!previous) merged.set(asset.address.toLowerCase(), asset);
       else {
         const oldSupply = previous.supplied, oldDebt = previous.borrowed;
+        previous.eulerVaults = [...(previous.eulerVaults ?? []), ...(asset.eulerVaults ?? [])];
         previous.supplyRate = weightedRate(previous.supplyRate, oldSupply, asset.supplyRate, asset.supplied);
         previous.borrowRate = weightedRate(previous.borrowRate, oldDebt, asset.borrowRate, asset.borrowed);
         const sum = oldSupply + asset.supplied;

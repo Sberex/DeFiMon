@@ -39,7 +39,8 @@ async function main() {
         if (budget <= 0) break;
         budget--;
         const s = JSON.parse(await snapshots.download(f.id).catch(() => 'null'));
-        if (s?.rewards?.opportunities) { reference = s.rewards.opportunities; break; }
+        // Newer saves keep the programmes with the wallet check, so only an older save has rules to lend.
+        if (s?.rewards?.opportunities && !s.portfolio?.merkl) { reference = s.rewards.opportunities; break; }
       }
       const known = new Set(current?.summary.points.filter(p => (p.formula ?? 1) >= HISTORY_FORMULA && !(reference && p.issues.includes(MERKL_LOST_ISSUE))).map(p => p.file) ?? []);
       const pending = files.filter(f => !known.has(f.name));

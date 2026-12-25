@@ -1,34 +1,8 @@
 import { expect, it } from 'vitest';
-import { parseMerklOpportunity, readMerklApr, resolveMerklRules } from '../server/merkl-apr';
 import { applyMerklApr } from '../src/merkl-rates';
 import { assetMonthlyInterest, borrowApr, supplyApr, totalMonthlyInterest } from '../src/monthly-interest';
-import { detail, hub, opportunities, portfolio, rawOpportunity, rewards, wallet } from './fixtures/merkl-apr';
-it('converts Merkl percentage points to APR fractions and resolves current exact vault/hub rules', () => {
-  for (let i = 0; i < 3; i++) {
-    const op = parseMerklOpportunity(rawOpportunity(i))!;
-    expect(op.apr).toBeCloseTo(opportunities[i].apr);
-    const resolved = resolveMerklRules(op, detail(i), wallet);
-    expect(resolved.status).toBe('ready'); expect(resolved.rules).toEqual(opportunities[i].rules);
-  }
-});
-it('does not use expired/future rules or a campaign belonging to another opportunity, chain or reward type', () => {
-  const op = parseMerklOpportunity(rawOpportunity(0))!;
-  for (const changes of [{ endTimestamp: Date.now() / 1000 - 1 }, { startTimestamp: Date.now() / 1000 + 1000 }, { computeChainId: 9745 }, { opportunityId: 'wrong' }, { rewardToken: { type: 'POINT' } }]) {
-    const data = detail(0); Object.assign(data.campaigns[0], changes);
-    expect(resolveMerklRules(op, data, wallet).status).toBe('unsupported');
-  }
-});
-it('checks whitelist, blacklist, custom hooks, overrides and conflicting active campaign rules', () => {
-  const op = parseMerklOpportunity(rawOpportunity(0))!;
-  for (const changes of [{ blacklist: [wallet] }, { whitelist: ['0x1111111111111111111111111111111111111111'] }, { hooks: ['custom'] }, { forwarders: [wallet] }, { computeScoreParameters: { computeMethod: 'customBoost' } }]) {
-    const data = detail(0); Object.assign(data.campaigns[0].params, changes);
-    expect(resolveMerklRules(op, data, wallet).status).toBe('unsupported');
-  }
-  const data = detail(0); data.campaigns[0].params.whitelist = [wallet] as never[];
-  expect(resolveMerklRules(op, data, wallet).status).toBe('ready');
-  const conflict = detail(0); conflict.campaigns.push(structuredClone(conflict.campaigns[0])); conflict.campaigns[1].params.hubs[0].supplyAssetIds = ['5'];
-  expect(resolveMerklRules(op, conflict, wallet).status).toBe('unsupported');
-});
+// Wallet checks saved before 25 December 2026 carry their rules with the rewards. History still reads them this way.
+import { hub, opportunities, portfolio, rewards } from './fixtures/merkl-apr';
 it('matches Fluid supply and borrow sides only to the same vault, network and underlying tokens', () => {
   const p = portfolio(), before = structuredClone(p);
   const adjusted = applyMerklApr(p, rewards());
@@ -97,28 +71,11 @@ it('adds rewards to NPL once per eligible USD balance, including smart-pool legs
   result.protocols[1].positions[0].assets[0].borrowRate!.apr = .001;
   expect(borrowApr(result.protocols[1].positions[0].assets[0].borrowRate, result.protocols[1].positions[0].assets[0].merklBorrowRate)).toBeLessThan(0);
 });
-it('loads live user opportunities and campaign details independently and handles duplicate, malformed and unreachable feeds', async () => {
-  const fetcher = (async (url: unknown) => new Response(JSON.stringify(String(url).includes('active-opportunities') ? [rawOpportunity(0), rawOpportunity(1), rawOpportunity(2)] : detail(Number(String(url).includes(opportunities[0].id) ? 0 : String(url).includes(opportunities[1].id) ? 1 : 2))))) as typeof fetch;
-  const result = await readMerklApr(wallet, fetcher);
-  expect(result.aprStatus).toBe('ok'); expect(result.opportunities).toHaveLength(3); expect(result.opportunities?.every(o => o.status === 'ready')).toBe(true);
-  const duplicate = await readMerklApr(wallet, (async () => new Response(JSON.stringify([rawOpportunity(0), rawOpportunity(0)]))) as typeof fetch);
-  expect(duplicate.aprStatus).toBe('partial'); expect(duplicate.opportunities![0].status).toBe('unsupported');
-  const failed = await readMerklApr(wallet, (async () => { throw new Error('private-provider-secret'); }) as typeof fetch);
-  expect(failed.aprStatus).toBe('error'); expect(JSON.stringify(failed)).not.toContain('private-provider-secret');
-});
-
-it.each([['Base', 8453], ['Binance Smart Chain', 56]] as const)('recognizes and applies an exact %s Fluid reward without applying rewards from another network', (chain, chainId) => {
-  const raw = rawOpportunity(1);
-  raw.opportunity.chainId = chainId;
-  raw.opportunity.tokens.forEach(token => { token.chainId = chainId; });
-  const op = parseMerklOpportunity(raw)!;
-  const campaign = detail(1);
-  campaign.chainId = chainId; campaign.campaigns[0].computeChainId = chainId;
-  const resolved = resolveMerklRules(op, campaign, wallet);
-  expect(resolved.status).toBe('ready');
+it.each([['Base', 8453], ['Binance Smart Chain', 56]] as const)('applies a saved %s Fluid reward without applying rewards from another network', (chain, chainId) => {
   const p = portfolio(); p.chain = chain; p.protocols = [p.protocols[1]]; p.protocols[0].chain = chain;
-  const r = rewards(); r.opportunities = [resolved];
-  const adjusted = applyMerklApr(p, r);
+  const r = rewards(), op = { ...r.opportunities![1], chainId }; r.opportunities = [r.opportunities![1], op].slice(1);
+  const adjusted = applyMerklApr(p, r), a = adjusted.portfolio.protocols[0].positions[0].assets[0];
   expect(adjusted.matches).toEqual([{ id: op.id, positions: 1 }]);
-  expect(borrowApr(adjusted.portfolio.protocols[0].positions[0].assets[0].borrowRate, adjusted.portfolio.protocols[0].positions[0].assets[0].merklBorrowRate)).toBeCloseTo(.06 - op.apr);
+  expect(borrowApr(a.borrowRate, a.merklBorrowRate)).toBeCloseTo(.06 - op.apr);
+  expect(applyMerklApr(p, { ...r, opportunities: [{ ...op, chainId: 1 }] }).matches).toHaveLength(0);
 });

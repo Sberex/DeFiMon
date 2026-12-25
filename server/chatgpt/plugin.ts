@@ -6,6 +6,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { getAddress, isAddress, zeroAddress, type Address } from 'viem';
 import { z } from 'zod';
 import { applyMerklApr } from '../../src/merkl-rates.js';
+import { merklUnknownOn } from '../../src/merkl-wallet.js';
 import { merklBalanceTotals } from '../../src/merkl-totals.js';
 import { networkNames, networkOrder } from '../../src/networks.js';
 import { tokenSafety, type PharosGrades } from '../../src/pharos-safety.js';
@@ -102,7 +103,7 @@ function incompleteWarning(portfolio: Portfolio, chains: string[]) {
 /** The wallet as Wallet overview and Simple view count it: reward rates applied, Bad debt left out. */
 export function counted(raw: Portfolio, rewards: MerklRewards) {
   const matched = applyMerklApr(raw, rewards), portfolio = { ...matched.portfolio, protocols: overviewProtocols(matched.portfolio.protocols) };
-  return { portfolio, totals: portfolioTotals(portfolio, rewards), unapplied: matched.unapplied };
+  return { portfolio, totals: portfolioTotals(portfolio, rewards), elsewhere: matched.lines.filter(l => l.elsewhere).length };
 }
 
 export function overview(raw: Portfolio, rewards: MerklRewards, matched = counted(raw, rewards)) {
@@ -130,10 +131,11 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
     ...(raw.exchanges ?? []).filter(r => r.status !== 'ok').map(r => `${exchangeNames[r.exchange]}: not fully checked`),
     ...(t.margin.open ? ['Trading results, funding, pool and staking income on exchanges not included in NPL or APR'] : []),
     ...(t.hasLiquidityPositions ? ['Liquidity pool income not included in APR'] : []),
-    ...(rewards.aprStatus === 'partial' ? ['Some Merkl reward rates could not be verified'] : rewards.aprStatus !== 'ok' ? ['Merkl reward rates unavailable'] : []),
-    ...(matched.unapplied.length ? [`${matched.unapplied.length} Merkl campaign(s) not applied`] : []),
+    ...(merklUnknownOn(raw).length ? [`Merkl rewards not known on ${merklUnknownOn(raw).join(', ')}`] : []),
+    ...(rewards.aprStatus !== 'ok' ? ['Merkl’s own list for this wallet could not be read, so rewards for certain wallets only are left out'] : []),
+    ...(matched.elsewhere ? [`Merkl pays ${matched.elsewhere} reward(s) at places that DeFiMon does not read`] : []),
   ])].slice(0, 12);
-  const partial = t.partialCoverage || rewards.aprStatus !== 'ok' || !!matched.unapplied.length;
+  const partial = t.partialCoverage || rewards.aprStatus !== 'ok' || merklUnknownOn(raw).length > 0 || !!matched.elsewhere;
   if (partial && !partialReasons.length) partialReasons.push('Some interest or reward estimates are incomplete');
   return {
     address: raw.address, asOf: raw.updatedAt, partial,

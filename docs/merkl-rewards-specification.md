@@ -213,9 +213,9 @@ In this order. Each step is tested, put live and checked before the next.
 
 | Step | What changes | State |
 | --- | --- | --- |
-| 1 | The common list, the keys and the rate. Market discovery and strategies use them, and rewards counted too high are corrected everywhere | built |
-| 2 | Recommendations: rewards on both sides, conditions after the move, comparison of the whole position | built |
-| 3 | Wallet overview: loans, vaults, coins in the wallet, Pendle, and Merkl's own list as the second check. The old rules are removed | not built yet |
+| 1 | The common list, the keys and the rate. Market discovery and strategies use them, and rewards counted too high are corrected everywhere | live |
+| 2 | Recommendations: rewards on both sides, conditions after the move, comparison of the whole position | live |
+| 3 | Wallet overview: loans, vaults, coins in the wallet, Pendle, and Merkl's own list as the second check. The old rules are removed | built |
 | 4 | Pools: each position's own reward, and what was really paid | not built yet |
 | 5 | Shares of exchange vaults and staking, Cookbook, alerts, Simple view and the plugins' answers | not built yet |
 | 6 | The daily check | not built yet |

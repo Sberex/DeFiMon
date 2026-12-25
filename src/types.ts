@@ -19,6 +19,8 @@ export interface WalletToken {
   pendle?: PendleTokenInfo;
   pendleLp?: PendleLpInfo;
   intrinsicSupplyRate?: IntrinsicRate; interestBearing?: boolean;
+  /** What Merkl pays for holding this coin. */
+  merklSupplyRate?: MerklAprQuote;
 }
 export interface PendleLpAsset { address: string; symbol: string; balance: number | null; valueUsd: number | null }
 export interface PendleLpInfo {
@@ -77,6 +79,8 @@ export interface Asset {
   /** Native Aave v3 variable debt; receipt-based incentives exclude stable-rate debt. */
   aaveVariableBorrowed?: number;
   merklSupplyRate?: MerklAprQuote; merklBorrowRate?: MerklAprQuote;
+  /** Euler: the vaults behind this row, because one coin can lie in several. */
+  eulerVaults?: { address: string; supplied: number; borrowed: number }[];
   v4Reserves?: { hub: string; assetId: string; supplied: number; borrowed: number }[];
 }
 export interface Position {
@@ -119,6 +123,8 @@ export interface Portfolio {
   liquidity?: import('./pools').PoolResult[];
   walletHistory?: import('./wallet-history').WalletHistoryResponse;
   address: string; chain: ChainName | 'Ethereum + Plasma' | 'Ethereum + Plasma + Arbitrum' | 'Ethereum + Plasma + Arbitrum + Base' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain + Polygon' | 'Ethereum + Plasma + Arbitrum + Base + Binance Smart Chain + Arc + Monad + Avalanche + HyperEVM + Robinhood Chain + Polygon + Optimism'; blockNumber: string | null; updatedAt: string;
+  /** Merkl programmes at this wallet's places (src/merkl-wallet.ts). Missing in checks saved before 25 December 2026. */
+  merkl?: import('./merkl-wallet').WalletMerkl;
   protocols: ProtocolResult[];
   wallets?: WalletBalances[];
   networks?: { chain: ChainName; blockNumber: string | null; updatedAt: string; status: 'ok' | 'error'; message?: string }[];
@@ -139,8 +145,9 @@ export interface MerklRewards {
   aprStatus?: 'ok' | 'partial' | 'error'; opportunities?: MerklOpportunity[]; aprMessage?: string;
 }
 export interface MerklAprQuote extends InterestRate {
-  components: { id: string; name: string; listedApr: number; appliedApr: number; note: string }[];
+  components: { id: string; name: string; listedApr: number; appliedApr: number; note: string; url?: string; endsAt?: string }[];
 }
+/** One reward on Merkl's own list of what a wallet earns now. `rules` exist only in checks saved before 25 December 2026. */
 export interface MerklOpportunity {
   id: string; chainId: number; protocol: string; type: string; action: 'LEND' | 'BORROW' | 'OTHER';
   name: string; identifier: string; tokens: string[]; apr: number;

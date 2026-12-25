@@ -24,6 +24,8 @@ export interface MerklProgramme {
   endsAt: string;
   /** Programmes above this one that show the same money again, such as an Aave Hub above its Spoke. */
   above: string[];
+  /** Their numbers on Merkl's own list for a wallet. */
+  aboveOpportunities: string[];
   /** Needs a loan, and a health factor at or below `most`, in the lending market `at`. */
   health?: { at: string; most: number }[];
   /** Pays nothing when one of these is borrowed. */
