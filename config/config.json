@@ -457,6 +457,8 @@
     "oldestMinutes": 60,
     "// minimumConfidencePercent": "Lowest confidence DefiLlama gives a price for it to be used",
     "minimumConfidencePercent": 90,
+    "// marketDifferencePercent": "A loan says so when its lender's price and the market's are further apart than this",
+    "marketDifferencePercent": 1,
     "// historyMinimumConfidencePercent": "The same for History, where old prices are less certain",
     "historyMinimumConfidencePercent": 50,
     "// stockOldestMinutes": "A Robinhood stock token price older than this is not used",

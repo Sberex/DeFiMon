@@ -8,7 +8,8 @@ export interface PendleContractReference { kind: 'PT' | 'YT' | 'SY' | 'LP'; chai
   /** Pendle's explicit underlying asset (chain + contract) from the registry; PT/YT/SY/LP inherit its token-config category and peg. */
   underlyingAsset?: { chainId: number; address: string; symbol: string } }
 export interface UsdPriceSource {
-  kind: 'chainlink' | 'robinhood'; network: NetworkId; address: string; description: string;
+  /** `market`: DefiLlama. `lender`: no market price is known, so the price of the lender named in `description` counts everywhere. */
+  kind: 'chainlink' | 'robinhood' | 'market' | 'lender'; network: NetworkId; address: string; description: string;
   blockNumber: string | null; updatedAt: string | null; status: 'ok' | 'unavailable'; quoteFeed?: string;
 }
 export interface WalletToken {
@@ -100,6 +101,8 @@ export interface Position {
   pegFamily?: 'USD' | 'ETH' | 'BTC';
   /** What interest and past prices say about this loan, and whether they made its label stricter (src/risk-outlook.ts). */
   riskOutlook?: import('./risk-outlook').RiskOutlook;
+  /** The health factor at the market's prices, beside the lender's own (src/market-health.ts). */
+  marketHealth?: import('./market-health').MarketHealth;
   /** Unweighted pledged collateral value; uses reporting prices when configured. */
   collateralValueUsd?: number | null;
   vault?: { address: string; version: 1 | 2; roles: { role: 'creator' | 'curator' | 'owner'; source: 'onchain' | 'api' }[]; totalAssets: number | null; totalAssetsUsd: number | null };

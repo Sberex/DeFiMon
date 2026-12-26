@@ -1,5 +1,6 @@
 import config from '../config/config.json' with { type: 'json' };
 import { networkNames, networkOrder } from './networks';
+import { pledged } from './risk-outlook';
 import type { NetworkId, Portfolio } from './types';
 /**
  * "Can you get out today?" (DeFiMon Manifest rule 33: an exit is tested, not assumed). A coin can leave in two ways: its
@@ -70,6 +71,28 @@ export function readExit(coin: ExitCoin, reading: ExitReading | null): Exit {
     : redeemed === null && sale === null || sold?.state === 'unknown' ? 'unknown' : (now ?? 0) >= coin.usd * EXITS.stuckBelowPercent / 100 ? 'costly' : 'stuck';
   const price = sold?.state === 'quoted' ? sold.price ?? (sold.fair && sold.usd !== null ? sold.usd / coin.amount : null) : null, gap = sold?.state === 'dollars' ? 0 : price === null || !coin.usd ? null : 1 - price * coin.amount / coin.usd;
   return { ...coin, reading, now, week, saleLoss, gap, verdict };
+}
+/** What a sale of all collateral of one loan would bring today, with the price drop of that sale, against what is owed. */
+export interface LoanSale { id: string; network: NetworkId; protocol: string; label: string; owed: number; /** Null when one of its coins could not be tested. */ brings: number | null }
+/** A part of the coin's value that its better way out pays today: its buyers, here or on another network, or its issuer. Null = not known. */
+function paidPart(e: Exit): number | null {
+  const sale = e.reading?.sale, r = e.reading?.redemption, ways = [e.saleLoss === null ? sale?.state === 'none' ? 0 : null : e.usd - e.saleLoss, e.reading?.elsewhere?.usd ?? null, r?.state === 'open' ? e.usd : r?.state === 'part' && r.amount !== null ? e.usd * Math.min(1, r.amount / e.amount) : null].filter(n => n !== null);
+  return ways.length ? Math.min(1, Math.max(...ways) / e.usd) : null;
+}
+/**
+ * A lender's price is no buyer (Manifest rules 51 and 92). Each loan gets its part of the sale of all the wallet's coins of
+ * that kind, because they would have to be sold together. The loans that miss the most come first.
+ */
+export function loanSales(portfolio: Portfolio, exits: Exit[]): LoanSale[] {
+  const part = new Map(exits.filter(e => !e.inVault).map(e => [`${e.network}:${e.token}`, paidPart(e)]));
+  return portfolio.protocols.flatMap(protocol => protocol.positions.flatMap((p): LoanSale[] => {
+    const network = networkOf(protocol.chain ?? portfolio.chain); if (!network || !(p.debtUsd && p.debtUsd >= EXITS.minimumUsd)) return [];
+    const brings = p.assets.reduce<number | null>((sum, a) => {
+      const coins = pledged(a); if (!(coins > 0) || sum === null) return sum;
+      const share = part.get(`${network}:${a.address.toLowerCase()}`); return a.priceUsd === null || share === undefined || share === null ? null : sum + coins * a.priceUsd * share;
+    }, 0);
+    return [{ id: `${network}:${protocol.id}:${p.id}`, network, protocol: protocol.name, label: p.label, owed: p.debtUsd, brings }];
+  })).sort((a, b) => (b.brings === null ? -1 : b.owed - b.brings) - (a.brings === null ? -1 : a.owed - a.brings));
 }
 export interface ExitSummary { value: number; now: number; week: number; unknown: number; exits: Exit[] }
 export function exitSummary(exits: Exit[]): ExitSummary {

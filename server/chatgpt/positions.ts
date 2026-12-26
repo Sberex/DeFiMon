@@ -5,6 +5,7 @@ import { riskNames } from '../../src/components/institutional/position-rows.js';
 import { annualizedNplApr, borrowApr, positionMonthlyInterest, supplyApr } from '../../src/monthly-interest.js';
 import { failedDeposit } from '../../src/covered-part.js';
 import { networkNames, portfolioNetwork } from '../../src/networks.js';
+import { marketHealthText } from '../../src/market-health.js';
 import { limitsOf, raisedText } from '../../src/risk-outlook.js';
 import { roomOf } from '../../src/simple-view.js';
 import type { Asset, NetworkId, Position } from '../../src/types.js';
@@ -30,6 +31,8 @@ export function positionDetails(pos: Position) {
     healthFactor: pos.healthFactor, risk: pos.risk, riskLabel: riskNames[pos.risk],
     riskBands, pegFamily: riskBands === 'pegged' ? pos.pegFamily ?? null : null,
     riskThresholds: riskBands ? { liquidatableAtOrBelow: 1, highBelow: short(limitsOf(pos).highBelow), watchBelow: short(limitsOf(pos).watchBelow) } : null,
+    // At the market's price instead of the lender's own. The label goes by the lender's.
+    ...(pos.marketHealth ? { healthFactorAtMarketPrice: short(pos.marketHealth.healthFactor), ...(marketHealthText(pos) ? { marketPriceNote: marketHealthText(pos) } : {}) } : {}),
     // Interest and past prices can make the label stricter than the usual bands, never milder.
     ...(raisedText(pos) ? { whyRiskLabelIsStricter: raisedText(pos) } : {}),
     ...(pos.riskOutlook?.interestDays != null ? { interestAloneClosesInDays: Math.floor(pos.riskOutlook.interestDays) } : {}),

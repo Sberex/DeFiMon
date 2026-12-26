@@ -86,15 +86,16 @@ test('shows the rate with the loan in it and sets aside markets that the loan ma
 });
 test('says why a risk label is stricter than the health factor alone', async ({ page }) => {
   const fixture = structuredClone(example), protocol = fixture.protocols[0]; fixture.protocols = [protocol]; protocol.positions = [protocol.positions[0]];
-  Object.assign(protocol.positions[0], { healthFactor: 1.35, risk: 'high', riskOutlook: { raisedFrom: 'lower', interestDays: 912.4, limits: { highBelow: 1.402, watchBelow: 1.7 }, past: { share: 0.163, weeks: 724, limits: { highBelow: 1.402, watchBelow: 1.7 } } } });
+  Object.assign(protocol.positions[0], { healthFactor: 1.35, risk: 'high', marketHealth: { healthFactor: 1.3 }, riskOutlook: { raisedFrom: 'lower', interestDays: 912.4, limits: { highBelow: 1.402, watchBelow: 1.7 }, past: { share: 0.163, weeks: 724, limits: { highBelow: 1.402, watchBelow: 1.7 } } } });
   await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
   await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
   const reason = 'In 16% of the weeks of the last two years, prices moved so far that this loan would have been closed.';
   await expect(page.getByRole('region', { name: 'Wallet-wide risk watch' })).toContainText(reason);
   await page.getByRole('button', { name: 'Protocol view' }).click();
-  await expect(page.locator('.position > .notice')).toHaveText(reason);
+  await expect(page.locator('.position > .notice')).toHaveText([reason, 'The lender’s own price for the collateral is 3.8% higher than the market’s. At the market’s price the health factor is 1.3000.']);
   const facts = page.locator('.liquidation-quote').filter({ hasText: 'What could close this loan' });
   await expect(facts).toContainText('Interest alone closes this loan, at today’s rates: In over 2 years'); await expect(facts).toContainText('Past weeks with price moves that would have closed it: 16%');
+  await expect(facts).toContainText('Health factor at the market’s price: 1.3000');
   await expect(facts).toContainText('High risk starts below health factor 1.402 and Watch closely below 1.700');
   if (process.env.SHOT) { await facts.scrollIntoViewIfNeeded(); await page.locator('.position').first().screenshot({ path: `${process.env.SHOT}-card.png` }); await page.getByRole('region', { name: 'Wallet-wide risk watch' }).screenshot({ path: `${process.env.SHOT}-watch.png` }); }
 });

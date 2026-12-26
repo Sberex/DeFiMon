@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiUrl } from './api';
-import { EXITS, exitCoins, exitSummary, readExit, type Exit, type ExitReading, type ExitSummary } from './exits';
+import { EXITS, exitCoins, exitSummary, loanSales, readExit, type Exit, type ExitReading, type ExitSummary } from './exits';
 import { chain, money, utcTime } from './history-format';
 import type { Portfolio } from './types';
 import './styles/exits.css';
@@ -41,6 +41,18 @@ export function useExits(portfolio: Portfolio, enabled = true): ExitState {
   const summary = useMemo(() => readings?.length === coins.length ? exitSummary(coins.map((c, i) => readExit(c, readings[i] ?? null))) : null, [coins, readings]);
   return { coins: coins.length, summary, error, busy, check: useCallback(() => check(), [check]) };
 }
+/** Whether a sale of its collateral, at its real size, pays each loan back. */
+function LoansSold({ portfolio, exits }: { portfolio: Portfolio; exits: Exit[] }) {
+  const loans = loanSales(portfolio, exits), short = loans.filter(l => l.brings !== null && l.brings < l.owed), unknown = loans.filter(l => l.brings === null).length;
+  if (!loans.length) return null;
+  return <><h4>If all collateral had to be sold today</h4>
+    <p>{short.length ? `${short.length} of your ${loans.length} loans would not be paid back by it. The health factor cannot show this, because it uses the lender’s price and not what buyers pay for the whole amount.` : unknown === loans.length ? 'What it would bring could not be tested.' : `Every loan that could be tested would be paid back by it.`}{unknown > 0 && unknown < loans.length ? ` ${unknown} could not be tested.` : ''}</p>
+    {short.length > 0 && <div className="table-scroll" role="region" aria-label="Loans that a sale would not pay back" tabIndex={0}><table>
+      <thead><tr><th scope="col">Loan</th><th scope="col" className="numeric">Owed</th><th scope="col" className="numeric">The sale brings</th><th scope="col" className="numeric">Missing</th></tr></thead>
+      <tbody>{short.map(l => <tr key={l.id}><th scope="row">{l.label}<small>{l.protocol} · {chain(l.network)}</small></th><td className="numeric" data-label="Owed">{whole(l.owed)}</td><td className="numeric" data-label="The sale brings">{whole(l.brings!)}</td><td className="numeric" data-label="Missing">{whole(l.owed - l.brings!)}</td></tr>)}</tbody>
+    </table></div>}
+  </>;
+}
 /** "Can you get out today?": every larger coin tested at the wallet's real amount (Manifest rule 33). */
 export function ExitCheck({ portfolio, exits }: { portfolio: Portfolio; exits: ExitState }) {
   const { coins, summary, error, busy, check } = exits, owed = portfolio.protocols.reduce((s, p) => s + p.positions.reduce((t, x) => t + (x.debtUsd ?? 0), 0), 0);
@@ -65,6 +77,7 @@ export function ExitCheck({ portfolio, exits }: { portfolio: Portfolio; exits: E
           <th scope="row">{e.symbol}<small>{chain(e.network)}</small></th><td className="numeric" data-label="DeFiMon’s value">{whole(e.usd)}</td><td className="numeric" data-label="Out today">{e.now === null ? 'Not known' : whole(e.now)}</td>
           <td><span className={`exit-state ${e.verdict}`}>{stateText(e)}</span></td><td>{exitText(e)}</td></tr>)}</tbody>
       </table></div>
+      <LoansSold portfolio={portfolio} exits={summary.exits} />
       <p className="exit-note">Tested {utcTime(summary.exits[0]?.reading?.checkedAt ?? '')}. Each coin was priced alone: selling several coins of one issuer together would bring less. Collateral counts in full, because closing a loan means selling all of it. A coin that is late is not lost.</p>
     </>}
   </section>;

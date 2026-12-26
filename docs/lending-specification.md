@@ -71,8 +71,8 @@ Decisions from before that stay as they are: the bands of the health factor (1.1
    - A vault is opened, and each of its markets is tested (rule 52). Money that the vault still names in its total and that is in no market and not idle is lost, and counts as zero.
    - In a shared pool the lender keeps its own count of losses (Aave's reserve deficit). That count is not read yet. It belongs to step 6.
 3. **A loan can take the collateral, and nothing else (rule 90).** When a debt is larger than its collateral, the pair counts as zero, because nobody can ask the owner for more. Free deposits of the same wallet still count. Both amounts stay visible, with the label Bad debt.
-4. **One coin has one price at one moment (rule 91).** All lenders in one wallet check use the same price for net value: Chainlink where DeFiMon has it configured, then the coin's rate against a coin with a Chainlink price, then the market. The lender's own price
-   is used only for the distance to a forced sale.
+4. **One coin has one price at one moment (rule 91).** All lenders in one wallet check use the same price for net value: Chainlink where DeFiMon has it configured, then the market, then the lender with the most of the coin. The lender's own price
+   is used only for the distance to a forced sale. A coin's own growth rate is not used as its price: for reUSDe, apyUSD and strUSD it stood 1% to 4% away from what the market paid.
 5. **A claim with an end date is worth less than the amount due (rule 97).** `value today = amount due ÷ (1 + r × days left ÷ 365)`, with the rate `r` that the market pays now for that date. When no such rate can be read, `r` is the rate that was locked in, and the value is marked Estimated.
 
 **Example for point 2.** The RLP / USDC market on Morpho owes $537.7M to its lenders. Nothing is free. Morpho's books name 1,478,387 RLP behind all loans, but its contract holds only 12,372 of them. The market's price source still says $1.29 for one. A sale of $1,000 is paid at $0.0456, and a sale of all these coins at $0.031, so they bring about $370. The covered part is about 0.0001%. The claim of the wallet 0x8f25…2062 in this market is $9.90M on paper, and about $7 of it can be paid back.
@@ -142,7 +142,7 @@ The label starts with the health factor and its bands. Interest and past prices 
 | Question | How it is worked out | Warning |
 | --- | --- | --- |
 | **1. How far until a forced sale?** | Collateral falls: `1 − 1 ÷ health factor`. The borrowed coin rises: `health factor − 1`. Both are shown when the coin moves (rule 67) | The bands of the health factor |
-| **2. Is it still safe at the market's price?** | `health factor × market price ÷ lender's price`. Shown beside the first figure, the label does not change | The two prices are more than 1% apart, or the loan is healthy at only one of them |
+| **2. Is it still safe at the market's price?** | `health factor × market price ÷ lender's price`. Shown beside the first figure, the label does not change | The lender's price is more than 1% higher, or the loan is healthy at only one of the two |
 | **3. What does a forced sale cost?** | `part that is closed × penalty of that lender` ([table](#what-a-forced-sale-costs)) | |
 | **4. When does time alone close it?** | Days until the health factor is 1 from interest alone, today and while the pool is full: `365 × ln(health factor) ÷ (loan rate − growth of the collateral)`. For a loan with an end date: the days left (rule 98) | Within 7 days (`losses.limits.daysToReact`) High risk, within 30 days Watch closely |
 | **5. Can the money come out?** | Free coins of the market ÷ the wallet's deposit there, and whether a sale of the collateral at its real size pays the loan back | Less than the whole deposit |
@@ -248,12 +248,12 @@ Ordered by how much they change what a person sees.
 | 2 | **Fixed in step 1.** In efficiency mode the limit of the collateral was not passed on, so the tests saw no way to a forced sale. Curve has no health factor, so it was skipped. The page then said that nothing is sold by force | 30 of 30 Aave v3 and Spark loans in Cookbook, $854M of debt. A test wallet with $18.1M of its own: ETH staked at ether.fi falls 10% against ETH, and the answer is still "no forced sale" | Use the verified limit that is already read (`lltv`). For Curve use its own prices. Show the liquidation price in efficiency mode too |
 | 3 | One APR from different periods | 12.4% against 9.3% in the example | Rules 95 and 96 |
 | 4 | PT yield counts with compounding, all other yields without | 56 leveraged PT positions: 38.8% shown, 34.2% on the same basis, up to 15.6 points apart | Rule 95, if the owner agrees |
-| 5 | The lender's price is described per protocol and not compared per loan | 304 loans: 52 over 0.5% apart, 34 over 1%, 4 over 3%. Six have a health factor over 1 only at the lender's price | Rule 92 |
+| 5 | The lender's price is described per protocol and not compared per loan | 304 loans: 52 over 0.5% apart, 34 over 1%, 4 over 3%. Six have a health factor over 1 only at the lender's price. **Fixed in step 4** | Rule 92 |
 | 6 | **Fixed in step 1.** A forced sale cost 5% of the whole loan everywhere except at Morpho and Lista | Real figures from 0.1% to 25% | Rule 94 |
 | 7 | **First half fixed in step 2.** With bad debt the whole position disappeared from the totals, also deposits that back nothing. At Aave, Compound and Fluid a broken price source does not count as bad debt, elsewhere it does | From the code | Rule 90, and the same test at every lender (step 6) |
 | 8 | **Fixed in step 1.** The test "a month of fast rising prices" appeared only for wallets with trades on margin, not for a loan in a coin that moves | From the code | Rule 67 for loans too |
 | 9 | COMP, CRV and other rewards of the lender itself are missing, while pools do count their gauge rewards | $8,200 for the largest Compound lender, 0.01% of the deposit | Rule 99 |
-| 10 | Each lender brings its own dollar price, so one coin can have two prices in one wallet | 41 cases in Cookbook, the largest 0.40% (sUSDai at Fluid and Morpho), the others under 0.1% | Rule 91 |
+| 10 | Each lender brings its own dollar price, so one coin can have two prices in one wallet | 41 cases in Cookbook, the largest 0.40% (sUSDai at Fluid and Morpho), the others under 0.1%. **Fixed in step 4** | Rule 91 |
 | 11 | Fluid positions that hold shares of a trading pool do not show the trading income, while the same share in a wallet does | From the code | Two readings of the share, as rules 42 and 43 |
 | 12 | A deposit in an Euler sub-account that backs no loan is not found | From the code | Read the balances of all sub-accounts for the vaults that DeFiMon knows |
 | 13 | Euler's year has 365.2425 days. The 30-day average of a loan uses a logarithm, a savings coin does not | 0.07% of the rate, and 0.04 points at 10% | The conversion table |
@@ -360,7 +360,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 2b, **built** | A failed market counts with what exchanges pay for its collateral, price drop included, and no longer with a price list | Net value of such deposits |
 | 3, **built** | One form of rate and the 30-day figure beside today's. Rewards of the last 30 days are not known yet, so the second figure is without them | APR, a second figure |
 | 3b, **built** | Interest and past prices can make a risk label stricter | Risk label |
-| 4 | One price for one coin, and the health factor at the market's price beside the lender's | Net value by up to 0.4%, a new line in the details |
+| 4, **built** | One price for one coin, the health factor at the market's price beside the lender's, and what a sale of all collateral of a loan brings today | Net value of coins without a Chainlink price, by 0.2% to 5% in 21 of 142 loans, and a new line in the details |
 | 5 | COMP and CRV that can be claimed, deposits in all Euler sub-accounts, trading income of Fluid's pool shares | Net value, APR |
 | 6 | The `lending` block in every lender's description, and the same tests for each | None |
 | 7 | HyperLend | New protocol |

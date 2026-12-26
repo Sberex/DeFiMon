@@ -39,7 +39,7 @@ export function besideBadDebt(protocol: string, position: Position): Position | 
     return [{ ...own, supplied, borrowed: 0, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null }];
   });
   if (!free.length) return null;
-  const { collateralValueUsd, collateralOracleChecks, liquidationModel, liquidationQuote, forcedSale, exchangeBand, protocolDebtUsd, riskBands, pegFamily, riskOutlook, ...rest } = position;
+  const { collateralValueUsd, collateralOracleChecks, liquidationModel, liquidationQuote, forcedSale, exchangeBand, protocolDebtUsd, riskBands, pegFamily, riskOutlook, marketHealth, ...rest } = position;
   return { ...rest, assets: free, suppliedUsd: free.some(a => a.priceUsd === null) ? null : free.reduce((s, a) => s + a.supplied * a.priceUsd!, 0), debtUsd: 0, healthFactor: null, risk: 'no-debt', depositOnly: true,
     notes: ['The loan in this position is a bad debt, so the loan and its collateral count as zero. The deposit beside it backs nothing and counts in full.', ...position.notes] };
 }
