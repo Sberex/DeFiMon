@@ -62,16 +62,17 @@ function parseNodes(value: unknown): NodeSettings {
 }
 
 /** The rate after a loan (src/loan-rate.ts). */
-export interface LoanRatesConfig { /** A moving rate is also shown this many days after the loan. */ laterDays: number; /** A model is used only when it gives today's rate within the larger of these: a share of the rate, and percentage points. */ toleranceShare: number; tolerancePoints: number }
-export const defaultLoanRates: LoanRatesConfig = { laterDays: 7, toleranceShare: 0.02, tolerancePoints: 0.1 };
+export interface LoanRatesConfig { /** A moving rate is also shown this many days after the loan. */ laterDays: number; /** A model is used only when it gives today's rate within the larger of these: a share of the rate, and percentage points. */ toleranceShare: number; tolerancePoints: number; /** The figure of the last 30 days for a whole wallet needs known rates for at least this percent of its net value. */ monthFigureKnownPercent: number }
+export const defaultLoanRates: LoanRatesConfig = { laterDays: 7, toleranceShare: 0.02, tolerancePoints: 0.1, monthFigureKnownPercent: 50 };
 function parseLoanRates(value: unknown): LoanRatesConfig {
   const rates = (value as { loanRates?: Record<string, unknown> } | null)?.loanRates;
   if (rates === undefined) return defaultLoanRates;
-  const { laterDays, toleranceShare, tolerancePoints } = rates ?? {};
+  const { laterDays, toleranceShare, tolerancePoints, monthFigureKnownPercent = defaultLoanRates.monthFigureKnownPercent } = rates ?? {};
   if (typeof laterDays !== 'number' || !Number.isSafeInteger(laterDays) || laterDays < 1 || laterDays > 365) throw new Error('config/config.json: loanRates.laterDays must be a whole number of days from 1 to 365.');
   if (typeof toleranceShare !== 'number' || !(toleranceShare >= 0 && toleranceShare <= 0.2)) throw new Error('config/config.json: loanRates.toleranceShare must be a share from 0 to 0.2.');
   if (typeof tolerancePoints !== 'number' || !(tolerancePoints >= 0 && tolerancePoints <= 1)) throw new Error('config/config.json: loanRates.tolerancePoints must be percentage points from 0 to 1.');
-  return { laterDays, toleranceShare, tolerancePoints };
+  if (typeof monthFigureKnownPercent !== 'number' || !(monthFigureKnownPercent > 0 && monthFigureKnownPercent <= 100)) throw new Error('config/config.json: loanRates.monthFigureKnownPercent must be a percentage above 0, up to 100.');
+  return { laterDays, toleranceShare, tolerancePoints, monthFigureKnownPercent };
 }
 
 /** Which places to lend are never suggested (src/lending-quality.ts, DeFiMon Manifest rules 48 to 53). */

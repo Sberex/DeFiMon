@@ -32,6 +32,15 @@ describe('the 30-day average of a loan rate', () => {
   });
 });
 
+describe('the 30-day growth of staked coins and of Fluid’s collateral', () => {
+  it('reads the coin’s own contract, and the counter of the right side', async () => {
+    const { client, readContract } = node({ stEthPerToken: [grown(0), grown(0.03)], convertSnBnbToBnb: [grown(0), grown(0.02)], getVaultEntireData: [{ exchangePricesAndRates: { vaultBorrowExchangePrice: grown(0), vaultSupplyExchangePrice: grown(0) } }, { exchangePricesAndRates: { vaultBorrowExchangePrice: grown(0.05), vaultSupplyExchangePrice: grown(0.01) } }] }), rates = createMonthRates(async () => at(client));
+    expect(await rates('ethereum', { kind: 'staked-lent', contract: A, read: 'stEthPerToken' })).toBeCloseTo(0.03, 6); expect(readContract.mock.calls[0]![0]).toMatchObject({ address: A, args: [] });
+    expect(await rates('bsc', { kind: 'staked-lent', contract: A, read: 'convertSnBnbToBnb' })).toBeCloseTo(0.02, 6);
+    expect(await rates('ethereum', { kind: 'fluid-lent', vault: A })).toBeCloseTo(0.01, 6); expect(await rates('ethereum', { kind: 'fluid', vault: A })).toBeCloseTo(0.05, 6);
+  });
+});
+
 describe('the 30-day average of a place to lend', () => {
   /** Answers a whole request at once, as the shared contract does. */
   const shared = (answers: Record<string, [then: unknown, now: unknown] | 'refused'>) => { const multicall = vi.fn(async ({ contracts, blockNumber }: { contracts: { functionName: string; address: string }[]; blockNumber: bigint }) => contracts.map(c => { const found = answers[c.address] ?? answers[c.functionName]; return !found || found === 'refused' || found[blockNumber === 1n ? 0 : 1] === undefined ? { status: 'failure' } : { status: 'success', result: found[blockNumber === 1n ? 0 : 1] }; })); return { client: { multicall, readContract: vi.fn() } as unknown as ChainClient, multicall }; };

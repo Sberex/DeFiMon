@@ -1,4 +1,5 @@
 import parameters from '../../config/config.json' with { type: 'json' };
+import { positionMonthApr } from '../../src/month-figure.js';
 import { configuredAssetGroup, cookbookPositions, type CookbookFile } from '../../src/cookbook.js';
 import { riskLevelBands } from '../../src/app-config.js';
 import { riskNames } from '../../src/components/institutional/position-rows.js';
@@ -23,6 +24,8 @@ export function positionDetails(pos: Position) {
   const identity = (asset: Asset) => ({ symbol: asset.symbol.slice(0, 48), address: asset.address });
   return {
     netValueUsd: short(net), aprPercent: percent(annualizedNplApr(monthly.nplUsd, net)),
+    // The same balances at the average rates of the last 30 days, before rewards. Null when a rate is not known.
+    apr30DayPercent: percent(positionMonthApr(pos)),
     monthlyEarnedUsd: short(monthly.earnedUsd), monthlyPaidUsd: short(monthly.paidUsd), monthlyNplUsd: short(monthly.nplUsd),
     healthFactor: pos.healthFactor, risk: pos.risk, riskLabel: riskNames[pos.risk],
     riskBands, pegFamily: riskBands === 'pegged' ? pos.pegFamily ?? null : null,

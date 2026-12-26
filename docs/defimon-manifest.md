@@ -227,8 +227,8 @@ to it: the result without rewards, because rewards can stop at any time, and the
 92. **The lender's price is compared with the market's.** More than 1% apart is said, and so is a loan that is healthy at only one of the two.
 93. **Every loan shows how far it is from a forced sale,** worked out with that lender's own rule and equal to the lender's own figure. When it can't be worked out it is Unknown, never "no forced sale". **Built.**
 94. **A forced sale costs what the lender's own rules say:** the part that is closed, times that lender's penalty. **Built.**
-95. **Rates are compared in one form and over one period.** Every rate is turned into a simple yearly rate, and all parts of one figure come from the same days.
-96. **Two yearly figures stand side by side:** at today's rates, and what the last 30 days paid.
+95. **Rates are compared in one form and over one period.** Every rate is turned into a simple yearly rate, and all parts of one figure come from the same days. **Built.**
+96. **Two yearly figures stand side by side:** at today's rates, and what the last 30 days paid. When one rate of the 30 days is not known, the figure is Not known. **Built,** without rewards.
 97. **A fixed rate is earned day by day.** A claim or a loan with an end date is worth the amount due, less the interest until that day. The amount due and the date stand beside it.
 98. **A date can close a loan too.** The days that are left are shown, and warned about like a price that is near.
 99. **A lender's own rewards count like any other reward,** from the moment they can be claimed.

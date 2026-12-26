@@ -332,10 +332,11 @@ A loan raises the rate of the pool it is taken from. How the rate rises is part 
 
 ```json
 {
-  "loanRates": { "laterDays": 7, "toleranceShare": 0.02, "tolerancePoints": 0.1 }
+  "loanRates": { "laterDays": 7, "toleranceShare": 0.02, "tolerancePoints": 0.1, "monthFigureKnownPercent": 50 }
 }
 ```
 
+- `monthFigureKnownPercent` (above 0, up to 100): the APR of the last 30 days stands beside the wallet's APR when the rates of at least this part of its net value are known for those days (Manifest rule 96).
 - `laterDays`: rates that move by themselves (Morpho, Lido, Lista, some Euler vaults) are also shown this many days after the loan (1 to 365).
 - `toleranceShare` and `tolerancePoints`: a model is used only when it gives today's rate within the larger of the two, 2% of the rate or 0.1 percentage points. Otherwise the rate after the loan is shown as not known.
 

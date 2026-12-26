@@ -1,5 +1,6 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import type { IntrinsicRate, NetworkId, ProtocolResult } from '../src/types.js';
+import { monthRates } from './month-rates.js';
 // Ethereum/Arbitrum/Base: lidofinance/docs@a7b0f5bd52d13e55a7cfcb6bf152bb695ddf304c,
 // docs/deployed-contracts/index.md. Plasma: bgd-labs/aave-address-book@
 // 266429eefae828d52c91ffcb3a75656ab18f7160/src/AaveV3Plasma.sol (wstETH_UNDERLYING).
@@ -21,7 +22,8 @@ export const LIDO_APR_URL = 'https://eth-api.lido.fi/v1/protocol/steth/apr/sma';
 const STETH = '0xae7ab96520de3a18e5e111b5eaab095312d7fe84';
 const source: IntrinsicRate['source'] = { chain: 'Ethereum', oracle: '', kind: 'lido', url: 'https://lido.fi/', label: 'Lido stETH/wstETH staking APR (7-day average)', windowDays: 7 };
 const unknown = (): IntrinsicRate => ({ apr: null, estimated: true, source: { ...source }, note: 'Lido’s current staking APR could not be verified. wstETH collateral earnings are unknown, not zero. Check eth-api.lido.fi and refresh.' });
-export function createLidoRateService(fetcher: typeof fetch = fetch, now = Date.now) {
+/** `month`: what wstETH grew by over the last 30 days, from its own contract on Ethereum. */
+export function createLidoRateService(fetcher: typeof fetch = fetch, now = Date.now, month: () => Promise<number | null> = async () => null) {
   let cache: { expires: number; promise: Promise<IntrinsicRate> } | undefined;
   async function load(): Promise<IntrinsicRate> {
     try {
@@ -35,7 +37,7 @@ export function createLidoRateService(fetcher: typeof fetch = fetch, now = Date.
       const end = Math.max(...observations.map(o => o.timeUnix)), start = Math.min(...observations.map(o => o.timeUnix));
       const average = observations.reduce((sum, o) => sum + o.apr, 0) / observations.length;
       if (timestamp - end > 3 * 86400 || Math.abs(average - j.data.smaApr) > 0.000001) throw new Error('Stale or inconsistent Lido APR');
-      return { apr: j.data.smaApr / 100, estimated: true, source: { ...source, startTimestamp: start, endTimestamp: end }, note: 'Lido’s published seven-day average stETH staking APR, after its protocol fee. The same staking yield accrues through wstETH’s stETH exchange rate. It is added once to the protocol supply APR for wstETH collateral and used in monthly earnings and NPL. This is an APR, not compounded APY. It is an estimate; staking yield and bridged-token market prices can change.' };
+      return { apr: j.data.smaApr / 100, apr30d: await month().catch(() => null), estimated: true, source: { ...source, startTimestamp: start, endTimestamp: end }, note: 'Lido’s published seven-day average stETH staking APR, after its protocol fee. The same staking yield accrues through wstETH’s stETH exchange rate. It is added once to the protocol supply APR for wstETH collateral and used in monthly earnings and NPL. This is an APR, not compounded APY. It is an estimate; staking yield and bridged-token market prices can change.' };
     } catch { return unknown(); }
   }
   return () => {
@@ -45,7 +47,7 @@ export function createLidoRateService(fetcher: typeof fetch = fetch, now = Date.
     return entry.promise;
   };
 }
-export const lidoStakingApr = createLidoRateService();
+export const lidoStakingApr = createLidoRateService(fetch, Date.now, () => monthRates('ethereum', { kind: 'staked-lent', contract: LIDO_WSTETH.ethereum as `0x${string}`, read: 'stEthPerToken' }));
 export async function applyLidoRates(protocols: ProtocolResult[], network: NetworkId, load = lidoStakingApr): Promise<ProtocolResult[]> {
   const matches = (a: ProtocolResult['positions'][number]['assets'][number]) => a.collateral && a.supplied > 0 && a.address.toLowerCase() === LIDO_WSTETH[network];
   if (!protocols.some(p => p.positions.some(p => p.assets.some(matches)))) return protocols;

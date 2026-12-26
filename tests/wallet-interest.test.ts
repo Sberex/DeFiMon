@@ -1,3 +1,4 @@
+import { simpleYearlyRate } from '../src/simple-rate';
 import { expect, it, vi } from 'vitest';
 import { applyWalletInterest } from '../server/wallet-interest';
 import { walletCategoryInterest, walletTokenInterest, walletInterestIssues, interestBearingToken, walletTableToken } from '../src/wallet-interest';
@@ -69,7 +70,7 @@ it('uses wallet PT Implied APY and verified expiry, without assigning YT a fixed
   const details = { kind: 'PT', impliedApy: .15, matured: false, marketAddress: '0x1111111111111111111111111111111111111111', oracleAddress: '', blockNumber: '123' } as any;
   const w = wallet([{ ...token('PT', 1200), category: 'Other', pendle: details }, { ...token('YT', 100), category: 'Other', pendle: { ...details, kind: 'YT' } }]);
   const r = await applyWalletInterest(w, 'ethereum', [], vi.fn());
-  expect(walletTokenInterest(r.tokens[0]).earnedUsd).toBe(15); expect(r.tokens[0].intrinsicSupplyRate?.source.kind).toBe('pendle'); expect(interestBearingToken(r.tokens[1])).toBe(false);
+  expect(walletTokenInterest(r.tokens[0]).earnedUsd).toBeCloseTo(100 * simpleYearlyRate(.15), 9); expect(r.tokens[0].intrinsicSupplyRate?.impliedApy).toBe(.15); expect(r.tokens[0].intrinsicSupplyRate?.source.kind).toBe('pendle'); expect(interestBearingToken(r.tokens[1])).toBe(false);
   details.matured = true; details.impliedApy = null;
   expect((await applyWalletInterest(w, 'ethereum', [], vi.fn())).tokens[0].intrinsicSupplyRate?.apr).toBe(0);
 });

@@ -17,19 +17,21 @@ The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 100 there c
   was silent, the claim counted as zero, although a part of it is covered.
 - **Fault 2: some loans were never tested for a forced sale** (fixed in step 1). For loans in Aave's and Spark's efficiency mode, and for Curve, the possible-loss tests always answered "no forced sale". That was so for all 30 Aave v3
   and Spark loans in the saved public positions, $854M of debt.
-- **The yearly rate mixes periods.** The loan is counted at today's rate, a savings coin at its last 30 days, a Pendle PT at a rate with compounding. For a large ETH loan the result is 12.4% a year. With 30 days
+- **The yearly rate mixed periods** (fixed in step 3). The loan is counted at today's rate, a savings coin at its last 30 days, a Pendle PT at a rate with compounding. For a large ETH loan the result is 12.4% a year. With 30 days
   for every part it is 9.3%.
 - **The price that decides a forced sale is not compared with the market.** Of 304 public loans, 34 use a price that is more than 1% away from the market, and 6 are healthy only at the lender's price.
 - **Worth adding:** HyperLend first, because the Aave reader fits it. Then Venus, whose reader also serves Benqi, Compound v2, Flux and Moonwell. Then Morpho Midnight, the first
   with a fixed rate and an end date. [The full list](#lending-protocols-worth-adding) has nine.
 
-## What the owner has to decide
+## What the owner decided
 
-| Question | Recommended | Why |
+All of these were approved on 26 December 2026. The owner added that the value of collateral comes from what exchanges pay for the whole amount, not from a price source, that Fluid's trading income is shown on a line of its own, and that both sets of health factor bands stay.
+
+| Question | Decision | Why |
 | --- | --- | --- |
 | How does a deposit count when its market cannot pay it back? | **Only the covered part is net value.** The claim on paper stands beside it, and its interest is not income | Rule 48 already calls such interest "only a number on paper". Banks do the same: a loan that will not be paid back is written down, and interest counts on what is left. Approved on 25 December 2026 |
 | Does Bad debt still take the whole position out of the totals? | **Only the loan and its collateral.** Free deposits in the same account count again, and a deposit in a failed market counts with its covered part | The rules for Bad debt are the owner's. They stay for loans. Approved on 25 December 2026 |
-| Does a Pendle PT keep its Implied APY as the yearly rate? | **Turn it into a simple yearly rate, like all others.** The Implied APY stays visible beside it | It was set this way at the owner's request, so it changes only with the owner's word. Today a PT loop looks better than it is: 38.8% instead of 34.2% for the middle one of 56 saved positions, and 6 of the 56 fall below the Cookbook's 14% |
+| Does a Pendle PT keep its Implied APY as the yearly rate? | **Turn it into a simple yearly rate, like all others.** The Implied APY stays visible beside it | Before, the Implied APY counted directly, at the owner's request. A PT loop then looked better than it is: 38.8% instead of 34.2% for the middle one of 56 saved positions, and 6 of the 56 fall below the Cookbook's 14% |
 | Which period does the yearly rate use? | **Two figures side by side:** at today's rates, and what the last 30 days paid | One moment's rate is not a forecast (rule 39). Pools and Yieldbasis already use two readings |
 | What is a fixed-rate claim or loan with an end date worth? | **The amount due, less the interest until that day.** The amount due and the date stand beside it | The interest is earned day by day at the rate that was locked in, as for a bond |
 | Which lenders are added, and in which order? | **HyperLend, Venus and its family, Morpho Midnight,** then Cooler Loans and Curvance | By money, by how much of a reader exists, and by how many DeFiMon users could have a position there |
@@ -120,6 +122,8 @@ A PT with an Implied APY of 15.34% then counts with 14.36%. With six times lever
 | --- | --- | --- | --- |
 | Shown now: 30 days for the coin, today for the loan | $6.35M | $4.09M | **12.4%** |
 | Last 30 days for both | $6.35M | $4.66M | **9.3%** |
+
+Other loans differ far more. On 26 December 2026 a wallet that borrows GHO against reUSD at Fluid had 11.8% at that day's rates and 2.0% over the last 30 days, because the loan cost 6.40% that day and 8.03% on average.
 
 ### What is and is not income
 
@@ -334,7 +338,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 1, **built** | Loans in efficiency mode and at Curve are tested for a forced sale. Liquidation price in efficiency mode. Real penalties for every lender. Loans in a coin that moves are tested for a rise | Possible losses, liquidation price |
 | 2, **built** | Deposits in failed markets of Morpho, Lista and Lido Lend, and in vaults that lent there, count with their covered part, and their interest is not income. The claim on paper stands beside it. Bad debt no longer hides free deposits. History leaves such a direct deposit out by name, because its balance grows on paper only | Net value, Monthly NPL, APR |
 | 2b, **built** | A failed market counts with what exchanges pay for its collateral, price drop included, and no longer with a price list | Net value of such deposits |
-| 3 | One form of rate and the 30-day figure beside today's | APR, a second figure |
+| 3, **built** | One form of rate and the 30-day figure beside today's. Rewards of the last 30 days are not known yet, so the second figure is without them | APR, a second figure |
 | 4 | One price for one coin, and the health factor at the market's price beside the lender's | Net value by up to 0.4%, a new line in the details |
 | 5 | COMP and CRV that can be claimed, deposits in all Euler sub-accounts, trading income of Fluid's pool shares | Net value, APR |
 | 6 | The `lending` block in every lender's description, and the same tests for each | None |
