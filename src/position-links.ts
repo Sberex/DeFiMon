@@ -10,6 +10,7 @@ export function positionLinks(protocol: string, chain: ChainName, position: Posi
     return [{ label: 'Market contract', address: position.marketAddress, url: 'https://app.aave.com/?marketName=proto_horizon_v3' }];
   }
   if (protocol === 'midnight' && contract(position.marketAddress)) return [{ label: 'Midnight contract', address: position.marketAddress, url: 'https://app.morpho.org/portfolio' }];
+  if (protocol === 'cooler' && contract(position.marketAddress)) return [{ label: 'Loan contract', address: position.marketAddress, url: 'https://app.olympusdao.finance/#/cooler/borrow' }];
   if (protocol === 'hyperlend' && contract(position.marketAddress)) {
     const loop = position.id.match(/^hyperlend-loop-(0x[0-9a-f]{40})$/i)?.[1];
     return [loop ? { label: 'HyperLoop contract', address: loop, url: 'https://app.hyperlend.finance/hyperloop' } : { label: 'Market contract', address: position.marketAddress, url: 'https://app.hyperlend.finance/dashboard' }];

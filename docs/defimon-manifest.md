@@ -846,6 +846,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Flux Finance | `flux` | Money lent or pledged (deposit); Loan (debt) |
 | Moonwell | `moonwell` | Money lent or pledged (deposit); Loan (debt) |
 | Morpho Midnight | `midnight` | Money lent until a fixed day, or pledged (deposit); Loan until a fixed day (debt) |
+| Cooler Loans | `cooler` | Money pledged (deposit); Loan (debt) |
 | Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (trade with margin); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). History takes the whole account as one position |
 | Lighter | `lighter` | Money in the trading account (cash); Open trading position (trade with margin); Share of a trading pool (pool share, shared); Staked LIT (deposit, locked) |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |

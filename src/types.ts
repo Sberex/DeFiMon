@@ -113,6 +113,8 @@ export interface Position {
   closableAnyTime?: true;
   /** A claim or a loan with an end date: what is due, when, and at which rate (src/fixed-term.ts). Balances here are today's value of it. */
   term?: import('./fixed-term').FixedTerm;
+  /** The lender closes this loan when the debt passes a number of coins, whatever the collateral is worth (src/treasury-loan.ts). `healthFactor` is then that number divided by the debt. */
+  debtLimit?: import('./treasury-loan').DebtLimit;
   /** The health factor at the market's prices, beside the lender's own (src/market-health.ts). */
   marketHealth?: import('./market-health').MarketHealth;
   /** Unweighted pledged collateral value; uses reporting prices when configured. */

@@ -1,3 +1,4 @@
+import { COOLER, COOLER_NAME } from '../deployments/cooler.js';
 import { MIDNIGHT_NAME, midnightContracts } from '../deployments/midnight.js';
 import { vaults as v } from '../deployments/stable-vaults.js';
 import { poolContract } from '../protocol-descriptions.js';
@@ -16,6 +17,7 @@ function register(protocol: string, kind: string, status: Deployment['status'], 
 
 register('Re Protocol', 'Savings', 'overview', [['ethereum', v.re], ['ethereum', v.reUSD]]);
 register(MIDNIGHT_NAME, 'Lending', 'overview', Object.entries(midnightContracts) as [NetworkId, string][]);
+register(COOLER_NAME, 'Lending', 'overview', [['ethereum', COOLER]]);
 register('Flux Finance', 'Lending', 'overview', [
   // fOUSG, fUSDC, fDAI, fUSDT and fFRAX (getAllMarkets, 26 December 2026)
   ['ethereum', '0x1dd7950c266fb1be96180a8fdb0591f70200e018'], ['ethereum', '0x465a5a630482f3abd6d3b84b39b29b07214d19e5'], ['ethereum', '0xe2ba8693ce7474900a045757fe0efca900f6530b'], ['ethereum', '0x81994b9607e06ab3d5cf3afff9a67374f05f27d7'], ['ethereum', '0x1c9a2d6b33b4826757273d47ebee0e2dddcd978b'],

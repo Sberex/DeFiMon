@@ -4,6 +4,7 @@ import tokens from '../config/token-matches.json' with { type: 'json' };
 import { hyperliquidRooms, liquidationDistance, tradingUsdc, type HyperliquidResult } from './hyperliquid';
 import { closeAt, exchangeCompanies, roomRisk, exchangeNames, exchangeRooms, marginOf, settledCoins, tradeRoom, type ExchangeName, type ExchangeResult } from './exchanges';
 import type { FixedTerm } from './fixed-term';
+import type { DebtLimit } from './treasury-loan';
 import { forcedSaleCost, morphoPenalty, type ExchangeBand, type ForcedSaleRule } from './forced-sale';
 import type { RiskBands } from './app-config';
 import { fullPool, rateAfter, type FullPool, type LoanRateModel } from './loan-rate';
@@ -73,7 +74,7 @@ export interface Piece {
   healthFactor: number | null; /** The health factors under which this loan is High risk and Watch closely, where interest or past prices were read (src/risk-outlook.ts). */ limits?: RiskBands; /** A deposit that its borrowers can't pay back in full, and the part they can. Only that part is in the figures here. */ unpaid?: { part: number }; /** Both sides follow the same thing (two dollar coins, two forms of ETH), so tighter bands apply. */ pegged?: boolean; /** Lost in a forced sale, as a share of the whole debt. Used where the lender's own rule is not known. */ saleCost: number; /** That rule, when it could be read (Manifest rule 94). */ saleRule?: ForcedSaleRule; /** Curve: its health is no health factor, so the fall that starts the exchange of the coins is given. */ band?: ExchangeBand;
   /** Puts sold, by the owner or by a vault for the owner's part: what the buyers may still demand if the coin falls. */ puts?: { coin: CoinFacts; symbol: string; quantity: number; strike: number; price: number }[];
   /** A share of a pool that borrows for all its owners (Manifest rule 54). `owed` is its part of that loan, which is not a debt of the owner: `debt` stays 0. */ pooled?: { coin: string; amount: number | null; way: WayOut; /** What is left after a sudden fall, on the pool's own curve. Null when it is not known. */ falls: number[] | null; gone: number | null };
-  /** A loan or a claim with an end date. */ term?: FixedTerm;
+  /** A loan or a claim with an end date. */ term?: FixedTerm; /** Closed when the debt passes a number of coins, whatever the collateral is worth. */ debtLimit?: DebtLimit;
   /** Interest a year at today's rates, before rewards. Null when a rate is not known. */ earns: number | null; costs: number | null; /** What the debt cost on average over the last 30 days, as a yearly rate before rewards. Null when that isn't known for every coin owed. */ monthRate?: number | null; /** The same debt as `owed`, coin by coin with its pool. */ loans?: OwedLoan[];
 }
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
@@ -172,7 +173,7 @@ export function pieces(portfolio: Portfolio, bases?: Map<string, PendleBaseAsset
     const yearly = (list: Asset[], amount: (a: Asset) => number, rate: (a: Asset) => number | null) => list.reduce<number | null>((s, a) => { const r = rate(a); return s === null || r === null ? null : s + amount(a) * a.priceUsd! * r; }, 0);
     out.push({
       id: `${chain}:${position.id}`, chain, protocol: protocol.name, label: position.label, kind: position.debtUsd > 0 ? 'loan' : 'deposit', tokens: vault ? [vault.toLowerCase()] : priced.filter(a => a.supplied > 0).map(a => a.address.toLowerCase()), coins, owed, owned: position.suppliedUsd, debt: position.debtUsd, own: position.suppliedUsd - position.debtUsd,
-      healthFactor: position.debtUsd > 0 ? position.healthFactor : null, ...(position.riskBands === 'pegged' ? { pegged: true } : {}), ...(position.riskOutlook ? { limits: position.riskOutlook.limits } : {}), ...(position.term ? { term: position.term } : {}), ...(position.covered && position.covered.part !== null && position.covered.part < 1 ? { unpaid: { part: position.covered.part } } : {}), saleCost: saleCost(protocol.id, position), ...(position.forcedSale ? { saleRule: position.forcedSale } : {}), ...(position.debtUsd > 0 && position.exchangeBand ? { band: position.exchangeBand } : {}),
+      healthFactor: position.debtUsd > 0 ? position.healthFactor : null, ...(position.riskBands === 'pegged' ? { pegged: true } : {}), ...(position.riskOutlook ? { limits: position.riskOutlook.limits } : {}), ...(position.term ? { term: position.term } : {}), ...(position.debtLimit ? { debtLimit: position.debtLimit } : {}), ...(position.covered && position.covered.part !== null && position.covered.part < 1 ? { unpaid: { part: position.covered.part } } : {}), saleCost: saleCost(protocol.id, position), ...(position.forcedSale ? { saleRule: position.forcedSale } : {}), ...(position.debtUsd > 0 && position.exchangeBand ? { band: position.exchangeBand } : {}),
       earns: yearly(priced.filter(a => a.supplied > 0), a => a.supplied, apr), costs: yearly(priced.filter(a => a.borrowed > 0), a => a.borrowed, a => a.borrowRate?.apr ?? null),
       ...(position.debtUsd > 0 ? { monthRate: monthRate(priced.filter(a => a.borrowed > 0)), loans: priced.filter(a => a.borrowed > 0).map(a => ({ coin: a.symbol, coins: a.borrowed, price: a.priceUsd!, rate: a.borrowRate?.apr ?? null, model: a.loanRate ?? null })) } : {}),
     });
@@ -223,7 +224,7 @@ export function afterFall(piece: Piece, fall: Fall): FallResult {
   const cut = (list: HeldCoin[], owed: boolean) => list.reduce((s, c) => s + c.usd * fall(c, owed), 0);
   const covered = (f: Fall) => piece.coins.reduce((s, c) => s + c.usd * c.limit * (1 - f(c, false)), 0);
   const owedAfter = piece.debt - cut(piece.owed, true), before = covered(() => 0);
-  const healthFactor = piece.healthFactor === null || !piece.debt || !before ? piece.healthFactor : piece.healthFactor * covered(fall) / before / (owedAfter / piece.debt);
+  const healthFactor = piece.healthFactor === null || !piece.debt || !before || piece.debtLimit ? piece.healthFactor : piece.healthFactor * covered(fall) / before / (owedAfter / piece.debt);
   const option = (piece.puts ?? []).reduce((s, p) => s + p.quantity * (Math.max(0, p.strike - p.price * (1 - fall({ ...piece.coins[0], ...p.coin }, false))) - Math.max(0, p.strike - p.price)), 0);
   // Trades with money of their own stop there. Trades that share a margin account are closed together, and then all of it is gone.
   const against = (b: Bet) => (b.side === 'long' ? 1 : -1) * fall(b.coin, false), lostOn = (b: Bet) => b.coin.usd * against(b), mostOf = (b: Bet) => b.most === undefined ? undefined : Math.max(0, b.most - (b.margin ? b.margin.usd * fall(b.margin, false) : 0)), own1 = (piece.bets ?? []).filter(b => b.pool === undefined);
@@ -333,7 +334,7 @@ export function loanRoom(piece: Piece): LoanRoom {
   const pools = all as { loan: OwedLoan; usd: number; full: FullPool }[], sum = (f: (l: (typeof pools)[number]) => number) => pools.reduce((s, l) => s + f(l), 0);
   const span = LOSSES.fullPoolDays, at = (days: number) => sum(l => l.usd * l.full.rateAt(days)) / total, grown = (days: number) => sum(l => l.usd * Math.exp(l.full.interestTo(days))) / total;
   /** Above zero once the debt has outgrown the cushion. */
-  const over = (days: number) => Math.log(grown(days)) - (earns ?? 0) / owned * days / 365 - Math.log(healthFactor!);
+  const over = (days: number) => Math.log(grown(days)) - (piece.debtLimit ? 0 : (earns ?? 0) / owned * days / 365) - Math.log(healthFactor!);
   let days: number | null = null;
   if (healthFactor !== null && healthFactor <= 1) days = 0;
   // The amount due holds all interest until the last day already, so interest can't bring this loan closer to its limit.

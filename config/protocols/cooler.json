@@ -1,0 +1,72 @@
+{
+  "protocol": "cooler",
+  "name": "Cooler Loans",
+  "version": 1,
+  "overview": ["cooler"],
+  "risk": {
+    "behind": "The treasury of Olympus lends its own USDS. Nobody else’s deposits are in it.",
+    "loanPrice": "No price at all. Olympus sets how many USDS each gOHM carries, and can only raise that number.",
+    "wayOut": "Pay the loan back at any time, and the gOHM is free at once.",
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.olympusdao.finance/main/overview/cooler-loans",
+      "https://repo.sourcify.dev/1/0xdb591Ea2e5Db886dA872654D58f6cc584b68e7cC"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "set",
+      "name": "Set by Olympus",
+      "family": "fixed",
+      "how": "One yearly rate for all loans, 0.50% on 26 December 2026. It does not move with demand, and Olympus can change it.",
+      "use": "not used",
+      "reads": ["interestRateWad()"],
+      "checked": "2026-12-26",
+      "suggested": false,
+      "evidence": ["https://docs.olympusdao.finance/main/overview/cooler-loans"]
+    }
+  ],
+  "lending": {
+    "family": "treasury-loan",
+    "account": "One loan for each wallet: USDS owed to the treasury, and all gOHM behind it.",
+    "forcedSale": {
+      "by": ["interest"],
+      "closes": "All of it, once the debt passes the set number of USDS for each gOHM.",
+      "penalty": "Everything behind the loan. The treasury keeps the gOHM and the debt is gone."
+    },
+    "health": {
+      "own": "accountPosition(address)",
+      "how": "The debt that the loan may reach, divided by the debt now. No price is in it, so the usual limits for a label are not used. The days until interest gets there are."
+    },
+    "rate": {"given": "per year, simple", "yearDays": 365, "counter": "globalState()"},
+    "losses": {
+      "read": null,
+      "how": "Only the treasury lends, so no wallet can lose a deposit here."
+    },
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.olympusdao.finance/main/overview/cooler-loans",
+      "https://repo.sourcify.dev/1/0xdb591Ea2e5Db886dA872654D58f6cc584b68e7cC"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money pledged",
+      "block": "deposit",
+      "position": "cooler",
+      "side": "supplied",
+      "evidence": "https://docs.olympusdao.finance/main/overview/cooler-loans"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "cooler",
+      "side": "borrowed",
+      "evidence": "https://docs.olympusdao.finance/main/overview/cooler-loans"
+    }
+  ]
+}
