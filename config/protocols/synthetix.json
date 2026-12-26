@@ -26,6 +26,10 @@
       "evidence": ["https://repo.sourcify.dev/10/0x45c55bf488d3cb8640f12f63cbedc027e8261e79"]
     }
   ],
+  "lending": {
+    "family": "margin-account",
+    "onlyHistory": "This version closed in 2025. DeFiMon reads it only for History."
+  },
   "instruments": [
     {
       "id": "stake",

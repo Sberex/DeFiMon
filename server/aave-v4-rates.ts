@@ -24,7 +24,7 @@ export async function readV4HubRates(client: ChainClient, hub: Address, assetId:
     const baseApr = rayApr(rawRate);
     const interestAssets = Number(asset.drawnShares + asset.premiumShares) * Number(index) / 1e27;
     const drawn = Number(asset.drawnShares) * Number(index) / 1e27;
-    return { baseApr, index, pool: { strategy: asset.irStrategy, decimals: asset.decimals, free: asset.liquidity, reinvested: asset.swept, drawn }, supplyRate: rate(v4SupplyApr(baseApr, interestAssets, added, asset.liquidityFee), 'Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens.', asset.swept > 0n) };
+    return { baseApr, index, pool: { strategy: asset.irStrategy, decimals: asset.decimals, free: asset.liquidity, loss: Number(asset.deficitRay ?? 0n) / 1e27 / Number(added || 1n), reinvested: asset.swept, drawn }, supplyRate: rate(v4SupplyApr(baseApr, interestAssets, added, asset.liquidityFee), 'Current Hub interest APR after liquidity fees, including premium interest. Excludes reinvestment income and external reward tokens.', asset.swept > 0n) };
   } catch { return null; }
 }
 export function v4BorrowRate(hub: Awaited<ReturnType<typeof readV4HubRates>>, user: { drawnShares: bigint; premiumShares: bigint }, totalDebt: bigint) {

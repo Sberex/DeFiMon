@@ -28,6 +28,8 @@ export interface MarketAlternative {
   loanRate?: LoanRateModel | null;
   /** Room under the lender's cap for the supplied coin. Left out where there is no cap, null when it could not be read. */
   supplyRoom?: SupplyRoom | null;
+  /** The part of everything lent in this pool that its own books call lost. Only read where the lender keeps such a count. */
+  poolLoss?: number;
   /** What stands behind money lent there. Read by the server for isolated markets and vaults, and not sent to the page. */
   lending?: LendingFacts;
   /** The coins behind the loans of a place to lend, by name. */

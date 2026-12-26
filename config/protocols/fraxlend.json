@@ -34,6 +34,10 @@
       "evidence": ["https://docs.frax.finance/fraxlend/advanced-concepts/interest-rates", "https://repo.sourcify.dev/1/0xFf7846bAcB63FE97406a1E1e48CAf1595f66A98c"]
     }
   ],
+  "lending": {
+    "family": "separate-market",
+    "onlyHistory": "DeFiMon reads Fraxlend only for History, where every interest comes from the balance itself."
+  },
   "instruments": [
     {
       "id": "lending-shares-v1",

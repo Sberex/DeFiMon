@@ -1,6 +1,6 @@
 import type { ChainName, Position, ProtocolResult, Risk } from '../../types';
 import { orderOverviewMarkets } from '../../overview-order';
-import { annualizedNplApr, positionMonthlyInterest } from '../../monthly-interest';
+import { positionApr, positionMonthlyInterest } from '../../monthly-interest';
 import { againstHolding, type PoolPosition, type PoolResult } from '../../pools';
 import { isYieldbasis, shareName, wayOut } from '../../yieldbasis';
 import { isShares } from '../../shares';
@@ -32,7 +32,7 @@ export interface PositionRow {
 export function positionRows(protocols: ProtocolResult[], fallback: ChainName): PositionRow[] {
     return orderOverviewMarkets(protocols).active.filter(p => p.status === 'ok' || p.status === 'partial').flatMap(protocol => protocol.positions.map(position => {
         const chain = protocol.chain ?? fallback, monthly = positionMonthlyInterest(position), netUsd = finite(position.suppliedUsd) && finite(position.debtUsd) ? position.suppliedUsd - position.debtUsd : null;
-        return { key: `${protocol.id}:${chain}:${position.id}`, protocol, chain, position, suppliedUsd: finite(position.suppliedUsd) ? position.suppliedUsd : null, debtUsd: finite(position.debtUsd) ? position.debtUsd : null, netUsd, monthlyNplUsd: monthly.nplUsd, positionApr: annualizedNplApr(monthly.nplUsd, netUsd), interestPartial: monthly.nplUsd === null, risk: position.risk, healthFactor: !['fluid', 'curve-llamalend'].includes(protocol.id) && finite(position.healthFactor) ? position.healthFactor : null, borrowing: position.assets.some(a => a.borrowed > 0) || (position.debtUsd ?? 0) > 0, searchText: [protocol.name, position.label, position.id, position.marketAddress, chain, ...position.assets.flatMap(a => [a.symbol, a.address])].join(' ').toLowerCase() };
+        return { key: `${protocol.id}:${chain}:${position.id}`, protocol, chain, position, suppliedUsd: finite(position.suppliedUsd) ? position.suppliedUsd : null, debtUsd: finite(position.debtUsd) ? position.debtUsd : null, netUsd, monthlyNplUsd: monthly.nplUsd, positionApr: positionApr(position, monthly.nplUsd), interestPartial: monthly.nplUsd === null, risk: position.risk, healthFactor: !['fluid', 'curve-llamalend'].includes(protocol.id) && finite(position.healthFactor) ? position.healthFactor : null, borrowing: position.assets.some(a => a.borrowed > 0) || (position.debtUsd ?? 0) > 0, searchText: [protocol.name, position.label, position.id, position.marketAddress, chain, ...position.assets.flatMap(a => [a.symbol, a.address])].join(' ').toLowerCase() };
     }));
 }
 /** Yieldbasis in the table of positions. The pool's loan is inside the value and never in Borrowed (Manifest rule 54). */

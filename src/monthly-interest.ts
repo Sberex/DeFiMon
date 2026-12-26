@@ -1,5 +1,6 @@
 import { walletCategoryInterest, walletInterestIssues, walletTokenInterest, interestBearingToken } from './wallet-interest';
 import { overviewProtocols } from './risk-assessment';
+import { lendingLimits } from './app-config';
 import type { Asset, InterestRate, Position, ProtocolResult, WalletBalances } from './types';
 export interface MonthlyInterest { earnedUsd: number | null; paidUsd: number | null; nplUsd: number | null }
 const finite = (value: number | null | undefined): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -143,6 +144,11 @@ export function availableMonthlyInterest(protocols: ProtocolResult[], wallets: W
   if (activeKnown && nplUsd === null) issues.push({ protocol: 'Portfolio', reason: 'The known interest subtotal exceeds supported values.' });
   return { earnedUsd, paidUsd, nplUsd, partial: true, issues };
 }
+type Sides = Pick<Position, 'suppliedUsd' | 'debtUsd'>;
+/** Next to a large loan, own money near zero turns any interest into hundreds of percent, and below zero into the wrong sign (Manifest rule 95). */
+export const almostNoOwnMoney = ({ suppliedUsd, debtUsd }: Sides) => finite(suppliedUsd) && finite(debtUsd) && debtUsd > 0 && suppliedUsd - debtUsd < suppliedUsd * lendingLimits.leastOwnPercent / 100;
+/** The APR of one position. Null when it is not known, and when there is almost no own money to measure it on. */
+export const positionApr = (p: Sides, monthlyNplUsd: number | null) => !finite(p.suppliedUsd) || !finite(p.debtUsd) || almostNoOwnMoney(p) ? null : annualizedNplApr(monthlyNplUsd, p.suppliedUsd - p.debtUsd);
 /** Annualized NPL as a fraction of net value. Negative equity retains the user's signed formula. */
 export function annualizedNplApr(monthlyNplUsd: number | null, netValueUsd: number | null): number | null {
   if (!finite(monthlyNplUsd) || !finite(netValueUsd) || netValueUsd === 0) return null;

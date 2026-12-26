@@ -271,13 +271,14 @@ What is never suggested as a place to lend, and when an old deposit there is wor
 
 ```json
 {
-  "lending": { "highestSupplyAprPercent": 1200, "fullBelowPercent": 0.1, "paidBackFromPercent": 99, "loansCacheMinutes": 10, "minimumLentUsd": 10000, "minimumFreeUsd": 1000, "ignoreBelowUsd": 1000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
+  "lending": { "highestSupplyAprPercent": 1200, "fullBelowPercent": 0.1, "paidBackFromPercent": 99, "leastOwnPercent": 1, "loansCacheMinutes": 10, "minimumLentUsd": 10000, "minimumFreeUsd": 1000, "ignoreBelowUsd": 1000, "testSaleUsd": 100000, "uncoveredPercent": 1, "brokenVaultPercent": 1, "vaultMarketPercent": 25, "mostSuggestions": 12, "saleCacheMinutes": 30 }
 }
 ```
 
 - `highestSupplyAprPercent`: a lending rate above this is a sign of loans that are not paid back.
 - `fullBelowPercent`: with less than this part of its money free, a market counts as full.
 - `paidBackFromPercent` (above 0, up to 100): when the borrowers of a failed market can pay back at least this part of a deposit, it counts in full. Under it, only that part is net value and its interest is not income (rules 88 and 89). Prices of two services can differ by about a percent, so 100 would mark sound deposits.
+- `leastOwnPercent` (0 or more): when own money is less than this part of what a position supplies, no APR is shown for it (rule 95).
 - `loansCacheMinutes`: how long the list of a market's loans is kept. It is read only for markets that look failed.
 - `minimumLentUsd`, `minimumFreeUsd`: smaller markets, and markets where all lenders together could take out less, are left out.
 - `ignoreBelowUsd`: Morpho markets and vaults with less than this are not read, which saves most of the search time. They are not listed as left out.

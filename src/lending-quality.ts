@@ -1,5 +1,6 @@
 import type { MarketAlternative } from './market-comparison';
 import { lendingLimits as limits } from './app-config';
+import { poolLossDanger } from './pool-loss';
 /**
  * Is a place to lend safe enough to suggest (DeFiMon Manifest rules 48 to 53)? Everyone who lends in a market shares its bad
  * loans, and whoever comes last can be the one who pays for them: new money lets the earlier lenders leave.
@@ -32,13 +33,14 @@ export interface LeftOutMarket extends Pick<MarketAlternative, 'targetId' | 'pro
 
 const percent = (part: number) => `${(part * 100).toFixed(part < 0.1 ? 1 : 0)}%`;
 const dollars = (usd: number) => `$${Math.floor(usd).toLocaleString('en-US')}`;
-type Row = Pick<MarketAlternative, 'supplyApr' | 'borrowApr' | 'lending' | 'liquidity'>;
+type Row = Pick<MarketAlternative, 'supplyApr' | 'borrowApr' | 'lending' | 'liquidity' | 'poolLoss'>;
 
 /** What can be said without a price in dollars: the rate, a full market, loans without cover, a vault with such markets. */
-export function clearDangers({ supplyApr, borrowApr, lending: facts, liquidity }: Row): string[] {
+export function clearDangers({ supplyApr, borrowApr, lending: facts, liquidity, poolLoss }: Row): string[] {
   const found: string[] = [];
   if (supplyApr * 100 > limits.highestSupplyAprPercent) found.push(`It shows ${percent(supplyApr)} a year. Rates above ${limits.highestSupplyAprPercent}% appear where a market stays full because loans are not paid back, so the interest exists only on paper.`);
   if (borrowApr !== null) return found;
+  const lost = poolLossDanger(poolLoss, limits.uncoveredPercent); if (lost) found.push(lost);
   if (!facts) return liquidity?.amount === 0 ? [...found, 'Nothing can be withdrawn right now.'] : found;
   if (facts.lent > 0 && facts.free < facts.lent * limits.fullBelowPercent / 100) found.push('Every coin is lent out, so nobody can withdraw. Your deposit would let earlier lenders leave.');
   if (facts.backing.some(b => b.price === null)) found.push('The lender has no price for the collateral.');

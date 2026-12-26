@@ -19,11 +19,12 @@ import { savedManualPrices, parseManualPriceInput, mergeWalletHistory, type Wall
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InterestRate, IntrinsicRate, MerklAprQuote, MerklRewards, ChainName, NetworkId, Portfolio, Position, ProtocolResult, WalletBalances } from './types';
-import { assetMonthlyInterest, positionMonthlyInterest, protocolMonthlyInterest, supplyApr, borrowApr, annualizedNplApr } from './monthly-interest';
+import { assetMonthlyInterest, positionMonthlyInterest, protocolMonthlyInterest, supplyApr, borrowApr, almostNoOwnMoney, annualizedNplApr, positionApr } from './monthly-interest';
 import { networkNames, networkOrder, combinedNetworkName, portfolioNetwork, networkExplorers } from './networks';
 import { orderOverviewMarkets } from './overview-order';
 import { badDebtReasons, overviewProtocols } from './risk-assessment';
 import { coveredText, failedDeposit } from './covered-part';
+import { poolLossText } from './pool-loss';
 import { notPaidOut } from './lender-rewards';
 import { marketHealthText } from './market-health';
 import { tradingTotal } from './pool-trading';
@@ -171,7 +172,7 @@ function PositionView({ position: p, protocol, chain, fluid = false, lookupSnaps
   const multiple = collateralAssets(p).length > 1 && p.debtUsd !== 0;
   const netValue = p.suppliedUsd === null || p.debtUsd === null ? null : p.suppliedUsd - p.debtUsd;
   const monthly = positionMonthlyInterest(p);
-  const netApr = annualizedNplApr(monthly.nplUsd, netValue);
+  const netApr = positionApr(p, monthly.nplUsd), noOwn = almostNoOwnMoney(p);
   async function calculateAndSave() {
     setCalculated(calculateLiquidation(p, prices));
     if (!wallet?.walletHistory || !scenario.target) return;
@@ -194,8 +195,8 @@ function PositionView({ position: p, protocol, chain, fluid = false, lookupSnaps
   return <div className="position">
     <PositionHeading position={p} protocol={protocol} chain={chain} />
     {failedDeposit(p) && <p className="notice">{coveredText(p)}</p>}
-    {!p.riskAssessment && [raisedText(p), marketHealthText(p)].filter(Boolean).map(text => <p key={text} className="notice">{text}</p>)}
-    <div className="position-stats"><div><span>Supplied</span><strong>{money(p.suppliedUsd)}</strong></div><div><span>Borrowed</span><strong>{money(p.debtUsd)}</strong></div><div><span>Net value</span><strong>{money(netValue)}</strong></div><div className="position-monthly-npl"><span title="Estimated monthly interest earned minus interest paid, including matched Merkl incentives and intrinsic yield.">Monthly NPL</span><strong>{monthly.nplUsd === null ? 'Unavailable' : `≈ ${money(monthly.nplUsd)}`}</strong></div><div className="position-net-apr"><span title="Monthly NPL × 12 ÷ Net value. Includes matched Merkl incentives and intrinsic yield used in NPL.">APR ⓘ</span><strong>{netAprText(netApr)}</strong><MonthApr apr={positionMonthApr(p)} />{netValue !== null && netValue < 0 && <small>Signed ratio · negative Net value</small>}</div><div><span title="Collateral adjusted for liquidation rules, divided by debt. Around 1 means liquidation can begin.">Health factor ⓘ</span><strong>{p.healthFactor === null ? '—' : healthFactorText(p.healthFactor)}</strong></div></div>
+    {[...p.assets.map(poolLossText), ...(p.riskAssessment ? [] : [raisedText(p), marketHealthText(p)])].filter(Boolean).map(text => <p key={text} className="notice">{text}</p>)}
+    <div className="position-stats"><div><span>Supplied</span><strong>{money(p.suppliedUsd)}</strong></div><div><span>Borrowed</span><strong>{money(p.debtUsd)}</strong></div><div><span>Net value</span><strong>{money(netValue)}</strong></div><div className="position-monthly-npl"><span title="Estimated monthly interest earned minus interest paid, including matched Merkl incentives and intrinsic yield.">Monthly NPL</span><strong>{monthly.nplUsd === null ? 'Unavailable' : `≈ ${money(monthly.nplUsd)}`}</strong></div><div className="position-net-apr"><span title="Monthly NPL × 12 ÷ Net value. Includes matched Merkl incentives and intrinsic yield used in NPL.">APR ⓘ</span><strong>{noOwn ? 'Not meaningful' : netAprText(netApr)}</strong>{noOwn ? <small>Almost no own money</small> : <MonthApr apr={positionMonthApr(p)} />}</div><div><span title="Collateral adjusted for liquidation rules, divided by debt. Around 1 means liquidation can begin.">Health factor ⓘ</span><strong>{p.healthFactor === null ? '—' : healthFactorText(p.healthFactor)}</strong></div></div>
     {p.vault && <MorphoVaultContext position={p} protocol={protocol} chain={chain} />}
     {fluid && <FluidPositionInterest position={p} />}
     {p.healthFactor !== null && p.risk !== 'no-debt' && <div className="health-track" aria-hidden="true"><span style={{ left: `${Math.min(96, Math.max(2, ((p.healthFactor ?? 1) - .8) / 2.2 * 100))}%` }} /></div>}

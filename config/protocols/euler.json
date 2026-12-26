@@ -65,6 +65,18 @@
       "evidence": ["https://docs.euler.finance/learn/interest-rates"]
     }
   ],
+  "lending": {
+    "family": "linked-vaults",
+    "account": "One of 256 accounts of a wallet: one loan and all the vaults behind it.",
+    "forcedSale": {"by": ["price"], "closes": "Up to all of it.", "penalty": "Grows with how late the sale is, up to maxLiquidationDiscount() of the vault, 15% at most."},
+    "health": {"own": "accountLiquidity(address,bool)", "how": "The lender’s own figure is used. Without it the health factor is Unknown."},
+    "rate": {"given": "per second", "yearDays": 365.2425, "counter": "interestAccumulator()"},
+    "losses": {"read": null, "how": "What a forced sale leaves unpaid is taken off the share price of the vault at once, so the deposit shrinks by itself. The governor of a vault can switch this off."},
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://github.com/euler-xyz/euler-vault-kit/blob/master/src/EVault/shared/Constants.sol", "https://docs.euler.finance/learn/vault-types.md"]
+  },
   "instruments": [
     {
       "id": "supplied",

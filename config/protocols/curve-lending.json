@@ -58,6 +58,18 @@
       "evidence": ["https://docs.curve.finance/developer/lending/contracts/secondary-mp"]
     }
   ],
+  "lending": {
+    "family": "sale-in-steps",
+    "account": "One loan in one market.",
+    "forcedSale": {"by": ["price"], "closes": "Bit by bit between two prices: the collateral is changed into the borrowed coin and back. A loan whose health falls under zero is closed.", "penalty": "The discount of the loan, from liquidation_discounts(address)."},
+    "health": {"own": "health(address,bool)", "how": "Curve’s own health is a percentage and not a health factor. It has its own bands."},
+    "rate": {"given": "per second, simple", "yearDays": 365, "counter": "get_rate_mul()"},
+    "losses": {"read": null, "how": "An unpaid loan stays in the books of the market, so the share price of its vault does not show it. DeFiMon does not read these loans one by one yet."},
+    "ownRewards": "CRV, for shares of a vault that are staked. It counts once a trial claim shows how much is paid.",
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://docs.curve.finance/developer/integration/llamma", "https://docs.curve.finance/protocol/lending/oracles-and-parameters"]
+  },
   "instruments": [
     {
       "id": "collateral-band",

@@ -3,19 +3,21 @@ import { expandTargets, readAaveMarkets, readCompoundMarkets } from '../server/m
 import { aaveRoom, compoundRoom, depositRoom, v4Room } from '../server/supply-room';
 import { searchMarkets } from '../server/market-search';
 import type { ChainClient } from '../server/rpc';
+import { clearDangers } from '../src/lending-quality';
 import { marketProtocolIds, networks } from '../server/networks';
 import { CURVE_FACTORIES } from '../server/deployments/curve-llamalend';
 const supply = '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', borrow = '0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f';
 const targets = expandTargets([{ id: 'loan', network: 'ethereum', supplied: supply, borrowed: borrow }], 'ethereum');
 it('Aave reads pair reserve rates at one block and excludes paused, frozen and isolation-ineligible reserves', async () => {
-  let paused = false, isolated = false, borrowableInIsolation = false;
+  let paused = false, isolated = false, borrowableInIsolation = false, lost = 5n;
   const client = { readContract: async (args: any) => {
     expect(args.blockNumber).toBe(100n);
     switch (args.functionName) {
       case 'getPoolDataProvider': case 'getPool': return '0x1111111111111111111111111111111111111111';
       case 'getAllReservesTokens': return [{ tokenAddress: supply }, { tokenAddress: borrow }];
       case 'getReserveConfigurationData': return [18n, 8000n, 8500n, 0n, 0n, true, true, false, true, false];
-      case 'getReserveData': return [0n, 0n, 0n, 0n, 0n, 2n * 10n ** 25n, 3n * 10n ** 25n];
+      case 'getReserveData': return [0n, 0n, 1000n, 0n, 0n, 2n * 10n ** 25n, 3n * 10n ** 25n];
+      case 'getReserveDeficit': return lost;
       case 'getConfiguration': return { data: (paused ? 1n << 60n : 0n) | (isolated && args.args[0] === supply ? 1n << 212n : 0n) | (borrowableInIsolation ? 1n << 61n : 0n) | 1n << 252n };
     }
     throw new Error(args.functionName);
@@ -25,6 +27,11 @@ it('Aave reads pair reserve rates at one block and excludes paused, frozen and i
   paused = true; expect(await readAaveMarkets(client, 'ethereum', 100n, targets, () => {})).toEqual([]);
   paused = false; isolated = true; expect(await readAaveMarkets(client, 'ethereum', 100n, targets, () => {})).toEqual([]);
   borrowableInIsolation = true; expect(await readAaveMarkets(client, 'ethereum', 100n, targets, () => {})).toHaveLength(1);
+  // Half a percent lost is not worth a word, 30% is said beside the loan.
+  expect(options[0]!.note).not.toContain('is lost'); lost = 300n; expect((await readAaveMarkets(client, 'ethereum', 100n, targets, () => {}))[0]!.note).toContain('30% of everything lent there is lost');
+  // Where somebody only wants to lend, the share goes with the place, and the check for safe places leaves it out.
+  const [place] = await readAaveMarkets(client, 'ethereum', 100n, expandTargets([{ id: 'deposit', network: 'ethereum', supplied: supply }], 'ethereum'), () => {});
+  expect(place).toMatchObject({ borrowApr: null, poolLoss: 0.3 }); expect(clearDangers(place!)[0]).toContain('30% of everything lent there is lost');
 });
 it('Compound matches only base-token borrowing against configured collateral, not arbitrary tokens', async () => {
   const client = { readContract: async ({ functionName }: any) => {
@@ -64,7 +71,7 @@ it('discovers wildcard Aave pairs with their actual token contracts without loos
     if(functionName==='getAllReservesTokens')return [{tokenAddress:supply},{tokenAddress:usdc}];
     if(functionName==='getReserveConfigurationData')return [18n,8000n,8500n,0n,0n,true,true,false,true,false];
     if(functionName==='getReserveData')return [0n,0n,0n,0n,0n,2n*10n**25n,3n*10n**25n];
-    if(functionName==='getConfiguration')return {data:0n};
+    if(functionName==='getConfiguration')return {data:0n};if(functionName==='getReserveDeficit')return 0n;
     throw Error('No liquidity fixture');
   }} as unknown as ChainClient;
   const rows=await readAaveMarkets(client,'ethereum',100n,discoveryTargets({supply:null,borrow:'USDC'},'ethereum'),()=>{});
@@ -78,7 +85,7 @@ it('includes zero-standard-threshold collateral for discovery eMode verification
   if(functionName==='getAllReservesTokens')return[{tokenAddress:supply},{tokenAddress:borrow}];
   if(functionName==='getReserveConfigurationData')return[18n,0n,0n,0n,0n,false,true,false,true,false];
   if(functionName==='getReserveData')return[0n,0n,0n,0n,0n,2n*10n**25n,3n*10n**25n];
-  if(functionName==='getConfiguration')return{data:0n};
+  if(functionName==='getConfiguration')return{data:0n};if(functionName==='getReserveDeficit')return 0n;
   throw Error('Unsupported liquidity');
  }} as unknown as ChainClient;
  expect(await readAaveMarkets(client,'ethereum',100n,targets,()=>{})).toEqual([]);

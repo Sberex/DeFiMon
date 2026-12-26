@@ -28,6 +28,18 @@
       "evidence": ["https://repo.sourcify.dev/1/0x8a95998639A34462A1FdAaaA5506F66F90Ef2fDd"]
     }
   ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "Everything the wallet has in one pool: many coins, one health factor.",
+    "forcedSale": {"by": ["price"], "closes": "Half. All of it from a health factor of 0.95.", "penalty": "getReserveConfigurationData(address) for each coin, or its category in efficiency mode."},
+    "health": {"own": "getUserAccountData(address)", "how": "The lender’s own figure is used. Without it the health factor is Unknown."},
+    "rate": {"given": "per year, simple", "yearDays": 365, "counter": "getReserveNormalizedVariableDebt(address)"},
+    "losses": {"read": null, "how": "This older version of Aave’s code keeps no count. A loan without collateral stays in the books as if it were paid back one day."},
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://etherscan.io/address/0xc13e21b648a5ee794902342038ff3adab66be987#readProxyContract", "https://docs.spark.fi/products/sparklend"]
+  },
   "instruments": [
     {
       "id": "supplied",

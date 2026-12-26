@@ -2,8 +2,9 @@ import parameters from '../../config/config.json' with { type: 'json' };
 import { positionMonthApr } from '../../src/month-figure.js';
 import { configuredAssetGroup, cookbookPositions, type CookbookFile } from '../../src/cookbook.js';
 import { riskNames } from '../../src/components/institutional/position-rows.js';
-import { annualizedNplApr, borrowApr, positionMonthlyInterest, supplyApr } from '../../src/monthly-interest.js';
+import { almostNoOwnMoney, borrowApr, positionApr, positionMonthlyInterest, supplyApr } from '../../src/monthly-interest.js';
 import { failedDeposit } from '../../src/covered-part.js';
+import { poolLossText } from '../../src/pool-loss.js';
 import { networkNames, portfolioNetwork } from '../../src/networks.js';
 import { marketHealthText } from '../../src/market-health.js';
 import { tradingTotal } from '../../src/pool-trading.js';
@@ -25,7 +26,7 @@ export function positionDetails(pos: Position) {
   const monthly = positionMonthlyInterest(pos), net = pos.suppliedUsd === null || pos.debtUsd === null ? null : pos.suppliedUsd - pos.debtUsd;
   const identity = (asset: Asset) => ({ symbol: asset.symbol.slice(0, 48), address: asset.address });
   return {
-    netValueUsd: short(net), aprPercent: percent(annualizedNplApr(monthly.nplUsd, net)),
+    netValueUsd: short(net), aprPercent: percent(positionApr(pos, monthly.nplUsd)), ...(almostNoOwnMoney(pos) ? { aprNote: 'Almost no own money is in this position, so a yearly rate says nothing.' } : {}),
     // The same balances at the average rates of the last 30 days, before rewards. Null when a rate is not known.
     apr30DayPercent: percent(positionMonthApr(pos)),
     monthlyEarnedUsd: short(monthly.earnedUsd), monthlyPaidUsd: short(monthly.paidUsd), monthlyNplUsd: short(monthly.nplUsd),
@@ -46,7 +47,7 @@ export function positionDetails(pos: Position) {
     ...(failedDeposit(pos) ? { depositNotPaidBackInFull: { coinsOwedOnPaper: short(pos.covered!.claim), coin: pos.covered!.symbol.slice(0, 48), partPaidBackPercent: percent(pos.covered!.part) } } : {}),
     suppliedAssets: pos.assets.filter(a => a.supplied > 0).map(a => ({
       ...identity(a), collateral: a.collateral, valueUsd: worth(a.supplied, a.priceUsd),
-      supplyAprPercent: percent(supplyApr(a.supplyRate, a.intrinsicSupplyRate, a.merklSupplyRate)), ...ofWhichRewards(a.merklSupplyRate),
+      supplyAprPercent: percent(supplyApr(a.supplyRate, a.intrinsicSupplyRate, a.merklSupplyRate)), ...ofWhichRewards(a.merklSupplyRate), ...(poolLossText(a) ? { poolLossPercent: percent(a.poolLoss ?? null), poolLossNote: poolLossText(a) } : {}),
       priceUsd: short(a.priceUsd), liquidationPriceUsd: short(a.liquidationPriceUsd),
     })),
     borrowedAssets: pos.assets.filter(a => a.borrowed > 0).map(a => ({

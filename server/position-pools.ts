@@ -17,6 +17,7 @@ import { fluidTrading, type ReadShareMonth, type SharePool } from './fluid-tradi
 import { monthRates, type RateCounter } from './month-rates.js';
 import { accruedMorphoMarket, createMorphoRates } from './morpho-rates.js';
 import { networks } from './networks.js';
+import { countPoolLosses } from '../src/pool-loss.js';
 import { perSecondApr, rayApr } from './rates.js';
 import type { ChainClient } from './rpc.js';
 /**
@@ -26,13 +27,13 @@ import type { ChainClient } from './rpc.js';
  */
 type Model = LoanRateModel | null;
 type PositionFacts = Pick<Position, 'poolShares'>;
-interface Facts { loanRate?: Model; poolFree?: number | null; borrowRate30d?: number | null; supplyRate30d?: number | null }
+interface Facts { loanRate?: Model; poolFree?: number | null; poolLoss?: number | null; borrowRate30d?: number | null; supplyRate30d?: number | null }
 /** `about`: what belongs to the whole position and not to one of its coins. */
 type Read = (positions: Position[], add: (position: Position, asset: Asset, facts: Facts) => void, about: (position: Position, facts: PositionFacts) => void) => Promise<void>;
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const abi = parseAbi([
   'function getPoolDataProvider() view returns (address)', 'function getReserveTokensAddresses(address) view returns (address,address,address)', 'function getVirtualUnderlyingBalance(address) view returns (uint128)', 'function balanceOf(address) view returns (uint256)',
-  'function getUtilization() view returns (uint256)', 'function getBorrowRate(uint256 utilization) view returns (uint64)',
+  'function getUtilization() view returns (uint256)', 'function getBorrowRate(uint256 utilization) view returns (uint64)', 'function getReserveDeficit(address) view returns (uint256)', 'function getReserves() view returns (int256)', 'function totalSupply() view returns (uint256)',
   'function getReserveData(address asset) view returns (uint256 unbacked, uint256 accruedToTreasuryScaled, uint256 totalAToken, uint256 totalStableDebt, uint256 totalVariableDebt, uint256 liquidityRate, uint256 variableBorrowRate, uint256 stableBorrowRate, uint256 averageStableBorrowRate, uint256 liquidityIndex, uint256 variableBorrowIndex, uint40 lastUpdateTimestamp)',
 ]);
 /** The wallet pays what the pool charges, or terms of its own (an old fixed rate, a broker): then the pool's curve says nothing about them. */
@@ -60,7 +61,7 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
   };
   /** A share of a vault: its growth is what the deposit earned, after the vault's fees. */
   const inVault = (asset: Asset, vault: string | undefined) => lentMonth([{ amount: asset.supplied, counter: vault ? { kind: 'shares', vault: vault as Address } : null }]);
-  const coins = (raw: bigint, decimals: number) => Number(raw) / 10 ** decimals;
+  const coins = (raw: bigint, decimals: number) => Number(raw) / 10 ** decimals, part = (lost: bigint, all: bigint) => lost > 0n && all > 0n ? Math.min(1, Number(lost) / Number(all)) : 0;
   /** Morpho and the protocols built like it: one pool for each market. Collateral stays where it is; only a deposit of the loan coin is lent out. */
   const markets = (core: Address | undefined): Read => async (positions, add) => {
     await Promise.all(positions.map(async p => {
@@ -91,6 +92,8 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
         if (lent(asset)) facts.poolFree = coins(spark
           ? await client.readContract({ address: data, abi, functionName: 'getReserveTokensAddresses', args: [token], blockNumber: block }).then(([receipt]) => client.readContract({ address: token, abi, functionName: 'balanceOf', args: [receipt], blockNumber: block }))
           : await client.readContract({ address: pool, abi, functionName: 'getVirtualUnderlyingBalance', args: [token], blockNumber: block }), decimals);
+        // SparkLend runs an older version of the code, which keeps no count of its losses.
+        if (lent(asset) && !spark) facts.poolLoss = await client.readContract({ address: pool, abi, functionName: 'getReserveDeficit', args: [token], blockNumber: block }).then(lost => part(lost, reserve[2]), () => null);
         add(p, asset, facts);
         if (lent(asset)) add(p, asset, await lentMonth([{ amount: asset.supplied, counter: { kind: 'aave-lent', pool, token } }]));
       }).map(work => work.catch(() => {})));
@@ -109,6 +112,7 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
         if (one?.h && one.h.baseApr > 0 && rate !== null) add(p, asset, await month({ kind: 'aave-v4', hub: one.r.hub as Address, assetId: BigInt(one.r.assetId), factor: rate / one.h.baseApr }));
       }
       if (lent(asset)) facts.poolFree = reserves.some((r, i) => r.supplied > 0 && !read[i]) || !reserves.length ? null : reserves.reduce((s, r, i) => s + (r.supplied > 0 ? Math.min(r.supplied, coins(read[i]!.pool.free, read[i]!.pool.decimals)) : 0), 0);
+      if (lent(asset)) facts.poolLoss = facts.poolFree === null ? null : reserves.reduce((s, r, i) => s + (r.supplied > 0 ? r.supplied * read[i]!.pool.loss : 0), 0) / reserves.reduce((s, r) => s + r.supplied, 0);
       add(p, asset, facts);
       if (lent(asset)) add(p, asset, await lentMonth(reserves.map(r => ({ amount: r.supplied, counter: { kind: 'aave-v4-lent', hub: r.hub as Address, assetId: BigInt(r.assetId) } }))));
     })));
@@ -120,6 +124,8 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
       const rate = average ? asset.borrowRate?.apr ?? null : perSecondApr(await client.readContract({ address: market, abi, functionName: 'getBorrowRate', args: [await client.readContract({ address: market, abi, functionName: 'getUtilization', blockNumber: block })], blockNumber: block })), facts: Facts = {};
       if (owed(asset)) { facts.loanRate = rate === null ? null : await compoundLoanRate(client, network, market, rate, block); add(p, asset, await month({ kind: 'comet', market })); }
       if (lent(asset)) { const { decimals } = await tokenMetadata(client, asset.address as Address, block); facts.poolFree = coins(await client.readContract({ address: asset.address as Address, abi, functionName: 'balanceOf', args: [market], blockNumber: block }), decimals); add(p, asset, await lentMonth([{ amount: asset.supplied, counter: { kind: 'comet-lent', market } }])); }
+      // Reserves below zero are what the market is short of.
+      if (lent(asset)) facts.poolLoss = await Promise.all((['getReserves', 'totalSupply'] as const).map(functionName => client.readContract({ address: market, abi, functionName, blockNumber: block }))).then(([reserves, all]) => part(reserves! < 0n ? -reserves! : 0n, all!), () => null);
       add(p, asset, facts);
     }));
   };
@@ -199,4 +205,4 @@ export async function readPools(client: ChainClient, network: NetworkId, block: 
   }));
   return facts;
 }
-export const withPools = (protocol: ProtocolResult, facts: PoolFacts): ProtocolResult => facts.size ? { ...protocol, positions: protocol.positions.map(p => ({ ...p, ...facts.get(factsKey(protocol.id, p.id, '')), assets: p.assets.map(a => ({ ...a, ...facts.get(factsKey(protocol.id, p.id, a.address)) })) })) } : protocol;
+export const withPools = (protocol: ProtocolResult, facts: PoolFacts): ProtocolResult => facts.size ? { ...protocol, positions: protocol.positions.map(p => countPoolLosses({ ...p, ...facts.get(factsKey(protocol.id, p.id, '')), assets: p.assets.map(a => ({ ...a, ...facts.get(factsKey(protocol.id, p.id, a.address)) })) })) } : protocol;
