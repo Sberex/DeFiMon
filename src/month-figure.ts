@@ -19,12 +19,29 @@ export function supplyMonth(a: Asset, paidBackInPart = false): number | null {
   const lender = paidBackInPart || a.supplyRate30d === undefined && a.supplyRate?.apr === 0 ? a.supplyRate?.apr ?? null : a.supplyRate30d ?? null, own = ownGrowth(a.intrinsicSupplyRate);
   return finite(lender) && finite(own) ? lender + own : null;
 }
+/**
+ * A side in shares of a trading pool (Fluid): what one share is worth now against 30 days ago, at the growth of its coins. That holds the
+ * interest, the trades and the growth of savings coins at once, for the coins that the share really stood for in those days.
+ */
+function sharesYear(p: Position, side: 'collateral' | 'loan'): number | null {
+  const month = p.poolShares?.[side]; if (!month || month.vaultApr === null) return null;
+  let then = 0, now = 0, held = 0;
+  for (const coin of month.coins) {
+    const asset = p.assets.find(a => a.address.toLowerCase() === coin.address.toLowerCase()), price = asset?.priceUsd;
+    // A loan in a savings coin counts without the growth of that coin, as everywhere else.
+    const growth = side === 'loan' ? 0 : ownGrowth(asset?.intrinsicSupplyRate); if (!asset || !finite(price) || !finite(growth)) return null;
+    then += coin.then * price / (1 + growth * month.days / 365); now += coin.now * price; held += (side === 'loan' ? asset.borrowed : asset.supplied) * price;
+  }
+  const year = held * ((now / then - 1) * 365 / month.days + month.vaultApr) * (side === 'loan' ? -1 : 1);
+  return Number.isFinite(year) ? year : null;
+}
 export interface Month { netUsd: number; /** Earned less paid in a year at the rates of the last 30 days. */ yearUsd: number }
 /** Null when one of its rates or values is not known. */
 export function positionMonth(p: Position): Month | null {
   if (!finite(p.suppliedUsd) || !finite(p.debtUsd) || !p.assets.length) return null;
-  let yearUsd = 0;
-  for (const a of p.assets) for (const [amount, rate] of [[a.supplied, supplyMonth(a, !!p.covered)], [-a.borrowed, a.borrowed === 0 ? 0 : a.borrowRate30d]] as const) {
+  let yearUsd = 0; const shares = p.poolShares ?? {};
+  for (const side of ['collateral', 'loan'] as const) if (side in shares) { const year = sharesYear(p, side); if (year === null) return null; yearUsd += year; }
+  for (const a of p.assets) for (const [amount, rate] of [['collateral' in shares ? 0 : a.supplied, supplyMonth(a, !!p.covered)], ['loan' in shares ? 0 : -a.borrowed, a.borrowed === 0 ? 0 : a.borrowRate30d]] as const) {
     if (!amount) continue;
     if (!finite(rate) || !finite(a.priceUsd)) return null;
     yearUsd += amount * a.priceUsd * rate;

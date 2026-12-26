@@ -25,6 +25,7 @@ import { orderOverviewMarkets } from './overview-order';
 import { badDebtReasons, overviewProtocols } from './risk-assessment';
 import { coveredText, failedDeposit } from './covered-part';
 import { marketHealthText } from './market-health';
+import { tradingTotal } from './pool-trading';
 import { limitsOf, outlookFacts, raisedText } from './risk-outlook';
 import { isMorphoDepositPosition, recommendationPositions, type RecommendationPosition } from './recommendations';
 import { PositionChange, RewardParts, wholeMoney } from './MarketRewards';
@@ -118,10 +119,17 @@ function InterestSummary({ monthly, label, scope, partial = false }: { monthly: 
 function ProtocolInterest({ result }: { result: ProtocolResult }) {
   return <InterestSummary monthly={protocolMonthlyInterest(result)} label="Protocol monthly interest" scope="for checked positions on this network" partial={result.status === 'partial'} />;
 }
+const signedRate = (apr: number) => `${apr < 0 ? '−' : '+'}${Math.abs(apr * 100).toFixed(2)}%`;
+/** Fluid lets the coins of some loans work in a trading pool. What the trades brought stands on its own, because it is a result of the past and not a rate. */
+function TradingIncomeView({ position: p }: { position: Position }) {
+  const income = tradingTotal(p); if (!income) return null;
+  if (income === 'unknown') return <p className="pool-trading"><strong>Trading income of the pool shares: Not known</strong><small>One share of the pool could not be read as it was 30 days ago. Monthly NPL and APR are without it.</small></p>;
+  return <p className="pool-trading"><strong>Trading income of the pool shares: {monthlyMoney(income.monthlyUsd)}</strong><small>{income.sides.map(s => `${s.side === 'loan' ? 'Loan' : 'Collateral'}: ${signedRate(s.apr)} a year`).join(' · ')}, over the last {Math.round(income.days)} days. {income.monthlyUsd < 0 ? 'Below zero means that price moves in the pool cost more than its trades paid. ' : ''}Trading fees less what price moves in the pool cost, without interest. Not in Monthly NPL and APR, which go by today’s rates. It is in the yearly rate of the last 30 days.</small></p>;
+}
 function FluidPositionInterest({ position: p }: { position: Position }) {
   const deposit = p.id.startsWith('fluid-lending-');
   const monthly = { ...positionMonthlyInterest(p), netValueUsd: p.suppliedUsd !== null && p.debtUsd !== null ? p.suppliedUsd - p.debtUsd : null };
-  return <div className="fluid-position-interest"><InterestSummary monthly={monthly} label={deposit ? 'Fluid deposit monthly interest' : 'Fluid vault monthly interest'} scope={deposit ? 'for this lending deposit only' : 'for this vault only'} /></div>;
+  return <div className="fluid-position-interest"><InterestSummary monthly={monthly} label={deposit ? 'Fluid deposit monthly interest' : 'Fluid vault monthly interest'} scope={deposit ? 'for this lending deposit only' : 'for this vault only'} /><TradingIncomeView position={p} /></div>;
 }
 function PositionHeading({ position: p, protocol, chain }: { position: Position; protocol: string; chain: ChainName }) {
   const failed = failedDeposit(p) && (!p.debtUsd || p.riskAssessment?.reasons.length === 0);

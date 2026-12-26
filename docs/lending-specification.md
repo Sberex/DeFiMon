@@ -254,7 +254,7 @@ Ordered by how much they change what a person sees.
 | 8 | **Fixed in step 1.** The test "a month of fast rising prices" appeared only for wallets with trades on margin, not for a loan in a coin that moves | From the code | Rule 67 for loans too |
 | 9 | COMP, CRV and other rewards of the lender itself are missing, while pools do count their gauge rewards | $8,200 for the largest Compound lender, 0.01% of the deposit | Rule 99 |
 | 10 | Each lender brings its own dollar price, so one coin can have two prices in one wallet | 41 cases in Cookbook, the largest 0.40% (sUSDai at Fluid and Morpho), the others under 0.1%. **Fixed in step 4** | Rule 91 |
-| 11 | Fluid positions that hold shares of a trading pool do not show the trading income, while the same share in a wallet does | From the code | Two readings of the share, as rules 42 and 43 |
+| 11 | Fluid positions that hold shares of a trading pool do not show the trading income, while the same share in a wallet does | From the code. **Fixed in step 5a** | Two readings of the share, as rules 42 and 43 |
 | 12 | A deposit in an Euler sub-account that backs no loan is not found | From the code | Read the balances of all sub-accounts for the vaults that DeFiMon knows |
 | 13 | Euler's year has 365.2425 days. The 30-day average of a loan uses a logarithm, a savings coin does not | 0.07% of the rate, and 0.04 points at 10% | The conversion table |
 
@@ -361,7 +361,8 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 3, **built** | One form of rate and the 30-day figure beside today's. Rewards of the last 30 days are not known yet, so the second figure is without them | APR, a second figure |
 | 3b, **built** | Interest and past prices can make a risk label stricter | Risk label |
 | 4, **built** | One price for one coin, the health factor at the market's price beside the lender's, and what a sale of all collateral of a loan brings today | Net value of coins without a Chainlink price, by 0.2% to 5% in 21 of 142 loans, and a new line in the details |
-| 5 | COMP and CRV that can be claimed, deposits in all Euler sub-accounts, trading income of Fluid's pool shares | Net value, APR |
+| 5a, **built** | Trading income of Fluid's pool shares on a line of its own, and in the yearly rate of the last 30 days | The second yearly figure, which was Not known for these positions |
+| 5b | COMP and CRV that can be claimed, deposits in all Euler sub-accounts | Net value, APR |
 | 6 | The `lending` block in every lender's description, and the same tests for each | None |
 | 7 | HyperLend | New protocol |
 | 8 | Venus, then Benqi, Compound v2, Flux and Moonwell with the same reader | New protocols |

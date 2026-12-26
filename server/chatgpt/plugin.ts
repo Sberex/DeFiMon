@@ -94,7 +94,8 @@ const riskGuidance = 'Always show the supplied DeFiMon riskLabel alongside HF. U
 /** Said once for the whole server: some assistants may cut a tool's description after 1,024 characters. */
 const figureGuidance = 'aprPercent is monthlyNplUsd × 12 / netValueUsd. supplyAprPercent and borrowAprPercent already include intrinsic yield and Merkl rewards. borrowApr30DayAveragePercent is what the market charged over the last 30 days, before rewards, and null when it is not known. '
   + 'fallToLiquidationPercent is how far all collateral can fall together against the loan before liquidation can begin. liquidationPriceUsd assumes every other price stays the same. Where liquidationRatio is given, judge closeness by it and not by the USD prices, because the lender has its own price source. '
-  + 'Where whyRiskLabelIsStricter is given, say it: interest or past prices make that riskLabel stricter than the health factor alone. ';
+  + 'Where whyRiskLabelIsStricter is given, say it: interest or past prices make that riskLabel stricter than the health factor alone. '
+  + 'poolTradingIncome is what trades in a Fluid pool brought over measuredOverDays. It is in apr30DayPercent, not in monthlyNplUsd or aprPercent. ';
 
 /** Said first, because a total without a whole network, or without the largest loan, can look like a small or empty wallet. */
 function incompleteWarning(portfolio: Portfolio, chains: string[]) {

@@ -6,7 +6,7 @@ import type { UniswapResult } from './uniswap';
  * - lending positions with any non-zero asset balance (dust included), and only their non-zero assets;
  * - wallet tokens with a non-zero balance (dust and balances without a USD price included),
  *   liquidity positions with liquidity or value, Merkl rewards with a balance;
- * - explanatory text (coverage, position notes, rate notes, LLTV notes, price sources), the state of lending pools, what past and market prices say about a loan and raw duplicates are removed;
+ * - explanatory text (coverage, position notes, rate notes, LLTV notes, price sources), the state of lending pools, what past and market prices say about a loan, the readings behind Fluid's trading income and raw duplicates are removed;
  * - network block numbers are kept only for networks with kept data or a failed read.
  * Unknown is never zero: readers or networks that were not fully checked stay listed with their status and message,
  * and positions or tokens whose value could not be priced are kept.
@@ -19,7 +19,7 @@ function compactAsset(asset: Asset): Asset {
 }
 export const positionHasValue = (position: Position) => position.assets.some(a => a.supplied !== 0 || a.borrowed !== 0);
 function compactProtocol(protocol: ProtocolResult): ProtocolResult | null {
-  const positions = protocol.positions.filter(positionHasValue).map(({ notes: _n, riskOutlook: _r, marketHealth: _m, ...p }) => ({ ...p, notes: [] as string[], assets: p.assets.filter(a => a.supplied !== 0 || a.borrowed !== 0).map(compactAsset) }));
+  const positions = protocol.positions.filter(positionHasValue).map(({ notes: _n, riskOutlook: _r, marketHealth: _m, poolShares: _p, ...p }) => ({ ...p, notes: [] as string[], assets: p.assets.filter(a => a.supplied !== 0 || a.borrowed !== 0).map(compactAsset) }));
   const checked = complete(protocol.status, protocol.balanceDiscoveryComplete);
   if (!positions.length && checked) return null;
   const { coverage: _c, ...rest } = protocol;

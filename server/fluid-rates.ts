@@ -46,7 +46,7 @@ export async function applyFluidRates(client: ChainClient, dexResolver: Address,
           const liquidityRate = side === 'supplied' ? token.supplyRate : token.borrowRate;
           if (!user || typeof liquidityRate !== 'bigint') throw new Error('Missing smart-pool rate');
           const base = user.modeWithInterest ? Number(liquidityRate) / 10000 : 0;
-          asset[field] = rate(base + adjustment, 'Current per-token interest component plus the vault’s signed fee/reward adjustment. Excludes pool trading income, which cannot be determined from an instant snapshot.', true);
+          asset[field] = rate(base + adjustment, 'Current per-token interest component plus the vault’s signed fee/reward adjustment. Excludes pool trading income, which stands on a line of its own.', true);
         });
       }
     } catch { assets.forEach(asset => { asset[field] = unavailableRate(); }); }

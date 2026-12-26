@@ -160,7 +160,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 40. **A pool position is worth the coins its owner would take out now,** plus fees and rewards that wait. Never the exchange's own figure, a virtual price or $1 a share.
 41. **Wrappers are opened.** A share staked in a farm, a gauge, Convex or Stake DAO is the same share. It is followed to the coins behind it and counted once.
 42. **Profit is two readings of the pool,** now and 30 days ago, both at today's prices, against keeping the same coins. A price that moved is not a profit of the pool.
-43. **Trading fees and impermanent loss are parts of one result.** The result stands first and the parts under it. Fees alone are never called the profit.
+43. **Trading fees and impermanent loss are parts of one result.** The result stands first and the parts under it. Fees alone are never called the profit. A loan or collateral counted in pool shares (Fluid) shows this result on a line of its own. It is never added to today's rates, because the coins in a share change with every trade.
 44. **What a coin earns by itself is not a trading fee.** A savings coin or staked ETH grows in a wallet too, so its growth has its own line.
 45. **A staked position shows what it really receives.** Some farms take the trading fees and pay their own coin instead, others pay both.
 46. **A pool with a hook is trusted after a test withdrawal.** What arrives wins over the formula. If the hook refuses, the position is Locked: its value still counts, with the label beside it.
