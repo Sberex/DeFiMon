@@ -2,6 +2,7 @@ import { failedDeposit } from '../../src/covered-part.js';
 import type { Asset, MerklRewards, NetworkId, Portfolio } from '../../src/types.js';
 import { networks } from '../networks.js';
 import { AAVE_HORIZON } from '../deployments/aave-horizon.js';
+import { aavePoolOf } from '../deployments/aave-pools.js';
 import { listaDeployments } from '../deployments/lista.js';
 import type { ChainReads } from './chain-reads.js';
 import { contractLabel } from './labels.js';
@@ -36,12 +37,14 @@ export async function anchorFromPortfolio(portfolio: Portfolio, networksWanted: 
       const active = p.assets.some(a => held(a) > 0 || (a.borrowed ?? 0) > 0);
       if (!active) continue;
       let location: string | null = null, shares: string | null = null;
-      const market = p.marketAddress ? lc(p.marketAddress) : null;
+      const market = p.marketAddress ? lc(p.marketAddress) : null, at = aavePoolOf(network, p.id);
+      // A HyperLoop position belongs to a contract of its own, whose moves are not among the wallet's.
+      const copy = at && !at.account ? at.copy : undefined;
       if (protocol.id === 'aave-v3' || protocol.id === 'aave') {
         const pool = p.id.startsWith('aave-horizon') ? lc(AAVE_HORIZON.pool) : market && market !== lc(networks[network].aaveProvider) ? market : await reads.providerPool(networks[network].aaveProvider);
         if (pool) { location = `aave3:${pool}`; locations.set(location, { id: location, label: contractLabel(network, pool, 'Aave v3 pool'), protocol: 'Aave v3', kind: 'lending' }); }
-      } else if (protocol.id === 'spark' && p.id === 'spark-main' && market) {
-        location = `aave3:${market}`; locations.set(location, { id: location, label: contractLabel(network, market, 'SparkLend'), protocol: 'Spark', kind: 'lending' });
+      } else if (copy && market) {
+        location = `aave3:${market}`; locations.set(location, { id: location, label: contractLabel(network, market, copy.name), protocol: copy.market, kind: 'lending' });
       } else if (protocol.id === 'aave-v4' && p.id.startsWith('aave-v4-0x')) {
         const spoke = lc(p.id.slice('aave-v4-'.length)); location = `aave4:${spoke}`; locations.set(location, { id: location, label: contractLabel(network, spoke, 'Aave v4 Spoke'), protocol: 'Aave v4', kind: 'lending' });
       } else if (protocol.id === 'compound' && /^0x[0-9a-fA-F]{40}$/.test(p.id)) {

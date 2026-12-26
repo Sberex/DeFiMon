@@ -3,10 +3,9 @@ import { createPublicClient, custom } from 'viem';
 import type { NetworkId, Position } from '../../src/types.js';
 import { isNetworkId } from '../../src/networks.js';
 import { rateAfter, type LoanRateModel } from '../../src/loan-rate.js';
-import { AAVE_HORIZON } from '../deployments/aave-horizon.js';
+import { aavePoolAt } from '../deployments/aave-pools.js';
 import { LIDO_LEND } from '../deployments/lido-lend.js';
 import { listaDeployments } from '../deployments/lista.js';
-import { SPARK_LEND } from '../deployments/spark.js';
 import { networks } from '../networks.js';
 import { readPools } from '../position-pools.js';
 import { viemChains, type ChainClient } from '../rpc.js';
@@ -29,7 +28,8 @@ function positionOf(network: NetworkId, { location, token, link }: PastLoan, mai
   const loan = (protocol: string, id: string, more: Partial<Position> = {}, v4Reserves?: Position['assets'][number]['v4Reserves']) => ({ protocol, position: { id, label: '', suppliedUsd: null, debtUsd: null, healthFactor: null, risk: 'unknown', notes: [], assets: [{ address: token, symbol: '', supplied: 0, borrowed: 1, priceUsd: null, collateral: false, ...(v4Reserves ? { v4Reserves } : {}) }], ...more } as Position });
   if (/^fluid-nft-\d+$/.test(location)) return loan('fluid', location);
   if (!first) return null;
-  if (kind === 'aave3') return same(first, SPARK_LEND.pool) ? loan('spark', 'spark-main', { marketAddress: first }) : same(first, AAVE_HORIZON.pool) ? loan('aave-v3', 'aave-horizon-main', { marketAddress: first }) : same(first, mainPool ?? undefined) ? loan('aave-v3', 'aave-v3-main', { marketAddress: first }) : null;
+  const copy = kind === 'aave3' ? aavePoolAt(network, first) : undefined;
+  if (kind === 'aave3') return copy ? loan(copy.protocol, `${copy.id}-main`, { marketAddress: first }) : same(first, mainPool ?? undefined) ? loan('aave-v3', 'aave-v3-main', { marketAddress: first }) : null;
   if (kind === 'morpho') { const at = same(first, listaDeployments[network]?.core) ? 'lista' : network === 'ethereum' && same(first, LIDO_LEND.core) ? 'lido-lend' : same(first, networks[network].morphoBlue) ? 'morpho' : null; return at && loan(at, `${at}-market-${second}`); }
   if (kind === 'comet') return loan('compound', first, { marketAddress: first });
   if (kind === 'curve-loan') return loan('curve-llamalend', location.replace(':', '-'));

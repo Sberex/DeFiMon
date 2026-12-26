@@ -19,13 +19,14 @@ Checked on 2026-12-13 with WHYPE `totalSupply()` at the current block and 5, 300
 | Integration | Deployment source | Contracts |
 |---|---|---|
 | Morpho | `morpho-org/sdks@1d8e389`, `packages/morpho-ts/src/addresses.ts`, `HyperliquidMainnet` | Core `0x68e37dE8d93d3496ae143F2E900490f6280C57cD`; VaultBundlesV1 `0xB5173417e28482c61C14A4C2e217b158fF0db666`; MetaMorpho factory `0xec051b19d654C48c357dC974376DeB6272f24e53`; Vault V2 factory `0xD7217E5687FF1071356C780b5fe4803D9D967da7`; adapter factories `0xaEff6Ef4B7bbfbAadB18b634A8F11392CBeB72Be` (market V2) and `0xdf5202e29654e02011611A086f15477880580CAc` (vault V1) |
+| HyperLend | [Contract list](https://docs.hyperlend.finance/developer-documentation/contract-addresses), checked on chain on 26 December 2026 | PoolAddressesProvider `0x72c98246a98bFe64022a3190e7710E157497170C`; pool `0x00A89d7a5A02160f20150EbEA7a2b5E4879A1A8b`; HyperLoop's list of positions `0xc3Ed646181Ca80562e96d9e6CF4AF317d22F34b0` |
 | Euler v2 | `euler-xyz/euler-interfaces@5f9baca`, `addresses/999/CoreAddresses.json` | EVC `0xceAA7cdCD7dDBee8601127a9Abb17A974d613db4`; eVault factory `0xcF5552580fD364cdBBFcB5Ae345f75674c59273A` |
 | Pendle | `pendle-finance/pendle-core-v2-public@82e69f0`, `deployments/999-core.json` | Market factories V5 `0x44A2…b128`, V6 `0xB5CD…7BEb`; yield-contract factories V5 `0x523e…6758`, V6 `0x3967…E831` |
 | Merkl | Merkl API chain 999 (HyperEVM) | Campaigns matched to the positions above |
 
 All listed contracts had deployed bytecode at HyperEVM block 53,817,821. The Morpho public API indexes chain 999 (markets, vaults and positions).
 
-Not available on HyperEVM, so excluded: Aave v3/v4, Compound v3, Fluid, Spark, Lista, Curve LlamaLend (no official deployment) and Uniswap (no official SDK deployment). HyperLend, HypurrFi, Felix CDP and other HyperEVM-native protocols are separate products that DeFiMon does not read.
+Not available on HyperEVM, so excluded: Aave v3/v4, Compound v3, Fluid, Spark, Lista, Curve LlamaLend (no official deployment) and Uniswap (no official SDK deployment). HypurrFi, Felix CDP and other HyperEVM-native protocols are separate products that DeFiMon does not read. HyperLend is read since 26 December 2026: its core pool and HyperLoop positions, not its isolated pairs.
 
 ## Tokens
 

@@ -14,6 +14,7 @@ const known: Partial<Record<NetworkId, Record<string, string>>> = {
   plasma: { '0x925a2a7214ed92428b5b1b090f80b25700095e12': 'Aave v3 Plasma' },
   polygon: { '0x794a61358d6845594f94dc1db02a252b5b4814ad': 'Aave v3 Polygon', '0x8dff5e27ea6b7ac08ebfdf9eb090f32ee9a30fcf': 'Aave v2 Polygon' },
   optimism: { '0x794a61358d6845594f94dc1db02a252b5b4814ad': 'Aave v3 Optimism', '0xce95afbb8ea029495c66020883f87aae8864af92': 'Morpho' },
+  hyperevm: { '0x00a89d7a5a02160f20150ebea7a2b5e4879a1a8b': 'HyperLend' },
   avalanche: { '0x4f01aed16d97e3ab5ab2b501154dc9bb0f1a5a2c': 'Aave v2 Avalanche' },
   arbitrum: { '0x794a61358d6845594f94dc1db02a252b5b4814ad': 'Aave v3 Arbitrum', '0x6c247b1f6182318877311737bac0844baa518f5e': 'Morpho' },
   base: { '0xa238dd80c259a72e81d7e4664a9801593f98d1c5': 'Aave v3 Base', '0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb': 'Morpho' },

@@ -1,5 +1,6 @@
 import type { DiscoveryMarket, DiscoveryResult } from '../src/market-discovery.js';
 import type { MarketAlternative } from '../src/market-comparison.js';
+import { onAaveV3 } from '../src/aave-lenders.js';
 import { marketRewards } from '../src/merkl-programmes.js';
 import type { NetworkId } from '../src/types.js';
 import { merklList, type MerklList } from './merkl-list.js';
@@ -33,7 +34,7 @@ export function createMarketMerkl(rewards: ReturnType<typeof createMarketRewards
       markets: found.map(m => {
         if (!m.merklPrograms?.length) return m;
         const supply = m.merklSupplyApr ?? 0, borrow = m.merklBorrowApr ?? 0;
-        const nativeApy = m.borrowApy ?? (['Aave v3', 'Aave Horizon'].includes(m.protocol) && m.borrowApr !== null ? Math.expm1(m.borrowApr) : undefined);
+        const nativeApy = m.borrowApy ?? (onAaveV3(m.protocol) && m.borrowApr !== null ? Math.expm1(m.borrowApr) : undefined);
         return {
           ...m, protocolBorrowApr: m.borrowApr, protocolBorrowApy: nativeApy, borrowApr: m.borrowApr === null ? null : m.borrowApr - borrow,
           // Rewards are paid out and not added to the loan, so they don't compound.

@@ -58,7 +58,7 @@ export interface IntrinsicRate extends InterestRate {
   /** Time the server verified this quote; distinct from oracle observation time. */
   verifiedAt?: string;
   /** The coin's growth over the last 30 days, where `apr` is what its issuer publishes for now. Null when it could not be read, left out when `apr` itself is measured over 30 days. */ apr30d?: number | null;
-  source: { chain: RateChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'boring-accountant' | 'avant-price-storage' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
+  source: { chain: RateChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'boring-accountant' | 'avant-price-storage' | 'staked-share' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
 }
 export interface Asset {
   usdPriceSource?: UsdPriceSource;

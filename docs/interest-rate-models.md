@@ -133,7 +133,7 @@ Not covered: how other people react, the lower interest of a pool that receives 
 
 | Protocol | Family | Use is | Read for each market |
 |---|---|---|---|
-| Aave v3, Aave Horizon | `lines` | debt ÷ (free coins + debt); the pool counts its free coins itself | four numbers of the coin |
+| Aave v3, Aave Horizon, HyperLend | `lines` | debt ÷ (free coins + debt); the pool counts its free coins itself | four numbers of the coin |
 | Aave v4 | `lines` | drawn ÷ (free + drawn + reinvested) in the hub | four numbers of the coin in the hub, the collateral's premium |
 | SparkLend | `lines` | debt ÷ (coins held + debt) | the coin's own rate contract |
 | Compound v3 | `lines` | total borrowed ÷ total supplied, can pass 100% | start, target and two slopes |
@@ -148,7 +148,7 @@ Not covered: how other people react, the lower interest of a pool that receives 
 
 | Protocol | Rate model | Use is | What sets the curve | Source |
 |---|---|---|---|---|
-| Aave v3, Aave Horizon | Two lines | debt ÷ (free coins + debt) | Four numbers per coin, set by governance | [Aave v3 rate strategy](https://aave.com/docs/aave-v3/smart-contracts/interest-rate-strategy) |
+| Aave v3, Aave Horizon, HyperLend | Two lines | debt ÷ (free coins + debt) | Four numbers per coin, set by governance | [Aave v3 rate strategy](https://aave.com/docs/aave-v3/smart-contracts/interest-rate-strategy) |
 | Aave v4 | Two lines, then a surcharge for riskier collateral | drawn ÷ (free + drawn + reinvested) | Four numbers per coin in each hub | [Aave v4](https://aave.com/docs/aave-v4) |
 | Spark (SparkLend) | Two lines; for some coins the start or the bend follows the Sky savings rate | debt ÷ (free coins + debt) | One rate contract per coin | [Rate contract](https://repo.sourcify.dev/1/0x8a95998639A34462A1FdAaaA5506F66F90Ef2fDd) |
 | Compound v3 | Two lines | total borrowed ÷ total supplied, can pass 100% | Base, two slopes and the bend, per market | [Compound rates](https://docs.compound.xyz/interest-rates/) |

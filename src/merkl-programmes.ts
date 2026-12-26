@@ -61,7 +61,7 @@ const placesOf: Record<string, (chain: number, m: Market, pair: Pair) => string[
   const anywhere = (c: number, m: Market, { supplied, borrowed }: Pair) => isMarketId(m.market) && supplied && !borrowed ? [`morpho:${c}:any:${supplied}:loan|supply`] : [];
   const share = (c: number, m: Market) => [`token:${c}:${low(m.market)}|supply`];
   return {
-    'Aave v3': aave3, 'Aave Horizon': aave3,
+    'Aave v3': aave3, 'Aave Horizon': aave3, HyperLend: aave3,
     'Aave v4': (c, m) => {
       const route = m.route?.match(/^(0x[\da-f]{40})\/(\d+)(?::(0x[\da-f]{40})\/(\d+))?/i);
       const at = (hub: string, asset: string, side: RewardSide) => [`aave4-hub:${c}:${low(hub)}:${asset}|${side}`, `aave4-spoke:${c}:${low(m.market)}:${low(hub)}:${asset}|${side}`];

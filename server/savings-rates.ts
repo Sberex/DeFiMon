@@ -22,6 +22,7 @@ const accountantAbi = parseAbi([
   'function accountantState() view returns(address,uint256,uint256,uint256,uint256,uint256,uint256,uint256,bool,uint256,uint256,uint256)',
 ]);
 const vaultAbi = parseAbi(['function asset() view returns(address)', 'function decimals() view returns(uint8)', 'function convertToAssets(uint256) view returns(uint256)']);
+const stakedShareAbi = parseAbi(['function getPooledAvaxByShares(uint256 shares) view returns(uint256)']);
 const providerAbi = parseAbi(['function getPriceOracle() view returns(address)', 'function getSourceOfAsset(address) view returns(address)']);
 const morphoAbi = parseAbi(['function idToMarketParams(bytes32) view returns(address loanToken,address collateralToken,address oracle,address irm,uint256 lltv)', 'function BASE_FEED_1() view returns(address)', 'function BASE_FEED_2() view returns(address)', 'function BASE_VAULT() view returns(address)']);
 export type SavingsSource = IntrinsicOracle;
@@ -112,7 +113,7 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
       if (!rateNetworkOrder.includes(source.network) || !isAddress(source.address, { strict: false }) || zero.test(source.address) || !same(token.addresses[source.network] ?? '', source.token)) throw new Error('Savings source identity mismatch');
       if (source.computed && (source.kind !== 'chainlink' || !source.tokenGetter || !['receiptToken', 'token', 'ROYCO_TRANCHE'].includes(source.tokenGetter) || !source.description || source.decimals === undefined)) throw new Error('Unverified computed oracle');
       if (source.computedTimestamp !== undefined && (!source.computed || !['block','none'].includes(source.computedTimestamp))) throw new Error('Unverified computed oracle');
-      if (source.kind !== 'chainlink' && source.kind !== 'erc4626' && source.kind !== 'boring-accountant' && source.kind !== 'avant-price-storage') throw new Error('Unknown savings adapter');
+      if (source.kind !== 'chainlink' && source.kind !== 'erc4626' && source.kind !== 'boring-accountant' && source.kind !== 'avant-price-storage' && source.kind !== 'staked-share') throw new Error('Unknown savings adapter');
       if (source.kind === 'erc4626' && !same(source.address, source.token)) throw new Error('Redemption source is not the canonical token');
       return source;
     }
@@ -205,6 +206,10 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
       } else if (source.kind === 'avant-price-storage') {
         const [a, b] = await Promise.all([readAvantPriceStorage(s.client, source, s.start), readAvantPriceStorage(s.client, source, s.end)]);
         start = a; end = b; decimals = 18;
+      } else if (source.kind === 'staked-share') {
+        const { address, read } = source;
+        [start, end] = await Promise.all([s.start, s.end].map(block => s.client.readContract({ address, abi: stakedShareAbi, functionName: read!, args: [10n ** 18n], blockNumber: block.number })));
+        decimals = 18;
       } else {
         const [a, b] = await Promise.all([readVaultRedemption(s.client, source, s.start.number), readVaultRedemption(s.client, source, s.end.number)]);
         if (a.decimals !== b.decimals || a.shares !== b.shares || a.units !== b.units) throw new Error('Redemption unit changed');

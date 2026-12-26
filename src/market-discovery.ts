@@ -4,6 +4,7 @@ import type { MarketAlternative, MarketSearch } from './market-comparison';
 import { availableToBorrow } from './market-comparison';
 import { loanCost, type LoanCost } from './loan-rate';
 import { networkOrder } from './networks';
+import { onAaveV3 } from './aave-lenders';
 export interface DiscoveryQuery {
   supply: string | null;
   borrow: string | null;
@@ -96,7 +97,7 @@ export function expandDiscoveryModes(
 ): DiscoveryMarket[] {
   return markets.flatMap((m) => {
     if (
-      !['Aave v3', 'Aave Horizon'].includes(m.protocol) ||
+      !onAaveV3(m.protocol) ||
       !m.borrowAsset ||
       m.borrowingMode ||
       m.borrowingModes === undefined

@@ -17,7 +17,8 @@ import { marketsWithRewards } from './market-merkl.js';
 import { monthRates } from './month-rates.js';
 import { withDeposits, withMonths, type FoundMarket } from './rate-facts.js';
 import { listaDeployments } from './deployments/lista.js';
-import { expandTargets, readAaveMarkets, readCompoundMarkets, type Reader } from './market-readers.js';
+import { HYPERLEND } from './deployments/hyperlend.js';
+import { createAaveMarketReader, expandTargets, readAaveMarkets, readCompoundMarkets, type Reader } from './market-readers.js';
 import { readEulerMarkets } from './market-euler.js';
 import { readV4Markets } from './market-v4.js';
 import { readFluidMarkets } from './market-fluid.js';
@@ -26,7 +27,7 @@ export const marketReaders: Record<string, { name: string; read: Reader }> = {
  'lido-lend': { name: 'Lido Lend', read: readLidoLendMarkets },
  'curve-llamalend': { name: CURVE_NAME, read: readCurveMarkets },
  'aave-v3': { name: 'Aave v3', read: readAaveMarkets }, 'aave-v4': { name: 'Aave v4', read: readV4Markets },
- spark: { name: 'Spark', read: readSparkMarkets }, lista: { name: 'Lista DAO', read: readListaMarkets },
+ spark: { name: 'Spark', read: readSparkMarkets }, hyperlend: { name: 'HyperLend', read: createAaveMarketReader(() => HYPERLEND.provider, 'HyperLend', true, HYPERLEND.label) }, lista: { name: 'Lista DAO', read: readListaMarkets },
  euler: { name: 'Euler', read: readEulerMarkets },
  compound: { name: 'Compound', read: readCompoundMarkets }, morpho: { name: 'Morpho', read: readMorphoMarkets }, fluid: { name: 'Fluid', read: readFluidMarkets },
 };

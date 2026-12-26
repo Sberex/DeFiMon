@@ -43,7 +43,7 @@ Decisions from before that stay as they are: the bands of the health factor (1.1
 
 | Family | One account is | What starts a forced sale | Lenders in DeFiMon | Lenders to add |
 | --- | --- | --- | --- | --- |
-| **Shared pool** | Everything the wallet has in that pool: many coins, one health factor | The value of the collateral falls to the lender's limit | Aave v3, Horizon, Aave v4, SparkLend, Compound v3 | HyperLend, Venus, Benqi, Compound v2, Flux, Moonwell |
+| **Shared pool** | Everything the wallet has in that pool: many coins, one health factor | The value of the collateral falls to the lender's limit | Aave v3, Horizon, Aave v4, SparkLend, Compound v3, HyperLend | Venus, Benqi, Compound v2, Flux, Moonwell |
 | **Separate market** | One pair of coins | The same, for that pair only | Morpho, Lista, Lido Lend, Spark's isolated markets, Fraxlend (History only) | Curvance |
 | **Vaults that lend to each other** | One sub-account, 256 for a wallet | The same, for that sub-account | Euler v2 | |
 | **Position as an NFT** | One NFT. Its coins can be shares of a trading pool | The rate between the two sides, not a dollar price | Fluid | |
@@ -201,6 +201,7 @@ DeFiMon reads these figures on chain together with the position (`src/forced-sal
 | --- | --- | --- |
 | Aave v3 | 4.5% to 10% by coin, 1% to 7.5% in efficiency mode (middle 2.1%) | Half. All of it when the health factor is 0.95 or less, or for loans under $2,000 |
 | SparkLend | 4.5% to 10%, 1% to 2% in efficiency mode | Half, or all |
+| HyperLend | 8% to 20% by coin, 5% in efficiency mode | As at Aave v3 |
 | Compound v3 | 0% to 25% by coin. WETH 7%, wstETH 9%, COMP 25%. In the ETH market mostly 2.5% to 5% | Everything: the protocol takes all collateral and gives back the rest in the borrowed coin |
 | Fluid | 0.1% to 5% (middle 2.5%) | Only what is needed |
 | Euler v2 | Grows with how late the sale is, up to 15% off the collateral | Up to all |
@@ -242,6 +243,7 @@ Checked in the code and with the live figures of the test wallets. "Yes" means i
 | Aave v3, Horizon | Yes | Yes, since step 1 also in efficiency mode | Yes | Deficit of the pool, since step 6 | Yes, since step 3 | Merkl |
 | Aave v4 | Yes | Yes | Yes | Deficit of the hub, since step 6 | Yes, since step 3 | Merkl |
 | SparkLend, Spark savings | Yes | Yes, since step 1 also in efficiency mode | Yes | The pool keeps no count | Yes, since step 3 | Merkl |
+| HyperLend | Yes, with HyperLoop positions, since step 7 | Yes | Yes | Deficit of the pool, since step 7 | Yes, since step 7 | Merkl. The rebate for staked HPL is named and not counted |
 | Morpho markets and vaults | Yes | Yes | Yes | Covered part, since step 2 | Yes, since step 3 | Merkl |
 | Compound v3 | Yes | Yes | Yes | Reserves below zero, since step 6 | Yes, since step 3 | COMP, since step 5b |
 | Fluid | Yes | Yes | Yes | Not read | Yes, since step 3 | Merkl |
@@ -269,6 +271,7 @@ Ordered by how much they change what a person sees.
 | 11 | Fluid positions that hold shares of a trading pool do not show the trading income, while the same share in a wallet does | From the code. **Fixed in step 5a** | Two readings of the share, as rules 42 and 43 |
 | 12 | A deposit in an Euler sub-account that backs no loan is not found | Found in 3 sub-accounts of 2 test wallets, all small. **Fixed in step 5b** | Read all known vaults for each sub-account that ever had a loan or collateral |
 | 14 | Four Compound markets on Ethereum were not read: USDT, USDS, wstETH and WBTC | $148.4M lent in the USDT market. One lender there has $10.0M. **Fixed in step 5b** | Read every market of a lender on a network, or name what is left out |
+| 15 | Staked HYPE and staked AVAX counted without what they gain on the coin behind them, so a loop looked like a loss | kHYPE 1.95%, wstHYPE 1.82%, beHYPE 2.01% and sAVAX 4.43% a year. **Fixed in step 7** | Read the growth of every staked coin that lenders take |
 | 13 | Euler's year has 365.2425 days. The 30-day average of a loan uses a logarithm, a savings coin does not | 0.07% of the rate, and 0.04 points at 10% | The conversion table |
 
 ## Lending protocols worth adding
@@ -278,7 +281,7 @@ SparkLend $4.6 billion, Hyperliquid Earn $2.0 billion, Maple $1.7 billion, Aave 
 
 | Order | Protocol | Deposits | Network | Family | Why | Work |
 | --- | --- | --- | --- | --- | --- | --- |
-| **1** | **HyperLend** | $378M | HyperEVM | Shared pool | It is a copy of Aave v3. Aave's account function gave the figures of both test wallets | Small: addresses, coins, description |
+| **1, built** | **HyperLend** | $378M | HyperEVM | Shared pool | It is a copy of Aave v3. Aave's account function gave the figures of both test wallets | Small: addresses, coins, description |
 | **2** | **Venus** | $969M | BNB Chain | Shared pool | The largest lender that DeFiMon does not read. 55 markets in one contract | Medium: a new reader for Compound v2's code |
 | **3** | **Benqi, Flux, Compound v2, Moonwell** | $97M, $78M, $69M, $13M | Avalanche, Ethereum, Base | Shared pool | Served by the Venus reader. Compound v2 and its many copies are the oldest family of lenders | Small after Venus |
 | **4** | **Morpho Midnight** | $213M | Ethereum, Base | Fixed term | Fixed rate and end date, from the company behind Morpho, and through the same data service. It started in July 2026. It gives DeFiMon the fixed-term family | Medium: a new kind of claim and loan |
@@ -324,6 +327,7 @@ Mostly the largest users of each lender whose accounts are normal wallets, not c
 | Vaults with losses at Morpho | `0xe9f5c6a8cb558a697a501f12a9245646d30999bf` | The same with two others | Yearn USDC $5,260 counts in full, Re7 USDC Core $5,200 on paper counts as zero |  |
 | **HyperLend** | `0x6adbdaae3f9fa8761b83aef4aeb0bf1352a451be` | A loan with a wide margin | collateral $2.38M, debt $1.38M, health 1.2746 | 3 |
 | **HyperLend** | `0xc853e78877c758cc43ad152726cb593f03d23030` | A loan closer to its limit | collateral $1.69M, debt $1.08M, health 1.1177 | 5 |
+| **HyperLend** | `0xc6b13838597d8ccb0441b6aa85ca9b394b646505` | The largest HyperLoop position, held by a contract of its own | collateral $187,291, debt $156,128, health 1.0800 | 1 |
 | **Venus** | `0x3e8734ec146c981e3ed1f6b582d447dde701d90c` | 13 markets in one account | supplied $32.64M, debt $9.60M, $14.47M more could be borrowed | 9 |
 | **Venus** | `0xe88ab6fa7f02c3ed96985de5e50cca7ceea54d4e` | A loan at about half of its limit | supplied $17.72M, debt $7.97M, $6.20M more could be borrowed | 1 |
 | **Venus** | `0x4c3d4ea508c54009c198eef099ea7331ce845dc8` | Deposit that is not collateral | supplied $113.45M, no debt, nothing can be borrowed | 0 |
@@ -377,7 +381,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 5a, **built** | Trading income of Fluid's pool shares on a line of its own, and in the yearly rate of the last 30 days | The second yearly figure, which was Not known for these positions |
 | 5b, **built** | COMP and CRV that can be claimed, tried and not assumed. Deposits in Euler sub-accounts that back no loan. Compound's USDT, USDS, wstETH and WBTC markets on Ethereum. The yearly rate of CRV for staked shares is not in APR yet | Net value |
 | 6, **built** | The `lending` block in every lender's description, and the same tests for each. The open losses of shared pools. No APR on almost no own money | A notice beside deposits in such a pool. Aave's WETH on Arbitrum and Ethereum is no longer suggested for lending |
-| 7 | HyperLend | New protocol |
+| 7, **built** | HyperLend: core pool and HyperLoop positions. One table of all pools with Aave v3's code, so the next copy needs one line. What staked HYPE and staked AVAX earn | New protocol. Supply APR and Monthly NPL of positions with kHYPE, wstHYPE, beHYPE and sAVAX |
 | 8 | Venus, then Benqi, Compound v2, Flux and Moonwell with the same reader | New protocols |
 | 9 | Morpho Midnight and the fixed-term family, also in History | New protocol |
 | 10 | Cooler Loans, Curvance, Dolomite | New protocols |
@@ -386,6 +390,8 @@ For each new lender: balances and risk first, then the rate after a loan ([inter
 
 ## Traps
 
+- **A position can belong to a contract instead of the wallet.** HyperLoop opens a contract for each of its loops, 296 of them held money on 26 December 2026. The contract can be handed to somebody else, and HyperLoop's list keeps naming the first owner, so the contract itself has to be asked who owns it.
+- **A lender's price of a staked coin can follow its exchange rate.** HyperLend counts kHYPE and wstHYPE so. When exchanges pay less, no loan is closed, but the collateral brings less in a sale (rule 92).
 - **A deposit is not always collateral.** At Venus and Compound v2 a coin backs a loan only after the wallet has "entered" its market. One test wallet has $113M of BNB at Venus and could borrow nothing. The same is true for Aave's switch per coin.
 - **Compound v2's prices have different units.** The price has `36 − decimals of the coin` digits. Interest is added only when somebody uses the market, so the stored debt is behind. `getAccountSnapshot` has the same delay, minutes at Venus and longer at Compound v2.
 - **Venus has two kinds of limit:** a separate, higher one for groups of similar coins, and one per coin. The account's own function already uses the right one.

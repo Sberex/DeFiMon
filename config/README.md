@@ -96,7 +96,7 @@ User-requested additions after that snapshot include **reUSD**, classified as **
 
 ## Savings-token oracle sources
 
-**token-matches.json** keeps optional **`_intrinsicOracles`** metadata inside each token group. It is an ordered list of sources. Each declares `network` (oracle chain), `address` (oracle contract), `token` (that chain's canonical asset in the same group), `kind` (`chainlink` or `erc4626`), and a `label`. Chainlink sources may pin `description` and `decimals`; ERC-4626 sources must pin `underlying`. Names and tickers never select a source. The old separate `savings-oracles.json` file has been removed.
+**token-matches.json** keeps optional **`_intrinsicOracles`** metadata inside each token group. It is an ordered list of sources. Each declares `network` (oracle chain), `address` (oracle contract), `token` (that chain's canonical asset in the same group), `kind` (`chainlink`, `erc4626` or `staked-share`), and a `label`. `staked-share` asks a staked coin's own contract how much of the coin behind it one share stands for; `read` names the function (`getPooledAvaxByShares` for sAVAX). A coin of the category Other with a source counts its growth like a savings coin: staked ETH and BTC, kHYPE, wstHYPE, beHYPE and sAVAX. Chainlink sources may pin `description` and `decimals`; ERC-4626 sources must pin `underlying`. Names and tickers never select a source. The old separate `savings-oracles.json` file has been removed.
 
 Example (the token can have balances on several chains while its oracle lives on Ethereum):
 

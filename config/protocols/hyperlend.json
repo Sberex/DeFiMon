@@ -1,0 +1,61 @@
+{
+  "protocol": "hyperlend",
+  "name": "HyperLend",
+  "version": 1,
+  "overview": ["hyperlend"],
+  "risk": {
+    "behind": "Four of eight key holders at HyperLend set the rules. A change of the pool’s code waits seven days. Your money is lent to borrowers who pledge more than they borrow.",
+    "loanPrice": "RedStone’s market price. The staked coins kHYPE and wstHYPE count by their exchange rate, so a low market price alone doesn’t close a loan.",
+    "wayOut": "At any time, as long as the pool has money that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.hyperlend.finance/developer-documentation/contract-addresses",
+      "https://hyperevmscan.io/address/0x55678157828FEA293ae3415c417E4417a940c6E0#readContract",
+      "https://hyperevmscan.io/address/0xaAaaaAAAa810beD1EDA93A18FEC940857ED17879#readContract"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. HyperLend sets the four numbers of each coin.",
+      "use": "debt ÷ (free coins + debt)",
+      "reads": ["getInterestRateStrategyAddress(address)", "getInterestRateDataBps(address)", "getVirtualUnderlyingBalance(address)"],
+      "checked": "2026-12-26",
+      "evidence": ["https://docs.hyperlend.finance/developer-documentation/core-pools", "https://hyperevmscan.io/address/0xD01E9AA0ba6a4a06E756BC8C79579E6cef070822#readContract"]
+    }
+  ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "Everything the wallet has in the core pool: many coins, one health factor. Each HyperLoop position is an account of its own.",
+    "forcedSale": {"by": ["price"], "closes": "Half. All of it from a health factor of 0.95, or when the loan or its collateral is under $2,000.", "penalty": "getReserveConfigurationData(address) for each coin, or its category in efficiency mode."},
+    "health": {"own": "getUserAccountData(address)", "how": "The lender’s own figure is used. Without it the health factor is Unknown."},
+    "rate": {"given": "per year, simple", "yearDays": 365, "counter": "getReserveNormalizedVariableDebt(address)"},
+    "losses": {"read": "getReserveDeficit(address)", "how": "Loans that nobody pays back become the deficit of that coin. It is spread over nobody until HyperLend makes up for it, so whoever leaves first gets everything."},
+    "ownRewards": "Part of the interest comes back as sHPL to wallets that staked HPL. HyperLend works it out each week outside the chain, so it is not counted.",
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://docs.hyperlend.finance/architecture/liquidations", "https://docs.hyperlend.finance/architecture/staking-and-rebates", "https://hyperevmscan.io/address/0x00A89d7a5A02160f20150EbEA7a2b5E4879A1A8b#readProxyContract"]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "aave3",
+      "core": {"hyperevm": ["0x00a89d7a5a02160f20150ebea7a2b5e4879a1a8b"]},
+      "side": "supplied",
+      "evidence": "https://docs.hyperlend.finance/developer-documentation/contract-addresses"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "aave3",
+      "core": {"hyperevm": ["0x00a89d7a5a02160f20150ebea7a2b5e4879a1a8b"]},
+      "side": "borrowed",
+      "evidence": "https://docs.hyperlend.finance/developer-documentation/contract-addresses"
+    }
+  ]
+}

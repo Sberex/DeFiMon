@@ -4,8 +4,7 @@ import type { ChainClient } from './rpc.js';
 import type { NetworkId } from '../src/types.js';
 import { createLiquidityAlertReader, type LiquidityWatch, type LiquidityObservation } from './liquidity-alert-reader.js';
 import { accruedMorphoMarket } from './morpho-rates.js';
-import { AAVE_HORIZON } from './deployments/aave-horizon.js';
-import { SPARK_LEND } from './deployments/spark.js';
+import { aavePoolOf } from './deployments/aave-pools.js';
 import { networks } from './networks.js';
 import { fluidUtilizationAbi } from './abis/fluid-utilization.js';
 export interface UtilizationWatch extends LiquidityWatch { thresholdPercent: number }
@@ -33,7 +32,7 @@ export function createUtilizationAlertReader(clientFor: (n: NetworkId) => ChainC
     const verified = await liquidity(watch);
     const base = { watch, checkedAt: verified.checkedAt, blockNumber: verified.blockNumber };
     if (verified.status !== 'ok') return { ...base, status: verified.status, readings: [], message: verified.status === 'inactive' ? 'Position is no longer active.' : 'Market utilization could not be verified; previous readings are retained.' };
-    const block = BigInt(verified.blockNumber), c = client(watch.network);
+    const block = BigInt(verified.blockNumber), c = client(watch.network), aave = aavePoolOf(watch.network, watch.positionId);
     try {
       const readings: UtilizationReading[] = [];
       for (const q of verified.readings) {
@@ -45,13 +44,12 @@ export function createUtilizationAlertReader(clientFor: (n: NetworkId) => ChainC
           if (['morpho', 'lista', 'spark', 'lido-lend'].includes(watch.protocol) && /^0x[\da-f]{64}$/i.test(q.market)) {
             const { state } = await accruedMorphoMarket(c, market, q.market as Hex, block);
             percent = utilizationPercent(state.totalBorrowAssets, state.totalSupplyAssets); note = 'Accrued total loan assets borrowed / supplied × 100; excludes collateral TVL.';
-          } else if (watch.protocol === 'aave-v3' || watch.protocol === 'spark' && watch.positionId === 'spark-main') {
-            const spark = watch.protocol === 'spark';
-            const provider = watch.positionId === 'aave-horizon-main' ? AAVE_HORIZON.provider : spark ? SPARK_LEND.provider : networks[watch.network].aaveProvider;
+          } else if (aave?.protocol === watch.protocol) {
+            const { provider, copy } = aave;
             const data = await c.readContract({ address: provider, abi, functionName: 'getPoolDataProvider', blockNumber: block });
             const reserve = await c.readContract({ address: data, abi, functionName: 'getReserveData', args: [token], blockNumber: block });
             let cash: bigint;
-            if (spark) {
+            if (copy?.legacyEMode) {
               const tokens = await c.readContract({ address: data, abi, functionName: 'getReserveTokensAddresses', args: [token], blockNumber: block });
               cash = await c.readContract({ address: token, abi, functionName: 'balanceOf', args: [tokens[0]], blockNumber: block });
             } else cash = await c.readContract({ address: market, abi, functionName: 'getVirtualUnderlyingBalance', args: [token], blockNumber: block });

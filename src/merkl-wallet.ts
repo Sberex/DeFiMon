@@ -40,7 +40,7 @@ const morpho: Places = (c, p, a) => {
 };
 /** One entry for every lender that a wallet check reads. A lender without an entry fails a test, so its rewards can't be forgotten. */
 const placesOf: Record<string, Places> = {
-  'aave-v3': pool, 'aave-horizon': pool,
+  'aave-v3': pool, 'aave-horizon': pool, hyperlend: pool,
   spark: (c, p, a) => /-main$/.test(p.id) ? pool(c, p, a) : morpho(c, p, a),
   'aave-v4': (c, p, a) => (a.v4Reserves ?? []).flatMap(r => {
     const at = [`aave4-hub:${c}:${low(r.hub)}:${r.assetId}`, ...(p.marketAddress ? [`aave4-spoke:${c}:${low(p.marketAddress)}:${low(r.hub)}:${r.assetId}`] : [])];

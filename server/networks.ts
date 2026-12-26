@@ -45,9 +45,9 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     // morpho-org/sdks@1d8e389, packages/morpho-ts/src/addresses.ts, HyperliquidMainnet.
     wrappedNative: '0x5555555555555555555555555555555555555555',
     morphoBlue: '0x68e37dE8d93d3496ae143F2E900490f6280C57cD',
-    protocolIds: ['morpho', 'euler'],
+    protocolIds: ['hyperlend', 'morpho', 'euler'],
     compoundMarkets: [],
-    // Aave v3, Fluid, Compound and Spark have no official HyperEVM deployment; never reuse another chain's contracts.
+    // Aave v3, Fluid, Compound and Spark have no official HyperEVM deployment; never reuse another chain's contracts. HyperLend is a copy of Aave v3 (deployments/hyperlend.ts).
     aaveProvider: zeroAddress,
     fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
   },

@@ -25742,6 +25742,18 @@
   "kHYPE": {
     "_follows": "HYPE",
     "_category": "Other",
+    "_intrinsicOracles": [
+      {
+        "network": "hyperevm",
+        "kind": "chainlink",
+        "token": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
+        "address": "0x8C96a399754D36C90a9b5d648a746Da616072280",
+        "label": "KHYPE / HYPE Exchange Rate",
+        "evidence": "https://docs.chain.link/data-feeds/price-feeds/addresses",
+        "description": "KHYPE / HYPE Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "hyperevm": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
     "_priceOracles": [
       {
@@ -25765,11 +25777,36 @@
   "wstHYPE": {
     "_follows": "HYPE",
     "_category": "Other",
+    "_intrinsicOracles": [
+      {
+        "network": "hyperevm",
+        "kind": "chainlink",
+        "token": "0x94e8396e0869c9f2200760af0621afd240e1cf38",
+        "address": "0x693B36686C9296b45789b74De588B7fdF4d3257c",
+        "label": "WSTHYPE / STHYPE Exchange Rate",
+        "evidence": "https://docs.chain.link/data-feeds/price-feeds/addresses",
+        "description": "WSTHYPE / STHYPE Exchange Rate",
+        "decimals": 18,
+        "note": "One stHYPE stands for one staked HYPE, so the rate is in HYPE."
+      }
+    ],
     "hyperevm": "0x94e8396e0869c9f2200760af0621afd240e1cf38"
   },
   "beHYPE": {
     "_follows": "HYPE",
     "_category": "Other",
+    "_intrinsicOracles": [
+      {
+        "network": "hyperevm",
+        "kind": "chainlink",
+        "token": "0xd8fc8f0b03eba61f64d08b0bef69d80916e5dda9",
+        "address": "0xcAED794504b747629BE4E96463D61DF7B62D52be",
+        "label": "BEHYPE / HYPE Exchange Rate",
+        "evidence": "https://docs.chain.link/data-feeds/price-feeds/addresses",
+        "description": "BEHYPE / HYPE Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "hyperevm": "0xd8fc8f0b03eba61f64d08b0bef69d80916e5dda9"
   },
   "SBX": {
@@ -25798,6 +25835,18 @@
   "sAVAX": {
     "_follows": "AVAX",
     "_category": "Other",
+    "_intrinsicOracles": [
+      {
+        "network": "avalanche",
+        "kind": "staked-share",
+        "token": "0x2b2c81e08f1af8835a78bb2a90ae924ace0ea4be",
+        "address": "0x2b2c81e08f1af8835a78bb2a90ae924ace0ea4be",
+        "read": "getPooledAvaxByShares",
+        "decimals": 18,
+        "label": "AVAX per sAVAX share (BENQI)",
+        "evidence": "https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE"
+      }
+    ],
     "avalanche": "0x2b2c81e08f1af8835a78bb2a90ae924ace0ea4be"
   },
   "WHYPE": {

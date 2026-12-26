@@ -839,6 +839,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Frax farm | `frax-farm` | Farm stake (deposit, locked) |
 | Fraxlend | `fraxlend` | Lending share (deposit); Money pledged (deposit); Loan (debt) |
 | HyperSwap | `hyperswap` | Pool share: v2 and v3 on HyperEVM, read from `pools` |
+| HyperLend | `hyperlend` | Money lent or pledged (deposit); Loan (debt) |
 | Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (trade with margin); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). History takes the whole account as one position |
 | Lighter | `lighter` | Money in the trading account (cash); Open trading position (trade with margin); Share of a trading pool (pool share, shared); Staked LIT (deposit, locked) |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |

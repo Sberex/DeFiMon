@@ -14,6 +14,7 @@ export function marketAlertsSupported(network: string, protocol: string, positio
     // SparkLend on Ethereum, and Spark savings vaults that are Morpho vaults (their lending markets); not sUSDS-style savings.
     case 'spark': return network === 'ethereum' && id === 'spark-main' || /^morpho-vault-0x[\da-f]{40}$/.test(id);
     case 'aave-v3': return id === 'aave-main' || network === 'ethereum' && id === 'aave-horizon-main';
+    case 'hyperlend': return network === 'hyperevm' && /^hyperlend-(main|loop-0x[\da-f]{40})$/.test(id);
     case 'aave-v4': return /^aave-v4-0x[\da-f]{40}$/.test(id);
     case 'curve-llamalend': return /^curve-(loan|vault)-0x[\da-f]{40}$/.test(id);
     case 'compound': case 'euler': return true;
