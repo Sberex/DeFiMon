@@ -17,6 +17,7 @@ const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'moonwell', name: 'Moonwell', reads: 'Core markets with their losses · Base' },
   { id: 'flux', name: 'Flux Finance', reads: 'Loans against OUSG · Ethereum' },
   { id: 'compound-v2', name: 'Compound v2', reads: 'The older markets, closed for new loans · Ethereum' },
+  { id: 'cooler', name: 'Cooler Loans', reads: 'Loans in USDS against gOHM, closed by time and not by a price · Ethereum' },
   { id: 'lido-lend', name: 'Lido Lend', reads: 'Integration in progress' },
   { id: 'sky', name: 'Sky', reads: 'Savings + USDS reward deposits · Ethereum' },
   { id: 'ethena', name: 'Ethena', reads: 'ENA / USDe staking + locked shares · Ethereum' },

@@ -8,6 +8,7 @@ import { aavePoolOf } from './deployments/aave-pools.js';
 import { LIDO_LEND } from './deployments/lido-lend.js';
 import { listaDeployments } from './deployments/lista.js';
 import { lostShare, readCTokens } from './ctokens.js';
+import { COOLER } from './deployments/cooler.js';
 import { ctokenLender, ctokenProtocols } from './deployments/ctoken-lenders.js';
 import { readV4HubRates } from './aave-v4-rates.js';
 import { createCurveReader } from './curve-llamalend.js';
@@ -204,12 +205,14 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
   };
   /** Savings vaults: the coin is held as a share that grows. */
   const savings: Read = async (positions, add) => { await Promise.all(positions.map(async p => { const [asset, ...more] = p.assets.filter(lent), share = p.marketAddress; if (asset && !more.length && p.depositOnly && share && !same(share, asset.address)) add(p, asset, await inVault(asset, share)); })); };
+  /** One loan, one rate for everybody. The reader has filled in the rest. */
+  const cooler: Read = async (positions, add) => { await Promise.all(positions.flatMap(p => p.assets.filter(owed).map(async asset => add(p, asset, await month({ kind: 'cooler', contract: COOLER }))))); };
   const morpho = markets(networks[network].morphoBlue);
   return {
     morpho, lista: markets(listaDeployments[network]?.core), 'lido-lend': markets(LIDO_LEND.core), spark: async (positions, add, about) => { await Promise.all([aave(positions.filter(p => p.id === 'spark-main'), add, about), morpho(positions.filter(p => p.morphoMarket), add, about), savings(positions.filter(p => p.depositOnly && !p.morphoMarket && p.id !== 'spark-main'), add, about)]); },
     sky: savings, ethena: savings, 're-protocol': savings, axis: savings, '3jane': savings,
     ...Object.fromEntries(ctokenProtocols.map(id => [id, ctokens(id)])),
-    'aave-v3': aave, hyperlend: aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve,
+    'aave-v3': aave, hyperlend: aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve, cooler,
   };
 }
 

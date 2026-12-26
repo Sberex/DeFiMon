@@ -55,8 +55,8 @@ async function withFacts(p: Position, network: NetworkId, past: PastPrices): Pro
     }));
     return coins.length && coins.every(c => c.source === null || c.prices?.size) ? coins.map(({ weight, prices }) => ({ weight, prices })) : null;
   };
-  // Pegged coins follow the same price, so these prices can't tell them apart. A break of one of them is a danger of its own (rule 27).
-  const [collateral, debt] = p.riskBands === 'pegged' ? [null, null] : await Promise.all([side(a => pledged(a) * (a.priceUsd ?? 0) * (a.liquidationThreshold ?? 1)), side(a => a.borrowed * (a.priceUsd ?? 0))]);
+  // No price closes a loan with a limit for its debt. Pegged coins follow the same price, so these prices can't tell them apart. A break of one of them is a danger of its own (rule 27).
+  const [collateral, debt] = p.riskBands === 'pegged' || p.debtLimit ? [null, null] : await Promise.all([side(a => pledged(a) * (a.priceUsd ?? 0) * (a.liquidationThreshold ?? 1)), side(a => a.borrowed * (a.priceUsd ?? 0))]);
   const found = riskOutlook(p, collateral && debt ? neededHealth(collateral, debt) : []) ?? (p.term ? { limits: usualBands(p) } : null);
   if (!found) return p;
   const risk = raisedByDate({ ...p, risk: raisedRisk(p.risk, p.healthFactor, found.limits) });

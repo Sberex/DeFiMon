@@ -12,7 +12,7 @@ import { savingsRateService, type Snapshot } from './savings-rates.js';
  */
 export type DebtCounter =
   | { kind: 'aave'; pool: Address; token: Address } | { kind: 'aave-v4'; hub: Address; assetId: bigint; /** What this position pays for each point of the hub's rate. */ factor: number }
-  | { kind: 'morpho'; core: Address; id: Hex } | { kind: 'comet'; market: Address } | { kind: 'euler'; vault: Address } | { kind: 'fluid'; vault: Address } | { kind: 'curve'; amm: Address } | { kind: 'ctoken'; market: Address };
+  | { kind: 'morpho'; core: Address; id: Hex } | { kind: 'comet'; market: Address } | { kind: 'euler'; vault: Address } | { kind: 'fluid'; vault: Address } | { kind: 'curve'; amm: Address } | { kind: 'ctoken'; market: Address } | { kind: 'cooler'; contract: Address };
 /** `shares`: the coins that one share of a vault stands for. */
 export type DepositCounter =
   | { kind: 'aave-lent'; pool: Address; token: Address } | { kind: 'aave-v4-lent'; hub: Address; assetId: bigint }
@@ -27,7 +27,7 @@ const abi = parseAbi([
   'function totalsBasic() view returns ((uint64 baseSupplyIndex,uint64 baseBorrowIndex,uint64 trackingSupplyIndex,uint64 trackingBorrowIndex,uint104 totalSupplyBase,uint104 totalBorrowBase,uint40 lastAccrualTime,uint8 pauseFlags))',
   'function interestAccumulator() view returns (uint256)', 'function get_rate_mul() view returns (uint256)',
   'function accrueInterest() view returns (uint256)', 'function borrowIndex() view returns (uint256)', 'function exchangeRateCurrent() view returns (uint256)',
-  'function stEthPerToken() view returns (uint256)', 'function convertSnBnbToBnb(uint256 amount) view returns (uint256)',
+  'function globalState() view returns (uint128 totalDebt, uint256 interestAccumulatorRay)', 'function stEthPerToken() view returns (uint256)', 'function convertSnBnbToBnb(uint256 amount) view returns (uint256)',
 ]);
 const YEAR = 365 * 86_400, LEAST_DAYS = parameters.loanRates.averageMinimumDays, KEEP_MS = parameters.loanRates.averageCacheMinutes * 60_000, RETRY_MS = 60_000, MOST_KEPT = 5_000;
 interface Reading { value: number; /** When the counter was last moved: some markets move it only when somebody uses them. */ time: number }
@@ -45,6 +45,7 @@ function question(network: NetworkId, c: RateCounter): Question {
     case 'euler': return ask(c.vault, 'interestAccumulator');
     case 'curve': return ask(c.amm, 'get_rate_mul');
     case 'ctoken': return { ...ask(c.market, 'borrowIndex'), first: 'accrueInterest' };
+    case 'cooler': return ask(c.contract, 'globalState', [], (answer, time) => ({ value: Number((answer as readonly bigint[])[1]!), time }));
     case 'ctoken-lent': return ask(c.market, 'exchangeRateCurrent');
     case 'staked-lent': return ask(c.contract, c.read, c.read === 'stEthPerToken' ? [] : [10n ** 18n]);
     case 'shares': return ask(c.vault, 'convertToAssets', [SHARES]);

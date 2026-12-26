@@ -5,6 +5,7 @@ import { riskNames } from '../../src/components/institutional/position-rows.js';
 import { almostNoOwnMoney, borrowApr, positionApr, positionMonthlyInterest, supplyApr } from '../../src/monthly-interest.js';
 import { failedDeposit } from '../../src/covered-part.js';
 import { daysLeft, hasEnded, termText } from '../../src/fixed-term.js';
+import { debtLimitText } from '../../src/treasury-loan.js';
 import { poolLossText } from '../../src/pool-loss.js';
 import { networkNames, portfolioNetwork } from '../../src/networks.js';
 import { marketHealthText } from '../../src/market-health.js';
@@ -24,7 +25,7 @@ const worth = (amount: number, price: number | null) => short(price === null ? n
 
 export function positionDetails(pos: Position) {
   const applicable = Number.isFinite(pos.healthFactor) && pos.risk !== 'no-debt' && pos.risk !== 'unknown';
-  const riskBands = applicable ? pos.riskBands ?? 'standard' : null;
+  const riskBands = applicable && !pos.debtLimit ? pos.riskBands ?? 'standard' : null;
   const monthly = positionMonthlyInterest(pos), net = pos.suppliedUsd === null || pos.debtUsd === null ? null : pos.suppliedUsd - pos.debtUsd;
   const identity = (asset: Asset) => ({ symbol: asset.symbol.slice(0, 48), address: asset.address });
   return {
@@ -37,12 +38,12 @@ export function positionDetails(pos: Position) {
     riskThresholds: riskBands ? { liquidatableAtOrBelow: 1, highBelow: short(limitsOf(pos).highBelow), watchBelow: short(limitsOf(pos).watchBelow) } : null,
     // At the market's price instead of the lender's own. The label goes by the lender's.
     ...(pos.marketHealth ? { healthFactorAtMarketPrice: short(pos.marketHealth.healthFactor), ...(marketHealthText(pos) ? { marketPriceNote: marketHealthText(pos) } : {}) } : {}),
-    ...tradingFields(pos), ...termFields(pos),
+    ...tradingFields(pos), ...termFields(pos), ...(pos.debtLimit ? { closedByDebtLimit: { limit: short(pos.debtLimit.coins), owed: short(pos.debtLimit.owed), coin: pos.debtLimit.symbol, note: debtLimitText(pos) } } : {}),
     // Interest and past prices can make the label stricter than the usual bands, never milder.
     ...(raisedText(pos) ? { whyRiskLabelIsStricter: raisedText(pos) } : {}),
     ...(pos.riskOutlook?.interestDays != null ? { interestAloneClosesInDays: Math.floor(pos.riskOutlook.interestDays) } : {}),
     ...(pos.riskOutlook?.past ? { pastWeeksThatWouldHaveClosedItPercent: percent(pos.riskOutlook.past.share) } : {}),
-    fallToLiquidationPercent: applicable ? percent(roomOf({ healthFactor: pos.healthFactor, debt: pos.debtUsd ?? 0 })) : null,
+    fallToLiquidationPercent: applicable ? percent(roomOf({ healthFactor: pos.healthFactor, debt: pos.debtUsd ?? 0, debtLimit: pos.debtLimit })) : null,
     // The lender's own ratio. Its price source can differ from the USD prices below, so this one decides.
     ...(pos.liquidationQuote ? { liquidationRatio: { current: short(pos.liquidationQuote.current), liquidatesAt: short(pos.liquidationQuote.threshold), unit: pos.liquidationQuote.unit.slice(0, 100) } } : {}),
     // Only what the borrowers can pay back is in the figures above. The claim on paper is not net value, and its interest is not income.

@@ -18,9 +18,15 @@ export interface RiskOutlook {
 export const REACT_DAYS = config.losses.limits.daysToReact;
 const finite = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
 export const pledged = (a: Asset) => a.collateral ? a.collateralSupplied ?? a.supplied : 0;
-export const usualBands = (p: Pick<Position, 'riskBands'>): RiskBands => p.riskBands === 'pegged' ? riskLevelBands.pegged : riskLevelBands.standard;
+/** No price closes a loan with a limit for its debt, so only the days until interest reaches that limit count. */
+const NO_BANDS: RiskBands = { highBelow: 1, watchBelow: 1 };
+export const usualBands = (p: Pick<Position, 'riskBands' | 'debtLimit'>): RiskBands => p.debtLimit ? NO_BANDS : p.riskBands === 'pegged' ? riskLevelBands.pegged : riskLevelBands.standard;
 /** Where the labels of this loan start. */
-export const limitsOf = (p: Pick<Position, 'riskBands' | 'riskOutlook'>): RiskBands => p.riskOutlook?.limits ?? usualBands(p);
+export const limitsOf = (p: Pick<Position, 'riskBands' | 'riskOutlook' | 'debtLimit'>): RiskBands => p.riskOutlook?.limits ?? usualBands(p);
+/** Where the labels of this loan start, in words. */
+export const limitsText = (p: Pick<Position, 'riskBands' | 'riskOutlook' | 'debtLimit'>) => p.debtLimit
+  ? `For this loan the days count and not the health factor: Watch closely starts at ${riskLimits.watchInterestDays} days, High risk at ${REACT_DAYS} days.`
+  : `For this loan, High risk starts below health factor ${limitsOf(p).highBelow.toFixed(3)} and Watch closely below ${limitsOf(p).watchBelow.toFixed(3)}. Past prices are no forecast.`;
 
 /** How much faster the loan grows than its collateral, a year. Rewards change neither of them. Undefined when it is not known.
  * Not asked for a loan with an end date: all its interest is in the amount due from the first day on. */
@@ -66,8 +72,8 @@ export function neededHealth(collateral: PastCoin[], debt: PastCoin[]): number[]
   return needed.sort((a, b) => b - a);
 }
 /** The strictest of the usual bands, interest and past prices. Null when nothing is known about either. */
-export function riskOutlook(p: Pick<Position, 'assets' | 'healthFactor' | 'riskBands' | 'risk' | 'term'>, needed: number[]): RiskOutlook | null {
-  const health = p.healthFactor, bands = usualBands(p), gap = p.term ? undefined : interestGap(p.assets), known = needed.length >= riskLimits.leastPastDays;
+export function riskOutlook(p: Pick<Position, 'assets' | 'healthFactor' | 'riskBands' | 'risk' | 'term' | 'debtLimit'>, needed: number[]): RiskOutlook | null {
+  const health = p.healthFactor, bands = usualBands(p), gap = p.term ? undefined : p.debtLimit ? p.debtLimit.apr ?? undefined : interestGap(p.assets), known = needed.length >= riskLimits.leastPastDays;
   if (!finite(health) || health <= 1 || gap === undefined && !known) return null;
   /** With interest alone, a loan with this health factor is closed after so many days. */
   const after = (days: number) => gap !== undefined && gap > 0 ? Math.exp(gap * days / 365) : 1;

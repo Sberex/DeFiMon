@@ -236,7 +236,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       'ethena', 're-protocol', 'axis', '3jane',
       'lista',
       'curve-llamalend',
-      'venus', 'compound-v2', 'flux',
+      'venus', 'compound-v2', 'flux', 'cooler',
     ],
     morphoBlue: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
     compoundMarkets: [
@@ -332,4 +332,4 @@ export const networks: Record<NetworkId, NetworkConfig> = {
 };
 
 // Earn/staking products are deposits, not supply/borrow pair markets.
-export const marketProtocolIds = (network: NetworkId) => networks[network].protocolIds.filter(id => !['sky', 'ethena', 're-protocol', 'axis', '3jane', 'midnight'].includes(id));
+export const marketProtocolIds = (network: NetworkId) => networks[network].protocolIds.filter(id => !['sky', 'ethena', 're-protocol', 'axis', '3jane', 'midnight', 'cooler'].includes(id));

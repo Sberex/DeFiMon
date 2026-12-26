@@ -55,8 +55,8 @@ export function isPeggedPosition(assets: Asset[], network: NetworkId, registry?:
   return positionPegFamily(assets, network, registry) !== null;
 }
 /** Re-band a health-factor position with the tighter pegged thresholds. Native-model positions without a health factor keep their label. */
-export function applyPeggedRisk<T extends Pick<Position, 'assets' | 'healthFactor' | 'risk' | 'notes' | 'closableAnyTime'>>(position: T, network: NetworkId, registry?: TokenRegistry): T {
-  if (position.risk === 'no-debt' || position.risk === 'unknown' || position.healthFactor === null || !Number.isFinite(position.healthFactor)) return position;
+export function applyPeggedRisk<T extends Pick<Position, 'assets' | 'healthFactor' | 'risk' | 'notes' | 'closableAnyTime' | 'debtLimit'>>(position: T, network: NetworkId, registry?: TokenRegistry): T {
+  if (position.risk === 'no-debt' || position.risk === 'unknown' || position.healthFactor === null || !Number.isFinite(position.healthFactor) || position.debtLimit) return position;
   const pegFamily = positionPegFamily(position.assets, network, registry);
   if (!pegFamily) return position;
   const { highBelow, watchBelow } = riskLevelBands.pegged;
