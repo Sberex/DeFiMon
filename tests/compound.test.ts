@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { decodeFunctionData, encodeFunctionResult, parseAbi } from 'viem';
 import { readCompound } from '../server/adapters/compound';
+import { COMPOUND_REWARDS } from '../server/lender-rewards';
 import type { ChainClient } from '../server/rpc';
 const wallet = '0x1111111111111111111111111111111111111111';
 const token = '0x2222222222222222222222222222222222222222';
@@ -14,6 +15,8 @@ it('simulates accrual before balances, uses liquidation factors, and pins all re
       simulations++; blocks.push(blockNumber);
       const batch = decodeFunctionData({ abi: multiAbi, data });
       const calls = batch.args[0];
+      // The reward contract is asked beside the markets (tests/lender-rewards.test.ts).
+      if (calls[0].target === COMPOUND_REWARDS.ethereum) return { data: '0x' };
       const methods = calls.map(c => decodeFunctionData({ abi: balanceAbi, data: c.callData }).functionName);
       if (methods.length === 2) {
         expect(methods).toEqual(['accrueAccount', 'getUtilization']);
@@ -44,8 +47,9 @@ it('simulates accrual before balances, uses liquidation factors, and pins all re
     },
   } as unknown as ChainClient;
   const result = await readCompound(client, wallet, 500n);
-  expect(simulations).toBe(4);
-  expect(result.positions).toHaveLength(2);
+  // Two simulations for each of the six markets, and one for the rewards.
+  expect(simulations).toBe(13); expect(result.rewards).toBeNull();
+  expect(result.positions.map(p => p.label)).toEqual(['USDC market', 'WETH market', 'USDT market', 'USDS market', 'wstETH market', 'WBTC market']);
   expect(result.positions[0].suppliedUsd).toBe(2000);
   expect(result.positions[0].debtUsd).toBe(1000);
   expect(result.positions[0].healthFactor).toBeCloseTo(1.6);
@@ -59,4 +63,7 @@ it('simulates accrual before balances, uses liquidation factors, and pins all re
   const weth = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', read = client.readContract as unknown as (args: { functionName: string }) => Promise<unknown>;
   const inEth = { ...client, readContract: (args: { functionName: string }) => args.functionName === 'baseToken' ? Promise.resolve(weth) : read(args) } as unknown as ChainClient;
   expect((await readCompound(inEth, wallet, 500n)).positions[0].priceUnit).toBe(weth);
+  // The WBTC market counts in BTC, where WBTC is worth 0.9995. In the market's own coin it is 1, and everything else moves with it.
+  const inBtc = { ...client, readContract: (args: { functionName: string; args?: unknown[] }) => args.functionName === 'getPrice' ? Promise.resolve(99950000n) : read(args) } as unknown as ChainClient, wbtc = (await readCompound(inBtc, wallet, 500n)).positions[5];
+  expect(wbtc).toMatchObject({ priceUnit: token, suppliedUsd: 2000, debtUsd: 1000 }); expect(wbtc.healthFactor).toBeCloseTo(1.6);
 });

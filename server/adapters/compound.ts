@@ -2,11 +2,12 @@ import { decodeFunctionResult, encodeFunctionData, formatUnits, parseAbi, type A
 import type { ChainClient } from '../rpc.js';
 import type { Asset, Position, ProtocolResult, NetworkId } from '../../src/types.js';
 import { perSecondApr, rate, unavailableRate } from '../rates.js';
+import { readCompoundRewards } from '../lender-rewards.js';
 import { networks } from '../networks.js';
 import { liquidationPrices, riskLevel } from '../risk.js';
 import { weightedPenalty } from '../../src/forced-sale.js';
-// Official deployments: compound-finance/comet/deployments/mainnet/{usdc,weth}/roots.json.
-type Market = { address: Address; label: string };
+// Official deployments: compound-finance/comet/deployments/*/*/roots.json (server/networks.ts).
+type Market = { address: Address; label: string; ownUnit?: boolean };
 const abi = parseAbi([
   'function getUtilization() view returns (uint256)',
   'function getSupplyRate(uint256 utilization) view returns (uint64)',
@@ -45,6 +46,8 @@ async function readMarket(client: ChainClient, wallet: Address, blockNumber: big
     client.readContract({ address, abi, functionName: 'getPrice', args: [feed], blockNumber }),
   ]);
   if (price === 0n) throw new Error('Zero oracle price');
+  // Some markets count in their own coin: its price is about 1 there, and the prices of its collateral are in that coin too.
+  const ownUnit = market.ownUnit || base.toLowerCase() === wrappedNative.toLowerCase() && price === 10n ** 8n, inUnit = (raw: bigint) => ownUnit ? Number(raw) / Number(price) : n(raw, 8);
   let supplyRate = unavailableRate(); let borrowRate = unavailableRate();
   try {
     const rateCalls = [
@@ -63,7 +66,7 @@ async function readMarket(client: ChainClient, wallet: Address, blockNumber: big
     supplyRate = rate(perSecondApr(supplyRaw), 'Current Compound base-token supply APR at accrued utilization; excludes COMP rewards.');
     borrowRate = rate(perSecondApr(borrowRaw), 'Current Compound borrowing APR at accrued utilization; excludes COMP rewards.');
   } catch { /* Rates unavailable; preserve account balances. */ }
-  const baseAsset: Asset = { supplyRate, borrowRate, symbol, address: base, supplied: n(supply, decimals), borrowed: n(borrow, decimals), priceUsd: n(price, 8), collateral: false, liquidationThreshold: null, liquidationPriceUsd: null };
+  const baseAsset: Asset = { supplyRate, borrowRate, symbol, address: base, supplied: n(supply, decimals), borrowed: n(borrow, decimals), priceUsd: inUnit(price), collateral: false, liquidationThreshold: null, liquidationPriceUsd: null };
   /** Compound takes all collateral and pays back its value times this factor, less the debt. */
   const kept: { usd: number; penalty: number | null }[] = [];
   const collateral = await Promise.all(Array.from({ length: count }, async (_, i) => {
@@ -75,8 +78,8 @@ async function readMarket(client: ChainClient, wallet: Address, blockNumber: big
       client.readContract({ address, abi, functionName: 'getPrice', args: [info.priceFeed], blockNumber }),
     ]);
     if (assetPrice === 0n) throw new Error('Zero oracle price');
-    kept.push({ usd: Number(balance) / Number(info.scale) * n(assetPrice, 8), penalty: typeof info.liquidationFactor === 'bigint' && info.liquidationFactor <= 10n ** 18n ? 1 - n(info.liquidationFactor, 18) : null });
-    return { supplyRate: rate(0, 'Compound v3 collateral is not lent out and earns no protocol supply interest. Excludes intrinsic token yield and incentives.'), symbol: assetSymbol, address: info.asset, supplied: Number(balance) / Number(info.scale), borrowed: 0, priceUsd: n(assetPrice, 8), collateral: true, liquidationThreshold: n(info.liquidateCollateralFactor, 18), liquidationPriceUsd: null } satisfies Asset;
+    kept.push({ usd: Number(balance) / Number(info.scale) * inUnit(assetPrice), penalty: typeof info.liquidationFactor === 'bigint' && info.liquidationFactor <= 10n ** 18n ? 1 - n(info.liquidationFactor, 18) : null });
+    return { supplyRate: rate(0, 'Compound v3 collateral is not lent out and earns no protocol supply interest. Excludes intrinsic token yield and incentives.'), symbol: assetSymbol, address: info.asset, supplied: Number(balance) / Number(info.scale), borrowed: 0, priceUsd: inUnit(assetPrice), collateral: true, liquidationThreshold: n(info.liquidateCollateralFactor, 18), liquidationPriceUsd: null } satisfies Asset;
   }));
   const assets = [baseAsset, ...collateral.filter((a): a is NonNullable<typeof a> => a !== null)].filter(a => a.supplied > 0 || a.borrowed > 0);
   if (!assets.length) return null;
@@ -84,8 +87,7 @@ async function readMarket(client: ChainClient, wallet: Address, blockNumber: big
   const debtUsd = baseAsset.borrowed * baseAsset.priceUsd!;
   const weighted = assets.reduce((sum, a) => sum + a.supplied * a.priceUsd! * (a.liquidationThreshold ?? 0), 0);
   const health = debtUsd > 0 ? weighted / debtUsd : null;
-  // A WETH market counts in ETH: its own coin is always exactly 1 there, and the prices of its collateral are in ETH too.
-  const priceUnit = base.toLowerCase() === wrappedNative.toLowerCase() && price === 10n ** 8n ? { priceUnit: base } : {};
+  const priceUnit = ownUnit ? { priceUnit: base } : {};
   const penalty = debtUsd > 0 ? weightedPenalty(kept) : undefined;
   return { ...priceUnit, ...(penalty === undefined ? {} : { forcedSale: { penalty, closes: 'collateral' as const } }), marketAddress: address, id: address, label: market.label, suppliedUsd, debtUsd, healthFactor: health, risk: riskLevel(debtUsd, health), assets: liquidationPrices(assets, debtUsd, weighted), notes: ['Borrowing interest is simulated to the selected block without sending a transaction.', 'Liquidation prices use Compound’s liquidation collateral factors, not its borrowing limits. Each estimate holds other prices fixed.'] };
 }
@@ -93,12 +95,12 @@ export async function readCompound(client: ChainClient, wallet: Address, blockNu
   const deployment = networks[network];
   const markets = deployment.compoundMarkets;
   if (!markets.length) throw new Error('Compound is not supported on this network.');
-  const results = await Promise.allSettled(markets.map(m => readMarket(client, wallet, blockNumber, m, deployment.wrappedNative)));
+  const [results, rewards] = await Promise.all([Promise.allSettled(markets.map(m => readMarket(client, wallet, blockNumber, m, deployment.wrappedNative))), readCompoundRewards(client, wallet, blockNumber, network, markets.map(m => m.address))]);
   if (results.every(r => r.status === 'rejected')) throw new Error('Compound markets unavailable');
   const incomplete = results.some(r => r.status === 'rejected');
   const positions: (Position | null)[] = results.map((result, i) => result.status === 'fulfilled' ? result.value : {
     id: markets[i].address, label: `${markets[i].label} · unavailable`, suppliedUsd: null, debtUsd: null,
     healthFactor: null, risk: 'unknown', assets: [], notes: ['This market could not be checked. Its balances and risk are unknown.'],
   });
-  return { id: 'compound', name: 'Compound', status: incomplete ? 'partial' : 'ok', message: incomplete ? 'Some Compound markets could not be checked. Their balances and risk are unknown; other markets are retained.' : undefined, coverage: `${deployment.name} Compound v3: ${markets.map(m => m.label.replace(' market', '')).join(', ')} markets. Excludes v2 and other deployments.`, positions: positions.filter((p): p is Position => p !== null) };
+  return { id: 'compound', name: 'Compound', status: incomplete ? 'partial' : 'ok', message: incomplete ? 'Some Compound markets could not be checked. Their balances and risk are unknown; other markets are retained.' : undefined, coverage: `${deployment.name} Compound v3: ${markets.map(m => m.label.replace(' market', '')).join(', ')} markets. Excludes v2 and other deployments.`, positions: positions.filter((p): p is Position => p !== null), rewards };
 }

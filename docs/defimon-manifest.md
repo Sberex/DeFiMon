@@ -231,7 +231,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 96. **Two yearly figures stand side by side:** at today's rates, and what the last 30 days paid. When one rate of the 30 days is not known, the figure is Not known. **Built,** without rewards.
 97. **A fixed rate is earned day by day.** A claim or a loan with an end date is worth the amount due, less the interest until that day. The amount due and the date stand beside it.
 98. **A date can close a loan too.** The days that are left are shown, and warned about like a price that is near.
-99. **A lender's own rewards count like any other reward,** from the moment they can be claimed.
+99. **A lender's own rewards count like any other reward,** from the moment they can be claimed. The claim is tried in a simulation. What the lender owes but would not pay out now stands beside net value. **Built.**
 100. **A lender is added when the figures agree.** Balances, net value and health of public test wallets must equal the lender's own at the same block.
 101. **Interest and past prices can make a risk label stricter, never milder.** A loan is High risk also when interest alone closes it within 7 days, or when the prices of at least 1 in 10 past weeks would have closed it. It is Watch closely within 30 days, or from 1 in 100 weeks. The label says why. Coins that follow the same price are judged by interest only, because their danger is a break of the coin (rule 27). **Built.**
 

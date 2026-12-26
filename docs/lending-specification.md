@@ -130,7 +130,7 @@ Other loans differ far more. On 26 December 2026 a wallet that borrows GHO again
 
 - **Interest is measured from the balance (rule 4).** The rate only spreads it over days. That is unchanged for History.
 - **Interest that cannot be paid is not income (rule 89).** When the covered part is under 100%, the interest on that deposit is left out of Monthly NPL, of APR and of the statement. When the covered part falls, the loss is booked once, on the day it was found, on the line for liquidations and losses.
-- **A lender's own rewards count (rule 99),** from the moment they can be claimed: COMP at Compound v3, CRV for staked LlamaLend shares, XVS at Venus. Merkl is counted already. The largest Compound lender has 817 COMP waiting, about $8,200, and DeFiMon does not show them.
+- **A lender's own rewards count (rule 99),** from the moment they can be claimed: COMP at Compound v3, CRV for staked LlamaLend shares, XVS at Venus. Merkl is counted already. **Owed is not the same as paid out.** On 26 December 2026 Compound's reward contracts were empty on all five networks that DeFiMon reads, and none of its markets there pays new COMP. The largest lender is owed 817 COMP, about $8,200, and the claim fails. So every claim is tried in a simulation, and only what would arrive is in net value. The rest stands beside it, like an uncovered deposit.
 - **A price move is never interest.** A fixed-rate claim earns its locked rate every day. When the market's rate changes, its value moves, and that is a price result.
 - **Interest paid in advance is spread over the term.** Who borrows on Midnight gets less than the amount due. The difference is the cost of the loan, day by day until the end.
 - **No yearly rate on almost no own money.** When net value is less than 1% of what is supplied, APR shows "Not meaningful", and Monthly NPL stays.
@@ -227,16 +227,16 @@ Checked in the code and with the live figures of the test wallets. "Yes" means i
 
 | Lender | Balances and health | Forced sale tested | Real penalty | Deposits in failed markets | 30 days for both sides | Own rewards |
 | --- | --- | --- | --- | --- | --- | --- |
-| Aave v3, Horizon | Yes | Yes, since step 1 also in efficiency mode | Yes | Pool deficit not read | Loans only | Merkl |
-| Aave v4 | Yes | Yes | Yes | Not read | Loans only | Merkl |
-| SparkLend, Spark savings | Yes | Yes, since step 1 also in efficiency mode | Yes | Not read | Loans only | Merkl |
-| Morpho markets and vaults | Yes | Yes | Yes | Covered part, since step 2 | Loans only | Merkl |
-| Compound v3 | Yes | Yes | Yes | Not read | Loans only | **COMP is missing** |
-| Fluid | Yes | Yes | Yes | Not read | Loans only | Merkl |
-| Euler v2 | Yes, but a deposit in a sub-account that backs nothing is not found | Yes | Yes | **Counted in full,** or as zero when the price source is silent. Its loans are in no list | Loans only | Merkl |
-| Lista | Yes | Yes | Yes | Upper limit of the covered part, since step 2 | Loans only | Not checked |
-| Lido Lend | Yes | Yes | Yes | Covered part, since step 2 | Loans only | Not checked |
-| Curve LlamaLend | Yes, with Curve's own health | Yes, since step 1, with Curve's two prices | Yes | Not read | Loans only | **CRV is missing** |
+| Aave v3, Horizon | Yes | Yes, since step 1 also in efficiency mode | Yes | Pool deficit not read | Yes, since step 3 | Merkl |
+| Aave v4 | Yes | Yes | Yes | Not read | Yes, since step 3 | Merkl |
+| SparkLend, Spark savings | Yes | Yes, since step 1 also in efficiency mode | Yes | Not read | Yes, since step 3 | Merkl |
+| Morpho markets and vaults | Yes | Yes | Yes | Covered part, since step 2 | Yes, since step 3 | Merkl |
+| Compound v3 | Yes | Yes | Yes | Not read | Yes, since step 3 | COMP, since step 5b |
+| Fluid | Yes | Yes | Yes | Not read | Yes, since step 3 | Merkl |
+| Euler v2 | Yes, since step 5b also deposits in sub-accounts that back no loan | Yes | Yes | **Counted in full,** or as zero when the price source is silent. Its loans are in no list | Yes, since step 3 | Merkl |
+| Lista | Yes | Yes | Yes | Upper limit of the covered part, since step 2 | Yes, since step 3 | Not checked |
+| Lido Lend | Yes | Yes | Yes | Covered part, since step 2 | Yes, since step 3 | Not checked |
+| Curve LlamaLend | Yes, with Curve's own health | Yes, since step 1, with Curve's two prices | Yes | Not read | Yes, since step 3 | CRV, since step 5b |
 
 ### The differences, and what to do
 
@@ -252,10 +252,11 @@ Ordered by how much they change what a person sees.
 | 6 | **Fixed in step 1.** A forced sale cost 5% of the whole loan everywhere except at Morpho and Lista | Real figures from 0.1% to 25% | Rule 94 |
 | 7 | **First half fixed in step 2.** With bad debt the whole position disappeared from the totals, also deposits that back nothing. At Aave, Compound and Fluid a broken price source does not count as bad debt, elsewhere it does | From the code | Rule 90, and the same test at every lender (step 6) |
 | 8 | **Fixed in step 1.** The test "a month of fast rising prices" appeared only for wallets with trades on margin, not for a loan in a coin that moves | From the code | Rule 67 for loans too |
-| 9 | COMP, CRV and other rewards of the lender itself are missing, while pools do count their gauge rewards | $8,200 for the largest Compound lender, 0.01% of the deposit | Rule 99 |
+| 9 | COMP, CRV and other rewards of the lender itself are missing, while pools do count their gauge rewards | $8,200 owed to the largest Compound lender, which its contract can't pay out. A Curve depositor had 3,116 CRV waiting, and these can be claimed. **Fixed in step 5b** | Rule 99 |
 | 10 | Each lender brings its own dollar price, so one coin can have two prices in one wallet | 41 cases in Cookbook, the largest 0.40% (sUSDai at Fluid and Morpho), the others under 0.1%. **Fixed in step 4** | Rule 91 |
 | 11 | Fluid positions that hold shares of a trading pool do not show the trading income, while the same share in a wallet does | From the code. **Fixed in step 5a** | Two readings of the share, as rules 42 and 43 |
-| 12 | A deposit in an Euler sub-account that backs no loan is not found | From the code | Read the balances of all sub-accounts for the vaults that DeFiMon knows |
+| 12 | A deposit in an Euler sub-account that backs no loan is not found | Found in 3 sub-accounts of 2 test wallets, all small. **Fixed in step 5b** | Read all known vaults for each sub-account that ever had a loan or collateral |
+| 14 | Four Compound markets on Ethereum were not read: USDT, USDS, wstETH and WBTC | $148.4M lent in the USDT market. One lender there has $10.0M. **Fixed in step 5b** | Read every market of a lender on a network, or name what is left out |
 | 13 | Euler's year has 365.2425 days. The 30-day average of a loan uses a logarithm, a savings coin does not | 0.07% of the rate, and 0.04 points at 10% | The conversion table |
 
 ## Lending protocols worth adding
@@ -362,7 +363,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 3b, **built** | Interest and past prices can make a risk label stricter | Risk label |
 | 4, **built** | One price for one coin, the health factor at the market's price beside the lender's, and what a sale of all collateral of a loan brings today | Net value of coins without a Chainlink price, by 0.2% to 5% in 21 of 142 loans, and a new line in the details |
 | 5a, **built** | Trading income of Fluid's pool shares on a line of its own, and in the yearly rate of the last 30 days | The second yearly figure, which was Not known for these positions |
-| 5b | COMP and CRV that can be claimed, deposits in all Euler sub-accounts | Net value, APR |
+| 5b, **built** | COMP and CRV that can be claimed, tried and not assumed. Deposits in Euler sub-accounts that back no loan. Compound's USDT, USDS, wstETH and WBTC markets on Ethereum. The yearly rate of CRV for staked shares is not in APR yet | Net value |
 | 6 | The `lending` block in every lender's description, and the same tests for each | None |
 | 7 | HyperLend | New protocol |
 | 8 | Venus, then Benqi, Compound v2, Flux and Moonwell with the same reader | New protocols |

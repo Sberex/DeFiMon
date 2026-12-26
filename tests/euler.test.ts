@@ -115,3 +115,14 @@ it('finds all eligible Euler collateral vaults for an unrestricted supply filter
  const rows=await readEulerMarkets(f.client,'ethereum',321n,[t],()=>{});
  expect(rows).toHaveLength(1);expect(rows[0]).toMatchObject({marketTokens:{supplied:WETH.toLowerCase(),borrowed:USDC.toLowerCase()},route:collateral});
 });
+it('finds deposits in side accounts that back no loan, and says so when a wallet has too many of them', async () => {
+  const f = eulerFixture({ besideLoan: true }), result = await readEuler(f.client, wallet, 321n, 'ethereum', f.prices);
+  const beside = result.positions.find(p => p.id === `euler-${eulerSubaccounts(wallet)[1]}-${deposit}`)!;
+  expect(beside).toMatchObject({ suppliedUsd: 70, debtUsd: 0, risk: 'no-debt' }); expect(beside.label).toContain('· account 0x111111…'); expect(result.status).toBe('ok'); expect(protocolMonthlyInterest(result).netValueUsd).toBe(5570);
+  // A side account without a loan or collateral is never searched, unless Euler has judged a loan there before.
+  const searched = (calls: typeof f.calls) => new Set(calls.filter(c => c.name === 'balanceOf').map(c => String(c.args[0]).toLowerCase())).size;
+  expect(searched(f.calls)).toBe(2);
+  const old = eulerFixture({ mainLoan: true, usedAccounts: 3, besideLoan: true }), after = await readEuler(old.client, wallet, 321n, 'ethereum', old.prices); expect(searched(old.calls)).toBe(4); expect(after.positions.some(p => p.suppliedUsd === 70)).toBe(true);
+  const many = eulerFixture({ usedAccounts: 200 }), partial = await readEuler(many.client, wallet, 321n, 'ethereum', many.prices);
+  expect(partial).toMatchObject({ status: 'partial', balanceDiscoveryComplete: false }); expect(partial.message).toContain('more Euler accounts'); expect(searched(many.calls)).toBeLessThan(200);
+});

@@ -157,6 +157,8 @@ export function overview(raw: Portfolio, rewards: MerklRewards, matched = counte
       accounts: r.accounts.map(a => { const rooms = exchangeRooms(a); return { name: a.name ?? 'Main account', netValueUsd: accountValue(a), openPositions: a.trades.length, commonFallToForcedClosePercent: rooms.falls === null ? null : rooms.falls * 100, commonRiseToForcedClosePercent: rooms.rises === null ? null : rooms.rises * 100, riskLabel: rooms.label }; }), poolsAndStakes: r.shares.map(s => ({ name: s.name, valueUsd: s.valueUsd, ...merklOf(s.merkl) })) }; }),
     ...(rewarded.length ? { poolsWithMerklRewards: rewarded.slice(0, MOST_POOLS) } : {}),
     merklIncluded: rewardsSummary(rewards, raw.address),
+    // The lender's own coin. Only what it would pay out now is in netValueUsd.
+    ...(t.ownRewards.rows.length ? { lenderRewards: t.ownRewards.rows.slice(0, 10).map(r => ({ protocol: r.protocol, network: r.chain, coin: r.symbol.slice(0, 48), owed: short(r.owed), canBeClaimedNow: short(r.claimable), claimableUsd: short(r.valueUsd) })) } : {}),
     networkChecks: raw.networks?.map(({chain, status, updatedAt, blockNumber}) => ({chain, status, updatedAt, blockNumber})),
     failedNetworks: raw.networks?.filter(n => n.status === 'error').map(n => n.chain) ?? [],
     incompleteReaders: t.missingReaders, unpricedPositions: t.missingValuations,

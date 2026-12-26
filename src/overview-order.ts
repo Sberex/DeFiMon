@@ -17,8 +17,9 @@ export function orderOverviewMarkets(protocols: ProtocolResult[]) {
     const positions = p.positions.filter(position => !zeroPosition(position)).sort((a, b) => descending(netValue(a), netValue(b)));
     const zero = p.positions.filter(zeroPosition);
     const discoveryKnown = (p.status === 'ok' && p.balanceDiscoveryComplete !== false) || p.balanceDiscoveryComplete === true;
-    if (positions.length || !discoveryKnown) active.push({ ...p, positions });
-    if (zero.length || !positions.length && discoveryKnown) zeroSupply.push({ ...p, positions: zero });
+    const waiting = !!p.rewards?.some(r => r.owed > 0);
+    if (positions.length || !discoveryKnown || waiting) active.push({ ...p, positions });
+    if (zero.length || !positions.length && discoveryKnown && !waiting) zeroSupply.push({ ...p, positions: zero });
   }
   active.sort((a, b) => descending(protocolNet(a), protocolNet(b)));
   return { active, zeroSupply };

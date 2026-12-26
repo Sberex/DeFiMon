@@ -30,8 +30,9 @@ function onePrice(protocols: ProtocolResult[], quotes: Map<string,OracleQuote>, 
   for(const [address,{priceUsd,name,prices}] of largest)if(!quotes.has(address)&&prices.size>1)quotes.set(address,{priceUsd,source:{kind:'lender',network,address,description:name,blockNumber:null,updatedAt:null,status:'ok'}});
 }
 export async function applyProtocolUsdPrices(own: ProtocolResult[], network: NetworkId, context?: PriceContext, read: UsdPriceReader = preferredUsdPrices, readMarket?: MarketPriceReader): Promise<ProtocolResult[]> {
-  const held=own.flatMap(p=>p.positions.flatMap(p=>p.assets.filter(a=>a.supplied>0||a.borrowed>0).map(a=>a.address)));
-  const [configured,market] = await Promise.all([read(network,own.flatMap(p=>p.positions.flatMap(p=>p.assets.map(a=>a.address))),context),readMarket&&held.length?readMarket(network,held).catch(()=>new Map()) as ReturnType<MarketPriceReader>:new Map()]), quotes=new Map(configured);
+  const waiting=own.flatMap(p=>(p.rewards??[]).filter(r=>r.owed>0).map(r=>r.address));
+  const held=[...own.flatMap(p=>p.positions.flatMap(p=>p.assets.filter(a=>a.supplied>0||a.borrowed>0).map(a=>a.address))),...waiting];
+  const [configured,market] = await Promise.all([read(network,[...own.flatMap(p=>p.positions.flatMap(p=>p.assets.map(a=>a.address))),...waiting],context),readMarket&&held.length?readMarket(network,held).catch(()=>new Map()) as ReturnType<MarketPriceReader>:new Map()]), quotes=new Map(configured);
   const protocols=own.map(protocol=>({...protocol,positions:protocol.positions.map(p=>inUsd(p,new Map([...market,...configured])))}));
   onePrice(protocols,quotes,market,network);
   return protocols.map(protocol=>{
@@ -52,7 +53,8 @@ export async function applyProtocolUsdPrices(own: ProtocolResult[], network: Net
       const marketHealth=debtUsd?healthAtMarket({...position,assets},address=>market.get(address.toLowerCase())?.priceUsd):null;
       return {...position,...(marketHealth?{marketHealth}:{}),assets,suppliedUsd,debtUsd,protocolDebtUsd:position.protocolDebtUsd===undefined?position.debtUsd:position.protocolDebtUsd,...(collateralValueUsd!==undefined?{collateralValueUsd}:{}),...(position.vault&&underlying?{vault:{...position.vault,totalAssetsUsd:value(position.vault.totalAssets,underlying.priceUsd)}}:{})};
     });
-    return {...protocol,positions,...(incomplete?{status:protocol.status==='ok'?'partial' as const:protocol.status,message:[protocol.message,'Some configured Chainlink or Robinhood USD prices could not be verified. Token balances and protocol-oracle risk remain available; missing USD values are excluded.'].filter(Boolean).join(' ')}:{})};
+    const rewards=protocol.rewards?.map(r=>({...r,priceUsd:quotes.get(r.address.toLowerCase())?.priceUsd??r.priceUsd}));
+    return {...protocol,positions,...(rewards?{rewards}:{}),...(incomplete?{status:protocol.status==='ok'?'partial' as const:protocol.status,message:[protocol.message,'Some configured Chainlink or Robinhood USD prices could not be verified. Token balances and protocol-oracle risk remain available; missing USD values are excluded.'].filter(Boolean).join(' ')}:{})};
   });
 }
 /** For the wallet's own coins: DeFiMon's price sources, and for all other coins the price they have at the lenders. */

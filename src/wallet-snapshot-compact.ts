@@ -21,9 +21,9 @@ export const positionHasValue = (position: Position) => position.assets.some(a =
 function compactProtocol(protocol: ProtocolResult): ProtocolResult | null {
   const positions = protocol.positions.filter(positionHasValue).map(({ notes: _n, riskOutlook: _r, marketHealth: _m, poolShares: _p, ...p }) => ({ ...p, notes: [] as string[], assets: p.assets.filter(a => a.supplied !== 0 || a.borrowed !== 0).map(compactAsset) }));
   const checked = complete(protocol.status, protocol.balanceDiscoveryComplete);
-  if (!positions.length && checked) return null;
-  const { coverage: _c, ...rest } = protocol;
-  return { ...rest, positions } as ProtocolResult;
+  const { coverage: _c, rewards, ...rest } = protocol, waiting = rewards?.filter(r => r.owed > 0);
+  if (!positions.length && checked && !waiting?.length) return null;
+  return { ...rest, ...(rewards === null ? { rewards } : waiting?.length ? { rewards: waiting } : {}), positions } as ProtocolResult;
 }
 /** Unknown balances (null) are kept: unknown is never zero. */
 export const tokenHasValue = (token: WalletToken) => token.balance !== 0 || (token.valueUsd !== null && token.valueUsd !== 0);

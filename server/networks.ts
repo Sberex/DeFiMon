@@ -14,7 +14,8 @@ interface NetworkConfig {
   chainlinkRegistry?: Address;
   fluid: { vault: Address; dex: Address; lending: Address };
   morphoBlue?: Address;
-  compoundMarkets: { address: Address; label: string }[];
+  /** `ownUnit`: the market counts in its own coin and not in dollars. */
+  compoundMarkets: { address: Address; label: string; ownUnit?: boolean }[];
   protocolIds: string[];
 }
 // Aave: bgd-labs/aave-address-book/src/AaveV3{Ethereum,Plasma,Arbitrum,Base,BNB}.sol.
@@ -245,6 +246,11 @@ export const networks: Record<NetworkId, NetworkConfig> = {
         address: '0xA17581A9E3356d9A858b789D68B4d866e593aE94',
         label: 'WETH market',
       },
+      // compound-finance/comet main, deployments/mainnet/*/roots.json, read on chain on 26 December 2026.
+      { address: '0x3Afdc9BCA9213A35503b077a6072F3D0d5AB0840', label: 'USDT market' },
+      { address: '0x5D409e56D886231aDAf00c8775665AD0f9897b56', label: 'USDS market' },
+      { address: '0x3D0bb1ccaB520A66e607822fC55BC921738fAFE3', label: 'wstETH market', ownUnit: true },
+      { address: '0xe85Dc543813B8c2CFEaAc371517b925a166a9293', label: 'WBTC market', ownUnit: true },
     ],
     id: 1,
     name: 'Ethereum',
