@@ -19,8 +19,7 @@ import { readAave } from './adapters/aave.js';
 import { readCompound } from './adapters/compound.js';
 import { readAaveV4 } from './adapters/aave-v4.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
-import { AAVE_HORIZON } from './deployments/aave-horizon.js';
-import { SPARK_LEND } from './deployments/spark.js';
+import { aavePoolOf } from './deployments/aave-pools.js';
 import { listaDeployments } from './deployments/lista.js';
 export interface LiquidityWatch { address: string; network: NetworkId; protocol: string; positionId: string; ruleUpdatedAt: string }
 export interface LiquidityReading { market: string; marketAddress: string; label: string; token: string; symbol: string; decimals: number; rawAmount: string; note: string; borrowApr?: number | null }
@@ -136,19 +135,15 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
         if (watch.protocol === 'spark' && id.startsWith('spark-vault-')) return result('unsupported', [], 'This savings vault has no supported borrowing-liquidity metric.');
         return result('ok', await vaultMarkets(client, network, block, core, v));
       }
-      if (watch.protocol === 'aave-v3' || watch.protocol === 'spark' && id === 'spark-main') {
-        const horizon = id === 'aave-horizon-main';
-        if (horizon && network !== 'ethereum' || watch.protocol === 'spark' && network !== 'ethereum') throw Error('Wrong deployment');
-        if (!['aave-main', 'aave-horizon-main', 'spark-main'].includes(id)) throw Error('Unknown pool');
-        const deployment = horizon ? AAVE_HORIZON : watch.protocol === 'spark' ? { ...SPARK_LEND, id: 'spark', name: 'SparkLend', legacyEMode: true } : undefined;
-        const p = (await readAave(client, wallet, block, network, deployment)).positions[0]; if (!p) return result('inactive');
-        const provider = deployment?.provider ?? networks[network].aaveProvider;
+      const aave = aavePoolOf(network, id);
+      if (aave?.protocol === watch.protocol) {
+        const { provider, copy } = aave, p = (await readAave(client, aave.account ?? wallet, block, network, copy)).positions[0]; if (!p) return result('inactive');
         const [data, pool] = await Promise.all(['getPoolDataProvider', 'getPool'].map(functionName => client.readContract({ address: provider, abi, functionName: functionName as 'getPool', blockNumber: block })));
         const readings = await Promise.all(activeAssets(p).map(async a => {
           const token = address(a.address), metadata = await tokenMetadata(client, token, block);
           const [config, state] = await Promise.all([client.readContract({ address: pool, abi, functionName: 'getConfiguration', args: [token], blockNumber: block }), client.readContract({ address: data, abi, functionName: 'getReserveData', args: [token], blockNumber: block })]);
           const enabled = (config.data & (1n << 56n)) !== 0n && (config.data & (1n << 58n)) !== 0n && (config.data & ((1n << 57n) | (1n << 60n))) === 0n;
-          return quote(pool, pool, p.label, enabled ? await aaveLiquidity(client, data, pool, token, config.data, metadata.decimals, state[3] + state[4], block, watch.protocol !== 'spark') : liquidityQuote(0n, metadata.decimals, metadata.symbol, token, 'Borrowing is disabled, paused or frozen for this reserve.'), typeof state[6] === 'bigint' ? rayApr(state[6]) : null);
+          return quote(pool, pool, p.label, enabled ? await aaveLiquidity(client, data, pool, token, config.data, metadata.decimals, state[3] + state[4], block, !copy?.legacyEMode) : liquidityQuote(0n, metadata.decimals, metadata.symbol, token, 'Borrowing is disabled, paused or frozen for this reserve.'), typeof state[6] === 'bigint' ? rayApr(state[6]) : null);
         }));
         return result('ok', readings);
       }

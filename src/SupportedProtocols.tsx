@@ -9,6 +9,7 @@ const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'fluid', name: 'Fluid', reads: 'Vaults, lending deposits, pool shares' },
   { id: 'euler', name: 'Euler', reads: 'EVK vaults + subaccount loans' },
   { id: 'spark', name: 'Spark', reads: 'Lending markets + savings vaults' },
+  { id: 'hyperlend', name: 'HyperLend', reads: 'Core pool + HyperLoop positions · HyperEVM' },
   { id: 'lido-lend', name: 'Lido Lend', reads: 'Integration in progress' },
   { id: 'sky', name: 'Sky', reads: 'Savings + USDS reward deposits · Ethereum' },
   { id: 'ethena', name: 'Ethena', reads: 'ENA / USDe staking + locked shares · Ethereum' },

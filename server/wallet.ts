@@ -3,8 +3,8 @@ import { ethenaReceiptTokens } from './deployments/ethena.js';
 import { skyReceiptTokens } from './deployments/sky.js';
 import { listaDeployments, listaLegacyVaults } from './deployments/lista.js';
 import { morphoFactoryAbi } from './abis/morpho.js';
-import { SPARK_LEND, sparkVaults } from './deployments/spark.js';
-import { AAVE_HORIZON } from './deployments/aave-horizon.js';
+import { sparkVaults } from './deployments/spark.js';
+import { aavePools } from './deployments/aave-pools.js';
 import { formatUnits, getAddress, parseAbi, zeroAddress, type Address } from 'viem';
 import type {
   NetworkId,
@@ -143,6 +143,11 @@ export async function readWallet(
           })
         : Promise.resolve(null),
     ]);
+  /** The pools of this network that run Aave v3's code: Aave's own main market and its copies. */
+  const lendingPools = new Map<string, string>([
+    ...(aavePool.status === 'fulfilled' && aavePool.value ? [[aavePool.value, 'Aave'] as const] : []),
+    ...aavePools.filter((p) => p.network === network).map((p) => [p.pool, p.name] as const),
+  ].map(([pool, name]) => [pool.toLowerCase(), name]));
   const excluded = new Set<string>(
     [
       ...excludedLiquidityTokens.map(address => address.toLowerCase()),
@@ -280,8 +285,7 @@ export async function readWallet(
             }
             if (
               !excludedReason &&
-              aavePool.status === 'fulfilled' &&
-              aavePool.value
+              lendingPools.size
             ) {
               try {
                 // Both aTokens and variable/stable debt accounting tokens identify
@@ -292,15 +296,10 @@ export async function readWallet(
                   functionName: 'POOL',
                   blockNumber,
                 });
-                if (
-                  pool.toLowerCase() === aavePool.value.toLowerCase() ||
-                  (network === 'ethereum' &&
-                    [SPARK_LEND.pool, AAVE_HORIZON.pool].some(
-                      (p) => pool.toLowerCase() === p.toLowerCase(),
-                    ))
-                )
+                const lender = lendingPools.get(pool.toLowerCase());
+                if (lender)
                   excludedReason =
-                    'Aave or Spark receipt or debt accounting token: excluded from wallet assets.';
+                    `${lender} receipt or debt accounting token: excluded from wallet assets.`;
               } catch {
                 /* Ordinary ERC20 tokens do not expose an Aave pool. */
               }

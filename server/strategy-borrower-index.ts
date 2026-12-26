@@ -12,8 +12,8 @@ import { fluidMarketAbi } from './abis/fluid-markets.js';
 import { vaultResolverAbi } from './abis/fluid.js';
 import { eulerDeployments } from './deployments/euler.js';
 import { aaveV4SpokeAbi } from './abis/aave-v4.js';
-import { AAVE_HORIZON } from './deployments/aave-horizon.js';
-import { SPARK_LEND } from './deployments/spark.js';
+import { onAaveV3 } from '../src/aave-lenders.js';
+import { aavePoolNamed } from './deployments/aave-pools.js';
 import { listaDeployments } from './deployments/lista.js';
 const abi=parseAbi(['function getReserveData(address asset) view returns (((uint256 data) configuration, uint128 liquidityIndex, uint128 currentLiquidityRate, uint128 variableBorrowIndex, uint128 currentVariableBorrowRate, uint128 currentStableBorrowRate, uint40 lastUpdateTimestamp, uint16 id, address aTokenAddress, address stableDebtTokenAddress, address variableDebtTokenAddress, address interestRateStrategyAddress, uint128 accruedToTreasury, uint128 unbacked, uint128 isolationModeTotalDebt))','function scaledTotalSupply() view returns(uint256)','function scaledBalanceOf(address) view returns(uint256)','function totalSupply() view returns(uint256)','function totalBorrows() view returns(uint256)','function totalPositions() view returns(uint256)','function getTokenConfig(uint256) view returns(uint256)','function decimals() view returns(uint8)','function balanceOf(address) view returns(uint256)','function borrowBalanceOf(address) view returns(uint256)','function collateralBalanceOf(address,address) view returns(uint128)','function debtOf(address) view returns(uint256)','function getAccountOwner(address) view returns(address)','function getCollaterals(address) view returns(address[])','function getPoolDataProvider() view returns(address)','function getReserveTokensAddresses(address) view returns(address,address,address)','function getReservesList() view returns(address[])','function getUserConfiguration(address) view returns((uint256 data))','function getUserEMode(address) view returns(uint256)','function n_loans() view returns(uint256)','function loans(uint256) view returns(address)','function debt(address) view returns(uint256)']);
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
@@ -194,8 +194,8 @@ export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:strin
  }
  let verifiedUsers:string[]|undefined;
  let event:any,eventArgs:any,accountField='user',debtCalls:(user:string)=>any[],accept:(user:string,values:any[])=>boolean=()=>true,debtAmount:(values:any[])=>bigint=v=>v[0];
- if(['Aave v3','Aave Horizon','Spark'].includes(m.protocol)){
-  const provider=m.protocol==='Aave Horizon'?AAVE_HORIZON.provider:m.protocol==='Spark'?SPARK_LEND.provider:networks[m.network].aaveProvider;
+ if(onAaveV3(m.protocol)||m.protocol==='Spark'){
+  const provider=aavePoolNamed(m.network,m.protocol)?.provider??networks[m.network].aaveProvider;
   const data=await read(provider,'getPoolDataProvider'),debtTokens=await read(data,'getReserveTokensAddresses',[m.borrowAsset.address]),colTokens=await read(data,'getReserveTokensAddresses',[m.supplyAsset.address]),reserve=await read(market,'getReserveData',[m.supplyAsset.address]),index=Number(reserve.id);if(!Number.isInteger(index)||index<0||index>=128)throw Error('Collateral reserve not found');
   if(options.aaveUsers)try{
    progress('Reconciling debt-token ownership index with native scaled debt totals');

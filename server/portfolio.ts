@@ -29,6 +29,8 @@ import { CURVE_NAME, curveCoverage } from './deployments/curve-llamalend.js';
 import { readLista } from './adapters/lista.js';
 import { LISTA_COVERAGE } from './deployments/lista.js';
 import { readSpark, deduplicateSparkPositions } from './adapters/spark.js';
+import { readHyperLend } from './adapters/hyperlend.js';
+import { HYPERLEND_COVERAGE } from './deployments/hyperlend.js';
 import { sparkCoverage } from './deployments/spark.js';
 import { MorphoDiscoveryUnavailable } from './morpho-errors.js';
 import { getAddress, type Address } from 'viem';
@@ -141,6 +143,7 @@ export async function getPortfolio(
         () => readAaveV3Markets(client, address, blockNumber, network),
         failure,
       ),
+    hyperlend: () => isolateProtocol('hyperlend', 'HyperLend', HYPERLEND_COVERAGE, () => readHyperLend(client, address, blockNumber, network), failure),
     ...Object.fromEntries((Object.keys(stableVaults) as (keyof typeof stableVaults)[]).map(id => [
       id, () => isolateProtocol(id, stableVaults[id].name, stableVaults[id].coverage, () => readStableVault(client, address, blockNumber, id), failure),
     ])),
@@ -323,6 +326,7 @@ export async function getCombinedPortfolio(
     ['fluid', 'Fluid'],
     ['euler', 'Euler'],
     ['spark', 'Spark'],
+    ['hyperlend', 'HyperLend'],
     ['lido-lend', 'Lido Lend'],
     ['sky', 'Sky'],
     ['ethena', 'Ethena'],

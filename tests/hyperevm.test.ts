@@ -20,7 +20,7 @@ const wallet='0x1111111111111111111111111111111111111111',usdc='0xb88339cb7199b7
 it('uses HyperEVM (chain 999) deployments, exact cross-chain tokens and HyperEVMScan links',()=>{
  expect(networkOrder).toContain('hyperevm');expect(networkNames.hyperevm).toBe('HyperEVM');
  expect(makeClient('hyperevm').chain).toMatchObject({id:999,nativeCurrency:{symbol:'HYPE',decimals:18}});expect(makeClient('hyperevm').transport.url).toBe('https://hyperliquid.drpc.org');
- expect(networks.hyperevm.protocolIds).toEqual(['morpho','euler']);
+ expect(networks.hyperevm.protocolIds).toEqual(['hyperlend','morpho','euler']);
  expect(networks.hyperevm.morphoBlue).toBe('0x68e37dE8d93d3496ae143F2E900490f6280C57cD');
  expect(networks.hyperevm.aaveProvider).toBe('0x0000000000000000000000000000000000000000');
  expect(eulerDeployments.hyperevm?.evc).toBe('0xceAA7cdCD7dDBee8601127a9Abb17A974d613db4');
@@ -57,5 +57,5 @@ it('routes cross-chain recommendations only to verified HyperEVM protocol reader
  const reached:string[]=[];
  const sources=Object.fromEntries([...new Set(Object.values(networks).flatMap(n=>n.protocolIds))].map(id=>[id,{name:id,read:async(_c:any,n:string,_b:any,targets:any)=>{if(n==='hyperevm'){reached.push(id);expect(targets[0].supplies).toEqual([usdc]);expect(targets[0].borrows).toEqual([usdt0]);}return [];}}]));
  const result=await searchMarkets([{id:'loan',network:'ethereum',supplied:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',borrowed:'0xdac17f958d2ee523a2206206994597c13d831ec7'}],n=>({getChainId:async()=>networks[n].id,getBlockNumber:async()=>123n}) as unknown as ChainClient,sources);
- expect(reached.sort()).toEqual(['euler','morpho']);expect(result.coverage.filter(c=>c.network==='hyperevm'&&c.status!=='unsupported').every(c=>c.status==='ok')).toBe(true);
+ expect(reached.sort()).toEqual(['euler','hyperlend','morpho']);expect(result.coverage.filter(c=>c.network==='hyperevm'&&c.status!=='unsupported').every(c=>c.status==='ok')).toBe(true);
 });

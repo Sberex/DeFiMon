@@ -4,10 +4,9 @@ import type { Asset, NetworkId, Position, ProtocolResult } from '../src/types.js
 import { loanRates as settings } from '../src/app-config.js';
 import type { LoanRateModel } from '../src/loan-rate.js';
 import { vaultResolverAbi } from './abis/fluid.js';
-import { AAVE_HORIZON } from './deployments/aave-horizon.js';
+import { aavePoolOf } from './deployments/aave-pools.js';
 import { LIDO_LEND } from './deployments/lido-lend.js';
 import { listaDeployments } from './deployments/lista.js';
-import { SPARK_LEND } from './deployments/spark.js';
 import { readV4HubRates } from './aave-v4-rates.js';
 import { createCurveReader } from './curve-llamalend.js';
 import { createEulerReader } from './euler.js';
@@ -82,18 +81,18 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
   };
   const aave: Read = async (positions, add) => {
     await Promise.all(positions.map(async p => {
-      const spark = p.id === 'spark-main', pool = p.marketAddress as Address | undefined; if (!pool || !/-main$/.test(p.id)) return;
-      const provider = spark ? SPARK_LEND.provider : p.id === 'aave-horizon-main' ? AAVE_HORIZON.provider : networks[network].aaveProvider;
+      const at = aavePoolOf(network, p.id), pool = p.marketAddress as Address | undefined; if (!pool || !at) return;
+      const provider = at.provider, older = !!at.copy?.legacyEMode;
       const data = await client.readContract({ address: provider, abi, functionName: 'getPoolDataProvider', blockNumber: block });
       await Promise.all(p.assets.map(async asset => {
         const token = asset.address as Address, facts: Facts = {};
         const [{ decimals }, reserve] = await Promise.all([tokenMetadata(client, token, block), client.readContract({ address: data, abi, functionName: 'getReserveData', args: [token], blockNumber: block })]);
-        if (owed(asset)) { const usual = charged(asset, rayApr(reserve[6])); facts.loanRate = usual ? await aaveLoanRate(client, network, { data, pool, token, decimals, ownCount: !spark }, reserve[3] + reserve[4], rayApr(reserve[6]), block) : null; if (usual) add(p, asset, await month({ kind: 'aave', pool, token })); }
-        if (lent(asset)) facts.poolFree = coins(spark
+        if (owed(asset)) { const usual = charged(asset, rayApr(reserve[6])); facts.loanRate = usual ? await aaveLoanRate(client, network, { data, pool, token, decimals, ownCount: !older }, reserve[3] + reserve[4], rayApr(reserve[6]), block) : null; if (usual) add(p, asset, await month({ kind: 'aave', pool, token })); }
+        if (lent(asset)) facts.poolFree = coins(older
           ? await client.readContract({ address: data, abi, functionName: 'getReserveTokensAddresses', args: [token], blockNumber: block }).then(([receipt]) => client.readContract({ address: token, abi, functionName: 'balanceOf', args: [receipt], blockNumber: block }))
           : await client.readContract({ address: pool, abi, functionName: 'getVirtualUnderlyingBalance', args: [token], blockNumber: block }), decimals);
         // SparkLend runs an older version of the code, which keeps no count of its losses.
-        if (lent(asset) && !spark) facts.poolLoss = await client.readContract({ address: pool, abi, functionName: 'getReserveDeficit', args: [token], blockNumber: block }).then(lost => part(lost, reserve[2]), () => null);
+        if (lent(asset) && !older) facts.poolLoss = await client.readContract({ address: pool, abi, functionName: 'getReserveDeficit', args: [token], blockNumber: block }).then(lost => part(lost, reserve[2]), () => null);
         add(p, asset, facts);
         if (lent(asset)) add(p, asset, await lentMonth([{ amount: asset.supplied, counter: { kind: 'aave-lent', pool, token } }]));
       }).map(work => work.catch(() => {})));
@@ -188,7 +187,7 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
   return {
     morpho, lista: markets(listaDeployments[network]?.core), 'lido-lend': markets(LIDO_LEND.core), spark: async (positions, add, about) => { await Promise.all([aave(positions.filter(p => p.id === 'spark-main'), add, about), morpho(positions.filter(p => p.morphoMarket), add, about), savings(positions.filter(p => p.depositOnly && !p.morphoMarket && p.id !== 'spark-main'), add, about)]); },
     sky: savings, ethena: savings, 're-protocol': savings, axis: savings, '3jane': savings,
-    'aave-v3': aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve,
+    'aave-v3': aave, hyperlend: aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve,
   };
 }
 

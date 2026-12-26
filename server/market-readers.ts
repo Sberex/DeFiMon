@@ -3,6 +3,7 @@ import type { ComparisonTarget, MarketAlternative } from '../src/market-comparis
 import { curveTerms, marketTerms } from './deposit-rate.js';
 import type { NetworkId } from '../src/types.js';
 import { lendingLimits, marketSearch } from '../src/app-config.js';
+import { onAaveV3 } from '../src/aave-lenders.js';
 import { poolLossDanger } from '../src/pool-loss.js';
 import type { ChainClient } from './rpc.js';
 import { networks } from './networks.js';
@@ -21,7 +22,7 @@ export function expandTargets(targets: ComparisonTarget[], network: NetworkId, m
   return targets.filter(t => !t.ownNetworkOnly || t.network === network).map(t => ({ ...t, supplies: correspondingTokens(t.supplied, t.network, network, matches), borrows: t.borrowed ? correspondingTokens(t.borrowed, t.network, network, matches) : [], allSupplies: (t.supplyBasket ?? [t.supplied]).flatMap(a => correspondingTokens(a, t.network, network, matches)), allBorrows: (t.borrowBasket ?? (t.borrowed ? [t.borrowed] : [])).flatMap(a => correspondingTokens(a, t.network, network, matches)) })).filter(t => t.supplies.length && (!t.borrowed || t.borrows.length));
 }
 export function option(target: Target, protocol: string, network: NetworkId, block: bigint, market: string, label: string, supplyApr: number, borrowApr: number | null, lltv: number | null, note = ''): MarketAlternative {
-  const url = protocol === 'Morpho' ? `https://app.morpho.org/${network}/market/${market}` : protocol === 'Fluid' ? 'https://fluid.io/' : protocol === 'Compound' ? 'https://app.compound.finance/' : protocol === 'Euler' ? 'https://app.euler.finance/' : protocol === 'Spark' ? 'https://app.spark.finance/borrow' : 'https://app.aave.com/';
+  const url = protocol === 'Morpho' ? `https://app.morpho.org/${network}/market/${market}` : protocol === 'Fluid' ? 'https://fluid.io/' : protocol === 'Compound' ? 'https://app.compound.finance/' : protocol === 'Euler' ? 'https://app.euler.finance/' : protocol === 'Spark' ? 'https://app.spark.finance/borrow' : protocol === 'HyperLend' ? 'https://app.hyperlend.finance/markets' : 'https://app.aave.com/';
   return { targetId: target.id, protocol, network, block: String(block), market, label, supplyApr, borrowApr, lltv, url, note, ...(target.discovery || target.marketTokens ? {marketTokens:target.marketTokens ?? {supplied:target.supplies[0],...(target.borrowed?{borrowed:target.borrows[0]}:{})}} : {}) };
 }
 export async function limited<T, R>(items: T[], run: (item: T) => Promise<R>, warn: (message: string) => void, atOnce = 4): Promise<R[]> {
@@ -50,7 +51,7 @@ type PoolLossRead = Pick<MarketAlternative, 'poolLoss'>;
 const lossShare = (lost: bigint, all: bigint): PoolLossRead => lost > 0n && all > 0n ? { poolLoss: Math.min(1, Number(lost) / Number(all)) } : {};
 /** A loan is not left out for it, because its collateral is worth more than the debt. It is said beside the loan. */
 const lossNote = ({ poolLoss }: PoolLossRead) => { const danger = poolLossDanger(poolLoss, lendingLimits.uncoveredPercent); return danger ? ` The coin you supply would be lent out there. ${danger}` : ''; };
-export function createAaveMarketReader(providerFor: (network: NetworkId) => Address, name = 'Aave v3', virtualLiquidity = true): Reader {
+export function createAaveMarketReader(providerFor: (network: NetworkId) => Address, name = 'Aave v3', virtualLiquidity = true, label = 'Main market'): Reader {
  return async (client, network, block, targets, warn) => {
   const [data, pool] = await Promise.all(['getPoolDataProvider', 'getPool'].map(functionName => client.readContract({ address: providerFor(network), abi: providerAbi, functionName: functionName as 'getPool' | 'getPoolDataProvider', blockNumber: block })));
   const reserves = await client.readContract({ address: data, abi: aaveAbi, functionName: 'getAllReservesTokens', blockNumber: block });
@@ -72,9 +73,9 @@ export function createAaveMarketReader(providerFor: (network: NetworkId) => Addr
     return { address: r.tokenAddress.toLowerCase(), config, rates, bits: flags.data, liquidity, loanRate, loss, room: aaveRoom(flags.data, rates[2], rates[1], rates[9], Number(config[0])), /** The amount is what lenders can take out, not what the borrow cap leaves. */ lends };
   }, warn);
   return targets.flatMap(t => rows.filter(s => matchesSupply(t, s.address) && s.config[8] && !s.config[9] && (s.bits & (1n << 60n)) === 0n).flatMap(s => {
-    if (!t.borrowed) return [{...option(marketPair(t,s.address), name, network, block, pool, 'Main market', rayApr(s.rates[5]), null, null),...s.loss,...(t.discovery||s.lends?{liquidity:s.liquidity}:{}),...(t.discovery?{}:withRoom(s.room)),...rateFacts(t,{kind:'aave-lent',pool,token:s.address as Address},marketTerms(s.loanRate))}];
-    if ((!s.config[5] || s.config[2] === 0n) && !(t.discovery && ['Aave v3','Aave Horizon'].includes(name))) return [];
-    return rows.filter(b => matchesBorrow(t, b.address) && b.config[6] && b.config[8] && !b.config[9] && (b.bits & (1n << 60n)) === 0n && ((((s.bits >> 212n) & ((1n << 40n) - 1n)) === 0n) || (b.bits & (1n << 61n)) !== 0n)).map(b => ({ ...option(marketPair(t,s.address,b.address), name, network, block, pool, 'Main market', rayApr(s.rates[5]), rayApr(b.rates[6]), Number(s.config[2]) / 10000, 'Variable borrowing APR; standard collateral configuration. eMode and access rules must be checked before moving a loan.' + lossNote(s.loss)), liquidity: b.liquidity, loanRate: b.loanRate, collateralLtv: Number(s.config[1]) / 10000, ...(t.discovery ? {} : withRoom(s.room)), ...rateFacts(t, { kind: 'aave', pool, token: b.address as Address }) }));
+    if (!t.borrowed) return [{...option(marketPair(t,s.address), name, network, block, pool, label, rayApr(s.rates[5]), null, null),...s.loss,...(t.discovery||s.lends?{liquidity:s.liquidity}:{}),...(t.discovery?{}:withRoom(s.room)),...rateFacts(t,{kind:'aave-lent',pool,token:s.address as Address},marketTerms(s.loanRate))}];
+    if ((!s.config[5] || s.config[2] === 0n) && !(t.discovery && onAaveV3(name))) return [];
+    return rows.filter(b => matchesBorrow(t, b.address) && b.config[6] && b.config[8] && !b.config[9] && (b.bits & (1n << 60n)) === 0n && ((((s.bits >> 212n) & ((1n << 40n) - 1n)) === 0n) || (b.bits & (1n << 61n)) !== 0n)).map(b => ({ ...option(marketPair(t,s.address,b.address), name, network, block, pool, label, rayApr(s.rates[5]), rayApr(b.rates[6]), Number(s.config[2]) / 10000, 'Variable borrowing APR; standard collateral configuration. eMode and access rules must be checked before moving a loan.' + lossNote(s.loss)), liquidity: b.liquidity, loanRate: b.loanRate, collateralLtv: Number(s.config[1]) / 10000, ...(t.discovery ? {} : withRoom(s.room)), ...rateFacts(t, { kind: 'aave', pool, token: b.address as Address }) }));
   }));
  };
 }
