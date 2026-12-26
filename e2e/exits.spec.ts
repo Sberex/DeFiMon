@@ -14,9 +14,11 @@ for (const width of [1440, 390]) test(`Risk assessment shows what can be out tod
   const section = page.getByRole('region', { name: 'Can you get out today?', exact: true }); await expect(section.getByRole('alert')).toContainText('unavailable');
   fail = false; await section.getByRole('button', { name: 'Check again' }).click();
   const summary = section.locator('.exit-summary'); await expect(summary).toContainText('Out today$30,00030% of the value'); await expect(summary).toContainText('Out within 7 days$40,000'); await expect(summary).toContainText('You owe on loans$60,000');
-  const rows = section.locator('tbody tr'); await expect(rows).toHaveCount(2);
+  const rows = section.getByRole('region', { name: 'Ways out by coin' }).locator('tbody tr'); await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('Mostly stuck'); await expect(rows.nth(0)).toContainText('Sold all at once it brings $30,000, 67% under its value. Its vault can pay almost nothing of it now, in USDC.');
   await expect(rows.nth(1)).toContainText('After a wait'); await expect(rows.nth(1)).toContainText('No buyer was found on Ethereum. Its vault pays after 7 days, in USDY.');
+  // A loan is judged by what buyers pay for all of its collateral, not by the lender's price.
+  await expect(section).toContainText('1 of your 1 loans would not be paid back by it.'); await expect(section.getByRole('region', { name: 'Loans that a sale would not pay back' }).locator('tbody tr')).toContainText('sUSDx loanMorpho · Ethereum$60,000$30,000$30,000');
   // The same test tells which positions have something wrong today; it is asked for once.
   const health = page.getByRole('region', { name: 'Is something wrong today?', exact: true }); await expect(health.locator('.loss-summary')).toContainText('Impaired1$30,000 of your money.');
   await expect(health.locator('tbody tr').first()).toContainText('Withdrawals of sUSDx are closed: its vault pays almost nothing today.');

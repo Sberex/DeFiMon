@@ -1,8 +1,9 @@
 import { applyPeggedRisk } from './risk.js';
 import { withOutlook } from './risk-outlook.js';
+import { marketPrices } from './market-prices.js';
 import { readLidoLend } from './adapters/lido-lend.js';
 import { LIDO_LEND_COVERAGE } from './deployments/lido-lend.js';
-import { applyProtocolUsdPrices, applyWalletUsdPrices } from './usd-valuation.js';
+import { applyProtocolUsdPrices, applyWalletUsdPrices, sameAsLenders } from './usd-valuation.js';
 import type { MorphoDiscovery } from './morpho-discovery.js';
 import { stableVaults } from './deployments/stable-vaults.js';
 import { readStableVault } from './adapters/stable-vaults.js';
@@ -231,7 +232,7 @@ export async function getPortfolio(
     await applyLidoRates(ptProtocols, network),
     network,
   );
-  const protocols = await applyProtocolUsdPrices(ratedProtocols, network, { client, blockNumber });
+  const protocols = await applyProtocolUsdPrices(ratedProtocols, network, { client, blockNumber }, undefined, marketPrices);
   if (only) {
     const pools = await poolsRead ?? new Map();
     // The alert monitor goes by the health factor and needs no label.
@@ -266,7 +267,7 @@ export async function getPortfolio(
   const pendle = discovered && hasNativePendle(network) ? await readPendle(client,address,blockNumber,network).catch(() => initialPendle) : initialPendle;
   let identify = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
   if(network !== 'arc')try{const file=await pendleRegistry.read();identify=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
-  const walletResult = await applyWalletInterest(await applyWalletUsdPrices(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,{ client, blockNumber }),network,protocols);
+  const walletResult = await applyWalletInterest(await applyWalletUsdPrices(pendle ? mergePendleWallet(walletBalances,pendle) : walletBalances,network,{ client, blockNumber },sameAsLenders(protocols)),network,protocols);
   const rysk = await optionsRead, pools = await poolsRead ?? new Map();
   return withMerkl({
     uniswap,

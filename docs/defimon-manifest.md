@@ -23,7 +23,7 @@ not new accounting.
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
 | 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk, warnings and the lines in History, the explained profit, the two returns and the monthly check of our own warnings built on 25 December 2026 ([specification](derivatives-specification.md#building-it)) |
-| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 101 | **in work:** the owner chose on 25 December 2026 to fix two faults first. Both are built: rules 88 to 90, 93 and 94, and rule 67 for loans. The owner approved all others on 26 December 2026 and they follow one by one: rules 95, 96 and 101 are built ([specification](lending-specification.md)) |
+| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 101 | **in work:** the owner chose on 25 December 2026 to fix two faults first. Both are built: rules 88 to 90, 93 and 94, and rule 67 for loans. The owner approved all others on 26 December 2026 and they follow one by one: rules 91, 92, 95, 96 and 101 are built ([specification](lending-specification.md)) |
 
 ## The ten blocks
 
@@ -223,8 +223,8 @@ to it: the result without rewards, because rewards can stop at any time, and the
 88. **A deposit is worth what its borrowers can pay back.** When a market is full and the coins behind its loans do not cover them, only the covered part is net value. What the coins bring is asked on the exchanges for the whole amount, with the price drop of that sale. A price source is no buyer. The claim on paper stands beside it. **Built** for Morpho, Lista and Lido Lend and for vaults that lend there.
 89. **Interest that cannot be paid is not income.** It is in no yearly rate, not in Monthly NPL and not on the statement. **Built** for the same lenders.
 90. **A loan can take its collateral, and nothing else.** A debt that is larger than its collateral makes the pair worth zero. Free deposits of the same wallet still count. **Built.**
-91. **One coin has one price at one moment,** at every lender. The lender's own price is used only for the distance to a forced sale.
-92. **The lender's price is compared with the market's.** More than 1% apart is said, and so is a loan that is healthy at only one of the two.
+91. **One coin has one price at one moment,** at every lender. The lender's own price is used only for the distance to a forced sale. **Built.**
+92. **The lender's price is compared with the market's.** A price that is more than 1% too high is said, and so is a loan that is healthy at only one of the two. Because a price is no buyer, each loan is also compared with what the exchanges pay for all of its collateral at once. **Built.**
 93. **Every loan shows how far it is from a forced sale,** worked out with that lender's own rule and equal to the lender's own figure. When it can't be worked out it is Unknown, never "no forced sale". **Built.**
 94. **A forced sale costs what the lender's own rules say:** the part that is closed, times that lender's penalty. **Built.**
 95. **Rates are compared in one form and over one period.** Every rate is turned into a simple yearly rate, and all parts of one figure come from the same days. **Built.**
