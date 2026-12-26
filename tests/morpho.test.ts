@@ -24,7 +24,7 @@ const FACTORY = '0x8888888888888888888888888888888888888888';
 const E18 = 10n ** 18n; const E6 = 10n ** 6n;
 const loan: MorphoToken = { address: USDC, symbol: 'USDC', decimals: 6, priceUsd: 1 };
 const collateral: MorphoToken = { address: ETH, symbol: 'WETH', decimals: 18, priceUsd: 3000 };
-function fixture(options: { network?: NetworkId; emptyVault?: boolean; vaults?: boolean; market?: boolean; noDebt?: boolean; noCollateral?: boolean; closed?: boolean; oracleFail?: boolean; oracleZero?: boolean; loanSupply?: bigint; missingLoanPrice?: boolean; missingCollateralPrice?: boolean; sameAsset?: boolean; unregistered?: boolean; invalidId?: boolean; metadataMismatch?: boolean; failSimulation?: boolean; loanPrice?: number; /** Everything is lent out. */ full?: boolean; loans?: Awaited<ReturnType<LoansOf>>; collateralUsd?: number | null; /** WETH in Morpho's contract. */ held?: bigint } = {}) {
+function fixture(options: { network?: NetworkId; emptyVault?: boolean; vaults?: boolean; market?: boolean; noDebt?: boolean; noCollateral?: boolean; closed?: boolean; oracleFail?: boolean; oracleZero?: boolean; loanSupply?: bigint; missingLoanPrice?: boolean; missingCollateralPrice?: boolean; sameAsset?: boolean; unregistered?: boolean; invalidId?: boolean; metadataMismatch?: boolean; failSimulation?: boolean; loanPrice?: number; /** Everything is lent out. */ full?: boolean; loans?: Awaited<ReturnType<LoansOf>>; listed?: boolean; sale?: (coins: number) => number | null; collateralUsd?: number | null; /** WETH in Morpho's contract. */ held?: bigint } = {}) {
   const coreAddress = networks[options.network ?? 'ethereum'].morphoBlue!;
   const params = { loanToken: USDC, collateralToken: options.sameAsset ? USDC : ETH, oracle: ORACLE, irm: IRM, lltv: 860000000000000000n } as const;
   const id = keccak256(encodeAbiParameters(parseAbiParameters('address,address,address,address,uint256'), [params.loanToken, params.collateralToken, params.oracle, params.irm, params.lltv]));
@@ -72,7 +72,7 @@ function fixture(options: { network?: NetworkId; emptyVault?: boolean; vaults?: 
       return { data: encodeFunctionResult({ abi: multiAbi, functionName: 'aggregate3', result: output.map(returnData => ({ success: true, returnData })) }) };
     },
   } as unknown as ChainClient;
-  return { client, discovery, blocks, simulated, calls, read: () => readMorpho(client, wallet, 123n, async () => discovery, options.network, undefined, createCoverTest(client, options.network ?? 'ethereum', 123n, coreAddress, { loansOf: async () => options.loans ?? null, prices: async () => new Map() })) };
+  return { client, discovery, blocks, simulated, calls, read: () => readMorpho(client, wallet, 123n, async () => discovery, options.network, undefined, createCoverTest(client, options.network ?? 'ethereum', 123n, coreAddress, { loansOf: async () => options.loans ?? null, prices: async () => new Map(), listed: async () => options.listed ?? false, sell: async (_c, _n, _h, _t, coins) => options.sale ? options.sale(coins) : options.collateralUsd === null ? null : coins * (options.collateralUsd ?? 3000) })) };
 }
 describe('Morpho Blue markets', () => {
   it('checks market collateral oracles even for a supply-only deposit with no wallet borrowing', async () => {
@@ -101,6 +101,27 @@ describe('Morpho Blue markets', () => {
       expect(coveredText(p)).toContain('500 USDC is owed to you on paper. The borrowers can pay back about 2.44% of it');
       const [piece] = pieces({ address: wallet, chain: 'Ethereum', blockNumber: '1', updatedAt: '', protocols: [r] } as unknown as Portfolio); expect(positionHealth([piece!], null)[0]).toMatchObject({ state: 'impaired', reasons: ['The borrowers can pay back only 2.4% of this deposit'] });
     }
+  });
+  it('counts what exchanges pay for all of the collateral at once, not a price that holds for a small sale', async () => {
+    // 1,000,000 USDC are owed against 400 WETH. A price list says 3,000, exchanges pay 1,000 for the first and a tenth of it when all are sold.
+    const sold: number[] = [], sale = (coins: number) => { sold.push(coins); return coins * (coins > 1 ? 100 : 1_000); }, loans = [{ shares: 1_000_000n * E6 * 1_000_000n, collateral: 400n * E18 }], kept = 1 / (.3 * .86 + .7);
+    const p = (await fixture({ ...lender, loans, sale }).read()).positions[0]!; expect(p.covered!.part).toBeCloseTo(40_000 / kept / 1_000_000, 9);
+    // The first sale is worth about $1,000, the second is everything.
+    expect(sold).toEqual([1_000 / 3_000, 400]);
+    // A loan that its collateral covers at the exchanges' price is not sold: the borrower has something to lose. Only the other one is.
+    const two = [{ shares: 600_000n * E6 * 1_000_000n, collateral: 700n * E18 }, { shares: 400_000n * E6 * 1_000_000n, collateral: 200n * E18 }]; sold.length = 0;
+    expect((await fixture({ ...lender, loans: two, sale }).read()).positions[0]!.covered!.part).toBeCloseTo((600_000 + 20_000 / kept) / 1_000_000, 9); expect(sold[1]).toBe(200);
+  });
+  it('takes the exchanges’ word that nobody buys a coin, except on the lender’s own list, and never guesses when they do not answer', async () => {
+    const covered = [{ shares: 1_000_000n * E6 * 1_000_000n, collateral: 500n * E18 }], part = async (o: Parameters<typeof fixture>[0]) => (await fixture({ ...lender, loans: covered, ...o }).read()).positions[0]!.covered!.part;
+    // Nobody buys it and no list knows a price.
+    expect(await part({ collateralUsd: null, sale: () => 0 })).toBe(0);
+    // A price without a buyer proves nothing, unless Morpho lists the market: then its issuer pays that price.
+    expect(await part({ sale: () => 0 })).toBeNull(); expect(await part({ sale: () => 0, listed: true })).toBe(1); expect(await part({ sale: () => 0, listed: true, collateralUsd: 1_000 })).toBeCloseTo(500_000 * .958 / 1_000_000, 9);
+    // The exchanges can't be asked: a sound market stays sound, a failed one is Unknown.
+    expect(await part({ sale: () => null })).toBe(1); expect(await part({ sale: () => null, collateralUsd: 1_000 })).toBeNull();
+    // The small sale was answered and the large one was not.
+    expect(await part({ sale: coins => coins > 1 ? null : coins * 100 })).toBeNull();
   });
   it('believes the contract when the books name more collateral than it holds, and an unpriced coin that is not there', async () => {
     const p = (await fixture({ ...lender, held: 1n }).read()).positions[0]!; expect(p.covered!.part).toBeCloseTo(3_000 * .958 / 1_000_000, 9);

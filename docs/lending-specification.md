@@ -12,7 +12,7 @@ The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 100 there c
 - **One method is possible.** Every lender on DefiLlama's list fits one of [nine families](#nine-families-of-lenders). A family says what one account is, what starts a forced sale and how a rate is
   turned into a yearly one. Net value, profit and risk are then worked out in the same way.
 - **The lenders that DeFiMon has are mostly right.** Balances and health factors agree with the lenders' own figures. The differences are in what is done with them, and [this table](#what-differs-today) lists them.
-- **Fault 1: a deposit in a failed market counted in full or not at all, and both were wrong** (fixed in step 2). Four Morpho markets owe their lenders $1.48 billion on paper. The coins behind these loans are worth about $19M. When the
+- **Fault 1: a deposit in a failed market counted in full or not at all, and both were wrong** (fixed in step 2). Four Morpho markets owe their lenders $1.48 billion on paper. A sale of the coins behind these loans brings about $0.2M. When the
   market's price source still answered, DeFiMon counted the whole claim with its interest of 800% a year: one public wallet showed a net value of $10.0M and $6.5M of Monthly NPL, and almost nothing of it can be paid back. When the price source
   was silent, the claim counted as zero, although a part of it is covered.
 - **Fault 2: some loans were never tested for a forced sale** (fixed in step 1). For loans in Aave's and Spark's efficiency mode, and for Curve, the possible-loss tests always answered "no forced sale". That was so for all 30 Aave v3
@@ -56,12 +56,15 @@ Decisions from before that stay as they are: the bands of the health factor (1.1
 
 1. **What is sold together is counted together (rule 87).** The unit is the account that the lender itself closes, from the table above. A wallet with three Fluid NFTs has three positions, and a wallet with ten coins at Aave has one.
 2. **A deposit is worth what its borrowers can pay back (rule 88).**
-   - `covered part = min(1, (free coins + Σ min(loan, its collateral × market price × (1 − cost of the sale))) ÷ all deposits)`
+   - `covered part = min(1, (free coins + Σ min(loan, what a sale of its collateral brings × (1 − cost of the forced sale))) ÷ all deposits)`
    - `net value of the deposit = claim × covered part`
+   - **What a sale brings is asked on the exchanges, not at a price source (the owner's rule of 26 December 2026).** A price source often shows far more than anybody pays. First a sale of about $1,000 is asked (`exits.smallSaleUsd`), in the coin that is owed. Its price decides whether the loans are covered. Then all collateral of the loans that it does not cover is asked as one sale, with the price drop that this sale causes, and that is what they count with. Pendle PTs are asked at Pendle, and coins of a vault that pays out are also asked as a redemption.
+   - The other loans count in full. Their borrowers still have something to lose, so their collateral is not sold all at once. Asking the whole sale for every market would write off sound deposits: sold at once, the $226M market cbBTC / USDC would bring 25.5% of its loans and wstETH / WETH 93.9%, although every one of these loans is covered.
+   - Nobody buys the coin: the loan counts as zero. When a price list still names a price that would cover it, the value is Unknown. On the lender's own list of markets the known price counts, because the issuer of such a coin buys it back (rule 51).
    - Whoever can take the whole claim out now has lost nothing. The covered part is therefore at least `free coins ÷ claim`.
    - The test runs only where something is wrong: the market is full (less than 0.1% free, `lending.fullBelowPercent`), the lender's price source is silent, or its price is so far above the market's that a loan at its limit would not be covered. Everywhere else the covered part is 100%. From 99% on (`lending.paidBackFromPercent`) it counts as all.
-   - The loans are read one by one from the lender's list. The books can name more collateral than the contract still holds, so the sum is never higher than the value of the coins in the contract. Where no list exists (Lista, Lido Lend), those coins alone give an upper limit: under 99% it is used, above it a silent price source makes the value Unknown.
-   - When the collateral has no market price, or a reading fails, the value is Unknown and stays out of the totals.
+   - The loans are read one by one from the lender's list. The books can name more collateral than the contract still holds, so never more coins are sold than the contract holds. Where no list exists (Lista, Lido Lend), those coins alone give an upper limit: under 99% it is used, above it a silent price source makes the value Unknown.
+   - When the exchanges do not answer, the last answer of the same day is used. Without one, or when another reading fails, the value is Unknown and stays out of the totals.
    - A vault is opened, and each of its markets is tested (rule 52). Money that the vault still names in its total and that is in no market and not idle is lost, and counts as zero.
    - In a shared pool the lender keeps its own count of losses (Aave's reserve deficit). That count is not read yet. It belongs to step 6.
 3. **A loan can take the collateral, and nothing else (rule 90).** When a debt is larger than its collateral, the pair counts as zero, because nobody can ask the owner for more. Free deposits of the same wallet still count. Both amounts stay visible, with the label Bad debt.
@@ -69,16 +72,16 @@ Decisions from before that stay as they are: the bands of the health factor (1.1
    is used only for the distance to a forced sale.
 5. **A claim with an end date is worth less than the amount due (rule 97).** `value today = amount due ÷ (1 + r × days left ÷ 365)`, with the rate `r` that the market pays now for that date. When no such rate can be read, `r` is the rate that was locked in, and the value is marked Estimated.
 
-**Example for point 2.** The RLP / USDC market on Morpho owes $537.7M to its lenders. Nothing is free. Morpho's books name 1,478,387 RLP behind all loans, but its contract holds only 12,372 of them. The market's price source still says $1.29 for one, while it trades at $0.0487, so these coins are worth about $600. The covered part is about 0.0001%. The claim of the wallet 0x8f25…2062 in this market is $9.81M on paper, and about $11 of it can be paid back.
+**Example for point 2.** The RLP / USDC market on Morpho owes $537.7M to its lenders. Nothing is free. Morpho's books name 1,478,387 RLP behind all loans, but its contract holds only 12,372 of them. The market's price source still says $1.29 for one. A sale of $1,000 is paid at $0.0456, and a sale of all these coins at $0.031, so they bring about $370. The covered part is about 0.0001%. The claim of the wallet 0x8f25…2062 in this market is $9.90M on paper, and about $7 of it can be paid back.
 
-| Market on Morpho, Ethereum | Owed to lenders | Free | Collateral at market price | Covered part | Its price source | DeFiMon counted before step 2 |
-| --- | --- | --- | --- | --- | --- | --- |
-| msY / USDC | $862.0M | 0 | $18.9M | 2.1% | Silent | Nothing (Bad debt) |
-| RLP / USDC | $537.7M | 0 | $600 | 0.0001% | Still answers | The whole claim |
-| USR / USDC | $76.9M | 0 | $12,000 | 0.02% | Still answers | The whole claim |
-| csUSDL / USDC | $0.3M | 0 | none | 0% | Answers zero | Nothing (Bad debt) |
+| Market on Morpho, Ethereum | Owed to lenders | Free | Collateral at a price list | All of it sold at once | Covered part | Its price source | DeFiMon counted before step 2 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| msY / USDC | $862.0M | 0 | $18.9M | $0.2M | 0.02% | Silent | Nothing (Bad debt) |
+| RLP / USDC | $537.7M | 0 | $600 | $400 | 0.0001% | Still answers | The whole claim |
+| USR / USDC | $76.9M | 0 | $12,000 | $2,200 | 0.003% | Still answers | The whole claim |
+| csUSDL / USDC | $0.3M | 0 | none | none | 0% | Answers zero | Nothing (Bad debt) |
 
-These four are examples. Of Morpho's 1,954 markets on Ethereum, 160 have loans and less than 0.1% free, most of them old or tiny. 54 of them have more than $50 lent. When step 2 was built, 28 of these could not pay their lenders back in full, 7 could, and for 19 it is not known, because their collateral has no market price any more.
+These four are examples. Of Morpho's 1,954 markets on Ethereum, 160 have loans and less than 0.1% free, most of them old or tiny. 54 of them have more than $50 lent. Tested with real sales on 26 December, 52 were left: 40 can't pay their lenders back in full, 6 can, and for 6 it is not known. With a price list alone it was not known for 19, and msY counted with 2.1% instead of 0.02%.
 
 **Vaults.** 165 vaults on Ethereum and Base were opened on the same day. Most are sound. A few still name money in their total that is lost or lies in failed markets: Gauntlet USDC Frontier, Resolv USDC and Re7 USDC Core on Ethereum all of it, Clearstar USDC Reactor on Base 26%.
 
@@ -217,7 +220,7 @@ Ordered by how much they change what a person sees.
 
 | # | Difference | Measured | Proposal |
 | --- | --- | --- | --- |
-| 1 | **Fixed in step 2,** except at Euler. A deposit in a failed market counted in full while the market's price source answered, with its unpaid interest as Monthly NPL, and as zero when it was silent. New deposits there are not suggested (rules 48 to 51), but old ones looked excellent | $1.48 billion of claims in four markets, $19M behind them. One wallet showed a net value of $10.0M and an APR of 782%, and $11 can be paid back. Another: $1.99M counted as zero, $42,000 of it is covered | Rules 88 and 89 |
+| 1 | **Fixed in step 2,** except at Euler. A deposit in a failed market counted in full while the market's price source answered, with its unpaid interest as Monthly NPL, and as zero when it was silent. New deposits there are not suggested (rules 48 to 51), but old ones looked excellent | $1.48 billion of claims in four markets, a sale of what is behind them brings $0.2M. One wallet showed a net value of $10.0M and an APR of 782%, and $11 can be paid back. Another: $1.99M counted as zero, $42,000 of it is covered | Rules 88 and 89 |
 | 2 | **Fixed in step 1.** In efficiency mode the limit of the collateral was not passed on, so the tests saw no way to a forced sale. Curve has no health factor, so it was skipped. The page then said that nothing is sold by force | 30 of 30 Aave v3 and Spark loans in Cookbook, $854M of debt. A test wallet with $18.1M of its own: ETH staked at ether.fi falls 10% against ETH, and the answer is still "no forced sale" | Use the verified limit that is already read (`lltv`). For Curve use its own prices. Show the liquidation price in efficiency mode too |
 | 3 | One APR from different periods | 12.4% against 9.3% in the example | Rules 95 and 96 |
 | 4 | PT yield counts with compounding, all other yields without | 56 leveraged PT positions: 38.8% shown, 34.2% on the same basis, up to 15.6 points apart | Rule 95, if the owner agrees |
@@ -278,8 +281,8 @@ Mostly the largest users of each lender whose accounts are normal wallets, not c
 | Curve LlamaLend | `0x2a691723fa94b2e38c1cda37dc64c7298f73378d` | Two loans, one marked High risk |  | 15 |
 | Lista | `0x7c6211ab60fda17eecb0f7f5d3d252dcb84924c8` | Two loans on BNB Chain |  | 6 |
 | Lido Lend | `0x0c883bacaf927076c702fd580505275be44fb63e` | One loan, with Aave v3 and v4 beside it |  | 6 |
-| Failed markets at Morpho | `0x8f25818ff64be1abee91abca70c306b33b602062` | Deposit in the RLP / USDC market | claim $9.81M, about $11 can be paid back | 7 |
-| Failed markets at Morpho | `0x5321d7296fe0e7cae533a090dcda6e00f0499df0` | Deposit in the msY / USDC market, whose price source is silent | claim $1.99M, about $42,000 can be paid back | 13 |
+| Failed markets at Morpho | `0x8f25818ff64be1abee91abca70c306b33b602062` | Deposit in the RLP / USDC market | claim $9.90M, about $7 can be paid back | 7 |
+| Failed markets at Morpho | `0x5321d7296fe0e7cae533a090dcda6e00f0499df0` | Deposit in the msY / USDC market, whose price source is silent | claim $2.01M, about $430 can be paid back | 13 |
 | Vaults with losses at Morpho | `0xca1cc5f323d3b8f7f4dd852eb437307c237ff550` | One sound vault and one that has lost everything | Usual Boosted USDC $106,500 counts in full, Gauntlet USDC Frontier $53,600 on paper counts as zero |  |
 | Vaults with losses at Morpho | `0xe9f5c6a8cb558a697a501f12a9245646d30999bf` | The same with two others | Yearn USDC $5,260 counts in full, Re7 USDC Core $5,200 on paper counts as zero |  |
 | **HyperLend** | `0x6adbdaae3f9fa8761b83aef4aeb0bf1352a451be` | A loan with a wide margin | collateral $2.38M, debt $1.38M, health 1.2746 | 3 |
@@ -324,12 +327,13 @@ Each lender passes the same tests before it is shown. Numbers 1 to 5 run on the 
 
 ## Building it
 
-Each step is a pull request of its own and is useful without the next one. The owner approved steps 1 and 2 on 25 December 2026. The others start after the owner's word.
+Each step is a pull request of its own and is useful without the next one. The owner approved steps 1 and 2 on 25 December 2026, and all others with the open decisions on 26 December.
 
 | Step | What | Changes a figure people see |
 | --- | --- | --- |
 | 1, **built** | Loans in efficiency mode and at Curve are tested for a forced sale. Liquidation price in efficiency mode. Real penalties for every lender. Loans in a coin that moves are tested for a rise | Possible losses, liquidation price |
 | 2, **built** | Deposits in failed markets of Morpho, Lista and Lido Lend, and in vaults that lent there, count with their covered part, and their interest is not income. The claim on paper stands beside it. Bad debt no longer hides free deposits. History leaves such a direct deposit out by name, because its balance grows on paper only | Net value, Monthly NPL, APR |
+| 2b, **built** | A failed market counts with what exchanges pay for its collateral, price drop included, and no longer with a price list | Net value of such deposits |
 | 3 | One form of rate and the 30-day figure beside today's | APR, a second figure |
 | 4 | One price for one coin, and the health factor at the market's price beside the lender's | Net value by up to 0.4%, a new line in the details |
 | 5 | COMP and CRV that can be claimed, deposits in all Euler sub-accounts, trading income of Fluid's pool shares | Net value, APR |

@@ -285,7 +285,7 @@ What is never suggested as a place to lend, and when an old deposit there is wor
 - `uncoveredPercent`: how much larger than everything pledged the loans may be.
 - `brokenVaultPercent`: how much of a vault may be in markets that fail. `vaultMarketPercent`: a market with more of the vault than this gets the sale test.
 - `mostSuggestions` (1 to 50): the highest rates are tested first, until this many places passed for one coin, lender and network. A higher number makes the search slower.
-- `saleCacheMinutes`: how long the answer of a sale test is kept.
+- `saleCacheMinutes`: how long the answer of a sale test is kept, for suggested markets and for the collateral of failed ones. While the exchanges do not answer, a failed market keeps the last answer of the same day.
 
 Invalid values fail configuration validation. Restart the server after a change.
 

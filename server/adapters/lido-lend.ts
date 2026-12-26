@@ -29,7 +29,7 @@ export async function readLidoLend(client: ChainClient, wallet: Address, block: 
   });
   void rates.catch(() => {});
   /** One contract holds the collateral of this one market, so what it holds is what stands behind the loans. */
-  const cover = createCoverTest(client,network,block,d.core,{loansOf:async()=>null});
+  const cover = createCoverTest(client,network,block,d.core,{loansOf:async()=>null,listed:async()=>true});
   const paidBack = async (claim: bigint, lenderPrice?: bigint | null) => { const [q,p] = await Promise.all([market,prices]), coin = (a: string) => ({decimals:18,priceUsd:p.get(a.toLowerCase())??null}); return claim === 0n ? undefined : cover({id:d.id,claim,params:q.params,state:q.state,...(lenderPrice===undefined?{}:{lenderPrice}),loan:coin(d.loan),collateral:coin(d.collateral)}); };
   const [loan,vault] = await Promise.all([
     (async (): Promise<Position | null> => {

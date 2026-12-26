@@ -26,7 +26,7 @@ it('leaves a sound vault alone, also when its total lags behind its money, and t
 });
 it('says in plain words what is counted', () => {
   const text = (covered: Position['covered']) => coveredText({ covered }), base = { claim: 9_809_775.6, symbol: 'USDC', paperApr: 8 };
-  expect(text({ ...base, part: 1.07e-6 })).toBe('9,809,776 USDC is owed to you on paper. The borrowers can pay back less than 0.01% of it, and only that is counted. The 800% a year shown by the lender is not counted as income, because nobody pays it.');
+  expect(text({ ...base, part: 1.07e-6 })).toBe('9,809,776 USDC is owed to you on paper. The borrowers can pay back less than 0.01% of it, and only that is counted. This is what a sale of all their collateral at once brings today. The 800% a year shown by the lender is not counted as income, because nobody pays it.');
   expect(text({ ...base, part: 0.741, vault: { failed: 0.259, unknown: 0 } })).toBe('9,809,776 USDC is owed to you on paper. About 26% of the vault is lost, or lent in markets whose borrowers can’t pay it back. About 74% of your deposit is counted, without the interest of those markets.');
   expect(text({ ...base, part: 0, vault: { failed: 1, unknown: 0 } })).toBe('9,809,776 USDC is owed to you on paper. All of the vault is lost, or lent in markets whose borrowers can’t pay it back. Nothing of your deposit is counted.'); expect(text({ ...base, part: 1 })).toBe(''); expect(text(undefined)).toBe('');
 });
