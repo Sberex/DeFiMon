@@ -84,6 +84,21 @@ test('shows the rate with the loan in it and sets aside markets that the loan ma
   await dearer.screenshot({ path: 'test-results/over-limit.png' });
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+test('shows the trading income of Fluid pool shares on a line of its own', async ({ page }) => {
+  const fixture = structuredClone(example), fluid = fixture.protocols.find(p => p.id === 'fluid')!, a = `0x${'a'.repeat(40)}`, b = `0x${'b'.repeat(40)}`, coin = (symbol: string, address: string, supplied: number, borrowed: number) => ({ ...fluid.positions[0].assets[0], symbol, address, supplied, borrowed, priceUsd: 1, supplyRate: { apr: 0.05, note: '' }, borrowRate: { apr: 0.04, note: '' }, borrowRate30d: 0.04, intrinsicSupplyRate: undefined, merklSupplyRate: undefined, merklBorrowRate: undefined });
+  const position = { ...fluid.positions[0], label: 'Vault with pool shares', suppliedUsd: 20_000, debtUsd: 10_000, assets: [coin('USDC', a, 12_000, 0), coin('USDT0', b, 8_000, 10_000)], poolShares: { collateral: { days: 30, vaultApr: 0, coins: [{ address: a, then: 1, now: 1.5, interest: 0.004 }, { address: b, then: 1, now: 0.512, interest: 0.002 }] } } };
+  fixture.wallets = []; fixture.protocols = [{ ...fluid, status: 'ok', positions: [position, { ...position, id: 'fluid-nft-9', label: 'Vault without an old reading', poolShares: { collateral: null } }] }];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  await page.getByRole('button', { name: 'Protocol view' }).click();
+  const known = page.locator('.position').filter({ hasText: 'Vault with pool shares' }), lines = known.locator('.pool-trading');
+  await expect(known.locator('.position-monthly-npl')).toContainText('$50.00'); await expect(lines).toContainText('Trading income of the pool shares: ≈ $60.83 / month');
+  await expect(lines).toContainText('Collateral: +3.65% a year, over the last 30 days.'); await expect(known.locator('.position-net-apr')).toContainText('Last 30 days: ≈ 10.60%');
+  await expect(page.locator('.position').filter({ hasText: 'Vault without an old reading' }).locator('.pool-trading')).toContainText('Trading income of the pool shares: Not known');
+  await lines.scrollIntoViewIfNeeded(); await page.screenshot({ path: 'test-results/pool-trading.png' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
 test('says why a risk label is stricter than the health factor alone', async ({ page }) => {
   const fixture = structuredClone(example), protocol = fixture.protocols[0]; fixture.protocols = [protocol]; protocol.positions = [protocol.positions[0]];
   Object.assign(protocol.positions[0], { healthFactor: 1.35, risk: 'high', marketHealth: { healthFactor: 1.3 }, riskOutlook: { raisedFrom: 'lower', interestDays: 912.4, limits: { highBelow: 1.402, watchBelow: 1.7 }, past: { share: 0.163, weeks: 724, limits: { highBelow: 1.402, watchBelow: 1.7 } } } });

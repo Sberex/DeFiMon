@@ -101,6 +101,8 @@ export interface Position {
   pegFamily?: 'USD' | 'ETH' | 'BTC';
   /** What interest and past prices say about this loan, and whether they made its label stricter (src/risk-outlook.ts). */
   riskOutlook?: import('./risk-outlook').RiskOutlook;
+  /** Fluid: one share of the trading pool behind the collateral or the loan, now and 30 days ago (src/pool-trading.ts). */
+  poolShares?: import('./pool-trading').PoolShares;
   /** The health factor at the market's prices, beside the lender's own (src/market-health.ts). */
   marketHealth?: import('./market-health').MarketHealth;
   /** Unweighted pledged collateral value; uses reporting prices when configured. */

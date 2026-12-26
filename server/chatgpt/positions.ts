@@ -6,6 +6,7 @@ import { annualizedNplApr, borrowApr, positionMonthlyInterest, supplyApr } from 
 import { failedDeposit } from '../../src/covered-part.js';
 import { networkNames, portfolioNetwork } from '../../src/networks.js';
 import { marketHealthText } from '../../src/market-health.js';
+import { tradingTotal } from '../../src/pool-trading.js';
 import { limitsOf, raisedText } from '../../src/risk-outlook.js';
 import { roomOf } from '../../src/simple-view.js';
 import type { Asset, NetworkId, Position } from '../../src/types.js';
@@ -33,6 +34,7 @@ export function positionDetails(pos: Position) {
     riskThresholds: riskBands ? { liquidatableAtOrBelow: 1, highBelow: short(limitsOf(pos).highBelow), watchBelow: short(limitsOf(pos).watchBelow) } : null,
     // At the market's price instead of the lender's own. The label goes by the lender's.
     ...(pos.marketHealth ? { healthFactorAtMarketPrice: short(pos.marketHealth.healthFactor), ...(marketHealthText(pos) ? { marketPriceNote: marketHealthText(pos) } : {}) } : {}),
+    ...tradingFields(pos),
     // Interest and past prices can make the label stricter than the usual bands, never milder.
     ...(raisedText(pos) ? { whyRiskLabelIsStricter: raisedText(pos) } : {}),
     ...(pos.riskOutlook?.interestDays != null ? { interestAloneClosesInDays: Math.floor(pos.riskOutlook.interestDays) } : {}),
@@ -54,6 +56,11 @@ export function positionDetails(pos: Position) {
   };
 }
 
+/** Fluid loans in shares of a trading pool. What the trades brought is not in the figures at today's rates. */
+function tradingFields(pos: Position) {
+  const income = tradingTotal(pos); if (!income) return {};
+  return { poolTradingIncome: income === 'unknown' ? null : { monthlyUsd: short(income.monthlyUsd), measuredOverDays: Math.round(income.days) } };
+}
 /** The part of a rate that Merkl pays, and when the first of these programmes ends. */
 export const ofWhichRewards = (rate: Asset['merklSupplyRate']) => { const ends = rate?.components.flatMap(c => c.endsAt ? [c.endsAt] : []).sort()[0]; return rate?.apr ? { ofWhichRewards: { aprPercent: percent(rate.apr), firstEndsAt: ends ?? null } } : {}; };
 
