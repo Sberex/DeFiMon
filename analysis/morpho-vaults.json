@@ -1,8 +1,8 @@
 {
 "schemaVersion":1,
-"updatedAt":"2026-12-25T10:55:54.979Z",
+"updatedAt":"2026-12-26T10:26:24.319Z",
 "networks":{
-"ethereum":{"block":"26706882","vaults":[
+"ethereum":{"block":"26713884","vaults":[
 {"address":"0xfeaC08ffA38d95ec5Ed7C46c933C8891a44C5F26","version":1,"name":"Spark Blue Chip USDC Vault","asset":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48","factory":"0x1897A8997241C1cD4bD0698647e4EB7213535c24","owner":"2aaf4adb95b03a0c","curator":null,"creator":"7be8d8d8bbe87793"},
 {"address":"0xFDe988570C0440Fc49FFEF4b0355bE53C879885b","version":1,"name":"DBD Labs","asset":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48","factory":"0x1897A8997241C1cD4bD0698647e4EB7213535c24","owner":"deef35dc8fb5ff26","curator":null,"creator":"4daa54602f94b84e"},
 {"address":"0xFDe11264001397547e8457735bDdBcb62A73F33d","version":1,"name":"KEKEL","asset":"0xf7168c8AbB0ff80116413a8d95396BBdC318A3fF","factory":"0x1897A8997241C1cD4bD0698647e4EB7213535c24","owner":"3fe45012300363c2","curator":null,"creator":"3fe45012300363c2"},
@@ -1062,7 +1062,7 @@
 {"address":"0xfed0070Bf03F2f0eCc1074D91058F786df262536","version":2,"name":"Hackarrot USDC prime","asset":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48","factory":"0xA1D94F746dEfa1928926b84fB2596c06926C0405","owner":"f82f7f68c5f7d7ae","curator":"f82f7f68c5f7d7ae","creator":null},
 {"address":"0x9278371d0F3Ce4B0aA53A6A3CDC9807Fef86f96b","version":2,"name":"Liquidity Balance","asset":"0xdAC17F958D2ee523a2206206994597C13D831ec7","factory":"0xA1D94F746dEfa1928926b84fB2596c06926C0405","owner":"b5009f8cdd93b4ae","curator":"b5009f8cdd93b4ae","creator":null}
 ]},
-"arbitrum":{"block":"536562746","vaults":[
+"arbitrum":{"block":"536843552","vaults":[
 {"address":"0xfDaD9e039e2a5458E75F2BD4a0952456bd25ce9B","version":1,"name":"Finz Vault","asset":"0xaf88d065e77c8cC2239327C5EDb3A432268e5831","factory":"0x878988f5f561081deEa117717052164ea1Ef0c82","owner":"29d042f7788e63d9","curator":null,"creator":"29d042f7788e63d9"},
 {"address":"0xFB36380a9908e234A3F4F48Fc3d6226a7bC2d8af","version":1,"name":"Trinity Gold USDC Vault","asset":"0xaf88d065e77c8cC2239327C5EDb3A432268e5831","factory":"0x878988f5f561081deEa117717052164ea1Ef0c82","owner":"2e4c09b6abda7a59","curator":null,"creator":"2e4c09b6abda7a59"},
 {"address":"0xF9a4D875811682C225dB58D9d0216709dCD6eBBb","version":1,"name":"Trinity Gold USDC Vault","asset":"0xaf88d065e77c8cC2239327C5EDb3A432268e5831","factory":"0x878988f5f561081deEa117717052164ea1Ef0c82","owner":"073592934b271d24","curator":null,"creator":"2e4c09b6abda7a59"},
@@ -1295,7 +1295,7 @@
 {"address":"0xf75A7c834AeF317e5A36dcAb99e0771446547B39","version":2,"name":"Dummy","asset":"0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9","factory":"0x6b46fa3cc9EBF8aB230aBAc664E37F2966Bf7971","owner":"7c034551066ee493","curator":"4f49432353731e7c","creator":null},
 {"address":"0xfd3B6dE1EaeEb3e8CAdD125BfC8Aec492A5C542F","version":2,"name":"Blend Aave USDC","asset":"0x7F6501d3B98eE91f9b9535E4b0ac710Fb0f9e0bc","factory":"0x6b46fa3cc9EBF8aB230aBAc664E37F2966Bf7971","owner":"0032b7908e8cf90e","curator":"0032b7908e8cf90e","creator":null}
 ]},
-"base":{"block":"75027914","vaults":[
+"base":{"block":"75451024","vaults":[
 {"address":"0xFfedad42083E2Eb8Ca401F09c0038A9DeD7eF8e5","version":1,"name":"Allez USDC","asset":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","factory":"0xFf62A7c278C62eD665133147129245053Bbf5918","owner":"debcb6379540c9aa","curator":null,"creator":"debcb6379540c9aa"},
 {"address":"0xFfD3D9fc55ffC0F5234c24ee22C8a2EB7b1fbC50","version":1,"name":"tstcntrct","asset":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","factory":"0xFf62A7c278C62eD665133147129245053Bbf5918","owner":"e5ce8899df1010d1","curator":"e5ce8899df1010d1","creator":"e5ce8899df1010d1"},
 {"address":"0xFE333f2c3c55138fAD556B6C1F1D9103c7268071","version":1,"name":"mmTestUSDC","asset":"0x5449eCE0580A8287FC42d2634e848eBe8Dc97c07","factory":"0xA9c3D3a366466Fa809d1Ae982Fb2c46E5fC41101","owner":"c69d5d0a028f4a72","curator":null,"creator":"c69d5d0a028f4a72"},
@@ -4714,7 +4714,7 @@
 {"address":"0x0550E17BA2A80745230b291bCf85B68A2bae43BE","version":2,"name":"Rustin Credito USDC","asset":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","factory":"0x4501125508079A99ebBebCE205DeC9593C2b5857","owner":null,"curator":null,"creator":null},
 {"address":"0x5FE5A390067966d6274d83bE2F4aCd8629EEA77f","version":2,"name":"0x5FE5A390067966d6274d83bE2F4aCd8629EEA77f","asset":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","factory":"0x4501125508079A99ebBebCE205DeC9593C2b5857","owner":"b2dc3691a1df5c32","curator":"b2dc3691a1df5c32","creator":null}
 ]},
-"arc":{"block":"38205550","vaults":[
+"arc":{"block":"38374791","vaults":[
 {"address":"0x0083A444C5FBbb9eF9173Ead8F8AE62367cBD2B1","version":2,"name":"Test","asset":"0x3600000000000000000000000000000000000000","factory":"0x3b0eefaBfa22ec7CF2c73877ac16e78D76749f12","owner":"7be50f680b663b8e","curator":"7be50f680b663b8e","creator":null},
 {"address":"0x048F2b75d6C6c759F9695518C165C9E242D7e62b","version":2,"name":"Test 3","asset":"0x3600000000000000000000000000000000000000","factory":"0x3b0eefaBfa22ec7CF2c73877ac16e78D76749f12","owner":"7be50f680b663b8e","curator":"7be50f680b663b8e","creator":null},
 {"address":"0x05863F54B05e96092069eF30c9Ca6060336e50B9","version":2,"name":"Gauntlet EURC Prime","asset":"0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1","factory":"0x3b0eefaBfa22ec7CF2c73877ac16e78D76749f12","owner":"901772ba5ec51925","curator":"c6081f43a93cf067","creator":null},
@@ -4757,7 +4757,7 @@
 {"address":"0xd45C268Ef9850a00D51d7c05C0aF17fdAd309060","version":2,"name":"Clearstar Core USDC","asset":"0x3600000000000000000000000000000000000000","factory":"0x3b0eefaBfa22ec7CF2c73877ac16e78D76749f12","owner":"42e2529a3e0942a6","curator":"216484be5ea9cc59","creator":null},
 {"address":"0xdECcd53BE5453215821184824B519E04C7e00bC7","version":2,"name":"Gauntlet USDC Prime","asset":"0x3600000000000000000000000000000000000000","factory":"0x3b0eefaBfa22ec7CF2c73877ac16e78D76749f12","owner":"901772ba5ec51925","curator":"c6081f43a93cf067","creator":null}
 ]},
-"monad":{"block":"133854004","vaults":[
+"monad":{"block":"134133747","vaults":[
 {"address":"0xfB99A7E3f5571baA363d67F7823bb354cfd95447","version":1,"name":"Levra USDC","asset":"0x754704Bc059F8C67012fEd69BC8A327a5aafb603","factory":"0x33f20973275B2F574488b18929cd7DCBf1AbF275","owner":"78fcd8dc141fc364","curator":null,"creator":"915dd45b33d9e566"},
 {"address":"0xf5BC68C6e5825FEAe99B8018F62a595Cf745e297","version":1,"name":"Node Ag USDC","asset":"0x754704Bc059F8C67012fEd69BC8A327a5aafb603","factory":"0x33f20973275B2F574488b18929cd7DCBf1AbF275","owner":"0280361669dc3e57","curator":"33679a1631908662","creator":"8485bd03c8eb8f24"},
 {"address":"0xe0D1D7Fe2130B45859E76e9e851f190c21f9Cb6C","version":1,"name":"Grove x Steakhouse Prime AUSD","asset":"0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a","factory":"0x33f20973275B2F574488b18929cd7DCBf1AbF275","owner":"421bcc64bb9c3c28","curator":null,"creator":"7c84d1e4c3dbc969"},
@@ -4862,7 +4862,7 @@
 {"address":"0xf57E9898575fab80b0f2aCDe5443276BeC8C542D","version":2,"name":"SharpByte USDC High Yield","asset":"0x754704Bc059F8C67012fEd69BC8A327a5aafb603","factory":"0x8B2F922162FBb60A6a072cC784A2E4168fB0bb0c","owner":"00895b8e9ff8cf12","curator":"b407bdd5d3699eff","creator":null},
 {"address":"0x38015E750F4CbD400B523E8b304F98F1397a4eE9","version":2,"name":"infiniFi Prime Monad","asset":"0x754704Bc059F8C67012fEd69BC8A327a5aafb603","factory":"0x8B2F922162FBb60A6a072cC784A2E4168fB0bb0c","owner":"0032b7908e8cf90e","curator":"0032b7908e8cf90e","creator":null}
 ]},
-"hyperevm":{"block":"54647919","vaults":[
+"hyperevm":{"block":"54648918","vaults":[
 {"address":"0xfF76Ede3FC0FF1B877b3CCa2BeaCC7400EAD936E","version":1,"name":"HyperEVM USDe Idle Vault","asset":"0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34","factory":"0xec051b19d654C48c357dC974376DeB6272f24e53","owner":"5934f38497226c6f","curator":"5934f38497226c6f","creator":"5934f38497226c6f"},
 {"address":"0xfd7Ce1473a2dac8bb31cB1bBf2F5D7Dd613912B1","version":1,"name":"usdc staging","asset":"0xb88339CB7199b77E23DB6E890353E22632Ba630f","factory":"0xec051b19d654C48c357dC974376DeB6272f24e53","owner":"b1fa2c655508b73b","curator":"b1fa2c655508b73b","creator":"27aba38cde9b6b1d"},
 {"address":"0xFc5126377F0efc0041C0969Ef9BA903Ce67d151e","version":1,"name":"Felix USDT0","asset":"0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb","factory":"0xec051b19d654C48c357dC974376DeB6272f24e53","owner":"f893a5fd18bf7ce3","curator":"e0ab8a07708e3def","creator":"4ebb75c2e7e01c7e"},
@@ -5008,7 +5008,7 @@
 {"address":"0xe7a6678A921b9Ee2711C21A7dEAD2B470ae5B0b1","version":2,"name":"Obsidian USDT0 Vault","asset":"0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb","factory":"0xD7217E5687FF1071356C780b5fe4803D9D967da7","owner":"069a98aef98f342c","curator":"069a98aef98f342c","creator":null},
 {"address":"0xee384584cE630CCb59A0aC61d949FDE001091629","version":2,"name":"0xee384584cE630CCb59A0aC61d949FDE001091629","asset":"0xb88339CB7199b77E23DB6E890353E22632Ba630f","factory":"0xD7217E5687FF1071356C780b5fe4803D9D967da7","owner":"e39b5ae87746dce0","curator":"e39b5ae87746dce0","creator":null}
 ]},
-"robinhood":{"block":"146324580","vaults":[
+"robinhood":{"block":"146981682","vaults":[
 {"address":"0x05F0D3567ACA6f85a354Ba17c4AeF481d8b50840","version":2,"name":"0x05F0D3567ACA6f85a354Ba17c4AeF481d8b50840","asset":"0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168","factory":"0x0FBad98595b0186dA120E41f77C102beb49f803c","owner":"f2313ec1772bb7a0","curator":"f2313ec1772bb7a0","creator":null},
 {"address":"0x1439B925Fc414c404d6d7D70B48eF0a15D00fC7A","version":2,"name":"USDG Test Vault","asset":"0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168","factory":"0x0FBad98595b0186dA120E41f77C102beb49f803c","owner":"7be50f680b663b8e","curator":"7be50f680b663b8e","creator":null},
 {"address":"0x1950BA61F8d523Fe75fA32B2a71150b7cfd6F160","version":2,"name":"RHVault","asset":"0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168","factory":"0x0FBad98595b0186dA120E41f77C102beb49f803c","owner":"99b2f073f29a952a","curator":"99b2f073f29a952a","creator":null},
@@ -5071,7 +5071,7 @@
 {"address":"0xec23dD953CF250b30c8039C0AB0d1f9CA11fbFE7","version":2,"name":"ORBIT Develop SPCX Pilot V2","asset":"0x4a0E65A3EcceC6dBe60AE065F2e7bb85Fae35eEa","factory":"0x0FBad98595b0186dA120E41f77C102beb49f803c","owner":"d652558cd0d4eeb6","curator":"d652558cd0d4eeb6","creator":null},
 {"address":"0xf8f8654A26bfe134ee290d0b6a749Ba45F03a104","version":2,"name":"Sharewoods Classic USDG","asset":"0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168","factory":"0x0FBad98595b0186dA120E41f77C102beb49f803c","owner":"f41678beaca26e11","curator":"447f8aa0ce0a28c1","creator":null}
 ]},
-"polygon":{"block":"99660266","vaults":[
+"polygon":{"block":"99716681","vaults":[
 {"address":"0xFEf1b0dc9F6a337548088AaF882DA563a6f7D56C","version":1,"name":"Test","asset":"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359","factory":"0xa9c87daB340631C34BB738625C70499e29ddDC98","owner":"57fa5189172a7206","curator":null,"creator":"57fa5189172a7206"},
 {"address":"0xFe8896ED2118522b0FD3933a660546fa4ceAF965","version":1,"name":"Gondor Growth v1","asset":"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359","factory":"0xa9c87daB340631C34BB738625C70499e29ddDC98","owner":"822cf5919404a86d","curator":"822cf5919404a86d","creator":"822cf5919404a86d"},
 {"address":"0xfD606F1A438D59F116bDF0270422c4507E6823b0","version":1,"name":"AAA","asset":"0xc2132D05D31c914a87C6611C10748AEb04B58e8F","factory":"0xa9c87daB340631C34BB738625C70499e29ddDC98","owner":"3e7e8f09e67d7bb2","curator":"3e7e8f09e67d7bb2","creator":"3e7e8f09e67d7bb2"},
@@ -5172,7 +5172,7 @@
 {"address":"0xcF23D05AAd7fe99b4FCE13Bdac8Bae42636B78fe","version":2,"name":"Rafael Polygon","asset":"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359","factory":"0xC11a53eE9B1eCc7a068D8e40F8F17926584F97Cf","owner":"34e3b0118f64dfb0","curator":"34e3b0118f64dfb0","creator":null},
 {"address":"0xf5F3ba37c2C28A55bFB220C1E0df4392d7eFfF01","version":2,"name":"0xf5F3ba37c2C28A55bFB220C1E0df4392d7eFfF01","asset":"0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29","factory":"0xC11a53eE9B1eCc7a068D8e40F8F17926584F97Cf","owner":"14f68d95e72ea4fa","curator":"14f68d95e72ea4fa","creator":null}
 ]},
-"optimism":{"block":"161298572","vaults":[
+"optimism":{"block":"161340883","vaults":[
 {"address":"0x448De85A88C8601906c9FBb34021eE9F38dB4515","version":1,"name":"0x448De85A88C8601906c9FBb34021eE9F38dB4515","asset":"0xdA11d37F20294589F5443d26E4d43Cba46148507","factory":"0x3Bb6A6A0Bc85b367EFE0A5bAc81c5E52C892839a","owner":"1468288056310c82","curator":null,"creator":"b14424d4bdbdd5ab"},
 {"address":"0x3520E1a10038131A3C00Bf2158835A75e929642d","version":1,"name":"Moonwell Flagship USDC","asset":"0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85","factory":"0x3Bb6A6A0Bc85b367EFE0A5bAc81c5E52C892839a","owner":"346955ef173b1440","curator":"2fe15e03ef4d3c5f","creator":"26183c3f9a00bd3a"},
 {"address":"0xEe7046b357179017C1E2F47883373c3eA4dd13f3","version":1,"name":"Storm USDC","asset":"0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85","factory":"0x3Bb6A6A0Bc85b367EFE0A5bAc81c5E52C892839a","owner":"29d042f7788e63d9","curator":null,"creator":"29d042f7788e63d9"},
