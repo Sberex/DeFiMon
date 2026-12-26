@@ -23,7 +23,7 @@ not new accounting.
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
 | 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk, warnings and the lines in History, the explained profit, the two returns and the monthly check of our own warnings built on 25 December 2026 ([specification](derivatives-specification.md#building-it)) |
-| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 100 | **in work:** the owner chose on 25 December 2026 to fix two faults first. Both are built: rules 88 to 90, 93 and 94, and rule 67 for loans. The owner approved all others on 26 December 2026; they follow one by one ([specification](lending-specification.md)) |
+| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 101 | **in work:** the owner chose on 25 December 2026 to fix two faults first. Both are built: rules 88 to 90, 93 and 94, and rule 67 for loans. The owner approved all others on 26 December 2026 and they follow one by one: rules 95, 96 and 101 are built ([specification](lending-specification.md)) |
 
 ## The ten blocks
 
@@ -233,6 +233,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 98. **A date can close a loan too.** The days that are left are shown, and warned about like a price that is near.
 99. **A lender's own rewards count like any other reward,** from the moment they can be claimed.
 100. **A lender is added when the figures agree.** Balances, net value and health of public test wallets must equal the lender's own at the same block.
+101. **Interest and past prices can make a risk label stricter, never milder.** A loan is High risk also when interest alone closes it within 7 days, or when the prices of at least 1 in 10 past weeks would have closed it. It is Watch closely within 30 days, or from 1 in 100 weeks. The label says why. Coins that follow the same price are judged by interest only, because their danger is a break of the coin (rule 27). **Built.**
 
 Every line carries an evidence label: **Measured** (read on chain), **Calculated** (from rates and
 time), **Estimated** (from a price source or a model) or **Unknown**.
@@ -367,7 +368,7 @@ the measurements and the test wallets.
 - **Bad day** = Σ (size × each day's real price move), over the last 365 days, average of the worst 2.5%. **Spare money** = `E − M`.
 - **Explained profit:** on nine test accounts without a new trade, prices and funding explained the change of 13 hours to the cent for seven. The others left $1.52, and funding that had not been asked for.
 
-### Lending at every protocol (rules 87 to 100)
+### Lending at every protocol (rules 87 to 101)
 
 **Proposed on 25 December 2026. Rules 88 to 90, 93 and 94 are approved and built. The others wait for the owner.** The [specification](lending-specification.md) has the formulas, the comparison with the lenders that DeFiMon reads today, the lenders worth adding and the test wallets.
 

@@ -4,7 +4,7 @@ How DeFiMon reads a deposit or a loan at any lender: what it is worth, what it e
 Aave and the same loan at Morpho, Fluid or Venus give figures that can be compared. Written on 25 December 2026. **It is in work:** the owner
 chose on the same day to fix the two faults first ([steps 1 and 2](#building-it)). Both are built. The other steps are proposals and wait for the owner.
 
-The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 100 there come with this page, and each one says whether it is built. How a loan's rate moves is in
+The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 101 there come with this page, and each one says whether it is built. How a loan's rate moves is in
 [interest rate models](interest-rate-models.md). Figures were read on 25 December 2026 between 18:00 and 20:00 UTC. All wallets are public addresses, taken from the lenders' largest users.
 
 ## Summary
@@ -34,6 +34,7 @@ All of these were approved on 26 December 2026. The owner added that the value o
 | Does a Pendle PT keep its Implied APY as the yearly rate? | **Turn it into a simple yearly rate, like all others.** The Implied APY stays visible beside it | Before, the Implied APY counted directly, at the owner's request. A PT loop then looked better than it is: 38.8% instead of 34.2% for the middle one of 56 saved positions, and 6 of the 56 fall below the Cookbook's 14% |
 | Which period does the yearly rate use? | **Two figures side by side:** at today's rates, and what the last 30 days paid | One moment's rate is not a forecast (rule 39). Pools and Yieldbasis already use two readings |
 | What is a fixed-rate claim or loan with an end date worth? | **The amount due, less the interest until that day.** The amount due and the date stand beside it | The interest is earned day by day at the rate that was locked in, as for a bond |
+| Can the label use more than the health factor? | **Past prices and interest can raise it, never lower it.** High risk from 1 in 10 past weeks or 7 days of interest, Watch closely from 1 in 100 weeks or 30 days | The same health factor is far more dangerous for a coin that moves a lot, and a loan at a very high rate runs into its limit by itself |
 | Which lenders are added, and in which order? | **HyperLend, Venus and its family, Morpho Midnight,** then Cooler Loans and Curvance | By money, by how much of a reader exists, and by how many DeFiMon users could have a position there |
 
 Decisions from before that stay as they are: the bands of the health factor (1.1 and 1.3, or 1.01 and 1.03 for coins that follow the same price), the formula of Monthly NPL and APR, Merkl rewards inside the rates, and a Curve loan with the bands of Curve's own health.
@@ -136,18 +137,37 @@ Other loans differ far more. On 26 December 2026 a wallet that borrows GHO again
 
 ## Risk
 
-The label stays with the health factor and its bands. Beside it, every loan at every lender answers **the same six questions**. What cannot be read is Unknown, never "no danger" (rules 17 and 93).
+The label starts with the health factor and its bands. Interest and past prices can make it stricter, never milder ([below](#when-the-label-gets-stricter)). Beside it, every loan at every lender answers **the same six questions**. What cannot be read is Unknown, never "no danger" (rules 17 and 93).
 
 | Question | How it is worked out | Warning |
 | --- | --- | --- |
 | **1. How far until a forced sale?** | Collateral falls: `1 − 1 ÷ health factor`. The borrowed coin rises: `health factor − 1`. Both are shown when the coin moves (rule 67) | The bands of the health factor |
 | **2. Is it still safe at the market's price?** | `health factor × market price ÷ lender's price`. Shown beside the first figure, the label does not change | The two prices are more than 1% apart, or the loan is healthy at only one of them |
 | **3. What does a forced sale cost?** | `part that is closed × penalty of that lender` ([table](#what-a-forced-sale-costs)) | |
-| **4. When does time alone close it?** | Days until the health factor is 1 from interest alone, today and while the pool is full: `365 × ln(health factor) ÷ (loan rate − growth of the collateral)`. For a loan with an end date: the days left (rule 98) | Less than 7 days (`losses.limits.daysToReact`) |
+| **4. When does time alone close it?** | Days until the health factor is 1 from interest alone, today and while the pool is full: `365 × ln(health factor) ÷ (loan rate − growth of the collateral)`. For a loan with an end date: the days left (rule 98) | Within 7 days (`losses.limits.daysToReact`) High risk, within 30 days Watch closely |
 | **5. Can the money come out?** | Free coins of the market ÷ the wallet's deposit there, and whether a sale of the collateral at its real size pays the loan back | Less than the whole deposit |
 | **6. Who can change the rules?** | The three facts in the protocol's description: who stands behind it, whose price decides, the way out | |
 
 For a **deposit without a loan**, questions 1 to 4 are asked about the borrowers: the covered part, the price that the lender uses for their collateral, and what the sale of it would bring.
+
+### When the label gets stricter
+
+The same health factor means a different danger for every coin. Two years of daily prices, up to 26 December 2026, show how often a loan was closed within a week when it started at the limit of a band:
+
+| Collateral of a dollar loan | From 1.1, where High risk ends | From 1.3, where Watch closely ends |
+| --- | --- | --- |
+| Gold | 1.8% of the weeks | 0% |
+| BTC | 9.1% | 0.7% |
+| ETH | 20.3% | 1.2% |
+| SOL | 25.4% | 1.4% |
+| UNI | 34.2% | 2.8% |
+| AERO | 43.0% | 6.3% |
+
+The two limits fit BTC and ETH and are too mild for coins that move more. So the label now asks two more questions (rule 101). It becomes **High risk** when at least 1 in 10 past weeks, or 7 days of interest, would close the loan, and **Watch closely** from 1 in 100 weeks, or 30 days of interest. The bands themselves stay, and nothing gets a milder label.
+
+- Coins that follow the same price are judged by interest only. Their prices almost never moved to 1.03 apart, and those that broke went through every band at once. That danger has its own test (rule 27).
+- In 161 loans of the test wallets, two labels changed: loans against HYPE at a health factor of 1.15 went from Watch closely to High risk, because 12% and 16% of the past weeks would have closed them.
+- Past prices are no forecast. In a test on the second of the two years with limits from the first, the 1% limit was passed in 0% to 4% of the weeks, and in 8% for gold.
 
 ### The distance in every family
 
@@ -339,6 +359,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 2, **built** | Deposits in failed markets of Morpho, Lista and Lido Lend, and in vaults that lent there, count with their covered part, and their interest is not income. The claim on paper stands beside it. Bad debt no longer hides free deposits. History leaves such a direct deposit out by name, because its balance grows on paper only | Net value, Monthly NPL, APR |
 | 2b, **built** | A failed market counts with what exchanges pay for its collateral, price drop included, and no longer with a price list | Net value of such deposits |
 | 3, **built** | One form of rate and the 30-day figure beside today's. Rewards of the last 30 days are not known yet, so the second figure is without them | APR, a second figure |
+| 3b, **built** | Interest and past prices can make a risk label stricter | Risk label |
 | 4 | One price for one coin, and the health factor at the market's price beside the lender's | Net value by up to 0.4%, a new line in the details |
 | 5 | COMP and CRV that can be claimed, deposits in all Euler sub-accounts, trading income of Fluid's pool shares | Net value, APR |
 | 6 | The `lending` block in every lender's description, and the same tests for each | None |
@@ -374,7 +395,7 @@ For each new lender: balances and risk first, then the rate after a loan ([inter
 
 ## Changes to the Manifest
 
-Rules 87 to 100 are added as **proposed**, with step 15 in its table. No older rule changes. Rule 63 (an account is not worth less than zero) and rule 67 (prices are tested both ways) were written for trades with margin and now hold for loans too, through rules 90 and 93.
+Rules 87 to 101 are added as **proposed**, with step 15 in its table. No older rule changes. Rule 63 (an account is not worth less than zero) and rule 67 (prices are tested both ways) were written for trades with margin and now hold for loans too, through rules 90 and 93.
 
 | Rule | In short | Comes from |
 | --- | --- | --- |
@@ -392,6 +413,7 @@ Rules 87 to 100 are added as **proposed**, with step 15 in its table. No older r
 | 98 | A date can close a loan too | Morpho Midnight |
 | 99 | A lender's own rewards count when they can be claimed | Rule 7 |
 | 100 | A lender is added when DeFiMon's figures equal the lender's own | Rule 59 |
+| 101 | Interest and past prices can make a risk label stricter, never milder | Measured, see [above](#when-the-label-gets-stricter) |
 
 ## Sources
 

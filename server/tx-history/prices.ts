@@ -62,8 +62,10 @@ export function seriesKey(network: NetworkId, address: string): string {
   const entry = registryEntry(network, address);
   if (entry?.token.peg === 'BTC') return WBTC;
   if (entry?.token.peg === 'ETH') return WETH;
-  return `${llamaChain[network] ?? network}:${address.toLowerCase()}`;
+  return llamaCoin(network, address);
 }
+/** The name DefiLlama knows a coin by. */
+export const llamaCoin = (network: NetworkId, address: string) => `${llamaChain[network] ?? network}:${address.toLowerCase()}`;
 /** A stretch of time one series is needed for. */
 interface Window { key: string; from: number; to: number }
 /** Requests that got an answer only later, and the stretches nobody answered for at all. */

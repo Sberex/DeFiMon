@@ -27,6 +27,17 @@ function parseRiskLevels(value: unknown): RiskLevelsConfig {
   return { standard: bands('standard'), pegged: bands('pegged') };
 }
 
+/** When interest or past prices make a label stricter than the bands (src/risk-outlook.ts). */
+export interface RiskLimits { watchInterestDays: number; highPastWeeksPercent: number; watchPastWeeksPercent: number; pastDays: number; leastPastDays: number; pastSeconds: number }
+export const defaultRiskLimits: RiskLimits = { watchInterestDays: 30, highPastWeeksPercent: 10, watchPastWeeksPercent: 1, pastDays: 730, leastPastDays: 180, pastSeconds: 6 };
+function parseRiskLimits(value: unknown): RiskLimits {
+  const limits = (value as { riskLevels?: { stricter?: Record<string, unknown> } } | null)?.riskLevels?.stricter; if (limits === undefined) return defaultRiskLimits;
+  const number = (key: keyof RiskLimits, most: number) => { const n = limits?.[key]; if (typeof n !== 'number' || !(n > 0 && n <= most)) throw new Error(`config/config.json: riskLevels.stricter.${key} must be a number above 0, up to ${most}.`); return n; };
+  const found = { watchInterestDays: number('watchInterestDays', 365), highPastWeeksPercent: number('highPastWeeksPercent', 100), watchPastWeeksPercent: number('watchPastWeeksPercent', 100), pastDays: number('pastDays', 1_825), leastPastDays: number('leastPastDays', 1_825), pastSeconds: number('pastSeconds', 60) };
+  if (found.watchPastWeeksPercent > found.highPastWeeksPercent) throw new Error('config/config.json: riskLevels.stricter.watchPastWeeksPercent must be at or below highPastWeeksPercent.');
+  return found;
+}
+
 /** Minutes between extra wallet history saves from a person's Check wallet / Refresh (scheduled saves are not limited by this). */
 export const defaultManualSaveMinimumIntervalMinutes = 60;
 function parseWalletHistoryConfig(value: unknown): { manualSaveMinimumIntervalMinutes: number } {
@@ -107,7 +118,7 @@ function parseLiquidityPools(value: unknown): LiquidityPoolsConfig {
   return { minimumPoolUsd: minimum };
 }
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number }; nodes: NodeSettings } {
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; riskLimits: RiskLimits; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number }; nodes: NodeSettings } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
@@ -117,7 +128,7 @@ export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liqu
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), lending: parseLending(value), walletHistory: parseWalletHistoryConfig(value), nodes: parseNodes(value) };
+  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), riskLimits: parseRiskLimits(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), lending: parseLending(value), walletHistory: parseWalletHistoryConfig(value), nodes: parseNodes(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -143,4 +154,5 @@ export const manualSaveMinimumIntervalMinutes = appConfig.walletHistory.manualSa
 
 export const marketSearch = appConfig.marketSearch;
 export const loanRates = appConfig.loanRates;
+export const riskLimits = appConfig.riskLimits;
 export const nodeSettings = appConfig.nodes;

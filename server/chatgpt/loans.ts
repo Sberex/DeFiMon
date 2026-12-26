@@ -1,5 +1,4 @@
 import parameters from '../../config/config.json' with { type: 'json' };
-import { riskLevelBands } from '../../src/app-config.js';
 import { riskNames } from '../../src/components/institutional/position-rows.js';
 import { loanWarnings } from '../../src/loan-rate.js';
 import { pieces } from '../../src/losses.js';
@@ -8,6 +7,7 @@ import { borrowApr } from '../../src/monthly-interest.js';
 import { networkNames, portfolioNetwork } from '../../src/networks.js';
 import { STEPS, amountAtLowerRisk, planStep, poolAnswer, safeHealth, stepAnswer, stepNote, steppable, usualFall, type StepKind, type StepResult } from '../../src/planned-step.js';
 import { recommendationPositions, type RecommendationPosition } from '../../src/recommendations.js';
+import { limitsOf } from '../../src/risk-outlook.js';
 import { missing } from '../../src/simple-view.js';
 import type { Asset, ChainName, Portfolio, Position } from '../../src/types.js';
 import { riskLevel } from '../risk.js';
@@ -88,7 +88,7 @@ function compared(pair: Pair, search: MarketSearch) {
       borrowAprPercent: percent(after), borrowAprBeforeLoanPercent: percent(c.borrowApr === null ? null : c.borrowApr - rewardRate(c, 'borrow')), ...(after !== null && c.cost?.later != null ? { borrowAprLater: { days: c.cost.days, percent: percent(c.cost.later - c.rewards.borrow) } } : {}),
       ...(over.length && (part || covers !== false) ? { overLimits: over } : {}), cheaperByPercentagePoints: after === null ? null : percent(c.difference), ...(covers === false ? { cheaperForUpToUsd: c.cheaperUpTo === null || loan.priceUsd === null ? null : short((part?.amount ?? c.cheaperUpTo) * loan.priceUsd) } : {}), ...(part ? { limitedBySupplyCap: true, collateralToMove: { coin: symbol(collateral), amount: Number(part.collateral.toPrecision(6)) }, healthFactorOfTheRest: short(part.health.rest) } : c.supplyRoom === null ? { supplyCapNotKnown: true } : {}), collateralEarnsThereAprPercent: percent(c.supplyApr + c.rewards.supply), ...rewardsOf(c),
       gainPerYearUsd: short(gain), availableToBorrowUsd: available === null || loan.priceUsd === null ? null : short(available * loan.priceUsd), enoughToBorrowForWholeLoan: covers,
-      liquidationLimitPercent: percent(c.lltv), ...(health === null ? {} : { healthFactorThere: short(health), riskLabelThere: riskNames[riskLevel(1, health, riskLevelBands[position.riskBands ?? 'standard'])] }),
+      liquidationLimitPercent: percent(c.lltv), ...(health === null ? {} : { healthFactorThere: short(health), riskLabelThere: riskNames[riskLevel(1, health, limitsOf(position))] }),
     })),
     moreAlternatives: Math.max(0, found.length - MOST_ALTERNATIVES),
     leftOut: { cheaperOnlyBeforeTheLoan: dearer, cheaperLoanButWorseOverall: worse, loanTooLargeForItsLimit: tooLarge, tooLittleToBorrowForTheWholeLoan: tooLittle, noRoomUnderTheSupplyCap: noRoom },

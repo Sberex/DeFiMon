@@ -1,4 +1,5 @@
 import { applyPeggedRisk } from './risk.js';
+import { withOutlook } from './risk-outlook.js';
 import { readLidoLend } from './adapters/lido-lend.js';
 import { LIDO_LEND_COVERAGE } from './deployments/lido-lend.js';
 import { applyProtocolUsdPrices, applyWalletUsdPrices } from './usd-valuation.js';
@@ -233,6 +234,8 @@ export async function getPortfolio(
   const protocols = await applyProtocolUsdPrices(ratedProtocols, network, { client, blockNumber });
   if (only) {
     const pools = await poolsRead ?? new Map();
+    // The alert monitor goes by the health factor and needs no label.
+    const outlooks = async (all: ProtocolResult[]) => options.pools ? withOutlook(all, network) : all;
     let identifyOnly = (_address:string):ReturnType<typeof identifyPendleContract> => undefined;
     if(network !== 'arc')try{const file=await pendleRegistry.read();identifyOnly=address=>identifyPendleContract(file,deployment.id,address);}catch{/* Ordinary protocol results remain available. */}
     return withMerkl({
@@ -242,7 +245,7 @@ export async function getPortfolio(
       chain: deployment.name,
       blockNumber: String(blockNumber),
       updatedAt: new Date().toISOString(),
-      protocols: protocols.map(p=>withPools(p,pools)).map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identifyOnly(a.address)?{pendleReference:identifyOnly(a.address)}:{})}))},network))})),
+      protocols: await outlooks(protocols.map(p=>withPools(p,pools)).map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identifyOnly(a.address)?{pendleReference:identifyOnly(a.address)}:{})}))},network))}))),
     }, network, await rewardList);
   }
   let registryTokens: string[] = [];
@@ -274,7 +277,7 @@ export async function getPortfolio(
     chain: deployment.name,
     blockNumber: String(blockNumber),
     updatedAt: new Date().toISOString(),
-    protocols: protocols.map(p=>withPools(p,pools)).map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identify(a.address)?{pendleReference:identify(a.address)}:{})}))},network))})),
+    protocols: await withOutlook(protocols.map(p=>withPools(p,pools)).map(p=>({...p,positions:p.positions.map(pos=>applyPeggedRisk({...pos,assets:pos.assets.map(a=>({...a,...(identify(a.address)?{pendleReference:identify(a.address)}:{})}))},network))})),network),
   }, network, await rewardList, await poolRewards);
 }
 

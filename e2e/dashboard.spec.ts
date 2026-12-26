@@ -84,6 +84,20 @@ test('shows the rate with the loan in it and sets aside markets that the loan ma
   await dearer.screenshot({ path: 'test-results/over-limit.png' });
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+test('says why a risk label is stricter than the health factor alone', async ({ page }) => {
+  const fixture = structuredClone(example), protocol = fixture.protocols[0]; fixture.protocols = [protocol]; protocol.positions = [protocol.positions[0]];
+  Object.assign(protocol.positions[0], { healthFactor: 1.35, risk: 'high', riskOutlook: { raisedFrom: 'lower', interestDays: 912.4, limits: { highBelow: 1.402, watchBelow: 1.7 }, past: { share: 0.163, weeks: 724, limits: { highBelow: 1.402, watchBelow: 1.7 } } } });
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  const reason = 'In 16% of the weeks of the last two years, prices moved so far that this loan would have been closed.';
+  await expect(page.getByRole('region', { name: 'Wallet-wide risk watch' })).toContainText(reason);
+  await page.getByRole('button', { name: 'Protocol view' }).click();
+  await expect(page.locator('.position > .notice')).toHaveText(reason);
+  const facts = page.locator('.liquidation-quote').filter({ hasText: 'What could close this loan' });
+  await expect(facts).toContainText('Interest alone closes this loan, at today’s rates: In over 2 years'); await expect(facts).toContainText('Past weeks with price moves that would have closed it: 16%');
+  await expect(facts).toContainText('High risk starts below health factor 1.402 and Watch closely below 1.700');
+  if (process.env.SHOT) { await facts.scrollIntoViewIfNeeded(); await page.locator('.position').first().screenshot({ path: `${process.env.SHOT}-card.png` }); await page.getByRole('region', { name: 'Wallet-wide risk watch' }).screenshot({ path: `${process.env.SHOT}-watch.png` }); }
+});
 test('offers only the part of a loan that fits under a supply cap, and folds places without room', async ({ page }) => {
   const fixture = structuredClone(example), protocol = fixture.protocols[0]; fixture.protocols = [protocol]; protocol.positions = [protocol.positions[0]];
   // 10 WETH at $4,000, 85% counted, against 17,000 USDC at 6%: health factor 2.
