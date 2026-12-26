@@ -1,11 +1,11 @@
 import parameters from '../../config/config.json' with { type: 'json' };
 import { positionMonthApr } from '../../src/month-figure.js';
 import { configuredAssetGroup, cookbookPositions, type CookbookFile } from '../../src/cookbook.js';
-import { riskLevelBands } from '../../src/app-config.js';
 import { riskNames } from '../../src/components/institutional/position-rows.js';
 import { annualizedNplApr, borrowApr, positionMonthlyInterest, supplyApr } from '../../src/monthly-interest.js';
 import { failedDeposit } from '../../src/covered-part.js';
 import { networkNames, portfolioNetwork } from '../../src/networks.js';
+import { limitsOf, raisedText } from '../../src/risk-outlook.js';
 import { roomOf } from '../../src/simple-view.js';
 import type { Asset, NetworkId, Position } from '../../src/types.js';
 import { networks } from '../networks.js';
@@ -29,7 +29,11 @@ export function positionDetails(pos: Position) {
     monthlyEarnedUsd: short(monthly.earnedUsd), monthlyPaidUsd: short(monthly.paidUsd), monthlyNplUsd: short(monthly.nplUsd),
     healthFactor: pos.healthFactor, risk: pos.risk, riskLabel: riskNames[pos.risk],
     riskBands, pegFamily: riskBands === 'pegged' ? pos.pegFamily ?? null : null,
-    riskThresholds: riskBands ? { liquidatableAtOrBelow: 1, ...riskLevelBands[riskBands] } : null,
+    riskThresholds: riskBands ? { liquidatableAtOrBelow: 1, highBelow: short(limitsOf(pos).highBelow), watchBelow: short(limitsOf(pos).watchBelow) } : null,
+    // Interest and past prices can make the label stricter than the usual bands, never milder.
+    ...(raisedText(pos) ? { whyRiskLabelIsStricter: raisedText(pos) } : {}),
+    ...(pos.riskOutlook?.interestDays != null ? { interestAloneClosesInDays: Math.floor(pos.riskOutlook.interestDays) } : {}),
+    ...(pos.riskOutlook?.past ? { pastWeeksThatWouldHaveClosedItPercent: percent(pos.riskOutlook.past.share) } : {}),
     fallToLiquidationPercent: applicable ? percent(roomOf({ healthFactor: pos.healthFactor, debt: pos.debtUsd ?? 0 })) : null,
     // The lender's own ratio. Its price source can differ from the USD prices below, so this one decides.
     ...(pos.liquidationQuote ? { liquidationRatio: { current: short(pos.liquidationQuote.current), liquidatesAt: short(pos.liquidationQuote.threshold), unit: pos.liquidationQuote.unit.slice(0, 100) } } : {}),

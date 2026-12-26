@@ -24,6 +24,21 @@
       "highBelowPercent": 10,
       "// watchBelowPercent": "Watch closely below this health. Lower risk from here up",
       "watchBelowPercent": 30
+    },
+    "// stricter": "Interest and past prices can make a label stricter than the health factor alone, never milder. High risk also when interest closes the loan within losses.limits.daysToReact days",
+    "stricter": {
+      "// watchInterestDays": "Watch closely when interest alone closes the loan within this many days",
+      "watchInterestDays": 30,
+      "// highPastWeeksPercent": "High risk when price moves in at least this part of all past weeks would have closed the loan",
+      "highPastWeeksPercent": 10,
+      "// watchPastWeeksPercent": "Watch closely from this part on",
+      "watchPastWeeksPercent": 1,
+      "// pastDays": "Past prices reach back this many days",
+      "pastDays": 730,
+      "// leastPastDays": "A coin with fewer days of prices says nothing about the label",
+      "leastPastDays": 180,
+      "// pastSeconds": "A wallet check waits no longer than this for past prices. Late ones count at the next check",
+      "pastSeconds": 6
     }
   },
   "// losses": "\"What could I lose?\"",

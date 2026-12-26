@@ -7,6 +7,7 @@ import { betsUsd, daysText, LOSSES, RISK_RATES, afterFall, forcedSaleAt, isCrypt
 import { exchangeCompanies, exchangeNames } from './exchanges';
 import { riskNames } from './components/institutional/position-rows';
 import { networkNames } from './networks';
+import { raisedText } from './risk-outlook';
 import type { Portfolio, Risk } from './types';
 import { allPools } from './uniswap';
 import type { WalletMonthsReport } from './wallet-months';
@@ -162,11 +163,11 @@ export function whatIfs(s: LossSummary): { question: string; cases: WhatIf[] } {
 export interface Place { key: string; name: string; where: string; own: number; room: string; term: string }
 /** Every position from 1% of what you have, the largest first, and the rest in one line. */
 export function places(portfolio: Portfolio, s: LossSummary): Place[] {
-  const risk = new Map<string, Risk>(portfolio.protocols.flatMap(p => p.positions.map(x => [`${p.chain ?? portfolio.chain}:${x.id}`, x.risk] as const)));
+  const risk = new Map<string, { risk: Risk; why: string | null }>(portfolio.protocols.flatMap(p => p.positions.map(x => [`${p.chain ?? portfolio.chain}:${x.id}`, { risk: x.risk, why: raisedText(x) }] as const)));
   const all = s.pieces.map(r => r.piece).sort((a, b) => b.own - a.own), large = all.filter(p => p.own >= least(s)), rest = all.filter(p => p.own < least(s));
   const rows = large.map(p => { const room = roomOf(p), label = risk.get(p.id); return { key: p.id, name: plainName(p), where: p.protocol && p.chain.startsWith(p.protocol) ? p.chain : `${p.protocol ?? 'In your wallet'}, ${p.chain}`, own: p.own,
     room: p.kind === 'option' ? 'Set aside for an option' : p.kind === 'trading' ? p.swapsUse !== undefined ? `Its rate swaps need ${small(p.swapsUse)} of this money. At 100% they are closed by force` : p.closesAfter === undefined ? 'The distance to a forced sale is not known' : `First forced sale after a ${small(p.closesAfter)} move` : p.pooled ? `${p.pooled.amount === null ? '' : `You have ${coins(p.pooled.amount)} ${p.pooled.coin} there. `}You put in a coin, and the pool borrows to trade with it` : !p.debt ? 'No loan' : room === null ? 'The distance to a forced sale is not known' : `Forced sale after a ${small(room)} fall`,
-    term: p.debt ? `${riskNames[label ?? 'unknown']}${p.healthFactor === null ? '' : `, health factor ${p.healthFactor.toFixed(4)}`}. ${p.label}` : p.label }; });
+    term: p.debt ? `${riskNames[label?.risk ?? 'unknown']}${p.healthFactor === null ? '' : `, health factor ${p.healthFactor.toFixed(4)}`}.${label?.why ? ` ${label.why}` : ''} ${p.label}` : p.label }; });
   if (rest.length) rows.push({ key: 'rest', name: rest.length === 1 ? 'One smaller one' : `${rest.length} smaller ones`, where: `Under ${whole(least(s))} each`, own: sum(rest, p => Math.max(0, p.own)), room: '', term: '' });
   return rows;
 }

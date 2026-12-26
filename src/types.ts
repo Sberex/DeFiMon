@@ -98,6 +98,8 @@ export interface Position {
   /** `pegged`: supply and borrow are all in one peg family (USD stable/savings, ETH, or BTC), so tighter health-factor bands apply. */
   riskBands?: 'pegged';
   pegFamily?: 'USD' | 'ETH' | 'BTC';
+  /** What interest and past prices say about this loan, and whether they made its label stricter (src/risk-outlook.ts). */
+  riskOutlook?: import('./risk-outlook').RiskOutlook;
   /** Unweighted pledged collateral value; uses reporting prices when configured. */
   collateralValueUsd?: number | null;
   vault?: { address: string; version: 1 | 2; roles: { role: 'creator' | 'curator' | 'owner'; source: 'onchain' | 'api' }[]; totalAssets: number | null; totalAssetsUsd: number | null };

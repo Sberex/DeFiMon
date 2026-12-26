@@ -53,6 +53,12 @@ test('MCP preserves the dashboard classification at full precision across both r
   expect(check(pair(1.05,true))).toMatchObject({
     riskLabel:'High risk',pegFamily:null,riskBands:'standard',riskThresholds:{highBelow:1.1, watchBelow:1.3},
   });
+  // Interest or past prices can make a label stricter. The thresholds then are those of this loan, with the reason beside them.
+  expect(check({ ...pair(1.35,true), risk:'high', riskOutlook:{ raisedFrom:'lower', interestDays:900.7, limits:{highBelow:1.4,watchBelow:1.7}, past:{share:0.163,weeks:724,limits:{highBelow:1.4,watchBelow:1.7}} } })).toMatchObject({
+    riskLabel:'High risk', riskThresholds:{highBelow:1.4,watchBelow:1.7}, interestAloneClosesInDays:900, pastWeeksThatWouldHaveClosedItPercent:16.3,
+    whyRiskLabelIsStricter:'In 16% of the weeks of the last two years, prices moved so far that this loan would have been closed.',
+  });
+  expect(check(pair(1.05,true))).not.toHaveProperty('whyRiskLabelIsStricter');
   expect([1,1.00999,1.01,1.02999,1.03].map(hf=>check(pair(hf)).risk))
     .toEqual(['liquidatable','high','watch','watch','lower']);
   expect([1.09999,1.1,1.29999,1.3].map(hf=>check(pair(hf,true)).risk))

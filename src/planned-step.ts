@@ -37,20 +37,22 @@ export function afterStep(piece: Piece, kind: StepKind, usd: number): Piece {
     earns: piece.earns === null || !piece.owned ? null : piece.earns * owned / piece.owned, costs, ...(loans ? { loans } : {}) };
 }
 export interface StepResult {
-  healthFactor: number | null; /** With the loan's own bands (config riskLevels). */ risk: Risk;
+  healthFactor: number | null; /** With the loan's own limits (config riskLevels). */ risk: Risk;
   /** The smallest fall of the collateral that starts a forced sale, as a fraction. Null when none does. */ saleAt: number | null;
   /** Lost when the collateral falls by the chosen part, and how much of it goes to the forced sale. */ loss: number; saleLoss: number; forcedSale: boolean;
   /** To repay after the fall to stand at the wanted health factor again. */ repay: number;
   /** Earned less paid a year before rewards. Null when a rate is not known. */ yearly: number | null;
   /** What the loan charges a year, over all its coins. */ rate: number | null; /** Days until interest alone ends in a forced sale if the loan's pools fill up; `daysKnown` tells never from not known. */ days: number | null; daysKnown: boolean;
 }
-const bandOf = (hf: number | null, pegged: boolean): Risk => { const b = pegged ? riskLevelBands.pegged : riskLevelBands.standard; return hf === null ? 'no-debt' : hf <= 1 ? 'liquidatable' : hf < b.highBelow ? 'high' : hf < b.watchBelow ? 'watch' : 'lower'; };
+/** Where this loan's labels start: also from its interest and past prices, once those were read. */
+const limitsOf = (piece: Piece) => piece.limits ?? (piece.pegged ? riskLevelBands.pegged : riskLevelBands.standard);
+const bandOf = (hf: number | null, piece: Piece): Risk => { const b = limitsOf(piece); return hf === null ? 'no-debt' : hf <= 1 ? 'liquidatable' : hf < b.highBelow ? 'high' : hf < b.watchBelow ? 'watch' : 'lower'; };
 /** Where the "Lower risk" label starts for this loan. */
-export const safeHealth = (piece: Piece) => (piece.pegged ? riskLevelBands.pegged : riskLevelBands.standard).watchBelow;
+export const safeHealth = (piece: Piece) => limitsOf(piece).watchBelow;
 /** The collateral falls by `fall`, and the lender's price with it. The debt keeps its price. */
 export function testStep(piece: Piece, fall: number, wanted: number): StepResult {
   const fell = afterFall(piece, (c, owed) => owed || !c.limit ? 0 : fall), hf = piece.healthFactor, room = loanRoom(piece);
-  return { healthFactor: hf, risk: bandOf(hf, !!piece.pegged), saleAt: hf === null ? null : Math.max(0, 1 - 1 / hf), loss: fell.loss, saleLoss: fell.sales, forcedSale: fell.forcedSale,
+  return { healthFactor: hf, risk: bandOf(hf, piece), saleAt: hf === null ? null : Math.max(0, 1 - 1 / hf), loss: fell.loss, saleLoss: fell.sales, forcedSale: fell.forcedSale,
     // Debt − collateral after the fall × the lender's limit ÷ the wanted health factor.
     repay: fell.healthFactor === null ? 0 : Math.max(0, piece.debt * (1 - fell.healthFactor / wanted)), yearly: room.net, rate: piece.costs === null || !piece.debt ? null : piece.costs / piece.debt, days: room.days, daysKnown: room.known };
 }
