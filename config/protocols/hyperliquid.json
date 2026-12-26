@@ -26,6 +26,18 @@
       "evidence": ["https://hyperliquid.gitbook.io/hyperliquid-docs/trading/portfolio-margin"]
     }
   ],
+  "lending": {
+    "family": "margin-account",
+    "account": "One trading account. In portfolio margin, its coins stand behind its loans and its trades together.",
+    "forcedSale": {"by": ["price"], "closes": "Everything the account needs to get back over its margin.", "penalty": "The exchange closes trades and loans at its own price. No fixed penalty is published."},
+    "health": {"own": "portfolioMarginRatio", "how": "The exchange’s own ratio is used. Without it the risk is Unknown."},
+    "rate": {"given": "per year, compounding", "yearDays": 365, "counter": null},
+    "losses": {"read": null, "how": "The exchange does not say what loans it could not collect."},
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://hyperliquid.gitbook.io/hyperliquid-docs/trading/portfolio-margin", "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations"]
+  },
   "instruments": [
     { "id": "balance", "name": "Money in the trading account", "block": "cash", "position": "hypercore", "side": "supplied", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/account-abstraction-modes" },
     { "id": "perp", "name": "Open trading position", "block": "margin-trade", "position": "hypercore", "evidence": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations" },

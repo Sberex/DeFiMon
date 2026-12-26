@@ -25,6 +25,18 @@
       "evidence": ["https://aave.com/docs/aave-v4", "https://repo.sourcify.dev/1/0xDCd924047a4bDBFef9CCDDe845E5D45373Ad276D"]
     }
   ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "Everything the wallet has in one market (a spoke). Markets of one hub do not protect each other.",
+    "forcedSale": {"by": ["price"], "closes": "What brings the health factor back to the target of that market: 1.24 in the main one, about 1.01 to 1.03 in the others.", "penalty": "The highest bonus of the coin, times 0.9 to 1. The later the sale, the higher."},
+    "health": {"own": "getUserAccountData(address)", "how": "The lender’s own figure is used. Without it the health factor is Unknown."},
+    "rate": {"given": "per year, simple", "yearDays": 365, "counter": "getAssetDrawnIndex(uint256)"},
+    "losses": {"read": "getAsset(uint256)", "how": "Loans that nobody pays back become the deficit of that coin in the hub, which all its markets share."},
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://aave.com/docs/aave-v4", "https://governance.aave.com/t/arfc-umbrella-on-aave-v4-coverage-framework-and-initial-market-parametrization/25623"]
+  },
   "instruments": [
     {
       "id": "supplied",

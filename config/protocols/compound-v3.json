@@ -28,6 +28,18 @@
       "evidence": ["https://docs.compound.xyz/interest-rates/"]
     }
   ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "One market: the one coin that is lent out, and every coin pledged for it.",
+    "forcedSale": {"by": ["price"], "closes": "Everything. The market takes all collateral and gives back what is left in the coin that was borrowed.", "penalty": "The part it keeps of each coin: 1 less liquidationFactor, from getAssetInfo(uint8)."},
+    "health": {"own": null, "how": "DeFiMon adds up collateral × the lender’s price × limit and divides it by the debt. The contract only says whether a loan can be closed."},
+    "rate": {"given": "per second, simple", "yearDays": 365, "counter": "totalsBasic()"},
+    "losses": {"read": "getReserves()", "how": "Unpaid loans are taken from the reserves of the market. Below zero, that is what its lenders are short of."},
+    "ownRewards": "COMP. It counts once a trial claim shows that the rewards contract can pay it.",
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://docs.compound.finance/liquidation/", "https://github.com/compound-finance/comet/blob/main/contracts/Comet.sol"]
+  },
   "instruments": [
     {
       "id": "supplied",

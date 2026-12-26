@@ -27,6 +27,18 @@
       "evidence": ["https://repo.sourcify.dev/1/0xf6f1565F4fD3d29E6bDAb86764A50BCde381422f", "https://repo.sourcify.dev/1/0x6076f89f5Cd68c526C73eA1F730d9ce8f05301a6"]
     }
   ],
+  "lending": {
+    "family": "separate-market",
+    "account": "The one market: ETH borrowed against wstETH.",
+    "forcedSale": {"by": ["price"], "closes": "Up to all of it.", "penalty": "0.6%, Morpho’s formula at a limit of 98%."},
+    "health": {"own": null, "how": "DeFiMon adds up collateral × the lender’s price × limit and divides it by the debt."},
+    "rate": {"given": "per second, simple", "yearDays": 365, "counter": "market(bytes32)"},
+    "losses": {"read": "market(bytes32)", "how": "As at Morpho. Nobody lists its loans, so for a full market the coins in the contract give the most that can come back."},
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://lend.lido.fi/", "https://etherscan.io/address/0x026a770badc7126c7252ef8d407e5b9c56147491#readContract"]
+  },
   "instruments": [
     {
       "id": "supplied",

@@ -78,6 +78,30 @@ export interface LoanRateDescription {
   suggested?: false;
   checked: string; evidence: string[];
 }
+/** What the lender counts as one account, and what starts a forced sale (docs/lending-specification.md). */
+export const LENDER_FAMILIES = ['shared-pool', 'separate-market', 'linked-vaults', 'position-nft', 'sale-in-steps', 'fixed-term', 'treasury-loan', 'margin-account'] as const;
+export const SALE_TRIGGERS = ['price', 'date', 'interest'] as const;
+export const RATE_FORMS = ['per second', 'per second, simple', 'per block', 'per year, simple', 'per year, compounding', 'amount due'] as const;
+/** How loans and deposits of one lender are counted (Manifest rules 87 to 101): the same questions for every lender. */
+export interface LendingDescription {
+  family: typeof LENDER_FAMILIES[number];
+  /** The unit that the lender closes as a whole. */
+  account: string;
+  forcedSale: { by: (typeof SALE_TRIGGERS[number])[]; /** How much of a loan is closed at once. */ closes: string; /** What it takes on top, and where that is read. */ penalty: string };
+  /** `own`: what the lender itself answers, null when it gives no figure. */
+  health: { own: string | null; how: string };
+  /** `counter`: what grows with the interest, for the rate of the last 30 days. Null when nothing can be read back. */
+  rate: { given: typeof RATE_FORMS[number]; yearDays: number; counter: string | null };
+  /** What happens to lenders when borrowers don't pay. `read`: where that can be read, null when DeFiMon doesn't. */
+  losses: { read: string | null; how: string };
+  /** The lender's own coin, paid outside Merkl. Null means: checked, there is none. */
+  ownRewards: string | null;
+  /** True when the lender can ask for more than the collateral. */
+  recourse: boolean;
+  checked: string; evidence: string[];
+}
+/** A lender that DeFiMon only knows from old transactions. No risk is shown for it, so only its kind is named, and why. */
+export interface OldLenderDescription { family: typeof LENDER_FAMILIES[number]; onlyHistory: string }
 /** The formula of a pool (docs/liquidity-pools.md). */
 export const POOL_FAMILIES = ['equal-worth', 'price-range', 'bins', 'stable-coins', 'moving-price', 'lending-pool', 'option-vault', 'traders-pool'] as const;
 /** One kind of liquidity pool of an exchange, and how a position in it is read (Manifest rules 40 to 47). */
@@ -99,6 +123,7 @@ export interface ProtocolDescription {
   protocol: string; name: string; version: number;
   risk: ProtocolRisk;
   loanRates?: LoanRateDescription[];
+  lending?: LendingDescription | OldLenderDescription;
   pools?: PoolDescription[];
   /** The ids this protocol has in Wallet overview. */
   overview?: string[];
@@ -160,6 +185,36 @@ function loanRateProblems(d: ProtocolDescription): string[] {
   }
   return problems;
 }
+const LENDING_FIELDS = ['family', 'account', 'forcedSale', 'health', 'rate', 'losses', 'ownRewards', 'recourse', 'checked', 'evidence'];
+/** A new lender can't be added without an answer to each question, so no figure is a guess that nobody noticed. */
+function lendingProblems(d: ProtocolDescription): string[] {
+  const lends = Array.isArray(d.instruments) && d.instruments.some(i => i.block === 'debt'), l = d.lending as (Partial<LendingDescription> & Partial<OldLenderDescription>) | undefined;
+  if (l === undefined) return lends ? ['lending: a protocol with loans must say how they are counted'] : [];
+  if (!lends) return ['lending is for protocols with loans'];
+  if (!l || typeof l !== 'object') return ['lending: not an object'];
+  const problems: string[] = [], say = (text: string) => problems.push(`lending: ${text}`), fact = (x: unknown) => typeof x === 'string' && x.trim() === x && x.length > 5 && x.length <= MAX_FACT && x.endsWith('.'), read = (x: unknown) => x === null || typeof x === 'string' && /^[a-zA-Z_]\w*(\([a-z0-9,]*\))?$/.test(x);
+  if (!(LENDER_FAMILIES as readonly unknown[]).includes(l.family)) say(`unknown family ${String(l.family)}`);
+  if (l.onlyHistory !== undefined) {
+    if (!fact(l.onlyHistory)) say('onlyHistory must say why in a short sentence');
+    if (d.overview) say('onlyHistory is not for a lender that a wallet check reads');
+    for (const field of Object.keys(l)) if (field !== 'family' && field !== 'onlyHistory') say(`${field} does not go with onlyHistory`);
+    return problems;
+  }
+  for (const field of LENDING_FIELDS) if (!(field in l)) say(`${field} is missing. Write null only for something that was checked`);
+  for (const field of Object.keys(l)) if (!LENDING_FIELDS.includes(field)) say(`unknown field ${field}`);
+  if (problems.length) return problems;
+  if (!fact(l.account)) say('account must say what is closed as one');
+  if (!Array.isArray(l.forcedSale?.by) || !l.forcedSale.by.length || l.forcedSale.by.some(x => !(SALE_TRIGGERS as readonly unknown[]).includes(x))) say('forcedSale.by must name what starts it');
+  if (!fact(l.forcedSale?.closes) || !fact(l.forcedSale?.penalty)) say('forcedSale must say how much is closed and what it costs');
+  if (!read(l.health?.own) || !fact(l.health?.how)) say('health must name the lender’s own answer, or null, and say how it is used');
+  if (!(RATE_FORMS as readonly unknown[]).includes(l.rate?.given) || typeof l.rate?.yearDays !== 'number' || l.rate.yearDays < 360 || l.rate.yearDays > 366 || !read(l.rate.counter)) say('rate must say in which form it is given, the days of its year and the counter');
+  if (!read(l.losses?.read) || !fact(l.losses?.how)) say('losses must say who pays when borrowers don’t');
+  if (l.ownRewards !== null && !fact(l.ownRewards)) say('ownRewards must be a short sentence, or null when there are none');
+  if (typeof l.recourse !== 'boolean') say('recourse must be true or false');
+  if (!isDate(l.checked)) say('checked must be a date');
+  if (!areLinks(l.evidence)) say('evidence must list links');
+  return problems;
+}
 const POOL_FIELDS = new Set(['id', 'name', 'family', 'networks', 'found', 'coins', 'fees', 'rewards', 'exit', 'contracts', 'checked', 'evidence']);
 function poolProblems(d: ProtocolDescription): string[] {
   const problems: string[] = [], ids = new Set<string>(); if (d.pools === undefined) return problems;
@@ -191,7 +246,7 @@ export function descriptionProblems(value: unknown): string[] {
   if (typeof d.name !== 'string' || !d.name) problems.push('name is missing');
   if (!Number.isInteger(d.version) || d.version < 1) problems.push('version must be a whole number from 1');
   if (d.overview && (!Array.isArray(d.overview) || d.overview.some(o => typeof o !== 'string' || !o))) problems.push('overview must list ids');
-  problems.push(...riskProblems(d), ...loanRateProblems(d), ...poolProblems(d));
+  problems.push(...riskProblems(d), ...loanRateProblems(d), ...lendingProblems(d), ...poolProblems(d));
   if (!Array.isArray(d.instruments) || !(d.instruments.length || d.claims?.length || d.pools?.length)) return [...problems, 'instruments are missing'];
   for (const c of d.claims ?? []) {
     if (typeof c.call !== 'string' || !(CALL.test(c.call) || SELECTOR.test(c.call))) problems.push(`claim ${String(c.call)}: call must be a function`);
@@ -267,6 +322,8 @@ export function loanRateDescription(protocol: string, id: string): LoanRateDescr
   if (!found) throw new Error(`config/protocols/${protocol}.json: loanRates has no ${id}`);
   return found;
 }
+/** The lenders that a wallet check reads, with the way each one is counted. */
+export const readLenders = () => protocolDescriptions.flatMap(d => d.lending && !('onlyHistory' in d.lending) && d.overview ? [{ protocol: d.protocol, name: d.name, ids: d.overview, lending: d.lending }] : []);
 /** The protocol whose rewards a call collects, or null. */
 export function rewardClaim(network: NetworkId, to: string | null | undefined, input: string, descriptions: readonly ProtocolDescription[] = protocolDescriptions): ProtocolDescription | null {
   const call = input.slice(0, 10).toLowerCase(), contract = (to ?? '').toLowerCase(); if (call.length < 10 || !contract) return null;

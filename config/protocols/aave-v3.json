@@ -25,6 +25,18 @@
       "evidence": ["https://aave.com/docs/aave-v3/smart-contracts/interest-rate-strategy", "https://repo.sourcify.dev/1/0x9ec6F08190DeA04A54f8Afc53Db96134e5E3FdFB"]
     }
   ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "Everything the wallet has in one pool: many coins, one health factor.",
+    "forcedSale": {"by": ["price"], "closes": "Half. All of it from a health factor of 0.95, or when the loan or its collateral is under $2,000.", "penalty": "getReserveConfigurationData(address) for each coin, or its category in efficiency mode."},
+    "health": {"own": "getUserAccountData(address)", "how": "The lender’s own figure is used. Without it the health factor is Unknown."},
+    "rate": {"given": "per year, simple", "yearDays": 365, "counter": "getReserveNormalizedVariableDebt(address)"},
+    "losses": {"read": "getReserveDeficit(address)", "how": "Loans that nobody pays back become the deficit of that coin. It is spread over nobody until Aave makes up for it, so whoever leaves first gets everything."},
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://github.com/aave-dao/aave-v3-origin/blob/main/src/contracts/interfaces/IPool.sol", "https://aave.com/docs/aave-v3/smart-contracts/pool"]
+  },
   "instruments": [
     {
       "id": "supplied",

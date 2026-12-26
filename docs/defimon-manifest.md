@@ -220,14 +220,14 @@ to it: the result without rewards, because rewards can stop at any time, and the
 **Lending at every protocol** ([how it is read](#lending-at-every-protocol-rules-87-to-100), **proposed on 25 December 2026; the label says which ones are built or approved**):
 
 87. **What is sold together is one position.** The account that the lender closes as a whole is valued, measured and shown as a whole, also when it lies in several coins, vaults or sub-accounts.
-88. **A deposit is worth what its borrowers can pay back.** When a market is full and the coins behind its loans do not cover them, only the covered part is net value. What the coins bring is asked on the exchanges for the whole amount, with the price drop of that sale. A price source is no buyer. The claim on paper stands beside it. **Built** for Morpho, Lista and Lido Lend and for vaults that lend there.
+88. **A deposit is worth what its borrowers can pay back.** When a market is full and the coins behind its loans do not cover them, only the covered part is net value. What the coins bring is asked on the exchanges for the whole amount, with the price drop of that sale. A price source is no buyer. The claim on paper stands beside it. In a shared pool the lender's own books name the loss. Whoever can still take everything out has lost nothing yet, so the deposit counts in full and the loss is said beside it. **Built** for Morpho, Lista and Lido Lend, for vaults that lend there, and for the pools of Aave and Compound.
 89. **Interest that cannot be paid is not income.** It is in no yearly rate, not in Monthly NPL and not on the statement. **Built** for the same lenders.
 90. **A loan can take its collateral, and nothing else.** A debt that is larger than its collateral makes the pair worth zero. Free deposits of the same wallet still count. **Built.**
 91. **One coin has one price at one moment,** at every lender. The lender's own price is used only for the distance to a forced sale. **Built.**
 92. **The lender's price is compared with the market's.** A price that is more than 1% too high is said, and so is a loan that is healthy at only one of the two. Because a price is no buyer, each loan is also compared with what the exchanges pay for all of its collateral at once. **Built.**
 93. **Every loan shows how far it is from a forced sale,** worked out with that lender's own rule and equal to the lender's own figure. When it can't be worked out it is Unknown, never "no forced sale". **Built.**
 94. **A forced sale costs what the lender's own rules say:** the part that is closed, times that lender's penalty. **Built.**
-95. **Rates are compared in one form and over one period.** Every rate is turned into a simple yearly rate, and all parts of one figure come from the same days. **Built.**
+95. **Rates are compared in one form and over one period.** Every rate is turned into a simple yearly rate, and all parts of one figure come from the same days. With almost no own money in a position (under 1% of what is supplied) there is no yearly rate, because it would say nothing. **Built.**
 96. **Two yearly figures stand side by side:** at today's rates, and what the last 30 days paid. When one rate of the 30 days is not known, the figure is Not known. **Built,** without rewards.
 97. **A fixed rate is earned day by day.** A claim or a loan with an end date is worth the amount due, less the interest until that day. The amount due and the date stand beside it.
 98. **A date can close a loan too.** The days that are left are shown, and warned about like a price that is near.
@@ -764,6 +764,7 @@ request's checks) refuses a file that breaks the format. `server/protocol-descri
 | `protocol`, `name`, `version` | The file's id (also its file name), the name people see, a number raised when the meaning changes |
 | `overview` | The ids this protocol has in Wallet overview |
 | `loanRates` | How the rate of a loan is set, one entry for each kind of rate contract: `family`, `how` in plain words, how `use` is counted, the numbers that are the same everywhere with the contracts they were checked on, and the functions that give the others. Every protocol with a loan must have it ([specification](interest-rate-models.md)) |
+| `lending` | How a lender's loans and deposits are counted (rules 87 to 101): `family`, the `account` that is closed as one, `forcedSale` (what starts it, how much is closed, what it costs), `health` (the lender's own answer, or null), `rate` (the form, the days of its year, the counter for the last 30 days), `losses` (who pays when borrowers don't, and where that is read), `ownRewards`, `recourse`, `checked`, `evidence`. Null means "checked, there is none". Every protocol with a loan must have it. A lender that only History reads has `family` and `onlyHistory`, the reason |
 | `pools` | For an exchange: one entry for each kind of pool, with its `family` of formula, where the pools are found, what is read for the coins, the fees and the rewards, and how a position leaves ([specification](liquidity-pools.md)) |
 | `risk` | Three facts for the person whose money is there, in short plain sentences: `behind` (who can lose or block it), `loanPrice` (whose price decides when a loan is closed by force; `null` where nothing can be borrowed) and `wayOut`. `alsoNamed`: other names the app shows. `checked` is the day the facts were read, `evidence` the links |
 | `block`, `labels` | One of the ten blocks; `locked` and `shared` |
@@ -793,6 +794,7 @@ covers is reported as not described. It is never guessed.
 5. If the protocol has its own events (a new lending core), teach `server/tx-history/interpret.ts` to read them and add a position family.
 6. If it pays rewards through its own function, list it under `claims`.
 7. Add it to `tests/manifest-protocols.test.ts`. A `heldIn` contract is tested automatically.
+8. If people can borrow there, write the `lending` block. `tests/lenders.test.ts` then runs the same tests for it as for every other lender.
 
 ### The same tests for every protocol
 

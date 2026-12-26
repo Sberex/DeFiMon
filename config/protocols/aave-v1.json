@@ -23,6 +23,10 @@
       "evidence": ["https://repo.sourcify.dev/1/0xB20E27A199404bf9BCD56e37B6dE07DC906581Db"]
     }
   ],
+  "lending": {
+    "family": "shared-pool",
+    "onlyHistory": "Out of use today. DeFiMon reads it only for History, where every interest comes from the balance itself."
+  },
   "instruments": [
     {
       "id": "borrowed",

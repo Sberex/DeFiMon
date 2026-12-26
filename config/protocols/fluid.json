@@ -83,6 +83,18 @@
       ]
     }
   ],
+  "lending": {
+    "family": "position-nft",
+    "account": "One position, which is an NFT. Its coins can be shares of a trading pool.",
+    "forcedSale": {"by": ["price"], "closes": "Only what brings the loan back under its limit.", "penalty": "The penalty of that vault, 0.1% to 5%."},
+    "health": {"own": null, "how": "DeFiMon divides the limit of the vault by the loan’s part of the collateral, at the vault’s own rate between the two coins."},
+    "rate": {"given": "per year, simple", "yearDays": 365, "counter": "positionByNftId(uint256)"},
+    "losses": {"read": null, "how": "A vault takes over loans that are past its last limit (absorb) and sells them later. DeFiMon does not read what is left unpaid there."},
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://docs.fluid.instadapp.io/integrate/understanding-fluid-key-concepts-and-practices.html", "https://github.com/Instadapp/fluid-contracts-public/blob/main/contracts/protocols/vault/vaultT1/coreModule/main.sol"]
+  },
   "instruments": [
     {
       "id": "supplied",

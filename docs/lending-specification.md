@@ -69,7 +69,7 @@ Decisions from before that stay as they are: the bands of the health factor (1.1
    - The loans are read one by one from the lender's list. The books can name more collateral than the contract still holds, so never more coins are sold than the contract holds. Where no list exists (Lista, Lido Lend), those coins alone give an upper limit: under 99% it is used, above it a silent price source makes the value Unknown.
    - When the exchanges do not answer, the last answer of the same day is used. Without one, or when another reading fails, the value is Unknown and stays out of the totals.
    - A vault is opened, and each of its markets is tested (rule 52). Money that the vault still names in its total and that is in no market and not idle is lost, and counts as zero.
-   - In a shared pool the lender keeps its own count of losses (Aave's reserve deficit). That count is not read yet. It belongs to step 6.
+   - In a shared pool the lender keeps its own count of losses: the deficit at Aave, reserves below zero at Compound. `loss = that count ÷ all deposits`. While the free coins are enough for the whole deposit, it counts in full and the loss is said beside it. When they are not, `covered part = max(1 − loss, free coins ÷ deposit)`. SparkLend, Fluid and Curve keep no such count, and their descriptions say so.
 3. **A loan can take the collateral, and nothing else (rule 90).** When a debt is larger than its collateral, the pair counts as zero, because nobody can ask the owner for more. Free deposits of the same wallet still count. Both amounts stay visible, with the label Bad debt.
 4. **One coin has one price at one moment (rule 91).** All lenders in one wallet check use the same price for net value: Chainlink where DeFiMon has it configured, then the market, then the lender with the most of the coin. The lender's own price
    is used only for the distance to a forced sale. A coin's own growth rate is not used as its price: for reUSDe, apyUSD and strUSD it stood 1% to 4% away from what the market paid.
@@ -85,6 +85,17 @@ Decisions from before that stay as they are: the bands of the health factor (1.1
 | csUSDL / USDC | $0.3M | 0 | none | none | 0% | Answers zero | Nothing (Bad debt) |
 
 These four are examples. Of Morpho's 1,954 markets on Ethereum, 160 have loans and less than 0.1% free, most of them old or tiny. 54 of them have more than $50 lent. Tested with real sales on 26 December, 52 were left: 40 can't pay their lenders back in full, 6 can, and for 6 it is not known. With a price list alone it was not known for 19, and msY counted with 2.1% instead of 0.02%.
+
+**Shared pools with an open loss.** Read on 26 December 2026 from all pools of Aave v3 and v4 and from all Compound markets that DeFiMon reads. Compound's reserves are above zero everywhere, and at Aave v4 only dust is missing. At Aave v3 these pools miss more than 1%:
+
+| Pool at Aave v3 | Never paid back | Part of all deposits | Free now |
+| --- | --- | --- | --- |
+| WETH on Arbitrum | 29,835 WETH ($46.5M) | 29.5% | 14,729 WETH |
+| WETH on Ethereum | 52,964 WETH ($82.5M) | 2.3% | 368,255 WETH |
+| wstETH on Arbitrum | 821 wstETH ($1.6M) | 3.8% | 20,976 wstETH |
+| EURA, jEUR on Polygon, GHO on Avalanche | under $6,000 each | 7.0%, 2.4%, 1.0% | |
+
+The first three come from the rsETH incident of 18 April 2026. Aave's token holders were [asked on 17 December](https://governance.aave.com/t/direct-to-aip-closing-the-weth-deficit-on-aave-v3-ethereum-core/26798) to pay for the Ethereum pool by the end of the year. For Arbitrum the money waits for a court in New York. One test wallet lends $2.6M of WETH in the Arbitrum pool: it can take all of it out today, so all of it counts, and the page now says what stands behind it.
 
 **Vaults.** 165 vaults on Ethereum and Base were opened on the same day. Most are sound. A few still name money in their total that is lost or lies in failed markets: Gauntlet USDC Frontier, Resolv USDC and Re7 USDC Core on Ethereum all of it, Clearstar USDC Reactor on Base 26%.
 
@@ -208,18 +219,19 @@ The method becomes a block in the lender's description file, `config/protocols/<
 ```json
 "lending": {
   "family": "shared-pool",
-  "account": "The wallet's whole account in one pool",
-  "forcedSale": {"by": ["price"], "closes": "half, or all from a health factor of 0.95", "penalty": "getReserveConfigurationData, or the category in efficiency mode"},
-  "health": {"own": "getUserAccountData(address)", "tolerancePercent": 0.5},
-  "rate": {"form": "per second, simple", "yearDays": 365, "counter": "getReserveNormalizedVariableDebt(address)"},
-  "losses": "getReserveDeficit(address)",
+  "account": "Everything the wallet has in one pool: many coins, one health factor.",
+  "forcedSale": {"by": ["price"], "closes": "Half. All of it from a health factor of 0.95, or when the loan or its collateral is under $2,000.", "penalty": "getReserveConfigurationData(address) for each coin, or its category in efficiency mode."},
+  "health": {"own": "getUserAccountData(address)", "how": "The lender’s own figure is used. Without it the health factor is Unknown."},
+  "rate": {"given": "per year, simple", "yearDays": 365, "counter": "getReserveNormalizedVariableDebt(address)"},
+  "losses": {"read": "getReserveDeficit(address)", "how": "Loans that nobody pays back become the deficit of that coin. It is spread over nobody until Aave makes up for it, so whoever leaves first gets everything."},
   "ownRewards": null,
   "recourse": false,
-  "evidence": "https://etherscan.io/address/0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2#readProxyContract"
+  "checked": "2026-12-26",
+  "evidence": ["https://github.com/aave-dao/aave-v3-origin/blob/main/src/contracts/interfaces/IPool.sol", "https://aave.com/docs/aave-v3/smart-contracts/pool"]
 }
 ```
 
-`ownRewards: null` means "checked, there are none". A missing field stops the build. Limits go to `config/config.json` under `lending`: the 1% gap between prices, the 0.5% tolerance of the health factor, the 1% of own money under which APR is not shown, and the covered part under which a deposit is marked.
+`ownRewards: null` means "checked, there are none". A missing field stops the build. A lender that only History reads (Aave v1 and v2, Fraxlend, Maker, Synthetix) has only its family and the reason (`onlyHistory`), because no risk is shown for it. **Built in step 6,** together with `tests/lenders.test.ts`, which runs the tests 7 to 9 and 15 to 17 for every lender with such a block. Limits go to `config/config.json` under `lending`: the 1% gap between prices, the 0.5% tolerance of the health factor, the 1% of own money under which APR is not shown, and the covered part under which a deposit is marked.
 
 ## What differs today
 
@@ -227,11 +239,11 @@ Checked in the code and with the live figures of the test wallets. "Yes" means i
 
 | Lender | Balances and health | Forced sale tested | Real penalty | Deposits in failed markets | 30 days for both sides | Own rewards |
 | --- | --- | --- | --- | --- | --- | --- |
-| Aave v3, Horizon | Yes | Yes, since step 1 also in efficiency mode | Yes | Pool deficit not read | Yes, since step 3 | Merkl |
-| Aave v4 | Yes | Yes | Yes | Not read | Yes, since step 3 | Merkl |
-| SparkLend, Spark savings | Yes | Yes, since step 1 also in efficiency mode | Yes | Not read | Yes, since step 3 | Merkl |
+| Aave v3, Horizon | Yes | Yes, since step 1 also in efficiency mode | Yes | Deficit of the pool, since step 6 | Yes, since step 3 | Merkl |
+| Aave v4 | Yes | Yes | Yes | Deficit of the hub, since step 6 | Yes, since step 3 | Merkl |
+| SparkLend, Spark savings | Yes | Yes, since step 1 also in efficiency mode | Yes | The pool keeps no count | Yes, since step 3 | Merkl |
 | Morpho markets and vaults | Yes | Yes | Yes | Covered part, since step 2 | Yes, since step 3 | Merkl |
-| Compound v3 | Yes | Yes | Yes | Not read | Yes, since step 3 | COMP, since step 5b |
+| Compound v3 | Yes | Yes | Yes | Reserves below zero, since step 6 | Yes, since step 3 | COMP, since step 5b |
 | Fluid | Yes | Yes | Yes | Not read | Yes, since step 3 | Merkl |
 | Euler v2 | Yes, since step 5b also deposits in sub-accounts that back no loan | Yes | Yes | **Counted in full,** or as zero when the price source is silent. Its loans are in no list | Yes, since step 3 | Merkl |
 | Lista | Yes | Yes | Yes | Upper limit of the covered part, since step 2 | Yes, since step 3 | Not checked |
@@ -250,7 +262,7 @@ Ordered by how much they change what a person sees.
 | 4 | PT yield counts with compounding, all other yields without | 56 leveraged PT positions: 38.8% shown, 34.2% on the same basis, up to 15.6 points apart | Rule 95, if the owner agrees |
 | 5 | The lender's price is described per protocol and not compared per loan | 304 loans: 52 over 0.5% apart, 34 over 1%, 4 over 3%. Six have a health factor over 1 only at the lender's price. **Fixed in step 4** | Rule 92 |
 | 6 | **Fixed in step 1.** A forced sale cost 5% of the whole loan everywhere except at Morpho and Lista | Real figures from 0.1% to 25% | Rule 94 |
-| 7 | **First half fixed in step 2.** With bad debt the whole position disappeared from the totals, also deposits that back nothing. At Aave, Compound and Fluid a broken price source does not count as bad debt, elsewhere it does | From the code | Rule 90, and the same test at every lender (step 6) |
+| 7 | **First half fixed in step 2.** With bad debt the whole position disappeared from the totals, also deposits that back nothing. At Aave, Compound and Fluid a broken price source does not count as bad debt, elsewhere it does | From the code | Rule 90. **Kept in step 6:** many coins stand behind such an account, so one silent price source makes the position Unknown and the totals partial, but it proves no bad debt |
 | 8 | **Fixed in step 1.** The test "a month of fast rising prices" appeared only for wallets with trades on margin, not for a loan in a coin that moves | From the code | Rule 67 for loans too |
 | 9 | COMP, CRV and other rewards of the lender itself are missing, while pools do count their gauge rewards | $8,200 owed to the largest Compound lender, which its contract can't pay out. A Curve depositor had 3,116 CRV waiting, and these can be claimed. **Fixed in step 5b** | Rule 99 |
 | 10 | Each lender brings its own dollar price, so one coin can have two prices in one wallet | 41 cases in Cookbook, the largest 0.40% (sUSDai at Fluid and Morpho), the others under 0.1%. **Fixed in step 4** | Rule 91 |
@@ -364,7 +376,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 4, **built** | One price for one coin, the health factor at the market's price beside the lender's, and what a sale of all collateral of a loan brings today | Net value of coins without a Chainlink price, by 0.2% to 5% in 21 of 142 loans, and a new line in the details |
 | 5a, **built** | Trading income of Fluid's pool shares on a line of its own, and in the yearly rate of the last 30 days | The second yearly figure, which was Not known for these positions |
 | 5b, **built** | COMP and CRV that can be claimed, tried and not assumed. Deposits in Euler sub-accounts that back no loan. Compound's USDT, USDS, wstETH and WBTC markets on Ethereum. The yearly rate of CRV for staked shares is not in APR yet | Net value |
-| 6 | The `lending` block in every lender's description, and the same tests for each | None |
+| 6, **built** | The `lending` block in every lender's description, and the same tests for each. The open losses of shared pools. No APR on almost no own money | A notice beside deposits in such a pool. Aave's WETH on Arbitrum and Ethereum is no longer suggested for lending |
 | 7 | HyperLend | New protocol |
 | 8 | Venus, then Benqi, Compound v2, Flux and Moonwell with the same reader | New protocols |
 | 9 | Morpho Midnight and the fixed-term family, also in History | New protocol |

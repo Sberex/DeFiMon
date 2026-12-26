@@ -55,6 +55,18 @@
       "evidence": ["https://repo.sourcify.dev/56/0x62705FF1D2145166a9e6eab7Ce4375e28F7645e6"]
     }
   ],
+  "lending": {
+    "family": "separate-market",
+    "account": "One market: one coin borrowed against one coin pledged.",
+    "forcedSale": {"by": ["price"], "closes": "Up to all of it.", "penalty": "min(1.15, 1 ÷ (0.3 × limit + 0.7)) − 1, as at Morpho."},
+    "health": {"own": null, "how": "DeFiMon adds up collateral × the lender’s price × limit and divides it by the debt."},
+    "rate": {"given": "per second, simple", "yearDays": 365, "counter": "market(bytes32)"},
+    "losses": {"read": "market(bytes32)", "how": "As at Morpho. Nobody lists its loans, so for a full market the coins in the contract give the most that can come back."},
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://docs.bsc.lista.org/introduction/lista-lending/liquidation.md", "https://docs.bsc.lista.org/introduction/lista-lending/borrowers-and-suppliers.md"]
+  },
   "instruments": [
     {
       "id": "supplied",

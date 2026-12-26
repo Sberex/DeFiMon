@@ -88,13 +88,13 @@ function parseLoanRates(value: unknown): LoanRatesConfig {
 
 /** Which places to lend are never suggested (src/lending-quality.ts, DeFiMon Manifest rules 48 to 53). */
 export interface LendingLimits {
-  highestSupplyAprPercent: number; /** With less than this part of its money free, a market counts as full. */ fullBelowPercent: number; /** A deposit counts in full when its borrowers can pay back at least this much of it. */ paidBackFromPercent: number; minimumLentUsd: number; minimumFreeUsd: number;
+  highestSupplyAprPercent: number; /** With less than this part of its money free, a market counts as full. */ fullBelowPercent: number; /** A deposit counts in full when its borrowers can pay back at least this much of it. */ paidBackFromPercent: number; /** With less own money than this part of what is supplied, a yearly rate says nothing. */ leastOwnPercent: number; minimumLentUsd: number; minimumFreeUsd: number;
   /** Places with less than this are not read at all, so they are not listed as left out either. */ ignoreBelowUsd: number;
   /** The sale of the collateral is tested with all loans of the market, but with no more than this. */ testSaleUsd: number;
   uncoveredPercent: number; brokenVaultPercent: number; /** A market that holds more of a vault than this is tested like a direct loan. */ vaultMarketPercent: number;
   /** The highest rates are tested first, until this many places on one network passed for one coin. */ mostSuggestions: number; saleCacheMinutes: number;
 }
-export const defaultLendingLimits: LendingLimits = { highestSupplyAprPercent: 120, fullBelowPercent: 0.1, paidBackFromPercent: 99, minimumLentUsd: 10_000, minimumFreeUsd: 1_000, ignoreBelowUsd: 1_000, testSaleUsd: 100_000, uncoveredPercent: 1, brokenVaultPercent: 1, vaultMarketPercent: 25, mostSuggestions: 12, saleCacheMinutes: 30 };
+export const defaultLendingLimits: LendingLimits = { highestSupplyAprPercent: 120, fullBelowPercent: 0.1, paidBackFromPercent: 99, leastOwnPercent: 1, minimumLentUsd: 10_000, minimumFreeUsd: 1_000, ignoreBelowUsd: 1_000, testSaleUsd: 100_000, uncoveredPercent: 1, brokenVaultPercent: 1, vaultMarketPercent: 25, mostSuggestions: 12, saleCacheMinutes: 30 };
 function parseLending(value: unknown): LendingLimits {
   const lending = (value as { lending?: Record<string, unknown> } | null)?.lending;
   if (lending === undefined) return defaultLendingLimits;
@@ -103,7 +103,7 @@ function parseLending(value: unknown): LendingLimits {
     if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || whole && (!Number.isSafeInteger(n) || n < 1 || n > 50)) throw new Error(`config/config.json: lending.${key} must be ${whole ? 'a whole number from 1 to 50' : 'a finite, non-negative number'}.`);
     return n;
   };
-  return { highestSupplyAprPercent: read('highestSupplyAprPercent'), fullBelowPercent: read('fullBelowPercent'), paidBackFromPercent: read('paidBackFromPercent'), minimumLentUsd: read('minimumLentUsd'), minimumFreeUsd: read('minimumFreeUsd'), ignoreBelowUsd: read('ignoreBelowUsd'), testSaleUsd: read('testSaleUsd'), uncoveredPercent: read('uncoveredPercent'),
+  return { highestSupplyAprPercent: read('highestSupplyAprPercent'), fullBelowPercent: read('fullBelowPercent'), paidBackFromPercent: read('paidBackFromPercent'), leastOwnPercent: read('leastOwnPercent'), minimumLentUsd: read('minimumLentUsd'), minimumFreeUsd: read('minimumFreeUsd'), ignoreBelowUsd: read('ignoreBelowUsd'), testSaleUsd: read('testSaleUsd'), uncoveredPercent: read('uncoveredPercent'),
     brokenVaultPercent: read('brokenVaultPercent'), vaultMarketPercent: read('vaultMarketPercent'), mostSuggestions: read('mostSuggestions'), saleCacheMinutes: read('saleCacheMinutes') };
 }
 

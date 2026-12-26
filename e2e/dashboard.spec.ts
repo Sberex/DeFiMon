@@ -84,6 +84,18 @@ test('shows the rate with the loan in it and sets aside markets that the loan ma
   await dearer.screenshot({ path: 'test-results/over-limit.png' });
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+test('says what a shared pool has lost, and shows no yearly rate on almost no own money', async ({ page }) => {
+  const fixture = structuredClone(example), aave = fixture.protocols.find(p => p.id === 'aave-v3')!, [base] = aave.positions[0].assets, coin = (symbol: string, digit: string, supplied: number, borrowed: number, more = {}) => ({ ...base, symbol, address: `0x${digit.repeat(40)}`, supplied, borrowed, priceUsd: 1, collateral: supplied > 0, supplyRate: { apr: 0.02, note: '' }, borrowRate: { apr: 0.01, note: '' }, ...more });
+  const position = { ...aave.positions[0], suppliedUsd: 10_000, debtUsd: 9_950, healthFactor: 1.004, assets: [coin('WETH', 'a', 10_000, 0, { poolLoss: 0.295, poolFree: 50_000 }), coin('USDC', 'b', 0, 9_950)] };
+  fixture.wallets = []; fixture.protocols = [{ ...aave, status: 'ok', positions: [position] }];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.route('**/api/merkl/*', route => route.fulfill({ json: { address: example.address, status: 'ok', updatedAt: '2026-12-26T00:00:00Z', networks: [] } }));
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  await page.getByRole('button', { name: 'Table view' }).click(); await expect(page.locator('.positions-workspace td').filter({ hasText: 'Almost no own money' })).toBeVisible();
+  await page.getByRole('button', { name: 'Protocol view' }).click();
+  await expect(page.locator('.position > .notice').first()).toHaveText('29.5% of all WETH lent in this pool is lost: those loans were never paid back, and nobody has made up for it yet. You can take your whole deposit out now, so it counts in full. Whoever comes last gets less.');
+  await expect(page.locator('.position-net-apr')).toContainText('Not meaningfulAlmost no own money');
+});
 test('shows a lender’s own reward, and says when its contract can’t pay it out', async ({ page }) => {
   const fixture = structuredClone(example), compound = fixture.protocols.find(p => p.id === 'compound')!, comp = { symbol: 'COMP', address: `0x${'c'.repeat(40)}`, priceUsd: 10 };
   fixture.wallets = []; fixture.protocols = [{ ...compound, chain: 'Base', status: 'ok', positions: [], rewards: [{ ...comp, owed: 5, claimable: 5 }] }, { ...compound, chain: 'Ethereum', status: 'ok', positions: [], rewards: [{ ...comp, owed: 817, claimable: 0 }] }];
@@ -1126,7 +1138,7 @@ test('keeps NPL APR unavailable for zero net value or unknown monthly interest',
   await page.goto('/?section=overview');
   await page.getByLabel('Wallet address', { exact: true }).fill(example.address);
   await page.getByRole('button', { name: 'Check wallet' }).click();
-  await expect(page.locator('article.aave-v3 .position-net-apr strong')).toHaveText('Unavailable');
+  await expect(page.locator('article.aave-v3 .position-net-apr strong')).toHaveText('Not meaningful');
   await expect(page.locator('article.fluid .position-net-apr strong')).toHaveText('Unavailable');
   await expect(page.locator('article.fluid .position-monthly-npl strong')).toHaveText('Unavailable');
   await expect(page.locator('article.aave-v3 .position-monthly-npl strong')).toHaveText('≈ $5.00');

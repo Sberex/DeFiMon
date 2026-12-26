@@ -1,4 +1,5 @@
 import { loanRates as settings } from './app-config';
+import { almostNoOwnMoney } from './monthly-interest';
 import { interestBearingToken } from './wallet-interest';
 import { overviewProtocols } from './risk-assessment';
 import type { Asset, IntrinsicRate, Portfolio, Position, WalletToken } from './types';
@@ -48,7 +49,7 @@ export function positionMonth(p: Position): Month | null {
   }
   return Number.isFinite(yearUsd) ? { netUsd: p.suppliedUsd - p.debtUsd, yearUsd } : null;
 }
-export const positionMonthApr = (p: Position) => { const m = positionMonth(p); return m && m.netUsd ? m.yearUsd / m.netUsd : null; };
+export const positionMonthApr = (p: Position) => { const m = positionMonth(p); return m && m.netUsd && !almostNoOwnMoney(p) ? m.yearUsd / m.netUsd : null; };
 const tokenMonth = (t: WalletToken): number | null => t.pendle?.kind === 'PT' ? t.pendle.matured ? 0 : null : t.intrinsicSupplyRate ? ownGrowth(t.intrinsicSupplyRate) : t.interestBearing || t.category === 'Savings stablecoin' ? null : 0;
 export interface PortfolioMonth { apr: number | null; /** The part of net value whose rates are known, from 0 to 1. */ known: number; /** Something here is paid by a reward programme, which is not in the figure. */ rewards: boolean }
 /** For the whole wallet: positions whose rates are not known are left out of both sides, and the part that is left is named. */

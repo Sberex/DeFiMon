@@ -81,6 +81,8 @@ export interface Asset {
   supplyRate30d?: number | null;
   /** A deposit that its protocol lends to others: coins the pool has left to pay out now. Null when that could not be read, left out when the deposit is not lent out. */
   poolFree?: number | null;
+  /** The part of everything lent in a shared pool that its own books call lost (src/pool-loss.ts). Null when it could not be read, left out when the pool keeps no such count. */
+  poolLoss?: number | null;
   /** Coins of a deposit that its borrowers can't pay back. They are owed on paper only and are not in `supplied` (Manifest rule 88). */
   uncovered?: number;
   /** Native Aave v3 variable debt; receipt-based incentives exclude stable-rate debt. */

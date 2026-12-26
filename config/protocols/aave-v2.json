@@ -24,6 +24,10 @@
       "evidence": ["https://repo.sourcify.dev/1/0xb8975328Aa52c00B9Ec1e11e518C4900f2e6C62a"]
     }
   ],
+  "lending": {
+    "family": "shared-pool",
+    "onlyHistory": "It is being closed step by step. DeFiMon reads it only for History, where every interest comes from the balance itself."
+  },
   "instruments": [
     {
       "id": "supplied",

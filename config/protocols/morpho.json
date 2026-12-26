@@ -36,6 +36,18 @@
       "evidence": ["https://docs.morpho.org/get-started/resources/contracts/irm/"]
     }
   ],
+  "lending": {
+    "family": "separate-market",
+    "account": "One market: one coin borrowed against one coin pledged.",
+    "forcedSale": {"by": ["price"], "closes": "Up to all of it.", "penalty": "min(1.15, 1 ÷ (0.3 × limit + 0.7)) − 1. That is 2.6% at a limit of 91.5%."},
+    "health": {"own": null, "how": "DeFiMon adds up collateral × the lender’s price × limit and divides it by the debt."},
+    "rate": {"given": "per second, simple", "yearDays": 365, "counter": "market(bytes32)"},
+    "losses": {"read": "market(bytes32)", "how": "A forced sale that leaves a debt takes it off all deposits at once. While nobody sells, DeFiMon tests what the collateral of a full market would bring."},
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": ["https://docs.morpho.org/learn/concepts/liquidation/", "https://docs.morpho.org/learn/resources/risks.md"]
+  },
   "instruments": [
     {
       "id": "supplied",
