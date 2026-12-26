@@ -1,16 +1,15 @@
 import parameters from '../config/config.json' with { type: 'json' };
-import { formatUnits, parseAbi, parseUnits, zeroAddress, type Address, type Hex } from 'viem';
+import { formatUnits, parseAbi, zeroAddress, type Address, type Hex } from 'viem';
 import { lendingLimits as limits } from '../src/app-config.js';
-import type { ExitReading } from '../src/exits.js';
 import { clearDangers, saleCaution, saleDanger, sizeDangers, type BackingCoin, type LeftOutMarket, type LendingFacts, type SaleTest } from '../src/lending-quality.js';
 import type { MarketAlternative } from '../src/market-comparison.js';
 import type { NetworkId } from '../src/types.js';
-import { exitService, type ExitQuery } from './exits.js';
+import { sellCollateral, type RunExits } from './collateral-sale.js';
+import { exitService } from './exits.js';
 import type { ChainClient } from './rpc.js';
 import { walletPrices } from './wallet-prices.js';
 /** Reads what stands behind money lent to one market, and leaves out places where it could be lost (src/lending-quality.ts, Manifest rules 48 to 53). */
-const abi = parseAbi(['function price() view returns (uint256)', 'function decimals() view returns (uint8)', 'function symbol() view returns (string)', 'function balanceOf(address) view returns (uint256)',
-  'function asset() view returns (address)', 'function convertToAssets(uint256) view returns (uint256)']);
+const abi = parseAbi(['function price() view returns (uint256)', 'function decimals() view returns (uint8)', 'function symbol() view returns (string)', 'function balanceOf(address) view returns (uint256)']);
 
 export interface IsolatedMarket { params: { loanToken: Address; collateralToken: Address; oracle: Address; lltv: bigint }; state: { totalSupplyAssets: bigint; totalBorrowAssets: bigint } }
 /** Morpho and the lenders that run its code keep the collateral of all markets in one contract, so what it holds is the most that can stand behind one of them. */
@@ -45,28 +44,16 @@ export async function vaultFacts(total: bigint, parts: VaultPart[], decimals: nu
   return facts;
 }
 
-type RunExits = (queries: ExitQuery[]) => Promise<ExitReading[]>;
 const twoFigures = (n: number) => Number(n.toPrecision(2));
-const paid = (r: ExitReading | undefined) => Math.max(r?.sale.usd ?? 0, r?.elsewhere?.usd ?? 0);
 /** Would a forced sale of the collateral pay the loans back? A redemption counts only when what it pays in can be sold too. */
 export function saleTester(runExits: RunExits, now: () => number = Date.now) {
   const saved = new Map<string, { until: number; test: Promise<SaleTest> }>();
   async function test(client: ChainClient, network: NetworkId, core: Address, coin: BackingCoin, loan: Address, coins: number, usd: number): Promise<SaleTest> {
-    const { token, symbol, limit } = coin, worth = coins * usd, ask = async (token: string, amount: number) => (await runExits([{ network, token: token.toLowerCase(), amount, inVault: false, holders: [core] }]))[0];
-    const reading = await ask(token, coins), share = paid(reading) / worth;
-    if (reading?.sale.state === 'dollars' || share >= limit) return { state: 'sells', symbol };
-    let best = share, unknown = !reading || reading.sale.state === 'unknown';
-    const redemption = reading?.redemption;
-    if (redemption?.state === 'open' || redemption?.state === 'part' || redemption?.state === 'wait') try {
-      const read = <T,>(functionName: string, args: unknown[] = [], address = token as Address) => client.readContract({ address, abi, functionName, args } as never) as Promise<T>;
-      const [asset, places] = await Promise.all([read<Address>('asset'), read<number>('decimals')]), decimals = await read<number>('decimals', [], asset);
-      const amount = Number(formatUnits(await read<bigint>('convertToAssets', [parseUnits(coins.toFixed(Math.min(places, 18)), places)]), decimals)) * Math.min(1, (redemption.amount ?? 0) / coins);
-      const next = asset.toLowerCase() === loan.toLowerCase() ? null : await ask(asset, amount);
-      const back = next === null ? amount / (coins * coin.price!) : next?.sale.state === 'dollars' ? amount / worth : paid(next) / worth;
-      if (back >= limit) return redemption.state === 'wait' ? { state: 'issuer', symbol, days: redemption.days } : { state: 'sells', symbol };
-      best = Math.max(best, back); if (next && next.sale.state === 'unknown') unknown = true;
-    } catch { unknown = true; }
-    return unknown ? { state: 'unknown', symbol } : best > 0 ? { state: 'thin', symbol, share: best, limit } : { state: 'none', symbol };
+    const { token, symbol, limit } = coin, worth = coins * usd, sold = await sellCollateral(runExits, client, network, core, token, coins, { token: loan, usd: usd / coin.price! }, worth * limit);
+    const share = (sold.exchange ?? 0) / worth, back = (sold.issuer ?? 0) / worth, best = Math.max(share, back);
+    if (share >= limit) return { state: 'sells', symbol };
+    if (back >= limit) return sold.days !== undefined ? { state: 'issuer', symbol, days: sold.days } : { state: 'sells', symbol };
+    return sold.unsure ? { state: 'unknown', symbol } : best > 0 ? { state: 'thin', symbol, share: best, limit } : { state: 'none', symbol };
   }
   /** `loanUsd`: the price of one coin of the loan. */
   return (client: ChainClient, network: NetworkId, core: Address, coin: BackingCoin, loan: Address, loanUsd: number): Promise<SaleTest> => {

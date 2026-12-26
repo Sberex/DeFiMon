@@ -62,7 +62,7 @@ export async function readMorpho(client: ChainClient, wallet: Address, blockNumb
   const warnings = new Set(discovery.warnings);
   const interest = createMorphoRates(client, blockNumber, morphoBlue, options?.family === 'lista' ? 'MOOLAH' : 'MORPHO');
   // Lista has no list of a market's loans, so only the upper limit is known there.
-  const cover = coverTest ?? createCoverTest(client, network, blockNumber, morphoBlue, options?.family === 'lista' ? { loansOf: async () => null } : {});
+  const cover = coverTest ?? createCoverTest(client, network, blockNumber, morphoBlue, options?.family === 'lista' ? { loansOf: async () => null, listed: async () => false } : {});
   const metadata = new Map<string, Promise<{ symbol: string; decimals: number }>>();
   async function token(t: MorphoToken) {
     const key = t.address.toLowerCase();

@@ -5,6 +5,8 @@ const mocks=vi.hoisted(()=>({market:vi.fn(),rates:vi.fn(),prices:vi.fn()}));
 vi.mock('../server/lido-lend',async original=>({...await original<typeof import('../server/lido-lend')>(),verifiedLidoLendMarket:mocks.market}));
 vi.mock('../server/morpho-rates',()=>({accruedMorphoMarket:()=>mocks.market(),createMorphoRates:()=>({market:mocks.rates})}));
 vi.mock('../server/wallet-prices',()=>({walletPrices:mocks.prices}));
+// Exchanges pay what the price list says.
+vi.mock('../server/collateral-sale',()=>({sellOnExchanges:async(_c:unknown,_n:unknown,_h:unknown,_t:string,coins:number)=>coins*2500}));
 import {readLidoLend} from '../server/adapters/lido-lend';
 import {readLidoLendMarkets} from '../server/market-lido-lend';
 import {protocolMonthlyInterest} from '../src/monthly-interest';

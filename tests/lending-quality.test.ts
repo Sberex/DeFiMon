@@ -56,7 +56,7 @@ it('tests a real sale against the part of the value at which the lender sells', 
   // The loans are $900,000, the test sells $100,000 worth of coins.
   const runs = vi.fn(async () => [reading({ state: 'quoted', usd: 99_000, fair: true })]);
   expect(await saleTester(runs)(nobody, 'ethereum', core, coin, loan, 1)).toEqual({ state: 'sells', symbol: 'COIN' });
-  expect(runs).toHaveBeenCalledWith([{ network: 'ethereum', token: meme, amount: 50_000, inVault: false, holders: [core] }]);
+  expect(runs).toHaveBeenCalledWith([{ network: 'ethereum', token: meme, amount: 50_000, inVault: false, holders: [core], into: loan.toLowerCase() }]);
   expect(await test(reading({ state: 'quoted', usd: 85_000, fair: false }))).toEqual({ state: 'thin', symbol: 'COIN', share: .85, limit: .86 });
   expect(await test(reading({ state: 'none', usd: null }))).toMatchObject({ state: 'none' });
   expect(await test(reading({ state: 'unknown', usd: null }))).toMatchObject({ state: 'unknown' });

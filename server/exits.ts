@@ -9,7 +9,7 @@ import { configuredTokenRegistry, evmChains } from './token-registry.js';
  * as a call that changes nothing, and a sale is a price quote. The quote services are told the coin and a rounded amount,
  * never the wallet.
  */
-export interface ExitQuery { network: NetworkId; token: string; amount: number; inVault: boolean; holders: string[] }
+export interface ExitQuery { network: NetworkId; token: string; amount: number; inVault: boolean; holders: string[]; /** A coin that is as good as dollars for this sale, such as the one a loan is owed in. It is tried first. */ into?: string }
 const abi = parseAbi(['function asset() view returns (address)', 'function decimals() view returns (uint8)', 'function symbol() view returns (string)', 'function balanceOf(address) view returns (uint256)', 'function convertToShares(uint256) view returns (uint256)',
   'function maxRedeem(address) view returns (uint256)', 'function cooldownDuration() view returns (uint256)', 'function redeem(uint256 shares, address receiver, address owner) returns (uint256)']);
 /** Contracts that hold the coins of all their users together, by network. */
@@ -74,7 +74,7 @@ async function askPendle(fetcher: typeof fetch, chainId: number, token: string, 
 }
 /** What the best route found pays for the whole amount. A second dollar coin and Pendle are asked while the price is poor. */
 export async function quoteSale(fetcher: typeof fetch, q: ExitQuery, amount: number, decimals: number, readDecimals: (token: string) => Promise<number | null>): Promise<Sale> {
-  const dollars = dollarCoins(q.network), chain = KYBER[q.network], chainId = evmChains[q.network]?.chainId;
+  const dollars = [...new Set([...(q.into ? [q.into] : []), ...dollarCoins(q.network)])], chain = KYBER[q.network], chainId = evmChains[q.network]?.chainId;
   if (!dollars.length || !chain || !chainId) return { state: 'unknown', usd: null };
   const asked = rounded(amount), amountIn = units(asked, decimals).toString(), answers: Answer[] = [];
   const best = () => answers.reduce<Exclude<Answer, 'none' | null> | null>((b, a) => a && a !== 'none' && (!b || a.usd > b.usd) ? a : b, null);
@@ -84,7 +84,7 @@ export async function quoteSale(fetcher: typeof fetch, q: ExitQuery, amount: num
   const each = Math.max(worth(), (() => { const b = best(); return b ? b.usd : 0; })()) / asked, small = each > 0 ? rounded(SMALL_SALE / each) : 0;
   let little = 0;
   if (poor() && small > 0 && small < asked) for (const out of dollars) { const a = little ? null : await twice(() => askKyber(fetcher, chain, q.token, units(small, decimals).toString(), out)); if (a && a !== 'none') little = a.usd; }
-  if (q.token !== 'native') for (const out of dollars) { if (poor() && best()?.source !== 'Pendle') answers.push(await askPendle(fetcher, chainId, q.token, amountIn, out, await readDecimals(out))); }
+  if (q.token !== 'native') for (const out of dollars) { if (out !== q.into && poor() && best()?.source !== 'Pendle') answers.push(await askPendle(fetcher, chainId, q.token, amountIn, out, await readDecimals(out))); }
   const found = best(); if (found) return { state: 'quoted', usd: found.usd * amount / asked, source: found.source, fair: !poor(), ...(little ? { price: little / small * amount / q.amount } : {}) };
   return { state: answers.length && answers.every(a => a === 'none') ? 'none' : 'unknown', usd: null };
 }
@@ -104,7 +104,7 @@ export function exitService(options: { client?: (network: NetworkId) => Reads; f
     for (const network of SELL_ON) {
       const token = homes[network]?.toLowerCase(); if (!token || network === q.network) continue;
       const other = client(network), places = await tried(other.readContract({ address: token as Address, abi, functionName: 'decimals' }) as Promise<number>); if (places === null) continue;
-      const there = await quoteSale(fetcher, { ...q, network, token }, shares, places, t => tried(other.readContract({ address: t as Address, abi, functionName: 'decimals' }) as Promise<number>)).catch(() => null);
+      const there = await quoteSale(fetcher, { ...q, network, token, into: undefined }, shares, places, t => tried(other.readContract({ address: t as Address, abi, functionName: 'decimals' }) as Promise<number>)).catch(() => null);
       if (there?.state === 'quoted' && there.usd !== null && there.usd > (sale.usd ?? 0) && there.usd > (reading.elsewhere?.usd ?? 0)) reading.elsewhere = { network, usd: there.usd };
       if (there?.fair) break;
     }
@@ -115,7 +115,7 @@ export function exitService(options: { client?: (network: NetworkId) => Reads; f
     for (const [key, s] of saved) if (s.until < now()) saved.delete(key);
     await Promise.all(Array.from({ length: 4 }, async () => {
       for (const [i, q] of next) {
-        const key = [q.network, q.token, q.inVault, rounded(q.amount), ...q.holders].join('|'); let s = saved.get(key);
+        const key = [q.network, q.token, q.inVault, rounded(q.amount), q.into ?? '', ...q.holders].join('|'); let s = saved.get(key);
         if (!s) saved.set(key, s = { until: now() + EXITS.cacheMinutes * 60_000, reading: check(q) });
         out[i] = await s.reading.catch((): ExitReading => { saved.delete(key); return { network: q.network, token: q.token, checkedAt: new Date(now()).toISOString(), redemption: { state: 'unknown', amount: null }, sale: { state: 'unknown', usd: null } }; });
       }

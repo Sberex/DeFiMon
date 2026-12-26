@@ -27,5 +27,5 @@ export function coveredText({ covered }: Pick<Position, 'covered'>): string {
   const { part, vault, paperApr } = covered, owed = `${coins(covered.claim, covered.symbol)} is owed to you on paper.`;
   if (part === null) return `${owed} How much of it the borrowers can pay back could not be worked out, so its value is Unknown and it is left out of the totals.`;
   if (vault) return [owed, vault.failed > 0 && `${first(share(vault.failed))} of the vault is lost, or lent in markets whose borrowers can’t pay it back.`, vault.unknown > 0 && `${first(share(vault.unknown))} of the vault is in markets whose value is not known.`, `${first(share(part))} of your deposit is counted${part > 0 ? ', without the interest of those markets' : ''}.`].filter(Boolean).join(' ');
-  return `${owed} The borrowers can pay back ${share(part)} of it${part > 0 ? ', and only that is counted' : ''}.${paperApr ? ` The ${yearly(paperApr)} a year shown by the lender is not counted as income, because nobody pays it.` : ''}`;
+  return `${owed} The borrowers can pay back ${share(part)} of it${part > 0 ? ', and only that is counted' : ''}. This is what a sale of all their collateral at once brings today.${paperApr ? ` The ${yearly(paperApr)} a year shown by the lender is not counted as income, because nobody pays it.` : ''}`;
 }

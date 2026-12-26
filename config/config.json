@@ -191,7 +191,7 @@
     "vaultMarketPercent": 25,
     "// mostSuggestions": "Stop testing once this many places passed for one coin, lender and network (1 to 50)",
     "mostSuggestions": 12,
-    "// saleCacheMinutes": "How long the answer of a sale test is kept",
+    "// saleCacheMinutes": "How long the answer of a sale test is kept, for suggested and for failed markets",
     "saleCacheMinutes": 30,
     "// testSeconds": "Sale tests not finished after this long count as not checked",
     "testSeconds": 25,

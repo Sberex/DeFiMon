@@ -23,7 +23,7 @@ not new accounting.
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
 | 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk, warnings and the lines in History, the explained profit, the two returns and the monthly check of our own warnings built on 25 December 2026 ([specification](derivatives-specification.md#building-it)) |
-| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 100 | **in work:** the owner chose on 25 December 2026 to fix two faults first. Both are built: rules 88 to 90, 93 and 94, and rule 67 for loans. The others wait for the owner ([specification](lending-specification.md)) |
+| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 100 | **in work:** the owner chose on 25 December 2026 to fix two faults first. Both are built: rules 88 to 90, 93 and 94, and rule 67 for loans. The owner approved all others on 26 December 2026; they follow one by one ([specification](lending-specification.md)) |
 
 ## The ten blocks
 
@@ -220,7 +220,7 @@ to it: the result without rewards, because rewards can stop at any time, and the
 **Lending at every protocol** ([how it is read](#lending-at-every-protocol-rules-87-to-100), **proposed on 25 December 2026; the label says which ones are built or approved**):
 
 87. **What is sold together is one position.** The account that the lender closes as a whole is valued, measured and shown as a whole, also when it lies in several coins, vaults or sub-accounts.
-88. **A deposit is worth what its borrowers can pay back.** When a market is full and the coins behind its loans do not cover them at the market's price, only the covered part is net value. The claim on paper stands beside it. **Built** for Morpho, Lista and Lido Lend and for vaults that lend there.
+88. **A deposit is worth what its borrowers can pay back.** When a market is full and the coins behind its loans do not cover them, only the covered part is net value. What the coins bring is asked on the exchanges for the whole amount, with the price drop of that sale. A price source is no buyer. The claim on paper stands beside it. **Built** for Morpho, Lista and Lido Lend and for vaults that lend there.
 89. **Interest that cannot be paid is not income.** It is in no yearly rate, not in Monthly NPL and not on the statement. **Built** for the same lenders.
 90. **A loan can take its collateral, and nothing else.** A debt that is larger than its collateral makes the pair worth zero. Free deposits of the same wallet still count. **Built.**
 91. **One coin has one price at one moment,** at every lender. The lender's own price is used only for the distance to a forced sale.
@@ -372,7 +372,7 @@ the measurements and the test wallets.
 **Proposed on 25 December 2026. Rules 88 to 90, 93 and 94 are approved and built. The others wait for the owner.** The [specification](lending-specification.md) has the formulas, the comparison with the lenders that DeFiMon reads today, the lenders worth adding and the test wallets.
 
 - **Nine families of lenders** differ in three things only: what one account is, what starts a forced sale, and how a rate is given. Everything after that is the same.
-- **Covered part of a deposit** = (free coins + for each loan the smaller of the loan and its collateral at the market's price, less the cost of the sale) ÷ all deposits. On 25 December 2026 four Morpho markets owed $1.48 billion with $19M behind it. It is tested when the market is full, when the lender's price source is silent, or when its price is far above the market's. When it can't be worked out, the value is Unknown. A vault that still names lost money in its total counts without it.
+- **Covered part of a deposit** = (free coins + for each loan the smaller of the loan and what a sale of its collateral brings, less the cost of the forced sale) ÷ all deposits. The price of a small sale decides which loans are covered. The collateral of all others is asked as one sale, with its price drop. On 26 December 2026 four Morpho markets owed $1.48 billion, and a sale of all that is behind it brought $0.2M. A price list said $19M. It is tested when the market is full, when the lender's price source is silent, or when its price is far above the market's. When it can't be worked out, the value is Unknown. A vault that still names lost money in its total counts without it.
 - **Simple yearly rate** of a rate with compounding `y` = ((1 + y)^(30 ÷ 365) − 1) × 365 ÷ 30. A counter that grows: (now ÷ before − 1) × 365 ÷ days.
 - **Distance to a forced sale** = 1 − 1 ÷ health factor when the collateral falls, and health factor − 1 when the borrowed coin rises.
 - **Claim with an end date** = amount due ÷ (1 + rate × days left ÷ 365).
