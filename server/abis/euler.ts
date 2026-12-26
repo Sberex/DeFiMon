@@ -4,7 +4,7 @@ export const eulerFactoryAbi = parseAbi([
  'function getProxyListLength() view returns (uint256)', 'function getProxyListSlice(uint256 start,uint256 end) view returns (address[])', 'function isProxy(address) view returns (bool)',
 ]);
 export const eulerEvcAbi = parseAbi([
- 'function getAccountOwner(address) view returns (address)', 'function getControllers(address) view returns (address[])', 'function getCollaterals(address) view returns (address[])',
+ 'function getAccountOwner(address) view returns (address)', 'function getControllers(address) view returns (address[])', 'function getCollaterals(address) view returns (address[])', 'function getLastAccountStatusCheckTimestamp(address) view returns (uint256)',
 ]);
 export const eulerVaultAbi = parseAbi([
  'function EVC() view returns (address)', 'function asset() view returns (address)', 'function name() view returns (string)',

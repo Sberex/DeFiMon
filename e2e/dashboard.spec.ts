@@ -84,6 +84,17 @@ test('shows the rate with the loan in it and sets aside markets that the loan ma
   await dearer.screenshot({ path: 'test-results/over-limit.png' });
   await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+test('shows a lender’s own reward, and says when its contract can’t pay it out', async ({ page }) => {
+  const fixture = structuredClone(example), compound = fixture.protocols.find(p => p.id === 'compound')!, comp = { symbol: 'COMP', address: `0x${'c'.repeat(40)}`, priceUsd: 10 };
+  fixture.wallets = []; fixture.protocols = [{ ...compound, chain: 'Base', status: 'ok', positions: [], rewards: [{ ...comp, owed: 5, claimable: 5 }] }, { ...compound, chain: 'Ethereum', status: 'ok', positions: [], rewards: [{ ...comp, owed: 817, claimable: 0 }] }];
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: fixture }));
+  await page.route('**/api/merkl/*', route => route.fulfill({ json: { address: example.address, status: 'ok', updatedAt: '2026-12-26T00:00:00Z', networks: [] } }));
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  await expect(page.getByText('Lenders’ own rewards you can claim: $50.00')).toBeVisible();
+  await page.getByRole('button', { name: 'Protocol view' }).click();
+  await expect(page.locator('.active-markets article.compound[data-chain="Base"] .lender-rewards')).toHaveText('You can claim 5 COMP ($50.00). It is in Net value.');
+  await expect(page.locator('.active-markets article.compound[data-chain="Ethereum"] .lender-rewards')).toHaveText('Compound owes you 817 COMP ($8,170.00), but its reward contract would not pay it out now. It is not in Net value.');
+});
 test('shows the trading income of Fluid pool shares on a line of its own', async ({ page }) => {
   const fixture = structuredClone(example), fluid = fixture.protocols.find(p => p.id === 'fluid')!, a = `0x${'a'.repeat(40)}`, b = `0x${'b'.repeat(40)}`, coin = (symbol: string, address: string, supplied: number, borrowed: number) => ({ ...fluid.positions[0].assets[0], symbol, address, supplied, borrowed, priceUsd: 1, supplyRate: { apr: 0.05, note: '' }, borrowRate: { apr: 0.04, note: '' }, borrowRate30d: 0.04, intrinsicSupplyRate: undefined, merklSupplyRate: undefined, merklBorrowRate: undefined });
   const position = { ...fluid.positions[0], label: 'Vault with pool shares', suppliedUsd: 20_000, debtUsd: 10_000, assets: [coin('USDC', a, 12_000, 0), coin('USDT0', b, 8_000, 10_000)], poolShares: { collateral: { days: 30, vaultApr: 0, coins: [{ address: a, then: 1, now: 1.5, interest: 0.004 }, { address: b, then: 1, now: 0.512, interest: 0.002 }] } } };

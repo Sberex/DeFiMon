@@ -1,4 +1,5 @@
 import { merklBalanceTotals } from './merkl-totals';
+import { lenderRewards } from './lender-rewards';
 import { exchangeNames, exchangeTotals } from './exchanges';
 import type { Portfolio, MerklRewards } from './types';
 import { networkNames, portfolioNetwork, type PlaceName } from './networks';
@@ -18,6 +19,7 @@ export function networkNetValues(portfolio: Portfolio, rewards?: MerklRewards | 
       if (position.suppliedUsd !== null && position.debtUsd !== null) add(protocol.chain ?? fallback, position.suppliedUsd - position.debtUsd);
     }
   }
+  for (const reward of lenderRewards(portfolio.protocols).rows) add(reward.chain ?? fallback, reward.valueUsd ?? 0);
   // Wallet pricedValueUsd already excludes protocol receipt tokens and includes Pendle once.
   for (const wallet of portfolio.wallets ?? []) add(wallet.chain, wallet.pricedValueUsd ?? 0);
   for (const result of allPools(portfolio)) add(result.chain, poolTotals([result]).valueUsd);

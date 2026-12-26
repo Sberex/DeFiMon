@@ -126,6 +126,8 @@ export interface Position {
 export interface ProtocolResult {
   id: string; name: string; status: 'ok' | 'partial' | 'error' | 'not-integrated'; coverage: string;
   message?: string; positions: Position[];
+  /** Coins of the lender itself that wait for this wallet (src/lender-rewards.ts). Null when they could not be read, left out where a lender pays none. */
+  rewards?: import('./lender-rewards').LenderReward[] | null;
   /** Personal holdings discovery is independent of optional owner/curator listings. */
   balanceDiscoveryComplete?: boolean;
   chain?: ChainName;

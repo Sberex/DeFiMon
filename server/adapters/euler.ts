@@ -1,3 +1,4 @@
+import parameters from '../../config/config.json' with { type: 'json' };
 import { formatUnits, getAddress, type Address } from 'viem';
 import type { Asset, NetworkId, Position, ProtocolResult } from '../../src/types.js';
 import type { ChainClient } from '../rpc.js';
@@ -28,11 +29,12 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
     const results = await client.multicall({ contracts: chunk.flatMap(account => ([
       { address: deployment.evc, abi: eulerEvcAbi, functionName: 'getControllers' as const, args: [account] as const },
       { address: deployment.evc, abi: eulerEvcAbi, functionName: 'getCollaterals' as const, args: [account] as const },
+      { address: deployment.evc, abi: eulerEvcAbi, functionName: 'getLastAccountStatusCheckTimestamp' as const, args: [account] as const },
     ])), blockNumber, allowFailure: true, batchSize: 8192 });
     return chunk.flatMap((account, i) => {
-      const controllers = results[i * 2], collaterals = results[i * 2 + 1];
+      const controllers = results[i * 3], collaterals = results[i * 3 + 1], checkedAt = results[i * 3 + 2];
       if (controllers?.status !== 'success' || collaterals?.status !== 'success' || !Array.isArray(controllers.result) || !Array.isArray(collaterals.result)) { complete = false; warn('Some Euler subaccounts could not be checked. Their balances are unknown.'); return []; }
-      return [{ account, controllers: controllers.result.map(eulerAddress), collaterals: collaterals.result.map(eulerAddress) }];
+      return [{ account, controllers: controllers.result.map(eulerAddress), collaterals: collaterals.result.map(eulerAddress), /** Euler has judged a loan of this account at least once. */ hadLoan: checkedAt?.status !== 'success' || BigInt(checkedAt.result as bigint) > 0n }];
     });
   }, scanWarn)).flat();
   if (enabled.length !== accounts.length) complete = false;
@@ -47,6 +49,16 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
     return results.length;
   }, scanWarn);
   if (scans.reduce((a, b) => a + b, 0) !== registry.vaults.length) complete = false;
+  // A deposit in a side account that backs no loan is in no list of Euler's: what is left after a loan was paid back, for example.
+  // All vaults are asked for it, but only for side accounts that were ever used for a loan or collateral.
+  const sideAccounts = enabled.filter(a => !same(a.account, wallet) && (a.hadLoan || a.controllers.length || a.collaterals.length));
+  if (sideAccounts.length > parameters.lending.eulerAccountsSearched) { complete = false; warn('This wallet uses more Euler accounts than DeFiMon searches. Deposits that back no loan may be missing.'); }
+  const besideLoans = (await limited(sideAccounts.slice(0, parameters.lending.eulerAccountsSearched), async ({ account, controllers, collaterals }) => {
+    const results = await client.multicall({ contracts: registry.vaults.map(address => ({ address, abi: eulerVaultAbi, functionName: 'balanceOf' as const, args: [account] as const })), blockNumber, allowFailure: true, batchSize: 16384 });
+    if (results.some(r => r.status !== 'success')) { complete = false; warn('Some Euler vault balances of side accounts could not be checked. Additional deposits may be missing.'); }
+    const known = new Set([...controllers, ...collaterals].map(a => a.toLowerCase()));
+    return registry.vaults.filter((v, i) => { const r = results[i]; return r?.status === 'success' && typeof r.result === 'bigint' && r.result > 0n && !known.has(v.toLowerCase()); }).map(vault => ({ account, vault }));
+  }, scanWarn)).flat();
   const primaryUsed = new Set<string>();
   interface Raw { account: Address; controller?: Address; label: string; receipts: Address[]; assets: Asset[]; health: number | null; forcedSale?: ForcedSaleRule; collateralOracleChecks: NonNullable<Position['collateralOracleChecks']> }
   const rawPositions: Raw[] = [], unknownPositions: Position[] = [];
@@ -78,7 +90,7 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
       // Euler's discount is what the loan is short of its limit, up to the vault's own maximum.
       if (controller && active.some(r => r.asset.borrowed > 0)) try { const most = Number(await client.readContract({ address: controller, abi: eulerVaultAbi, functionName: 'maxLiquidationDiscount', blockNumber })) / 10000; if (most >= 0 && most < 0.5) forcedSale = { penalty: 1 / (1 - most) - 1, closes: 'all', grows: 'late' }; } catch { /* The general estimate is used then. */ }
       const controllerName = active.find(r => controller && same(r.info.address, controller))?.info.name;
-      const displayLabel = controllerName ? `Euler · ${controllerName} · account ${account.slice(0, 8)}…${account.slice(-4)}` : !controller && active.length === 1 ? `Euler deposit · ${active[0].info.name} · ${receipts[0].slice(0, 10)}…` : label;
+      const displayLabel = controllerName ? `Euler · ${controllerName} · account ${account.slice(0, 8)}…${account.slice(-4)}` : !controller && active.length === 1 ? `Euler deposit · ${active[0].info.name} · ${receipts[0].slice(0, 10)}…${same(account, wallet) ? '' : ` · account ${account.slice(0, 8)}…${account.slice(-4)}`}` : label;
       const heldCollateral = controller ? active.filter(r => r.asset.collateral).map(r => r.info.address) : undefined;
       const collateralOracleChecks = await readEulerCollateralOracles(client, controller ?? receipts[0], heldCollateral, blockNumber, reader.vault);
       if (collateralOracleChecks.some(c => c.status !== 'ok')) warn('Some Euler collateral oracles could not return a positive price. Affected positions are listed in Risk assessment.');
@@ -95,6 +107,7 @@ export async function readEuler(client: ChainClient, wallet: Address, blockNumbe
   }, scanWarn);
   const passive = registry.vaults.filter(v => (balances.get(v.toLowerCase()) ?? 0n) > 0n && !primaryUsed.has(v.toLowerCase()));
   await limited(passive, address => readPosition(wallet, undefined, [address], `Euler vault deposit · ${address.slice(0, 10)}…`, []), scanWarn);
+  await limited(besideLoans, ({ account, vault }) => readPosition(account, undefined, [vault], `Euler vault deposit · ${vault.slice(0, 10)}… · account ${account.slice(0, 8)}…${account.slice(-4)}`, []), scanWarn);
   const tokenInfos = [...new Map((await Promise.all(rawPositions.flatMap(p => p.receipts).map(address => reader.vault(address).catch(() => null)))).filter((r): r is NonNullable<typeof r> => !!r).map(r => [r.asset.toLowerCase(), { address: r.asset, decimals: r.decimals }])).values()];
   const prices = tokenInfos.length ? await pricesFor(client, network, blockNumber, tokenInfos).catch(() => new Map<string, number>()) : new Map<string, number>();
   const oraclePriced = new Set<string>();

@@ -13,7 +13,7 @@ export function eulerBorrowApy(perSecondRay: bigint): number | null {
   const apy = Math.expm1(EULER_YEAR_SECONDS * Math.log1p(Number(perSecondRay) / 1e27));
   return Number.isFinite(apy) ? apy : null;
 }
-export const EULER_COVERAGE = 'Euler V2 EVK: direct wallet vault deposits and enabled collateral/loans in owned EVC subaccounts. Excludes legacy V1, Euler Earn aggregators, externally owned smart accounts and passive deposits in subaccounts with no enabled vaults.';
+export const EULER_COVERAGE = 'Euler V2 EVK: direct wallet vault deposits and enabled collateral/loans in owned EVC subaccounts. Excludes legacy V1, Euler Earn aggregators, externally owned smart accounts, and deposits in subaccounts that never had a loan or collateral.';
 const ZERO = '0x0000000000000000000000000000000000000000';
 export const eulerAddress = (value: string): Address => {
   if (!isAddress(value, { strict: false }) || value.toLowerCase() === ZERO) throw new Error('Invalid vault address');

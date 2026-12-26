@@ -3,7 +3,7 @@ import { expandTargets, readAaveMarkets, readCompoundMarkets } from '../server/m
 import { aaveRoom, compoundRoom, depositRoom, v4Room } from '../server/supply-room';
 import { searchMarkets } from '../server/market-search';
 import type { ChainClient } from '../server/rpc';
-import { marketProtocolIds } from '../server/networks';
+import { marketProtocolIds, networks } from '../server/networks';
 import { CURVE_FACTORIES } from '../server/deployments/curve-llamalend';
 const supply = '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', borrow = '0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f';
 const targets = expandTargets([{ id: 'loan', network: 'ethereum', supplied: supply, borrowed: borrow }], 'ethereum');
@@ -39,7 +39,7 @@ it('Compound matches only base-token borrowing against configured collateral, no
     }
   } } as unknown as ChainClient;
   const result = await readCompoundMarkets(client, 'ethereum', 100n, targets, () => {});
-  expect(result).toHaveLength(2); expect(result[0].supplyApr).toBe(0); expect(result[0].borrowApr).toBeCloseTo(.063072);
+  expect(result).toHaveLength(networks.ethereum.compoundMarkets.length); expect(result[0].supplyApr).toBe(0); expect(result[0].borrowApr).toBeCloseTo(.063072);
   expect(await readCompoundMarkets(client, 'ethereum', 100n, [{ ...targets[0], borrows: [supply] }], () => {})).toEqual([]);
 });
 it('isolates unavailable sources and networks while retaining verified alternatives with explicit coverage', async () => {

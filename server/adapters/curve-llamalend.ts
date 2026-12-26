@@ -19,6 +19,7 @@ import {
   CURVE_NAME,
   curveCoverage,
 } from '../deployments/curve-llamalend.js';
+import { readCurveRewards } from '../lender-rewards.js';
 import { limited } from '../market-readers.js';
 import { walletPrices } from '../wallet-prices.js';
 import { rate, unavailableRate } from '../rates.js';
@@ -58,6 +59,8 @@ export async function readCurveLlamalend(
       warn('Some Curve wallet or gauge balances could not be checked.');
     },
   );
+  const gauges = catalog.markets.flatMap((m) => (m.gauge ? [m.gauge] : [])),
+    waiting = readCurveRewards(client, wallet, block, network, gauges);
   const positions = (
     await limited(
       owned.filter((o) => o.loan || o.shares > 0n || o.staked > 0n),
@@ -121,7 +124,7 @@ export async function readCurveLlamalend(
             ],
             notes: [
               `Your wallet and gauge-held shares are converted to ${info.loan.symbol} once; vault/gauge receipt tokens are excluded from wallet totals.`,
-              'Current lending APR excludes CRV rewards, boosts and unclaimed incentives. Convex and other wrapper positions are not discovered.',
+              'Current lending APR excludes CRV rewards and boosts. CRV that can be claimed counts in Net value. Convex and other wrapper positions are not discovered.',
             ],
           });
         }
@@ -279,6 +282,7 @@ export async function readCurveLlamalend(
     status: warnings.size ? 'partial' : 'ok',
     coverage: curveCoverage(network),
     positions,
+    rewards: await waiting,
     balanceDiscoveryComplete: complete,
     message: warnings.size ? [...warnings].join(' ') : undefined,
   };

@@ -11,7 +11,7 @@ export const WETH = '0x5555555555555555555555555555555555555555' as Address;
 export const USDC = '0x6666666666666666666666666666666666666666' as Address;
 const ZERO = '0x0000000000000000000000000000000000000000';
 const E6 = 10n ** 6n, E18 = 10n ** 18n;
-export function eulerFixture(options: { network?: NetworkId; mainLoan?: boolean; noOwner?: boolean; badBalance?: boolean; badFactory?: boolean; oracleFailure?: boolean; rateFailure?: boolean; usdOracle?: boolean; collateralOracleFailure?: boolean; paused?: boolean; missingSlice?: boolean } = {}) {
+export function eulerFixture(options: { network?: NetworkId; mainLoan?: boolean; noOwner?: boolean; badBalance?: boolean; badFactory?: boolean; oracleFailure?: boolean; rateFailure?: boolean; usdOracle?: boolean; collateralOracleFailure?: boolean; paused?: boolean; missingSlice?: boolean; /** A deposit that backs no loan, in the account of the loan. */ besideLoan?: boolean; /** Side accounts that had a loan once. */ usedAccounts?: number } = {}) {
   const network = options.network ?? 'ethereum', deployment = eulerDeployments[network]!, account = options.mainLoan ? wallet : subaccount;
   const vaults = [collateral, debt, deposit]; const calls: { name: string; address: string; args: readonly unknown[] }[] = [];
   const readContract = async ({ address, functionName, args = [], blockNumber }: any): Promise<any> => {
@@ -24,6 +24,7 @@ export function eulerFixture(options: { network?: NetworkId; mainLoan?: boolean;
       case 'getAccountOwner': return options.noOwner ? ZERO : wallet;
       case 'getControllers': return args[0].toLowerCase() === account ? [debt] : [];
       case 'getCollaterals': return args[0].toLowerCase() === account ? [collateral] : [];
+      case 'getLastAccountStatusCheckTimestamp': { const i = Number(BigInt(args[0]) ^ BigInt(wallet)); return i > 0 && i <= (options.usedAccounts ?? 0) ? 1n : 0n; }
       case 'EVC': return deployment.evc;
       case 'asset': return a === collateral ? WETH : USDC;
       case 'name': return a === collateral ? 'Euler WETH collateral' : a === debt ? 'Euler USDC debt' : 'Euler USDC deposit';
@@ -33,6 +34,7 @@ export function eulerFixture(options: { network?: NetworkId; mainLoan?: boolean;
         if (options.badBalance && a === deposit) throw new Error('private-provider-key');
         if (a === collateral && args[0].toLowerCase() === account) return 2n * E18;
         if (a === deposit && args[0].toLowerCase() === wallet) return 500n * E6;
+        if (options.besideLoan && a === deposit && args[0].toLowerCase() === subaccount) return 70n * E6;
         return 0n;
       }
       case 'convertToAssets': return args[0];

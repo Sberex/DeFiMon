@@ -211,7 +211,9 @@
     "// testSeconds": "Sale tests not finished after this long count as not checked",
     "testSeconds": 25,
     "// testsAtOnce": "Sale tests running at the same time for one coin",
-    "testsAtOnce": 6
+    "testsAtOnce": 6,
+    "// eulerAccountsSearched": "Euler: at most this many of a wallet's side accounts are searched for deposits that back no loan",
+    "eulerAccountsSearched": 40
   },
   "// loanRates": "The rate after a loan or deposit, and 30-day average rates",
   "loanRates": {

@@ -1,4 +1,5 @@
 import { networkNetValues } from '../../src/network-net-values.js';
+import { lenderRewards } from '../../src/lender-rewards.js';
 import { merklBalanceTotals } from '../../src/merkl-totals.js';
 import { hyperliquidTotals } from '../../src/hyperliquid.js';
 import { accountValue, exchangeNames, exchangeValue, type ExchangeResult } from '../../src/exchanges.js';
@@ -137,5 +138,6 @@ export function closeAtOverview(report: WalletMonthsReport, portfolio: Portfolio
     const value = r.unclaimedUsd + r.pendingUsd;
     put(portfolioNetwork(r.chain),'merkl','Merkl rewards not claimed yet','usd','USD',value,value);
   }
+  for (const r of lenderRewards(portfolio.protocols).rows) if (r.valueUsd) put(portfolioNetwork(r.chain ?? portfolio.chain), `${r.protocolId}:rewards`, `${r.protocol} · rewards not claimed yet`, r.address, r.symbol, r.claimable, r.valueUsd);
   report.holdings = report.holdings.filter(h => h.amounts.some(a => a !== null));
 }
