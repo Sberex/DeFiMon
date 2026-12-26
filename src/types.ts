@@ -50,11 +50,13 @@ export interface WalletBalances {
 export type Risk = 'no-debt' | 'lower' | 'watch' | 'high' | 'liquidatable' | 'unknown';
 export interface InterestRate {
   apr: number | null; note: string; estimated?: boolean;
+  /** A Pendle PT: the yearly rate with interest on interest that Pendle names. `apr` is the same growth as a simple yearly rate. */ impliedApy?: number;
   pendlePt?: { network: NetworkId; marketAddress: string | null; expiry: number | null; updatedAt: string | null };
 }
 export interface IntrinsicRate extends InterestRate {
   /** Time the server verified this quote; distinct from oracle observation time. */
   verifiedAt?: string;
+  /** The coin's growth over the last 30 days, where `apr` is what its issuer publishes for now. Null when it could not be read, left out when `apr` itself is measured over 30 days. */ apr30d?: number | null;
   source: { chain: RateChainName; oracle: string; kind?: 'chainlink' | 'erc4626' | 'boring-accountant' | 'avant-price-storage' | 'unavailable' | 'lido' | 'pendle' | 'lista'; url?: string; label?: string; startBlockNumber?: string; windowDays?: number; blockNumber?: string; startRound?: string; endRound?: string; startTimestamp?: number; endTimestamp?: number; startRate?: number; endRate?: number };
 }
 export interface Asset {
@@ -74,6 +76,8 @@ export interface Asset {
   loanRate?: import('./loan-rate').LoanRateModel | null;
   /** What this loan's market charged on average over the last 30 days, before rewards. Null when not known, left out without a loan. */
   borrowRate30d?: number | null;
+  /** What this deposit's borrowers paid it on average over the last 30 days, before rewards and without the coin's own growth. Null when not known, left out when the deposit is not lent out. */
+  supplyRate30d?: number | null;
   /** A deposit that its protocol lends to others: coins the pool has left to pay out now. Null when that could not be read, left out when the deposit is not lent out. */
   poolFree?: number | null;
   /** Coins of a deposit that its borrowers can't pay back. They are owed on paper only and are not in `supplied` (Manifest rule 88). */

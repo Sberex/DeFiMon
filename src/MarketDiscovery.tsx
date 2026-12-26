@@ -439,7 +439,7 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
                         <small>
                           Protocol: {percent(market.supplyApr)}
                           <br />
-                          {market.supplyAsset.pendlePt ? 'Pendle PT Implied APY (APR equivalent)' : 'Intrinsic'}: {percent(market.supplyAsset.intrinsicApr)}
+                          {market.supplyAsset.pendlePt ? 'Pendle PT growth' : 'Intrinsic'}: {percent(market.supplyAsset.intrinsicApr)}{market.supplyAsset.intrinsicRate?.impliedApy !== undefined && ` (Implied APY ${percent(market.supplyAsset.intrinsicRate.impliedApy)})`}
                         </small>
                       )}
                       {!!market.merklSupplyApr && (
@@ -641,7 +641,7 @@ function DiscoverySearch({ strategy = false, pegged, renderPosition }: { strateg
             Verified eligible Aave eMode is selected when it improves APR. Debt
             / collateral = min(LLTV / {STRATEGY_HEALTH_FACTOR}, maximum entry LTV); APR = (Supply
             APR − Borrow APR × debt ratio) / (1 − debt ratio). Supply APR
-            includes protocol interest, intrinsic yield (live Pendle PT Implied APY used directly as APR), and verified Merkl
+            includes protocol interest, intrinsic yield (for a Pendle PT its live Implied APY as a simple yearly rate), and verified Merkl
             incentives. Assumes constant prices and rates, excluding unverified
             rewards and fees. This is a model, not an execution quote.
           </>

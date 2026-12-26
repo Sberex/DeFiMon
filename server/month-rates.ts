@@ -16,7 +16,9 @@ export type DebtCounter =
 /** `shares`: the coins that one share of a vault stands for. */
 export type DepositCounter =
   | { kind: 'aave-lent'; pool: Address; token: Address } | { kind: 'aave-v4-lent'; hub: Address; assetId: bigint }
-  | { kind: 'morpho-lent'; core: Address; id: Hex } | { kind: 'comet-lent'; market: Address } | { kind: 'shares'; vault: Address };
+  | { kind: 'morpho-lent'; core: Address; id: Hex } | { kind: 'comet-lent'; market: Address } | { kind: 'shares'; vault: Address } | { kind: 'fluid-lent'; vault: Address }
+  /** What one coin of liquid staking stands for, by the function that says it. */
+  | { kind: 'staked-lent'; contract: Address; read: 'stEthPerToken' | 'convertSnBnbToBnb' };
 export type RateCounter = DebtCounter | DepositCounter;
 const abi = parseAbi([
   'function getReserveNormalizedVariableDebt(address asset) view returns (uint256)', 'function getAssetDrawnIndex(uint256 assetId) view returns (uint256)',
@@ -24,6 +26,7 @@ const abi = parseAbi([
   'function market(bytes32 id) view returns (uint128 totalSupplyAssets,uint128 totalSupplyShares,uint128 totalBorrowAssets,uint128 totalBorrowShares,uint128 lastUpdate,uint128 fee)',
   'function totalsBasic() view returns ((uint64 baseSupplyIndex,uint64 baseBorrowIndex,uint64 trackingSupplyIndex,uint64 trackingBorrowIndex,uint104 totalSupplyBase,uint104 totalBorrowBase,uint40 lastAccrualTime,uint8 pauseFlags))',
   'function interestAccumulator() view returns (uint256)', 'function get_rate_mul() view returns (uint256)',
+  'function stEthPerToken() view returns (uint256)', 'function convertSnBnbToBnb(uint256 amount) view returns (uint256)',
 ]);
 const YEAR = 365 * 86_400, LEAST_DAYS = parameters.loanRates.averageMinimumDays, KEEP_MS = parameters.loanRates.averageCacheMinutes * 60_000, RETRY_MS = 60_000, MOST_KEPT = 5_000;
 interface Reading { value: number; /** When the counter was last moved: some markets move it only when somebody uses them. */ time: number }
@@ -40,8 +43,9 @@ function question(network: NetworkId, c: RateCounter): Question {
     case 'aave-v4-lent': return ask(c.hub, 'previewRemoveByShares', [c.assetId, SHARES]);
     case 'euler': return ask(c.vault, 'interestAccumulator');
     case 'curve': return ask(c.amm, 'get_rate_mul');
+    case 'staked-lent': return ask(c.contract, c.read, c.read === 'stEthPerToken' ? [] : [10n ** 18n]);
     case 'shares': return ask(c.vault, 'convertToAssets', [SHARES]);
-    case 'fluid': return ask(networks[network].fluid.vault, 'getVaultEntireData', [c.vault], (answer, time) => ({ value: Number((answer as { exchangePricesAndRates: { vaultBorrowExchangePrice: bigint } }).exchangePricesAndRates.vaultBorrowExchangePrice), time }), fluidMarketAbi);
+    case 'fluid': case 'fluid-lent': return ask(networks[network].fluid.vault, 'getVaultEntireData', [c.vault], (answer, time) => ({ value: Number((answer as { exchangePricesAndRates: Record<'vaultBorrowExchangePrice' | 'vaultSupplyExchangePrice', bigint> }).exchangePricesAndRates[c.kind === 'fluid' ? 'vaultBorrowExchangePrice' : 'vaultSupplyExchangePrice']), time }), fluidMarketAbi);
     case 'comet': case 'comet-lent': return ask(c.market, 'totalsBasic', [], answer => { const t = answer as { baseSupplyIndex: bigint; baseBorrowIndex: bigint; lastAccrualTime: number }; return { value: Number(c.kind === 'comet' ? t.baseBorrowIndex : t.baseSupplyIndex), time: Number(t.lastAccrualTime) }; });
     default: return ask(c.core, 'market', [c.id], answer => {
       const m = answer as readonly bigint[], [assets, shares] = c.kind === 'morpho' ? [m[2]!, m[3]!] : [m[0]!, m[1]!];
@@ -59,7 +63,7 @@ async function readOne(client: ChainClient, network: NetworkId, c: RateCounter, 
   return reading(await client.readContract({ ...call, blockNumber: block.number } as never), Number(block.timestamp));
 }
 /** Vaults work out all their markets for one answer, and Fluid's describe a whole vault, so few of them share a request. */
-const TOGETHER = (c: RateCounter) => c.kind === 'fluid' ? 8 : c.kind === 'shares' ? 40 : 200;
+const TOGETHER = (c: RateCounter) => c.kind.startsWith('fluid') ? 8 : c.kind === 'shares' ? 40 : 200;
 async function readAll(client: ChainClient, network: NetworkId, counters: RateCounter[], block: Snapshot['end']): Promise<(Reading | null)[]> {
   const found: (Reading | null)[] = counters.map(() => null), groups = new Map<number, number[]>();
   counters.forEach((c, i) => { const size = TOGETHER(c); groups.set(size, [...(groups.get(size) ?? []), i]); });

@@ -4,6 +4,9 @@ import { positionMonthlyInterest, totalMonthlyInterest, annualizedNplApr, supply
 import type { ChainClient } from '../server/rpc';
 import type { ProtocolResult } from '../src/types';
 import type { PendleMarket } from '../server/pendle';
+import { simpleYearlyRate } from '../src/simple-rate';
+/** Pendle names 15.07% with interest on interest. One month of it, twelve times a year, is this. */
+const PT_RATE = simpleYearlyRate(.1507);
 const addr = (c: string) => `0x${c.repeat(40)}` as `0x${string}`;
 const PT = addr('1'), YT = addr('2'), SY = addr('3'), USDC = addr('4'), MARKET = addr('5');
 const now = Date.parse('2026-11-17T10:00:00Z') / 1000;
@@ -23,14 +26,14 @@ function fixture(options: { expired?: boolean; mismatch?: boolean; noBlock?: boo
 it('uses exact PT addresses across all lending protocols, overriding rather than adding the base rate', async () => {
   const f = fixture(); const result = await applyPtCollateralRates(f.protocols, f.client, 'ethereum', 123n, f.catalog);
   for (const p of result) {
-    const position = p.positions[0]; expect(position.assets[0].supplyRate?.apr).toBe(.1507);
+    const position = p.positions[0]; expect(position.assets[0].supplyRate).toMatchObject({ apr: PT_RATE, impliedApy: .1507 });
     expect(position.assets[0].supplyRate?.pendlePt?.marketAddress).toBe(MARKET);
-    expect(positionMonthlyInterest(position).earnedUsd).toBeCloseTo(990 * .1507 / 12);
-    expect(positionMonthlyInterest(position).nplUsd).toBeCloseTo(990 * .1507 / 12 - 500 * .06 / 12);
-    expect(annualizedNplApr(positionMonthlyInterest(position).nplUsd, 490)).toBeCloseTo((990 * .1507 - 500 * .06) / 490);
+    expect(positionMonthlyInterest(position).earnedUsd).toBeCloseTo(990 * PT_RATE / 12);
+    expect(positionMonthlyInterest(position).nplUsd).toBeCloseTo(990 * PT_RATE / 12 - 500 * .06 / 12);
+    expect(annualizedNplApr(positionMonthlyInterest(position).nplUsd, 490)).toBeCloseTo((990 * PT_RATE - 500 * .06) / 490);
   }
   expect(f.readContract).toHaveBeenCalledTimes(3); expect(f.protocols[0].positions[0].assets[0].supplyRate?.apr).toBe(.02);
-  const total = totalMonthlyInterest(result); expect(total.nplUsd).toBeCloseTo(6 * (990 * .1507 / 12 - 2.5));
+  const total = totalMonthlyInterest(result); expect(total.nplUsd).toBeCloseTo(6 * (990 * PT_RATE / 12 - 2.5));
   const again = await applyPtCollateralRates(result, f.client, 'ethereum', 123n, f.catalog);
   expect(totalMonthlyInterest(again).nplUsd).toBe(total.nplUsd);
 });
@@ -39,7 +42,7 @@ it('removes a duplicate intrinsic rate while retaining separately matched incent
   asset.intrinsicSupplyRate = { apr: .08, estimated: true, note: '', source: { chain: 'Ethereum', oracle: SY } };
   asset.merklSupplyRate = { apr: .01, note: 'Existing matched reward', components: [] };
   const result = await applyPtCollateralRates(f.protocols, f.client, 'ethereum', 123n, f.catalog), updated = result[0].positions[0].assets[0];
-  expect(updated.intrinsicSupplyRate).toBeUndefined(); expect(supplyApr(updated.supplyRate, updated.intrinsicSupplyRate, updated.merklSupplyRate)).toBeCloseTo(.1607);
+  expect(updated.intrinsicSupplyRate).toBeUndefined(); expect(supplyApr(updated.supplyRate, updated.intrinsicSupplyRate, updated.merklSupplyRate)).toBeCloseTo(PT_RATE + .01, 9);
 });
 it('uses zero accretion at maturity and unknown for stale, missing or unverified active PT yields', async () => {
   const expired = fixture({ expired: true, stale: true });
@@ -60,15 +63,15 @@ it('does not assign a known PT APY to YT, ordinary collateral, deposits or zero 
 });
 it.each([['plasma', 9745], ['arbitrum', 42161], ['base', 8453], ['bsc', 56]] as const)('looks up %s PT yields on the selected network', async (network, networkId) => {
   const f = fixture({ networkId }); const r = await applyPtCollateralRates(f.protocols, f.client, network, 123n, f.catalog);
-  expect(f.catalog).toHaveBeenCalledWith(network); expect(r[0].positions[0].assets[0].supplyRate?.apr).toBe(.1507);
+  expect(f.catalog).toHaveBeenCalledWith(network); expect(r[0].positions[0].assets[0].supplyRate).toMatchObject({ apr: PT_RATE, impliedApy: .1507 });
 });
 it('uses refreshed individual-market APY for PT collateral monthly income when the catalog is stale', async () => {
   const f = fixture({ stale: true });
   const refresh = vi.fn(async () => ({ ...f.market, impliedApy: .1416, dataUpdatedAt: new Date(now * 1000).toISOString() }));
   const result = await applyPtCollateralRates(f.protocols, f.client, 'ethereum', 123n, f.catalog, refresh);
   expect(refresh).toHaveBeenCalledTimes(1);
-  expect(result[0].positions[0].assets[0].supplyRate?.apr).toBe(.1416);
-  expect(positionMonthlyInterest(result[0].positions[0]).earnedUsd).toBeCloseTo(990 * .1416 / 12);
+  expect(result[0].positions[0].assets[0].supplyRate).toMatchObject({ apr: simpleYearlyRate(.1416), impliedApy: .1416 });
+  expect(positionMonthlyInterest(result[0].positions[0]).earnedUsd).toBeCloseTo(990 * simpleYearlyRate(.1416) / 12);
 });
 
 it.each(['empty', 'failure'] as const)('sets expired bridged Lista PT to zero with an %s catalog and includes its zero income in NPL', async mode => {

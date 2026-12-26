@@ -2,9 +2,10 @@ import { ProtocolLogo } from '../../ProtocolLogo';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AssetName } from '../../SafetyScore';
 import { supplyApr, borrowApr } from '../../monthly-interest';
+import { positionMonthApr } from '../../month-figure';
 import { emptyFilters, filterRows, sortRows, riskNames, usd, percent, healthFactorText, type PositionRow, type RowFilters, type SortKey } from './position-rows';
 export const preferenceKey = 'defimon.ui.institutional.v1';
-const optionalColumns = ['Collateral assets', 'Debt assets', 'Supply APR', 'Borrow APR', 'Intrinsic APR', 'Rewards APR', 'Collateral value', 'Liquidation boundary'] as const;
+const optionalColumns = ['APR, last 30 days', 'Collateral assets', 'Debt assets', 'Supply APR', 'Borrow APR', 'Intrinsic APR', 'Rewards APR', 'Collateral value', 'Liquidation boundary'] as const;
 type OptionalColumn = typeof optionalColumns[number];
 const defaultSort = { key: 'netUsd' as SortKey, ascending: false };
 export function readPreferences(): {
@@ -37,6 +38,7 @@ function OptionalCell({ row: r, column }: {
     column: OptionalColumn;
 }) {
     const assets = r.position.assets, active = assets.filter(a => column === 'Debt assets' || column === 'Borrow APR' ? a.borrowed > 0 : a.supplied > 0);
+    if (column === 'APR, last 30 days') { const apr = r.pool ? null : positionMonthApr(r.position); return <>{apr === null ? 'Not known' : percent(apr)}</>; }
     if (column === 'Rewards APR')
         return <>{assets.some(a => a.merklSupplyRate || a.merklBorrowRate) ? assets.map(a => <Fragment key={a.address}>{a.merklSupplyRate && <small>{a.symbol} supply: {percent(a.merklSupplyRate.apr)}</small>}{a.merklBorrowRate && <small>{a.symbol} borrow rebate: {percent(a.merklBorrowRate.apr)}</small>}</Fragment>) : 'No verified incentives'}</>;
     if (column === 'Collateral value')

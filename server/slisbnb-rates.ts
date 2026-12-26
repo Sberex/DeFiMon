@@ -1,5 +1,6 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import type { IntrinsicRate, NetworkId, ProtocolResult } from '../src/types.js';
+import { monthRates } from './month-rates.js';
 
 // Lista's BSC slisBNB contract, also verified against this official Moolah market.
 export const SLISBNB = '0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b';
@@ -7,7 +8,9 @@ export const SLISBNB_MARKET = '0x95f93825819b67a64610e6adb9ac5f70d5108f5121b9df6
 export const SLISBNB_RATE_URL = `https://api.lista.org/api/moolah/market/${SLISBNB_MARKET}`;
 const source: IntrinsicRate['source'] = { chain: 'Binance Smart Chain', oracle: '', kind: 'lista', url: 'https://lista.org/liquid-staking/BNB', label: 'Lista slisBNB collateral native yield APR' };
 const unknown = (): IntrinsicRate => ({ apr: null, estimated: true, source: { ...source }, note: 'Lista’s current slisBNB native staking APR could not be verified. Collateral earnings are unknown, not zero. Check api.lista.org and refresh.' });
-export function createSlisBnbRateService(fetcher: typeof fetch = fetch, now = Date.now) {
+/** Lista's staking contract says how much BNB one slisBNB stands for. */
+const STAKE_MANAGER = '0x1adB950d8bB3dA4bE104211D5AB038628e477fE6';
+export function createSlisBnbRateService(fetcher: typeof fetch = fetch, now = Date.now, month: () => Promise<number | null> = async () => null) {
   let cache: { expires: number; promise: Promise<IntrinsicRate> } | undefined;
   async function load(): Promise<IntrinsicRate> {
     try {
@@ -21,7 +24,7 @@ export function createSlisBnbRateService(fetcher: typeof fetch = fetch, now = Da
       if (!Number.isFinite(apr) || apr < 0 || apr > 1) throw new Error('Invalid native yield');
       // Despite the API field name, Lista's lending UI labels this as
       // "Collateral Native Yield (APR)". It is already a fraction: .01519 = 1.519%.
-      return { apr, estimated: true, source: { ...source, endTimestamp: Math.floor(j.timestamp! / 1000) }, note: 'Lista’s published slisBNB Collateral Native Yield (APR), from its official Moolah market API (collateralNativeApy, already a rate fraction). Staking yield accrues through slisBNB’s BNB redemption value. Added once to protocol Supply APR and used in monthly interest earned, NPL and position/portfolio APR; rewards remain separate. This is a variable estimate, not an additional token payment or guaranteed return.' };
+      return { apr, apr30d: await month().catch(() => null), estimated: true, source: { ...source, endTimestamp: Math.floor(j.timestamp! / 1000) }, note: 'Lista’s published slisBNB Collateral Native Yield (APR), from its official Moolah market API (collateralNativeApy, already a rate fraction). Staking yield accrues through slisBNB’s BNB redemption value. Added once to protocol Supply APR and used in monthly interest earned, NPL and position/portfolio APR; rewards remain separate. This is a variable estimate, not an additional token payment or guaranteed return.' };
     } catch { return unknown(); }
   }
   return () => {
@@ -31,7 +34,7 @@ export function createSlisBnbRateService(fetcher: typeof fetch = fetch, now = Da
     return entry.promise;
   };
 }
-export const slisBnbStakingApr = createSlisBnbRateService();
+export const slisBnbStakingApr = createSlisBnbRateService(fetch, Date.now, () => monthRates('bsc', { kind: 'staked-lent', contract: STAKE_MANAGER, read: 'convertSnBnbToBnb' }));
 export async function applySlisBnbRates(protocols: ProtocolResult[], network: NetworkId, load = slisBnbStakingApr): Promise<ProtocolResult[]> {
   const matches = (a: ProtocolResult['positions'][number]['assets'][number]) => network === 'bsc' && a.collateral && a.supplied > 0 && a.address.toLowerCase() === SLISBNB;
   if (!protocols.some(p => p.positions.some(p => p.assets.some(matches)))) return protocols;

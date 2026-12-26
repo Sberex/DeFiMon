@@ -1806,7 +1806,7 @@ test('keeps Pendle discovery errors distinct from a checked empty wallet', async
 test('uses PT Implied APY as Supply APR in monthly NPL, position APR and portfolio totals', async ({ page }) => {
   const pt = '0x1111111111111111111111111111111111111111';
   const position = { id: 'pt-loan', label: 'PT-USD3-17DEC2026 / USDC', suppliedUsd: 990, debtUsd: 500, healthFactor: 1.5, risk: 'lower' as const, notes: [], assets: [
-    { symbol: 'PT-USD3-17DEC2026', address: pt, supplied: 1000, borrowed: 0, priceUsd: .99, collateral: true, liquidationThreshold: .9, liquidationPriceUsd: null, supplyRate: { apr: .1507, estimated: true, note: 'Pendle Implied APY used directly as Supply APR, without APY-to-APR conversion.', pendlePt: { network: 'ethereum' as const, marketAddress: '0x5555555555555555555555555555555555555555', expiry: 1797465600, updatedAt: '2026-11-17T10:00:00Z' } } },
+    { symbol: 'PT-USD3-17DEC2026', address: pt, supplied: 1000, borrowed: 0, priceUsd: .99, collateral: true, liquidationThreshold: .9, liquidationPriceUsd: null, supplyRate: { apr: .1507, impliedApy: .1615, estimated: true, note: 'Pendle Implied APY as a simple yearly rate.', pendlePt: { network: 'ethereum' as const, marketAddress: '0x5555555555555555555555555555555555555555', expiry: 1797465600, updatedAt: '2026-11-17T10:00:00Z' } } },
     { symbol: 'USDC', address: '0x2222222222222222222222222222222222222222', supplied: 0, borrowed: 500, priceUsd: 1, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null, borrowRate: { apr: .06, note: 'Borrow APR' } },
   ] };
   const fixture = { ...structuredClone(example), wallets: [], protocols: [{ id: 'morpho', name: 'Morpho', status: 'ok', coverage: 'PT loan', positions: [position] }, { id: 'fluid', name: 'Fluid', status: 'ok', coverage: 'PT vault', positions: [{ ...position, id: 'fluid-pt-vault' }] }] };
@@ -1817,7 +1817,10 @@ test('uses PT Implied APY as Supply APR in monthly NPL, position APR and portfol
   for (const card of await positions.all()) {
     await expect(card.locator('tbody tr').first().locator('.asset-rate')).toContainText('15.07%');
     await expect(card.locator('.position-monthly-npl strong')).toHaveText('≈ $9.93');
+    await expect(card.locator('tbody tr').first().locator('.asset-rate')).toContainText('Implied APY 16.15%');
     await expect(card.locator('.position-net-apr strong')).toHaveText('≈ 24.33%');
+    // Pendle names today's rate only, so nothing stands for the last 30 days.
+    await expect(card.locator('.position-net-apr .month-apr')).toHaveText('Last 30 days: Not known');
     await card.locator('tbody tr').first().getByText('Estimate details', { exact: true }).click();
     await expect(card.getByRole('link', { name: /View PT Implied APY/ })).toHaveAttribute('href', 'https://app.pendle.finance/trade/markets/0x5555555555555555555555555555555555555555/swap?view=pt&chain=ethereum');
   }
@@ -2335,7 +2338,7 @@ test('Cookbook lists supplied assets below its summary with intrinsic and PT rat
   const assets = cookbook.getByRole('region', { name: 'Cookbook supplied assets', exact: true });
   await expect(assets.locator('tbody tr')).toHaveCount(3);
   await expect(assets.locator('tbody tr').filter({ hasText: 'Savings' }).locator('td').last()).toHaveText('8.00%');
-  await expect(assets.locator('tbody tr').filter({ hasText: 'PT-Test' }).locator('td').last()).toHaveText('15.00%');
+  await expect(assets.locator('tbody tr').filter({ hasText: 'PT-Test' }).locator('td').last()).toHaveText('14.06%');
   await expect(assets.locator('tbody tr').filter({ hasText: 'Plain' }).locator('td').last()).toHaveText('0%');
   await expect(assets.getByRole('link').first()).toHaveAttribute('href', /etherscan.io\/token\/0x/);
   const count = cookbook.getByRole('region', { name: 'Cookbook summary' }).locator('.summary').filter({ hasText: 'Number of collateral assets' });
@@ -3253,6 +3256,17 @@ test('Market discovery links every Morpho vault to its own transaction page with
  await expect(links.nth(0)).toHaveAttribute('target','_blank');
 });
 
+test('shows what the last 30 days paid beside today’s APR, for a loan and for the wallet', async ({ page }) => {
+  const asset = { address: '0x2222222222222222222222222222222222222222', symbol: 'WETH', supplied: 0, borrowed: 0, priceUsd: 1, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null };
+  const position = { id: 'aave-v3-main', label: 'Main market', suppliedUsd: 1000, debtUsd: 900, healthFactor: 1.05, risk: 'lower' as const, notes: [], assets: [
+    { ...asset, address: '0x1111111111111111111111111111111111111111', symbol: 'weETH', supplied: 1000, collateral: true, supplyRate: { apr: 0, note: '' }, supplyRate30d: 0, intrinsicSupplyRate: { apr: .03, note: '', source: { chain: 'Ethereum' as const, oracle: '' } } }, { ...asset, borrowed: 900, borrowRate: { apr: .02, note: '' }, borrowRate30d: .025 }] };
+  const unknown = { ...position, id: 'aave-v3-other', label: 'Other market', assets: [position.assets[0]!, { ...position.assets[1]!, borrowRate30d: null }] };
+  await page.route('**/api/portfolio/*', route => route.fulfill({ json: { ...structuredClone(example), wallets: [], protocols: [{ id: 'aave-v3', name: 'Aave v3', status: 'ok', coverage: '', positions: [position, unknown] }] } }));
+  await page.goto('/?section=overview'); await page.getByLabel('Wallet address', { exact: true }).fill(example.address); await page.getByRole('button', { name: 'Check wallet' }).click();
+  const card = (label: string) => page.locator('.position').filter({ hasText: label }).locator('.position-net-apr');
+  await expect(card('Main market').locator('strong')).toHaveText('≈ 12.00%'); await expect(card('Main market').locator('.month-apr')).toHaveText('Last 30 days: ≈ 7.50%'); await expect(card('Other market').locator('.month-apr')).toHaveText('Last 30 days: Not known');
+  await expect(page.locator('.portfolio-apr strong')).toHaveText('≈ 12.00%'); await expect(page.locator('.portfolio-apr .month-apr')).toHaveText('Last 30 days: ≈ 7.50%, for 50% of net value');
+});
 test('Pendle PT strategy selector uses registry identities, excludes expired tokens and displays Implied APY as intrinsic APR',async({page})=>{
  const {pendlePtStrategyAssets}=await import('../src/pendle-strategy-assets');const {strategyMarket}=await import('../tests/fixtures/strategies');
  const address='0x1111111111111111111111111111111111111111',assets=pendlePtStrategyAssets({markets:[{chainId:1,pt:{address,symbol:'PT-TEST'},expiry:'2031-01-01T00:00:00.000Z'},{chainId:8453,pt:{address,symbol:'PT-TEST'},expiry:'2031-01-01T00:00:00.000Z'},{chainId:1,pt:{address:'0x2222222222222222222222222222222222222222',symbol:'PT-EXPIRED'},expiry:'2020-01-01T00:00:00.000Z'}],pairs:[]});
@@ -3263,7 +3277,7 @@ test('Pendle PT strategy selector uses registry identities, excludes expired tok
  await input.fill('PT-');await expect(section.getByRole('option').filter({hasText:'PT-TEST'})).toHaveCount(2);await expect(section.getByRole('option').filter({hasText:'PT-EXPIRED'})).toHaveCount(0);
  await section.getByRole('option').filter({hasText:choice.label}).click();await expect(input).toHaveValue('');await expect(section.getByRole('list',{name:'Supply asset chosen assets',exact:true}).getByRole('listitem')).toHaveText([`${choice.label}×`]);
  const borrow=section.getByRole('combobox',{name:'Borrow asset',exact:true});await borrow.fill('USDC');await section.getByRole('option',{name:'USDC Stablecoin',exact:true}).click();await section.getByRole('button',{name:'Search',exact:true}).click();
- await expect(section.locator('tbody tr')).toHaveCount(1);expect(requests[0]).toEqual({supply:[choice.id],borrow:['USDC']});await expect(section.locator('tbody tr')).toContainText('Pendle PT Implied APY (APR equivalent): 10.00%');
+ await expect(section.locator('tbody tr')).toHaveCount(1);expect(requests[0]).toEqual({supply:[choice.id],borrow:['USDC']});await expect(section.locator('tbody tr')).toContainText('Pendle PT growth: 10.00%');
 });
 
 test('collapses only checked empty Merkl networks and keeps small rewards and incomplete checks visible',async({page})=>{

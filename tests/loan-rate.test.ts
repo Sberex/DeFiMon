@@ -99,7 +99,7 @@ it('a loan that only moves inside one pool doesn’t raise its rate, and one tha
 });
 
 it('checks its settings', () => {
-  const base = { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, testCases: { minimumPositions: 3 } }, own = { laterDays: 30, toleranceShare: .01, tolerancePoints: .05 };
+  const base = { cookbook: { minimumAprPercent: 14, savingsEthMinimumAprPercent: 5, savingsBtcMinimumAprPercent: 4 }, testCases: { minimumPositions: 3 } }, own = { laterDays: 30, toleranceShare: .01, tolerancePoints: .05, monthFigureKnownPercent: 80 };
   expect(parseAppConfig(base).loanRates).toEqual(defaultLoanRates); expect(parseAppConfig({ ...base, loanRates: own }).loanRates).toEqual(own);
-  for (const bad of [{ laterDays: 0 }, { laterDays: 1.5 }, { toleranceShare: 1 }, { tolerancePoints: -1 }, { tolerancePoints: '1' }]) expect(() => parseAppConfig({ ...base, loanRates: { ...own, ...bad } })).toThrow('loanRates');
+  for (const bad of [{ laterDays: 0 }, { laterDays: 1.5 }, { toleranceShare: 1 }, { tolerancePoints: -1 }, { tolerancePoints: '1' }, { monthFigureKnownPercent: 0 }]) expect(() => parseAppConfig({ ...base, loanRates: { ...own, ...bad } })).toThrow('loanRates');
 });

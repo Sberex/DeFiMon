@@ -217,7 +217,9 @@
     "// unknownPartPercent": "A vault market without a known rate model keeps its present rate when it is smaller than this part of the vault",
     "unknownPartPercent": 1,
     "// mostPassedOnTimes": "A deposit rate this many times higher than what borrowers pay is not believed",
-    "mostPassedOnTimes": 1.5
+    "mostPassedOnTimes": 1.5,
+    "// monthFigureKnownPercent": "The APR of the last 30 days is shown for a whole wallet when the rates of at least this part of its net value are known",
+    "monthFigureKnownPercent": 50
   },
   "// strategies": "Leveraged strategy search",
   "strategies": {

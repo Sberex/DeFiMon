@@ -18,7 +18,7 @@ const loan = (apr: number) => protocol('aave-v3', { id: 'aave-v3-main', marketAd
 it('Aave: the curve of the loan, and what the deposit’s pool could pay out', async () => {
   const [weth, usdc] = await read(chain(aave), loan(0.04)); expect(weth).toMatchObject({ poolFree: 200 }); expect(weth).not.toHaveProperty('loanRate');
   expect(usdc!.loanRate).toMatchObject({ borrowed: 800, supplied: 1000, today: 0.04 }); expect(fullPool(0.04, usdc!.loanRate!)!.highest).toBeCloseTo(0.445, 9); expect(usdc).not.toHaveProperty('poolFree');
-  expect(usdc!.borrowRate30d).toBe(0.06); expect(weth).not.toHaveProperty('borrowRate30d');
+  expect(usdc!.borrowRate30d).toBe(0.06); expect(weth).not.toHaveProperty('borrowRate30d'); expect(weth!.supplyRate30d).toBe(0.06); expect(usdc).not.toHaveProperty('supplyRate30d');
 });
 it('without a wallet, the pool’s own rate is the loan’s rate (History, past blocks)', async () => {
   const facts = await readPools(chain(aave), 'ethereum', 1n, [loan(0.09)], null), [found] = [...facts.values()].filter(f => f.loanRate); expect(found!.loanRate).toMatchObject({ today: 0.04, borrowed: 800 }); expect(found!.borrowRate30d).toBeNull();
@@ -34,5 +34,14 @@ it('Morpho: collateral is never lent out, a deposit is', async () => {
   const market = encodeAbiParameters(parseAbiParameters('uint128,uint128,uint128,uint128,uint128,uint128'), [raw(1000), 1n, raw(990), 1n, 0n, 0n]);
   const client = chain({ idToMarketParams: params, decimals: 6, symbol: 'USDC' }, { call: async () => ({ data: encodeFunctionResult({ abi: parseAbi(['struct Result { bool success; bytes returnData; }', 'function aggregate3() returns (Result[])']), functionName: 'aggregate3', result: [{ success: true, returnData: '0x' }, { success: true, returnData: market }] }) }) });
   const [weth, usdc] = await read(client, protocol('morpho', { id: `morpho-market-${id}` }, [asset(WETH, { supplied: 5, collateral: true }), asset(USDC, { supplied: 40 })]));
-  expect(usdc).toMatchObject({ poolFree: 10 }); expect(weth).not.toHaveProperty('poolFree');
+  expect(usdc).toMatchObject({ poolFree: 10, supplyRate30d: 0.06 }); expect(weth).not.toHaveProperty('poolFree'); expect(weth).not.toHaveProperty('supplyRate30d');
+});
+it('a deposit’s average comes from its own counter: the share of a vault, or every vault that holds a part of it', async () => {
+  const asked: unknown[] = [], average = async (_: string, counter: unknown) => { asked.push(counter); return asked.length === 1 ? 0.04 : 0.08; };
+  const vault = protocol('morpho', { id: `morpho-vault-${A}`, vault: { address: A, version: 1, roles: [], totalAssets: null, totalAssetsUsd: null } }, [asset(USDC, { supplied: 40 })]);
+  const one = async (p: ProtocolResult, answers = {}) => withPools(p, await readPools(chain(answers), 'ethereum', 1n, [p], average as never)).positions[0]!.assets[0]!;
+  expect(await one(vault)).toMatchObject({ supplyRate30d: 0.04 }); expect(asked).toEqual([{ kind: 'shares', vault: A }]);
+  asked.length = 0; expect(await one(protocol('sky', { marketAddress: B, depositOnly: true }, [asset(USDC, { supplied: 40 })]))).toMatchObject({ supplyRate30d: 0.04 }); expect(asked).toEqual([{ kind: 'shares', vault: B }]);
+  // A coin that is its own share already carries its growth.
+  asked.length = 0; expect(await one(protocol('sky', { marketAddress: USDC, depositOnly: true }, [asset(USDC, { supplied: 40 })]))).not.toHaveProperty('supplyRate30d');
 });

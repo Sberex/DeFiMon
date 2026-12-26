@@ -1,4 +1,5 @@
 import type { IntrinsicRate, NetworkId, ProtocolResult, WalletBalances, WalletToken } from '../src/types.js';
+import { fromImpliedApy } from '../src/simple-rate.js';
 import { intrinsicTokenRate } from './intrinsic-rates.js';
 import { lidoStakingApr, LIDO_WSTETH } from './lido-rates.js';
 import { networkNames } from '../src/networks.js';
@@ -13,7 +14,7 @@ export async function applyWalletInterest(wallet: WalletBalances, network: Netwo
     if (t.balance === 0 || (t.excludedReason && configuredSavingsGroup(network, t.address) === undefined)) return t;
     if (t.pendle?.kind === 'PT') {
       const p = t.pendle;
-      t.intrinsicSupplyRate = { apr: p.matured === true ? 0 : p.impliedApy, estimated: true, note: 'Pendle PT Implied APY is used directly as APR for this wallet income estimate, as for PT collateral. Monthly earnings = wallet USD value × this rate ÷ 12. This estimates PT value growth toward expiry; it is not a token interest payment. Expired PT has zero future accretion APR.', source: { chain: networkNames[network], oracle: p.oracleAddress, kind: 'pendle', label: 'Pendle PT Implied APY used as APR', url: `https://app.pendle.finance/trade/markets/${p.marketAddress}/swap?view=pt&chain=${network}`, blockNumber: p.blockNumber } };
+      t.intrinsicSupplyRate = { ...(p.matured === true || p.impliedApy === null ? { apr: p.matured === true ? 0 : null } : fromImpliedApy(p.impliedApy)), estimated: true, note: 'Pendle’s Implied APY as a simple yearly rate, as for PT collateral. Monthly earnings = wallet USD value × this rate ÷ 12. This estimates PT value growth toward expiry; it is not a token interest payment. Expired PT has zero future accretion APR.', source: { chain: networkNames[network], oracle: p.oracleAddress, kind: 'pendle', label: 'Pendle PT Implied APY used as APR', url: `https://app.pendle.finance/trade/markets/${p.marketAddress}/swap?view=pt&chain=${network}`, blockNumber: p.blockNumber } };
       return t;
     }
     const existing = protocols.flatMap(p => p.positions.flatMap(p => p.assets)).find(a => a.address.toLowerCase() === t.address.toLowerCase() && a.intrinsicSupplyRate)?.intrinsicSupplyRate;
