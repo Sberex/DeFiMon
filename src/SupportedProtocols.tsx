@@ -6,6 +6,7 @@ const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'aave-v3', name: 'Aave v3', reads: 'Reader built · verification pending' },
   { id: 'aave-v4', name: 'Aave v4', reads: 'Lending + tokenized deposits' },
   { id: 'morpho', name: 'Morpho', reads: 'Markets + vault deposits' },
+  { id: 'midnight', name: 'Morpho Midnight', reads: 'Fixed-rate loans and deposits with an end date' },
   { id: 'compound', name: 'Compound', reads: 'Reader built · verification pending' },
   { id: 'fluid', name: 'Fluid', reads: 'Vaults, lending deposits, pool shares' },
   { id: 'euler', name: 'Euler', reads: 'EVK vaults + subaccount loans' },

@@ -1,4 +1,5 @@
 import { EXITS, type Exit } from './exits';
+import { dayText, daysLeft, hasEnded } from './fixed-term';
 import { LOSSES, coinFacts, daysText, loanRoom, untested, type Piece } from './losses';
 import { networkNames } from './networks';
 /**
@@ -37,12 +38,17 @@ export function positionHealth(all: Piece[], exits: Exit[] | null): PositionHeal
     for (const c of piece.coins) { const f = issuerTrouble.get(c.coin); if (f && !found.some(x => x.reason === f.reason)) found.push(f); }
     if (piece.unpaid) found.push({ state: 'impaired', reason: `The borrowers can pay back only ${piece.unpaid.part < 0.0001 ? 'less than 0.01%' : percent(piece.unpaid.part)} of this deposit` });
     if (piece.healthFactor !== null && piece.healthFactor < 1) found.push({ state: 'impaired', reason: 'The lender can sell the collateral now' });
+    const { term } = piece;
+    if (term?.kind === 'loan' && hasEnded(term)) found.push({ state: 'impaired', reason: 'Its last day has passed, so anybody can close it now' });
+    else if (term?.kind === 'loan' && daysLeft(term) < LOSSES.limits.daysToReact) found.push({ state: 'weakened', reason: `It has to be paid back by ${dayText(term.endsAt)}, or anybody can close it` });
     const room = piece.debt > 0 ? loanRoom(piece) : null;
     if (room && room.days !== null && room.days > 0 && room.days < LOSSES.limits.daysToReact) found.push({ state: 'weakened', reason: `If its pool fills up and stays full, interest alone leads to a forced sale after ${daysText(room.days).toLowerCase()}` });
     // Without the pool's rate model the same can't be ruled out for a loan with a thin cushion. The highest rate ever seen would not close a thicker one in that time.
     if (room && !room.known && piece.loans?.length && piece.healthFactor !== null && piece.healthFactor > 1 && Math.log(piece.healthFactor) < LOSSES.highestRatePercent / 100 * LOSSES.limits.daysToReact / 365) found.push({ state: 'unknown', reason: 'How its loan rate rises when its pool fills up could not be read' });
     const lent = piece.coins.filter(c => c.free !== undefined && c.free !== null), locked = lent.reduce((s, c) => s + c.usd - c.free!, 0);
-    if (locked >= LOSSES.minimumUsd && locked > lent.reduce((s, c) => s + c.usd, 0) * EXITS.stuckBelowPercent / 100) found.push({ state: 'weakened', reason: `Almost all of its lending pool is lent out: ${percent(1 - locked / lent.reduce((s, c) => s + c.usd, 0))} of the deposit could be taken out today` });
+    // Until its last day a claim is locked as agreed. After it, only missing money of the borrowers holds it back.
+    if (term) { if (hasEnded(term) && locked >= LOSSES.minimumUsd) found.push({ state: 'weakened', reason: 'Its last day has passed, but its borrowers have not paid all of it back yet' }); }
+    else if (locked >= LOSSES.minimumUsd && locked > lent.reduce((s, c) => s + c.usd, 0) * EXITS.stuckBelowPercent / 100) found.push({ state: 'weakened', reason: `Almost all of its lending pool is lent out: ${percent(1 - locked / lent.reduce((s, c) => s + c.usd, 0))} of the deposit could be taken out today` });
     if (piece.band && piece.band.start <= 0) found.push({ state: 'weakened', reason: 'The lender is exchanging the collateral into the borrowed coin now' });
     if (untested(piece)) found.push({ state: 'unknown', reason: 'The distance to a forced sale could not be read' });
     const order = { impaired: 0, weakened: 1, unknown: 2 }, sorted = [...found].sort((a, b) => order[a.state] - order[b.state]);

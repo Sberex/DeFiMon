@@ -4,6 +4,7 @@ import { configuredAssetGroup, cookbookPositions, type CookbookFile } from '../.
 import { riskNames } from '../../src/components/institutional/position-rows.js';
 import { almostNoOwnMoney, borrowApr, positionApr, positionMonthlyInterest, supplyApr } from '../../src/monthly-interest.js';
 import { failedDeposit } from '../../src/covered-part.js';
+import { daysLeft, hasEnded, termText } from '../../src/fixed-term.js';
 import { poolLossText } from '../../src/pool-loss.js';
 import { networkNames, portfolioNetwork } from '../../src/networks.js';
 import { marketHealthText } from '../../src/market-health.js';
@@ -36,7 +37,7 @@ export function positionDetails(pos: Position) {
     riskThresholds: riskBands ? { liquidatableAtOrBelow: 1, highBelow: short(limitsOf(pos).highBelow), watchBelow: short(limitsOf(pos).watchBelow) } : null,
     // At the market's price instead of the lender's own. The label goes by the lender's.
     ...(pos.marketHealth ? { healthFactorAtMarketPrice: short(pos.marketHealth.healthFactor), ...(marketHealthText(pos) ? { marketPriceNote: marketHealthText(pos) } : {}) } : {}),
-    ...tradingFields(pos),
+    ...tradingFields(pos), ...termFields(pos),
     // Interest and past prices can make the label stricter than the usual bands, never milder.
     ...(raisedText(pos) ? { whyRiskLabelIsStricter: raisedText(pos) } : {}),
     ...(pos.riskOutlook?.interestDays != null ? { interestAloneClosesInDays: Math.floor(pos.riskOutlook.interestDays) } : {}),
@@ -58,6 +59,10 @@ export function positionDetails(pos: Position) {
   };
 }
 
+/** A loan or a claim with an end date. The dollar figures above are today's value of the amount due. */
+function termFields({ term }: Position) {
+  return term ? { fixedTerm: { kind: term.kind, coinsDue: short(term.due), coin: term.symbol.slice(0, 48), endsOn: new Date(term.endsAt * 1000).toISOString().slice(0, 10), daysLeft: Math.floor(daysLeft(term)), ended: hasEnded(term), note: termText({ term }) } } : {};
+}
 /** Fluid loans in shares of a trading pool. What the trades brought is not in the figures at today's rates. */
 function tradingFields(pos: Position) {
   const income = tradingTotal(pos); if (!income) return {};

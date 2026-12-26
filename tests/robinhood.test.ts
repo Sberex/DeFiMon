@@ -29,7 +29,7 @@ const reader = (body: unknown, multiplier: bigint | null = 8n * 10n ** 18n, call
 it('uses Robinhood Chain (4663) deployments and exact token contracts', () => {
   expect(networkOrder).toContain('robinhood'); expect(networkNames.robinhood).toBe('Robinhood Chain');
   expect(makeClient('robinhood').chain).toMatchObject({ id: 4663, nativeCurrency: { symbol: 'ETH', decimals: 18 } });
-  expect(networks.robinhood.protocolIds).toEqual(['morpho', 'spark', 'lista']);
+  expect(networks.robinhood.protocolIds).toEqual(['morpho', 'midnight', 'spark', 'lista']);
   expect(vaultDeployments.robinhood?.chainId).toBe(4663); expect(morphoV2Factories[4663]).toBe(vaultDeployments.robinhood?.v2);
   expect(uniswapDeployments.robinhood).toBeDefined(); expect(sparkVaults.robinhood?.some(v => v.address.toLowerCase() === '0xde770c84fe66e063336b31737cfe9790f18c4087')).toBe(true);
   expect(listaDeployments.robinhood?.core).toBe('0xE4153Eb04417bE05b8d6B2222E4Cdd8AE674ee76'); expect(isLegacyListaVault('robinhood', '0xb03518022f7845e901f35ea39c64b0904cd36da8')).toBe(true);

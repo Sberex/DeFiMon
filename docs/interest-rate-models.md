@@ -141,6 +141,7 @@ Not covered: how other people react, the lower interest of a pool that receives 
 | Fluid | `lines` (two or three) | total borrowed ÷ total supplied of the coin in all of Fluid | up to seven numbers of the coin, the vault's multiplier |
 | Morpho, Spark's isolated markets | `adaptive` | borrowed ÷ supplied | nothing more: today's rate and use place the curve |
 | Lido Lend | `adaptive` with a ceiling | borrowed ÷ supplied | the active rate contract and its settings |
+| Morpho Midnight | `fixed` until the last day of the loan | not used | the rate that the wallet locked in |
 | Lista DAO | `adaptive` with limits, or `fixed` | borrowed ÷ supplied | lowest and highest rate |
 | Euler | the vault's governor chooses: `lines`, `steep`, `adaptive`, none | borrowed ÷ (cash + borrowed) | the rate contract and its numbers |
 | Curve LlamaLend | `steep`, `exponential` or `fixed` | debt ÷ what lenders put in | the contract's answers at five levels, which also show the shape |
@@ -161,6 +162,7 @@ Not covered: how other people react, the lower interest of a pool that receives 
 | Euler | The vault's owner chooses: two lines, a line then a curve, a moving curve, or a rate that follows a calendar | borrowed ÷ (cash + borrowed) | The rate contract each vault points to | [Euler rate models](https://docs.euler.finance/curate/interest-rate-models) |
 | Curve LlamaLend | A smooth curve: exponential in older markets, very steep near 100% in newer ones; some closed markets have one flat rate | debt ÷ (free coins + debt) | One policy contract per market | [Exponential](https://docs.curve.finance/developer/lending/contracts/semilog-mp), [steep](https://docs.curve.finance/developer/lending/contracts/secondary-mp) |
 | Fraxlend | Two lines, or a rate that halves or doubles over time while use is outside a target range | borrowed ÷ supplied | Per pair | [Fraxlend rates](https://docs.frax.finance/fraxlend/advanced-concepts/interest-rates) |
+| Morpho Midnight | A price agreed with a lender: the amount due less the interest until the last day. A new loan costs what others offer for that day | not used | The offers in the market's order book | [Market mechanics](https://docs.morpho.org/developers/midnight/concepts/market-mechanics.md) |
 | Maker, Sky | One fixed fee, whatever the size of the loan | not used | Governance | none needed |
 
 Lido's rate contract is a moving curve like Morpho's with a ceiling, not a fixed two-line one; the 4.57% on Lido's page is the same ceiling with
@@ -171,7 +173,7 @@ A rate contract of an unknown kind is `sampled`: DeFiMon asks it for its rate at
 
 Curve's rate contracts answer *borrowing disabled* in markets that take no new loans. Those markets are not suggested for borrowing.
 
-Aave v1 and v2, Fraxlend, MakerDAO, Synthetix and Hyperliquid have their models described with `"suggested": false`: DeFiMon reads them for History or balances and suggests no loans there.
+Aave v1 and v2, Fraxlend, MakerDAO, Synthetix, Hyperliquid and Morpho Midnight have their models described with `"suggested": false`: DeFiMon reads them for History or balances and suggests no loans there.
 
 ## `loanRates` in a protocol description
 

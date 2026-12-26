@@ -71,9 +71,12 @@ const rules: Rule[] = [
   { test: /LlamaLend|OneWayLending|^Controller$/i, protocol: 'Curve LlamaLend', kind: 'Lending', status: 'overview' },
   { test: /Aave|^a(Eth|Arb|Pla|Bas|Opt|Pol|Ava)[A-Z]|^variableDebt|^(L2)?Pool(Instance)?$|^LendingPool(Core)?$|^stkGHO$|^(Variable)?DebtToken\w*|^AToken\w*|^(Spoke|Hub)(Instance)?$|WrappedTokenGateway/i, protocol: 'Aave', kind: 'Lending', status: 'rebuilt' },
   { test: /Morpho|MetaMorpho|^VaultV2|Bundler|VaultBundles|GeneralAdapter/i, protocol: 'Morpho', kind: 'Lending', status: 'rebuilt' },
-  // The first Compound, Venus, Yearn, PancakeSwap and GMX are not rebuilt; named, so that each is one line of the list.
-  { test: /^C(Erc20|Ether)(Delegat\w*)?$|^c(DAI|ETH|USDC|USDT|UNI|WBTC|COMP)$/, protocol: 'Compound v2', kind: 'Lending', status: 'unsupported' },
-  { test: /^VBep20|^VBNB$|^v(BNB|BTC|DAI|TRX|USDT|USDC|BUSD)$/, protocol: 'Venus', kind: 'Lending', status: 'unsupported' },
+  // Lenders with Compound v2's code are read by Wallet overview and not rebuilt. Flux is named by its addresses, because its coins are called like Fluid's.
+  { test: /^C(Erc20|Ether)(Delegat\w*)?$|^c(DAI|ETH|USDC|USDT|UNI|WBTC|COMP)$/, protocol: 'Compound v2', kind: 'Lending', status: 'overview' },
+  { test: /^VBep20|^VBNB$|^v(BNB|BTC|DAI|TRX|USDT|USDC|BUSD)$/, protocol: 'Venus', kind: 'Lending', status: 'overview' },
+  { test: /^Qi(Avax|Erc20)|^qi[A-Z]/, protocol: 'BENQI', kind: 'Lending', status: 'overview' },
+  { test: /^MErc20/, protocol: 'Moonwell', kind: 'Lending', status: 'overview' },
+  // Yearn, PancakeSwap and GMX are not rebuilt; named, so that each is one line of the list.
   { test: /^yv[A-Z]|^yVault/, protocol: 'Yearn', kind: 'Vaults', status: 'unsupported' },
   { test: /^Pancake|^Cake/, protocol: 'PancakeSwap', kind: 'Swaps and liquidity', status: 'unsupported' },
   { test: /^GM$|^GMX/, protocol: 'GMX', kind: 'Trading', status: 'unsupported' },

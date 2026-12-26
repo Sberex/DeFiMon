@@ -16,8 +16,8 @@ export const STEPS: Record<StepKind, { name: string; amount: string }> = {
   add: { name: 'Add collateral', amount: 'Add' },
   take: { name: 'Take collateral out', amount: 'Take out' },
 };
-/** Loans whose distance to a forced sale is known. */
-export const steppable = (piece: Piece) => piece.kind === 'loan' && piece.chain !== 'Hyperliquid' && piece.debt > 0 && piece.own > 0 && piece.healthFactor !== null && piece.coins.some(c => c.limit > 0);
+/** Loans whose distance to a forced sale is known. A loan with an end date is left out: more of it costs whatever others ask for that day, which is not today's rate. */
+export const steppable = (piece: Piece) => piece.kind === 'loan' && piece.chain !== 'Hyperliquid' && !piece.term && piece.debt > 0 && piece.own > 0 && piece.healthFactor !== null && piece.coins.some(c => c.limit > 0);
 /** Only coins that back the loan count. */
 const backingOf = (piece: Piece) => piece.coins.reduce((s, c) => s + (c.limit > 0 ? c.usd : 0), 0);
 /** The rest of the loan after `owing` times today's coins: a new rate for all of it (Manifest rule 36), and its pool with the change in it. */

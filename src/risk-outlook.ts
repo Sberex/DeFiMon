@@ -1,3 +1,4 @@
+import { dateRisk, dateText } from './fixed-term';
 import { riskLevelBands, riskLimits, type RiskBands } from './app-config';
 import config from '../config/config.json' with { type: 'json' };
 import type { Asset, Position, Risk } from './types';
@@ -21,7 +22,8 @@ export const usualBands = (p: Pick<Position, 'riskBands'>): RiskBands => p.riskB
 /** Where the labels of this loan start. */
 export const limitsOf = (p: Pick<Position, 'riskBands' | 'riskOutlook'>): RiskBands => p.riskOutlook?.limits ?? usualBands(p);
 
-/** How much faster the loan grows than its collateral, a year. Rewards change neither of them. Undefined when it is not known. */
+/** How much faster the loan grows than its collateral, a year. Rewards change neither of them. Undefined when it is not known.
+ * Not asked for a loan with an end date: all its interest is in the amount due from the first day on. */
 export function interestGap(assets: Asset[]): number | undefined {
   let debt = 0, cost = 0, held = 0, growth = 0;
   for (const a of assets) {
@@ -64,8 +66,8 @@ export function neededHealth(collateral: PastCoin[], debt: PastCoin[]): number[]
   return needed.sort((a, b) => b - a);
 }
 /** The strictest of the usual bands, interest and past prices. Null when nothing is known about either. */
-export function riskOutlook(p: Pick<Position, 'assets' | 'healthFactor' | 'riskBands' | 'risk'>, needed: number[]): RiskOutlook | null {
-  const health = p.healthFactor, bands = usualBands(p), gap = interestGap(p.assets), known = needed.length >= riskLimits.leastPastDays;
+export function riskOutlook(p: Pick<Position, 'assets' | 'healthFactor' | 'riskBands' | 'risk' | 'term'>, needed: number[]): RiskOutlook | null {
+  const health = p.healthFactor, bands = usualBands(p), gap = p.term ? undefined : interestGap(p.assets), known = needed.length >= riskLimits.leastPastDays;
   if (!finite(health) || health <= 1 || gap === undefined && !known) return null;
   /** With interest alone, a loan with this health factor is closed after so many days. */
   const after = (days: number) => gap !== undefined && gap > 0 ? Math.exp(gap * days / 365) : 1;
@@ -76,20 +78,23 @@ export function riskOutlook(p: Pick<Position, 'assets' | 'healthFactor' | 'riskB
   return { limits, ...(gap === undefined ? {} : { interestDays: gap > 0 ? 365 * Math.log(health) / gap : null }), ...(past ? { past } : {}) };
 }
 const order: Risk[] = ['lower', 'watch', 'high'];
+const stricter = (a: Risk, b: Risk) => order.includes(a) && order.includes(b) ? order[Math.max(order.indexOf(a), order.indexOf(b))]! : a;
+/** The label where the last day of the loan is near. The date alone can make it stricter. */
+export const raisedByDate = (p: Pick<Position, 'risk' | 'term'>): Risk => { const date = dateRisk(p.term); return date === null ? p.risk : stricter(p.risk, date); };
 /** The label with these limits, or the one it has when that is stricter. */
 export function raisedRisk(risk: Risk, health: number, { highBelow, watchBelow }: RiskBands): Risk {
   const found: Risk = health < highBelow ? 'high' : health < watchBelow ? 'watch' : 'lower';
-  return order.includes(risk) ? order[Math.max(order.indexOf(risk), order.indexOf(found))]! : risk;
+  return stricter(risk, found);
 }
 
 const dayCount = (days: number) => days < 1 ? 'less than a day' : days < 2 ? '1 day' : `${Math.floor(days)} days`;
 const shareText = (share: number) => share === 0 ? 'None' : share < 0.001 ? 'Under 0.1%' : `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
 /** Said beside the label: why it is stricter than the usual bands would make it. */
-export function raisedText(p: Pick<Position, 'risk' | 'healthFactor' | 'riskOutlook'>): string | null {
-  const o = p.riskOutlook;
-  if (!o?.raisedFrom || !finite(p.healthFactor)) return null;
+export function raisedText(p: Pick<Position, 'risk' | 'healthFactor' | 'riskOutlook' | 'term'>): string | null {
+  const o = p.riskOutlook, date = p.term && dateRisk(p.term) === p.risk ? dateText(p.term) : '';
+  if (!o?.raisedFrom || !finite(p.healthFactor)) return date || null;
   const high = p.risk === 'high', days = high ? REACT_DAYS : riskLimits.watchInterestDays;
-  return [finite(o.interestDays) && o.interestDays < days ? `Interest alone closes this loan in ${dayCount(o.interestDays)} at today’s rates.` : '',
+  return [date, finite(o.interestDays) && o.interestDays < days ? `Interest alone closes this loan in ${dayCount(o.interestDays)} at today’s rates.` : '',
     o.past && p.healthFactor < (high ? o.past.limits.highBelow : o.past.limits.watchBelow) ? `In ${shareText(o.past.share)} of the weeks of the last two years, prices moved so far that this loan would have been closed.` : ''].filter(Boolean).join(' ');
 }
 /** Both facts for the details of a loan, whether or not they changed its label. */

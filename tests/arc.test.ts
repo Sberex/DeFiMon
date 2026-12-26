@@ -25,7 +25,7 @@ it('uses Arc mainnet chain ID, native USDC and its own verified lending contract
     symbol: 'USDC',
     decimals: 18,
   });
-  expect(networks.arc.protocolIds).toEqual(['aave-v4', 'morpho']);
+  expect(networks.arc.protocolIds).toEqual(['aave-v4', 'morpho', 'midnight']);
   expect(networks.arc.morphoBlue).not.toBe(networks.ethereum.morphoBlue);
   expect(aaveV4Deployment('arc').spokes).toHaveLength(3);
   expect(aaveV4Deployment('arc').tokenizations).toHaveLength(4);

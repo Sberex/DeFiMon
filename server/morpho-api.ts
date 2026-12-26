@@ -13,6 +13,12 @@ export interface MorphoTokenInfo { address: Address; name: string; symbol: strin
 export interface MorphoMarketInfo { id: Hex; loan: Address; collateral: Address | null; oracle: Address; irm: Address; lltv: bigint }
 /** A debt in shares of the market's debt, so that interest since the last reading does not matter, and its collateral in the coin's smallest unit. */
 export interface MorphoLoan { shares: bigint; collateral: bigint }
+/** One market of Morpho Midnight that a wallet has something in, and the simple yearly rate that it locked in there. */
+export interface MidnightHolding { id: Hex; lockedApr: number | null }
+/** Somebody offers to lend: to buy this many units, each of which pays one coin on the last day. The price is between 0 and 1. */
+export interface MidnightBid { maker: Address; units: number; price: number }
+/** One loan of a Midnight market, in the smallest units of its coins. */
+export interface MidnightLoan { debt: bigint; coins: { token: Address; amount: bigint }[] }
 export interface MorphoList { rows: Obj[]; complete: boolean }
 export const morphoObject = (value: unknown): Obj => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new MorphoLookupError('response');
@@ -35,6 +41,17 @@ export function parseMorphoMarket(value: unknown, chainId: number): MorphoMarket
   const oracle = row.oracle_address === null ? zeroAddress : morphoAddress(row.oracle_address), irm = row.irm_address === null ? zeroAddress : morphoAddress(row.irm_address), lltv = BigInt(row.lltv_wad);
   if (keccak256(encodeAbiParameters(parseAbiParameters('address,address,address,address,uint256'), [loan, collateral, oracle, irm, lltv])) !== id) throw new MorphoLookupError('response');
   return { id, loan, collateral: collateral === zeroAddress ? null : collateral, oracle, irm, lltv };
+}
+/** `e^x` with 18 decimals, as Midnight's contract works it out (TickLib): its result differs from the exact one in the seventh digit. */
+function contractExp(x: bigint): bigint {
+  if (x < 0n) return 10n ** 36n / contractExp(-x);
+  const one = 10n ** 18n, ln2 = 693147180559945309n, q = (x + 322611214989459870n) / ln2, r = x - q * ln2, second = r * r / (2n * one), third = second * r / (3n * one);
+  return one + r + second + third << q;
+}
+/** The price of a unit for a step of Midnight's price scale, `1 ÷ (1 + 1.005^(3372 − step))`, in steps of 0.0000001. */
+export function midnightPrice(tick: number): number {
+  const halfDown = (n: bigint, d: bigint) => (n + (d - 1n) / 2n) / d;
+  return Number(halfDown(halfDown(10n ** 36n, 10n ** 18n + contractExp(4987541511039073n * BigInt(3372 - tick))), 10n ** 11n)) / 1e7;
 }
 const MINUTE = 60_000, MAX_IN_FLIGHT = parameters.morpho.requestsAtOnce, MAX_CACHED = 5000;
 /** Below Morpho's limit of 834 requests in 10 minutes, because crossing it blocks this server for 7 days. */
@@ -165,6 +182,34 @@ function createMorphoApi(fetcher: typeof fetch) {
       if (p.chain_id !== chainId || morphoAddress(p.address).toLowerCase() !== address.toLowerCase()) throw new MorphoLookupError('response');
       return typeof p.price === 'number' && Number.isFinite(p.price) && p.price > 0 ? p.price : null;
     }).catch(() => null),
+    /** The Midnight markets of a wallet on one network, the largest amounts first when there are too many. One lookup covers every network. */
+    async midnightPositions(wallet: Address, chainId: number): Promise<{ rows: MidnightHolding[]; complete: boolean }> {
+      await requireChain(chainId);
+      const all = await cached(`positions:midnight:${wallet.toLowerCase()}`, 15_000, async () => {
+        const found = await list(`/v0/midnight/users/${wallet}/positions`, { limit: 100 }, { stopAfterMs: HOLDINGS_MS }), size = (row: Obj) => Number(amount(row.credit) + amount(row.debt));
+        for (const row of found.rows) if (morphoAddress(row.user_address).toLowerCase() !== wallet.toLowerCase()) throw new MorphoLookupError('response');
+        return found.rows.length <= MAX_HOLDINGS ? found : { rows: [...found.rows].sort((a, b) => size(b) - size(a)).slice(0, MAX_HOLDINGS), complete: false };
+      });
+      return { complete: all.complete, rows: all.rows.filter(row => row.chain_id === chainId).map(row => ({ id: marketId(row.market_id), lockedApr: typeof row.effective_apr === 'number' && Number.isFinite(row.effective_apr) && row.effective_apr >= 0 ? row.effective_apr : null })) };
+    },
+    /** Every offer to lend in one Midnight market that can be taken now. */
+    midnightBids: (id: Hex): Promise<MidnightBid[]> => cached(`midnight-bids:${id.toLowerCase()}`, MINUTE, async () => {
+      const { data } = await request(`/v0/midnight/books/${id}/bids/takeable-offers`, {});
+      if (!Array.isArray(data)) throw new MorphoLookupError('response');
+      return data.map(value => {
+        const row = morphoObject(value), offer = morphoObject(row.offer), tick = offer.tick;
+        if (offer.buy !== true || typeof tick !== 'number' || !Number.isInteger(tick) || tick < 0 || tick > 6744) throw new MorphoLookupError('response');
+        return { maker: morphoAddress(offer.maker), units: Number(whole(row.units)), price: midnightPrice(tick) };
+      });
+    }),
+    /** Every loan of one Midnight market. Lenders are in the same list, so they are left out here. */
+    midnightLoans: (id: Hex): Promise<MidnightLoan[]> => cached(`midnight-loans:${id.toLowerCase()}`, parameters.lending.loansCacheMinutes * MINUTE, async () => {
+      const { rows } = await list(`/v0/midnight/markets/${id}/positions`, { limit: 100 }, { maxPages: 10 });
+      return rows.flatMap(row => {
+        if (marketId(row.market_id).toLowerCase() !== id.toLowerCase() || !Array.isArray(row.collaterals)) throw new MorphoLookupError('response');
+        const debt = whole(row.debt); return debt ? [{ debt, coins: row.collaterals.map(value => { const c = morphoObject(value); return { token: morphoAddress(c.token), amount: whole(c.amount) }; }) }] : [];
+      });
+    }),
     /** One vault by address, listed by Morpho or not. */
     vault: (chainId: number, version: 1 | 2, address: Address): Promise<Obj> => cached(`vault:${chainId}:${version}:${address.toLowerCase()}`, 60 * MINUTE, async () => {
       const v = await get(`/v0/vaults-v${version}/${chainId}:${address}`);

@@ -25,9 +25,9 @@
       "// watchBelowPercent": "Watch closely below this health. Lower risk from here up",
       "watchBelowPercent": 30
     },
-    "// stricter": "Interest and past prices can make a label stricter than the health factor alone, never milder. High risk also when interest closes the loan within losses.limits.daysToReact days",
+    "// stricter": "Interest and past prices can make a label stricter than the health factor alone, never milder. High risk also when interest or the end date closes the loan within losses.limits.daysToReact days",
     "stricter": {
-      "// watchInterestDays": "Watch closely when interest alone closes the loan within this many days",
+      "// watchInterestDays": "Watch closely when interest alone closes the loan within this many days, or when a loan with an end date ends within them",
       "watchInterestDays": 30,
       "// highPastWeeksPercent": "High risk when price moves in at least this part of all past weeks would have closed the loan",
       "highPastWeeksPercent": 10,
@@ -89,7 +89,7 @@
       "badMonthPercent": 25,
       "// oneBridgeTransferPercent": "Most of your net value on a bridge at once",
       "oneBridgeTransferPercent": 10,
-      "// daysToReact": "Days you need to react when a pool stays full",
+      "// daysToReact": "Days you need to react when a pool stays full, or when a loan with an end date is close to it",
       "daysToReact": 7,
       "// onePoolLoansPercent": "Your largest part of all loans in one pool",
       "onePoolLoansPercent": 35,

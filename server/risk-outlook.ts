@@ -1,7 +1,7 @@
 import { riskLimits } from '../src/app-config.js';
 import { coinFacts, peggedTo } from '../src/losses.js';
 import { networkNames } from '../src/networks.js';
-import { neededHealth, pledged, raisedRisk, raisedText, riskOutlook, type PastCoin } from '../src/risk-outlook.js';
+import { neededHealth, pledged, raisedByDate, raisedRisk, raisedText, riskOutlook, usualBands, type PastCoin } from '../src/risk-outlook.js';
 import type { Asset, NetworkId, Position, ProtocolResult } from '../src/types.js';
 import { networks } from './networks.js';
 import { llamaCoin } from './tx-history/prices.js';
@@ -57,9 +57,9 @@ async function withFacts(p: Position, network: NetworkId, past: PastPrices): Pro
   };
   // Pegged coins follow the same price, so these prices can't tell them apart. A break of one of them is a danger of its own (rule 27).
   const [collateral, debt] = p.riskBands === 'pegged' ? [null, null] : await Promise.all([side(a => pledged(a) * (a.priceUsd ?? 0) * (a.liquidationThreshold ?? 1)), side(a => a.borrowed * (a.priceUsd ?? 0))]);
-  const found = riskOutlook(p, collateral && debt ? neededHealth(collateral, debt) : []);
+  const found = riskOutlook(p, collateral && debt ? neededHealth(collateral, debt) : []) ?? (p.term ? { limits: usualBands(p) } : null);
   if (!found) return p;
-  const risk = raisedRisk(p.risk, p.healthFactor, found.limits);
+  const risk = raisedByDate({ ...p, risk: raisedRisk(p.risk, p.healthFactor, found.limits) });
   if (risk === p.risk) return { ...p, riskOutlook: found };
   const raised: Position = { ...p, risk, riskOutlook: { ...found, raisedFrom: p.risk } };
   return { ...raised, notes: [...p.notes, `The risk label is stricter than the health factor alone would make it. ${raisedText(raised)}`] };
