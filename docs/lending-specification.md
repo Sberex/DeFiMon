@@ -20,8 +20,7 @@ The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 101 there c
 - **The yearly rate mixed periods** (fixed in step 3). The loan is counted at today's rate, a savings coin at its last 30 days, a Pendle PT at a rate with compounding. For a large ETH loan the result is 12.4% a year. With 30 days
   for every part it is 9.3%.
 - **The price that decides a forced sale is not compared with the market.** Of 304 public loans, 34 use a price that is more than 1% away from the market, and 6 are healthy only at the lender's price.
-- **Worth adding:** HyperLend first, because the Aave reader fits it. Then Venus, whose reader also serves Benqi, Compound v2, Flux and Moonwell. Then Morpho Midnight, the first
-  with a fixed rate and an end date. [The full list](#lending-protocols-worth-adding) has nine.
+- **Added:** HyperLend, Venus, BENQI, Compound v2, Flux, Moonwell, Morpho Midnight and Cooler Loans. Curvance and Dolomite come next. [The full list](#lending-protocols-worth-adding) also names two for later.
 
 ## What the owner decided
 
@@ -35,6 +34,8 @@ All of these were approved on 26 December 2026. The owner added that the value o
 | Which period does the yearly rate use? | **Two figures side by side:** at today's rates, and what the last 30 days paid | One moment's rate is not a forecast (rule 39). Pools and Yieldbasis already use two readings |
 | What is a fixed-rate claim or loan with an end date worth? | **The amount due, less the interest until that day.** The amount due and the date stand beside it | The interest is earned day by day at the rate that was locked in, as for a bond |
 | Can the label use more than the health factor? | **Past prices and interest can raise it, never lower it.** High risk from 1 in 10 past weeks or 7 days of interest, Watch closely from 1 in 100 weeks or 30 days | The same health factor is far more dangerous for a coin that moves a lot, and a loan at a very high rate runs into its limit by itself |
+| Do pegged and other loans keep limits of their own? | **Yes:** 1.01 and 1.03 where all coins follow the same price, 1.1 and 1.3 for all others | Pegged pairs almost never move to 1.03 |
+| Do staked BNB, HYPE and AVAX count as pegged to their own coin? | **Yes, and past prices can still raise the label.** Without 180 days of prices the usual limits stay | Most of them move as little as staked ETH ([figures](#staked-bnb-hype-and-avax)) |
 | Which lenders are added, and in which order? | **HyperLend, Venus and its family, Morpho Midnight,** then Cooler Loans and Curvance | By money, by how much of a reader exists, and by how many DeFiMon users could have a position there |
 
 Decisions from before that stay as they are: the bands of the health factor (1.1 and 1.3, or 1.01 and 1.03 for coins that follow the same price), the formula of Monthly NPL and APR, Merkl rewards inside the rates, and a Curve loan with the bands of Curve's own health.
@@ -195,6 +196,23 @@ The two limits fit BTC and ETH and are too mild for coins that move more. So the
 - In 161 loans of the test wallets, two labels changed: loans against HYPE at a health factor of 1.15 went from Watch closely to High risk, because 12% and 16% of the past weeks would have closed them.
 - Past prices are no forecast. In a test on the second of the two years with limits from the first, the 1% limit was passed in 0% to 4% of the weeks, and in 8% for gold.
 
+### Staked BNB, HYPE and AVAX
+
+A loan of WBNB against slisBNB was High risk below a health factor of 1.1, although both coins follow BNB, while the same kind of loan in ETH is High risk only below 1.01. The owner decided on 26 December 2026 that such loans get the limits of pegged pairs, and that their past prices can still make the label stricter. The table shows how often a staked coin fell against its own coin within a week. A fall of 2.9% closes a loan that starts at 1.03.
+
+| Staked coin | Days of prices | Weeks with a fall of 2.9% or more | Worst week |
+| --- | --- | --- | --- |
+| weETH, for comparison | 730 | 0% | 1.7% |
+| wstETH, for comparison | 730 | 0% | 2.0% |
+| beHYPE | 181 | 0% | 1.9% |
+| slisBNB | 727 | 0% | 2.9% |
+| kHYPE | 529 | 0.2% | 2.9% |
+| sAVAX | 730 | 1.0% | 4.4% |
+| asBNB | 666 | 2.3% | 33.1% |
+| wstHYPE | 661 | 2.3% | 8.6% |
+
+Past prices keep asBNB and wstHYPE on stricter limits than the others. Four of 181 loans in the test wallets are of this kind. The largest owes $70.9M at a health factor of 1.023 and goes from High risk to Watch closely.
+
 ### The distance in every family
 
 | Family | Health factor used | Checked against |
@@ -349,36 +367,41 @@ Mostly the largest users of each lender whose accounts are normal wallets, not c
 | Lido Lend | `0x0c883bacaf927076c702fd580505275be44fb63e` | One loan, with Aave v3 and v4 beside it |  | 6 |
 | Failed markets at Morpho | `0x8f25818ff64be1abee91abca70c306b33b602062` | Deposit in the RLP / USDC market | claim $9.90M, about $7 can be paid back | 7 |
 | Failed markets at Morpho | `0x5321d7296fe0e7cae533a090dcda6e00f0499df0` | Deposit in the msY / USDC market, whose price source is silent | claim $2.01M, about $430 can be paid back | 13 |
-| Vaults with losses at Morpho | `0xca1cc5f323d3b8f7f4dd852eb437307c237ff550` | One sound vault and one that has lost everything | Usual Boosted USDC $106,500 counts in full, Gauntlet USDC Frontier $53,600 on paper counts as zero |  |
-| Vaults with losses at Morpho | `0xe9f5c6a8cb558a697a501f12a9245646d30999bf` | The same with two others | Yearn USDC $5,260 counts in full, Re7 USDC Core $5,200 on paper counts as zero |  |
+| Vaults with losses at Morpho | `0xca1cc5f323d3b8f7f4dd852eb437307c237ff550` | One sound vault and one that has lost everything | Usual Boosted USDC $106,500 counts in full, Gauntlet USDC Frontier $53,600 on paper counts as zero | 6 |
+| Vaults with losses at Morpho | `0xe9f5c6a8cb558a697a501f12a9245646d30999bf` | The same with two others | Yearn USDC $5,260 counts in full, Re7 USDC Core $5,200 on paper counts as zero | 3 |
 | **HyperLend** | `0x6adbdaae3f9fa8761b83aef4aeb0bf1352a451be` | A loan with a wide margin | collateral $2.38M, debt $1.38M, health 1.2746 | 3 |
 | **HyperLend** | `0xc853e78877c758cc43ad152726cb593f03d23030` | A loan closer to its limit | collateral $1.69M, debt $1.08M, health 1.1177 | 5 |
 | **HyperLend** | `0xc6b13838597d8ccb0441b6aa85ca9b394b646505` | The largest HyperLoop position, held by a contract of its own | collateral $187,291, debt $156,128, health 1.0800 | 1 |
-| **Venus** | `0x751d833e461a1a4d7c3431d512ac4245df7f0a03` | asBNB against BNB in the BNB group: limit 92%, penalty 4% | health 1.1094 |  |
-| **Venus** | `0x7b5f21e7ae2ca5c299f5e68cc667366b98b841f0` | Shares of Venus's own USDT vault as collateral, unpaid Prime rewards |  |  |
-| **Venus**, Ethereum | `0x4c12e6d788645d0267f2bbfb9d41fa4dac6d7ac1` | Deposit in the USDC market, of which 84% is lost |  |  |
-| **Venus**, Arbitrum | `0x6e55545472296325a726b9f3fd5a349e212cf082` | A loan far from its limit | health 2.835 |  |
-| **Flux** | `0x001f1d6bc2ef18658b54db5c5d09812816eee3f8` | OUSG as collateral, 96% of all loans at Flux | collateral $39.37M, debt $34.84M, health 1.0397 |  |
-| **Moonwell** | `0x403de9b413c03263501f8aae978955a26c99fe6d` | Deposit of USDC in a market with losses and no free coins | claim about $901,000 |  |
-| **Moonwell** | `0xbb9e3a2728ac4a17432b22558f1895aac83987ff` | A loan under 1 that nobody closes | health 0.785 |  |
+| **Venus** | `0x751d833e461a1a4d7c3431d512ac4245df7f0a03` | asBNB against BNB in the BNB group: limit 92%, penalty 4% | health 1.1094 | 6 |
+| **Venus** | `0x7b5f21e7ae2ca5c299f5e68cc667366b98b841f0` | Shares of Venus's own USDT vault as collateral, unpaid Prime rewards |  | 1 |
+| **Venus**, Ethereum | `0x4c12e6d788645d0267f2bbfb9d41fa4dac6d7ac1` | Deposit in the USDC market, of which 84% is lost |  | 3 |
+| **Venus**, Arbitrum | `0x6e55545472296325a726b9f3fd5a349e212cf082` | A loan far from its limit | health 2.835 | 6 |
+| **Flux** | `0x001f1d6bc2ef18658b54db5c5d09812816eee3f8` | OUSG as collateral, 96% of all loans at Flux | collateral $39.37M, debt $34.84M, health 1.0397 | 1 |
+| **Moonwell** | `0x403de9b413c03263501f8aae978955a26c99fe6d` | Deposit of USDC in a market with losses and no free coins | claim about $901,000 | 1 |
+| **Moonwell** | `0xbb9e3a2728ac4a17432b22558f1895aac83987ff` | A loan under 1 that nobody closes | health 0.785 | 2 |
 | **Venus** | `0x3e8734ec146c981e3ed1f6b582d447dde701d90c` | 13 markets in one account | supplied $32.64M, debt $9.60M, $14.47M more could be borrowed | 9 |
 | **Venus** | `0xe88ab6fa7f02c3ed96985de5e50cca7ceea54d4e` | A loan at about half of its limit | supplied $17.72M, debt $7.97M, $6.20M more could be borrowed | 1 |
-| **Venus** | `0x4c3d4ea508c54009c198eef099ea7331ce845dc8` | Deposit that is not collateral | supplied $113.45M, no debt, nothing can be borrowed | 0 |
+| **Venus** | `0x4c3d4ea508c54009c198eef099ea7331ce845dc8` | Deposit that is not collateral | supplied $113.45M, no debt, nothing can be borrowed | 1 |
+| **Venus** | `0xcad8375d6fdfbb558121efe0f0d7b48f4caaeca3` | A large account in the core pool on BNB Chain |  | 1 |
+| **Venus**, Ethereum | `0x7852f22cefa8bd0d6a38a6dc3f76e6e88c091a7c` | A loan in the core pool, with many other lenders beside it |  | 15 |
+| **Venus**, Ethereum | `0x2f1932594797bae5c9c376d6d73226ffcc4ec73b` | A second loan in the core pool |  | 11 |
+| **Flux** | `0x31c53b7f347659fda9714345789174ac2ff1dacd` | A second OUSG loan close to its limit | health 1.0276 | 1 |
+| **Moonwell** | `0xb641c79ac444c68ab29ea2435f7912c289f9d5de` | A loan just under 1 | health 0.963 | 1 |
 | **Benqi** | `0xf47a93ba9d9cdc028a45840dd70eb189b0170e17` | A loan far from its limit | supplied about $622,000, debt about $198,000 | 2 |
 | **Benqi** | `0x71b9e20a2ddb80eb3b2f7a800cb7b039948283df` | A loan closer to its limit | supplied about $140,000, debt about $70,000 | 1 |
-| **Compound v2** | `0x6217c008da6ea46b6db500695287d77d03f79a42` | A loan far from its limit | supplied $1.14M, debt $0.23M | 0 |
-| **Compound v2** | `0x73dc936eb57cc024f2a21c2ba3549e7328baa3f1` | A loan closer to its limit | supplied $1.77M, debt $1.11M | 0 |
-| **Morpho Midnight** | `0x2bf5d9a2326ad3c5ef8208f91af79c3ca1f0f67c` | Lender at a fixed 4.04% a year. Others would buy a part of the claim today | 25,319,471 USDC due on 29 January 2027 | 9 |
-| **Morpho Midnight** | `0xb561b1e79e448bc3a7ac4dc377eeecbc99505f60` | Borrower of the same market, against cbBTC | 25,097,562 USDC owed on the same day, health 1.4496 | 3 |
-| **Morpho Midnight** | `0xad8bf9037834a6987ceab4763710971a8cfd11b7` | A loan closer to its limit, against wstETH | 1.4M USDC owed, health 1.335 |  |
-| **Morpho Midnight**, Base | `0xa998d6416846218547d4bd6660f053a763846778` | A small loan against cbBTC | $102,000 owed, health 2.043 |  |
-| **Cooler Loans** | `0x0430c0cd447397d5411aea19933165bd96c46fe3` | A large loan 1% under its limit | 477.3 gOHM, debt $1,490,748, limit $1,505,472 | 0 |
-| **Cooler Loans** | `0x2a6bf8a714acdbe9d6e9dd1753ca09b8e7d95328` | A second loan, also 1% under its limit | 796 days of interest until the limit |  |
+| **Compound v2** | `0x6217c008da6ea46b6db500695287d77d03f79a42` | A loan far from its limit | supplied $1.14M, debt $0.23M | 1 |
+| **Compound v2** | `0x73dc936eb57cc024f2a21c2ba3549e7328baa3f1` | A loan closer to its limit | supplied $1.77M, debt $1.11M | 1 |
+| **Morpho Midnight** | `0x2bf5d9a2326ad3c5ef8208f91af79c3ca1f0f67c` | Lender at a fixed 4.04% a year. Others would buy a part of the claim today | 25,319,471 USDC due on 29 January 2027 | 26 |
+| **Morpho Midnight** | `0xb561b1e79e448bc3a7ac4dc377eeecbc99505f60` | Borrower of the same market, against cbBTC | 25,097,562 USDC owed on the same day, health 1.4496 | 4 |
+| **Morpho Midnight** | `0xad8bf9037834a6987ceab4763710971a8cfd11b7` | A loan closer to its limit, against wstETH | 1.4M USDC owed, health 1.335 | 5 |
+| **Morpho Midnight**, Base | `0xa998d6416846218547d4bd6660f053a763846778` | A small loan against cbBTC | $102,000 owed, health 2.043 | 1 |
+| **Cooler Loans** | `0x0430c0cd447397d5411aea19933165bd96c46fe3` | A large loan 1% under its limit | 477.3 gOHM, debt $1,490,748, limit $1,505,472 | 1 |
+| **Cooler Loans** | `0x2a6bf8a714acdbe9d6e9dd1753ca09b8e7d95328` | A second loan, also 1% under its limit | 796 days of interest until the limit | 1 |
 | **Curvance** | `0xf27732351024f7d9a9da128311e13bfa183bde8e` | wsrUSD against AUSD | collateral $21,180, debt about $19,350 | 1 |
 
 Names in bold are the lenders added with this specification. DeFiMon reads all of them now, except Curvance. The last column counts the lending positions that DeFiMon found in the wallet at all lenders it reads.
 
-**Where they are saved.** All 37 were checked on the live site on 25 December 2026 and are in wallet-history. 24 of them have at least 3 lending positions, which is the rule for test-cases (`testCases.minimumPositions`), and are saved there too. The other 13 are not in test-cases: the largest accounts at Aave, Spark and Compound are a single position, and eight wallets use a lender that DeFiMon cannot read yet, so most of their positions are not counted.
+**Where they are saved.** All 55 wallets were checked on the live site on 25 and 26 December 2026 and are in wallet-history. 32 of them have at least 3 lending positions, which is the rule for test-cases (`testCases.minimumPositions`), and are saved there too. The other 23 are not in test-cases: the largest accounts at a lender are often a single position.
 
 ## Acceptance tests
 
@@ -413,6 +436,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 2b, **built** | A failed market counts with what exchanges pay for its collateral, price drop included, and no longer with a price list | Net value of such deposits |
 | 3, **built** | One form of rate and the 30-day figure beside today's. Rewards of the last 30 days are not known yet, so the second figure is without them | APR, a second figure |
 | 3b, **built** | Interest and past prices can make a risk label stricter | Risk label |
+| 3c | Pegged limits for loans within BNB, HYPE and AVAX, with past prices able to raise the label. Decided on 26 December, being built | Risk label |
 | 4, **built** | One price for one coin, the health factor at the market's price beside the lender's, and what a sale of all collateral of a loan brings today | Net value of coins without a Chainlink price, by 0.2% to 5% in 21 of 142 loans, and a new line in the details |
 | 5a, **built** | Trading income of Fluid's pool shares on a line of its own, and in the yearly rate of the last 30 days | The second yearly figure, which was Not known for these positions |
 | 5b, **built** | COMP and CRV that can be claimed, tried and not assumed. Deposits in Euler sub-accounts that back no loan. Compound's USDT, USDS, wstETH and WBTC markets on Ethereum. The yearly rate of CRV for staked shares is not in APR yet | Net value |
