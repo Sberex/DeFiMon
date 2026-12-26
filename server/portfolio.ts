@@ -62,6 +62,8 @@ import { EULER_COVERAGE } from './euler.js';
 import { readAaveV3Markets } from './adapters/aave-markets.js';
 import { readAaveV4 } from './adapters/aave-v4.js';
 import { readCompound } from './adapters/compound.js';
+import { readCTokenLender } from './adapters/ctokens.js';
+import { ctokenCoverage, ctokenLenders } from './deployments/ctoken-lenders.js';
 import { readFluid, FLUID_COVERAGE } from './adapters/fluid.js';
 import { readMorpho, MORPHO_COVERAGE } from './adapters/morpho.js';
 export async function isolateProtocol(
@@ -143,6 +145,7 @@ export async function getPortfolio(
         () => readAaveV3Markets(client, address, blockNumber, network),
         failure,
       ),
+    ...Object.fromEntries(ctokenLenders.filter(l => l.network === network).map(l => [l.protocol, () => isolateProtocol(l.protocol, l.name, ctokenCoverage(l), () => readCTokenLender(client, address, blockNumber, network, l.protocol), failure)])),
     hyperlend: () => isolateProtocol('hyperlend', 'HyperLend', HYPERLEND_COVERAGE, () => readHyperLend(client, address, blockNumber, network), failure),
     ...Object.fromEntries((Object.keys(stableVaults) as (keyof typeof stableVaults)[]).map(id => [
       id, () => isolateProtocol(id, stableVaults[id].name, stableVaults[id].coverage, () => readStableVault(client, address, blockNumber, id), failure),
@@ -327,6 +330,7 @@ export async function getCombinedPortfolio(
     ['euler', 'Euler'],
     ['spark', 'Spark'],
     ['hyperlend', 'HyperLend'],
+    ...new Map(ctokenLenders.map(l => [l.protocol, l.name])),
     ['lido-lend', 'Lido Lend'],
     ['sky', 'Sky'],
     ['ethena', 'Ethena'],

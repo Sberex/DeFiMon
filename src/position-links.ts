@@ -1,6 +1,8 @@
 import type { ChainName, Position } from './types';
 import { portfolioNetwork, networkExplorers as explorers } from './networks';
 const contract = (value: string | undefined): value is string => /^0x[0-9a-f]{40}$/i.test(value ?? '');
+/** Lenders with Compound v2's code: where a wallet looks after its account. */
+const marketsPage: Record<string, string> = { venus: 'https://app.venus.io/', benqi: 'https://app.benqi.fi/markets', 'compound-v2': 'https://app.compound.finance/?market=v2', flux: 'https://fluxfinance.com/', moonwell: 'https://moonwell.fi/' };
 export function positionLinks(protocol: string, chain: ChainName, position: Position) {
   const network = portfolioNetwork(chain);
   if (protocol === 'lido-lend' && chain === 'Ethereum' && contract(position.marketAddress)) return [{label: position.depositOnly ? 'Lido Lend vault' : 'Lido Lend market',address:position.marketAddress,url:'https://lend.lido.fi/markets/eth'}];
@@ -11,6 +13,8 @@ export function positionLinks(protocol: string, chain: ChainName, position: Posi
     const loop = position.id.match(/^hyperlend-loop-(0x[0-9a-f]{40})$/i)?.[1];
     return [loop ? { label: 'HyperLoop contract', address: loop, url: 'https://app.hyperlend.finance/hyperloop' } : { label: 'Market contract', address: position.marketAddress, url: 'https://app.hyperlend.finance/dashboard' }];
   }
+  const markets = marketsPage[protocol];
+  if (markets && contract(position.marketAddress)) return [{ label: 'Controller contract', address: position.marketAddress, url: markets }];
   if (protocol === 'curve-llamalend') {
     const controller = position.id.match(/^curve-(?:loan|vault)-(0x[0-9a-f]{40})$/i)?.[1];
     if (!controller || !contract(position.marketAddress)) return [];

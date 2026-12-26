@@ -38,6 +38,8 @@ const morpho: Places = (c, p, a) => {
   const pledged = a.collateral ? Math.min(a.collateralSupplied ?? a.supplied, a.supplied) : 0, market = `morpho:${c}:${low(id)}`;
   return [supply([`${market}:collateral`], pledged), supply([`${market}:loan`], a.supplied - pledged), borrow([`${market}:debt`], a.borrowed)];
 };
+/** Lenders with Compound v2's code: whoever lends holds a token of the market. */
+const ctoken: Places = (c, _, a) => (a.ctokens ?? []).map(m => supply([`token:${c}:${low(m.market)}`], m.supplied));
 /** One entry for every lender that a wallet check reads. A lender without an entry fails a test, so its rewards can't be forgotten. */
 const placesOf: Record<string, Places> = {
   'aave-v3': pool, 'aave-horizon': pool, hyperlend: pool,
@@ -52,6 +54,7 @@ const placesOf: Record<string, Places> = {
   euler: (c, p, a) => (a.eulerVaults ?? (p.receiptTokens?.length === 1 ? [{ address: p.receiptTokens[0], supplied: a.supplied, borrowed: a.borrowed }] : [])).flatMap(v => [supply([`euler:${c}:${low(v.address)}`, `token:${c}:${low(v.address)}`], v.supplied), borrow([`euler:${c}:${low(v.address)}`], v.borrowed)]),
   fluid: (c, p, a) => p.id.startsWith('fluid-lending-') || !p.marketAddress ? shares(c, p, a) : [supply([`fluid:${c}:${low(p.marketAddress)}`], a.supplied), borrow([`fluid:${c}:${low(p.marketAddress)}`], a.borrowed)],
   compound: (c, p, a) => !p.marketAddress ? [] : [...(a.collateral ? [] : shares(c, p, a)), borrow(p.assets.filter(x => x.collateral && x.supplied > 0).map(x => `compound:${c}:${low(p.marketAddress!)}:${low(x.address)}`), a.borrowed)],
+  venus: ctoken, benqi: ctoken, 'compound-v2': ctoken, flux: ctoken, moonwell: ctoken,
   'curve-llamalend': shares, ethena: shares, sky: shares, 're-protocol': shares, axis: shares, '3jane': shares,
 };
 export const readersWithPlaces = Object.keys(placesOf);

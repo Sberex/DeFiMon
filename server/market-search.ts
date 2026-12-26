@@ -18,6 +18,8 @@ import { monthRates } from './month-rates.js';
 import { withDeposits, withMonths, type FoundMarket } from './rate-facts.js';
 import { listaDeployments } from './deployments/lista.js';
 import { HYPERLEND } from './deployments/hyperlend.js';
+import { ctokenLenders } from './deployments/ctoken-lenders.js';
+import { createCTokenMarketReader } from './market-ctokens.js';
 import { createAaveMarketReader, expandTargets, readAaveMarkets, readCompoundMarkets, type Reader } from './market-readers.js';
 import { readEulerMarkets } from './market-euler.js';
 import { readV4Markets } from './market-v4.js';
@@ -29,6 +31,7 @@ export const marketReaders: Record<string, { name: string; read: Reader }> = {
  'aave-v3': { name: 'Aave v3', read: readAaveMarkets }, 'aave-v4': { name: 'Aave v4', read: readV4Markets },
  spark: { name: 'Spark', read: readSparkMarkets }, hyperlend: { name: 'HyperLend', read: createAaveMarketReader(() => HYPERLEND.provider, 'HyperLend', true, HYPERLEND.label) }, lista: { name: 'Lista DAO', read: readListaMarkets },
  euler: { name: 'Euler', read: readEulerMarkets },
+ ...Object.fromEntries(ctokenLenders.map(l => [l.protocol, { name: l.name, read: createCTokenMarketReader(l.protocol) }])),
  compound: { name: 'Compound', read: readCompoundMarkets }, morpho: { name: 'Morpho', read: readMorphoMarkets }, fluid: { name: 'Fluid', read: readFluidMarkets },
 };
 const lendingCheck = createLendingCheck();

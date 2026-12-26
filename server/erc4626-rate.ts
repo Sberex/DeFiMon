@@ -3,6 +3,19 @@ import type { ChainClient } from './rpc.js';
 import type { IntrinsicOracle } from './intrinsic-oracles.js';
 const abi = parseAbi(['function asset() view returns(address)', 'function decimals() view returns(uint8)', 'function convertToAssets(uint256) view returns(uint256)', 'function description() view returns(string)', 'function latestRoundData() view returns(uint80,int256,uint256,uint256,uint80)']);
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/** `value` coins at the price that a Chainlink feed gives for one, with 18 digits. */
+export async function feedValue(client: ChainClient, feed: NonNullable<IntrinsicOracle['underlyingOracle']>, value: bigint, decimals: number, blockNumber: bigint): Promise<bigint> {
+  const [round, precision, description, block] = await Promise.all([
+    client.readContract({ address: feed.address, abi, functionName: 'latestRoundData', blockNumber }),
+    client.readContract({ address: feed.address, abi, functionName: 'decimals', blockNumber }),
+    client.readContract({ address: feed.address, abi, functionName: 'description', blockNumber }),
+    client.getBlock({ blockNumber }),
+  ]);
+  if (precision !== feed.decimals || description !== feed.description || round[1] <= 0n || round[2] <= 0n || round[3] < round[2] || round[3] > block.timestamp || block.timestamp - round[3] > 3n * 86400n || round[4] < round[0]) throw Error('Invalid oracle observation: underlying NAV feed');
+  const worth = value * round[1] * 10n ** 18n / 10n ** BigInt(decimals) / 10n ** BigInt(precision);
+  if (worth <= 0n) throw Error('Invalid underlying NAV conversion');
+  return worth;
+}
 /** Follow explicitly configured vault layers in raw asset units, checking every asset boundary. */
 export async function readVaultRedemption(client: ChainClient, source: IntrinsicOracle, blockNumber: bigint) {
   const path = [source.address, ...(source.vaultPath ?? [])];
@@ -25,17 +38,8 @@ export async function readVaultRedemption(client: ChainClient, source: Intrinsic
     value = redeemed; decimals = assetDecimals; units.push(precision, assetDecimals);
   }
   if (source.underlyingOracle) {
-    const feed = source.underlyingOracle;
-    const [round, precision, description, block] = await Promise.all([
-      client.readContract({ address: feed.address, abi, functionName: 'latestRoundData', blockNumber }),
-      client.readContract({ address: feed.address, abi, functionName: 'decimals', blockNumber }),
-      client.readContract({ address: feed.address, abi, functionName: 'description', blockNumber }),
-      client.getBlock({ blockNumber }),
-    ]);
-    if (precision !== feed.decimals || description !== feed.description || round[1] <= 0n || round[2] <= 0n || round[3] < round[2] || round[3] > block.timestamp || block.timestamp - round[3] > 3n * 86400n || round[4] < round[0]) throw Error('Invalid oracle observation: underlying NAV feed');
-    value = value * round[1] * 10n ** 18n / 10n ** BigInt(decimals) / 10n ** BigInt(precision);
-    if (value <= 0n) throw Error('Invalid underlying NAV conversion');
-    units.push(precision); decimals = 18;
+    value = await feedValue(client, source.underlyingOracle, value, decimals, blockNumber);
+    units.push(source.underlyingOracle.decimals); decimals = 18;
   }
   return { value, decimals, shares, units: units.join(':') };
 }

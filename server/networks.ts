@@ -30,7 +30,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     aaveProvider: '0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb',
     // Official Morpho deployed-address documentation, Avalanche C-Chain.
     morphoBlue: '0x895383274303AA19fe978AFB4Ac55C7f094f982C',
-    protocolIds: ['aave-v3', 'aave-v4', 'morpho', 'euler', 'spark'],
+    protocolIds: ['aave-v3', 'aave-v4', 'morpho', 'euler', 'spark', 'benqi'],
     compoundMarkets: [],
     fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
   },
@@ -176,7 +176,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       lending: '0x48D32f49aFeAEC7AE66ad7B9264f446fc11a1569',
     },
     // Morpho's discovery API rejects chainId 56. Do not claim verified holdings or search results.
-    protocolIds: ['aave-v3', 'fluid', 'euler', 'lista'],
+    protocolIds: ['aave-v3', 'fluid', 'euler', 'lista', 'venus'],
     compoundMarkets: [],
   },
   base: {
@@ -196,7 +196,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       dex: '0x11D80CfF056Cef4F9E6d23da8672fE9873e5cC07',
       lending: '0x48D32f49aFeAEC7AE66ad7B9264f446fc11a1569',
     },
-    protocolIds: ['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark'],
+    protocolIds: ['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'moonwell'],
     // compound-finance/comet@f766f515, deployments/base/*/roots.json.
     compoundMarkets: [
       {
@@ -235,6 +235,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       'ethena', 're-protocol', 'axis', '3jane',
       'lista',
       'curve-llamalend',
+      'venus', 'compound-v2', 'flux',
     ],
     morphoBlue: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
     compoundMarkets: [
@@ -304,6 +305,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       'euler',
       'spark',
       'curve-llamalend',
+      'venus',
     ],
     // compound-finance/comet@f766f51583c23acc33b2a7824654ef2029a96804 deployments/arbitrum/*/roots.json.
     compoundMarkets: [

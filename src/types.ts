@@ -83,6 +83,8 @@ export interface Asset {
   poolFree?: number | null;
   /** The part of everything lent in a shared pool that its own books call lost (src/pool-loss.ts). Null when it could not be read, left out when the pool keeps no such count. */
   poolLoss?: number | null;
+  /** The pool's lost loans still add interest there, so its rate promises money that nobody pays. */
+  paperInterest?: true;
   /** Coins of a deposit that its borrowers can't pay back. They are owed on paper only and are not in `supplied` (Manifest rule 88). */
   uncovered?: number;
   /** Native Aave v3 variable debt; receipt-based incentives exclude stable-rate debt. */
@@ -90,6 +92,8 @@ export interface Asset {
   merklSupplyRate?: MerklAprQuote; merklBorrowRate?: MerklAprQuote;
   /** Euler: the vaults behind this row, because one coin can lie in several. */
   eulerVaults?: { address: string; supplied: number; borrowed: number }[];
+  /** Lenders with Compound v2's code: the markets this coin is lent to or borrowed from. Two of them can hold the same coin. */
+  ctokens?: { market: string; supplied: number; borrowed: number }[];
   v4Reserves?: { hub: string; assetId: string; supplied: number; borrowed: number }[];
 }
 export interface Position {
@@ -105,6 +109,8 @@ export interface Position {
   riskOutlook?: import('./risk-outlook').RiskOutlook;
   /** Fluid: one share of the trading pool behind the collateral or the loan, now and 30 days ago (src/pool-trading.ts). */
   poolShares?: import('./pool-trading').PoolShares;
+  /** The lender lets anybody close this loan at any time, at any health factor (a closed market at Compound v2, a forced wind-down at Venus). */
+  closableAnyTime?: true;
   /** The health factor at the market's prices, beside the lender's own (src/market-health.ts). */
   marketHealth?: import('./market-health').MarketHealth;
   /** Unweighted pledged collateral value; uses reporting prices when configured. */

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { ctokenProtocols } from '../server/deployments/ctoken-lenders';
 import { expandTargets, readAaveMarkets, readCompoundMarkets } from '../server/market-readers';
 import { aaveRoom, compoundRoom, depositRoom, v4Room } from '../server/supply-room';
 import { searchMarkets } from '../server/market-search';
@@ -51,7 +52,7 @@ it('Compound matches only base-token borrowing against configured collateral, no
 });
 it('isolates unavailable sources and networks while retaining verified alternatives with explicit coverage', async () => {
   const clientFor = (network: string) => ({ getChainId: async () => network === 'ethereum' ? 1 : network === 'plasma' ? 9745 : 42161, getBlockNumber: async () => 100n } as unknown as ChainClient);
-  const sources = Object.fromEntries(['aave-v3', 'aave-v4', 'compound', 'fluid', 'morpho', 'euler', 'spark', 'lido-lend', 'lista', 'curve-llamalend'].map(id => [id, { name: id, read: async () => { if (id === 'morpho') throw new Error('private-provider-key'); return []; } }]));
+  const sources = Object.fromEntries(['aave-v3', 'aave-v4', 'compound', 'fluid', 'morpho', 'euler', 'spark', 'lido-lend', 'lista', 'curve-llamalend', ...ctokenProtocols].map(id => [id, { name: id, read: async () => { if (id === 'morpho') throw new Error('private-provider-key'); return []; } }]));
   // Keep this isolation test independent of live token catalogs and newly merged chain identities.
   const chains = ['ethereum', 'plasma', 'arbitrum', 'base'] as const;
   const discover = async () => ({ matches: { supply: Object.fromEntries(chains.map(n => [n, supply])), borrow: Object.fromEntries(chains.map(n => [n, borrow])) }, reports: [] });

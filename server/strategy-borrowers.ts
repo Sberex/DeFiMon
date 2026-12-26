@@ -25,6 +25,8 @@ import { readEuler } from './adapters/euler.js';
 import { readLista } from './adapters/lista.js';
 import { readCurveLlamalend } from './adapters/curve-llamalend.js';
 import { aavePoolNamed } from './deployments/aave-pools.js';
+import { ctokenLender } from './deployments/ctoken-lenders.js';
+import { readCTokenLender } from './adapters/ctokens.js';
 import { applyIntrinsicRates } from './intrinsic-rates.js';
 import { applyPtCollateralRates } from './pendle-collateral.js';
 import { applyLidoRates } from './lido-rates.js';
@@ -56,6 +58,7 @@ export async function analyseStrategyBorrower(m:DiscoveryMarket,candidate:Borrow
  else if(id==='compound')protocol=await readCompound(client,account,block,m.network);
  else if(id==='curve-llamalend')protocol=await readCurveLlamalend(client,account,block,m.network);
  else if(id==='aave-v4')protocol=await readAaveV4(client,account,block,aaveV4Deployment(m.network));
+ else if(ctokenLender(id,m.network))protocol=await readCTokenLender(client,account,block,m.network,id);
  else {const copy=aavePoolNamed(m.network,m.protocol);protocol=await readAave(client,account,block,m.network,copy&&{label:copy.name,...copy});}
  const positions=protocol.positions.filter(p=>candidate.positionId?same(p.id,candidate.positionId):same(p.marketAddress??'',m.market)||same(p.id,m.market)||p.id.toLowerCase().endsWith(m.market.toLowerCase()));
  if(positions.length!==1||!positions[0].assets.some(a=>a.borrowed>0&&same(a.address,m.borrowAsset!.address))||!positions[0].assets.some(a=>a.supplied>0&&a.collateral&&same(a.address,m.supplyAsset.address)))throw Error('The ranked position could not be verified in the selected market.');

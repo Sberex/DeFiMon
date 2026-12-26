@@ -2,7 +2,7 @@
 
 How DeFiMon reads a deposit or a loan at any lender: what it is worth, what it earns and what it can lose. One method for every lender, so that a loan at
 Aave and the same loan at Morpho, Fluid or Venus give figures that can be compared. Written on 25 December 2026. **It is in work:** the owner
-chose on the same day to fix the two faults first ([steps 1 and 2](#building-it)). Both are built. The other steps are proposals and wait for the owner.
+chose on the same day to fix the two faults first ([steps 1 and 2](#building-it)), and approved the other steps on 26 December. Steps 1 to 8 are built.
 
 The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 101 there come with this page, and each one says whether it is built. How a loan's rate moves is in
 [interest rate models](interest-rate-models.md). Figures were read on 25 December 2026 between 18:00 and 20:00 UTC. All wallets are public addresses, taken from the lenders' largest users.
@@ -43,7 +43,7 @@ Decisions from before that stay as they are: the bands of the health factor (1.1
 
 | Family | One account is | What starts a forced sale | Lenders in DeFiMon | Lenders to add |
 | --- | --- | --- | --- | --- |
-| **Shared pool** | Everything the wallet has in that pool: many coins, one health factor | The value of the collateral falls to the lender's limit | Aave v3, Horizon, Aave v4, SparkLend, Compound v3, HyperLend | Venus, Benqi, Compound v2, Flux, Moonwell |
+| **Shared pool** | Everything the wallet has in that pool: many coins, one health factor | The value of the collateral falls to the lender's limit | Aave v3, Horizon, Aave v4, SparkLend, Compound v3, HyperLend, Venus, BENQI, Compound v2, Flux, Moonwell | |
 | **Separate market** | One pair of coins | The same, for that pair only | Morpho, Lista, Lido Lend, Spark's isolated markets, Fraxlend (History only) | Curvance |
 | **Vaults that lend to each other** | One sub-account, 256 for a wallet | The same, for that sub-account | Euler v2 | |
 | **Position as an NFT** | One NFT. Its coins can be shares of a trading pool | The rate between the two sides, not a dollar price | Fluid | |
@@ -97,6 +97,21 @@ These four are examples. Of Morpho's 1,954 markets on Ethereum, 160 have loans a
 
 The first three come from the rsETH incident of 18 April 2026. Aave's token holders were [asked on 17 December](https://governance.aave.com/t/direct-to-aip-closing-the-weth-deficit-on-aave-v3-ethereum-core/26798) to pay for the Ethereum pool by the end of the year. For Arbitrum the money waits for a court in New York. One test wallet lends $2.6M of WETH in the Arbitrum pool: it can take all of it out today, so all of it counts, and the page now says what stands behind it.
 
+**Venus on Ethereum and Moonwell.** Venus names its unpaid loans itself: 84% of its USDC market on Ethereum and 1% of its USDT market. Moonwell on Base names none, although about $11 million was taken there on 27 August 2026 with a coin whose price was false. So DeFiMon counted: 62,954 wallets borrowed there ever, 23,966 still owe, and what they owe adds up to exactly what the markets say they lent. Of $14.9M in loans, $9.8M has no collateral left. A deposit in a market that lost money can itself be collateral for a loan elsewhere at Moonwell, so the loss is passed on until nothing changes any more:
+
+| Moonwell market | Lent | Never paid back |
+| --- | --- | --- |
+| cbBTC | $2.82M | 100% |
+| cbETH | $1.22M | 100% |
+| wstETH | $0.89M | 99.1% |
+| WETH | $1.96M | 95.4% |
+| USDC | $5.94M | 84.6% |
+| AERO | $0.54M | 14.2% |
+| rETH | $0.84M | 1.8% |
+| LBTC | $2.14M | 0.3% |
+
+Nobody can borrow there since, so the list of borrowers can't grow, and one count is enough until Moonwell changes something. One test wallet has a claim of $901,000 in the USDC market, for which the market shows 16% a year. $138,800 of it counts, and the interest is 0.
+
 **Vaults.** 165 vaults on Ethereum and Base were opened on the same day. Most are sound. A few still name money in their total that is lost or lies in failed markets: Gauntlet USDC Frontier, Resolv USDC and Re7 USDC Core on Ethereum all of it, Clearstar USDC Reactor on Base 26%.
 
 Almost all of it is interest at up to 800% a year that nobody will pay. On paper, one dollar lent at the start is now $42 in the msY market, $263 in the RLP market and $298 in the USR market.
@@ -112,7 +127,7 @@ A lender may give a rate per second, per block, with or without compounding. DeF
 | What the lender gives | Turned into a simple yearly rate |
 | --- | --- |
 | Rate per second `s` | `s × 31,536,000` (365 days, for every lender. Euler counts 365.2425 days, so its rate is multiplied by 365 ÷ 365.2425) |
-| Rate per block | The same, with the number of blocks that the contract itself uses in a year |
+| Rate per block | `rate × blocks in a year`, with the blocks that **the network really makes**, measured over its last 100,000 blocks. Compound v2's contracts still count one block in 15 seconds, and Ethereum makes one in 12, so its loans cost a quarter more than the contract's own yearly figure says |
 | Yearly rate with compounding `y` (APY), also Pendle's Implied APY | `((1 + y)^(30 ÷ 365) − 1) × 365 ÷ 30` |
 | A counter that grows: debt index, share price, exchange rate | `(now ÷ before − 1) × 365 ÷ days` |
 | A price paid now and an amount due later | `(amount due ÷ price − 1) × 365 ÷ days left` |
@@ -209,7 +224,10 @@ DeFiMon reads these figures on chain together with the position (`src/forced-sal
 | Lido Lend | 0.6%, Morpho's formula at a limit of 98% | Up to all |
 | Curve LlamaLend | The discount of the loan (`liquidation_discounts`) | Exchanged bit by bit between two prices of the loan (`user_prices`). A loan that has less than nothing left is closed |
 | Morpho, Lista | `min(1.15, 1 ÷ (0.3 × limit + 0.7)) − 1`: 2.6% at a limit of 91.5%, 4.4% at 86% | Up to all |
-| Venus | 10% for USDT | Half |
+| Venus | 10%, and 4% for coins of the BNB group. Read for each wallet and coin | Half at a time, however low the health factor is |
+| BENQI, Moonwell | 10% | Half at a time |
+| Compound v2 | 8% | Half at a time. A loan from a market that was closed for good: all of it, at any time and at any health factor |
+| Flux | 5% | Half at a time, only by wallets that may hold OUSG |
 
 For the ETH loan in the example above, the flat 5% gave a cost of $10.7M. The real rule is 1% of half the loan: $1.1M.
 
@@ -244,6 +262,10 @@ Checked in the code and with the live figures of the test wallets. "Yes" means i
 | Aave v4 | Yes | Yes | Yes | Deficit of the hub, since step 6 | Yes, since step 3 | Merkl |
 | SparkLend, Spark savings | Yes | Yes, since step 1 also in efficiency mode | Yes | The pool keeps no count | Yes, since step 3 | Merkl |
 | HyperLend | Yes, with HyperLoop positions, since step 7 | Yes | Yes | Deficit of the pool, since step 7 | Yes, since step 7 | Merkl. The rebate for staked HPL is named and not counted |
+| Venus | Yes, with groups of similar coins and VAI loans, since step 8 | Yes | Yes | Ethereum and Arbitrum: `badDebt` of the market. BNB Chain keeps no count | Yes, since step 8 | XVS and Prime, since step 8 |
+| BENQI | Yes, since step 8 | Yes | Yes | The markets keep no count | Yes, since step 8 | QI and AVAX, since step 8 |
+| Compound v2, Flux | Yes, since step 8 | Yes | Yes | The markets keep no count | Yes, since step 8 | COMP, since step 8. Flux has none |
+| Moonwell | Yes, since step 8 | Yes | Yes | Covered part, counted by DeFiMon from every borrower's account, since step 8 | Yes, since step 8 | WELL and USDC, since step 8 |
 | Morpho markets and vaults | Yes | Yes | Yes | Covered part, since step 2 | Yes, since step 3 | Merkl |
 | Compound v3 | Yes | Yes | Yes | Reserves below zero, since step 6 | Yes, since step 3 | COMP, since step 5b |
 | Fluid | Yes | Yes | Yes | Not read | Yes, since step 3 | Merkl |
@@ -282,8 +304,8 @@ SparkLend $4.6 billion, Hyperliquid Earn $2.0 billion, Maple $1.7 billion, Aave 
 | Order | Protocol | Deposits | Network | Family | Why | Work |
 | --- | --- | --- | --- | --- | --- | --- |
 | **1, built** | **HyperLend** | $378M | HyperEVM | Shared pool | It is a copy of Aave v3. Aave's account function gave the figures of both test wallets | Small: addresses, coins, description |
-| **2** | **Venus** | $969M | BNB Chain | Shared pool | The largest lender that DeFiMon does not read. 55 markets in one contract | Medium: a new reader for Compound v2's code |
-| **3** | **Benqi, Flux, Compound v2, Moonwell** | $97M, $78M, $69M, $13M | Avalanche, Ethereum, Base | Shared pool | Served by the Venus reader. Compound v2 and its many copies are the oldest family of lenders | Small after Venus |
+| **2, built** | **Venus** | $969M | BNB Chain, Ethereum, Arbitrum | Shared pool | The largest lender that DeFiMon does not read. 55 markets in one contract | Medium: a new reader for Compound v2's code |
+| **3, built** | **BENQI, Flux, Compound v2, Moonwell** | $97M, $78M, $69M, $13M | Avalanche, Ethereum, Base | Shared pool | Served by the Venus reader. Compound v2 and its many copies are the oldest family of lenders | Small after Venus |
 | **4** | **Morpho Midnight** | $213M | Ethereum, Base | Fixed term | Fixed rate and end date, from the company behind Morpho, and through the same data service. It started in July 2026. It gives DeFiMon the fixed-term family | Medium: a new kind of claim and loan |
 | **5** | **Cooler Loans** | $298M | Ethereum | Loan from a treasury | One contract, one coin each way, 0.50% a year. Without its own reading the risk would be wrong | Small |
 | **6** | **Curvance** | $196M | Monad | Separate market | Loops of savings dollars such as wsrUSD against AUSD, which is what most DeFiMon wallets do | Medium: a new reader |
@@ -328,6 +350,13 @@ Mostly the largest users of each lender whose accounts are normal wallets, not c
 | **HyperLend** | `0x6adbdaae3f9fa8761b83aef4aeb0bf1352a451be` | A loan with a wide margin | collateral $2.38M, debt $1.38M, health 1.2746 | 3 |
 | **HyperLend** | `0xc853e78877c758cc43ad152726cb593f03d23030` | A loan closer to its limit | collateral $1.69M, debt $1.08M, health 1.1177 | 5 |
 | **HyperLend** | `0xc6b13838597d8ccb0441b6aa85ca9b394b646505` | The largest HyperLoop position, held by a contract of its own | collateral $187,291, debt $156,128, health 1.0800 | 1 |
+| **Venus** | `0x751d833e461a1a4d7c3431d512ac4245df7f0a03` | asBNB against BNB in the BNB group: limit 92%, penalty 4% | health 1.1094 |  |
+| **Venus** | `0x7b5f21e7ae2ca5c299f5e68cc667366b98b841f0` | Shares of Venus's own USDT vault as collateral, unpaid Prime rewards |  |  |
+| **Venus**, Ethereum | `0x4c12e6d788645d0267f2bbfb9d41fa4dac6d7ac1` | Deposit in the USDC market, of which 84% is lost |  |  |
+| **Venus**, Arbitrum | `0x6e55545472296325a726b9f3fd5a349e212cf082` | A loan far from its limit | health 2.835 |  |
+| **Flux** | `0x001f1d6bc2ef18658b54db5c5d09812816eee3f8` | OUSG as collateral, 96% of all loans at Flux | collateral $39.37M, debt $34.84M, health 1.0397 |  |
+| **Moonwell** | `0x403de9b413c03263501f8aae978955a26c99fe6d` | Deposit of USDC in a market with losses and no free coins | claim about $901,000 |  |
+| **Moonwell** | `0xbb9e3a2728ac4a17432b22558f1895aac83987ff` | A loan under 1 that nobody closes | health 0.785 |  |
 | **Venus** | `0x3e8734ec146c981e3ed1f6b582d447dde701d90c` | 13 markets in one account | supplied $32.64M, debt $9.60M, $14.47M more could be borrowed | 9 |
 | **Venus** | `0xe88ab6fa7f02c3ed96985de5e50cca7ceea54d4e` | A loan at about half of its limit | supplied $17.72M, debt $7.97M, $6.20M more could be borrowed | 1 |
 | **Venus** | `0x4c3d4ea508c54009c198eef099ea7331ce845dc8` | Deposit that is not collateral | supplied $113.45M, no debt, nothing can be borrowed | 0 |
@@ -382,7 +411,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 5b, **built** | COMP and CRV that can be claimed, tried and not assumed. Deposits in Euler sub-accounts that back no loan. Compound's USDT, USDS, wstETH and WBTC markets on Ethereum. The yearly rate of CRV for staked shares is not in APR yet | Net value |
 | 6, **built** | The `lending` block in every lender's description, and the same tests for each. The open losses of shared pools. No APR on almost no own money | A notice beside deposits in such a pool. Aave's WETH on Arbitrum and Ethereum is no longer suggested for lending |
 | 7, **built** | HyperLend: core pool and HyperLoop positions. One table of all pools with Aave v3's code, so the next copy needs one line. What staked HYPE and staked AVAX earn | New protocol. Supply APR and Monthly NPL of positions with kHYPE, wstHYPE, beHYPE and sAVAX |
-| 8 | Venus, then Benqi, Compound v2, Flux and Moonwell with the same reader | New protocols |
+| 8, **built** | Venus on BNB Chain, Ethereum and Arbitrum, BENQI, Compound v2, Flux and Moonwell with one reader. The losses of Moonwell and of Venus on Ethereum. What OUSG, slisBNB, asBNB and Venus's own vault shares earn | New protocols. Supply APR and Monthly NPL of positions with those coins |
 | 9 | Morpho Midnight and the fixed-term family, also in History | New protocol |
 | 10 | Cooler Loans, Curvance, Dolomite | New protocols |
 
@@ -392,6 +421,9 @@ For each new lender: balances and risk first, then the rate after a loan ([inter
 
 - **A position can belong to a contract instead of the wallet.** HyperLoop opens a contract for each of its loops, 296 of them held money on 26 December 2026. The contract can be handed to somebody else, and HyperLoop's list keeps naming the first owner, so the contract itself has to be asked who owns it.
 - **A lender's price of a staked coin can follow its exchange rate.** HyperLend counts kHYPE and wstHYPE so. When exchanges pay less, no loan is closed, but the collateral brings less in a sale (rule 92).
+- **A rate per block needs the blocks of today.** The yearly number of blocks inside a contract can be years old (see [the table of rates](#every-rate-in-one-form-rule-95)), and networks change their pace: BNB Chain made one block in 3 seconds when Venus started and makes more than two in a second now.
+- **A loan can be closed at any time, at any health factor.** Compound v2 calls a market deprecated when its limit is 0, borrowing is closed and all interest is kept. Then anybody may close any loan from it as a whole and take 8% more collateral. Venus has a switch for the same. Such a loan is Liquidatable now, whatever its health factor says.
+- **A market's books can be silent about a loss.** Moonwell's markets still count the stolen $11 million as loans, with interest that nobody pays, so they promise lenders 16% a year and more. Only the accounts of the borrowers show it.
 - **A deposit is not always collateral.** At Venus and Compound v2 a coin backs a loan only after the wallet has "entered" its market. One test wallet has $113M of BNB at Venus and could borrow nothing. The same is true for Aave's switch per coin.
 - **Compound v2's prices have different units.** The price has `36 − decimals of the coin` digits. Interest is added only when somebody uses the market, so the stored debt is behind. `getAccountSnapshot` has the same delay, minutes at Venus and longer at Compound v2.
 - **Venus has two kinds of limit:** a separate, higher one for groups of similar coins, and one per coin. The account's own function already uses the right one.
@@ -411,7 +443,10 @@ For each new lender: balances and risk first, then the rate after a loan ([inter
 - Loans made outside the chain (Maple's borrowers, 3Jane, Arkis, cap): DeFiMon shows the fund's share and what the fund publishes.
 - Losses from the step-by-step exchange at Curve as a line of their own. They are inside the price result today.
 - Lenders on Solana, Tron, Sui and other networks that DeFiMon does not read.
-- Test wallets for Dolomite, Fira, Flux and Moonwell. They are looked for when the reader is built.
+- Test wallets for Dolomite and Fira. They are looked for when the reader is built.
+- Small deployments of the same code: Venus on Base ($42,000) and Optimism ($3,000), Moonwell on Optimism ($384,000). Venus's closed isolated pools and fixed-rate vaults, BENQI's isolated markets, staked XVS, QI and WELL.
+- History for lenders with Compound v2's code. It names such a position and leaves it out of the statement.
+- A loss at Venus on BNB Chain, BENQI, Compound v2 and Flux, because their markets name none.
 
 ## Changes to the Manifest
 

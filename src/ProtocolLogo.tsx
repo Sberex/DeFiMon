@@ -1,11 +1,11 @@
 /** Protocols with a logo in public/protocol-logos, by the id of the reader or exchange. */
 export const protocolLogoIds: readonly string[] = [
-  'aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'hyperlend', 'lido-lend', 'sky', 'ethena', 're-protocol', 'axis', '3jane',
+  'aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'hyperlend', 'venus', 'benqi', 'flux', 'moonwell', 'lido-lend', 'sky', 'ethena', 're-protocol', 'axis', '3jane',
   'hyperliquid', 'lighter', 'aster', 'arcus', 'gmx', 'boros', 'veranta', 'risex', 'nado', 'polymarket', 'gains', 'ostium', 'rysk', 'lista', 'curve-llamalend', 'uniswap', 'pancakeswap', 'curve', 'aero', 'aerodrome', 'velodrome', 'sushiswap',
   'quickswap', 'project-x', 'hyperswap', 'nest', 'metric', 'balancer', 'lfj', 'pharaoh', 'convex', 'stake-dao', 'yieldbasis', 'pendle',
 ];
-/** Aave Horizon is a separate Aave v3 market with the same logo. */
-const sameLogo: Record<string, string> = { 'aave-horizon': 'aave-v3' };
+/** Aave Horizon is a separate Aave v3 market with the same logo, and Compound v2 is the older Compound. */
+export const sameLogo: Record<string, string> = { 'aave-horizon': 'aave-v3', 'compound-v2': 'compound' };
 
 /** The logo beside a protocol's name. The name is always written next to it, so screen readers skip it. A protocol without a logo gets its first letter. */
 export function ProtocolLogo({ id, name, small = false }: { id: string; name: string; small?: boolean }) {

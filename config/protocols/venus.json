@@ -1,0 +1,114 @@
+{
+  "protocol": "venus",
+  "name": "Venus",
+  "version": 1,
+  "overview": [
+    "venus"
+  ],
+  "risk": {
+    "behind": "Holders of XVS vote on the rules. A change waits up to 48 hours. Your money is lent to borrowers who pledge more than they borrow.",
+    "loanPrice": "On BNB Chain a price counts when a second source agrees within a few percent, with a third as reserve. On Ethereum and Arbitrum most coins have one source, Chainlink.",
+    "wayOut": "At any time, as long as the market has coins that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs-v4.venus.io/risk/resilient-price-oracle",
+      "https://docs-v4.venus.io/deployed-contracts/markets",
+      "https://bscscan.com/address/0xfD36E2c2a6789Db23113685031d7F16329158384#readProxyContract"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Straight lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. Large markets have two such points.",
+      "use": "total borrowed ÷ (free coins + total borrowed − reserves)",
+      "reads": [
+        "interestRateModel()",
+        "kink()",
+        "KINK_1()",
+        "KINK_2()",
+        "getBorrowRate(uint256,uint256,uint256)",
+        "getCash()",
+        "totalBorrows()",
+        "totalReserves()"
+      ],
+      "checked": "2026-12-26",
+      "evidence": [
+        "https://docs-v4.venus.io/risk/interest-rate-model"
+      ]
+    }
+  ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "Everything the wallet has in all markets of the lender: many coins, one health factor. A coin backs the loan only after the wallet switched it on as collateral. On BNB Chain a wallet can choose a group of similar coins, which count more in it.",
+    "forcedSale": {
+      "by": [
+        "price"
+      ],
+      "closes": "Half of it at a time, however low the health factor is. Venus can also open a market for closing at any time.",
+      "penalty": "getEffectiveLiquidationIncentive(address,address) for each coin on BNB Chain: 10%, and 4% in the BNB group. One number, liquidationIncentiveMantissa(), on Ethereum and Arbitrum."
+    },
+    "health": {
+      "own": "getAccountLiquidity(address)",
+      "how": "(debt + what may still be lost) ÷ debt, from the lender’s own answer. It is also worked out from collateral × the lender’s price × limit, and both must agree."
+    },
+    "rate": {
+      "given": "per block",
+      "yearDays": 365,
+      "counter": "borrowIndex()"
+    },
+    "losses": {
+      "read": "badDebt()",
+      "how": "On Ethereum and Arbitrum each market counts the loans that nobody pays back. The core pool on BNB Chain keeps no such count: its risk fund and XVS holders have to make up for losses."
+    },
+    "ownRewards": "XVS, and Prime rewards for wallets that staked XVS. A trial claim shows what would really arrive.",
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs-v4.venus.io/guides/liquidation",
+      "https://docs-v4.venus.io/whats-new/e-mode",
+      "https://docs-v4.venus.io/risk/risk-fund-and-shortfall-handling"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "ctoken",
+      "core": {
+        "bsc": [
+          "0xfd36e2c2a6789db23113685031d7f16329158384"
+        ],
+        "ethereum": [
+          "0x687a01ecf6d3907658f7a7c714749fac32336d1b"
+        ],
+        "arbitrum": [
+          "0x317c1a5739f39046e20b08ac9beea3f10fd43326"
+        ]
+      },
+      "side": "supplied",
+      "evidence": "https://docs-v4.venus.io/deployed-contracts/markets"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "ctoken",
+      "core": {
+        "bsc": [
+          "0xfd36e2c2a6789db23113685031d7f16329158384"
+        ],
+        "ethereum": [
+          "0x687a01ecf6d3907658f7a7c714749fac32336d1b"
+        ],
+        "arbitrum": [
+          "0x317c1a5739f39046e20b08ac9beea3f10fd43326"
+        ]
+      },
+      "side": "borrowed",
+      "evidence": "https://docs-v4.venus.io/deployed-contracts/markets"
+    }
+  ]
+}

@@ -1,9 +1,12 @@
 import { isAddress, type Address } from 'viem';
 import type { RateNetworkId } from '../src/types.js';
 import { rateNetworkOrder } from '../src/networks.js';
-/** What a staked coin's own contract calls the question "how much of the staked coin does one share stand for?" It takes 10^18 shares. */
-export const stakedShareReads = ['getPooledAvaxByShares'] as const;
-export type StakedShareRead = (typeof stakedShareReads)[number];
+/**
+ * What a coin's contract calls the question "how much is one share worth?", with 18 digits in the answer. `shares`: it takes 10^18
+ * shares and answers in the coin that was staked. `token`: it takes the coin's address and answers in dollars, as the issuer's own price book does.
+ */
+export const stakedShareReads = { getPooledAvaxByShares: 'shares', convertToTokens: 'shares', getAssetPrice: 'token' } as const;
+export type StakedShareRead = keyof typeof stakedShareReads;
 export interface IntrinsicOracle {
   network: RateNetworkId; kind: 'chainlink' | 'erc4626' | 'boring-accountant' | 'avant-price-storage' | 'staked-share'; address: Address; token: Address;
   underlyingOracle?: { address: Address; decimals: number; description: string }; vaultPath?: Address[]; manager?: Address; maxAgeSeconds?: number; description?: string; decimals?: number; underlying?: Address; computed?: boolean;
@@ -19,7 +22,7 @@ export function parseIntrinsicOracles(value: unknown, addresses: Record<string, 
     const s = item as IntrinsicOracle;
     const keys = new Set(['underlyingOracle', 'vaultPath', 'manager', 'maxAgeSeconds', 'network', 'kind', 'address', 'token', 'description', 'decimals', 'underlying', 'computed', 'tokenGetter', 'computedTimestamp', 'history', 'read', 'label', 'note', 'evidence']);
     if (Object.keys(item).some(k => !keys.has(k)) || !rateNetworkOrder.includes(s.network) || !address(s.address) || !address(s.token) || addresses[s.network]?.toLowerCase() !== s.token.toLowerCase() || !['chainlink', 'erc4626', 'boring-accountant', 'avant-price-storage', 'staked-share'].includes(s.kind) || typeof s.label !== 'string' || !s.label.trim() || s.label.length > 300) return fail();
-    if ((s.kind === 'staked-share') !== stakedShareReads.includes(s.read as StakedShareRead) || s.kind === 'staked-share' && (s.address.toLowerCase() !== s.token.toLowerCase() || s.decimals !== 18 || s.computed || s.tokenGetter || s.history || s.maxAgeSeconds !== undefined)) return fail();
+    if ((s.kind === 'staked-share') !== (typeof s.read === 'string' && Object.hasOwn(stakedShareReads, s.read)) || s.kind === 'staked-share' && (s.read === 'getPooledAvaxByShares' && s.address.toLowerCase() !== s.token.toLowerCase() || s.decimals !== 18 || s.computed || s.tokenGetter || s.history || s.maxAgeSeconds !== undefined)) return fail();
     if (s.decimals !== undefined && (!Number.isInteger(s.decimals) || s.decimals < 0 || s.decimals > 36)) return fail();
     if (s.description !== undefined && (typeof s.description !== 'string' || !s.description.trim() || s.description.length > 300)) return fail();
     if (s.history !== undefined && (s.history !== 'rounds' || s.kind !== 'chainlink' || s.computed || s.decimals === undefined || !s.description)) return fail();
@@ -37,7 +40,7 @@ export function parseIntrinsicOracles(value: unknown, addresses: Record<string, 
     if (s.underlying !== undefined && !address(s.underlying)) return fail();
     if (s.underlyingOracle !== undefined) {
       const feed = s.underlyingOracle;
-      if (s.kind !== 'erc4626' || !feed || typeof feed !== 'object' || Object.keys(feed).some(k => !['address', 'decimals', 'description'].includes(k)) || !address(feed.address) || !Number.isInteger(feed.decimals) || feed.decimals < 0 || feed.decimals > 36 || typeof feed.description !== 'string' || !feed.description.trim() || feed.description.length > 300) return fail();
+      if (s.kind !== 'erc4626' && s.kind !== 'staked-share' || !feed || typeof feed !== 'object' || Object.keys(feed).some(k => !['address', 'decimals', 'description'].includes(k)) || !address(feed.address) || !Number.isInteger(feed.decimals) || feed.decimals < 0 || feed.decimals > 36 || typeof feed.description !== 'string' || !feed.description.trim() || feed.description.length > 300) return fail();
     }
     if (s.vaultPath !== undefined && (s.kind !== 'erc4626' || !Array.isArray(s.vaultPath) || s.vaultPath.length < 1 || s.vaultPath.length > 3 || s.vaultPath.some(v => !address(v)) || new Set([s.address, ...s.vaultPath].map(a => a.toLowerCase())).size !== s.vaultPath.length + 1)) return fail();
     if (s.kind === 'erc4626' && (s.address.toLowerCase() !== s.token.toLowerCase() || !s.underlying || s.computed || s.tokenGetter || s.computedTimestamp || s.history)) return fail();

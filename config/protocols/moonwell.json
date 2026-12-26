@@ -1,0 +1,98 @@
+{
+  "protocol": "moonwell",
+  "name": "Moonwell",
+  "version": 1,
+  "overview": [
+    "moonwell"
+  ],
+  "risk": {
+    "behind": "Whoever has lent there. On 27 August 2026 a thief borrowed about $11 million against a coin whose price was pushed up. Most of that was never paid back, and borrowing is closed since.",
+    "loanPrice": "Chainlink’s price for each coin.",
+    "wayOut": "Only while the market has coins that nobody has borrowed. The largest markets have none, so deposits in USDC, WETH, cbBTC and others can’t be taken out.",
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.moonwell.fi/moonwell/protocol-information/contracts",
+      "https://basescan.org/address/0xfBb21d0380beE3312B33c4353c8936a0F13EF26C#readProxyContract"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Straight lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it.",
+      "use": "total borrowed ÷ (free coins + total borrowed − reserves)",
+      "reads": [
+        "interestRateModel()",
+        "kink()",
+        "getBorrowRate(uint256,uint256,uint256)",
+        "getCash()",
+        "totalBorrows()",
+        "totalReserves()"
+      ],
+      "checked": "2026-12-26",
+      "evidence": [
+        "https://docs.moonwell.fi/moonwell/protocol-information/contracts"
+      ]
+    }
+  ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "Everything the wallet has in all markets of the lender: many coins, one health factor. A coin backs the loan only after the wallet switched it on as collateral.",
+    "forcedSale": {
+      "by": [
+        "price"
+      ],
+      "closes": "Half of it at a time, however low the health factor is.",
+      "penalty": "One number for all coins: liquidationIncentiveMantissa(), 10%."
+    },
+    "health": {
+      "own": "getAccountLiquidity(address)",
+      "how": "(debt + what may still be lost) ÷ debt, from the lender’s own answer. It is also worked out from collateral × the lender’s price × limit, and both must agree."
+    },
+    "rate": {
+      "given": "per second",
+      "yearDays": 365,
+      "counter": "borrowIndex()"
+    },
+    "losses": {
+      "read": null,
+      "how": "The markets name no losses in their own books. DeFiMon read every borrower’s account on 26 December 2026 (scripts/moonwell-losses.ts) and counted what their collateral can’t pay."
+    },
+    "ownRewards": "WELL and USDC. A trial claim shows what would really arrive.",
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.moonwell.fi/moonwell/protocol-information/contracts",
+      "https://basescan.org/address/0xfBb21d0380beE3312B33c4353c8936a0F13EF26C#readProxyContract"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "ctoken",
+      "core": {
+        "base": [
+          "0xfbb21d0380bee3312b33c4353c8936a0f13ef26c"
+        ]
+      },
+      "side": "supplied",
+      "evidence": "https://docs.moonwell.fi/moonwell/protocol-information/contracts"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "ctoken",
+      "core": {
+        "base": [
+          "0xfbb21d0380bee3312b33c4353c8936a0f13ef26c"
+        ]
+      },
+      "side": "borrowed",
+      "evidence": "https://docs.moonwell.fi/moonwell/protocol-information/contracts"
+    }
+  ]
+}

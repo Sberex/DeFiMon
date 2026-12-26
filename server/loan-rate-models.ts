@@ -2,11 +2,14 @@ import { parseAbi, zeroAddress, type Address, type Hex } from 'viem';
 import { agrees, fluidPool, linesThrough, movingCurve, useOf, v4Pool, type LoanRateModel, type RateStretch } from '../src/loan-rate.js';
 import type { NetworkId } from '../src/types.js';
 import { fluidUtilizationAbi } from './abis/fluid-utilization.js';
+import { allLent, type CTokenMarket } from './ctokens.js';
+import { ctokenLender } from './deployments/ctoken-lenders.js';
 import { LIDO_LEND } from './deployments/lido-lend.js';
 import { EULER_YEAR_SECONDS } from './euler.js';
 import { loanRateDescription, type LoanRateDescription } from './protocol-descriptions.js';
 import { normalizeMarketToken } from './market-tokens.js';
-import { perSecondApr, rayApr } from './rates.js';
+import { blocksPerYear } from './block-time.js';
+import { YEAR_SECONDS, perSecondApr, rayApr } from './rates.js';
 import type { ChainClient } from './rpc.js';
 /**
  * Reads the rate model of one market (src/loan-rate.ts). Numbers that are the same in every market and the contracts they
@@ -73,6 +76,18 @@ export const compoundSupplyRate = (client: ChainClient, network: NetworkId, mark
   const read = (functionName: typeof cometSupplyAbi[number]['name']) => client.readContract({ address: market, abi: cometSupplyAbi, functionName, blockNumber });
   const [kink, base, low, high] = await Promise.all([read('supplyKink'), read('supplyPerSecondInterestRateBase'), read('supplyPerSecondInterestRateSlopeLow'), read('supplyPerSecondInterestRateSlopeHigh')]), target = Number(kink) / 1e18;
   return checked({ ...loan, today: rateNow, curve: twoLines(target, perSecondApr(base), perSecondApr(low) * target, perSecondApr(high) * (1 - target)) });
+});
+
+const ctokenRateAbi = parseAbi(['function kink() view returns (uint256)', 'function KINK_1() view returns (uint256)', 'function KINK_2() view returns (uint256)', 'function getBorrowRate(uint256 cash, uint256 borrows, uint256 reserves) view returns (uint256)']);
+const ctokenLossRateAbi = parseAbi(['function getBorrowRate(uint256 cash, uint256 borrows, uint256 reserves, uint256 badDebt) view returns (uint256)']);
+/** Lenders with Compound v2's code: straight lines between the points where the rate contract itself says that they bend. Unpaid loans that Venus writes off no longer count as borrowed. */
+export const ctokenLoanRate = (client: ChainClient, network: NetworkId, protocol: string, m: CTokenMarket, blockNumber: bigint) => whenRead(m.decimals, async () => {
+  const lender = ctokenLender(protocol, network), address = m.rateModel; if (!lender || !address || m.borrowApr === null) return null;
+  const all = allLent(m), counts = lender.limits === 'two', total = counts && all === 0n || all === 0n ? 10n ** 18n : all;
+  const [bends, perYear] = await Promise.all([client.multicall({ contracts: (['kink', 'KINK_1', 'KINK_2'] as const).map(functionName => ({ address, abi: ctokenRateAbi, functionName })), blockNumber, allowFailure: true, batchSize: 0 }), lender.clock === 'block' ? blocksPerYear(client, network, blockNumber) : YEAR_SECONDS]);
+  const uses = [...new Set([0n, ...bends.flatMap(b => b.status === 'success' && b.result > 0n && b.result < 10n ** 18n ? [b.result] : []), 10n ** 18n])], asked = uses.map(use => { const borrowed = total * use / 10n ** 18n; return [total - borrowed, borrowed, 0n] as const; });
+  const rates = await client.multicall({ contracts: asked.map(args => counts ? { address, abi: ctokenLossRateAbi, functionName: 'getBorrowRate' as const, args: [...args, 0n] as const } : { address, abi: ctokenRateAbi, functionName: 'getBorrowRate' as const, args }) as never[], blockNumber, allowFailure: false, batchSize: 0 }) as bigint[];
+  return checked({ model: 'lines', pool: `ctoken:${network}:${m.market}`.toLowerCase(), borrowed: Number(m.borrowed), supplied: Number(all), today: m.borrowApr, curve: linesThrough(uses.map((use, i) => [Number(use) / 1e18, Number(rates[i]!) / 1e18 * perYear] as const)) });
 });
 
 interface MorphoState { totalSupplyAssets: bigint; totalBorrowAssets: bigint }

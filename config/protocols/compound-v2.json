@@ -1,0 +1,98 @@
+{
+  "protocol": "compound-v2",
+  "name": "Compound v2",
+  "version": 1,
+  "overview": [
+    "compound-v2"
+  ],
+  "risk": {
+    "behind": "Compound’s token holders set the rules, and they have closed this old version: no new deposits and no new loans. Deposits earn nothing, because all interest is kept as reserves.",
+    "loanPrice": "One price source for each coin, set by Compound’s token holders.",
+    "wayOut": "At any time, as long as the market has coins that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.compound.finance/v2/",
+      "https://etherscan.io/address/0x3d9819210A31b4961b30EF54bE2aeD79B9c9Cd3B#readProxyContract"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Straight lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. Some markets charge nothing.",
+      "use": "total borrowed ÷ (free coins + total borrowed − reserves)",
+      "reads": [
+        "interestRateModel()",
+        "kink()",
+        "getBorrowRate(uint256,uint256,uint256)",
+        "getCash()",
+        "totalBorrows()",
+        "totalReserves()"
+      ],
+      "checked": "2026-12-26",
+      "evidence": [
+        "https://docs.compound.finance/v2/ctokens/"
+      ]
+    }
+  ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "Everything the wallet has in all markets of the lender: many coins, one health factor. A coin backs the loan only after the wallet switched it on as collateral.",
+    "forcedSale": {
+      "by": [
+        "price"
+      ],
+      "closes": "Half of it at a time, however low the health factor is. A loan from a market that was closed for good (USDT, TUSD, ZRX and others) can be closed as a whole by anybody at any time.",
+      "penalty": "One number for all coins: liquidationIncentiveMantissa(), 8%."
+    },
+    "health": {
+      "own": "getAccountLiquidity(address)",
+      "how": "(debt + what may still be lost) ÷ debt, from the lender’s own answer. It is also worked out from collateral × the lender’s price × limit, and both must agree."
+    },
+    "rate": {
+      "given": "per block",
+      "yearDays": 365,
+      "counter": "borrowIndex()"
+    },
+    "losses": {
+      "read": null,
+      "how": "The markets keep no count of loans that nobody pays back. Whoever leaves first gets everything."
+    },
+    "ownRewards": "COMP that was earned before the rewards ended. A trial claim shows what would really arrive.",
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.compound.finance/v2/comptroller/",
+      "https://etherscan.io/address/0x3d9819210A31b4961b30EF54bE2aeD79B9c9Cd3B#readProxyContract"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "ctoken",
+      "core": {
+        "ethereum": [
+          "0x3d9819210a31b4961b30ef54be2aed79b9c9cd3b"
+        ]
+      },
+      "side": "supplied",
+      "evidence": "https://docs.compound.finance/v2/"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "ctoken",
+      "core": {
+        "ethereum": [
+          "0x3d9819210a31b4961b30ef54be2aed79b9c9cd3b"
+        ]
+      },
+      "side": "borrowed",
+      "evidence": "https://docs.compound.finance/v2/"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "protocol": "benqi",
+  "name": "BENQI",
+  "version": 1,
+  "overview": [
+    "benqi"
+  ],
+  "risk": {
+    "behind": "BENQI’s team sets the rules, with key holders and holders of QI. Your money is lent to borrowers who pledge more than they borrow.",
+    "loanPrice": "Chainlink’s price for each coin. sAVAX counts by its exchange rate to AVAX.",
+    "wayOut": "At any time, as long as the market has coins that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.benqi.fi/resources/contracts/core-markets",
+      "https://snowtrace.io/address/0x486Af39519B4Dc9a7fCcd318217352830E8AD9b4#readProxyContract"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Straight lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it.",
+      "use": "total borrowed ÷ (free coins + total borrowed − reserves)",
+      "reads": [
+        "interestRateModel()",
+        "kink()",
+        "getBorrowRate(uint256,uint256,uint256)",
+        "getCash()",
+        "totalBorrows()",
+        "totalReserves()"
+      ],
+      "checked": "2026-12-26",
+      "evidence": [
+        "https://snowtrace.io/address/0xB715808a78F6041E46d61Cb123C9B4A27056AE9C#readProxyContract"
+      ]
+    }
+  ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "Everything the wallet has in all markets of the lender: many coins, one health factor. A coin backs the loan only after the wallet switched it on as collateral.",
+    "forcedSale": {
+      "by": [
+        "price"
+      ],
+      "closes": "Half of it at a time, however low the health factor is.",
+      "penalty": "One number for all coins: liquidationIncentiveMantissa(), 10%."
+    },
+    "health": {
+      "own": "getAccountLiquidity(address)",
+      "how": "(debt + what may still be lost) ÷ debt, from the lender’s own answer. It is also worked out from collateral × the lender’s price × limit, and both must agree."
+    },
+    "rate": {
+      "given": "per second",
+      "yearDays": 365,
+      "counter": "borrowIndex()"
+    },
+    "losses": {
+      "read": null,
+      "how": "The markets keep no count of loans that nobody pays back. Whoever leaves first gets everything."
+    },
+    "ownRewards": "QI and AVAX. A trial claim shows what would really arrive.",
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.benqi.fi/resources/contracts/core-markets",
+      "https://snowtrace.io/address/0x486Af39519B4Dc9a7fCcd318217352830E8AD9b4#readProxyContract"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "ctoken",
+      "core": {
+        "avalanche": [
+          "0x486af39519b4dc9a7fccd318217352830e8ad9b4"
+        ]
+      },
+      "side": "supplied",
+      "evidence": "https://docs.benqi.fi/resources/contracts/core-markets"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "ctoken",
+      "core": {
+        "avalanche": [
+          "0x486af39519b4dc9a7fccd318217352830e8ad9b4"
+        ]
+      },
+      "side": "borrowed",
+      "evidence": "https://docs.benqi.fi/resources/contracts/core-markets"
+    }
+  ]
+}
