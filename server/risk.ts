@@ -55,12 +55,13 @@ export function isPeggedPosition(assets: Asset[], network: NetworkId, registry?:
   return positionPegFamily(assets, network, registry) !== null;
 }
 /** Re-band a health-factor position with the tighter pegged thresholds. Native-model positions without a health factor keep their label. */
-export function applyPeggedRisk<T extends Pick<Position, 'assets' | 'healthFactor' | 'risk' | 'notes'>>(position: T, network: NetworkId, registry?: TokenRegistry): T {
+export function applyPeggedRisk<T extends Pick<Position, 'assets' | 'healthFactor' | 'risk' | 'notes' | 'closableAnyTime'>>(position: T, network: NetworkId, registry?: TokenRegistry): T {
   if (position.risk === 'no-debt' || position.risk === 'unknown' || position.healthFactor === null || !Number.isFinite(position.healthFactor)) return position;
   const pegFamily = positionPegFamily(position.assets, network, registry);
   if (!pegFamily) return position;
   const { highBelow, watchBelow } = riskLevelBands.pegged;
-  return { ...position, risk: riskLevel(1, position.healthFactor, riskLevelBands.pegged), riskBands: 'pegged' as const, pegFamily,
+  // A loan that its lender lets anybody close at any time stays liquidatable, whatever its bands say.
+  return { ...position, risk: position.closableAnyTime ? position.risk : riskLevel(1, position.healthFactor, riskLevelBands.pegged), riskBands: 'pegged' as const, pegFamily,
     notes: [...position.notes, `Supplied and borrowed assets are pegged to each other, so tighter risk levels apply: health factor 1 or below is liquidatable, below ${highBelow} high risk, below ${watchBelow} watch, otherwise lower risk.`] };
 }
 /** One asset's price moves; every other price and balance is fixed.

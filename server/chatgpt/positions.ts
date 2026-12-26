@@ -11,6 +11,7 @@ import { tradingTotal } from '../../src/pool-trading.js';
 import { limitsOf, raisedText } from '../../src/risk-outlook.js';
 import { roomOf } from '../../src/simple-view.js';
 import type { Asset, NetworkId, Position } from '../../src/types.js';
+import { ctokenProtocols } from '../deployments/ctoken-lenders.js';
 import { networks } from '../networks.js';
 import { applyPeggedRisk } from '../risk.js';
 
@@ -80,7 +81,7 @@ function expiryOf(entry: Entry): number | null {
 }
 
 /** One account of these protocols holds many coins, so a market there is the account's market with its coins. */
-const sharedMarkets = new Set(['aave-v3', 'aave-v4', 'spark', 'hyperlend', 'euler', 'compound']);
+const sharedMarkets = new Set(['aave-v3', 'aave-v4', 'spark', 'hyperlend', 'euler', 'compound', ...ctokenProtocols]);
 function marketKey(entry: Entry): string {
   const coins = (side: 'supplied' | 'borrowed') => entry.position.assets.filter(a => a[side] > 0).map(a => a.address.toLowerCase()).sort();
   return JSON.stringify([entry.chain, entry.protocolId, (entry.position.marketAddress ?? entry.position.id).toLowerCase(), ...(sharedMarkets.has(entry.protocolId) ? [coins('supplied'), coins('borrowed')] : [])]);

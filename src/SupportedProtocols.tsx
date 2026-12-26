@@ -1,6 +1,7 @@
+import { sameLogo } from './ProtocolLogo';
 import './styles/protocols.css';
 
-/** Protocols DeFiMon reads for a wallet, in display order. Each has a logo in public/protocol-logos. */
+/** Protocols DeFiMon reads for a wallet, in display order. Each has a logo in public/protocol-logos, its own or that of `sameLogo`. */
 const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'aave-v3', name: 'Aave v3', reads: 'Reader built · verification pending' },
   { id: 'aave-v4', name: 'Aave v4', reads: 'Lending + tokenized deposits' },
@@ -10,6 +11,11 @@ const protocols: { id: string; name: string; reads: string }[] = [
   { id: 'euler', name: 'Euler', reads: 'EVK vaults + subaccount loans' },
   { id: 'spark', name: 'Spark', reads: 'Lending markets + savings vaults' },
   { id: 'hyperlend', name: 'HyperLend', reads: 'Core pool + HyperLoop positions · HyperEVM' },
+  { id: 'venus', name: 'Venus', reads: 'Core pool, groups of similar coins, VAI loans, XVS · BNB Chain, Ethereum, Arbitrum' },
+  { id: 'benqi', name: 'BENQI', reads: 'Core markets + QI rewards · Avalanche' },
+  { id: 'moonwell', name: 'Moonwell', reads: 'Core markets with their losses · Base' },
+  { id: 'flux', name: 'Flux Finance', reads: 'Loans against OUSG · Ethereum' },
+  { id: 'compound-v2', name: 'Compound v2', reads: 'The older markets, closed for new loans · Ethereum' },
   { id: 'lido-lend', name: 'Lido Lend', reads: 'Integration in progress' },
   { id: 'sky', name: 'Sky', reads: 'Savings + USDS reward deposits · Ethereum' },
   { id: 'ethena', name: 'Ethena', reads: 'ENA / USDe staking + locked shares · Ethereum' },
@@ -50,7 +56,7 @@ const protocols: { id: string; name: string; reads: string }[] = [
 ];
 /** What Simple view gives, shown before and after a wallet is checked. */
 export const simpleViewNote = 'Simple view answers four questions about your DeFi money in everyday words: what you have, whether it earns, what could go wrong, and what is left if prices fall.';
-const Logo = ({ id }: { id: string }) => <span className={`tile-logo ${id}`}><img src={`${import.meta.env.BASE_URL}protocol-logos/${id}.webp`} alt="" width={34} height={34} loading="lazy" decoding="async" /></span>;
+const Logo = ({ id }: { id: string }) => <span className={`tile-logo ${id}`}><img src={`${import.meta.env.BASE_URL}protocol-logos/${sameLogo[id] ?? id}.webp`} alt="" width={34} height={34} loading="lazy" decoding="async" /></span>;
 
 /** Wallet overview: each protocol with what is read there. */
 export const ProtocolTiles = () => <div className="protocol-tiles">{protocols.map(p => <div key={p.id}><Logo id={p.id} /><strong>{p.name}</strong><small>{p.reads}</small></div>)}</div>;

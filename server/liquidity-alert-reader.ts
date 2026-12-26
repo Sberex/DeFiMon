@@ -9,7 +9,7 @@ import { rayApr } from './rates.js';
 import { accruedMorphoMarket, createMorphoRates } from './morpho-rates.js';
 import { morphoCoreAbi } from './abis/morpho.js';
 import { LIDO_LEND } from './deployments/lido-lend.js';
-import { aaveLiquidity, compoundLiquidity, liquidityQuote, liquidityTokenAbi, tokenMetadata, v4Liquidity } from './market-liquidity.js';
+import { aaveLiquidity, compoundLiquidity, liquidityQuote, liquidityTokenAbi, remaining, tokenMetadata, v4Liquidity } from './market-liquidity.js';
 import { fluidMarketLiquidity } from './fluid-market-liquidity.js';
 import { vaultResolverAbi } from './abis/fluid.js';
 import { fluidLegacyLendingRatesAbi } from './abis/fluid-rates.js';
@@ -20,6 +20,9 @@ import { readCompound } from './adapters/compound.js';
 import { readAaveV4 } from './adapters/aave-v4.js';
 import { aaveV4Deployment } from './deployments/aave-v4.js';
 import { aavePoolOf } from './deployments/aave-pools.js';
+import { readCTokenLender } from './adapters/ctokens.js';
+import { readCTokens } from './ctokens.js';
+import { ctokenLender } from './deployments/ctoken-lenders.js';
 import { listaDeployments } from './deployments/lista.js';
 export interface LiquidityWatch { address: string; network: NetworkId; protocol: string; positionId: string; ruleUpdatedAt: string }
 export interface LiquidityReading { market: string; marketAddress: string; label: string; token: string; symbol: string; decimals: number; rawAmount: string; note: string; borrowApr?: number | null }
@@ -146,6 +149,19 @@ export function createLiquidityAlertReader(clientFor: (n: NetworkId) => ChainCli
           return quote(pool, pool, p.label, enabled ? await aaveLiquidity(client, data, pool, token, config.data, metadata.decimals, state[3] + state[4], block, !copy?.legacyEMode) : liquidityQuote(0n, metadata.decimals, metadata.symbol, token, 'Borrowing is disabled, paused or frozen for this reserve.'), typeof state[6] === 'bigint' ? rayApr(state[6]) : null);
         }));
         return result('ok', readings);
+      }
+      const ctokens = ctokenLender(watch.protocol, network);
+      if (ctokens) {
+        if (id !== `${watch.protocol}-main`) throw Error('Unknown position');
+        const p = (await readCTokenLender(client, wallet, block, network, watch.protocol)).positions[0]; if (!p) return result('inactive');
+        const owes = p.assets.some(a => a.borrowed > 0), used = activeAssets(p).flatMap(a => (a.ctokens ?? []).filter(m => owes ? m.borrowed > 0 : m.supplied > 0).map(m => address(m.market)));
+        // Venus's own dollar coin is not lent from a market.
+        if (!used.length) return result('unsupported', [], 'This loan does not come from a market with lenders.');
+        const { markets } = await readCTokens(client, ctokens, used, block);
+        return result('ok', markets.map(m => {
+          const room = m.caps.borrow === null ? m.cash : [m.cash, remaining(m.caps.borrow, m.borrowed)].reduce((a, b) => a < b ? a : b), free = !owes ? m.cash : m.open.borrow ? room : 0n;
+          return quote(m.market, m.market, p.label, liquidityQuote(free, m.decimals, m.symbol, m.token, !owes ? 'Coins in this market that lenders can take back now.' : m.open.borrow ? 'Coins in this market that nobody has borrowed, limited by its borrow cap.' : 'Borrowing is closed in this market.'), m.borrowApr);
+        }));
       }
       if (watch.protocol === 'curve-llamalend') {
         const match = id.match(/^curve-(loan|vault)-(0x[\da-f]{40})$/i);

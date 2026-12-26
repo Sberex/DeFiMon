@@ -6,7 +6,7 @@ import { networks } from './networks.js';
 import { configuredSavingsGroup, isSavingsAsset, configuredTokenRegistry, type TokenRegistry } from './token-registry.js';
 import { makeClient, type ChainClient } from './rpc.js';
 import type { IntrinsicOracle } from './intrinsic-oracles.js';
-import { readVaultRedemption } from './erc4626-rate.js';
+import { feedValue, readVaultRedemption } from './erc4626-rate.js';
 import { readAvantPriceStorage } from './avant-rates.js';
 import { readOracleRoundRate } from './oracle-rounds.js';
 const DAY = 86400n, WINDOW = 30n * DAY;
@@ -22,7 +22,7 @@ const accountantAbi = parseAbi([
   'function accountantState() view returns(address,uint256,uint256,uint256,uint256,uint256,uint256,uint256,bool,uint256,uint256,uint256)',
 ]);
 const vaultAbi = parseAbi(['function asset() view returns(address)', 'function decimals() view returns(uint8)', 'function convertToAssets(uint256) view returns(uint256)']);
-const stakedShareAbi = parseAbi(['function getPooledAvaxByShares(uint256 shares) view returns(uint256)']);
+const stakedShareAbi = parseAbi(['function getPooledAvaxByShares(uint256 shares) view returns(uint256)', 'function convertToTokens(uint256 shares) view returns(uint256)']), priceBookAbi = parseAbi(['function getAssetPrice(address token) view returns(uint256)']);
 const providerAbi = parseAbi(['function getPriceOracle() view returns(address)', 'function getSourceOfAsset(address) view returns(address)']);
 const morphoAbi = parseAbi(['function idToMarketParams(bytes32) view returns(address loanToken,address collateralToken,address oracle,address irm,uint256 lltv)', 'function BASE_FEED_1() view returns(address)', 'function BASE_FEED_2() view returns(address)', 'function BASE_VAULT() view returns(address)']);
 export type SavingsSource = IntrinsicOracle;
@@ -207,8 +207,12 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
         const [a, b] = await Promise.all([readAvantPriceStorage(s.client, source, s.start), readAvantPriceStorage(s.client, source, s.end)]);
         start = a; end = b; decimals = 18;
       } else if (source.kind === 'staked-share') {
-        const { address, read } = source;
-        [start, end] = await Promise.all([s.start, s.end].map(block => s.client.readContract({ address, abi: stakedShareAbi, functionName: read!, args: [10n ** 18n], blockNumber: block.number })));
+        const { address, token, read, underlyingOracle: feed } = source;
+        [start, end] = await Promise.all([s.start, s.end].map(async ({ number: blockNumber }) => {
+          const value = read === 'getAssetPrice' ? await s.client.readContract({ address, abi: priceBookAbi, functionName: read, args: [token], blockNumber }) : await s.client.readContract({ address, abi: stakedShareAbi, functionName: read!, args: [10n ** 18n], blockNumber });
+          // asBNB stands for slisBNB, which grows against BNB by itself.
+          return feed ? feedValue(s.client, feed, value, 18, blockNumber) : value;
+        }));
         decimals = 18;
       } else {
         const [a, b] = await Promise.all([readVaultRedemption(s.client, source, s.start.number), readVaultRedemption(s.client, source, s.end.number)]);

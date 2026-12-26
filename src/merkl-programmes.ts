@@ -59,9 +59,11 @@ const placesOf: Record<string, (chain: number, m: Market, pair: Pair) => string[
     : borrowed ? [`morpho:${c}:${low(m.market)}:collateral|supply`, `morpho:${c}:${low(m.market)}:debt|borrow`] : [`morpho:${c}:${low(m.market)}:loan|supply`];
   /** Some programmes pay for lending a coin in any market of Morpho itself. */
   const anywhere = (c: number, m: Market, { supplied, borrowed }: Pair) => isMarketId(m.market) && supplied && !borrowed ? [`morpho:${c}:any:${supplied}:loan|supply`] : [];
+  /** Lenders with Compound v2's code: the route starts with the market that the coin is lent to, and whoever lends holds its token. */
+  const ctoken = (c: number, m: Market) => m.route ? [`token:${c}:${low(m.route.split(':')[0]!)}|supply`] : [];
   const share = (c: number, m: Market) => [`token:${c}:${low(m.market)}|supply`];
   return {
-    'Aave v3': aave3, 'Aave Horizon': aave3, HyperLend: aave3,
+    'Aave v3': aave3, 'Aave Horizon': aave3, HyperLend: aave3, Venus: ctoken, BENQI: ctoken, 'Compound v2': ctoken, 'Flux Finance': ctoken, Moonwell: ctoken,
     'Aave v4': (c, m) => {
       const route = m.route?.match(/^(0x[\da-f]{40})\/(\d+)(?::(0x[\da-f]{40})\/(\d+))?/i);
       const at = (hub: string, asset: string, side: RewardSide) => [`aave4-hub:${c}:${low(hub)}:${asset}|${side}`, `aave4-spoke:${c}:${low(m.market)}:${low(hub)}:${asset}|${side}`];

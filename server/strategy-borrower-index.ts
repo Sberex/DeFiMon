@@ -1,6 +1,7 @@
 import {LIDO_LEND} from './deployments/lido-lend.js';
 import { decodeEventLog, parseAbi, parseAbiItem, type Address } from 'viem';
 import type { DiscoveryMarket } from '../src/market-discovery.js';
+import { borrowerProtocolId } from '../src/strategy-borrowers.js';
 import type { BorrowerCandidate, BorrowerIndex } from '../src/strategy-borrowers.js';
 import type { ChainClient } from './rpc.js';
 import { makeClient } from './rpc.js';
@@ -15,6 +16,8 @@ import { aaveV4SpokeAbi } from './abis/aave-v4.js';
 import { onAaveV3 } from '../src/aave-lenders.js';
 import { aavePoolNamed } from './deployments/aave-pools.js';
 import { listaDeployments } from './deployments/lista.js';
+import { ctokenAbi } from './ctokens.js';
+import { ctokenProtocols } from './deployments/ctoken-lenders.js';
 const abi=parseAbi(['function getReserveData(address asset) view returns (((uint256 data) configuration, uint128 liquidityIndex, uint128 currentLiquidityRate, uint128 variableBorrowIndex, uint128 currentVariableBorrowRate, uint128 currentStableBorrowRate, uint40 lastUpdateTimestamp, uint16 id, address aTokenAddress, address stableDebtTokenAddress, address variableDebtTokenAddress, address interestRateStrategyAddress, uint128 accruedToTreasury, uint128 unbacked, uint128 isolationModeTotalDebt))','function scaledTotalSupply() view returns(uint256)','function scaledBalanceOf(address) view returns(uint256)','function totalSupply() view returns(uint256)','function totalBorrows() view returns(uint256)','function totalPositions() view returns(uint256)','function getTokenConfig(uint256) view returns(uint256)','function decimals() view returns(uint8)','function balanceOf(address) view returns(uint256)','function borrowBalanceOf(address) view returns(uint256)','function collateralBalanceOf(address,address) view returns(uint128)','function debtOf(address) view returns(uint256)','function getAccountOwner(address) view returns(address)','function getCollaterals(address) view returns(address[])','function getPoolDataProvider() view returns(address)','function getReserveTokensAddresses(address) view returns(address,address,address)','function getReservesList() view returns(address[])','function getUserConfiguration(address) view returns((uint256 data))','function getUserEMode(address) view returns(uint256)','function n_loans() view returns(uint256)','function loans(uint256) view returns(address)','function debt(address) view returns(uint256)']);
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
 const addr=(a:string)=>a as Address;
@@ -192,7 +195,7 @@ export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:strin
   const users:string[]=await batch(client,Array.from({length:n},(_,i)=>call(market,'loans',[BigInt(i)])),block),debts=await batch(client,users.map(user=>call(market,'debt',[user])),block);
   return finish(users.map((user,i)=>({address:user,account:user,rawBorrowed:debts[i],positionId:`curve-loan-${market}`})));
  }
- let verifiedUsers:string[]|undefined;
+ let verifiedUsers:string[]|undefined,source=market;
  let event:any,eventArgs:any,accountField='user',debtCalls:(user:string)=>any[],accept:(user:string,values:any[])=>boolean=()=>true,debtAmount:(values:any[])=>bigint=v=>v[0];
  if(onAaveV3(m.protocol)||m.protocol==='Spark'){
   const provider=aavePoolNamed(m.network,m.protocol)?.provider??networks[m.network].aaveProvider;
@@ -216,9 +219,15 @@ export async function indexStrategyBorrowers(m:DiscoveryMarket,progress:(s:strin
  }else if(m.protocol==='Euler'){
   if(!m.collateralVault)throw Error('Missing Euler collateral vault');const evc=eulerDeployments[m.network]!.evc;
   event=parseAbiItem('event Borrow(address indexed account,uint256 assets)');accountField='account';debtCalls=user=>[call(market,'debtOf',[user]),call(m.collateralVault!.address,'balanceOf',[user]),call(evc,'getCollaterals',[user]),call(evc,'getAccountOwner',[user])];accept=(_,v)=>v[1]>0n&&v[2].some((a:string)=>same(a,m.collateralVault!.address));
+ }else if(ctokenProtocols.includes(borrowerProtocolId(m.protocol,m.network)??'')){
+  // The route names the two markets and, at Venus, the group of similar coins that the limit is for.
+  const [pledged,lent,mode]=(m.route??'').split(':');if(![pledged,lent].every(a=>/^0x[\da-f]{40}$/i.test(a??'')))throw Error('Missing collateral and loan markets');
+  source=addr(lent!);event=parseAbiItem('event Borrow(address borrower,uint256 borrowAmount,uint256 accountBorrows,uint256 totalBorrows)');accountField='borrower';
+  debtCalls=user=>[{address:lent,abi:ctokenAbi,functionName:'getAccountSnapshot',args:[user]},{address:pledged,abi:ctokenAbi,functionName:'getAccountSnapshot',args:[user]},{address:market,abi:ctokenAbi,functionName:'getAssetsIn',args:[user]},...(mode?[{address:market,abi:ctokenAbi,functionName:'userPoolId',args:[user]}]:[])];
+  debtAmount=v=>v[0][2];accept=(_,v)=>v[1][1]>0n&&v[2].some((a:string)=>same(a,pledged!))&&(!mode||String(v[3])===mode);
  }else throw Error('This protocol has no verified market borrower index.');
  if(options.hintsOnly&&!verifiedUsers)throw Error('Available borrower identities do not reconcile complete native market debt.');
- const logs=verifiedUsers?[]:await borrowerLogs(client,market,event,block,eventArgs,progress,signal),users=verifiedUsers??[...new Set(logs.map(l=>String(l.args[accountField]).toLowerCase()))],out:BorrowerCandidate[]=[];
+ const logs=verifiedUsers?[]:await borrowerLogs(client,source,event,block,eventArgs,progress,signal),users=verifiedUsers??[...new Set(logs.map(l=>String(l.args[accountField]).toLowerCase()))],out:BorrowerCandidate[]=[];
  for(let i=0;i<users.length;i+=20){if(signal.aborted)throw Error('Borrower indexing timed out');progress(`Reading borrower balances: ${i} / ${users.length}`);const chunk=users.slice(i,i+20),width=debtCalls(chunk[0]).length,values=await batch(client,chunk.flatMap(debtCalls),block);
   chunk.forEach((user,j)=>{const v=values.slice(j*width,(j+1)*width);if(!accept(user,v))return;const rawBorrowed=debtAmount(v);const owner=m.protocol==='Euler'&&v[3]&&!/^0x0{40}$/i.test(v[3])?v[3]:user;out.push({address:owner,account:user,rawBorrowed, ...(m.protocol==='Euler'?{positionId:`euler-${user}-${market}`}:{})});});
  }

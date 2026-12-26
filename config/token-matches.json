@@ -14997,6 +14997,18 @@
     "_issuer": "Ondo",
     "_backing": "treasuries",
     "_category": "Other",
+    "_intrinsicOracles": [
+      {
+        "network": "ethereum",
+        "kind": "staked-share",
+        "token": "0x1b19c19393e2d034d8ff31ff34c81252fcbbee92",
+        "address": "0x9Cad45a8BF0Ed41Ff33074449B357C7a1fAb4094",
+        "read": "getAssetPrice",
+        "decimals": 18,
+        "label": "Ondo’s own price of an OUSG share",
+        "evidence": "https://docs.ondo.finance/addresses"
+      }
+    ],
     "ethereum": "0x1b19c19393e2d034d8ff31ff34c81252fcbbee92",
     "polygon": "0xba11c5effa33c4d6f8f593cfa394241cfe925811",
     "Safety Score": "https://pharos.watch/stablecoin/ousg-ondo-finance/"
@@ -26820,6 +26832,18 @@
     "_follows": "BNB",
     "_issuer": "Lista",
     "_category": "Other",
+    "_intrinsicOracles": [
+      {
+        "network": "bsc",
+        "kind": "chainlink",
+        "token": "0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b",
+        "address": "0xea93C82fa07773ed645d8A79eE27041eb867f221",
+        "label": "slisBNB / BNB Exchange Rate",
+        "evidence": "https://docs.chain.link/data-feeds/price-feeds/addresses",
+        "description": "slisBNB / BNB Exchange Rate",
+        "decimals": 18
+      }
+    ],
     "bsc": "0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b"
   },
   "gtBTC": {
@@ -26851,7 +26875,42 @@
     "_follows": "BNB",
     "_issuer": "Aster",
     "_category": "Other",
+    "_intrinsicOracles": [
+      {
+        "network": "bsc",
+        "kind": "staked-share",
+        "token": "0x77734e70b6e88b4d82fe632a168edf6e700912b6",
+        "address": "0x2F31ab8950c50080E77999fa456372f276952fD8",
+        "read": "convertToTokens",
+        "decimals": 18,
+        "underlyingOracle": {
+          "address": "0xea93C82fa07773ed645d8A79eE27041eb867f221",
+          "decimals": 18,
+          "description": "slisBNB / BNB Exchange Rate"
+        },
+        "label": "slisBNB per asBNB (Aster) × slisBNB / BNB Exchange Rate",
+        "evidence": "https://bscscan.com/address/0x77734e70b6E88b4d82fE632a168EDf6e700912b6#readProxyContract"
+      }
+    ],
     "bsc": "0x77734e70b6e88b4d82fe632a168edf6e700912b6"
+  },
+  "vhUSDT": {
+    "_issuer": "Venus",
+    "_backing": "crypto-loans",
+    "_category": "Savings stablecoin",
+    "bsc": "0x18afdacf30f8671021dec4b78297e39d2fe87226"
+  },
+  "vhUSDC": {
+    "_issuer": "Venus",
+    "_backing": "crypto-loans",
+    "_category": "Savings stablecoin",
+    "bsc": "0x9d2d9592cf8dfbf59107faab703d08494be14617"
+  },
+  "vhU": {
+    "_issuer": "Venus",
+    "_backing": "crypto-loans",
+    "_category": "Savings stablecoin",
+    "bsc": "0x0e5aa174d4f31b757a237eb1999de151596788b0"
   },
   "wTAO": {
     "_category": "Other",

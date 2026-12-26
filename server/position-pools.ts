@@ -7,10 +7,12 @@ import { vaultResolverAbi } from './abis/fluid.js';
 import { aavePoolOf } from './deployments/aave-pools.js';
 import { LIDO_LEND } from './deployments/lido-lend.js';
 import { listaDeployments } from './deployments/lista.js';
+import { lostShare, readCTokens } from './ctokens.js';
+import { ctokenLender, ctokenProtocols } from './deployments/ctoken-lenders.js';
 import { readV4HubRates } from './aave-v4-rates.js';
 import { createCurveReader } from './curve-llamalend.js';
 import { createEulerReader } from './euler.js';
-import { aaveLoanRate, compoundLoanRate, createFluidLoanRates, curveLoanRates, eulerLoanRates, lidoLoanRate, listaLoanRate, morphoLoanRate, v4LoanRate } from './loan-rate-models.js';
+import { aaveLoanRate, compoundLoanRate, ctokenLoanRate, createFluidLoanRates, curveLoanRates, eulerLoanRates, lidoLoanRate, listaLoanRate, morphoLoanRate, v4LoanRate } from './loan-rate-models.js';
 import { tokenMetadata } from './market-liquidity.js';
 import { fluidTrading, type ReadShareMonth, type SharePool } from './fluid-trading.js';
 import { monthRates, type RateCounter } from './month-rates.js';
@@ -26,7 +28,7 @@ import type { ChainClient } from './rpc.js';
  */
 type Model = LoanRateModel | null;
 type PositionFacts = Pick<Position, 'poolShares'>;
-interface Facts { loanRate?: Model; poolFree?: number | null; poolLoss?: number | null; borrowRate30d?: number | null; supplyRate30d?: number | null }
+interface Facts extends Pick<Asset, 'paperInterest'> { loanRate?: Model; poolFree?: number | null; poolLoss?: number | null; borrowRate30d?: number | null; supplyRate30d?: number | null }
 /** `about`: what belongs to the whole position and not to one of its coins. */
 type Read = (positions: Position[], add: (position: Position, asset: Asset, facts: Facts) => void, about: (position: Position, facts: PositionFacts) => void) => Promise<void>;
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -128,6 +130,25 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
       add(p, asset, facts);
     }));
   };
+  /** Lenders with Compound v2's code: every coin is lent out, also the ones that back a loan. */
+  const ctokens = (protocol: string): Read => async (positions, add) => {
+    const lender = ctokenLender(protocol, network); if (!lender) return;
+    const { markets } = await readCTokens(client, lender, [...new Set(positions.flatMap(p => p.assets.flatMap(a => (a.ctokens ?? []).map(c => c.market as Address))))], block);
+    await Promise.all(positions.flatMap(p => p.assets.map(async asset => {
+      const places = (asset.ctokens ?? []).flatMap(c => { const m = markets.find(x => same(x.market, c.market)); return m ? [{ ...c, m }] : []; }), from = places.filter(c => c.borrowed > 0), facts: Facts = {}; if (!places.length) return;
+      // The same coin borrowed from two markets pays two rates that move apart.
+      const one = from.length === 1 ? from[0]!.m : null;
+      if (owed(asset) && one) { facts.loanRate = charged(asset, one.borrowApr) ? await ctokenLoanRate(client, network, protocol, one, block) : null; add(p, asset, await month({ kind: 'ctoken', market: one.market })); }
+      const lentTo = places.filter(c => c.supplied > 0), sum = lentTo.reduce((s, c) => s + c.supplied, 0);
+      if (lent(asset) && sum > 0) {
+        facts.poolFree = lentTo.reduce((s, c) => s + (lentTo.length > 1 ? Math.min(c.supplied, coins(c.m.cash, c.m.decimals)) : coins(c.m.cash, c.m.decimals)), 0);
+        const lost = lentTo.map(c => lostShare(lender, c.m));
+        if (lost.some(x => x !== undefined)) facts.poolLoss = lentTo.reduce((s, c, i) => s + c.supplied * (lost[i] ?? 0), 0) / sum;
+        if (lender.losses) facts.paperInterest = true;
+        add(p, asset, facts); add(p, asset, await lentMonth(lentTo.map(c => ({ amount: c.supplied, counter: { kind: 'ctoken-lent', market: c.m.market } }))));
+      } else add(p, asset, facts);
+    }).map(work => work.catch(() => {}))));
+  };
   const euler: Read = async (positions, add) => {
     const reader = createEulerReader(client, network, block);
     const seen = await Promise.all(positions.map(async p => {
@@ -187,6 +208,7 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
   return {
     morpho, lista: markets(listaDeployments[network]?.core), 'lido-lend': markets(LIDO_LEND.core), spark: async (positions, add, about) => { await Promise.all([aave(positions.filter(p => p.id === 'spark-main'), add, about), morpho(positions.filter(p => p.morphoMarket), add, about), savings(positions.filter(p => p.depositOnly && !p.morphoMarket && p.id !== 'spark-main'), add, about)]); },
     sky: savings, ethena: savings, 're-protocol': savings, axis: savings, '3jane': savings,
+    ...Object.fromEntries(ctokenProtocols.map(id => [id, ctokens(id)])),
     'aave-v3': aave, hyperlend: aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve,
   };
 }

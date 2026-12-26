@@ -1,0 +1,98 @@
+{
+  "protocol": "flux",
+  "name": "Flux Finance",
+  "version": 1,
+  "overview": [
+    "flux"
+  ],
+  "risk": {
+    "behind": "Holders of ONDO set the rules. Your money is lent to approved investors who pledge OUSG, Ondo’s fund of short US government bonds.",
+    "loanPrice": "The value of a share of the bond fund, which Ondo publishes. Dollar coins count at $1.",
+    "wayOut": "At any time, as long as the market has coins that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.fluxfinance.com/addresses",
+      "https://etherscan.io/address/0x95Af143a021DF745bc78e845b54591C53a8B3A51#readProxyContract"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Straight lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and faster above it.",
+      "use": "total borrowed ÷ (free coins + total borrowed − reserves)",
+      "reads": [
+        "interestRateModel()",
+        "kink()",
+        "getBorrowRate(uint256,uint256,uint256)",
+        "getCash()",
+        "totalBorrows()",
+        "totalReserves()"
+      ],
+      "checked": "2026-12-26",
+      "evidence": [
+        "https://etherscan.io/address/0x465a5a630482f3abD6d3b84B39B29b07214d19e5#readProxyContract"
+      ]
+    }
+  ],
+  "lending": {
+    "family": "shared-pool",
+    "account": "Everything the wallet has in all markets of the lender: many coins, one health factor. A coin backs the loan only after the wallet switched it on as collateral. Only OUSG has a limit, so nothing else can back a loan.",
+    "forcedSale": {
+      "by": [
+        "price"
+      ],
+      "closes": "Half of it at a time, however low the health factor is.",
+      "penalty": "One number: liquidationIncentiveMantissa(), 5%. Only wallets that Ondo approved can take OUSG."
+    },
+    "health": {
+      "own": "getAccountLiquidity(address)",
+      "how": "(debt + what may still be lost) ÷ debt, from the lender’s own answer. It is also worked out from collateral × the lender’s price × limit, and both must agree."
+    },
+    "rate": {
+      "given": "per block",
+      "yearDays": 365,
+      "counter": "borrowIndex()"
+    },
+    "losses": {
+      "read": null,
+      "how": "The markets keep no count of loans that nobody pays back. Whoever leaves first gets everything."
+    },
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.fluxfinance.com/addresses",
+      "https://etherscan.io/address/0x95Af143a021DF745bc78e845b54591C53a8B3A51#readProxyContract"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "ctoken",
+      "core": {
+        "ethereum": [
+          "0x95af143a021df745bc78e845b54591c53a8b3a51"
+        ]
+      },
+      "side": "supplied",
+      "evidence": "https://docs.fluxfinance.com/addresses"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "ctoken",
+      "core": {
+        "ethereum": [
+          "0x95af143a021df745bc78e845b54591c53a8b3a51"
+        ]
+      },
+      "side": "borrowed",
+      "evidence": "https://docs.fluxfinance.com/addresses"
+    }
+  ]
+}

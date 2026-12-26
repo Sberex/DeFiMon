@@ -24,7 +24,7 @@ const wallet='0x1111111111111111111111111111111111111111',usdc='0xb97ef9ef8734c7
 it('enables Avalanche C-Chain deployments, token matching, alerts and explorers while retaining one intrinsic-rate source network',()=>{
  expect(networkOrder).toContain('avalanche');expect(rateNetworkOrder.filter(n=>n==='avalanche')).toHaveLength(1);
  expect(networkNames.avalanche).toBe('Avalanche');expect(makeClient('avalanche').chain).toMatchObject({id:43114,nativeCurrency:{symbol:'AVAX',decimals:18}});
- expect(networks.avalanche.protocolIds).toEqual(['aave-v3','aave-v4','morpho','euler','spark']);
+ expect(networks.avalanche.protocolIds).toEqual(['aave-v3','aave-v4','morpho','euler','spark','benqi']);
  expect(aaveV4Deployment('avalanche').spokes).toHaveLength(4);expect(aaveV4Deployment('avalanche').tokenizations).toHaveLength(8);
  expect(networks.avalanche.morphoBlue?.toLowerCase()).toBe('0x895383274303aa19fe978afb4ac55c7f094f982c');expect(vaultDeployments.avalanche?.chainId).toBe(43114);
  expect(morphoV2Factories[43114]).toBe(vaultDeployments.avalanche?.v2);
@@ -59,7 +59,7 @@ it('searches only verified Avalanche lending deployments for a configured cross-
  const reached:string[]=[];
  const sources=Object.fromEntries([...new Set(Object.values(networks).flatMap(n=>n.protocolIds))].map(id=>[id,{name:id,read:async(_c:any,n:string,_b:any,targets:any)=>{if(n==='avalanche'){reached.push(id);expect(targets[0].supplies).toEqual([usdc]);expect(targets[0].borrows).toEqual([usdt]);}return [];}}]));
  const result=await searchMarkets([{id:'loan',network:'ethereum',supplied:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',borrowed:'0xdac17f958d2ee523a2206206994597c13d831ec7'}],n=>({getChainId:async()=>networks[n].id,getBlockNumber:async()=>123n}) as unknown as ChainClient,sources);
- expect(reached.sort()).toEqual(['aave-v3','aave-v4','euler','morpho','spark']);expect(result.coverage.filter(c=>c.network==='avalanche'&&c.status!=='unsupported')).toHaveLength(5);
+ expect(reached.sort()).toEqual(['aave-v3','aave-v4','benqi','euler','morpho','spark']);expect(result.coverage.filter(c=>c.network==='avalanche'&&c.status!=='unsupported')).toHaveLength(6);
 });
 it('does not request a native Pendle catalog where only bridged infrastructure is deployed',async()=>{
  const fetcher=vi.fn();expect(hasNativePendle('avalanche')).toBe(false);expect(await createPendleCatalog(fetcher)('avalanche')).toEqual([]);expect(fetcher).not.toHaveBeenCalled();

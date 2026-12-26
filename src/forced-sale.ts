@@ -6,12 +6,14 @@ export interface ForcedSaleRule {
   /** Taken on top of the part that is closed, as a share of it: 0.05 is 5%. The highest one, where it grows with how late the sale is. With several coins behind the loan: weighted by their value. */
   penalty: number;
   /**
-   * `all`: the whole loan. `half`: half of it at a time, and all of it once the health factor is 0.95 or less.
+   * `all`: the whole loan. `half`: half of it at a time, and all of it once the health factor is 0.95 or less (`allBelow`).
    * `needed`: only what brings the loan back to the health factor `target`.
    * `collateral`: the lender takes everything behind the loan, and the penalty is a share of that.
    */
   closes: 'all' | 'half' | 'needed' | 'collateral';
   target?: number;
+  /** `half`: the health factor from which on the whole loan is closed. 0 at lenders with Compound v2's code, which never close more than half at once. */
+  allBelow?: number;
   /** `half`: a loan smaller than this many dollars is closed as a whole. */
   allUnderUsd?: number;
   /** `needed`: under this health factor the lender takes everything that is there. */
@@ -46,7 +48,7 @@ export function forcedSaleCost(rule: ForcedSaleRule, health: number, owed: numbe
   // One half at a time, until the loan is healthy again or nothing is left of it.
   let left = owed, now = health, cost = 0;
   for (let i = 0; i < ROUNDS && left > 0 && now < 1; i++) {
-    const part = now <= HALF_UNTIL || left < (rule.allUnderUsd ?? 0) ? left : left / 2, rest = left - part;
+    const part = now <= (rule.allBelow ?? HALF_UNTIL) || left < (rule.allUnderUsd ?? 0) ? left : left / 2, rest = left - part;
     cost += part * late; now = rest ? (now * left - part * (1 + late) * limit) / rest : Infinity; left = rest;
   }
   return cost;

@@ -5,10 +5,11 @@ vi.mock('../server/pendle', async importOriginal => ({ ...await importOriginal<t
 vi.mock('../server/uniswap/reader', () => ({ readUniswap: vi.fn(async () => []), unavailableUniswap: () => [] }));
 import { beforeEach, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => ({ chainId: 1 }));
-const readers = vi.hoisted(() => ({ lido: vi.fn(), curve: vi.fn(), aave: vi.fn(), aaveV4: vi.fn(), morpho: vi.fn(), compound: vi.fn(), fluid: vi.fn(), euler: vi.fn(), spark: vi.fn(), sky: vi.fn(), stableVault: vi.fn(), ethena: vi.fn(), lista: vi.fn() }));
+const readers = vi.hoisted(() => ({ lido: vi.fn(), curve: vi.fn(), aave: vi.fn(), aaveV4: vi.fn(), morpho: vi.fn(), compound: vi.fn(), fluid: vi.fn(), euler: vi.fn(), spark: vi.fn(), sky: vi.fn(), stableVault: vi.fn(), ethena: vi.fn(), lista: vi.fn(), ctokens: vi.fn() }));
 vi.mock('../server/rpc', () => ({ makeClient: () => ({ getChainId: async () => rpc.chainId, getBlockNumber: async () => 456n }) }));
 vi.mock('../server/wallet', () => ({ readWallet: async (_client: unknown, _wallet: unknown, _block: unknown, network: string) => ({ chain: network === 'arbitrum' ? 'Arbitrum' : network === 'plasma' ? 'Plasma' : 'Ethereum', status: 'ok', tokens: [], pricedValueUsd: 0, unpricedCount: 0, coverage: 'test' }), unavailableWallet: () => ({ status: 'error' }) }));
 vi.mock('../server/adapters/stable-vaults', () => ({ readStableVault: readers.stableVault }));
+vi.mock('../server/adapters/ctokens', () => ({ readCTokenLender: readers.ctokens }));
 vi.mock('../server/adapters/ethena', () => ({ readEthena: readers.ethena }));
 vi.mock('../server/adapters/sky', () => ({ readSky: readers.sky }));
 vi.mock('../server/adapters/spark', async importOriginal => ({ ...await importOriginal<typeof import('../server/adapters/spark')>(), readSpark: readers.spark }));
@@ -30,6 +31,7 @@ beforeEach(() => {
   readers.curve.mockReset().mockResolvedValue({ id:'curve-llamalend',name:'Curve LlamaLend',status:'ok',positions:[] });
   readers.lista.mockReset().mockResolvedValue({ id: 'lista', name: 'Lista DAO', status: 'ok', positions: [] });
   readers.stableVault.mockReset().mockImplementation(async (_client, _wallet, _block, id) => ({id, name:id, status:'ok', positions:[]}));
+  readers.ctokens.mockReset().mockImplementation(async (_client, _wallet, _block, _network, id) => ({ id, name: id, status: 'ok', positions: [] }));
   readers.ethena.mockReset().mockResolvedValue({ id:'ethena',name:'Ethena',status:'ok',positions:[] });
   readers.sky.mockReset().mockResolvedValue({ id: 'sky', name: 'Sky', status: 'ok', positions: [] });
   readers.spark.mockReset().mockResolvedValue({ id: 'spark', name: 'Spark', status: 'ok', positions: [] });
@@ -49,7 +51,8 @@ it('includes the live Fluid reader at the same wallet and block as other protoco
   expect(readers.ethena).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readers.sky).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
   expect(readPendle).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum');
-  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'lido-lend', 'sky', 'ethena', 're-protocol', 'axis', '3jane', 'lista', 'curve-llamalend']);
+  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'lido-lend', 'sky', 'ethena', 're-protocol', 'axis', '3jane', 'lista', 'curve-llamalend', 'venus', 'compound-v2', 'flux']);
+  for (const id of ['venus', 'compound-v2', 'flux']) expect(readers.ctokens).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'ethereum', id);
   expect(result.protocols.find(p => p.id === 'fluid')?.status).toBe('ok');
   expect(result.protocols.filter(p => p.status === 'not-integrated')).toHaveLength(0);
   expect(readers.aaveV4).toHaveBeenCalledWith(expect.anything(), wallet, 456n, expect.objectContaining({spokes:expect.any(Array),tokenizations:expect.any(Array)}));
@@ -106,7 +109,7 @@ it('reads the five supported Arbitrum protocols at one block and skips Aave v4',
   const result = await getPortfolio(wallet, 'arbitrum');
   expect(result.chain).toBe('Arbitrum');
   expect(readPendle).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'arbitrum');
-  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'curve-llamalend']);
+  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'curve-llamalend', 'venus']);
   expect(readers.aave).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'arbitrum');
   expect(readers.morpho).toHaveBeenCalledWith(expect.anything(), wallet, 456n, undefined, 'arbitrum');
   expect(readers.compound).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'arbitrum');
@@ -123,7 +126,7 @@ it('routes Base readers to the same wallet and block with Base-specific Aave v4 
   const result = await getPortfolio(wallet, 'base');
   expect(result.chain).toBe('Base');
   expect(readPendle).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'base');
-  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark']);
+  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'moonwell']);
   for (const reader of [readers.aave, readers.compound, readers.fluid, readers.euler]) expect(reader).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'base');
   expect(readers.morpho).toHaveBeenCalledWith(expect.anything(), wallet, 456n, undefined, 'base');
   expect(readers.aaveV4).toHaveBeenCalledWith(expect.anything(), wallet, 456n, expect.objectContaining({spokes: [{label: 'MAG7', address: '0x17905Db0e4A3514467539956c084180616AE7B8D'}], coverage: expect.stringContaining('Base:')}));
@@ -133,7 +136,7 @@ it('routes BSC Aave, Fluid, Euler and Pendle reads to the same BSC block', async
   rpc.chainId = 56;
   const result = await getPortfolio(wallet, 'bsc');
   expect(result.chain).toBe('Binance Smart Chain');
-  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'fluid', 'euler', 'lista']);
+  expect(result.protocols.map(p => p.id)).toEqual(['aave-v3', 'fluid', 'euler', 'lista', 'venus']);
   expect(readers.lista).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'bsc');
   for (const reader of [readers.aave, readers.fluid, readers.euler]) expect(reader).toHaveBeenCalledWith(expect.anything(), wallet, 456n, 'bsc');
   expect(readers.morpho).not.toHaveBeenCalled();

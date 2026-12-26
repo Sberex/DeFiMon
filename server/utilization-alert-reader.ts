@@ -5,6 +5,8 @@ import type { NetworkId } from '../src/types.js';
 import { createLiquidityAlertReader, type LiquidityWatch, type LiquidityObservation } from './liquidity-alert-reader.js';
 import { accruedMorphoMarket } from './morpho-rates.js';
 import { aavePoolOf } from './deployments/aave-pools.js';
+import { allLent, readCTokens } from './ctokens.js';
+import { ctokenLender } from './deployments/ctoken-lenders.js';
 import { networks } from './networks.js';
 import { fluidUtilizationAbi } from './abis/fluid-utilization.js';
 export interface UtilizationWatch extends LiquidityWatch { thresholdPercent: number }
@@ -32,7 +34,7 @@ export function createUtilizationAlertReader(clientFor: (n: NetworkId) => ChainC
     const verified = await liquidity(watch);
     const base = { watch, checkedAt: verified.checkedAt, blockNumber: verified.blockNumber };
     if (verified.status !== 'ok') return { ...base, status: verified.status, readings: [], message: verified.status === 'inactive' ? 'Position is no longer active.' : 'Market utilization could not be verified; previous readings are retained.' };
-    const block = BigInt(verified.blockNumber), c = client(watch.network), aave = aavePoolOf(watch.network, watch.positionId);
+    const block = BigInt(verified.blockNumber), c = client(watch.network), aave = aavePoolOf(watch.network, watch.positionId), ctokens = ctokenLender(watch.protocol, watch.network);
     try {
       const readings: UtilizationReading[] = [];
       for (const q of verified.readings) {
@@ -54,6 +56,9 @@ export function createUtilizationAlertReader(clientFor: (n: NetworkId) => ChainC
               cash = await c.readContract({ address: token, abi, functionName: 'balanceOf', args: [tokens[0]], blockNumber: block });
             } else cash = await c.readContract({ address: market, abi, functionName: 'getVirtualUnderlyingBalance', args: [token], blockNumber: block });
             const debt = reserve[3] + reserve[4]; percent = utilizationPercent(debt, cash + debt); note = 'Reserve borrowing utilization: total stable and variable debt / (available underlying + debt) × 100. Borrow caps do not change utilization.';
+          } else if (ctokens) {
+            const m = (await readCTokens(c, ctokens, [market], block)).markets[0]!, all = allLent(m);
+            percent = utilizationPercent(m.borrowed, all); note = 'Total borrowed / everything lent, both with interest up to this block × 100. Borrow caps do not change utilization.';
           } else if (watch.protocol === 'euler') {
             const [cash, debt] = await Promise.all([c.readContract({ address: market, abi, functionName: 'cash', blockNumber: block }), c.readContract({ address: market, abi, functionName: 'totalBorrows', blockNumber: block })]);
             percent = utilizationPercent(debt, cash + debt); note = 'Euler total borrows / (cash + total borrows) × 100, before borrow caps.';
