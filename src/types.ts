@@ -111,6 +111,8 @@ export interface Position {
   poolShares?: import('./pool-trading').PoolShares;
   /** The lender lets anybody close this loan at any time, at any health factor (a closed market at Compound v2, a forced wind-down at Venus). */
   closableAnyTime?: true;
+  /** A claim or a loan with an end date: what is due, when, and at which rate (src/fixed-term.ts). Balances here are today's value of it. */
+  term?: import('./fixed-term').FixedTerm;
   /** The health factor at the market's prices, beside the lender's own (src/market-health.ts). */
   marketHealth?: import('./market-health').MarketHealth;
   /** Unweighted pledged collateral value; uses reporting prices when configured. */

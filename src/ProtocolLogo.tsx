@@ -4,8 +4,8 @@ export const protocolLogoIds: readonly string[] = [
   'hyperliquid', 'lighter', 'aster', 'arcus', 'gmx', 'boros', 'veranta', 'risex', 'nado', 'polymarket', 'gains', 'ostium', 'rysk', 'lista', 'curve-llamalend', 'uniswap', 'pancakeswap', 'curve', 'aero', 'aerodrome', 'velodrome', 'sushiswap',
   'quickswap', 'project-x', 'hyperswap', 'nest', 'metric', 'balancer', 'lfj', 'pharaoh', 'convex', 'stake-dao', 'yieldbasis', 'pendle',
 ];
-/** Aave Horizon is a separate Aave v3 market with the same logo, and Compound v2 is the older Compound. */
-export const sameLogo: Record<string, string> = { 'aave-horizon': 'aave-v3', 'compound-v2': 'compound' };
+/** Aave Horizon is a separate Aave v3 market with the same logo, Compound v2 is the older Compound, and Midnight is Morpho’s. */
+export const sameLogo: Record<string, string> = { 'aave-horizon': 'aave-v3', 'compound-v2': 'compound', midnight: 'morpho' };
 
 /** The logo beside a protocol's name. The name is always written next to it, so screen readers skip it. A protocol without a logo gets its first letter. */
 export function ProtocolLogo({ id, name, small = false }: { id: string; name: string; small?: boolean }) {

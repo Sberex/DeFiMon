@@ -14,7 +14,7 @@ export interface ForcedSaleRule {
   target?: number;
   /** `half`: the health factor from which on the whole loan is closed. 0 at lenders with Compound v2's code, which never close more than half at once. */
   allBelow?: number;
-  /** `half`: a loan smaller than this many dollars is closed as a whole. */
+  /** `half`: a loan smaller than this many dollars is closed as a whole. `needed`: all of it is closed when the collateral that is left would cover less than this. */
   allUnderUsd?: number;
   /** `needed`: under this health factor the lender takes everything that is there. */
   lostBelow?: number;
@@ -43,7 +43,8 @@ export function forcedSaleCost(rule: ForcedSaleRule, health: number, owed: numbe
   if (rule.closes === 'needed') {
     if (rule.lostBelow !== undefined && health < rule.lostBelow) return Math.max(0, held - owed);
     const target = rule.target ?? 1, gains = target - limit * (1 + late);
-    return Math.min(owed, gains > 0 ? owed * (target - health) / gains : owed) * late;
+    const part = gains > 0 ? owed * (target - health) / gains : owed;
+    return Math.min(owed, held / (1 + late) - part < (rule.allUnderUsd ?? 0) ? owed : part) * late;
   }
   // One half at a time, until the loan is healthy again or nothing is left of it.
   let left = owed, now = health, cost = 0;

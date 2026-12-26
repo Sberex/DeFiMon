@@ -62,7 +62,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     // morpho-org/sdks@f9e59dd, packages/morpho-ts/src/addresses.ts, RobinhoodMainnet.
     wrappedNative: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73',
     morphoBlue: '0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010',
-    protocolIds: ['morpho', 'spark', 'lista'],
+    protocolIds: ['morpho', 'midnight', 'spark', 'lista'],
     compoundMarkets: [],
     // Aave, Fluid, Compound and Euler have no official Robinhood Chain deployment; never reuse another chain's contracts.
     aaveProvider: zeroAddress,
@@ -152,7 +152,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     nativeTokenDecimals: 6,
     wrappedNative: '0x3600000000000000000000000000000000000000',
     morphoBlue: '0x34CD04070dD72b14E241112F6d83812Df5Af7fCD',
-    protocolIds: ['aave-v4', 'morpho'],
+    protocolIds: ['aave-v4', 'morpho', 'midnight'],
     compoundMarkets: [],
     // Undeployed v3/Fluid are excluded by protocolIds; never use another chain's contracts.
     aaveProvider: zeroAddress,
@@ -196,7 +196,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       dex: '0x11D80CfF056Cef4F9E6d23da8672fE9873e5cC07',
       lending: '0x48D32f49aFeAEC7AE66ad7B9264f446fc11a1569',
     },
-    protocolIds: ['aave-v3', 'aave-v4', 'morpho', 'compound', 'fluid', 'euler', 'spark', 'moonwell'],
+    protocolIds: ['aave-v3', 'aave-v4', 'morpho', 'midnight', 'compound', 'fluid', 'euler', 'spark', 'moonwell'],
     // compound-finance/comet@f766f515, deployments/base/*/roots.json.
     compoundMarkets: [
       {
@@ -226,6 +226,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       'aave-v3',
       'aave-v4',
       'morpho',
+      'midnight',
       'compound',
       'fluid',
       'euler',
@@ -300,6 +301,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     protocolIds: [
       'aave-v3',
       'morpho',
+      'midnight',
       'compound',
       'fluid',
       'euler',
@@ -330,4 +332,4 @@ export const networks: Record<NetworkId, NetworkConfig> = {
 };
 
 // Earn/staking products are deposits, not supply/borrow pair markets.
-export const marketProtocolIds = (network: NetworkId) => networks[network].protocolIds.filter(id => !['sky', 'ethena', 're-protocol', 'axis', '3jane'].includes(id));
+export const marketProtocolIds = (network: NetworkId) => networks[network].protocolIds.filter(id => !['sky', 'ethena', 're-protocol', 'axis', '3jane', 'midnight'].includes(id));

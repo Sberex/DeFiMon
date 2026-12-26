@@ -30,6 +30,8 @@ import { readLista } from './adapters/lista.js';
 import { LISTA_COVERAGE } from './deployments/lista.js';
 import { readSpark, deduplicateSparkPositions } from './adapters/spark.js';
 import { readHyperLend } from './adapters/hyperlend.js';
+import { readMidnight } from './adapters/midnight.js';
+import { MIDNIGHT_COVERAGE, MIDNIGHT_NAME } from './deployments/midnight.js';
 import { HYPERLEND_COVERAGE } from './deployments/hyperlend.js';
 import { sparkCoverage } from './deployments/spark.js';
 import { MorphoDiscoveryUnavailable } from './morpho-errors.js';
@@ -146,6 +148,7 @@ export async function getPortfolio(
         failure,
       ),
     ...Object.fromEntries(ctokenLenders.filter(l => l.network === network).map(l => [l.protocol, () => isolateProtocol(l.protocol, l.name, ctokenCoverage(l), () => readCTokenLender(client, address, blockNumber, network, l.protocol), failure)])),
+    midnight: () => isolateProtocol('midnight', MIDNIGHT_NAME, MIDNIGHT_COVERAGE, () => readMidnight(client, address, blockNumber, network), `Morpho’s list of fixed-rate positions is unavailable on ${deployment.name}. Its balances are unknown.`),
     hyperlend: () => isolateProtocol('hyperlend', 'HyperLend', HYPERLEND_COVERAGE, () => readHyperLend(client, address, blockNumber, network), failure),
     ...Object.fromEntries((Object.keys(stableVaults) as (keyof typeof stableVaults)[]).map(id => [
       id, () => isolateProtocol(id, stableVaults[id].name, stableVaults[id].coverage, () => readStableVault(client, address, blockNumber, id), failure),
@@ -325,6 +328,7 @@ export async function getCombinedPortfolio(
     ['aave-v3', 'Aave v3'],
     ['aave-v4', 'Aave v4'],
     ['morpho', 'Morpho'],
+    ['midnight', MIDNIGHT_NAME],
     ['compound', 'Compound'],
     ['fluid', 'Fluid'],
     ['euler', 'Euler'],

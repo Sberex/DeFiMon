@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiUrl } from './api';
 import { EXITS, exitCoins, exitSummary, loanSales, readExit, type Exit, type ExitReading, type ExitSummary } from './exits';
+import { dayText } from './fixed-term';
 import { chain, money, utcTime } from './history-format';
 import type { Portfolio } from './types';
 import './styles/exits.css';
@@ -14,15 +15,15 @@ const stateText = (e: Exit) => e.verdict === 'stuck' && e.reading?.redemption.st
 /** What the test found, in one or two sentences. */
 export function exitText(e: Exit): string {
   const r = e.reading?.redemption, sale = e.reading?.sale, paid = r?.paidIn ? `, in ${r.paidIn}` : '';
-  const lentOut = (e.lentOut ?? 0) >= 1 ? ` ${whole(e.lentOut!)} of it sits in a lending pool that has no free coins to pay it out now.` : '';
-  if (sale?.state === 'dollars') return `It is a dollar coin already.${lentOut}`;
+  const lentOut = (e.lentOut ?? 0) >= 1 ? ` ${whole(e.lentOut!)} of it sits in a lending pool that has no free coins to pay it out now.` : '', fixed = (e.fixed?.usd ?? 0) >= 1 ? ` ${whole(e.fixed!.usd)} of it is lent until a fixed day, ${dayText(e.fixed!.until)} at the latest, and nobody offers to buy that claim today.` : '';
+  if (sale?.state === 'dollars') return `It is a dollar coin already.${lentOut}${fixed}`;
   const redemption = r?.state === 'open' ? `Its vault pays all of it now${paid}.` : r?.state === 'part' ? `Its vault can pay ${(r.amount ?? 0) < e.amount / 1000 ? 'almost nothing' : `only ${share(r.amount ?? 0, e.amount)}`} of it now${paid}.` : r?.state === 'wait' ? `Its vault pays after ${days(r.days ?? 0)}${paid}.` : r?.state === 'closed' ? 'Its vault pays nothing today.' : null;
   const loss = e.saleLoss ?? 0, cheap = loss < e.usd * EXITS.costlyPercent / 100;
   const sold = sale?.state === 'quoted' && sale.usd !== null ? `Sold all at once it brings ${whole(sale.usd)}${cheap ? '' : `, ${share(loss, e.usd)} under its value`}.` : sale?.state === 'none' ? `No buyer was found on ${chain(e.network)}.` : 'The price of a sale could not be read.';
   const market = !cheap && e.gap !== null && e.gap >= EXITS.costlyPercent / 100 && e.gap < EXITS.noMarketPercent / 100 ? `Even a small sale brings ${share(e.gap, 1)} less than its value.` : null;
   const elsewhere = e.reading?.elsewhere && e.verdict !== 'open' ? `Moved to ${chain(e.reading.elsewhere.network)}, it would sell for ${whole(e.reading.elsewhere.usd)}.` : null;
   const untested = e.verdict === 'stuck' && !redemption ? 'Whether its issuer pays it back could not be tested.' : null;
-  return [r?.state === 'open' ? null : sold, market, redemption, elsewhere, untested].filter(Boolean).join(' ') + lentOut;
+  return [r?.state === 'open' ? null : sold, market, redemption, elsewhere, untested].filter(Boolean).join(' ') + lentOut + fixed;
 }
 
 export interface ExitState { coins: number; summary: ExitSummary | null; error: string | null; busy: boolean; check: () => void }

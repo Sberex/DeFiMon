@@ -1,6 +1,7 @@
 import { protocolRiskPrice } from './liquidation';
 import config from '../config/config.json' with { type: 'json' };
 import { pledged } from './risk-outlook';
+import { owedAtLender } from './fixed-term';
 import type { Position } from './types';
 /**
  * The health factor at the prices of the market instead of the lender's own (Manifest rules 91 and 92). A lender whose price is
@@ -12,8 +13,8 @@ const finite = (n: number | null | undefined): n is number => typeof n === 'numb
 export function healthAtMarket(p: Position, price: (address: string) => number | undefined): MarketHealth | null {
   const health = p.healthFactor, held = p.assets.filter(a => pledged(a) > 0), owed = p.assets.filter(a => a.borrowed > 0);
   if (!finite(health) || !(health > 0) || !held.length || !owed.length || held.some(a => !finite(a.liquidationThreshold))) return null;
-  const at = (of: (a: Position['assets'][number]) => number | null | undefined) => held.reduce((s, a) => s + pledged(a) * (of(a) ?? NaN) * a.liquidationThreshold!, 0) / owed.reduce((s, a) => s + a.borrowed * (of(a) ?? NaN), 0);
-  const quote = p.liquidationQuote, own = quote && held.length === 1 && owed.length === 1 ? pledged(held[0]!) * quote.current * held[0]!.liquidationThreshold! / owed[0]!.borrowed : at(protocolRiskPrice);
+  const at = (of: (a: Position['assets'][number]) => number | null | undefined) => held.reduce((s, a) => s + pledged(a) * (of(a) ?? NaN) * a.liquidationThreshold!, 0) / owed.reduce((s, a) => s + owedAtLender(p, a.borrowed) * (of(a) ?? NaN), 0);
+  const quote = p.liquidationQuote, own = quote && held.length === 1 && owed.length === 1 ? pledged(held[0]!) * quote.current * held[0]!.liquidationThreshold! / owedAtLender(p, owed[0]!.borrowed) : at(protocolRiskPrice);
   // Only where this formula gives the lender's own figure does it say something at another price.
   if (!near(own, health) && !near(at(protocolRiskPrice), health)) return null;
   const healthFactor = at(a => price(a.address)); return Number.isFinite(healthFactor) && healthFactor > 0 ? { healthFactor } : null;

@@ -1,5 +1,6 @@
 import parameters from '../config/config.json' with { type: 'json' };
 import type { ExitSummary } from './exits';
+import { dayText as lastDay, daysLeft, hasEnded } from './fixed-term';
 import { dateText, dayText, money } from './history-format';
 import { closingOnlyPlaces, periodStatement, roughAt, roughNames } from './history-period';
 import { funding, STATEMENT_LINES, TRADE_LINES, type StatementLine } from './manifest';
@@ -73,7 +74,7 @@ export const rewardsNote = (usd: number) => usd >= 10 ? `About ${about(usd)} of 
 /** Said only when today's value is well away from the last one in the history. */
 export const sinceHistory = (p: Past, netValue: number | null) => netValue !== null && Math.abs(netValue - p.closing) > Math.max(100, netValue / 100) ? `At the last history update it was ${whole(p.closing)}.` : '';
 
-export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'loans' | 'trades'; title: string; usd: number; lead: string; text: string; help: string; term: string }
+export interface Danger { id: 'prices' | 'issuer' | 'stuck' | 'ends' | 'loans' | 'trades'; title: string; usd: number; lead: string; text: string; help: string; term: string }
 /** The fall of what backs a loan, against what is owed, that starts a forced sale. */
 export const roomOf = (p: Pick<Piece, 'healthFactor' | 'debt' | 'band'>) => !p.debt ? null : p.band ? Math.max(0, p.band.start) : p.healthFactor === null ? null : Math.max(0, 1 - 1 / p.healthFactor);
 const LITTLE_ROOM = parameters.simpleView.littleRoomPercent / 100, MOST_DANGERS = 3;
@@ -121,6 +122,12 @@ export function dangers(s: LossSummary, exits: ExitSummary | null): Danger[] {
   const late = stuck(all, exits), lateUsd = sum(late, x => x.usd), lateCoins = [...new Set(late.filter(x => x.usd >= LOSSES.minimumUsd).sort((a, b) => b.usd - a.usd).flatMap(x => x.coins))];
   if (lateCoins.length) out.push({ id: 'stuck', title: 'Hard to sell in a hurry', usd: lateUsd, lead: `This much could get stuck. ${of(lateUsd)}`, term: 'Liquidity risk',
     text: `DeFiMon tested your whole amount today. ${list(lateCoins.slice(0, 3))}${lateCoins.length > 3 ? ` and ${lateCoins.length - 3} more` : ''} can’t all be turned into dollars within 7 days.`, help: 'Find out how each company pays out, and how long it takes, before you add more.' });
+  const ending = all.filter(p => p.term?.kind === 'loan' && p.own >= LOSSES.minimumUsd && daysLeft(p.term) < LOSSES.limits.daysToReact).sort((a, b) => a.term!.endsAt - b.term!.endsAt);
+  if (ending.length) {
+    const [first] = ending, one = ending.length === 1, over = hasEnded(first!.term!), day = lastDay(first!.term!.endsAt); for (const p of ending) told.add(p);
+    out.push({ id: 'ends', title: one ? over ? 'A loan is overdue' : 'A loan has to be paid back soon' : `${ending.length} loans have to be paid back soon`, usd: sum(ending, p => p.own), lead: `The most you can lose here. ${of(sum(ending, p => p.own))}`, term: `Refinancing risk. ${ending.map(p => p.label).join('; ')}`,
+      text: `${one ? 'You' : 'On the first one you'} ${over ? 'owed' : 'owe'} ${whole(first!.debt)}, due on ${day}. ${over ? 'Anybody can close the loan now and take more of your coins than you owe.' : 'After that day anybody can close the loan and take more of your coins than you owe.'}`, help: 'Pay it back, or take a new loan that ends later and pay this one with it.' });
+  }
   const tight = all.filter(p => !told.has(p) && p.debt > 0 && p.own >= LOSSES.minimumUsd).map(p => ({ p, room: roomOf(p), days: loanRoom(p).days })).filter(l => l.room !== null && (l.room <= LITTLE_ROOM || l.days !== null && l.days < LOSSES.limits.daysToReact)).sort((a, b) => a.room! - b.room!);
   if (tight.length) {
     const usd = sum(tight, l => l.p.own), one = tight.length === 1, first = tight[0]!, days = tight.flatMap(l => l.days === null ? [] : [l.days]).sort((a, b) => a - b)[0], hf = tight.flatMap(l => l.p.healthFactor ?? []), lo = Math.min(...hf).toFixed(4), hi = Math.max(...hf).toFixed(4);

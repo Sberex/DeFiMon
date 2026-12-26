@@ -45,7 +45,7 @@ export function telegramAlertEnabled(n: TelegramAlert, history: WalletHistoryFil
   return n.type === 'available-liquidity-increased' ? rule.rules.newLiquidityAdded : rule.rules.liquidityWithdrawn;
 }
 const clip = (s: string, length: number) => s.length > length ? s.slice(0, length - 1).replace(/[\uD800-\uDBFF]$/, '') + '…' : s;
-const protocolNames: Record<string, string> = { 'curve-llamalend': 'Curve LlamaLend', morpho: 'Morpho', lista: 'Lista DAO', spark: 'Spark', hyperlend: 'HyperLend', 'aave-v3': 'Aave v3', 'aave-v4': 'Aave v4', euler: 'Euler', compound: 'Compound', fluid: 'Fluid', 'lido-lend': 'Lido Lend', ...Object.fromEntries(ctokenLenders.map(l => [l.protocol, l.name])) };
+const protocolNames: Record<string, string> = { 'curve-llamalend': 'Curve LlamaLend', morpho: 'Morpho', midnight: 'Morpho Midnight', lista: 'Lista DAO', spark: 'Spark', hyperlend: 'HyperLend', 'aave-v3': 'Aave v3', 'aave-v4': 'Aave v4', euler: 'Euler', compound: 'Compound', fluid: 'Fluid', 'lido-lend': 'Lido Lend', ...Object.fromEntries(ctokenLenders.map(l => [l.protocol, l.name])) };
 const pct = (v: number | null) => v !== null && Number.isFinite(v) ? `${(v * 100).toFixed(2)}%` : 'Unavailable';
 const usd = (v: number | null) => v !== null && Number.isFinite(v) ? `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Unavailable';
 function positionAlertText(n: PositionNotification, at: string) {

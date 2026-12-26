@@ -1,8 +1,11 @@
+import { hasEnded } from './fixed-term';
 import { sameTwoAssetBasket } from './recommendation-filters';
 import type { Asset, ChainName, Position, ProtocolResult } from './types';
 import { isBroken } from './risk-assessment';
 
 export const isMorphoVaultPosition = (position: Position) => !!position.vault || position.id.startsWith('morpho-vault-');
+/** Until its last day this money can't move for a better rate: a claim would have to be sold, and paying a loan back early usually saves none of its interest. */
+export const isLocked = ({ term }: Position) => !!term && !hasEnded(term);
 export const isMorphoDepositPosition = (position: Position) => position.depositOnly === true || isMorphoVaultPosition(position) || (position.morphoMarket?.supplyOnly === true && position.debtUsd === 0 && position.assets.some(a => a.supplied > 0) && position.assets.every(a => a.borrowed === 0 && !a.collateral));
 export interface RecommendationPosition {
   key: string; protocolId: string; market?: string; protocol: string; chain: ChainName; label: string; vault: boolean; deposit: boolean;
@@ -16,12 +19,12 @@ export function recommendationPositions(protocols: ProtocolResult[], fallbackCha
   return protocols.flatMap(protocol => {
     if (!['ok', 'partial'].includes(protocol.status)) return [];
     return protocol.positions.flatMap(position => {
-      if (isBroken(protocol.id, position)) return [];
+      if (isBroken(protocol.id, position) || isLocked(position)) return [];
       const supplied = position.assets.filter(a => Number.isFinite(a.supplied) && a.supplied > 0);
       const borrowed = position.assets.filter(a => Number.isFinite(a.borrowed) && a.borrowed > 0);
       if (protocol.id === 'fluid' && sameTwoAssetBasket(supplied.map(a => a.address), borrowed.map(a => a.address))) return [];
       const vault = ['morpho', 'spark', 'lido-lend', 'sky', 'ethena', 're-protocol', 'axis', '3jane', 'lista', 'curve-llamalend'].includes(protocol.id) && isMorphoVaultPosition(position);
-      const deposit = ['morpho', 'spark', 'lido-lend', 'sky', 'ethena', 're-protocol', 'axis', '3jane', 'lista', 'curve-llamalend'].includes(protocol.id) && isMorphoDepositPosition(position);
+      const deposit = ['morpho', 'spark', 'lido-lend', 'sky', 'ethena', 're-protocol', 'axis', '3jane', 'lista', 'curve-llamalend', 'midnight'].includes(protocol.id) && isMorphoDepositPosition(position);
       if (deposit ? !supplied.length : !supplied.length && !borrowed.length) return [];
       const rows = deposit ? supplied.map(asset => ({ supplied: asset })) :
         (supplied.length ? supplied : [undefined]).flatMap(supply =>

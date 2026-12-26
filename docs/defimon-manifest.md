@@ -23,7 +23,7 @@ not new accounting.
 | 12 | Places to lend: nothing is suggested where the deposit could be lost to bad loans | built |
 | 13 | Products with a loan inside, starting with Yieldbasis: rules 54 to 57 | built on 24 December 2026: net value, the last 30 days, possible losses, warnings and History ([specification](yieldbasis-specification.md#building-it)) |
 | 14 | Trades with margin on any exchange (perps, rate swaps, options), and the vaults, pools and staking of these exchanges: rules 58 to 86, one more block and five lines of the statement | net value, risk, warnings and the lines in History, the explained profit, the two returns and the monthly check of our own warnings built on 25 December 2026 ([specification](derivatives-specification.md#building-it)) |
-| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 101 | **in work:** the owner chose on 25 December 2026 to fix two faults first. Both are built: rules 88 to 90, 93 and 94, and rule 67 for loans. The owner approved all others on 26 December 2026 and they follow one by one: rules 91, 92, 95, 96 and 101 are built ([specification](lending-specification.md)) |
+| 15 | One method for every lender: what a deposit or a loan is worth, earns and can lose, and which lenders come next: rules 87 to 101 | **in work:** the owner chose on 25 December 2026 to fix two faults first. Both are built: rules 88 to 90, 93 and 94, and rule 67 for loans. The owner approved all others on 26 December 2026 and they follow one by one: rules 91, 92, 95 to 99 and 101 are built ([specification](lending-specification.md)) |
 
 ## The ten blocks
 
@@ -229,8 +229,8 @@ to it: the result without rewards, because rewards can stop at any time, and the
 94. **A forced sale costs what the lender's own rules say:** the part that is closed, times that lender's penalty. **Built.**
 95. **Rates are compared in one form and over one period.** Every rate is turned into a simple yearly rate, and all parts of one figure come from the same days. With almost no own money in a position (under 1% of what is supplied) there is no yearly rate, because it would say nothing. **Built.**
 96. **Two yearly figures stand side by side:** at today's rates, and what the last 30 days paid. When one rate of the 30 days is not known, the figure is Not known. **Built,** without rewards.
-97. **A fixed rate is earned day by day.** A claim or a loan with an end date is worth the amount due, less the interest until that day. The amount due and the date stand beside it.
-98. **A date can close a loan too.** The days that are left are shown, and warned about like a price that is near.
+97. **A fixed rate is earned day by day.** A claim or a loan with an end date is worth the amount due, less the interest until that day. The amount due and the date stand beside it. **Built** for Morpho Midnight.
+98. **A date can close a loan too.** The days that are left are shown, and warned about like a price that is near: Watch closely from 30 days, High risk under 7 days, Liquidatable after the day. **Built.**
 99. **A lender's own rewards count like any other reward,** from the moment they can be claimed. The claim is tried in a simulation. What the lender owes but would not pay out now stands beside net value. **Built.**
 100. **A lender is added when the figures agree.** Balances, net value and health of public test wallets must equal the lender's own at the same block.
 101. **Interest and past prices can make a risk label stricter, never milder.** A loan is High risk also when interest alone closes it within 7 days, or when the prices of at least 1 in 10 past weeks would have closed it. It is Watch closely within 30 days, or from 1 in 100 weeks. The label says why. Coins that follow the same price are judged by interest only, because their danger is a break of the coin (rule 27). **Built.**
@@ -370,13 +370,13 @@ the measurements and the test wallets.
 
 ### Lending at every protocol (rules 87 to 101)
 
-**Proposed on 25 December 2026. Rules 88 to 90, 93 and 94 are approved and built. The others wait for the owner.** The [specification](lending-specification.md) has the formulas, the comparison with the lenders that DeFiMon reads today, the lenders worth adding and the test wallets.
+**Proposed on 25 December 2026 and approved by the owner on 25 and 26 December.** Which rules are built is said beside each of them. The [specification](lending-specification.md) has the formulas, the comparison with the lenders that DeFiMon reads today, the lenders worth adding and the test wallets.
 
 - **Nine families of lenders** differ in three things only: what one account is, what starts a forced sale, and how a rate is given. Everything after that is the same.
 - **Covered part of a deposit** = (free coins + for each loan the smaller of the loan and what a sale of its collateral brings, less the cost of the forced sale) ÷ all deposits. The price of a small sale decides which loans are covered. The collateral of all others is asked as one sale, with its price drop. On 26 December 2026 four Morpho markets owed $1.48 billion, and a sale of all that is behind it brought $0.2M. A price list said $19M. It is tested when the market is full, when the lender's price source is silent, or when its price is far above the market's. When it can't be worked out, the value is Unknown. A vault that still names lost money in its total counts without it.
 - **Simple yearly rate** of a rate with compounding `y` = ((1 + y)^(30 ÷ 365) − 1) × 365 ÷ 30. A counter that grows: (now ÷ before − 1) × 365 ÷ days.
 - **Distance to a forced sale** = 1 − 1 ÷ health factor when the collateral falls, and health factor − 1 when the borrowed coin rises.
-- **Claim with an end date** = amount due ÷ (1 + rate × days left ÷ 365).
+- **Claim or loan with an end date** = amount due ÷ (1 + rate × days left ÷ 365), at the rate that others pay now for that amount and day, or else at the locked rate, marked Estimated. The health factor counts the whole amount due.
 - **What stays:** the bands of the health factor, the formulas of Monthly NPL and APR, and Merkl rewards inside the rates.
 
 ### Why loan interest changed
@@ -845,6 +845,7 @@ It also fails when a position kind or a protocol in Wallet overview has no descr
 | Compound v2 | `compound-v2` | Money lent or pledged (deposit); Loan (debt) |
 | Flux Finance | `flux` | Money lent or pledged (deposit); Loan (debt) |
 | Moonwell | `moonwell` | Money lent or pledged (deposit); Loan (debt) |
+| Morpho Midnight | `midnight` | Money lent until a fixed day, or pledged (deposit); Loan until a fixed day (debt) |
 | Hyperliquid | `hyperliquid` | Money in the trading account (cash); Open trading position (trade with margin); Share of a trading vault (pool share, locked, shared); Staked HYPE (deposit, locked); Money lent (deposit); Loan (debt). History takes the whole account as one position |
 | Lighter | `lighter` | Money in the trading account (cash); Open trading position (trade with margin); Share of a trading pool (pool share, shared); Staked LIT (deposit, locked) |
 | Lido Lend | `lido-lend` | Money lent or pledged (deposit); Loan (debt) |

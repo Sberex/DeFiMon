@@ -2,7 +2,7 @@
 
 How DeFiMon reads a deposit or a loan at any lender: what it is worth, what it earns and what it can lose. One method for every lender, so that a loan at
 Aave and the same loan at Morpho, Fluid or Venus give figures that can be compared. Written on 25 December 2026. **It is in work:** the owner
-chose on the same day to fix the two faults first ([steps 1 and 2](#building-it)), and approved the other steps on 26 December. Steps 1 to 8 are built.
+chose on the same day to fix the two faults first ([steps 1 and 2](#building-it)), and approved the other steps on 26 December. Steps 1 to 9 are built.
 
 The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 101 there come with this page, and each one says whether it is built. How a loan's rate moves is in
 [interest rate models](interest-rate-models.md). Figures were read on 25 December 2026 between 18:00 and 20:00 UTC. All wallets are public addresses, taken from the lenders' largest users.
@@ -48,7 +48,7 @@ Decisions from before that stay as they are: the bands of the health factor (1.1
 | **Vaults that lend to each other** | One sub-account, 256 for a wallet | The same, for that sub-account | Euler v2 | |
 | **Position as an NFT** | One NFT. Its coins can be shares of a trading pool | The rate between the two sides, not a dollar price | Fluid | |
 | **Sale in steps** | One loan. Its collateral is changed into the borrowed coin, and back, while the price moves | Reaching the price band starts the exchange. Curve's own health of zero ends the loan | Curve LlamaLend v1 and v2 | |
-| **Fixed term** | One market with an end date. The debt is a fixed number of coins on that day | The price, **or the date** | | Morpho Midnight, Fira's fixed markets |
+| **Fixed term** | One market with an end date. The debt is a fixed number of coins on that day | The price, **or the date** | Morpho Midnight | Fira's fixed markets |
 | **Loan from a treasury** | One loan | The debt grows past a limit set by the protocol. No market price is used | | Cooler Loans |
 | **Margin account** | A numbered account with coins on both sides | Everything owned falls below a set part above everything owed | | Dolomite |
 | **Deposit only** | A share of a vault or a fund | None. The danger is the borrowers behind it | Morpho vaults, Fluid lending, Spark savings, Hyperliquid Earn, Maple | |
@@ -116,7 +116,7 @@ Nobody can borrow there since, so the list of borrowers can't grow, and one coun
 
 Almost all of it is interest at up to 800% a year that nobody will pay. On paper, one dollar lent at the start is now $42 in the msY market, $263 in the RLP market and $298 in the USR market.
 
-**Example for point 5.** A public wallet lent USDC on Morpho Midnight and will get 25,319,471 USDC on 29 January 2027. It locked in 4.11%. Today the claim is worth about $25.22M. The order book would pay the same price, but only for the first 14.4M, so the page also says how much can be sold now.
+**Example for point 5.** A public wallet lent USDC on Morpho Midnight and will get 25,319,471 USDC on 29 January 2027. It locked in 4.04% a year, which is 4.11% with compounding. Today the claim is worth about $25.22M. The order book would pay the same price, but only for the first 14.4M, so the page also says how much can be sold now.
 
 ## Profit
 
@@ -228,6 +228,7 @@ DeFiMon reads these figures on chain together with the position (`src/forced-sal
 | BENQI, Moonwell | 10% | Half at a time |
 | Compound v2 | 8% | Half at a time. A loan from a market that was closed for good: all of it, at any time and at any health factor |
 | Flux | 5% | Half at a time, only by wallets that may hold OUSG |
+| Morpho Midnight | `1 ÷ (1 − 0.3 × (1 − limit)) − 1`: 4.4% at a limit of 86%. After the last day it grows from 0 to that in one hour | What brings the loan back to its limit, or all of it when little would be left. After the last day all of it, whatever the health factor is |
 
 For the ETH loan in the example above, the flat 5% gave a cost of $10.7M. The real rule is 1% of half the loan: $1.1M.
 
@@ -266,6 +267,7 @@ Checked in the code and with the live figures of the test wallets. "Yes" means i
 | BENQI | Yes, since step 8 | Yes | Yes | The markets keep no count | Yes, since step 8 | QI and AVAX, since step 8 |
 | Compound v2, Flux | Yes, since step 8 | Yes | Yes | The markets keep no count | Yes, since step 8 | COMP, since step 8. Flux has none |
 | Moonwell | Yes, since step 8 | Yes | Yes | Covered part, counted by DeFiMon from every borrower's account, since step 8 | Yes, since step 8 | WELL and USDC, since step 8 |
+| Morpho Midnight | Yes, with today's value beside the amount due, since step 9 | Yes, and the last day too | Yes | Covered part, since step 9. A loss that was taken already is in the balance | Yes, the rate is locked | None |
 | Morpho markets and vaults | Yes | Yes | Yes | Covered part, since step 2 | Yes, since step 3 | Merkl |
 | Compound v3 | Yes | Yes | Yes | Reserves below zero, since step 6 | Yes, since step 3 | COMP, since step 5b |
 | Fluid | Yes | Yes | Yes | Not read | Yes, since step 3 | Merkl |
@@ -306,7 +308,7 @@ SparkLend $4.6 billion, Hyperliquid Earn $2.0 billion, Maple $1.7 billion, Aave 
 | **1, built** | **HyperLend** | $378M | HyperEVM | Shared pool | It is a copy of Aave v3. Aave's account function gave the figures of both test wallets | Small: addresses, coins, description |
 | **2, built** | **Venus** | $969M | BNB Chain, Ethereum, Arbitrum | Shared pool | The largest lender that DeFiMon does not read. 55 markets in one contract | Medium: a new reader for Compound v2's code |
 | **3, built** | **BENQI, Flux, Compound v2, Moonwell** | $97M, $78M, $69M, $13M | Avalanche, Ethereum, Base | Shared pool | Served by the Venus reader. Compound v2 and its many copies are the oldest family of lenders | Small after Venus |
-| **4** | **Morpho Midnight** | $213M | Ethereum, Base | Fixed term | Fixed rate and end date, from the company behind Morpho, and through the same data service. It started in July 2026. It gives DeFiMon the fixed-term family | Medium: a new kind of claim and loan |
+| **4, built** | **Morpho Midnight** | $213M, of which $101M was due on 25 December | Ethereum, Base | Fixed term | Fixed rate and end date, from the company behind Morpho, and through the same data service. It started in July 2026. It gives DeFiMon the fixed-term family | Medium: a new kind of claim and loan |
 | **5** | **Cooler Loans** | $298M | Ethereum | Loan from a treasury | One contract, one coin each way, 0.50% a year. Without its own reading the risk would be wrong | Small |
 | **6** | **Curvance** | $196M | Monad | Separate market | Loops of savings dollars such as wsrUSD against AUSD, which is what most DeFiMon wallets do | Medium: a new reader |
 | **7** | **Dolomite** | $106M | Ethereum, Arbitrum | Margin account | Many small accounts per wallet, 78 coins on Arbitrum | Medium |
@@ -364,8 +366,10 @@ Mostly the largest users of each lender whose accounts are normal wallets, not c
 | **Benqi** | `0x71b9e20a2ddb80eb3b2f7a800cb7b039948283df` | A loan closer to its limit | supplied about $140,000, debt about $70,000 | 1 |
 | **Compound v2** | `0x6217c008da6ea46b6db500695287d77d03f79a42` | A loan far from its limit | supplied $1.14M, debt $0.23M | 0 |
 | **Compound v2** | `0x73dc936eb57cc024f2a21c2ba3549e7328baa3f1` | A loan closer to its limit | supplied $1.77M, debt $1.11M | 0 |
-| **Morpho Midnight** | `0x2bf5d9a2326ad3c5ef8208f91af79c3ca1f0f67c` | Lender at a fixed 4.11% | 25,319,471 USDC due on 29 January 2027 | 9 |
-| **Morpho Midnight** | `0xb561b1e79e448bc3a7ac4dc377eeecbc99505f60` | Borrower | 25,097,562 USDC owed on the same day | 3 |
+| **Morpho Midnight** | `0x2bf5d9a2326ad3c5ef8208f91af79c3ca1f0f67c` | Lender at a fixed 4.04% a year. Others would buy a part of the claim today | 25,319,471 USDC due on 29 January 2027 | 9 |
+| **Morpho Midnight** | `0xb561b1e79e448bc3a7ac4dc377eeecbc99505f60` | Borrower of the same market, against cbBTC | 25,097,562 USDC owed on the same day, health 1.4496 | 3 |
+| **Morpho Midnight** | `0xad8bf9037834a6987ceab4763710971a8cfd11b7` | A loan closer to its limit, against wstETH | 1.4M USDC owed, health 1.335 |  |
+| **Morpho Midnight**, Base | `0xa998d6416846218547d4bd6660f053a763846778` | A small loan against cbBTC | $102,000 owed, health 2.043 |  |
 | **Cooler Loans** | `0x0430c0cd447397d5411aea19933165bd96c46fe3` | A large loan 1% under its limit | 477.3 gOHM, debt $1,490,748, limit $1,505,472 | 0 |
 | **Curvance** | `0xf27732351024f7d9a9da128311e13bfa183bde8e` | wsrUSD against AUSD | collateral $21,180, debt about $19,350 | 1 |
 
@@ -412,7 +416,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 6, **built** | The `lending` block in every lender's description, and the same tests for each. The open losses of shared pools. No APR on almost no own money | A notice beside deposits in such a pool. Aave's WETH on Arbitrum and Ethereum is no longer suggested for lending |
 | 7, **built** | HyperLend: core pool and HyperLoop positions. One table of all pools with Aave v3's code, so the next copy needs one line. What staked HYPE and staked AVAX earn | New protocol. Supply APR and Monthly NPL of positions with kHYPE, wstHYPE, beHYPE and sAVAX |
 | 8, **built** | Venus on BNB Chain, Ethereum and Arbitrum, BENQI, Compound v2, Flux and Moonwell with one reader. The losses of Moonwell and of Venus on Ethereum. What OUSG, slisBNB, asBNB and Venus's own vault shares earn | New protocols. Supply APR and Monthly NPL of positions with those coins |
-| 9 | Morpho Midnight and the fixed-term family, also in History | New protocol |
+| 9, **built** | Morpho Midnight on Ethereum, Base, Arbitrum, Arc and Robinhood Chain, and with it the fixed-term family: today's value, the end date as a second way to a forced sale, what can be sold before it. History names such a position and does not replay it | New protocol |
 | 10 | Cooler Loans, Curvance, Dolomite | New protocols |
 
 For each new lender: balances and risk first, then the rate after a loan ([interest rate models](interest-rate-models.md)), History, and Recommendations last, after the tests of rules 48 to 53.
@@ -432,6 +436,8 @@ For each new lender: balances and risk first, then the rate after a loan ([inter
 - **The books of a market can name collateral that is gone.** Morpho's RLP / USDC market names 119 times the RLP that the contract holds. Both have to be read.
 - **A vault can hide a failed market.** Its share price stays high until the vault's manager writes the loss off. Morpho's vaults of version 1.1 keep lost money in their total for good, also after the failed market has left their list. The markets and the idle money have to be added up and compared with that total.
 - **Midnight's debt has no interest that grows.** The whole amount is owed from the first day, so the health factor counts all of it. Its order book can be thin: a claim of 25.3M USDC met offers for 14.4M. Nobody offered to sell claims, so the borrower of 25.1M USDC could not buy the debt back early that day.
+- **A fixed-rate loan can move by itself.** On Midnight a borrower can arrange that the loan goes to a normal Morpho market in a window before the last day. Somebody has to start the move, and DeFiMon does not see the arrangement, so it keeps warning about the date.
+- **The last day comes for a whole market at once.** $100.8M was due on 25 December 2026 at 15:00 UTC. A lender who does not take the money out earns nothing from then on.
 - **Fira's largest market looks like a lending market and is not one for users.** One lender, one coin turned into another form of itself, a limit of 99.99% and a price fixed at 1.
 - **Cooler Loans' limit rises over time,** because the protocol lifts it slowly. It has to be read, not remembered.
 - **DefiLlama's TVL leaves out the lent part.** Compare lenders by TVL plus borrowed.
@@ -445,7 +451,8 @@ For each new lender: balances and risk first, then the rate after a loan ([inter
 - Lenders on Solana, Tron, Sui and other networks that DeFiMon does not read.
 - Test wallets for Dolomite and Fira. They are looked for when the reader is built.
 - Small deployments of the same code: Venus on Base ($42,000) and Optimism ($3,000), Moonwell on Optimism ($384,000). Venus's closed isolated pools and fixed-rate vaults, BENQI's isolated markets, staked XVS, QI and WELL.
-- History for lenders with Compound v2's code. It names such a position and leaves it out of the statement.
+- History for lenders with Compound v2's code and for Morpho Midnight. It names such a position and leaves it out of the statement.
+- Midnight on Monad, whose code is not verified. Offers that nobody took yet. The rate of a Morpho vault that lends on Midnight.
 - A loss at Venus on BNB Chain, BENQI, Compound v2 and Flux, because their markets name none.
 
 ## Changes to the Manifest

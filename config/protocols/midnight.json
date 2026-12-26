@@ -1,0 +1,71 @@
+{
+  "protocol": "midnight",
+  "name": "Morpho Midnight",
+  "version": 1,
+  "overview": ["midnight"],
+  "risk": {
+    "behind": "Each market stands alone, with rules nobody can change. If a forced sale leaves a debt, all lenders of that market lose the same part of their claims at once.",
+    "loanPrice": "One price source for each coin behind a loan, fixed for good. A loan that is not paid back on its last day can be closed whatever the price is.",
+    "wayOut": "On the last day, once the borrowers have paid. Before it, only by selling the claim to somebody who offers to lend until that day.",
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.morpho.org/learn/concepts/midnight.md",
+      "https://docs.morpho.org/learn/concepts/midnight/liquidation.md"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "locked",
+      "name": "Locked in",
+      "family": "fixed",
+      "how": "The rate is agreed when the loan is taken and stays the same until its last day. A new loan costs what others ask for that day.",
+      "use": "not used",
+      "checked": "2026-12-26",
+      "suggested": false,
+      "evidence": ["https://docs.morpho.org/developers/midnight/concepts/market-mechanics.md"]
+    }
+  ],
+  "lending": {
+    "family": "fixed-term",
+    "account": "One market: one coin borrowed until one day, against one or more of the coins that the market accepts.",
+    "forcedSale": {
+      "by": ["price", "date"],
+      "closes": "Before the last day only what brings the loan back to its limit, or all of it when little collateral would be left. After the last day all of it.",
+      "penalty": "1 ÷ (1 − 0.3 × (1 − limit)) − 1, which is 4.4% at a limit of 86%. After the last day it grows from 0 to that in one hour."
+    },
+    "health": {
+      "own": null,
+      "how": "DeFiMon adds up collateral × the lender’s price × limit and divides it by the whole amount due on the last day. The contract itself answers only yes or no."
+    },
+    "rate": {"given": "amount due", "yearDays": 365, "counter": null},
+    "losses": {
+      "read": "lossFactor(bytes32)",
+      "how": "A forced sale that leaves a debt takes it off all claims at once. While nobody sells, DeFiMon tests what the collateral would bring where something points to a loss."
+    },
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-26",
+    "evidence": [
+      "https://docs.morpho.org/learn/concepts/midnight/liquidation.md",
+      "https://docs.morpho.org/developers/midnight/concepts/collateral-health-liquidations.md"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent until a fixed day, or pledged",
+      "block": "deposit",
+      "position": "midnight",
+      "side": "supplied",
+      "evidence": "https://docs.morpho.org/developers/contracts/addresses.md"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan until a fixed day",
+      "block": "debt",
+      "position": "midnight",
+      "side": "borrowed",
+      "evidence": "https://docs.morpho.org/developers/contracts/addresses.md"
+    }
+  ]
+}
