@@ -1,0 +1,29 @@
+# Optional single paid service. Configure pinned files first and prevent overlapping writers.
+services:
+  - type: worker
+    name: defimon-options
+    runtime: node
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: "off"
+    buildCommand: npm ci
+    startCommand: exec node --import tsx scripts/options-worker.ts
+    envVars:
+      - key: NODE_VERSION
+        value: 24.11.1
+      - key: OPTIONS_WORKER_ENABLED
+        value: "true"
+      - key: OPTIONS_ENTRY_PAUSED
+        value: "true"
+      - key: OPTIONS_RUN_ID
+        value: range-v1
+      - key: OPTIONS_DRIVE_HEAD_ID
+        sync: false
+      - key: OPTIONS_DRIVE_STATUS_ID
+        sync: false
+      - key: GDRIVE_CLIENT_ID
+        sync: false
+      - key: GDRIVE_CLIENT_SECRET
+        sync: false
+      - key: GDRIVE_REFRESH_TOKEN
+        sync: false

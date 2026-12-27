@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "strategyId": "range-v1",
+  "mode": "paper",
+  "enabledByDefault": false,
+  "storage": {
+    "provider": "google-drive",
+    "folder": "DeFiMon Options",
+    "format": "json",
+    "schemaVersion": 1,
+    "writerCount": 1,
+    "fallback": null,
+    "maxFileBytes": 4194304,
+    "historyPeriod": "UTC-month",
+    "headIdEnv": "OPTIONS_DRIVE_HEAD_ID",
+    "statusIdEnv": "OPTIONS_DRIVE_STATUS_ID"
+  },
+  "assets": [
+    { "symbol": "BTC", "pair": "BTCUSDT", "rangeSeriesId": "10041" },
+    { "symbol": "ETH", "pair": "ETHUSDT", "rangeSeriesId": "10065" }
+  ],
+  "schedule": {
+    "timeZone": "UTC",
+    "previewMaxHours": 168,
+    "previewEverySeconds": 900,
+    "entrySlots": ["04:00", "04:05", "04:10", "04:15", "04:20", "04:25", "04:30", "04:35", "04:40", "04:45"],
+    "decisionDeadlineMs": 5000,
+    "confirmationDelayMs": 10000,
+    "confirmationDeadlineMs": 2000,
+    "settlementPollSeconds": 60,
+    "publishHeartbeatSeconds": 30,
+    "staleAfterSeconds": 90,
+    "fastWindowStartUtc": "03:55",
+    "fastWindowEndUtc": "04:55",
+    "idleHeartbeatSeconds": 300,
+    "idleStaleAfterSeconds": 660,
+    "idlePagePollSeconds": 300,
+    "activePagePollSeconds": 30,
+    "confirmationPagePollSeconds": 5
+  },
+  "model": {
+    "primary": "deribit-blend",
+    "shadow": ["deribit-flat", "deribit-smile", "realized", "derive-blend", "okx-blend"],
+    "optionVarianceWeight": 0.7,
+    "realizedDays": [14, 42],
+    "minStrikesEachExpiry": 5,
+    "minStrikesEachSide": 2,
+    "maxIvSpread": 0.15,
+    "maxRepair": 0.02,
+    "maxSpotAgeMs": 3000,
+    "maxOptionAgeMs": 15000,
+    "maxBookReadAgeMs": 3000,
+    "maxObservationSkewMs": 10000,
+    "maxClockOffsetMs": 500
+  },
+  "order": {
+    "shares": 10,
+    "depthFraction": "0.50",
+    "minPrice": "0.05",
+    "maxPrice": "0.95",
+    "minNotional": "1.00",
+    "maxSpread": "0.04",
+    "minEdge": "0.05",
+    "maxWorsening": "0.01",
+    "extraCostPerShare": "0.01",
+    "feeDecimals": 5,
+    "maxAttemptsPerEvent": 1
+  },
+  "account": {
+    "accountId": "primary-1000",
+    "unit": "simulated USD",
+    "initialCash": "1000.00000",
+    "reservePerAttempt": "10.00000",
+    "maxCostPerUtcDay": "20.00000",
+    "maxOpenCost": "50.00000",
+    "pauseAtCumulativeLoss": "100.00000"
+  },
+  "comparisonAccounts": [
+    {
+      "accountId": "lot-100",
+      "shares": 5,
+      "initialCash": "100.00000",
+      "reservePerAttempt": "5.00000",
+      "maxCostPerUtcDay": "10.00000",
+      "maxOpenCost": "10.00000",
+      "pauseAtCumulativeLoss": "10.00000"
+    },
+    {
+      "accountId": "depth-10000",
+      "shares": 100,
+      "initialCash": "10000.00000",
+      "reservePerAttempt": "100.00000",
+      "maxCostPerUtcDay": "200.00000",
+      "maxOpenCost": "500.00000",
+      "pauseAtCumulativeLoss": "1000.00000"
+    },
+    {
+      "accountId": "depth-100000",
+      "shares": 1000,
+      "initialCash": "100000.00000",
+      "reservePerAttempt": "1000.00000",
+      "maxCostPerUtcDay": "2000.00000",
+      "maxOpenCost": "5000.00000",
+      "pauseAtCumulativeLoss": "10000.00000"
+    }
+  ],
+  "evaluation": {
+    "researchTarget": {
+      "metric": "portfolioApr",
+      "lower": 0.30,
+      "upper": 0.50,
+      "daysPerYear": 365,
+      "minEvidenceDays": 365,
+      "confidence": 0.95
+    },
+    "minCalendarDays": 90,
+    "minSettledFills": 300,
+    "minSettledPerAsset": 50,
+    "minDistinctSettlementDates": 150,
+    "bootstrapWeeks": 4,
+    "bootstrapSamples": 10000,
+    "seed": 27
+  }
+}

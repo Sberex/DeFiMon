@@ -1,0 +1,157 @@
+import { gzipSync, gunzipSync } from 'node:zlib';
+import { isDeepStrictEqual } from 'node:util';
+import { createDriveClient, driveCredentials } from '../google-drive.ts';
+import { initialHead } from '../../docs/options/drive-files.mjs';
+import { digest } from './markets.mjs';
+import { day, iso, projection } from './engine.mjs';
+import cfg from '../../docs/options/strategy-v1.json' with { type: 'json' };
+export const run = process.env.OPTIONS_RUN_ID || 'range-v1';
+export function drive() {
+  const auth = driveCredentials();
+  if (!auth) throw Error('Missing private Drive configuration');
+  return createDriveClient(
+    auth,
+    (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(15000) }),
+    cfg.storage.folder,
+  );
+}
+export function fast(t) {
+  const h = iso(t).slice(11, 16);
+  return h >= cfg.schedule.fastWindowStartUtc && h < cfg.schedule.fastWindowEndUtc;
+}
+export function stale(at, t) {
+  return (
+    !Number.isFinite(at) ||
+    at > t + 500 ||
+    (fast(t) && !fast(at)) ||
+    t - at > 1000 * (fast(at) ? cfg.schedule.staleAfterSeconds : cfg.schedule.idleStaleAfterSeconds)
+  );
+}
+function verify(ok) {
+  if (!ok) throw Error('Options Drive integrity failure');
+}
+export async function bootstrap(client) {
+  const head = initialHead(run);
+  if ((await client.find('head-' + run + '.json')) || (await client.find('status-' + run + '.json')))
+    throw Error('Existing run. Reuse the pinned IDs.');
+  for (const [name, value] of [
+    ['status', { runId: run, at: null }],
+    ['head', head],
+  ]) {
+    const body = JSON.stringify(value);
+    const { id } = await client.upload(name + '-' + run + '.json', body);
+    verify((await client.download(id)) === body);
+    console.log('OPTIONS_DRIVE_' + name.toUpperCase() + '_ID=' + id);
+  }
+}
+async function stage(c, name, obj) {
+  const data = gzipSync(JSON.stringify(obj)).toString('base64'),
+    parts = [];
+  for (let i = 0; i < data.length; i += 3800000) {
+    const body = JSON.stringify({ encoding: 'gzip+base64', part: parts.length, data: data.slice(i, i + 3800000) });
+    const { id } = await c.upload(name + '-p' + parts.length + '.json', body);
+    verify((await c.download(id)) === body);
+    parts.push({ id, hash: digest(body) });
+  }
+  return parts;
+}
+export async function read(c, ref) {
+  const pieces = await Promise.all(
+    ref.map(async ({ id, hash }, i) => {
+      const body = await c.download(id);
+      verify(digest(body) === hash);
+      const part = JSON.parse(body);
+      verify(part.part === i);
+      return part.data;
+    }),
+  );
+  return JSON.parse(gunzipSync(Buffer.from(pieces.join(''), 'base64'), { maxOutputLength: 64000000 }));
+}
+export async function headOf(c, id) {
+  const h = JSON.parse(await c.download(id));
+  verify(h.runId === run && h.schemaVersion === 1 && Number.isSafeInteger(h.revision) && h.revision >= 0);
+  if (!h.revision) verify(isDeepStrictEqual(h, initialHead(run)));
+  else verify(h.view && h.batch && h.ledger && h.strategy === digest(cfg));
+  return h;
+}
+export async function openStore(c, headId, statusId) {
+  let head = await headOf(c, headId);
+  verify(JSON.parse(await c.download(statusId)).runId === run);
+  const state = head.revision
+    ? await read(c, head.ledger)
+    : {
+        journal: [],
+        events: [],
+        marks: {},
+        health: {},
+        scores: [],
+        pendingScores: [],
+        phase: 'observing',
+        firstDay: day(Date.now() + 86400000),
+      };
+  if (head.revision) {
+    const batch = await read(c, head.batch);
+    verify(
+      head.ledgerHash === digest(state) &&
+        batch.revision === head.revision &&
+        batch.runId === run &&
+        isDeepStrictEqual(batch.ledger, head.ledger) &&
+        new Set(state.journal.map((r) => r.id)).size === state.journal.length,
+    );
+  }
+  async function heartbeat() {
+    const value = JSON.stringify({ runId: run, at: Date.now() });
+    await c.update(statusId, value);
+  }
+  async function commit(key, evidence, now = Date.now()) {
+    if (head.key === key) throw Error('Duplicate options revision');
+    const revision = head.revision + 1,
+      month = day(now).slice(0, 7),
+      tag = run + '-' + day(now) + '-r' + revision;
+    const sameDay = head.utc?.slice(0, 10) === day(now);
+    let history = head.history;
+    if (!sameDay && head.revision) {
+      const backup = JSON.stringify(head);
+      const { id } = await c.upload('backup-' + tag + '.json', backup);
+      verify((await c.download(id)) === backup);
+      const previous = head.utc.slice(0, 7);
+      if (previous !== month) {
+        const prior = await read(c, head.ledger);
+        history = await stage(c, 'history-' + run + '-' + previous + '-r' + revision, {
+          month: previous,
+          previous: history,
+          through: head.batch,
+          closing: prior.journal.filter(
+            (r) => r.state === 'open' || day(r.time).startsWith(previous) || r.settledUtc?.startsWith(previous),
+          ),
+          marks: prior.marks,
+        });
+      }
+    }
+    // The committed batch is the audit trail. Reuse unchanged account checkpoints.
+    const ledgerHash = digest(state);
+    const ledger = head.ledgerHash === ledgerHash ? head.ledger : await stage(c, 'ledger-' + tag, state);
+    const common = { runId: run, revision, utc: iso(now), key };
+    const [batch, view] = await Promise.all([
+      stage(c, 'data-' + tag, { ...common, previous: head.batch, ledger, evidence }),
+      stage(c, 'view-' + tag, { ...common, data: projection(state, now) }),
+    ]);
+    const next = { ...common, ledger, ledgerHash, history, batch, view, schemaVersion: 1, strategy: digest(cfg) };
+    verify(isDeepStrictEqual(await headOf(c, headId), head));
+    try {
+      await c.update(headId, JSON.stringify(next));
+    } catch {
+      /* Read back uncertain commits before proceeding. */
+    }
+    verify(isDeepStrictEqual(await headOf(c, headId), next));
+    head = next;
+  }
+  return {
+    state,
+    commit,
+    heartbeat,
+    get head() {
+      return head;
+    },
+  };
+}

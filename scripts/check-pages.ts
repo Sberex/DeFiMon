@@ -13,6 +13,9 @@ const gaId = process.env.PAGES_GA_MEASUREMENT_ID || '';
 // With several comma-separated servers the site starts on the first one.
 const apiOrigin = (process.env.PAGES_API_BASE_URL || '').split(',')[0].trim().replace(/\/$/, '');
 const root = resolve('dist');
+const optionsHtml = await readFile(resolve(root,'options/index.html'),'utf8');
+expect(optionsHtml).toContain('noindex,nofollow,noarchive');
+expect(await readFile(resolve(root,'index.html'),'utf8')).not.toContain('noindex,nofollow,noarchive');
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 const server = createServer(async (req, res) => {
   const path = new URL(req.url!, 'http://localhost').pathname;

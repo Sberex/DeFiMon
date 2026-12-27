@@ -1,3 +1,4 @@
+import { optionsRouter } from './options/api.mjs';
 import parameters from '../config/config.json' with { type: 'json' };
 import { anonymousOAuthRouter } from './chatgpt/anonymous-oauth.js';
 import { chatGptRouter } from './chatgpt/plugin.js';
@@ -80,6 +81,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.all(['/authorize', '/token', '/register'], (_req, res) => void res.status(404).set('Cache-Control', 'no-store').json({ error: 'Not found' }));
   const validHistoryWallet = (address: string) => isAddress(address, { strict: true }) && !/^0x0{40}$/i.test(address);
   app.use('/api', apiCors);
+  app.use('/api/options/v1', optionsRouter());
   let activeVaultActions=0;
   app.get('/api/morpho-vaults/:network/:vault', async(req,res)=>{
     res.setHeader('Cache-Control','no-store');

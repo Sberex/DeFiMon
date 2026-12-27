@@ -1,0 +1,30 @@
+{
+  "fixture": "synthetic",
+  "asset": "BTC",
+  "event": "demo-btc-2027-01-11",
+  "interval": ["78000","80000"],
+  "decisionUtc": "2027-01-11T04:00:03Z",
+  "settlementCandleCloseUtc": "2027-01-11T17:00:00Z",
+  "fee": {"rate":"0.01","exponent":1,"takerOnly":true},
+  "bookRules": {"tick":"0.01","minShares":"5"},
+  "initial": {
+    "survival": ["0.72","0.40"],
+    "yes": {"bid":"0.21","asks":[["0.22","12"],["0.23","12"]]},
+    "no": {"bid":"0.77","asks":[["0.79","30"]]}
+  },
+  "confirmation": {
+    "utc":"2027-01-11T04:00:14Z",
+    "survival":["0.71","0.40"],
+    "yes":{"bid":"0.22","asks":[["0.23","12"],["0.24","12"]]}
+  },
+  "expected": {
+    "chosen":"YES",
+    "initialCost":"2.35738",
+    "initialEdge":"0.084262",
+    "confirmationCost":"2.45793",
+    "confirmationEdge":"0.064207",
+    "cashAfterFill":"997.54207",
+    "profitOnWin":"7.54207",
+    "profitOnLoss":"-2.45793"
+  }
+}

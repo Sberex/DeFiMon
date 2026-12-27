@@ -1,0 +1,38 @@
+/** Offline arithmetic contract for the synthetic example. No network or service dependencies. */
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { units, U, min, inside, p, quote } from './example-quotes.mjs';
+
+const load = name => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
+const { order, account, schedule, assets, mode, enabledByDefault } = load('strategy-v1.json');
+const ex = load('example.json');
+const expected = ex.expected;
+const shares = BigInt(order.shares);
+assert.equal(mode, 'paper');
+assert.equal(enabledByDefault, false);
+assert.equal(ex.fixture, 'synthetic');
+assert.deepEqual(assets.map(a=>a.symbol), ['BTC','ETH']);
+assert.equal(new Set(schedule.entrySlots).size,10);
+assert.equal(ex.fee.exponent,1);
+assert.equal(inside('78000',...ex.interval),true);
+assert.equal(inside('80000',...ex.interval),false);
+const first = quote(ex.initial.yes,p(ex.initial));
+assert.equal(quote(ex.initial.no,U-p(ex.initial)), 'EDGE');
+assert.equal(expected.chosen,'YES');
+assert.equal(first.cost, units(expected.initialCost));
+assert.equal(first.edgeTotal, shares * units(expected.initialEdge));
+const elapsed = Date.parse(ex.confirmation.utc)-Date.parse(ex.decisionUtc);
+assert.ok(elapsed >= schedule.confirmationDelayMs && elapsed <= schedule.confirmationDelayMs+schedule.confirmationDeadlineMs);
+const cap = first.worst + units(order.maxWorsening);
+const second = quote(ex.confirmation.yes,min(p(ex.initial),p(ex.confirmation)),cap);
+assert.equal(second.cost, units(expected.confirmationCost));
+assert.equal(second.edgeTotal,shares*units(expected.confirmationEdge));
+assert.equal(units(account.initialCash)-second.cost,units(expected.cashAfterFill));
+assert.equal(shares*U-second.cost,units(expected.profitOnWin));
+assert.equal(-second.cost,units(expected.profitOnLoss));
+assert.equal(quote(ex.confirmation.yes,units('0.28'),cap),'EDGE');
+assert.equal(quote({bid:'0.22',asks:[['0.23','19']]},p(ex.initial),cap),'DEPTH');
+assert.equal(quote({bid:'0.24',asks:[['0.25','20']]},p(ex.initial),cap),'LIMIT');
+assert.equal(quote({bid:'0.23',asks:[['0.23','20']]},p(ex.initial),cap),'BOOK');
+assert.equal(quote({bid:'0.07',asks:[['0.08','20']]},p(ex.initial),cap),'MINIMUM');
+console.log('Verified synthetic range, two-sided choice, fees, depth, confirmation, cash and settlement.');

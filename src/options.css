@@ -1,0 +1,204 @@
+.op-lab {
+  --line: #dce4ee;
+  --ink: #152c51;
+  --blue: #2555c7;
+  color: var(--ink);
+  width: min(1130px, 100%);
+  margin: auto;
+  padding: 0 26px 56px;
+  display: block;
+  font:
+    16px/1.55 'DM Sans Variable',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.op-lab .op-flex,
+.op-lab .op-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+.op-lab header.op-flex {
+  position: static;
+  background: none;
+  border-bottom: 1px solid var(--line);
+  padding: 18px 0;
+  margin: 0 0 34px;
+}
+.op-lab header a {
+  font:
+    bold 23px 'Manrope Variable',
+    sans-serif;
+  color: var(--ink);
+  letter-spacing: -1px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+}
+.op-lab header span {
+  color: #2657b7;
+  background: #e4eeff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 8px;
+}
+.op-lab h1,
+.op-lab h2 {
+  font:
+    800 clamp(30px, 4vw, 42px)/1.2 'Manrope Variable',
+    sans-serif;
+  letter-spacing: -0.04em;
+  margin: 4px 0;
+  color: var(--ink);
+}
+.op-lab h2 {
+  font-size: 22px;
+}
+.op-lab small,
+.op-lab p {
+  color: #516681;
+  font-size: 14px;
+}
+.op-lab .op-panel {
+  margin: 22px 0;
+  background: #fff;
+  padding: 12px 25px 24px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 5px 16px #14284505;
+}
+.op-lab .op-switch {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.op-lab button,
+.op-lab select {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  color: #274467;
+  background: #f7f9fd;
+  border: 1px solid #d5dfeb;
+  padding: 10px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  max-width: 100%;
+  width: auto;
+  min-height: 40px;
+}
+.op-lab button[aria-pressed='true'],
+.op-lab button:hover {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.op-lab a,
+.op-lab summary {
+  color: var(--blue);
+  font-weight: 650;
+  cursor: pointer;
+}
+.op-lab details {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+  margin: 16px 0;
+}
+.op-lab .op-warning {
+  padding: 14px 18px;
+  border: 1px solid #ebd4b0;
+  background: #fff4df;
+  color: #815615;
+  border-radius: 9px;
+}
+.op-lab .op-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+.op-lab .op-stats div {
+  color: #425673;
+  font-size: 14px;
+  background: #f1f5fb;
+  border: 1px solid #e8edf7;
+  border-radius: 10px;
+  padding: 16px;
+}
+.op-lab .op-stats b {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(21px, 2.5vw, 31px);
+  letter-spacing: -0.04em;
+}
+.op-lab .op-stats div:first-child,
+.op-lab .op-stats div:first-child b {
+  background: #142e5a;
+  color: white;
+  border-color: #142e5a;
+}
+.op-lab .op-meter {
+  height: 15px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #edf1f8 60%, #b9e6da 60%);
+  overflow: hidden;
+}
+.op-lab .op-meter span {
+  display: block;
+  background: var(--blue);
+  height: 100%;
+}
+.op-lab table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.op-lab th,
+.op-lab td {
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  padding: 10px;
+  white-space: normal;
+}
+.op-lab td i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  margin-top: 4px;
+}
+@media (max-width: 720px) {
+  .op-lab {
+    padding: 0 12px 36px;
+  }
+  .op-lab .op-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .op-lab .op-stats div {
+    padding: 11px;
+    font-size: 13px;
+  }
+  .op-lab .op-panel {
+    padding: 8px 13px 16px;
+  }
+  .op-lab button,
+  .op-lab select {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .op-lab th,
+  .op-lab td {
+    padding: 7px 3px;
+  }
+  .op-lab .op-switch {
+    margin: 10px 0;
+  }
+}

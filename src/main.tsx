@@ -496,5 +496,7 @@ function App() {
 const vaultPage = new URLSearchParams(window.location.search).get('page') === 'morpho-vault';
 // Hidden page /protocols (not in the navigation): protocols DeFiMon does not support, from every rebuilt wallet.
 const protocolsPage = /^protocols\/?$/.test(window.location.pathname.slice(import.meta.env.BASE_URL.length));
-if (initAnalytics() && vaultPage) trackPageView('DeFiMon · Morpho vault');
-createRoot(document.getElementById('root')!).render(<React.StrictMode><SafetyScoreProvider>{protocolsPage ? <SectionBoundary name="Protocols page"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><ProtocolsPage /></React.Suspense></SectionBoundary> : vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <App />}<ConsentBanner /></SafetyScoreProvider></React.StrictMode>);
+const optionsPage = /^options\/?$/.test(window.location.pathname.slice(import.meta.env.BASE_URL.length));
+const OptionsPage = React.lazy(() => import('./OptionsPage'));
+if (!optionsPage && initAnalytics() && vaultPage) trackPageView('DeFiMon · Morpho vault');
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{optionsPage ? <SectionBoundary name="Options"><React.Suspense fallback={<p role="status">Loading paper results…</p>}><OptionsPage /></React.Suspense></SectionBoundary> : <SafetyScoreProvider>{protocolsPage ? <SectionBoundary name="Protocols page"><React.Suspense fallback={<main><p role="status">Loading…</p></main>}><ProtocolsPage /></React.Suspense></SectionBoundary> : vaultPage ? <SectionBoundary name="Morpho vault page"><React.Suspense fallback={<main><p role="status">Loading vault…</p></main>}><MorphoVaultPage /></React.Suspense></SectionBoundary> : <App />}<ConsentBanner /></SafetyScoreProvider>}</React.StrictMode>);
