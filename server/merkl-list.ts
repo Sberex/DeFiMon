@@ -34,6 +34,7 @@ const rules: Record<string, Rule> = {
   CONVEX: (p, c) => ({ places: [`convex:${c}:${whole(p.poolId)}|supply`] }),
   AAVE_NET_LENDING: (p, c) => ({ places: [token(c, p.lendingToken, 'supply')], netOf: list(p.borrowTokens).map(t => token(c, t, 'borrow')) }),
   AAVE_NET_BORROWING: (p, c) => ({ places: [token(c, p.borrowingToken, 'borrow')], netOf: list(p.supplyTokens).map(t => token(c, t, 'supply')) }),
+  DOLOMITE_NET_LENDING: (p, c) => ({ places: [`dolomite:${c}:${address(p.lendingToken)}|supply`], netOf: list(p.borrowTokens).map(t => `dolomite:${c}:${address(t)}|borrow`) }),
   AAVE_V4_HUB_SUPPLY: hub('supply'), AAVE_V4_HUB_BORROW: hub('borrow'), AAVE_V4_SPOKE_SUPPLY: spoke('supply'), AAVE_V4_SPOKE_BORROW: spoke('borrow'),
   AAVE_V4_HUB_NET_LENDING: (p, c) => ({ places: hubAssets(p, c, 'lendingAssetIds', 'supply'), netOf: hubAssets(p, c, 'borrowAssetIds', 'borrow') }),
   AAVE_V4_HUB_NET_BORROWING: (p, c) => ({ places: hubAssets(p, c, 'borrowAssetIds', 'borrow'), netOf: hubAssets(p, c, 'supplyAssetIds', 'supply') }),

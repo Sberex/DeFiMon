@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createWalletHistoryStore } from '../server/wallet-history-store';
-import { mergeWalletHistory, parseManualPriceInput, parseWalletHistory, savedManualPrices, type WalletHistoryFile } from '../src/wallet-history';
+import { mergeRyskOpenings, parseRyskOpening, mergeWalletHistory, parseManualPriceInput, parseWalletHistory, savedManualPrices, type WalletHistoryFile } from '../src/wallet-history';
 import { example } from '../src/example';
 const a = '0xe16be042f9433779909a972669be3a2003956348', b = '0xc6dd9976066f3364b4d6a72cd4f1fa0468327aa7', token = '0x1111111111111111111111111111111111111111';
 const day = '2026-11-21T10:00:00.000Z', later = '2026-11-21T11:00:00.000Z';
@@ -182,6 +182,12 @@ it('keeps verified Rysk opening transactions only for wallets with history on, a
   const merged = mergeWalletHistory(parseWalletHistory({ version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], ryskOpenings: [opening] }] }),
     { version: 1, wallets: [{ address: a, lastCheckedAt: day, manualLiquidationPrices: [], ryskOpenings: [withEntry] }] });
   expect(merged.wallets[0].ryskOpenings).toEqual([withEntry]);
+  // The settlement transaction joins the saved opening later, and a check that did not find it does not remove it.
+  const settlement = { ...opening, settlementTx: '0x' + 'cd'.repeat(32) };
+  expect(mergeRyskOpenings([withEntry], [settlement])).toEqual([{ ...withEntry, settlementTx: settlement.settlementTx }]);
+  expect(mergeRyskOpenings([settlement], [withEntry])).toEqual([{ ...withEntry, settlementTx: settlement.settlementTx }]);
+  expect(parseRyskOpening(settlement)).toEqual(settlement);
+  expect(() => parseRyskOpening({ ...opening, settlementTx: '0x12' })).toThrow();
   const g = github(), store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(day) });
   await store.recordCheck(a, 'web');
   await store.saveRyskOpenings!(a, [opening]);

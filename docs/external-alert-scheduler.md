@@ -49,6 +49,8 @@ Replace `YOUR_DEDICATED_GITHUB_TOKEN` with your token. Keep the token in the hea
 
 The `source` input is trigger attribution supplied by the caller. It is not proof that cron-job.org is configured or that a request came from a particular vendor. Normal manual dispatch defaults to `manual` and never refreshes the external or native-cron heartbeat.
 
+The same trigger also starts the [paper options worker](options/README.md#run-on-github-actions), a separate workflow that is off by default. It needs no cron job of its own.
+
 ## Storage and coexistence
 
 Existing files are unchanged:

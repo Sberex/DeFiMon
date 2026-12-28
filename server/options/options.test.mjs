@@ -5,7 +5,8 @@ import express from 'express';
 import { parseEvent, resolutions } from './markets.mjs';
 import { variance, distribution } from './model.mjs';
 import { attempt, confirm, settle, balance, profiles, publicEvent } from './engine.mjs';
-import { openStore, fast, stale, run } from './storage.mjs';
+import { openStore, fast, session, stale, run } from './storage.mjs';
+import { plan, tick } from './worker.mjs';
 import { optionsRouter, reader } from './api.mjs';
 import { initialHead } from '../../docs/options/drive-files.mjs';
 import ex from '../../docs/options/example.json' with { type: 'json' };
@@ -248,4 +249,67 @@ test('replay verifies frozen decisions, confirmations and five-decimal cash with
   rows[0].profit = '0.00000';
   await store.commit('preview-' + (end + 1), {}, end + 1);
   await assert.rejects(replay(reader, 'head'), /mismatch at revision 4/);
+});
+
+test('scheduled runs do due work once and stay for the trading window', () => {
+  const at = (hhmm, s = 45) => Date.parse('2027-01-11T' + hhmm + ':00Z') + s * 1000;
+  const due = (hhmm, beat) => {
+    const { stay, preview } = plan(at(hhmm), at(beat));
+    return { stay, preview };
+  };
+  assert.deepEqual(due('12:00', '11:46'), { stay: false, preview: true });
+  assert.deepEqual(due('12:05', '12:01'), { stay: false, preview: false });
+  // A lost trigger is made up by the next one, five minutes later.
+  assert.deepEqual(due('12:05', '11:46'), { stay: false, preview: true });
+  assert.equal(plan(at('12:05'), null).preview, true);
+  assert.equal(plan(at('12:05'), at('11:46')).slot, at('12:00', 0));
+  assert.deepEqual(due('03:30', '03:16'), { stay: true, preview: true });
+  // Close to an entry slot nothing else may run first, even after a break.
+  assert.deepEqual(due('03:59', '03:16'), { stay: true, preview: false });
+  assert.deepEqual(due('04:50', '04:49'), { stay: true, preview: false });
+  assert.deepEqual(due('04:55', '04:55'), { stay: false, preview: false });
+  assert.ok(!session(at('03:29')) && session(at('03:30')) && !session(at('04:55', 0)));
+  // A run every 15 minutes, up to 90 seconds late, is never shown as delayed.
+  assert.ok(!stale(at('12:00', 30), at('12:16', 59)));
+  assert.ok(stale(at('12:00', 30), at('12:21')));
+});
+
+test('a scheduled run ends the window with an idle heartbeat and does nothing when nothing is due', async (t) => {
+  const names = ['OPTIONS_WORKER_ENABLED', 'OPTIONS_DRIVE_HEAD_ID', 'OPTIONS_DRIVE_STATUS_ID'].concat(
+    ['CLIENT_ID', 'CLIENT_SECRET', 'REFRESH_TOKEN'].map((n) => 'GDRIVE_' + n),
+  );
+  const [env, realFetch, realNow, log] = [{ ...process.env }, globalThis.fetch, Date.now, console.log];
+  t.after(() => {
+    names.forEach((n) => (n in env ? (process.env[n] = env[n]) : delete process.env[n]));
+    Object.assign(globalThis, { fetch: realFetch });
+    Object.assign(console, { log });
+    Date.now = realNow;
+  });
+  Object.assign(console, { log() {} });
+  names.forEach((n) => (process.env[n] = n));
+  process.env.OPTIONS_WORKER_ENABLED = 'true';
+  const files = {
+    OPTIONS_DRIVE_HEAD_ID: JSON.stringify(initialHead(run)),
+    OPTIONS_DRIVE_STATUS_ID: JSON.stringify({ runId: run, at: Date.parse('2027-01-11T04:54:30Z') }),
+  };
+  const writes = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    if (u.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'x', expires_in: 3600 });
+    assert.equal(u.hostname, 'www.googleapis.com');
+    const id = u.pathname.split('/').at(-1);
+    if (init.method !== 'PATCH') return new Response(files[id]);
+    files[id] = init.body;
+    writes.push(id);
+    return Response.json({ id });
+  };
+  const offset = Date.parse('2027-01-11T04:54:59.500Z') - realNow();
+  Date.now = () => realNow() + offset;
+  await tick();
+  assert.ok(writes.length && writes.every((id) => id === 'OPTIONS_DRIVE_STATUS_ID'));
+  const { at } = JSON.parse(files.OPTIONS_DRIVE_STATUS_ID);
+  assert.ok(!fast(at) && !stale(at, at + 300000));
+  const count = writes.length;
+  await tick();
+  assert.equal(writes.length, count);
 });

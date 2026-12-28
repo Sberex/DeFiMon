@@ -3,7 +3,7 @@ import cfg from '../../docs/options/strategy-v1.json' with { type: 'json' };
 import { day, iso, profiles, money, attempt, confirm, settle, quote, balance, publicEvent } from './engine.mjs';
 import { reference, books, discover, predict, resolutions } from './markets.mjs';
 import { deribit, deriveQuotes, okxQuotes } from './venues.mjs';
-import { fast, openStore, drive, bootstrap } from './storage.mjs';
+import { fast, session, openStore, drive, bootstrap } from './storage.mjs';
 const schedule = cfg.schedule;
 const issues = {
   curve: 'Insufficient verified curve coverage',
@@ -93,6 +93,9 @@ async function cycle(store, slot, mode, paused) {
     verified: b?.items.filter((s) => !s.error).length ?? 0,
     error: !b ? issues.feed : null,
   }));
+  // Counts only: the logs of GitHub Actions are public.
+  for (const h of state.health)
+    console.log(`${h.asset}: ${h.verified} of ${h.events} dates with a full reading${h.error ? '. ' + h.error : ''}`);
   const onTime = now - slot <= schedule.decisionDeadlineMs;
   for (const s of items) {
     if (mode === 'entry' && onTime && iso(slot).slice(11, 16) === '04:00' && s.prices) {
@@ -131,6 +134,9 @@ async function cycle(store, slot, mode, paused) {
   if (mode === 'entry' && !onTime) state.missed = (state.missed ?? 0) + 1;
   state.lastSlot = slot;
   await store.commit(key, { batch, onTime, enabled: !paused && day(slot) >= state.firstDay }, now);
+  // Entries must be saved before the ten-second recheck. Log both times to see how close they come.
+  if (mode === 'entry')
+    console.log(`Entry ${iso(slot)}: prices after ${now - slot} ms, saved in ${Date.now() - now} ms`);
   const reserved = accepted.filter((r) => r.state === 'reserved');
   if (!reserved.length) return;
   let confirmation = {};
@@ -211,8 +217,10 @@ async function settleAndMark(store, mark) {
     state.pendingScores = state.pendingScores.filter((s) => s !== score);
     dirty = true;
   }
-  if (mark && iso(now).slice(11, 16) === '00:00') {
+  // The first mark after midnight closes the previous UTC day. A scheduled run can start minutes late.
+  if (mark && now % 86400000 < schedule.closingMarkMaxDelaySeconds * 1000) {
     for (const a of profiles) {
+      if (state.marks[a.accountId]?.[day(now - 86400000)] !== undefined) continue;
       const rows = open.filter((r) => r.accountId === a.accountId);
       if (rows.length && rows.every((r) => r.mark != null && r.state === 'open')) {
         state.marks[a.accountId] ??= {};
@@ -223,21 +231,22 @@ async function settleAndMark(store, mark) {
   }
   if (dirty) await store.commit('settlement-' + now, evidence);
 }
-export async function main(init = false) {
-  if (init) return bootstrap(drive());
+async function start() {
   if (process.env.OPTIONS_WORKER_ENABLED !== 'true') throw Error('Worker disabled');
-  const paused = process.env.OPTIONS_ENTRY_PAUSED !== 'false';
   const store = await openStore(drive(), process.env.OPTIONS_DRIVE_HEAD_ID, process.env.OPTIONS_DRIVE_STATUS_ID);
   const lost = store.state.journal.filter((r) => r.state === 'reserved');
   if (lost.length) {
     lost.forEach((r) => Object.assign(r, { state: 'skipped', reason: 'INTERRUPTED' }));
     await store.commit('restart-' + Date.now(), {});
   }
-  await settleAndMark(store, true);
+  return store;
+}
+const isPaused = () => process.env.OPTIONS_ENTRY_PAUSED !== 'false';
+async function serve(store, paused, running = () => true) {
   let lastMinute = -1,
     lastBeat = -Infinity,
     active = false;
-  for (;;) {
+  while (running(Date.now())) {
     const now = Date.now(),
       busy = fast(now);
     if (
@@ -259,4 +268,35 @@ export async function main(init = false) {
     }
     await wait(250);
   }
+}
+/** What a scheduled run has to do now. `beat` is the time of the last completed run. */
+export function plan(now, beat) {
+  const slot = now - (now % (schedule.previewEverySeconds * 1000));
+  const stay = session(now);
+  // Inside the fast window a late preview could delay the next entry slot.
+  const preview = !fast(now) && !(beat >= slot);
+  return { slot, stay, preview };
+}
+/** One scheduled run: the due preview and settlements, then the whole trading window if it is near. */
+export async function tick() {
+  if (process.env.OPTIONS_WORKER_ENABLED !== 'true') throw Error('Worker disabled');
+  const status = JSON.parse(await drive().download(process.env.OPTIONS_DRIVE_STATUS_ID));
+  const { slot, stay, preview } = plan(Date.now(), status.at);
+  if (!stay && !preview) return console.log('Nothing due.');
+  const store = await start(),
+    paused = isPaused();
+  if (preview) {
+    await settleAndMark(store, true);
+    if (slot > (store.state.lastSlot ?? 0)) await cycle(store, slot, 'preview', paused);
+  }
+  if (stay) await serve(store, paused, session);
+  // Written last: an unfinished run leaves its work due for the next one.
+  await store.heartbeat();
+  console.log(`Saved revision ${store.head.revision}. Missed slots so far: ${store.state.missed ?? 0}`);
+}
+export async function main(init = false) {
+  if (init) return bootstrap(drive());
+  const store = await start();
+  await settleAndMark(store, true);
+  await serve(store, isPaused());
 }

@@ -236,7 +236,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       'ethena', 're-protocol', 'axis', '3jane',
       'lista',
       'curve-llamalend',
-      'venus', 'compound-v2', 'flux', 'cooler',
+      'venus', 'compound-v2', 'flux', 'cooler', 'dolomite',
     ],
     morphoBlue: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
     compoundMarkets: [
@@ -308,6 +308,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
       'spark',
       'curve-llamalend',
       'venus',
+      'dolomite',
     ],
     // compound-finance/comet@f766f51583c23acc33b2a7824654ef2029a96804 deployments/arbitrum/*/roots.json.
     compoundMarkets: [
@@ -332,4 +333,4 @@ export const networks: Record<NetworkId, NetworkConfig> = {
 };
 
 // Earn/staking products are deposits, not supply/borrow pair markets.
-export const marketProtocolIds = (network: NetworkId) => networks[network].protocolIds.filter(id => !['sky', 'ethena', 're-protocol', 'axis', '3jane', 'midnight', 'cooler', 'curvance'].includes(id));
+export const marketProtocolIds = (network: NetworkId) => networks[network].protocolIds.filter(id => !['sky', 'ethena', 're-protocol', 'axis', '3jane', 'midnight', 'cooler', 'curvance', 'dolomite'].includes(id));

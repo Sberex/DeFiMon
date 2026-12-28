@@ -4,6 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { drive, headOf, read, fast, run, stale } from './storage.mjs';
 import { profiles } from './engine.mjs';
 import { digest } from './markets.mjs';
+import cfg from '../../docs/options/strategy-v1.json' with { type: 'json' };
 
 export function reader(c, headId, statusId) {
   let loading,
@@ -109,7 +110,7 @@ export function optionsRouter(source) {
       if (q.revision !== undefined && q.revision !== String(view.revision)) return res.sendStatus(409);
       const v = view.data;
       const now = Date.now(),
-        late = stale(heartbeat, now) || now - Date.parse(view.utc) > 1100000;
+        late = stale(heartbeat, now) || now - Date.parse(view.utc) > cfg.schedule.idleStaleAfterSeconds * 1000;
       const scoped = (r) =>
         r.accountId === accountId && (!q.asset || r.asset === q.asset) && (!q.status || q.status === r.state);
       let data;

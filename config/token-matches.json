@@ -22668,15 +22668,14 @@
     "_peg": "Savings ETH",
     "_intrinsicOracles": [
       {
-        "network": "arbitrum",
-        "kind": "chainlink",
-        "token": "0x23e3df1196b3249c9b0a9476f990f105591872de",
-        "address": "0x0903de580Fc5c33ef2543a866FeA5EfceF2dE6DF",
-        "label": "savETH / avETH Exchange Rate",
-        "evidence": "https://data.chain.link/feeds/arbitrum/mainnet/saveth-aveth-exchange-rate",
-        "description": "savETH / avETH Exchange Rate",
-        "decimals": 18,
-        "note": "Rate is in avETH, which is tagged as 1:1 ETH."
+        "network": "ethereum",
+        "kind": "erc4626",
+        "token": "0xda06ee2dacf9245aa80072a4407debdea0d7e341",
+        "address": "0xda06ee2dacf9245aa80072a4407debdea0d7e341",
+        "label": "Avant avETH per savETH",
+        "evidence": "Verified on-chain asset() = avETH, decimals() and convertToAssets() = 1.06976 on ethereum on 2026-12-28. Chainlink's feed on Arbitrum named savETH / avETH (0x0903de580Fc5c33ef2543a866FeA5EfceF2dE6DF) answers 0.93489, which is savETH per avETH, so its growth had the wrong sign.",
+        "underlying": "0x9469470c9878bf3d6d0604831d9a3a366156f7ee",
+        "note": "avETH is tagged as 1:1 ETH."
       }
     ],
     "ethereum": "0xda06ee2dacf9245aa80072a4407debdea0d7e341",

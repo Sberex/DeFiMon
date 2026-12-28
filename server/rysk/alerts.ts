@@ -93,6 +93,8 @@ export function observe(
     w.settled = true;
     return;
   }
+  // Settled, but the payout transaction is not found yet: the next check tells it with the amounts.
+  if (p.state === 'settled') return;
   if (p.state === 'partial') emit('partial/' + p.quantityRaw, 'Partial settlement');
   const hours = (p.expiry - now) / 3600;
   if (hours <= 0) {

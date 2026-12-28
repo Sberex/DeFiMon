@@ -6,11 +6,14 @@ Token addresses come from Avant’s [contract directory](https://docs.avantproto
 
 ## Rate sources
 
+savETH's home vault is on Ethereum. Chainlink's feed "savETH / avETH Exchange Rate" on Arbitrum answers the other way round: 0.93489 on 28 December 2026, while the vault gives 1.06976 avETH for one savETH. Until that day DeFiMon used the feed, so savETH's growth of 4.4% a year counted as a loss of 4.3%.
+
 Both USD savings tokens originate on Avalanche (chain ID 43114). Their bridged deployments use the same canonical home-chain exchange rate, resolved through the exact configured chain/address group.
 
 | Asset | Rate contract | Observation | Denomination |
 | --- | --- | --- | --- |
 | savUSD | [0x06d47f3fb376649c3a9dafe069b3d6e35572219e](https://snowtrace.io/address/0x06d47f3fb376649c3a9dafe069b3d6e35572219e#readContract) | `convertToAssets(10 ** shareDecimals)` | avUSD per whole savUSD share |
+| savETH | [0xda06ee2dacf9245aa80072a4407debdea0d7e341](https://etherscan.io/address/0xda06ee2dacf9245aa80072a4407debdea0d7e341#readContract) | `convertToAssets(10 ** shareDecimals)` | avETH per whole savETH share |
 | avUSDx | [0x7b4e8103bddd5bca79513fda22892bee53ba9777](https://snowtrace.io/address/0x7b4e8103bddd5bca79513fda22892bee53ba9777#readContract) | `lastPrice()` | avUSD per avUSDx, scaled by 10^18 |
 
 For savUSD, both observations verify `asset()` against canonical avUSD (`0x24de8771bc5ddb3362db529fc3358f2df3a0e346`), share decimals and underlying decimals.

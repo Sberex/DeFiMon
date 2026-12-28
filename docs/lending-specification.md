@@ -20,7 +20,7 @@ The accounting is the [Manifest](defimon-manifest.md)'s. Rules 87 to 101 there c
 - **The yearly rate mixed periods** (fixed in step 3). The loan is counted at today's rate, a savings coin at its last 30 days, a Pendle PT at a rate with compounding. For a large ETH loan the result is 12.4% a year. With 30 days
   for every part it is 9.3%.
 - **The price that decides a forced sale is not compared with the market.** Of 304 public loans, 34 use a price that is more than 1% away from the market, and 6 are healthy only at the lender's price.
-- **Added:** HyperLend, Venus, BENQI, Compound v2, Flux, Moonwell, Morpho Midnight, Cooler Loans and Curvance. Dolomite comes next. [The full list](#lending-protocols-worth-adding) also names two for later.
+- **Added:** HyperLend, Venus, BENQI, Compound v2, Flux, Moonwell, Morpho Midnight, Cooler Loans, Curvance and Dolomite. [The full list](#lending-protocols-worth-adding) also names two for later.
 
 ## What the owner decided
 
@@ -51,7 +51,7 @@ Decisions from before that stay as they are: the bands of the health factor (1.1
 | **Sale in steps** | One loan. Its collateral is changed into the borrowed coin, and back, while the price moves | Reaching the price band starts the exchange. Curve's own health of zero ends the loan | Curve LlamaLend v1 and v2 | |
 | **Fixed term** | One market with an end date. The debt is a fixed number of coins on that day | The price, **or the date** | Morpho Midnight | Fira's fixed markets |
 | **Loan from a treasury** | One loan | The debt grows past a limit set by the protocol. No market price is used | Cooler Loans | |
-| **Margin account** | A numbered account with coins on both sides | Everything owned falls below a set part above everything owed | | Dolomite |
+| **Margin account** | A numbered account with coins on both sides | Everything owned falls below a set part above everything owed | Dolomite | |
 | **Deposit only** | A share of a vault or a fund | None. The danger is the borrowers behind it | Morpho vaults, Fluid lending, Spark savings, Hyperliquid Earn, Maple | |
 
 ## Net value
@@ -248,6 +248,7 @@ DeFiMon reads these figures on chain together with the position (`src/forced-sal
 | Flux | 5% | Half at a time, only by wallets that may hold OUSG |
 | Morpho Midnight | `1 ÷ (1 − 0.3 × (1 − limit)) − 1`: 4.4% at a limit of 86%. After the last day it grows from 0 to that in one hour | What brings the loan back to its limit, or all of it when little would be left. After the last day all of it, whatever the health factor is |
 | Curvance | Grows the later the sale is, by coin: 1.3% to 1.5% for wsrUSD, 2.5% to 3.0% for earnAUSD, 3.5% to 4.0% for MON, 6% to 7% for WBTC | 40% right at the limit, more the further the health factor falls, and all of it from 0.5% to 4% under the limit down |
+| Dolomite | 5% × (1 + extra of the coin behind the loan) × (1 + extra of the coin owed). On Ethereum an account can have its own: 4% for dollars against dollars, 7% for BTCcx, 15% for WLFIcx | Half down to a health factor of 0.95, all of it below. Loans against GM and GLV always as a whole. Only by bots that Dolomite let in |
 | Cooler Loans | Everything behind the loan: the treasury keeps all gOHM, and the debt is gone. With gOHM at $3,740 that costs about 17% of the collateral | All of it, once the debt passes the limit |
 
 For the ETH loan in the example above, the flat 5% gave a cost of $10.7M. The real rule is 1% of half the loan: $1.1M.
@@ -290,6 +291,7 @@ Checked in the code and with the live figures of the test wallets. "Yes" means i
 | Morpho Midnight | Yes, with today's value beside the amount due, since step 9 | Yes, and the last day too | Yes | Covered part, since step 9. A loss that was taken already is in the balance | Yes, the rate is locked | None |
 | Cooler Loans | Yes, since step 10a | Not by price. Days of interest until the limit | Yes, all that is behind the loan | No wallet lends there | Yes, the rate is fixed | None |
 | Curvance | Yes, since step 10b. Both coins of a market can be lent and pledged | Yes, with the part that its auctions take off the limit | Yes | Covered part, since step 10b, also when the deposit is pledged. A loss that was taken already is in the balance | Yes, since step 10b | Merkl |
+| Dolomite | Yes, since step 10c, with borrow positions and vaults | Yes, with the limits that Dolomite gives single accounts | Yes | Covered part, since step 10c. Its books name no loss | Yes, since step 10c | Merkl |
 | Morpho markets and vaults | Yes | Yes | Yes | Covered part, since step 2 | Yes, since step 3 | Merkl |
 | Compound v3 | Yes | Yes | Yes | Reserves below zero, since step 6 | Yes, since step 3 | COMP, since step 5b |
 | Fluid | Yes | Yes | Yes | Not read | Yes, since step 3 | Merkl |
@@ -318,6 +320,7 @@ Ordered by how much they change what a person sees.
 | 12 | A deposit in an Euler sub-account that backs no loan is not found | Found in 3 sub-accounts of 2 test wallets, all small. **Fixed in step 5b** | Read all known vaults for each sub-account that ever had a loan or collateral |
 | 14 | Four Compound markets on Ethereum were not read: USDT, USDS, wstETH and WBTC | $148.4M lent in the USDT market. One lender there has $10.0M. **Fixed in step 5b** | Read every market of a lender on a network, or name what is left out |
 | 15 | Staked HYPE and staked AVAX counted without what they gain on the coin behind them, so a loop looked like a loss | kHYPE 1.95%, wstHYPE 1.82%, beHYPE 2.01% and sAVAX 4.43% a year. **Fixed in step 7** | Read the growth of every staked coin that lenders take |
+| 16 | savETH's growth had the wrong sign, because the price feed named savETH / avETH answers how much savETH one avETH is | −4.3% a year instead of +4.4%. Found with a test wallet at Dolomite: its loop of $2.8M looked like a loss. **Fixed with step 10c** | A growth rate is read from the coin's own vault where there is one. All 60 feeds of this kind were checked, and this was the only one the wrong way round |
 | 13 | Euler's year has 365.2425 days. The 30-day average of a loan uses a logarithm, a savings coin does not | 0.07% of the rate, and 0.04 points at 10% | The conversion table |
 
 ## Lending protocols worth adding
@@ -333,7 +336,7 @@ SparkLend $4.6 billion, Hyperliquid Earn $2.0 billion, Maple $1.7 billion, Aave 
 | **4, built** | **Morpho Midnight** | $213M, of which $101M was due on 25 December | Ethereum, Base | Fixed term | Fixed rate and end date, from the company behind Morpho, and through the same data service. It started in July 2026. It gives DeFiMon the fixed-term family | Medium: a new kind of claim and loan |
 | **5, built** | **Cooler Loans** | $298M | Ethereum | Loan from a treasury | One contract, one coin each way, 0.50% a year. Without its own reading the risk would be wrong | Small |
 | **6, built** | **Curvance** | $223M on 28 December, with $80M lent out | Monad | Separate market | Loops of savings dollars such as wsrUSD against AUSD, which is what most DeFiMon wallets do | Medium: a new reader |
-| **7** | **Dolomite** | $106M | Ethereum, Arbitrum | Margin account | Many small accounts per wallet, 78 coins on Arbitrum | Medium |
+| **7, built** | **Dolomite** | $241M on 28 December, with $90M lent out | Ethereum, Arbitrum | Margin account | Many small accounts per wallet, 78 coins on Arbitrum. $137M of the deposits are the collateral of two large accounts on Ethereum | Medium: a new reader |
 | Later | Fira | $445M | Ethereum | Fixed term | Most of it, about $409M, is one market with one lender, Usual's own treasury. The fixed-rate markets for users are still small | After Midnight |
 | Later | Tydro | $639M | Ink | Shared pool | It runs Aave v3's code, but DeFiMon does not read the network Ink yet | Small, together with the network |
 
@@ -399,17 +402,25 @@ Mostly the largest users of each lender whose accounts are normal wallets, not c
 | **Morpho Midnight**, Base | `0xa998d6416846218547d4bd6660f053a763846778` | A small loan against cbBTC | $102,000 owed, health 2.043 | 1 |
 | **Cooler Loans** | `0x0430c0cd447397d5411aea19933165bd96c46fe3` | A large loan 1% under its limit | 477.3 gOHM, debt $1,490,748, limit $1,505,472 | 1 |
 | **Cooler Loans** | `0x2a6bf8a714acdbe9d6e9dd1753ca09b8e7d95328` | A second loan, also 1% under its limit | 796 days of interest until the limit | 1 |
-| **Curvance** | `0xf27732351024f7d9a9da128311e13bfa183bde8e` | A loop of savings dollars, earnAUSD against AUSD | collateral $21,184, debt $19,360, health 1.0460 | 2 |
-| **Curvance** | `0x7a608ae1d67a085f8d93b01fc32a29677639c9b1` | Three loans in three markets, against MON twice and against ezETH | health 1.2415, 1.2312 and 1.0436 | 3 |
-| **Curvance** | `0xcf7e7c56614b6e22b0043895a37e3858971ec904` | The largest of the 120 accounts looked at | collateral $2.39M, debt $1.45M, health 1.5071 | 1 |
-| **Curvance** | `0x47a4a2a1382cfa2c45749372bc3c1f2fa870398a` | A loan close to its limit | health 1.0179 | 3 |
-| **Curvance** | `0x289c204b35859bfb924b9c0759a4fe80f610671c` | The largest lender, in three markets that are 91% to 98% lent out | lent $69.8M | 3 |
-| **Curvance** | `0x4bef092cd5391ac4c45f4e8b6d7d6ebfea93f506` | A pledged deposit in the failed eBTC / WBTC market | 5.2834 WBTC on paper, about 0.05% can be paid back | 3 |
+| **Curvance** | `0xf27732351024f7d9a9da128311e13bfa183bde8e` | A loop of savings dollars, earnAUSD against AUSD | collateral $21,184, debt $19,360, health 1.0460 | 3 |
+| **Curvance** | `0x7a608ae1d67a085f8d93b01fc32a29677639c9b1` | Three loans in three markets, against MON twice and against ezETH | health 1.2415, 1.2312 and 1.0436 | 15 |
+| **Curvance** | `0xcf7e7c56614b6e22b0043895a37e3858971ec904` | The largest of the 120 accounts looked at | collateral $2.39M, debt $1.45M, health 1.5071 | 16 |
+| **Curvance** | `0x47a4a2a1382cfa2c45749372bc3c1f2fa870398a` | A loan close to its limit | health 1.0179 | 5 |
+| **Curvance** | `0x289c204b35859bfb924b9c0759a4fe80f610671c` | The largest lender, in three markets that are 91% to 98% lent out | lent $69.8M | 4 |
+| **Curvance** | `0x4bef092cd5391ac4c45f4e8b6d7d6ebfea93f506` | A pledged deposit in the failed eBTC / WBTC market | 5.2834 WBTC on paper, about 0.05% can be paid back | 7 |
 | **Curvance** | `0x19d024a2efc236524224d5c2d89d973f816d3e6d` | A loan against such a deposit: healthy for the lender, a bad debt at real prices | health 2.866, 1 eBTC owed | 1 |
+| **Dolomite** | `0x310766f4cd537eea2ee789c595b004ae70500c1f` | Bitcoin in custody against USD1 and USDC, with limits of its own | collateral $102.5M, debt $49.0M, health 1.6717 | 1 |
+| **Dolomite** | `0xdc388af5d78f49a4bfe5cd9af4e4a25105c00d4e` | A loan past its limit that is still open | collateral $34.4M, debt $26.0M, health 0.7938 | 1 |
+| **Dolomite** | `0x37e1bf9ab62e523f358dafaca86151519f0a2f8d` | The largest lender of USD1, a coin that is lent out completely | claim 51.67M USD1, about 66% can be paid back | 1 |
+| **Dolomite** | `0x5be9a4959308a0d0c7bc0870e319314d8d957dbb` | Dollars against dollars, with limits of its own | collateral $5.40M, debt $3.82M, health 1.2717 | 2 |
+| **Dolomite** | `0x3d461625dc02f1d4c8b14601439357be2ec07904` | Savings ETH against WETH in a vault of the wallet | collateral $2.61M, debt $2.00M, health 1.0436 | 3 |
+| **Dolomite** | `0xc0bb26dce66f9befd500eb75842506025956d584` | The balance beside a loan with three coins behind it | lent $2.09M, collateral $1.49M, debt $0.22M, health 5.12 | 3 |
+| **Dolomite** | `0x2d83d947e46d1baba92db00f40eadc4bb2a32966` | Eight accounts, five of them loans against GM and GLV, each in a vault | health 1.2253, 1.1328, 1.1521, 1.1246 and 1.1365 | 9 |
+| **Dolomite** | `0x47346c16a52e2f6b654daf69835b0186aca11bb9` | Staked GMX and WBTC against USDC in a vault | health 1.2415 | 2 |
 
 Names in bold are the lenders added with this specification. DeFiMon reads all of them now. The last column counts the lending positions that DeFiMon found in the wallet at all lenders it reads.
 
-**Where they are saved.** All 55 wallets were checked on the live site on 25 and 26 December 2026 and are in wallet-history. 32 of them have at least 3 lending positions, which is the rule for test-cases (`testCases.minimumPositions`), and are saved there too. The other 23 are not in test-cases: the largest accounts at a lender are often a single position.
+**Where they are saved.** All 69 wallets were checked on the live site between 25 and 28 December 2026 and are in wallet-history. 41 of them have at least 3 lending positions, which is the rule for test-cases (`testCases.minimumPositions`), and are saved there too. The other 28 are not in test-cases: the largest accounts at a lender are often a single position.
 
 ## Acceptance tests
 
@@ -454,7 +465,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 9, **built** | Morpho Midnight on Ethereum, Base, Arbitrum, Arc and Robinhood Chain, and with it the fixed-term family: today's value, the end date as a second way to a forced sale, what can be sold before it. History names such a position and does not replay it | New protocol |
 | 10a, **built** | Cooler Loans, and with it the loan from a treasury: the days until interest reaches the limit take the place of the health factor in the label. History names such a loan and does not replay it | New protocol |
 | 10b, **built** | Curvance: every market of two coins, its forced sale that grows step by step, its moving loan rate, and the covered part of deposits in its failed eBTC market, also when they are pledged. History names such a position and does not replay it | New protocol |
-| 10c | Dolomite | New protocol |
+| 10c, **built** | Dolomite on Ethereum and Arbitrum, and with it the margin account: every borrow position and vault of a wallet, limits of single accounts, and the covered part of a coin that is lent out completely. History names its contract and does not replay it | New protocol |
 
 For each new lender: balances and risk first, then the rate after a loan ([interest rate models](interest-rate-models.md)), History, and Recommendations last, after the tests of rules 48 to 53.
 
@@ -479,6 +490,8 @@ For each new lender: balances and risk first, then the rate after a loan ([inter
 - **Cooler Loans' limit rises over time,** because the protocol lifts it slowly. It has to be read, not remembered. On 26 December 2026 it was 3,154.42 USDS for each gOHM, while exchanges paid about $3,740.
 - **Curvance's answers are as old as the last use of a market.** One of its markets was last used 223 days before it was read. The open interest has to be added first, in the same request, which changes nothing on chain. A node gives such a large request too little gas unless it is told how much, and then the contract seems to refuse the answer.
 - **A deposit can be pledged and lost at the same time.** At Curvance both coins of a market are lent out, also those behind a loan. In its eBTC / WBTC market all 32 WBTC ($1.57M) are lent against eBTC. A thief printed 1,000 eBTC [on 18 May 2026](https://www.theblock.co/news/ecosystems/2026-05-18-echo-protocol-monad-exploit-401771), and exchanges now pay $844 for any amount of it. Curvance still counts eBTC at $48,200, shows its lenders 9.2% a year, and calls loans against their deposits healthy.
+- **A loan past its limit can stay open.** Dolomite lets only chosen bots close loans. On 28 December 2026 a loan of 26.0M USD1 against 5.5 billion WLFI had a health factor of 0.79 and was still open. It is 34% of all USD1 loans there, everything in USD1 is lent out, and exchanges would pay about $382,000 for this collateral, which the lender counts at $34.4M. So a USD1 deposit counts with 66% of its claim.
+- **Accounts with random numbers are in no list on chain.** A wallet's borrow positions at Dolomite can only be found through its index. DeFiMon loads the list of all accounts instead of asking about one wallet.
 - **DefiLlama's TVL leaves out the lent part.** Compare lenders by TVL plus borrowed.
 
 ## Not covered
@@ -488,10 +501,11 @@ For each new lender: balances and risk first, then the rate after a loan ([inter
 - Loans made outside the chain (Maple's borrowers, 3Jane, Arkis, cap): DeFiMon shows the fund's share and what the fund publishes.
 - Losses from the step-by-step exchange at Curve as a line of their own. They are inside the price result today.
 - Lenders on Solana, Tron, Sui and other networks that DeFiMon does not read.
-- Test wallets for Dolomite and Fira. They are looked for when the reader is built.
+- Test wallets for Fira. They are looked for when the reader is built.
+- Dolomite on Berachain, Mantle, X Layer and Ink. End dates of its loans (122 accounts on Arbitrum have one, none with more than $5), orders, what GMX's pool shares earn, and the rewards of staked GMX in a vault. Alerts and Recommendations.
 - Small deployments of the same code: Venus on Base ($42,000) and Optimism ($3,000), Moonwell on Optimism ($384,000). Venus's closed isolated pools and fixed-rate vaults, BENQI's isolated markets, staked XVS, QI and WELL.
 - Curvance's Earn vaults that spread one coin over several markets (a share still counts in Wallet tokens), its locked CVE and its Universal balance. Alerts about free coins in its markets, and Recommendations. The eBTC deposits in its failed market count at the lender's own price, because no market price is known for this coin.
-- History for lenders with Compound v2's code, for Morpho Midnight, Cooler Loans and Curvance. It names such a position and leaves it out of the statement.
+- History for lenders with Compound v2's code, for Morpho Midnight, Cooler Loans, Curvance and Dolomite. It names such a position and leaves it out of the statement.
 - Cooler Loans of the first version. Each is a contract of its own with a fixed end, and new ones stopped in 2025.
 - Midnight on Monad, whose code is not verified. Offers that nobody took yet. The rate of a Morpho vault that lends on Midnight.
 - A loss at Venus on BNB Chain, BENQI, Compound v2 and Flux, because their markets name none.

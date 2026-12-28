@@ -4,7 +4,8 @@ import { distribution, variance } from './model.mjs';
 import cfg from '../../docs/options/strategy-v1.json' with { type: 'json' };
 const gamma = 'https://gamma-api.polymarket.com',
   clob = 'https://clob.polymarket.com',
-  binance = 'https://api.binance.com/api/v3/';
+  // Binance's host for public market data. api.binance.com refuses US servers (HTTP 451).
+  binance = 'https://data-api.binance.vision/api/v3/';
 const hour = 3600000,
   day = 24 * hour;
 export const digest = (obj) => createHash('sha256').update(JSON.stringify(obj)).digest('hex');

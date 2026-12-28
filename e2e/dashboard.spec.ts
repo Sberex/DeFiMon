@@ -1208,9 +1208,9 @@ test('shows Morpho creator/curator/owner vaults with zero deposits without addin
   await expect(card.getByRole('region', { name: 'Morpho vault information', exact: true })).toHaveCount(3);
   await expect(card.getByText('Your roles: Creator (API record) · Curator', { exact: true })).toBeVisible();
   await expect(card.getByText('Your roles: Owner', { exact: true })).toBeVisible();
-  await expect(card.getByRole('link', { name: 'Deposit / Withdraw ↗', exact: true })).toHaveCount(3);
-  await expect(card.getByRole('link', { name: 'Deposit / Withdraw ↗', exact: true }).first()).toHaveAttribute('href', /page=morpho-vault.*network=ethereum.*vault=0x222222/);
-  await expect(card.getByRole('link', { name: 'Deposit / Withdraw ↗', exact: true }).last()).toHaveAttribute('href', /vault=0x444444/);
+  await expect(card.getByRole('link', { name: 'Deposit / Withdraw', exact: true })).toHaveCount(3);
+  await expect(card.getByRole('link', { name: 'Deposit / Withdraw', exact: true }).first()).toHaveAttribute('href', /page=morpho-vault.*network=ethereum.*vault=0x222222/);
+  await expect(card.getByRole('link', { name: 'Deposit / Withdraw', exact: true }).last()).toHaveAttribute('href', /vault=0x444444/);
   await expect(card.getByText('Vault assets · all depositors: 1,000,000 USDC · $1,000,000.00', { exact: true })).toBeVisible();
   const empty = card.locator('.position').filter({ has: page.getByRole('heading', { name: 'Morpho vault V2 · Empty owned vault', exact: true }) });
   await expect(empty.locator('.position-stats strong').first()).toHaveText('$0.00');
@@ -1297,9 +1297,9 @@ test('shows Morpho vault supply interest without loan fields and counts own V1/V
   await page.locator('.zero-supply-markets > summary').click();
   const vaults = page.locator('.morpho-vault-position');
   await expect(vaults).toHaveCount(3);
-  await expect(vaults.nth(0).getByRole('link',{name:'Deposit / Withdraw ↗',exact:true})).toHaveAttribute('href',/network=ethereum.*vault=0x222222/);
-  await expect(vaults.nth(1).getByRole('link',{name:'Deposit / Withdraw ↗',exact:true})).toHaveAttribute('href',/network=arbitrum.*vault=0x333333/);
-  await expect(vaults.nth(2).getByRole('link',{name:'Deposit / Withdraw ↗',exact:true})).toHaveAttribute('href',/network=ethereum.*vault=0x222222/);
+  await expect(vaults.nth(0).getByRole('link',{name:'Deposit / Withdraw',exact:true})).toHaveAttribute('href',/network=ethereum.*vault=0x222222/);
+  await expect(vaults.nth(1).getByRole('link',{name:'Deposit / Withdraw',exact:true})).toHaveAttribute('href',/network=arbitrum.*vault=0x333333/);
+  await expect(vaults.nth(2).getByRole('link',{name:'Deposit / Withdraw',exact:true})).toHaveAttribute('href',/network=ethereum.*vault=0x222222/);
   for (const vault of await vaults.all()) {
     await expect(vault.getByText('Borrowed', { exact: true })).toHaveCount(0);
     await expect(vault.getByText('Net value', { exact: true })).toHaveCount(0);
@@ -3303,10 +3303,12 @@ test('Market discovery links every Morpho vault to its own transaction page with
  const vaults=[{network:'ethereum',market:'0x1111111111111111111111111111111111111111',protocol:'Morpho',label:'Vault V1 · Public depositor vault'},{network:'base',market:'0x2222222222222222222222222222222222222222',protocol:'Morpho',label:'Vault V2 · Public depositor vault'},{network:'ethereum',market:`0x${'3'.repeat(64)}`,protocol:'Morpho',label:'Blue lending market'},{network:'base',market:'0x4444444444444444444444444444444444444444',protocol:'Euler',label:'Euler vault'}];
  await page.route('**/api/market-discovery',r=>r.fulfill({json:{query:{supply:null,borrow:null},checkedAt:new Date().toISOString(),messages:[],coverage:[],markets:vaults.map(v=>({...v,targetId:'deposits',supplyApr:.05,borrowApr:null,lltv:null,block:'123',url:'https://app.morpho.org/',note:'Verified deposit',supplyAsset:{address:'0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',name:'USDC',category:'Stablecoin'},borrowAsset:null,totalSupplyApr:.05,liquidityUsd:1000}))}}));
  await page.goto('/?section=overview');await navigate(page, 'Market discovery');const section=page.getByRole('region',{name:'Market discovery',exact:true});await section.getByRole('button',{name:'Search',exact:true}).click();await expect(section.getByRole('heading',{name:'4 markets found',exact:true})).toBeVisible();
- const links=section.getByRole('link',{name:'Deposit / Withdraw ↗',exact:true});await expect(links).toHaveCount(2);
+ const links=section.getByRole('link',{name:'Deposit / Withdraw',exact:true});await expect(links).toHaveCount(2);
  await expect(links.nth(0)).toHaveAttribute('href',/page=morpho-vault&network=ethereum&vault=0x1111111111111111111111111111111111111111$/);
  await expect(links.nth(1)).toHaveAttribute('href',/page=morpho-vault&network=base&vault=0x2222222222222222222222222222222222222222$/);
  await expect(links.nth(0)).toHaveAttribute('target','_blank');
+ // The button stays inside its own column on every screen width.
+ for(const width of [1440,1024,390]){await page.setViewportSize({width,height:900});expect(await links.first().evaluate(link=>link.getBoundingClientRect().right<=link.closest('td')!.getBoundingClientRect().right)).toBe(true);}
 });
 
 test('shows what the last 30 days paid beside today’s APR, for a loan and for the wallet', async ({ page }) => {

@@ -171,7 +171,7 @@ Keep BTC and ETH in one ledger per account. The amounts below describe the prima
 
 **Reconcile on every write.** Cash equals starting cash plus settled P&L less open cost. Available cash equals cash less reserved funds. Equity equals cash plus open exit value. With missing marks, show cash, known subtotal and unpriced count. Leave total equity and drawdown unknown for that observation. Returns on cost use settled P&L divided by settled entry costs. Return on starting capital is separate.
 
-**Finality.** Stop trading at the earlier of venue cutoff or the observation boundary. Poll [resolution state](https://docs.polymarket.com/api-reference/markets/get-resolution-state.md) by condition every minute. Require matching IDs, terminal status and no active review. Map final `payouts` by outcome index and divide micro-units by 1,000,000 when documented. For older resolved rows missing payouts, require one unambiguous closed CLOB winning token with matching closed, resolved Gamma labels and binary outcome prices. Never convert a raw proposal price, a spot candle or a near-$1 quote into a payout.
+**Finality.** Stop trading at the earlier of venue cutoff or the observation boundary. Poll [resolution state](https://docs.polymarket.com/api-reference/markets/get-resolution-state.md) by condition every minute, or every 15 minutes with scheduled runs. Require matching IDs, terminal status and no active review. Map final `payouts` by outcome index and divide micro-units by 1,000,000 when documented. For older resolved rows missing payouts, require one unambiguous closed CLOB winning token with matching closed, resolved Gamma labels and binary outcome prices. Never convert a raw proposal price, a spot candle or a near-$1 quote into a payout.
 
 A split or refund needs explicit final entitlements. Freeze disputed, inconsistent or unknown results as pending. Record the provider evidence, resolution and receipt timestamps. Flag 24-hour delays. Handle later corrections with linked compensating ledger entries and an audit note. Never overwrite a published settlement.
 
@@ -179,7 +179,7 @@ A split or refund needs explicit final entitlements. Freeze disputed, inconsiste
 
 Use **DeFiMon Options**, a private folder in the owner’s Google Drive. Reuse `driveCredentials()` and `createDriveClient(credentials, fetch, 'DeFiMon Options')` from `server/google-drive.ts` with the existing `drive.file` permission. Keep these files separate from wallet history and `/api/data`. Drive is the sole durable store. If credentials are missing, disable new entries. Never fall back to GitHub, local disk or a browser.
 
-**One writer.** Run one always-on Node 24 worker using `scripts/options-worker.ts`. Keep storage in `server/options/` and the read-only UI in `src/OptionsPage.tsx`. Disable overlapping deployments and scheduled copies. Stop the old worker before takeover. Serialize every account change. Drive permits duplicate file names and cannot lock the account across writers. If exclusivity is uncertain, pause. Both Render APIs receive a reader exposing only `download(id)`. They must never create folders or update files on a GET.
+**One writer.** Run the Node 24 worker either as scheduled GitHub Actions runs (`scripts/options-tick.mjs`, one at a time) or always on (`scripts/options-worker.ts`), never both. See the [operating guide](options/README.md#run-on-github-actions). Keep storage in `server/options/` and the read-only UI in `src/OptionsPage.tsx`. Disable overlapping deployments and other scheduled copies. Stop the old worker before takeover. Serialize every account change. Drive permits duplicate file names and cannot lock the account across writers. If exclusivity is uncertain, pause. Both Render APIs receive a reader exposing only `download(id)`. They must never create folders or update files on a GET.
 
 | Private JSON files | Contents and lifetime |
 |---|---|
@@ -378,7 +378,7 @@ Require section 13’s profitability and forecast tests plus a 95% interval lowe
 
 ## 19. Render traffic budget
 
-**Planning estimates.** [Render](https://render.com/docs/outbound-bandwidth) counts outgoing public requests, Drive uploads and API responses. Incoming market data and Drive downloads are free of inbound bandwidth charges. Google Drive uses the public API. The same-region Google Cloud Storage exemption does not cover it. Keep static files on GitHub Pages.
+**Planning estimates.** They apply to a worker on Render. On GitHub Actions the worker sends nothing from Render, which leaves the visits only. [Render](https://render.com/docs/outbound-bandwidth) counts outgoing public requests, Drive uploads and API responses. Incoming market data and Drive downloads are free of inbound bandwidth charges. Google Drive uses the public API. The same-region Google Cloud Storage exemption does not cover it. Keep static files on GitHub Pages.
 
 | 30 days of outbound traffic | Previous worker | Optimized worker |
 |---|---:|---:|
@@ -388,7 +388,7 @@ Require section 13’s profitability and forecast tests plus a 95% interval lowe
 
 **Worker.** Use one shared snapshot for all sizes. Batch compatible requests and reuse unchanged instrument metadata. Always fetch fresh entry and confirmation inputs. Poll settlement only for unresolved conditions after cutoff. Deduplicate revisions and reference unchanged evidence. Keep immutable records and Drive verification intact.
 
-**Liveness.** From 03:55 inclusive to 04:55 exclusive UTC write a heartbeat every 30 seconds with 90-second expiry. Otherwise use 300 and 660 seconds. Write at both boundaries. Require a fresh active heartbeat before showing entry previews. A stale active heartbeat stays stale until a successful update. Apply quote age and trade deadlines independently.
+**Liveness.** From 03:55 inclusive to 04:55 exclusive UTC write a heartbeat every 30 seconds with 90-second expiry. Otherwise the expiry is 1,200 seconds. An always-on worker writes every 300 seconds, a scheduled run once every 15 minutes when it has finished. Write at both boundaries. Require a fresh active heartbeat before showing entry previews. A stale active heartbeat stays stale until a successful update. Apply quote age and trade deadlines independently.
 
 **Dashboard.** Follow the heartbeat cadence for visible overview polling, waking at boundaries. During confirmation poll every five seconds through the deadline. Stop in hidden tabs. An unpublished overview (404) pauses automatic checks until a refresh or page change. Revalidate with ETags, including status changes. Share Drive head and status checks per origin for up to 60 seconds idle or five seconds active, expiring at boundaries or staleness. Reuse verified views by revision. Fetch details only on demand. Compress JSON. Contact the fallback only on failure.
 

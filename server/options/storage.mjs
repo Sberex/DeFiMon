@@ -19,6 +19,11 @@ export function fast(t) {
   const h = iso(t).slice(11, 16);
   return h >= cfg.schedule.fastWindowStartUtc && h < cfg.schedule.fastWindowEndUtc;
 }
+/** The run that starts in this period stays on until the trading window has closed. */
+export function session(t) {
+  const h = iso(t).slice(11, 16);
+  return h >= cfg.schedule.sessionStartUtc && h < cfg.schedule.fastWindowEndUtc;
+}
 export function stale(at, t) {
   return (
     !Number.isFinite(at) ||
@@ -41,7 +46,12 @@ export async function bootstrap(client) {
     const body = JSON.stringify(value);
     const { id } = await client.upload(name + '-' + run + '.json', body);
     verify((await client.download(id)) === body);
-    console.log('OPTIONS_DRIVE_' + name.toUpperCase() + '_ID=' + id);
+    // Logs of GitHub Actions are public. There the owner copies the ID from the file's Drive link.
+    console.log(
+      process.env.GITHUB_ACTIONS === 'true'
+        ? 'Created ' + name + '-' + run + '.json'
+        : 'OPTIONS_DRIVE_' + name.toUpperCase() + '_ID=' + id,
+    );
   }
 }
 async function stage(c, name, obj) {

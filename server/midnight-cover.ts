@@ -1,10 +1,10 @@
 import { PAID_BACK } from './covered-part.js';
 import { EXITS } from '../src/exits.js';
 /**
- * How much of the money lent to one Midnight market its borrowers can pay back (DeFiMon Manifest rule 88), as in
+ * How much of the money lent to one market of Midnight or Dolomite its borrowers can pay back (DeFiMon Manifest rule 88), as in
  * server/covered-part.ts, but here one loan can have several coins behind it. What the coins bring is asked on the exchanges.
  */
-export interface TermLoan { debt: number; coins: { token: string; amount: number }[] }
+export interface TermLoan { debt: number; coins: { token: string; amount: number }[]; /** The lender may close it now, so its coins are for sale whatever a small sale brings. */ due?: true }
 /** Dollars for this many coins, sold at once. 0 when nobody buys them, null when it could not be asked. */
 export type Sale = (token: string, coins: number) => Promise<number | null>;
 export interface TermMarket {
@@ -27,7 +27,7 @@ export async function termCover({ claims, free, loans, penalty, guess, loanUsd }
   const small = await priced(all(loans), (token, held) => { const usd = guess(token); return usd ? Math.min(held, EXITS.smallSaleUsd / usd) : held; }); if (!small) return null;
   // A coin with a known price that nobody buys here may still sell elsewhere, so nothing is said about loans that hang on it.
   const listed = new Map([...small].map(([token, usd]) => [token, usd || guess(token) || 0])), hangs = loans.some(l => worth(l, small) < l.debt && worth(l, listed) >= l.debt); if (hangs) return null;
-  const bad = loans.filter(l => worth(l, small) < l.debt), whole = bad.length ? await priced(all(bad), (_, held) => held) : new Map<string, number>(); if (!whole) return null;
+  const bad = loans.filter(l => l.due || worth(l, small) < l.debt), whole = bad.length ? await priced(all(bad), (_, held) => held) : new Map<string, number>(); if (!whole) return null;
   const least = new Map([...whole].map(([token, usd]) => [token, Math.min(usd, small.get(token) ?? 0)])), part = Math.min(1, (free + loans.reduce((s, l) => s + (bad.includes(l) ? worth(l, least) : l.debt), 0)) / claims);
   return part >= PAID_BACK ? 1 : part;
 }
