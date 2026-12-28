@@ -320,6 +320,7 @@ Ordered by how much they change what a person sees.
 | 12 | A deposit in an Euler sub-account that backs no loan is not found | Found in 3 sub-accounts of 2 test wallets, all small. **Fixed in step 5b** | Read all known vaults for each sub-account that ever had a loan or collateral |
 | 14 | Four Compound markets on Ethereum were not read: USDT, USDS, wstETH and WBTC | $148.4M lent in the USDT market. One lender there has $10.0M. **Fixed in step 5b** | Read every market of a lender on a network, or name what is left out |
 | 15 | Staked HYPE and staked AVAX counted without what they gain on the coin behind them, so a loop looked like a loss | kHYPE 1.95%, wstHYPE 1.82%, beHYPE 2.01% and sAVAX 4.43% a year. **Fixed in step 7** | Read the growth of every staked coin that lenders take |
+| 16 | savETH's growth had the wrong sign, because the price feed named savETH / avETH answers how much savETH one avETH is | −4.3% a year instead of +4.4%. Found with a test wallet at Dolomite: its loop of $2.8M looked like a loss. **Fixed with step 10c** | A growth rate is read from the coin's own vault where there is one. All 60 feeds of this kind were checked, and this was the only one the wrong way round |
 | 13 | Euler's year has 365.2425 days. The 30-day average of a loan uses a logarithm, a savings coin does not | 0.07% of the rate, and 0.04 points at 10% | The conversion table |
 
 ## Lending protocols worth adding
@@ -401,25 +402,25 @@ Mostly the largest users of each lender whose accounts are normal wallets, not c
 | **Morpho Midnight**, Base | `0xa998d6416846218547d4bd6660f053a763846778` | A small loan against cbBTC | $102,000 owed, health 2.043 | 1 |
 | **Cooler Loans** | `0x0430c0cd447397d5411aea19933165bd96c46fe3` | A large loan 1% under its limit | 477.3 gOHM, debt $1,490,748, limit $1,505,472 | 1 |
 | **Cooler Loans** | `0x2a6bf8a714acdbe9d6e9dd1753ca09b8e7d95328` | A second loan, also 1% under its limit | 796 days of interest until the limit | 1 |
-| **Curvance** | `0xf27732351024f7d9a9da128311e13bfa183bde8e` | A loop of savings dollars, earnAUSD against AUSD | collateral $21,184, debt $19,360, health 1.0460 | 2 |
-| **Curvance** | `0x7a608ae1d67a085f8d93b01fc32a29677639c9b1` | Three loans in three markets, against MON twice and against ezETH | health 1.2415, 1.2312 and 1.0436 | 3 |
-| **Curvance** | `0xcf7e7c56614b6e22b0043895a37e3858971ec904` | The largest of the 120 accounts looked at | collateral $2.39M, debt $1.45M, health 1.5071 | 1 |
-| **Curvance** | `0x47a4a2a1382cfa2c45749372bc3c1f2fa870398a` | A loan close to its limit | health 1.0179 | 3 |
-| **Curvance** | `0x289c204b35859bfb924b9c0759a4fe80f610671c` | The largest lender, in three markets that are 91% to 98% lent out | lent $69.8M | 3 |
-| **Curvance** | `0x4bef092cd5391ac4c45f4e8b6d7d6ebfea93f506` | A pledged deposit in the failed eBTC / WBTC market | 5.2834 WBTC on paper, about 0.05% can be paid back | 3 |
+| **Curvance** | `0xf27732351024f7d9a9da128311e13bfa183bde8e` | A loop of savings dollars, earnAUSD against AUSD | collateral $21,184, debt $19,360, health 1.0460 | 3 |
+| **Curvance** | `0x7a608ae1d67a085f8d93b01fc32a29677639c9b1` | Three loans in three markets, against MON twice and against ezETH | health 1.2415, 1.2312 and 1.0436 | 15 |
+| **Curvance** | `0xcf7e7c56614b6e22b0043895a37e3858971ec904` | The largest of the 120 accounts looked at | collateral $2.39M, debt $1.45M, health 1.5071 | 16 |
+| **Curvance** | `0x47a4a2a1382cfa2c45749372bc3c1f2fa870398a` | A loan close to its limit | health 1.0179 | 5 |
+| **Curvance** | `0x289c204b35859bfb924b9c0759a4fe80f610671c` | The largest lender, in three markets that are 91% to 98% lent out | lent $69.8M | 4 |
+| **Curvance** | `0x4bef092cd5391ac4c45f4e8b6d7d6ebfea93f506` | A pledged deposit in the failed eBTC / WBTC market | 5.2834 WBTC on paper, about 0.05% can be paid back | 7 |
 | **Curvance** | `0x19d024a2efc236524224d5c2d89d973f816d3e6d` | A loan against such a deposit: healthy for the lender, a bad debt at real prices | health 2.866, 1 eBTC owed | 1 |
 | **Dolomite** | `0x310766f4cd537eea2ee789c595b004ae70500c1f` | Bitcoin in custody against USD1 and USDC, with limits of its own | collateral $102.5M, debt $49.0M, health 1.6717 | 1 |
 | **Dolomite** | `0xdc388af5d78f49a4bfe5cd9af4e4a25105c00d4e` | A loan past its limit that is still open | collateral $34.4M, debt $26.0M, health 0.7938 | 1 |
 | **Dolomite** | `0x37e1bf9ab62e523f358dafaca86151519f0a2f8d` | The largest lender of USD1, a coin that is lent out completely | claim 51.67M USD1, about 66% can be paid back | 1 |
-| **Dolomite** | `0x5be9a4959308a0d0c7bc0870e319314d8d957dbb` | Dollars against dollars, with limits of its own | collateral $5.40M, debt $3.82M, health 1.2717 | 1 |
-| **Dolomite** | `0x3d461625dc02f1d4c8b14601439357be2ec07904` | Savings ETH against WETH in a vault of the wallet | collateral $2.61M, debt $2.00M, health 1.0436 | 1 |
-| **Dolomite** | `0xc0bb26dce66f9befd500eb75842506025956d584` | The balance beside a loan with three coins behind it | lent $2.09M, collateral $1.49M, debt $0.22M, health 5.12 | 2 |
-| **Dolomite** | `0x2d83d947e46d1baba92db00f40eadc4bb2a32966` | Seven accounts in six vaults, five of them loans against GM and GLV | health 1.2253, 1.1328, 1.1521, 1.1246 and 1.1365 | 7 |
-| **Dolomite** | `0x47346c16a52e2f6b654daf69835b0186aca11bb9` | Staked GMX and WBTC against USDC in a vault | health 1.2415 | 1 |
+| **Dolomite** | `0x5be9a4959308a0d0c7bc0870e319314d8d957dbb` | Dollars against dollars, with limits of its own | collateral $5.40M, debt $3.82M, health 1.2717 | 2 |
+| **Dolomite** | `0x3d461625dc02f1d4c8b14601439357be2ec07904` | Savings ETH against WETH in a vault of the wallet | collateral $2.61M, debt $2.00M, health 1.0436 | 3 |
+| **Dolomite** | `0xc0bb26dce66f9befd500eb75842506025956d584` | The balance beside a loan with three coins behind it | lent $2.09M, collateral $1.49M, debt $0.22M, health 5.12 | 3 |
+| **Dolomite** | `0x2d83d947e46d1baba92db00f40eadc4bb2a32966` | Eight accounts, five of them loans against GM and GLV, each in a vault | health 1.2253, 1.1328, 1.1521, 1.1246 and 1.1365 | 9 |
+| **Dolomite** | `0x47346c16a52e2f6b654daf69835b0186aca11bb9` | Staked GMX and WBTC against USDC in a vault | health 1.2415 | 2 |
 
 Names in bold are the lenders added with this specification. DeFiMon reads all of them now. The last column counts the lending positions that DeFiMon found in the wallet at all lenders it reads.
 
-**Where they are saved.** All 55 wallets were checked on the live site on 25 and 26 December 2026 and are in wallet-history. 32 of them have at least 3 lending positions, which is the rule for test-cases (`testCases.minimumPositions`), and are saved there too. The other 23 are not in test-cases: the largest accounts at a lender are often a single position.
+**Where they are saved.** All 69 wallets were checked on the live site between 25 and 28 December 2026 and are in wallet-history. 41 of them have at least 3 lending positions, which is the rule for test-cases (`testCases.minimumPositions`), and are saved there too. The other 28 are not in test-cases: the largest accounts at a lender are often a single position.
 
 ## Acceptance tests
 
