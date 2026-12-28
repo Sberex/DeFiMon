@@ -2,12 +2,15 @@ import { useEffect, useState, useRef } from 'react';
 import { apiUrl } from './api';
 import './options.css';
 import config from '../docs/options/strategy-v1.json';
+import improved from '../docs/options/strategy-v2.json';
+import { Forecasts, HistoryTest, ImprovedResults, type ImprovedForecast, type ImprovedResult } from './OptionsImproved';
+import { money, pct, ProfitChart, utc, type Asset, type Point } from './options-parts';
 
-type Asset = 'BTC' | 'ETH';
-type Bin = { label: string; p: number | null; mid: number | null; covered: boolean };
+type Bin = { label: string; p: number | null; mid: number | null; average?: number | null; covered: boolean };
 type Event = {
   asset: Asset;
   slug: string;
+  kind?: 'above' | 'range';
   end: number;
   spot?: number;
   asOf: number;
@@ -16,7 +19,7 @@ type Event = {
   candidate?: {
     shares: number;
     expected: number;
-    limit: number;
+    limit?: number;
     reason?: string;
     side: string;
     label: string;
@@ -35,7 +38,7 @@ type Account = {
   reserved: string;
   paused: boolean;
 };
-type Result = {
+type Result = Partial<ImprovedResult> & {
   tradingRoi: number | null;
   portfolioApr: number;
   annualTurnover: number;
@@ -74,78 +77,42 @@ type Row = {
   second?: { fee: string; edge: number };
   fillUtc?: string;
 };
-type Point = { date: string; profit: string; equity: string | null; drawdown: number | null };
-function ProfitChart({ curve }: { curve: Point[] }) {
-  if (!curve.length) return null;
-  const y = curve.map((p) => Number(p.profit)),
-    lo = Math.min(0, ...y),
-    hi = Math.max(0, ...y);
-  const scale = (n: number) => 134 - (124 * (n - lo)) / (hi - lo || 1);
-  const points = y.map((v, i) => [(i * 700) / Math.max(1, y.length - 1), scale(v)].join(',')).join(' ');
-  return (
-    <>
-      <h2>Cumulative settled profit</h2>
-      <div className="op-flex">
-        <small>{curve[0].date}</small>
-        <b>{money(y.at(-1))}</b>
-        <small>{curve.at(-1)?.date}</small>
-      </div>
-      <svg viewBox="-5 0 710 144" role="img" aria-label={'Settled profit from ' + money(lo) + ' to ' + money(hi)}>
-        <path d={'M0 ' + scale(0) + 'h700'} stroke="#8a99ae" strokeDasharray="5 3" />
-        <polyline points={points} fill="none" stroke="#2555c7" strokeWidth={3} />
-        <circle cx={y.length === 1 ? 0 : 700} cy={scale(y.at(-1)!)} r={4} fill="#2555c7" />
-      </svg>
-      <details>
-        <summary>Daily UTC closes</summary>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Profit</th>
-              <th>Equity</th>
-              <th>Drawdown</th>
-            </tr>
-          </thead>
-          <tbody>
-            {curve.map((p) => (
-              <tr key={p.date}>
-                <th>{p.date}</th>
-                <td>{money(p.profit)}</td>
-                <td>{money(p.equity)}</td>
-                <td>{pct(p.drawdown)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </>
-  );
-}
+type Method = 'improved' | 'first';
 type Detail = {
   events: Event[];
   journal: { rows: Row[]; next: string | null };
   performance: {
     result?: { curve: Point[] };
-    forecast?: { events: number; loss: Record<string, number>; curve: { date: string; value: number }[] };
+    forecast?: { events: number; loss: Record<string, number> } | ImprovedForecast;
   };
 };
-const money = (n?: number | string | null) =>
-  n == null ? '—' : Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-const pct = (v?: number | null) => (v == null ? '—' : (v * 100).toFixed(2) + '%');
-const utc = (v: string | number) => new Date(v).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
-const path = '/api/options/v1/';
+const methods = {
+  improved: {
+    label: 'Improved method',
+    path: '/api/options/v2/',
+    account: improved.account.accountId,
+    titles: { events: 'Forecasts', journal: 'Paper bets', performance: 'Results' },
+  },
+  first: {
+    label: 'First method',
+    path: '/api/options/v1/',
+    account: config.account.accountId,
+    titles: { events: 'Upcoming ranges', journal: 'Paper journal', performance: 'Results' },
+  },
+};
 const schedule = config.schedule;
 const slotTime = (t: string) => Number(t.slice(0, 2)) * 3600000 + Number(t.slice(3)) * 60000;
 const start = slotTime(schedule.fastWindowStartUtc),
   end = slotTime(schedule.fastWindowEndUtc);
-function nextScan(now: number) {
+function nextScan(now: number, method: Method) {
+  const every = improved.schedule.checkEverySeconds * 1000;
+  if (method === 'improved') return (Math.floor(now / every) + 1) * every;
   const midnight = now - (now % 86400000);
   return (
     schedule.entrySlots.map((t) => midnight + slotTime(t)).find((t) => t > now) ??
     midnight + 86400000 + slotTime(schedule.entrySlots[0])
   );
 }
-const titles = { events: 'Upcoming ranges', journal: 'Paper journal', performance: 'Results' };
 const accounts = [config.comparisonAccounts[0], config.account, ...config.comparisonAccounts.slice(1)];
 function Research() {
   const [later, setLater] = useState(false),
@@ -196,6 +163,10 @@ function Research() {
           ? 'Only two BTC signals matched later trades. Both won. No ETH matches.'
           : 'All 79 signals assume an earlier price was still available.'}{' '}
         Neither replay establishes executable returns. No replay enters the paper ledger.
+      </p>
+      <p>
+        The replay covered Tuesday to Friday only, and luck alone gives a result this good about one time in five. No
+        method tested so far supports the 30–50% target.
       </p>
       <details>
         <summary>Target calculator</summary>
@@ -308,7 +279,7 @@ function Ranges({ events, late }: { events: Event[]; late: boolean }) {
               : e.candidate?.reason
                 ? (reasons[e.candidate.reason] ?? 'Order unavailable')
                 : e.candidate
-                  ? `Paper candidate · ${e.candidate.side} ${e.candidate.label} · ${pct(e.candidate.p)} estimated chance · ${e.candidate.shares} shares · maximum loss ${money(e.candidate.price)} · estimated gain ${money(e.candidate.expected)} · uniform ask limit ${(e.candidate.limit * 100).toFixed(2)}¢`
+                  ? `Paper candidate · ${e.candidate.side} ${e.candidate.label} · ${pct(e.candidate.p)} estimated chance · ${e.candidate.shares} shares · maximum loss ${money(e.candidate.price)} · estimated gain ${money(e.candidate.expected)} · uniform ask limit ${((e.candidate.limit ?? 0) * 100).toFixed(2)}¢`
                   : 'Waiting for a verified price and at least 5¢ expected gain per share after costs.'}
           </p>
         </>
@@ -318,15 +289,18 @@ function Ranges({ events, late }: { events: Event[]; late: boolean }) {
 }
 const reasons: Record<string, string> = {
   THIN_BOOK: 'Too few shares available',
-  EDGE_GONE: 'Expected gain fell below 5¢',
+  EDGE_GONE: 'Expected gain became too small',
   RISK_LIMIT: 'Account limit reached',
   BOOK: 'Invalid or unavailable quote',
   PRICE_LIMIT: 'Price outside limit',
   CONFIRM_TIMEOUT: 'Confirmation missed',
   MINIMUM: 'Below minimum order',
+  RULES_CHANGED: 'Contract terms or prices could not be confirmed',
+  INTERRUPTED: 'The check broke off',
 };
 export default function OptionsPage() {
-  const [account, setAccount] = useState(config.account.accountId),
+  const [method, setMethod] = useState<Method>('improved'),
+    [account, setAccount] = useState(methods.improved.account),
     [page, setPage] = useState<keyof Detail>('events');
   const [status, setStatus] = useState(''),
     [cursor, setCursor] = useState('0');
@@ -335,6 +309,18 @@ export default function OptionsPage() {
     [error, setError] = useState(''),
     [refresh, setRefresh] = useState(0);
   const latest = useRef<Snap<Overview> | undefined>(undefined);
+  const { path, titles } = methods[method];
+  function choose(next: Method) {
+    if (next === method) return;
+    latest.current = undefined;
+    setSnap(undefined);
+    setDetail({});
+    setError('');
+    setMethod(next);
+    setAccount(methods[next].account);
+    setStatus('');
+    setCursor('0');
+  }
   useEffect(() => {
     let retryConflict = false,
       unpublished = false;
@@ -388,14 +374,14 @@ export default function OptionsPage() {
         if (!signal.aborted)
           setError(
             String(e) === 'Error: 404'
-              ? 'Forward testing has not been published.'
+              ? 'This paper test has no published results yet.'
               : 'Could not verify the latest paper report. Displayed results may be delayed.',
           );
       } finally {
         if (alive && !signal.aborted && !unpublished) {
           const now = Date.now(),
             minute = now % 86400000;
-          const fast = minute >= start && minute < end;
+          const fast = method === 'first' && minute >= start && minute < end;
           const boundary = (minute < start ? start : minute < end ? end : start + 86400000) - minute;
           timer = window.setTimeout(
             update,
@@ -423,7 +409,7 @@ export default function OptionsPage() {
       document.removeEventListener('visibilitychange', update);
       window.removeEventListener('focus', update);
     };
-  }, [page, status, account, cursor, refresh]);
+  }, [page, status, account, cursor, refresh, path, method]);
   const v = snap?.data.account.accountId === account ? snap.data : null,
     a = v?.account,
     r = v?.performance;
@@ -439,17 +425,28 @@ export default function OptionsPage() {
       <div className="op-flex">
         <div>
           <small>Options research / BTC & ETH</small>
-          <h1>Price Range</h1>
+          <h1>{method === 'improved' ? 'Price forecasts from options' : 'Price Range'}</h1>
         </div>
         <button onClick={() => setRefresh((n) => n + 1)}>Refresh report</button>
       </div>
+      <div className="op-switch" role="group" aria-label="Method">
+        {(Object.keys(methods) as Method[]).map((m) => (
+          <button key={m} aria-pressed={m === method} onClick={() => choose(m)}>
+            {methods[m].label}
+          </button>
+        ))}
+      </div>
       <p>
-        Options prices estimate the chance of each range. Simulated orders use Polymarket quotes. No wallet or real
-        funds are involved.
+        {method === 'improved'
+          ? 'Option prices show how likely BTC and ETH are to close above a price. Where Polymarket sells that chance too cheaply, the test buys it with simulated money. No wallet or real funds are involved.'
+          : 'Options prices estimate the chance of each range. Simulated orders use Polymarket quotes. No wallet or real funds are involved.'}
       </p>
       {(error || snap?.stale) && (
         <p className="op-warning" role="status">
-          {error || 'Worker heartbeat delayed. Previews are suspended.'}
+          {error ||
+            (method === 'improved'
+              ? 'The last check is late. No bets are shown until the next one.'
+              : 'Worker heartbeat delayed. Previews are suspended.')}
         </p>
       )}
       {!snap && !error && <p role="status">Checking the latest published snapshot…</p>}
@@ -462,26 +459,30 @@ export default function OptionsPage() {
                   ? 'Entries paused'
                   : v.phase === 'confirming'
                     ? 'Confirming a price'
-                    : 'Watching ranges'}
+                    : method === 'improved'
+                      ? 'Watching prices'
+                      : 'Watching ranges'}
               </b>
               <p>
-                Data as of {utc(snap.asOfUtc)} · Next scheduled check {utc(nextScan(Date.now()))}
+                Data as of {utc(snap.asOfUtc)} · Next scheduled check {utc(nextScan(Date.now(), method))}
               </p>
             </div>
-            <select
-              aria-label="Paper account"
-              value={account}
-              onChange={(e) => {
-                setAccount(e.target.value);
-                setCursor('0');
-              }}
-            >
-              {v.accounts.map((b) => (
-                <option key={b.accountId} value={b.accountId}>
-                  {money(b.initial)} paper
-                </option>
-              ))}
-            </select>
+            {v.accounts.length > 1 && (
+              <select
+                aria-label="Paper account"
+                value={account}
+                onChange={(e) => {
+                  setAccount(e.target.value);
+                  setCursor('0');
+                }}
+              >
+                {v.accounts.map((b) => (
+                  <option key={b.accountId} value={b.accountId}>
+                    {money(b.initial)} paper
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           <div className="op-stats op-summary">
             {[
@@ -497,7 +498,7 @@ export default function OptionsPage() {
             ))}
           </div>
           <p>
-            Available {money(a.available)} · Reserved {money(a.reserved)} · Missed slots {v.missed ?? 0} ·{' '}
+            Available {money(a.available)} · Reserved {money(a.reserved)} · Missed checks {v.missed ?? 0} ·{' '}
             {v.health
               .map((x) => x.asset + ' ' + (x.error ?? x.verified + '/' + x.events + ' verified'))
               .join(' · ')}
@@ -510,7 +511,12 @@ export default function OptionsPage() {
                 </button>
               ))}
             </div>
-            {detail.events && <Ranges events={detail.events} late={!!error || snap.stale} />}
+            {detail.events &&
+              (method === 'improved' ? (
+                <Forecasts events={detail.events} late={!!error || snap.stale} />
+              ) : (
+                <Ranges events={detail.events} late={!!error || snap.stale} />
+              ))}
             {detail.journal && (
               <>
                 <div className="op-flex">
@@ -558,11 +564,17 @@ export default function OptionsPage() {
                 {detail.journal.next && <button onClick={() => setCursor(detail.journal!.next!)}>Older</button>}
               </>
             )}
-            {detail.performance && (
+            {detail.performance && method === 'improved' && (
+              <ImprovedResults
+                result={detail.performance.result as ImprovedResult | null | undefined}
+                forecast={detail.performance.forecast as ImprovedForecast | undefined}
+              />
+            )}
+            {detail.performance && method === 'first' && (
               <>
                 <h2>30–50% sustainable portfolio APR</h2>
                 <p>
-                  Research target · {r?.evidenceStatus ?? 'Collecting evidence'} · {r?.days ?? 0} complete UTC
+                  Research target, not supported by the history tests · {r?.evidenceStatus ?? 'Collecting evidence'} · {r?.days ?? 0} complete UTC
                   days. Returns include idle days and simulated trading costs.
                 </p>
                 <div className="op-stats">
@@ -585,7 +597,7 @@ export default function OptionsPage() {
                   drawdown unknown.
                 </p>
                 {detail.performance.result && <ProfitChart curve={detail.performance.result.curve} />}
-                {detail.performance.forecast && (
+                {detail.performance.forecast && 'loss' in detail.performance.forecast && (
                   <>
                     <h2>Forecast accuracy</h2>
                     <p>{detail.performance.forecast.events} paired events · Lower Brier loss is better</p>
@@ -601,7 +613,7 @@ export default function OptionsPage() {
           </section>
         </>
       )}
-      <Research />
+      {method === 'improved' ? <HistoryTest /> : <Research />}
       <p>Research only · Market depth, fees and execution can change. No guarantee of future returns.</p>
     </main>
   );

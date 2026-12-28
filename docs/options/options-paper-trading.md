@@ -2,6 +2,8 @@
 
 **DeFiMon · Technical specification v1.3 · 27 December 2026 · Implementation baseline**
 
+**Correction of 28 December 2026.** This document describes the first method. A longer check found no real advantage in it and no support for the 30–50% target. See [section 2](#2-what-the-historical-evidence-supports) and the [improved method](improved-method.md), which is tested beside it.
+
 See the [operating guide](README.md) for activation, storage format and implementation details. The forward record starts only after the worker is configured.
 
 Build an unlisted research page at `https://app.sberex.com/options`. It should answer three questions in plain language. **What price range do options imply? Could we have bought it at that price? What happened to the simulated money?**
@@ -17,7 +19,7 @@ Start with daily BTC and ETH **Price Range** events on Polymarket. The options m
 | Eligibility | Scan every five minutes from 04:00 through 04:45 UTC daily. Allow at most one attempt per asset and settlement. Outside that window show forecasts and next check only. |
 | Execution | Simulate ten shares for the primary account, require at least 5¢ of estimated gain per share after costs, recheck executable depth after ten seconds and record failed attempts. |
 | Capital | A single worker runs the $1,000 primary account and $100, $10,000 and $100,000 comparisons with the browser closed. |
-| Research target | **30–50% sustainable portfolio APR** after simulated trading costs. Forward evidence is pending. Sections 16–18 define the comparison and evidence required. |
+| Research target | **30–50% sustainable portfolio APR** after simulated trading costs. The history tests don't support it. Forward evidence is pending. Sections 16–18 define the comparison and evidence required. |
 | Storage | Save market data, forecasts and paper-trading history as private JSON files in **Google Drive → DeFiMon Options**. Both API instances serve only the approved results. |
 | Publication | Display the decision before its outcome, keep the original prediction and publish losses, skipped signals and downtime. |
 
@@ -28,6 +30,15 @@ The [Prediction markets specification](../prediction-markets/prediction-markets.
 **Implementation pack.** [Frozen settings](strategy-v1.json) · [Synthetic inputs](example.json) · [Offline checks](check-example.mjs). Proposed defaults are experiment choices, subject to versioned review.
 
 ## 2. What the historical evidence supports
+
+**Later check, 28 December 2026.** The results of this section don't show a real advantage:
+
+- The replay covers Tuesday to Friday only. Chance alone gives a result this good about one time in five.
+- The same rules on every day from 21 April to 28 December 2026, bought at real trades, gave **46 bets and −$4.52**. This repeat uses the next option expiry where the nearest has too few strikes. Without that help there were 21 bets and −$8.15.
+- Mixing 30% of past price swings into the variance makes the chances worse. About 0.1 of each cent of gap to the market price showed up in results. With option prices alone it was about 1. This also answers the open question of the forecast check below.
+- At 04:00 UTC the nearest expiry has too few strikes. The range around the present price can be checked on 19–44% of dates, so the live run will seldom find a bet.
+
+The original text follows unchanged.
 
 The original screen and the additional Tuesday/Thursday replay cover **285 distinct Price Range events** from 21 April to 25 December 2026. Both sets share 36 market weeks. Results below exclude the other contract types. They are historical diagnostics and never seed the paper account.
 
@@ -317,7 +328,7 @@ Use the [read-only replay check](../skills/options-replay/SKILL.md) to verify sa
 
 ## 16. What the paper account earns
 
-**Research target · 30–50% sustainable portfolio APR.** Show this beside the measured return, with a separate evidence status. Start at “Collecting evidence”. The target applies to the whole primary balance, including idle cash. No target value may affect screening, sizing or entry. Return figures exclude personal taxes and infrastructure overhead. Disclose these exclusions next to the fees.
+**Research target · 30–50% sustainable portfolio APR.** The history tests don't support it ([section 2](#2-what-the-historical-evidence-supports)). Show this beside the measured return, with a separate evidence status. Start at “Collecting evidence”. The target applies to the whole primary balance, including idle cash. No target value may affect screening, sizing or entry. Return figures exclude personal taxes and infrastructure overhead. Disclose these exclusions next to the fees.
 
 Use a common launch at 00:00 UTC. Compute since inception through the last complete UTC day. Include every idle, paused and missed day. Let `B` be opening cash, `D` elapsed days, `C` the cumulative all-in entry cost of settled positions and `P` their final payouts less `C`. Post corrections once. Deduct fees and the execution allowance once per fill.
 

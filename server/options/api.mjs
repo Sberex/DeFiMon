@@ -1,28 +1,39 @@
 import { Router } from 'express';
 import { gzipSync } from 'node:zlib';
 import { rateLimit } from 'express-rate-limit';
-import { drive, headOf, read, fast, run, stale } from './storage.mjs';
+import { drive, headOf, read, fast, firstRun, stale } from './storage.mjs';
 import { profiles } from './engine.mjs';
 import { digest } from './markets.mjs';
 import cfg from '../../docs/options/strategy-v1.json' with { type: 'json' };
 
-export function reader(c, headId, statusId) {
+/** How the page's API reads one paper run. The improved method has its own (v2/run.mjs). */
+export const firstView = {
+  ...firstRun,
+  version: 'range-v1',
+  profiles,
+  files: async () => ({ head: process.env.OPTIONS_DRIVE_HEAD_ID, status: process.env.OPTIONS_DRIVE_STATUS_ID }),
+  busy: fast,
+  late: (beat, utc, now) =>
+    stale(beat, now) || now - Date.parse(utc) > cfg.schedule.idleStaleAfterSeconds * 1000,
+};
+export function reader(c, headId, statusId, method = firstView) {
+  const { run, busy } = method;
   let loading,
     cache,
     until = 0;
   const load = async () => {
-    const [head, status] = await Promise.all([headOf(c, headId), c.download(statusId).then(JSON.parse)]);
+    const [head, status] = await Promise.all([headOf(c, headId, method), c.download(statusId).then(JSON.parse)]);
     if (!head.view || status.runId !== run || head.revision < (cache?.view.revision ?? 0))
       throw Error('Unpublished');
     const view = head.revision === cache?.view.revision ? cache.view : await read(c, head.view);
     if (view.runId !== run || view.revision !== head.revision || !view.data?.accounts)
       throw Error('Mixed revisions');
-    cache = { view, heartbeat: status.at, active: fast(Date.now()) };
+    cache = { view, heartbeat: status.at, active: busy(Date.now()) };
     until = Date.now() + (cache.active ? 5000 : 60000);
     return cache;
   };
   return async () => {
-    if (Date.now() < until && fast(Date.now()) === cache.active) return cache;
+    if (Date.now() < until && busy(Date.now()) === cache.active) return cache;
     if (!loading)
       loading = load()
         .catch((e) => {
@@ -65,7 +76,8 @@ function csv(rows) {
     ),
   ].join('\r\n');
 }
-export function optionsRouter(source) {
+export function optionsRouter(source, method = firstView, connect = drive) {
+  const { run, profiles } = method;
   const router = Router();
   router.use(rateLimit({ limit: 120, windowMs: 60000, standardHeaders: true, legacyHeaders: false }));
   router.use(async (req, res) => {
@@ -94,23 +106,22 @@ export function optionsRouter(source) {
       !/^(100|[1-9]\d?)$/.test(q.limit ?? '50') ||
       !/^\d{1,8}$/.test(q.cursor ?? '0') ||
       !/^\d+$/.test(q.revision ?? '0') ||
-      (q.version !== undefined && q.version !== 'range-v1')
+      (q.version !== undefined && q.version !== method.version)
     )
       return res.sendStatus(400);
     try {
       if (!source) {
-        const client = drive();
-        source = reader(
-          { download: client.download },
-          process.env.OPTIONS_DRIVE_HEAD_ID,
-          process.env.OPTIONS_DRIVE_STATUS_ID,
-        );
+        const client = connect();
+        const files = await method.files(client);
+        // The run has not created its files yet.
+        if (!files) return res.sendStatus(404);
+        source = reader({ download: client.download }, files.head, files.status, method);
       }
       const { view, heartbeat } = await source();
       if (q.revision !== undefined && q.revision !== String(view.revision)) return res.sendStatus(409);
       const v = view.data;
       const now = Date.now(),
-        late = stale(heartbeat, now) || now - Date.parse(view.utc) > cfg.schedule.idleStaleAfterSeconds * 1000;
+        late = method.late(heartbeat, view.utc, now);
       const scoped = (r) =>
         r.accountId === accountId && (!q.asset || r.asset === q.asset) && (!q.status || q.status === r.state);
       let data;

@@ -1,8 +1,10 @@
 # DeFiMon Options · operating guide
 
+Two paper tests run side by side. This guide describes the first method unless it says otherwise. For the second see [Improved options method](improved-method.md) and [its run](#second-paper-run-improved-method).
+
 [Specification v1.3](options-paper-trading.md) · [Frozen settings](strategy-v1.json) · [Operations skill](../skills/options-operations/SKILL.md) · [Research skill](../skills/options-performance/SKILL.md)
 
-Open `/options/` on the app host. The page is unlisted. Anyone with the link can see published research. The 30–50% research target is unproven. With publication disabled, only the historical illustration and calculator are available. The illustration uses the 249-day study and never initializes a forward balance.
+Open `/options/` on the app host. The page is unlisted. Anyone with the link can see published research. The 30–50% research target is unproven, and [the history tests](improved-method.md#history-test) don't support it. With publication disabled, only the historical illustration and calculator are available. The illustration uses the 249-day study and never initializes a forward balance.
 
 ## First start
 
@@ -43,6 +45,22 @@ node docs/options/render-traffic.mjs 100
 The logs of a public repository are public. They show times, counts and error messages, never prices, balances or file IDs. For each entry slot the log says how long prices and the save took. The save must stay below 10,000 ms, or every order of that slot is skipped. A save is about eight Drive calls in a row, so it needs answers within about a second each.
 
 **Run it on a server instead.** `npm run options:init` creates the files and prints their IDs, `npm run options:worker` runs all day. Set `OPTIONS_WORKER_ENABLED=true` there and remove the GitHub variable first. An [optional Render blueprint](render-worker.yaml) documents a paid worker with one replica and manual deploys.
+
+## Second paper run (improved method)
+
+[`options-improved.yml`](../../.github/workflows/options-improved.yml) runs the [improved method](improved-method.md). It is started together with the alerts workflow, like the first run, and has its own files. It needs no setup:
+
+- **Files.** The first run creates `head-improved-v2.json` and `status-improved-v2.json` in the Drive folder **DeFiMon Options v2**. Later runs find them by name. If two files have the same name, the run stops: remove the copy, never the original.
+- **Start.** Checks begin with the next run after that. Bets begin on the next UTC day.
+- **Most runs** find nothing to do. The first run of each quarter hour does the check, which takes a few seconds, or about 15 seconds with a second look.
+- **Page.** The web services show it when `OPTIONS_PUBLISH_ENABLED=true` and the three `GDRIVE_*` settings are present, as for the first run. The API is `/api/options/v2/` with the same requests as [v1](#read-only-api). It answers 404 until the files exist.
+
+| Repository variable | Effect |
+|---|---|
+| `OPTIONS_IMPROVED_ENABLED=false` | Switches the whole run off |
+| `OPTIONS_IMPROVED_ENTRY_PAUSED=true` | Stops new bets. Forecasts, order books and results are still saved |
+
+A check that breaks off is repeated by the next run. A bet that was waiting for its second look is then marked as not bought. Missed quarter hours are counted and never filled in later. The page shows *delayed* when the last check is more than 40 minutes old.
 
 ## Data and failure handling
 

@@ -9,6 +9,8 @@ Read [the runbook](../../options/README.md) and [the specification](../../option
 
 The writer normally runs on GitHub Actions (`options-forward.yml`), started with the alerts workflow every five minutes. A stale page outside 03:55–04:55 UTC usually means missing runs: check the alerts workflow, cron-job.org, its token and the variable `OPTIONS_WORKER_ENABLED` first. Never start a second writer to repair a stale page.
 
+There are two separate runs. The steps below are for the first method (`range-v1`, API `/api/options/v1`). The improved method (`improved-v2`, API `/api/options/v2`, `options-improved.yml`, Drive folder *DeFiMon Options v2*) checks every 15 minutes on all days and finds its files by name. Its page is stale after 40 minutes. Few or no bets are a normal result. See [its guide](../../options/README.md#second-paper-run-improved-method). Never edit `strategy-v1.json` or `strategy-v2.json` for a started run.
+
 1. Check `/options/` under the configured base path. Verify the robots directive, absence of wallet requests and disabled publication behavior. Run `npm run test:options` and `npm run test:browser -- e2e/options.spec.ts` after a build.
 2. Query the overview on both origins. Compare the same run and revision. A 404 can indicate disabled publication. If stale, check the writer heartbeat, age of the most recent verified view and next expected slot in UTC. A healthy API can serve an old snapshot.
 3. Use `npm run options:check` to count verified markets, quotes and in-span intervals. Treat missing curves separately from insufficient edge, depth, minimum lot or cash. Preserve timestamps, rules and both snapshots. Never relax thresholds to force a fill.

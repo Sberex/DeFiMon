@@ -50,7 +50,8 @@ More about Morpho: [Read API](lending/morpho-api.md), [vault deposits and withdr
 | Document | What it holds | State |
 |---|---|---|
 | [Options · Price Range](options/options-paper-trading.md) | BTC and ETH option forecasts and four paper accounts | implemented, activation gated |
-| [Operating guide](options/README.md) | How the paper worker is run and where its data is kept | implemented, activation gated |
+| [Improved options method](options/improved-method.md) | Option prices only, hours weighted by activity, more contracts; its history test and paper test beside the first method | built |
+| [Operating guide](options/README.md) | How the two paper workers are run and where their data is kept | implemented, activation gated |
 
 This folder also holds the settings and scripts that the server and the tests use.
 

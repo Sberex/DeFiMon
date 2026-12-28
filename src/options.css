@@ -168,6 +168,10 @@
   padding: 10px;
   white-space: normal;
 }
+.op-lab th {
+  color: #425673;
+  font-size: 13px;
+}
 .op-lab td i {
   display: block;
   height: 6px;
@@ -197,6 +201,9 @@
   .op-lab th,
   .op-lab td {
     padding: 7px 3px;
+  }
+  .op-lab th {
+    font-size: 12px;
   }
   .op-lab .op-switch {
     margin: 10px 0;

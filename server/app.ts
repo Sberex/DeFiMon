@@ -1,5 +1,6 @@
 import { predictionRouter } from './prediction-markets/api.js';
 import { optionsRouter } from './options/api.mjs';
+import { improvedDrive, improvedView } from './options/v2/run.mjs';
 import parameters from '../config/config.json' with { type: 'json' };
 import { anonymousOAuthRouter } from './chatgpt/anonymous-oauth.js';
 import { chatGptRouter } from './chatgpt/plugin.js';
@@ -84,6 +85,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.use('/api', apiCors);
   app.use('/api/prediction-markets', predictionRouter());
   app.use('/api/options/v1', optionsRouter());
+  app.use('/api/options/v2', optionsRouter(undefined, improvedView, improvedDrive));
   let activeVaultActions=0;
   app.get('/api/morpho-vaults/:network/:vault', async(req,res)=>{
     res.setHeader('Cache-Control','no-store');

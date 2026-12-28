@@ -25,7 +25,7 @@ function levels(rows, ascending, tick) {
   }
   return [...sizes].sort((a, b) => Number(a[0] - b[0]) * (ascending ? 1 : -1));
 }
-export function quote(book, side, p, account, limit = 1, exit = false) {
+export function quote(book, side, p, account, limit = 1, exit = false, order = cfg.order) {
   try {
     const { rules } = book,
       qty = BigInt(account.shares),

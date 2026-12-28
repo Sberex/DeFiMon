@@ -6,13 +6,15 @@ import { digest } from './markets.mjs';
 import { day, iso, projection } from './engine.mjs';
 import cfg from '../../docs/options/strategy-v1.json' with { type: 'json' };
 export const run = process.env.OPTIONS_RUN_ID || 'range-v1';
-export function drive() {
+/** What the storage needs to know about a paper run. The improved method brings its own (v2/run.mjs). */
+export const firstRun = { run, strategy: digest(cfg), project: projection };
+export function drive(folder = cfg.storage.folder) {
   const auth = driveCredentials();
   if (!auth) throw Error('Missing private Drive configuration');
   return createDriveClient(
     auth,
     (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(15000) }),
-    cfg.storage.folder,
+    folder,
   );
 }
 export function fast(t) {
@@ -35,7 +37,7 @@ export function stale(at, t) {
 function verify(ok) {
   if (!ok) throw Error('Options Drive integrity failure');
 }
-export async function bootstrap(client) {
+export async function bootstrap(client, { run } = firstRun) {
   const head = initialHead(run);
   if ((await client.find('head-' + run + '.json')) || (await client.find('status-' + run + '.json')))
     throw Error('Existing run. Reuse the pinned IDs.');
@@ -107,15 +109,16 @@ async function readParts(c, ref) {
   );
   return JSON.parse(gunzipSync(Buffer.from(pieces.join(''), 'base64'), { maxOutputLength: 64000000 }));
 }
-export async function headOf(c, id) {
+export async function headOf(c, id, { run, strategy } = firstRun) {
   const h = JSON.parse(await c.download(id));
   verify(h.runId === run && h.schemaVersion === 1 && Number.isSafeInteger(h.revision) && h.revision >= 0);
   if (!h.revision) verify(isDeepStrictEqual(h, initialHead(run)));
-  else verify(h.view && h.batch && h.ledger && h.strategy === digest(cfg));
+  else verify(h.view && h.batch && h.ledger && h.strategy === strategy);
   return h;
 }
-export async function openStore(c, headId, statusId) {
-  let head = await headOf(c, headId);
+export async function openStore(c, headId, statusId, plan = firstRun) {
+  const { run, strategy, project } = plan;
+  let head = await headOf(c, headId, plan);
   verify(JSON.parse(await c.download(statusId)).runId === run);
   const state = head.revision
     ? await read(c, head.ledger)
@@ -175,16 +178,16 @@ export async function openStore(c, headId, statusId) {
     const common = { runId: run, revision, utc: iso(now), key };
     const [batch, view] = await Promise.all([
       stage(c, 'data-' + tag, { ...common, previous: head.batch, ledger, evidence }),
-      checkpoint(c, 'view-' + tag, { ...common, data: projection(state, now) }, head.view, true),
+      checkpoint(c, 'view-' + tag, { ...common, data: project(state, now) }, head.view, true),
     ]);
-    const next = { ...common, ledger, ledgerHash, history, batch, view, schemaVersion: 1, strategy: digest(cfg) };
-    verify(isDeepStrictEqual(await headOf(c, headId), head));
+    const next = { ...common, ledger, ledgerHash, history, batch, view, schemaVersion: 1, strategy };
+    verify(isDeepStrictEqual(await headOf(c, headId, plan), head));
     try {
       await c.update(headId, JSON.stringify(next));
     } catch {
       /* Read back uncertain commits before proceeding. */
     }
-    verify(isDeepStrictEqual(await headOf(c, headId), next));
+    verify(isDeepStrictEqual(await headOf(c, headId, plan), next));
     head = next;
   }
   return {
