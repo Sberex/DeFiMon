@@ -8,7 +8,7 @@ description: Rebuild, debug or extend DeFiMon wallet history from on-chain trans
 Use this skill for any work on DeFiMon's History page or `server/tx-history/`: running a rebuild for a wallet,
 explaining why a month gained or lost, chasing "Not classified" (field `unexplained`) or "Other", or teaching the engine a new protocol or
 network. Read [../../wallet-history-rebuild-algorithm.md](../../wallet-history-rebuild-algorithm.md) first: it is the
-full algorithm. [../../wallet-history-months.md](../../wallet-history-months.md) describes the feature as users see it.
+full algorithm. The lines of the statement and what counts as income are set by the [Manifest](../../defimon-manifest.md). [../../wallet-history-months.md](../../wallet-history-months.md) describes the feature as users see it.
 All general DeFiMon rules (defimon-dev skill) still apply.
 
 ## Ground rules
@@ -38,15 +38,17 @@ npm run rebuild:wallet-history -- --wallet <wallet> --anchor /tmp/anchor.json \
 ```
 
 - Without `--anchor` the script makes the fresh check itself (`WALLET_HISTORY_API_BASE_URL`, then defaults).
-- `--from 2026-09-01` overrides the window start (default: the wallet's `historyFrom`, else the 1st of the previous month; old-checkbox wallets without `historyFrom` keep three months).
+- `--from 2026-09-01` overrides the window start (default: the wallet's `historyFrom`, else the 1st of the previous month; wallets from before 21 December 2026 without `historyFrom` keep three months).
 - `--cache` keeps scan state and receipts: the second run takes seconds per network. Keep it outside the repo or in
   an ignored folder.
 - Output: `/tmp/rebuild/<wallet>-months.json` and `<wallet>-ledger.json`.
 - First Arbitrum scan without Alchemy takes ~80 min; Base needs the Alchemy key. Run long scans in the background
   and log progress to a file.
 
-On GitHub: workflow `wallet-history-rebuild.yml` runs daily at 01:17 UTC for every wallet with the History box
-checked, and can be dispatched by hand (optionally for one wallet):
+On GitHub: workflow `wallet-history-rebuild.yml` runs daily at 01:17 UTC for every wallet whose history is on ("Add one more
+month" on History), looks for missed wallets at 07:17, 13:17 and 19:17, and can be dispatched by hand (optionally for one wallet).
+Only one run can wait: starting another cancels the waiting one. History uses the main and the backup node key, never public
+nodes in their place, so without a working key the last good report stays:
 
 ```sh
 gh api -X POST repos/sberex/defimon/actions/workflows/wallet-history-rebuild.yml/dispatches -f ref=main
@@ -76,7 +78,21 @@ In `<wallet>-months.json`:
 In `<wallet>-ledger.json`: filter by month and category; sort by |valueUsd|; read `description`, `events` and
 `tokens` to see what the engine thought a transaction did.
 
+The saved reports of a wallet are at `/api/wallet-history/<wallet>/months` and `/ledger` on `https://defimon-api-2.onrender.com`.
+
 ## 3. Debug a Not classified amount
+
+Causes found before, worth checking first:
+
+| Sign | Cause |
+| --- | --- |
+| A large payment out right before a position appears | Shares went to a sub-account or a contract of the wallet's own (Euler) |
+| Native coin more or less than the replay says | It arrived inside a call, without a log |
+| Income too low while a reward programme runs | Rewards not claimed yet were left out |
+| 0% yield in an old month | The rate feed is younger than that month |
+| Negative rows without a price | Airdropped junk that the spam filter missed |
+| Interest far too high | A pool share's price jump read as interest |
+| Everything wrong in the first month only | The test started in the middle of a month. Start on the 1st |
 
 Work from the biggest number down. `npm run check:history -- <new months.json> [earlier months.json]` lists what does not add up
 and every finished month that changed; run it after each change of the engine, on reports kept outside the repository.
@@ -103,6 +119,9 @@ Write down what you find; if the owner should know it, say it in plain words wit
 
 ## 4. Add a protocol
 
+Try the description file first: a contract that only keeps coins needs `heldIn`, `holds` and `balance` in
+`config/protocols/<id>.json` and no code ([Manifest](../../defimon-manifest.md#adding-a-protocol)). Otherwise:
+
 1. Get a real transaction of the wallet with that protocol and its receipt (`eth_getTransactionReceipt`).
 2. Add the event ABI to `server/tx-history/abi.ts` (or compute the topic with `keccak256(toHex(signature))`; never
    type hashes by hand).
@@ -122,7 +141,7 @@ Write down what you find; if the owner should know it, say it in plain words wit
 1. Add the network to `defaults` in `server/tx-history/chains.ts`: a logs RPC and its maximum `eth_getLogs` range,
    an archive RPC, DefiLlama chain key, block time. Test the range limit and archive reads first (a public RPC that
    silently answers historical calls with the latest state is worse than none).
-2. If no free provider can scan three months, rely on Alchemy (`alchemy.ts` subdomain map) and keep the network out
+2. If no free provider can scan the needed months, rely on Alchemy (`alchemy.ts` subdomain map) and keep the network out
    of the defaults unless the key is set.
 3. Check that bridges to and from the network pair (LayerZero guid, or value and time).
 4. Run one wallet, check Not classified and boundary holdings, update docs.
