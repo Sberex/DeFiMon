@@ -14,6 +14,8 @@ export type ManualPriceInput = Omit<ManualLiquidationPrices, 'updatedAt'>;
  */
 export interface RyskOpening {
   positionId: string; tx: string; block: string; opened: number;
+  /** The transaction that settled the option, once it was verified. */
+  settlementTx?: string;
   /** Chainlink USD prices at opening, when they were verified. */
   entry?: { block: string; capitalUsd: number; premiumUsd: number };
 }
@@ -43,14 +45,14 @@ export function parseRyskOpening(value: unknown): RyskOpening {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();
   const v = value as Record<string, unknown>, e = v.entry as Record<string, unknown> | undefined;
   const usd = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
-  if (!only(v, ['positionId', 'tx', 'block', 'opened', 'entry']) || typeof v.positionId !== 'string' || !/^(ethereum|hyperevm):0x[0-9a-f]{40}:\d{1,20}:0x[0-9a-f]{40}$/.test(v.positionId)
+  if (!only(v, ['positionId', 'tx', 'block', 'opened', 'entry', 'settlementTx']) || v.settlementTx !== undefined && (typeof v.settlementTx !== 'string' || !/^0x[0-9a-f]{64}$/i.test(v.settlementTx)) || typeof v.positionId !== 'string' || !/^(ethereum|hyperevm):0x[0-9a-f]{40}:\d{1,20}:0x[0-9a-f]{40}$/.test(v.positionId)
     || typeof v.tx !== 'string' || !/^0x[0-9a-f]{64}$/i.test(v.tx) || typeof v.block !== 'string' || !/^\d{1,20}$/.test(v.block) || !Number.isSafeInteger(v.opened) || (v.opened as number) <= 0
     || e !== undefined && (!e || typeof e !== 'object' || Array.isArray(e) || !only(e, ['block', 'capitalUsd', 'premiumUsd']) || typeof e.block !== 'string' || !/^\d{1,20}$/.test(e.block) || !usd(e.capitalUsd) || !usd(e.premiumUsd))) return fail();
-  return { positionId: v.positionId, tx: v.tx.toLowerCase(), block: v.block, opened: v.opened as number, ...(e ? { entry: { block: e.block as string, capitalUsd: e.capitalUsd as number, premiumUsd: e.premiumUsd as number } } : {}) };
+  return { positionId: v.positionId, tx: v.tx.toLowerCase(), block: v.block, opened: v.opened as number, ...(v.settlementTx ? { settlementTx: (v.settlementTx as string).toLowerCase() } : {}), ...(e ? { entry: { block: e.block as string, capitalUsd: e.capitalUsd as number, premiumUsd: e.premiumUsd as number } } : {}) };
 }
 export function mergeRyskOpenings(a: RyskOpening[] = [], b: RyskOpening[] = []) {
   const rows = new Map(a.map(o => [o.positionId, o]));
-  for (const o of b) { const old = rows.get(o.positionId); if (!old || !old.entry && o.entry) rows.set(o.positionId, o); }
+  for (const o of b) { const old = rows.get(o.positionId); rows.set(o.positionId, old?.tx === o.tx ? { ...old, ...o, ...old } : !old || !old.entry && o.entry ? o : old); }
   return [...rows.values()].sort((x, y) => x.positionId.localeCompare(y.positionId));
 }
 export function parseManualPriceInput(value: unknown): ManualPriceInput {
