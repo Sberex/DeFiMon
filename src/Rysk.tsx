@@ -212,6 +212,9 @@ export function RyskView({
                           returns. Actual proceeds may vary.
                         </p>
                       )}
+                      {p.state === 'settled' && !p.settlementTx && (
+                        <p>The payout transaction could not be verified this time. Check the wallet again later.</p>
+                      )}
                       {p.settlementTx && (
                         <p>
                           <a href={explorer + '/tx/' + p.settlementTx}>Settlement ↗</a>
