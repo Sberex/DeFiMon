@@ -497,7 +497,7 @@
     "oldestOracleDays": 3
   },
 
-  "// ===== 5. HISTORY =====": "Saved wallet checks and the monthly profit and loss",
+  "// ===== 5. HISTORY =====": "Saved wallet checks, the monthly profit and loss, saved price forecasts",
   "// walletHistory": "History page and saved wallet checks",
   "walletHistory": {
     "// manualSaveMinimumIntervalMinutes": "Check wallet and Refresh save history at most once in this many minutes",
@@ -584,6 +584,16 @@
       "// percentOfNetValue": "In percent of net value",
       "percentOfNetValue": 0.1
     }
+  },
+
+  "// predictionHistory": "Saved price forecasts on the Prediction markets page",
+  "predictionHistory": {
+    "// daysShown": "Past days of forecasts on the page. Accuracy always counts every saved day, up to two years",
+    "daysShown": 90,
+    "// minimumResults": "Below this many results the page says that it is too early to judge",
+    "minimumResults": 30,
+    "// reuseMinutes": "How long the server and the browser reuse the saved forecasts before asking Google Drive again",
+    "reuseMinutes": 10
   },
 
   "// ===== 6. SIMPLE VIEW AND PLUGINS =====": "Short answers on the website and in Claude and ChatGPT",

@@ -31,11 +31,14 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
     return response;
   }
   const api = async (url: string, init: RequestInit, step: string) => (await raw(url, init, step)).json();
-  async function folder() {
+  async function existingFolder(): Promise<string | undefined> {
     if (folderId) return folderId;
     const q = `name = '${folderName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
     const found = await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q, fields: 'files(id,name)', pageSize: '10' })}`, {}, 'Finding the wallet history folder');
-    folderId = found.files?.[0]?.id ?? (await api('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder' }) }, 'Creating the wallet history folder')).id;
+    return folderId = found.files?.[0]?.id;
+  }
+  async function folder() {
+    folderId = await existingFolder() ?? (await api('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder' }) }, 'Creating the wallet history folder')).id;
     if (typeof folderId !== 'string') throw new Error('Google Drive returned no folder id');
     return folderId;
   }
@@ -52,6 +55,8 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
       const file = (await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and name = '${safe}' and trashed = false`, fields: 'files(id,version)', orderBy: 'modifiedTime desc', pageSize: '1' })}`, {}, `Finding ${name}`)).files?.[0];
       return file ? { id: file.id, version: String(file.version) } : null;
     },
+    /** Like `find`, for a reader that must not create the folder: null while the folder is not there. */
+    async peek(name: string): Promise<{ id: string; version: string } | null> { return await existingFolder() ? this.find(name) : null; },
     async download(id: string): Promise<string> { return (await raw(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { cache: 'no-store' }, 'Downloading a data file')).text(); },
     async update(id: string, content: string): Promise<void> { await api(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media&fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: content }, 'Updating a data file'); },
     /** Replaces a file's content and sets app properties (Drive keeps the same file id and name). */

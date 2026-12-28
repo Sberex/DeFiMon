@@ -21,7 +21,10 @@ import { createCollector, volOf, type Capture } from '../server/prediction-marke
 import { assembleSnapshot, createSnapshotService } from '../server/prediction-markets/snapshot';
 import { predictionRouter } from '../server/prediction-markets/api';
 import { evidence, recordForecast, score } from '../server/prediction-markets/scoring';
-import { runCutoff } from '../server/prediction-markets/archive';
+import { historyReader, runCutoff } from '../server/prediction-markets/archive';
+import { buildHistory } from '../server/prediction-markets/history';
+import { tooEarly, waitForDecision } from '../server/prediction-markets/schedule';
+import { isHistory } from '../src/prediction-markets/History';
 
 const t = Date.parse('2026-12-28T03:00:00Z');
 const url = 'https://polymarket.com/event/bitcoin-above-on-december-28-2026';
@@ -79,6 +82,23 @@ function capture(at = t): Capture {
     path: null,
     warnings: [],
   };
+}
+
+function memoryStore() {
+  const files = new Map<string, string>();
+  const store = {
+    find: async (id: string) => (files.has(id) ? { id, version: '1' } : null),
+    download: async (id: string) => files.get(id)!,
+    update: vi.fn(async (id: string, text: string) => {
+      files.set(id, text);
+    }),
+    upload: async (id: string, text: string) => {
+      expect(files.has(id)).toBe(false);
+      files.set(id, text);
+      return { id };
+    },
+  };
+  return { files, store };
 }
 
 describe('public noon research', () => {
@@ -364,19 +384,7 @@ describe('public noon research', () => {
     });
   });
   it('freezes decisions, records missing days, and settles each asset once without editing forecasts', async () => {
-    const files = new Map<string, string>();
-    const store = {
-      find: async (id: string) => (files.has(id) ? { id, version: '1' } : null),
-      download: async (id: string) => files.get(id)!,
-      update: async (id: string, text: string) => {
-        files.set(id, text);
-      },
-      upload: async (id: string, text: string) => {
-        expect(files.has(id)).toBe(false);
-        files.set(id, text);
-        return { id };
-      },
-    };
+    const { files, store } = memoryStore();
     let now = t;
     const collect = vi.fn(async (asset: Capture['asset']) => ({ ...capture(now), asset }));
     const close = vi.fn(async () => 48000);
@@ -390,10 +398,129 @@ describe('public noon research', () => {
     expect(collect).toHaveBeenCalledTimes(2);
     expect(close).toHaveBeenCalledTimes(2);
     expect(files.get(original[0])).toBe(original[1]);
+    const written = store.update.mock.calls.length;
+    await run();
+    expect(store.update.mock.calls.length).toBe(written);
     now = t + 2 * day;
     await run();
     const missed = [...files].find(([name]) => name.endsWith('2026-12-29-forecast.json'))!;
     expect(JSON.parse(missed[1]).rows.every((r: { missing: boolean }) => r.missing)).toBe(true);
     expect(collect).toHaveBeenCalledTimes(4);
+  });
+  it('publishes saved forecasts with the real price, and accuracy of every method by days ahead', async () => {
+    const { files, store } = memoryStore();
+    let now = t;
+    const collect = async (asset: Capture['asset']) => ({ ...capture(now), asset });
+    const run = () =>
+      runCutoff(
+        store,
+        () => now,
+        collect,
+        async () => 48000,
+      );
+    await run();
+    const reader = historyReader({ peek: store.find, download: store.download }, () => now)!;
+    const before = await reader('BTC');
+    expect(before).toMatchObject({ status: 'ok', firstDay: '2026-12-28', accuracy: [] });
+    expect(before.rows.map((r) => r.days)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(before.rows.every((r) => r.close === null)).toBe(true);
+    now += 15 * hour;
+    await run();
+    const after = await reader('BTC');
+    expect(isHistory(after, 'BTC')).toBe(true);
+    expect(isHistory(after, 'ETH')).toBe(false);
+    expect(after.rows[0]).toMatchObject({ date: '2026-12-28', close: 48000, spot: 49000, missed: false });
+    expect(after.rows[1].close).toBeNull();
+    const saved = JSON.parse([...files].find(([name]) => name.endsWith('-forecast.json'))![1]).rows[0];
+    expect(after.rows[0].prices.model!.median).toBeCloseTo(saved.estimates[method].median, 0);
+    const model = after.accuracy.find((a) => a.method === 'model')!;
+    const [low, high] = saved.estimates[method].range90;
+    expect(model).toMatchObject({
+      days: 0,
+      settled: 1,
+      spotMiss: 100 / 48,
+      in90: Number(48000 >= low && 48000 <= high),
+      of90: 1,
+      of95: 1,
+    });
+    expect(model.miss).toBeCloseTo((100 * Math.abs(saved.estimates[method].median - 48000)) / 48000, 4);
+    expect(after.accuracy.map((a) => a.method)).toContain('market');
+    expect(JSON.stringify(after)).not.toMatch(/tokenId|books|conditionId/i);
+  });
+  it('counts misses outside the ranges and keeps unknown prices out of the accuracy', () => {
+    const row = (at: number, close: number | undefined, spot: number | null = 100) => ({
+      asset: 'BTC' as const,
+      at,
+      end: at + 38 * hour,
+      spot,
+      close,
+      known: close ? at + 39 * hour : undefined,
+      sigma: 0.02,
+      vol: null,
+      estimates: { [method]: { median: 100, range90: [90, 110] as [number, number], range95: null } },
+      fallback: [],
+    });
+    const rows = [row(t, 105), row(t + day, 125), row(t + 2 * day, undefined), row(t + 3 * day, 100, null)];
+    const { BTC, ETH } = buildHistory(rows, t + 4 * day);
+    expect(ETH).toMatchObject({ status: 'empty', rows: [] });
+    expect(BTC.accuracy).toEqual([
+      expect.objectContaining({ settled: 3, days: 1, in90: 2, of90: 3, of95: 0, spotMiss: null, width90: 20 }),
+    ]);
+    expect(BTC.accuracy[0].miss).toBeCloseTo((100 * (5 / 105 + 25 / 125)) / 3, 8);
+    expect(buildHistory(rows, t + 4 * day, 1).BTC.rows).toHaveLength(2);
+  });
+  it('starts with the next forecast, waits only shortly before it and tries a failed source again', async () => {
+    const { files, store } = memoryStore();
+    let now = t + 5 * hour;
+    const collect = vi.fn(async (asset: Capture['asset']) => ({ ...capture(now), asset }));
+    const run = () =>
+      runCutoff(
+        store,
+        () => now,
+        collect,
+        async () => 48000,
+      );
+    expect(await run()).toBeNull();
+    expect(files.size).toBe(0);
+    now = t + day;
+    collect.mockRejectedValueOnce(Error('offline'));
+    await run();
+    expect(collect).toHaveBeenCalledTimes(3);
+    const rows = JSON.parse([...files].find(([name]) => name.endsWith('-forecast.json'))![1]).rows;
+    expect(rows.every((r: { missing: boolean }) => !r.missing)).toBe(true);
+    expect(waitForDecision(t - 10 * 60000)).toBe(600000);
+    expect(waitForDecision(t)).toBe(0);
+    expect(tooEarly(t - hour)).toBe(true);
+    expect(tooEarly(t - 45 * 60000)).toBe(false);
+    expect(tooEarly(t + 14 * hour)).toBe(false);
+  });
+  it('serves the last good history during a Drive outage and says when nothing is saved', async () => {
+    let now = t;
+    const download = vi.fn(async () => '{}');
+    const peek = vi.fn(async (): Promise<{ id: string; version: string } | null> => null);
+    const reader = historyReader({ peek, download }, () => now)!;
+    expect(await reader('BTC')).toMatchObject({ status: 'empty', rows: [] });
+    await reader('ETH');
+    expect(peek).toHaveBeenCalledTimes(1);
+    now += day;
+    peek.mockRejectedValueOnce(Error('offline'));
+    expect((await reader('BTC')).status).toBe('empty');
+    const broken = historyReader({ peek: vi.fn().mockRejectedValue(Error('offline')), download }, () => now)!;
+    await expect(broken('BTC')).rejects.toThrow('offline');
+    const app = express()
+      .use('/api/prediction-markets', predictionRouter(vi.fn(), broken))
+      .use('/off', predictionRouter(vi.fn(), null))
+      .use('/ok', predictionRouter(vi.fn(), reader))
+      .listen(0, '127.0.0.1');
+    try {
+      await new Promise<void>((done) => app.once('listening', done));
+      const base = 'http://127.0.0.1:' + (app.address() as AddressInfo).port;
+      expect((await fetch(base + '/api/prediction-markets/history?asset=BTC')).status).toBe(503);
+      expect((await fetch(base + '/off/history?asset=BTC')).status).toBe(503);
+      expect((await fetch(base + '/ok/history?asset=BTC&wallet=x')).status).toBe(400);
+      expect((await (await fetch(base + '/ok/history?asset=ETH')).json()).asset).toBe('ETH');
+    } finally {
+      app.close();
+    }
   });
 });

@@ -7,7 +7,7 @@ Every specification of DeFiMon is in this folder. Examples are invented or use p
 | Document | What it decides | State |
 |---|---|---|
 | [Options · Price Range](options-paper-trading.md) | BTC and ETH option forecasts, four paper accounts and [Google Drive operations](options/README.md) | Implemented, activation gated |
-| [Prediction markets](prediction-markets.md) | Seven-day BTC and ETH forecasts, market consensus, interval testing and [example data](prediction-markets/seven-day.json) | v1.2 · Implemented |
+| [Prediction markets](prediction-markets.md) | Seven-day BTC and ETH forecasts, market consensus, forecasts saved every day and compared with the real price, and [example data](prediction-markets/seven-day.json) | v1.2 · Implemented |
 | [The DeFiMon Manifest](defimon-manifest.md) | What every transaction means for a wallet's money: ten building blocks, 101 rules, possible losses, Simple view and its wording | built, rules 87 to 101 partly |
 | [AMM pools](amm-pool-specification.md) | One way to value a position in any exchange's pool and to say what it earned: ten families of pools, Curve, Uniswap v4 hooks, the tests | being built, exchange by exchange |
 | [Yieldbasis](yieldbasis-specification.md) | What a Yieldbasis share is worth, its profit against keeping the coin, a comparison with Uniswap v2 and v3 in rising, falling and calm markets, 13 public test wallets | built |

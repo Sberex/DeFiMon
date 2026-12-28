@@ -4,6 +4,7 @@ A read-only Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, A
 
 ## Current scope
 
+- [Prediction markets](docs/prediction-markets.md) shows BTC and ETH price forecasts for seven days. Every forecast is [saved once a day to Google Drive](docs/prediction-markets.md#saved-forecasts-and-accuracy) and compared with the real Binance price on the page.
 - [Options research](docs/options/README.md) simulates BTC and ETH price-range trades with four paper accounts. The [specification](docs/options-paper-trading.md) covers the model, private Drive storage, replay checks and bandwidth budget.
 
 All specifications, with what is built and what is not: [docs/README.md](docs/README.md).

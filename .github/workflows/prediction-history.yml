@@ -1,0 +1,51 @@
+name: Save price forecasts (prediction markets)
+# Starts whenever the alerts workflow is started, so the same cron-job.org job (every 5 minutes) drives it.
+# 03:00 UTC: saves the BTC and ETH forecasts. After noon in New York: adds the real Binance price.
+# Everything goes to the Google Drive folder "DeFiMon Prediction Markets". Switch off with the repository
+# variable PREDICTION_HISTORY_ENABLED = false. See docs/prediction-markets.md.
+on:
+  workflow_run:
+    workflows: ['Track market liquidity, utilization and position alerts']
+    types: [requested]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+# One writer at a time. A waiting run takes over when the one before it breaks off.
+concurrency:
+  group: prediction-history
+  queue: max
+jobs:
+  save:
+    if: ${{ vars.PREDICTION_HISTORY_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check whether anything is due
+        id: due
+        # 02:15-03:15 the forecast; 16:01-16:20 (summer) and 17:01-17:30 the real price. A price that is still missing is read with the next forecast.
+        run: |
+          now=$(date -u +%H%M)
+          if [[ "$MANUAL" == true || ( $now > 0214 && $now < 0316 ) || ( $now > 1600 && $now < 1621 ) || ( $now > 1700 && $now < 1731 ) ]]; then
+            echo "now=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+      - if: steps.due.outputs.now == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - if: steps.due.outputs.now == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.due.outputs.now == 'true'
+        run: npm ci
+      - if: steps.due.outputs.now == 'true'
+        run: npm run predictions:worker -- --scheduled
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
