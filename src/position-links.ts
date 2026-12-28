@@ -11,6 +11,7 @@ export function positionLinks(protocol: string, chain: ChainName, position: Posi
   }
   if (protocol === 'midnight' && contract(position.marketAddress)) return [{ label: 'Midnight contract', address: position.marketAddress, url: 'https://app.morpho.org/portfolio' }];
   if (protocol === 'cooler' && contract(position.marketAddress)) return [{ label: 'Loan contract', address: position.marketAddress, url: 'https://app.olympusdao.finance/#/cooler/borrow' }];
+  if (protocol === 'dolomite' && contract(position.marketAddress)) return [{ label: 'Dolomite’s contract', address: position.marketAddress, url: position.debtUsd === 0 ? 'https://app.dolomite.io/balances' : 'https://app.dolomite.io/borrow' }];
   if (protocol === 'curvance' && contract(position.marketAddress)) return [{ label: 'Market contract', address: position.marketAddress, url: 'https://app.curvance.com/portfolio' }];
   if (protocol === 'hyperlend' && contract(position.marketAddress)) {
     const loop = position.id.match(/^hyperlend-loop-(0x[0-9a-f]{40})$/i)?.[1];

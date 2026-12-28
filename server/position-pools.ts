@@ -11,10 +11,12 @@ import { listaDeployments } from './deployments/lista.js';
 import { lostShare, readCTokens } from './ctokens.js';
 import { COOLER } from './deployments/cooler.js';
 import { ctokenLender, ctokenProtocols } from './deployments/ctoken-lenders.js';
+import { dolomiteDeployments } from './deployments/dolomite.js';
+import { dolomiteMarkets, dolomiteToday } from './dolomite.js';
 import { readV4HubRates } from './aave-v4-rates.js';
 import { createCurveReader } from './curve-llamalend.js';
 import { createEulerReader } from './euler.js';
-import { aaveLoanRate, compoundLoanRate, ctokenLoanRate, curvanceLoanRate, createFluidLoanRates, curveLoanRates, eulerLoanRates, lidoLoanRate, listaLoanRate, morphoLoanRate, v4LoanRate } from './loan-rate-models.js';
+import { aaveLoanRate, compoundLoanRate, ctokenLoanRate, curvanceLoanRate, createFluidLoanRates, curveLoanRates, dolomiteLoanRate, eulerLoanRates, lidoLoanRate, listaLoanRate, morphoLoanRate, v4LoanRate } from './loan-rate-models.js';
 import { tokenMetadata } from './market-liquidity.js';
 import { fluidTrading, type ReadShareMonth, type SharePool } from './fluid-trading.js';
 import { monthRates, type RateCounter } from './month-rates.js';
@@ -216,12 +218,23 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
       if (lent(asset)) add(p, asset, { poolFree: coins(await client.readContract({ address, abi: curvanceTokenAbi, functionName: 'assetsHeld', blockNumber: block }), decimals), ...await lentMonth([{ amount: asset.supplied, counter: { kind: 'curvance-lent', market: address } }]) });
     })).map(work => work.catch(() => {}))));
   };
+  /** One pool for each coin. Coins in a wallet's own vault are lent to nobody, and so are coins that no one may borrow. */
+  const dolomite: Read = async (positions, add) => {
+    const margin = dolomiteDeployments[network]?.margin; if (!margin) return;
+    const used = positions.flatMap(p => p.assets.flatMap(asset => (asset.ctokens ?? []).map(place => ({ p, asset, place })))), list = await dolomiteMarkets(client, network, block);
+    await Promise.all((await dolomiteToday(client, network, list.filter(m => used.some(u => same(u.place.market, m.token))), block)).map(async m => {
+      const here = used.filter(u => same(u.place.market, m.token)), loans = here.filter(u => u.place.borrowed > 0), deposits = here.filter(u => u.place.supplied > 0);
+      const [loanRate, cost, paid] = await Promise.all([loans.length ? dolomiteLoanRate(client, network, margin, m, block) : null, loans.length ? month({ kind: 'dolomite', margin, id: m.id }) : {}, deposits.length && m.borrowed > 0 ? lentMonth([{ amount: 1, counter: { kind: 'dolomite-lent', margin, id: m.id } }]) : {}]);
+      for (const { p, asset } of loans) add(p, asset, { loanRate, ...cost });
+      if (!m.vault && m.borrowed > 0) for (const { p, asset } of deposits) add(p, asset, { poolFree: m.free, ...paid });
+    }));
+  };
   const morpho = markets(networks[network].morphoBlue);
   return {
     morpho, lista: markets(listaDeployments[network]?.core), 'lido-lend': markets(LIDO_LEND.core), spark: async (positions, add, about) => { await Promise.all([aave(positions.filter(p => p.id === 'spark-main'), add, about), morpho(positions.filter(p => p.morphoMarket), add, about), savings(positions.filter(p => p.depositOnly && !p.morphoMarket && p.id !== 'spark-main'), add, about)]); },
     sky: savings, ethena: savings, 're-protocol': savings, axis: savings, '3jane': savings,
     ...Object.fromEntries(ctokenProtocols.map(id => [id, ctokens(id)])),
-    'aave-v3': aave, hyperlend: aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve, cooler, curvance,
+    'aave-v3': aave, hyperlend: aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve, cooler, curvance, dolomite,
   };
 }
 

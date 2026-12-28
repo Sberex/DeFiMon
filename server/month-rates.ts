@@ -12,11 +12,11 @@ import { savingsRateService, type Snapshot } from './savings-rates.js';
  */
 export type DebtCounter =
   | { kind: 'aave'; pool: Address; token: Address } | { kind: 'aave-v4'; hub: Address; assetId: bigint; /** What this position pays for each point of the hub's rate. */ factor: number }
-  | { kind: 'morpho'; core: Address; id: Hex } | { kind: 'comet'; market: Address } | { kind: 'euler'; vault: Address } | { kind: 'fluid'; vault: Address } | { kind: 'curve'; amm: Address } | { kind: 'ctoken'; market: Address } | { kind: 'cooler'; contract: Address } | { kind: 'curvance'; market: Address };
+  | { kind: 'morpho'; core: Address; id: Hex } | { kind: 'comet'; market: Address } | { kind: 'euler'; vault: Address } | { kind: 'fluid'; vault: Address } | { kind: 'curve'; amm: Address } | { kind: 'ctoken'; market: Address } | { kind: 'cooler'; contract: Address } | { kind: 'curvance'; market: Address } | { kind: 'dolomite'; margin: Address; id: bigint };
 /** `shares`: the coins that one share of a vault stands for. */
 export type DepositCounter =
   | { kind: 'aave-lent'; pool: Address; token: Address } | { kind: 'aave-v4-lent'; hub: Address; assetId: bigint }
-  | { kind: 'morpho-lent'; core: Address; id: Hex } | { kind: 'comet-lent'; market: Address } | { kind: 'shares'; vault: Address } | { kind: 'fluid-lent'; vault: Address } | { kind: 'ctoken-lent'; market: Address } | { kind: 'curvance-lent'; market: Address }
+  | { kind: 'morpho-lent'; core: Address; id: Hex } | { kind: 'comet-lent'; market: Address } | { kind: 'shares'; vault: Address } | { kind: 'fluid-lent'; vault: Address } | { kind: 'ctoken-lent'; market: Address } | { kind: 'curvance-lent'; market: Address } | { kind: 'dolomite-lent'; margin: Address; id: bigint }
   /** What one coin of liquid staking stands for, by the function that says it. */
   | { kind: 'staked-lent'; contract: Address; read: 'stEthPerToken' | 'convertSnBnbToBnb' };
 export type RateCounter = DebtCounter | DepositCounter;
@@ -27,6 +27,7 @@ const abi = parseAbi([
   'function totalsBasic() view returns ((uint64 baseSupplyIndex,uint64 baseBorrowIndex,uint64 trackingSupplyIndex,uint64 trackingBorrowIndex,uint104 totalSupplyBase,uint104 totalBorrowBase,uint40 lastAccrualTime,uint8 pauseFlags))',
   'function interestAccumulator() view returns (uint256)', 'function get_rate_mul() view returns (uint256)',
   'function accrueInterest() view returns (uint256)', 'function borrowIndex() view returns (uint256)', 'function exchangeRateUpdated() view returns (uint256)', 'function getYieldInformation() view returns (uint256 vestingRate, uint256 vestingEnd, uint256 lastVestingClaim, uint256 debtIndex)', 'function exchangeRateCurrent() view returns (uint256)',
+  'function getMarketCurrentIndex(uint256 market) view returns ((uint112 borrow, uint112 supply, uint32 lastUpdate))',
   'function globalState() view returns (uint128 totalDebt, uint256 interestAccumulatorRay)', 'function stEthPerToken() view returns (uint256)', 'function convertSnBnbToBnb(uint256 amount) view returns (uint256)',
 ]);
 const YEAR = 365 * 86_400, LEAST_DAYS = parameters.loanRates.averageMinimumDays, KEEP_MS = parameters.loanRates.averageCacheMinutes * 60_000, RETRY_MS = 60_000, MOST_KEPT = 5_000;
@@ -46,6 +47,8 @@ function question(network: NetworkId, c: RateCounter): Question {
     case 'curve': return ask(c.amm, 'get_rate_mul');
     case 'ctoken': return { ...ask(c.market, 'borrowIndex'), first: 'accrueInterest' };
     case 'cooler': return ask(c.contract, 'globalState', [], (answer, time) => ({ value: Number((answer as readonly bigint[])[1]!), time }));
+    case 'dolomite': return ask(c.margin, 'getMarketCurrentIndex', [c.id], (answer, time) => ({ value: Number((answer as { borrow: bigint }).borrow), time }));
+    case 'dolomite-lent': return ask(c.margin, 'getMarketCurrentIndex', [c.id], (answer, time) => ({ value: Number((answer as { supply: bigint }).supply), time }));
     case 'curvance': return { ...ask(c.market, 'getYieldInformation', [], answer => { const [, , moved, index] = answer as readonly bigint[]; return { value: Number(index), time: Number(moved) }; }), first: 'exchangeRateUpdated' };
     case 'curvance-lent': return ask(c.market, 'exchangeRateUpdated');
     case 'ctoken-lent': return ask(c.market, 'exchangeRateCurrent');

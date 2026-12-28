@@ -92,7 +92,7 @@ export interface Asset {
   merklSupplyRate?: MerklAprQuote; merklBorrowRate?: MerklAprQuote;
   /** Euler: the vaults behind this row, because one coin can lie in several. */
   eulerVaults?: { address: string; supplied: number; borrowed: number }[];
-  /** Lenders with Compound v2's code: the markets this coin is lent to or borrowed from. Two of them can hold the same coin. */
+  /** Lenders with Compound v2's code, Curvance and Dolomite: the markets this coin is lent to or borrowed from. Two of them can hold the same coin. */
   ctokens?: { market: string; supplied: number; borrowed: number }[];
   v4Reserves?: { hub: string; assetId: string; supplied: number; borrowed: number }[];
 }

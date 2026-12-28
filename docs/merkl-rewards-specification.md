@@ -220,7 +220,7 @@ The six that were not found have one cause: DeFiMon did not show the position. F
 | Superform, Base | $37 | DeFiMon does not read Superform |
 | Curvance, Monad | $1 | DeFiMon did not read Curvance then. It does since 28 December 2026 |
 
-**All programmes.** On 25 December Merkl paid $601,000 a day on the 12 networks. DeFiMon cannot place 1.7% of it: Zama, Dolomite, Puffer, DeReFi and Glider, none of which it reads.
+**All programmes.** On 25 December Merkl paid $601,000 a day on the 12 networks. DeFiMon could not place 1.7% of it: Zama, Dolomite, Puffer, DeReFi and Glider, none of which it read then. Dolomite is read since 28 December 2026, with its two programmes for lending USD1 and USDC on Ethereum (`DOLOMITE_NET_LENDING`). They pay for what is lent less what is borrowed of the coins that they name.
 
 **Not tested:** Pendle positions with a live programme, and any reward for trading. No programme for the share of an exchange was open to everybody on that day, so that part was tested with invented programmes only.
 

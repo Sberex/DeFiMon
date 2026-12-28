@@ -12,7 +12,7 @@ import type { ChainClient } from '../rpc.js';
 /** The limits read for each coin are used only when together they give the limit that the lender uses for the account. */
 const TOLERANCE = 0.001;
 /** A coin that the wallet has in two markets of the lender, as at Compound v2 with its two WBTC markets. */
-function join(a: Asset, b: Asset): Asset {
+export function join(a: Asset, b: Asset): Asset {
   const supplied = a.supplied + b.supplied, pledged = (x: Asset) => x.collateral ? x.collateralSupplied ?? x.supplied : 0, behind = pledged(a) + pledged(b);
   return {
     ...a, symbol: a.symbol, supplied, borrowed: a.borrowed + b.borrowed, collateral: a.collateral || b.collateral, ...(behind > 0 && behind < supplied ? { collateralSupplied: behind } : {}),

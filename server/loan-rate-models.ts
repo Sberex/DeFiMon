@@ -2,9 +2,11 @@ import { parseAbi, zeroAddress, type Address, type Hex } from 'viem';
 import { agrees, fluidPool, linesThrough, movingCurve, useOf, v4Pool, type LoanRateModel, type RateStretch } from '../src/loan-rate.js';
 import type { NetworkId } from '../src/types.js';
 import { curvanceRateAbi, curvanceTokenAbi } from './abis/curvance.js';
+import { dolomiteAbi, dolomiteRateAbi } from './abis/dolomite.js';
 import { fluidUtilizationAbi } from './abis/fluid-utilization.js';
 import { allLent, type CTokenMarket } from './ctokens.js';
 import { ctokenLender } from './deployments/ctoken-lenders.js';
+import type { DolomiteMarketToday } from './dolomite.js';
 import { LIDO_LEND } from './deployments/lido-lend.js';
 import { EULER_YEAR_SECONDS } from './euler.js';
 import { loanRateDescription, type LoanRateDescription } from './protocol-descriptions.js';
@@ -91,6 +93,12 @@ export const ctokenLoanRate = (client: ChainClient, network: NetworkId, protocol
   return checked({ model: 'lines', pool: `ctoken:${network}:${m.market}`.toLowerCase(), borrowed: Number(m.borrowed), supplied: Number(all), today: m.borrowApr, curve: linesThrough(uses.map((use, i) => [Number(use) / 1e18, Number(rates[i]!) / 1e18 * perYear] as const)) });
 });
 
+/** Dolomite: two lines. The second one ends when all deposits are lent out. More can be lent then, because Dolomite's own share of the interest lies there too, and the rate stays the same. */
+export const dolomiteLoanRate = (client: ChainClient, network: NetworkId, margin: Address, m: DolomiteMarketToday, blockNumber: bigint) => whenRead(0, async () => {
+  const setter = await client.readContract({ address: margin, abi: dolomiteAbi, functionName: 'getMarketInterestSetter', args: [m.id], blockNumber });
+  const lines = await client.readContract({ address: setter, abi: dolomiteRateAbi, functionName: 'getSettingsByToken', args: [m.token], blockNumber }), [atBend, rise, bend] = [lines.lowerOptimalPercent, lines.upperOptimalPercent, lines.optimalUtilization].map(n => Number(n) / 1e18) as [number, number, number];
+  return checked({ model: 'lines', pool: `dolomite:${network}:${m.token}`.toLowerCase(), borrowed: m.borrowed, supplied: m.supplied, today: m.borrowApr, curve: twoLines(bend, 0, atBend, rise), cap: atBend + rise });
+});
 /**
  * Curvance: two lines, and a multiplier on the second one. Every ten minutes the multiplier can go one step up while the pool is
  * nearly full, and one step down otherwise. It moves only when somebody uses the market, so this is the fastest it can get.

@@ -219,6 +219,15 @@
     "// eulerAccountsSearched": "Euler: at most this many of a wallet's side accounts are searched for deposits that back no loan",
     "eulerAccountsSearched": 40
   },
+  "// dolomite": "Dolomite: its list of all accounts, which says where the borrow positions of a wallet are. The list is loaded as a whole, so no wallet address is sent",
+  "dolomite": {
+    "// accountListMinutes": "New accounts are asked for at most this often",
+    "accountListMinutes": 1,
+    "// accountListOldAfterMinutes": "When the list could not be brought up to date for this long, the page says that new borrow positions can be missing",
+    "accountListOldAfterMinutes": 60,
+    "// ignoreAccountBelowUsd": "Accounts with less than this lent and less than this borrowed are not shown. They are left over from closed loans",
+    "ignoreAccountBelowUsd": 0.01
+  },
   "// loanRates": "The rate after a loan or deposit, and 30-day average rates",
   "loanRates": {
     "// laterDays": "Rates that move by themselves are also shown this many days later (1 to 365)",
