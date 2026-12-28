@@ -3,6 +3,8 @@ vi.mock('../server/pendle-registry', async importOriginal => ({ ...await importO
 vi.mock('../server/pendle-registry-discovery', () => ({ discoverPendleAssets: vi.fn(async () => false) }));
 vi.mock('../server/pendle', async importOriginal => ({ ...await importOriginal<typeof import('../server/pendle')>(), triggerPendleRegistryRefresh: vi.fn(async () => {}) }));
 vi.mock('../server/uniswap/reader', () => ({ readUniswap: vi.fn(async () => []), unavailableUniswap: () => [] }));
+// Without this the pool list and Metric are asked over the network, and a slow answer fails the test.
+vi.mock('../server/liquidity/reader', async importOriginal => ({ ...await importOriginal<typeof import('../server/liquidity/reader')>(), readLiquidity: vi.fn(async () => []) }));
 import { beforeEach, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => ({ chainId: 1 }));
 const readers = vi.hoisted(() => ({ lido: vi.fn(), curve: vi.fn(), aave: vi.fn(), aaveV4: vi.fn(), morpho: vi.fn(), compound: vi.fn(), fluid: vi.fn(), euler: vi.fn(), spark: vi.fn(), sky: vi.fn(), stableVault: vi.fn(), ethena: vi.fn(), lista: vi.fn(), ctokens: vi.fn(), midnight: vi.fn(), cooler: vi.fn(), dolomite: vi.fn() }));
