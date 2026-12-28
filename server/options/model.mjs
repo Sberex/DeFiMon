@@ -5,7 +5,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function check(test) {
   if (!test) throw Error('Insufficient verified curve coverage');
 }
-function phi(x) {
+/** Cumulative standard normal distribution. */
+export function phi(x) {
   const z = Math.abs(x),
     t = 1 / (1 + 0.2316419 * z);
   const tail =
@@ -24,7 +25,8 @@ export function variance(closes) {
   const r = closes.slice(1).map((v, i) => Math.log(v / closes[i]) ** 2);
   return (365 * (mean(r) + mean(r.slice(-14)))) / 2;
 }
-function smile(rows, spot, now) {
+/** Fits one expiry. `level` and `curve` describe the fit: iv = level * exp(curve[0] + curve[1] z + curve[2] z²). */
+export function smile(rows, spot, now) {
   const T = (rows[0].expiry - now) / year,
     points = new Map();
   for (const q of rows) {
@@ -87,6 +89,8 @@ function smile(rows, spot, now) {
   const [b, c, d] = a.map((row) => row[3]);
   return {
     T,
+    level: r,
+    curve: [b, c, d],
     basis: mean(kept.map((v) => v.basis)),
     inside: (x) => x >= Math.min(...xs) && x <= Math.max(...xs),
     w: (x) => {

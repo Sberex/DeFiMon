@@ -1,0 +1,38 @@
+name: Improved options method (paper)
+# Starts whenever the alerts workflow is started, so the same cron-job.org job (every 5 minutes) drives it.
+# The first run of each quarter hour checks the markets, the others find nothing to do and stop.
+# Runs beside options-forward.yml with its own ledger. Simulated money only. Switch off with the repository
+# variable OPTIONS_IMPROVED_ENABLED = false, stop only new bets with OPTIONS_IMPROVED_ENTRY_PAUSED = true.
+# See docs/options/improved-method.md.
+on:
+  workflow_run:
+    workflows: ['Track market liquidity, utilization and position alerts']
+    types: [requested]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+# One writer at a time. A waiting run takes over when the one before it breaks off.
+concurrency:
+  group: options-improved
+  queue: max
+jobs:
+  check:
+    if: ${{ vars.OPTIONS_IMPROVED_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/options-improved-tick.mjs
+        env:
+          OPTIONS_IMPROVED_ENTRY_PAUSED: ${{ vars.OPTIONS_IMPROVED_ENTRY_PAUSED }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}

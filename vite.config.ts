@@ -15,7 +15,7 @@ const hiddenPages = (): Plugin => ({
       `${dir}/options/index.html`,
       html
         .replace('<head>', '<head><meta name="robots" content="noindex,nofollow,noarchive">')
-        .replace(/<title>.*?<\/title>/, '<title>Options · Price Range | DeFiMon</title>'),
+        .replace(/<title>.*?<\/title>/, '<title>Price forecasts from options | DeFiMon</title>'),
     );
   },
 });
