@@ -81,3 +81,8 @@ it('validates Avant source fields and prevents their use as unchecked generic Ch
 it('links both savings sources to Avalanche explorers before any quote is loaded', () => {
   for (const id of ['savUSD', 'avUSDx']) expect(savingsRateLink(savingsCatalogAssets.find(a => a.id === id)!)?.url).toMatch(/^https:\/\/snowtrace.io\/address\/0x/);
 });
+it('reads savETH from its own vault, because the exchange-rate feed on Arbitrum answers the other way round', () => {
+  const [first] = configuredTokenRegistry.savETH.intrinsicOracles!, { addresses } = configuredTokenRegistry.savETH;
+  expect(first).toMatchObject({ network: 'ethereum', kind: 'erc4626', address: addresses.ethereum, token: addresses.ethereum, underlying: configuredTokenRegistry.avETH.addresses.ethereum });
+  expect(configuredTokenRegistry.savETH.intrinsicOracles!.some(s => s.address.toLowerCase() === '0x0903de580fc5c33ef2543a866fea5efcef2de6df')).toBe(false);
+});
