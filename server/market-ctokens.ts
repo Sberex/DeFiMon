@@ -9,7 +9,7 @@ import { limited, marketPair, matchesBorrow, matchesSupply, option, type Reader 
 import { asksDeposit, rateFacts, type FoundMarket } from './rate-facts.js';
 import { roomLeft, withRoom } from './supply-room.js';
 
-/** Places to lend, and pairs of collateral and loan, at a lender with Compound v2's code (docs/lending-specification.md). */
+/** Places to lend, and pairs of collateral and loan, at a lender with Compound v2's code (docs/lending/lending-specification.md). */
 export const createCTokenMarketReader = (protocol: string): Reader => async (client, network, block, targets, warn) => {
   const lender = ctokenLender(protocol, network); if (!lender) return [];
   const all = [...await ctokenMarkets(client, lender, block)], coins = await ctokenCoins(client, lender, all, block), skipped: Address[] = [];

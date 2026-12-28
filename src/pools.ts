@@ -1,7 +1,7 @@
 import type { ChainName, NetworkId } from './types';
 import type { TradingShare } from './shares';
 /**
- * Liquidity pool positions on every exchange DeFiMon reads (DeFiMon Manifest, rules 40-47; docs/liquidity-pools.md).
+ * Liquidity pool positions on every exchange DeFiMon reads (DeFiMon Manifest, rules 40-47; docs/amms/liquidity-pools.md).
  * A pool position is worth the coins its owner would take out. Its profit is two readings of the pool, now and 30 days
  * ago, both at today's prices, against holding the same coins.
  */
@@ -34,7 +34,7 @@ export interface PoolProfit {
   rewardsUsd?: number | null;
 }
 /**
- * What Merkl pays this position now, on the worth of its liquidity (docs/merkl-rewards-specification.md, "Pools"). A pool's average is
+ * What Merkl pays this position now, on the worth of its liquidity (docs/rewards/merkl-rewards-specification.md, "Pools"). A pool's average is
  * not a position's rate: the reward is divided by fees earned and by the amount of each coin. `paid`: the estimate was far from what
  * Merkl paid the day before, so that amount is used.
  */

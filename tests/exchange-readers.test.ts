@@ -8,7 +8,7 @@ import { createLighter } from '../server/exchanges/lighter';
 import { createExchangesReader } from '../server/exchanges/reader';
 import type { ChainClient } from '../server/rpc';
 import { closeAt, exchangeRooms, exchangeTotals, type ExchangeResult } from '../src/exchanges';
-// Answers of the exchanges for public wallets on 25 December 2026 (docs/derivatives-specification.md, test wallets 2, 7, 11 and 20).
+// Answers of the exchanges for public wallets on 25 December 2026 (docs/derivatives/derivatives-specification.md, test wallets 2, 7, 11 and 20).
 const saved = JSON.parse(readFileSync(new URL('./fixtures/exchanges.json', import.meta.url), 'utf8')), NOW = Date.UTC(2026, 11, 25, 9);
 const WALLET = '0x0f0c0e2ce67fa41eb4d2948f2fbcf6013b3b1403', copy = <T,>(x: T): T => structuredClone(x);
 const one = async () => 1, prices: Record<string, number> = { USDC: 0.9998, USDG: 1.0001, USDT: 0.9993, USD1: 0.9995 }, dollar = async (symbol: string) => prices[symbol] ?? null;

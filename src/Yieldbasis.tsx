@@ -10,7 +10,7 @@ const signedPart = (v: number, digits = 1) => `${Math.abs(v) * 100 < 0.5 / 10 **
 const amount = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 1 ? 4 : 6 });
 /** What a withdrawal leaves behind in a market. It counts, and it is shown apart. */
 const SMALL_USD = parameters.liquidityPools.leftBehindUsd;
-const DOCS = 'https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md';
+const DOCS = 'https://github.com/Sberex/DeFiMon/blob/main/docs/amms/yieldbasis-specification.md';
 const STATES = { healthy: null, weakened: 'Weakened', impaired: 'Impaired', unknown: 'Not known' } as const;
 /** The share is still in its market. Without this only rewards wait there, and there is nothing to compare or to withdraw. */
 const isOpen = (p: PoolPosition) => !!p.loan && p.liquidityUsd !== 0;

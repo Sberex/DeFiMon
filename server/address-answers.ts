@@ -1,6 +1,6 @@
 import { isAnswer, type AnswerId, type AnswerInput, type Direction, type QuestionsFile, type QuestionsReply } from '../src/address-questions.js';
 /**
- * The answers of one wallet's owner, in one private file beside its saved history (docs/address-questions.md). Only the
+ * The answers of one wallet's owner, in one private file beside its saved history (docs/history/address-questions.md). Only the
  * rebuild reads what they say. The server reads the file to know what was answered already; it never sends an answer back,
  * and nothing here is ever written to a log.
  */

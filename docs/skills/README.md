@@ -19,5 +19,5 @@ Skills say how to work. Facts and rules stay in the specifications ([docs](../RE
 | [options-replay](options-replay/SKILL.md) | Verify saved paper decisions and cash from a pinned private run. |
 
 For any website, UI or frontend design work, also follow the
-[Institutional UI specification](../institutional-ui-specification.md). Where it conflicts with the UI section of
+[Institutional UI specification](../website/institutional-ui-specification.md). Where it conflicts with the UI section of
 `defimon-dev`, the specification wins.

@@ -2,7 +2,7 @@ import type { TradingReturns } from '../../src/wallet-months.js';
 import { EXCHANGES } from './client.js';
 import { hiddenMoves, pointAt, type AccountRecord } from './records.js';
 /**
- * Two returns and the largest fall (Manifest rule 82; docs/derivatives-specification.md, "Two returns, and the largest fall beside
+ * Two returns and the largest fall (Manifest rule 82; docs/derivatives/derivatives-specification.md, "Two returns, and the largest fall beside
  * them"), from the values and the money moved that an exchange has on record. Both returns are measured on the wallet's own money.
  */
 type Series = Pick<AccountRecord, 'points' | 'moves'>;

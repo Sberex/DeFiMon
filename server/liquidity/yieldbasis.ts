@@ -13,7 +13,7 @@ import { readAll, reader, same, split, whole } from './reads.js';
 import { poolPrices, valuePosition, type Prices } from './value.js';
 import { fallsOf } from './yieldbasis-curve.js';
 /**
- * Yieldbasis (docs/yieldbasis-specification.md, Manifest rules 54 to 57). A market takes one coin, borrows crvUSD for all its
+ * Yieldbasis (docs/amms/yieldbasis-specification.md, Manifest rules 54 to 57). A market takes one coin, borrows crvUSD for all its
  * owners together and keeps both in a Curve pool. A share is worth the coins it takes out less its part of the loan, and its
  * result is counted in the coin that was put in.
  */

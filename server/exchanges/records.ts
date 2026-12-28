@@ -3,7 +3,7 @@ import type { NetworkId } from '../../src/types.js';
 import type { ExchangePast, PastMove, PastValue } from '../hyperliquid/past.js';
 import { amount, differs, EXCHANGES, need, num, type Ask } from './client.js';
 /**
- * What an exchange's own records say about the past of a wallet's accounts, for History (docs/trading-exchanges.md, "In History").
+ * What an exchange's own records say about the past of a wallet's accounts, for History (docs/derivatives/trading-exchanges.md, "In History").
  * These exchanges keep the value and the profit of every day. Between two days the value changes by profit and by money that moved,
  * so each gives the other. Funding, closed trades and fees come from their own lists, as far as these reach.
  */

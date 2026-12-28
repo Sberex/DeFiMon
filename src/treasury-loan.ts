@@ -1,7 +1,7 @@
 import type { Position } from './types';
 /**
  * A loan that its lender closes when the debt passes a set number of coins, whatever the collateral is worth (DeFiMon Manifest
- * rule 98, docs/lending-specification.md, "Loan from a treasury"). Only time brings it closer to that point: the interest.
+ * rule 98, docs/lending/lending-specification.md, "Loan from a treasury"). Only time brings it closer to that point: the interest.
  */
 export interface DebtLimit {
   /** The coin that is owed, and how many of them the loan may reach now. */ symbol: string; coins: number;

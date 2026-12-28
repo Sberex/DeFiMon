@@ -9,7 +9,7 @@ if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new E
 /**
  * Read-only: every Yieldbasis holding of wallets, with value and result.
  * Usage: npm run check:yieldbasis -- 0xWallet [0xWallet ...] [--spec] [--notes]
- * With --spec it reads the two blocks and the prices of docs/yieldbasis-specification.md, to compare with its tables.
+ * With --spec it reads the two blocks and the prices of docs/amms/yieldbasis-specification.md, to compare with its tables.
  */
 const SPEC_BLOCK = 26_699_747n, SPEC_BEFORE = 26_484_527n, SPEC_YB_USD = 0.05436;
 const args = process.argv.slice(2), spec = args.includes('--spec'), client = makeClient('ethereum'), block = spec ? SPEC_BLOCK : await client.getBlockNumber();

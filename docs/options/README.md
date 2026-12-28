@@ -1,6 +1,6 @@
 # DeFiMon Options · operating guide
 
-[Specification v1.3](../options-paper-trading.md) · [Frozen settings](strategy-v1.json) · [Operations skill](../skills/options-operations/SKILL.md) · [Research skill](../skills/options-performance/SKILL.md)
+[Specification v1.3](options-paper-trading.md) · [Frozen settings](strategy-v1.json) · [Operations skill](../skills/options-operations/SKILL.md) · [Research skill](../skills/options-performance/SKILL.md)
 
 Open `/options/` on the app host. The page is unlisted. Anyone with the link can see published research. The 30–50% research target is unproven. With publication disabled, only the historical illustration and calculator are available. The illustration uses the 249-day study and never initializes a forward balance.
 
@@ -25,7 +25,7 @@ node docs/options/render-traffic.mjs 100
 
 ## Run on GitHub Actions
 
-[`options-forward.yml`](../../.github/workflows/options-forward.yml) runs the worker without a paid server. The [alerts workflow](../external-alert-scheduler.md) is started every five minutes by cron-job.org, and each start of it also starts this one. No second cron job is needed. If that job stops or its token expires, alerts and options both stop.
+[`options-forward.yml`](../../.github/workflows/options-forward.yml) runs the worker without a paid server. The [alerts workflow](../alerts/external-alert-scheduler.md) is started every five minutes by cron-job.org, and each start of it also starts this one. No second cron job is needed. If that job stops or its token expires, alerts and options both stop.
 
 - **Most runs** look at the heartbeat file and finish: nothing is due. The first run of each quarter hour settles, marks, saves one preview and finishes.
 - **The run that starts from 03:30 UTC** stays until 04:55 UTC. All ten entry slots, the five-second deadline and the ten-second recheck are timed inside this one process. If it breaks off, the next waiting run takes over. Slots in between are counted as missed and never filled in later.
@@ -64,7 +64,7 @@ The traffic calculator is a planning model. Measure actual Render egress, especi
 
 ### Traffic and archive compatibility
 
-See the [monthly traffic budget](../options-paper-trading.md#19-render-traffic-budget). Deploy the updated readers on both origins before enabling the updated worker. Small checkpoints and prior runs use flat part lists. At 32 journal rows or 32 score records the worker can reference separate verified live and archive parts. Private scores and older journal rows are reused by digest while recent marks change. Public views have their own redacted archive. Preserve referenced parts when backing up or restoring a run. Older readers cannot open split checkpoints.
+See the [monthly traffic budget](options-paper-trading.md#19-render-traffic-budget). Deploy the updated readers on both origins before enabling the updated worker. Small checkpoints and prior runs use flat part lists. At 32 journal rows or 32 score records the worker can reference separate verified live and archive parts. Private scores and older journal rows are reused by digest while recent marks change. Public views have their own redacted archive. Preserve referenced parts when backing up or restoring a run. Older readers cannot open split checkpoints.
 
 ### Verify saved decisions
 

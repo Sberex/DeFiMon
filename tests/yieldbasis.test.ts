@@ -144,7 +144,7 @@ describe('the reward counter of a gauge', () => {
   });
 });
 
-/** Four pools at block 26,699,747, with what one share takes out, and the losses in docs/yieldbasis-specification.md. */
+/** Four pools at block 26,699,747, with what one share takes out, and the losses in docs/amms/yieldbasis-specification.md. */
 const real: { name: string; pool: PoolState; coin: number; stable: number; usd: number; left: [number, number, number]; gone: number }[] = [
   { name: 'cbBTC market 8', pool: { a: 50000, gamma: 11111111111, d: 77165921.94036558, stable: 14796751.278758187, coin: 901.86016296, scale: 73573.19097932907 }, coin: 1.92610677, stable: -56660.83337407164, usd: 48270.41, left: [-26, -53, -82], gone: 30_800 },
   { name: 'WBTC market 7', pool: { a: 50000, gamma: 11111111111, d: 44444095.901702784, stable: 10486026.191388719, coin: 546.92970123, scale: 64765.87718687576 }, coin: 1.80379814, stable: -43826.18114953376, usd: 48270.41, left: [-21, -43, -66], gone: 27_100 },

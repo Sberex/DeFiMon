@@ -6,7 +6,7 @@ import { placeExplorer } from './networks';
 import { REBUILD_STARTED_EVENT } from './RebuildTracker';
 import './styles/questions.css';
 /**
- * Monthly questions: who is behind each address (docs/address-questions.md). The answers live in this component's memory
+ * Monthly questions: who is behind each address (docs/history/address-questions.md). The answers live in this component's memory
  * until they are saved, and nowhere else on the person's device. They are sent once, to the wallet's private file; no
  * reply of the server ever holds them.
  */

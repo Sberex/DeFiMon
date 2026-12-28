@@ -6,7 +6,7 @@ import type { ExchangePast, PastMove } from '../hyperliquid/past.js';
 import { EXCHANGES } from './client.js';
 /**
  * Month starts of the exchanges that keep no usable record of past days, from what DeFiMon itself saw at every rebuild
- * (docs/trading-exchanges.md, "Exchanges without records"). Between two readings the value changes by the money that moved, which the
+ * (docs/derivatives/trading-exchanges.md, "Exchanges without records"). Between two readings the value changes by the money that moved, which the
  * contracts name, and by the result. What was there before the first reading is not known, and is never called zero.
  */
 const RECORDS = EXCHANGES.records, seconds = (time: string) => Date.parse(time) / 1000, iso = (time: number) => new Date(time * 1000).toISOString(), round = (v: number) => Math.round(v * 100) / 100, sum = (all: number[]) => all.reduce((s, x) => s + x, 0);

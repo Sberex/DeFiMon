@@ -2,7 +2,7 @@ import config from '../config/config.json' with { type: 'json' };
 import { EXITS } from './exits';
 import type { Health } from './health';
 import type { PoolPosition, PoolResult } from './pools';
-/** Yieldbasis in the views of a wallet (docs/yieldbasis-specification.md, Manifest rules 54 to 57). The server reads it (server/liquidity/yieldbasis.ts). */
+/** Yieldbasis in the views of a wallet (docs/amms/yieldbasis-specification.md, Manifest rules 54 to 57). The server reads it (server/liquidity/yieldbasis.ts). */
 export const YIELDBASIS = 'yieldbasis';
 export const isYieldbasis = (r: Pick<PoolResult, 'exchange'>) => r.exchange === YIELDBASIS;
 /** "cbBTC market 8, staked": staked and not staked shares earn different things, so they are never joined. */

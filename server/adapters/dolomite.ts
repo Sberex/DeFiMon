@@ -13,7 +13,7 @@ import type { ChainClient } from '../rpc.js';
 import { join } from './ctokens.js';
 import { counted } from './morpho.js';
 /**
- * Dolomite (docs/lending-specification.md, "Margin account"): one contract holds all coins, and a wallet has any number of accounts
+ * Dolomite (docs/lending/lending-specification.md, "Margin account"): one contract holds all coins, and a wallet has any number of accounts
  * in it. Each account can hold and owe several coins and has its own health factor, so each one is a position of its own. A coin
  * with a vault, such as GM or staked GMX, lies in a contract that belongs to the wallet, and that contract owns the accounts with it.
  */

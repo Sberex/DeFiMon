@@ -6,7 +6,7 @@ import type { ChainClient } from '../rpc.js';
 import type { MeasuredAmount } from './onchain.js';
 import { holdingKey, splitKey, type ChainTx, type HoldingKey, type InterpretedTx, type Location } from './types.js';
 /**
- * Yieldbasis in History (docs/yieldbasis-specification.md, "Since the deposit, in History"). A share, staked or not, in the
+ * Yieldbasis in History (docs/amms/yieldbasis-specification.md, "Since the deposit, in History"). A share, staked or not, in the
  * wallet or in its Hybrid Vault, is one position per market, counted in the coin that was put in. Staking and moving it
  * between these places changes nothing. YB and fees belong to the wallet from the day they can be claimed.
  */

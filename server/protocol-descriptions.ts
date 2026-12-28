@@ -4,7 +4,7 @@ import { isNetworkId, type HistoryPlace } from '../src/networks.js';
 import type { NetworkId } from '../src/types.js';
 /**
  * Protocol descriptions (config/protocols/*.json): how each protocol is put together from the DeFiMon Manifest's
- * building blocks (docs/defimon-manifest.md), and where on chain its numbers are read. The accounting comes with the
+ * building blocks (docs/accounting/defimon-manifest.md), and where on chain its numbers are read. The accounting comes with the
  * block, so a new protocol needs a description and no new accounting.
  */
 export const BLOCKS = ['cash', 'deposit', 'debt', 'fixed-claim', 'bought-yield', 'pool-share', 'option', 'margin-trade', 'reward', 'in-transit'] as const;
@@ -61,7 +61,7 @@ export interface ProtocolRisk {
 }
 /** The shape of a rate curve. `adaptive`: two lines that move with time. `sampled`: read from the contract point by point. */
 export const RATE_FAMILIES = ['fixed', 'lines', 'steep', 'exponential', 'adaptive', 'sampled'] as const;
-/** How a loan's rate follows the share of the pool that is borrowed (docs/interest-rate-models.md). A protocol can have several. */
+/** How a loan's rate follows the share of the pool that is borrowed (docs/lending/interest-rate-models.md). A protocol can have several. */
 export interface LoanRateDescription {
   id: string; name: string; family: typeof RATE_FAMILIES[number];
   /** In plain words, as shown to people. */
@@ -78,7 +78,7 @@ export interface LoanRateDescription {
   suggested?: false;
   checked: string; evidence: string[];
 }
-/** What the lender counts as one account, and what starts a forced sale (docs/lending-specification.md). */
+/** What the lender counts as one account, and what starts a forced sale (docs/lending/lending-specification.md). */
 export const LENDER_FAMILIES = ['shared-pool', 'separate-market', 'linked-vaults', 'position-nft', 'sale-in-steps', 'fixed-term', 'treasury-loan', 'margin-account'] as const;
 export const SALE_TRIGGERS = ['price', 'date', 'interest'] as const;
 export const RATE_FORMS = ['per second', 'per second, simple', 'per block', 'per year, simple', 'per year, compounding', 'amount due'] as const;
@@ -102,7 +102,7 @@ export interface LendingDescription {
 }
 /** A lender that DeFiMon only knows from old transactions. No risk is shown for it, so only its kind is named, and why. */
 export interface OldLenderDescription { family: typeof LENDER_FAMILIES[number]; onlyHistory: string }
-/** The formula of a pool (docs/liquidity-pools.md). */
+/** The formula of a pool (docs/amms/liquidity-pools.md). */
 export const POOL_FAMILIES = ['equal-worth', 'price-range', 'bins', 'stable-coins', 'moving-price', 'lending-pool', 'option-vault', 'traders-pool'] as const;
 /** One kind of liquidity pool of an exchange, and how a position in it is read (Manifest rules 40 to 47). */
 export interface PoolDescription {

@@ -14,7 +14,7 @@ import type { ChainClient } from './rpc.js';
 import { uniswapDeployments, v3Deployments } from './uniswap/deployments.js';
 /**
  * What the pool positions of a wallet need for their Merkl rewards: how much liquidity shares each reward now, and what Merkl really
- * paid (docs/merkl-rewards-specification.md, "Pools"). Merkl is asked about a wallet only on networks where it has a pool.
+ * paid (docs/rewards/merkl-rewards-specification.md, "Pools"). Merkl is asked about a wallet only on networks where it has a pool.
  */
 type Obj = Record<string, any>;
 const S = settings.merkl, DAY = 86_400, API = 'https://api.merkl.xyz/v4';

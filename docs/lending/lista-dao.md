@@ -1,0 +1,24 @@
+# Lista DAO lending
+
+Lista DAO uses its own Moolah core on Ethereum and BSC, separate from Morpho Blue. Deployment addresses and the legacy Earn roster live in `server/deployments/lista.ts`; contract interfaces and accounting were checked against `lista-dao/moolah@402a34a948f907a776337972a83eb5a45ea51877`. Public discovery uses `api.lista.org/api/moolah/borrow/markets` and `vault/list`, requests every page for the selected chain, validates totals and identities, and caches only complete catalogs. It covers listed direct wallet positions; indexing delays or unlisted markets can limit coverage. A failed lookup is unknown, never a confirmed zero balance.
+
+Balances, market parameters and interest accrual are checked at the selected network block. Shares use Moolah's virtual-asset/share rounding: supply rounds down and debt rounds up. Health and the liquidation boundary use the native core `getPrice(MarketParams)` ratio, **not** a Morpho `price()` call on Lista's oracle. USD display prices are independently verified with the existing price reader. Deposit vaults verify their `MOOLAH` core and underlying token; registered vaults also verify factory membership. Nineteen pre-factory vaults (four Ethereum and fifteen BSC) were pinned from Lista's official Earn catalog on 2026-11-20 after verifying the exact core and asset on-chain. Their identities are checked again on each read. Legacy and registered receipt shares are excluded from Wallet tokens totals even when Lista discovery fails.
+
+Earn vaults convert owned ERC-4626 shares to underlying assets once. Current vault APR weights each funded market's current fee-adjusted lending APR, includes idle cash at zero interest, then applies the vault fee. Monthly earnings and NPL use that APR; external LISTA incentives are excluded. Direct loan-token deposits use deposit format; borrowing positions retain their own collateral, debt, health and monthly NPL. PT, wstETH and configured savings-token yield use the existing intrinsic-yield enrichment. Verified LendingBroker loans read total debt (including accrued interest) and the wallet’s fixed/dynamic positions from the broker, then verify the core, market and both token identities. Health and liquidation prices use the complete debt. Fixed rates are stored as a ray factor (1e27 + APR × 1e27); dynamic rates come from the verified calculator. Current fixed interest applies only to unpaid principal and stops at maturity; dynamic interest applies to accrued dynamic debt. The displayed effective debt APR is annual current interest ÷ current total debt, so Monthly interest paid does not charge fixed accrued interest again. Contract APRs are stated in rate details. Unreadable or unsupported brokers retain an unknown position rather than dropping the loan or substituting core principal.
+
+Alternative searches compare exact collateral/loan contracts or the same deposited asset across supported chains. Paused cores, restricted whitelists, broker-only markets, failing collateral oracles and vaults with no deposit capacity are excluded. Available borrowing liquidity is accrued market supply minus debt, in loan-token units; existing liquidity sorting and refinancing filters apply. Provider routes and minimum loan amounts can still affect entry.
+
+No Lista API key or new RPC setting is required. Diagnostics:
+
+```sh
+npm run check:lista -- 0xYourWalletAddress bsc
+npm run check:lista -- 0xYourWalletAddress ethereum
+```
+
+Live checks on 2026-11-20 verified the BSC and Ethereum catalogs (191/11 markets and 22/4 Earn vaults respectively), direct lending balances, native core pricing and allocation-weighted Earn rates. Catalog counts change over time.
+
+The Lista fix for `0xc6dd9976066f3364b4d6a72cd4f1fa0468327aa7` also prices assets missing from external feeds through the market oracle’s documented 8-decimal `peek` values. Both token quotes must be positive, and their decimal-adjusted ratio must exactly match the native core `getPrice` result at the same block. Otherwise prices remain unknown. No stablecoin peg is presumed.
+
+## slisBNB collateral
+
+slisBNB collateral on BSC also includes Lista’s published **Collateral Native Yield (APR)**. The official Moolah market API’s `collateralNativeApy` field is already a rate fraction (0.01519 means 1.519%); Lista labels this native yield as APR in its lending interface. DeFiMon verifies the chain, market and exact slisBNB collateral contract and checks the API response timestamp. This intrinsic component is added once to protocol Supply APR, Monthly interest earned, Monthly NPL and position/portfolio APR, with incentives kept separate. Successful rates are cached for five minutes; failed or invalid responses leave intrinsic earnings unknown and are retried after one minute. Ticker lookalikes, other networks and non-collateral deposits are excluded.

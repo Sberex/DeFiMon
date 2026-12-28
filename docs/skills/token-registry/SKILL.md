@@ -7,7 +7,7 @@ description: Add, classify, tag or review coins in config/token-matches.json (ca
 
 `config/token-matches.json` is the only list of coins. Pendle's PT, YT, SY and LP coins come from `analysis/pendle-assets.json`. No coin list may exist in the
 code and no coin may be listed in `config/config.json` (owner's rule, tested by `tests/asset-registry.test.ts`). The format is in
-[config/README.md](../../../config/README.md), the classification method in [asset-classification-methodology.md](../../asset-classification-methodology.md).
+[token-registry.md](../../assets/token-registry.md), the classification method in [asset-classification-methodology.md](../../assets/asset-classification-methodology.md).
 
 ## Add a coin
 
@@ -41,6 +41,6 @@ Pendle coins inherit category, peg and Safety Score from their underlying coin. 
 
 ## Real coin shown as spam
 
-The filter ([transaction-spam-filter.md](../../transaction-spam-filter.md)) drops coins without a price that only ever arrived. If the
+The filter ([transaction-spam-filter.md](../../history/transaction-spam-filter.md)) drops coins without a price that only ever arrived. If the
 owner says a coin is real, add its contract to `token-matches.json` as `Other`. Don't weaken the filter for one coin.
 Look-alike addresses and tickers with hidden letters are attacks: never add them because they look familiar.

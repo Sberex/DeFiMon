@@ -2,7 +2,7 @@ import parameters from '../config/config.json' with { type: 'json' };
 import { rateAtUse, useOf, type LoanRateModel } from '../src/loan-rate.js';
 import type { AfterDeposit } from '../src/market-comparison.js';
 /**
- * What a place to lend pays once a deposit is in it (docs/interest-rate-models.md). A deposit makes a pool emptier: borrowers
+ * What a place to lend pays once a deposit is in it (docs/lending/interest-rate-models.md). A deposit makes a pool emptier: borrowers
  * pay a lower rate, and the same interest is shared by more coins. Rates are fractions a year, amounts whole coins.
  */
 /** One pool that lends the deposit out. */

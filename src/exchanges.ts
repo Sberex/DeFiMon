@@ -3,7 +3,7 @@ import type { BadDay, MarketFacts } from './bad-day';
 import type { PoolMerkl } from './pools';
 import type { Risk } from './types';
 /**
- * One form for every exchange where a wallet trades with margin (docs/derivatives-specification.md, "One form for every
+ * One form for every exchange where a wallet trades with margin (docs/derivatives/derivatives-specification.md, "One form for every
  * exchange"). A reader fills it; net value, distance to a forced close, page and risk then work without new code.
  * All amounts are dollars at verified prices. Plus always means: to the wallet.
  */

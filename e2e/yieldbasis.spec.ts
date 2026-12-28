@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { example } from '../src/example';
 import type { PoolPosition, PoolResult } from '../src/pools';
 const CBBTC = '0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf', CRVUSD = '0xf939e0a03fb07f59a73314e73794be0e57ac1b4e', YB = '0x01791f726b4103694969820be083196cc7c045ff';
-/** The simplest public test wallet of docs/yieldbasis-specification.md, and a staked share and locked YB made up beside it. */
+/** The simplest public test wallet of docs/amms/yieldbasis-specification.md, and a staked share and locked YB made up beside it. */
 const share: PoolPosition = {
   id: '0x00000000000000000000000000000000000000a8', pool: '0x00000000000000000000000000000000000000b8', name: 'cbBTC market 8', liquidity: '1', liquidityUsd: 954976.23, feesUsd: 0, netValueUsd: 954976.23, feeTier: null, inRange: null, feesInside: true, url: 'https://yieldbasis.com/market/8', notes: ['To take out all coins yourself, you bring 1,482,329 crvUSD. That works at any size.'],
   tokens: [{ address: CBBTC, symbol: 'cbBTC', decimals: 8, balance: 50.389735, fees: 0, priceUsd: 48270.41, valueUsd: 2432333, feesUsd: 0 }, { address: CRVUSD, symbol: 'crvUSD', decimals: 18, balance: -1482329.25, fees: 0, priceUsd: 0.99665, valueUsd: -1477356.77, feesUsd: 0 }],

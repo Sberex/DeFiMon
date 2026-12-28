@@ -5,7 +5,7 @@ description: Deploy, inspect or recover the unlisted DeFiMon BTC and ETH paper w
 
 # Operate the Options experiment
 
-Read [the runbook](../../options/README.md) and [the specification](../../options-paper-trading.md). Identify the run ID and whether the request concerns the page, public API or single worker. Keep account identifiers, file IDs and secrets private.
+Read [the runbook](../../options/README.md) and [the specification](../../options/options-paper-trading.md). Identify the run ID and whether the request concerns the page, public API or single worker. Keep account identifiers, file IDs and secrets private.
 
 The writer normally runs on GitHub Actions (`options-forward.yml`), started with the alerts workflow every five minutes. A stale page outside 03:55–04:55 UTC usually means missing runs: check the alerts workflow, cron-job.org, its token and the variable `OPTIONS_WORKER_ENABLED` first. Never start a second writer to repair a stale page.
 

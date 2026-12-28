@@ -6,7 +6,7 @@ import { WALLET_MONTHS_FOLDER, parseRebuildProgress, parseWalletMonths, walletLe
 /**
  * History → Months: the per-wallet report rebuilt from transactions, in the owner's Google Drive
  * (folder "DeFiMon wallet history months"). Written only by scripts/rebuild-wallet-history.ts (GitHub Actions),
- * read by the API. The one file the API writes is the wallet's private answers file (docs/address-questions.md).
+ * read by the API. The one file the API writes is the wallet's private answers file (docs/history/address-questions.md).
  */
 export interface WalletMonthsStore {
   months(address: string): Promise<WalletMonthsReport | null>;

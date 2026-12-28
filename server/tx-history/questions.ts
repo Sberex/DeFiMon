@@ -6,7 +6,7 @@ import type { SavedAnswer, WalletAnswers } from '../address-answers.js';
 import { principal, type BridgePair } from './bridges.js';
 import { monthOf, type LedgerRow } from './rebuild.js';
 /**
- * Who is behind each payment (docs/address-questions.md). Every payment from or to a person or an exchange gets the line its
+ * Who is behind each payment (docs/history/address-questions.md). Every payment from or to a person or an exchange gets the line its
  * owner's saved answer gives it, or stands under "not explained yet". From what is left come this month's questions.
  */
 const LIMITS = config.manifest.questions, SMALLEST = 0.01, round = (v: number) => Math.round(v * 100) / 100;

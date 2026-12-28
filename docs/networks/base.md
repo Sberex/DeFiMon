@@ -1,0 +1,11 @@
+# Base support
+
+Base mainnet uses chain ID **8453**, native **ETH**, and wrapped ETH `0x4200000000000000000000000000000000000006`. It appears after Arbitrum in the combined dashboard, including wallet tokens, protocol positions, NPL/APR totals, applicable risk, Merkl rewards and recommendation searches. Verified Base token addresses already in `config/token-matches.json` are used for discovery and cross-network matching. Adding Base does not broaden the contract-specific coverage limitations of the existing adapters.
+
+Base includes **Aave v3, Aave v4, Morpho, Compound v3, Fluid and Euler V2 EVK**. Other lenders are in the [protocol coverage](../lending/protocol-coverage.md). Compound reads Base's AERO, USDbC, USDC, USDS and WETH Comets. Morpho uses Base's canonical Blue core and Base-filtered market, deposit and associated-vault queries. Unreadable balances or prices stay unknown rather than zero, and each Base loan keeps its own collateral/risk boundary.
+
+The public default is `https://mainnet.base.org`, so an existing Render service needs no new setting to start reading Base. For regular use, optionally configure `BASE_RPC_URL` with a dedicated Base provider. No wallet key or new API key is required. Use `npm run check:base -- 0xWalletAddress` or `npm run check:wallet -- 0xWalletAddress base` to diagnose it.
+
+Deployment references: Aave address book `266429eefae828d52c91ffcb3a75656ab18f7160/src/AaveV3Base.sol`; Fluid `404d73f/deployments/base`; Compound `f766f515/deployments/base/*/roots.json`; Morpho SDK `56f1ed6` BaseMainnet addresses; Euler interfaces `0ea27dc/addresses/8453/CoreAddresses.json`. A live Base check at block **58272649** completed Aave v3, Compound, Fluid and Euler reads and found the test wallet's zero-deposit **Sberex WETH Core** Morpho V1 vault. Morpho reported its existing optional V2 curator/owner-query warnings; personal holdings discovery remained available. One wallet-token read was unavailable and was reported explicitly. Earlier live contract checks confirmed the Aave pool, 50 Fluid vaults, 458 Euler vaults and all five Compound base tokens. Every selected Fluid Vault/Dex/Lending resolver function and return tuple layout was compared with the official Base deployment ABI and matched.
+
+Aave v4 on Base: [Aave](../lending/aave.md#base).

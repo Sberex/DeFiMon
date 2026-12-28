@@ -6,7 +6,7 @@ import type { ChainTx, RawLog } from '../tx-history/types.js';
 import { EXCHANGES } from './client.js';
 /**
  * Money between a wallet and the exchanges that keep no list of it for others, read from their contracts, for History
- * (docs/trading-exchanges.md, "Exchanges without records"). Aster and Polymarket Perps name the account in an event, so money that
+ * (docs/derivatives/trading-exchanges.md, "Exchanges without records"). Aster and Polymarket Perps name the account in an event, so money that
  * somebody else paid in counts too. With GMX, Boros, Veranta and ALP, what the wallet pays or gets in a transaction with
  * the exchange is what its account there wins or loses.
  */

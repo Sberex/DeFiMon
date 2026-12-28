@@ -1,5 +1,5 @@
 /**
- * Merkl programmes and the places they pay for (docs/merkl-rewards-specification.md).
+ * Merkl programmes and the places they pay for (docs/rewards/merkl-rewards-specification.md).
  *
  * A place is `kind:network number:contract or market|side`, always from the addresses a programme or a market uses, never from names.
  * The server translates Merkl's list (server/merkl-list.ts); this file finds and prices the matches for a market or a wallet's position.

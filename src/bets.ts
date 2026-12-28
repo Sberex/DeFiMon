@@ -1,6 +1,6 @@
 import { followed, forcedSaleAt, isCrypto, LOSSES, type HeldCoin, type Piece } from './losses';
 /**
- * "What your wallet really bets on" (docs/derivatives-specification.md, Risk, part 3). For each coin: what is held, owed, and traded long
+ * "What your wallet really bets on" (docs/derivatives/derivatives-specification.md, Risk, part 3). For each coin: what is held, owed, and traded long
  * and short on every exchange. Long and short of one coin are set off; different coins never are, even when they usually move together.
  */
 export interface CoinBet {

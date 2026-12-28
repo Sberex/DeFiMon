@@ -6,7 +6,7 @@ description: Change, test and release the DeFiMon plugins for Claude and ChatGPT
 # Release a plugin change
 
 Two packages share one server, `https://mcp.sberex.com/mcp`. `claude-plugin/` is for Claude, `plugin/` for ChatGPT and Codex. Read
-[claude-plugin.md](../../claude-plugin.md) and [chatgpt-plugin.md](../../chatgpt-plugin.md). The tools live in `server/chatgpt/`.
+[claude-plugin.md](../../plugins/claude-plugin.md) and [chatgpt-plugin.md](../../plugins/chatgpt-plugin.md). The tools live in `server/chatgpt/`.
 
 **Prefer a server change.** New figures, better tool descriptions and fixes reach everyone with the next deploy. A new package version is needed only for
 the skill texts, the listing or the connection itself, and it has to pass the directory's review. The server also offers the texts of the three routines as prompts, so a
@@ -36,7 +36,7 @@ an appeal that is still being read. Each decision can be appealed once. Hold the
 ## Release
 
 1. Raise `version` in `claude-plugin/.claude-plugin/plugin.json` with every change of the package.
-2. Run the three `claude plugin validate` commands and `python3 scripts/package-claude-plugin.py` from [claude-plugin.md](../../claude-plugin.md), then remove the old ZIP.
+2. Run the three `claude plugin validate` commands and `python3 scripts/package-claude-plugin.py` from [claude-plugin.md](../../plugins/claude-plugin.md), then remove the old ZIP.
    For ChatGPT use `scripts/package-chatgpt.py`.
 3. Run `npx vitest run tests/claude-plugin.test.ts tests/chatgpt.test.ts`.
 4. Merge on the owner's word and wait for the deploy.

@@ -512,7 +512,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
       res.status(202).json({ rebuild, requestedAt: lastDispatch.get(key) });
     } catch { res.status(503).json({ error: 'Could not check this wallet’s rebuild status. Try again.' }); }
   });
-  // Monthly questions about addresses (docs/address-questions.md). The reply holds open questions only: what somebody answered
+  // Monthly questions about addresses (docs/history/address-questions.md). The reply holds open questions only: what somebody answered
   // is written to the wallet's private file and never sent back, and an error says no more than that it was not saved.
   app.get('/api/wallet-history/:address/questions', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

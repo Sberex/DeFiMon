@@ -6,7 +6,7 @@ description: Add an EVM network to DeFiMon end to end (reader, coins, History, p
 # Add a network
 
 The owner usually sends a DefiLlama chain page and "add relevant new tokens". HyperEVM, Robinhood Chain, Polygon and Optimism were
-added this way. Use [polygon-support.md](../../polygon-support.md) and [optimism-support.md](../../optimism-support.md) as models. Their
+added this way. Use [polygon-support.md](../../networks/polygon-support.md) and [optimism-support.md](../../networks/optimism-support.md) as models. Their
 pull requests, [132](https://github.com/Sberex/DeFiMon/pull/132) and [148](https://github.com/Sberex/DeFiMon/pull/148), show nearly every file to touch (about 60).
 
 ## 1. Find out what is there
@@ -25,7 +25,7 @@ pull requests, [132](https://github.com/Sberex/DeFiMon/pull/132) and [148](https
 | Logs | The largest `eth_getLogs` range that is accepted: free nodes differ from 100 to 50,000 blocks |
 | Old software | Whether blocks before the chain's own upgrades can be read (Optimism Bedrock, Arbitrum Nitro) |
 
-Write the findings with the date into `docs/<network>-support.md`. `<CHAIN>_RPC_URL`, `_LOGS_RPC_URL` and `_ARCHIVE_RPC_URL` override the defaults.
+Write the findings with the date into `docs/networks/<network>-support.md`. `<CHAIN>_RPC_URL`, `_LOGS_RPC_URL` and `_ARCHIVE_RPC_URL` override the defaults.
 
 ## 3. Wire it in
 
@@ -38,7 +38,7 @@ Write the findings with the date into `docs/<network>-support.md`. `<CHAIN>_RPC_
 - **Plugins:** the network lists in `claude-plugin/skills/defimon/SKILL.md` (a test fails until they match). This changes the Claude plugin: read [plugin-release](../plugin-release/SKILL.md) before you merge.
 - **Scripts:** `check-wallet.ts`, `check-uniswap.ts`, `check-savings-apr.ts`, `refresh-uniswap-v2-pools.ts`, `refresh-pool-catalog.ts`, `savings-borrower-hints.ts` and `discover-chainlink-prices.py` in `scripts/`.
 - **Tests:** a test of its own (`tests/optimism.test.ts` is the model). `tests/combined-portfolio.test.ts`, `tests/api.test.ts` and `e2e/dashboard.spec.ts` list every network.
-- **Docs:** `docs/<network>-support.md`, `docs/README.md`, README, `config/README.md`, the network list of `docs/institutional-ui-specification.md`.
+- **Docs:** `docs/networks/<network>-support.md`, `docs/networks/README.md`, `docs/README.md`, the network list of the main README, `docs/lending/protocol-coverage.md`, the network list of `docs/website/institutional-ui-specification.md`.
 
 New lists appear all the time, so don't trust this one alone. `git grep -l optimism -- ':!analysis'` names every file that knows the newest network.
 

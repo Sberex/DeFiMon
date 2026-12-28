@@ -6,7 +6,7 @@ import type { ChainName } from './types';
 import { networkExplorers } from './networks';
 import { afterCoinFall, roomOfPuts, usdOf, type ShareMoney, type SoldOption, type TradingShare } from './shares';
 import './styles/yieldbasis.css';
-const DOCS = 'https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives-specification.md#vaults-pools-and-staking';
+const DOCS = 'https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives/derivatives-specification.md#vaults-pools-and-staking';
 const whole = (v: number, digits = 2) => v.toLocaleString('en-US', { maximumFractionDigits: digits }), part = (v: number) => `${(v * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}%`;
 const day = (time: number) => new Date(time * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), hour = (time: number) => new Date(time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 const PLACES: Record<TradingShare['places'][number]['where'], string> = { wallet: 'In the wallet', collect: 'Not collected yet', leaving: 'On their way out' };

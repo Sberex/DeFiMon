@@ -6,7 +6,7 @@ import type { ChainName, MerklRewards, NetworkId, Portfolio } from '../src/types
 import type { MerklReading } from './merkl-list.js';
 import { readPaid } from './merkl-own.js';
 /**
- * The daily check of Merkl rewards (docs/merkl-rewards-specification.md, "Not missing anything"): how much of the money that
+ * The daily check of Merkl rewards (docs/rewards/merkl-rewards-specification.md, "Not missing anything"): how much of the money that
  * Merkl pays goes to places that DeFiMon does not know, and what it does not find in some public test wallets.
  */
 interface Missing { type: string; why: string; dailyUsd: number; programmes: { name: string; url: string; chain: ChainName | null; dailyUsd: number }[] }

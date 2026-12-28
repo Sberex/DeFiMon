@@ -1,7 +1,7 @@
 name: Check Merkl rewards
 # Once a day: how much of the money that Merkl pays goes to places DeFiMon does not know, and does it find what some public test
 # wallets earn? Above merkl.unplacedAlertPercent in config/config.json it opens one issue, keeps it up to date, and closes it when
-# the share is below again (npm run check:merkl-coverage; docs/merkl-rewards-specification.md, "Not missing anything").
+# the share is below again (npm run check:merkl-coverage; docs/rewards/merkl-rewards-specification.md, "Not missing anything").
 on:
   schedule:
     - cron: '41 6 * * *'

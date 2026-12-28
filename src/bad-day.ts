@@ -1,7 +1,7 @@
 import config from '../config/config.json' with { type: 'json' };
 import type { ExchangeTrade } from './exchanges';
 /**
- * A bad day, from the trades a wallet has now (docs/derivatives-specification.md, Risk, part 4), and what is known about the market of each
+ * A bad day, from the trades a wallet has now (docs/derivatives/derivatives-specification.md, Risk, part 4), and what is known about the market of each
  * trade: how much it trades in a day, and how far the exchange's price is from the price outside (part "Is the price right?").
  */
 export const MARKETS = config.exchanges.markets;

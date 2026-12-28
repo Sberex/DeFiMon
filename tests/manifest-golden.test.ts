@@ -9,7 +9,7 @@ import { rebuildNetwork } from '../server/tx-history/rebuild.js';
 import { buildReport } from '../server/tx-history/report.js';
 import { holdingKey, splitKey, type InterpretedTx, type Location } from '../server/tx-history/types.js';
 /**
- * A made-up wallet, from its transactions to the statement (docs/defimon-manifest.md, "How the figures stay right"). It is
+ * A made-up wallet, from its transactions to the statement (docs/accounting/defimon-manifest.md, "How the figures stay right"). It is
  * played forward here with figures anyone can work out on paper; the rebuild must find the same ones going backward.
  */
 const DAY = 86_400, YEAR = 365 * DAY, at = (month: number, day = 1, hour = 0) => Date.UTC(2026, month - 1, day, hour) / 1000;

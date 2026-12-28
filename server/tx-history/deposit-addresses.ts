@@ -4,7 +4,7 @@ import type { Rpc } from './rpc.js';
 /**
  * A customer's deposit address at an exchange has no name tag, but it gives itself away: it does nothing but pass what it
  * gets on to the exchange's own wallets. Recognizing it makes all addresses of one exchange one question
- * (docs/address-questions.md, rule 2). It still says nothing about whose account it is.
+ * (docs/history/address-questions.md, rule 2). It still says nothing about whose account it is.
  */
 const LOOKED_AT = 25, ASKED = 40;
 interface Sent { to: string | null }

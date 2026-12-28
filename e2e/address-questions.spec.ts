@@ -4,7 +4,7 @@ import type { QuestionsReply } from '../src/address-questions';
 import { losses, positionStatements } from '../tests/fixtures/history-report';
 import { statementTotals, type Lines, type StatementMonth } from '../src/manifest';
 import { WALLET_MONTHS_VERSION, type WalletMonthsReport } from '../src/wallet-months';
-// Monthly questions about addresses (docs/address-questions.md). Every address, amount and answer here is made up.
+// Monthly questions about addresses (docs/history/address-questions.md). Every address, amount and answer here is made up.
 const address = example.address.toLowerCase(), friend = `0x${'27'.repeat(20)}`, hot = `0x${'45'.repeat(20)}`;
 const month = (m: string, opening: number, closing: number, lines: Lines): StatementMonth => ({ month: m, opening, closing, lines, evidence: {}, totals: statementTotals(lines), unclassifiedIn: 0, unclassifiedOut: 0, flowDays: 0 });
 const row = (m: string, start: number, end: number) => ({ month: m, days: 30, partial: false, netValueStart: start, netValueEnd: end, moneyInOut: 0, market: 0, income: { interestEarned: 0, interestPaid: 0, savingsYield: 0, rewards: 0, swapsAndGas: 0, bridgeCosts: 0, total: 0 }, unexplained: 0, aprPct: null, expected: null, earnedFromRates: 0, counts: {}, liquidations: 0 });

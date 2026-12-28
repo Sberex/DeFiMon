@@ -20,11 +20,11 @@ import { loadWalletMonths } from './load-wallet-months';
 import { type LedgerFileRow, type MonthRow, type ProtocolUseRow, type WalletMonthsReport } from './wallet-months';
 
 /**
- * History → Months: the wallet rebuilt from its own transactions (server/tx-history, docs/wallet-history-months.md).
+ * History → Months: the wallet rebuilt from its own transactions (server/tx-history, docs/history/wallet-history-months.md).
  * In order: the three checks and what the report covers, the period's cards, the statement, the positions from most earned
  * to most lost, what single transactions cost, what moved Net value, months, why loan interest changed, where DeFiMon can't look, expected vs earned,
  * rates by position, Net value by network, the wallet rebuilt at each month start, transactions, method. The figures follow
- * docs/defimon-manifest.md.
+ * docs/accounting/defimon-manifest.md.
  */
 const amountText = (n: number | null) => n === null ? '—' : Math.abs(n) > 0 && Math.abs(n) < 0.0001 ? '<0.0001' : n.toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) >= 100 ? 2 : 4 });
 /** Money in or out that somebody explained. While nobody has explained any of it, the amount is not known, and never zero. */

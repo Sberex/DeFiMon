@@ -5,7 +5,7 @@ import { createNado } from '../server/exchanges/nado';
 import { createPolymarket } from '../server/exchanges/polymarket';
 import { createRisex } from '../server/exchanges/risex';
 import { closeAt, exchangeRooms, exchangeTotals, settledCoins } from '../src/exchanges';
-// Answers for public wallets on 25 December 2026, cut down to what is read (docs/derivatives-specification.md, test wallets 14, 19, 29, 50 and 51).
+// Answers for public wallets on 25 December 2026, cut down to what is read (docs/derivatives/derivatives-specification.md, test wallets 14, 19, 29, 50 and 51).
 interface Saved { at: number; risex: Record<'cross' | 'isolated', { account: string; details: { data: { summary: Record<string, string>; positions: Record<string, unknown>[] } }; funding: Record<string, unknown> }> & { markets: unknown }; nado: Record<'pool' | 'isolated', { account: string; subaccounts: { subaccounts: { isolated: boolean }[] }; info: { data: { healths: { health: string }[] } }; isolated: unknown; snapshots: unknown; portfolio: unknown }> & { symbols: unknown; rates: unknown }; polymarket: { account: string; portfolio: { equity: string }; instruments: unknown; tickers: unknown } }
 const saved = JSON.parse(readFileSync(new URL('./fixtures/more-exchanges.json', import.meta.url), 'utf8')) as Saved, one = async () => 1, now = () => saved.at, NOBODY = '0x0000000000000000000000000000000000000001', sum = (all: number[]) => all.reduce((s, x) => s + x, 0);
 

@@ -3,7 +3,7 @@ import { encodeAbiParameters, getAddress, isAddress, keccak256, parseAbiParamete
 import { MorphoLookupError, morphoNetworkError } from './morpho-errors.js';
 /**
  * Morpho's public Read API (REST). It replaced the GraphQL API that Morpho switches off on 2027-01-31.
- * Reference: https://docs.morpho.org/openapi.json, migration notes: docs/morpho-api.md.
+ * Reference: https://docs.morpho.org/openapi.json, migration notes: docs/lending/morpho-api.md.
  * It is used only to find markets, vaults and positions and for indicative prices; balances are read on chain.
  */
 export const MORPHO_API = 'https://api.morpho.org';

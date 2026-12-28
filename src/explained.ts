@@ -2,7 +2,7 @@ import config from '../config/config.json' with { type: 'json' };
 import type { ExchangeResult } from './exchanges';
 import type { HyperliquidResult } from './hyperliquid';
 /**
- * Every day's profit has to be explained (Manifest rule 81; docs/derivatives-specification.md). Two readings of a wallet on one exchange,
+ * Every day's profit has to be explained (Manifest rule 81; docs/derivatives/derivatives-specification.md). Two readings of a wallet on one exchange,
  * and what the exchange's own lists say about the time between them: prices, funding, fees, new and closed trades, coins and money moved.
  * What is left has no explanation. A wrong sign, a missing trade or an old price all end up there.
  */

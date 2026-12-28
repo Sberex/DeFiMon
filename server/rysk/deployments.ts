@@ -1,4 +1,4 @@
-// Direct V12 only. Source revisions, verification and exclusions in docs/rysk-finance.md.
+// Direct V12 only. Source revisions, verification and exclusions in docs/derivatives/rysk-finance.md.
 export const deployments = {
   ethereum: {
     id: 1,

@@ -1,5 +1,5 @@
 /**
- * What a Yieldbasis share is worth after a sudden fall (docs/yieldbasis-specification.md, Risk). On the way down the Curve pool
+ * What a Yieldbasis share is worth after a sudden fall (docs/amms/yieldbasis-specification.md, Risk). On the way down the Curve pool
  * buys more of the coin while the loan stays the same, so the loss is larger than the coins of today suggest. The pool's price
  * follows the market at every point of its curve, and there the pool is worth the least it can be: that finds the new coins.
  */

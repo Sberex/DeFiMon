@@ -10,7 +10,7 @@ import { liquidationPrices, riskLevel } from '../risk.js';
 import type { ChainClient } from '../rpc.js';
 import { counted } from './morpho.js';
 /**
- * Curvance (docs/lending-specification.md, "Separate market"): each market has two coins, each wallet one account in it. Its helper
+ * Curvance (docs/lending/lending-specification.md, "Separate market"): each market has two coins, each wallet one account in it. Its helper
  * contract answers with the interest of the last use of a market, which can be months ago. So the open interest is added first, in
  * the same request, which changes nothing on chain.
  */

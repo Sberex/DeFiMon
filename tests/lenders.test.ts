@@ -8,7 +8,7 @@ import { positionApr, positionMonthlyInterest } from '../src/monthly-interest.js
 import { portfolioTotals } from '../src/portfolio-totals.js';
 import { overviewProtocols } from '../src/risk-assessment.js';
 import type { Asset, Portfolio, Position, ProtocolResult } from '../src/types.js';
-// The same tests for every lender that a wallet check reads (docs/lending-specification.md, "Acceptance tests"). All results are worked
+// The same tests for every lender that a wallet check reads (docs/lending/lending-specification.md, "Acceptance tests"). All results are worked
 // out on paper. A new lender is tested here as soon as its description is written.
 const tokens = JSON.parse(readFileSync(new URL('../config/token-matches.json', import.meta.url), 'utf8')), rate = (apr: number) => ({ apr, note: 'Test' });
 const coin = (symbol: string, a: Partial<Asset>): Asset => ({ symbol, address: tokens[symbol].ethereum, supplied: 0, borrowed: 0, priceUsd: 1, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null, ...(a.supplied ? { supplyRate: rate(0.06), supplyRate30d: 0.05 } : {}), ...(a.borrowed ? { borrowRate: rate(0.04), borrowRate30d: 0.05 } : {}), ...a });
