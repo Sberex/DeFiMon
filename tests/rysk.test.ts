@@ -12,6 +12,7 @@ import { observe, type RyskStore } from '../server/rysk/alerts';
 import { premiumReturn, valueShort } from '../server/rysk/valuation';
 import { readRysk } from '../server/rysk/reader';
 import type { ChainClient } from '../server/rpc';
+import { useSavedRyskOpenings } from '../server/rysk/saved-openings';
 import { deployments } from '../server/rysk/deployments';
 const p = r.positions[0];
 describe('Rysk direct options', () => {
@@ -236,3 +237,108 @@ it.each(receipts.map((receipt, i) => ({ receipt, i })))(
     }
   },
 );
+
+const [putOpened, , , , callClosed] = receipts;
+const eventOf = (receipt: (typeof receipts)[number], event: typeof minted | typeof settled) =>
+  parseEventLogs({
+    abi: [event],
+    logs: receipt.logs.map((l) => ({
+      ...l,
+      transactionHash: receipt.transactionHash,
+      blockNumber: BigInt(receipt.blockNumber),
+      blockHash: receipt.blockHash,
+    })) as unknown as Log[],
+  })[0] as unknown as { args: { owner: `0x${string}`; vault: bigint; series: `0x${string}` } };
+
+it('finds a settlement at any time after expiry from the block that emptied the vault', async () => {
+  const event = eventOf(callClosed, settled);
+  const { owner, vault, series } = event.args;
+  const cleared = BigInt(callClosed.blockNumber),
+    head = cleared + 200_000n;
+  // One block a second; the option was settled 40 hours after expiry, far from the usual hour.
+  const expiry = 1798185600,
+    at = (block: bigint) => BigInt(expiry + 40 * 3600) + (block - cleared);
+  const row = (full: boolean) => ({ shorts: full ? [series] : [], collateral: full ? [series] : [] });
+  const searched: bigint[] = [];
+  const client = {
+    getBlock: async ({ blockNumber }: { blockNumber: bigint }) => ({ timestamp: at(blockNumber) }),
+    readContract: async ({ blockNumber }: { blockNumber: bigint }) => [row(blockNumber < cleared), 2n, 1n],
+    getLogs: async ({ fromBlock, toBlock }: { fromBlock: bigint; toBlock: bigint }) => {
+      searched.push(toBlock - fromBlock);
+      if (toBlock - fromBlock > 100n) throw Error('block range too large');
+      return fromBlock <= cleared && cleared <= toBlock ? [event] : [];
+    },
+    getTransactionReceipt: async () => callClosed,
+  } as unknown as ChainClient;
+  const position = { ...p, expiry, series, owner, vault: String(vault), collateral: { ...p.collateral, address: callClosed.logs[0].address, decimals: 6 } };
+  const reader = receiptReader(client, 'hyperevm', owner, head, Number(at(head)));
+  const found = await reader.settlement(position);
+  expect(found).toMatchObject({ settlementTx: callClosed.transactionHash, proceeds: [{ amount: 665 }] });
+  expect(searched).toEqual([99n, 0n]);
+  // A saved settlement transaction needs one receipt and is checked just as strictly.
+  const hash = callClosed.transactionHash as `0x${string}`;
+  expect(await reader.settlementFromTx(hash, position)).toEqual(found);
+  expect(await reader.settlementFromTx(hash, { ...position, vault: String(vault + 1n) })).toBeUndefined();
+});
+
+it.each([true, false])('an emptied vault is settled even when the receipt search stalls (after expiry: %s)', async (expired) => {
+  const { owner, vault, series } = eventOf(putOpened, minted).args;
+  const d = deployments.ethereum,
+    c = d.contracts,
+    expiry = 1798185600;
+  const usdc = getAddress('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'),
+    wbtc = getAddress('0x2260fac5e5542a773aa44fbcfedf7c193bc2c599');
+  const values: Record<string, unknown> = {
+    factory: c.OtokenFactory,
+    controller: c.Controller,
+    marginPool: c.MarginPool,
+    mmarket: c.mmarket,
+    addressbook: c.book,
+    getAccountVaultCounter: vault,
+    getVaultWithDetails: [{ shorts: [], collateral: [], quantities: [], balances: [], longs: [], longAmounts: [] }, 2n, 1797740000n],
+    getOtokenDetails: [usdc, wbtc, usdc, 4000000000000n, BigInt(expiry), true, true],
+    getOtoken: series,
+    getExpiryPrice: [4982204518193n, true],
+  };
+  const client = {
+    getChainId: async () => 1,
+    getBlock: async () => ({ timestamp: BigInt(expiry + (expired ? 270_000 : -3600)) }),
+    getStorageAt: async () => c.operatorImpl,
+    getTransactionReceipt: async () => ({
+      ...putOpened,
+      logs: putOpened.logs.map((l) => ({ ...l, transactionHash: putOpened.transactionHash, blockNumber: 26672566n })),
+    }),
+    getLogs: () => new Promise<never>(() => {}),
+    readContract: async ({ functionName: f, address }: { functionName: string; address: string }) => {
+      if (f === 'implementation')
+        return address === c.Controller ? c.controllerImpl : address === c.ControllerLogic ? c.logicImpl : c.poolImpl;
+      if (f === 'decimals') return address === usdc ? 6 : 8;
+      if (f === 'symbol') return address === usdc ? 'USDC' : 'WBTC';
+      return values[f] ?? c[f.slice(3) as keyof typeof c];
+    },
+  } as unknown as ChainClient;
+  const id = ['ethereum', owner.toLowerCase(), vault, series.toLowerCase()].join(':');
+  useSavedRyskOpenings({
+    ryskOpenings: async () => [{ positionId: id, tx: putOpened.transactionHash, block: '26672566', opened: 1797740000 }],
+  });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const pending = readRysk(client, owner, 26729021n, 'ethereum', [vault]);
+    // Let every answer that does come arrive before the deadline passes.
+    for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+    await vi.runAllTimersAsync();
+    const result = await pending;
+    expect(result.positions).toHaveLength(1);
+    expect(result.positions[0]).toMatchObject(expired ? { state: 'settled', netUsd: 0, grossUsd: 0 } : { state: 'unknown', netUsd: null });
+    expect(result.positions[0].settlementTx).toBeUndefined();
+    expect(ryskTotals([result])).toMatchObject(expired ? { open: 0, missing: 0 } : { open: 1, missing: 1 });
+    // The alert waits for the payout instead of saying that the option still awaits settlement.
+    const store: RyskStore = { watches: {}, notifications: [] };
+    observe(store, id, '2026-01-01', new Date((expiry + 270_000) * 1000).toISOString(), result.positions[0]);
+    expect(store.notifications).toEqual([]);
+    expect(store.watches[id].settled).toBeUndefined();
+  } finally {
+    vi.useRealTimers();
+    useSavedRyskOpenings(null);
+  }
+});

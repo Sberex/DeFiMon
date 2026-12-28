@@ -149,6 +149,9 @@ export async function readRysk(
         const expiry = Number(end),
           qty = v.quantities[0] ?? 0n,
           locked = v.balances[0] ?? 0n;
+        // An empty vault after expiry is settled: the contract holds nothing for it any more. The receipt only adds what
+        // was paid out, so a slow or failed receipt search never turns a settled option back into an open one.
+        const settled = cleared && now >= expiry;
         const p: RyskPosition = {
           id: [network, owner.toLowerCase(), id, series.toLowerCase()].join(':'),
           owner,
@@ -165,13 +168,13 @@ export async function readRysk(
           quantityRaw: String(qty),
           locked: Number(formatUnits(locked, collateral.decimals)),
           lockedRaw: String(locked),
-          state: cleared ? 'unknown' : now >= expiry ? 'pending' : 'active',
+          state: settled ? 'settled' : cleared ? 'unknown' : now >= expiry ? 'pending' : 'active',
           strikeUsd: null,
           finalUsd: null,
           intrinsicUsd: null,
-          grossUsd: null,
-          liabilityUsd: null,
-          netUsd: null,
+          grossUsd: settled ? 0 : null,
+          liabilityUsd: settled ? 0 : null,
+          netUsd: settled ? 0 : null,
           proceeds: [],
         };
         signal.throwIfAborted();
@@ -233,13 +236,16 @@ export async function readRysk(
               if (!fixing) warn('Expiry oracle unavailable.');
               else if (fixing[1] && fixing[0] > 0n) p.finalUsd = Number(formatUnits(fixing[0], 8));
               if (cleared) {
-                const evidence = await receipts.settlement(p).catch(() => undefined);
-                if (evidence)
-                  Object.assign(p, evidence, { state: 'settled', netUsd: 0, grossUsd: 0, liabilityUsd: 0 });
+                const evidence =
+                  (known?.positionId === p.id && known.settlementTx
+                    ? await receipts.settlementFromTx(known.settlementTx as `0x${string}`, p).catch(() => undefined)
+                    : undefined) ?? (await receipts.settlement(p).catch(() => undefined));
+                if (evidence) Object.assign(p, evidence);
+                else warn('The payout of a settled option could not be verified this time.');
               }
             }
             if (p.state === 'unknown')
-              warn('Cleared vaults without verified settlement receipts remain unresolved.');
+              warn('A vault was emptied before its option expired. Its outcome is unresolved.');
           })().catch(() => warn('Rysk payment history is incomplete.')),
         );
       } catch {
@@ -305,6 +311,7 @@ export async function readRysk(
                 tx: p.premium.tx.toLowerCase(),
                 block: p.premium.block,
                 opened: p.opened,
+                ...(p.settlementTx ? { settlementTx: p.settlementTx.toLowerCase() } : {}),
                 ...(p.entryBlock && p.capitalUsd && p.premiumUsd
                   ? { entry: { block: p.entryBlock, capitalUsd: p.capitalUsd, premiumUsd: p.premiumUsd } }
                   : {}),
