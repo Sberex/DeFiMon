@@ -55,8 +55,9 @@ function rowLine(r: LedgerRow, bridged: boolean): StatementLine | 'moved' {
 export function buildReport(input: ReportInput): { report: WalletMonthsReport; ledger: LedgerFileRow[] } {
   const columns = [...input.boundaries, input.anchorTime], { results } = input;
   const legRole = new Map<LedgerRow, 'out' | 'in'>(); for (const p of input.pairs) { legRole.set(p.out, 'out'); legRole.set(p.in, 'in'); }
-  // Money on a bridge at a month start belongs to the wallet: add it to the sending network.
-  const inTransit = (t: number, network: HistoryPlace) => input.pairs.filter(p => p.out.network === network && p.out.time < t && t <= p.in.time).reduce((s, p) => s - principal(p.out), 0);
+  // Money on a bridge at a month start belongs to the wallet: add it to the sending network. The last value has everything that
+  // arrived until then, so what arrived in that very second is no longer on its way.
+  const inTransit = (t: number, network: HistoryPlace) => input.pairs.filter(p => p.out.network === network && p.out.time < t && (t === input.anchorTime ? t < p.in.time : t <= p.in.time)).reduce((s, p) => s - principal(p.out), 0);
   const nvAt = (r: RebuildResult, t: number) => r.snapshots.find(s => s.time === t)?.valueUsd ?? 0;
   const netValueByChain = results.map(r => ({ network: r.network, values: columns.map(t => round(nvAt(r, t) + inTransit(t, r.network))), other: columns.map(t => { const s = r.snapshots.find(x => x.time === t); return round((s?.holdings[`${r.network}|pending|usd`] ?? 0) + inTransit(t, r.network)); }) }));
   const sumJoined = (month: string) => results.reduce((s, r) => s + (r.joined?.[month] ?? 0), 0);
