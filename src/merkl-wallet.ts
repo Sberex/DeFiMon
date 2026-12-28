@@ -58,6 +58,8 @@ const placesOf: Record<string, Places> = {
   midnight: () => [], cooler: () => [],
   venus: ctoken, benqi: ctoken, 'compound-v2': ctoken, flux: ctoken, moonwell: ctoken,
   curvance: ctoken,
+  // Coins in a wallet's own vault have another contract there, so a programme for the plain coin does not count them.
+  dolomite: (c, _, a) => (a.ctokens ?? []).flatMap(m => [supply([`dolomite:${c}:${low(m.market)}`], m.supplied), borrow([`dolomite:${c}:${low(m.market)}`], m.borrowed)]),
   'curve-llamalend': shares, ethena: shares, sky: shares, 're-protocol': shares, axis: shares, '3jane': shares,
 };
 export const readersWithPlaces = Object.keys(placesOf);

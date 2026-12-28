@@ -144,6 +144,7 @@ Not covered: how other people react, the lower interest of a pool that receives 
 | Morpho Midnight | `fixed` until the last day of the loan | not used | the rate that the wallet locked in |
 | Cooler Loans | `fixed` | not used | one yearly rate for all loans, set by Olympus |
 | Curvance | `adaptive`: two lines, and only the steep one moves | borrowed ÷ (free coins + borrowed) | the rate contract, its multiplier now, and the steps it can take |
+| Dolomite | `lines` | total borrowed ÷ total supplied | the rate contract of the coin and its three numbers |
 | Lista DAO | `adaptive` with limits, or `fixed` | borrowed ÷ supplied | lowest and highest rate |
 | Euler | the vault's governor chooses: `lines`, `steep`, `adaptive`, none | borrowed ÷ (cash + borrowed) | the rate contract and its numbers |
 | Curve LlamaLend | `steep`, `exponential` or `fixed` | debt ÷ what lenders put in | the contract's answers at five levels, which also show the shape |
@@ -162,6 +163,7 @@ Not covered: how other people react, the lower interest of a pool that receives 
 | Lido Lend | The same moving curve, with a ceiling | borrowed ÷ supplied | 90% target, ceiling 4.47% | [Rate contract](https://repo.sourcify.dev/1/0xf6f1565F4fD3d29E6bDAb86764A50BCde381422f), [settings](https://repo.sourcify.dev/1/0x6076f89f5Cd68c526C73eA1F730d9ce8f05301a6) |
 | Lista DAO | The same moving curve with a floor and a ceiling per market; some markets have one fixed rate | borrowed ÷ supplied | Floor and ceiling per market, 30% ceiling where none is set | [Lista rate model](https://docs.bsc.lista.org/introduction/lista-lending/interest-rate-model-irm.md) |
 | Curvance | Two lines. The second is multiplied by a number that rises by up to 3% every ten minutes while nearly everything is lent out, and falls again after that. It stops at 1, 2 or 10 times | borrowed ÷ (free coins + borrowed) in that one market | One rate contract per coin and market | [Dynamic rate model](https://docs.curvance.com/app/developer-docs/lending-protocol/dynamic-interest-rate-model) |
+| Dolomite | Two lines, for each coin its own. For USD1 up to 6% a year at 92% lent out, and up to 30% when all of it is lent out | total borrowed ÷ total supplied | One rate contract per coin, with the target share and both rates | [Contract getters](https://docs.dolomite.io/developer-documentation/dolomite-margin-getters) |
 | Euler | The vault's owner chooses: two lines, a line then a curve, a moving curve, or a rate that follows a calendar | borrowed ÷ (cash + borrowed) | The rate contract each vault points to | [Euler rate models](https://docs.euler.finance/curate/interest-rate-models) |
 | Curve LlamaLend | A smooth curve: exponential in older markets, very steep near 100% in newer ones; some closed markets have one flat rate | debt ÷ (free coins + debt) | One policy contract per market | [Exponential](https://docs.curve.finance/developer/lending/contracts/semilog-mp), [steep](https://docs.curve.finance/developer/lending/contracts/secondary-mp) |
 | Fraxlend | Two lines, or a rate that halves or doubles over time while use is outside a target range | borrowed ÷ supplied | Per pair | [Fraxlend rates](https://docs.frax.finance/fraxlend/advanced-concepts/interest-rates) |
@@ -177,7 +179,7 @@ A rate contract of an unknown kind is `sampled`: DeFiMon asks it for its rate at
 
 Curve's rate contracts answer *borrowing disabled* in markets that take no new loans. Those markets are not suggested for borrowing.
 
-Aave v1 and v2, Fraxlend, MakerDAO, Synthetix, Hyperliquid, Morpho Midnight, Cooler Loans and Curvance have their models described with `"suggested": false`: DeFiMon reads them for History or balances and suggests no loans there. Beside a loan at Curvance the page still shows its rate if the pool fills up, at the fastest pace: the multiplier takes a step only when somebody uses the market.
+Aave v1 and v2, Fraxlend, MakerDAO, Synthetix, Hyperliquid, Morpho Midnight, Cooler Loans, Curvance and Dolomite have their models described with `"suggested": false`: DeFiMon reads them for History or balances and suggests no loans there. Beside a loan at Curvance the page still shows its rate if the pool fills up, at the fastest pace: the multiplier takes a step only when somebody uses the market.
 
 ## `loanRates` in a protocol description
 

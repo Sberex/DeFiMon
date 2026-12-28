@@ -1,0 +1,74 @@
+{
+  "protocol": "dolomite",
+  "name": "Dolomite",
+  "version": 1,
+  "overview": ["dolomite"],
+  "risk": {
+    "behind": "Two of three key holders set the rules, and most changes wait only five minutes. All coins lie in one contract, and a loss in a coin is shared by all who lent it.",
+    "loanPrice": "The price source that Dolomite picked for each coin, mostly Chainlink. Coins that only one borrower can have use the price of the coin that they stand for.",
+    "wayOut": "At any time, as long as the coin has some left that nobody has borrowed. With a loan in the account, what stays must still cover it.",
+    "checked": "2026-12-28",
+    "evidence": [
+      "https://docs.dolomite.io/admin-privileges",
+      "https://docs.dolomite.io/risk-management",
+      "https://etherscan.io/address/0xC2B66E247daE5Ee749Ae1d827190115F3653dE06"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "lines",
+      "name": "Two lines",
+      "family": "lines",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. It stops rising when all deposits are lent out.",
+      "use": "total borrowed ÷ total supplied",
+      "reads": ["getMarketInterestSetter(uint256)", "getSettingsByToken(address)", "getMarketTotalPar(uint256)", "getMarketCurrentIndex(uint256)"],
+      "checked": "2026-12-28",
+      "suggested": false,
+      "evidence": ["https://etherscan.io/address/0xe125c33e0190E7F2048D28188d53A1C23aCE6029#code"]
+    }
+  ],
+  "lending": {
+    "family": "margin-account",
+    "account": "Any number of accounts for one wallet, each closed by itself. Account 0 is the Dolomite Balance, each borrow position has its own number. Some coins lie in a vault of the wallet, which owns their accounts.",
+    "forcedSale": {
+      "by": ["price"],
+      "closes": "Half of it down to a health factor of 0.95, all of it below that. Loans against GMX’s pool shares are always closed as a whole. Only bots that Dolomite let in can do it.",
+      "penalty": "getLiquidationSpreadForPair: 5% times one plus the extra of each of both coins. On Ethereum an account can have a penalty of its own (getLiquidationSpreadForAccountAndPair)."
+    },
+    "health": {
+      "own": "getAdjustedAccountValues",
+      "how": "Supplied ÷ (borrowed × (1 + margin ratio)). A coin with an extra counts less behind a loan and more as a loan. On Ethereum an account can have its own ratio. It is also worked out from the coins, and both must agree."
+    },
+    "rate": {"given": "per second", "yearDays": 365, "counter": "getMarketCurrentIndex(uint256)"},
+    "losses": {
+      "read": null,
+      "how": "A loan that is no longer covered stays in the books. When a coin is lent out completely, its loans are tested by what their collateral brings on the exchanges. Loans past their limit count as one sale."
+    },
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-28",
+    "evidence": [
+      "https://docs.dolomite.io/developer-documentation/dolomite-margin-getters",
+      "https://docs.dolomite.io/risk-management",
+      "https://docs.dolomite.io/integrations/concrete-assets"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or behind a loan",
+      "block": "deposit",
+      "position": "dolomite",
+      "side": "supplied",
+      "evidence": "https://docs.dolomite.io/dolomite-balances"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "dolomite",
+      "side": "borrowed",
+      "evidence": "https://docs.dolomite.io/risk-management"
+    }
+  ]
+}
