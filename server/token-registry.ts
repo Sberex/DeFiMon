@@ -6,12 +6,12 @@ import type { HistoryPlace } from '../src/networks.js';
 import type { NetworkId, TokenCategory } from '../src/types.js';
 export type TokenAddresses = Partial<Record<NetworkId, string>> & Record<string, string | undefined>;
 export type TokenPeg = 'BTC' | 'Savings BTC' | 'ETH' | 'Savings ETH';
-export interface RegistryToken { category: TokenCategory; addresses: TokenAddresses; intrinsicOracles?: IntrinsicOracle[]; priceOracles?: PriceOracle[]; safetyScore?: string; peg?: TokenPeg }
+export interface RegistryToken { category: TokenCategory; addresses: TokenAddresses; intrinsicOracles?: IntrinsicOracle[]; priceOracles?: PriceOracle[]; safetyScore?: string; peg?: TokenPeg; follows?: string }
 export type TokenRegistry = Record<string, RegistryToken>;
 const categories = new Set<TokenCategory>(['Other', 'Stablecoin', 'Savings stablecoin']);
 /** `_peg`: `BTC` for tokens worth 1:1 BTC (wrapped BTC); `Savings BTC` for yield-bearing BTC vault shares whose price rises against BTC; `ETH` for tokens worth 1:1 ETH (wrapped, bridged, rebasing or liquid-staked ETH); `Savings ETH` for yield-bearing ETH tokens and vault shares whose price rises against ETH. Labels only: prices still come from verified oracles. */
 const pegs = new Set<TokenPeg>(['BTC', 'Savings BTC', 'ETH', 'Savings ETH']);
-/** `_follows`: the coin whose price a wrapped or staked form follows, where `_peg` does not say it (WHYPE and kHYPE follow HYPE). Used only for "What your wallet really bets on" (src/bets.ts). `_issuer`: who stands behind the coin. `_backing`: what stands behind it. `_crashFallPercent`: how far a stable coin fell in crypto's worst month (Nov-Dec 2026). Used only for "What could you lose?" (src/losses.ts). */
+/** `_follows`: the coin whose price a wrapped or staked form follows, where `_peg` does not say it (WHYPE and kHYPE follow HYPE). Used for "What your wallet really bets on" (src/bets.ts) and, for the coins of `riskLevels.alsoPegged` in config/config.json, for the risk bands of a loan (server/risk.ts). `_issuer`: who stands behind the coin. `_backing`: what stands behind it. `_crashFallPercent`: how far a stable coin fell in crypto's worst month (Nov-Dec 2026). Used only for "What could you lose?" (src/losses.ts). */
 const backings = new Set(['cash', 'treasuries', 'fund', 'credit', 'crypto-loans', 'hedged-trades', 'defi', 'reserve', 'commodity', 'algorithmic']);
 export const evmChains: Record<string, { chainId: number; name: string }> = JSON.parse(readFileSync(new URL('../config/evm-chains.json', import.meta.url), 'utf8'));
 /** Network names must be explicit EVM registry keys. Categories never act as contract matches. */
@@ -42,7 +42,7 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
     if (!Object.keys(addresses).length) throw new Error(`Token ${name} needs at least one EVM contract address.`);
     const intrinsicOracles = '_intrinsicOracles' in group ? parseIntrinsicOracles(group._intrinsicOracles, addresses, name) : undefined;
     const priceOracles = '_priceOracles' in group ? parsePriceOracles(group._priceOracles, name) : undefined;
-    result[name] = { category: category as TokenCategory, addresses, ...(intrinsicOracles ? { intrinsicOracles } : {}), ...(priceOracles ? { priceOracles } : {}), ...(safetyScore ? { safetyScore } : {}), ...(peg ? { peg: peg as TokenPeg } : {}) };
+    result[name] = { category: category as TokenCategory, addresses, ...(intrinsicOracles ? { intrinsicOracles } : {}), ...(priceOracles ? { priceOracles } : {}), ...(safetyScore ? { safetyScore } : {}), ...(peg ? { peg: peg as TokenPeg } : {}), ...('_follows' in group ? { follows: group._follows as string } : {}) };
   }
   return result;
 }

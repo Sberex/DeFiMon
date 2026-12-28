@@ -192,7 +192,7 @@ The same health factor means a different danger for every coin. Two years of dai
 
 The two limits fit BTC and ETH and are too mild for coins that move more. So the label now asks two more questions (rule 101). It becomes **High risk** when at least 1 in 10 past weeks, or 7 days of interest, would close the loan, and **Watch closely** from 1 in 100 weeks, or 30 days of interest. The bands themselves stay, and nothing gets a milder label.
 
-- Coins that follow the same price are judged by interest only. Their prices almost never moved to 1.03 apart, and those that broke went through every band at once. That danger has its own test (rule 27).
+- Coins that follow the dollar, ETH or BTC together are judged by interest only. Their prices almost never moved to 1.03 apart, and those that broke went through every band at once. That danger has its own test (rule 27).
 - In 161 loans of the test wallets, two labels changed: loans against HYPE at a health factor of 1.15 went from Watch closely to High risk, because 12% and 16% of the past weeks would have closed them.
 - Past prices are no forecast. In a test on the second of the two years with limits from the first, the 1% limit was passed in 0% to 4% of the weeks, and in 8% for gold.
 
@@ -211,7 +211,7 @@ A loan of WBNB against slisBNB was High risk below a health factor of 1.1, altho
 | asBNB | 666 | 2.3% | 33.1% |
 | wstHYPE | 661 | 2.3% | 8.6% |
 
-Past prices keep asBNB and wstHYPE on stricter limits than the others. Four of 181 loans in the test wallets are of this kind. The largest owes $70.9M at a health factor of 1.023 and goes from High risk to Watch closely.
+The limits change only when at least 180 days of prices are known for every coin of the loan. Past prices keep asBNB and wstHYPE on stricter limits than the others. Four of 181 loans in the test wallets are of this kind. The largest owes $70.9M at a health factor of 1.023 and goes from High risk to Watch closely.
 
 ### The distance in every family
 
@@ -436,7 +436,7 @@ Each step is a pull request of its own and is useful without the next one. The o
 | 2b, **built** | A failed market counts with what exchanges pay for its collateral, price drop included, and no longer with a price list | Net value of such deposits |
 | 3, **built** | One form of rate and the 30-day figure beside today's. Rewards of the last 30 days are not known yet, so the second figure is without them | APR, a second figure |
 | 3b, **built** | Interest and past prices can make a risk label stricter | Risk label |
-| 3c | Pegged limits for loans within BNB, HYPE and AVAX, with past prices able to raise the label. Decided on 26 December, being built | Risk label |
+| 3c, **built** | Pegged limits for loans within BNB, HYPE and AVAX, with past prices able to raise the label (`riskLevels.alsoPegged`) | Risk label of loans within one of these coins |
 | 4, **built** | One price for one coin, the health factor at the market's price beside the lender's, and what a sale of all collateral of a loan brings today | Net value of coins without a Chainlink price, by 0.2% to 5% in 21 of 142 loans, and a new line in the details |
 | 5a, **built** | Trading income of Fluid's pool shares on a line of its own, and in the yearly rate of the last 30 days | The second yearly figure, which was Not known for these positions |
 | 5b, **built** | COMP and CRV that can be claimed, tried and not assumed. Deposits in Euler sub-accounts that back no loan. Compound's USDT, USDS, wstETH and WBTC markets on Ethereum. The yearly rate of CRV for staked shares is not in APR yet | Net value |
