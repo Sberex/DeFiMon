@@ -28336,6 +28336,11 @@
         "proName": "slisBNB"
       },
       "expiry": "2026-10-29T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b"
+      ],
+      "redemptionVerifiedBlock": "141959224",
+      "yieldToken": "0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b",
       "address": "0xe2a8b724885bdc8412a4f12f8aad461de6071b2a"
     },
     {
