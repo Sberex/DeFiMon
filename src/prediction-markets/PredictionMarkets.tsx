@@ -2,8 +2,11 @@ import { useState, type ReactNode } from 'react';
 import {
   assets,
   fields,
+  day,
   method,
+  nearestTouches,
   safeMarketUrl,
+  zone,
   type Asset,
   type Field,
   type ForecastDate,
@@ -11,7 +14,8 @@ import {
   type Snapshot,
 } from './shared';
 import { Chart, dateLabel, price, range, utc } from './Chart';
-import { History } from './History';
+import config from '../../config/config.json';
+import { bestForTables, History, useHistory } from './History';
 import { useMarkets } from './useMarkets';
 import './markets.css';
 
@@ -228,12 +232,30 @@ function Books({ rows, now }: { rows: Quote[]; now: number }) {
     </div>
   );
 }
+const when = (r: ForecastDate, now: number) => {
+  const days = Math.round((Date.parse(r.date) - Math.floor(now / day) * day) / day);
+  return days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'on ' + dateLabel(r.date);
+};
+/** The forecast in one sentence. The chosen method first, the model where the market has no range. */
+function Headline({ s, r, model, now }: { s: Snapshot; r: ForecastDate; model: boolean; now: number }) {
+  const p = !model && r.range90 && r.median !== null ? r : r.forecast;
+  if (!p.range90 || p.median === null) return null;
+  return (
+    <p className="pm-headline">
+      {names[s.asset]} {when(r, now)}: most likely{' '}
+      <b>
+        {price(p.range90[0])} to {price(p.range90[1])}
+      </b>
+      , middle {price(p.median)}
+    </p>
+  );
+}
 function Evidence({ s, r }: { s: Snapshot; r: ForecastDate }) {
   const f = r.forecast;
   const used = [...new Set(f.inputs.filter((x) => x.used).map((x) => x.family))];
   const gaps = ['Above', 'Price range', 'Up/Down', 'Hit price'].filter((k) => !used.includes(k));
   return (
-    <section className="pm-card">
+    <section className="pm-detail">
       <div className="pm-row">
         <h2>
           {s.asset} · {dateLabel(r.date, true)} · {utc(r.settleUtc)}
@@ -359,7 +381,7 @@ function Reliability({ s, r }: { s: Snapshot; r: ForecastDate }) {
   // Shown only with the optional weekly study. Everyday accuracy is in "Past forecasts and accuracy".
   if (!stats.length) return null;
   return (
-    <section className="pm-card">
+    <section className="pm-detail">
       <div className="pm-row">
         <h2>Forecast reliability</h2>
         <span className="pm-meta">
@@ -492,29 +514,86 @@ function Touches({ s }: { s: Snapshot }) {
       </table>
     </div>
   );
+  const near = nearestTouches(s.touches, s.spot, config.priceTouches.levelsEachSide);
+  // The last moment of the window, as a New York date: a window that ends at midnight belongs to the day before.
+  const until = (t: Snapshot['touches'][number]) =>
+    new Date(Date.parse(t.endUtc) - 1).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      timeZone: zone,
+    });
+  const above = near.filter((t) => t.direction === 'up').length;
+  const nowRow = (
+    <tr key="now" className="pm-selected">
+      <th scope="row">Price now</th>
+      <td>{money(s.spot)}</td>
+      <td />
+      <td />
+    </tr>
+  );
   return (
-    <section className="pm-card">
-      <div className="pm-row">
-        <h2>Price touches · {s.asset}</h2>
-        <span className="pm-meta">{accepted.length} eligible</span>
-      </div>
+    <section className="pm-card" aria-label="Levels the price may reach">
+      <h2>Levels {s.asset} may reach</h2>
       <p>
-        A contract can resolve when a Binance one-minute high or low reaches its level at any time in the window.
-        Multiple levels can win. Only untouched weekly barriers can affect model volatility.
+        The chance that the price touches a level at any moment before the date, even for one minute. It says
+        nothing about where the price ends. From Polymarket odds.
       </p>
-      {accepted.length ? render(accepted) : <p>No qualifying barriers.</p>}
-      {excluded.length > 0 && (
-        <details>
-          <summary>Excluded contracts ({excluded.length})</summary>
-          {render(excluded)}
-        </details>
+      {near.length ? (
+        <table className="pm-near">
+          <thead>
+            <tr>
+              {['Level', 'From now', 'Through', 'Chance'].map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {near.slice(0, above).map(row)}
+            {nowRow}
+            {near.slice(above).map(row)}
+          </tbody>
+        </table>
+      ) : (
+        <p>No reliable odds near the current price right now.</p>
       )}
+      <details>
+        <summary>All levels ({accepted.length})</summary>
+        <p>
+          A contract resolves when a Binance one-minute high or low reaches its level in the window. Several levels
+          can win. Only untouched weekly levels can affect the model.
+        </p>
+        {accepted.length ? render(accepted) : <p>No qualifying levels.</p>}
+        {excluded.length > 0 && (
+          <details>
+            <summary>Excluded contracts ({excluded.length})</summary>
+            {render(excluded)}
+          </details>
+        )}
+      </details>
     </section>
   );
+  function row(t: Snapshot['touches'][number]) {
+    const change = (100 * (t.level - s.spot!)) / s.spot!;
+    return (
+      <tr key={t.quote.conditionId}>
+        <th scope="row">
+          <Source url={t.url}>{price(t.level)}</Source>
+        </th>
+        <td>{(change > 0 ? '+' : '−') + Math.abs(change).toFixed(1) + '%'}</td>
+        <td>{until(t)}</td>
+        <td>{Math.round(t.quote.rawProbability! * 100)}%</td>
+      </tr>
+    );
+  }
 }
 export default function PredictionMarkets() {
   const { snapshots, asset, select, date, notice, now, pending, refresh } = useMarkets();
-  const [model, setModel] = useState(true);
+  const history = useHistory();
+  const best = bestForTables(history);
+  const [chosen, setModel] = useState<boolean>();
+  const model = chosen ?? best?.method !== 'market';
   const s = snapshots[asset],
     selected = s.dates.find((d) => d.date === date) ?? s.dates[0];
   const loading = s.warnings.includes('LOADING');
@@ -571,6 +650,17 @@ export default function PredictionMarkets() {
         {s.warnings.includes('REFRESH_FAILED') && s.status !== 'unavailable' && (
           <p className="pm-note">The latest check failed. Showing the last available snapshot.</p>
         )}
+        <Headline s={s} r={selected} model={model} now={now} />
+        {selected === s.dates[0] && <Headline s={s} r={s.dates[1]} model={model} now={now} />}
+        {selected.forecast.median !== null && (
+          <p>The price at noon in New York is meant to fall inside such a range about 9 times out of 10.</p>
+        )}
+        {best && !best.beatsNoChange && (
+          <p className="pm-note">
+            So far these forecasts miss as much as assuming that the price stays the same. Use the ranges, not the
+            middle price.
+          </p>
+        )}
         <Chart snapshot={s} date={selected.date} choose={(d) => select(asset, d)} />
         <span className="sr-only" role="status">
           {notice} {asset} selected for {dateLabel(selected.date, true)} at {utc(selected.settleUtc)}
@@ -593,15 +683,21 @@ export default function PredictionMarkets() {
             ? 'Experimental estimates use spot, historical volatility and market odds. Model fallback means the market lacks a direct estimate.'
             : 'Market ranges use qualified threshold quotes. A gap means the market could not support that estimate.'}
         </p>
-        <p>USDT per coin at noon New York. Select a date to compare the estimates below.</p>
+        {best && chosen === undefined && (
+          <p>{model ? 'The model is' : 'Market consensus is'} shown first because it missed less so far.</p>
+        )}
+        <p>USDT per coin at noon New York. Select a date to see it at the top and in the details.</p>
         {assets.map((a) => (
           <Weekly key={a} s={snapshots[a]} date={date} model={model} select={select} />
         ))}
       </section>
-      <History asset={asset} />
-      <Evidence s={s} r={selected} />
-      <Reliability s={s} r={selected} />
+      <History asset={asset} loaded={history[asset]} />
       <Touches s={s} />
+      <details className="pm-card pm-technical">
+        <summary>Details: order books, model inputs and rules</summary>
+        <Evidence s={s} r={selected} />
+        <Reliability s={s} r={selected} />
+      </details>
     </div>
   );
 }

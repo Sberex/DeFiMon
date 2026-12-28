@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import config from '../../config/config.json';
 import { apiUrl } from '../api';
 import {
+  assets,
+  bestMethod,
   historyMethods,
   ordered,
   type Accuracy,
@@ -48,32 +50,40 @@ export function isHistory(h: ForecastHistory, asset: Asset) {
     )
   );
 }
-type Loaded = ForecastHistory | 'failed' | undefined;
-/** It changes twice a day, so it is read once for each coin and again only when the page is opened again. */
-function useHistory(asset: Asset): Loaded {
-  const [loaded, setLoaded] = useState<Partial<Record<Asset, Loaded>>>({});
-  const current = loaded[asset];
+export type LoadedHistory = ForecastHistory | 'failed' | undefined;
+/** Both coins. It changes twice a day, so it is read once and again only when the page is opened again. */
+export function useHistory(): Partial<Record<Asset, LoadedHistory>> {
+  const [loaded, setLoaded] = useState<Partial<Record<Asset, LoadedHistory>>>({});
   useEffect(() => {
-    if (current && current !== 'failed') return;
     const controller = new AbortController();
-    fetch(apiUrl('/api/prediction-markets/history?asset=' + asset), {
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(35000)]),
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-    })
-      .then(async (response) => {
-        const data: ForecastHistory = response.ok ? await response.json() : null;
-        if (!isHistory(data, asset)) throw Error('Invalid history');
-        setLoaded((old) => ({ ...old, [asset]: data }));
+    const keep = (asset: Asset, value: LoadedHistory) => setLoaded((old) => ({ ...old, [asset]: value }));
+    for (const asset of assets)
+      fetch(apiUrl('/api/prediction-markets/history?asset=' + asset), {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(35000)]),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setLoaded((old) => ({ ...old, [asset]: 'failed' }));
-      });
+        .then(async (response) => {
+          const data: ForecastHistory = response.ok ? await response.json() : null;
+          if (!isHistory(data, asset)) throw Error('Invalid history');
+          keep(asset, data);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) keep(asset, 'failed');
+        });
     return () => controller.abort();
-    // A failed read is repeated when the coin is chosen again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asset]);
-  return current;
+  }, []);
+  return loaded;
+}
+/** Model or market for the seven-day tables, once both coins have enough results for every date. */
+export function bestForTables(loaded: Partial<Record<Asset, LoadedHistory>>) {
+  const groups = assets.flatMap((asset) => {
+    const h = loaded[asset];
+    return [0, 1, 2, 3, 4, 5, 6].map((days) =>
+      h && h !== 'failed' ? h.accuracy.filter((a) => a.days === days) : [],
+    );
+  });
+  return bestMethod(groups, ['model', 'market'], minimumResults);
 }
 
 type Point = { x: number; p: Prices };
@@ -306,9 +316,16 @@ function Compare({ rows }: { rows: Accuracy[] }) {
 }
 function Results({ h }: { h: ForecastHistory }) {
   const [days, setDays] = useState(1);
-  const [method, setMethod] = useState<HistoryMethod>('model');
+  const [chosen, setMethod] = useState<HistoryMethod>();
   const rows = h.rows.filter((r) => r.days === days);
   const accuracy = h.accuracy.filter((a) => a.days === days);
+  // "No change" is the yardstick, so it is never picked.
+  const best = bestMethod(
+    [accuracy],
+    historyMethods.filter((m) => m !== 'spot'),
+    minimumResults,
+  );
+  const method = chosen ?? best?.method ?? 'model';
   const own = accuracy.find((a) => a.method === method);
   const drawn = rows.some((r) => r.close !== null || r.prices[method]);
   return (
@@ -360,6 +377,13 @@ function Results({ h }: { h: ForecastHistory }) {
         <p className="pm-note">
           {own ? `Only ${own.settled} ${own.settled === 1 ? 'result' : 'results'} so far.` : 'No results yet.'} It
           is too early to judge this method. {minimumResults} results are a fair start.
+        </p>
+      )}
+      {best && (
+        <p className={best.beatsNoChange ? undefined : 'pm-note'}>
+          {best.beatsNoChange
+            ? `${methodName[best.method]} misses least ${ahead(days).toLowerCase()} so far.`
+            : 'No method beats “the price stays the same” for this choice so far. Treat the median as the current price.'}
         </p>
       )}
       {drawn ? (
@@ -424,8 +448,7 @@ function Results({ h }: { h: ForecastHistory }) {
     </>
   );
 }
-export function History({ asset }: { asset: Asset }) {
-  const h = useHistory(asset);
+export function History({ asset, loaded: h }: { asset: Asset; loaded: LoadedHistory }) {
   return (
     <section className="pm-card" aria-label="Past forecasts and accuracy">
       <div className="pm-row">

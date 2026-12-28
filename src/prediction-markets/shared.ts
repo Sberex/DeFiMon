@@ -284,3 +284,40 @@ export interface ForecastHistory {
   rows: HistoryRow[];
   accuracy: Accuracy[];
 }
+
+/**
+ * The method with the smallest miss, judged against "no change" on its own dates, so that a method with quotes only on
+ * calm days gains nothing. Every coin and lead in `groups` must have enough results for each compared method.
+ */
+export function bestMethod(
+  groups: Accuracy[][],
+  among: readonly HistoryMethod[],
+  minimum: number,
+): { method: HistoryMethod; beatsNoChange: boolean } | null {
+  const ranked = among.flatMap((method) => {
+    const own = groups.map((g) => g.find((a) => a.method === method));
+    if (!own.length || own.some((a) => !a || a.settled < minimum || !a.spotMiss)) return [];
+    return [{ method, ratio: own.reduce((sum, a) => sum + a!.miss / a!.spotMiss!, 0) / own.length }];
+  });
+  if (!ranked.length) return null;
+  const best = ranked.reduce((a, b) => (b.ratio < a.ratio ? b : a));
+  return { method: best.method, beatsNoChange: best.ratio < 1 };
+}
+
+/** The nearest untouched levels on each side of the price, highest first. One deadline for each level: the soonest. */
+export function nearestTouches(touches: Touch[], spot: number | null, each: number): Touch[] {
+  if (!spot) return [];
+  const side = (direction: Touch['direction']) => {
+    const levels = new Map<number, Touch>();
+    for (const t of touches) {
+      const p = t.quote.rawProbability;
+      // Odds near 100% mean that the level was already reached in this window, and the price came back.
+      if (t.status !== 'eligible' || t.direction !== direction || p === null || p > 0.95) continue;
+      if (direction === 'up' ? t.level <= spot : t.level >= spot) continue;
+      const old = levels.get(t.level);
+      if (!old || t.endUtc < old.endUtc) levels.set(t.level, t);
+    }
+    return [...levels.values()].sort((a, b) => Math.abs(a.level - spot) - Math.abs(b.level - spot)).slice(0, each);
+  };
+  return [...side('up'), ...side('down')].sort((a, b) => b.level - a.level);
+}

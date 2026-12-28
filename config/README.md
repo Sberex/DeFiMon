@@ -211,7 +211,7 @@ The settings are in 8 categories:
 |---|---|---|
 | 1. Risk and warnings | How risk is judged, and when you are warned | `riskLevels`, `losses`, `exits`, `pooledLoans`, `coinBreaks`, `alerts` |
 | 2. Lending, borrowing and strategies | What is searched, suggested and kept in Cookbook | `marketSearch`, `lending`, `loanRates`, `strategies`, `cookbook` |
-| 3. Pools, options and exchanges | Positions outside ordinary lending | `liquidityPools`, `uniswap`, `rysk`, `hyperliquid` |
+| 3. Pools, options and exchanges | Positions outside ordinary lending | `liquidityPools`, `uniswap`, `rysk`, `hyperliquid`, `priceTouches` |
 | 4. Prices and yields | Which prices and rates are trusted | `prices`, `savingsRates` |
 | 5. History | Saved wallet checks, the monthly profit and loss, saved price forecasts | `walletHistory`, `manifest`, `predictionHistory` |
 | 6. Simple view and plugins | Short answers on the website and in Claude and ChatGPT | `simpleView`, `plugins` |
