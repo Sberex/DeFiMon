@@ -1,4 +1,4 @@
-# Optional single paid service. Configure pinned files first and prevent overlapping writers.
+# Optional single paid service, used instead of .github/workflows/options-forward.yml, never beside it. Configure pinned files first and prevent overlapping writers.
 services:
   - type: worker
     name: defimon-options
