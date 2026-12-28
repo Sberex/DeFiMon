@@ -5,7 +5,7 @@
   "catalogs": [
     {
       "chainId": 1,
-      "checkedAt": "2026-12-27T17:32:07.055Z"
+      "checkedAt": "2026-12-28T17:36:19.322Z"
     },
     {
       "chainId": 10,
@@ -7885,6 +7885,46 @@
       },
       "expiry": "2026-03-26T00:00:00.000Z",
       "address": "0x564f279b0226f60a40f1e4b8c596feb87c383bfa"
+    },
+    {
+      "chainId": 1,
+      "pt": {
+        "address": "0xb3438776859ec42f77c325a832b1a8b5b760414c",
+        "chainId": 1,
+        "symbol": "PT-sAID-8JUL2027",
+        "decimals": 18,
+        "proName": "PT sAID (AID)"
+      },
+      "yt": {
+        "address": "0x3153298139745e8effbb7e431cf39d9b5d7ebf20",
+        "chainId": 1,
+        "symbol": "YT-sAID-8JUL2027",
+        "decimals": 18,
+        "proName": "YT sAID (AID)"
+      },
+      "sy": {
+        "address": "0x39fb0bb5d696ec6da2d827649cf3a3f00299d2dd",
+        "chainId": 1,
+        "symbol": "SY-sAID",
+        "decimals": 18,
+        "proName": "sAID"
+      },
+      "accountingAsset": {
+        "address": "0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "chainId": 1,
+        "symbol": "AID",
+        "decimals": 18,
+        "proName": "AID"
+      },
+      "underlyingAsset": {
+        "address": "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8",
+        "chainId": 1,
+        "symbol": "sAID",
+        "decimals": 18,
+        "proName": "sAID"
+      },
+      "expiry": "2027-07-08T00:00:00.000Z",
+      "address": "0x56613f1e0ab228e864da15ed0013b797fef36db9"
     },
     {
       "chainId": 1,
