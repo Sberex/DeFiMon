@@ -137,7 +137,7 @@ export const networks: Record<NetworkId, NetworkConfig> = {
     morphoBlue: '0xD5D960E8C380B724a48AC59E2DfF1b2CB4a1eAee',
     // bgd-labs/aave-address-book@6383163, src/AaveV3Monad.sol.
     aaveProvider: '0x34793Fb9935F7bB5E5aE920fb963F39063E7A615',
-    protocolIds: ['aave-v3', 'morpho', 'euler'],
+    protocolIds: ['aave-v3', 'morpho', 'euler', 'curvance'],
     compoundMarkets: [],
     fluid: { vault: zeroAddress, dex: zeroAddress, lending: zeroAddress },
   },
@@ -332,4 +332,4 @@ export const networks: Record<NetworkId, NetworkConfig> = {
 };
 
 // Earn/staking products are deposits, not supply/borrow pair markets.
-export const marketProtocolIds = (network: NetworkId) => networks[network].protocolIds.filter(id => !['sky', 'ethena', 're-protocol', 'axis', '3jane', 'midnight', 'cooler'].includes(id));
+export const marketProtocolIds = (network: NetworkId) => networks[network].protocolIds.filter(id => !['sky', 'ethena', 're-protocol', 'axis', '3jane', 'midnight', 'cooler', 'curvance'].includes(id));

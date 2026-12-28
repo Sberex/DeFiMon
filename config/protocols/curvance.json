@@ -1,0 +1,74 @@
+{
+  "protocol": "curvance",
+  "name": "Curvance",
+  "version": 1,
+  "overview": ["curvance"],
+  "risk": {
+    "behind": "Three of five key holders set the rules, most changes after five days. Your money is lent to borrowers of one market, so a loss stays in that market. It is shared by all its lenders.",
+    "loanPrice": "The price source that Curvance picked for each coin, mostly Chainlink, kept between a lowest and a highest price for savings coins.",
+    "wayOut": "At any time after the first 20 minutes, as long as the market has coins that nobody has borrowed. With a loan open, what stays must still cover it.",
+    "checked": "2026-12-28",
+    "evidence": [
+      "https://docs.curvance.com/app/protocol-overview/monad-contract-addresses",
+      "https://docs.curvance.com/app/protocol-overview/liquidity-markets/bad-debt-socialization",
+      "https://monadvision.com/address/0x1310f352f1389969Ece6741671c4B919523912fF"
+    ]
+  },
+  "loanRates": [
+    {
+      "id": "moving",
+      "name": "Lines with a moving end",
+      "family": "adaptive",
+      "how": "The rate rises slowly up to a target share borrowed, and steeply above it. While nearly everything is lent out, the steep part gets steeper, by at most a few percent every ten minutes.",
+      "use": "total borrowed ÷ (free coins + total borrowed)",
+      "reads": ["IRM()", "ratesConfig()", "vertexMultiplier()", "ADJUSTMENT_RATE()", "assetsHeld()", "marketOutstandingDebt()"],
+      "checked": "2026-12-28",
+      "suggested": false,
+      "evidence": ["https://docs.curvance.com/app/developer-docs/lending-protocol/dynamic-interest-rate-model"]
+    }
+  ],
+  "lending": {
+    "family": "separate-market",
+    "account": "One market of two coins, and in it everything the wallet has. Both coins can be lent and pledged, also at the same time.",
+    "forcedSale": {
+      "by": ["price"],
+      "closes": "A part of it right at the limit, more the further the health factor falls, and all of it from a second limit down.",
+      "penalty": "It grows the same way, from liqIncBase to liqIncBase + liqIncCurve of the pledged coin in getStaticMarketData()."
+    },
+    "health": {
+      "own": "getUserData(address)",
+      "how": "Collateral ÷ (debt × the coin’s requirement), a little lower where auctions may close a loan sooner (AUCTION_BUFFER()). It is also worked out from the limits of the coins, and both must agree."
+    },
+    "rate": {"given": "per second", "yearDays": 365, "counter": "getYieldInformation()"},
+    "losses": {
+      "read": "exchangeRateUpdated()",
+      "how": "When a loan is closed and its collateral is not enough, each share of the lenders is worth less at once. A loan that nobody closes is not in the books yet, so full markets are tested by a sale of the collateral."
+    },
+    "ownRewards": null,
+    "recourse": false,
+    "checked": "2026-12-28",
+    "evidence": [
+      "https://docs.curvance.com/app/developer-docs/protocol-reader",
+      "https://docs.curvance.com/app/protocol-overview/liquidity-markets/bad-debt-socialization",
+      "https://monadvision.com/address/0x55C7c1fe1DACB014aD3b21951728B5E580662268"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "supplied",
+      "name": "Money lent or pledged",
+      "block": "deposit",
+      "position": "curvance",
+      "side": "supplied",
+      "evidence": "https://docs.curvance.com/app/protocol-overview/monad-contract-addresses"
+    },
+    {
+      "id": "borrowed",
+      "name": "Loan",
+      "block": "debt",
+      "position": "curvance",
+      "side": "borrowed",
+      "evidence": "https://docs.curvance.com/app/protocol-overview/monad-contract-addresses"
+    }
+  ]
+}

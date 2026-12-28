@@ -13,7 +13,7 @@ import { example } from '../src/example';
 const wallet='0x1111111111111111111111111111111111111111',usdc='0x754704bc059f8c67012fed69bc8a327a5aafb603',wmon=networks.monad.wrappedNative.toLowerCase();
 it('uses Monad mainnet deployments, exact cross-chain tokens and Monad links for saved positions and alerts',()=>{
  expect(networkOrder).toContain('monad');expect(networkNames.monad).toBe('Monad');expect(makeClient('monad').chain).toMatchObject({id:143,nativeCurrency:{symbol:'MON',decimals:18}});expect(makeClient('monad').transport.url).toBe('https://rpc.monad.xyz');
- expect(networks.monad.protocolIds).toEqual(['aave-v3','morpho','euler']);expect(networks.monad.morphoBlue).not.toBe(networks.ethereum.morphoBlue);
+ expect(networks.monad.protocolIds).toEqual(['aave-v3','morpho','euler','curvance']);expect(networks.monad.morphoBlue).not.toBe(networks.ethereum.morphoBlue);
  expect(correspondingTokens('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48','ethereum','monad')).toEqual([usdc]);expect(normalizeMarketToken('0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE','monad')).toBe(wmon);
  expect(configuredWalletTokens('monad').some(t=>t.address===usdc)).toBe(true);expect(networkExplorers.Monad).toBe('https://monadscan.com');expect(pendleChainIds.monad).toBe(143);
  const position={...example.protocols[0].positions[0],marketAddress:wallet};expect(positionLinks('aave-v3','Monad',position)[0].url).toBe(`https://monadscan.com/address/${wallet}`);

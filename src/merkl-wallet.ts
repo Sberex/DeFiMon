@@ -57,6 +57,7 @@ const placesOf: Record<string, Places> = {
   // Merkl has no programme for these two (checked on 26 December 2026), so there is no place to match yet.
   midnight: () => [], cooler: () => [],
   venus: ctoken, benqi: ctoken, 'compound-v2': ctoken, flux: ctoken, moonwell: ctoken,
+  curvance: ctoken,
   'curve-llamalend': shares, ethena: shares, sky: shares, 're-protocol': shares, axis: shares, '3jane': shares,
 };
 export const readersWithPlaces = Object.keys(placesOf);

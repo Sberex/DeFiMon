@@ -31,7 +31,9 @@ import { LISTA_COVERAGE } from './deployments/lista.js';
 import { readSpark, deduplicateSparkPositions } from './adapters/spark.js';
 import { readHyperLend } from './adapters/hyperlend.js';
 import { readCooler } from './adapters/cooler.js';
+import { readCurvance } from './adapters/curvance.js';
 import { COOLER_COVERAGE, COOLER_NAME } from './deployments/cooler.js';
+import { CURVANCE_COVERAGE, CURVANCE_NAME } from './deployments/curvance.js';
 import { readMidnight } from './adapters/midnight.js';
 import { MIDNIGHT_COVERAGE, MIDNIGHT_NAME } from './deployments/midnight.js';
 import { HYPERLEND_COVERAGE } from './deployments/hyperlend.js';
@@ -151,6 +153,7 @@ export async function getPortfolio(
       ),
     ...Object.fromEntries(ctokenLenders.filter(l => l.network === network).map(l => [l.protocol, () => isolateProtocol(l.protocol, l.name, ctokenCoverage(l), () => readCTokenLender(client, address, blockNumber, network, l.protocol), failure)])),
     midnight: () => isolateProtocol('midnight', MIDNIGHT_NAME, MIDNIGHT_COVERAGE, () => readMidnight(client, address, blockNumber, network), `Morpho’s list of fixed-rate positions is unavailable on ${deployment.name}. Its balances are unknown.`),
+    curvance: () => isolateProtocol('curvance', CURVANCE_NAME, CURVANCE_COVERAGE, () => readCurvance(client, address, blockNumber, network), failure),
     cooler: () => isolateProtocol('cooler', COOLER_NAME, COOLER_COVERAGE, () => readCooler(client, address, blockNumber, network), failure),
     hyperlend: () => isolateProtocol('hyperlend', 'HyperLend', HYPERLEND_COVERAGE, () => readHyperLend(client, address, blockNumber, network), failure),
     ...Object.fromEntries((Object.keys(stableVaults) as (keyof typeof stableVaults)[]).map(id => [
@@ -339,6 +342,7 @@ export async function getCombinedPortfolio(
     ['hyperlend', 'HyperLend'],
     ...new Map(ctokenLenders.map(l => [l.protocol, l.name])),
     ['cooler', COOLER_NAME],
+    ['curvance', CURVANCE_NAME],
     ['lido-lend', 'Lido Lend'],
     ['sky', 'Sky'],
     ['ethena', 'Ethena'],

@@ -3,6 +3,7 @@ import { parseAbi, type Address, type Hex } from 'viem';
 import type { Asset, NetworkId, Position, ProtocolResult } from '../src/types.js';
 import { loanRates as settings } from '../src/app-config.js';
 import type { LoanRateModel } from '../src/loan-rate.js';
+import { curvanceTokenAbi } from './abis/curvance.js';
 import { vaultResolverAbi } from './abis/fluid.js';
 import { aavePoolOf } from './deployments/aave-pools.js';
 import { LIDO_LEND } from './deployments/lido-lend.js';
@@ -13,7 +14,7 @@ import { ctokenLender, ctokenProtocols } from './deployments/ctoken-lenders.js';
 import { readV4HubRates } from './aave-v4-rates.js';
 import { createCurveReader } from './curve-llamalend.js';
 import { createEulerReader } from './euler.js';
-import { aaveLoanRate, compoundLoanRate, ctokenLoanRate, createFluidLoanRates, curveLoanRates, eulerLoanRates, lidoLoanRate, listaLoanRate, morphoLoanRate, v4LoanRate } from './loan-rate-models.js';
+import { aaveLoanRate, compoundLoanRate, ctokenLoanRate, curvanceLoanRate, createFluidLoanRates, curveLoanRates, eulerLoanRates, lidoLoanRate, listaLoanRate, morphoLoanRate, v4LoanRate } from './loan-rate-models.js';
 import { tokenMetadata } from './market-liquidity.js';
 import { fluidTrading, type ReadShareMonth, type SharePool } from './fluid-trading.js';
 import { monthRates, type RateCounter } from './month-rates.js';
@@ -207,12 +208,20 @@ function readers(client: ChainClient, network: NetworkId, block: bigint, average
   const savings: Read = async (positions, add) => { await Promise.all(positions.map(async p => { const [asset, ...more] = p.assets.filter(lent), share = p.marketAddress; if (asset && !more.length && p.depositOnly && share && !same(share, asset.address)) add(p, asset, await inVault(asset, share)); })); };
   /** One loan, one rate for everybody. The reader has filled in the rest. */
   const cooler: Read = async (positions, add) => { await Promise.all(positions.flatMap(p => p.assets.filter(owed).map(async asset => add(p, asset, await month({ kind: 'cooler', contract: COOLER }))))); };
+  /** Both coins of a market are lent out, each from a vault of its own. */
+  const curvance: Read = async (positions, add) => {
+    await Promise.all(positions.flatMap(p => p.assets.flatMap(asset => (asset.ctokens ?? []).map(async ({ market }) => {
+      const { decimals } = await tokenMetadata(client, asset.address as Address, block), address = market as Address, own = asset.borrowRate?.apr;
+      if (owed(asset) && own != null) add(p, asset, { loanRate: await curvanceLoanRate(client, network, address, decimals, own, block), ...await month({ kind: 'curvance', market: address }) });
+      if (lent(asset)) add(p, asset, { poolFree: coins(await client.readContract({ address, abi: curvanceTokenAbi, functionName: 'assetsHeld', blockNumber: block }), decimals), ...await lentMonth([{ amount: asset.supplied, counter: { kind: 'curvance-lent', market: address } }]) });
+    })).map(work => work.catch(() => {}))));
+  };
   const morpho = markets(networks[network].morphoBlue);
   return {
     morpho, lista: markets(listaDeployments[network]?.core), 'lido-lend': markets(LIDO_LEND.core), spark: async (positions, add, about) => { await Promise.all([aave(positions.filter(p => p.id === 'spark-main'), add, about), morpho(positions.filter(p => p.morphoMarket), add, about), savings(positions.filter(p => p.depositOnly && !p.morphoMarket && p.id !== 'spark-main'), add, about)]); },
     sky: savings, ethena: savings, 're-protocol': savings, axis: savings, '3jane': savings,
     ...Object.fromEntries(ctokenProtocols.map(id => [id, ctokens(id)])),
-    'aave-v3': aave, hyperlend: aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve, cooler,
+    'aave-v3': aave, hyperlend: aave, 'aave-v4': aaveV4, compound, euler, fluid, 'curve-llamalend': curve, cooler, curvance,
   };
 }
 
