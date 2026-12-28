@@ -73,6 +73,7 @@
     "check:uniswap": "tsx scripts/check-uniswap.ts",
     "analyse:pendle-borrowers": "tsx scripts/analyse-savings-borrowers.ts --pendle-pt",
     "sync:data-files": "tsx scripts/sync-data-files.ts",
+    "predictions:worker": "tsx scripts/prediction-markets.ts",
     "options:worker": "tsx scripts/options-worker.ts",
     "options:init": "tsx scripts/options-worker.ts --init",
     "test:options": "node --import tsx --test server/options/options.test.mjs && node docs/options/check-example.mjs && node docs/options/check-drive.mjs && node docs/options/check-performance.mjs",

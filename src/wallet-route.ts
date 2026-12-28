@@ -11,7 +11,7 @@ import type { Section } from './components/institutional/AppShell';
  */
 export type WalletRoute = { wallet: string | null; section: Section; tokens: { network: NetworkId; address: string }[] };
 
-export const routeSections: readonly Section[] = ['simple', 'overview', 'history', 'alerts', 'net-position', 'recommendations', 'cookbook', 'discovery', 'savings', 'pegged', 'risk'];
+export const routeSections: readonly Section[] = ['simple', 'overview', 'history', 'alerts', 'net-position', 'recommendations', 'cookbook', 'discovery', 'savings', 'pegged', 'prediction-markets', 'risk'];
 /** The page a visitor sees first. Its name stays out of the page address. The owner chose this view on 22 December 2026. */
 export const firstSection: Section = 'simple';
 const walletPattern = /^0x[0-9a-fA-F]{40}$/;
@@ -27,6 +27,9 @@ export function readWalletRoute(search: string): WalletRoute {
   const query = new URLSearchParams(search);
   const wallet = query.get('wallet')?.trim() ?? '';
   const section = query.get('section') ?? '';
+  if (section === 'prediction-markets') {
+    return { wallet: null, tokens: [], section: import.meta.env.VITE_PREDICTION_MARKETS_ENABLED === 'false' ? firstSection : section };
+  }
   const tokens: WalletRoute['tokens'] = [];
   for (const entry of (query.get('tokens') ?? '').split(',')) {
     const [network, raw] = entry.split(':');
@@ -42,9 +45,13 @@ export function readWalletRoute(search: string): WalletRoute {
 export function walletRouteSearch(currentSearch: string, route: WalletRoute) {
   const query = new URLSearchParams(currentSearch);
   query.delete('wallet'); query.delete('section'); query.delete('tokens');
-  if (route.wallet) query.set('wallet', route.wallet);
+  const publicPage = route.section === 'prediction-markets';
+  if (new URLSearchParams(currentSearch).get('section') === 'prediction-markets' && !publicPage) {
+    query.delete('asset'); query.delete('date');
+  }
+  if (route.wallet && !publicPage) query.set('wallet', route.wallet);
   if (route.section !== firstSection) query.set('section', route.section);
-  if (route.wallet && route.tokens.length) query.set('tokens', route.tokens.map(t => `${t.network}:${t.address}`).join(','));
+  if (!publicPage && route.wallet && route.tokens.length) query.set('tokens', route.tokens.map(t => `${t.network}:${t.address}`).join(','));
   const text = query.toString().replace(/%3A/gi, ':').replace(/%2C/gi, ',');
   return text ? `?${text}` : '';
 }

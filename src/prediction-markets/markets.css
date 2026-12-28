@@ -1,0 +1,536 @@
+.institutional-topbar:has(.prediction-toolbar) {
+  align-items: center;
+  min-height: 50px;
+}
+.institutional-topbar:has(.prediction-toolbar) .menu-trigger {
+  margin-top: 0;
+}
+.prediction-toolbar {
+  color: var(--dm-muted);
+  font-size: 13px;
+}
+.pm {
+  display: grid;
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.pm .pm-card {
+  background: var(--dm-surface);
+  padding: 22px 24px;
+  border: 1px solid var(--dm-border);
+  border-radius: var(--dm-radius-lg);
+  box-shadow: var(--dm-shadow);
+  margin: 0;
+}
+.pm .pm-row,
+.pm .pm-left,
+.pm .pm-toggles,
+.pm .pm-readout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pm .pm-row {
+  justify-content: space-between;
+}
+.pm .pm-left {
+  gap: 9px;
+}
+.pm :is(h2, h3) {
+  margin: 0;
+}
+.pm p,
+.pm .pm-meta,
+.pm .pm-left > span {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--dm-muted);
+}
+.pm p {
+  margin: 6px 0 0;
+  max-width: none;
+}
+.pm button,
+.pm select {
+  cursor: pointer;
+}
+.pm .pm-coin {
+  flex-shrink: 0;
+}
+.pm .pm-segment {
+  display: inline-flex;
+  gap: 3px;
+  background: var(--dm-unknown-soft);
+  padding: 4px;
+  border-radius: 10px;
+  max-width: 100%;
+}
+.pm .pm-segment button,
+.pm .pm-refresh {
+  color: var(--dm-muted);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 7px;
+  padding: 7px 13px;
+  min-height: 36px;
+}
+.pm .pm-segment button span {
+  font-size: 11px;
+  font-weight: 500;
+}
+.pm .pm-segment button[aria-pressed='true'],
+.pm .pm-refresh {
+  background: var(--dm-surface);
+  color: var(--dm-primary);
+  box-shadow: 0 1px 4px #132e5814;
+  border-color: var(--dm-border);
+}
+.pm .pm-segment button:hover,
+.pm .pm-refresh:hover {
+  color: var(--dm-primary-hover);
+  background: var(--dm-surface-hover);
+}
+.pm .pm-refresh:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.pm .pm-info {
+  text-align: right;
+  font-size: 14px;
+}
+.pm .pm-info p {
+  margin: 1px 0;
+}
+.pm .pm-spot {
+  font: 700 32px/1.25 var(--dm-heading-font);
+  letter-spacing: -1px;
+  color: var(--dm-navy);
+}
+.pm .pm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  color: var(--dm-warning);
+  background: var(--dm-warning-soft);
+  font-size: 11px;
+  font-weight: 630;
+  border-radius: 6px;
+}
+.pm .pm-status.ok {
+  color: var(--dm-positive);
+  background: var(--dm-positive-soft);
+}
+.pm .pm-status.unavailable {
+  background: var(--dm-unknown-soft);
+  color: var(--dm-muted);
+}
+.pm .pm-key {
+  margin-top: 21px;
+  border-top: 1px solid var(--dm-border);
+  padding: 15px 0 5px;
+  gap: 9px;
+  font-size: 13px;
+}
+.pm .pm-key i {
+  display: inline-block;
+  width: 21px;
+  height: 3px;
+  vertical-align: middle;
+  background: var(--dm-primary);
+  margin-right: 8px;
+  border-radius: 4px;
+}
+.pm .pm-toggles label {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  cursor: pointer;
+  gap: 5px;
+  color: var(--dm-muted);
+  min-height: 30px;
+  margin: 0;
+  font-weight: 540;
+}
+.pm .pm-toggles input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--dm-primary);
+  cursor: pointer;
+}
+.pm .pm-toggles .pm-overlay,
+.pm .pm-readout .pm-overlay {
+  color: var(--dm-warning);
+}
+.pm .pm-overlay input {
+  accent-color: #a4560e;
+}
+.pm .pm-plot {
+  width: 100%;
+  position: relative;
+}
+.pm .pm-plot svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  max-height: 350px;
+}
+.pm .pm-plot text {
+  fill: var(--dm-muted);
+  font: 12px var(--dm-font);
+}
+.pm .pm-plot g[role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+.pm .pm-plot g[role='button']:focus-visible rect {
+  stroke: var(--dm-focus);
+  stroke-width: 2;
+}
+.pm .pm-plot g[role='button']:hover rect {
+  fill: #2457d609;
+}
+.pm .pm-plot .pm-highlight {
+  fill: var(--dm-primary);
+  font-weight: 750;
+}
+.pm .pm-plot-empty {
+  position: absolute;
+  top: 40%;
+  left: 5%;
+  right: 5%;
+  text-align: center;
+  pointer-events: none;
+}
+.pm .pm-readout {
+  background: var(--dm-surface-alt);
+  font-size: 13px;
+  border-radius: 8px;
+  gap: 10px 24px;
+  padding: 11px 15px;
+  margin-top: 6px;
+  color: var(--dm-muted);
+}
+.pm .pm-readout strong {
+  color: var(--dm-primary);
+}
+.pm .pm-readout b {
+  color: var(--dm-text);
+  padding-left: 3px;
+}
+.pm .pm-week {
+  margin-top: 24px;
+}
+.pm .pm-week h3 {
+  font-size: 18px;
+}
+.pm .pm-week + .pm-week {
+  margin-top: 32px;
+}
+.pm table {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  border-collapse: collapse;
+  table-layout: auto;
+  background: none;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pm table :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--dm-border);
+  padding: 11px 12px;
+  text-align: right;
+  font-size: inherit;
+  background: none;
+  color: var(--dm-text);
+  font-weight: 460;
+  white-space: nowrap;
+}
+.pm table :is(th, td):first-child {
+  text-align: left;
+}
+.pm table thead th {
+  color: var(--dm-muted);
+  font-weight: 640;
+  font-size: 13px;
+  background: var(--dm-surface-alt);
+}
+.pm table.pm-prices {
+  table-layout: fixed;
+  font-size: 15px;
+}
+.pm .pm-prices thead th {
+  color: var(--dm-navy);
+  font-size: 14px;
+  white-space: normal;
+  background: transparent;
+}
+.pm .pm-prices th:first-child {
+  width: 18%;
+}
+.pm .pm-prices th:nth-child(2) {
+  width: 19%;
+}
+.pm .pm-prices tbody th {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.pm .pm-prices button {
+  display: block;
+  min-height: 44px;
+  color: inherit;
+  background: none;
+  padding: 0 4px;
+  border: 0;
+  font-weight: inherit;
+  text-align: left;
+}
+.pm .pm-prices tbody tr {
+  cursor: pointer;
+}
+.pm .pm-prices tbody tr:hover {
+  background: var(--dm-surface-hover);
+}
+.pm .pm-prices .pm-selected {
+  background: var(--dm-primary-soft);
+}
+.pm .pm-prices .pm-selected :is(th, td) {
+  font-weight: 700;
+}
+.pm .pm-prices .pm-selected button {
+  color: var(--dm-primary);
+}
+.pm :is(td, strong) small {
+  white-space: normal;
+  display: block;
+  color: var(--dm-warning);
+  font-size: 11px;
+  font-weight: 550;
+}
+.pm p.pm-note {
+  color: var(--dm-warning);
+  background: var(--dm-warning-soft);
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin: 10px 0 0;
+}
+.pm a {
+  color: var(--dm-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.pm .pm-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+.pm .pm-compare > div {
+  padding: 15px 18px;
+  background: var(--dm-surface-alt);
+  border-radius: 9px;
+}
+.pm .pm-compare h3 {
+  font-size: 15px;
+  color: var(--dm-navy);
+}
+.pm .pm-compare > div > div {
+  display: flex;
+  justify-content: space-between;
+  text-align: right;
+  gap: 10px;
+  color: var(--dm-muted);
+  margin-top: 7px;
+}
+.pm .pm-compare strong {
+  color: var(--dm-text);
+}
+.pm .pm-facts {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+  margin: 18px 0;
+}
+.pm .pm-facts dt {
+  color: var(--dm-muted);
+  font-size: 12px;
+}
+.pm .pm-facts dd {
+  font-weight: 650;
+  margin: 4px 0 0;
+  text-transform: capitalize;
+}
+.pm details {
+  margin-top: 16px;
+  border-top: 1px solid var(--dm-border);
+  padding-top: 12px;
+}
+.pm details h3 {
+  margin: 18px 0 8px;
+}
+.pm summary {
+  display: list-item;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dm-primary);
+  cursor: pointer;
+  list-style: revert;
+  padding: 4px 0;
+}
+.pm .pm-scroll {
+  overflow: auto;
+  max-height: 380px;
+}
+.pm .pm-scroll th {
+  position: sticky;
+  top: 0;
+}
+.pm select {
+  border: 1px solid var(--dm-border);
+  border-radius: 5px;
+  color: var(--dm-text);
+  background: var(--dm-surface);
+  padding: 4px 8px;
+  margin: 12px 0;
+}
+@media (max-width: 1200px) {
+  .pm .pm-facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .pm {
+    gap: 14px;
+  }
+  .pm .pm-card {
+    padding: 16px 14px;
+  }
+  .pm .pm-info {
+    text-align: left;
+  }
+  .pm .pm-segment button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .pm .pm-top .pm-segment button span {
+    display: none;
+  }
+  .pm .pm-coin {
+    width: 21px;
+    height: 21px;
+  }
+  .pm .pm-top {
+    gap: 6px;
+  }
+  .pm .pm-week .pm-row {
+    gap: 5px;
+  }
+  .pm .pm-week .pm-meta {
+    font-size: 12px;
+  }
+  .pm table.pm-prices,
+  .pm table.pm-prices tbody {
+    display: block;
+  }
+  .pm .pm-prices thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .pm .pm-prices tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    border-bottom: 1px solid var(--dm-border);
+    padding: 2px 7px 9px;
+  }
+  .pm table.pm-prices tbody :is(th, td) {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    font-size: 14px;
+  }
+  .pm .pm-prices tbody td:nth-child(n + 3) {
+    grid-column: 1/-1;
+  }
+  .pm .pm-prices tbody td::before {
+    content: attr(data-label);
+    float: left;
+    color: var(--dm-muted);
+    font-weight: 480;
+    font-size: 12px;
+    line-height: 21px;
+  }
+  .pm .pm-prices tbody button {
+    padding: 0;
+  }
+  .pm table.pm-prices td small {
+    clear: both;
+  }
+  .pm .pm-facts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pm .pm-compare {
+    grid-template-columns: 1fr;
+  }
+  .pm .pm-toggles {
+    gap: 0 8px;
+  }
+  .pm .pm-toggles label {
+    font-size: 12px;
+  }
+  .pm .pm-readout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 10px;
+    gap: 6px 10px;
+    font-size: 12px;
+  }
+  .pm .pm-readout span b {
+    display: block;
+    padding-left: 0;
+  }
+  .pm .pm-spot {
+    font-size: 26px;
+  }
+}
+@media (max-width: 420px) {
+  .pm .pm-top .pm-refresh {
+    padding: 6px 9px;
+  }
+  .pm .pm-top .pm-refresh svg {
+    display: none;
+  }
+  .pm .pm-segment button {
+    padding: 6px;
+  }
+  .pm .pm-prices tbody td:nth-child(2)::before {
+    content: none;
+  }
+  .pm .pm-prices tbody td::before {
+    font-size: 11px;
+  }
+  .pm .pm-prices tbody td:nth-child(n + 3) span {
+    font-size: 13px;
+  }
+  .pm .pm-compare > div {
+    padding: 10px;
+  }
+}

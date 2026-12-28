@@ -1,12 +1,12 @@
 # Prediction markets
 
-**DeFiMon · Product and engineering specification · v1.2 · 28 December 2026 · Ready for implementation**
+**DeFiMon · Product and engineering specification · v1.2 · 28 December 2026 · Implemented**
 
 Which price divides the odds in half for each of the next seven days? How wide is the range of plausible closes, and how often have comparable forecasts missed?
 
 **Launch decision.** Add a public, read-only **Research → Prediction markets** page. Open the chart on **Market consensus**. Directly below it, show **Seven-day price predictions** for Bitcoin and Ethereum with a clearly labelled experimental estimate, matching market values and links. Keep price touches in their own view. Keep forecasts out of wallet valuations, health factors, P&L and trading decisions.
 
-[Seven-day tables](#seven-day-price-predictions) · [Historical comparison](#new-replay-and-model-decision) · [Page interactions](#the-user-experience) · [API](#proposed-interface) · [Acceptance tests](#acceptance-tests)
+[Seven-day tables](#seven-day-price-predictions) · [Historical comparison](#new-replay-and-model-decision) · [Page interactions](#the-user-experience) · [API](#api-interface) · [Acceptance tests](#acceptance-tests)
 
 ## Seven-day price predictions
 
@@ -469,6 +469,25 @@ None of the 14 daily range ladders passed the complete-bin screen. Allowing an e
 
 **Architecture** · A shared server-side Polymarket reader prepares one snapshot per asset. The existing React interface renders the result. No wallet connection, account, private key or order placement is needed.
 
+## Run the page
+
+1. Use Node 24, run `npm ci` and `npm run dev`, then choose **Research → Prediction markets**. For a production build run `npm run build` followed by `npm start`. Open `/?section=prediction-markets&asset=ETH` to start with Ethereum. A valid `date` selects the corresponding settlement.
+2. Verify `GET /api/prediction-markets?asset=BTC` and the equivalent ETH endpoint on each API instance. The live page needs outbound HTTPS access to `gamma-api.polymarket.com`, `clob.polymarket.com` and `data-api.binance.vision`. It works without wallet credentials, Google Drive or a background process. The API caches each asset in memory per instance. Visible tabs poll once per minute and recheck when an input expires or noon passes.
+3. GitHub Pages uses the existing `VITE_API_BASE_URL` list. Deploy the API before the website. The page is enabled by default. To hide it, set the GitHub Actions variable `VITE_PREDICTION_MARKETS_ENABLED=false` and rebuild Pages. Set the same environment variable on API instances and restart them to disable the endpoint. The optional worker has its own process lifecycle.
+
+### Optional forward evaluation
+
+Run **one** persistent `npm run predictions:worker` process with the existing server-only `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` settings. Give it a synchronized UTC clock and start it before 03:00 UTC. Keep the Google Drive folder **DeFiMon Prediction Markets** private.
+
+- The worker captures both assets during the 03:00 UTC minute, including unavailable rows. Late starts record missed decisions. It checks final Binance candles again at 17:05 UTC and retries unresolved observations on subsequent runs. For an external scheduler, use `npm run predictions:worker -- --once` at those two times instead of the persistent process. A single invocation after the first minute cannot recreate that day's decision.
+- The folder contains dated forecast files with source inputs, separate settlement files, a rolling two-year index and an aggregate reliability report. Repeated runs reuse the dated files. Keep past files immutable and use a new version prefix for a revised study. The worker evaluates adaptive weights and wider intervals separately. They never change displayed forecasts.
+- Copy the emitted `PREDICTION_MARKETS_RESULTS_ID` into each API service with the same private Drive credentials and restart. Use the report ID only. The server caches the report for ten minutes and ignores future or older-than-48-hour reports. Browsers receive aggregate statistics. Unmatched live leads remain uncalibrated even when a separate scheduled study appears.
+- Check the two asset responses for `warnings`, `asOfUtc`, `expiresUtc`, and each row's `forecast.fallbackFields`. Track missing prices separately from missing bands. Verify the dates of the latest immutable capture and settlement files before interpreting results. The historical examples below are test data.
+
+### Verification
+
+Run `node docs/prediction-markets/check-example.mjs`, `npx vitest run tests/prediction-markets.test.ts` and, after building, `npx playwright test e2e/prediction-markets.spec.ts`. The archive tests use an in-memory store. Browser tests simulate outages and the noon rollover.
+
 ## Discovery and pricing
 
 1. Use the [Gamma events catalog](https://docs.polymarket.com/api-reference/events/list-events-keyset-pagination) with active and open filters. Follow every `next_cursor` via `after_cursor`. Resolve crypto and price tags on refresh. Supplement with [public search](https://gamma-api.polymarket.com/public-search?q=Uniswap) for names and ticker aliases. Check [event details by slug](https://gamma-api.polymarket.com/events/slug/what-price-will-bitcoin-hit-before-2027). Slugs help discovery. The rules determine eligibility.
@@ -478,7 +497,7 @@ None of the 14 daily range ladders passed the complete-bin screen. Allowing an e
 5. Obtain [Binance spot and candles](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints) independently of the Polymarket book request. Record price, pair and exchange time. Apply the same five-minute age ceiling to live spot. Use completed candles for historical returns, barrier checks and settlement. A spot outage disables the quantitative forecast without removing valid market consensus.
 6. At each scheduled evaluation cutoff save an immutable record of inputs, rejections, forecasts, benchmarks, settings and versions, including missing forecasts. Key it by asset, settlement rule and time, decision time and method version. Append the realised price and its source when available. Keep corrections versioned and exclude unresolved cases from scores. Never revise a past prediction using later quotes, volume or outcomes.
 
-## Proposed interface
+## API interface
 
 Register `prediction-markets` in `src/components/institutional/AppShell.tsx`, `src/wallet-route.ts` and the lazy section loader in `src/main.tsx`. Add a small market-data module with pure parsing, filtering and quantile functions. Register this public endpoint in `server/app.ts`.
 

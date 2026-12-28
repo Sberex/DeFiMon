@@ -1,3 +1,4 @@
+import { newYorkTime, candleRule } from '../../src/prediction-markets/shared.ts';
 import { createHash } from 'node:crypto';
 import { distribution, variance } from './model.mjs';
 import cfg from '../../docs/options/strategy-v1.json' with { type: 'json' };
@@ -30,28 +31,13 @@ export function parseEvent(e, asset) {
       e.series.some((s) => s.id === cfg.assets.find((a) => a.symbol === asset).rangeSeriesId),
   );
   const base = Date.parse(match[2] + ' ' + match[3] + ' ' + match[4] + ' 00:00 UTC');
-  const noon = [16, 17]
-    .map((h) => base + h * hour)
-    .find(
-      (t) =>
-        new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false }) === '12:00:00',
-    );
-  const rule = e.description,
-    src = rule.toLowerCase(),
-    date = match[2] + ' ' + Number(match[3]);
-  const ending = /closing at 12:00|ending at 12:00/.test(src),
-    starting = /starting at 12:00|opening at 12:00/.test(src);
+  const noon = newYorkTime(new Date(base).toISOString().slice(0,10));
+  const rule = e.description, src = rule.toLowerCase(), date = match[2] + ' ' + Number(match[3]);
+  const candle = candleRule(rule, asset), starting = candle === 'starting';
   requireData(
-    noon &&
-      ending !== starting &&
+    noon && candle &&
       e.title.toLowerCase().includes(date) &&
-      src.includes('binance') &&
-      rule.includes(asset + '/USDT') &&
-      src.includes('1 minute candle') &&
-      src.includes('close') &&
-      src.includes('higher range bracket') &&
-      src.includes('noon') &&
-      /\bet\b|eastern time/.test(src),
+      src.includes('higher range bracket'),
   );
   const end = noon + (starting ? 60000 : 0),
     cutoff = Date.parse(e.endDate);
