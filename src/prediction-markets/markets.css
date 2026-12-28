@@ -372,7 +372,39 @@
 .pm .pm-facts dd {
   font-weight: 650;
   margin: 4px 0 0;
+}
+.pm .pm-facts .pm-capital {
   text-transform: capitalize;
+}
+.pm .pm-accuracy {
+  grid-template-columns: repeat(3, 1fr);
+}
+.pm .pm-accuracy dd {
+  font-size: 18px;
+}
+.pm .pm-accuracy small {
+  color: var(--dm-muted);
+  font-size: 12px;
+}
+.pm .pm-filters {
+  gap: 0 18px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.pm .pm-toggles > span {
+  font-size: 13px;
+  color: var(--dm-muted);
+}
+.pm .pm-key .pm-key-real {
+  background: var(--dm-text);
+}
+.pm .pm-key .pm-key-band {
+  height: 11px;
+  opacity: 0.25;
+}
+.pm .pm-plot svg[tabindex]:focus-visible {
+  outline: 2px solid var(--dm-focus);
+  outline-offset: 2px;
 }
 .pm details {
   margin-top: 16px;
@@ -486,6 +518,10 @@
   }
   .pm .pm-facts {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .pm .pm-accuracy {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
   .pm .pm-compare {
     grid-template-columns: 1fr;

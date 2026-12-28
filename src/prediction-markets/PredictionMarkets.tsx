@@ -11,6 +11,7 @@ import {
   type Snapshot,
 } from './shared';
 import { Chart, dateLabel, price, range, utc } from './Chart';
+import { History } from './History';
 import { useMarkets } from './useMarkets';
 import './markets.css';
 
@@ -289,7 +290,7 @@ function Evidence({ s, r }: { s: Snapshot; r: ForecastDate }) {
         </div>
         <div>
           <dt>Price-bin check</dt>
-          <dd>{r.binCheck.status}</dd>
+          <dd className="pm-capital">{r.binCheck.status}</dd>
         </div>
       </dl>
       <p>
@@ -355,6 +356,8 @@ function Reliability({ s, r }: { s: Snapshot; r: ForecastDate }) {
   const matched = r.reliability.length > 0;
   const study = matched ? r.reliability : (r.scheduledReliability ?? []);
   const stats = study.filter((x) => x.methodVersion === view && x.benchmark === benchmark);
+  // Shown only with the optional weekly study. Everyday accuracy is in "Past forecasts and accuracy".
+  if (!stats.length) return null;
   return (
     <section className="pm-card">
       <div className="pm-row">
@@ -363,100 +366,82 @@ function Reliability({ s, r }: { s: Snapshot; r: ForecastDate }) {
           {s.asset} · {dateLabel(r.date, true)} · {r.forecast.leadHours.toFixed(1)}h lead
         </span>
       </div>
-      {!matched && <p>No results for this time frame yet.</p>}
-      {stats.length > 0 && (
-        <>
-          {!matched && (
-            <p className="pm-note">
-              Separate 03:00 UTC study · {stats[0].leadHours}h to settlement. The current forecast has a different
-              lead time.
-            </p>
-          )}
-          <div className="pm-left">
-            <label>
-              Method{' '}
-              <select value={view} onChange={(e) => setView(e.target.value)}>
-                <option value={method}>Model</option>
-                <option value="direct">Market</option>
-              </select>
-            </label>
-            <label>
-              Compare with{' '}
-              <select value={benchmark} onChange={(e) => setBenchmark(e.target.value)}>
-                <option value="spot">Spot</option>
-                <option value="refreshed">Refreshed market</option>
-              </select>
-            </label>
-          </div>
-          <p>
-            Prospective checks · {stats[0].firstDate} to {stats[0].lastDate} · Median loss uses mean absolute
-            error. Range loss penalises both width and misses. Loss and width use percentages of spot. Gains use
-            matched observations.
-          </p>
-          <div className="pm-scroll">
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    'Measure',
-                    'Issued / eligible',
-                    'Missing',
-                    'Unresolved',
-                    'Settled',
-                    'Within',
-                    'Below / above',
-                    'Width',
-                    'Loss',
-                    'Matched',
-                    'Gain',
-                    '95% loss difference',
-                  ].map((k) => (
-                    <th key={k}>{k}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {stats.map((x) => (
-                  <tr key={x.metric + String(x.fallback)}>
-                    <td>
-                      {x.metric === 'joint' ? 'Joint' : labels[x.metric]}
-                      {x.fallback ? ' · fallback' : ''}
-                    </td>
-                    <td>
-                      {x.issued}/{x.eligible}
-                    </td>
-                    <td>{x.eligible - x.issued}</td>
-                    <td>{x.unresolved}</td>
-                    <td>{x.settled}</td>
-                    <td>{!x.settled || !x.metric.startsWith('range') ? '—' : x.hits + '/' + x.settled}</td>
-                    <td>
-                      {!x.settled || !x.metric.startsWith('range') ? '—' : x.missesBelow + ' / ' + x.missesAbove}
-                    </td>
-                    <td>{x.meanWidth?.toFixed(2) ?? '—'}</td>
-                    <td>{x.meanLoss?.toFixed(3) ?? '—'}</td>
-                    <td>{x.matched}</td>
-                    <td>{x.gain === null ? '—' : x.gain.toFixed(2) + '%'}</td>
-                    <td>{x.deltaCI95?.map((n) => n.toFixed(3)).join(' to ') ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+      {!matched && (
+        <p className="pm-note">
+          Separate 03:00 UTC study · {stats[0].leadHours}h to settlement. The current forecast has a different lead
+          time.
+        </p>
       )}
-      <details>
-        <summary>Historical replay and interpretation</summary>
-        <p>
-          In a historical replay of Bitcoin and Ethereum, 722 of 827 closes (87.3%) fell in the model’s 90%
-          interval when both market ranges were available. With another signal but no market median, only 36 of 49
-          did. These results pool 36 weeks and multiple time horizons. They do not measure the accuracy of this
-          particular date.
-        </p>
-        <p>
-          The median splits the estimated odds in half. The bands describe one future close. Prices may move
-          outside them before settlement. A touch can occur even when the market closes below the level.
-        </p>
-      </details>
+      <div className="pm-left">
+        <label>
+          Method{' '}
+          <select value={view} onChange={(e) => setView(e.target.value)}>
+            <option value={method}>Model</option>
+            <option value="direct">Market</option>
+          </select>
+        </label>
+        <label>
+          Compare with{' '}
+          <select value={benchmark} onChange={(e) => setBenchmark(e.target.value)}>
+            <option value="spot">Spot</option>
+            <option value="refreshed">Refreshed market</option>
+          </select>
+        </label>
+      </div>
+      <p>
+        Prospective checks · {stats[0].firstDate} to {stats[0].lastDate} · Median loss uses mean absolute error.
+        Range loss penalises both width and misses. Loss and width use percentages of spot. Gains use matched
+        observations.
+      </p>
+      <div className="pm-scroll">
+        <table>
+          <thead>
+            <tr>
+              {[
+                'Measure',
+                'Issued / eligible',
+                'Missing',
+                'Unresolved',
+                'Settled',
+                'Within',
+                'Below / above',
+                'Width',
+                'Loss',
+                'Matched',
+                'Gain',
+                '95% loss difference',
+              ].map((k) => (
+                <th key={k}>{k}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {stats.map((x) => (
+              <tr key={x.metric + String(x.fallback)}>
+                <td>
+                  {x.metric === 'joint' ? 'Joint' : labels[x.metric]}
+                  {x.fallback ? ' · fallback' : ''}
+                </td>
+                <td>
+                  {x.issued}/{x.eligible}
+                </td>
+                <td>{x.eligible - x.issued}</td>
+                <td>{x.unresolved}</td>
+                <td>{x.settled}</td>
+                <td>{!x.settled || !x.metric.startsWith('range') ? '—' : x.hits + '/' + x.settled}</td>
+                <td>
+                  {!x.settled || !x.metric.startsWith('range') ? '—' : x.missesBelow + ' / ' + x.missesAbove}
+                </td>
+                <td>{x.meanWidth?.toFixed(2) ?? '—'}</td>
+                <td>{x.meanLoss?.toFixed(3) ?? '—'}</td>
+                <td>{x.matched}</td>
+                <td>{x.gain === null ? '—' : x.gain.toFixed(2) + '%'}</td>
+                <td>{x.deltaCI95?.map((n) => n.toFixed(3)).join(' to ') ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -613,6 +598,7 @@ export default function PredictionMarkets() {
           <Weekly key={a} s={snapshots[a]} date={date} model={model} select={select} />
         ))}
       </section>
+      <History asset={asset} />
       <Evidence s={s} r={selected} />
       <Reliability s={s} r={selected} />
       <Touches s={s} />

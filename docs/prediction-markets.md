@@ -6,7 +6,7 @@ Which price divides the odds in half for each of the next seven days? How wide i
 
 **Launch decision.** Add a public, read-only **Research → Prediction markets** page. Open the chart on **Market consensus**. Directly below it, show **Seven-day price predictions** for Bitcoin and Ethereum with a clearly labelled experimental estimate, matching market values and links. Keep price touches in their own view. Keep forecasts out of wallet valuations, health factors, P&L and trading decisions.
 
-[Seven-day tables](#seven-day-price-predictions) · [Historical comparison](#new-replay-and-model-decision) · [Page interactions](#the-user-experience) · [API](#api-interface) · [Acceptance tests](#acceptance-tests)
+[Seven-day tables](#seven-day-price-predictions) · [Historical comparison](#new-replay-and-model-decision) · [Page interactions](#the-user-experience) · [Saved forecasts and accuracy](#saved-forecasts-and-accuracy) · [API](#api-interface) · [Acceptance tests](#acceptance-tests)
 
 ## Seven-day price predictions
 
@@ -297,7 +297,7 @@ Removing one family at a time and repeating calibration showed how much each imp
 
 ## 1. Price at noon
 
-**Layout.** Show the selected asset, current spot, quote unit, settlement source, observation time, freshness and count of available market dates first. Then show the chart, the two seven-day tables, selected-day evidence, reliability and the separate touch view. Do not require a wallet or hide the tables inside a disclosure.
+**Layout.** Show the selected asset, current spot, quote unit, settlement source, observation time, freshness and count of available market dates first. Then show the chart, the two seven-day tables, past forecasts and accuracy, selected-day evidence and the separate touch view. Do not require a wallet or hide the tables inside a disclosure.
 
 - **Market consensus** opens by default on the chart. Only use the direct curve. Compare the matching price-bin bounds separately.
 - **Quantitative forecast · Experimental** adds the blend to the chart on request. The tables always show model estimates initially. A clearly labelled selector can switch both tables to market values with “market-implied range” headings. The method, date and units remain visible. Toggling an overlay never replaces any direct value.
@@ -312,7 +312,7 @@ Removing one family at a time and repeating calibration showed how much each imp
 3. Read the three numeric fields from `dates[i].forecast` for prediction mode and from `dates[i]` for market mode. Never mix methods inside a row. Round once for display to the nearest USDT with thousands separators and an en dash. Keep raw values for selection, comparison and scoring.
 4. Put **Model fallback** on each affected cell, including a single missing band. State why in the details. If no quote curve survives, show “No direct median. Historical misses were more frequent in similar gaps.” Keep a model value only when eligibility passes. If both are unavailable show an em dash and an explicit reason. Never substitute zero or yesterday’s estimate. Only show “Calibrated” for a matching sample. Show “Untested lead” separately for unmatched horizons.
 5. Keep the selected row legible at 320 CSS pixels. Stack the two interval labels and values beneath the date and median as needed. Use a semantic table with row and column headers or an equivalent labelled list. No horizontal page scroll, clipped endpoints, colour-only distinctions or hover-only links.
-6. **Forecast reliability** matches coin, settlement rule, method version, direct/fallback class, weekday and lead. Show hits/settled, date range, width, misses on each side, MAE, interval score and spot/refreshed comparisons. Keep replay and prospective results separate. Display “No results for this time frame yet” when unmatched. An aggregate research result must never appear as measured accuracy for a particular day.
+6. **Forecast reliability** matches coin, settlement rule, method version, direct/fallback class, weekday and lead. Show hits/settled, date range, width, misses on each side, MAE, interval score and spot/refreshed comparisons. Keep replay and prospective results separate. Leave the card out without results. Everyday accuracy is in [Past forecasts and accuracy](#saved-forecasts-and-accuracy). An aggregate research result must never appear as measured accuracy for a particular day.
 
 > **Market consensus help** · “The middle price is where market odds split roughly 50/50. The ranges describe the price at noon. Prices can move outside them before then.”
 >
@@ -472,21 +472,60 @@ None of the 14 daily range ladders passed the complete-bin screen. Allowing an e
 ## Run the page
 
 1. Use Node 24, run `npm ci` and `npm run dev`, then choose **Research → Prediction markets**. For a production build run `npm run build` followed by `npm start`. Open `/?section=prediction-markets&asset=ETH` to start with Ethereum. A valid `date` selects the corresponding settlement.
-2. Verify `GET /api/prediction-markets?asset=BTC` and the equivalent ETH endpoint on each API instance. The live page needs outbound HTTPS access to `gamma-api.polymarket.com`, `clob.polymarket.com` and `data-api.binance.vision`. It works without wallet credentials, Google Drive or a background process. The API caches each asset in memory per instance. Visible tabs poll once per minute and recheck when an input expires or noon passes.
-3. GitHub Pages uses the existing `VITE_API_BASE_URL` list. Deploy the API before the website. The page is enabled by default. To hide it, set the GitHub Actions variable `VITE_PREDICTION_MARKETS_ENABLED=false` and rebuild Pages. Set the same environment variable on API instances and restart them to disable the endpoint. The optional worker has its own process lifecycle.
+2. Verify `GET /api/prediction-markets?asset=BTC` and the equivalent ETH endpoint on each API instance. The live page needs outbound HTTPS access to `gamma-api.polymarket.com`, `clob.polymarket.com` and `data-api.binance.vision`. The live forecasts work without wallet credentials, Google Drive or a background process. Past forecasts need [Google Drive](#saved-forecasts-and-accuracy). The API caches each asset in memory per instance. Visible tabs poll once per minute and recheck when an input expires or noon passes.
+3. GitHub Pages uses the existing `VITE_API_BASE_URL` list. Deploy the API before the website. The page is enabled by default. To hide it, set the GitHub Actions variable `VITE_PREDICTION_MARKETS_ENABLED=false` and rebuild Pages. Set the same environment variable on API instances and restart them to disable the endpoint. Saving forecasts has its own switch.
 
-### Optional forward evaluation
+### Saved forecasts and accuracy
 
-Run **one** persistent `npm run predictions:worker` process with the existing server-only `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` settings. Give it a synchronized UTC clock and start it before 03:00 UTC. Keep the Google Drive folder **DeFiMon Prediction Markets** private.
+Once a day the forecasts for both coins are saved to Google Drive, and the real price is added after settlement. No paid server and no second cron job are needed.
 
-- The worker captures both assets during the 03:00 UTC minute, including unavailable rows. Late starts record missed decisions. It checks final Binance candles again at 17:05 UTC and retries unresolved observations on subsequent runs. For an external scheduler, use `npm run predictions:worker -- --once` at those two times instead of the persistent process. A single invocation after the first minute cannot recreate that day's decision.
-- The folder contains dated forecast files with source inputs, separate settlement files, a rolling two-year index and an aggregate reliability report. Repeated runs reuse the dated files. Keep past files immutable and use a new version prefix for a revised study. The worker evaluates adaptive weights and wider intervals separately. They never change displayed forecasts.
-- Copy the emitted `PREDICTION_MARKETS_RESULTS_ID` into each API service with the same private Drive credentials and restart. Use the report ID only. The server caches the report for ten minutes and ignores future or older-than-48-hour reports. Browsers receive aggregate statistics. Unmatched live leads remain uncalibrated even when a separate scheduled study appears.
-- Check the two asset responses for `warnings`, `asOfUtc`, `expiresUtc`, and each row's `forecast.fallbackFields`. Track missing prices separately from missing bands. Verify the dates of the latest immutable capture and settlement files before interpreting results. The historical examples below are test data.
+| When (UTC) | What happens |
+|:--|:--|
+| 03:00 | Saves BTC and ETH forecasts for the next seven settlements: median, 90% and 95% range of every method, the spot price, and the raw order books behind them |
+| 16:01–16:20 (New York summer time) and 17:01–17:30 | Adds the real price: the Binance one-minute close at noon in New York. A price that could not be read is tried again with the next run |
+
+**How it runs.** [`prediction-history.yml`](../.github/workflows/prediction-history.yml) starts together with the alerts workflow, which cron-job.org calls every five minutes. Outside the hours above it stops after a few seconds. A run that starts from 02:15 installs the program and waits for 03:00. The forecast must be taken in the first minute after 03:00, with up to three attempts. If no run was there in time, the day is recorded as missed. A later price is never put in its place. It uses the GitHub secrets `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` that wallet history already has. Set the repository variable `PREDICTION_HISTORY_ENABLED=false` to stop saving. Run one writer only: do not start `npm run predictions:worker` elsewhere at the same time.
+
+**Files** in the Drive folder **DeFiMon Prediction Markets**, each name starting with `noon-ny-v1-blend-1.1`:
+
+| File | Content |
+|:--|:--|
+| `…-YYYY-MM-DD-forecast.json` | The forecasts of one day with all inputs, about 1.5 MB. Never changed |
+| `…-BTC-YYYY-MM-DD-close.json`, `…-ETH-…` | The real price, its source and when it was read. Never changed |
+| `…-index.json` | Two years of forecasts and real prices in one working file |
+| `…-history.json` | What the page shows. The only file the API reads by itself |
+| `…-reliability.json` | The weekly study described below |
+
+**Methods.** The page names on the left, the saved names on the right.
+
+| On the page | Saved as | Meaning |
+|:--|:--|:--|
+| Model | `blend-1.1` | The experimental blend of the seven-day table |
+| Market consensus | `direct` (`refreshed` is the same at 03:00) | Polymarket Above quotes only |
+| No change | `spot` | The price stays where it is, with ranges from past volatility. The yardstick for all others |
+| Price-range markets | `bins` | Polymarket price ranges only. Often missing |
+| Adaptive mix | `adaptive` | Learns weights from past misses. Test only |
+| Model with wider ranges | `widened` | Widens the model's ranges after 60 results. Test only |
+
+**On the page.** *Past forecasts and accuracy* shows one coin. Choose how many days ahead the forecast was made and the method. The chart draws the saved median and ranges against the real price. The table lists every date, and *Compare all methods* sets the methods side by side.
+
+- **Average miss** is the mean of `abs(median − real price) / real price`. Beside it stands the same number for "no change" on the same dates. A method helps only when its miss is smaller.
+- **Inside the 90% range** counts real prices inside the range, endpoints included. About 90% is right. Far more means that the range is too wide, far fewer that it is too narrow.
+- Days ahead are never mixed, because seven forecasts of the same settlement are not seven independent results. Accuracy covers everything saved, up to two years. The chart and the table show the last 90 days.
+- Below 30 results the page says that it is too early to judge. A missed day, a missing range and a price that is not known yet are left out and never counted as zero.
+- `daysShown`, `minimumResults` and `reuseMinutes` are in `config/config.json` under `predictionHistory`.
+
+**API.** `GET /api/prediction-markets/history?asset=BTC` returns `status` (`ok` or `empty`), `firstDay`, `rows[]` (`date`, `madeUtc`, `settleUtc`, `days`, `spot`, `close`, `missed`, `prices` by method) and `accuracy[]` (`method`, `days`, `settled`, `miss`, `spotMiss`, `in90`, `of90`, `in95`, `of95`, `width90`). The API service needs the same three Drive settings. It finds the file by name, never creates or changes anything, and reuses it for ten minutes. During a Drive outage it serves the last good copy, or 503 without one. The live forecasts do not depend on it.
+
+**Check it.** Open the latest run of the workflow after 03:00 UTC: the log ends with "Forecasts and settled prices are saved." The page then shows new rows within ten minutes. A run started by hand outside the first minute only adds real prices.
+
+### Optional weekly study
+
+The worker also writes a stricter statistical study that compares only the same weekday and the same hours to settlement. It needs about 36 weeks before it can support a conclusion, so the page leaves it out by default. To show it as **Forecast reliability**, set `PREDICTION_MARKETS_RESULTS_ID` on the API services to the Drive ID of `…-reliability.json` and restart. It adds this study to every live response. Reports from the future or older than 48 hours are ignored. Unmatched live leads remain uncalibrated.
 
 ### Verification
 
-Run `node docs/prediction-markets/check-example.mjs`, `npx vitest run tests/prediction-markets.test.ts` and, after building, `npx playwright test e2e/prediction-markets.spec.ts`. The archive tests use an in-memory store. Browser tests simulate outages and the noon rollover.
+Run `node docs/prediction-markets/check-example.mjs`, `npx vitest run tests/prediction-markets.test.ts` and, after building, `npx playwright test e2e/prediction-markets.spec.ts`. The archive and history tests use an in-memory store. Browser tests simulate outages and the noon rollover.
 
 ## Discovery and pricing
 

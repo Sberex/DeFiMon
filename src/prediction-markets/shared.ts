@@ -242,3 +242,45 @@ export function missing(asset: Asset, now: number, reason = 'SOURCE_DOWN'): Snap
     dates: nextSettlements(now).map((slot) => emptyDate(slot, now, reason)),
   };
 }
+
+/** Forecasts saved once a day at 03:00 UTC, with the real price added after settlement. */
+export const historyMethods = ['model', 'market', 'spot', 'bins', 'adaptive', 'widened'] as const;
+export type HistoryMethod = (typeof historyMethods)[number];
+export interface HistoryRow {
+  date: string;
+  madeUtc: string;
+  settleUtc: string;
+  /** Calendar days from the forecast to the settlement: 0 is the same day. */
+  days: number;
+  spot: number | null;
+  close: number | null;
+  /** Nothing was saved at the decision time of this day. */
+  missed: boolean;
+  /** A method without a median is left out. */
+  prices: Partial<Record<HistoryMethod, Prices>>;
+}
+export interface Accuracy {
+  method: HistoryMethod;
+  days: number;
+  settled: number;
+  /** Mean distance between the median and the real price, percent of the real price. */
+  miss: number;
+  /** The same for "the price stays where it is", on exactly the same dates. */
+  spotMiss: number | null;
+  in90: number;
+  of90: number;
+  in95: number;
+  of95: number;
+  /** Mean width of the 90% range, percent of the price at the forecast. */
+  width90: number | null;
+}
+export interface ForecastHistory {
+  schemaVersion: '1';
+  asset: Asset;
+  /** Empty until the first daily forecast is saved. */
+  status: 'ok' | 'empty';
+  generatedUtc: string | null;
+  firstDay: string | null;
+  rows: HistoryRow[];
+  accuracy: Accuracy[];
+}

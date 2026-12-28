@@ -213,7 +213,7 @@ The settings are in 8 categories:
 | 2. Lending, borrowing and strategies | What is searched, suggested and kept in Cookbook | `marketSearch`, `lending`, `loanRates`, `strategies`, `cookbook` |
 | 3. Pools, options and exchanges | Positions outside ordinary lending | `liquidityPools`, `uniswap`, `rysk`, `hyperliquid` |
 | 4. Prices and yields | Which prices and rates are trusted | `prices`, `savingsRates` |
-| 5. History | Saved wallet checks and the monthly profit and loss | `walletHistory`, `manifest` |
+| 5. History | Saved wallet checks, the monthly profit and loss, saved price forecasts | `walletHistory`, `manifest`, `predictionHistory` |
 | 6. Simple view and plugins | Short answers on the website and in Claude and ChatGPT | `simpleView`, `plugins` |
 | 7. Data sources | The services DeFiMon asks, and how often | `nodes`, `morpho`, `walletNames`, `dataRefresh` |
 | 8. Server and tests | How much the server does at once, and which wallets are kept as test cases | `server`, `testCases` |
