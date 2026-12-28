@@ -1,0 +1,47 @@
+name: Options forward trading (paper)
+# Starts whenever the alerts workflow is started, so the same cron-job.org job (every 5 minutes) drives both.
+# It is a separate workflow because the run of the trading window (03:30-04:55 UTC) would hold up the alerts.
+# Off until the repository variable OPTIONS_WORKER_ENABLED is "true". See docs/options/README.md.
+on:
+  workflow_run:
+    workflows: ['Track market liquidity, utilization and position alerts']
+    types: [requested]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      create_files:
+        description: Create the empty head and status files in Google Drive (first setup only)
+        type: boolean
+        required: false
+        default: false
+permissions:
+  contents: read
+# One writer at a time. Waiting runs are kept in order, so a run that breaks off is replaced by the next one.
+concurrency:
+  group: options-forward
+  queue: max
+jobs:
+  trade:
+    if: ${{ vars.OPTIONS_WORKER_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.create_files) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/options-tick.mjs ${{ github.event_name == 'workflow_dispatch' && inputs.create_files && '--init' || '' }}
+        env:
+          OPTIONS_WORKER_ENABLED: 'true'
+          OPTIONS_ENTRY_PAUSED: ${{ vars.OPTIONS_ENTRY_PAUSED || 'true' }}
+          OPTIONS_RUN_ID: ${{ vars.OPTIONS_RUN_ID || 'range-v1' }}
+          OPTIONS_COVERAGE_VERIFIED: ${{ vars.OPTIONS_COVERAGE_VERIFIED }}
+          OPTIONS_DRIVE_HEAD_ID: ${{ secrets.OPTIONS_DRIVE_HEAD_ID }}
+          OPTIONS_DRIVE_STATUS_ID: ${{ secrets.OPTIONS_DRIVE_STATUS_ID }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}

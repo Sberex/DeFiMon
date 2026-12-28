@@ -17,15 +17,36 @@ node docs/options/render-traffic.mjs 100
 ```
 
 1. Use the same private Google OAuth application as the server. Provide `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` and `GDRIVE_REFRESH_TOKEN` through the server secret store. Use the existing `drive.file` permission. Keep these and all file IDs out of Git, Vite variables, screenshots and support messages.
-2. From one trusted application shell with those variables set, run `npm run options:init` once. The initializer creates a verified empty head and heartbeat in **DeFiMon Options**. It refuses to replace existing files. Save the two output variables privately. The default run ID is `range-v1`. A separate test run needs its own ID and files.
-3. Pin `OPTIONS_DRIVE_HEAD_ID`, `OPTIONS_DRIVE_STATUS_ID` and the same `OPTIONS_RUN_ID` on the worker and both web services. An [optional Render blueprint](render-worker.yaml) documents a separate paid worker. The root deployment does not provision paid infrastructure. Configure one replica with manual deploys. Stop the previous writer before starting a replacement. Drive cannot enforce mutual exclusion.
-4. Set `OPTIONS_WORKER_ENABLED=true` and `OPTIONS_ENTRY_PAUSED=true` on that worker only. Start `npm run options:worker`. Expect the first snapshot at the next scheduled scan. Check readback, timings, missed slots, provider coverage, Drive quota and restoration during seven days of observation. Initial accounting starts on the next UTC day. Use a separate run for a clean forward test after observation.
-5. When ready set `OPTIONS_ENTRY_PAUSED=false` on the single worker. Entries remain paper simulations. The loss pause is sticky. Review a paused experiment before starting a separate run. Leave `OPTIONS_COVERAGE_VERIFIED` unset until an independent audit has verified coverage and pending settlements. Never set it to meet a return target.
+2. Follow [Run on GitHub Actions](#run-on-github-actions), or run the worker on a server of your own as described below it. Use one of the two, never both. Drive cannot enforce mutual exclusion.
+3. Keep `OPTIONS_ENTRY_PAUSED` at `true` for seven days of observation. Check readback, timings, missed slots, provider coverage, Drive quota and restoration. Initial accounting starts on the next UTC day. Use a separate run for a clean forward test after observation.
+4. When ready set `OPTIONS_ENTRY_PAUSED=false`. Entries remain paper simulations. The loss pause is sticky. Review a paused experiment before starting a separate run.
+5. Leave `OPTIONS_COVERAGE_VERIFIED` unset until an independent audit has verified coverage and pending settlements. Never set it to meet a return target.
 6. After reviewing the public projection and provider redistribution rights, set `OPTIONS_PUBLISH_ENABLED=true` on both APIs. Confirm identical revisions and account balances with the same head. Turning this flag off disables reads. It does not stop the worker. Restart the affected service after environment changes.
+
+## Run on GitHub Actions
+
+[`options-forward.yml`](../../.github/workflows/options-forward.yml) runs the worker without a paid server. The [alerts workflow](../external-alert-scheduler.md) is started every five minutes by cron-job.org, and each start of it also starts this one. No second cron job is needed. If that job stops or its token expires, alerts and options both stop.
+
+- **Most runs** look at the heartbeat file and finish: nothing is due. The first run of each quarter hour settles, marks, saves one preview and finishes.
+- **The run that starts from 03:30 UTC** stays until 04:55 UTC. All ten entry slots, the five-second deadline and the ten-second recheck are timed inside this one process. If it breaks off, the next waiting run takes over. Slots in between are counted as missed and never filled in later.
+- **One writer.** The `options-forward` concurrency group allows one run at a time. Do not start another worker beside it.
+- **Settlement** is read every 15 minutes instead of every minute, except during the trading window. The closing value of a UTC day comes from the first run after midnight, at most 30 minutes late (`closingMarkMaxDelaySeconds`). After that it stays unknown.
+
+**Setup**, in GitHub under Settings → Secrets and variables → Actions:
+
+1. The three `GDRIVE_*` secrets are the ones the alerts already use.
+2. Under Actions → *Options forward trading (paper)* choose **Run workflow** with *Create the empty head and status files* ticked. It creates `head-range-v1.json` and `status-range-v1.json` in the Drive folder **DeFiMon Options** and refuses to replace existing files.
+3. In Google Drive open the sharing link of each file (do not share it). The ID is the part between `/d/` and the next `/`. Save them as the **secrets** `OPTIONS_DRIVE_HEAD_ID` and `OPTIONS_DRIVE_STATUS_ID`.
+4. Add the **variable** `OPTIONS_WORKER_ENABLED` with the value `true`. Without it every run is skipped. Trading stays paused until the variable `OPTIONS_ENTRY_PAUSED` is `false`.
+5. Give both web services the same two IDs, the run ID and the Drive secrets before publishing results.
+
+The logs of a public repository are public. They show times, counts and error messages, never prices, balances or file IDs. For each entry slot the log says how long prices and the save took. The save must stay below 10,000 ms, or every order of that slot is skipped. A save is about eight Drive calls in a row, so it needs answers within about a second each.
+
+**Run it on a server instead.** `npm run options:init` creates the files and prints their IDs, `npm run options:worker` runs all day. Set `OPTIONS_WORKER_ENABLED=true` there and remove the GitHub variable first. An [optional Render blueprint](render-worker.yaml) documents a paid worker with one replica and manual deploys.
 
 ## Data and failure handling
 
-`server/options/markets.mjs` normalizes Gamma rules, checks both CLOB sides and reads the settlement feed. Preview metadata can be cached for up to six hours while the event rules remain unchanged. Both decision reads bypass it. `venues.mjs` limits the strike strip and uses a short Deribit subscription, with fresh HTTP tickers as a fallback. Derive and OKX are independent comparisons. Public requests can fail by region, provider quota or clock skew. Do not bypass restrictions. Missing coverage can legitimately mean zero attempts.
+`server/options/markets.mjs` normalizes Gamma rules, checks both CLOB sides and reads the settlement feed. Spot prices come from `data-api.binance.vision`, Binance's host for public market data, because `api.binance.com` refuses US servers (HTTP 451). Preview metadata can be cached for up to six hours while the event rules remain unchanged. Both decision reads bypass it. `venues.mjs` limits the strike strip and uses a short Deribit subscription, with fresh HTTP tickers as a fallback. Derive and OKX are independent comparisons. Public requests can fail by region, provider quota or clock skew. Do not bypass restrictions. Missing coverage can legitimately mean zero attempts.
 
 `model.mjs` rejects finite boundaries outside the grid. Probability in the uncovered tails is retained only in the normalization check. Individual unidentifiable bins have null probabilities. Nearby identifiable bins keep their original mass. No position can use a boundary outside either fitted strike span. Paired scores omit missing bins. Full-partition scores require a complete event.
 

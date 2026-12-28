@@ -33,7 +33,9 @@
     "fastWindowStartUtc": "03:55",
     "fastWindowEndUtc": "04:55",
     "idleHeartbeatSeconds": 300,
-    "idleStaleAfterSeconds": 660,
+    "idleStaleAfterSeconds": 1200,
+    "sessionStartUtc": "03:30",
+    "closingMarkMaxDelaySeconds": 1800,
     "idlePagePollSeconds": 300,
     "activePagePollSeconds": 30,
     "confirmationPagePollSeconds": 5
