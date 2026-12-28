@@ -336,7 +336,8 @@ export default function OptionsPage() {
     [refresh, setRefresh] = useState(0);
   const latest = useRef<Snap<Overview> | undefined>(undefined);
   useEffect(() => {
-    let retryConflict = false;
+    let retryConflict = false,
+      unpublished = false;
     let timer: number,
       controller: AbortController | undefined,
       alive = true,
@@ -344,12 +345,13 @@ export default function OptionsPage() {
     async function update() {
       clearTimeout(timer);
       controller?.abort();
-      if (!alive || document.hidden) return;
+      if (!alive || document.hidden || unpublished) return;
       controller = new AbortController();
       const signal = controller.signal;
       const base = '?accountId=' + account;
       async function get(route: string) {
         const res = await fetch(apiUrl(path + route), { signal, cache: 'no-cache' });
+        if (!signal.aborted && res.status === 404 && route.startsWith('overview')) unpublished = true;
         if (!res.ok) throw Error(String(res.status));
         return res.json();
       }
@@ -390,7 +392,7 @@ export default function OptionsPage() {
               : 'Could not verify the latest paper report. Displayed results may be delayed.',
           );
       } finally {
-        if (alive && !signal.aborted) {
+        if (alive && !signal.aborted && !unpublished) {
           const now = Date.now(),
             minute = now % 86400000;
           const fast = minute >= start && minute < end;

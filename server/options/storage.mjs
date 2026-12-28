@@ -55,7 +55,37 @@ async function stage(c, name, obj) {
   }
   return parts;
 }
+// Older flat references remain readable. Keep the latest two four-size
+// decisions in the live part because marks can change every preview.
+async function checkpoint(c, name, obj, prior, published = false) {
+  const data = published ? obj.data : obj;
+  if (data.journal.length < 32 && !(data.scores?.length >= 32)) return stage(c, name, obj);
+  const rows = data.journal;
+  const history = { journal: published ? rows.slice(8) : rows.slice(0, -8) };
+  const current = { ...data, journal: published ? rows.slice(0, 8) : rows.slice(-8) };
+  if (!published) {
+    history.scores = data.scores;
+    current.scores = [];
+  }
+  const hash = digest(history);
+  const [archive, live] = await Promise.all([
+    prior?.hash === hash ? prior.archive : stage(c, name + '-archive', history),
+    stage(c, name, published ? { ...obj, data: current } : current),
+  ]);
+  return { archive, hash, live, published };
+}
 export async function read(c, ref) {
+  if (Array.isArray(ref)) return readParts(c, ref);
+  const [obj, history] = await Promise.all([readParts(c, ref.live), readParts(c, ref.archive)]);
+  verify(digest(history) === ref.hash);
+  if (ref.published) obj.data.journal.push(...history.journal);
+  else {
+    obj.journal = history.journal.concat(obj.journal);
+    obj.scores = history.scores;
+  }
+  return obj;
+}
+async function readParts(c, ref) {
   const pieces = await Promise.all(
     ref.map(async ({ id, hash }, i) => {
       const body = await c.download(id);
@@ -130,11 +160,12 @@ export async function openStore(c, headId, statusId) {
     }
     // The committed batch is the audit trail. Reuse unchanged account checkpoints.
     const ledgerHash = digest(state);
-    const ledger = head.ledgerHash === ledgerHash ? head.ledger : await stage(c, 'ledger-' + tag, state);
+    const ledger =
+      head.ledgerHash === ledgerHash ? head.ledger : await checkpoint(c, 'ledger-' + tag, state, head.ledger);
     const common = { runId: run, revision, utc: iso(now), key };
     const [batch, view] = await Promise.all([
       stage(c, 'data-' + tag, { ...common, previous: head.batch, ledger, evidence }),
-      stage(c, 'view-' + tag, { ...common, data: projection(state, now) }),
+      checkpoint(c, 'view-' + tag, { ...common, data: projection(state, now) }, head.view, true),
     ]);
     const next = { ...common, ledger, ledgerHash, history, batch, view, schemaVersion: 1, strategy: digest(cfg) };
     verify(isDeepStrictEqual(await headOf(c, headId), head));

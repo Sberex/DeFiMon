@@ -147,11 +147,11 @@ export async function discover(asset, now = Date.now()) {
 }
 // Only non-actionable previews reuse market metadata. Never cache order book reads.
 const previewRules = new Map();
-async function infoFor(id, preview) {
+async function infoFor(id, preview, hash) {
   const cached = previewRules.get(id);
-  if (preview && cached?.until > Date.now()) return cached.data;
+  if (preview && cached?.hash === hash && cached?.until > Date.now()) return cached.data;
   const data = await json(clob + '/clob-markets/' + id);
-  if (preview) previewRules.set(id, { data, until: Date.now() + 3600000 });
+  if (hash) previewRules.set(id, { data, hash, until: Date.now() + 6 * 3600000 });
   return data;
 }
 export async function books(e, only, preview = false) {
@@ -163,7 +163,7 @@ export async function books(e, only, preview = false) {
       clob + '/books',
       bins.flatMap((b) => b.tokens.map((token_id) => ({ token_id }))),
     ),
-    Promise.all(bins.map((b) => infoFor(b.id, preview).catch(() => null))),
+    Promise.all(bins.map((b) => infoFor(b.id, preview, e.hash).catch(() => null))),
   ]);
   const at = Date.now();
   requireData(at - start <= 3000 && Array.isArray(all));
@@ -239,9 +239,27 @@ export function predict(e, data, options, now = Date.now()) {
   requireData(now - data.at <= 3000 && now - data.start <= 10000);
   return distribution(options, data.spot, data.history.rv, now, e.end, e.bins);
 }
-export async function resolveMarket(bin) {
-  const { data } = await json('https://data-api.polymarket.com/v2/resolutions?condition=' + bin.id);
-  const row = data?.find((r) => r.condition_id === bin.id);
+// One poll covers all account sizes and scoring. Missing outcomes stay pending.
+export async function resolutions(bins, load = json) {
+  const unique = [...new Map(bins.map((b) => [b.id, b])).values()];
+  const results = new Map();
+  for (let i = 0; i < unique.length; i += 20) {
+    const group = unique.slice(i, i + 20);
+    const url = 'https://data-api.polymarket.com/v2/resolutions?condition=' + group.map((b) => b.id).join(',');
+    const response = await load(url).catch(() => null);
+    if (!Array.isArray(response?.data)) continue;
+    await Promise.all(
+      group.map(async (bin) => {
+        const matches = response.data.filter((r) => r?.condition_id === bin.id);
+        if (matches.length !== 1) return;
+        const result = await resolveMarket(bin, matches[0]).catch(() => null);
+        if (result) results.set(bin.id, result);
+      }),
+    );
+  }
+  return results;
+}
+async function resolveMarket(bin, row) {
   if (row?.status !== 'resolved' || row.extended_review !== false) return null;
   if (row.payouts != null) {
     const pay = row.payouts.map(Number);

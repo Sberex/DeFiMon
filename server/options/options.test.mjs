@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { parseEvent } from './markets.mjs';
+import { parseEvent, resolutions } from './markets.mjs';
 import { variance, distribution } from './model.mjs';
 import { attempt, confirm, settle, balance, profiles, publicEvent } from './engine.mjs';
 import { openStore, fast, stale, run } from './storage.mjs';
@@ -160,6 +160,49 @@ test('pinned private Drive revision and read-only public projection survive rest
   assert.equal((await fetch(url + 'overview', { method: 'POST' })).status, 404);
   assert.equal((await (await fetch(url + 'journal')).json()).data.rows.length, 1);
   assert.equal(files.size, count);
-  files.set(store.head.ledger[0].id, 'bad');
+  const row = store.state.journal[0];
+  store.state.journal = Array.from({ length: 100 }, (_, i) => ({ ...row, id: String(i), state: 'skipped' }));
+  await store.commit('long', {});
+  const previous = store.head;
+  store.state.lastSlot = time;
+  await store.commit('preview', {});
+  for (const part of ['view', 'ledger']) {
+    assert.deepEqual(store.head[part].archive, previous[part].archive);
+    assert.notDeepEqual(store.head[part].live, previous[part].live);
+  }
+  const recovered = await openStore(client, 'head', 'status');
+  assert.deepEqual(recovered.state.journal, JSON.parse(JSON.stringify(store.state.journal)));
+  const { view } = await reader(client, 'head', 'status')();
+  assert.deepEqual(
+    view.data.journal.map((r) => r.id),
+    store.state.journal.map((r) => r.id).reverse(),
+  );
+  store.state.journal[0].reason = 'changed';
+  await store.commit('correction', {});
+  assert.notDeepEqual(store.head.ledger.archive, previous.ledger.archive);
+  files.set(store.head.ledger.archive[0].id, 'bad');
   await assert.rejects(openStore(client, 'head', 'status'), /integrity/);
+});
+
+test('settlement groups unique conditions, verifies each payout and leaves gaps pending', async () => {
+  const bins = Array.from({ length: 22 }, (_, i) => ({ id: String(i) }));
+  const sizes = [];
+  const results = await resolutions([...bins, ...bins], async (url) => {
+    const ids = new URL(url).searchParams.get('condition').split(',');
+    sizes.push(ids.length);
+    return {
+      data: ids
+        .reverse()
+        .filter((id) => id !== '3')
+        .map((condition_id) => ({
+          condition_id,
+          status: 'resolved',
+          extended_review: condition_id === '4',
+          payouts: [0, condition_id === '5' ? 1 : 1000000],
+        })),
+    };
+  });
+  assert.deepEqual(sizes, [20, 2]);
+  assert.equal(results.size, 19);
+  assert.equal(results.get('21').evidence.condition_id, '21');
 });

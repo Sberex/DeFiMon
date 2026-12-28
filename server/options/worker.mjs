@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import cfg from '../../docs/options/strategy-v1.json' with { type: 'json' };
 import { day, iso, profiles, money, attempt, confirm, settle, quote, balance, publicEvent } from './engine.mjs';
-import { reference, books, discover, predict, resolveMarket } from './markets.mjs';
+import { reference, books, discover, predict, resolutions } from './markets.mjs';
 import { deribit, deriveQuotes, okxQuotes } from './venues.mjs';
 import { fast, openStore, drive, bootstrap } from './storage.mjs';
 const schedule = cfg.schedule;
@@ -151,13 +151,18 @@ async function settleAndMark(store, mark) {
   const { state } = store,
     now = Date.now();
   const open = state.journal.filter((r) => r.state === 'open');
+  const due = state.pendingScores.filter((v) => v.end <= now);
+  const resolved = await resolutions([
+    ...open.filter((r) => r.end <= now).map((r) => r.bin),
+    ...due.flatMap((s) => s.bins),
+  ]);
   const evidence = {};
   let dirty = false;
   for (const id of new Set(open.map((r) => r.bin.id))) {
     const rows = open.filter((r) => r.bin.id === id),
       row = rows[0];
     if (now >= row.end) {
-      const result = await optional(resolveMarket(row.bin));
+      const result = resolved.get(id);
       if (result) {
         evidence[id] = result;
         for (const r of rows) {
@@ -193,8 +198,8 @@ async function settleAndMark(store, mark) {
       }
     }
   }
-  for (const score of state.pendingScores.filter((v) => v.end <= now)) {
-    const values = await Promise.all(score.bins.map((b) => optional(resolveMarket(b))));
+  for (const score of due) {
+    const values = score.bins.map((b) => resolved.get(b.id));
     if (values.some((v) => !v)) continue;
     const outcomes = values.map((v, i) => v.pay[score.bins[i].labels.indexOf('YES')] / 1e6);
     if (outcomes.filter((x) => x === 1).length !== 1 || outcomes.some((x) => x !== 1 && x !== 0)) continue;

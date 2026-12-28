@@ -5,10 +5,16 @@ const ok = 'https://www.okx.com/api/v5/';
 const cache = new Map();
 async function metadata(key, load) {
   if (cache.get(key)?.until > Date.now()) return cache.get(key).data;
-  const data = await load();
+  // Both assets request the same Derive catalog concurrently.
+  const data = load();
   for (const [name, v] of cache) if (v.until <= Date.now()) cache.delete(name);
   cache.set(key, { data, until: Date.now() + (key.includes('-') ? 21600000 : 900000) });
-  return data;
+  try {
+    return await data;
+  } catch (err) {
+    if (cache.get(key)?.data === data) cache.delete(key);
+    throw err;
+  }
 }
 function bracket(dates, ends) {
   const sorted = [...new Set(dates)].sort((a, b) => a - b).filter((d) => d > Date.now());
@@ -136,10 +142,7 @@ export async function deribit(asset, ends, { spot, rate }) {
   });
 }
 export async function deriveQuotes(asset, ends, { rate }) {
-  const names = await metadata(
-    'drv' + asset,
-    async () => (await json(derive + 'get_all_live_instruments', {})).result,
-  );
+  const names = await metadata('drv', async () => (await json(derive + 'get_all_live_instruments', {})).result);
   const dates = bracket(
     names
       .filter((n) => n.startsWith(asset + '-') && /^\w+-\d{8}-[\d.]+-[CP]$/.test(n))
@@ -158,7 +161,24 @@ export async function deriveQuotes(asset, ends, { rate }) {
           instrument_type: 'option',
           expiry_date,
         });
-        const entries = Object.entries(response.result.tickers).filter(([, v]) => +v.A > 0 && +v.B > 0);
+        // Apply necessary curve filters before paying for per-strike metadata.
+        const entries = Object.entries(response.result.tickers).filter(([id, q]) => {
+          const [, date, strike, side] = id.split('-');
+          const v = q.option_pricing;
+          return (
+            date === expiry_date &&
+            v &&
+            (side === 'P') === +strike < +v.f &&
+            +q.A > 0 &&
+            +q.B > 0 &&
+            +q.a > +q.b &&
+            +q.b > 0 &&
+            +v.ai >= +v.bi &&
+            +v.bi >= 0.05 &&
+            +v.ai <= 2.5 &&
+            v.ai - v.bi <= 0.15
+          );
+        });
         return pool(entries, 5, async ([id, q]) => {
           const m = await metadata(
             id,

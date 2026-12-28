@@ -55,3 +55,19 @@ test('redacted published view, delayed state and mobile width', async ({ page })
   await page.getByText('Paper journal').click();
   await expect(page.getByText('No attempts in this selection.')).toBeVisible();
 });
+
+test('unpublished report stops automatic polls until a manual refresh', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/options/v1/**', async (route) => {
+    requests++;
+    await route.fulfill({ status: 404 });
+  });
+  await page.clock.install();
+  await page.goto('/options/');
+  await expect(page.getByText('Forward testing has not been published.')).toBeVisible();
+  const initial = requests;
+  await page.clock.fastForward(310000);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.getByRole('button', { name: 'Refresh report' }).click();
+  await expect.poll(() => requests).toBe(initial + 1);
+});

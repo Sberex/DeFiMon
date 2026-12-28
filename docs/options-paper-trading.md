@@ -378,18 +378,24 @@ Require section 13’s profitability and forecast tests plus a 95% interval lowe
 
 **Planning estimates.** [Render](https://render.com/docs/outbound-bandwidth) counts outgoing public requests, Drive uploads and API responses. Incoming market data and Drive downloads are free of inbound bandwidth charges. Google Drive uses the public API. The same-region Google Cloud Storage exemption does not cover it. Keep static files on GitHub Pages.
 
-| 30 days of outbound traffic | Original | Adaptive |
+| 30 days of outbound traffic | Previous worker | Optimized worker |
 |---|---:|---:|
-| Worker alone | 0.691 GB | 0.542 GB |
-| Worker plus 100 visits daily | 0.965 GB | 0.615 GB |
-| Worker plus 1,000 visits daily | 3.428 GB | 1.272 GB |
+| Worker alone | 1.118 GB | 0.891 GB |
+| Worker plus 100 visits daily | 1.208 GB | 0.981 GB |
+| Worker plus 1,000 visits daily | 2.018 GB | 1.791 GB |
 
 **Worker.** Use one shared snapshot for all sizes. Batch compatible requests and reuse unchanged instrument metadata. Always fetch fresh entry and confirmation inputs. Poll settlement only for unresolved conditions after cutoff. Deduplicate revisions and reference unchanged evidence. Keep immutable records and Drive verification intact.
 
 **Liveness.** From 03:55 inclusive to 04:55 exclusive UTC write a heartbeat every 30 seconds with 90-second expiry. Otherwise use 300 and 660 seconds. Write at both boundaries. Require a fresh active heartbeat before showing entry previews. A stale active heartbeat stays stale until a successful update. Apply quote age and trade deadlines independently.
 
-**Dashboard.** Follow the heartbeat cadence for visible overview polling, waking at boundaries. During confirmation poll every five seconds through the deadline. Stop in hidden tabs. Revalidate with ETags, including status changes. Share Drive head and status checks per origin for up to 60 seconds idle or five seconds active, expiring at boundaries or staleness. Reuse verified views by revision. Fetch details only on demand. Compress JSON. Contact the fallback only on failure.
+**Dashboard.** Follow the heartbeat cadence for visible overview polling, waking at boundaries. During confirmation poll every five seconds through the deadline. Stop in hidden tabs. An unpublished overview (404) pauses automatic checks until a refresh or page change. Revalidate with ETags, including status changes. Share Drive head and status checks per origin for up to 60 seconds idle or five seconds active, expiring at boundaries or staleness. Reuse verified views by revision. Fetch details only on demand. Compress JSON. Contact the fallback only on failure.
 
-**Model inputs.** The [calculator](options/render-traffic.mjs) assumes 105 daily cycles with 30 requests each plus 120 settlement requests, 109 revisions with 100 kB uploads and ten request envelopes each, 1.5 kB per request and 2 kB per heartbeat. Each ten-minute quiet visit starts at a random preview phase. Budget two Drive requests per poll, one additional view request on change and 12 kB changed or 0.5 kB unchanged responses.
+### Measurements and assumptions
 
-Exclude downloads, extra details, confirmation bursts, retries and transport overhead from this estimate. Measure actual bytes by route and destination for seven days, compare with Render’s Outbound Bandwidth graph and revise the budget. Each extra 100 kB per revision adds 0.327 GB monthly.
+A live public feed sample covered 14 BTC and ETH events in both runs. Cold HTTP calls fell from 511 to 349. Immediate repeats used 40 calls, 29,146 HTTP body bytes and 5,892 WebSocket message bytes. The optimized in-memory Drive simulation wrote about 97–130 kB per preview including evidence. Market conditions and shadow quote availability vary. These measurements exclude transport overhead and production billing.
+
+Use [the calculator](options/render-traffic.mjs) with daily visits, combined older compressed journal and score size in decimal kB, and minutes awaiting resolution daily. For example, run `node docs/options/render-traffic.mjs 100 100 60`. The table assumes no accumulated history and 60 minutes pending. A 100 kB archive adds about 0.474 GB monthly with full uploads or 0.006 GB at two changes daily.
+
+- Budget 92 full previews, ten entry slots, two confirmations, 52 marks and two settlements daily. Allow 130 kB per preview, 45 kB per entry or confirmation and 15 kB per mark or settlement plus twelve Drive requests per revision. Budget 1.5 kB per request and 2 kB per heartbeat.
+- Allow 45 routine requests per preview plus metadata refreshes. Preview rules expire after six hours or a rules hash change. Entries and confirmations always request fresh metadata and books. Two partitions of eleven bins and two overlapping positions require two batched resolution requests per minute instead of 24 individual calls.
+- A ten-minute quiet visit uses an estimated 30 kB including Drive checks, overview and event responses. Active windows, extra detail pages, CSV exports, retries, HTTP fallback and transport overhead can increase usage. Shared caches may reduce it. Compare seven days of Render outbound metrics against these assumptions before budgeting.
