@@ -1,14 +1,93 @@
 # Prediction markets
 
-**DeFiMon · Product and engineering specification · v1.1 · 27 December 2026**
+**DeFiMon · Product and engineering specification · v1.2 · 28 December 2026 · Ready for implementation**
 
-What price do traders expect for BTC or ETH on a specific date? How much uncertainty do their quotes imply?
+Which price divides the odds in half for each of the next seven days? How wide is the range of plausible closes, and how often have comparable forecasts missed?
 
-> **Launch with BTC and ETH.** Put a public, read-only page under Research. Default to **Market consensus** with the median and central 90% and 95% ranges. Offer **Quantitative forecast** as an experimental comparison and show **Forecast reliability** for the selected estimate. Give price touches their own view. Keep all forecasts separate from wallet valuations, health factors and P&L.
+**Launch decision.** Add a public, read-only **Research → Prediction markets** page. Open the chart on **Market consensus**. Directly below it, show **Seven-day price predictions** for Bitcoin and Ethereum with a clearly labelled experimental estimate, matching market values and links. Keep price touches in their own view. Keep forecasts out of wallet valuations, health factors, P&L and trading decisions.
 
-**What changed in v1.1.** Updating spot explained about 92% of the reduction in median error near Friday settlement. Combining four market types did not consistently improve forecasts a week ahead. Keep direct weekly ranges as the default and preserve gaps in the market data. See [study results](#improving-btc-and-eth-predictions-with-quantitative-methods) and [model calculation](#quantitative-forecast-calculation).
+[Seven-day tables](#seven-day-price-predictions) · [Historical comparison](#new-replay-and-model-decision) · [Page interactions](#the-user-experience) · [API](#proposed-interface) · [Acceptance tests](#acceptance-tests)
 
-## What the markets support
+## Seven-day price predictions
+
+**Example captured 28 December 2026 at 09:47:24 UTC** · Binance close at 12:00 New York (17:00 UTC on these dates) · USDT per coin · 28 December 2026 through 3 January 2027.
+
+Each row predicts **one closing price**. Half the model probability lies on either side of the median. The two intervals contain the middle 90% and 95% of the model distribution. Actual coverage can be lower. A price can leave the interval during the day and close inside it. The probability of staying inside the bands for the entire week is a separate question.
+
+These are frozen **experimental blend** estimates. The snapshot used 338 Polymarket books across 32 events, Binance spot and completed candles. A direct median was available for all 14 dates across the two assets. Each asset had six direct 90% and six direct 95% intervals. No complete price-bin set passed. The blend used Above, Up/Down and untouched weekly barriers with historical volatility. The 09:47 decision time has no matching calibration history. These examples use the **uncalibrated** normal multipliers, including the first row with only 7.21 hours remaining.
+
+Click a date for the corresponding Polymarket Above event. **†** identifies an interval available only from the model. January 1 illustrates selection. Prices are rounded to the nearest USDT for display.
+
+### Bitcoin · BTC/USDT · Spot 48,382.85
+
+| Date | Median | 90% prediction interval | 95% prediction interval |
+|:--|--:|--:|--:|
+| [Dec 28](https://polymarket.com/event/bitcoin-above-on-december-28-2026) | 48,428 | 46,744–49,907 | 46,428–50,195 |
+| [Dec 29](https://polymarket.com/event/bitcoin-above-on-december-29-2026) | 48,399 | 45,351–51,456 | 44,789–52,064 |
+| [Dec 30](https://polymarket.com/event/bitcoin-above-on-december-30-2026) | 48,408 | 44,323–52,461 | 43,580–53,275 |
+| [Dec 31](https://polymarket.com/event/bitcoin-above-on-december-31-2026) | 48,403 | 43,402–53,378 | 42,504–54,388 |
+| **[Jan 1](https://polymarket.com/event/bitcoin-above-on-january-1-2027)** | **48,407** | **42,816–54,056** | **41,821–55,212** |
+| [Jan 2](https://polymarket.com/event/bitcoin-above-on-january-2-2027) | 48,397 | 42,378–54,750 | 41,313–56,059 |
+| [Jan 3](https://polymarket.com/event/bitcoin-above-on-january-3-2027) | 48,400 | 41,968–55,285† | 40,838–56,712† |
+
+### Ethereum · ETH/USDT · Spot 1,537.96
+
+| Date | Median | 90% prediction interval | 95% prediction interval |
+|:--|--:|--:|--:|
+| [Dec 28](https://polymarket.com/event/ethereum-above-on-december-28-2026) | 1,540 | 1,488–1,587 | 1,478–1,596 |
+| [Dec 29](https://polymarket.com/event/ethereum-above-on-december-29-2026) | 1,539 | 1,438–1,635 | 1,420–1,654 |
+| [Dec 30](https://polymarket.com/event/ethereum-above-on-december-30-2026) | 1,539 | 1,410–1,670 | 1,387–1,697 |
+| [Dec 31](https://polymarket.com/event/ethereum-above-on-december-31-2026) | 1,539 | 1,389–1,694 | 1,362–1,725 |
+| **[Jan 1](https://polymarket.com/event/ethereum-above-on-january-1-2027)** | **1,539** | **1,365–1,717** | **1,334–1,754** |
+| [Jan 2](https://polymarket.com/event/ethereum-above-on-january-2-2027) | 1,539 | 1,354–1,738† | 1,321–1,779† |
+| [Jan 3](https://polymarket.com/event/ethereum-above-on-january-3-2027) | 1,539 | 1,335–1,757 | 1,299–1,802 |
+
+The BTC quotes at 56,000 and 58,000 on January 3 and the ETH quote at 1,300 on January 2 failed the quality screen. Neither curve can bridge the gap to recover both endpoints. The ETH events on December 31 and January 2 also had under $1,000 of reported daily volume. Flag low volume and wide spreads in the row details.
+
+<details>
+<summary><strong>Reference layout · 27 December capture, including January 1 selection</strong></summary>
+
+These are the archived `combined` rows from the v1.1 research package at **12:00:49 UTC on 27 December 2026**. That study used the nearest Friday calibration for every weekday. Retain this proxy only to reproduce the example. The first observation had less than five hours remaining. A dagger on the median also means there was no direct market median.
+
+### Archived Bitcoin · BTC/USDT · Spot 50,021.32
+
+| Date | Median | 90% prediction interval | 95% prediction interval |
+|:--|--:|--:|--:|
+| [Dec 27](https://polymarket.com/event/bitcoin-above-on-december-27-2026) | 50,037 | 48,561–51,511 | 48,392–51,686 |
+| [Dec 28](https://polymarket.com/event/bitcoin-above-on-december-28-2026) | 50,020 | 46,620–53,641 | 45,908–54,467 |
+| [Dec 29](https://polymarket.com/event/bitcoin-above-on-december-29-2026) | 50,000 | 45,723–54,718 | 44,781–55,879 |
+| [Dec 30](https://polymarket.com/event/bitcoin-above-on-december-30-2026) | 49,996 | 44,920–55,439 | 43,744–56,878† |
+| [Dec 31](https://polymarket.com/event/bitcoin-above-on-december-31-2026) | 50,004 | 44,331–56,106† | 43,040–57,713† |
+| **[Jan 1](https://polymarket.com/event/bitcoin-above-on-january-1-2027)** | **50,001** | **43,433–57,335** | **42,210–58,948** |
+| [Jan 2](https://polymarket.com/event/bitcoin-above-on-january-2-2027) | 50,034† | 42,670–58,394† | 40,883–60,870† |
+
+### Archived Ethereum · ETH/USDT · Spot 1,599.01
+
+| Date | Median | 90% prediction interval | 95% prediction interval |
+|:--|--:|--:|--:|
+| [Dec 27](https://polymarket.com/event/ethereum-above-on-december-27-2026) | 1,598 | 1,552–1,645 | 1,542–1,656 |
+| [Dec 28](https://polymarket.com/event/ethereum-above-on-december-28-2026) | 1,599 | 1,497–1,709 | 1,479–1,730 |
+| [Dec 29](https://polymarket.com/event/ethereum-above-on-december-29-2026) | 1,598 | 1,465–1,758† | 1,449–1,780 |
+| [Dec 30](https://polymarket.com/event/ethereum-above-on-december-30-2026) | 1,598 | 1,445–1,771 | 1,417–1,806 |
+| [Dec 31](https://polymarket.com/event/ethereum-above-on-december-31-2026) | 1,599† | 1,429–1,791† | 1,396–1,834† |
+| **[Jan 1](https://polymarket.com/event/ethereum-above-on-january-1-2027)** | **1,599** | **1,400–1,827** | **1,359–1,881** |
+| [Jan 2](https://polymarket.com/event/ethereum-above-on-january-2-2027) | 1,599 | 1,388–1,840† | 1,346–1,897† |
+
+</details>
+
+**Implementation assets** · [Interactive preview source](prediction-markets/preview.html) · [Both captures with numeric values](prediction-markets/seven-day.json) · [Offline checks](prediction-markets/check-example.mjs). Load the dated fixtures only in examples and tests. Generate the seven calendar dates and all prices from fresh data in production.
+
+---
+
+From the repository root, build the standalone preview and open the resulting HTML in a browser. It uses the two dated examples without API access. Choose the December 27 snapshot to reproduce the reference table.
+
+```sh
+node docs/prediction-markets/check-example.mjs --html > prediction-markets-preview.html
+```
+
+## Earlier market consensus snapshot
+
+The two SVG charts and their market tables use an earlier cutoff. Compare forecasts with market quotes captured at the same time.
 
 At **07:30:41 UTC on 27 December 2026**, Polymarket listed seven daily noon settlements for each asset through 2 January 2027. The charts and dated tables below show **market consensus** at that cutoff. The later model example uses a separate snapshot.
 
@@ -27,7 +106,7 @@ Use the labels **90% market-implied range** and **95% market-implied range**. Th
 
 ---
 
-# Bitcoin
+# Bitcoin · Market consensus at 07:30 UTC
 
 **BTC/USDT · Binance · 12:00 New York · 17:00 UTC on these dates**
 
@@ -55,7 +134,7 @@ Use the labels **90% market-implied range** and **95% market-implied range**. Th
 
 ---
 
-# Ethereum
+# Ethereum · Market consensus at 07:30 UTC
 
 **ETH/USDT · Binance · 12:00 New York · 17:00 UTC on these dates**
 
@@ -112,7 +191,57 @@ Use the labels **90% market-implied range** and **95% market-implied range**. Th
 
 # Improving BTC and ETH predictions with quantitative methods
 
-## What the study tested
+## New replay and model decision
+
+**Which method should the page lead with?** Updating an old curve for the latest spot deserves its own benchmark. On dates with a complete ladder it had the best combined score in this comparison. The median from simply holding spot constant was very hard to beat. Keep the current direct market curve as the default. Show the blend alongside it with its own track record. Never roll forward an expired book to manufacture a live market estimate.
+
+We re-scored the v1.1 forecasts and two new variants on the same **1,008 held-out asset × date × lead combinations**. These represent 72 settlement dates across **36 shared weeks**. This is exploratory reuse of a holdout. It gives no independent forward result. The figures below use the **same 827 complete cases** (383 BTC, 444 ETH) for every loss, including the median. The original study below uses the larger eligible sample available separately for each metric.
+
+| Method | Median MAE, % of spot | Joint score ↓ | Inside 90% | Inside 95% | Mean 90% width, % of spot |
+|:--|--:|--:|--:|--:|--:|
+| Original Above | 3.496 | 1.474 | 745/827 | 780/827 | 15.59 |
+| Refreshed Above | 3.434 | **1.455** | 752/827 | 780/827 | 15.58 |
+| Spot with volatility | **3.424** | 1.543 | 712/827 | 747/827 | 13.96 |
+| Four-family blend | 3.429 | 1.494 | 722/827 | 758/827 | 14.31 |
+| Adaptive combination | 3.433 | 1.471 | 750/827 | 778/827 | 15.51 |
+| Half shift | 3.425 | 1.493 | 723/827 | 758/827 | 14.31 |
+| Half shift with asymmetric tails | 3.425 | 1.512 | 721/827 | 756/827 | 14.10 |
+
+- **Freshness matters.** Refreshing reduced original mean absolute error by 0.0621 percentage points (95% block interval 0.0042 to 0.1209), or 1.78% relative. The joint score improved 1.28%. A synchronised live observation already has `S₀ = S`. Only a lagged benchmark benefits from this correction.
+- **Results differ by asset.** Refreshed versus blend median error was 2.977% versus 2.978% for BTC and 3.828% versus 3.818% for ETH. The refreshed 95% interval covered 91.9% of BTC closes and 96.4% of ETH closes. Report each coin separately. Across both assets, 65 closes fell below the blend’s 90% interval and 40 rose above it. The refreshed counts were 45 and 30.
+- **Day seven remains uncertain.** On 109 complete pairs at 157–158 hours, refreshed, spot and blend median errors were 4.726%, 4.701% and 4.708%. The blend advantage over refreshed was 0.018 points (95% interval −0.014 to +0.055). Demand further evidence before choosing a different day-seven median.
+- **Gaps are informative.** Of 1,008 opportunities, 948 had a direct median, 121 of those lacked at least one complete interval, 49 had another signal but no direct median and 11 had no market signal. On the 49 fallback cases the blend's MAE was **6.875%**, and just 36/49 and 41/49 closes were inside the nominal 90% and 95% ranges. Show a visible warning on fallbacks. Suppress the model on the 11 signal-free records.
+- **A qualified improvement.** Across all 997 observations with a signal, the blend improved the joint score over spot with volatility from 1.670 to 1.625 (paired reduction 0.045, 95% interval 0.011 to 0.083). Its median error was slightly higher, 3.636% versus 3.629%. This is a distribution benefit versus that particular control. The complete-case comparison above is the relevant one when the market supplies all quantiles.
+
+### Two additional models tested offline
+
+Let `B(q)` be the original blend price for quantile `q`. **Half shift** keeps the blend's log widths and shrinks its median move halfway toward spot. **Asymmetric tails** adds historical, sign-specific price moves to that same centre. Neither variant qualifies for the public default. The half-shift median gain over refreshed was 0.0081 points (95% interval −0.0037 to +0.0198). The tail variant worsened the joint score and coverage.
+
+```text
+H(q)   = B(q) × sqrt(S / B(0.5))
+r_i    = ln(Y_i / S_i) / (σ_i × sqrt(T_i))
+λ      = n / (n + 100)
+u(q)   = (1 − λ) × z(q) + λ × empiricalQuantile(r, q)
+R(q)   = H(0.5) × exp(σ × sqrt(T) × u(q))
+Tail(q) = sqrt(H(q) × R(q))
+```
+
+Use each asset and lead separately, pooling Wednesday and Friday **only for this tail experiment**. Include earlier closes strictly available before the decision, including the initial calibration period. Wait the extra minute for a candle starting at noon. Use linear empirical quantiles, at least 36 observations, `u(0.5) = 0` and clip the two lower quantiles to at most zero and the two upper ones to at least zero. The 100-observation weight is a fixed shrinkage assumption. Avoid tuning it on these results.
+
+**Reproduction.** Run [replay.py](prediction-markets/replay.py) with Python 3.11+ and NumPy 2.x against the v1.1 release ZIP or its nested data ZIP. It reads only the two `calendar.csv` and two `reference/*/heldout.csv` files. The [result CSV](prediction-markets/replay-results.csv) contains both assets, each individual asset and all seven lead times. `matched` requires all five direct quantiles. `signal` includes all cases with a signal, including `matched` and `noMedian`. Never sum these overlapping cuts. `noSignal` reports the spot control only. `below` and `above` are counts. Empty confidence limits indicate fewer than 12 distinct observed weeks. The resampling unit is the **whole calendar week** across both weekdays, coins and leads, using 10,000 circular draws of nine four-week blocks with seed 20261228. Recompute each paired mean with its own eligible denominator.
+
+```sh
+python3 docs/prediction-markets/replay.py "DeFiMon-Prediction-Markets-v1.1 (1).zip" > results.csv
+```
+
+### What to test next
+
+1. **Separate the median and uncertainty decisions.** Predict five ordered quantiles. Track per-quantile pinball loss `(q − 1{Y < Qq}) × (Y − Qq) / S` and the joint score below. A better centre never authorises a narrower band. Show the 90% and 95% hit fractions, width and downside misses together. A fitted crossing between two strikes is sensitive to spread. Also invert the feasible envelope below.
+2. **Run a prospective interval calibration trial.** In shadow mode, freeze a base version. For coverage `c` save `aᵢ = max(ln(Lᵢ/Yᵢ), ln(Yᵢ/Uᵢ)) / (σᵢ√Tᵢ)` using only the original, unadjusted forecasts. Within each asset, scheduled lead, rule, method and direct-availability class, take the last 180 already settled daily observations. Require at least 60. Sort the scores and use the one-based rank `ceil((n+1)c)` with no interpolation. Skip if the rank is unavailable. Set `b = max(0, score[rank]) × σ√T`, publish the candidate internally as `[L exp(−b), U exp(b)]` and expand the outer endpoints if necessary for nesting. Do not move the median. Monitor failure by side and weekday. Keep sparse cases uncalibrated.
+3. **Treat dependence explicitly.** This widening trial adapts [conformal interval calibration](https://arxiv.org/abs/1905.03222). Prices cluster and leads overlap. Exchangeability is doubtful, so nominal levels carry no guaranteed conditional coverage. Assess rolling drift and a separately versioned [adaptive challenger](https://arxiv.org/abs/2106.00170) only after enough outcomes. See also [conformal prediction beyond exchangeability](https://arxiv.org/abs/2202.13415).
+4. **Keep the options test independent.** In the [options study](options-paper-trading.md), 311 binary questions across 170 events gave event-weighted Brier scores of 0.18958 for Polymarket, 0.18867 for flat option volatility and 0.19110 for the volatility blend. The improvement for flat volatility had a 95% interval of −0.00202 to +0.00398. Those scores test events, not closing-price intervals. An option-implied curve may enter a future comparison only after expiry, index, forward and strike support checks. Treat its risk-neutral distribution separately. Never feed a Polymarket-derived forecast into a system claiming independent evidence against that same contract.
+
+## Original v1.1 study
 
 For each asset, replay 72 Friday and 72 Wednesday settlements at seven lead times. That gives **2,016 forecast opportunities** across 144 settlement dates, including missing forecasts. Use the first 36 dates of each weekday for initial calibration. Score the next 36 in order, updating only after a result is known. This leaves 504 test opportunities per weekday across both assets. Lead times share outcomes, and the two weekdays share price movements.
 
@@ -164,28 +293,34 @@ Removing one family at a time and repeating calibration showed how much each imp
 
 # The user experience
 
-**Navigation** · Research → Prediction markets · Proposed URL `?section=prediction-markets&asset=BTC`
+**Navigation** · Research → Prediction markets · `?section=prediction-markets&asset=BTC&date=2027-01-01`. The date is an optional New York calendar date. Default to BTC and the earliest future noon. Preserve the selection when switching assets or refreshing. A date outside the next seven dates returns to the first row with an accessible notice.
 
 ## 1. Price at noon
 
-Start with BTC. Provide a single BTC / ETH switch, quote currency, exchange, settlement zone, last successful update in UTC and number of available dates. Preserve the asset and selected future date when refreshing. If the date expires, select the next available date and announce the change.
+**Layout.** Show the selected asset, current spot, quote unit, settlement source, observation time, freshness and count of available market dates first. Then show the chart, the two seven-day tables, selected-day evidence, reliability and the separate touch view. Do not require a wallet or hide the tables inside a disclosure.
 
-- **Market consensus** opens by default. Use only the eligible threshold curve for the selected settlement. Show the matching price-bin check separately.
-- **Quantitative forecast · Experimental** adds the blend as a labelled comparison. Show both medians and ranges side by side for the same cutoff, with separate chart toggles. Identify the spot price, its age, the signals used and any missing inputs. Mark each model value without a direct counterpart **Model fallback**. Leave the corresponding market cell blank with a reason.
-- **Forecast reliability** shows how often past closes fell inside each range, including the numerator, denominator, sample dates, average width, downside misses and median forecast error. Match the asset, method, weekday and time left. Compare with spot and the refreshed estimate. Separate historical replay, prospective observations and fallback cases. If no matching observations exist, say “No results for this time frame yet.” Never borrow another weekday’s accuracy label.
-- **Chart.** Plot settlement time on the horizontal axis and USDT per coin on a linear vertical axis. Use a blue median with dots, a dark inner 90% band and a lighter dashed outer 95% band. Each band has its own toggle. Keep the scale fixed when toggling ranges. Show isolated dates as vertical ranges.
-- **Selection.** Tap, hover or use the keyboard to inspect a date. The details panel shows median, both endpoints per range, quoted strike bracket, number of levels passing, 24-hour trading volume, warnings and source links. Distinguish unreported volume from zero.
-- **Evidence.** A table repeats all dates, values and links. Expand a date for bid, ask, midpoint, fitted probability, depth, age, rule, exact time, order-book source and rejection reason at each strike. Show the comparison with range markets when available.
-- **Honest gaps.** Connect adjacent daily dates for visual continuity only. Break each series at a missing input or unlisted day. Keep the labelled date and explain the reason. Stop at the last qualifying date. Hide unsupported week, month or year selectors.
-- **Mobile.** Stack the detail panel below the chart. Use labelled rows instead of horizontal scrolling. All values and source links remain available without a hover gesture or reliance on colour. Announce date changes to screen readers.
+- **Market consensus** opens by default on the chart. Only use the direct curve. Compare the matching price-bin bounds separately.
+- **Quantitative forecast · Experimental** adds the blend to the chart on request. The tables always show model estimates initially. A clearly labelled selector can switch both tables to market values with “market-implied range” headings. The method, date and units remain visible. Toggling an overlay never replaces any direct value.
+- **Chart.** Use a linear price axis in USDT, seven settlement instants, blue median with dots, dark inner 90% band and a lighter dashed outer 95% band. Use a different stroke and explicit legend for the model. Toggle bands independently without changing the scale. Join only consecutive available observations of the same method. Draw isolated dates as vertical ranges. Break the median and each band independently at gaps. Keep all seven labels.
+- **Selection.** Clicking a chart point or date button selects the matching coin and date everywhere. Hover is a preview only. Keep focus and selection during refresh. Provide keyboard navigation, a visible focus ring, `aria-pressed` on the current date button and a polite status announcement on selection or expiry. Do not announce every poll.
+- **Details.** Show market and model side by side for one identical cutoff. Include the exact observation and settlement times, pair, prices, quote brackets, sensitivity to spread, market family inputs, calibration size and last outcome used, passing/listed strikes, liquidity, reported 24-hour volume, warnings and trusted Above and Range links. Distinguish zero from unreported volume. Expand quotes for original/fitted probability, bid, ask, share and notional depth, age, source and rejection reason.
 
-> **Market consensus help** · “The middle line shows where market odds split roughly 50/50. The wider band leaves about 2.5% on each side at that time. Prices can move outside the band before then.”
+### Seven-day table contract
+
+1. Render **Bitcoin** followed by **Ethereum** on desktop. Keep both available on mobile. Use the four headings **Date | Median | 90% prediction interval | 95% prediction interval**. Right-align tabular numerals and retain the header rule, subtle row dividers, blue selected date and bold selected numbers. Match the site's theme and contrast requirements. Include the years in the caption across New Year and full date and time in accessible labels.
+2. Generate **exactly seven** consecutive calendar dates, starting at the next strictly future 12:00 in `America/New_York`. Today qualifies only before noon. Construct each local noon separately, then convert to UTC. Across daylight-saving changes adjacent timestamps can differ by 23 or 25 hours. Use the actual fractional horizon. A seven-date strip is different from a forecast exactly 168 hours out.
+3. Read the three numeric fields from `dates[i].forecast` for prediction mode and from `dates[i]` for market mode. Never mix methods inside a row. Round once for display to the nearest USDT with thousands separators and an en dash. Keep raw values for selection, comparison and scoring.
+4. Put **Model fallback** on each affected cell, including a single missing band. State why in the details. If no quote curve survives, show “No direct median. Historical misses were more frequent in similar gaps.” Keep a model value only when eligibility passes. If both are unavailable show an em dash and an explicit reason. Never substitute zero or yesterday’s estimate. Only show “Calibrated” for a matching sample. Show “Untested lead” separately for unmatched horizons.
+5. Keep the selected row legible at 320 CSS pixels. Stack the two interval labels and values beneath the date and median as needed. Use a semantic table with row and column headers or an equivalent labelled list. No horizontal page scroll, clipped endpoints, colour-only distinctions or hover-only links.
+6. **Forecast reliability** matches coin, settlement rule, method version, direct/fallback class, weekday and lead. Show hits/settled, date range, width, misses on each side, MAE, interval score and spot/refreshed comparisons. Keep replay and prospective results separate. Display “No results for this time frame yet” when unmatched. An aggregate research result must never appear as measured accuracy for a particular day.
+
+> **Market consensus help** · “The middle price is where market odds split roughly 50/50. The ranges describe the price at noon. Prices can move outside them before then.”
 >
-> **Quantitative forecast help** · “This estimate combines the latest price, past price changes and available market odds. Check how often similar forecasts missed. A model fallback means the market lacked enough quotes for that estimate.”
+> **Prediction help** · “The model combines spot, past price moves and market odds. A model fallback means there were too few valid quotes to estimate this value directly. Check how often past estimates missed.”
 
 ## 2. Price touches
 
-Group by asset, deadline and observation window. Show direction, threshold, start, end, YES bid and ask, implied probability, liquidity checks and the contract link. Keep unqualified rows in an expandable list with their reasons. The [BTC 55,000](https://polymarket.com/event/what-price-will-bitcoin-hit-before-2027/will-bitcoin-reach-55000-by-december-31-2026-from-december-9) and [ETH 1,750](https://polymarket.com/event/what-price-will-ethereum-hit-before-2027/will-ethereum-reach-1750-by-december-31-2026-from-december-9) upside contracts opened on 9 December UTC. Their YES midpoints were **13.55%** and **14.50%**. The contract rules use one-minute Binance highs or lows through 11:59 pm New York time on 31 December. Several can win. Never add their probabilities.
+Examples in this subsection use the earlier 27 December 07:30 UTC capture. Group by asset, deadline and observation window. Show direction, threshold, start, end, YES bid and ask, implied probability, liquidity checks and the contract link. Keep unqualified rows in an expandable list with their reasons. The [BTC 55,000](https://polymarket.com/event/what-price-will-bitcoin-hit-before-2027/will-bitcoin-reach-55000-by-december-31-2026-from-december-9) and [ETH 1,750](https://polymarket.com/event/what-price-will-ethereum-hit-before-2027/will-ethereum-reach-1750-by-december-31-2026-from-december-9) upside contracts opened on 9 December UTC. Their YES midpoints were **13.55%** and **14.50%**. The contract rules use one-minute Binance highs or lows through 11:59 pm New York time on 31 December. Several can win. Never add their probabilities.
 
 ---
 
@@ -217,7 +352,7 @@ One hundred shares measure quantity. For a quote of 2¢ the same 100 shares can 
 
 ## Step 3 · Build a consistent curve
 
-For each strike K use `p(K) = (best YES bid + best YES ask) / 2`. This estimates the market price of the event `S(T) > K`. Sort by numeric strike. Probabilities must stay flat or fall as K increases. Fit the closest non-increasing sequence by equal-weight least squares, bounded by each bid and ask. Pool violating neighbours and clip each pooled mean to their shared quote interval. Withhold the date if a feasible fit is impossible or any adjustment exceeds two percentage points. Keep the original quotes for inspection.
+For each strike K use `p(K) = (best YES bid + best YES ask) / 2`. This estimates the market price of the event `S(T) > K`. Sort by numeric strike. Probabilities must stay flat or fall as K increases. Fit the closest non-increasing sequence by equal-weight least squares, bounded by each bid and ask. Pool violating neighbours and clip each pooled mean to their shared quote interval. Withhold the direct curve if a feasible fit is impossible or any adjustment exceeds two percentage points. Keep the original quotes for inspection.
 
 ---
 
@@ -242,7 +377,9 @@ price  = K1 + (K2 − K1) × (p1 − target) / (p1 − p2)
 
 An exact unique hit returns that strike. A plateau exactly on the target is ambiguous. Show its bracket and withhold the point. Never jump across a failed strike, extend a tail or use a missing quote as zero. Require a median for the date and both endpoints for each displayed range. Require the 95% range to contain the 90% range and both to contain the median. Check before rounding.
 
-## Worked example · BTC on 28 December
+**Sensitivity to spread.** On qualified strikes in ascending order the tight lower bound on each fitted survival probability is the largest bid at that strike or higher. The tight upper bound is the smallest ask at that strike or lower. Reject if the bounds cross. Invert each extremal non-increasing sequence under the same adjacency and plateau rules. Show the two resulting median prices as a quote-sensitivity range only if both are identified. This describes feasible changes within the book, a different quantity from future price uncertainty.
+
+## Worked example · BTC on 28 December from the 07:30 UTC capture
 
 [48,000](https://polymarket.com/event/bitcoin-above-on-december-28-2026/bitcoin-above-48k-on-december-28-2026) quoted **80–82¢** and [50,000](https://polymarket.com/event/bitcoin-above-on-december-28-2026/bitcoin-above-50k-on-december-28-2026) quoted **38–39¢**. The midpoints were 81% and 38.5%. The market brackets the median between these strikes.
 
@@ -262,11 +399,11 @@ For bins below K, take the larger of their summed lower bounds and one minus all
 
 # Quantitative forecast calculation
 
-Launch the **blend** as an opt-in comparison. Run the **adaptive** version in evaluation only. Keep the current spot and source timestamp visible even when the model is off. The calculations below specify the research versions so future changes can be tested against them.
+Show the **blend** in the experimental tables and as an opt-in chart overlay. Run the **adaptive** version in evaluation only. Keep the current spot and source timestamp visible even when the model is off. The calculations below specify the research versions so future changes can be tested against them.
 
 ## Align prices and times
 
-Use Binance BTC/USDT or ETH/USDT. Let `S₀` be spot at the market observation and `S` the latest spot known at the decision cutoff. For a synchronised live snapshot they are the same. Record actual timestamps. Use fractional days for `T` from decision to settlement and `Tₐ` from observation to settlement. Compute daily volatility `σ` from the last 42 completed daily log returns ending at the observation time. Let `z(p)` be the standard normal quantile.
+Use Binance BTC/USDT or ETH/USDT. Let `S₀` be spot at the market observation and `S` the latest spot known at the decision cutoff. For a synchronised live snapshot they are the same. Record actual timestamps. Use fractional days for `T` from decision to settlement and `Tₐ` from observation to settlement. Compute daily volatility `σ` from the last 42 completed daily log returns ending at the last complete UTC midnight at or before observation. Require 43 consecutive daily closes for those 42 returns. Let `z(p)` be the standard normal quantile.
 
 ```text
 σ = sqrt(0.5 × mean(last 14 squared returns) + 0.5 × mean(last 42 squared returns))
@@ -347,15 +484,16 @@ Register `prediction-markets` in `src/components/institutional/AppShell.tsx`, `s
 
 ```text
 GET /api/prediction-markets?asset=BTC
-snapshot   schemaVersion, methodVersion, asset, pair, asOfUtc, status
+snapshot   schemaVersion, snapshotId, methodVersion, asset, pair, timezone
+           asOfUtc, servedUtc, status
            spot, spotAsOfUtc, spotSource, spotStatus
-dates[]    settleUtc, rule, median, range90, range95, quality, reasons[]
+dates[]    date, settleUtc, rule, median, range90, range95, quality, reasons[]
            aboveUrl, binUrl, binCheck, volume24h, liquidity, quotes[]
            forecast, reliability[]
 quotes[]   conditionId, yesTokenId, strike, bid, ask, depthBid, depthAsk
            bookUtc, rawProbability, fittedProbability, reasons[], url
 touches[]  direction, level, startUtc, endUtc, rule, quote, url
-forecast   methodVersion, status, leadHours, calibrationThroughUtc, calibrationCount
+forecast   methodVersion, status, leadHours, calibrationStatus, calibrationCount, calibrationThroughUtc
            median, range90, range95, fallbackFields[], inputs[], reasons[]
 inputs[]   family, outcome, tokenId, source, observedUtc, url, used, reasons[]
 reliability[]  methodVersion, sampleType, weekday, leadHours, firstDate, lastDate
@@ -366,6 +504,23 @@ reliability[]  methodVersion, sampleType, weekday, leadHours, firstDate, lastDat
 Keep `dates[].median`, `range90` and `range95` exclusively for market consensus. Each missing value stays `null` with a reason. Under `dates[].forecast` use `estimated`, `fallback` or `unavailable`. List exactly which model fields lack a market counterpart in `fallbackFields`. A missing market band alone does not invalidate a valid market median. Distinguish omitted inputs from absent market counterparts. Return reliability for each method and metric, with separate samples for replay, prospective tests and fallback cases.
 
 Use numeric prices, decimal probabilities, UTC timestamps and explicit nulls. Return both endpoint brackets and supporting quote IDs for direct ranges. Allowlist assets and source hosts. Open validated links without a referrer so wallet details stay private. Changes to this page have no effect on DeFiMon financial calculations.
+
+### Rules for the seven-date response
+
+- Accept one allowlisted `asset=BTC` or `asset=ETH`. Unknown, duplicate or missing values return 400. No external URL, wallet, date override or credentials in the query. On the page request the two assets concurrently. Validate and render them separately, with independent cutoffs. Returning BTC late must never overwrite ETH. Share books and cache keys with the collector at the same cutoff only.
+- `schemaVersion = "1.2"`. Use RFC 3339 UTC timestamps ending in `Z`. Each snapshot carries `snapshotId`, `asOfUtc`, `servedUtc`, `status` (`ok | partial | delayed | unavailable`), `pair`, `timezone = "America/New_York"` and **seven** `dates` sorted by unique `date` (`YYYY-MM-DD`). Use `rule = "binance-1m-close-noon-ny-v1"`. `settleUtc` is the exclusive end of the one-minute observation. For a 17:00 UTC observation read the candle opening 16:59:00 UTC. Confirm finality. Store the exact print and retrieval time separately.
+- `median` is a finite positive number or `null`. Each range is `[low, high]` or a single `null`. Suppress an incomplete pair. Validate containment and positivity independently for market and model before rounding. Reject an invalid ordering with `INVALID_QUANTILES`. Never sort endpoints into apparent validity. `quality` is `ok | caution | unavailable` for the direct curve. `reasons` identify the affected field, source and code. Example codes include `NOT_LISTED`, `QUOTE_GAP`, `TAIL_UNBRACKETED`, `INFEASIBLE_BOOK`, `LOW_VOLUME`, `WIDE_TAIL`, `STALE_SPOT`, `NO_SIGNAL`, `UNTESTED_LEAD` and `SOURCE_DOWN`.
+- `forecast.status` is `unavailable` when the model is suppressed (three nulls and no fallback fields), `fallback` when at least one numeric prediction lacks its direct counterpart and `estimated` otherwise. `fallbackFields` is the exact subset of `median | range90 | range95`. This status is independent of `calibrationStatus = matched | uncalibrated | untested`. Log the actual horizon, model inputs, result timestamps and sample size. An unmatched time uses the normal-only version under the untested label. The Friday proxy is archive-only.
+- Serve partial or delayed but still usable snapshots with 200. Send 503 with `Retry-After` and seven explicit unavailable rows during total loss of sources. Discard expired rows even during an outage. Recalculate the seven slots at response time using the server clock. At settlement, remove the elapsed date, add the new seventh date as unavailable until fetched and immediately request a refresh. Use a response generation ID to drop stale responses. Respect a five-minute maximum age locally even if browser timers were suspended.
+- [seven-day.json](prediction-markets/seven-day.json) is a **test projection**, with `captures[]` grouping BTC and ETH for the preview. Production returns one asset and includes the full provenance, evidence and health fields above. The 27 December archive lacks an independent spot timestamp and cannot qualify as a live response.
+
+### Order of implementation
+
+1. Extract shared, side-effect-free clock, pair and settlement checks from `server/options/markets.mjs`. Keep its existing Range rules and tests working. It also recognises candles **starting** at noon. The new live curve accepts only the **ending** rule. Give Above, Range, direction and touch events separate parsers. Never import the options worker, paper accounts or trade policy into the page.
+2. In `server/prediction-markets/` build pure `nextSettlements`, `screenBooks`, `fitSurvival`, `invertQuantiles`, `checkBins`, `estimateBlend`, `scoreForecast` and `assembleSnapshot`. Inject a clock and source readers. Validate inputs, align timestamps, fit the grid, produce each method, attach quality, then serialize. Add the two cache keys and endpoint before any wallet-specific middleware.
+3. Add the section to the navigation, route whitelist and lazy panel. Preserve public `asset` and `date` query parameters through page refresh and browser Back. Do not trigger a portfolio lookup or include existing wallet query parameters in outgoing links, telemetry or requests. Reuse the app's table and chart styles. Test with both archived captures, then a simulated clock and real network failures.
+4. Run collection and scoring once per scheduled cutoff independently of page traffic. Use one writer and versioned private JSON in a separate Google Drive folder, e.g. `DeFiMon Prediction Markets/YYYY-MM/DD/`, consistent with the [Options setup](options/README.md). Keep immutable input, forecast and settlement records, with corrections linked by ID. Publish aggregates only. Log a missed cutoff explicitly. Never backfill it with later books. The read-only API must work with scoring disabled.
+5. Release consensus and experimental tables behind one feature flag after the offline, integration and browser checks pass. Keep all research challengers in shadow evaluation. Monitor request failures, expiry lag, percentage of rows with complete bands and share of fallbacks by asset. Roll back the feature independently of the existing Options service.
 
 ---
 
@@ -390,9 +545,14 @@ gain (%)       = 100 × delta / mean benchmark loss
 
 Report mean absolute error for the median. Calculate the [weighted interval score](https://doi.org/10.1371/journal.pcbi.1008618) only where both ranges and the median exist. Leave gain undefined for zero benchmark loss. For the study’s 95% confidence intervals on **delta**, resample 10,000 sets of circular four-week blocks within the 36 test dates of each weekday. Keep coins and leads together, recalculate the paired mean difference, then take the 2.5th and 97.5th percentiles. These exploratory intervals have no correction for multiple comparisons. They describe uncertainty in measured performance.
 
-**Decision rule.** Keep the direct default. Before changing a median or range default, freeze a new version and test it prospectively against both refreshed consensus and spot. Require a positive lower confidence bound for the relevant loss reduction in the intended asset and lead, examine coverage and downside misses, and publish availability and fallback results. Do not promote a narrower range on score alone. A closing-price range gives no protection against liquidation before settlement. An options application needs separate expiry, index, premium and execution tests.
+**Decision rule.** Keep the direct default. Before changing a median or range default, freeze a new version and test it prospectively against both refreshed consensus and spot. Require a positive lower confidence bound for the relevant loss reduction in the intended asset and lead, examine coverage and downside misses, and publish availability and fallback results. Do not promote a narrower range on score alone. Pre-register the tested method, primary horizon, loss and both controls before collection. For a first review require 36 complete prospective weeks, at least 200 matched settled observations in each promoted asset/lead group across daily cutoffs and no lower issuance rate than the incumbent. Use whole-week paired blocks with both coins and all leads kept together. For multiple candidates or cells control family-wise error at 5% with Holm-adjusted one-sided paired tests in addition to the confidence limits. A candidate range fails if its coverage falls more than two percentage points below nominal or its lower-tail miss rate exceeds `(1 − c)/2` by more than two points. Show uncertainty around coverage and require more data on inconclusive results. These thresholds are release choices. A closing-price range gives no protection against liquidation before settlement. An options application needs separate expiry, index, premium and execution tests.
 
 ## Acceptance tests
+
+- **Run the example contract.** `node docs/prediction-markets/check-example.mjs` checks the dates, printed values, ranges and fallback metadata in both captures. The downloadable preview is a snapshot. Production must never load it on a failed request.
+- **Verify the 28 December capture.** At 09:47:24 UTC ensure both assets have seven medians, six direct intervals of each size and seven experimental intervals. BTC on January 3 and ETH on January 2 are fallback **bands only**. Check 48,428 / 46,744–49,907 / 46,428–50,195 for the first BTC prediction and 1,540 / 1,488–1,587 / 1,478–1,596 for ETH.
+- **Roll over correctly.** At 16:59:59 UTC on 28 December 2026 start with December 28. At 17:00:00 start with December 29 and end with January 4. Leave a missing second day in place. On March 14 and November 7, 2027 New York noon is 16:00 and 17:00 UTC respectively. A delayed refresh, a stale tab and an old network response cannot bring back an elapsed date.
+- **Separate the model from the market.** Simulate one eligible median with a missing 90% interval but an intact 95% interval, one missing ladder with only a direction signal, no valid signals, a stopped spot feed and an ETH-only outage. No synthetic market quotes, guessed bin probabilities or cross-asset values may appear.
 
 - **Reproduce the 07:30:41 UTC snapshot.** Using the same quotes and method, recover the 28 December BTC and ETH medians within one USDT and both sets of endpoints. Verify the two independently constrained median brackets. A 30 December BTC 95% band or a 31 December ETH median in market consensus fails this test.
 - **Reproduce the 12:00:49 UTC comparison.** Recover all four 1 January rows within one USDT. Keep the two missing direct medians empty, label the corresponding model fallbacks and reject all incomplete bin sets. Stale spot removes model values alone.
@@ -409,9 +569,11 @@ Collect prospective results for each new asset before displaying any accuracy cl
 
 ## Research record
 
+**28 December update.** The [dated example data](prediction-markets/seven-day.json) come from open Gamma events for the eight series listed below, CLOB books collected at 09:47 UTC and the [Binance public market-data host](https://data-api.binance.vision/api/v3/time). The cutoff was 09:47:24.014 UTC with spot updates at 09:47:23.001 (BTC) and 09:47:23.012 (ETH). Daily volatility was 3.571% and 3.468%. Verify previously touched levels using completed one-minute candles beginning at 05:00 UTC on December 28. Range, direction and barrier event links are in the fixture. The earlier 12:00:49 capture uses `forward.csv` and `reference/fri/outlook.csv` in the v1.1 research archive, matching on key and method. The two examples are separate vintages. Neither is a forward score.
+
 On 27 December 2026 the [open crypto scan](https://gamma-api.polymarket.com/events/keyset?active=true&closed=false&tag_id=21&limit=50&order=id&ascending=false&exclude_tag_id=102127) returned 421 events after excluding the short up/down tag. Cross-checks used price tags and searches for Bitcoin, Ethereum, Uniswap, UNI and AAVE. The selected 77 events comprised 28 dated threshold ladders, 28 dated bin events, 19 touch events and two Aave metrics. All 77 event links responded to HTTP checks. Listings change continually.
 
-The [Gamma](https://docs.polymarket.com/market-data/discover-markets) metadata preceded the book reads. We captured **884 open YES order books twice**, at 07:27:23 and 07:30:41 UTC. The second capture is the reference for all charts. Polymarket's [pricing guide](https://docs.polymarket.com/market-data/prices-order-books) and [resolution guide](https://docs.polymarket.com/concepts/resolution) explain the source mechanics. Filters, interpolation and rollout thresholds are DeFiMon design choices.
+The [Gamma](https://docs.polymarket.com/market-data/discover-markets) metadata preceded the book reads. We captured **884 open YES order books twice**, at 07:27:23 and 07:30:41 UTC. The second capture is the reference for the two archived SVG charts. Polymarket's [pricing guide](https://docs.polymarket.com/market-data/prices-order-books) and [resolution guide](https://docs.polymarket.com/concepts/resolution) explain the source mechanics. Filters, interpolation and rollout thresholds are DeFiMon design choices.
 
 The companion CSV has one row per contract per capture. `b` and `a` are YES bid and ask. `db` and `da` count shares within one cent of each best price. `d` is their minimum. `why` explains exclusion. `fit` applies only to accepted above quotes. Event liquidity and volume repeat across rows. Count each event once per capture.
 

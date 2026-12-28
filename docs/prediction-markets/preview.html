@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Prediction markets · DeFiMon research preview</title>
+<style>
+:root {color-scheme:dark;--muted:#a3b1c6;--accent:#76b5ff;--ink:#f3f6fa;--line:#29303b;--bg:#0b0e13;--card:#111620;--focus:#83b6ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1100px,94%);margin:auto}
+header{border-bottom:1px solid var(--line)}
+header>div,.row,.left,.keys{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header>div,.row{justify-content:space-between}
+header>div{min-height:65px;padding:12px 0}
+.logo{font-weight:720;letter-spacing:-.04em;font-size:20px}
+.crumb{padding-left:14px;border-left:1px solid var(--line);font-size:14px;color:var(--muted)}
+.tag{font-size:12px;font-weight:630;letter-spacing:.04em;text-transform:uppercase;color:#b0c8e7}
+main{padding:30px 0 52px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.2;letter-spacing:-.035em;font-weight:650}
+h1{font-size:clamp(26px,4vw,38px)}
+h2{font-size:clamp(22px,3vw,28px)}
+h3{font-size:22px}
+p,.meta{font-size:14px;color:var(--muted)}
+p{margin-top:7px}
+button,select{font:inherit;cursor:pointer;color:inherit}
+select,.choices{border:1px solid #333d4c;border-radius:9px;background:var(--card)}
+select{font-size:14px;padding:9px 10px}
+.choices{display:inline-flex;gap:2px;padding:3px;max-width:100%}
+button{background:none;border:0;border-radius:6px}
+.choices button{color:#bdc9db;font-weight:580;font-size:14px;padding:7px 13px}
+.choices [aria-pressed="true"]{background:#243b5b;color:#d9eaff}
+button:hover,select:hover{background:#1c2737}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+a{color:var(--accent);text-underline-offset:3px}
+#sources a:after{content:"";display:inline-block;height:10px;width:10px;margin-left:4px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 10L10 2M2 2h8v8' fill='none' stroke='%2376b5ff' stroke-width='1.5'/%3E%3C/svg%3E")}
+.chart{background:var(--card);padding:17px 20px 12px;border:1px solid var(--line);border-radius:13px;margin:22px 0 30px}
+#chartLabel{font-weight:620}
+.keys{font-size:13px;gap:14px;color:#c6d1e1}
+.keys label{display:flex;align-items:center;gap:3px;cursor:pointer}
+input{accent-color:#82b6fb;width:16px;height:16px}
+.line{display:inline-block;width:17px;border-top:3px solid #79bbff;vertical-align:middle;margin-right:4px}
+#plot svg{width:100%;display:block}
+#plot text{fill:#aebfd6;font:12px system-ui,sans-serif}
+#plot .chosen{fill:#8cc4ff;font-weight:700}
+#plot [role=button]{cursor:pointer;outline:none}
+#plot [role=button]:focus-visible rect{stroke:var(--focus);stroke-width:2}
+.explain{border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+.explain strong{color:#c1dcff}
+.asset{margin:28px 0 34px}
+.asset h3 small{font-size:14px;color:var(--muted);font-weight:470;letter-spacing:0;margin-left:8px}
+table{border-spacing:0;width:100%;margin-top:11px;text-align:right;table-layout:fixed;font-size:clamp(14px,1.55vw,17px)}
+th,td{padding:13px 6px;border-bottom:1px solid #202631}
+th:first-child{text-align:left;width:18%;padding-left:0}
+thead th:nth-child(2){width:18%}
+thead th{font-size:.92em;border-bottom:1px solid #3b424f;font-weight:620}
+th:last-child,td:last-child{padding-right:5px}
+tbody th{font-weight:450}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#131c28}
+th button{font-size:inherit;padding:7px 5px 7px 0;min-width:65px;text-align:left}
+tbody th{padding:4px 0}
+tr.selected{font-weight:700;background:#121d2e}
+tr.selected button{color:var(--accent);font-weight:660}
+td small{display:block;font-size:11px;color:#ffcf87;font-weight:550}
+#sources{margin-top:6px;font-size:14px}
+#sources a{margin-left:14px;white-space:nowrap}
+#sources a:first-child{margin-left:0}
+.warn{color:#ffcf87}
+footer{border-top:1px solid var(--line);padding-top:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:720px){
+main,header>div{width:92%}
+main{padding-top:20px}
+.chart{padding:12px 10px;margin-top:16px}
+.keys{gap:8px}
+.choices button{padding:8px 10px;font-size:13px}
+.crumb{display:none}
+p,.meta{font-size:13px}
+#sources a{display:inline-block;margin:5px 12px 0 0}
+.asset{margin:22px 0}
+table,tbody{display:block}
+thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+tbody tr{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:5px 7px 10px;border-bottom:1px solid var(--line)}
+tbody th:first-child{width:auto;padding:0}
+th,td,td:last-child{border:0;padding:1px}
+th button{min-height:43px;font-size:16px}
+td{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px}
+td::before{content:attr(data-label);color:var(--muted);font-size:12px;font-weight:420}
+td small{width:100%}
+td:nth-child(n+3){grid-column:1/-1}
+td:nth-child(2){justify-content:flex-end;font-size:16px}
+}
+@media(max-width:370px){.choices button{padding:7px}.keys{font-size:12px}td::before{font-size:11px}}
+@media print{body{background:white;--muted:#374151;--ink:#111827;--accent:#174dad;--line:#dde6f5;--card:white}.chart{display:none}.asset{break-inside:avoid}tr.selected{background:#e8efff}td small,.warn{color:#824609}button{color:#172e50!important;background:none!important}}
+</style>
+</head>
+<body>
+<header><div><div class="left"><svg width="31" height="31" viewBox="0 0 64 64" aria-hidden="true">
+<rect width="64" height="64" rx="14" fill="#142D58"/>
+<path fill="#fff" d="M47.5 12H21a12.25 12.25 0 0 0 0 24.5h10.5a3.25 3.25 0 0 1 0 6.5H14l-6.25 9H31.5a12.25 12.25 0 0 0 0-24.5H21a3.25 3.25 0 0 1 0-6.5h20.25Z"/>
+<circle cx="52" cy="46.5" r="5.5" fill="#7DA7FF"/></svg><span class="logo">DeFiMon</span><span class="crumb">Research</span></div><span class="tag">Archived preview</span></div></header>
+<main>
+<div class="row">
+<h1>Prediction markets</h1>
+<label class="meta">Snapshot &nbsp;<select id="capture"><option value="0">Dec 28, 2026 · 09:47 UTC</option><option value="1">Dec 27, 2026 · 12:00 UTC</option></select></label>
+</div>
+<p>Binance close at noon in New York · 17:00 UTC on these dates · USDT per coin</p>
+<section class="chart" aria-label="Price chart">
+<div class="row">
+<div class="left"><div class="choices" id="coins" role="group" aria-label="Chart asset"><button>BTC</button><button>ETH</button></div><span id="chartLabel"></span></div>
+<div class="keys"><span><i class="line"></i>Median</span><label><input id="inner" type="checkbox" checked>90% band</label><label><input id="outer" type="checkbox" checked>95% band</label><label style="color:#f4bb78"><input id="overlay" type="checkbox">Model overlay</label></div>
+</div>
+<div id="plot"></div>
+<div class="explain" aria-live="polite" aria-atomic="true" id="readout"></div>
+<div id="sources"></div>
+</section>
+<div class="row">
+<div><h2>Seven-day price predictions</h2><p>December 2026 – January 2027</p></div>
+<div id="modes" class="choices" role="group" aria-label="Table estimate"><button>Model predictions</button><button>Market consensus</button></div>
+</div>
+<p id="method"></p>
+<div id="tables"></div>
+<footer>
+<strong>How often did the ranges hold?</strong>
+<p>In 827 historical cases with complete quotes, 722 closes fell inside the model’s 90% range (87.3%). Without a direct median but with another signal, only 36 of 49 did (73.5%).</p>
+<p>These figures pool Bitcoin and Ethereum over 36 weeks. No matching performance record exists for these exact snapshot times. Each interval is for one close. Prices can move outside the range before settlement.</p>
+</footer>
+<noscript>Enable JavaScript to explore the archived prices, or use the tables in the specification.</noscript>
+</main>
+<script type="application/json" id="fixture">null</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+const spot = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const day = d => new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const names = {BTC:'Bitcoin',ETH:'Ethereum'};
+const fields = ['median','range90','range95'];
+const format = v => v == null ? '—' : Array.isArray(v) ? v.map(x=>nf.format(x)).join('–') : nf.format(v);
+let data, batch=0, coin='BTC', date='2027-01-01', model=true;
+const snapshot = () => data.captures[batch];
+const values = r => model ? r.forecast : r;
+const active = (key, value) => $(key).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===value));
+function select(a,d) {
+  coin=a; date=d;
+  highlight();
+  plot();
+}
+function highlight() {
+  active('coins',coin);
+  for (const row of $('tables').querySelectorAll('tbody tr')) {
+    const on = row.dataset.date===date;
+    row.classList.toggle('selected',on);
+    row.querySelector('button').setAttribute('aria-pressed',on);
+  }
+  const item=snapshot()[coin].dates.find(r=>r.date===date);
+  const missing=item.forecast.fallbackFields;
+  const note=missing.includes('median')?'No direct median. Historical misses were more frequent in similar gaps.':
+    missing.length?'Incomplete market quotes for '+missing.map(k=>k.slice(5)+'%').join(' and ')+'.':'';
+  const warnings= [note];
+  if(item.warnings?.includes('LOW_VOLUME'))warnings.push('Low volume.');
+  if(item.warnings?.includes('WIDE_TAIL'))warnings.push('Wide spreads near the tails.');
+  $('readout').innerHTML=' <strong>'+coin+' · '+day(date)+'</strong> &nbsp; Market median '+format(item.median)+
+    ' &nbsp; · &nbsp; Model median '+format(item.forecast.median)+' &nbsp; · &nbsp; '+item.forecast.leadHours.toFixed(1)+' hours left at capture'+
+    '<div class="warn">'+warnings.join(' ')+'</div>';
+  const links=$('sources');
+  links.replaceChildren();
+  for(const [name,url] of [['Polymarket Above',item.aboveUrl],['Price range',item.binUrl],['Up / Down',snapshot()[coin].upUrl],['Price touches',snapshot()[coin].hitUrl]]){
+    if(!url || !/^https:\/\/polymarket\.com\/event\/[a-z0-9-]+$/.test(url))continue;
+    const a=document.createElement('a');
+    a.href=url;a.textContent=name;a.target='_blank';a.rel='noopener noreferrer';links.append(a);
+  }
+}
+function render() {
+  const capture=snapshot();
+  if(!capture[coin].dates.some(r=>r.date===date))date=capture[coin].dates[0].date;
+  active('modes',model?'Model predictions':'Market consensus');
+  const label=model?'prediction interval':'market-implied range';
+  const heads=['Date','Median','90% '+label,'95% '+label];
+  $('method').textContent=model?
+    (batch?'Experimental blend · Friday calibration used as a proxy.':'Experimental blend · Uncalibrated at this time of day.')+' A model fallback has no direct market estimate.':
+    'Direct market estimates only. A dash means there were too few eligible quotes for a reliable estimate.';
+  $('tables').replaceChildren();
+  for (const a of ['BTC','ETH']) {
+    const s=capture[a];
+    const section=document.createElement('section');
+    section.className='asset';
+    const rows=s.dates.map(r=>{
+      const cells=fields.map((k,i)=>{
+        const fallback=model&&r.forecast.fallbackFields.includes(k);
+        return '<td data-label="'+heads[i+1]+'"><span>'+format(values(r)[k])+'</span>'+(fallback?'<small>Model fallback</small>':'')+'</td>';
+      }).join('');
+      return '<tr data-date="'+r.date+'"><th scope="row"><button aria-label="'+a+' '+r.date+' at 17:00 UTC">'+day(r.date)+'</button></th>'+cells+'</tr>';
+    }).join('');
+    section.innerHTML='<div class="row"><h3>'+names[a]+'<small>'+a+'/USDT</small></h3><span class="meta">Spot '+spot.format(s.spot)+'</span></div>'+
+      '<table><caption class="sr">'+names[a]+' '+(model?'model predictions':'market consensus')+' · December 2026 to January 2027</caption><thead><tr>'+
+      heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table>';
+    for(const row of section.querySelectorAll('tbody tr'))row.onclick=()=>select(a,row.dataset.date);
+    $('tables').append(section);
+  }
+  highlight();plot();
+}
+function plot(){
+  if(!data)return;
+  const records=snapshot()[coin].dates;
+  const w=Math.max($('plot').clientWidth,240), h=w<540?203:222;
+  const start=coin==='BTC'?54:45, step=(w-start-23)/6;
+  const x=i=>start+i*step;
+  const all=records.flatMap(r=>[r,r.forecast].flatMap(d=>fields.flatMap(k=>d[k]??[])));
+  const unit=coin==='BTC'?1000:25;
+  const top=Math.ceil(Math.max(...all)/unit)*unit;
+  const increment=Math.ceil((top-Math.min(...all))/(4*unit))*unit;
+  const y=v=>18+(h-53)*(top-v)/(4*increment);
+  const selected=records.findIndex(r=>r.date===date);
+  const parts=['<svg aria-label="'+coin+' closing prices in USDT" role="group" viewBox="0 0 '+w+' '+h+'">'];
+  $('chartLabel').textContent=coin+' · Market consensus';
+  for(let i=0;i<=4;i++){
+    const price=top-i*increment;
+    parts.push('<path d="M'+start+' '+y(price)+'H'+(w-23)+'" stroke="#283240"/>'+
+      '<text text-anchor="end" x="'+(start-9)+'" y="'+(y(price)+4)+'">'+format(price)+'</text>');
+  }
+  function runs(key,values,draw){
+    let run=[];
+    for(let i=0;i<=records.length;i++){
+      const val=i<records.length?values(records[i])[key]:null;
+      if(val!=null)run.push([x(i),val]);
+      else if(run.length){draw(run);run=[];}
+    }
+  }
+  function drawSeries(project,alt) {
+    const color=alt?'#f4bb78':'#79bbff';
+    for(const [key,enabled] of [['range95','outer'],['range90','inner']]){
+      if(!$(enabled).checked)continue;
+      runs(key,project,points=>{
+        const low=points.map(([p,b])=>[p,y(b[0])]);
+        const high=points.map(([p,b])=>[p,y(b[1])]);
+        if(points.length===1){
+          parts.push('<path d="M'+low[0]+'L'+high[0]+'" stroke="'+color+'" stroke-width="'+(enabled==='outer'?2:5)+'" opacity=".65"/>');
+          return;
+        }
+        const shade=alt?0:enabled==='inner' ? .24 : .11;
+        parts.push('<polygon points="'+low.concat(high.reverse()).join(' ')+'" fill="'+color+'" fill-opacity="'+shade+'" stroke="'+color+
+          '" stroke-opacity=".7" stroke-width="1" '+(enabled==='outer'?'stroke-dasharray="4 4"':'')+'/>');
+      });
+    }
+    runs('median',project,points=>{
+      const coords=points.map(([p,v])=>[p,y(v)]);
+      parts.push('<polyline points="'+coords.join(' ')+'" stroke="'+color+'" stroke-width="2" fill="none" '+(alt?'stroke-dasharray="4 4"':'')+'/>');
+      coords.forEach(([px,py])=>parts.push('<circle cx="'+px+'" cy="'+py+'" r="'+(px===x(selected)?5:3.5)+'" fill="'+color+'"/>'));
+    });
+  }
+  parts.push('<path d="M'+x(selected)+' 12V'+(h-29)+'" stroke="#93c9ff" opacity=".56" stroke-dasharray="3 3"/>');
+  drawSeries(r=>r,false);
+  if($('overlay').checked)drawSeries(r=>r.forecast,true);
+  records.forEach((r,i)=>{
+    const size=Math.min(step,74);
+    parts.push('<g tabindex="0" role="button" aria-label="Select '+coin+' '+r.date+', market median '+format(r.median)+'" aria-pressed="'+(i===selected)+'">'+
+      '<text text-anchor="middle" x="'+x(i)+'" y="'+(h-10)+'" class="'+(i===selected?'chosen':'')+'">'+(step<47?Number(r.date.slice(-2)):day(r.date))+'</text>'+
+      '<rect x="'+(x(i)-size/2)+'" y="8" width="'+size+'" height="'+(h-10)+'" fill="transparent"/></g>');
+  });
+  $('plot').innerHTML=parts.join('')+'</svg>';
+  const items=()=>$('plot').querySelectorAll('g');
+  items().forEach((g,i)=>{
+    g.onclick=()=>select(coin,records[i].date);
+    g.onkeydown=e=>{
+      const change={ArrowLeft:-1,ArrowRight:1,Enter:0,' ':0}[e.key];
+      if(change===undefined)return;
+      e.preventDefault();
+      const j=Math.max(0,Math.min(records.length-1,i+change));
+      select(coin,records[j].date);
+      items()[j].focus({preventScroll:true});
+    };
+  });
+}
+async function init(){
+  data=JSON.parse($('fixture').textContent)??await (await fetch('seven-day.json')).json();
+  if(!data.fixtureOnly)throw Error('Archived data required');
+  $('capture').onchange=e=>{batch=Number(e.target.value);render()};
+  for(const b of $('coins').querySelectorAll('button'))b.onclick=()=>select(b.textContent,date);
+  $('modes').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{model=i===0;render()});
+  for(const id of ['outer','inner','overlay'])$(id).onchange=plot;
+  window.addEventListener('resize',plot);
+  render();
+}
+init().catch(e=>{
+  $('method').textContent='Open the standalone HTML from the release package, or use the preview command in the specification.';
+  console.error(e);
+});
+</script>
+</body>
+</html>

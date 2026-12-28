@@ -1,0 +1,1122 @@
+{
+  "schemaVersion": "1.2",
+  "fixtureOnly": true,
+  "captures": [
+    {
+      "BTC": {
+        "asset": "BTC",
+        "pair": "BTCUSDT",
+        "asOfUtc": "2026-12-28T09:47:24.014Z",
+        "spot": 48382.85,
+        "spotAsOfUtc": "2026-12-28T09:47:23.001Z",
+        "calibration": "Uncalibrated",
+        "dates": [
+          {
+            "date": "2026-12-28",
+            "settleUtc": "2026-12-28T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-december-28-2026",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-december-28-2026",
+            "median": 48552.48618785,
+            "range90": [
+              46148.14814815,
+              49973.16495659
+            ],
+            "range95": [
+              45744.68085106,
+              50891.89189189
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 48428.14234753,
+              "range90": [
+                46744.19021224,
+                49906.66282431
+              ],
+              "range95": [
+                46428.33649821,
+                50195.01843373
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 7.209996050530011,
+              "aboveVolatility": [
+                0.048786617329158316,
+                0.03091868221561785
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 354351.134961,
+            "warnings": [],
+            "acceptedStrikes": 6,
+            "listedStrikes": 11,
+            "acceptedBins": 6,
+            "listedBins": 11
+          },
+          {
+            "date": "2026-12-29",
+            "settleUtc": "2026-12-29T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-december-29-2026",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-december-29-2026",
+            "median": 48456.52173913,
+            "range90": [
+              44887.21804511,
+              51563.78600823
+            ],
+            "range95": [
+              44135.33834586,
+              51975.30864198
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 48399.40685584,
+              "range90": [
+                45350.59198275,
+                51456.49425564
+              ],
+              "range95": [
+                44788.82334241,
+                52063.82589321
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 31.20999605053001,
+              "aboveVolatility": [
+                0.03355892599072882,
+                0.02857238075895792
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 87288.829355,
+            "warnings": [],
+            "acceptedStrikes": 11,
+            "listedStrikes": 11,
+            "acceptedBins": 8,
+            "listedBins": 11
+          },
+          {
+            "date": "2026-12-30",
+            "settleUtc": "2026-12-30T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-december-30-2026",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-december-30-2026",
+            "median": 48486.48648649,
+            "range90": [
+              43884.05797101,
+              52000.0
+            ],
+            "range95": [
+              42434.7826087,
+              53351.35135135
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 48408.38374172,
+              "range90": [
+                44322.55039454,
+                52460.83361864
+              ],
+              "range95": [
+                43580.10522676,
+                53275.05420015
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 55.20999605053001,
+              "aboveVolatility": [
+                0.0357525945780358,
+                0.02714349149254331
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 19953.296949,
+            "warnings": [],
+            "acceptedStrikes": 11,
+            "listedStrikes": 11,
+            "acceptedBins": 9,
+            "listedBins": 11
+          },
+          {
+            "date": "2026-12-31",
+            "settleUtc": "2026-12-31T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-december-31-2026",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-december-31-2026",
+            "median": 48468.75,
+            "range90": [
+              42901.4084507,
+              53142.85714286
+            ],
+            "range95": [
+              41100.0,
+              53857.14285714
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 48403.07068654,
+              "range90": [
+                43401.60792952,
+                53378.47604973
+              ],
+              "range95": [
+                42504.16996489,
+                54388.458771
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 79.20999605053001,
+              "aboveVolatility": [
+                0.03959682585164419,
+                0.02887171511992414
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 7718.144402,
+            "warnings": [
+              "WIDE_TAIL"
+            ],
+            "acceptedStrikes": 10,
+            "listedStrikes": 11,
+            "acceptedBins": 10,
+            "listedBins": 11
+          },
+          {
+            "date": "2027-01-01",
+            "settleUtc": "2027-01-01T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-january-1-2027",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-january-1-2027",
+            "median": 48481.48148148,
+            "range90": [
+              42301.88679245,
+              53777.77777778
+            ],
+            "range95": [
+              40380.95238095,
+              55372.54901961
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 48406.88460469,
+              "range90": [
+                42815.99825552,
+                54056.47325823
+              ],
+              "range95": [
+                41821.05688394,
+                55211.7930751
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 103.20999605053001,
+              "aboveVolatility": [
+                0.03786903891874674,
+                0.027600569896869973
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 25549.829685,
+            "warnings": [
+              "WIDE_TAIL"
+            ],
+            "acceptedStrikes": 11,
+            "listedStrikes": 11,
+            "acceptedBins": 5,
+            "listedBins": 11
+          },
+          {
+            "date": "2027-01-02",
+            "settleUtc": "2027-01-02T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-january-2-2027",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-january-2-2027",
+            "median": 48448.97959184,
+            "range90": [
+              42113.20754717,
+              54137.93103448
+            ],
+            "range95": [
+              40127.65957447,
+              55862.06896552
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 48397.14675547,
+              "range90": [
+                42377.5608788,
+                54750.03811894
+              ],
+              "range95": [
+                41312.86072174,
+                56059.08390003
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 127.20999605053001,
+              "aboveVolatility": [
+                0.03484741330782184,
+                0.028292161897598027
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 4701.825773,
+            "warnings": [
+              "WIDE_TAIL"
+            ],
+            "acceptedStrikes": 11,
+            "listedStrikes": 11,
+            "acceptedBins": 4,
+            "listedBins": 11
+          },
+          {
+            "date": "2027-01-03",
+            "settleUtc": "2027-01-03T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-january-3-2027",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-january-3-2027",
+            "median": 48458.33333333,
+            "range90": null,
+            "range95": null,
+            "forecast": {
+              "status": "fallback",
+              "median": 48399.94968641,
+              "range90": [
+                41968.42402536,
+                55285.45837704
+              ],
+              "range95": [
+                40837.58011549,
+                56712.31167164
+              ],
+              "fallbackFields": [
+                "range90",
+                "range95"
+              ],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 151.20999605053,
+              "aboveVolatility": [
+                0.03304783548296872,
+                0.027114756792151418
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 2584.173013,
+            "warnings": [
+              "WIDE_TAIL"
+            ],
+            "acceptedStrikes": 9,
+            "listedStrikes": 11,
+            "acceptedBins": 2,
+            "listedBins": 11
+          }
+        ],
+        "dailyVolatility": 0.03570756841723827,
+        "hitUrl": "https://polymarket.com/event/what-price-will-bitcoin-hit-december-28-january-3-2027",
+        "hitVolatility": [
+          0.03320517382917221,
+          0.029618301813512663
+        ],
+        "upUrl": "https://polymarket.com/event/btc-updown-1d-1798390800",
+        "upStart": 49875.778220830995,
+        "upProbability": 0.0475,
+        "upDays": 0.3004165021054171
+      },
+      "ETH": {
+        "asset": "ETH",
+        "pair": "ETHUSDT",
+        "asOfUtc": "2026-12-28T09:47:24.014Z",
+        "spot": 1537.96,
+        "spotAsOfUtc": "2026-12-28T09:47:23.012Z",
+        "calibration": "Uncalibrated",
+        "dates": [
+          {
+            "date": "2026-12-28",
+            "settleUtc": "2026-12-28T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-december-28-2026",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-december-28-2026",
+            "median": 1544.61181924,
+            "range90": [
+              1440.0921659,
+              1596.75550406
+            ],
+            "range95": [
+              1417.05069124,
+              1599.65237543
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1540.1081314,
+              "range90": [
+                1487.93027716,
+                1587.05088302
+              ],
+              "range95": [
+                1478.13801986,
+                1596.20585656
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 7.209996050530011,
+              "aboveVolatility": [
+                0.044545731027691444,
+                0.03191420507649732
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 83176.181505,
+            "warnings": [],
+            "acceptedStrikes": 4,
+            "listedStrikes": 11,
+            "acceptedBins": 5,
+            "listedBins": 11
+          },
+          {
+            "date": "2026-12-29",
+            "settleUtc": "2026-12-29T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-december-29-2026",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-december-29-2026",
+            "median": 1541.53846154,
+            "range90": [
+              1412.83292978,
+              1667.63285024
+            ],
+            "range95": [
+              1400.72639225,
+              1691.78743961
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1539.18817149,
+              "range90": [
+                1438.39432584,
+                1634.59849935
+              ],
+              "range95": [
+                1419.85195958,
+                1653.54065238
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 31.20999605053001,
+              "aboveVolatility": [
+                0.0374695200120128,
+                0.027780098016395888
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 6559.784858,
+            "warnings": [],
+            "acceptedStrikes": 7,
+            "listedStrikes": 11,
+            "acceptedBins": 7,
+            "listedBins": 11
+          },
+          {
+            "date": "2026-12-30",
+            "settleUtc": "2026-12-30T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-december-30-2026",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-december-30-2026",
+            "median": 1540.74074074,
+            "range90": [
+              1401.49892934,
+              1684.14239482
+            ],
+            "range95": [
+              1336.76470588,
+              1704.54545455
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1538.94917683,
+              "range90": [
+                1410.08379606,
+                1670.14122767
+              ],
+              "range95": [
+                1386.65711388,
+                1696.52239125
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 55.20999605053001,
+              "aboveVolatility": [
+                0.03395649098717375,
+                0.03020847025020865
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 9505.456841,
+            "warnings": [
+              "WIDE_TAIL"
+            ],
+            "acceptedStrikes": 9,
+            "listedStrikes": 11,
+            "acceptedBins": 7,
+            "listedBins": 11
+          },
+          {
+            "date": "2026-12-31",
+            "settleUtc": "2026-12-31T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-december-31-2026",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-december-31-2026",
+            "median": 1541.66666667,
+            "range90": [
+              1366.30434783,
+              1690.42553191
+            ],
+            "range95": [
+              1311.95652174,
+              1740.0
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1539.22657327,
+              "range90": [
+                1388.65241747,
+                1693.97593963
+              ],
+              "range95": [
+                1361.53401453,
+                1725.35152662
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 79.20999605053001,
+              "aboveVolatility": [
+                0.031947029943486305,
+                0.02776441262772905
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 945.932534,
+            "warnings": [
+              "WIDE_TAIL",
+              "LOW_VOLUME"
+            ],
+            "acceptedStrikes": 11,
+            "listedStrikes": 11,
+            "acceptedBins": 6,
+            "listedBins": 11
+          },
+          {
+            "date": "2027-01-01",
+            "settleUtc": "2027-01-01T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-january-1-2027",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-january-1-2027",
+            "median": 1542.35294118,
+            "range90": [
+              1337.00787402,
+              1700.0
+            ],
+            "range95": [
+              1288.46153846,
+              1765.78947368
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1539.43209774,
+              "range90": [
+                1364.7251373,
+                1717.19872304
+              ],
+              "range95": [
+                1333.59192541,
+                1753.52773194
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 103.20999605053001,
+              "aboveVolatility": [
+                0.03482861235484582,
+                0.027694256095514416
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 15176.805369,
+            "warnings": [
+              "WIDE_TAIL"
+            ],
+            "acceptedStrikes": 11,
+            "listedStrikes": 11,
+            "acceptedBins": 6,
+            "listedBins": 11
+          },
+          {
+            "date": "2027-01-02",
+            "settleUtc": "2027-01-02T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-january-2-2027",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-january-2-2027",
+            "median": 1541.7721519,
+            "range90": null,
+            "range95": null,
+            "forecast": {
+              "status": "fallback",
+              "median": 1539.25816799,
+              "range90": [
+                1354.01058737,
+                1738.46207138
+              ],
+              "range95": [
+                1321.15400605,
+                1779.46970301
+              ],
+              "fallbackFields": [
+                "range90",
+                "range95"
+              ],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 127.20999605053001,
+              "aboveVolatility": [
+                0.02998273693897836,
+                0.028026286927530175
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 194.6,
+            "warnings": [
+              "WIDE_TAIL",
+              "LOW_VOLUME"
+            ],
+            "acceptedStrikes": 10,
+            "listedStrikes": 11,
+            "acceptedBins": 7,
+            "listedBins": 11
+          },
+          {
+            "date": "2027-01-03",
+            "settleUtc": "2027-01-03T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-january-3-2027",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-january-3-2027",
+            "median": 1540.57971014,
+            "range90": [
+              1313.90728477,
+              1753.57142857
+            ],
+            "range95": [
+              1229.26829268,
+              1798.21428571
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1538.90092206,
+              "range90": [
+                1335.1798286,
+                1757.15734309
+              ],
+              "range95": [
+                1299.34731476,
+                1802.37553392
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-normal",
+              "leadHours": 151.20999605053,
+              "aboveVolatility": [
+                0.03175814576908974,
+                0.02798114698603093
+              ],
+              "binVolatility": [
+                null,
+                null
+              ],
+              "binMedian": null
+            },
+            "volume24h": 1356.167802,
+            "warnings": [
+              "WIDE_TAIL"
+            ],
+            "acceptedStrikes": 9,
+            "listedStrikes": 11,
+            "acceptedBins": 5,
+            "listedBins": 11
+          }
+        ],
+        "dailyVolatility": 0.03468283408310303,
+        "hitUrl": "https://polymarket.com/event/what-price-will-ethereum-hit-december-28-january-3-2027",
+        "hitVolatility": [
+          0.038607379914196854,
+          0.031025641106783984
+        ],
+        "upUrl": "https://polymarket.com/event/eth-updown-1d-1798390800",
+        "upStart": 1594.8812316751068,
+        "upProbability": 0.035500000000000004,
+        "upDays": 0.3004165021054171
+      }
+    },
+    {
+      "BTC": {
+        "asset": "BTC",
+        "pair": "BTCUSDT",
+        "asOfUtc": "2026-12-27T12:00:49.068Z",
+        "spot": 50021.32,
+        "spotAsOfUtc": null,
+        "calibration": "Friday proxy",
+        "dates": [
+          {
+            "date": "2026-12-27",
+            "settleUtc": "2026-12-27T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-december-27-2026",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-december-27-2026",
+            "median": 50030.06012024,
+            "range90": [
+              48180.88386434,
+              51833.66733467
+            ],
+            "range95": [
+              48078.10894142,
+              51933.86773547
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 50036.51770264,
+              "range90": [
+                48561.34916679,
+                51511.01142856
+              ],
+              "range95": [
+                48391.78497561,
+                51686.17255345
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 4.98637
+            }
+          },
+          {
+            "date": "2026-12-28",
+            "settleUtc": "2026-12-28T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-december-28-2026",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-december-28-2026",
+            "median": 49973.68421053,
+            "range90": [
+              46604.65116279,
+              53568.07511737
+            ],
+            "range95": [
+              46139.53488372,
+              54186.04651163
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 50019.5960713,
+              "range90": [
+                46620.03282877,
+                53640.78725678
+              ],
+              "range95": [
+                45907.7844928,
+                54467.17758336
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 28.98637
+            }
+          },
+          {
+            "date": "2026-12-29",
+            "settleUtc": "2026-12-29T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-december-29-2026",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-december-29-2026",
+            "median": 49909.09090909,
+            "range90": [
+              46071.42857143,
+              54758.62068966
+            ],
+            "range95": [
+              44709.67741935,
+              55908.04597701
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 50000.19149699,
+              "range90": [
+                45722.8112012,
+                54718.22326912
+              ],
+              "range95": [
+                44781.02620171,
+                55878.62488243
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 52.98637
+            }
+          },
+          {
+            "date": "2026-12-30",
+            "settleUtc": "2026-12-30T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-december-30-2026",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-december-30-2026",
+            "median": 49894.73684211,
+            "range90": [
+              44720.0,
+              55559.63302752
+            ],
+            "range95": null,
+            "forecast": {
+              "status": "fallback",
+              "median": 49995.87698228,
+              "range90": [
+                44920.27638868,
+                55439.36146822
+              ],
+              "range95": [
+                43744.14360336,
+                56877.73042869
+              ],
+              "fallbackFields": [
+                "range95"
+              ],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 76.98637
+            }
+          },
+          {
+            "date": "2026-12-31",
+            "settleUtc": "2026-12-31T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-december-31-2026",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-december-31-2026",
+            "median": 49921.56862745,
+            "range90": null,
+            "range95": null,
+            "forecast": {
+              "status": "fallback",
+              "median": 50003.94131718,
+              "range90": [
+                44330.51045763,
+                56106.30527122
+              ],
+              "range95": [
+                43040.43590506,
+                57713.20047766
+              ],
+              "fallbackFields": [
+                "range90",
+                "range95"
+              ],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 100.98637
+            }
+          },
+          {
+            "date": "2027-01-01",
+            "settleUtc": "2027-01-01T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-january-1-2027",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-january-1-2027",
+            "median": 49913.04347826,
+            "range90": [
+              43696.96969697,
+              56898.55072464
+            ],
+            "range95": [
+              42181.81818182,
+              59142.85714286
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 50001.37939923,
+              "range90": [
+                43432.98061411,
+                57334.60532785
+              ],
+              "range95": [
+                42210.06711017,
+                58948.13692203
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 124.98637
+            }
+          },
+          {
+            "date": "2027-01-02",
+            "settleUtc": "2027-01-02T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/bitcoin-above-on-january-2-2027",
+            "binUrl": "https://polymarket.com/event/bitcoin-price-on-january-2-2027",
+            "median": null,
+            "range90": null,
+            "range95": null,
+            "forecast": {
+              "status": "fallback",
+              "median": 50033.89516777,
+              "range90": [
+                42670.16223655,
+                58393.56853056
+              ],
+              "range95": [
+                40882.6058721,
+                60869.89403753
+              ],
+              "fallbackFields": [
+                "median",
+                "range90",
+                "range95"
+              ],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 148.98637
+            }
+          }
+        ]
+      },
+      "ETH": {
+        "asset": "ETH",
+        "pair": "ETHUSDT",
+        "asOfUtc": "2026-12-27T12:00:49.068Z",
+        "spot": 1599.01,
+        "spotAsOfUtc": null,
+        "calibration": "Friday proxy",
+        "dates": [
+          {
+            "date": "2026-12-27",
+            "settleUtc": "2026-12-27T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-december-27-2026",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-december-27-2026",
+            "median": 1594.28571429,
+            "range90": [
+              1508.57142857,
+              1690.71274298
+            ],
+            "range95": [
+              1503.80952381,
+              1696.11231102
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1597.83537315,
+              "range90": [
+                1552.16293237,
+                1645.20085518
+              ],
+              "range95": [
+                1542.26029629,
+                1655.84201477
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 4.98637
+            }
+          },
+          {
+            "date": "2026-12-28",
+            "settleUtc": "2026-12-28T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-december-28-2026",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-december-28-2026",
+            "median": 1597.75280899,
+            "range90": [
+              1473.21428571,
+              1738.33333333
+            ],
+            "range95": [
+              1428.57142857,
+              1780.0
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1598.87702492,
+              "range90": [
+                1497.21298176,
+                1709.074621
+              ],
+              "range95": [
+                1479.37767149,
+                1729.98029874
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 28.98637
+            }
+          },
+          {
+            "date": "2026-12-29",
+            "settleUtc": "2026-12-29T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-december-29-2026",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-december-29-2026",
+            "median": 1595.29411765,
+            "range90": null,
+            "range95": [
+              1407.89473684,
+              1808.33333333
+            ],
+            "forecast": {
+              "status": "fallback",
+              "median": 1598.13850062,
+              "range90": [
+                1464.84904956,
+                1758.42928518
+              ],
+              "range95": [
+                1449.01790662,
+                1779.52589588
+              ],
+              "fallbackFields": [
+                "range90"
+              ],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 52.98637
+            }
+          },
+          {
+            "date": "2026-12-30",
+            "settleUtc": "2026-12-30T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-december-30-2026",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-december-30-2026",
+            "median": 1594.80519481,
+            "range90": [
+              1415.84158416,
+              1794.05940594
+            ],
+            "range95": [
+              1359.09090909,
+              1863.33333333
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1597.99154648,
+              "range90": [
+                1444.55764826,
+                1770.88530054
+              ],
+              "range95": [
+                1416.7663273,
+                1806.24429966
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 76.98637
+            }
+          },
+          {
+            "date": "2026-12-31",
+            "settleUtc": "2026-12-31T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-december-31-2026",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-december-31-2026",
+            "median": null,
+            "range90": null,
+            "range95": null,
+            "forecast": {
+              "status": "fallback",
+              "median": 1599.2543437,
+              "range90": [
+                1428.85985539,
+                1791.44512881
+              ],
+              "range95": [
+                1396.22378367,
+                1833.62933922
+              ],
+              "fallbackFields": [
+                "median",
+                "range90",
+                "range95"
+              ],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 100.98637
+            }
+          },
+          {
+            "date": "2027-01-01",
+            "settleUtc": "2027-01-01T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-january-1-2027",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-january-1-2027",
+            "median": 1596.96969697,
+            "range90": [
+              1400.0,
+              1835.44303797
+            ],
+            "range95": [
+              1307.40740741,
+              1898.73417722
+            ],
+            "forecast": {
+              "status": "estimated",
+              "median": 1598.64188567,
+              "range90": [
+                1399.53726676,
+                1826.57161748
+              ],
+              "range95": [
+                1359.11409969,
+                1881.01141277
+              ],
+              "fallbackFields": [],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 124.98637
+            }
+          },
+          {
+            "date": "2027-01-02",
+            "settleUtc": "2027-01-02T17:00:00Z",
+            "aboveUrl": "https://polymarket.com/event/ethereum-above-on-january-2-2027",
+            "binUrl": "https://polymarket.com/event/ethereum-price-on-january-2-2027",
+            "median": 1596.875,
+            "range90": null,
+            "range95": null,
+            "forecast": {
+              "status": "fallback",
+              "median": 1598.61344624,
+              "range90": [
+                1387.52817723,
+                1840.49881132
+              ],
+              "range95": [
+                1345.76740711,
+                1897.31981581
+              ],
+              "fallbackFields": [
+                "range90",
+                "range95"
+              ],
+              "methodVersion": "blend-1.1-friday-proxy",
+              "leadHours": 148.98637
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
