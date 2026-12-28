@@ -18,6 +18,8 @@
       "// watchBelow": "Watch closely below this health factor. Lower risk from here up",
       "watchBelow": 1.03
     },
+    "// alsoPegged": "Staked and wrapped forms of these coins (`_follows` in token-matches.json) get the pegged limits too, but only while past prices of all coins of the loan are known, because these can make the label stricter",
+    "alsoPegged": ["BNB", "HYPE", "AVAX"],
     "// curve": "Curve LlamaLend, which has its own health in percent instead of a health factor",
     "curve": {
       "// highBelowPercent": "High risk below this health",

@@ -3,7 +3,11 @@ import { limitsOf, neededHealth, outlookFacts, raisedRisk, raisedText, riskOutlo
 import { parseAppConfig, riskLevelBands, riskLimits } from '../src/app-config';
 import config from '../config/config.json';
 import { createPastPrices, priceSource, withOutlook } from '../server/risk-outlook';
+import { applyPeggedRisk } from '../server/risk';
 import type { Asset, Position, ProtocolResult } from '../src/types';
+
+// The coins of this setting are the owner's choice, so the tests bring their own.
+vi.mock('../src/app-config', async original => ({ ...await original<typeof import('../src/app-config')>(), alsoPegged: new Set(['BNB']) }));
 
 const WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', WBTC = '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599', AAVE = '0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9';
 const asset = (symbol: string, address: string, more: Partial<Asset>): Asset => ({ symbol, address, supplied: 0, borrowed: 0, priceUsd: 1, collateral: false, liquidationThreshold: null, liquidationPriceUsd: null, ...more });
@@ -80,6 +84,27 @@ it('leaves the label alone where prices are missing or late, and never asks for 
   const past = vi.fn(async () => null); await withOutlook(protocol(loan(1.02, 0.05, { riskBands: 'pegged' })), 'ethereum', past); expect(past).not.toHaveBeenCalled();
 });
 
+it('gives staked BNB the pegged limits where past prices are known, and lets these raise the label', async () => {
+  const WBNB = '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', slisBNB = '0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b', bands = riskLevelBands;
+  const staked = (healthFactor: number, debt = asset('WBNB', WBNB, { borrowed: 0.9, priceUsd: 600 })) => applyPeggedRisk(loan(healthFactor, null, { risk: healthFactor < bands.standard.highBelow ? 'high' : healthFactor < bands.standard.watchBelow ? 'watch' : 'lower',
+    assets: [asset('slisBNB', slisBNB, { supplied: 1, priceUsd: 620, collateral: true, liquidationThreshold: 0.95 }), debt] }), 'bsc');
+  // Nothing milder before the past prices are read, but the coins are known to belong together.
+  const early = staked(1.08); expect(early).toMatchObject({ risk: 'high', pegFamily: 'BNB' }); expect(early.riskBands).toBeUndefined(); expect(early.notes).toEqual([]);
+  expect(applyPeggedRisk({ ...early, pegFamily: undefined, assets: [early.assets[0]!, asset('USDT', '0x55d398326f99059ff775485246999027b3197955', { borrowed: 500 })] }, 'bsc').pegFamily).toBeUndefined();
+  const wbnb = series(730, day => 600 + day % 50), read = async (p: Position, slis: ReadonlyMap<number, number> | null) => (await withOutlook(protocol(p), 'bsc', async coin => coin.endsWith(WBNB) ? wbnb : slis))[0]!.positions[0]!;
+  // Both move together: the pegged limits alone.
+  const calm = series(730, day => (600 + day % 50) * (1.03 + day / 20_000)), safe = await read(early, calm);
+  expect(safe).toMatchObject({ risk: 'lower', riskBands: 'pegged', pegFamily: 'BNB', riskOutlook: { past: { share: 0 } } }); expect(safe.riskOutlook!.raisedFrom).toBeUndefined();
+  expect(safe.notes).toHaveLength(1); expect(safe.notes[0]).toContain('all follow BNB'); expect(limitsOf(safe)).toEqual(bands.pegged);
+  // The staked coin loses 12% against BNB every hundred days: such weeks raise the label, and the limits say where it starts.
+  const shaky = await read(early, series(730, day => (600 + day % 50) * (day % 100 < 3 ? 0.88 : 1)));
+  expect(shaky).toMatchObject({ riskBands: 'pegged', riskOutlook: { raisedFrom: 'lower' } }); expect(['watch', 'high']).toContain(shaky.risk); expect(limitsOf(shaky).watchBelow).toBeGreaterThan(1.1);
+  // Prices that are missing, or go back too few days, leave the usual limits.
+  for (const slis of [null, series(riskLimits.leastPastDays - 30, () => 610)]) { const p = await read(early, slis); expect(p.risk).toBe('high'); expect(p.riskBands).toBeUndefined(); expect(limitsOf(p).highBelow).toBeGreaterThanOrEqual(bands.standard.highBelow); }
+  // A market that the lender closed stays Liquidatable.
+  expect((await read({ ...early, risk: 'liquidatable', closableAnyTime: true }, calm)).risk).toBe('liquidatable');
+});
+
 it('follows BTC and ETH for coins that stand for them, and a coin’s own price otherwise', () => {
   expect(priceSource({ address: WBTC, symbol: 'WBTC' }, 'ethereum')).toBe('coingecko:bitcoin'); expect(priceSource({ address: WETH, symbol: 'WETH' }, 'ethereum')).toBe('coingecko:ethereum');
   expect(priceSource({ address: USDC, symbol: 'USDC' }, 'ethereum')).toBeNull(); expect(priceSource({ address: AAVE, symbol: 'AAVE' }, 'ethereum')).toBe(`ethereum:${AAVE}`);
@@ -102,4 +127,6 @@ it('reads a coin once a day, in questions the service can answer', async () => {
 it('checks the settings', () => {
   const settings = (stricter: object) => () => parseAppConfig({ ...config, riskLevels: { ...riskLevelBands, stricter } });
   expect(settings({ ...riskLimits, watchPastWeeksPercent: riskLimits.highPastWeeksPercent + 1 })).toThrow(/watchPastWeeksPercent/); expect(settings({ ...riskLimits, pastDays: 0 })).toThrow(/pastDays/);
+  const coins = (alsoPegged?: unknown) => parseAppConfig({ ...config, riskLevels: { ...riskLevelBands, alsoPegged } }).alsoPegged;
+  expect(coins(['SOL'])).toEqual(['SOL']); expect(coins()).toEqual([]); expect(() => coins('SOL')).toThrow(/alsoPegged/); expect(() => coins(['staked sol'])).toThrow(/alsoPegged/);
 });

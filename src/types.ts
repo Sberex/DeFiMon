@@ -102,9 +102,10 @@ export interface Position {
   priceUnit?: string;
   id: string; label: string; suppliedUsd: number | null; debtUsd: number | null; healthFactor: number | null;
   risk: Risk; assets: Asset[]; notes: string[];
-  /** `pegged`: supply and borrow are all in one peg family (USD stable/savings, ETH, or BTC), so tighter health-factor bands apply. */
+  /** `pegged`: supply and borrow are all in one peg family (USD stable/savings, ETH, or BTC), so tighter health-factor bands apply. Coins that follow BNB, HYPE or AVAX get them only where their past prices are known (server/risk-outlook.ts). */
   riskBands?: 'pegged';
-  pegFamily?: 'USD' | 'ETH' | 'BTC';
+  /** USD, ETH, BTC, or a coin of `riskLevels.alsoPegged` (config/config.json). */
+  pegFamily?: string;
   /** What interest and past prices say about this loan, and whether they made its label stricter (src/risk-outlook.ts). */
   riskOutlook?: import('./risk-outlook').RiskOutlook;
   /** Fluid: one share of the trading pool behind the collateral or the loan, now and 30 days ago (src/pool-trading.ts). */

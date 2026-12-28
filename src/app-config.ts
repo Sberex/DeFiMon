@@ -27,6 +27,13 @@ function parseRiskLevels(value: unknown): RiskLevelsConfig {
   return { standard: bands('standard'), pegged: bands('pegged') };
 }
 
+/** Coins whose staked and wrapped forms get the pegged bands too, but only while past prices can make the label stricter (server/risk-outlook.ts). */
+function parseAlsoPegged(value: unknown): string[] {
+  const coins = (value as { riskLevels?: { alsoPegged?: unknown } } | null)?.riskLevels?.alsoPegged ?? [];
+  if (!Array.isArray(coins) || coins.some(coin => typeof coin !== 'string' || !/^[A-Z][A-Z0-9]{0,11}$/.test(coin))) throw new Error('config/config.json: riskLevels.alsoPegged must be a list of coin names, such as ["BNB"], as `_follows` in token-matches.json has them.');
+  return coins as string[];
+}
+
 /** When interest or past prices make a label stricter than the bands (src/risk-outlook.ts). */
 export interface RiskLimits { watchInterestDays: number; highPastWeeksPercent: number; watchPastWeeksPercent: number; pastDays: number; leastPastDays: number; pastSeconds: number }
 export const defaultRiskLimits: RiskLimits = { watchInterestDays: 30, highPastWeeksPercent: 10, watchPastWeeksPercent: 1, pastDays: 730, leastPastDays: 180, pastSeconds: 6 };
@@ -118,7 +125,7 @@ function parseLiquidityPools(value: unknown): LiquidityPoolsConfig {
   return { minimumPoolUsd: minimum };
 }
 
-export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; riskLimits: RiskLimits; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number }; nodes: NodeSettings } {
+export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liquidityPools: LiquidityPoolsConfig; testCases: { minimumPositions: number }; riskLevels: RiskLevelsConfig; alsoPegged: string[]; riskLimits: RiskLimits; marketSearch: MarketSearchConfig; loanRates: LoanRatesConfig; lending: LendingLimits; walletHistory: { manualSaveMinimumIntervalMinutes: number }; nodes: NodeSettings } {
   const cookbook: CookbookConfig = {
     minimumAprPercent: percentage(value, 'minimumAprPercent'),
     savingsEthMinimumAprPercent: percentage(value, 'savingsEthMinimumAprPercent'),
@@ -128,7 +135,7 @@ export function parseAppConfig(value: unknown): { cookbook: CookbookConfig; liqu
   if (typeof minimumPositions !== 'number' || !Number.isSafeInteger(minimumPositions) || minimumPositions < 1) {
     throw new Error('config/config.json: testCases.minimumPositions must be a positive safe integer.');
   }
-  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), riskLimits: parseRiskLimits(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), lending: parseLending(value), walletHistory: parseWalletHistoryConfig(value), nodes: parseNodes(value) };
+  return { cookbook, liquidityPools: parseLiquidityPools(value), testCases: { minimumPositions }, riskLevels: parseRiskLevels(value), alsoPegged: parseAlsoPegged(value), riskLimits: parseRiskLimits(value), marketSearch: parseMarketSearch(value), loanRates: parseLoanRates(value), lending: parseLending(value), walletHistory: parseWalletHistoryConfig(value), nodes: parseNodes(value) };
 }
 
 export const appConfig = parseAppConfig(config);
@@ -148,6 +155,7 @@ export const testCasesMinimumPositions = appConfig.testCases.minimumPositions;
 export const qualifiesForTestCases = (positionCount: number): boolean => positionCount >= testCasesMinimumPositions;
 
 export const riskLevelBands = appConfig.riskLevels;
+export const alsoPegged: ReadonlySet<string> = new Set(appConfig.alsoPegged);
 
 /** Extra history saves from Check wallet / Refresh: at most one per this many minutes per wallet. */
 export const manualSaveMinimumIntervalMinutes = appConfig.walletHistory.manualSaveMinimumIntervalMinutes;
