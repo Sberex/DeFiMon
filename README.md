@@ -4,6 +4,8 @@ A read-only Ethereum, Plasma, Arbitrum, Base, Binance Smart Chain, Arc, Monad, A
 
 ## Current scope
 
+- [Options research](docs/options/README.md) simulates BTC and ETH price-range trades with four paper accounts. The [specification](docs/options-paper-trading.md) covers the model, private Drive storage, replay checks and bandwidth budget.
+
 All specifications, with what is built and what is not: [docs/README.md](docs/README.md).
 
 - [Hyperliquid](docs/hyperliquid.md) — read-only trading positions, vault deposits, coins, lending and staked HYPE on Hyperliquid's own exchange, with sub-accounts. Each account is compared with Hyperliquid's own total.

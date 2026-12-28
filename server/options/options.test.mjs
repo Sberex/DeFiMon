@@ -1,3 +1,4 @@
+import { replay } from './replay.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -205,4 +206,46 @@ test('settlement groups unique conditions, verifies each payout and leaves gaps 
   assert.deepEqual(sizes, [20, 2]);
   assert.equal(results.size, 19);
   assert.equal(results.get('21').evidence.condition_id, '21');
+});
+
+test('replay verifies frozen decisions, confirmations and five-decimal cash without writes', async () => {
+  const files = new Map([
+    ['head', JSON.stringify(initialHead(run))],
+    ['status', JSON.stringify({ runId: run })],
+  ]);
+  const client = {
+    download: async (id) => files.get(id),
+    update: async (id, s) => files.set(id, s),
+    upload: async (name, s) => {
+      const id = String(files.size);
+      files.set(id, s);
+      return { id };
+    },
+  };
+  const store = await openStore(client, 'head', 'status');
+  store.state.firstDay = '2027-01-11';
+  const first = snap();
+  first.reference = { at: time };
+  first.books.one.at = time;
+  const rows = attempt([], first, time);
+  store.state.journal = rows;
+  const slot = time - 3000;
+  await store.commit('entry-' + slot, { enabled: true, onTime: true, batch: { BTC: { items: [first] } } }, time);
+  const second = snap(true);
+  rows.forEach((row) => confirm(row, second, time + 11000));
+  await store.commit('confirmation-' + slot, { BTC: { items: [second] } }, time + 11000);
+  const resolution = { pay: [1000000, 0] };
+  rows.forEach((row) => settle(row, resolution, end));
+  await store.commit('settlement-' + end, { one: resolution }, end);
+  const reader = { download: client.download };
+  assert.deepEqual(await replay(reader, 'head'), {
+    revision: 3,
+    checked: 3,
+    entries: 1,
+    confirmations: 1,
+    settlements: 1,
+  });
+  rows[0].profit = '0.00000';
+  await store.commit('preview-' + (end + 1), {}, end + 1);
+  await assert.rejects(replay(reader, 'head'), /mismatch at revision 4/);
 });

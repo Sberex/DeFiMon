@@ -296,6 +296,8 @@ Only describe an advantage as supported if the lower bounds of net P&L, portfoli
 
 ## 15. Drive commits and recovery
 
+Use the [read-only replay check](skills/options-replay/SKILL.md) to verify saved decisions before publishing a run. Each new entry records whether the worker was eligible to simulate trades at that slot.
+
 **Bootstrap.** Create the folder and initial files once with the owner’s application. Record the IDs privately. At each restart load the pinned head by ID and validate run, schema, revision and file digests. A missing head or broken chain never authorizes a fresh balance. Confirm the previous worker has stopped before starting a replacement.
 
 **Each change has one commit point.**

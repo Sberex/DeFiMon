@@ -76,6 +76,7 @@
     "options:worker": "tsx scripts/options-worker.ts",
     "options:init": "tsx scripts/options-worker.ts --init",
     "test:options": "node --import tsx --test server/options/options.test.mjs && node docs/options/check-example.mjs && node docs/options/check-drive.mjs && node docs/options/check-performance.mjs",
+    "options:replay": "node --import tsx scripts/replay-options.mjs",
     "options:check": "node --import tsx scripts/check-options.mjs"
   },
   "dependencies": {

@@ -118,7 +118,7 @@ async function cycle(store, slot, mode, paused) {
       now - s.reference.at <= 3000 &&
       Object.values(s.books).every((b) => now - b.at <= 3000)
     )
-      accepted.push(...attempt(state.journal, s, now));
+      accepted.push(...attempt([...state.journal, ...accepted], s, now));
   }
   state.journal.push(...accepted);
   state.phase =
@@ -130,7 +130,7 @@ async function cycle(store, slot, mode, paused) {
   }
   if (mode === 'entry' && !onTime) state.missed = (state.missed ?? 0) + 1;
   state.lastSlot = slot;
-  await store.commit(key, { batch, onTime }, now);
+  await store.commit(key, { batch, onTime, enabled: !paused && day(slot) >= state.firstDay }, now);
   const reserved = accepted.filter((r) => r.state === 'reserved');
   if (!reserved.length) return;
   let confirmation = {};

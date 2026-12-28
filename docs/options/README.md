@@ -25,7 +25,7 @@ node docs/options/render-traffic.mjs 100
 
 ## Data and failure handling
 
-`server/options/markets.mjs` normalizes Gamma rules, checks both CLOB sides and reads the settlement feed. Preview metadata can be cached for an hour. Both decision reads bypass it. `venues.mjs` limits the strike strip and uses a short Deribit subscription, with fresh HTTP tickers as a fallback. Derive and OKX are independent comparisons. Public requests can fail by region, provider quota or clock skew. Do not bypass restrictions. Missing coverage can legitimately mean zero attempts.
+`server/options/markets.mjs` normalizes Gamma rules, checks both CLOB sides and reads the settlement feed. Preview metadata can be cached for up to six hours while the event rules remain unchanged. Both decision reads bypass it. `venues.mjs` limits the strike strip and uses a short Deribit subscription, with fresh HTTP tickers as a fallback. Derive and OKX are independent comparisons. Public requests can fail by region, provider quota or clock skew. Do not bypass restrictions. Missing coverage can legitimately mean zero attempts.
 
 `model.mjs` rejects finite boundaries outside the grid. Probability in the uncovered tails is retained only in the normalization check. Individual unidentifiable bins have null probabilities. Nearby identifiable bins keep their original mass. No position can use a boundary outside either fitted strike span. Paired scores omit missing bins. Full-partition scores require a complete event.
 
@@ -44,3 +44,9 @@ The traffic calculator is a planning model. Measure actual Render egress, especi
 ### Traffic and archive compatibility
 
 See the [monthly traffic budget](../options-paper-trading.md#19-render-traffic-budget). Deploy the updated readers on both origins before enabling the updated worker. Small checkpoints and prior runs use flat part lists. At 32 journal rows or 32 score records the worker can reference separate verified live and archive parts. Private scores and older journal rows are reused by digest while recent marks change. Public views have their own redacted archive. Preserve referenced parts when backing up or restoring a run. Older readers cannot open split checkpoints.
+
+### Verify saved decisions
+
+Run `npm run options:replay -- 12` from a trusted server shell with the private Drive variables. This reads the last 12 committed revisions, including previews. Choose 1–1000 revisions. Use the [replay skill](../skills/options-replay/SKILL.md) to interpret counts. The script needs only download access and never requests a live quote. It prints counts or the first failed revision without exposing Drive IDs.
+
+The check reconstructs decisions from saved forecasts, books, entry eligibility and the preceding ledger. It verifies the journal and independently sums payouts less costs for each account in hundred-thousandths of a dollar. It does not refit option curves or independently validate the upstream result. Older entry records without the eligibility flag cannot be certified. Keep those records unchanged.
