@@ -28,6 +28,8 @@ export interface CoverQuestion extends IsolatedMarket {
   id: Hex; /** What the market owes this lender, in the loan coin's smallest unit. */ claim: bigint; state: IsolatedMarket['state'] & { totalBorrowShares: bigint };
   /** What the lender's own source answers. Null when it is silent. Left out when it was not asked. */
   lenderPrice?: bigint | null;
+  /** The lender closed the market: nobody can lend or borrow there any more, so no new money can pay the lenders out. */
+  closed?: boolean;
   /** What is known about both coins already. */
   loan?: Coin; collateral?: Coin;
 }
@@ -41,7 +43,7 @@ export const PAID_BACK = limits.paidBackFromPercent / 100;
  */
 export function createCoverTest(client: ChainClient, network: NetworkId, block: bigint, core: Address, options: { loansOf?: LoansOf; listed?: IsListed; prices?: typeof walletPrices; sell?: Sell } = {}) {
   const { loansOf = morphoLoans, listed = morphoListed, prices = walletPrices, sell = sellOnExchanges } = options;
-  return async ({ id, claim, params, state, lenderPrice, ...known }: CoverQuestion): Promise<number | null | undefined> => {
+  return async ({ id, claim, params, state, lenderPrice, closed, ...known }: CoverQuestion): Promise<number | null | undefined> => {
     const { totalSupplyAssets, totalBorrowAssets, totalBorrowShares } = state, token = params.collateralToken, same = token.toLowerCase() === params.loanToken.toLowerCase();
     if (!totalBorrowAssets || !totalSupplyAssets || token.toLowerCase() === zeroAddress) return undefined;
     const full = isFull(state), silent = lenderPrice !== undefined && (lenderPrice === null || lenderPrice <= 0n), limit = Number(params.lltv) / 1e18, penalty = morphoPenalty(limit);
@@ -76,9 +78,10 @@ export function createCoverTest(client: ChainClient, network: NetworkId, block: 
       const covers = (price: number | null) => price !== null && part(paidAt(price)) >= PAID_BACK, noBuyer = small === 0;
       if (small === null && !covers(market) || noBuyer && (onList ? market === null : covers(market))) return null;
       const price = small === null || onList ? Math.max(small ?? 0, market ?? 0) : small;
-      if (covers(price)) return upper(paidAt(price));
-      // Then all collateral of the loans that it does not cover, at once. Nobody pays the small price for that much.
-      const bad = loans.filter(l => l.debt > worth(l, price)), coins = bad.reduce((s, l) => s + l.coins, 0), whole = !price || !coins ? 0 : noBuyer ? price : await asks(coins);
+      if (!closed && covers(price)) return upper(paidAt(price));
+      // Then all collateral of the loans that it does not cover, at once. Nobody pays the small price for that much. In a closed market
+      // no lender can be paid by the next one, so there all loans hang on what the exchanges would take.
+      const bad = closed ? loans : loans.filter(l => l.debt > worth(l, price)), coins = bad.reduce((s, l) => s + l.coins, 0), whole = !price || !coins ? 0 : noBuyer ? price : await asks(coins);
       if (whole === null) return null;
       return upper(rest + loans.reduce((s, l) => s + (bad.includes(l) ? Math.min(l.debt, worth(l, Math.min(whole, price))) : l.debt), 0));
     } catch { return null; }

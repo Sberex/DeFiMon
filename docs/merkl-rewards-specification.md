@@ -218,7 +218,7 @@ The six that were not found have one cause: DeFiMon did not show the position. F
 | Lend USDe on Aave with a loan, Ethereum | $293 | The position was closed since |
 | A vault of Tezos Fusion, Base | $72 | DeFiMon does not read this vault |
 | Superform, Base | $37 | DeFiMon does not read Superform |
-| Curvance, Monad | $1 | DeFiMon does not read Curvance |
+| Curvance, Monad | $1 | DeFiMon did not read Curvance then. It does since 28 December 2026 |
 
 **All programmes.** On 25 December Merkl paid $601,000 a day on the 12 networks. DeFiMon cannot place 1.7% of it: Zama, Dolomite, Puffer, DeReFi and Glider, none of which it reads.
 

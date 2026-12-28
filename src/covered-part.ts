@@ -19,7 +19,7 @@ export const failedDeposit = (p: Pick<Position, 'covered'>) => !!p.covered && p.
 
 const share = (part: number) => part <= 0 ? 'nothing' : part < 0.0001 ? 'less than 0.01%' : part > 0.995 ? 'all' : `about ${(part * 100).toLocaleString('en-US', { maximumFractionDigits: part < 0.1 ? 2 : 0 })}%`;
 const first = (text: string) => text[0]!.toUpperCase() + text.slice(1);
-const coins = (n: number, symbol: string) => `${n.toLocaleString('en-US', { maximumFractionDigits: n < 1 ? 6 : 0 })} ${symbol}`;
+const coins = (n: number, symbol: string) => `${n.toLocaleString('en-US', { maximumFractionDigits: n < 1 ? 6 : n < 1000 ? 2 : 0 })} ${symbol}`;
 const yearly = (apr: number) => `${(apr * 100).toLocaleString('en-US', { maximumFractionDigits: apr < 1 ? 1 : 0 })}%`;
 /** In plain words, for the position itself and for the list in Risk assessment. */
 export function coveredText({ covered }: Pick<Position, 'covered'>): string {

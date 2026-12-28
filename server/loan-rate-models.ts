@@ -1,6 +1,7 @@
 import { parseAbi, zeroAddress, type Address, type Hex } from 'viem';
 import { agrees, fluidPool, linesThrough, movingCurve, useOf, v4Pool, type LoanRateModel, type RateStretch } from '../src/loan-rate.js';
 import type { NetworkId } from '../src/types.js';
+import { curvanceRateAbi, curvanceTokenAbi } from './abis/curvance.js';
 import { fluidUtilizationAbi } from './abis/fluid-utilization.js';
 import { allLent, type CTokenMarket } from './ctokens.js';
 import { ctokenLender } from './deployments/ctoken-lenders.js';
@@ -88,6 +89,22 @@ export const ctokenLoanRate = (client: ChainClient, network: NetworkId, protocol
   const uses = [...new Set([0n, ...bends.flatMap(b => b.status === 'success' && b.result > 0n && b.result < 10n ** 18n ? [b.result] : []), 10n ** 18n])], asked = uses.map(use => { const borrowed = total * use / 10n ** 18n; return [total - borrowed, borrowed, 0n] as const; });
   const rates = await client.multicall({ contracts: asked.map(args => counts ? { address, abi: ctokenLossRateAbi, functionName: 'getBorrowRate' as const, args: [...args, 0n] as const } : { address, abi: ctokenRateAbi, functionName: 'getBorrowRate' as const, args }) as never[], blockNumber, allowFailure: false, batchSize: 0 }) as bigint[];
   return checked({ model: 'lines', pool: `ctoken:${network}:${m.market}`.toLowerCase(), borrowed: Number(m.borrowed), supplied: Number(all), today: m.borrowApr, curve: linesThrough(uses.map((use, i) => [Number(use) / 1e18, Number(rates[i]!) / 1e18 * perYear] as const)) });
+});
+
+/**
+ * Curvance: two lines, and a multiplier on the second one. Every ten minutes the multiplier can go one step up while the pool is
+ * nearly full, and one step down otherwise. It moves only when somebody uses the market, so this is the fastest it can get.
+ */
+export const curvanceLoanRate = (client: ChainClient, network: NetworkId, market: Address, decimals: number, rateNow: number, blockNumber: bigint) => whenRead(decimals, async () => {
+  const token = { address: market, abi: curvanceTokenAbi } as const, [address, held, borrowed] = await client.multicall({ contracts: [{ ...token, functionName: 'IRM' }, { ...token, functionName: 'assetsHeld' }, { ...token, functionName: 'marketOutstandingDebt' }], blockNumber, allowFailure: false, batchSize: 0 });
+  const rates = { address, abi: curvanceRateAbi } as const, [[base, steep, bend, up, down, step, decay, most], times, seconds] = await client.multicall({ contracts: [{ ...rates, functionName: 'ratesConfig' }, { ...rates, functionName: 'vertexMultiplier' }, { ...rates, functionName: 'ADJUSTMENT_RATE' }], blockNumber, allowFailure: false, batchSize: 0 });
+  // The two outer bends are counted in thousandths of a percent, the steps in hundredths of a percent.
+  const target = Number(bend) / 1e18, multiplier = Number(times) / 1e18, atBend = target * perSecondApr(base), rise = perSecondApr(steep), fall = Number(decay) / 1e4, jump = Number(step) / 1e4;
+  const aYear = (change: number) => Math.log(1 + change) * YEAR_SECONDS / Number(seconds), speed = aYear(jump - fall);
+  return checked({
+    model: 'moving', pool: `curvance:${network}:${market}`.toLowerCase(), borrowed: Number(borrowed), supplied: Number(held + borrowed), today: rateNow, curve: linesThrough([[0, 0], [target, atBend], [1, atBend + (1 - target) * rise * multiplier]]),
+    moves: { target, speed, atTarget: multiplier, lowest: 1, highest: Math.max(multiplier, Number(most) / 1e18), above: target, pace: [[0, aYear(-jump - fall)], [Number(down) / 1e5, aYear(-jump - fall)], [target, aYear(-fall)], [Number(up) / 1e5, aYear(-fall)], [1, speed]] },
+  });
 });
 
 interface MorphoState { totalSupplyAssets: bigint; totalBorrowAssets: bigint }

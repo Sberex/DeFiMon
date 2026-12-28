@@ -1451,6 +1451,7 @@
   },
   "ezETH": {
     "_issuer": "Renzo",
+    "monad": "0x2416092f143378750bb29b79ed961ab195cceea5",
     "hyperevm": "0x2416092f143378750bb29b79ed961ab195cceea5",
     "_category": "Other",
     "_peg": "Savings ETH",
@@ -25028,6 +25029,54 @@
       }
     ]
   },
+  "sAUSD": {
+    "_category": "Savings stablecoin",
+    "monad": "0xd793c04b87386a6bb84ee61d98e0065fde7fda5e",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0xd793c04b87386a6bb84ee61d98e0065fde7fda5e",
+        "token": "0xd793c04b87386a6bb84ee61d98e0065fde7fda5e",
+        "underlying": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+        "label": "sAUSD canonical AUSD-per-share redemption",
+        "note": "Read and normalize convertToAssets(10^shareDecimals) at current and 30-day-old blocks; asset() must match the configured underlying at both observations. USD quote risk and protocol lending/rewards remain separate.",
+        "evidence": "https://monadscan.com/address/0xd793c04b87386a6bb84ee61d98e0065fde7fda5e#readContract"
+      }
+    ]
+  },
+  "hyAUSD": {
+    "_category": "Savings stablecoin",
+    "monad": "0xad663ac84052b52be4ed1b27ba416505e84a00bf",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0xad663ac84052b52be4ed1b27ba416505e84a00bf",
+        "token": "0xad663ac84052b52be4ed1b27ba416505e84a00bf",
+        "underlying": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
+        "label": "hyAUSD canonical AUSD-per-share redemption",
+        "note": "Read and normalize convertToAssets(10^shareDecimals) at current and 30-day-old blocks; asset() must match the configured underlying at both observations. USD quote risk and protocol lending/rewards remain separate.",
+        "evidence": "https://monadscan.com/address/0xad663ac84052b52be4ed1b27ba416505e84a00bf#readContract"
+      }
+    ]
+  },
+  "hyUSDC": {
+    "_category": "Savings stablecoin",
+    "monad": "0x3ea4752b334070f3c72a4372263a5c391b612de1",
+    "_intrinsicOracles": [
+      {
+        "network": "monad",
+        "kind": "erc4626",
+        "address": "0x3ea4752b334070f3c72a4372263a5c391b612de1",
+        "token": "0x3ea4752b334070f3c72a4372263a5c391b612de1",
+        "underlying": "0x754704bc059f8c67012fed69bc8a327a5aafb603",
+        "label": "hyUSDC canonical USDC-per-share redemption",
+        "note": "Read and normalize convertToAssets(10^shareDecimals) at current and 30-day-old blocks; asset() must match the configured underlying at both observations. USD quote risk and protocol lending/rewards remain separate.",
+        "evidence": "https://monadscan.com/address/0x3ea4752b334070f3c72a4372263a5c391b612de1#readContract"
+      }
+    ]
+  },
   "YZM": {
     "_category": "Savings stablecoin",
     "monad": "0x3a2c4aaae6776dc1c31316de559598f2f952e2cb",
@@ -25354,6 +25403,16 @@
         "evidence": "https://monadscan.com/address/0x0143c3ef3a76ed825fd5201953f65b52acefd799#readContract"
       }
     ]
+  },
+  "aprMON": {
+    "_follows": "MON",
+    "_category": "Other",
+    "monad": "0x0c65a0bc65a5d819235b71f554d210d3f80e0852"
+  },
+  "gMON": {
+    "_follows": "MON",
+    "_category": "Other",
+    "monad": "0x8498312a6b3cbd158bf0c93abdcf29e6e4f55081"
   },
   "sMON": {
     "_follows": "MON",

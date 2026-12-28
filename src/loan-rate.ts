@@ -10,7 +10,13 @@ import type { NetworkId } from './types.js';
 /** One stretch of the curve: `(a + m·use + b / (c − use)) · e^(k·use)`. */
 export interface RateStretch { /** The use where the stretch ends. Left out on the last one, which goes on above 100%. */ to?: number; a: number; m?: number; b?: number; c?: number; k?: number }
 /** A curve that rises while use is above `target` and falls while it is below, `speed` a year. `atTarget` is its rate at the target now. */
-export interface RateMove { target: number; speed: number; atTarget: number; lowest: number; highest: number }
+export interface RateMove {
+  target: number; speed: number; atTarget: number; lowest: number; highest: number;
+  /** Curvance: only the part of the rate that comes on top above this use moves. What is charged at this use stays. `atTarget`, `lowest` and `highest` are then its multiplier. */
+  above?: number;
+  /** The speed at a few uses, with straight lines between them. Left out where it goes from `-speed` at 0% through 0 at the target to `speed` at 100%. */
+  pace?: readonly (readonly [use: number, speed: number])[];
+}
 export interface LoanRateModel {
   /** The id of the model in the protocol's description (config/protocols). */
   model: string;
@@ -57,18 +63,21 @@ function onCurve(curve: readonly RateStretch[], use: number): number | null {
   const rate = (s.a + (s.m ?? 0) * use + (s.b ? s.b / (s.c! - use) : 0)) * (s.k ? Math.exp(s.k * use) : 1);
   return Number.isFinite(rate) ? rate : null;
 }
+/** The part of the pool's rate at this use that never moves. */
+const stillPart = (model: LoanRateModel, use: number) => model.moves?.above === undefined ? 0 : onCurve(model.curve, Math.min(use, model.moves.above)) ?? 0;
 /** What the borrower pays at this use. `grown`: how far a moving curve has moved since now (1 is not at all). */
 export function rateAtUse(model: LoanRateModel, use: number, grown = 1): number | null {
   if (!Number.isFinite(use) || use < 0) return null;
-  const pool = onCurve(model.curve, use); if (pool === null) return null;
-  const rate = Math.min(model.cap ?? Infinity, Math.max(model.floor ?? -Infinity, pool * grown)) * (model.factor ?? 1) + (model.surcharge ?? 0);
+  const pool = onCurve(model.curve, use), still = stillPart(model, use); if (pool === null) return null;
+  const rate = Math.min(model.cap ?? Infinity, Math.max(model.floor ?? -Infinity, still + (pool - still) * grown)) * (model.factor ?? 1) + (model.surcharge ?? 0);
   return Number.isFinite(rate) ? rate : null;
 }
 /** How far a moving curve has moved after some days at this use. */
-export function growthAfter({ target, speed, atTarget, lowest, highest }: RateMove, use: number, days: number): number {
+export function growthAfter({ target, speed, atTarget, lowest, highest, pace }: RateMove, use: number, days: number): number {
   if (!(atTarget > 0)) return 1;
-  const from = use > target ? (use - target) / (1 - target) : (use - target) / target;
-  return Math.min(highest, Math.max(lowest, atTarget * Math.exp(speed * Math.min(1, from) * days / 365))) / atTarget;
+  const from = use > target ? (use - target) / (1 - target) : (use - target) / target, faster = pace ? onCurve(linesThrough(pace), Math.min(1, use)) ?? 0 : speed * Math.min(1, from);
+  // No time and no speed is no change, also when the other one has no end.
+  return faster && days ? Math.min(highest, Math.max(lowest, atTarget * Math.exp(faster * days / 365))) / atTarget : 1;
 }
 /** The rate of a pool that lends all it has, and what it takes over time. Lenders can take nothing out then. */
 export interface FullPool {
@@ -81,11 +90,11 @@ export interface FullPool {
 }
 /** What happens to a loan if its pool fills up today, or null when the curve gives no rate there. `rateNow` as in `rateAfter`. */
 export function fullPool(rateNow: number, model: LoanRateModel): FullPool | null {
-  const use = Math.max(1, poolUse(model)), { moves, factor = 1, surcharge = 0 } = model, extra = surcharge + rateNow - model.today;
+  const use = Math.max(1, poolUse(model)), { moves, factor = 1, surcharge = 0 } = model, still = stillPart(model, use), extra = surcharge + still * factor + rateNow - model.today;
   const start = rateAtUse(model, use), top = rateAtUse(model, use, moves ? growthAfter(moves, use, Infinity) : 1);
   if (start === null || top === null || !Number.isFinite(rateNow)) return null;
-  // The pool's own rate, without what the lender adds to it: from `low` it grows by e^(k·t) until it reaches `high`.
-  const low = (start - surcharge) / factor, high = Math.max(low, (top - surcharge) / factor), k = moves && low > 0 && high > low ? moves.speed / 365 : 0, reached = k ? Math.log(high / low) / k : Infinity;
+  // The moving part of the pool's own rate, without what the lender adds to it: from `low` it grows by e^(k·t) until it reaches `high`.
+  const low = (start - surcharge) / factor - still, high = Math.max(low, (top - surcharge) / factor - still), k = moves && low > 0 && high > low ? moves.speed / 365 : 0, reached = k ? Math.log(high / low) / k : Infinity;
   const at = (days: number) => k ? days >= reached ? high : low * Math.exp(k * days) : low;
   const sum = (days: number) => k ? low / k * (Math.exp(k * Math.min(days, reached)) - 1) + high * Math.max(0, days - reached) : low * days;
   return { rateAt: days => at(days) * factor + extra, interestTo: days => (sum(days) * factor + extra * days) / 365, highest: (k ? high : low) * factor + extra };
