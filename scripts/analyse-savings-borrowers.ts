@@ -113,7 +113,7 @@ Each market uses one native snapshot block for its debt routes; different market
 
 Scope is configured supported lending deployments. Sky, Ethena, Uniswap and Pendle have no collateralized borrowing markets in their integrations. Native errors, bounded discovery warnings and failed historical lookups are retained in the JSON evidence. Top-three rankings are never asserted for unverified routes. Global full-coverage flag: **${r.complete}**.
 
-Evidence: [savings-borrower-scan.json](savings-borrower-scan.json). Runner: [analyse-savings-borrowers.ts](../scripts/analyse-savings-borrowers.ts). Resume with \`npx tsx scripts/analyse-savings-borrowers.ts\`; add \`--retry-failed\` to retry failed rankings.
+Evidence: [savings-borrower-scan.json](../../analysis/savings-borrower-scan.json). Runner: [analyse-savings-borrowers.ts](../../scripts/analyse-savings-borrowers.ts). Resume with \`npx tsx scripts/analyse-savings-borrowers.ts\`; add \`--retry-failed\` to retry failed rankings.
 `;
 }
 export function renderPendleScanReport(r:any){
@@ -157,7 +157,7 @@ Cookbook eligibility requires APR strictly above 14%, health factor above 1, pos
 
 Sky, Ethena, Uniswap and Pendle integrations have no supported collateralized borrowing markets. Protocol wallet counts can overlap; the total wallet count is deduplicated. Exact native integer debt is used for single-token rankings. Multi-token pools require verified USD conversions, and repeated debt claims across collateral routes count once.
 
-Evidence: [pendle-pt-borrower-scan.json](pendle-pt-borrower-scan.json). Outputs: [Cookbook](cookbook.json), [wallet history](wallet-history.json), [test cases](test-cases.json). [Method and resume instructions](../docs/pendle-pt-borrower-scan.md).
+Evidence: [pendle-pt-borrower-scan.json](../../analysis/pendle-pt-borrower-scan.json). Outputs: [Cookbook](../../analysis/cookbook.json), wallet history and test cases (private, in Google Drive). [Method and resume instructions](pendle-pt-borrower-scan.md).
 `;
 }
 async function run(){
@@ -299,6 +299,6 @@ async function run(){
  report.summary.walletsUsingNativeMorphoFallback=report.wallets.filter((w:any)=>w.protocolCoverage?.some((p:any)=>p.protocol==='morpho'&&p.message?.includes('Public Morpho catalog unavailable'))).length;
  report.summary.walletsDiscoveredInVerifiedIndexes=new Set(report.routes.flatMap((r:any)=>r.ranking?.candidates?.map((c:any)=>c.address.toLowerCase())??[])).size;
  report.byNetwork=Object.fromEntries(networkOrder.map(network=>[network,{markets:report.markets.filter((m:any)=>m.network===network).length,routes:report.routes.filter((r:any)=>r.market.network===network).length,rankedRoutes:report.routes.filter((r:any)=>r.market.network===network&&r.status==='ranked').length}]));
- await save(REPORT,report);await writeFile(PT_MODE?'analysis/pendle-pt-borrower-scan-report.md':'analysis/savings-borrower-scan-report.md',PT_MODE?renderPendleScanReport(report):renderSavingsScanReport(report));console.log('FINISHED',JSON.stringify(report.summary));
+ await save(REPORT,report);await writeFile(PT_MODE?'docs/research/pendle-pt-borrower-scan-report.md':'docs/research/savings-borrower-scan-report.md',PT_MODE?renderPendleScanReport(report):renderSavingsScanReport(report));console.log('FINISHED',JSON.stringify(report.summary));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().catch(()=>{console.error('Batch stopped. Checkpoints and previous files were preserved; inspect the checkpoint and rerun to resume.');process.exitCode=1;});

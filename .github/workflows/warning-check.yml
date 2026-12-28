@@ -1,7 +1,7 @@
 name: Check our own warnings
 # Once a month: on how many days did the trades of public test accounts lose more than the line that one day in 40 should cross?
 # The trades are those of a month ago, the prices are real. The count goes into config/warning-check.json, and the page says when
-# more than twice as many days were worse (npm run check:warnings; docs/derivatives-specification.md, "Checking our own warnings").
+# more than twice as many days were worse (npm run check:warnings; docs/derivatives/derivatives-specification.md, "Checking our own warnings").
 on:
   schedule:
     - cron: '17 5 1 * *'

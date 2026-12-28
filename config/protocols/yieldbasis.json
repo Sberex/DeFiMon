@@ -9,7 +9,7 @@
     "checked": "2026-12-24",
     "evidence": [
       "https://docs.yieldbasis.com/",
-      "https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md"
+      "https://github.com/Sberex/DeFiMon/blob/main/docs/amms/yieldbasis-specification.md"
     ]
   },
   "pools": [
@@ -85,21 +85,21 @@
       "name": "Share of a market, staked or not",
       "block": "pool-share",
       "position": "yieldbasis",
-      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md"
+      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/amms/yieldbasis-specification.md"
     },
     {
       "id": "waiting",
       "name": "YB and fees not claimed yet",
       "block": "reward",
       "position": "yieldbasis-waiting",
-      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md"
+      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/amms/yieldbasis-specification.md"
     },
     {
       "id": "vault-cash",
       "name": "crvUSD in the Hybrid Vault",
       "block": "deposit",
       "position": "yieldbasis-vault",
-      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/yieldbasis-specification.md"
+      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/amms/yieldbasis-specification.md"
     },
     {
       "id": "locked",

@@ -5,7 +5,7 @@ description: Review DeFiMon Options forecast skill, simulated execution and the 
 
 # Review paper performance
 
-Use [sections 13 and 16–18](../../options-paper-trading.md) and [the frozen config](../../options/strategy-v1.json). Keep the original $1,000 account as the primary result.
+Use [sections 13 and 16–18](../../options/options-paper-trading.md) and [the frozen config](../../options/strategy-v1.json). Keep the original $1,000 account as the primary result.
 
 1. Record the exact run, account, revision, first day and last complete UTC day. Check delays, open costs, missing marks, excluded events and coverage. Keep the historical replay and forward ledger separate.
 2. Reconcile each payout once against the official outcome. Sum all-in settled entry costs and net settled profit. Divide profit by cost to obtain trading ROI. Divide by initial capital and multiply by 365 over all elapsed days for simple portfolio APR. Check that trading ROI times annual turnover matches APR.

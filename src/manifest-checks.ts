@@ -2,7 +2,7 @@ import config from '../config/config.json' with { type: 'json' };
 import { LOSS_LINES, notExplained, statementTotals, type StatementMonth } from './manifest';
 import type { SavedExchangeValue, WalletMonthsReport } from './wallet-months';
 /**
- * What must hold in every saved report (docs/defimon-manifest.md, "How the figures stay right"). The rebuild runs these
+ * What must hold in every saved report (docs/accounting/defimon-manifest.md, "How the figures stay right"). The rebuild runs these
  * checks before it saves, the History page shows what they found, and the tests run them on made-up wallets.
  */
 export const MOST_UNEXPLAINED = config.manifest.unexplained, POSITION_GAP = config.manifest.positionGapUsd;

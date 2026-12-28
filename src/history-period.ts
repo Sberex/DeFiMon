@@ -5,7 +5,7 @@ import { FINISHED_FIGURES, MOST_UNEXPLAINED, reportProblems, roughValue } from '
 import { placeNames, type HistoryPlace } from './networks';
 import type { WalletMonthsReport } from './wallet-months';
 /**
- * The History page's figures for the chosen period, from the saved statement (docs/defimon-manifest.md). Saved amounts are
+ * The History page's figures for the chosen period, from the saved statement (docs/accounting/defimon-manifest.md). Saved amounts are
  * rounded one by one; what rounding leaves is shown on its own line and never put into a real one.
  */
 export interface PeriodStatement {
@@ -41,7 +41,7 @@ export function periodStatement(months: StatementMonth[], columns: string[]): Pe
     ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, earnedApr: usable ? (totals.netOperating - funding(lines)) * 365 / days / ownMoney * 100 : null,
   };
 }
-/** Exchanges whose past days only DeFiMon itself has seen, with the first of them (docs/trading-exchanges.md, "Exchanges without records"). */
+/** Exchanges whose past days only DeFiMon itself has seen, with the first of them (docs/derivatives/trading-exchanges.md, "Exchanges without records"). */
 export const ownReadings = (report: Pick<WalletMonthsReport, 'exchanges' | 'networks'>) => (report.exchanges ?? []).flatMap(x => x.readings?.[0] && report.networks.includes(x.place) ? [{ place: x.place, from: x.readings[0].time, usd: x.readings[0].usd }] : []);
 /** The places whose value `closingOnly` holds, in words. */
 export const closingOnlyPlaces = (report: Pick<WalletMonthsReport, 'closing' | 'netValueByChain' | 'exchanges' | 'networks' | 'columns'>) => [...new Set([...(report.closing?.closingOnly ?? []).filter(n => cents(report.netValueByChain.find(c => c.network === n)?.values.at(-1) ?? 0)),

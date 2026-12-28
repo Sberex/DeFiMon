@@ -4,7 +4,7 @@ import { FINISHED_FIGURES, compareFinishedMonths, reportProblems, type ProblemKi
 import { parseWalletMonths, type WalletMonthsReport } from '../src/wallet-months.js';
 /**
  * Checks a rebuilt History on your own computer and, given an earlier one of the same wallet, lists every finished month
- * that no longer comes out the same (docs/defimon-manifest.md, "How the figures stay right"). It prints amounts, so it
+ * that no longer comes out the same (docs/accounting/defimon-manifest.md, "How the figures stay right"). It prints amounts, so it
  * is not for a public workflow. Usage: npm run check:history -- <new months.json> [earlier months.json]
  */
 const [file, earlier] = process.argv.slice(2);

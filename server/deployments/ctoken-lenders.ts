@@ -3,7 +3,7 @@ import type { NetworkId } from '../../src/types.js';
 import { moonwellLosses } from './moonwell-losses.js';
 
 /**
- * Lenders that run Compound v2's code (docs/lending-specification.md, step 8). One controller holds a list of markets, and each
+ * Lenders that run Compound v2's code (docs/lending/lending-specification.md, step 8). One controller holds a list of markets, and each
  * market lends one coin: whoever lends gets a token of the market whose coins grow. One more copy is one more line here.
  */
 export interface CTokenLender {

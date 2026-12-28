@@ -11,12 +11,12 @@ wallets saved**. Interest rate models, AMM pools, Yieldbasis, perps, Merkl rewar
 
 | Family | Specification |
 | --- | --- |
-| Lenders | [lending-specification.md](../../lending-specification.md), [interest-rate-models.md](../../interest-rate-models.md) |
-| Pools and exchanges (LP) | [amm-pool-specification.md](../../amm-pool-specification.md), [liquidity-pools.md](../../liquidity-pools.md) |
-| Perps, their vaults and staking | [derivatives-specification.md](../../derivatives-specification.md), [trading-exchanges.md](../../trading-exchanges.md) |
-| Shares with a loan inside | [yieldbasis-specification.md](../../yieldbasis-specification.md) |
-| Rewards | [merkl-rewards-specification.md](../../merkl-rewards-specification.md) |
-| Everything | [defimon-manifest.md](../../defimon-manifest.md): blocks, rules, "Adding a protocol" |
+| Lenders | [lending-specification.md](../../lending/lending-specification.md), [interest-rate-models.md](../../lending/interest-rate-models.md) |
+| Pools and exchanges (LP) | [amm-pool-specification.md](../../amms/amm-pool-specification.md), [liquidity-pools.md](../../amms/liquidity-pools.md) |
+| Perps, their vaults and staking | [derivatives-specification.md](../../derivatives/derivatives-specification.md), [trading-exchanges.md](../../derivatives/trading-exchanges.md) |
+| Shares with a loan inside | [yieldbasis-specification.md](../../amms/yieldbasis-specification.md) |
+| Rewards | [merkl-rewards-specification.md](../../rewards/merkl-rewards-specification.md) |
+| Everything | [defimon-manifest.md](../../accounting/defimon-manifest.md): blocks, rules, "Adding a protocol" |
 
 A protocol that fits an existing family needs no new specification: go to section 3 and add a row to the family's tables.
 
@@ -32,7 +32,7 @@ A protocol that fits an existing family needs no new specification: go to sectio
 
 ## 2. Write the specification
 
-Save it as `docs/<name>-specification.md` and list it in `docs/README.md`. Use the parts of the existing ones:
+Save it as `docs/<topic>/<name>-specification.md` (lending, amms, derivatives …) and list it in `docs/README.md`. Use the parts of the existing ones:
 
 - Summary in plain words, then **What the owner decided** (or should decide, with your recommendation for each choice).
 - **Net value**: what one position is worth if it is closed now, what is counted once, and what happens when a read fails.
@@ -86,7 +86,7 @@ the owner's yes and an off switch in `config/config.json` (`exchanges.ask`).
 
 1. After the deploy, check two or more test wallets on the live site ([live-checks](../live-checks/SKILL.md)).
 2. Save the public test wallets: one live check each puts them in wallet history, and those with three positions of one kind in test cases.
-3. Update the step's state in "Building it", the README, `docs/README.md` and the Manifest's list of protocols.
+3. Update the step's state in "Building it", the page of the topic (for a lender `docs/lending/protocol-coverage.md`), `docs/README.md` and the Manifest's list of protocols.
 4. Tell the owner what changed on the page, with a verified figure and a link to a public wallet, then what is not covered.
 
 ## Traps that came back in several protocols

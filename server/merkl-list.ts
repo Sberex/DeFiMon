@@ -8,7 +8,7 @@ import { networks } from './networks.js';
 import type { ChainClient } from './rpc.js';
 
 /**
- * Every live Merkl programme of the networks DeFiMon reads, in one form (docs/merkl-rewards-specification.md).
+ * Every live Merkl programme of the networks DeFiMon reads, in one form (docs/rewards/merkl-rewards-specification.md).
  * The whole list is loaded at once, kept for some minutes and shared by the wallet overview, searches, pools and plugins.
  */
 type Obj = Record<string, any>;

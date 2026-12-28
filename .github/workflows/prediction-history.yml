@@ -2,7 +2,7 @@ name: Save price forecasts (prediction markets)
 # Starts whenever the alerts workflow is started, so the same cron-job.org job (every 5 minutes) drives it.
 # 03:00 UTC: saves the BTC and ETH forecasts. After noon in New York: adds the real Binance price.
 # Everything goes to the Google Drive folder "DeFiMon Prediction Markets". Switch off with the repository
-# variable PREDICTION_HISTORY_ENABLED = false. See docs/prediction-markets.md.
+# variable PREDICTION_HISTORY_ENABLED = false. See docs/prediction-markets/prediction-markets.md.
 on:
   workflow_run:
     workflows: ['Track market liquidity, utilization and position alerts']

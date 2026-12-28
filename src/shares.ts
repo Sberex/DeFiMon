@@ -1,6 +1,6 @@
 import type { PoolPosition, PoolResult } from './pools';
 /**
- * Shares of products that sell options or stand against traders with everybody's money (docs/derivatives-specification.md, part
+ * Shares of products that sell options or stand against traders with everybody's money (docs/derivatives/derivatives-specification.md, part
  * "Vaults, pools and staking"). They are pool positions with one more block, so every total counts them like any other pool.
  */
 export interface ShareMoney { address: string; symbol: string; amount: number; usd: number | null }

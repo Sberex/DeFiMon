@@ -1,7 +1,7 @@
 import type { StatementLine } from './manifest';
 import type { HistoryPlace } from './networks';
 /**
- * Monthly questions: who is behind each address (docs/address-questions.md). The rebuild finds them, the History page asks
+ * Monthly questions: who is behind each address (docs/history/address-questions.md). The rebuild finds them, the History page asks
  * them, and the answers go to the wallet's private file, which no page and no reply of the server ever shows again. An
  * answer only chooses the line a payment stands on. All these lines are External capital or Not classified, so no answer
  * can create income.

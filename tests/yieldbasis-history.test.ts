@@ -14,7 +14,7 @@ import { buildReport } from '../server/tx-history/report';
 import { holdingKey, splitKey, type ChainTx, type InterpretedTx, type Location, type RawLog } from '../server/tx-history/types';
 import { closingRows, openYieldbasis } from '../server/tx-history/yieldbasis';
 
-/** Yieldbasis in History (docs/yieldbasis-specification.md, acceptance tests 8 to 10): a small chain with three markets. */
+/** Yieldbasis in History (docs/amms/yieldbasis-specification.md, acceptance tests 8 to 10): a small chain with three markets. */
 const at = (n: number) => `0x${n.toString(16).padStart(40, '0')}` as Address, part = (name: string) => poolContract('yieldbasis', 'market', name, 'ethereum') as Address;
 const W = '0x5ca1ab1e0000000000000000000000000000beef' as Address, VAULT = at(0xbbbb), SAVINGS = at(0xcccc), ZAP = at(0xdddd), FRIEND = at(0xeeee);
 const CBBTC = '0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf' as Address, WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2' as Address, STABLE = '0xf939e0a03fb07f59a73314e73794be0e57ac1b4e' as Address, YB = part('yb'), VE = part('votingEscrow');

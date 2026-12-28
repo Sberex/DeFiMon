@@ -9,7 +9,7 @@ import { netPositionSummary } from '../src/net-position';
 import { networkNetValues } from '../src/network-net-values';
 import { portfolioTotals } from '../src/portfolio-totals';
 import type { Portfolio } from '../src/types';
-// docs/derivatives-specification.md, "How far to a forced close": five public accounts as they stood on 24 December 2026.
+// docs/derivatives/derivatives-specification.md, "How far to a forced close": five public accounts as they stood on 24 December 2026.
 const pool = (equity: number, longs: number, shorts: number, maintenance: number) => roomOf({ equity, maintenance, net: longs - shorts, gross: longs + shorts });
 const move = (x: number): Fall => c => c.moves === 'stable' ? 0 : x;
 

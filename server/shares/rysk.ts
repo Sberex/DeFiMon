@@ -12,7 +12,7 @@ import { poolPrices, valuePosition, type Prices } from '../liquidity/value.js';
 import { past, type Moment } from '../liquidity/past.js';
 import { pastPrices } from './past-prices.js';
 /**
- * Shares of Rysk's option vaults: Accumulator, and Rysk Premium (docs/derivatives-specification.md, "Rysk Accumulator"). A vault
+ * Shares of Rysk's option vaults: Accumulator, and Rysk Premium (docs/derivatives/derivatives-specification.md, "Rysk Accumulator"). A vault
  * locks its coins behind options that it has sold. A share is worth its part of the coins as they would be if the options ended
  * now: the owner's rule for every sold option (Manifest rule 27). Everything is read from the contracts, so Rysk does not learn
  * which wallet is looked at.

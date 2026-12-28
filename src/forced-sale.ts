@@ -1,6 +1,6 @@
 /**
  * What a lender takes when it closes a loan by force, worked out with that lender's own rules (DeFiMon Manifest rule 94,
- * docs/lending-specification.md). The numbers are read from its contracts together with the loan.
+ * docs/lending/lending-specification.md). The numbers are read from its contracts together with the loan.
  */
 export interface ForcedSaleRule {
   /** Taken on top of the part that is closed, as a share of it: 0.05 is 5%. The highest one, where it grows with how late the sale is. With several coins behind the loan: weighted by their value. */

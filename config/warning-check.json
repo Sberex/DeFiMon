@@ -1,6 +1,6 @@
 {
   "measured": "2026-12-25",
-  "about": "Made by scripts/check-warnings.ts once a month. Days on which the trades of public test accounts lost more than the line that one day in 40 should cross (docs/derivatives-specification.md, Checking our own warnings). The trades that the next count uses are in analysis/warning-check-trades.json",
+  "about": "Made by scripts/check-warnings.ts once a month. Days on which the trades of public test accounts lost more than the line that one day in 40 should cross (docs/derivatives/derivatives-specification.md, Checking our own warnings). The trades that the next count uses are in analysis/warning-check-trades.json",
   "months": [
     {
       "month": "2026-06",

@@ -3,7 +3,7 @@ import config from '../config/exchanges.json' with { type: 'json' };
 /**
  * Which exchange an address belongs to, by its public name tag. The tags come from Blockscout's open tag service (the names
  * explorers show); a few wallets it doesn't know are listed in config/exchanges.json. A tag says which exchange it is, and
- * never whose account at that exchange (docs/address-questions.md, rule 1).
+ * never whose account at that exchange (docs/history/address-questions.md, rule 1).
  */
 const SERVICE = 'https://metadata.services.blockscout.com/api/v1/metadata', AT_ONCE = 50, DAY = 86_400_000;
 /** A tag that was not there is looked for again after this many days. */

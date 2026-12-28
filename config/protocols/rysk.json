@@ -48,7 +48,7 @@
       "evidence": [
         "https://docs.rysk.finance/",
         "https://sourcify.dev/#/lookup/0xF301Af40A0B88371D1b4B2c0E5c43128fcC2A24C",
-        "https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives-specification.md"
+        "https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives/derivatives-specification.md"
       ]
     },
     {
@@ -93,7 +93,7 @@
       "evidence": [
         "https://docs.rysk.finance/",
         "https://sourcify.dev/#/lookup/0xF301Af40A0B88371D1b4B2c0E5c43128fcC2A24C",
-        "https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives-specification.md"
+        "https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives/derivatives-specification.md"
       ]
     }
   ],
@@ -122,7 +122,7 @@
       "name": "Share of an option vault",
       "block": "option",
       "position": "rysk-share",
-      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives-specification.md"
+      "evidence": "https://github.com/Sberex/DeFiMon/blob/main/docs/derivatives/derivatives-specification.md"
     }
   ]
 }

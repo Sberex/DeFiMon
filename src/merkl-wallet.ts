@@ -1,6 +1,6 @@
 /**
  * The Merkl rewards of one wallet: which places its money takes, and what every matching programme pays there
- * (docs/merkl-rewards-specification.md). The server uses the places to pick programmes from its list, and every
+ * (docs/rewards/merkl-rewards-specification.md). The server uses the places to pick programmes from its list, and every
  * page, script and plugin uses the same matching to add the rewards to the rates.
  */
 import settings from '../config/config.json' with { type: 'json' };

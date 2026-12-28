@@ -9,7 +9,7 @@ import { followed, halfGone, lossSummary, pieces, tradeEvents, tradingAccounts }
 import { dangers } from '../src/simple-view.js';
 import type { ChainName, Portfolio } from '../src/types.js';
 import { slowPart, whenFree } from '../src/when.js';
-// Invented wallets. Part 3, 5 and 6 of the risk chapter in docs/derivatives-specification.md, and "When can you have it?".
+// Invented wallets. Part 3, 5 and 6 of the risk chapter in docs/derivatives/derivatives-specification.md, and "When can you have it?".
 const at = '2026-12-25T10:00:00.000Z', now = Date.parse(at), DAY = 86_400_000, address = (tokens as unknown as Record<string, Record<string, string>>);
 const dollars = (amount: number) => ({ symbol: 'USDC', address: null, amount, priceUsd: 1, valueUsd: amount, backs: 1, stable: true });
 const trade = (coin: string, side: 'long' | 'short', sizeUsd: number, more: Partial<ExchangeTrade> = {}): ExchangeTrade => ({ id: `${coin}-${side}`, market: coin, coin, kind: 'crypto', side, size: 1, sizeUsd, entryPrice: sizeUsd, markPrice: sizeUsd, valueUsd: 0, isolatedUsd: null, maintenanceUsd: sizeUsd / 50, closePrice: null, leverage: null, priceUsd: null, fundingUsd: null, fundingApr: null, ...more });

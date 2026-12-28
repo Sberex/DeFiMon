@@ -7,7 +7,7 @@ import { usualBands } from '../../src/risk-outlook.js';
 import { riskLevel } from '../risk.js';
 import type { ChainClient } from '../rpc.js';
 /**
- * Cooler Loans (docs/lending-specification.md, "Loan from a treasury"). The contract compares the debt with a number of USDS for
+ * Cooler Loans (docs/lending/lending-specification.md, "Loan from a treasury"). The contract compares the debt with a number of USDS for
  * each gOHM, which Olympus sets and can only raise. No market price is in it, so the health factor says how far the debt may
  * still grow, not how far a price may fall.
  */

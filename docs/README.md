@@ -1,36 +1,132 @@
 # DeFiMon documents
 
-Every specification of DeFiMon is in this folder. Examples are invented or use public wallets.
+Every document of DeFiMon is in this folder, one subfolder for each topic. Examples are invented or use public wallets.
 
-## Specifications
+[Accounting](#accounting) · [Lending](#lending) · [AMMs](#amms) · [Derivatives](#derivatives) · [Options](#options) · [Prediction markets](#prediction-markets) · [Assets](#assets) · [Rewards](#rewards) · [Networks](#networks) · [Risk](#risk) · [Markets](#markets) · [History](#history) · [Alerts](#alerts) · [Plugins](#plugins) · [Website](#website) · [Operations](#operations) · [Research](#research) · [Skills](#skills)
 
-| Document | What it decides | State |
+## Accounting
+
+| Document | What it holds | State |
 |---|---|---|
-| [Options · Price Range](options-paper-trading.md) | BTC and ETH option forecasts, four paper accounts and [Google Drive operations](options/README.md) | Implemented, activation gated |
-| [Prediction markets](prediction-markets.md) | Seven-day BTC and ETH forecasts, market consensus, forecasts saved every day and compared with the real price, and the [research archive](prediction-markets/research.md) | v1.2 · Implemented |
-| [The DeFiMon Manifest](defimon-manifest.md) | What every transaction means for a wallet's money: ten building blocks, 101 rules, possible losses, Simple view and its wording | built, rules 87 to 101 partly |
-| [AMM pools](amm-pool-specification.md) | One way to value a position in any exchange's pool and to say what it earned: ten families of pools, Curve, Uniswap v4 hooks, the tests | being built, exchange by exchange |
-| [Yieldbasis](yieldbasis-specification.md) | What a Yieldbasis share is worth, its profit against keeping the coin, a comparison with Uniswap v2 and v3 in rising, falling and calm markets, 13 public test wallets | built |
-| [Perps and other derivatives](derivatives-specification.md) | One way to value trades with margin on any exchange, what they earned and how far they are from a forced close; vaults, pools and staking of the same exchanges, Rysk Accumulator; checks that banks and funds use; 47 public test wallets | [built](derivatives-specification.md#building-it) |
-| [Lending protocols](lending-specification.md) | One way to say what a deposit or a loan at any lender is worth, what it earns and how far it is from a forced sale; what differed at each lender; which lenders were added and which to add; public test wallets | [in work](lending-specification.md#building-it): steps 1 to 10 are live: every lender on the list is read |
-| [Merkl rewards](merkl-rewards-specification.md) | One way to find the Merkl reward of any market, pool, vault or coin, what it really pays, and how Recommendations compares it | approved, [being built](merkl-rewards-specification.md#building-it) |
-| [Interest rate models](interest-rate-models.md) | What a loan costs after it is taken, for every lender | built |
-| [Monthly questions about addresses](address-questions.md) | How DeFiMon asks who is behind money that came in or went out, and where the answers are kept | built |
-| [Institutional UI](institutional-ui-specification.md) | Colors, layout, cards, tables and tests of the website; [how it was done](institutional-ui-implementation.md) | built |
-| [Wallet history from transactions](wallet-history-rebuild-algorithm.md) | The full method of the rebuild; [what History shows](wallet-history-months.md) | built |
-| [Spam filter](transaction-spam-filter.md) | Which tokens and transactions count in History | built |
-| [Rysk options](rysk-finance.md) | Net value and return of options that were sold | built |
-| [How coins are classified](asset-classification-methodology.md) | Stablecoin, savings coin or other, and how a coin is identified | in use |
+| [The DeFiMon Manifest](accounting/defimon-manifest.md) | What every transaction means for a wallet's money: ten building blocks, 101 rules, possible losses, Simple view and its wording | built, rules 87 to 101 partly |
+| [How values are calculated](accounting/calculations.md) | Rules for Net value and liquidation estimates that hold for every lender | built |
+| [Monthly interest, NPL and APR](accounting/interest-and-npl.md) | From rates to monthly income and APR, today's and of the last 30 days | built |
+| [Net position](accounting/net-position.md) | Net position, Stablecoin leverage, Net LBS | built |
 
-## How it works
+## Lending
 
-- **Pools and coins:** [liquidity pools](liquidity-pools.md), [BTC coins](btc-pegged-assets.md), [Pendle registry](pendle-assets-registry.md),
-  [prices from Chainlink](chainlink-usd-valuation.md), [new coin candidates](token-candidates-import.md), [collateral list](collateral-inventory.md)
-- **Protocols:** [Hyperliquid](hyperliquid.md), [trading exchanges](trading-exchanges.md) (Lighter, Aster, Arcus, GMX, Boros, Veranta, RISEx, Nado, Polymarket Perps, and the pools of Gains and Ostium), [Lido Lend](lido-lend.md), [Ethena](ethena.md), [Avant rates](avant-rate-sources.md),
-  [Morpho data](morpho-api.md), [Morpho vault deposits and withdrawals](morpho-vault-actions.md), [Merkl rewards](merkl-net-value.md)
-- **Networks:** [Avalanche](avalanche-support.md), [HyperEVM](hyperevm-support.md), [Optimism](optimism-support.md),
-  [Polygon](polygon-support.md), [Robinhood Chain](robinhood-chain.md)
-- **Plugins and alerts:** [ChatGPT](chatgpt-plugin.md), [Claude](claude-plugin.md), [alert scheduler](external-alert-scheduler.md)
-- **Searches that were run:** [Morpho on Avalanche](morpho-avalanche-discovery.md), [savings coin borrowers](morpho-savings-borrower-scan.md),
-  [Pendle PT borrowers](pendle-pt-borrower-scan.md)
-- **For AI coding agents:** [skills](skills/README.md)
+| Document | What it holds | State |
+|---|---|---|
+| [Protocol coverage](lending/protocol-coverage.md) | Which lender is read on which network, and what is left out | built |
+| [Lending specification](lending/lending-specification.md) | One way to say what a deposit or a loan at any lender is worth, what it earns and how far it is from a forced sale; public test wallets | [in work](lending/lending-specification.md#building-it): steps 1 to 10 are live, every lender on the list is read |
+| [Interest rate models](lending/interest-rate-models.md) | What a loan costs after it is taken, for every lender | built |
+| [Current interest rates](lending/current-rates.md) | How Supply APR and Borrow APR are read | built |
+| [LLTV and liquidation prices](lending/liquidation.md) | Liquidation limits, prices with several collateral coins, health factor at the market's price | built |
+
+One page for each lender: [Aave and pools with its code](lending/aave.md), [lenders with Compound v2's code](lending/compound-v2-lenders.md), [Cooler Loans](lending/cooler-loans.md), [Curvance](lending/curvance.md), [Curve LlamaLend](lending/curve-llamalend.md), [Dolomite](lending/dolomite.md), [Euler](lending/euler.md), [Fluid](lending/fluid.md), [Lido Lend](lending/lido-lend.md), [Lista DAO](lending/lista-dao.md), [Morpho](lending/morpho.md), [Morpho Midnight](lending/morpho-midnight.md), [Spark](lending/spark.md).
+
+More about Morpho: [Read API](lending/morpho-api.md), [vault deposits and withdrawals](lending/morpho-vault-actions.md), [discovery on Avalanche](lending/morpho-avalanche-discovery.md).
+
+## AMMs
+
+| Document | What it holds | State |
+|---|---|---|
+| [AMM pool specification](amms/amm-pool-specification.md) | One way to value a position in any exchange's pool and to say what it earned: ten families of pools, Curve, Uniswap v4 hooks, the tests | being built, exchange by exchange |
+| [Liquidity pools](amms/liquidity-pools.md) | How each exchange is read and what the page shows | built |
+| [Uniswap](amms/uniswap.md) | How v2, v3 and v4 positions are found and valued | built |
+| [Yieldbasis](amms/yieldbasis-specification.md) | What a share is worth, its profit against keeping the coin, a comparison with Uniswap, 13 public test wallets | built |
+
+## Derivatives
+
+| Document | What it holds | State |
+|---|---|---|
+| [Perps and other derivatives](derivatives/derivatives-specification.md) | One way to value trades with margin on any exchange, what they earned and how far they are from a forced close; vaults, pools and staking; 47 public test wallets | [built](derivatives/derivatives-specification.md#building-it) |
+| [Trading exchanges](derivatives/trading-exchanges.md) | Lighter, Aster, Arcus, GMX, Boros, Veranta, RISEx, Nado, Polymarket Perps, and the pools of Gains and Ostium | built |
+| [Hyperliquid](derivatives/hyperliquid.md) | Trades, vaults, coins, lending and staked HYPE on Hyperliquid's own exchange | built |
+| [Rysk options](derivatives/rysk-finance.md) | Net value and return of options that were sold | built |
+
+## Options
+
+| Document | What it holds | State |
+|---|---|---|
+| [Options · Price Range](options/options-paper-trading.md) | BTC and ETH option forecasts and four paper accounts | implemented, activation gated |
+| [Operating guide](options/README.md) | How the paper worker is run and where its data is kept | implemented, activation gated |
+
+This folder also holds the settings and scripts that the server and the tests use.
+
+## Prediction markets
+
+| Document | What it holds | State |
+|---|---|---|
+| [Prediction markets](prediction-markets/prediction-markets.md) | Seven-day BTC and ETH forecasts, saved every day and compared with the real price | v1.2, implemented |
+| [Research archive](prediction-markets/research.md) | The studies behind the method | archive |
+
+## Assets
+
+- **All coins:** [token registry](assets/token-registry.md) (the format of `token-matches.json`), [how coins are classified](assets/asset-classification-methodology.md), [wallet tokens](assets/wallet-tokens.md)
+- **Prices and yield:** [prices from Chainlink](assets/chainlink-usd-valuation.md), [yield of savings and staked coins](assets/savings-rates.md)
+- **Pendle:** [PT, YT and pools](assets/pendle.md), [assets registry](assets/pendle-assets-registry.md)
+- **Single coins and issuers:** [BTC coins](assets/btc-pegged-assets.md), [Ethena](assets/ethena.md), [Avant](assets/avant-rate-sources.md), [Sky](assets/sky.md), [Re Protocol, Axis and 3Jane](assets/re-axis-3jane.md)
+- **Finding new coins:** [candidates](assets/token-candidates-import.md), [collateral list](assets/collateral-inventory.md)
+
+## Rewards
+
+- [Merkl rewards specification](rewards/merkl-rewards-specification.md): one way to find the reward of any market, pool, vault or coin, and what it really pays (approved, [being built](rewards/merkl-rewards-specification.md#building-it))
+- [Merkl and other rewards](rewards/merkl-rewards.md): how rewards reach Net value and the rates
+- [Merkl rewards in Net value](rewards/merkl-net-value.md)
+
+## Networks
+
+[All networks](networks/README.md): [Arbitrum](networks/arbitrum.md), [Arc](networks/arc.md), [Avalanche](networks/avalanche-support.md), [Base](networks/base.md), [Binance Smart Chain](networks/binance-smart-chain.md), [HyperEVM](networks/hyperevm-support.md), [Monad](networks/monad.md), [Optimism](networks/optimism-support.md), [Plasma](networks/plasma.md), [Polygon](networks/polygon-support.md), [Robinhood Chain](networks/robinhood-chain.md)
+
+## Risk
+
+- [Risk levels](risk/risk-levels.md): which health factor gets which label
+- [Risk assessment](risk/risk-assessment.md): safety grades and the questions on the page
+- [Bad debt](risk/bad-debt.md): loans that are not counted, and deposits that borrowers can't pay back in full
+
+## Markets
+
+- [Recommendations](markets/recommendations.md): cheaper loans and better places to lend, the rate after a loan or deposit, supply caps
+- [Market discovery](markets/market-discovery.md): search without a wallet, BTC and ETH markets
+- [Leveraged strategies](markets/leveraged-strategies.md): strategy search, Aave eMode, the largest positions
+- [Cookbook](markets/cookbook.md): saved positions with a high APR
+
+## History
+
+- [History, month by month](history/wallet-history-months.md): what the page shows and how the daily run works
+- [Rebuild algorithm](history/wallet-history-rebuild-algorithm.md): the full method
+- [Spam filter](history/transaction-spam-filter.md): which tokens and transactions count
+- [Monthly questions about addresses](history/address-questions.md): who is behind money that came in or went out
+
+## Alerts
+
+- [Alerts](alerts/alerts.md): what is watched, how it is checked, and Telegram delivery
+- [External scheduler](alerts/external-alert-scheduler.md): how the five-minute check is started
+
+## Plugins
+
+[ChatGPT](plugins/chatgpt-plugin.md), [Claude](plugins/claude-plugin.md)
+
+## Website
+
+- [Dashboard](website/dashboard.md): sections, page addresses, wallet names (ENS)
+- [Institutional UI specification](website/institutional-ui-specification.md): colors, layout, cards, tables and tests; [how it was done](website/institutional-ui-implementation.md)
+
+## Operations
+
+- [Local development](operations/local-development.md): run and test
+- [Deployment](operations/deployment.md): GitHub Pages, Render, custom domain
+- [Settings](operations/settings.md): every group in `config.json`
+- [Data files](operations/data-files.md): what is saved in Google Drive and on GitHub
+- [Privacy, security and analytics](operations/privacy-and-security.md)
+
+## Research
+
+- [Borrowers with savings coins as collateral](research/savings-borrower-research.md), [report](research/savings-borrower-scan-report.md)
+- [Borrowers with Pendle PTs](research/pendle-pt-borrower-scan.md), [report](research/pendle-pt-borrower-scan-report.md)
+- [Borrowers in Morpho's savings markets](research/morpho-savings-borrower-scan.md)
+
+## Skills
+
+[Skills for AI coding agents](skills/README.md)

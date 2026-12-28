@@ -7,8 +7,8 @@ description: Rebuild, debug or extend DeFiMon wallet history from on-chain trans
 
 Use this skill for any work on DeFiMon's History page or `server/tx-history/`: running a rebuild for a wallet,
 explaining why a month gained or lost, chasing "Not classified" (field `unexplained`) or "Other", or teaching the engine a new protocol or
-network. Read [../../wallet-history-rebuild-algorithm.md](../../wallet-history-rebuild-algorithm.md) first: it is the
-full algorithm. The lines of the statement and what counts as income are set by the [Manifest](../../defimon-manifest.md). [../../wallet-history-months.md](../../wallet-history-months.md) describes the feature as users see it.
+network. Read [../../wallet-history-rebuild-algorithm.md](../../history/wallet-history-rebuild-algorithm.md) first: it is the
+full algorithm. The lines of the statement and what counts as income are set by the [Manifest](../../accounting/defimon-manifest.md). [../../wallet-history-months.md](../../history/wallet-history-months.md) describes the feature as users see it.
 All general DeFiMon rules (defimon-dev skill) still apply.
 
 ## Ground rules
@@ -22,8 +22,7 @@ All general DeFiMon rules (defimon-dev skill) still apply.
   folder "DeFiMon wallet history months"; keys are the secrets `BASE_ALCHEMY_URL` / `ALCHEMY_API_KEY` and `GDRIVE_*`.
   Never ask for a key in chat and never print one in logs or PRs.
 - **Do not run `server/portfolio.ts` readers at a past block.** Use the month-start readers in `server/tx-history/`.
-- **Update docs with every behaviour change:** `docs/wallet-history-months.md`, the algorithm doc, README History
-  section.
+- **Update docs with every behaviour change:** `docs/history/wallet-history-months.md`, the algorithm doc.
 
 ## 1. Run a rebuild
 
@@ -120,7 +119,7 @@ Write down what you find; if the owner should know it, say it in plain words wit
 ## 4. Add a protocol
 
 Try the description file first: a contract that only keeps coins needs `heldIn`, `holds` and `balance` in
-`config/protocols/<id>.json` and no code ([Manifest](../../defimon-manifest.md#adding-a-protocol)). Otherwise:
+`config/protocols/<id>.json` and no code ([Manifest](../../accounting/defimon-manifest.md#adding-a-protocol)). Otherwise:
 
 1. Get a real transaction of the wallet with that protocol and its receipt (`eth_getTransactionReceipt`).
 2. Add the event ABI to `server/tx-history/abi.ts` (or compute the topic with `keccak256(toHex(signature))`; never

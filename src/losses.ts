@@ -373,7 +373,7 @@ export function dayEvents(all: Piece[], days?: TradingDays): Omit<Scenario, 'sha
 }
 /** Every trade gets a mark of its own, so that it can be moved whatever its coin does elsewhere. */
 const marked = (all: Piece[], mark: (b: Bet) => string | null): Piece[] => all.map(p => p.bets ? { ...p, bets: p.bets.map(b => { const coin = mark(b); return coin ? { ...b, coin: { ...b.coin, coin, moves: 'other' as const } } : b; }) } : p);
-/** What can go wrong with open trades and vaults, beside a common move of prices (docs/derivatives-specification.md, Risk, part 6). */
+/** What can go wrong with open trades and vaults, beside a common move of prices (docs/derivatives/derivatives-specification.md, Risk, part 6). */
 export function tradeEvents(all: Piece[]): Omit<Scenario, 'share'>[] {
   const out: Omit<Scenario, 'share'>[] = [], bets = all.flatMap(p => p.bets ?? []), size = bets.reduce((s, b) => s + b.coin.usd, 0), against = (x: number): Fall => c => c.coin === 'long!' ? x : c.coin === 'short!' ? -x : 0, add = (name: string, detail: string, t: { loss: number; forcedSales: number }) => out.push({ name, detail, loss: t.loss, forcedSales: t.forcedSales });
   if (bets.length) {

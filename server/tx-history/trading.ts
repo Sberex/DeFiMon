@@ -8,7 +8,7 @@ import type { TradeRecords } from '../exchanges/records.js';
 import type { ExchangePast } from '../hyperliquid/past.js';
 /**
  * Every rebuild reads the trading exchanges again. The profit since the last reading is explained by what the exchange's lists say, and the
- * two returns come from its record of values (docs/trading-exchanges.md, "In History").
+ * two returns come from its record of values (docs/derivatives/trading-exchanges.md, "In History").
  */
 /** An exchange with a past: what it says, and dollars for one of the coin it counts in. */
 export interface PastPlace { records: Pick<ExchangePast, 'moves' | 'accounts'> & TradeRecords; price: (time: number) => number; /** What the rebuild books as made there. */ resultUsd: number; /** Pool shares in the wallet, which the network's replay follows. */ apart?: ReadonlySet<string> }

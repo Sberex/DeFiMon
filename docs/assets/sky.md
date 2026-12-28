@@ -1,0 +1,9 @@
+# Sky earn
+
+Sky is checked on **Ethereum** using the official [Sky Chainlog](https://chainlog.sky.money/api/mainnet/active.json) and [Sky earn application](https://app.sky.money/earn), verified on 2026-12-05. Coverage includes direct sUSDS, stUSDS and legacy sDAI holdings plus USDS deposits in the SKY, SPK, GROVE and Chronicle reward contracts. Governance SKY staking, linked accounts, partner fixed-term vaults and cross-chain bridged receipts are outside this reader's coverage.
+
+Savings shares are converted on chain to underlying USDS/DAI and priced using the existing verified price sources; no $1 peg is substituted. Current SSR/STR/DSR per-second ray factors are annualized without compounding. Savings receipts are excluded from wallet value and wallet income even when a protocol read fails, preventing duplicate balances and earnings. Supply amounts and income contribute to Wallet overview, Networks breakdown and the existing portfolio calculations.
+
+USDS reward APR uses the current token emission × reward USD price × seconds/year ÷ deposited USDS USD value. It is an estimate at current emissions, TVL and prices, and stops when the verified `periodFinish` has elapsed even if a stale nonzero `rewardRate` remains. Reward-token amounts are valued as USDS-equivalent income in monthly estimates; payments remain in the reward token. Chronicle points have no assigned monetary return. Claimable token rewards are shown in position details and excluded from Net value; they are not annualized as new income. Missing rates/prices remain unknown and do not erase verified principal quantities.
+
+Run `npm run check:sky -- 0xWallet` to check all supported Sky products at one Ethereum block. Contract identities, units and accounting are pinned in `server/deployments/sky.ts`; provider errors are sanitized before reaching the UI.

@@ -19,7 +19,7 @@ import { ANSWERS, questionsName, type AnswerInput, type QuestionsFile } from '..
 import { STATEMENT_LINES, statementTotals } from '../src/manifest.js';
 import { MonthsReport } from '../src/WalletMonths.js';
 import { WALLET_MONTHS_VERSION, walletMonthsName, type WalletMonthsReport } from '../src/wallet-months.js';
-// Monthly questions: who is behind each address (docs/address-questions.md). Every address and amount here is made up.
+// Monthly questions: who is behind each address (docs/history/address-questions.md). Every address and amount here is made up.
 const wallet = `0x5ca1ab1e${'0'.repeat(28)}beef`, at = (n: number) => `0x${String(n).repeat(40).slice(0, 40)}`;
 const alice = at(11), bob = at(27), shop = at(39), hot = at(45), deposit = at(53);
 const exchanges: Record<string, string> = { [hot]: 'Kraken', [deposit]: 'Kraken' };

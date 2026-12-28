@@ -3,7 +3,7 @@ import { loanRates as settings } from './app-config.js';
 import type { NetworkId } from './types.js';
 /**
  * What a loan costs after it is taken. A pool charges more as more of it is borrowed, so the loan itself raises the rate.
- * One model covers every protocol (docs/interest-rate-models.md). Rates are fractions a year without compounding (0.05 is
+ * One model covers every protocol (docs/lending/interest-rate-models.md). Rates are fractions a year without compounding (0.05 is
  * 5%), amounts are coins, and "use" is the share of the pool that is borrowed.
  */
 

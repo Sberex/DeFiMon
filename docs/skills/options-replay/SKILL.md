@@ -5,7 +5,7 @@ description: Verify saved DeFiMon Options paper decisions and cash from a pinned
 
 # Audit a paper run
 
-Read the [operating guide](../../options/README.md) and the [execution rules](../../options-paper-trading.md). Work in a private shell. Keep raw evidence, Drive identifiers and credentials out of reports and Git.
+Read the [operating guide](../../options/README.md) and the [execution rules](../../options/options-paper-trading.md). Work in a private shell. Keep raw evidence, Drive identifiers and credentials out of reports and Git.
 
 1. Run `npm run test:options` offline. The synthetic win should close the $1,000 account at $1,007.54207. The altered-profit fixture must fail verification.
 2. With the intended run and head configured, run `npm run options:replay -- 12`. The default checks twelve revisions. A check can span a UTC day boundary. Increase the count gradually if the sample covers only previews. A larger audit reads more Drive files.

@@ -5,7 +5,7 @@ import { networkNames } from './networks';
 import type { Portfolio } from './types';
 import { allPools } from './uniswap';
 /**
- * "When can you have it?" (docs/derivatives-specification.md, "When can you have it?"): your own money in every place, by the longest
+ * "When can you have it?" (docs/derivatives/derivatives-specification.md, "When can you have it?"): your own money in every place, by the longest
  * time until it is dollars or coins that you can send. Coins on a network take the time that the exit test found. What lies on
  * an exchange, in a vault, a queue or a lock has a time of its own. "Later, or not known" is one group: neither can be planned with.
  */

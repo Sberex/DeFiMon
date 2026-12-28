@@ -1,6 +1,6 @@
 import type { HistoryPlace } from './networks';
 /**
- * The DeFiMon Manifest's statement (docs/defimon-manifest.md): the lines every month, position and transaction uses,
+ * The DeFiMon Manifest's statement (docs/accounting/defimon-manifest.md): the lines every month, position and transaction uses,
  * in the order they are shown. Amounts are signed USD: what costs is negative.
  */
 export const RULES_VERSION = 'DM-1 0.6';
@@ -30,7 +30,7 @@ export const STATEMENT_LINES = {
   'exchange-result': { group: 'exchange', name: 'Other result on trading exchanges' },
   'open-trades': { group: 'unrealized', name: 'Open trades' },
   price: { group: 'unrealized', name: 'Price moves on what is still held' },
-  // Who is behind a payment is the owner's to say (docs/address-questions.md). Until then it stands under "not explained yet".
+  // Who is behind a payment is the owner's to say (docs/history/address-questions.md). Until then it stands under "not explained yet".
   'new-money': { group: 'external', name: 'New money' },
   'living-expenses': { group: 'external', name: 'Living expenses' },
   'own-accounts': { group: 'external', name: 'Moved between your own accounts' },

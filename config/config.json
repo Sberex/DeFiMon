@@ -1,5 +1,5 @@
 {
-  "//": "Settings of DeFiMon. Each line that starts with // explains the setting below it. Change the numbers, not the names. The settings are in 8 categories, each under a line with =====. Token entries belong in token-matches.json. Full guide: config/README.md",
+  "//": "Settings of DeFiMon. Each line that starts with // explains the setting below it. Change the numbers, not the names. The settings are in 8 categories, each under a line with =====. Token entries belong in token-matches.json. Full guide: docs/operations/settings.md",
 
   "// ===== 1. RISK AND WARNINGS =====": "How risk is judged, and when you are warned",
   "// riskLevels": "Risk labels by health factor. At 1 or below a loan can always be liquidated",
@@ -531,7 +531,7 @@
     "// transactionsShown": "Transactions shown at first under a position",
     "transactionsShown": 25
   },
-  "// manifest": "Profit and loss by month (docs/defimon-manifest.md)",
+  "// manifest": "Profit and loss by month (docs/accounting/defimon-manifest.md)",
   "manifest": {
     "// maxInterestAprPercent": "A yearly interest rate above this is not believed",
     "maxInterestAprPercent": 200,

@@ -1,5 +1,5 @@
 /**
- * Live, read-only check of the rate after a loan (docs/interest-rate-models.md): every market that lends one coin against
+ * Live, read-only check of the rate after a loan (docs/lending/interest-rate-models.md): every market that lends one coin against
  * another on one network. Where the protocol's own contract can say what the rate would be, its answer is compared.
  *   npm run check:loan-rates -- ethereum wstETH USDC
  */
