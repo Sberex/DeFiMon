@@ -93,6 +93,9 @@ async function cycle(store, slot, mode, paused) {
     verified: b?.items.filter((s) => !s.error).length ?? 0,
     error: !b ? issues.feed : null,
   }));
+  // Counts only: the logs of GitHub Actions are public.
+  for (const h of state.health)
+    console.log(`${h.asset}: ${h.verified} of ${h.events} dates with a full reading${h.error ? '. ' + h.error : ''}`);
   const onTime = now - slot <= schedule.decisionDeadlineMs;
   for (const s of items) {
     if (mode === 'entry' && onTime && iso(slot).slice(11, 16) === '04:00' && s.prices) {
