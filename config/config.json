@@ -469,6 +469,12 @@
     "smallestUsd": 0.01
   },
 
+  "// priceTouches": "Levels that the price of BTC or ETH may reach, on the Prediction markets page",
+  "priceTouches": {
+    "// levelsEachSide": "Levels shown above and below the current price. The full list stays under \"All levels\"",
+    "levelsEachSide": 3
+  },
+
   "// ===== 4. PRICES AND YIELDS =====": "Which prices and rates are trusted",
   "// prices": "When a coin price is trusted. A price that is not trusted is shown as unknown",
   "prices": {

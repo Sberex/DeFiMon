@@ -61,6 +61,7 @@ async function setup(page: Page) {
     eth: true,
     offline: false,
     history: 'ok' as 'ok' | 'empty' | 'down',
+    results: null as Record<'model' | 'market', number> | null,
     requests: [] as string[],
   };
   await page.clock.setFixedTime(cutoff);
@@ -72,7 +73,18 @@ async function setup(page: Page) {
     const asset = new URL(route.request().url()).searchParams.get('asset') as Asset;
     if (state.offline || state.history === 'down') return route.fulfill({ status: 503, json: {} });
     const empty = { ...savedHistory(asset), status: 'empty', firstDay: null, rows: [], accuracy: [] };
-    return route.fulfill({ json: state.history === 'empty' ? empty : savedHistory(asset) });
+    const saved = savedHistory(asset);
+    // Forty results for every date: enough to compare the methods.
+    if (state.results)
+      saved.accuracy = [0, 1, 2, 3, 4, 5, 6].flatMap((days) =>
+        (['model', 'market'] as const).map((method) => ({
+          ...saved.accuracy.find((a) => a.method === method)!,
+          days,
+          settled: 40,
+          miss: state.results![method],
+        })),
+      );
+    return route.fulfill({ json: state.history === 'empty' ? empty : saved });
   });
   await page.route('**/api/prediction-markets?*', async (route) => {
     const request = route.request();
@@ -108,6 +120,36 @@ async function setup(page: Page) {
         reasons: [],
       });
     }
+    if (asset === 'BTC')
+      s.touches = (
+        [
+          ['up', 50000, 0.35],
+          ['down', 47000, 0.6],
+        ] as const
+      ).map(([direction, level, p]) => ({
+        direction,
+        level,
+        startUtc: iso(cutoff - day),
+        endUtc: '2027-01-04T05:00:00.000Z',
+        rule: 'test',
+        url: 'https://polymarket.com/event/test-touch',
+        status: 'eligible' as const,
+        weekly: true,
+        quote: {
+          conditionId: direction,
+          yesTokenId: '1',
+          strike: level,
+          url: 'https://polymarket.com/event/test-touch',
+          bid: p,
+          ask: p,
+          depthBid: 500,
+          depthAsk: 500,
+          bookUtc: iso(cutoff),
+          rawProbability: p,
+          fittedProbability: null,
+          reasons: [],
+        },
+      }));
     return route.fulfill({ json: s });
   });
   return state;
@@ -121,6 +163,20 @@ test('Research opens public BTC and ETH tables with independent graph and table 
   const btc = page.locator('.pm-week').first();
   await expect(btc.locator('tbody tr').first()).toContainText('48,002');
   await expect(btc.getByText('Model fallback')).toHaveCount(3);
+  await expect(page.locator('.pm-headline')).toHaveText([
+    'Bitcoin today: most likely 47,988 to 48,012, middle 48,002',
+    'Bitcoin tomorrow: most likely 47,989 to 48,013, middle 48,003',
+  ]);
+  const details = page.locator('.pm-technical');
+  await expect(details.getByText('Model inputs', { exact: true })).toBeHidden();
+  await details.locator('summary').first().click();
+  await expect(details.getByText('Model inputs', { exact: true })).toBeVisible();
+  const levels = page.getByRole('region', { name: 'Levels the price may reach' });
+  await expect(levels.locator('.pm-near tbody tr')).toHaveText([
+    /50,000.*4\.2%.*Jan 3.*35%/,
+    /Price now.*48,000/,
+    /47,000/,
+  ]);
   const svg = page.locator('.pm-chart .pm-plot svg');
   await expect(svg.locator('polyline')).toHaveCount(2);
   await expect(svg.locator('polygon')).toHaveCount(4);
@@ -213,10 +269,29 @@ test('shows saved forecasts against the real price, and says plainly when there 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
   state.history = 'empty';
+  await page.reload();
   await page.getByRole('button', { name: 'Ethereum' }).first().click();
   await expect(card).toContainText('No forecasts are saved yet');
   state.history = 'down';
   await page.reload();
   await expect(card).toContainText('unavailable right now');
   await expect(page.locator('.pm-spot')).toHaveText('1,520.00');
+});
+test('shows the method that missed less first, and warns when none beats no change', async ({ page }) => {
+  const state = await setup(page);
+  state.results = { model: 3, market: 1.5 };
+  await page.goto('/?section=prediction-markets&asset=BTC');
+  const market = page.getByRole('button', { name: 'Market consensus', exact: true });
+  await expect(market).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.pm-headline').first()).toContainText('47,992 to 48,008');
+  // The market has no range for the second date: the model stands in.
+  await expect(page.locator('.pm-headline').last()).toContainText('47,989 to 48,013');
+  const card = page.getByRole('region', { name: 'Past forecasts and accuracy' });
+  await expect(card).toContainText('Market consensus misses least 1 day ahead so far.');
+  await page.getByRole('button', { name: 'Model predictions' }).click();
+  await expect(market).toHaveAttribute('aria-pressed', 'false');
+  state.results = { model: 3, market: 4 };
+  await page.reload();
+  await expect(page.locator('.pm-chart')).toContainText('miss as much as assuming that the price stays the same');
+  await expect(card).toContainText('No method beats');
 });

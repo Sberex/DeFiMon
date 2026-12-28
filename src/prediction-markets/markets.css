@@ -14,6 +14,9 @@
   gap: 18px;
   font-variant-numeric: tabular-nums;
 }
+.pm > * {
+  min-width: 0;
+}
 .pm .pm-card {
   background: var(--dm-surface);
   padding: 22px 24px;
@@ -439,6 +442,27 @@
   padding: 4px 8px;
   margin: 12px 0;
 }
+.pm .pm-headline {
+  color: var(--dm-navy);
+  font-size: 18px;
+  margin-top: 12px;
+}
+.pm .pm-near {
+  max-width: 560px;
+}
+.pm .pm-near .pm-selected :is(th, td) {
+  font-weight: 700;
+  background: var(--dm-primary-soft);
+}
+.pm details.pm-technical {
+  border: 1px solid var(--dm-border);
+}
+.pm .pm-technical > summary {
+  font-size: 16px;
+}
+.pm .pm-detail {
+  margin-top: 18px;
+}
 @media (max-width: 1200px) {
   .pm .pm-facts {
     grid-template-columns: repeat(3, 1fr);
@@ -545,6 +569,13 @@
   }
   .pm .pm-spot {
     font-size: 26px;
+  }
+  .pm .pm-headline {
+    font-size: 16px;
+  }
+  .pm table.pm-near :is(th, td) {
+    padding-left: 4px;
+    padding-right: 4px;
   }
 }
 @media (max-width: 420px) {

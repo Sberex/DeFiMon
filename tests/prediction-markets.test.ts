@@ -3,6 +3,8 @@ import express from 'express';
 import { type AddressInfo } from 'node:net';
 import { readFileSync } from 'node:fs';
 import {
+  bestMethod,
+  nearestTouches,
   day,
   emptyPrices,
   hour,
@@ -12,6 +14,7 @@ import {
   nextSettlements,
   ordered,
   type Quote,
+  type Touch,
 } from '../src/prediction-markets/shared';
 import { readWalletRoute, walletRouteSearch } from '../src/wallet-route';
 import { checkBins, crossing, fitSurvival, screenBook, type RawBook } from '../server/prediction-markets/curves';
@@ -522,5 +525,53 @@ describe('public noon research', () => {
     } finally {
       app.close();
     }
+  });
+  it('prefers the method that misses least against no change, only with enough results everywhere', () => {
+    const a = (method: 'model' | 'market', miss: number, spotMiss: number | null, settled = 30) =>
+      ({ method, days: 1, settled, miss, spotMiss, in90: 0, of90: 0, in95: 0, of95: 0, width90: null }) as const;
+    const both = ['model', 'market'] as const;
+    // The market has a smaller miss, but on calmer days: against no change the model is better.
+    expect(bestMethod([[a('model', 1.8, 2), a('market', 1, 1)]], both, 30)).toEqual({
+      method: 'model',
+      beatsNoChange: true,
+    });
+    expect(bestMethod([[a('model', 2.1, 2), a('market', 1.02, 1)]], both, 30)).toEqual({
+      method: 'market',
+      beatsNoChange: false,
+    });
+    expect(bestMethod([[a('model', 1, 2)], [a('model', 1, 2, 29)]], both, 30)).toBeNull();
+    expect(bestMethod([[a('model', 1, null)]], both, 30)).toBeNull();
+    expect(bestMethod([[], []], both, 30)).toBeNull();
+  });
+  it('lists the nearest untouched levels once, with the soonest date, around the current price', () => {
+    const touch = (direction: 'up' | 'down', level: number, p: number | null, end = 4, status = 'eligible') =>
+      ({
+        direction,
+        level,
+        status,
+        endUtc: iso(t + end * day),
+        quote: { rawProbability: p, conditionId: direction + level + end },
+      }) as unknown as Touch;
+    const near = nearestTouches(
+      [
+        touch('up', 50000, 0.4, 8),
+        touch('up', 50000, 0.3, 4),
+        touch('up', 52000, 0.2),
+        touch('up', 54000, 0.1),
+        touch('up', 47000, 0.99),
+        touch('up', 49000, 0.98),
+        touch('up', 48500, 0.5, 4, 'crossed'),
+        touch('down', 47000, 0.6),
+        touch('down', 46000, null),
+      ],
+      48000,
+      2,
+    );
+    expect(near.map((x) => [x.level, x.quote.rawProbability])).toEqual([
+      [52000, 0.2],
+      [50000, 0.3],
+      [47000, 0.6],
+    ]);
+    expect(nearestTouches(near, null, 2)).toEqual([]);
   });
 });

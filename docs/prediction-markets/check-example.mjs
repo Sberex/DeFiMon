@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-const doc = read('../prediction-markets.md');
+const doc = read('research.md');
 const fixture = JSON.parse(read('seven-day.json'));
 const fields = ['median', 'range90', 'range95'];
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
