@@ -7,8 +7,10 @@ import type { Info } from '../server/hyperliquid/client.js';
 import { heldAt, readTrades } from '../server/hyperliquid/parts.js';
 import { describeHolding } from '../server/protocol-descriptions.js';
 import { matchBridges } from '../server/tx-history/bridges.js';
-import { keepReadings, monthsToSplit, readPlaces, splitMonths } from '../server/tx-history/exchange.js';
+import { keepReadings, monthsToSplit, readPlaces, rebuildExchange, splitMonths } from '../server/tx-history/exchange.js';
 import type { LedgerRow } from '../server/tx-history/rebuild.js';
+import { buildReport } from '../server/tx-history/report.js';
+import { exchangeAccount } from '../server/tx-history/types.js';
 import type { ExchangeResult } from '../src/exchanges.js';
 import { periodStatement, roughAt, roughText } from '../src/history-period.js';
 import { reportProblems } from '../src/manifest-checks.js';
@@ -32,7 +34,7 @@ describe('the record of an account', () => {
     expect(() => pointAt(record, NOV + 12 * DAY)).toThrow('ends before');
   });
   it('finds money that moved without a payment in any list, but no small rest', () => {
-    expect(hiddenMoves({ ...record, moves: [] }, NOV)).toEqual([{ time: NOV + 10 * DAY, within: 10 * DAY, usdc: 500, hash: 'day:2026-11-11' }]);
+    expect(hiddenMoves({ ...record, moves: [] }, NOV)).toEqual([{ time: NOV + 10 * DAY - 1, within: 10 * DAY, usdc: 500, hash: 'day:2026-11-11' }]);
     expect(hiddenMoves({ ...record, moves: [{ ...record.moves[0]!, usdc: 480 }] }, NOV)).toEqual([]);
   });
   it('never calls a part known when one half of it is not', () => { expect(addParts({ received: 5, paid: -1, closed: 3, fees: -1 }, { received: 2, paid: 0 })).toEqual({ received: 7, paid: -1 }); });
@@ -73,6 +75,26 @@ describe('Lighter', () => {
   });
 });
 
+describe('a payment that only the values of two days show', () => {
+  /** Arcus had $1,000, $500 came in from Arbitrum at `sent`, and the trades made nothing. The day it shows in ends at `shown`. */
+  const built = (sent: number, shown: number, end: number) => {
+    const points = [point(NOV, 1_000, 0), point(shown - DAY, 1_000, 0), point(shown, 1_500, 0)], boundaries = [NOV, DEC].filter(b => b < end), account = exchangeAccount('arcus'), key = 'arbitrum|wallet|0xusdc';
+    const past = placePast('USDG', [{ points, moves: [], parts: none }], boundaries, NOV, end, 1_500), { result } = rebuildExchange(past, { place: 'arcus', boundaries, anchorTime: end, closingUsd: 1_500, usdc: () => 1 }), month = new Date(sent * 1000).toISOString().slice(0, 7);
+    const out = { network: 'arbitrum', hash: '0x1', time: sent, category: 'Transfer out', valueUsd: -500, principalUsd: -500, line: 'money-out', notes: [], changes: [{ location: 'wallet', token: '0xusdc', amount: -500, usd: -500 }] } as unknown as LedgerRow, has = (t: number) => t > sent ? 0 : 500;
+    const arbitrum = { ...result, network: 'arbitrum' as const, ledger: [out], months: {}, paid: new Map([[`${month}|wallet`, -500]]), lines: [{ month, network: 'arbitrum' as const, location: 'wallet', token: '', line: 'money-out' as const, usd: -500, inside: false }], snapshots: [...boundaries, end].map(t => ({ time: t, holdings: { [key]: has(t) }, valueUsd: has(t), unpriced: [] })) };
+    const results = [arbitrum, result], { pairs, unmatched } = matchBridges(results.flatMap(r => r.ledger), () => 'USD'); expect(pairs.map(p => p.how)).toEqual(['exchange']);
+    return buildReport({ address: WALLET, from: NOV, anchorTime: end, anchorFile: null, boundaries, results, pairs, unmatched, prices: { gaps: [], rateSources: {}, price: () => 1, rate: () => null }, locations: new Map([[account.id, account]]), symbol: () => 'USD', notRebuilt: [], recovered: 0, unidentified: [], rewardsApr: new Map(), spamRemoved: 0, details: new Map(), spamRows: [], notes: [] } as unknown as Parameters<typeof buildReport>[0]).report;
+  };
+  it('belongs to the month in which it moved, also on the last day', () => {
+    const r = built(DEC - 5 * 3_600, DEC, END); expect(reportProblems(r)).toEqual([]);
+    expect(r.positionStatements!.filter(p => p.network === 'arcus').map(p => [p.month, p.opening, p.closing, p.paidIn, p.result])).toEqual([['2026-11', 1_000, 1_500, 500, 0], ['2026-12', 1_500, 1_500, 0, 0]]);
+    expect(r.statement!.map(s => [s.opening, s.closing, s.totals.totalPnl])).toEqual([[1_500, 1_500, 0], [1_500, 1_500, 0]]);
+  });
+  it('is not on its way any more when it arrived at the moment of the check', () => {
+    const r = built(END - 600, END, END); expect(reportProblems(r)).toEqual([]); expect(r.netValueByChain.map(c => c.values.at(-1))).toEqual([0, 1_500]);
+    expect(r.statement!.at(-1)).toMatchObject({ opening: 1_500, closing: 1_500 }); expect(r.statement!.at(-1)!.lines['not-classified'] ?? 0).toBe(0);
+  });
+});
 describe('Arcus, RISEx and Nado', () => {
   it('Arcus: a day stands at its beginning, and a pToken has no record', async () => {
     const at = (t: number) => t * 1e6, series = (v: number, p: number) => ({ accountEquityHistory: [[at(DEC - DAY), String(v)]], pnlHistory: [[at(DEC - DAY), String(p)]] });

@@ -31,12 +31,15 @@ export function pointAt({ points, moves }: Pick<AccountRecord, 'points' | 'moves
   const start = lo.value + sum(moves.filter(m => m.time > lo.time && m.time <= time).map(m => m.usdc)), gain = hi.profit - lo.profit, part = (time - lo.time) / (hi.time - lo.time);
   return { value: start + gain * part, low: start + Math.min(0, gain), high: start + Math.max(0, gain), trading: lo.trading + (hi.trading - lo.trading) * part };
 }
-/** Money that the record shows but no list of payments names: what the value changed by without profit. */
+/**
+ * Money that the record shows but no list of payments names: what the value changed by without profit. It moved before the
+ * value at the end of the day was taken, so it stands a second earlier: at midnight it would count in the next month.
+ */
 export function hiddenMoves({ points, moves }: Pick<AccountRecord, 'points' | 'moves'>, from: number): Move[] {
   return points.slice(1).flatMap((hi, i): Move[] => {
     const lo = points[i]!; if (hi.time <= from) return [];
     const usdc = hi.value - lo.value - (hi.profit - lo.profit) - sum(moves.filter(m => m.time > lo.time && m.time <= hi.time).map(m => m.usdc));
-    return Math.abs(usdc) >= EXCHANGES.differenceUsd ? [{ time: hi.time, within: hi.time - lo.time, usdc, hash: `day:${new Date(hi.time * 1000).toISOString().slice(0, 10)}` }] : [];
+    return Math.abs(usdc) >= EXCHANGES.differenceUsd ? [{ time: hi.time - 1, within: hi.time - lo.time, usdc, hash: `day:${new Date(hi.time * 1000).toISOString().slice(0, 10)}` }] : [];
   });
 }
 /** What an exchange says about its trades. The open ones follow from what they had won at a moment, or from the whole profit of a span of time less its parts. */

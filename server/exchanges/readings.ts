@@ -62,7 +62,7 @@ export function followReadings({ place, now, had, payments: found, end, explaine
     return { usdc: Math.max(0, start + gain * part), low: Math.max(0, start + Math.min(...ends)), high: Math.max(0, start + Math.max(...ends)) };
   };
   const real = between(first.time, end).filter(p => p.usd !== null && Math.abs(p.usd) >= 0.01), move = (time: number, usd: number, hash: string, more: Partial<PastMove>): PastMove => ({ time, usdc: usd, coin: 'USD', amount: usd, hash, other: null, bridge: true, network: null, count: 1, ...more });
-  const moves = [...real.map(p => move(p.time, p.usd!, p.hash, { network: p.network })), ...readings.flatMap((r, i) => i && r.unseen ? [move(r.time, r.unseen, `seen:${iso(r.time).slice(0, 10)}`, { within: r.time - readings[i - 1]!.time, unexplained: true })] : [])].sort((a, b) => a.time - b.time);
+  const moves = [...real.map(p => move(p.time, p.usd!, p.hash, { network: p.network })), ...readings.flatMap((r, i) => i && r.unseen ? [move(r.time - 1, r.unseen, `seen:${iso(r.time).slice(0, 10)}`, { within: r.time - readings[i - 1]!.time, unexplained: true })] : [])].sort((a, b) => a.time - b.time);
   return { first, used: readings.some(r => r.usd > 0) || real.length > 0, readings: pruned(whole ? all : all.slice(0, -1)), surely: whole ? end : seconds(had.at(-1)!.time), past: times => ({ values: times.map(time => ({ time, ...valueAt(time) })), moves, leaders: new Map() }) };
 }
 /** The first month start that is known. */
