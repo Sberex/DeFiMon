@@ -31,12 +31,12 @@ const abi = parseAbi([
   'function globalState() view returns (uint128 totalDebt, uint256 interestAccumulatorRay)', 'function stEthPerToken() view returns (uint256)', 'function convertSnBnbToBnb(uint256 amount) view returns (uint256)',
 ]);
 const YEAR = 365 * 86_400, LEAST_DAYS = parameters.loanRates.averageMinimumDays, KEEP_MS = parameters.loanRates.averageCacheMinutes * 60_000, RETRY_MS = 60_000, MOST_KEPT = 5_000;
-interface Reading { value: number; /** When the counter was last moved: some markets move it only when somebody uses them. */ time: number }
+export interface Reading { value: number; /** When the counter was last moved: some markets move it only when somebody uses them. */ time: number }
 /** So many shares that a month's interest shows in the coins' smallest unit, and few enough for Euler, which counts to 2^112. */
 const SHARES = 10n ** 30n;
 interface Question { address: Address; abi: Abi; functionName: string; args: readonly unknown[]; /** Asked just before, in the same request: some markets add their interest only when somebody uses them. */ first?: string; /** `time`: of the block that was asked. */ reading(answer: unknown, time: number): Reading }
 
-function question(network: NetworkId, c: RateCounter): Question {
+export function question(network: NetworkId, c: RateCounter): Question {
   const ask = (address: Address, functionName: string, args: readonly unknown[] = [], reading: Question['reading'] = (answer, time) => ({ value: Number(answer as bigint), time }), from: Abi = abi): Question => ({ address, abi: from, functionName, args, reading });
   switch (c.kind) {
     case 'aave': return ask(c.pool, 'getReserveNormalizedVariableDebt', [c.token]);
@@ -76,7 +76,7 @@ async function readOne(client: ChainClient, network: NetworkId, c: RateCounter, 
 }
 /** Vaults work out all their markets for one answer, and Fluid's describe a whole vault, so few of them share a request. */
 const TOGETHER = (c: RateCounter) => c.kind.startsWith('fluid') ? 8 : c.kind === 'shares' || c.kind.startsWith('ctoken') || c.kind.startsWith('curvance') ? 40 : 200;
-async function readAll(client: ChainClient, network: NetworkId, counters: RateCounter[], block: Snapshot['end']): Promise<(Reading | null)[]> {
+export async function readAll(client: ChainClient, network: NetworkId, counters: RateCounter[], block: Snapshot['end']): Promise<(Reading | null)[]> {
   const found: (Reading | null)[] = counters.map(() => null), groups = new Map<number, number[]>();
   counters.forEach((c, i) => { const size = TOGETHER(c); groups.set(size, [...(groups.get(size) ?? []), i]); });
   await Promise.all([...groups].flatMap(([size, all]) => Array.from({ length: Math.ceil(all.length / size) }, async (_, n) => {
@@ -91,8 +91,11 @@ async function readAll(client: ChainClient, network: NetworkId, counters: RateCo
 }
 /** The yearly rate between two readings, without interest on interest, like the rates that lenders show. */
 export function averageRate(from: Reading, to: Reading, canLose = false): number | null {
+  return to.time - from.time >= LEAST_DAYS * 86_400 ? rateBetween(from, to, canLose) : null;
+}
+export function rateBetween(from: Reading, to: Reading, canLose = false): number | null {
   const seconds = to.time - from.time, growth = to.value / from.value;
-  if (!(seconds >= LEAST_DAYS * 86_400 && growth > 0 && Number.isFinite(growth)) || !canLose && growth < 1 - 1e-9) return null;
+  if (!(seconds > 0 && from.value > 0 && growth > 0 && Number.isFinite(growth)) || !canLose && growth < 1 - 1e-9) return null;
   return (canLose ? Math.log(growth) : Math.max(0, Math.log(growth))) / seconds * YEAR;
 }
 const keyOf = (network: NetworkId, c: RateCounter) => `${network}:${Object.entries(c).filter(([k]) => k !== 'factor').map(([, v]) => String(v).toLowerCase()).join(':')}`;

@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "archive:save": "tsx scripts/market-archive.ts save",
+    "archive:check": "tsx scripts/market-archive.ts check",
+    "archive:get": "tsx scripts/market-archive.ts get",
+    "archive:fill": "tsx scripts/market-archive.ts fill",
     "check:rysk": "tsx scripts/check-rysk.ts",
     "check:hyperliquid": "tsx scripts/check-hyperliquid.ts",
     "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 0.0.0.0\"",

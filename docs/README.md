@@ -87,6 +87,7 @@ This folder also holds the settings and scripts that the server and the tests us
 - [Bad debt](risk/bad-debt.md): loans that are not counted, and deposits that borrowers can't pay back in full
 
 ## Markets
+- [Private daily market archive](markets/market-archive.md) — collection, repair and historical rate calculations.
 
 - [Recommendations](markets/recommendations.md): cheaper loans and better places to lend, the rate after a loan or deposit, supply caps
 - [Market discovery](markets/market-discovery.md): search without a wallet, BTC and ETH markets

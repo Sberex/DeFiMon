@@ -37,10 +37,17 @@ export function savingsApr(start: bigint, end: bigint): number | null {
 /** Find the last actual block at or before the exact 30-day boundary. */
 export async function savingsSnapshot(client: ChainClient, network: RateNetworkId, now = Date.now): Promise<Snapshot> {
   if (await client.getChainId() !== (network === 'avalanche' ? 43114 : networks[network].id)) throw new Error('Wrong savings source network');
-  const deadline = now() + 45000;
   const number = await client.getBlockNumber(), last = await client.getBlock({ blockNumber: number });
   const end = { number, timestamp: last.timestamp }, target = end.timestamp - WINDOW;
   if (target <= 0n) throw new Error('Insufficient oracle history');
+  return {client, start: await blockAt(client, target, network, now, end), end};
+}
+export async function blockAt(client: ChainClient, target: bigint, network: RateNetworkId = 'ethereum', now = Date.now, head?: Snapshot['end']) {
+  const deadline = now() + 45000;
+  const number = head?.number ?? await client.getBlockNumber();
+  const end = head ?? {number, timestamp:(await client.getBlock({blockNumber:number})).timestamp};
+  if (end.timestamp < target) throw Error('Target is in the future');
+  if (end.timestamp === target) return end;
   const cache = new Map<string, { number: bigint; timestamp: bigint }>([[String(number), end]]);
   const read = async (n: bigint) => {
     if (now() > deadline) throw new Error('Historical block search timed out');
@@ -48,7 +55,7 @@ export async function savingsSnapshot(client: ChainClient, network: RateNetworkI
     return cache.get(String(n))!;
   };
   const estimate = network === 'ethereum' ? 12n : 2n;
-  const guess = number > WINDOW / estimate ? number - WINDOW / estimate : 0n;
+  const guess = number > (end.timestamp - target) / estimate ? number - (end.timestamp - target) / estimate : 0n;
   let low = await read(guess), high = low;
   // As many blocks as the pace since then puts between this block and the boundary, and a few more to pass it.
   const away = target > low.timestamp ? target - low.timestamp : low.timestamp - target, passed = end.timestamp - low.timestamp;
@@ -72,7 +79,7 @@ export async function savingsSnapshot(client: ChainClient, network: RateNetworkI
     ahead = side === moved ? ahead * 4n : 1n; moved = side;
   }
   if (high.number - low.number !== 1n || target - low.timestamp > 3600n) throw new Error('Unverified historical boundary');
-  return { client, start: low, end };
+  return low;
 }
 export function savingsFailureReason(error: unknown): string {
   // Inspect errors internally; never return provider URLs, keys or raw responses.
@@ -160,65 +167,7 @@ export function createSavingsRateService(options: { clientFor?: (network: RateNe
         return result;
       }
       const s = await snapshot(source.network, fallback);
-      let start: bigint, end: bigint, decimals: number;
-      if (source.kind === 'chainlink') {
-        const read = async (blockNumber: bigint, timestamp: bigint) => {
-          const [round, precision, description] = await Promise.all([
-            s.client.readContract({ address: source!.address, abi: chainlinkAbi, functionName: 'latestRoundData', blockNumber }),
-            s.client.readContract({ address: source!.address, abi: chainlinkAbi, functionName: 'decimals', blockNumber }),
-            s.client.readContract({ address: source!.address, abi: chainlinkAbi, functionName: 'description', blockNumber }),
-          ]);
-          // Computed NAV adapters must explicitly pin their metadata and canonical token getter.
-          // InfiniFi uses the queried block timestamp; Aladdin's token.nav() adapter returns zero timestamps.
-          // Only the configured computed mode may replace a missing timestamp with the pinned observation block.
-          if (source!.tokenGetter) {
-            const token = await s.client.readContract({ address: source!.address, abi: chainlinkAbi, functionName: source!.tokenGetter, blockNumber });
-            if (!same(token, source!.token)) throw new Error('Invalid oracle observation');
-          }
-          const validStart = source!.computed
-            ? round[0] === 0n && round[2] === 0n && round[3] === (source!.computedTimestamp === 'none' ? 0n : timestamp) && round[4] === 0n
-            : round[2] > 0n;
-          const observedAt = source!.computed && source!.computedTimestamp === 'none' ? timestamp : round[3];
-          if (!validStart || round[1] <= 0n || round[3] < round[2] || observedAt > timestamp || timestamp - observedAt > BigInt(source!.maxAgeSeconds ?? parameters.savingsRates.oldestOracleDays * 86_400) || round[4] < round[0] || precision > 36 || !description || (source!.description && description !== source!.description) || (source!.decimals !== undefined && precision !== source!.decimals)) throw new Error('Invalid oracle observation');
-          return { value: round[1], decimals: precision, description };
-        };
-        const [a, b] = await Promise.all([read(s.start.number, s.start.timestamp), read(s.end.number, s.end.timestamp)]);
-        if (a.decimals !== b.decimals || a.description !== b.description) throw new Error('Oracle changed unit or identity');
-        start = a.value; end = b.value; decimals = a.decimals;
-      } else if (source.kind === 'boring-accountant') {
-        const accountant = source;
-        const read = async (block: Snapshot['end']) => {
-          const args = { address: accountant.address, abi: accountantAbi, blockNumber: block.number };
-          const [vault, base, precision, rate, state] = await Promise.all([
-            s.client.readContract({ ...args, functionName: 'vault' }),
-            s.client.readContract({ ...args, functionName: 'base' }),
-            s.client.readContract({ ...args, functionName: 'decimals' }),
-            s.client.readContract({ ...args, functionName: 'getRateSafe' }),
-            s.client.readContract({ ...args, functionName: 'accountantState' }),
-          ]);
-          if (!same(vault, accountant.token) || !same(base, accountant.underlying!) || precision !== accountant.decimals ||
-              rate <= 0n || state[4] !== rate || state[8] || state[7] > block.timestamp || block.timestamp - state[7] > 3n * DAY)
-            throw Error('Invalid oracle observation: vault accountant');
-          return rate;
-        };
-        [start, end] = await Promise.all([read(s.start), read(s.end)]);
-        decimals = accountant.decimals!;
-      } else if (source.kind === 'avant-price-storage') {
-        const [a, b] = await Promise.all([readAvantPriceStorage(s.client, source, s.start), readAvantPriceStorage(s.client, source, s.end)]);
-        start = a; end = b; decimals = 18;
-      } else if (source.kind === 'staked-share') {
-        const { address, token, read, underlyingOracle: feed } = source;
-        [start, end] = await Promise.all([s.start, s.end].map(async ({ number: blockNumber }) => {
-          const value = read === 'getAssetPrice' ? await s.client.readContract({ address, abi: priceBookAbi, functionName: read, args: [token], blockNumber }) : await s.client.readContract({ address, abi: stakedShareAbi, functionName: read!, args: [10n ** 18n], blockNumber });
-          // asBNB stands for slisBNB, which grows against BNB by itself.
-          return feed ? feedValue(s.client, feed, value, 18, blockNumber) : value;
-        }));
-        decimals = 18;
-      } else {
-        const [a, b] = await Promise.all([readVaultRedemption(s.client, source, s.start.number), readVaultRedemption(s.client, source, s.end.number)]);
-        if (a.decimals !== b.decimals || a.shares !== b.shares || a.units !== b.units) throw new Error('Redemption unit changed');
-        start = a.value; end = b.value; decimals = a.decimals;
-      }
+      const { start, end, decimals } = await readPair(s, source);
       const apr = savingsApr(start, end); if (apr === null) throw new Error('Invalid savings APR');
       return { apr, estimated: true, note: `Past-month ${group} intrinsic APR: (current on-chain rate − rate 30 days ago) × 365 ÷ (30 × rate 30 days ago). Simple annualization, not compounded APY. Uses ${source.label}; market prices, lending interest and incentives are separate. Past growth is not a promised future return.${source.note ? ` ${source.note}` : ''}`, source: { chain: rateNetworkNames[source.network], oracle: source.address, kind: source.kind, label: source.label, blockNumber: String(s.end.number), startBlockNumber: String(s.start.number), startTimestamp: Number(s.start.timestamp), endTimestamp: Number(s.end.timestamp), startRate: Number(start) / 10 ** decimals, endRate: Number(end) / 10 ** decimals, windowDays: 30 } };
     } catch (error) {
@@ -242,4 +191,76 @@ export const savingsRateService = createSavingsRateService();
 export function savingsGroup(network: NetworkId, address: string, registry = configuredTokenRegistry) {
   if (registry === configuredTokenRegistry) return configuredSavingsGroup(network, address);
   return Object.entries(registry).find(([, token]) => isSavingsAsset(token) && same(token.addresses[network] ?? '', address))?.[0];
+}
+
+async function readPair(s: Snapshot, source: SavingsSource) {
+  let start: bigint, end: bigint, decimals: number;
+  if (source.kind === 'chainlink') {
+    const read = async (blockNumber: bigint, timestamp: bigint) => {
+      const [round, precision, description] = await Promise.all([
+        s.client.readContract({ address: source!.address, abi: chainlinkAbi, functionName: 'latestRoundData', blockNumber }),
+        s.client.readContract({ address: source!.address, abi: chainlinkAbi, functionName: 'decimals', blockNumber }),
+        s.client.readContract({ address: source!.address, abi: chainlinkAbi, functionName: 'description', blockNumber }),
+      ]);
+      // Computed NAV adapters must explicitly pin their metadata and canonical token getter.
+      // InfiniFi uses the queried block timestamp; Aladdin's token.nav() adapter returns zero timestamps.
+      // Only the configured computed mode may replace a missing timestamp with the pinned observation block.
+      if (source!.tokenGetter) {
+        const token = await s.client.readContract({ address: source!.address, abi: chainlinkAbi, functionName: source!.tokenGetter, blockNumber });
+        if (!same(token, source!.token)) throw new Error('Invalid oracle observation');
+      }
+      const validStart = source!.computed
+        ? round[0] === 0n && round[2] === 0n && round[3] === (source!.computedTimestamp === 'none' ? 0n : timestamp) && round[4] === 0n
+        : round[2] > 0n;
+      const observedAt = source!.computed && source!.computedTimestamp === 'none' ? timestamp : round[3];
+      if (!validStart || round[1] <= 0n || round[3] < round[2] || observedAt > timestamp || timestamp - observedAt > BigInt(source!.maxAgeSeconds ?? parameters.savingsRates.oldestOracleDays * 86_400) || round[4] < round[0] || precision > 36 || !description || (source!.description && description !== source!.description) || (source!.decimals !== undefined && precision !== source!.decimals)) throw new Error('Invalid oracle observation');
+      return { value: round[1], decimals: precision, description };
+    };
+    const [a, b] = await pair(s, b => read(b.number, b.timestamp));
+    if (a.decimals !== b.decimals || a.description !== b.description) throw new Error('Oracle changed unit or identity');
+    start = a.value; end = b.value; decimals = a.decimals;
+  } else if (source.kind === 'boring-accountant') {
+    const accountant = source;
+    const read = async (block: Snapshot['end']) => {
+      const args = { address: accountant.address, abi: accountantAbi, blockNumber: block.number };
+      const [vault, base, precision, rate, state] = await Promise.all([
+        s.client.readContract({ ...args, functionName: 'vault' }),
+        s.client.readContract({ ...args, functionName: 'base' }),
+        s.client.readContract({ ...args, functionName: 'decimals' }),
+        s.client.readContract({ ...args, functionName: 'getRateSafe' }),
+        s.client.readContract({ ...args, functionName: 'accountantState' }),
+      ]);
+      if (!same(vault, accountant.token) || !same(base, accountant.underlying!) || precision !== accountant.decimals ||
+          rate <= 0n || state[4] !== rate || state[8] || state[7] > block.timestamp || block.timestamp - state[7] > 3n * DAY)
+        throw Error('Invalid oracle observation: vault accountant');
+      return rate;
+    };
+    [start, end] = await pair(s, read);
+    decimals = accountant.decimals!;
+  } else if (source.kind === 'avant-price-storage') {
+    const [a, b] = await pair(s, b => readAvantPriceStorage(s.client, source, b));
+    start = a; end = b; decimals = 18;
+  } else if (source.kind === 'staked-share') {
+    const { address, token, read, underlyingOracle: feed } = source;
+    [start, end] = await pair(s, async ({ number: blockNumber }) => {
+      const value = read === 'getAssetPrice' ? await s.client.readContract({ address, abi: priceBookAbi, functionName: read, args: [token], blockNumber }) : await s.client.readContract({ address, abi: stakedShareAbi, functionName: read!, args: [10n ** 18n], blockNumber });
+      // asBNB stands for slisBNB, which grows against BNB by itself.
+      return feed ? feedValue(s.client, feed, value, 18, blockNumber) : value;
+    });
+    decimals = 18;
+  } else {
+    const [a, b] = await pair(s, b => readVaultRedemption(s.client, source, b.number));
+    if (a.decimals !== b.decimals || a.shares !== b.shares || a.units !== b.units) throw new Error('Redemption unit changed');
+    start = a.value; end = b.value; decimals = a.decimals;
+  }
+  return { start, end, decimals };
+}
+function pair<T>(s:Snapshot, read:(block:Snapshot['end'])=>Promise<T>) {
+  const first=read(s.start);
+  return Promise.all([first,s.start===s.end ? first : read(s.end)]);
+}
+export async function readSource(client:ChainClient, source:SavingsSource, block:Snapshot['end']) {
+  const {end,decimals}=await readPair({client,start:block,end:block},source);
+  if(end<=0n) throw Error('Invalid source');
+  return Number(end)/10**decimals;
 }

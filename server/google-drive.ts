@@ -42,7 +42,25 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
     if (typeof folderId !== 'string') throw new Error('Google Drive returned no folder id');
     return folderId;
   }
+  async function bytes(content: Uint8Array, metadata: object, id?:string): Promise<{id:string}> {
+    const boundary = 'defimon'+crypto.randomUUID();
+    const body = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/gzip\r\n\r\n`, Uint8Array.from(content), `\r\n--${boundary}--`]);
+    return api('https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+encodeURIComponent(id):'')+'?uploadType=multipart&fields=id',{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body},'Saving compressed data');
+  }
   return {
+    async uploadBytes(name:string, data:Uint8Array, appProperties:Record<string,string>) {
+      return bytes(data,{name,mimeType:'application/gzip',parents:[await folder()],appProperties});
+    },
+    async replaceBytes(id:string,data:Uint8Array,appProperties:Record<string,string>) {
+      await bytes(data,{appProperties},id);
+    },
+    async downloadBytes(id:string) {
+      const response=await raw('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media',{},'Downloading compressed data');
+      return new Uint8Array(await response.arrayBuffer());
+    },
+    async confirmBytes(id:string,appProperties:Record<string,string>){
+      await api('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({appProperties})},'Confirming compressed data');
+    },
     folder,
     async upload(name: string, content: string, appProperties?: Record<string, string>): Promise<{ id: string; webViewLink?: string }> {
       const parent = await folder(), boundary = `defimon${Date.now()}`;
@@ -70,7 +88,7 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
       const parent = await folder(), safe = text.replace(/['\\]/g, ''), out: { id: string; name: string; size?: string; appProperties?: Record<string, string> }[] = [];
       let pageToken = '';
       do {
-        const page = await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and name contains '${safe}' and trashed = false`, fields: 'nextPageToken,files(id,name,size,appProperties)', pageSize: '1000', ...(pageToken ? { pageToken } : {}) })}`, {}, 'Listing wallet history files');
+        const page = await api(`https://www.googleapis.com/drive/v3/files?${new URLSearchParams({ q: `'${parent}' in parents and trashed = false${safe ? ` and name contains '${safe}'` : ''}`, fields: 'nextPageToken,files(id,name,size,appProperties)', pageSize: '1000', ...(pageToken ? { pageToken } : {}) })}`, {}, 'Listing wallet history files');
         out.push(...(page.files ?? []));
         pageToken = page.nextPageToken ?? '';
       } while (pageToken && out.length < limit);
