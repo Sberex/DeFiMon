@@ -35,6 +35,7 @@ import { applyMerklApr } from '../src/merkl-rates.js';
 import { readMerklRewards, unavailableMerkl } from './merkl.js';
 import { merklList, withMerkl } from './merkl-list.js';
 import type { CookbookStore } from './cookbook-store.js';
+import type { WalletHistoryStore } from './wallet-history-store.js';
 import { indexStrategyBorrowers } from './strategy-borrower-index.js';
 const same=(a:string,b:string)=>a.toLowerCase()===b.toLowerCase();
 /** A server-verified search quote may be shared with cards for five minutes. */
@@ -81,7 +82,7 @@ export function borrowerIndexFailure(error:unknown,stage:string){
  return `A complete borrower ranking could not be verified (${stage}). ${reason} No partial ranking is presented as the largest positions.`;
 }
 interface Job { id:string; marketId:string; market:DiscoveryMarket; progress:string; expires:number; controller:AbortController; index?:BorrowerIndex; error?:string; pages:Map<number,{value?:StrategyBorrowerPage;error?:string}> }
-export function createStrategyBorrowerService(options:{index?:typeof indexStrategyBorrowers;analyse?:typeof analyseStrategyBorrower;now?:()=>number;cookbook?:CookbookStore}={}){
+export function createStrategyBorrowerService(options:{index?:typeof indexStrategyBorrowers;analyse?:typeof analyseStrategyBorrower;now?:()=>number;cookbook?:CookbookStore;history?:Pick<WalletHistoryStore,'recordSeen'>}={}){
  const index=options.index??indexStrategyBorrowers,analyse=options.analyse??analyseStrategyBorrower,now=options.now??Date.now,markets=new Map<string,{market:DiscoveryMarket;until:number}>(),jobs=new Map<string,Job>();
  function sweep(){for(const [key,j]of jobs)if(j.expires<now()){j.controller.abort();jobs.delete(key);}for(const[key,m]of markets)if(m.until<now())markets.delete(key);}
  function register(m:DiscoveryMarket){sweep();const key=createHash('sha256').update(JSON.stringify([m.network,m.protocol,m.market.toLowerCase(),m.route,m.supplyAsset.address,m.borrowAsset?.address,m.modelledMode?.id])).digest('hex');markets.set(key,{market:structuredClone(m),until:now()+1800000});if(markets.size>2000)markets.delete(markets.keys().next().value!);return key;}
@@ -106,6 +107,7 @@ export function createStrategyBorrowerService(options:{index?:typeof indexStrate
     const base={rank:offset+i+1,address:c.address,account:c.account,borrowedAmount:formatUnits(c.rawBorrowed,idx.decimals)};
     try{const snapshot=await analyse(current.market,c,idx,current.controller.signal),position=snapshot.protocols[0].positions[0];entries.push({...base,position,snapshot});snapshots.push(snapshot);}catch{entries.push({...base,error:'This ranked position could not be fully analysed. Its balances and APR have not been guessed.'});}
    }
+   if(entries.length)void options.history?.recordSeen?.(entries.map(e=>e.address)).catch(()=>console.warn('Could not save borrower addresses.'));
    let qualifying=0,synced=false,message:string|undefined;
    for(const p of snapshots){const protocol=p.protocols[0],position=protocol.positions[0],npl=positionMonthlyInterest(position).nplUsd,net=position.suppliedUsd!==null&&position.debtUsd!==null?position.suppliedUsd-position.debtUsd:null,apr=annualizedNplApr(npl,net);if(net!==null&&net>0&&apr!==null&&qualifiesForCookbookApr(apr,position,protocol.chain??networkNames[portfolioNetwork(p.chain)])&&hasCookbookEligibleHealth(position)&&!isBroken(protocol.id,position))qualifying++;}
    if(options.cookbook){try{const grouped=new Map<string,Portfolio>();for(const p of snapshots){const key=p.address.toLowerCase(),old=grouped.get(key);if(old)old.protocols[0].positions.push(...p.protocols[0].positions);else grouped.set(key,structuredClone(p));}for(const p of grouped.values())await options.cookbook.record(p,{positionOnly:true});const persistence=(await options.cookbook.read()).persistence;synced=persistence.synced&&persistence.mode==='github';message=persistence.message;}catch{message='Positions were analysed, but Cookbook persistence could not be confirmed. Existing saved positions were retained.';}}

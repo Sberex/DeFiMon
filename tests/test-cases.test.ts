@@ -138,3 +138,8 @@ it('uses a changed config minimum for eligibility and storage', async () => {
     expect(JSON.parse(await readFile(file, 'utf8'))).toEqual([first]);
   } finally { vi.doUnmock('../config/config.json'); vi.resetModules(); }
 });
+it('never adds a private wallet', async () => {
+  const g = github(), store = createTestCasesStore({ path: await path(), token: () => 'test-token', fetcher: g.fetcher, privateWallets: () => new Set([first]) });
+  await store.record(portfolio(3)); await store.record(portfolio(3, second));
+  expect(g.get()).toEqual([second]);
+});

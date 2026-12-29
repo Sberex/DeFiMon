@@ -5,6 +5,7 @@ import { makeClient } from '../server/rpc.js';
 import { readEuler } from '../server/adapters/euler.js';
 import { isNetworkId } from '../src/networks.js';
 import { networks } from '../server/networks.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
 const wallet = process.argv[2], network = process.argv[3] ?? 'ethereum';
 if (!wallet || !isAddress(wallet, { strict: false }) || /^0x0{40}$/i.test(wallet) || !isNetworkId(network)) {
@@ -18,3 +19,4 @@ if (!wallet || !isAddress(wallet, { strict: false }) || /^0x0{40}$/i.test(wallet
     if (result.status !== 'ok') process.exitCode = 1;
   } catch { console.error('Euler lookup could not complete. Check the configured provider and Euler deployment access on this network.'); process.exitCode = 1; }
 }
+await rememberWallets([wallet]);

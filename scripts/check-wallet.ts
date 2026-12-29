@@ -5,6 +5,7 @@ import { makeClient } from '../server/rpc.js';
 import { isNetworkId } from '../src/networks.js';
 import { networks } from '../server/networks.js';
 import { readWallet } from '../server/wallet.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
 const [wallet, network = 'ethereum', ...extra] = process.argv.slice(2);
 if (!wallet || !isAddress(wallet) || !isNetworkId(network) || extra.length > 20 || extra.some(t => !isAddress(t, { strict: false }))) {
@@ -19,3 +20,4 @@ if (!wallet || !isAddress(wallet) || !isNetworkId(network) || extra.length > 20 
     if (result.status !== 'ok') process.exitCode = 1;
   } catch { console.error('Wallet check failed. Check the selected network’s provider connection.'); process.exitCode = 1; }
 }
+await rememberWallets([wallet]);

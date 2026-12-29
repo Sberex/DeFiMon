@@ -5,6 +5,7 @@ import { readPendleHoldings as readPendle } from '../server/pendle-lp.js';
 import { makeClient } from '../server/rpc.js';
 import { isNetworkId } from '../src/networks.js';
 import { networks } from '../server/networks.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
 const wallet = process.argv[2], network = process.argv[3] ?? 'ethereum';
 if (!isAddress(wallet ?? '', { strict: false }) || !isNetworkId(network)) {
@@ -17,3 +18,4 @@ if (!isAddress(wallet ?? '', { strict: false }) || !isNetworkId(network)) {
     console.log(JSON.stringify(result, null, 2)); if (result.coverage.status !== 'ok') process.exitCode = 1;
   } catch { console.error('Pendle check failed. Check this network’s mainnet provider and access to api-v2.pendle.finance.'); process.exitCode = 1; }
 }
+await rememberWallets([wallet]);

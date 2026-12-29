@@ -4,6 +4,7 @@ import { getAddress, isAddress } from 'viem';
 import { makeClient } from '../server/rpc.js';
 import { networks } from '../server/networks.js';
 import { readSpark } from '../server/adapters/spark.js';
+import { rememberWallets } from './remember-wallets.js';
 const [wallet, chain = 'ethereum'] = process.argv.slice(2);
 if (!wallet || !isAddress(wallet, { strict: false }) || !['ethereum', 'base', 'arbitrum'].includes(chain)) {
   console.error('Usage: npm run check:spark -- 0xWallet ethereum|base|arbitrum'); process.exitCode = 1;
@@ -16,3 +17,4 @@ if (!wallet || !isAddress(wallet, { strict: false }) || !['ethereum', 'base', 'a
     console.log(JSON.stringify({ blockNumber: String(block), ...await readSpark(client, getAddress(wallet.toLowerCase()), block, network) }, null, 2));
   } catch { console.error('Spark check failed. Check the selected network provider connection.'); process.exitCode = 1; }
 }
+await rememberWallets([wallet]);

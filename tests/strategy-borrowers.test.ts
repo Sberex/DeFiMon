@@ -141,3 +141,8 @@ it('does not split and amplify a rate-limited history request',async()=>{
  await expect(borrowerLogs({getLogs} as any,candidates[0].address as any,{},100000n,undefined,()=>{},new AbortController().signal,0n)).rejects.toThrow('rate limit');
  expect(getLogs).toHaveBeenCalledTimes(1);
 });
+it('keeps the address of every borrower it shows, also of one that could not be analysed',async()=>{
+ const recordSeen=vi.fn(async()=>{}),service=createStrategyBorrowerService({index:async()=>({block:1n,checkedAt:'2026-11-29T10:00:00.000Z',decimals:6,candidates:candidates.slice(0,2)}),analyse:async(_m,c)=>{if(c.address===candidates[0].address)throw Error('unread');return snapshot(.1,'2026-11-29T10:00:00.000Z',c.address)},history:{recordSeen}});
+ await ready(service,service.register(market));
+ expect(recordSeen).toHaveBeenCalledWith(candidates.slice(0,2).map(c=>c.address));
+});

@@ -3,6 +3,7 @@ import { createNodeInfo, HyperliquidBusy } from '../server/hyperliquid/client.js
 import { createHyperliquidReader, readHyperliquid } from '../server/hyperliquid/reader.js';
 import { alchemyHyperliquid } from '../server/tx-history/alchemy.js';
 import { hyperliquidTotals, vaultsUsdc } from '../src/hyperliquid.js';
+import { rememberWallets } from './remember-wallets.js';
 /**
  * Reads the given wallets on Hyperliquid and compares each account with Hyperliquid's own total.
  * --refused: as if Hyperliquid's own service refused every question, so only Alchemy and HyperEVM answer.
@@ -22,3 +23,4 @@ for (const wallet of wallets) {
   for (const w of result.warnings) console.log(`  ! ${w}`);
   if (result.status === 'error') process.exitCode = 1;
 }
+await rememberWallets(wallets);

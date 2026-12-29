@@ -5,6 +5,7 @@ import { againstHolding, type PoolPosition } from '../src/pools.js';
 import { poolContract } from '../server/protocol-descriptions.js';
 import { readMarkets, readYieldbasis, YIELDBASIS } from '../server/liquidity/yieldbasis.js';
 import { makeClient } from '../server/rpc.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /**
  * Read-only: every Yieldbasis holding of wallets, with value and result.
@@ -41,3 +42,4 @@ for (const wallet of args.filter(a => a.startsWith('0x'))) {
     r.positions.forEach(show);
   }
 }
+await rememberWallets(args);

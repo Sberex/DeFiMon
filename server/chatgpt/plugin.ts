@@ -34,11 +34,13 @@ import { missing } from '../../src/simple-view.js';
 import type { CheckSource } from '../../src/wallet-history.js';
 import { checkSource } from './check-source.js';
 import { simpleView, type SimpleViewReaders } from './simple-view.js';
+import type { TestCasesStore } from '../test-cases.js';
 import type { WalletHistoryStore } from '../wallet-history-store.js';
 
 interface Readers extends SimpleViewReaders {
   resolveName: NameResolver;
   history?: Pick<WalletHistoryStore, 'recordCheck'>;
+  testCases?: TestCasesStore;
   load: (address: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { signal?: AbortSignal; protocols?: readonly string[]; pools?: boolean }) => Promise<Portfolio>;
   /** The same coins at other lenders. */
   searchRates?: (targets: ComparisonTarget[]) => Promise<MarketSearch>;
@@ -46,7 +48,7 @@ interface Readers extends SimpleViewReaders {
   loadHyperliquid?: (address: string) => Promise<HyperliquidResult>;
   loadExchanges?: (address: string) => Promise<ExchangeResult[]>;
   rewardsFor: (address: Address) => Promise<MerklRewards>;
-  cookbook?: Pick<CookbookStore, 'read'>;
+  cookbook?: Pick<CookbookStore, 'read'> & Partial<Pick<CookbookStore, 'record'>>;
   loadSafetyGrades: () => Promise<PharosGrades>;
 }
 
@@ -64,6 +66,8 @@ const walletLookup = {
   annotations: { ...readOnly.annotations, readOnlyHint: false, idempotentHint: false },
 };
 const historyNotice = 'DeFiMon saves the address and latest check time in private wallet history. ';
+/** Said by the tools that read positions. */
+const publicNotice = 'Saves the address and check time privately, and high-APR positions with the address in the public Cookbook. ';
 
 async function recordLookup(readers: Readers, owner: Address, source: CheckSource) {
   try {
@@ -72,6 +76,12 @@ async function recordLookup(readers: Readers, owner: Address, source: CheckSourc
     // Keep analytics available without logging wallet addresses or storage errors.
     console.warn('Could not record an assistant wallet lookup.');
   }
+}
+
+/** Keeps what a check on the website keeps: a test case and the positions for the Cookbook. The answer does not wait for it. */
+function keepFound(readers: Readers, raw: Portfolio, rewarded: Portfolio) {
+  void readers.testCases?.record(raw).catch(() => console.warn('Could not save a test case.'));
+  void readers.cookbook?.record?.(rewarded).catch(() => console.warn('Could not save Cookbook positions.'));
 }
 
 const uri = 'ui://defimon/portfolio-v2.html';
@@ -106,7 +116,7 @@ function incompleteWarning(portfolio: Portfolio, chains: string[]) {
 /** The wallet as Wallet overview and Simple view count it: reward rates applied, Bad debt left out. */
 export function counted(raw: Portfolio, rewards: MerklRewards) {
   const matched = applyMerklApr(raw, rewards), portfolio = { ...matched.portfolio, protocols: overviewProtocols(matched.portfolio.protocols) };
-  return { portfolio, totals: portfolioTotals(portfolio, rewards), elsewhere: matched.lines.filter(l => l.elsewhere).length };
+  return { rewarded: matched.portfolio, portfolio, totals: portfolioTotals(portfolio, rewards), elsewhere: matched.lines.filter(l => l.elsewhere).length };
 }
 
 /** What Merkl pays now for a pool or a share. It is in estimatedMonthlyNplUsd already. */
@@ -185,7 +195,9 @@ type Recent = ReturnType<typeof recentReadings<LoanReading>>;
 const readLoans = (readers: Readers, { wallets }: Limits, recent: Recent, owner: Address) => recent.get(owner, () => wallets(async () => {
   const signal = AbortSignal.timeout(READ_MS), protocols = Object.keys(marketReaders);
   const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, (wallet, network, tokens) => readers.load(wallet, network, tokens, { signal, protocols, pools: true })), readers.rewardsFor(owner)]);
-  return loansOf(counted(raw, rewards).portfolio);
+  const matched = counted(raw, rewards);
+  keepFound(readers, raw, matched.rewarded);
+  return loansOf(matched.portfolio);
 }));
 const loanInput = z.string().min(1).max(240).optional().describe('The loanId of one loan, as get_portfolio and the loan tools return it');
 
@@ -202,13 +214,14 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
   server.registerTool('get_portfolio', {
     ...walletLookup, title: 'Wallet overview',
     _meta: { ...readOnly._meta, ui: { resourceUri: uri }, 'openai/outputTemplate': uri },
-    description: notAdvice + 'Check public wallet net value on supported networks, monthly NPL estimate and up to 30 lending positions, lowest health factor first, with rates, monthly income, APR and liquidation price. Also simpleView, the same wallet in plain words: what you have, whether it earns, the biggest dangers and what helps, what is left if prices fall. Net includes known Merkl balances. Partial results are subtotals. ' + simpleGuidance + historyNotice + riskGuidance,
+    description: notAdvice + 'Check public wallet net value on supported networks, monthly NPL estimate and up to 30 lending positions, lowest health factor first, with rates, monthly income, APR and liquidation price. Also simpleView, the same wallet in plain words: what you have, whether it earns, the biggest dangers and what helps, what is left if prices fall. Net includes known Merkl balances. ' + simpleGuidance + publicNotice + riskGuidance,
     inputSchema: wallet,
   }, ({address}) => forWallet(readers, address, async owner => {
     const [answer] = await Promise.all([limits.portfolios(owner, async () => {
       const startedAt = Date.now(), signal = AbortSignal.timeout(READ_MS);
       const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, (wallet, network, tokens) => readers.load(wallet, network, tokens, { signal }), {}, readers.loadHyperliquid, readers.loadExchanges), readers.rewardsFor(owner)]);
       const matched = counted(raw, rewards);
+      keepFound(readers, raw, matched.rewarded);
       void recent.keep(owner, Promise.resolve(loansOf(matched.portfolio)));
       return { ...overview(raw, rewards, matched), simpleView: await simpleView(matched.portfolio, matched.totals, readers, startedAt) };
     }), recordLookup(readers, owner, source)]);
@@ -217,10 +230,10 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
   server.registerTool('get_rewards', {
     ...walletLookup, title: 'Merkl rewards', description: 'Check known pending and unclaimed Merkl balances in USD by network. Partial totals omit unknown amounts. ' + historyNotice,
     inputSchema: wallet,
-  }, ({address}) => forWallet(readers, address, owner => limits.rewards(async () => {
-    const [rewards] = await Promise.all([readers.rewardsFor(owner), recordLookup(readers, owner, source)]);
-    return rewardsSummary(rewards, owner);
-  })));
+  }, ({address}) => forWallet(readers, address, async owner => {
+    const [answer] = await Promise.all([limits.rewards(async () => rewardsSummary(await readers.rewardsFor(owner), owner)), recordLookup(readers, owner, source)]);
+    return answer;
+  }));
   server.registerTool('get_safety_score', {
     ...readOnly, title: 'Stablecoin safety', description: 'Look up a configured stablecoin contract’s Pharos grade on a specific network. NR means unrated.',
     inputSchema: { network, contract: address },
@@ -246,7 +259,7 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
   server.registerTool('try_step', {
     ...walletLookup, title: 'Try a step first',
     description: notAdvice + 'Test a step on one loan before taking it: borrow more, loop (borrow and add it as collateral), repay, add collateral, or take collateral out. Compares the same fall in prices with the step and without it: health factor, riskLabel, dollars lost, forced sale, yearly cost. Also says how much fits while the loan stays at Lower risk, so use it for “how much can I still borrow?” too. '
-      + 'Convert amounts to USD first. Without a loan it takes the largest one and lists the others. It only calculates, nothing is sent. ' + historyNotice,
+      + 'Convert amounts to USD first. Without a loan it takes the largest one and lists the others. It only calculates, nothing is sent. ' + publicNotice,
     inputSchema: {
       ...wallet, step: z.enum(stepKinds).describe('borrow, loop, repay, add (collateral) or take (collateral out)'), amountUsd: z.number().positive().max(1e12).describe('The size of the step in US dollars'),
       loan: loanInput, fallPercent: z.number().min(0).max(99).optional().describe('How far the collateral falls in the test. Default 20, or 2 when both coins follow the same thing, such as two dollar coins'),
@@ -258,7 +271,7 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
   server.registerTool('get_better_rates', {
     ...walletLookup, title: 'Better rates for my loans',
     description: notAdvice + 'Find cheaper markets for the loans of a wallet: the same collateral and borrowed coin at other lenders, with the rate once the loan is taken there, the gain a year in USD, how much can be borrowed there and the health factor the loan would have. Compares up to four of the largest loans on their own networks. One loan, or anyNetwork true, is compared on all networks and takes longer. '
-      + 'Moving costs are not included, so say so. If it is still working, ask again in a minute. ' + historyNotice,
+      + 'Moving costs are not included, so say so. If it is still working, ask again in a minute. ' + publicNotice,
     inputSchema: { ...wallet, loan: loanInput, anyNetwork: z.boolean().optional().describe('Also compare other networks. Moving there needs a bridge') },
   }, ({ address, ...query }) => forWallet(readers, address, async owner => {
     const [answer] = await Promise.all([limits.searches(`rates:${owner}:${JSON.stringify(query)}`, async () => {

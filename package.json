@@ -59,6 +59,7 @@
     "track:utilization": "tsx scripts/track-utilization.ts",
     "track:positions": "tsx scripts/track-position-alerts.ts",
     "deliver:telegram": "tsx scripts/deliver-telegram.ts",
+    "save:wallets": "tsx scripts/save-wallets.ts",
     "save:wallet-history": "tsx scripts/save-wallet-history.ts",
     "compact:wallet-history": "tsx scripts/compact-wallet-history.ts",
     "move:wallet-history": "tsx scripts/move-wallet-history-to-drive.ts",

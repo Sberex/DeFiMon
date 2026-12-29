@@ -7,6 +7,7 @@ import { readCurveMarkets } from '../server/market-curve-llamalend.js';
 import { expandTargets } from '../server/market-readers.js';
 import { createCurveReader } from '../server/curve-llamalend.js';
 import { readCurveLlamalend } from '../server/adapters/curve-llamalend.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY)
   setGlobalDispatcher(new EnvHttpProxyAgent());
 const network = process.argv[2] ?? 'ethereum',
@@ -100,3 +101,4 @@ try {
   );
   process.exitCode = 1;
 }
+await rememberWallets([wallet]);

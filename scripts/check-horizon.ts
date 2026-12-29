@@ -5,6 +5,7 @@ import { makeClient } from '../server/rpc.js';
 import { readAaveV3Markets } from '../server/adapters/aave-markets.js';
 import { applyIntrinsicRates } from '../server/intrinsic-rates.js';
 import { positionMonthlyInterest } from '../src/monthly-interest.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 const wallet = process.argv[2];
 if (!wallet || !isAddress(wallet)) { console.error('Usage: npm run check:horizon -- 0xWalletAddress'); process.exitCode = 1; }
@@ -19,3 +20,4 @@ else {
     if (!position?.assets.length) process.exitCode = 1;
   } catch { console.error('Horizon lookup failed. Check the Ethereum provider connection. No provider credentials are printed.'); process.exitCode = 1; }
 }
+await rememberWallets([wallet]);

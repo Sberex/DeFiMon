@@ -5,6 +5,7 @@ import { makeClient } from "../server/rpc.js";
 import { readUniswap } from "../server/uniswap/reader.js";
 import { v3Deployments } from "../server/uniswap/deployments.js";
 import { isNetworkId } from "../src/networks.js";
+import { rememberWallets } from './remember-wallets.js';
 const input = process.argv[2],
   selected = process.argv.slice(3);
 if (!input || !isAddress(input, { strict: false }))
@@ -33,3 +34,4 @@ for (const network of networks) {
     process.exitCode = 1;
   }
 }
+await rememberWallets([input]);

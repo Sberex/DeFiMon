@@ -4,6 +4,7 @@ import { isAddress } from 'viem';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { getCombinedPortfolio } from '../server/portfolio.js';
 import { availableMonthlyInterest } from '../src/monthly-interest.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
 const address = process.argv[2];
 if (!address || !isAddress(address) || /^0x0{40}$/i.test(address)) {
@@ -20,3 +21,4 @@ if (!address || !isAddress(address) || /^0x0{40}$/i.test(address)) {
     process.exitCode = 1;
   }
 }
+await rememberWallets([address]);

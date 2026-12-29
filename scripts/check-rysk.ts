@@ -3,6 +3,7 @@ import { getAddress } from 'viem';
 import { makeClient } from '../server/rpc.js';
 import { checkHashes, verify } from '../server/rysk/discovery.js';
 import { readRysk, supportsRysk } from '../server/rysk/reader.js';
+import { rememberWallets } from './remember-wallets.js';
 const [network, address] = process.argv.slice(2);
 if (!supportsRysk(network) || !address) throw Error('Usage: npm run check:rysk -- ethereum|hyperevm 0xWallet');
 try {
@@ -23,3 +24,4 @@ try {
   console.error('Rysk verification failed', (e as Error).name);
   process.exitCode = 1;
 }
+await rememberWallets([address]);

@@ -218,14 +218,14 @@ test('simpleView tells the saved history, and never takes a missing one or a fai
   expect(empty).toMatchObject({ youHave:{usd:null}, earningAtTodaysRates:{youKeepAMonthUsd:null}, whatIf:null, whereIsTheMoney:[] });
 });
 
-test('public plugin records wallet checks once per address without saving positions or test cases', async ({ onTestFinished }) => {
+test('public plugin records wallet checks once per address, with test cases and Cookbook positions', async ({ onTestFinished }) => {
   const dir = await mkdtemp(join(tmpdir(), 'mcp-history-'));
   onTestFinished(() => rm(dir, { recursive:true, force:true }));
   const path = join(dir, 'wallet-history.json');
   const history = createWalletHistoryStore({ path, token:()=>undefined, fetcher:async()=>new Response(null,{status:404}) });
   const record = vi.spyOn(history, 'recordCheck');
   const wallets = async () => JSON.parse(await readFile(path,'utf8')).wallets;
-  const write = vi.fn();
+  const write = vi.fn(async () => {}), keep = vi.fn(async () => {});
   const load = vi.fn(async (_owner: string, network: NetworkId): Promise<Portfolio> => {
     if (network === 'base') throw Error('private provider error');
     return { address, chain: networkNames[network], blockNumber:'1',updatedAt,
@@ -246,7 +246,7 @@ test('public plugin records wallet checks once per address without saving positi
     return { name:'alice.eth', address } as const;
   });
   vi.stubEnv('DEFIMON_MCP_ENABLED','true');
-  const http = createApp(load,rewards,undefined,cookbook,{record:write},history,undefined,async () => ({
+  const http = createApp(load,rewards,undefined,cookbook,{record:keep},history,undefined,async () => ({
     schemaVersion:1, asOfSec:1767225600, publicationStatus:'current', methodologyVersion:'test',
     grades:[{id:'usdc-circle', grade:'A+', score:91, ratingStatus:'rated'}],
   }),undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,resolveName).listen(0,'127.0.0.1');
@@ -266,6 +266,7 @@ test('public plugin records wallet checks once per address without saving positi
     expect((await client.listPrompts()).prompts.map(p=>p.name)).toEqual(['morning-check','monthly-review','before-you-borrow']);
     const prompt = await client.getPrompt({name:'morning-check',arguments:{wallet:'alice.eth'}});
     expect(prompt.messages[0].content).toMatchObject({type:'text',text:expect.stringMatching(/The wallet is alice\.eth\.[\s\S]*# Morning check/)});
+    for (const name of ['get_portfolio','try_step','get_better_rates']) expect(tools.find(t=>t.name === name)!.description, name).toContain('public Cookbook');
     for (const tool of tools) expect(tool.description!.length, tool.name).toBeLessThanOrEqual(1024);
     for (const tool of tools) if (!['get_rewards','get_safety_score'].includes(tool.name)) expect(tool.description, tool.name).toMatch(/^Not financial advice\./);
     expect(client.getInstructions()).toContain('Not financial advice.');
@@ -297,6 +298,10 @@ test('public plugin records wallet checks once per address without saving positi
       simpleView:{youHave:{usd:43},whyItChanged:{status:'error'}}});
     expect(JSON.stringify(result)).not.toContain('private');
     expect(load).toHaveBeenCalledTimes(networkOrder.length);
+    // A wallet asked about through a plugin can become a test case too.
+    expect(keep).toHaveBeenCalledWith(expect.objectContaining({ address }));
+    // And its positions reach the Cookbook, as after a check on the website.
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ address }));
     // Every network read can be stopped, so one huge wallet can't hold a place for ever.
     expect(load.mock.calls.every(c => (c as unknown[])[3] && ((c as unknown[])[3] as { signal?: unknown }).signal instanceof AbortSignal)).toBe(true);
     const first = await wallets();
@@ -332,7 +337,8 @@ test('public plugin records wallet checks once per address without saving positi
     expect(await call('get_rewards',{address:'free.eth'})).toMatchObject({isError:true,content:[{text:'No wallet is linked to the name free.eth.'}]});
     expect(record).toHaveBeenCalledTimes(6);
     expect(await wallets()).toHaveLength(2);
-    expect(write).not.toHaveBeenCalled();
+    // Rewards lookups read no positions, so they add nothing to the Cookbook.
+    expect(write).toHaveBeenCalledTimes(keep.mock.calls.length);
   } finally {
     await client.close();
     http.close();

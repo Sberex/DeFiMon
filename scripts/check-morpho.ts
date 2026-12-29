@@ -3,6 +3,7 @@ import { isAddress } from 'viem';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { makeClient } from '../server/rpc.js';
 import { readMorpho } from '../server/adapters/morpho.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
 const wallet = process.argv[2];
 if (!wallet || !isAddress(wallet)) {
@@ -24,3 +25,4 @@ if (!wallet || !isAddress(wallet)) {
     process.exitCode = 1;
   }
 }
+await rememberWallets([wallet]);
