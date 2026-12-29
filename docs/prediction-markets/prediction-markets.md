@@ -2,16 +2,17 @@
 
 What Bitcoin and Ethereum may cost at noon in New York on each of the next seven days, how sure that is, and how good past forecasts were. The page is public, reads only and needs no wallet: **Research → Prediction markets**. Forecasts never enter wallet values, health factors or profit and loss.
 
-[What the page shows](#what-the-page-shows) · [How a forecast is made](#how-a-forecast-is-made) · [Saved forecasts and accuracy](#saved-forecasts-and-accuracy) · [Run it](#run-the-page) · [API](#api) · [Research archive](research.md)
+[What the page shows](#what-the-page-shows) · [How a forecast is made](#how-a-forecast-is-made) · [Saved forecasts and accuracy](#saved-forecasts-and-accuracy) · [Stop signs and good signs](#stop-signs-and-good-signs) · [Run it](#run-the-page) · [API](#api) · [Research archive](research.md)
 
 ## What the page shows
 
 1. **The forecast in one sentence** for the selected date, and for the next day too when the first date is selected: "Bitcoin tomorrow: most likely 45,928 to 51,492, middle 48,711". The two numbers are the 90% range.
 2. **Chart** of the market consensus. The model can be added on top.
-3. **Seven-day price predictions** for both coins. A switch changes between the model and the market. The model is shown first. Once both coins have 30 results for all seven dates, the one that missed less comes first.
-4. **Past forecasts and accuracy**: see [below](#saved-forecasts-and-accuracy).
-5. **Levels the price may reach**: the three nearest levels above and below the current price with the chance of touching each. A level counts once, with its soonest date. All other contracts are under *All levels*. `priceTouches.levelsEachSide` in `config/config.json` sets the number.
-6. **Details**, closed by default: order books, model inputs, quality checks and settlement rules of the selected date.
+3. **Signs for the months ahead**: five stop signs and four good signs with their present values. See [below](#stop-signs-and-good-signs).
+4. **Seven-day price predictions** for both coins. A switch changes between the model and the market. The model is shown first. Once both coins have 30 results for all seven dates, the one that missed less comes first.
+5. **Past forecasts and accuracy**: see [below](#saved-forecasts-and-accuracy).
+6. **Levels the price may reach**: the three nearest levels above and below the current price with the chance of touching each. A level counts once, with its soonest date. All other contracts are under *All levels*. `priceTouches.levelsEachSide` in `config/config.json` sets the number.
+7. **Details**, closed by default: order books, model inputs, quality checks and settlement rules of the selected date.
 
 **Reading it.** The median, or middle, splits the odds in half. A 90% range should hold the real price on about 9 of 10 days. It is about one moment, noon in New York: the price can leave the range earlier and come back. The chance of *touching* a level is a different question and is always at least as high as the chance of ending beyond it. A dash means that there is no trustworthy value. It is never a zero.
 
@@ -67,6 +68,36 @@ Once a day the forecasts for both coins are saved to Google Drive, and the real 
 
 **Check it.** Open the latest run of the workflow after 03:00 UTC: the log ends with "Forecasts and settled prices are saved." The page then shows new rows within ten minutes. A run started by hand outside the first minute only adds real prices.
 
+## Stop signs and good signs
+
+These signs are about the next months and years, not about the seven-day prices. When a stop sign is on, stop buying and look again. Each good sign that is on makes the outlook better. All limits are in `config/config.json` under `outlookSigns`.
+
+| Stop sign | On when | Source |
+|:--|:--|:--|
+| A private key is calculated from the public key | The bet that Bitcoin's or Ethereum's protection is broken stands at 95% or more | Polymarket |
+| The bet on broken Bitcoin protection stays high | All its prices of the last 7 days are above 25% | Polymarket |
+| Strategy sold bitcoin, or BitMine sold ETH | A sale is reported in the last 30 days | CoinGecko |
+| The US Bitcoin funds lose money | More than $5 billion left in 30 days | DefiLlama |
+| ETH is weak against BTC | One ETH costs less than 0.025 BTC | Binance |
+
+| Good sign | On when | Source |
+|:--|:--|:--|
+| BTC is above its long average | 7 closed days in a row above the 200-day average of their own day | Binance |
+| The US Bitcoin funds take in money | More came in than left in each of the last 3 finished months | DefiLlama |
+| Calmer prices are expected | The yearly swing in 12-month Deribit options at the current price is below 45% | Deribit |
+| A quantum-safe upgrade starts | The bet on an active upgrade of either network stands at 95% or more | Polymarket |
+
+**What the page can't see.**
+
+- Nobody publishes "a key was broken" as data, so the bets stand in for the news. News can be faster.
+- CoinGecko does not say why a company sold, so every sale counts, not only one that pays dividends.
+- The four bets end on 31 December 2027. Before that day put the names of later bets into `bets` in `server/prediction-markets/signs.ts`, and change the year in `Signs.tsx`.
+- DefiLlama has no free address for the fund flows. The numbers are taken from the data inside its page `defillama.com/etfs`. If that page changes, both fund signs say *Not known*.
+
+**Not known is never off.** Each source is read by itself. During an outage its last good value stays for up to 24 hours (`keepHours`). After that the sign says *Not known*. The time on the card belongs to the oldest value shown. The API reads the sources at most once an hour (`reuseMinutes`), only when somebody opens the page, and asks a failed source again after 2 minutes (`retryMinutes`). An open page with a missing value asks again by itself. CoinGecko and DefiLlama sometimes turn a request away, so a sign can be *Not known* for a few minutes after a restart.
+
+**API.** `GET /api/prediction-markets/signs` takes no settings. It returns `asOfUtc` and `facts`: `broken`, `brokenBet`, `sales`, `funds`, `ethInBtc`, `trend`, `swing` and `upgrade`, each `null` when it is not known. `judge` in `src/prediction-markets/signs.ts` turns the facts into on, off or not known.
+
 ## Optional weekly study
 
 The worker also writes a stricter statistical study that compares only the same weekday and the same hours to settlement. It needs about 36 weeks before it can support a conclusion, so the page leaves it out by default. To show it as **Forecast reliability**, set `PREDICTION_MARKETS_RESULTS_ID` on the API services to the Drive ID of `…-reliability.json` and restart. It adds this study to every live response. Reports from the future or older than 48 hours are ignored. Unmatched live leads remain uncalibrated.
@@ -74,7 +105,7 @@ The worker also writes a stricter statistical study that compares only the same 
 ## Run the page
 
 1. Use Node 24, run `npm ci` and `npm run dev`, then choose **Research → Prediction markets**. For a production build run `npm run build` followed by `npm start`. Open `/?section=prediction-markets&asset=ETH` to start with Ethereum. A valid `date` selects the corresponding settlement.
-2. Verify `GET /api/prediction-markets?asset=BTC` and the equivalent ETH endpoint on each API instance. The live page needs outbound HTTPS access to `gamma-api.polymarket.com`, `clob.polymarket.com` and `data-api.binance.vision`. The live forecasts work without wallet credentials, Google Drive or a background process. Past forecasts need [Google Drive](#saved-forecasts-and-accuracy). The API caches each asset in memory per instance. Visible tabs poll once per minute and recheck when an input expires or noon passes.
+2. Verify `GET /api/prediction-markets?asset=BTC` and the equivalent ETH endpoint on each API instance. The live page needs outbound HTTPS access to `gamma-api.polymarket.com`, `clob.polymarket.com` and `data-api.binance.vision`. The signs also need `data-api.polymarket.com`, `api.coingecko.com`, `defillama.com` and `www.deribit.com`. The live forecasts work without wallet credentials, Google Drive or a background process. Past forecasts need [Google Drive](#saved-forecasts-and-accuracy). The API caches each asset in memory per instance. Visible tabs poll once per minute and recheck when an input expires or noon passes.
 3. GitHub Pages uses the existing `VITE_API_BASE_URL` list. Deploy the API before the website. The page is enabled by default. To hide it, set the GitHub Actions variable `VITE_PREDICTION_MARKETS_ENABLED=false` and rebuild Pages. Set the same environment variable on API instances and restart them to disable the endpoint. Saving forecasts has its own switch.
 
 ## API
@@ -83,18 +114,20 @@ The worker also writes a stricter statistical study that compares only the same 
 |:--|:--|
 | `GET /api/prediction-markets?asset=BTC` | The live forecast: spot, seven `dates[]` with market values, `forecast`, quotes and reasons, and `touches[]`. [All fields and rules](research.md#api-interface) |
 | `GET /api/prediction-markets/history?asset=BTC` | [Saved forecasts and accuracy](#saved-forecasts-and-accuracy) |
+| `GET /api/prediction-markets/signs` | [Stop signs and good signs](#stop-signs-and-good-signs) |
 
-Only `asset=BTC` or `asset=ETH` is accepted. Anything else answers 400. Without sources the answer is 503 with `Retry-After`, and unknown values are `null`.
+The first two accept only `asset=BTC` or `asset=ETH`. Anything else answers 400. Without sources the answer is 503 with `Retry-After`, and unknown values are `null`.
 
 ## Where the code is
 
 | Part | Place |
 |:--|:--|
-| Page | `src/prediction-markets/`: `PredictionMarkets.tsx`, `History.tsx`, `Chart.tsx`, `useMarkets.ts`, and shared types and clock in `shared.ts` |
+| Page | `src/prediction-markets/`: `PredictionMarkets.tsx`, `Signs.tsx`, `History.tsx`, `Chart.tsx`, `useMarkets.ts`, and shared types and clock in `shared.ts` |
 | Reading and checking quotes | `server/prediction-markets/`: `sources.ts`, `catalog.ts`, `curves.ts` |
 | Model and live answer | `model.ts`, `snapshot.ts`, `api.ts` |
+| Stop signs and good signs | `server/prediction-markets/signs.ts` reads the sources, `src/prediction-markets/signs.ts` decides what is on |
 | Saving and accuracy | `archive.ts`, `history.ts`, `schedule.ts`, `scoring.ts`, `scripts/prediction-markets.ts` |
 
 ## Tests
 
-Run `node docs/prediction-markets/check-example.mjs`, `npx vitest run tests/prediction-markets.test.ts` and, after building, `npx playwright test e2e/prediction-markets.spec.ts`. The archive and history tests use an in-memory store. Browser tests simulate outages and the noon rollover.
+Run `node docs/prediction-markets/check-example.mjs`, `npx vitest run tests/prediction-markets.test.ts tests/prediction-signs.test.ts` and, after building, `npx playwright test e2e/prediction-markets.spec.ts`. The archive and history tests use an in-memory store. Browser tests simulate outages and the noon rollover.

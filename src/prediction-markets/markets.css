@@ -463,6 +463,88 @@
 .pm .pm-detail {
   margin-top: 18px;
 }
+.pm .pm-signs-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 14px 0;
+}
+.pm .pm-signs-group {
+  min-width: 0;
+  padding: 16px 18px 6px;
+  background: var(--dm-surface-alt);
+  border: 1px solid var(--dm-border);
+  border-top: 3px solid var(--dm-negative);
+  border-radius: var(--dm-radius-md);
+}
+.pm .pm-signs-group.good {
+  border-top-color: var(--dm-positive);
+}
+.pm .pm-signs-group h3 {
+  font-size: 16px;
+  color: var(--dm-navy);
+}
+.pm .pm-sign-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dm-muted);
+}
+.pm .stop .pm-sign-count.on {
+  color: var(--dm-negative);
+}
+.pm .good .pm-sign-count.on {
+  color: var(--dm-positive);
+}
+.pm .pm-signs-group ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.pm .pm-signs-group li {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--dm-border);
+}
+.pm .pm-signs-group li b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--dm-text);
+}
+.pm .pm-signs-group li p {
+  margin: 3px 0 0;
+}
+.pm .pm-signs-group li a {
+  white-space: nowrap;
+}
+.pm .pm-sign {
+  justify-self: start;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+  border-radius: 6px;
+  color: var(--dm-unknown);
+  background: var(--dm-unknown-soft);
+}
+.pm .pm-sign.unknown {
+  background: none;
+  outline: 1px dashed var(--dm-unknown);
+  outline-offset: -1px;
+}
+.pm .stop .pm-sign.on {
+  color: var(--dm-surface);
+  background: var(--dm-negative);
+}
+.pm .good .pm-sign.on {
+  color: var(--dm-surface);
+  background: var(--dm-positive);
+}
 @media (max-width: 1200px) {
   .pm .pm-facts {
     grid-template-columns: repeat(3, 1fr);
@@ -471,6 +553,13 @@
 @media (max-width: 760px) {
   .pm {
     gap: 14px;
+  }
+  .pm .pm-signs-groups {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .pm .pm-signs-group {
+    padding: 14px 12px 4px;
   }
   .pm .pm-card {
     padding: 16px 14px;
@@ -579,6 +668,10 @@
   }
 }
 @media (max-width: 420px) {
+  .pm .pm-signs-group li {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
   .pm .pm-top .pm-refresh {
     padding: 6px 9px;
   }
