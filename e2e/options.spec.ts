@@ -101,8 +101,8 @@ test('improved method shows forecasts, bets and whether the advantage is real', 
       { label: 'Without a price', p: 0.1, mid: null, average: null, covered: true },
     ],
     candidate:
-      asset === 'BTC' && kind === 'above'
-        ? { side: 'YES', label, price: 5.3, p: 0.6, shares: 10, expected: 0.7 }
+      kind === 'above'
+        ? { side: asset === 'BTC' ? 'YES' : 'NO', label, price: 5.3, p: 0.6, shares: 10, expected: 0.7 }
         : null,
   });
   const group = (bets: number) => ({ bets, profit: bets ? 6.1 : 0, perShare: bets ? 0.0203 : null });
@@ -184,6 +184,25 @@ test('improved method shows forecasts, bets and whether the advantage is real', 
       .first(),
   ).toHaveText('—');
   await expect(page.getByText(/Bet to check · YES on Above 50,000/)).toBeVisible();
+  // "Below" is the other side of the same contract, so nothing new is asked from the server.
+  await page.getByRole('button', { name: 'Below a price' }).click();
+  const other = page.getByRole('row', { name: /Below 50,000/ });
+  await expect(other.getByRole('cell').nth(0)).toHaveText('44.0%');
+  await expect(other.getByRole('cell').nth(1)).toHaveText('40.0%');
+  await expect(other.getByRole('cell').nth(2)).toHaveText('48.0%');
+  const unpriced = page.getByRole('row', { name: /Without a price/ });
+  await expect(unpriced.getByRole('cell').nth(0)).toHaveText('—');
+  await expect(unpriced.getByRole('cell').nth(1)).toHaveText('90.0%');
+  await expect(page.getByText(/Bet to check · YES on Above 50,000/)).toBeVisible();
+  await page.getByRole('button', { name: 'ETH', exact: true }).click();
+  await expect(
+    page
+      .getByRole('row', { name: /Below 3,000/ })
+      .getByRole('cell')
+      .nth(1),
+  ).toHaveText('60.0%');
+  await expect(page.getByText(/Bet to check · Below 3,000 \(NO on Above 3,000\)/)).toBeVisible();
+  await page.getByRole('button', { name: 'BTC', exact: true }).click();
   await page.getByRole('button', { name: 'Price ranges' }).click();
   await expect(
     page

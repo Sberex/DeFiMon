@@ -68,6 +68,8 @@ What limits this test:
 
 **Forecasts.** *Our forecast* is the average of the chance from options and the Polymarket price. In the history test its error was 0.3% smaller than that of the market alone, a difference that disappears when only fresh market prices are used. Bets use the chance from options alone.
 
+**Above and below a price.** Polymarket has one contract for each price. YES pays when the coin closes above it, NO pays when it closes at or below it. *Below a price* shows the NO side: 100% minus the chance above. The bets already use both sides, so this view adds no new contracts.
+
 **Is the advantage real?** For every settled contract the gap between our chance and the market price is compared with the result. The move of the coin after the forecast is taken out first, because it is luck and hides the answer. 1 means that the whole gap shows up in results, 0 means that the market was right. It is shown after 12 weeks, with a range that counts each week as one observation. This gives an answer earlier than the profit does, because it uses every contract and not only the bets.
 
 **Accuracy.** Average squared error of the options, the average, the first method and the market on the same contracts. Forecasts are saved 96, 48, 24 and 12 hours before each close, before the result is known.

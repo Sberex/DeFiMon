@@ -438,7 +438,7 @@ export default function OptionsPage() {
       </div>
       <p>
         {method === 'improved'
-          ? 'Option prices show how likely BTC and ETH are to close above a price. Where Polymarket sells that chance too cheaply, the test buys it with simulated money. No wallet or real funds are involved.'
+          ? 'Option prices show how likely BTC and ETH are to close above or below a price. Where Polymarket sells that chance too cheaply, the test buys it with simulated money. No wallet or real funds are involved.'
           : 'Options prices estimate the chance of each range. Simulated orders use Polymarket quotes. No wallet or real funds are involved.'}
       </p>
       {(error || snap?.stale) && (

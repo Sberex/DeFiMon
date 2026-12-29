@@ -38,16 +38,29 @@ export type ImprovedForecast = {
 const { order, evaluation } = config;
 const chance = (v?: number | null) => (v == null ? '—' : (v * 100).toFixed(1) + '%');
 const cents = (v?: number | null) => (v == null ? '—' : (v < 0 ? '−' : '+') + (Math.abs(v) * 100).toFixed(1) + '¢');
-const kinds = { above: 'Above a price', range: 'Price ranges' };
+const views = { above: 'Above a price', below: 'Below a price', range: 'Price ranges' };
+type View = keyof typeof views;
+/** The other side of an "above" contract. It is taken from the rounded chance, so both tables add up to 100%. */
+const opposite = (v?: number | null) => (v == null ? null : 1 - Number((v * 100).toFixed(1)) / 100);
+const below = (c: Contract): Contract => ({
+  label: c.label.replace('Above', 'Below'),
+  p: opposite(c.p),
+  mid: opposite(c.mid),
+  average: opposite(c.average),
+});
 
 export function Forecasts({ events, late }: { events: Settlement[]; late: boolean }) {
   const [asset, setAsset] = useState<Asset>('BTC'),
-    [kind, setKind] = useState<'above' | 'range'>('above'),
+    [view, setView] = useState<View>('above'),
     [end, setEnd] = useState(0);
+  // Polymarket has one contract for each price: YES pays above it, NO pays at or below it.
+  const kind = view === 'range' ? 'range' : 'above';
   const dates = events.filter((e) => e.asset === asset && e.kind === kind),
     e = dates.find((d) => d.end === end) ?? dates[0];
   const [from, to] = order.hoursAhead[kind];
-  const best = e?.candidate;
+  const best = e?.candidate,
+    contracts = view === 'below' ? e?.bins.map(below) : e?.bins,
+    bet = best && `${best.side} on ${best.label}`;
   return (
     <>
       <div className="op-flex">
@@ -57,9 +70,9 @@ export function Forecasts({ events, late }: { events: Settlement[]; late: boolea
               {a}
             </button>
           ))}
-          {(['above', 'range'] as const).map((k) => (
-            <button key={k} aria-pressed={k === kind} onClick={() => setKind(k)}>
-              {kinds[k]}
+          {(Object.keys(views) as View[]).map((k) => (
+            <button key={k} aria-pressed={k === view} onClick={() => setView(k)}>
+              {views[k]}
             </button>
           ))}
         </div>
@@ -99,7 +112,7 @@ export function Forecasts({ events, late }: { events: Settlement[]; late: boolea
               </tr>
             </thead>
             <tbody>
-              {e.bins.map((b) => (
+              {contracts!.map((b) => (
                 <tr key={b.label}>
                   <th>{b.label}</th>
                   <td>
@@ -115,12 +128,14 @@ export function Forecasts({ events, late }: { events: Settlement[]; late: boolea
           <small>
             Our forecast is the average of the chance from options and the Polymarket price. A dash means that a price
             is missing.
+            {view === 'below' &&
+              ' “Below” is the NO side of the same Polymarket contract, so the chances above and below a price add up to 100%.'}
           </small>
           <p>
             {late || e.end <= Date.now()
               ? 'This check is out of date. No bet is shown.'
               : best
-                ? `Bet to check · ${best.side} on ${best.label} · chance from options ${chance(best.p)} · ${best.shares} shares for ${money(best.price)} · expected gain ${money(best.expected)}. The price is checked again after ten seconds.`
+                ? `Bet to check · ${view === 'below' && best.side === 'NO' ? `${best.label.replace('Above', 'Below')} (${bet})` : bet} · chance from options ${chance(best.p)} · ${best.shares} shares for ${money(best.price)} · expected gain ${money(best.expected)}. The price is checked again after ten seconds.`
                 : `No bet: a share must cost at least ${Number(order.minEdge) * 100}¢ less than its chance is worth after fees, ${from} to ${to} hours before the close.`}
           </p>
         </>
@@ -197,7 +212,7 @@ export function ImprovedResults({
             <tbody>
               {Object.entries(r.groups).map(([k, g]) => (
                 <tr key={k}>
-                  <th>{kinds[k as keyof typeof kinds] ?? k}</th>
+                  <th>{k === 'above' ? 'Above or below a price' : (views[k as View] ?? k)}</th>
                   <td>{g.bets}</td>
                   <td>{money(g.profit)}</td>
                   <td>{cents(g.perShare)}</td>
