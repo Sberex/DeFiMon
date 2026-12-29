@@ -6,4 +6,7 @@ export function planned(day: string) {
   return t / 1000;
 }
 export const shift = (day: string, n: number) => dayOf((planned(day) + 86400 * n) * 1000);
-export const due = (date: Date) => [12, 14, 18, 22].includes(date.getUTCHours()) && date.getUTCMinutes() < 10;
+/** Hours (UTC) in which the day is read. Each later one is for what is still missing. */
+const windows = [12, 14, 18, 22];
+export const due = (date: Date) => windows.includes(date.getUTCHours()) && date.getUTCMinutes() < 10;
+export const lastWindow = (time: number) => new Date(time).getUTCHours() >= windows.at(-1)!;

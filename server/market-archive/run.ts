@@ -1,8 +1,8 @@
 import type { NetworkId } from '../../src/types.js';
 import { networks } from '../networks.js';
 import { publicNodes } from '../nodes.js';
-import { makeClient } from '../rpc.js';
-import { blockAt, dayOf, planned, shift } from './day.js';
+import { makeClient, type ChainClient } from '../rpc.js';
+import { blockAt, dayOf, lastWindow, planned, shift } from './day.js';
 import { reuseHistory, json, settings, kinds, type Collector } from './types.js';
 import { loans } from './loans.js';
 import { parts } from './markets.js';
@@ -11,25 +11,31 @@ import { pendle, yields } from './yields.js';
 import { rewards } from './rewards.js';
 import type { Archive } from './store.js';
 
+/**
+ * A request that fails as a whole gives every question in it the same empty answer as a market that can't be read. Here it is
+ * asked once more and is then an error, so that the next node is tried and no market is saved as unknown by accident.
+ */
+export function strict(client: ChainClient): ChainClient {
+  const multicall = async (request: Parameters<ChainClient['multicall']>[0]) => {
+    for (let again = true; ; again = false) {
+      const answers = (await client.multicall(request)) as { error?: { functionName?: string } | null }[];
+      if (!answers.some((a) => a?.error?.functionName === 'aggregate3')) return answers;
+      if (!again) throw Error('Request failed');
+    }
+  };
+  return { ...client, multicall: multicall as ChainClient['multicall'] };
+}
 async function pinned(net: NetworkId, time: number, url: string) {
-  const client = makeClient(net, url, undefined, { retryCount: 0 });
+  const client = strict(makeClient(net, url));
   if ((await client.getChainId()) !== networks[net].id) throw Error('Network mismatch');
   const block = await blockAt(client, BigInt(time), net);
   return { client, block };
 }
 export function collectors(history: typeof json = json): Collector {
-  const clients = new Map<string, ReturnType<typeof pinned>>();
-  let pending: Promise<Awaited<ReturnType<typeof options>>> | undefined;
-  const currencies: string[] = [];
+  const clients = new Map<string, ReturnType<typeof pinned>>(),
+    failures = new Map<string, number>();
   return async (kind, part, day, prev) => {
-    if (kind === 'options') {
-      // Coalesce only the currencies the store still needs.
-      currencies.push(part);
-      pending ??= Promise.resolve().then(() => options(currencies));
-      const rows = (await pending).get(part);
-      if (!rows) throw Error('Books missing');
-      return { rows };
-    }
+    if (kind === 'options') return { rows: await options(part) };
     if (kind === 'rewards') return { rows: await rewards(day, day < dayOf() ? history : json) };
     if (part === 'pendle') return { rows: await pendle(day, day < dayOf() ? history : json) };
     const [network, lender] = part.split('/'),
@@ -37,10 +43,19 @@ export function collectors(history: typeof json = json): Collector {
       time = planned(day);
     const urls = [...publicNodes[net]].sort((a, b) => Number(b.includes('blastapi')) - Number(a.includes('blastapi')));
     for (const url of new Set([process.env[networks[net].rpcVariable], ...urls])) {
-      if (!url) continue;
+      const key = net + url;
+      if (!url || (failures.get(key) ?? 0) >= settings.requestTries) continue;
       try {
-        const key = net + url;
-        if (!clients.has(key)) clients.set(key, pinned(net, time, url));
+        if (!clients.has(key))
+          clients.set(
+            key,
+            pinned(net, time, url).catch((error) => {
+              // The next lender asks this node again, but not for ever.
+              failures.set(key, (failures.get(key) ?? 0) + 1);
+              clients.delete(key);
+              throw error;
+            }),
+          );
         const { client, block } = await clients.get(key)!;
         const rows = kind === 'loans' ? await loans(net, lender, client, block, prev) : await yields(net, client, block, time);
         return { rows, block: String(block.number), time: Number(block.timestamp) };
@@ -69,9 +84,10 @@ export async function run(db: Archive, days: string[], manualFill = false, make 
       }
     }
   }
-  if (failed || (incomplete && (manualFill || new Date(now()).getUTCHours() >= 22))) throw Error('Incomplete archive');
+  if (failed || (incomplete && (manualFill || lastWindow(now())))) throw Error('Incomplete archive');
 }
-export function dates(db: Archive, from?: string, every = 1, today = dayOf()) {
+export function dates(db: Archive, from?: string, every = 1, now = Date.now()) {
+  const today = dayOf(now);
   if (from) {
     planned(from);
     if (!Number.isSafeInteger(every) || every < 1 || every > 366) throw Error('Invalid interval');
@@ -82,7 +98,8 @@ export function dates(db: Archive, from?: string, every = 1, today = dayOf()) {
   // Do not fabricate a week of missed runs on initial installation.
   const first = kinds.flatMap((k) => db.list(k).map((d) => d.day)).sort()[0] ?? today;
   return [
-    today,
+    // Before noon there is nothing to read yet: a morning reading would take the place of the one at noon.
+    ...(now / 1000 >= planned(today) ? [today] : []),
     ...Array.from({ length: settings.repairDays }, (_, i) => shift(today, i - settings.repairDays)).filter((d) => d >= first),
   ];
 }

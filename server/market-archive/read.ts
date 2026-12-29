@@ -1,9 +1,9 @@
-import { type Kind, type Level, type Loan, type Row } from './types.js';
+import { settings, type FileDay, type Kind, type Level, type Loan, type Row } from './types.js';
 import { rateBetween } from '../month-rates.js';
 import { openArchive, type Archive } from './store.js';
 import { shift } from './day.js';
-export function weighted(levels: Level[], size: number) {
-  if (!(size > 0)) return null;
+export function weighted(levels: Level[] | null, size: number) {
+  if (!levels || !(size > 0)) return null;
   let left = size,
     cost = 0;
   for (const [price, amount] of levels) {
@@ -11,19 +11,43 @@ export function weighted(levels: Level[], size: number) {
     const take = Math.min(amount, left);
     cost += price * take;
     left -= take;
-    if (left <= 0) return cost / size;
+    // 0.1 + 0.2 is a little more than 0.3 here: a remainder that small is rounding, not a coin.
+    if (left <= size * 1e-9) return cost / size;
   }
   return null;
 }
 type Market = Pick<Loan, 'net' | 'lender' | 'id'>;
 type Coin = { net: string; coin: string; source?: string };
-export function reader(open: () => Promise<Archive> = openArchive) {
-  const readDay = async (kind: Kind, day: string) => (await open()).read(kind, day);
+/** Opens the archive once and keeps the last files, because a test asks for the same days again and again. */
+export function reader(connect: () => Promise<Archive> = openArchive) {
+  let opened: Promise<Archive> | undefined;
+  const files = new Map<string, Promise<FileDay | null>>();
+  const open = () =>
+    (opened ??= connect().catch((error) => {
+      opened = undefined;
+      throw error;
+    }));
+  const readDay = (kind: Kind, day: string) => {
+    const key = kind + day,
+      known = files.get(key);
+    files.delete(key);
+    const file =
+      known ??
+      open()
+        .then((db) => db.read(kind, day))
+        .catch((error) => {
+          files.delete(key);
+          throw error;
+        });
+    files.set(key, file);
+    if (files.size > settings.filesInMemory) files.delete(files.keys().next().value!);
+    return file;
+  };
   const archiveDays = async (kind: Kind) => (await open()).days(kind);
   async function rate(m: Market, from: string, to: string, side: 'debt' | 'deposit') {
     const store = await open();
     const get = async (day: string) => {
-      const row = (await store.read('loans', day))?.rows.find(
+      const row = (await readDay('loans', day))?.rows.find(
         (r) => r.t === 'loan' && r.net === m.net && r.lender === m.lender && r.id === m.id,
       );
       const v = row?.t === 'loan' && row[side];
@@ -54,9 +78,8 @@ export function reader(open: () => Promise<Archive> = openArchive) {
     return row?.t === 'option' ? weighted(side === 'buy' ? row.asks : row.bids, size) : null;
   }
   async function coinYield(c: Coin, from: string, to: string) {
-    const db = await open();
     const get = async (day: string) =>
-      (await db.read('yields', day))?.rows.filter(
+      (await readDay('yields', day))?.rows.filter(
         (r): r is Extract<Row, { t: 'yield' }> =>
           r.t === 'yield' && r.net === c.net && r.coin === c.coin && (!c.source || c.source === r.source),
       );
@@ -68,12 +91,15 @@ export function reader(open: () => Promise<Archive> = openArchive) {
     const growth = b[0].value / a[0].value - 1;
     return { growth, rate: (growth * 31536000) / (b[0].time - a[0].time), startGap: gap(a[0]), endGap: gap(b[0]) };
   }
+  /** The average of the days that paid a reward. `saved` counts all days with a file, so days / saved is the share of time it paid. */
   async function rewardRate(market: { net: string; id: string }, from: string, to: string) {
-    const db = await open();
     let sum = 0,
-      days = 0;
+      days = 0,
+      saved = 0;
     for (let d = from; d <= to; d = shift(d, 1)) {
-      const matches = (await db.read('rewards', d))?.rows.filter(
+      const file = await readDay('rewards', d);
+      if (file) saved++;
+      const matches = file?.rows.filter(
         (r): r is Extract<Row, { t: 'reward' }> =>
           r.t === 'reward' && r.net === market.net && (r.places.includes(market.id) || r.id === market.id),
       );
@@ -82,7 +108,7 @@ export function reader(open: () => Promise<Archive> = openArchive) {
         sum += matches.reduce((s, r) => s + r.apr!, 0);
       }
     }
-    return { days, rate: days ? sum / days : null };
+    return { days, saved, rate: days ? sum / days : null };
   }
   return {
     readDay,

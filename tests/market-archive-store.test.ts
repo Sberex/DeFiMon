@@ -4,7 +4,7 @@ import { reader } from '../server/market-archive/read.js';
 import { planned } from '../server/market-archive/day.js';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import type { Loan, Collector } from '../server/market-archive/types.js';
+import type { Loan, Collector, Row } from '../server/market-archive/types.js';
 const day = '2026-01-01';
 function fixture() {
   const data = new Map<string, Uint8Array>(),
@@ -101,4 +101,47 @@ it('reports missing days and extends a stale counter to the next actual reading'
   const r = await reader(async () => db).loanCost(loan('base'), day, '2026-01-03');
   expect(r?.rate).toBeCloseTo(0.05);
   expect(r?.extended).toBe(true);
+});
+it('takes a short list of options only in the last window of the day, and marks it', async () => {
+  const { drive } = fixture(),
+    db = await openArchive(drive);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const book = (i: number, end: string): Row => ({
+    t: 'option',
+    id: 'BTC-' + end + '-' + i + '-C',
+    time: 1,
+    bids: [],
+    asks: [],
+    mark: null,
+    iv: null,
+    coin: null,
+    future: null,
+    open: null,
+    volume: null,
+    flags: [],
+  });
+  const list = (n: number, end: string) => Array.from({ length: n }, (_, i) => book(i, end));
+  const save = (d: string, rows: Row[], hours = 0) =>
+    db.save('options', d, ['BTC'], async () => ({ rows }), () => planned(d) + hours * 3600);
+  await save('2026-01-01', [...list(20, '2JAN26'), ...list(80, '27MAR26')]);
+  // The options of 2 January ended at 08:00.
+  expect(await save('2026-01-02', list(80, '27MAR26'))).toBe(0);
+  expect(await save('2026-01-03', list(60, '27MAR26'))).toBe(1);
+  expect(await save('2026-01-03', list(60, '27MAR26'), 6)).toBe(1);
+  expect(await save('2026-01-03', list(60, '27MAR26'), 10)).toBe(0);
+  expect((await db.read('options', '2026-01-03'))!.header.parts.BTC).toMatchObject({ state: 'saved', short: true, late: true, tries: 3 });
+  vi.restoreAllMocks();
+});
+it('leaves a market out of a repaired day on which it did not exist yet', async () => {
+  const { drive } = fixture(),
+    db = await openArchive(drive);
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const now = () => planned('2026-01-04');
+  const born = { ...loan('base'), id: 'new' };
+  await db.save('loans', '2026-01-04', ['base/a'], async () => ({ rows: [loan('base'), born] }), now);
+  const collect = vi.fn<Collector>(async () => ({ rows: [loan('base'), { ...born, supplied: null, debt: null, flags: ['unlisted'] }] }));
+  await db.save('loans', '2026-01-03', ['base/a'], collect, now);
+  expect(collect.mock.calls[0][3].map((r) => (r as Loan).id)).toEqual(['m', 'new']);
+  expect((await db.read('loans', '2026-01-03'))!.rows.map((r) => (r as Loan).id)).toEqual(['m']);
+  vi.restoreAllMocks();
 });

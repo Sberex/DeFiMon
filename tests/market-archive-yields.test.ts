@@ -12,7 +12,12 @@ it('selects daily history without carrying current yield back', async () => {
   };
   const get = async (url: string) =>
     url.includes('historical')
-      ? { results: [{ timestamp: '2026-01-01', impliedApy: 0.06, tvl: settings.pendleMinimumUsd }] }
+      ? {
+          // The money in the trading pool alone would leave this market out.
+          results: [{ timestamp: '2026-01-01', impliedApy: 0.06, tvl: 1, totalTvl: settings.pendleMinimumUsd }].filter(() =>
+            url.includes('totalTvl'),
+          ),
+        }
       : { total: 1, results: [market] };
   expect(await pendle(dayOf(), get)).toMatchObject([{ fixedRate: 0.11, coin: '0xab', baseRate: null }]);
   expect(await pendle('2026-01-01', get)).toMatchObject([{ fixedRate: 0.06, id: '0xaa' }]);

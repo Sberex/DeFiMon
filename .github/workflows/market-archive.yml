@@ -17,13 +17,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: market-archive
+  # A long repair by hand has its own queue, so that it never holds up the reading at noon.
+  group: market-archive${{ inputs.from && '-repair' || '' }}
   queue: max
 jobs:
   save:
     if: ${{ vars.MARKET_ARCHIVE_ENABLED != 'false' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: ${{ inputs.from && 330 || 60 }}
     steps:
       - name: Check UTC capture window
         id: due

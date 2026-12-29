@@ -67,6 +67,7 @@ const abi = parseAbi([
   'function globalState() view returns(uint256,uint256)',
   'function liquidationsPaused() view returns(bool)',
 ]);
+const nativeCoin = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
 const str = (v: unknown) => (v == null ? null : String(v));
 const scale = (v: unknown, s: number) => (v == null ? null : Number(v) / s);
 export async function loans(net: NetworkId, lender: string, client: Snapshot['client'], block: Snapshot['end'], prev: Row[]) {
@@ -149,7 +150,8 @@ export async function loans(net: NetworkId, lender: string, client: Snapshot['cl
       const [r, c, p] = result.slice(3 * i, 3 * i + 3);
       if (c == null) return;
       const bits = (start: number, width = 1) => Number((c >> BigInt(start)) & ((1n << BigInt(width)) - 1n));
-      const cap = (start: number) => String(BigInt(bits(start, 36)) * 10n ** BigInt(bits(48, 8)));
+      // Aave writes 0 for a coin without a cap.
+      const cap = (start: number) => (bits(start, 36) ? String(BigInt(bits(start, 36)) * 10n ** BigInt(bits(48, 8))) : null);
       add(
         token,
         token,
@@ -513,13 +515,17 @@ export async function loans(net: NetworkId, lender: string, client: Snapshot['cl
   const tokens = [
     ...new Set(rows.flatMap((r) => [r.lentDecimals === null ? r.lent : null, r.collateral]).filter((a): a is Address => !!a)),
   ];
-  const decimals = await batch(tokens.map((a) => ask(a, 'decimals')));
+  const found = await batch(tokens.filter((a) => a !== nativeCoin).map((a) => ask(a, 'decimals')));
+  const decimals = tokens.map((a) => (a === nativeCoin ? 18 : found.shift()));
   for (const r of rows) {
     if (r.lent) r.lentDecimals ??= decimals[tokens.indexOf(r.lent as Address)] ?? null;
     if (lender === 'dolomite' && r.lentDecimals !== null) r.priceScale = 36 - r.lentDecimals;
     if (r.collateral) r.collateralDecimals = decimals[tokens.indexOf(r.collateral as Address)] ?? null;
     if (r.price && r.lentDecimals !== null && r.collateralDecimals !== null && ['morpho', 'lido-lend', 'lista'].includes(lender))
       r.priceScale = 36 + r.lentDecimals - r.collateralDecimals;
+    // The price of a basket is for one share of it, not for one of its coins.
+    if (lender === 'fluid' && r.price && !r.flags.includes('basket') && r.lentDecimals !== null && r.collateralDecimals !== null)
+      r.priceScale = 27 + r.lentDecimals - r.collateralDecimals;
   }
   const values = await readAll(client, net, counters, block);
   values.forEach((v, i) => {
@@ -529,10 +535,5 @@ export async function loans(net: NetworkId, lender: string, client: Snapshot['cl
   if (!values.some(Boolean)) throw Error('Incomplete loan market coverage');
   const ids = new Set(rows.map((r) => r.id));
   // Repeated null rows for retired markets carry identity, never yesterday's balances.
-  if (
-    rows.filter((r) => r.debt || r.deposit).length <
-    previous.filter((p) => !p.flags.includes('unlisted')).length * settings.leastRowsShare
-  )
-    throw Error('Short loan response');
   return [...rows, ...previous.filter((r) => !ids.has(r.id)).map(missingLoan)];
 }

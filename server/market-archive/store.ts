@@ -1,8 +1,8 @@
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { driveCredentials, createDriveClient } from '../google-drive.js';
-import { dayOf, planned, shift } from './day.js';
-import { FORMAT, kinds, settings, type FileDay, type Kind, type Collector } from './types.js';
+import { dayOf, lastWindow, planned, shift } from './day.js';
+import { FORMAT, kinds, settings, type FileDay, type Kind, type Collector, type Loan } from './types.js';
 import { check, partOf } from './checks.js';
 export type Drive = Pick<
   ReturnType<typeof createDriveClient>,
@@ -142,17 +142,23 @@ export async function openArchive(drive: Drive = privateDrive()) {
               .map((r) => ({ ...r, flags: ['unlisted'] })) ?? [])
           : [];
         const batch = await collect(kind, part, day, [...prev, ...newer]);
-        if (batch.rows.some((r) => partOf(r) !== part)) throw Error('Part mismatch');
-        gaps += check(batch.rows, prev, prev.length);
+        // A market of a later day that did not exist yet leaves no row.
+        const later = new Set(newer.map((r) => (r as Loan).id));
+        const rows = batch.rows.filter((r) => r.t !== 'loan' || !later.has(r.id) || r.supplied || r.debt || r.deposit);
+        if (rows.some((r) => partOf(r) !== part)) throw Error('Part mismatch');
         const time = batch.time ?? now(),
           filled = day < dayOf(now() * 1000);
-        file.rows.push(...batch.rows);
+        const lastTry = filled ? tries >= settings.acceptShortAfterTries : lastWindow(now() * 1000);
+        const result = check(rows, prev, planned(day), lastTry);
+        gaps += result.gaps;
+        file.rows.push(...rows);
         file.header.parts[part] = {
           state: 'saved',
           time,
           tries,
           block: batch.block,
-          rows: batch.rows.length,
+          rows: rows.length,
+          ...(result.short ? { short: true } : {}),
           ...(filled ? { filled: true } : {}),
           ...(now() > planned(day) + settings.lateAfterMinutes * 60 ? { late: true } : {}),
         };
@@ -166,7 +172,8 @@ export async function openArchive(drive: Drive = privateDrive()) {
       }),
     );
     await write(file);
-    const n = Object.values(file.header.parts).filter((p) => p.state === 'missing').length;
+    const all = Object.values(file.header.parts),
+      n = all.filter((p) => p.state === 'missing').length;
     console.log(
       kind,
       'rows',
@@ -175,6 +182,8 @@ export async function openArchive(drive: Drive = privateDrive()) {
       Object.keys(file.header.parts).length - n,
       'missing',
       n,
+      'short',
+      all.filter((p) => p.short).length,
       'mark gaps',
       gaps,
     );
