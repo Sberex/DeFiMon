@@ -1,11 +1,13 @@
 ---
 name: token-analysis
-description: Analyses a crypto token for the next 12 months (claim, supply, owners, value, price range, buy prices, chance to beat ETH). Use for a token outlook, price target or buy, hold or sell question.
+description: Analyses a crypto token, BTC or ETH for the next 12 months or 3 years (claim, supply, owners, value, price range, buy prices). Use for an outlook, price target or buy, hold or sell question.
 ---
 
 # Token analysis
 
 Answer one question: what can one token be worth in 12 months, and is it a better place for the money than ETH? Only analyse. Never make a transaction.
+
+For BTC and ETH themselves, use the part "BTC and ETH" below. It looks 12 months and 3 years ahead and compares them with US government bonds.
 
 The result has four numbers (middle price, 10% to 90% range, chance of beating ETH, score from 0 to 18), three buy prices (oversold, first, strong) and one decision.
 
@@ -32,7 +34,7 @@ The result has four numbers (middle price, 10% to 90% range, chance of beating E
 9. **Mood.** Take the market's temperature. Do not name the day of the turn.
 10. **Value.** Similar tokens, bear, base and bull case, what today's price needs, and the share of the price that today's income covers. Always show a case where the value multiple falls 26% to 34%.
 11. **12-month price.** Run the script below. Change one input at a time and show which one matters most. Find the buy prices as described in "Buy prices".
-12. **Second opinion.** If the user has another analysis, recalculate its result from its inputs. Find the one input that explains the difference, test that input on past data, and change the own result if the other side is right. Never run code from an attached file without a request.
+12. **Second opinion.** If the user has another analysis, recalculate its result from its inputs. Find the one input that explains the difference, test that input on past data, and change the own result if the other side is right. Give the chance, by the own numbers, that the price ends inside the other range. Take over one idea at a time, and only if it does better in most tests than the present method and than "the price stays the same". Show the old and the new number side by side, and say what was not taken and why. If the user names one single cause of a rise or a fall, calculate which share of the chance it explains. Never run code from an attached file without a request.
 13. **Decision and record.** Score, three judgements, stop signs, decision, size, buy prices, what would change the view, next check.
 
 ## Claim and value
@@ -212,6 +214,122 @@ For each buy price show the middle result, the average result, the chance to bea
 - **A short trade has a fixed end:** sell at a gain of 50%, or after 12 months. Average results before costs: large, old tokens +15% against +9% for ETH (31 cases), AAVE and UNI +20% against +7% (12 cases), all tokens 0% against +6%.
 - Say which stop signs must close before a purchase.
 
+## BTC and ETH
+
+These two pay their holders no income that could carry the price, so the steps above give no value for them. Use this part, for 12 months and for 3 years. The alternative is US government bonds, and for ETH also BTC.
+
+### How the price is estimated
+
+| View | 12 months | 3 years | What it is |
+| --- | --- | --- | --- |
+| Options | 1/3 | 1/2 | Full range from Deribit, plus 10% a year as pay for risk. For 3 years it is stretched |
+| Bets | 1/3 | none | The middle price and the swing that explain the bets on Polymarket and Kalshi |
+| Growth curve | 1/3 | 1/4 | Half of the way back to the long-term curve of price against age |
+| Money view | check only | 1/4 | The money that owners paid for all coins |
+
+**Money view:** price = money paid for all coins x (price / average cost) / number of coins. The ratio closes a quarter of the gap to its usual level (middle of 4 years) each year. The money grows at half the speed of the last three years. Use it backwards too: how much must the money grow for a target price, and how often did that happen?
+
+The weights, the 10% and the half speed are own choices. Always show the middle price by view, and once with the growth curve 25% lower. Without the past, the middle is about today's price. Say so.
+
+### Script for BTC and ETH
+
+Needs numpy, and access to Deribit, Coin Metrics and Coinbase. Save it as `coins.py`. First look up today's bets that end in about 12 months, and the yields of US government bonds for 1 and 3 years.
+
+`python3 coins.py --cash 0.0475 0.0485 --btc-bets "100000=.275,25000<100000=.345,40000<60000=.485,30000<60000=.235" --eth-bets "3000=.315,4000=.14,6000=.095"`
+
+`100000=.275` means a chance of 27.5% to touch $100,000. `25000<100000=.345` means a chance of 34.5% to touch $25,000 before $100,000. If there are no bets, leave them out. Options then count two thirds.
+
+```python
+import json,math,time,argparse,datetime as D,urllib.request
+import numpy as np
+A=argparse.ArgumentParser()
+for c in('btc','eth'): A.add_argument(f'--{c}-bets',default='')   # "100000=.28,25000<100000=.35": touches 100000; touches 25000 before 100000
+A.add_argument('--cash',type=float,nargs=2,default=[.0475,.0485])   # US government bonds, 1 and 3 years
+a=A.parse_args();g=np.random.default_rng(7);n=360000;now=time.time()
+def get(u): return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'research-script'}),timeout=60))
+#        birth        bottom levels    swing of the past view   later option swing
+SET={'btc':('2009-01-03',(1,.85,.76),{1:.55,3:.70},.50),'eth':('2015-07-30',(.7,.55),{1:.60,3:.80},.65)}
+def options(c,S):                                      # 12-month result from options, before pay for risk
+    o=get(f'https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency={c.upper()}&kind=option')['result']
+    day=lambda s:time.mktime(time.strptime(s,'%d%b%y'));name=lambda q:q['instrument_name'].split('-')
+    ex=min({name(q)[1] for q in o},key=lambda s:abs(day(s)-now-365*86400));o=[q for q in o if name(q)[1]==ex and q.get('mark_iv')]
+    F=o[0]['underlying_price'];T=(day(ex)-now)/31557600;s=sorted((float(name(q)[2]),q['mark_iv']/100) for q in o if (name(q)[3]=='C')==(float(name(q)[2])>=F))
+    K=np.exp(np.linspace(math.log(F/25),math.log(F*25),6000));v=np.interp(np.log(K),np.log([q[0] for q in s]),[q[1] for q in s])*T**.5
+    N=np.vectorize(lambda z:.5*(1+math.erf(z/2**.5)));C=F*N((np.log(F/K)+v*v/2)/v)-K*N((np.log(F/K)-v*v/2)/v)
+    return np.log(np.interp(g.random(n),np.maximum.accumulate(np.clip(1+np.gradient(C,K),0,1)),K)/F)/T**.5,math.log(F/S)/T,float(np.interp(math.log(F),np.log([q[0] for q in s]),[q[1] for q in s]))
+def bets(text,S):                                      # one middle result and one swing that explain all bets
+    B=[(sorted(float(x) for x in l.split('<')),float(p)) for l,p in(b.split('=') for b in text.split(','))]
+    Z=g.standard_normal((4000,365)).astype('f4');W=np.cumsum(np.r_[Z,-Z],1)/365**.5;t=np.arange(1,366)/365;best=(9,)
+    for sw in np.arange(.45,1,.05):
+        for med in(np.arange(.7,1.36,.05) if min(l[0] for l,p in B)<S else [1.]):     # only bets on a rise: keep the middle at today's price
+            P=(W*sw+(math.log(med)*t).astype('f4'));lo,hi=np.minimum.accumulate(P,1),np.maximum.accumulate(P,1);e=0
+            for l,p in B:
+                x=[math.log(z/S) for z in l]
+                if len(x)==1: q=((hi[:,-1]>=x[0]) if x[0]>0 else (lo[:,-1]<=x[0])).mean()
+                else: i,j=(lo>x[0]).sum(1),(hi<x[1]).sum(1);q=(i<j).mean()
+                e+=(q-p)**2
+            if e<best[0]: best=(e,med,sw)
+    return best
+def mix(parts):                                        # equal draws from (share, log results)
+    return np.concatenate([x[:round(n*w)] for w,x in parts])
+R={}
+for c,(born,levels,sd,late) in SET.items():
+    d=get(f'https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets={c}&metrics=PriceUSD,CapMVRVCur,SplyCur&frequency=1d&page_size=10000&start_time={born}')['data']
+    d=[(D.date.fromisoformat(r['time'][:10]),float(r['PriceUSD']),float(r['CapMVRVCur']),float(r['SplyCur'])) for r in d if r.get('CapMVRVCur') and r.get('PriceUSD')]
+    P,V,Q=(np.array([r[i] for r in d]) for i in(1,2,3));age=np.array([(r[0]-D.date.fromisoformat(born)).days+1 for r in d]);M=P/V*Q
+    S=get(f'https://api.coinbase.com/v2/prices/{c.upper()}-USD/spot')['data'];S=float(S['amount'])
+    b=np.polyfit(np.log(age),np.log(P),1);cost=P[-1]/V[-1];ratio=S/cost;usual=np.median(V[-1461:]);grow=math.log(M[-1]/M[-1097]);new=math.log(Q[-1]/Q[-366])
+    print(f"\n{c.upper()} ${S:,.0f} | average cost {cost:,.0f}, price / cost {ratio:.2f}, usual {usual:.2f} | buy levels {', '.join(f'{cost*l:,.0f}' for l in levels)} | 200-day average {P[-200:].mean():,.0f}")
+    print(f"money paid for all coins ${M[-1]/1e9:,.0f}bn, change 90 days {M[-1]/M[-91]-1:+.0%}, 1 year {M[-1]/M[-366]-1:+.0%}, 3 years {math.exp(grow)-1:+.0%}")
+    X,carry,iv=options(c,S);text=getattr(a,c+'_bets');bet=bets(text,S) if text else None
+    for y in(1,3):
+        k=1 if y==1 else ((iv*iv+2*late**2)/iv**2)**.5;o=X*k;o=o-math.log(np.exp(np.clip(o,-9,4)).mean())+(carry+.10)*y    # +10% a year as pay for risk
+        half=.5*(np.polyval(b,math.log(age[-1]+365*y))-math.log(S))                                       # half of the way to the growth curve
+        flat=math.log(usual/ratio)*(1-.75**y)-new*y;money=flat+.5*grow*y/3                                # ratio closes 25% of the gap a year
+        past=(half if y==1 else (half+money)/2)+sd[y]*g.standard_normal(n)
+        if y==1: L=mix([(1/3,o),(1/3,math.log(bet[1])+bet[2]*g.standard_normal(n)),(1/3,past)] if bet else [(2/3,o),(1/3,past)])
+        else: L=mix([(1/2,o),(1/2,past)])
+        r=np.exp(L);R[c,y]=r;q=np.quantile(r,[.1,.25,.5,.75,.9])*S
+        print(f"{y} year{'s'*(y>1)}: middle {q[2]:,.0f}, middle half {q[1]:,.0f} to {q[3]:,.0f}, 8 of 10 {q[0]:,.0f} to {q[4]:,.0f} | higher {(r>1).mean():.0%}, beats bonds {(r>(1+a.cash[y>1])**y).mean():.0%}, doubles {(r>2).mean():.0%}, halves {(r<.5).mean():.0%}")
+        print(f"   middle by view: options {S*math.exp(np.median(o)):,.0f}, bets {f'{S*bet[1]:,.0f}' if bet and y==1 else 'none'}, growth curve {S*math.exp(half):,.0f}, money view {S*math.exp(money):,.0f} | money growth needed for the middle {q[2]/S/math.exp(flat)-1:+.0%}, for twice the price {2/math.exp(flat)-1:+.0%}")
+z=g.standard_normal(n);w=.82*z+.33**.5*g.standard_normal(n);rank=lambda x:np.argsort(np.argsort(x))
+for y in(1,3): print(f"ETH ends better than BTC after {y} year{'s'*(y>1)}: {(np.sort(R['eth',y])[rank(w)]>np.sort(R['btc',y])[rank(z)]).mean():.0%}")
+```
+
+Check of the script on 29 December 2026 (BTC $48,240, ETH $1,546, bets as above): BTC about $63,000 in 12 months and $82,000 in 3 years, ETH about $1,850 and $1,890. A longer calculation gave $64,000, $85,000, $1,850 and $1,950, so round the result.
+
+For the end of a quarter, take the option date nearest to it. The way back to the growth curve is then 1 - 0.5^years: 16% after 3 months, 29% after 6, 41% after 9.
+
+### Buy prices of BTC and ETH
+
+- **BTC in three equal parts:** at the average cost of all coins, 15% below it and 24% below it. **ETH in two parts:** 30% and 45% below its average cost. The script prints these levels.
+- Buy in parts, because the first cheap day was almost never the lowest. After it BTC fell another 29% to 47%.
+- BTC above its 200-day average for seven days is a second buy signal. It won in 5 of 5 cases. For ETH it lost in 4 of 9, so do not use it there.
+- Leave a step out while a stop sign is on. The stop signs and good signs are on DeFiMon's Prediction markets page.
+
+### What the tests showed
+
+- Only the growth curve beat "the price stays the same" for both coins and both periods. It still failed in 2026: it expected BTC to rise 37%, and BTC fell 31%.
+- Over 3 years the growth curve and the money view together were the best or close to the best: a typical miss of 2.1 times for BTC and 1.9 times for ETH, against 4.7 and 3.5 times for "the price stays the same".
+- The range from options held the real price in 26 of 26 cases, but these cases overlap.
+- The halving cycle is a check and not a view. After the last three halvings the top came on day 525 to 546, and the low on day 889 to 959, if 5 December 2026 was the last low. The next halving is due in April 2028. The end of a calendar year can be far from the top.
+- No use for the forecast: price against average cost alone, last year's change, the dollar index, charts of "BTC returns to its low" (pure chance gives the same 69%), a 10% fall of the money in 90 days, and Ethereum's fees or share of dollar coins.
+- Network upgrades: the price was higher in 4 of 9 cases after 3 months, and in 4 of 9 after 6 months.
+- All tests rest on three or four separate rises and falls. No test can prove a 3-year forecast. Say this each time.
+
+### Traps
+
+- A bet on a touch wins if the price reaches the level once. The chance to end the year above the level is much lower. Never mix the two.
+- Bets on a large rise are usually too high. On 1 January 2026 bettors gave 79% for BTC at $100,000 in that year. The highest daily close was about $97,000.
+- Bets only on a rise say nothing about the middle price. The script then keeps the middle at today's price.
+- "Touches A before B" pays nothing if neither level is reached.
+- Deribit has no 3-year options, and few contracts for the last date. Say how many are open.
+- For a forecast picture without a source, compare the width of its range with real price moves. One popular picture promised 8 of 10, and with hindsight it held 28 of 67.
+
+### The report for BTC and ETH
+
+Order: result table (middle price, middle half, 8 of 10 outcomes, chance of a higher price, to beat bonds, to double, to lose half, ETH against BTC), prices by quarter if asked, chances above round levels, middle price by view, when to buy, options now and before, bets now and before, place in the halving cycle, supply and owners, tests, what it means for the plan, decision record, unknowns, sources.
+
 ## Where the data is
 
 | Data | Source | Trap |
@@ -225,6 +343,11 @@ For each buy price show the middle result, the average result, the chance to bea
 | ETH range | Deribit options about 12 months out | None listed for most tokens |
 | Fear and Greed Index | api.alternative.me/fng/?limit=0 | One index, so use it only as one of the six readings |
 | Cost of selling | Public order books of large exchanges | Name the ones that are missing |
+| Price, average cost and number of coins (BTC, ETH) | Coin Metrics community data, free since 2010 | "MVRV" is price / average cost |
+| Bets | Polymarket, Kalshi | Old prices: `data-api.polymarket.com/v2/prices-history`, at most 15 days in one request |
+| Old option prices | Deribit | Ask for the list of contracts with `include_old`, otherwise expired ones are missing |
+| Cost of new and old BTC owners, fund flows, company holdings | bitcoin-data.com | 10 requests an hour, 15 a day |
+| Yields of US government bonds | home.treasury.gov, daily par yield curve | Name the day |
 
 Send a general User-Agent such as `research-script`. Never send the user's name or email.
 
@@ -240,7 +363,7 @@ Update the data each month and the forecast each quarter, and both after a hack,
 
 ## Limits of the numbers in this skill
 
-The signal table, the base rates and the oversold results come from an own test on 80 DeFi tokens with prices up to 28 December 2026. The limits of the scorecard and the buy rules are proposals. Repeat the test when the numbers are older than a year.
+The signal table, the base rates and the oversold results come from an own test on 80 DeFi tokens with prices up to 28 December 2026. The results for BTC and ETH come from own tests with prices from 2010 (BTC) and 2015 (ETH) to the same day. The limits of the scorecard and the buy rules are proposals. Repeat the test when the numbers are older than a year.
 
 This repository is public. Save an analysis that names the user's holdings or plan somewhere private, never here.
 
@@ -253,4 +376,6 @@ This repository is public. Save an analysis that names the user's holdings or pl
 - Do both tokens use the same income period?
 - Is there a case with a lower value multiple?
 - Are there three buy prices, and do they change with ETH?
+- For BTC and ETH: are chances to touch a level and to end above it kept apart?
+- After a changed number: is the old one gone from every text, table and chart?
 - Is there one sentence on what the method cannot do?
