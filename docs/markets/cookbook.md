@@ -12,7 +12,7 @@ Cookbook summaries count each supplied asset once across the networks matched by
 
 ## Which positions are saved
 
-`analysis/cookbook.json` is the data source for Cookbook. After each real wallet lookup, the server captures lending positions whose **position APR is strictly above the minimum for its asset group and known Health factor is strictly above 1**: monthly NPL × 12 ÷ positive net value. Minimums come from `config/config.json` (`cookbook`):
+`analysis/cookbook.json` is the data source for Cookbook. After each real wallet lookup, on the website, through the Claude and ChatGPT plugins (since 29 December 2026) or by our own scripts, the server captures lending positions whose **position APR is strictly above the minimum for its asset group and known Health factor is strictly above 1**: monthly NPL × 12 ÷ positive net value. Minimums come from `config/config.json` (`cookbook`):
 
 | Supplied assets (collateral) | Borrowed assets | Setting | Default |
 | --- | --- | --- | --- |
@@ -24,6 +24,8 @@ Cookbook summaries count each supplied asset once across the networks matched by
 Asset groups come from exact chain/contract entries in `config/token-matches.json`; tickers never decide. Pendle PT/YT/SY/LP tokens from the Pendle registry (`analysis/pendle-assets.json`) inherit the category and peg of Pendle's explicit underlying asset, matched by its own chain and contract: PT-wstETH supplied against WETH counts as Savings ETH / ETH (5%). A shared SY inherits only when all its pairs name the same underlying; tokens without a registry underlying keep 14%. When any collateral is supplied, only collateral counts as the supply side (the same rule as Cookbook grouping). This is the same calculation used by the dashboard, including verified intrinsic collateral yield and matched Merkl APR. Bad debt positions, zero net value, unreadable APRs and missing, non-finite or at-most-1 Health factors do not create examples. The Health factor rule also filters existing snapshots and merged data. Example/demo mode never writes snapshots.
 
 Each example includes its full source wallet address, protocol, network, asset balances/rates, monthly NPL, APR, risk, source block and snapshot timestamp. Cookbook shows times in GMT and keeps ISO timestamps in JSON. A refresh replaces the same wallet/market snapshot, removes verified closed or below-threshold positions, and retains other wallets. Failed or incomplete reads retain the last verified snapshot with an explicit unverified label; a failed RPC call never proves a position closed. Empty scope records preserve deletions when concurrent writers merge data.
+
+Wallets in `PRIVATE_WALLETS` are never saved here. Readings by the alert monitor and the daily History update add nothing: they only read wallets that are saved already.
 
 ## Saving and refreshing
 
