@@ -103,7 +103,7 @@ async function run() {
   }
   report.summary = { assets: 21, markets: report.markets.length, rankedMarkets: report.markets.filter((m: any) => m.status === 'ranked').length, borrowerSelections: report.markets.reduce((sum: number, m: any) => sum + (m.topBorrowers?.length ?? 0), 0), uniqueWallets: report.distinctWallets.length, analysedWallets: report.wallets.filter((w: any) => w.status === 'analysed').length, qualifyingPositions: report.wallets.reduce((sum: number, w: any) => sum + (w.qualifyingPositions ?? 0), 0), testCaseEligibleWallets: report.wallets.filter((w: any) => w.testCaseEligible).length, testCasesAdded: report.wallets.filter((w: any) => w.addedToTestCases).length };
   await save(REPORT, report); console.log('Ranking:', JSON.stringify(report.summary));
-  if (process.argv.includes('--rank-only')) { await rememberWallets(report.distinctWallets, { isTestCase: () => false }); return; }
+  if (process.argv.includes('--rank-only')) { await rememberWallets(report.distinctWallets, { fullCheck: () => false }); return; }
   let persistenceQueue = Promise.resolve();
   const persist = async (job: () => Promise<void>) => { const pending = persistenceQueue.then(job); persistenceQueue = pending.catch(() => {}); return pending; };
   async function analyseWallet(address: string) {
@@ -143,6 +143,7 @@ async function run() {
   report.finishedAt = new Date().toISOString(); await save(REPORT, report);
   parseCookbook(await json('analysis/cookbook.json')); parseTestCases(await json('analysis/test-cases.json'));
   console.log('Finished:', JSON.stringify(report.summary));
+  await rememberWallets(report.distinctWallets, { fullCheck: a => report.wallets.some((w: any) => same(w.address, a) && (w.testCaseEligible || w.qualifyingPositions > 0)) });
   if (!report.complete) process.exitCode = 1;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(() => { console.error('Savings borrower analysis stopped. Checkpoint and existing Cookbook/test cases were retained; rerun to resume.'); process.exitCode = 1; });

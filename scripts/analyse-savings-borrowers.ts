@@ -266,7 +266,7 @@ async function run(){
  report.selectionPolicy='Top three distinct owners per verified collateral/debt market route, plus the top three aggregate-debt owners where every route in a physical market could be verified. A partial physical-pool check never invalidates a fully verified pair ranking. Wallet addresses are analysed once across all selections.';
  report.distinctWallets=[...new Set<string>([...(PT_MODE?[]:report.routes.flatMap((r:any)=>r.topBorrowers?.map((b:any)=>b.address)??[])),...report.markets.flatMap((m:any)=>m.topBorrowers?.map((b:any)=>b.address)??[])])].sort();if(PT_MODE)report.selectionPolicy='Top three distinct owners by aggregate borrowed amount per fully verified physical PT-collateral market. Repeated routes, debt reserves and smart-account claims are deduplicated. Pools with incomplete route rankings are reported and excluded from top-three claims.';report.selectionFrozenAt=new Date().toISOString();await save(REPORT,report);
  }
- if(process.argv.includes('--rank-only')){await rememberWallets(report.distinctWallets,{isTestCase:()=>false});return;}
+ if(process.argv.includes('--rank-only')){await rememberWallets(report.distinctWallets,{fullCheck:()=>false});return;}
  // Serial file writes preserve user prices/alerts and existing entries. Full snapshots stay in temporary storage.
  let queue=Promise.resolve();const persist=(job:()=>Promise<void>)=>{const p=queue.then(job);queue=p.catch(()=>{});return p;};
  await pool(report.distinctWallets as string[],2,async address=>{
@@ -301,6 +301,6 @@ async function run(){
  report.summary.walletsDiscoveredInVerifiedIndexes=new Set(report.routes.flatMap((r:any)=>r.ranking?.candidates?.map((c:any)=>c.address.toLowerCase())??[])).size;
  report.byNetwork=Object.fromEntries(networkOrder.map(network=>[network,{markets:report.markets.filter((m:any)=>m.network===network).length,routes:report.routes.filter((r:any)=>r.market.network===network).length,rankedRoutes:report.routes.filter((r:any)=>r.market.network===network&&r.status==='ranked').length}]));
  await save(REPORT,report);await writeFile(PT_MODE?'docs/research/pendle-pt-borrower-scan-report.md':'docs/research/savings-borrower-scan-report.md',PT_MODE?renderPendleScanReport(report):renderSavingsScanReport(report));console.log('FINISHED',JSON.stringify(report.summary));
- await rememberWallets(report.distinctWallets,{isTestCase:a=>report.wallets.some((w:any)=>w.address.toLowerCase()===a&&w.testCaseEligible)});
+ await rememberWallets(report.distinctWallets,{fullCheck:a=>report.wallets.some((w:any)=>w.address.toLowerCase()===a&&(w.testCaseEligible||w.qualifyingPositions>0))});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().catch(()=>{console.error('Batch stopped. Checkpoints and previous files were preserved; inspect the checkpoint and rerun to resume.');process.exitCode=1;});

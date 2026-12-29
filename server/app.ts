@@ -580,7 +580,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.get('/api/portfolio/:address', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const network = req.query.chain ?? 'ethereum';
-    if (Object.keys(req.query).some(key => key !== 'chain' && key !== 'tokens' && key !== 'initiator' && key !== 'protocols') || (req.query.initiator !== undefined && !['user', 'monitor', 'test'].includes(req.query.initiator as string)) || (!isNetworkId(network) && network !== 'all')) {
+    if (Object.keys(req.query).some(key => key !== 'chain' && key !== 'tokens' && key !== 'initiator' && key !== 'protocols') || (req.query.initiator !== undefined && req.query.initiator !== 'user' && req.query.initiator !== 'monitor') || (!isNetworkId(network) && network !== 'all')) {
       res.status(400).json({ error: 'Choose a supported blockchain: ethereum, plasma, arbitrum, base, bsc, arc, monad, avalanche, hyperevm, robinhood, polygon, optimism, or all.' }); return;
     }
     // Position-only reading for the alert monitor (initiator=monitor, one network): only the listed lending protocols.
@@ -613,14 +613,12 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     active++;
     // The alert monitor (initiator=monitor) only reads: it does not count as a wallet check and saves no Cookbook or test-case data.
     const monitor = req.query.initiator === 'monitor';
-    // Our own scripts (initiator=test) keep the wallet in wallet history and test cases, never in the public Cookbook.
-    const toCookbook = cookbook && !monitor && req.query.initiator !== 'test' ? cookbook : undefined;
     const historySnapshot = monitor ? undefined : history?.recordCheck(getAddress(req.params.address), testScriptSource(req.headers) ?? (req.query.initiator === 'user' ? 'web' : 'other')).catch(() => ({ wallet: null, persistence: { mode: dataFiles ? 'drive' as const : 'local' as const, synced: false, message: 'Wallet history could not be loaded or saved. Existing records have not been replaced.' } }));
     try {
-      const rewardsSnapshot = toCookbook ? rewardsFor(getAddress(req.params.address)) : null;
+      const rewardsSnapshot = cookbook && !monitor ? rewardsFor(getAddress(req.params.address)) : null;
       const portfolio = network === 'all' ? await getCombinedPortfolio(req.params.address as Address, load, extraTokens, loadHyperliquid, loadExchanges, loadBadDays) : protocolsOnly ? await load(req.params.address as Address, network, extraTokens, { protocols: protocolsOnly }) : await load(req.params.address as Address, network, extraTokens);
-      if (toCookbook) {
-        try { await toCookbook.record(applyMerklApr(portfolio, await rewardsSnapshot).portfolio); }
+      if (cookbook && !monitor) {
+        try { await cookbook.record(applyMerklApr(portfolio, await rewardsSnapshot).portfolio); }
         catch { res.setHeader('X-Cookbook-Save', 'unavailable'); }
       }
       if (testCases && !monitor) {

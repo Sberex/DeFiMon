@@ -25,16 +25,16 @@ beforeAll(async () => {
 });
 beforeEach(() => { n++; vi.clearAllMocks(); });
 afterAll(async () => { await new Promise(resolve => server.close(resolve)); await rm(dir, { recursive: true, force: true }); });
-it('saves each wallet of a script once in wallet history and test cases, and never in the Cookbook', async () => {
+it('saves each wallet of a script once in wallet history, test cases and Cookbook', async () => {
   const options = { ...quiet, origin, sentFile: sentFile() };
   expect(await rememberWallets([a, a.toUpperCase().replace('0X', '0x'), undefined, '--spec', '0x' + '0'.repeat(40)], options)).toEqual({ saved: 1, failed: 0 });
   expect(recordCheck).toHaveBeenCalledTimes(1); expect(recordCheck.mock.calls[0][0]).toBe(a);
-  expect(testCase).toHaveBeenCalledTimes(1); expect(cookbook).not.toHaveBeenCalled();
+  expect(testCase).toHaveBeenCalledTimes(1); expect(cookbook).toHaveBeenCalledTimes(1);
   expect(await rememberWallets([a], options)).toEqual({ saved: 0, failed: 0 });
   expect(recordCheck).toHaveBeenCalledTimes(1);
 });
 it('reads again only the scanned wallets that qualify, and keeps the address of the others', async () => {
-  expect(await rememberWallets([a, b], { ...quiet, origin, sentFile: sentFile(), isTestCase: x => x === a })).toEqual({ saved: 2, failed: 0 });
+  expect(await rememberWallets([a, b], { ...quiet, origin, sentFile: sentFile(), fullCheck: x => x === a })).toEqual({ saved: 2, failed: 0 });
   expect(recordCheck.mock.calls.map(c => c[0])).toEqual([a]);
   await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([b]));
 });
