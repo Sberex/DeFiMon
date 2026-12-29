@@ -16,6 +16,7 @@ import {
 import { Chart, dateLabel, price, range, utc } from './Chart';
 import config from '../../config/config.json';
 import { bestForTables, History, useHistory } from './History';
+import { Signs } from './Signs';
 import { useMarkets } from './useMarkets';
 import './markets.css';
 
@@ -666,6 +667,7 @@ export default function PredictionMarkets() {
           {notice} {asset} selected for {dateLabel(selected.date, true)} at {utc(selected.settleUtc)}
         </span>
       </section>
+      <Signs />
       <section className="pm-card">
         <div className="pm-row">
           <h2>Seven-day price predictions</h2>

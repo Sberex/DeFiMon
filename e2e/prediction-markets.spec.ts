@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { day, hour, iso, missing, type Asset, type ForecastHistory } from '../src/prediction-markets/shared';
+import { limits, type SignsAnswer } from '../src/prediction-markets/signs';
 
 const cutoff = Date.parse('2026-12-28T16:59:00Z');
 /** Ten saved days, forecasts for the same and the next day. The last settlement is still open. */
@@ -55,6 +56,31 @@ function savedHistory(asset: Asset): ForecastHistory {
     accuracy: [0, 1].flatMap((d) => [of(d, 'model'), of(d, 'market')]),
   };
 }
+/** Every sign is off. The limits are the owner's, so the values are built from them. */
+function calmSigns(): SignsAnswer {
+  return {
+    schemaVersion: '1',
+    asOfUtc: iso(cutoff),
+    facts: {
+      broken: { btc: 14.5, eth: 4 },
+      brokenBet: { now: 14.5, low: 0.4, high: 15, wholeWeek: true },
+      sales: {
+        strategy: { date: '2026-12-21', change: 1500, sold: false },
+        bitmine: { date: '2026-12-27', change: 1106, sold: false },
+        recent: [],
+      },
+      funds: {
+        recent: -limits.outflowUsd / 2,
+        months: ['2026-09', '2026-10', '2026-11'].map((month, i) => ({ month, usd: i ? -6.2e9 : 2.6e9 })),
+        through: '2026-12-27',
+      },
+      ethInBtc: limits.ethInBtc * 1.2,
+      trend: { price: 48000, average: 64000, days: 0 },
+      swing: limits.swingPercent + 12,
+      upgrade: { btc: 61, eth: 86 },
+    },
+  };
+}
 async function setup(page: Page) {
   const state = {
     now: cutoff,
@@ -63,10 +89,15 @@ async function setup(page: Page) {
     history: 'ok' as 'ok' | 'empty' | 'down',
     results: null as Record<'model' | 'market', number> | null,
     requests: [] as string[],
+    signs: calmSigns() as SignsAnswer | null,
   };
   await page.clock.setFixedTime(cutoff);
   page.on('request', (r) => {
     if (r.url().includes('/api/')) state.requests.push(new URL(r.url()).pathname + new URL(r.url()).search);
+  });
+  await page.route('**/api/prediction-markets/signs', async (route) => {
+    expect(route.request().headers().referer).toBeUndefined();
+    return state.signs ? route.fulfill({ json: state.signs }) : route.fulfill({ status: 503, json: {} });
   });
   await page.route('**/api/prediction-markets/history?*', async (route) => {
     expect(route.request().headers().referer).toBeUndefined();
@@ -201,6 +232,7 @@ test('Research opens public BTC and ETH tables with independent graph and table 
   expect(state.requests.filter((x) => x.startsWith('/api/prediction-markets')).sort()).toEqual([
     '/api/prediction-markets/history?asset=BTC',
     '/api/prediction-markets/history?asset=ETH',
+    '/api/prediction-markets/signs',
     '/api/prediction-markets?asset=BTC',
     '/api/prediction-markets?asset=ETH',
   ]);
@@ -216,7 +248,7 @@ test('strips wallet details, survives a single-asset outage, then rolls over off
   await expect(page.locator('.pm-week').last()).toContainText('Source unavailable');
   expect(page.url()).not.toMatch(/alice|wallet|tokens/);
   await expect(page.getByText(/outside the next seven dates/)).toHaveCount(1);
-  expect(state.requests.every((x) => /^\/api\/prediction-markets(?:\/history)?\?asset=(?:BTC|ETH)$/.test(x))).toBe(
+  expect(state.requests.every((x) => /^\/api\/prediction-markets(?:\/signs|(?:\/history)?\?asset=(?:BTC|ETH))$/.test(x))).toBe(
     true,
   );
   for (const width of [320, 390, 800]) {
@@ -294,4 +326,42 @@ test('shows the method that missed less first, and warns when none beats no chan
   await page.reload();
   await expect(page.locator('.pm-chart')).toContainText('miss as much as assuming that the price stays the same');
   await expect(card).toContainText('No method beats');
+});
+test('shows the stop signs and good signs, and never an unknown one as off', async ({ page }) => {
+  const state = await setup(page);
+  await page.goto('/?section=prediction-markets');
+  const card = page.getByRole('region', { name: 'Signs for the months ahead' });
+  const stop = card.getByRole('region', { name: 'Stop signs' }),
+    good = card.getByRole('region', { name: 'Good signs' });
+  await expect(stop).toContainText('0 of 5 on');
+  await expect(good).toContainText('0 of 4 on');
+  await expect(stop.locator('.pm-sign')).toHaveText(Array(5).fill('Off'));
+  await expect(good.locator('.pm-sign')).toHaveText(Array(4).fill('Not yet'));
+  await expect(stop).toContainText('14.5% now, between under 1% and 15%');
+  await expect(stop).toContainText('Strategy bought 1,500 BTC (Dec 21), BitMine bought 1,106 ETH (Dec 27)');
+  await expect(good).toContainText('September: $2.6 billion came in, October: $6.2 billion left');
+  await expect(good).toContainText('BTC is 25% below the average of $64,000');
+  for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  const { facts } = state.signs!;
+  facts.sales = {
+    ...facts.sales!,
+    strategy: { date: '2026-12-26', change: -2000, sold: true },
+    recent: ['strategy'],
+  };
+  facts.swing = limits.swingPercent - 5;
+  facts.funds = null;
+  await page.reload();
+  await expect(stop).toContainText('1 of 5 on, 1 not known');
+  await expect(stop.locator('li.on')).toContainText('Strategy sold 2,000 BTC (Dec 26)');
+  await expect(stop.locator('.pm-sign')).toHaveText(['Off', 'Off', 'On', 'Not known', 'Off']);
+  await expect(good).toContainText('1 of 4 on, 1 not known');
+  await expect(good.locator('.pm-sign')).toHaveText(['Not yet', 'Not known', 'On', 'Not yet']);
+  state.signs = null;
+  await page.reload();
+  await expect(card).toContainText('The signs could not be read');
+  await expect(card.locator('.pm-sign')).toHaveText(Array(9).fill('Not known'));
+  await expect(page.locator('.pm-spot')).toHaveText('48,000.00');
 });
