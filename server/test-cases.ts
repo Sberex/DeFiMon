@@ -49,6 +49,8 @@ export function parseTestCases(value: unknown): string[] {
 }
 export function createTestCasesStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; dataFiles?: DataFiles | null; privateWallets?: () => ReadonlySet<string> } = {}): TestCasesStore {
   const hidden = options.privateWallets ?? (() => privateWalletsFromEnv());
+  /** A private wallet saved before the rule leaves the file with the next wallet that is saved. */
+  const listed = (addresses: string[]) => parseTestCases(addresses).filter(a => !hidden().has(a.toLowerCase()));
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
   const path = options.path ?? fileURLToPath(new URL('../analysis/test-cases.json', import.meta.url));
   const token = options.token ?? (() => process.env.COOKBOOK_GITHUB_TOKEN), fetcher = options.fetcher ?? fetch;
@@ -86,12 +88,12 @@ export function createTestCasesStore(options: { path?: string; token?: () => str
         try { current = parseTestCases(JSON.parse(await readFile(path, 'utf8'))); }
         catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') current = []; else throw new Error('Test-case JSON could not be read. Existing entries were not replaced.'); }
       }
-      await save(parseTestCases([...current, address]));
+      await save(listed([...current, address]));
       if (!drive && !token()) return;
       try {
         for (let attempt = 0; attempt < 3; attempt++) {
           const base = await remote();
-          const merged = parseTestCases([...base.addresses, ...current!]);
+          const merged = listed([...base.addresses, ...current!]);
           if (JSON.stringify(merged) === JSON.stringify(base.addresses)) { await save(merged); return; }
           if (drive) { if (await drive.write('analysis/test-cases.json', merged, base.sha ?? null) === 'conflict') continue; await save(merged); return; }
           const response = await fetcher(endpoint, { method: 'PUT', headers: { ...headers(), 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ branch, message: 'Add multi-position wallet to test cases [skip ci] [skip render]', sha: base.sha, content: Buffer.from(`${JSON.stringify(merged, null, 2)}\n`).toString('base64') }) });
