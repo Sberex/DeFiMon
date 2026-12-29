@@ -142,4 +142,8 @@ it('never adds a private wallet', async () => {
   const g = github(), store = createTestCasesStore({ path: await path(), token: () => 'test-token', fetcher: g.fetcher, privateWallets: () => new Set([first]) });
   await store.record(portfolio(3)); await store.record(portfolio(3, second));
   expect(g.get()).toEqual([second]);
+  // One saved before the rule is taken out with the next save, also when that wallet is in the list already.
+  const old = github([first, second]), later = createTestCasesStore({ path: await path(), token: () => 'test-token', fetcher: old.fetcher, privateWallets: () => new Set([first]) });
+  await later.record(portfolio(3, second));
+  expect(old.get()).toEqual([second]);
 });
