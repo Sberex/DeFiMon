@@ -214,6 +214,17 @@ it('marks which application checked a wallet, keeps the latest time per applicat
   expect(parseWalletHistory(at()).wallets[0]).not.toHaveProperty('checkedFrom');
   for (const bad of [{ phone: day }, { web: 'today' }, []]) expect(() => parseWalletHistory(at(bad))).toThrow();
 });
+it('never adds or marks a private wallet by a check, but keeps what the owner sets for it', async () => {
+  const g = github(); let now = Date.parse(day);
+  const store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => now, privateWallets: () => new Set([a]) });
+  expect(await store.recordCheck(a.toUpperCase().replace('0X', '0x'), 'web')).toMatchObject({ wallet: null, persistence: { synced: true } });
+  await store.recordSeen!([a, b]);
+  expect(g.get().wallets.map(w => w.address)).toEqual([b]);
+  const set = await store.savePrices(a, input); now = Date.parse(later);
+  const checked = await store.recordCheck(a, 'web');
+  expect(checked.wallet).toEqual(set.wallet); expect(checked.wallet?.manualLiquidationPrices).toHaveLength(1);
+  expect(g.get().wallets.find(w => w.address === a)?.checkedFrom).toBeUndefined();
+});
 it('keeps an address that was only seen, once, and never changes a saved wallet', async () => {
   const g = github(), c = '0x' + '3'.repeat(40);
   const first = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(day) });

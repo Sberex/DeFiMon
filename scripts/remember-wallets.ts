@@ -16,7 +16,8 @@ interface Options { fetcher?: typeof fetch; origin?: URL; sentFile?: string; wai
 /**
  * Owner's rule (29 Dec 2026): every wallet a script or a test works with is saved in the private wallet history, and in
  * test cases when it has enough positions of one kind. A script on your own computer has no access to those files, so the
- * live server reads each wallet once and saves it. The wallet does not get into the public Cookbook this way.
+ * live server reads each wallet once and saves it. The wallet does not get into the public Cookbook this way,
+ * and the server leaves out the wallets in its PRIVATE_WALLETS setting.
  * Never fails the script that calls it, and prints counts only, on the error stream, so JSON output stays clean.
  */
 export async function rememberWallets(wallets: readonly unknown[], options: Options = {}): Promise<{ saved: number; failed: number }> {

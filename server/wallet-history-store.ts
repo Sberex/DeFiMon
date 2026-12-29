@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePositionAlertInput, type PositionAlertInput } from '../src/alert-rules.js';
+import { privateWalletsFromEnv } from './cookbook-store.js';
 import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 import { parseHistoryScheduleInput, type HistoryScheduleInput } from '../src/history-schedule.js';
 import { mergeRyskOpenings, mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type CheckSource, type ManualPriceInput, type SavedWallet, type RyskOpening, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
@@ -34,7 +35,9 @@ export interface WalletHistoryStore {
   /** Saves newly verified Rysk opening transactions, only for wallets with history on. */
   saveRyskOpenings?(address: string, openings: RyskOpening[]): Promise<void>;
 }
-export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null } = {}): WalletHistoryStore {
+export function createWalletHistoryStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; now?: () => number; dataFiles?: DataFiles | null; privateWallets?: () => ReadonlySet<string> } = {}): WalletHistoryStore {
+  // PRIVATE_WALLETS: a check never adds or marks them. What the owner sets on the page (alerts, prices, History) is still saved.
+  const hidden = options.privateWallets ?? (() => privateWalletsFromEnv());
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
   const path = options.path ?? fileURLToPath(new URL('../analysis/wallet-history.json', import.meta.url));
   // Only an explicitly supplied GitHub transport can use the legacy backend.
@@ -122,14 +125,14 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
       if (JSON.stringify(next) === JSON.stringify(w.ryskOpenings ?? [])) return;
       await update(address, old => ({ ...old!, ryskOpenings: mergeRyskOpenings(old?.ryskOpenings, openings) }));
     }),
-    recordCheck: (address, source) => serial(() => update(address, old => {
+    recordCheck: (address, source) => serial(() => hidden().has(walletKey(address)) ? update(address) : update(address, old => {
       const at = timestamp();
       return { ...old, address: walletKey(address), lastCheckedAt: at, checkedFrom: { ...old?.checkedFrom, [source]: at }, manualLiquidationPrices: old?.manualLiquidationPrices ?? [] };
     })),
     recordSeen: addresses => serial(async () => {
       await load();
       const saved = new Set(current!.wallets.map(w => w.address));
-      const wallets = [...new Set(addresses.map(walletKey))].filter(a => !saved.has(a)).map(address => ({ address, lastCheckedAt: timestamp(), manualLiquidationPrices: [] }));
+      const wallets = [...new Set(addresses.map(walletKey))].filter(a => !saved.has(a) && !hidden().has(a)).map(address => ({ address, lastCheckedAt: timestamp(), manualLiquidationPrices: [] }));
       if (!wallets.length) return;
       // The storage may already know them: update() reads it first, and the saved record then wins over the new one.
       const [first, ...rest] = wallets;

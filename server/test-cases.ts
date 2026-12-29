@@ -6,6 +6,7 @@ import { qualifiesForTestCases } from '../src/app-config.js';
 import type { Portfolio } from '../src/types.js';
 import { networkNames, portfolioNetwork } from '../src/networks.js';
 import { allPools } from '../src/uniswap.js';
+import { privateWalletsFromEnv } from './cookbook-store.js';
 import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 export interface TestCasesStore { record(portfolio: Portfolio): Promise<void> }
 /** Count positions, not asset rows. Zero-deposit curator listings and wallet tokens do not count. */
@@ -46,7 +47,8 @@ export function parseTestCases(value: unknown): string[] {
   const seen = new Set<string>();
   return value.filter(a => { const key = a.toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; });
 }
-export function createTestCasesStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; dataFiles?: DataFiles | null } = {}): TestCasesStore {
+export function createTestCasesStore(options: { path?: string; token?: () => string | undefined; repository?: string; branch?: string; fetcher?: typeof fetch; dataFiles?: DataFiles | null; privateWallets?: () => ReadonlySet<string> } = {}): TestCasesStore {
+  const hidden = options.privateWallets ?? (() => privateWalletsFromEnv());
   const drive = options.dataFiles !== undefined ? options.dataFiles : options.fetcher ? null : dataFilesFromEnv();
   const path = options.path ?? fileURLToPath(new URL('../analysis/test-cases.json', import.meta.url));
   const token = options.token ?? (() => process.env.COOKBOOK_GITHUB_TOKEN), fetcher = options.fetcher ?? fetch;
@@ -76,7 +78,7 @@ export function createTestCasesStore(options: { path?: string; token?: () => str
     return { addresses: parseTestCases(JSON.parse(Buffer.from(content.content, 'base64').toString('utf8'))), sha: body.sha };
   }
   return { record(portfolio) {
-    if (!isTestCase(portfolio)) return Promise.resolve();
+    if (hidden().has(portfolio.address.toLowerCase()) || !isTestCase(portfolio)) return Promise.resolve();
     const run = queue.then(async () => {
       const address = getAddress(portfolio.address.toLowerCase());
       if (/^0x0{40}$/i.test(address)) throw new Error('Invalid test-case wallet');
