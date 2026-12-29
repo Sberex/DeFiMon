@@ -3,7 +3,8 @@ export const settings = config.marketArchive;
 export const FORMAT = 1;
 export const kinds = ['options', 'loans', 'yields', 'rewards'] as const;
 export type Kind = (typeof kinds)[number];
-export type Part = { tries: number; filled?: boolean; late?: boolean } & (
+/** `short`: fewer rows than the day before, taken on the last try because the sources gave no more. */
+export type Part = { tries: number; filled?: boolean; late?: boolean; short?: boolean } & (
   { state: 'missing'; reason: string } | { state: 'saved'; time: number; block?: string; rows: number }
 );
 export interface Header {
@@ -44,8 +45,9 @@ export type Option = {
   t: 'option';
   id: string;
   time: number;
-  bids: Level[];
-  asks: Level[];
+  /** null: the order book was not read. An empty list is a book without offers. */
+  bids: Level[] | null;
+  asks: Level[] | null;
   mark: N;
   iv: N;
   coin: N;
@@ -80,11 +82,16 @@ export function reuseHistory() {
     return result;
   };
 }
-export async function json(url: string) {
-  const res = await fetch(url, {
-    headers: { 'User-Agent': process.env.VITEST ? 'Claude-test-script' : 'DeFiMon/market-archive' },
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!res.ok) throw Error('Source unavailable');
-  return res.json();
+const pause = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
+/** Asks again after a refusal or a lost connection: one failed request must not cost a whole part of the day. */
+export async function json(url: string, tries = settings.requestTries, wait = pause): Promise<any> {
+  for (let i = 1; ; i++) {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': process.env.VITEST ? 'Claude-test-script' : 'DeFiMon/market-archive' },
+      signal: AbortSignal.timeout(20000),
+    }).catch(() => null);
+    if (res?.ok) return res.json();
+    if (i >= tries || (res && res.status < 500 && ![408, 429].includes(res.status))) throw Error('Source unavailable');
+    await wait(2 * i);
+  }
 }

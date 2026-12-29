@@ -63,76 +63,66 @@ interface Summary {
   funding_8h: number;
   estimated_delivery_price: number;
 }
-export async function options(coins: string[], get = json, connect?: SocketFactory) {
-  const all = await Promise.all(
-    coins
-      .map(async (coin) => {
-        const [opts, futs]: Summary[][] = await Promise.all(
-          ['option', 'future'].map(async (kind) => {
-            const { result } = await get(
-              'https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=' + coin + '&kind=' + kind,
-            );
-            const list = result.filter((r: Summary) => r.instrument_name.startsWith(coin + '-'));
-            if (!list.length) throw Error('Empty list');
-            return list;
-          }),
-        );
-        return { coin, opts, futs };
-      })
-      .map((p) => p.catch(() => null)),
-  );
+/** All option books of one coin, with its futures and the coin's price. Only the list of options has to come. */
+export async function options(coin: string, get: (url: string) => Promise<any> = json, connect?: SocketFactory) {
+  const list = async (kind: string): Promise<Summary[]> => {
+    const { result } = await get(
+      'https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=' + coin + '&kind=' + kind,
+    );
+    return result.filter((r: Summary) => r.instrument_name.startsWith(coin + '-'));
+  };
+  const index = 'https://www.deribit.com/api/v2/public/get_index_price?index_name=' + coin.toLowerCase() + '_usd';
+  const [opts, futs, idx] = await Promise.all([
+    list('option'),
+    list('future').catch(() => []),
+    get(index)
+      .then((v) => num(v.result.index_price))
+      .catch(() => null),
+  ]);
+  if (!opts.length) throw Error('Empty list');
   const depth = await books(
-    all.flatMap((c) => c?.opts.map((o) => o.instrument_name) ?? []),
+    opts.map((o) => o.instrument_name),
     connect,
   );
-  const results = new Map<string, Row[]>();
-  for (const group of all) {
-    if (!group || group.opts.some((o) => !depth.has(o.instrument_name))) continue;
-    const { coin, opts, futs } = group;
-    const rows: Row[] = opts.map((o): Option => {
-      const b = depth.get(o.instrument_name)!;
-      return {
-        t: 'option',
-        id: o.instrument_name,
-        time: Math.floor(b.timestamp / 1000),
-        changeId: b.change_id ?? null,
-        bids: b.bids.slice(0, settings.bookLevels),
-        asks: b.asks.slice(0, settings.bookLevels),
-        mark: num(o.mark_price),
-        iv: num(o.mark_iv),
-        coin: num(o.underlying_price),
-        future: o.underlying_index ?? null,
-        open: num(o.open_interest),
-        volume: num(o.volume),
-        flags: [],
-      };
-    });
-    for (const f of futs)
-      rows.push({
-        t: 'future',
-        id: f.instrument_name,
-        time: Math.floor(f.creation_timestamp / 1000),
-        bid: num(f.bid_price),
-        ask: num(f.ask_price),
-        mark: num(f.mark_price),
-        open: num(f.open_interest),
-        funding: f.instrument_name.endsWith('PERPETUAL') ? num(f.funding_8h) : null,
-      });
-    const idx = await get(
-      'https://www.deribit.com/api/v2/public/get_index_price?index_name=' + coin.toLowerCase() + '_usd',
-    ).catch(() => null);
-    if (!idx?.result?.index_price) continue;
+  const rows: Row[] = opts.map((o): Option => {
+    const b = depth.get(o.instrument_name);
+    return {
+      t: 'option',
+      id: o.instrument_name,
+      time: Math.floor((b?.timestamp ?? o.creation_timestamp) / 1000),
+      changeId: b?.change_id ?? null,
+      bids: b?.bids.slice(0, settings.bookLevels) ?? null,
+      asks: b?.asks.slice(0, settings.bookLevels) ?? null,
+      mark: num(o.mark_price),
+      iv: num(o.mark_iv),
+      coin: num(o.underlying_price),
+      future: o.underlying_index ?? null,
+      open: num(o.open_interest),
+      volume: num(o.volume),
+      flags: b ? [] : ['noBook'],
+    };
+  });
+  for (const f of futs)
     rows.push({
-      t: 'index',
-      id: coin + '_USD',
-      mark: idx.result.index_price,
-      time: Math.floor(Date.now() / 1000),
-      bid: null,
-      ask: null,
-      open: null,
-      funding: null,
+      t: 'future',
+      id: f.instrument_name,
+      time: Math.floor(f.creation_timestamp / 1000),
+      bid: num(f.bid_price),
+      ask: num(f.ask_price),
+      mark: num(f.mark_price),
+      open: num(f.open_interest),
+      funding: f.instrument_name.endsWith('PERPETUAL') ? num(f.funding_8h) : null,
     });
-    results.set(coin, rows);
-  }
-  return results;
+  rows.push({
+    t: 'index',
+    id: coin + '_USD',
+    // Every option names the price that it would be settled at now, which is the same index.
+    mark: idx ?? num(opts[0].estimated_delivery_price),
+    time: Math.floor(Date.now() / 1000),
+    bid: null,
+    ask: null,
+    open: null,
+    funding: null,
+  });
+  return rows;
 }

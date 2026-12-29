@@ -4,8 +4,6 @@
 
 DeFiMon only reads: no wallet connection, no signature. The one exception is the separate [Morpho vault page](docs/lending/morpho-vault-actions.md). What can't be read is shown as unknown, never as zero. Figures are estimates, not financial advice.
 
-The [private daily market archive](docs/markets/market-archive.md) records order books, lending markets, yields and rewards for offline research.
-
 ## Run it
 
 Requires Node.js 24.

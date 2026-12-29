@@ -1,6 +1,7 @@
-import { it, expect } from 'vitest';
+import { it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { blockAt, due, planned, shift } from '../server/market-archive/day.js';
+import { json } from '../server/market-archive/types.js';
 import { averageRate, rateBetween } from '../server/month-rates.js';
 it('matches workflow windows across year boundaries', () => {
   const yml = readFileSync('.github/workflows/market-archive.yml', 'utf8');
@@ -23,4 +24,18 @@ it('chooses the last block at noon and shares the monthly formula', async () => 
   expect(rateBetween(a, b)).toBeCloseTo((Math.log(1.01) * 365) / 30);
   expect(rateBetween(a, b)).toBe(averageRate(a, b));
   expect(rateBetween(a, a)).toBeNull();
+});
+it('gives a long repair its own queue, so that it never holds up the reading at noon', () => {
+  const yml = readFileSync('.github/workflows/market-archive.yml', 'utf8');
+  expect(yml).toContain("group: market-archive${{ inputs.from && '-repair' || '' }}");
+  expect(yml).toContain('timeout-minutes: ${{ inputs.from && 330 || 60 }}');
+});
+it('asks a busy source again and gives up on a refusal', async () => {
+  const answers = [new Response('', { status: 429 }), new Response('{"a":1}'), new Response('', { status: 404 })];
+  const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answers.shift()!);
+  const wait = vi.fn(async () => {});
+  expect(await json('https://example.com', 3, wait)).toEqual({ a: 1 });
+  await expect(json('https://example.com', 3, wait)).rejects.toThrow('Source unavailable');
+  expect(wait).toHaveBeenCalledTimes(1);
+  request.mockRestore();
 });
