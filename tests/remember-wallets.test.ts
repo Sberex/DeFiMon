@@ -12,7 +12,7 @@ import { emptyCookbook } from '../src/cookbook';
 import { example } from '../src/example';
 const a = '0x1111111111111111111111111111111111111111', b = '0x2222222222222222222222222222222222222222';
 const persistence = { mode: 'drive' as const, synced: true }, answer = { wallet: null, persistence };
-const recordCheck = vi.fn(async (_address: string, _source: string) => answer), recordSeen = vi.fn(async (_addresses: readonly string[]) => {}), testCase = vi.fn(async (_portfolio: object) => {}), cookbook = vi.fn(async () => {});
+const recordCheck = vi.fn(async (_address: string, _source: string) => answer), recordSeen = vi.fn(async (_addresses: readonly string[], _from: string) => {}), testCase = vi.fn(async (_portfolio: object) => {}), cookbook = vi.fn(async () => {});
 let server: Server, origin: URL, dir: string, n = 0;
 const sentFile = () => join(dir, `sent-${n}.json`), quiet = { say: () => {}, wait: async () => {} };
 beforeAll(async () => {
@@ -36,7 +36,7 @@ it('saves each wallet of a script once in wallet history, test cases and Cookboo
 it('reads again only the scanned wallets that qualify, and keeps the address of the others', async () => {
   expect(await rememberWallets([a, b], { ...quiet, origin, sentFile: sentFile(), fullCheck: x => x === a })).toEqual({ saved: 2, failed: 0 });
   expect(recordCheck.mock.calls.map(c => c[0])).toEqual([a]);
-  await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([b]));
+  await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([b], 'claude-test-script'));
 });
 it('reports a wallet that was not saved, tries it again next time and never throws', async () => {
   const say = vi.fn(), file = sentFile(), busy = vi.fn(async () => new Response('{}', { status: 429 }));
@@ -51,14 +51,14 @@ it('reports a wallet that was not saved, tries it again next time and never thro
 it('keeps addresses that reach the server without a check: rewards, names, the monitor and vaults', async () => {
   for (const path of [`/api/rewards/${a}`, `/api/portfolio/${a}?chain=base&initiator=monitor`]) {
     recordSeen.mockClear(); await fetch(new URL(path, origin));
-    await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([a]));
+    await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([a], 'other'));
   }
-  recordSeen.mockClear(); await fetch(new URL('/api/ens/alice.eth', origin));
-  await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([b]));
+  recordSeen.mockClear(); await fetch(new URL('/api/ens/alice.eth', origin), { headers: { Origin: 'https://app.sberex.com' } });
+  await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([b], 'web'));
   // The quote is refused for its missing action, before any network is asked. The wallet is kept all the same.
   recordSeen.mockClear();
   await fetch(new URL(`/api/morpho-vaults/ethereum/${b}/quote`, origin), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account: a }) });
-  await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([a]));
+  await vi.waitFor(() => expect(recordSeen).toHaveBeenCalledWith([a], 'other'));
   expect(recordCheck).not.toHaveBeenCalled(); expect(cookbook).not.toHaveBeenCalled(); expect(testCase).not.toHaveBeenCalled();
   recordSeen.mockClear(); await fetch(new URL('/api/rewards/invalid', origin)); await new Promise(done => setTimeout(done, 50));
   expect(recordSeen).not.toHaveBeenCalled();

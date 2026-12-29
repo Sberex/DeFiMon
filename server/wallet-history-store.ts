@@ -5,7 +5,7 @@ import { parsePositionAlertInput, type PositionAlertInput } from '../src/alert-r
 import { privateWalletsFromEnv } from './cookbook-store.js';
 import { dataFilesFromEnv, type DataFiles } from './data-files.js';
 import { parseHistoryScheduleInput, type HistoryScheduleInput } from '../src/history-schedule.js';
-import { mergeRyskOpenings, mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type CheckSource, type ManualPriceInput, type SavedWallet, type RyskOpening, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
+import { mergeRyskOpenings, mergeWalletHistory, parseManualPriceInput, parseWalletHistory, walletKey, type CheckSource, type FirstSource, type ManualPriceInput, type SavedWallet, type RyskOpening, type WalletHistoryFile, type WalletHistoryResponse } from '../src/wallet-history.js';
 export interface WalletHistoryStore {
   readWallet(address: string): Promise<WalletHistoryResponse>;
   /** Records a wallet check and marks which application it came from. */
@@ -13,8 +13,9 @@ export interface WalletHistoryStore {
   /**
    * Saves addresses that reached DeFiMon without a wallet check, such as a resolved name or a market's borrowers.
    * One that is already saved is left as it is, and costs no request to the storage.
+   * `from` says what brought them.
    */
-  recordSeen?(addresses: readonly string[]): Promise<void>;
+  recordSeen?(addresses: readonly string[], from: FirstSource): Promise<void>;
   savePrices(address: string, input: ManualPriceInput): Promise<WalletHistoryResponse>;
   saveAlerts(address: string, input: PositionAlertInput): Promise<WalletHistoryResponse>;
   /** Saves the "Save wallet history every N hours" preference. Checking the box re-anchors the schedule. */
@@ -77,18 +78,21 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
   function serial<T>(run: () => Promise<T>): Promise<T> { const result = queue.then(run); queue = result.then(() => {}, () => {}); return result; }
   function result(address: string): WalletHistoryResponse {
     const remoteOn = !!drive || !!token();
-    // Responses are public for any address, so the applications used to check it stay in the private file.
-    const { checkedFrom: _private, ...wallet } = structuredClone(current!.wallets.find(w => w.address === address)) ?? {} as SavedWallet;
+    // Responses are public for any address, so what brought it here and what checked it stay in the private file.
+    const { checkedFrom: _from, firstSeen: _first, ...wallet } = structuredClone(current!.wallets.find(w => w.address === address)) ?? {} as SavedWallet;
     return { wallet: wallet.address ? wallet : null, persistence: { mode: drive ? 'drive' : remoteOn ? 'github' : 'local', synced: remoteOn && !pending && !warning, message: !remoteOn ? 'Wallet history is saved locally. Google Drive sync is not configured.' : warning ?? (pending ? 'Wallet history is saved locally. Cloud sync will retry on the next check or calculation.' : undefined) } };
   }
-  async function update(address: string, change?: (wallet: SavedWallet | undefined) => SavedWallet, unlessSaved: SavedWallet[] = []) {
+  async function update(address: string, change?: (wallet: SavedWallet | undefined) => SavedWallet, unlessSaved: SavedWallet[] = [], from: FirstSource = 'other') {
     const key = walletKey(address); await load();
     let base: Awaited<ReturnType<typeof remote>> | undefined;
     if (drive || token()) try { base = await remote(); const merged = mergeWalletHistory(base.data, current!); if (JSON.stringify(merged) !== JSON.stringify(base.data)) pending = true; await save(merged); warning = undefined; }
     catch { warning = 'Saved wallet history could not be downloaded from remote storage. Using the server copy.'; }
     if (change) {
-      const wallet = change(current!.wallets.find(w => w.address === key));
-      await save(mergeWalletHistory(current!, { version: 1, wallets: [wallet, ...unlessSaved.filter(w => !current!.wallets.some(x => x.address === w.address))] })); pending = true;
+      const saved = (address: string) => current!.wallets.find(w => w.address === address);
+      const wallets = [change(saved(key)), ...unlessSaved.filter(w => !saved(w.address))]
+        // Only a wallet that is new gets the date and the source, so the older ones are not taken for new.
+        .map(w => saved(w.address) || hidden().has(w.address) ? w : { ...w, firstSeen: { at: w.lastCheckedAt, from } });
+      await save(mergeWalletHistory(current!, { version: 1, wallets })); pending = true;
     }
     if (!drive && !token() || !pending) return result(key);
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -128,15 +132,15 @@ export function createWalletHistoryStore(options: { path?: string; token?: () =>
     recordCheck: (address, source) => serial(() => hidden().has(walletKey(address)) ? update(address) : update(address, old => {
       const at = timestamp();
       return { ...old, address: walletKey(address), lastCheckedAt: at, checkedFrom: { ...old?.checkedFrom, [source]: at }, manualLiquidationPrices: old?.manualLiquidationPrices ?? [] };
-    })),
-    recordSeen: addresses => serial(async () => {
+    }, [], source)),
+    recordSeen: (addresses, from) => serial(async () => {
       await load();
       const saved = new Set(current!.wallets.map(w => w.address));
       const wallets = [...new Set(addresses.map(walletKey))].filter(a => !saved.has(a) && !hidden().has(a)).map(address => ({ address, lastCheckedAt: timestamp(), manualLiquidationPrices: [] }));
       if (!wallets.length) return;
       // The storage may already know them: update() reads it first, and the saved record then wins over the new one.
       const [first, ...rest] = wallets;
-      await update(first.address, old => old ?? first, rest);
+      await update(first.address, old => old ?? first, rest, from);
     }),
     saveAlerts: (address, input) => serial(() => {
       const parsed = parsePositionAlertInput(input);
