@@ -218,12 +218,13 @@ it('never adds or marks a private wallet by a check, but keeps what the owner se
   const g = github(); let now = Date.parse(day);
   const store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => now, privateWallets: () => new Set([a]) });
   expect(await store.recordCheck(a.toUpperCase().replace('0X', '0x'), 'web')).toMatchObject({ wallet: null, persistence: { synced: true } });
-  await store.recordSeen!([a, b]);
+  await store.recordSeen!([a, b], 'web');
   expect(g.get().wallets.map(w => w.address)).toEqual([b]);
   const set = await store.savePrices(a, input); now = Date.parse(later);
   const checked = await store.recordCheck(a, 'web');
   expect(checked.wallet).toEqual(set.wallet); expect(checked.wallet?.manualLiquidationPrices).toHaveLength(1);
   expect(g.get().wallets.find(w => w.address === a)?.checkedFrom).toBeUndefined();
+  expect(g.get().wallets.find(w => w.address === a)?.firstSeen).toBeUndefined();
 });
 it('keeps an address that was only seen, once, and never changes a saved wallet', async () => {
   const g = github(), c = '0x' + '3'.repeat(40);
@@ -231,11 +232,27 @@ it('keeps an address that was only seen, once, and never changes a saved wallet'
   await first.recordCheck(a, 'web');
   // A restarted server knows nothing yet: the saved record of `a` must survive.
   const store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(later) });
-  await store.recordSeen!([b, a.toUpperCase().replace('0X', '0x'), b, c]);
+  await store.recordSeen!([b, a.toUpperCase().replace('0X', '0x'), b, c], 'borrowers');
   expect(g.get().wallets.map(w => w.address)).toEqual([a, b, c].sort());
-  expect(g.get().wallets.find(w => w.address === a)).toMatchObject({ lastCheckedAt: day, checkedFrom: { web: day } });
+  expect(g.get().wallets.find(w => w.address === a)).toMatchObject({ lastCheckedAt: day, firstSeen: { at: day, from: 'web' }, checkedFrom: { web: day } });
+  for (const address of [b, c]) expect(g.get().wallets.find(w => w.address === address)?.firstSeen?.from).toBe('borrowers');
   expect(g.get().wallets.find(w => w.address === b)?.checkedFrom).toBeUndefined();
   const requests = g.fetcher.mock.calls.length;
-  await store.recordSeen!([a, b]);
+  await store.recordSeen!([a, b], 'other');
   expect(g.fetcher.mock.calls.length).toBe(requests);
+});
+it('keeps when and from where a new wallet first came, never returns it, and gives none to an older wallet', async () => {
+  const old = { address: b, lastCheckedAt: day, manualLiquidationPrices: [] }, g = github({ version: 1, wallets: [old] }), file = await path(); let now = Date.parse(later);
+  const store = createWalletHistoryStore({ path: file, token: () => 'test', fetcher: g.fetcher, now: () => now });
+  const response = await store.recordCheck(a, 'claude'); const at = response.wallet!.lastCheckedAt;
+  now += 60_000; await store.recordCheck(a, 'web'); await store.saveHistorySchedule(a, { enabled: true, intervalHours: 24 }); await store.savePrices(a, input); await store.recordCheck(b, 'web');
+  expect(JSON.stringify(response)).not.toContain('firstSeen');
+  expect(g.get().wallets.find(w => w.address === a)?.firstSeen).toEqual({ at, from: 'claude' });
+  expect(g.get().wallets.find(w => w.address === b)).not.toHaveProperty('firstSeen');
+  // A server that could not read the storage takes an older wallet for new. The saved record corrects it.
+  const file1 = (wallet: object) => parseWalletHistory({ version: 1, wallets: [{ address: b, lastCheckedAt: later, manualLiquidationPrices: [], ...wallet }] });
+  const taken = file1({ firstSeen: { at: later, from: 'web' } }), saved = parseWalletHistory({ version: 1, wallets: [old] });
+  for (const merged of [mergeWalletHistory(saved, taken), mergeWalletHistory(taken, saved)]) expect(merged.wallets[0]).not.toHaveProperty('firstSeen');
+  expect(mergeWalletHistory(taken, file1({ firstSeen: { at: day, from: 'borrowers' } })).wallets[0].firstSeen).toEqual({ at: day, from: 'borrowers' });
+  for (const bad of [null, [], { at: later }, { at: 'today', from: 'web' }, { at: later, from: 'phone' }]) expect(() => file1({ firstSeen: bad })).toThrow();
 });

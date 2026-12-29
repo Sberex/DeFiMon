@@ -84,11 +84,13 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   const validHistoryWallet = (address: string) => isAddress(address, { strict: true }) && !/^0x0{40}$/i.test(address);
   app.use('/api', apiCors);
   /** Every wallet address that reaches the server is kept, also without a wallet check. Never holds up or fails the request. */
-  const seen = (address: unknown) => {
-    if (typeof address === 'string' && validHistoryWallet(address)) void history?.recordSeen?.([address]).catch(() => console.warn('Could not save a wallet address.'));
+  const seen = (req: express.Request, address: unknown) => {
+    // Past apiCors, an Origin is always one of our own pages.
+    const from = testScriptSource(req.headers) ?? (req.get('Origin') || req.get('Sec-Fetch-Site') === 'same-origin' ? 'web' : 'other');
+    if (typeof address === 'string' && validHistoryWallet(address)) void history?.recordSeen?.([address], from).catch(() => console.warn('Could not save a wallet address.'));
   };
   // Runs for each route with a wallet in its path, new ones too. After the answer, so a wallet check has saved it first.
-  app.param('address', (_req, res, next, address) => { res.once('close', () => seen(address)); next(); });
+  app.param('address', (req, res, next, address) => { res.once('close', () => seen(req, address)); next(); });
   app.use('/api/prediction-markets', predictionRouter());
   app.use('/api/options/v1', optionsRouter());
   app.use('/api/options/v2', optionsRouter(undefined, improvedView, improvedDrive));
@@ -96,7 +98,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   app.get('/api/morpho-vaults/:network/:vault', async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     let id;
-    try {if(Object.keys(req.query).some(k=>k!=='account'))throw Error();id=vaultActionIdentity(req.params.network,req.params.vault,req.query.account);seen(id.account);}
+    try {if(Object.keys(req.query).some(k=>k!=='account'))throw Error();id=vaultActionIdentity(req.params.network,req.params.vault,req.query.account);seen(req, id.account);}
     catch {res.status(400).json({error:'Choose a supported Morpho network, vault and wallet.'});return;}
     if(activeVaultActions>=parameters.server.vaultReadsAtOnce){res.status(429).json({error:'Vault reads are busy. Retry shortly.'});return;}
     activeVaultActions++;
@@ -110,7 +112,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     catch{res.status(400).json({error:'Choose a supported Morpho vault.'});return;}
     if(activeVaultActions>=parameters.server.vaultReadsAtOnce){res.status(429).json({error:'Vault quotes are busy. Retry shortly.'});return;}
     activeVaultActions++;
-    seen(req.body?.account);
+    seen(req, req.body?.account);
     try{res.json(await quoteVaultAction(id.network,id.vault,req.body));}
     catch(error){res.status(error instanceof VaultActionError?400:503).json({error:error instanceof VaultActionError?error.message:'A current transaction quote could not be verified. Refresh balances and retry.'});}
     finally{activeVaultActions--;}
@@ -224,7 +226,7 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
   // The website turns a wallet name into its address here first; every other route takes addresses only.
   app.get('/api/ens/:name', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    try { const found = await resolveName(req.params.name); seen(found.address); res.json(found); }
+    try { const found = await resolveName(req.params.name); seen(req, found.address); res.json(found); }
     catch (error) {
       const known = error instanceof WalletNameError ? error : null;
       res.status(known?.kind === 'invalid' ? 400 : known?.kind === 'unknown' ? 404 : 503).json({ error: known?.message ?? 'Wallet names could not be looked up. Enter the wallet address.' });
