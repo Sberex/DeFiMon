@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { rememberWallets } from './remember-wallets.js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { createDriveClient, driveCredentials } from '../server/google-drive.js';
@@ -147,6 +148,8 @@ async function main() {
     } catch (error) { failed++; console.error(publicText(`${address}: history not rebuilt (${error instanceof Error ? error.message : 'error'})`, address, name)); await onFail?.('The rebuild stopped with an error; the previous history stays on the page.'); if (process.env.DEBUG) console.error(error); }
     finally { clearInterval(heartbeat); }
   }
+  // The daily run takes its wallets from the saved list. Only a run on your own computer can bring a new one.
+  if (!publish) await rememberWallets(wallets);
   if (failed) process.exitCode = 1;
 }
 main().catch(error => { console.error(`Rebuild failed: ${error instanceof Error ? error.message : 'error'}`); process.exitCode = 1; });

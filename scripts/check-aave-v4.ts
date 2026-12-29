@@ -6,6 +6,7 @@ import { aaveV4Deployment } from '../server/deployments/aave-v4.js';
 import { isNetworkId } from '../src/networks.js';
 import { networks } from '../server/networks.js';
 import { readAaveV4 } from '../server/adapters/aave-v4.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
 const wallet = process.argv[2];
 const network = process.argv[3] ?? 'ethereum';
@@ -28,3 +29,4 @@ if (!wallet || !isAddress(wallet, {strict:false}) || !isNetworkId(network) || !n
     process.exitCode = 1;
   }
 }
+await rememberWallets([wallet]);

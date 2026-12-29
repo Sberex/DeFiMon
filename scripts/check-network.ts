@@ -3,6 +3,7 @@ import { isAddress } from 'viem';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { isNetworkId, networkNames, networkOrder } from '../src/networks.js';
 import { getPortfolio } from '../server/portfolio.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) setGlobalDispatcher(new EnvHttpProxyAgent());
 const [network, wallet] = process.argv.slice(2);
 if (!isNetworkId(network) || !wallet || !isAddress(wallet) || /^0x0{40}$/i.test(wallet)) {
@@ -18,3 +19,4 @@ if (!isNetworkId(network) || !wallet || !isAddress(wallet) || /^0x0{40}$/i.test(
     process.exitCode = 1;
   }
 }
+await rememberWallets([wallet]);

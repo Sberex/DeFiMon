@@ -32,8 +32,9 @@ import {getCombinedPortfolio} from '../server/portfolio.js';
 import {readMerklRewards,unavailableMerkl} from '../server/merkl.js';
 import {applyMerklApr} from '../src/merkl-rates.js';
 import {parseCookbook,updateCookbook,cookbookPositions,COOKBOOK_MIN_APR} from '../src/cookbook.js';
-import {parseTestCases} from '../server/test-cases.js';
-import {qualifiesForTestCases,testCasesMinimumPositions} from '../src/app-config.js';
+import {isTestCase,parseTestCases} from '../server/test-cases.js';
+import {rememberWallets} from './remember-wallets.js';
+import {testCasesMinimumPositions} from '../src/app-config.js';
 import {mergeWalletHistory,parseWalletHistory} from '../src/wallet-history.js';
 import {borrowingPositionCount,walletPositionSummary} from './analyse-morpho-savings-borrowers.js';
 const PT_MODE=process.argv.includes('--pendle-pt');
@@ -265,7 +266,7 @@ async function run(){
  report.selectionPolicy='Top three distinct owners per verified collateral/debt market route, plus the top three aggregate-debt owners where every route in a physical market could be verified. A partial physical-pool check never invalidates a fully verified pair ranking. Wallet addresses are analysed once across all selections.';
  report.distinctWallets=[...new Set<string>([...(PT_MODE?[]:report.routes.flatMap((r:any)=>r.topBorrowers?.map((b:any)=>b.address)??[])),...report.markets.flatMap((m:any)=>m.topBorrowers?.map((b:any)=>b.address)??[])])].sort();if(PT_MODE)report.selectionPolicy='Top three distinct owners by aggregate borrowed amount per fully verified physical PT-collateral market. Repeated routes, debt reserves and smart-account claims are deduplicated. Pools with incomplete route rankings are reported and excluded from top-three claims.';report.selectionFrozenAt=new Date().toISOString();await save(REPORT,report);
  }
- if(process.argv.includes('--rank-only'))return;
+ if(process.argv.includes('--rank-only')){await rememberWallets(report.distinctWallets,{isTestCase:()=>false});return;}
  // Serial file writes preserve user prices/alerts and existing entries. Full snapshots stay in temporary storage.
  let queue=Promise.resolve();const persist=(job:()=>Promise<void>)=>{const p=queue.then(job);queue=p.catch(()=>{});return p;};
  await pool(report.distinctWallets as string[],2,async address=>{
@@ -282,9 +283,9 @@ async function run(){
    await persist(async()=>{
     const old=parseCookbook(await json('analysis/cookbook.json')),oldIds=new Set(cookbookPositions(old).map(p=>`${p.address.toLowerCase()}:${p.chain}:${p.protocolId}:${p.position.id.toLowerCase()}`));
     const next=updateCookbook(old,portfolio);await save('analysis/cookbook.json',next);const entries=cookbookPositions(next).filter(p=>p.address.toLowerCase()===address&&p.verification==='verified');
-    const count=borrowingPositionCount(portfolio),cases=parseTestCases(await json('analysis/test-cases.json')),added=qualifiesForTestCases(count)&&!cases.some(a=>a.toLowerCase()===address);if(added)await save('analysis/test-cases.json',parseTestCases([...cases,getAddress(address)]));
+    const count=borrowingPositionCount(portfolio),cases=parseTestCases(await json('analysis/test-cases.json')),eligible=isTestCase(portfolio),added=eligible&&!cases.some(a=>a.toLowerCase()===address);if(added)await save('analysis/test-cases.json',parseTestCases([...cases,getAddress(address)]));
     const history=parseWalletHistory(await json('analysis/wallet-history.json')),historyNew=!history.wallets.some(w=>w.address.toLowerCase()===address);await save('analysis/wallet-history.json',mergeWalletHistory(history,{version:1,wallets:[{address,lastCheckedAt:new Date().toISOString(),manualLiquidationPrices:[]}]}));
-    const positions=walletPositionSummary(portfolio),entry={address,status:'analysed',checkedAt:portfolio.updatedAt,snapshotSha256:hash(JSON.stringify(portfolio)),rewardCoverage:(portfolio as any).batchRewardCoverage??{status:'not-recorded',note:'Reward matching used Wallet overview functions; no independent reward completeness claim.'},borrowingPositions:count,testCaseEligible:qualifiesForTestCases(count),addedToTestCases:added||previous?.addedToTestCases||false,addedToHistory:historyNew||previous?.addedToHistory||false,positions,qualifyingPositions:positions.filter(p=>p.qualifies).length,cookbookVerifiedPositions:entries.length,cookbookAdded:(previous?.cookbookAdded??0)+entries.filter(p=>!oldIds.has(`${p.address.toLowerCase()}:${p.chain}:${p.protocolId}:${p.position.id.toLowerCase()}`)).length,protocolCoverage:portfolio.protocols.map(p=>({protocol:p.id,chain:p.chain,status:p.status,message:p.message,balanceDiscoveryComplete:p.balanceDiscoveryComplete})),networks:portfolio.networks};
+    const positions=walletPositionSummary(portfolio),entry={address,status:'analysed',checkedAt:portfolio.updatedAt,snapshotSha256:hash(JSON.stringify(portfolio)),rewardCoverage:(portfolio as any).batchRewardCoverage??{status:'not-recorded',note:'Reward matching used Wallet overview functions; no independent reward completeness claim.'},borrowingPositions:count,testCaseEligible:eligible,addedToTestCases:added||previous?.addedToTestCases||false,addedToHistory:historyNew||previous?.addedToHistory||false,positions,qualifyingPositions:positions.filter(p=>p.qualifies).length,cookbookVerifiedPositions:entries.length,cookbookAdded:(previous?.cookbookAdded??0)+entries.filter(p=>!oldIds.has(`${p.address.toLowerCase()}:${p.chain}:${p.protocolId}:${p.position.id.toLowerCase()}`)).length,protocolCoverage:portfolio.protocols.map(p=>({protocol:p.id,chain:p.chain,status:p.status,message:p.message,balanceDiscoveryComplete:p.balanceDiscoveryComplete})),networks:portfolio.networks};
     report.wallets=report.wallets.filter((w:any)=>w.address!==address);report.wallets.push(entry);await save(REPORT,report);console.log('Analysed',address,count,'debts;',entry.qualifyingPositions,'qualifying;',report.wallets.length,'/',report.distinctWallets.length);
    });
   }catch{await persist(async()=>{report.wallets=report.wallets.filter((w:any)=>w.address!==address);report.wallets.push({address,status:'analysisFailed',reason:'Full wallet analysis or persistence failed; retry required.'});await save(REPORT,report);});console.log('Wallet failed',address);}
@@ -300,5 +301,6 @@ async function run(){
  report.summary.walletsDiscoveredInVerifiedIndexes=new Set(report.routes.flatMap((r:any)=>r.ranking?.candidates?.map((c:any)=>c.address.toLowerCase())??[])).size;
  report.byNetwork=Object.fromEntries(networkOrder.map(network=>[network,{markets:report.markets.filter((m:any)=>m.network===network).length,routes:report.routes.filter((r:any)=>r.market.network===network).length,rankedRoutes:report.routes.filter((r:any)=>r.market.network===network&&r.status==='ranked').length}]));
  await save(REPORT,report);await writeFile(PT_MODE?'docs/research/pendle-pt-borrower-scan-report.md':'docs/research/savings-borrower-scan-report.md',PT_MODE?renderPendleScanReport(report):renderSavingsScanReport(report));console.log('FINISHED',JSON.stringify(report.summary));
+ await rememberWallets(report.distinctWallets,{isTestCase:a=>report.wallets.some((w:any)=>w.address.toLowerCase()===a&&w.testCaseEligible)});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().catch(()=>{console.error('Batch stopped. Checkpoints and previous files were preserved; inspect the checkpoint and rerun to resume.');process.exitCode=1;});

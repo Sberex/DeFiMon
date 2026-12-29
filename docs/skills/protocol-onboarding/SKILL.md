@@ -85,7 +85,7 @@ the owner's yes and an off switch in `config/config.json` (`exchanges.ask`).
 ## 5. Finish
 
 1. After the deploy, check two or more test wallets on the live site ([live-checks](../live-checks/SKILL.md)).
-2. Save the public test wallets: one live check each puts them in wallet history, and those with three positions of one kind in test cases.
+2. Save all wallets you worked with: `npm run save:wallets -- 0xWallet …` puts them in wallet history, and those with three positions of one kind in test cases. After the deploy, because only then does the server count the new protocol's positions. If you saved them before it, delete `.tx-cache/remembered-wallets.json` first.
 3. Update the step's state in "Building it", the page of the topic (for a lender `docs/lending/protocol-coverage.md`), `docs/README.md` and the Manifest's list of protocols.
 4. Tell the owner what changed on the page, with a verified figure and a link to a public wallet, then what is not covered.
 

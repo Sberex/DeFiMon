@@ -8,6 +8,7 @@ import type { NetworkId } from '../src/types.js';
 import { parsePoolCatalog, POOL_CATALOG_PATH } from '../server/liquidity/catalog.js';
 import { readLiquidity } from '../server/liquidity/reader.js';
 import { makeClient } from '../server/rpc.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 /** Read-only: every pool position of a wallet outside Uniswap, with its value and its result against holding. Usage: npm run check:pools -- 0xWallet [network ...] */
 const [address, ...wanted] = process.argv.slice(2), wallet = getAddress(address), list = parsePoolCatalog(JSON.parse(await readFile(POOL_CATALOG_PATH, 'utf8')));
@@ -22,3 +23,4 @@ for (const network of networkOrder.filter(n => !wanted.length || wanted.includes
     console.log(x ? `    ${x.days.toFixed(1)} days against holding ${usd(againstHolding(x, p.merklPaid))} (${(yearlyRate(againstHolding(x, p.merklPaid), x) * 100).toFixed(2)}% a year): fees ${usd(x.feesUsd)}, impermanent loss ${usd(x.impermanentLossUsd)}, rewards ${usd(x.rewardsUsd)}, own growth ${usd(x.coinYieldUsd)}` : `    ${p.profitNote}`);
   }
 }
+await rememberWallets([wallet]);

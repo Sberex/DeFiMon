@@ -23,8 +23,9 @@ down and used up the month. Do as much as possible locally, then one careful che
 - **Address:** `https://defimon-api-2.onrender.com` is the main server. `defimon-api.onrender.com` is the fallback and has been suspended by its owner.
 - **Load:** one wallet at a time, two at most. One full Recommendations search per deploy (about 2,700 node requests). None while a History rebuild runs.
 - **Wallets:** use the public ones in the specifications. Never write the owner's wallet into the repository, a pull request, a log or a screenshot.
-- **Looking without a trace:** `?initiator=monitor&protocols=<ids>` on one network reads positions only and doesn't count as a wallet check.
-- An ordinary check of a wallet can add its loans to the public Cookbook, so don't check a private wallet that `PRIVATE_WALLETS` does not hide.
+- **Save every wallet you work with** (owner's rule, 29 December 2026), also one you only read locally, in a one-off script or from a list: `npm run save:wallets -- 0xWallet …`. It puts the wallet in the private wallet history, and in test cases when it has enough positions of one kind. The project's `check:*` scripts and borrower scans do it themselves. Look at their last line: it says when a wallet could not be saved.
+- **Reading one position cheaply:** `?initiator=monitor&protocols=<ids>` on one network reads positions only and doesn't count as a wallet check. The address is still kept in wallet history.
+- An ordinary check of a wallet can add its loans to the public Cookbook, so don't check a private wallet that `PRIVATE_WALLETS` does not hide. `initiator=test`, which `save:wallets` uses, never adds to the Cookbook.
 
 ## Is the new version live?
 

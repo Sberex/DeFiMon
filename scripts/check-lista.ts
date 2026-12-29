@@ -3,6 +3,7 @@ import { isAddress } from 'viem';
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici';
 import { makeClient } from '../server/rpc.js';
 import { readLista } from '../server/adapters/lista.js';
+import { rememberWallets } from './remember-wallets.js';
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) setGlobalDispatcher(new EnvHttpProxyAgent());
 const [wallet, network = 'bsc'] = process.argv.slice(2);
 if (!wallet || !isAddress(wallet, { strict: false }) || /^0x0{40}$/i.test(wallet) || !['bsc', 'ethereum'].includes(network)) {
@@ -15,3 +16,4 @@ if (!wallet || !isAddress(wallet, { strict: false }) || /^0x0{40}$/i.test(wallet
     console.log(JSON.stringify({ network, block: String(block), ...await readLista(client, wallet, block, network as 'bsc' | 'ethereum') }, null, 2));
   } catch { console.error('Lista positions could not be verified. Check api.lista.org and the selected network provider.'); process.exitCode = 1; }
 }
+await rememberWallets([wallet]);

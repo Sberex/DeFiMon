@@ -225,7 +225,7 @@ test('public plugin records wallet checks once per address without saving positi
   const history = createWalletHistoryStore({ path, token:()=>undefined, fetcher:async()=>new Response(null,{status:404}) });
   const record = vi.spyOn(history, 'recordCheck');
   const wallets = async () => JSON.parse(await readFile(path,'utf8')).wallets;
-  const write = vi.fn();
+  const write = vi.fn(), keep = vi.fn(async () => {});
   const load = vi.fn(async (_owner: string, network: NetworkId): Promise<Portfolio> => {
     if (network === 'base') throw Error('private provider error');
     return { address, chain: networkNames[network], blockNumber:'1',updatedAt,
@@ -246,7 +246,7 @@ test('public plugin records wallet checks once per address without saving positi
     return { name:'alice.eth', address } as const;
   });
   vi.stubEnv('DEFIMON_MCP_ENABLED','true');
-  const http = createApp(load,rewards,undefined,cookbook,{record:write},history,undefined,async () => ({
+  const http = createApp(load,rewards,undefined,cookbook,{record:keep},history,undefined,async () => ({
     schemaVersion:1, asOfSec:1767225600, publicationStatus:'current', methodologyVersion:'test',
     grades:[{id:'usdc-circle', grade:'A+', score:91, ratingStatus:'rated'}],
   }),undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,resolveName).listen(0,'127.0.0.1');
@@ -297,6 +297,8 @@ test('public plugin records wallet checks once per address without saving positi
       simpleView:{youHave:{usd:43},whyItChanged:{status:'error'}}});
     expect(JSON.stringify(result)).not.toContain('private');
     expect(load).toHaveBeenCalledTimes(networkOrder.length);
+    // A wallet asked about through a plugin can become a test case too.
+    expect(keep).toHaveBeenCalledWith(expect.objectContaining({ address }));
     // Every network read can be stopped, so one huge wallet can't hold a place for ever.
     expect(load.mock.calls.every(c => (c as unknown[])[3] && ((c as unknown[])[3] as { signal?: unknown }).signal instanceof AbortSignal)).toBe(true);
     const first = await wallets();

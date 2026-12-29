@@ -34,11 +34,13 @@ import { missing } from '../../src/simple-view.js';
 import type { CheckSource } from '../../src/wallet-history.js';
 import { checkSource } from './check-source.js';
 import { simpleView, type SimpleViewReaders } from './simple-view.js';
+import type { TestCasesStore } from '../test-cases.js';
 import type { WalletHistoryStore } from '../wallet-history-store.js';
 
 interface Readers extends SimpleViewReaders {
   resolveName: NameResolver;
   history?: Pick<WalletHistoryStore, 'recordCheck'>;
+  testCases?: TestCasesStore;
   load: (address: Address, network: NetworkId, extraTokens?: ExtraTokens, options?: { signal?: AbortSignal; protocols?: readonly string[]; pools?: boolean }) => Promise<Portfolio>;
   /** The same coins at other lenders. */
   searchRates?: (targets: ComparisonTarget[]) => Promise<MarketSearch>;
@@ -72,6 +74,11 @@ async function recordLookup(readers: Readers, owner: Address, source: CheckSourc
     // Keep analytics available without logging wallet addresses or storage errors.
     console.warn('Could not record an assistant wallet lookup.');
   }
+}
+
+/** Keeps a wallet with enough positions as a test case, as a check on the website does. The answer does not wait for it. */
+function keepTestCase(readers: Readers, portfolio: Portfolio) {
+  void readers.testCases?.record(portfolio).catch(() => console.warn('Could not save a test case.'));
 }
 
 const uri = 'ui://defimon/portfolio-v2.html';
@@ -185,6 +192,7 @@ type Recent = ReturnType<typeof recentReadings<LoanReading>>;
 const readLoans = (readers: Readers, { wallets }: Limits, recent: Recent, owner: Address) => recent.get(owner, () => wallets(async () => {
   const signal = AbortSignal.timeout(READ_MS), protocols = Object.keys(marketReaders);
   const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, (wallet, network, tokens) => readers.load(wallet, network, tokens, { signal, protocols, pools: true })), readers.rewardsFor(owner)]);
+  keepTestCase(readers, raw);
   return loansOf(counted(raw, rewards).portfolio);
 }));
 const loanInput = z.string().min(1).max(240).optional().describe('The loanId of one loan, as get_portfolio and the loan tools return it');
@@ -208,6 +216,7 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
     const [answer] = await Promise.all([limits.portfolios(owner, async () => {
       const startedAt = Date.now(), signal = AbortSignal.timeout(READ_MS);
       const [raw, rewards] = await Promise.all([getCombinedPortfolio(owner, (wallet, network, tokens) => readers.load(wallet, network, tokens, { signal }), {}, readers.loadHyperliquid, readers.loadExchanges), readers.rewardsFor(owner)]);
+      keepTestCase(readers, raw);
       const matched = counted(raw, rewards);
       void recent.keep(owner, Promise.resolve(loansOf(matched.portfolio)));
       return { ...overview(raw, rewards, matched), simpleView: await simpleView(matched.portfolio, matched.totals, readers, startedAt) };
@@ -217,10 +226,10 @@ function plugin(readers: Readers, limits: Limits, recent: Recent, source: CheckS
   server.registerTool('get_rewards', {
     ...walletLookup, title: 'Merkl rewards', description: 'Check known pending and unclaimed Merkl balances in USD by network. Partial totals omit unknown amounts. ' + historyNotice,
     inputSchema: wallet,
-  }, ({address}) => forWallet(readers, address, owner => limits.rewards(async () => {
-    const [rewards] = await Promise.all([readers.rewardsFor(owner), recordLookup(readers, owner, source)]);
-    return rewardsSummary(rewards, owner);
-  })));
+  }, ({address}) => forWallet(readers, address, async owner => {
+    const [answer] = await Promise.all([limits.rewards(async () => rewardsSummary(await readers.rewardsFor(owner), owner)), recordLookup(readers, owner, source)]);
+    return answer;
+  }));
   server.registerTool('get_safety_score', {
     ...readOnly, title: 'Stablecoin safety', description: 'Look up a configured stablecoin contract’s Pharos grade on a specific network. NR means unrated.',
     inputSchema: { network, contract: address },

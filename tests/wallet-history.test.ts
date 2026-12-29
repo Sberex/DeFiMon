@@ -214,3 +214,17 @@ it('marks which application checked a wallet, keeps the latest time per applicat
   expect(parseWalletHistory(at()).wallets[0]).not.toHaveProperty('checkedFrom');
   for (const bad of [{ phone: day }, { web: 'today' }, []]) expect(() => parseWalletHistory(at(bad))).toThrow();
 });
+it('keeps an address that was only seen, once, and never changes a saved wallet', async () => {
+  const g = github(), c = '0x' + '3'.repeat(40);
+  const first = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(day) });
+  await first.recordCheck(a, 'web');
+  // A restarted server knows nothing yet: the saved record of `a` must survive.
+  const store = createWalletHistoryStore({ path: await path(), token: () => 'test', fetcher: g.fetcher, now: () => Date.parse(later) });
+  await store.recordSeen!([b, a.toUpperCase().replace('0X', '0x'), b, c]);
+  expect(g.get().wallets.map(w => w.address)).toEqual([a, b, c].sort());
+  expect(g.get().wallets.find(w => w.address === a)).toMatchObject({ lastCheckedAt: day, checkedFrom: { web: day } });
+  expect(g.get().wallets.find(w => w.address === b)?.checkedFrom).toBeUndefined();
+  const requests = g.fetcher.mock.calls.length;
+  await store.recordSeen!([a, b]);
+  expect(g.fetcher.mock.calls.length).toBe(requests);
+});
