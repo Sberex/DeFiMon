@@ -23,8 +23,9 @@ beforeAll(async () => {
   await new Promise<void>(resolve => server.once('listening', resolve));
   origin = new URL(`http://127.0.0.1:${(server.address() as { port: number }).port}`);
 });
-beforeEach(() => { n++; vi.clearAllMocks(); });
-afterAll(async () => { await new Promise(resolve => server.close(resolve)); await rm(dir, { recursive: true, force: true }); });
+// Scripts name the assistant that runs them, so the test says which one, on any computer.
+beforeEach(() => { n++; vi.clearAllMocks(); vi.stubEnv('CLAUDECODE', '1'); });
+afterAll(async () => { vi.unstubAllEnvs(); await new Promise(resolve => server.close(resolve)); await rm(dir, { recursive: true, force: true }); });
 it('saves each wallet of a script once in wallet history, test cases and Cookbook', async () => {
   const options = { ...quiet, origin, sentFile: sentFile() };
   expect(await rememberWallets([a, a.toUpperCase().replace('0X', '0x'), undefined, '--spec', '0x' + '0'.repeat(40)], options)).toEqual({ saved: 1, failed: 0 });
