@@ -3,7 +3,7 @@ import { apiUrl } from '../api';
 import { dateLabel } from './Chart';
 import { goodSigns, isSigns, judge, limits, stopSigns, type Facts, type Sale, type SignId, type SignsAnswer } from './signs';
 
-const whole = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+export const whole = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 });
 const chance = (v: number) => (v < 1 ? 'under 1%' : Number(v.toFixed(1)) + '%');
 const billions = (usd: number) => '$' + (Math.abs(usd) / 1e9).toFixed(1).replace(/\.0$/, '') + ' billion';
 const flow = (usd: number) => (Math.abs(usd) < 5e7 ? 'almost nothing' : billions(usd) + (usd < 0 ? ' left' : ' came in'));
@@ -87,9 +87,9 @@ const rows: Record<SignId, Row> = {
   },
 };
 
-type Loaded = SignsAnswer | 'failed' | undefined;
-/** The signs change slowly, so they are read once, when the page opens. Only a missing value is asked for again. */
-function useSigns(): Loaded {
+export type Loaded = SignsAnswer | 'failed' | undefined;
+/** The signs and the long averages change slowly, so they are read once. Only a missing value is asked for again. */
+export function useSigns(): Loaded {
   const [loaded, setLoaded] = useState<Loaded>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -106,7 +106,8 @@ function useSigns(): Loaded {
         if (!isSigns(data)) throw Error('Invalid signs');
         if (controller.signal.aborted) return;
         setLoaded(data);
-        if (Object.values(judge(data.facts)).includes(null)) again();
+        const { btcAverages, ethAverages } = data.facts;
+        if (Object.values(judge(data.facts)).includes(null) || !btcAverages || !ethAverages) again();
       })
       .catch(() => {
         if (controller.signal.aborted) return;
@@ -179,8 +180,7 @@ function Group({
   );
 }
 
-export function Signs() {
-  const loaded = useSigns();
+export function Signs({ loaded }: { loaded: Loaded }) {
   const loading = loaded === undefined;
   const facts = loaded && loaded !== 'failed' ? loaded.facts : null;
   return (

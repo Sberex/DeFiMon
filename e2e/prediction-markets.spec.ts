@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { day, hour, iso, missing, type Asset, type ForecastHistory } from '../src/prediction-markets/shared';
-import { limits, type SignsAnswer } from '../src/prediction-markets/signs';
+import config from '../config/config.json' with { type: 'json' };
+import { limits, type Averages, type SignsAnswer } from '../src/prediction-markets/signs';
 
 const cutoff = Date.parse('2026-12-28T16:59:00Z');
 /** Ten saved days, forecasts for the same and the next day. The last settlement is still open. */
@@ -56,6 +57,21 @@ function savedHistory(asset: Asset): ForecastHistory {
     accuracy: [0, 1].flatMap((d) => [of(d, 'model'), of(d, 'market')]),
   };
 }
+/** Ten finished weeks: the price was below the longer average in the last four of them. */
+function longAverages(price: number, scale: number): Averages {
+  const list = (values: number[]) => values.map((v) => v * scale);
+  return {
+    price,
+    day: 64 * scale,
+    week: 60 * scale,
+    weeks: {
+      through: '2026-12-27',
+      price: list([70, 75, 80, 90, 85, 70, 55, 45, 28, 47]),
+      day: list([60, 62, 64, 66, 68, 69, 68, 67, 66, 64]),
+      week: list([51, 52, 53, 54, 55, 56, 57, 58, 59, 60]),
+    },
+  };
+}
 /** Every sign is off. The limits are the owner's, so the values are built from them. */
 function calmSigns(): SignsAnswer {
   return {
@@ -78,6 +94,8 @@ function calmSigns(): SignsAnswer {
       trend: { price: 48000, average: 64000, days: 0 },
       swing: limits.swingPercent + 12,
       upgrade: { btc: 61, eth: 86 },
+      btcAverages: longAverages(48000, 1000),
+      ethAverages: longAverages(2400, 30),
     },
   };
 }
@@ -326,6 +344,35 @@ test('shows the method that missed less first, and warns when none beats no chan
   await page.reload();
   await expect(page.locator('.pm-chart')).toContainText('miss as much as assuming that the price stays the same');
   await expect(card).toContainText('No method beats');
+});
+test('shows the price against its long averages, and never an unknown one as a number', async ({ page }) => {
+  const state = await setup(page);
+  await page.goto('/?section=prediction-markets');
+  const card = page.getByRole('region', { name: 'Price against its long averages', exact: true });
+  const btc = card.getByRole('region', { name: 'Bitcoin against its long averages' }),
+    eth = card.getByRole('region', { name: 'Ethereum against its long averages' });
+  const [short, long] = [`${limits.trendAverageDays}-day average`, `${config.longAverages.weeks}-week average`];
+  await expect(btc).toContainText(`25% below${short}: $64,000`);
+  await expect(btc).toContainText(`20% below${long}: $60,000`);
+  await expect(btc).toContainText('below it in 40% of the weeks since October 2026, and further below in 30%.');
+  await expect(eth).toContainText(`25% above${short}: $1,920`);
+  await expect(eth).toContainText(`33% above${long}: $1,800`);
+  // The arrow keys read the weeks. The readout starts with the newest one.
+  await expect(btc.locator('.pm-readout')).toContainText('Dec 27, 2026');
+  await btc.getByRole('img').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(btc.locator('.pm-readout')).toContainText(`Dec 20, 2026 Price 28,000 ${short} 66,000 ${long} 59,000`);
+  for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  // One coin could not be read, and an older API does not send the other one.
+  state.signs!.facts.btcAverages = null;
+  delete state.signs!.facts.ethAverages;
+  await page.reload();
+  await expect(card.getByText('Not known. The prices could not be read right now.')).toHaveCount(2);
+  await expect(card.locator('.pm-standing')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Stop signs' })).toContainText('0 of 5 on');
 });
 test('shows the stop signs and good signs, and never an unknown one as off', async ({ page }) => {
   const state = await setup(page);
