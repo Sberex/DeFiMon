@@ -8,7 +8,7 @@ export type Facts = {
   broken: { btc: number; eth: number } | null;
   brokenBet: { now: number; low: number; high: number; wholeWeek: boolean } | null;
   /** The newest report of each company, and its newest sale in the days that count. */
-  sales: { strategy: Sale; bitmine: Sale; recent: ('strategy' | 'bitmine')[] } | null;
+  sales: { strategy: Sale | null; bitmine: Sale | null; recent: ('strategy' | 'bitmine')[] } | null;
   /** Net money into the US Bitcoin funds, in dollars. A minus is money that left. */
   funds: { recent: number; months: { month: string; usd: number }[]; through: string } | null;
   ethInBtc: number | null;
@@ -19,7 +19,7 @@ export type Facts = {
 export const stopSigns = ['broken', 'brokenBet', 'sales', 'outflow', 'ethInBtc'] as const;
 export const goodSigns = ['trend', 'inflow', 'swing', 'upgrade'] as const;
 export type SignId = (typeof stopSigns)[number] | (typeof goodSigns)[number];
-/** `asOfUtc` is when the oldest of the values was read. */
+/** `asOfUtc` is when the oldest value was read. Fund flows and company reports have their own dates. */
 export type SignsAnswer = { schemaVersion: '1'; asOfUtc: string; facts: Facts };
 
 /** Whether each sign is on. Null means that its source could not be read, which is never the same as off. */
@@ -30,7 +30,8 @@ export function judge(f: Facts): Record<SignId, boolean | null> {
     broken: happened(f.broken),
     // High all the time, but the start of the week is missing: nobody can say that it held for all of it.
     brokenBet: f.brokenBet && (f.brokenBet.low <= limits.brokenBetPercent ? false : f.brokenBet.wholeWeek || null),
-    sales: f.sales && f.sales.recent.length > 0,
+    // One company without news says nothing about the other one.
+    sales: f.sales && (f.sales.recent.length > 0 || (f.sales.strategy && f.sales.bitmine ? false : null)),
     outflow: f.funds && f.funds.recent < -limits.outflowUsd,
     ethInBtc: f.ethInBtc === null ? null : f.ethInBtc < limits.ethInBtc,
     trend: f.trend && f.trend.days >= limits.trendDays,
@@ -50,7 +51,7 @@ export function isSigns(a: SignsAnswer) {
     pair(f.upgrade) &&
     (f.brokenBet === null || (n(f.brokenBet?.now) && n(f.brokenBet.low) && n(f.brokenBet.high))) &&
     (f.sales === null ||
-      (Array.isArray(f.sales?.recent) && [f.sales.strategy, f.sales.bitmine].every((s) => n(s?.change)))) &&
+      (Array.isArray(f.sales?.recent) && [f.sales.strategy, f.sales.bitmine].every((s) => s === null || n(s?.change)))) &&
     (f.funds === null ||
       (n(f.funds?.recent) && Array.isArray(f.funds.months) && f.funds.months.every((m) => n(m?.usd)))) &&
     (f.ethInBtc === null || n(f.ethInBtc)) &&

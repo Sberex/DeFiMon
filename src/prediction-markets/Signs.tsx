@@ -9,8 +9,10 @@ const billions = (usd: number) => '$' + (Math.abs(usd) / 1e9).toFixed(1).replace
 const flow = (usd: number) => (Math.abs(usd) < 5e7 ? 'almost nothing' : billions(usd) + (usd < 0 ? ' left' : ' came in'));
 const month = (key: string) =>
   new Date(key + '-15T00:00:00Z').toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
-const report = (name: string, coin: string, s: Sale) =>
-  `${name} ${s.sold ? 'sold' : 'bought'} ${whole(Math.abs(s.change))} ${coin} (${dateLabel(s.date)})`;
+const report = (name: string, coin: string, s: Sale | null) =>
+  s === null
+    ? `${name}: not known`
+    : `${name} ${s.sold ? 'sold' : 'bought'} ${whole(Math.abs(s.change))} ${coin} (${dateLabel(s.date)})`;
 const days = (n: number) => (n === 1 ? '1 day' : n + ' days');
 const percentBelow = (price: number, average: number) => Math.round(100 * Math.abs(price / average - 1));
 const polymarket = 'https://polymarket.com/event/';
@@ -43,9 +45,9 @@ const rows: Record<SignId, Row> = {
   },
   outflow: {
     title: `The US Bitcoin funds lose more than ${billions(limits.outflowUsd)} in ${days(limits.outflowDays)}`,
-    now: ({ funds: f }) => f && `In the last ${days(limits.outflowDays)}: ${flow(f.recent)}.`,
-    source: 'DefiLlama',
-    url: 'https://defillama.com/etfs',
+    now: ({ funds: f }) => f && `In the ${days(limits.outflowDays)} up to ${dateLabel(f.through)}: ${flow(f.recent)}.`,
+    source: 'BGeometrics',
+    url: 'https://charts.bgeometrics.com/etf_btc_dark.html',
   },
   ethInBtc: {
     title: `For ETH: one ETH costs less than ${limits.ethInBtc} BTC`,
@@ -64,8 +66,8 @@ const rows: Record<SignId, Row> = {
   inflow: {
     title: `The US Bitcoin funds take in money for ${limits.inflowMonths} months in a row`,
     now: ({ funds: f }) => f && f.months.map((m) => `${month(m.month)}: ${flow(m.usd)}`).join(', ') + '.',
-    source: 'DefiLlama',
-    url: 'https://defillama.com/etfs',
+    source: 'BGeometrics',
+    url: 'https://charts.bgeometrics.com/etf_btc_dark.html',
   },
   swing: {
     title: `The yearly price swing that option traders expect for BTC falls below ${limits.swingPercent}%`,
