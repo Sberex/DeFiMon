@@ -205,6 +205,9 @@
   .op-lab th {
     font-size: 12px;
   }
+  .op-lab th:first-child {
+    width: 28%;
+  }
   .op-lab .op-switch {
     margin: 10px 0;
   }
