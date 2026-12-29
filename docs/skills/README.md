@@ -14,6 +14,7 @@ Skills say how to work. Facts and rules stay in the specifications ([docs](../RE
 | [live-checks](live-checks/SKILL.md) | Test on the live site without overloading it, confirm a deploy, read an outage. |
 | [plugin-release](plugin-release/SKILL.md) | Change and release the Claude and ChatGPT plugins. |
 | [wallet-history-rebuild](wallet-history-rebuild/SKILL.md) | Wallet history rebuilt from on-chain transactions: backward replay, Months report, ledger, `server/tx-history/`. |
+| [token-analysis](token-analysis/SKILL.md) | Estimate what a token can be worth in 12 months, its chance to beat ETH and the prices to buy it. Analysis only. |
 | [options-operations](options-operations/SKILL.md) | Deploy, verify and recover the paper worker, Drive storage and read-only page. |
 | [options-performance](options-performance/SKILL.md) | Evaluate return, capacity, risk and forecast accuracy across four balances. |
 | [options-replay](options-replay/SKILL.md) | Verify saved paper decisions and cash from a pinned private run. |

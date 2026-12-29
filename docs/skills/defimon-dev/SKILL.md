@@ -16,6 +16,7 @@ This is the general guide. For these jobs read the matching skill too:
 | Tests on the live site, deploys, outages | [live-checks](../live-checks/SKILL.md) |
 | History page and `server/tx-history/` | [wallet-history-rebuild](../wallet-history-rebuild/SKILL.md) |
 | Plugins for Claude and ChatGPT | [plugin-release](../plugin-release/SKILL.md) |
+| A token's price outlook and buy prices | [token-analysis](../token-analysis/SKILL.md) |
 
 DeFiMon is a DeFi intelligence terminal (app.sberex.com): wallet lending positions and liquidation risk across many protocols and chains, current rates and NPL, alternative-market recommendations, Market discovery and leveraged strategy search, Cookbook, Pendle, Uniswap, Merkl rewards, Pharos safety grades, Net position, Risk assessment, and liquidity/utilization alerts with Telegram delivery.
 
