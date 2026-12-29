@@ -550,6 +550,23 @@
   },
 
   "// ===== 5. HISTORY =====": "Saved wallet checks, the monthly profit and loss, saved price forecasts",
+  "// marketArchive": "Private daily market observations",
+  "marketArchive": {
+    "// bookLevels": "Best offers on each side",
+    "bookLevels": 5,
+    "// bookWaitSeconds": "Seconds per WebSocket attempt",
+    "bookWaitSeconds": 60,
+    "// lateAfterMinutes": "Minutes after noon to flag a late observation",
+    "lateAfterMinutes": 30,
+    "// leastRowsShare": "Minimum fraction of last complete row count",
+    "leastRowsShare": 0.9,
+    "// eulerMinimumUsd": "Minimum Euler deposits in dollars for new vaults",
+    "eulerMinimumUsd": 100000,
+    "// pendleMinimumUsd": "Minimum active Pendle market size in dollars",
+    "pendleMinimumUsd": 100000,
+    "// repairDays": "Past days to repair automatically",
+    "repairDays": 7
+  },
   "// walletHistory": "History page and saved wallet checks",
   "walletHistory": {
     "// manualSaveMinimumIntervalMinutes": "Check wallet and Refresh save history at most once in this many minutes",

@@ -70,6 +70,9 @@ async function indexedLogs(kind: 'market' | 'vault', from: bigint, to: bigint, f
     }
     throw Error('Avalanche event index pagination limit reached');
 }
+export async function avalancheMarketIds(client: ChainClient, block: bigint) {
+    return (await createAvalancheMorphoDiscovery().marketEvents(client, block)).map(row => String(row.args.id));
+}
 export function createAvalancheMorphoDiscovery() {
     const history = new Map<'market' | 'vault', History>(), pending = new Map<string, Promise<EventRow[]>>();
     async function events(client: ChainClient, kind: 'market' | 'vault', block: bigint, fetcher: typeof fetch) {
@@ -106,7 +109,7 @@ export function createAvalancheMorphoDiscovery() {
             pending.delete(key);
         }
     }
-    return async (client: ChainClient, wallet: Address, block: bigint, fetcher: typeof fetch = fetch): Promise<MorphoDiscovery> => {
+    const discover = async (client: ChainClient, wallet: Address, block: bigint, fetcher: typeof fetch = fetch): Promise<MorphoDiscovery> => {
         if (await client.getChainId() !== 43114)
             throw Error('Wrong chain for native Avalanche Morpho discovery');
         const code = await Promise.all([core, factory].map(address => client.getCode({ address, blockNumber: block })));
@@ -181,5 +184,7 @@ export function createAvalancheMorphoDiscovery() {
             catch { /* Unknown prices remain unknown; normal valuation can retry independently. */ }
         return { markets, vaults, warnings: [...warnings], successfulFamilies: catalogs.filter(r => r.status === 'fulfilled').length, failures: catalogs.flatMap((r, i) => r.status === 'rejected' ? [{ family: `native Avalanche ${i === 0 ? 'markets' : 'vaults'}`, code: 'response' as const }] : []), holdingsComplete: warnings.size === 0, coverage: 'Avalanche Morpho Blue markets and official Vault V2 factory, discovered from deployment events. Direct balances and current owner/curator roles are read at one block. No official V1 factory is configured on Avalanche; excludes legacy Optimizers, third-party factories and linked accounts.' };
     };
+    return Object.assign(discover, {marketEvents: (client: ChainClient, block: bigint) => events(client, "market", block, fetch)});
 }
+
 export const fetchAvalancheMorphoDiscovery = createAvalancheMorphoDiscovery();

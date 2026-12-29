@@ -1,0 +1,72 @@
+name: Private daily market archive
+on:
+  workflow_run:
+    workflows: ['Track market liquidity, utilization and position alerts']
+    types: [requested]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      from:
+        description: Optional past start day (YYYY-MM-DD) for repair instead of daily capture
+        required: false
+        type: string
+      every:
+        description: Days between historical observations
+        default: 7
+        type: number
+permissions:
+  contents: read
+concurrency:
+  group: market-archive
+  queue: max
+jobs:
+  save:
+    if: ${{ vars.MARKET_ARCHIVE_ENABLED != 'false' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Check UTC capture window
+        id: due
+        run: |
+          if [[ "$MANUAL" == true || $(date -u +%H%M) =~ ^(12|14|18|22)0[0-9]$ ]]; then
+            echo "now=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+      - if: steps.due.outputs.now == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - if: steps.due.outputs.now == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.due.outputs.now == 'true'
+        run: npm ci
+      - if: steps.due.outputs.now == 'true'
+        run: |
+          if [[ -n "$FROM" ]]; then
+            npm run archive:fill -- --from "$FROM" --every "$EVERY"
+          else
+            npm run archive:save
+          fi
+        env:
+          FROM: ${{ inputs.from }}
+          EVERY: ${{ inputs.every }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL }}
+          PLASMA_RPC_URL: ${{ secrets.PLASMA_RPC_URL }}
+          ARBITRUM_RPC_URL: ${{ secrets.ARBITRUM_RPC_URL }}
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
+          BSC_RPC_URL: ${{ secrets.BSC_RPC_URL }}
+          MONAD_RPC_URL: ${{ secrets.MONAD_RPC_URL }}
+          ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL }}
+          POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL }}
+          OPTIMISM_RPC_URL: ${{ secrets.OPTIMISM_RPC_URL }}
+          ARC_RPC_URL: ${{ secrets.ARC_RPC_URL }}
+          AVALANCHE_RPC_URL: ${{ secrets.AVALANCHE_RPC_URL }}
+          HYPEREVM_RPC_URL: ${{ secrets.HYPEREVM_RPC_URL }}
