@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import express from 'express';
 import { type AddressInfo } from 'node:net';
 import { day, iso } from '../src/prediction-markets/shared';
-import { goodSigns, isSigns, judge, limits, stopSigns, type Facts } from '../src/prediction-markets/signs';
+import config from '../config/config.json';
+import { goodSigns, isSigns, judge, limits, place, stopSigns, type Averages, type Facts } from '../src/prediction-markets/signs';
 import { bets, createSignsService, fundFlows, readBetWeek, trendOf, yearlySwing } from '../server/prediction-markets/signs';
+import { averagesOf } from '../server/prediction-markets/averages';
 import { predictionRouter } from '../server/prediction-markets/api';
 
 const now = Date.parse('2026-12-29T13:00:00Z');
@@ -40,6 +42,12 @@ const candles = (close: (ago: number) => number, days = limits.trendAverageDays 
       open = today - ago * day;
     return [open, '1', '1', '1', String(close(ago)), '1', open + day - 1];
   });
+/** Weeks from Monday to Sunday, the running one last. */
+const weekly = (close: (ago: number) => number, weeks: number) =>
+  Array.from({ length: weeks }, (_, i) => {
+    const ago = weeks - 1 - i;
+    return [Date.parse('2026-12-28') - ago * 7 * day, '1', '1', '1', String(close(ago))];
+  });
 const option = (end: string, strike: number, mark_iv: number, kind = 'C') => ({
   instrument_name: `BTC-${end}-${strike}-${kind}`,
   mark_iv,
@@ -74,6 +82,11 @@ function sources() {
         ],
       };
     if (url.includes('ticker')) return { price: '0.03205' };
+    if (url.includes('interval=1w')) return weekly(() => 40000, Number(url.split('limit=')[1]));
+    if (url.includes('startTime=')) {
+      const from = Number(url.match(/startTime=(\d+)/)![1]);
+      return candles(() => 50000, (today - from) / day + 1).slice(0, 1000);
+    }
     if (url.includes('klines')) return candles(() => 50000);
     return { result: [option('31DEC27', 40000, 60), option('31DEC27', 60000, 50)] };
   };
@@ -108,6 +121,11 @@ describe('signs for the months ahead', () => {
     const answer = { schemaVersion: '1', asOfUtc: iso(now), facts: none } as const;
     expect(isSigns(answer) && isSigns({ ...answer, facts: calm })).toBe(true);
     expect(isSigns({ ...answer, facts: { ...calm, swing: 'high' as unknown as number } })).toBe(false);
+    const weeks = { through: '2026-12-27', price: [1, 2], day: [1, 2], week: [1, 2] };
+    const btcAverages: Averages = { price: 1, day: 1, week: 1, weeks };
+    expect(isSigns({ ...answer, facts: { ...calm, btcAverages, ethAverages: null } })).toBe(true);
+    const uneven = { ...btcAverages, weeks: { ...weeks, day: [1] } };
+    expect(isSigns({ ...answer, facts: { ...calm, btcAverages: uneven } })).toBe(false);
   });
   it('fills quiet days of the bet with the last price before them', async () => {
     const week = limits.brokenBetDays * day;
@@ -154,6 +172,35 @@ describe('signs for the months ahead', () => {
     const gap = candles(() => 100).filter((_, i) => i !== 100);
     expect(() => trendOf(gap, now)).toThrow('Incomplete');
   });
+  it('averages finished days and weeks, for now and for every past week that has both averages', () => {
+    const span = config.longAverages.weeks,
+      days = limits.trendAverageDays;
+    // Four finished weeks more than the longer average needs. The running day and week do not count.
+    const list = weekly((ago) => (ago === 0 ? 9 : ago === 1 ? 300 : 100), span + 5);
+    const daily = candles((ago) => (ago === 0 ? 80 : 100), days + 30);
+    const a = averagesOf(daily, list, now);
+    expect(a).toMatchObject({ price: 80, day: 100, week: Math.round(100 + 200 / span) });
+    expect(a.weeks.through).toBe('2026-12-27');
+    expect(a.weeks.price).toEqual([100, 100, 100, 100, 300]);
+    expect(a.weeks.week).toEqual([100, 100, 100, 100, a.week]);
+    expect(a.weeks.day).toEqual([100, 100, 100, 100, 100]);
+    // Each past week gets the average of its own last days.
+    const jump = averagesOf(candles((ago) => (ago <= 9 ? 100 + days : 100), days + 30), list, now);
+    expect(jump.day).toBe(109);
+    // Its newest week ended two days ago, when eight days had the higher price.
+    expect(jump.weeks.day.slice(-2)).toEqual([101, 108]);
+    // Fewer days than weeks: the chart starts later. Gaps and too few prices give no average.
+    expect(averagesOf(daily.slice(20), list, now).weeks.price).toHaveLength(2);
+    expect(() => averagesOf(daily, list.filter((_, i) => i !== 50), now)).toThrow('Incomplete');
+    expect(() => averagesOf(daily, list.slice(10), now)).toThrow('Incomplete');
+    expect(() => averagesOf(daily, list, now + 7 * day)).toThrow('Incomplete');
+  });
+  it('counts how often a price was on the same side of its average, and further away', () => {
+    const averages = Array(10).fill(100);
+    const prices = [60, 70, 80, 90, 95, 100, 110, 120, 130, 150];
+    expect(place(75, 100, prices, averages)).toEqual({ gap: -0.25, share: 50, further: 20 });
+    expect(place(140, 100, prices, averages)).toMatchObject({ share: 40, further: 10 });
+  });
   it('reads the expected yearly swing at the current price, 12 months ahead', () => {
     const at = Date.parse('2026-12-31T08:00:00Z');
     expect(yearlySwing([option('31DEC27', 40000, 60), option('31DEC27', 60000, 50)], at)).toBe(55);
@@ -183,7 +230,13 @@ describe('signs for the months ahead', () => {
       swing: 55,
     });
     expect(state.calls.filter((u) => u.endsWith(bets.btcUpgrade))).toHaveLength(1);
-    expect(state.calls.filter((u) => u.includes('klines'))).toHaveLength(1);
+    // One request for the signs, and for each coin the weeks and the days of the chart.
+    const prices = state.calls.filter((u) => u.includes('klines'));
+    expect(prices.filter((u) => !/startTime|interval=1w/.test(u))).toHaveLength(1);
+    expect(new Set(prices).size).toBe(prices.length);
+    const { btcAverages, ethAverages } = first.facts;
+    expect(btcAverages).toMatchObject({ price: 50000, day: 50000, week: 40000 });
+    expect(ethAverages!.weeks.price).toHaveLength(Math.round((config.longAverages.chartYears * 365.25) / 7));
     state.calls = [];
     await load();
     expect(state.calls).toEqual([]);
@@ -209,7 +262,7 @@ describe('signs for the months ahead', () => {
     // Reports and fund flows carry their own dates and stay longer.
     expect(late.funds?.through).toBe('2026-12-28');
     time = now + (limits.slowKeepHours + 2) * 3600000;
-    expect(Object.values((await load()).facts)).toEqual(Array(8).fill(null));
+    expect(Object.values((await load()).facts)).toEqual(Array(10).fill(null));
   });
   it('answers without settings and reports a failure as retriable', async () => {
     const load = vi.fn(createSignsService(sources().read, () => now));

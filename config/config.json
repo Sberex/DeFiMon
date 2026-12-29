@@ -513,6 +513,13 @@
     "// slowKeepHours": "During an outage they are shown for this long, with their own dates",
     "slowKeepHours": 168
   },
+  "// longAverages": "Price against its long averages, on the Prediction markets page. The shorter average is trendAverageDays in outlookSigns",
+  "longAverages": {
+    "// weeks": "The longer average covers this many weeks",
+    "weeks": 200,
+    "// chartYears": "The chart and the shares of weeks go back this many years",
+    "chartYears": 5
+  },
 
   "// ===== 4. PRICES AND YIELDS =====": "Which prices and rates are trusted",
   "// prices": "When a coin price is trusted. A price that is not trusted is shown as unknown",

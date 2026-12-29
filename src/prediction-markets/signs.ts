@@ -2,6 +2,14 @@
 import config from '../../config/config.json' with { type: 'json' };
 
 export const limits = config.outlookSigns;
+/** One coin against the average closing price of its last 200 days and of its last 200 weeks. */
+export type Averages = {
+  price: number;
+  day: number;
+  week: number;
+  /** One value for every finished week, oldest first. `through` is the last day of the newest one. */
+  weeks: { through: string; price: number[]; day: number[]; week: number[] };
+};
 export type Sale = { date: string; change: number; sold: boolean };
 export type Facts = {
   /** Chance in percent that the protection is broken, or an upgrade is active, by the end of the year of the bet. */
@@ -15,6 +23,9 @@ export type Facts = {
   trend: { price: number; average: number; days: number } | null;
   swing: number | null;
   upgrade: { btc: number; eth: number } | null;
+  /** No signs, only shown. An API that is older than the page does not send them. */
+  btcAverages?: Averages | null;
+  ethAverages?: Averages | null;
 };
 export const stopSigns = ['broken', 'brokenBet', 'sales', 'outflow', 'ethInBtc'] as const;
 export const goodSigns = ['trend', 'inflow', 'swing', 'upgrade'] as const;
@@ -41,6 +52,28 @@ export function judge(f: Facts): Record<SignId, boolean | null> {
   };
 }
 
+/**
+ * Where a price stands against an average. `share` is the percent of past weeks on the same side of the average,
+ * `further` the percent of them that was even further away.
+ */
+export function place(price: number, average: number, prices: number[], averages: number[]) {
+  const gap = price / average - 1,
+    side = gap < 0 ? -1 : 1;
+  const past = prices.map((p, i) => side * (p / averages[i] - 1));
+  const percent = (test: (g: number) => boolean) => (100 * past.filter(test).length) / past.length;
+  return { gap, share: percent((g) => g > 0), further: percent((g) => g > side * gap) };
+}
+const isAverages = (a: Averages | null | undefined) => {
+  if (!a) return true;
+  const good = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+  const lists = [a.weeks?.price, a.weeks?.day, a.weeks?.week];
+  return (
+    [a.price, a.day, a.week].every(good) &&
+    Number.isFinite(Date.parse(a.weeks?.through)) &&
+    lists.every((l) => Array.isArray(l) && l.length > 1 && l.length === lists[0].length && l.every(good))
+  );
+};
+
 export function isSigns(a: SignsAnswer) {
   const n = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
   const f = a?.facts;
@@ -56,6 +89,8 @@ export function isSigns(a: SignsAnswer) {
       (n(f.funds?.recent) && Array.isArray(f.funds.months) && f.funds.months.every((m) => n(m?.usd)))) &&
     (f.ethInBtc === null || n(f.ethInBtc)) &&
     (f.trend === null || (n(f.trend?.price) && n(f.trend.average) && n(f.trend.days))) &&
-    (f.swing === null || n(f.swing))
+    (f.swing === null || n(f.swing)) &&
+    isAverages(f.btcAverages) &&
+    isAverages(f.ethAverages)
   );
 }

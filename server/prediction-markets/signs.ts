@@ -1,5 +1,6 @@
 import { day, hour, iso } from '../../src/prediction-markets/shared.js';
 import { limits, type Facts, type Sale, type SignsAnswer } from '../../src/prediction-markets/signs.js';
+import { closedCandles, readAverages, type Candle } from './averages.js';
 import { numeric } from './catalog.js';
 import { readPublic, type Read } from './sources.js';
 
@@ -88,7 +89,6 @@ async function readBitmine(now: number, read: Read, signal: AbortSignal) {
     now,
   );
 }
-type Candle = unknown[];
 const readCandles = async (read: Read, signal: AbortSignal) =>
   (await read(
     `https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=${limits.trendAverageDays + 60}`,
@@ -123,20 +123,12 @@ export function fundFlows(raw: unknown, candles: Candle[], now: number): NonNull
 }
 export function trendOf(raw: Candle[], now: number): NonNullable<Facts['trend']> {
   const span = limits.trendAverageDays;
-  const today = Math.floor(now / day) * day;
-  const closed = raw.filter((r) => numeric(r[6])! < today);
-  const closes = closed.map((r) => numeric(r[4]));
-  if (
-    closes.length < span + limits.trendDays ||
-    closes.some((c) => !c || c <= 0) ||
-    closed.some((r, i) => i > 0 && numeric(r[0]) !== numeric(closed[i - 1][0])! + day) ||
-    numeric(closed.at(-1)![0]) !== today - day
-  )
-    throw Error('Incomplete prices');
-  const average = (end: number) => closes.slice(end - span, end).reduce<number>((a, c) => a + c!, 0) / span;
+  const closes = closedCandles(raw, now, day).map((c) => c.close);
+  if (closes.length < span + limits.trendDays) throw Error('Incomplete prices');
+  const average = (end: number) => closes.slice(end - span, end).reduce((a, c) => a + c, 0) / span;
   // Closed days in a row above the average of their own day.
   let days = 0;
-  while (closes.length - days >= span && closes[closes.length - 1 - days]! > average(closes.length - days)) days++;
+  while (closes.length - days >= span && closes[closes.length - 1 - days] > average(closes.length - days)) days++;
   return { price: numeric(raw.at(-1)![4])!, average: round(average(closes.length), 0), days };
 }
 /** The yearly price swing that option traders expect for BTC over the next 12 months, in percent. */
@@ -179,7 +171,7 @@ export function yearlySwing(rows: unknown, now: number) {
 
 type Later = (run: () => void, ms: number) => void;
 const later: Later = (run, ms) => void setTimeout(run, ms).unref();
-/** Every source is read by itself, so that one outage leaves the other signs in place. */
+/** The signs and the long averages. Every source is read by itself, so that one outage leaves the others in place. */
 export function createSignsService(read: Read = readPublic, clock = Date.now, wait: Later = later) {
   const kept = new Map<string, { at: number; value: unknown }>();
   let answer: { until: number; result: SignsAnswer } | undefined,
@@ -230,7 +222,7 @@ export function createSignsService(read: Read = readPublic, clock = Date.now, wa
       const url = 'https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option';
       return yearlySwing(((await read(url, signal)) as { result: unknown }).result, now);
     };
-    const [broken, brokenBet, strategy, bitmine, funds, ethInBtc, trend, swing, upgrade] = await Promise.all([
+    const [broken, brokenBet, strategy, bitmine, funds, ethInBtc, trend, swing, upgrade, ...averages] = await Promise.all([
       get('broken', () => both(bets.btcBroken, bets.ethBroken)),
       get('brokenBet', weekOfBet),
       get('strategy', () => readStrategy(now, read, signal), true),
@@ -240,6 +232,8 @@ export function createSignsService(read: Read = readPublic, clock = Date.now, wa
       get('trend', async () => trendOf(await prices(), now)),
       get('swing', options),
       get('upgrade', () => both(bets.btcUpgrade, bets.ethUpgrade)),
+      get('btcAverages', () => readAverages('BTC', now, read, signal)),
+      get('ethAverages', () => readAverages('ETH', now, read, signal)),
     ]);
     const recent = (s: Sale | null) => !!s?.sold && Date.parse(s.date) > now - (limits.saleDays + 1) * day;
     const sales = (strategy || bitmine) && {
@@ -247,10 +241,11 @@ export function createSignsService(read: Read = readPublic, clock = Date.now, wa
       bitmine,
       recent: [...(recent(strategy) ? (['strategy'] as const) : []), ...(recent(bitmine) ? (['bitmine'] as const) : [])],
     };
+    const [btcAverages, ethAverages] = averages;
     const result: SignsAnswer = {
       schemaVersion: '1',
       asOfUtc: iso(oldest),
-      facts: { broken, brokenBet, sales, funds, ethInBtc, trend, swing, upgrade },
+      facts: { broken, brokenBet, sales, funds, ethInBtc, trend, swing, upgrade, btcAverages, ethAverages },
     };
     // Some free sources turn a shared server away for a while: ask again by itself, less often each time.
     misses = complete ? 0 : misses + 1;

@@ -2,17 +2,18 @@
 
 What Bitcoin and Ethereum may cost at noon in New York on each of the next seven days, how sure that is, and how good past forecasts were. The page is public, reads only and needs no wallet: **Research → Prediction markets**. Forecasts never enter wallet values, health factors or profit and loss.
 
-[What the page shows](#what-the-page-shows) · [How a forecast is made](#how-a-forecast-is-made) · [Saved forecasts and accuracy](#saved-forecasts-and-accuracy) · [Stop signs and good signs](#stop-signs-and-good-signs) · [Run it](#run-the-page) · [API](#api) · [Research archive](research.md)
+[What the page shows](#what-the-page-shows) · [How a forecast is made](#how-a-forecast-is-made) · [Saved forecasts and accuracy](#saved-forecasts-and-accuracy) · [Long averages](#price-against-its-long-averages) · [Stop signs and good signs](#stop-signs-and-good-signs) · [Run it](#run-the-page) · [API](#api) · [Research archive](research.md)
 
 ## What the page shows
 
 1. **The forecast in one sentence** for the selected date, and for the next day too when the first date is selected: "Bitcoin tomorrow: most likely 45,928 to 51,492, middle 48,711". The two numbers are the 90% range.
 2. **Chart** of the market consensus. The model can be added on top.
-3. **Signs for the months ahead**: five stop signs and four good signs with their present values. See [below](#stop-signs-and-good-signs).
-4. **Seven-day price predictions** for both coins. A switch changes between the model and the market. The model is shown first. Once both coins have 30 results for all seven dates, the one that missed less comes first.
-5. **Past forecasts and accuracy**: see [below](#saved-forecasts-and-accuracy).
-6. **Levels the price may reach**: the three nearest levels above and below the current price with the chance of touching each. A level counts once, with its soonest date. All other contracts are under *All levels*. `priceTouches.levelsEachSide` in `config/config.json` sets the number.
-7. **Details**, closed by default: order books, model inputs, quality checks and settlement rules of the selected date.
+3. **Price against its long averages**: how far BTC and ETH are above or below their 200-day and 200-week averages, with a chart of five years. See [below](#price-against-its-long-averages).
+4. **Signs for the months ahead**: five stop signs and four good signs with their present values. See [below](#stop-signs-and-good-signs).
+5. **Seven-day price predictions** for both coins. A switch changes between the model and the market. The model is shown first. Once both coins have 30 results for all seven dates, the one that missed less comes first.
+6. **Past forecasts and accuracy**: see [below](#saved-forecasts-and-accuracy).
+7. **Levels the price may reach**: the three nearest levels above and below the current price with the chance of touching each. A level counts once, with its soonest date. All other contracts are under *All levels*. `priceTouches.levelsEachSide` in `config/config.json` sets the number.
+8. **Details**, closed by default: order books, model inputs, quality checks and settlement rules of the selected date.
 
 **Reading it.** The median, or middle, splits the odds in half. A 90% range should hold the real price on about 9 of 10 days. It is about one moment, noon in New York: the price can leave the range earlier and come back. The chance of *touching* a level is a different question and is always at least as high as the chance of ending beyond it. A dash means that there is no trustworthy value. It is never a zero.
 
@@ -68,6 +69,18 @@ Once a day the forecasts for both coins are saved to Google Drive, and the real 
 
 **Check it.** Open the latest run of the workflow after 03:00 UTC: the log ends with "Forecasts and settled prices are saved." The page then shows new rows within ten minutes. A run started by hand outside the first minute only adds real prices.
 
+## Price against its long averages
+
+Where the present price stands against the average closing price of the last 200 days and of the last 200 weeks, for both coins. Prices come from Binance.
+
+- **Only finished days and weeks count** in the averages. A week ends on Sunday at midnight UTC. Other sites often include the running day or week, so their averages can differ by a little.
+- **200-day average**: below it the trend of the last months is down, above it the trend is up. The good sign for BTC uses the same average.
+- **200-week average**: almost four years of prices. The shaded parts of the chart are weeks that ended below it.
+- **"Below it in 21% of the weeks, and further below in 3%"** compares the present gap with the end of every week on the chart.
+- The settings are `weeks` and `chartYears` under `longAverages` in `config/config.json`. The days are `trendAverageDays` under `outlookSigns`, so the card and the sign always agree.
+
+**What past prices say** (daily prices up to 28 December 2026, tested once and not updated by the page). Since 2015 BTC was higher 12 months after every day that closed below its 200-week average, but these days belong to only four finished periods, and in 2022 the price first fell by another 29%. For ETH the first day below was followed by a lower price a year later in one of five periods. As a forecast of the price after 12 months, a return to the usual gap missed more than the long-term growth curve for BTC, and not less for ETH. So the card shows how low or high the price is, not when it turns.
+
 ## Stop signs and good signs
 
 These signs are about the next months and years, not about the seven-day prices. When a stop sign is on, stop buying and look again. Each good sign that is on makes the outlook better. All limits are in `config/config.json` under `outlookSigns`.
@@ -99,7 +112,7 @@ These signs are about the next months and years, not about the seven-day prices.
 
 **How often.** The API reads the prices, bets and options at most once an hour (`reuseMinutes`), only when somebody opens the page. Fund flows and company reports are read every 6 hours (`slowReuseHours`), because `bitcoin-data.com` (BGeometrics) allows 15 requests a day. A source that turned the server away is asked again after 2 minutes, then after 4, 8 and so on, even if nobody opens the page (`retryMinutes`). CoinGecko does that often, because many servers share one address there.
 
-**API.** `GET /api/prediction-markets/signs` takes no settings. It returns `asOfUtc` and `facts`: `broken`, `brokenBet`, `sales`, `funds`, `ethInBtc`, `trend`, `swing` and `upgrade`, each `null` when it is not known. `judge` in `src/prediction-markets/signs.ts` turns the facts into on, off or not known.
+**API.** `GET /api/prediction-markets/signs` takes no settings. It returns `asOfUtc` and `facts`: `broken`, `brokenBet`, `sales`, `funds`, `ethInBtc`, `trend`, `swing` and `upgrade`, each `null` when it is not known. `btcAverages` and `ethAverages` are not signs. They hold the present `price`, the averages `day` and `week`, and under `weeks` one value of each for every finished week, oldest first, up to the date `through`. `judge` in `src/prediction-markets/signs.ts` turns the facts into on, off or not known.
 
 ## Optional weekly study
 
@@ -117,7 +130,7 @@ The worker also writes a stricter statistical study that compares only the same 
 |:--|:--|
 | `GET /api/prediction-markets?asset=BTC` | The live forecast: spot, seven `dates[]` with market values, `forecast`, quotes and reasons, and `touches[]`. [All fields and rules](research.md#api-interface) |
 | `GET /api/prediction-markets/history?asset=BTC` | [Saved forecasts and accuracy](#saved-forecasts-and-accuracy) |
-| `GET /api/prediction-markets/signs` | [Stop signs and good signs](#stop-signs-and-good-signs) |
+| `GET /api/prediction-markets/signs` | [Stop signs and good signs](#stop-signs-and-good-signs), and the [long averages](#price-against-its-long-averages) |
 
 The first two accept only `asset=BTC` or `asset=ETH`. Anything else answers 400. Without sources the answer is 503 with `Retry-After`, and unknown values are `null`.
 
@@ -125,10 +138,11 @@ The first two accept only `asset=BTC` or `asset=ETH`. Anything else answers 400.
 
 | Part | Place |
 |:--|:--|
-| Page | `src/prediction-markets/`: `PredictionMarkets.tsx`, `Signs.tsx`, `History.tsx`, `Chart.tsx`, `useMarkets.ts`, and shared types and clock in `shared.ts` |
+| Page | `src/prediction-markets/`: `PredictionMarkets.tsx`, `LongAverages.tsx`, `Signs.tsx`, `History.tsx`, `Chart.tsx`, `useMarkets.ts`, and shared types and clock in `shared.ts` |
 | Reading and checking quotes | `server/prediction-markets/`: `sources.ts`, `catalog.ts`, `curves.ts` |
 | Model and live answer | `model.ts`, `snapshot.ts`, `api.ts` |
 | Stop signs and good signs | `server/prediction-markets/signs.ts` reads the sources, `src/prediction-markets/signs.ts` decides what is on |
+| Long averages | `server/prediction-markets/averages.ts` |
 | Saving and accuracy | `archive.ts`, `history.ts`, `schedule.ts`, `scoring.ts`, `scripts/prediction-markets.ts` |
 
 ## Tests
