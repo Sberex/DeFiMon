@@ -76,25 +76,28 @@ These signs are about the next months and years, not about the seven-day prices.
 |:--|:--|:--|
 | A private key is calculated from the public key | The bet that Bitcoin's or Ethereum's protection is broken stands at 95% or more | Polymarket |
 | The bet on broken Bitcoin protection stays high | All its prices of the last 7 days are above 25% | Polymarket |
-| Strategy sold bitcoin, or BitMine sold ETH | A sale is reported in the last 30 days | CoinGecko |
-| The US Bitcoin funds lose money | More than $5 billion left in 30 days | DefiLlama |
+| Strategy sold bitcoin, or BitMine sold ETH | A sale is reported in the last 30 days | BGeometrics (Strategy), CoinGecko (BitMine) |
+| The US Bitcoin funds lose money | More than $5 billion left in 30 days | BGeometrics |
 | ETH is weak against BTC | One ETH costs less than 0.025 BTC | Binance |
 
 | Good sign | On when | Source |
 |:--|:--|:--|
 | BTC is above its long average | 7 closed days in a row above the 200-day average of their own day | Binance |
-| The US Bitcoin funds take in money | More came in than left in each of the last 3 finished months | DefiLlama |
+| The US Bitcoin funds take in money | More came in than left in each of the last 3 finished months | BGeometrics |
 | Calmer prices are expected | The yearly swing in 12-month Deribit options at the current price is below 45% | Deribit |
 | A quantum-safe upgrade starts | The bet on an active upgrade of either network stands at 95% or more | Polymarket |
 
 **What the page can't see.**
 
 - Nobody publishes "a key was broken" as data, so the bets stand in for the news. News can be faster.
-- CoinGecko does not say why a company sold, so every sale counts, not only one that pays dividends.
+- The sources do not say why a company sold, so every sale counts, not only one that pays dividends.
 - The four bets end on 31 December 2027. Before that day put the names of later bets into `bets` in `server/prediction-markets/signs.ts`, and change the year in `Signs.tsx`.
-- DefiLlama has no free address for the fund flows. The numbers are taken from the data inside its page `defillama.com/etfs`. If that page changes, both fund signs say *Not known*.
+- The fund flows are the bitcoin that came in each day at the closing price of that day. They can differ from other sites by a few percent, and come one or two trading days late.
+- Strategy's sales are days on which its number of bitcoin fell. Changes below `smallestReport` coins are corrections.
 
-**Not known is never off.** Each source is read by itself. During an outage its last good value stays for up to 24 hours (`keepHours`). After that the sign says *Not known*. The time on the card belongs to the oldest value shown. The API reads the sources at most once an hour (`reuseMinutes`), only when somebody opens the page, and asks a failed source again after 2 minutes (`retryMinutes`). An open page with a missing value asks again by itself. CoinGecko and DefiLlama sometimes turn a request away, so a sign can be *Not known* for a few minutes after a restart.
+**Not known is never off.** Each source is read by itself. During an outage its last good value stays for up to 24 hours (`keepHours`), fund flows and reports for up to 7 days with their own dates (`slowKeepHours`). After that the sign says *Not known*. When one company sold, the sign is on, even if the other one is not known.
+
+**How often.** The API reads the prices, bets and options at most once an hour (`reuseMinutes`), only when somebody opens the page. Fund flows and company reports are read every 6 hours (`slowReuseHours`), because `bitcoin-data.com` (BGeometrics) allows 15 requests a day. A source that turned the server away is asked again after 2 minutes, then after 4, 8 and so on, even if nobody opens the page (`retryMinutes`). CoinGecko does that often, because many servers share one address there.
 
 **API.** `GET /api/prediction-markets/signs` takes no settings. It returns `asOfUtc` and `facts`: `broken`, `brokenBet`, `sales`, `funds`, `ethInBtc`, `trend`, `swing` and `upgrade`, each `null` when it is not known. `judge` in `src/prediction-markets/signs.ts` turns the facts into on, off or not known.
 
@@ -105,7 +108,7 @@ The worker also writes a stricter statistical study that compares only the same 
 ## Run the page
 
 1. Use Node 24, run `npm ci` and `npm run dev`, then choose **Research → Prediction markets**. For a production build run `npm run build` followed by `npm start`. Open `/?section=prediction-markets&asset=ETH` to start with Ethereum. A valid `date` selects the corresponding settlement.
-2. Verify `GET /api/prediction-markets?asset=BTC` and the equivalent ETH endpoint on each API instance. The live page needs outbound HTTPS access to `gamma-api.polymarket.com`, `clob.polymarket.com` and `data-api.binance.vision`. The signs also need `data-api.polymarket.com`, `api.coingecko.com`, `defillama.com` and `www.deribit.com`. The live forecasts work without wallet credentials, Google Drive or a background process. Past forecasts need [Google Drive](#saved-forecasts-and-accuracy). The API caches each asset in memory per instance. Visible tabs poll once per minute and recheck when an input expires or noon passes.
+2. Verify `GET /api/prediction-markets?asset=BTC` and the equivalent ETH endpoint on each API instance. The live page needs outbound HTTPS access to `gamma-api.polymarket.com`, `clob.polymarket.com` and `data-api.binance.vision`. The signs also need `data-api.polymarket.com`, `bitcoin-data.com`, `api.coingecko.com` and `www.deribit.com`. The live forecasts work without wallet credentials, Google Drive or a background process. Past forecasts need [Google Drive](#saved-forecasts-and-accuracy). The API caches each asset in memory per instance. Visible tabs poll once per minute and recheck when an input expires or noon passes.
 3. GitHub Pages uses the existing `VITE_API_BASE_URL` list. Deploy the API before the website. The page is enabled by default. To hide it, set the GitHub Actions variable `VITE_PREDICTION_MARKETS_ENABLED=false` and rebuild Pages. Set the same environment variable on API instances and restart them to disable the endpoint. Saving forecasts has its own switch.
 
 ## API

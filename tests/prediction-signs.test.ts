@@ -3,7 +3,7 @@ import express from 'express';
 import { type AddressInfo } from 'node:net';
 import { day, iso } from '../src/prediction-markets/shared';
 import { goodSigns, isSigns, judge, limits, stopSigns, type Facts } from '../src/prediction-markets/signs';
-import { bets, createSignsService, parseFunds, readBetWeek, readTrend, yearlySwing } from '../server/prediction-markets/signs';
+import { bets, createSignsService, fundFlows, readBetWeek, trendOf, yearlySwing } from '../server/prediction-markets/signs';
 import { predictionRouter } from '../server/prediction-markets/api';
 
 const now = Date.parse('2026-12-29T13:00:00Z');
@@ -29,18 +29,10 @@ const calm: Facts = {
 };
 const all = [...stopSigns, ...goodSigns];
 
-const page = (days: [number, number | null][]) =>
-  `<p></p><script id="__NEXT_DATA__" type="application/json" crossorigin="anonymous">${JSON.stringify({
-    props: {
-      pageProps: {
-        flows: {
-          data: { flows: Object.fromEntries(days.map(([at, Bitcoin]) => [at / 1000, { date: at / 1000, Bitcoin }])) },
-        },
-      },
-    },
-  })}</script><p></p>`;
 const today = Math.floor(now / day) * day;
-const steady = (usd: number) => page(Array.from({ length: 200 }, (_, i) => [today - (i + 1) * day, usd]));
+/** The same coins into the funds every day. */
+const steady = (coins: number, days = 200) =>
+  Array.from({ length: days }, (_, i) => ({ d: iso(today - (days - i) * day).slice(0, 10), etfFlow: String(coins) }));
 /** Closed days and the running one. `close` gets the number of days ago. */
 const candles = (close: (ago: number) => number, days = limits.trendAverageDays + 60) =>
   Array.from({ length: days }, (_, i) => {
@@ -64,25 +56,28 @@ function sources() {
       return { slug, outcomes: '["No","Yes"]', outcomePrices: '["0.86","0.14"]', clobTokenIds: '["1","2"]' };
     }
     if (url.includes('prices-history')) return { data: [{ timestamp: (now - 9 * day) / 1000, price: 0.13 }] };
+    if (url.includes('etf-flow')) return steady(20);
+    if (url.includes('treasury-companies'))
+      return [
+        { d: '2026-12-08', strategy: 5000 },
+        { d: '2026-12-09', strategy: 4300 },
+        { d: '2026-12-10', strategy: null },
+        { d: '2026-12-24', strategy: 5800 },
+        { d: '2026-12-25', strategy: 5799 },
+      ];
     if (url.includes('public_treasury'))
       return {
         transactions: [
-          { date: now - 20 * day, coin_id: 'bitcoin', type: 'sell', holding_net_change: -700 },
-          { date: now - 5 * day, coin_id: 'bitcoin', type: 'buy', holding_net_change: 1500 },
-          { date: now - 2 * day, coin_id: 'ethereum', type: 'buy', holding_net_change: 1100 },
-          { date: now - 1 * day, coin_id: 'other', type: 'sell', holding_net_change: -1 },
+          { date: now - 9 * day, coin_id: 'ethereum', holding_net_change: 900 },
+          { date: now - 2 * day, coin_id: 'ethereum', holding_net_change: 1100 },
+          { date: now - 1 * day, coin_id: 'other', holding_net_change: -50 },
         ],
       };
     if (url.includes('ticker')) return { price: '0.03205' };
     if (url.includes('klines')) return candles(() => 50000);
     return { result: [option('31DEC27', 40000, 60), option('31DEC27', 60000, 50)] };
   };
-  const text = async (url: string) => {
-    state.calls.push(url);
-    if (state.down && url.includes(state.down)) throw Error('offline');
-    return steady(1e6);
-  };
-  return { state, read, text };
+  return { state, read };
 }
 
 describe('signs for the months ahead', () => {
@@ -105,6 +100,9 @@ describe('signs for the months ahead', () => {
     expect(all.map((id) => judge(beyond)[id])).toEqual(all.map(() => true));
     const none = Object.fromEntries(Object.keys(calm).map((k) => [k, null])) as unknown as Facts;
     expect(all.map((id) => judge(none)[id])).toEqual(all.map(() => null));
+    // One company did not sell, the other one is not known.
+    expect(judge({ ...calm, sales: { ...calm.sales!, bitmine: null } }).sales).toBeNull();
+    expect(judge({ ...beyond, sales: { ...beyond.sales!, strategy: null } }).sales).toBe(true);
     // High since the first known price, but the start of the week is missing.
     expect(judge({ ...beyond, brokenBet: { ...beyond.brokenBet!, wholeWeek: false } }).brokenBet).toBeNull();
     const answer = { schemaVersion: '1', asOfUtc: iso(now), facts: none } as const;
@@ -132,23 +130,29 @@ describe('signs for the months ahead', () => {
     expect((await run([])).wholeWeek).toBe(false);
   });
   it('sums the fund flows of the last days and of finished months only', () => {
-    const f = parseFunds(steady(1e6), now);
+    const prices = candles(() => 50000);
+    const f = fundFlows(steady(20), prices, now);
     expect(f.recent).toBe(limits.outflowDays * 1e6);
     expect(f.months).toHaveLength(limits.inflowMonths);
     expect(f.months.at(-1)).toEqual({ month: '2026-11', usd: 30e6 });
     expect(f.through).toBe('2026-12-28');
-    expect(() => parseFunds(steady(1), now + (limits.fundsOldestDays + 2) * day)).toThrow('Old');
-    expect(() => parseFunds(page([[today - day, 5]]), now)).toThrow('Month');
-    expect(() => parseFunds('<html></html>', now)).toThrow('Unexpected');
+    // Each day counts at its own price.
+    const doubled = candles((ago) => (ago <= 10 ? 100000 : 50000));
+    expect(fundFlows(steady(20), doubled, now).recent).toBe((limits.outflowDays + 10) * 1e6);
+    const later = now + (limits.fundsOldestDays + 2) * day;
+    expect(() => fundFlows(steady(20), prices, later)).toThrow('Old');
+    expect(() => fundFlows(steady(20, 10), prices, now)).toThrow('Month');
+    expect(() => fundFlows([{ d: '2026-12-28', etfFlow: 'x' }], prices, now)).toThrow('Unexpected');
+    expect(() => fundFlows([], prices, now)).toThrow('Unexpected');
   });
-  it('counts closed days in a row above the average of their own day', async () => {
-    const trend = (close: (ago: number) => number) => readTrend(now, async () => candles(close), signal);
+  it('counts closed days in a row above the average of their own day', () => {
+    const trend = (close: (ago: number) => number) => trendOf(candles(close), now);
     // The running day is not closed yet and does not count.
-    expect(await trend((ago) => (ago === 0 ? 90 : 100))).toMatchObject({ price: 90, average: 100, days: 0 });
-    expect((await trend((ago) => (ago <= 4 ? 120 : 100))).days).toBe(4);
-    expect((await trend((ago) => (ago === 1 ? 50 : ago <= 9 ? 120 : 100))).days).toBe(0);
+    expect(trend((ago) => (ago === 0 ? 90 : 100))).toMatchObject({ price: 90, average: 100, days: 0 });
+    expect(trend((ago) => (ago <= 4 ? 120 : 100)).days).toBe(4);
+    expect(trend((ago) => (ago === 1 ? 50 : ago <= 9 ? 120 : 100)).days).toBe(0);
     const gap = candles(() => 100).filter((_, i) => i !== 100);
-    await expect(readTrend(now, async () => gap, signal)).rejects.toThrow('Incomplete');
+    expect(() => trendOf(gap, now)).toThrow('Incomplete');
   });
   it('reads the expected yearly swing at the current price, 12 months ahead', () => {
     const at = Date.parse('2026-12-31T08:00:00Z');
@@ -161,40 +165,54 @@ describe('signs for the months ahead', () => {
     expect(mixed).toBeCloseTo(Math.sqrt(1600 * a + ((3600 * b - 1600 * a) * (1 - a)) / (b - a)), 1);
     expect(() => yearlySwing([option('29JAN27', 40000, 40), option('29JAN27', 60000, 40)], at)).toThrow('12 months');
   });
-  it('keeps the other signs during an outage and asks again only for the missing source', async () => {
+  it('keeps the other signs during an outage and asks again only for the missing sources', async () => {
     let time = now;
-    const { state, read, text } = sources();
-    const load = createSignsService(read, text, () => time);
-    state.down = 'defillama';
+    const { state, read } = sources();
+    const waits: { run: () => void; ms: number }[] = [];
+    const load = createSignsService(read, () => time, (run, ms) => void waits.push({ run, ms }));
+    state.down = 'coingecko';
     const [first, same] = await Promise.all([load(), load()]);
     expect(same).toBe(first);
     expect(first.facts).toMatchObject({
       broken: { btc: 14, eth: 14 },
       brokenBet: { now: 14, low: 13, high: 14, wholeWeek: true },
-      sales: { strategy: { change: -700, sold: true }, bitmine: { change: 1100, sold: false }, recent: ['strategy'] },
-      funds: null,
+      // The sale counts more than the newer purchase, and a change of one coin is a correction.
+      sales: { strategy: { date: '2026-12-09', change: -700, sold: true }, bitmine: null, recent: ['strategy'] },
+      funds: { recent: limits.outflowDays * 1e6 },
       ethInBtc: 0.03205,
       swing: 55,
     });
     expect(state.calls.filter((u) => u.endsWith(bets.btcUpgrade))).toHaveLength(1);
+    expect(state.calls.filter((u) => u.includes('klines'))).toHaveLength(1);
     state.calls = [];
     await load();
     expect(state.calls).toEqual([]);
+    // It asks again by itself, and less often after every miss.
+    time += waits[0].ms;
+    waits[0].run();
+    await vi.waitFor(() => expect(waits).toHaveLength(2));
+    expect(waits.map((w) => w.ms / 60000)).toEqual([limits.retryMinutes, limits.retryMinutes * 2]);
+    expect(state.calls).toHaveLength(1);
     state.down = '';
-    time += limits.retryMinutes * 60000;
+    time += waits[1].ms;
     const second = await load();
-    expect(state.calls).toEqual(['https://defillama.com/etfs']);
-    expect(second.facts.funds).not.toBeNull();
+    expect(second.facts.sales).toMatchObject({ bitmine: { change: 1100, sold: false } });
+    expect(waits).toHaveLength(2);
     // The time belongs to the oldest value on the page.
     expect(second.asOfUtc).toBe(iso(now));
     state.down = '//';
-    time += (limits.keepHours - 1) * 3600000;
+    time = now + (limits.keepHours - 1) * 3600000;
     expect((await load()).facts.ethInBtc).toBe(0.03205);
     time += 2 * 3600000;
+    const late = (await load()).facts;
+    expect([late.ethInBtc, late.swing, late.broken]).toEqual([null, null, null]);
+    // Reports and fund flows carry their own dates and stay longer.
+    expect(late.funds?.through).toBe('2026-12-28');
+    time = now + (limits.slowKeepHours + 2) * 3600000;
     expect(Object.values((await load()).facts)).toEqual(Array(8).fill(null));
   });
   it('answers without settings and reports a failure as retriable', async () => {
-    const load = vi.fn(createSignsService(sources().read, sources().text, () => now));
+    const load = vi.fn(createSignsService(sources().read, () => now));
     const app = express()
       .use('/ok', predictionRouter(vi.fn(), null, load))
       .use('/down', predictionRouter(vi.fn(), null, vi.fn().mockRejectedValue(Error('offline'))))

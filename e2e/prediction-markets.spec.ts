@@ -339,6 +339,7 @@ test('shows the stop signs and good signs, and never an unknown one as off', asy
   await expect(good.locator('.pm-sign')).toHaveText(Array(4).fill('Not yet'));
   await expect(stop).toContainText('14.5% now, between under 1% and 15%');
   await expect(stop).toContainText('Strategy bought 1,500 BTC (Dec 21), BitMine bought 1,106 ETH (Dec 27)');
+  await expect(stop).toContainText('In the ' + limits.outflowDays + ' days up to Dec 27:');
   await expect(good).toContainText('September: $2.6 billion came in, October: $6.2 billion left');
   await expect(good).toContainText('BTC is 25% below the average of $64,000');
   for (const width of [320, 375, 768, 1024, 1440, 1920]) {
@@ -359,6 +360,10 @@ test('shows the stop signs and good signs, and never an unknown one as off', asy
   await expect(stop.locator('.pm-sign')).toHaveText(['Off', 'Off', 'On', 'Not known', 'Off']);
   await expect(good).toContainText('1 of 4 on, 1 not known');
   await expect(good.locator('.pm-sign')).toHaveText(['Not yet', 'Not known', 'On', 'Not yet']);
+  facts.sales = { ...facts.sales!, bitmine: null, recent: [] };
+  await page.reload();
+  await expect(stop).toContainText('BitMine: not known');
+  await expect(stop.locator('.pm-sign')).toHaveText(['Off', 'Off', 'Not known', 'Not known', 'Off']);
   state.signs = null;
   await page.reload();
   await expect(card).toContainText('The signs could not be read');

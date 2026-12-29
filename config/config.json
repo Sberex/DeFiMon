@@ -499,13 +499,19 @@
     "// swingPercent": "Good sign: the yearly price swing of BTC that option traders expect falls below this percent",
     "swingPercent": 45,
     "// fundsOldestDays": "Fund data older than this is not used",
-    "fundsOldestDays": 7,
+    "fundsOldestDays": 10,
+    "// smallestReport": "Changes of a company's coins below this number are corrections, not purchases or sales",
+    "smallestReport": 10,
     "// reuseMinutes": "The signs are read again after this long",
     "reuseMinutes": 60,
-    "// retryMinutes": "A source that could not be read is asked again after this long",
+    "// retryMinutes": "A source that could not be read is asked again after this long, then after twice as long each time, at most reuseMinutes",
     "retryMinutes": 2,
     "// keepHours": "During an outage the last good value of a source is shown for this long. After that the sign is \"Not known\"",
-    "keepHours": 24
+    "keepHours": 24,
+    "// slowReuseHours": "Fund flows and company reports are read again after this long. Their free source allows 15 requests a day",
+    "slowReuseHours": 6,
+    "// slowKeepHours": "During an outage they are shown for this long, with their own dates",
+    "slowKeepHours": 168
   },
 
   "// ===== 4. PRICES AND YIELDS =====": "Which prices and rates are trusted",

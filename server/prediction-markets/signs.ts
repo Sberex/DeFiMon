@@ -1,4 +1,4 @@
-import { day, iso } from '../../src/prediction-markets/shared.js';
+import { day, hour, iso } from '../../src/prediction-markets/shared.js';
 import { limits, type Facts, type Sale, type SignsAnswer } from '../../src/prediction-markets/signs.js';
 import { numeric } from './catalog.js';
 import { readPublic, type Read } from './sources.js';
@@ -9,14 +9,6 @@ export const bets = {
   ethBroken: 'ethereum-cryptography-broken-by-december-31-2027',
   btcUpgrade: 'bitcoin-quantum-resistant-upgrade-activated-by-december-31-2027',
   ethUpgrade: 'ethereum-quantum-resistant-signature-upgrade-activated-by-december-31-2027',
-};
-export type ReadPage = (url: string, signal: AbortSignal) => Promise<string>;
-export const readPage: ReadPage = async (url, signal) => {
-  // The site turns away clients without a name.
-  const headers = { 'User-Agent': 'fund-flow-reader' };
-  const response = await fetch(url, { headers, signal, redirect: 'error' });
-  if (!response.ok) throw Error('Page unavailable');
-  return response.text();
 };
 const round = (v: number, digits: number) => Number(v.toFixed(digits));
 const strings = (v: unknown): unknown[] => {
@@ -63,43 +55,64 @@ export async function readBetWeek(bet: Bet, now: number, read: Read, signal: Abo
     wholeWeek: before.length > 0,
   };
 }
-async function readSales(company: string, coin: string, now: number, read: Read, signal: AbortSignal) {
-  const raw = (await read(
-    `https://api.coingecko.com/api/v3/public_treasury/${company}/transaction_history?per_page=50`,
-    signal,
-  )) as { transactions: { date: number; coin_id: string; type: string; holding_net_change: number }[] };
-  const all = raw.transactions
-    .filter((t) => t.coin_id === coin && numeric(t.date) !== null && numeric(t.holding_net_change) !== null)
-    .map((t): Sale & { at: number } => ({
-      at: t.date,
-      date: iso(t.date).slice(0, 10),
-      change: t.holding_net_change,
-      sold: t.type === 'sell' || t.holding_net_change < 0,
-    }))
+const bitcoinData = 'https://bitcoin-data.com/v1/';
+/** The newest sale in the days that count, or else the newest report. */
+function newestSale(all: { at: number; change: number }[], now: number): Sale {
+  const reports = all
+    .filter((r) => Number.isFinite(r.at) && Math.abs(r.change) >= limits.smallestReport)
     .sort((a, b) => b.at - a.at);
-  if (!all.length) throw Error('No reports');
-  const sale = all.find((t) => t.sold && t.at > now - limits.saleDays * day);
-  const { date, change, sold } = sale ?? all[0];
-  return { shown: { date, change, sold }, recent: !!sale };
+  const shown = reports.find((r) => r.change < 0 && r.at > now - limits.saleDays * day) ?? reports[0];
+  if (!shown) throw Error('No reports');
+  return { date: iso(shown.at).slice(0, 10), change: shown.change, sold: shown.change < 0 };
 }
-/** Daily net money into all US Bitcoin funds, from the data inside DefiLlama's page about these funds. */
-export function parseFunds(html: string, now: number): NonNullable<Facts['funds']> {
-  const text = /<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s.exec(html)?.[1];
-  const flows = text && JSON.parse(text)?.props?.pageProps?.flows?.data?.flows;
-  if (!flows || typeof flows !== 'object') throw Error('Unexpected page');
-  const days = Object.values(flows as Record<string, { date: number; Bitcoin?: number }>)
-    .map((r) => ({ at: 1000 * r.date, usd: numeric(r.Bitcoin) }))
-    .filter((r): r is { at: number; usd: number } => Number.isFinite(r.at) && r.at <= now && r.usd !== null)
+/** Strategy's bitcoin, one number a day. A smaller number than the day before is a sale. */
+async function readStrategy(now: number, read: Read, signal: AbortSignal) {
+  const raw = (await read(bitcoinData + 'treasury-companies', signal)) as { d: string; strategy: number | null }[];
+  const held = raw
+    .map((r) => ({ at: Date.parse(r.d), coins: numeric(r.strategy) }))
+    .filter((r): r is { at: number; coins: number } => r.coins !== null && r.coins > 0);
+  return newestSale(
+    held.slice(1).map((r, i) => ({ at: r.at, change: r.coins - held[i].coins })),
+    now,
+  );
+}
+async function readBitmine(now: number, read: Read, signal: AbortSignal) {
+  const raw = (await read(
+    'https://api.coingecko.com/api/v3/public_treasury/bitmine/transaction_history?per_page=50',
+    signal,
+  )) as { transactions: { date: number; coin_id: string; holding_net_change: number }[] };
+  return newestSale(
+    raw.transactions
+      .filter((t) => t.coin_id === 'ethereum' && numeric(t.holding_net_change) !== null)
+      .map((t) => ({ at: t.date, change: t.holding_net_change })),
+    now,
+  );
+}
+type Candle = unknown[];
+const readCandles = async (read: Read, signal: AbortSignal) =>
+  (await read(
+    `https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=${limits.trendAverageDays + 60}`,
+    signal,
+  )) as Candle[];
+/** Net money into all US Bitcoin funds: the bitcoin that came in each day, at the closing price of that day. */
+export function fundFlows(raw: unknown, candles: Candle[], now: number): NonNullable<Facts['funds']> {
+  const closes = new Map(candles.map((c) => [numeric(c[0]), numeric(c[4])]));
+  const days = (raw as { d: string; etfFlow: string }[])
+    .map((r) => ({ at: Date.parse(r.d), coins: numeric(r.etfFlow) }))
+    .filter((r) => r.at <= now && closes.has(r.at))
+    .map((r) => ({ at: r.at, usd: (r.coins ?? NaN) * (closes.get(r.at) ?? NaN) }))
     .sort((a, b) => a.at - b.at);
   const last = days.at(-1);
-  if (!last || last.at < now - limits.fundsOldestDays * day) throw Error('Old fund data');
+  if (!last || days.some((r) => !Number.isFinite(r.usd))) throw Error('Unexpected fund data');
+  if (last.at < now - limits.fundsOldestDays * day) throw Error('Old fund data');
   const sum = (rows: typeof days) => rows.reduce((total, r) => total + r.usd, 0);
   const date = new Date(now);
   const months = Array.from({ length: limits.inflowMonths }, (_, i) =>
     iso(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - limits.inflowMonths + i, 1)).slice(0, 7),
   ).map((month) => {
     const rows = days.filter((r) => iso(r.at).startsWith(month));
-    if (!rows.length) throw Error('Month missing');
+    // A finished month has about 20 trading days. The first ones can lie before the oldest candle.
+    if (rows.length < 15) throw Error('Month incomplete');
     return { month, usd: sum(rows) };
   });
   return {
@@ -108,12 +121,8 @@ export function parseFunds(html: string, now: number): NonNullable<Facts['funds'
     through: iso(last.at).slice(0, 10),
   };
 }
-export async function readTrend(now: number, read: Read, signal: AbortSignal): Promise<NonNullable<Facts['trend']>> {
+export function trendOf(raw: Candle[], now: number): NonNullable<Facts['trend']> {
   const span = limits.trendAverageDays;
-  const raw = (await read(
-    `https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=${span + 60}`,
-    signal,
-  )) as unknown[][];
   const today = Math.floor(now / day) * day;
   const closed = raw.filter((r) => numeric(r[6])! < today);
   const closes = closed.map((r) => numeric(r[4]));
@@ -168,87 +177,88 @@ export function yearlySwing(rows: unknown, now: number) {
   return round(furthest.iv, 1);
 }
 
+type Later = (run: () => void, ms: number) => void;
+const later: Later = (run, ms) => void setTimeout(run, ms).unref();
 /** Every source is read by itself, so that one outage leaves the other signs in place. */
-export function createSignsService(read: Read = readPublic, page: ReadPage = readPage, clock = Date.now) {
-  const kept = new Map<keyof Facts, { at: number; value: unknown }>();
+export function createSignsService(read: Read = readPublic, clock = Date.now, wait: Later = later) {
+  const kept = new Map<string, { at: number; value: unknown }>();
   let answer: { until: number; result: SignsAnswer } | undefined,
-    running: Promise<SignsAnswer> | undefined;
+    running: Promise<SignsAnswer> | undefined,
+    misses = 0;
   async function load(): Promise<SignsAnswer> {
     const now = clock(),
       signal = AbortSignal.timeout(20000);
-    let complete = true;
-    let oldest = now;
-    const get = async <K extends keyof Facts>(key: K, value: () => Promise<Facts[K]>): Promise<Facts[K]> => {
+    let complete = true,
+      oldest = now;
+    const get = async <T>(key: string, value: () => Promise<T>, slow = false): Promise<T | null> => {
       const old = kept.get(key);
-      const reuse = (minutes: number) => {
-        if (!old || now - old.at >= minutes * 60000) return false;
-        oldest = Math.min(oldest, old.at);
+      const reuse = (hours: number) => {
+        if (!old || now - old.at >= hours * hour) return false;
+        // Fund flows and reports show their own dates.
+        if (!slow) oldest = Math.min(oldest, old.at);
         return true;
       };
       // A new try after an outage reads only the sources that failed.
-      if (reuse(limits.reuseMinutes)) return old!.value as Facts[K];
+      if (reuse(slow ? limits.slowReuseHours : limits.reuseMinutes / 60)) return old!.value as T;
       try {
         const fresh = await value();
         kept.set(key, { at: now, value: fresh });
         return fresh;
       } catch {
         complete = false;
-        return (reuse(limits.keepHours * 60) ? old!.value : null) as Facts[K];
+        return reuse(slow ? limits.slowKeepHours : limits.keepHours) ? (old!.value as T) : null;
       }
     };
     const both = async (btc: string, eth: string) => {
       const [a, b] = await Promise.all([readBet(btc, read, signal), readBet(eth, read, signal)]);
       return { btc: a.percent, eth: b.percent };
     };
-    const [broken, brokenBet, sales, funds, ethInBtc, trend, swing, upgrade] = await Promise.all([
+    const weekOfBet = async () => readBetWeek(await readBet(bets.btcBroken, read, signal), now, read, signal);
+    let candles: Promise<Candle[]> | undefined;
+    const prices = () => (candles ??= readCandles(read, signal));
+    const flows = async () => {
+      const [raw, list] = await Promise.all([read(bitcoinData + 'etf-flow-btc', signal), prices()]);
+      return fundFlows(raw, list, now);
+    };
+    const ether = async () => {
+      const raw = await read('https://data-api.binance.vision/api/v3/ticker/price?symbol=ETHBTC', signal);
+      const price = numeric((raw as { price: string }).price);
+      if (!price || price <= 0) throw Error('No price');
+      return price;
+    };
+    const options = async () => {
+      const url = 'https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option';
+      return yearlySwing(((await read(url, signal)) as { result: unknown }).result, now);
+    };
+    const [broken, brokenBet, strategy, bitmine, funds, ethInBtc, trend, swing, upgrade] = await Promise.all([
       get('broken', () => both(bets.btcBroken, bets.ethBroken)),
-      get(
-        'brokenBet',
-        () => readBet(bets.btcBroken, read, signal).then((bet) => readBetWeek(bet, now, read, signal)),
-      ),
-      get(
-        'sales',
-        () => Promise.all([
-          readSales('strategy', 'bitcoin', now, read, signal),
-          readSales('bitmine', 'ethereum', now, read, signal),
-        ]).then(([a, b]) => ({
-          strategy: a.shown,
-          bitmine: b.shown,
-          recent: [...(a.recent ? (['strategy'] as const) : []), ...(b.recent ? (['bitmine'] as const) : [])],
-        })),
-      ),
-      get(
-        'funds',
-        () => page('https://defillama.com/etfs', signal).then((html) => parseFunds(html, now)),
-      ),
-      get(
-        'ethInBtc',
-        () => read('https://data-api.binance.vision/api/v3/ticker/price?symbol=ETHBTC', signal).then((raw) => {
-          const price = numeric((raw as { price: string }).price);
-          if (!price || price <= 0) throw Error('No price');
-          return price;
-        }),
-      ),
-      get('trend', () => readTrend(now, read, signal)),
-      get(
-        'swing',
-        () => read('https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option', signal).then(
-          (raw) => yearlySwing((raw as { result: unknown }).result, now),
-        ),
-      ),
+      get('brokenBet', weekOfBet),
+      get('strategy', () => readStrategy(now, read, signal), true),
+      get('bitmine', () => readBitmine(now, read, signal), true),
+      get('funds', flows, true),
+      get('ethInBtc', ether),
+      get('trend', async () => trendOf(await prices(), now)),
+      get('swing', options),
       get('upgrade', () => both(bets.btcUpgrade, bets.ethUpgrade)),
     ]);
+    const recent = (s: Sale | null) => !!s?.sold && Date.parse(s.date) > now - (limits.saleDays + 1) * day;
+    const sales = (strategy || bitmine) && {
+      strategy,
+      bitmine,
+      recent: [...(recent(strategy) ? (['strategy'] as const) : []), ...(recent(bitmine) ? (['bitmine'] as const) : [])],
+    };
     const result: SignsAnswer = {
       schemaVersion: '1',
       asOfUtc: iso(oldest),
       facts: { broken, brokenBet, sales, funds, ethInBtc, trend, swing, upgrade },
     };
-    answer = { until: now + (complete ? limits.reuseMinutes : limits.retryMinutes) * 60000, result };
+    // Some free sources turn a shared server away for a while: ask again by itself, less often each time.
+    misses = complete ? 0 : misses + 1;
+    const minutes = complete ? limits.reuseMinutes : Math.min(limits.reuseMinutes, limits.retryMinutes * 2 ** (misses - 1));
+    answer = { until: now + minutes * 60000, result };
+    if (!complete) wait(() => void refresh().catch(() => {}), minutes * 60000);
     return result;
   }
-  return async () => {
-    if (answer && answer.until > clock()) return answer.result;
-    running ??= load().finally(() => (running = undefined));
-    return running;
-  };
+  const refresh = () => (running ??= load().finally(() => (running = undefined)));
+  return async () => (answer && answer.until > clock() ? answer.result : refresh());
 }
