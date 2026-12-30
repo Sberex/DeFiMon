@@ -1244,6 +1244,11 @@
         "proName": "DUSD"
       },
       "expiry": "2026-04-23T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x1e33e98af620f1d563fcd3cfd3c75ace841204ef"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x1e33e98af620f1d563fcd3cfd3c75ace841204ef",
       "address": "0x110c61a7ddc9737fadb40e167a78b1310a798b62"
     },
     {
@@ -6057,6 +6062,11 @@
         "proName": "AID"
       },
       "expiry": "2026-01-29T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x18f52b3fb465118731d9e0d276d4eb3599d57596"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x18f52b3fb465118731d9e0d276d4eb3599d57596",
       "address": "0x43137fc40f8bb704ae6e1e912d85d90556167d69"
     },
     {
@@ -7215,6 +7225,12 @@
         "proName": "asdCRV"
       },
       "expiry": "2025-06-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x43e54c2e7b3e294de3a155785f52ab49d87b9922",
+        "0xd1b5651e55d4ceed36251c61c50c889b36f6abb5"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x43e54c2e7b3e294de3a155785f52ab49d87b9922",
       "address": "0x4d7356369273c6373e6c5074fe540cb070acfe6b"
     },
     {
@@ -8488,6 +8504,12 @@
         "proName": "aPYUSD"
       },
       "expiry": "2026-05-28T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x0c0d01abf3e6adfca0989ebba9d6e85dd58eab1e",
+        "0x6c3ea9036406852006290770bedfcaba0e23a0e8"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x0c0d01abf3e6adfca0989ebba9d6e85dd58eab1e",
       "address": "0x5d88790d68c45d2cec4b7b1ad842587e1c51188a"
     },
     {
@@ -8613,6 +8635,11 @@
         "proName": "superUSDC"
       },
       "expiry": "2026-11-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xf6ebea08a0dfd44825f67fa9963911c81be2a947"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xf6ebea08a0dfd44825f67fa9963911c81be2a947",
       "address": "0x61703e1ea2887fffd4b5f777bafd6abd7122bcf9"
     },
     {
@@ -11191,6 +11218,13 @@
         "proName": "ysyBOLD"
       },
       "expiry": "2026-05-28T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x23346b04a7f55b8760e5860aa5a77383d63491cd",
+        "0x6440f144b7e50d6a8439336510312d2f54beb01d",
+        "0x9f4330700a36b29952869fac9b33f45eedd8a3d8"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x23346b04a7f55b8760e5860aa5a77383d63491cd",
       "address": "0x83b2c0b470ff5f2a60d2bf2ae109766e8bb3e862"
     },
     {
@@ -11231,6 +11265,11 @@
         "proName": "savETH"
       },
       "expiry": "2026-05-14T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xda06ee2dacf9245aa80072a4407debdea0d7e341"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xda06ee2dacf9245aa80072a4407debdea0d7e341",
       "address": "0x83f689323d4c28b7e590804ea747086dc4321994"
     },
     {
@@ -11847,6 +11886,11 @@
         "proName": "vyUSD"
       },
       "expiry": "2025-11-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x2e3c5e514eef46727de1fe44618027a9b70d92fc"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x2e3c5e514eef46727de1fe44618027a9b70d92fc",
       "address": "0x8af9872eee05c7ca1c24295426e4d71b4af5b559"
     },
     {
@@ -11887,6 +11931,11 @@
         "proName": "USDaf"
       },
       "expiry": "2025-11-13T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8",
       "address": "0x8bf03acbf1c2ac2e487c80678de7873c954525d2"
     },
     {
@@ -11972,6 +12021,11 @@
         "proName": "jrUSDat"
       },
       "expiry": "2026-08-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x011e55d2b28306458e37ca7e997c879bb25a455d"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x011e55d2b28306458e37ca7e997c879bb25a455d",
       "address": "0x8cef2919a8cb98ad74e1e12392bc9f9fc4e3270a"
     },
     {
@@ -13083,6 +13137,11 @@
         "proName": "sYUSD"
       },
       "expiry": "2026-03-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64",
       "address": "0x99a4e4cef2cce7b894f84b9ed72b6aad988e8b1a"
     },
     {
@@ -13208,6 +13267,11 @@
         "proName": "DBIT"
       },
       "expiry": "2026-01-29T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x972966bcc17f7d818de4f27dc146ef539c231bdf"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x972966bcc17f7d818de4f27dc146ef539c231bdf",
       "address": "0x9a4e45841ddb012f1946372e8bd9d65bb17a7768"
     },
     {
@@ -13927,6 +13991,12 @@
         "proName": "jrNUSD"
       },
       "expiry": "2026-05-28T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x08efcc2f3e61185d0ea7f8830b3fec9bfa2ee313",
+        "0xfc807058a352b61aeef6a38e2d0fc3990225e772"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xfc807058a352b61aeef6a38e2d0fc3990225e772",
       "address": "0x9f56fbe66110f4a0bc9a6ced9c35c4cfdfefb92f"
     },
     {
@@ -14569,6 +14639,11 @@
         "proName": "DETH"
       },
       "expiry": "2026-04-23T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x871ab8e36cae9af35c6a3488b049965233deb7ed"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x871ab8e36cae9af35c6a3488b049965233deb7ed",
       "address": "0xaaaf90cbc7c8c38a08ca810c5e5f3c1d99a2b600"
     },
     {
@@ -15111,6 +15186,11 @@
         "proName": "sUSDe"
       },
       "expiry": "2025-05-29T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x9d39a5de30e57443bff2a8307a4256c8797a3497"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x9d39a5de30e57443bff2a8307a4256c8797a3497",
       "address": "0xb162b764044697cf03617c2efbcb1f42e31e4766"
     },
     {
@@ -15151,6 +15231,11 @@
         "proName": "msUSD"
       },
       "expiry": "2026-04-09T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x4ba01f22827018b4772cd326c7627fb4956a7c00"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x4ba01f22827018b4772cd326c7627fb4956a7c00",
       "address": "0xb1aa024da92e80f6d684a80429882874455da011"
     },
     {
@@ -15311,6 +15396,11 @@
         "proName": "superWETH"
       },
       "expiry": "2027-05-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xa036823b9a24f63c32553367bf181ee04229c3ac"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xa036823b9a24f63c32553367bf181ee04229c3ac",
       "address": "0xb42140a7e8d9b6f5dd0af431cff37fd5c33f157b"
     },
     {
@@ -16811,6 +16901,12 @@
         "proName": "ysUSDC"
       },
       "expiry": "2026-01-29T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "0xf7de3c70f2db39a188a81052d2f3c8e3e217822a"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xf7de3c70f2db39a188a81052d2f3c8e3e217822a",
       "address": "0xc4fb3b527965334fd9db7da0ee5cd6174ae6d6eb"
     },
     {
@@ -17727,6 +17823,12 @@
         "proName": "mEDGE"
       },
       "expiry": "2025-07-31T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "0xbb51e2a15a9158ebe2b0ceb8678511e063ab7a55"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xbb51e2a15a9158ebe2b0ceb8678511e063ab7a55",
       "address": "0xcbeed3364912bcee868cfa9cff6fe865c85ea094"
     },
     {
@@ -18749,6 +18851,11 @@
         "proName": "uniBTC"
       },
       "expiry": "2026-06-25T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x004e9c3ef86bc1ca1f0bb5c7662861ee93350568"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x846350bb944c9f9924d4feca0f948b73e5af5a57",
       "address": "0xd625528a8c912fe0b4ed0a73541e2a5db44976cb"
     },
     {
@@ -18834,6 +18941,11 @@
         "proName": "sUSDa"
       },
       "expiry": "2025-04-24T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x2b66aade1e9c062ff411bd47c44e0ad696d43bd9"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x2b66aade1e9c062ff411bd47c44e0ad696d43bd9",
       "address": "0xd75fc2b1ca52e72163787d1c370650f952e75dd7"
     },
     {
@@ -19034,6 +19146,12 @@
         "proName": "stUSDS"
       },
       "expiry": "2026-06-25T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9",
+        "0xdc035d45d973e3ec169d2276ddab16f1e407384f"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9",
       "address": "0xd8fdddf9ea5a3b703f6ffdf8e4329d0d4083f1f5"
     },
     {
@@ -19160,6 +19278,12 @@
         "proName": "srNUSD"
       },
       "expiry": "2026-09-17T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x08efcc2f3e61185d0ea7f8830b3fec9bfa2ee313",
+        "0x65a44528e8868166401ea08b549e19552af589db"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x65a44528e8868166401ea08b549e19552af589db",
       "address": "0xdb3b421176215ad746ecba51a10e1c522e02c261"
     },
     {
@@ -19797,6 +19921,11 @@
         "proName": "hwHLP"
       },
       "expiry": "2025-12-18T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x9fd7466f987fd4c45a5bbde22ed8aba5bc8d72d1"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x9fd7466f987fd4c45a5bbde22ed8aba5bc8d72d1",
       "address": "0xe5c04b27476a71803fed99a0914a2fc5c37e4cf6"
     },
     {
@@ -20375,6 +20504,11 @@
         "proName": "NUSD"
       },
       "expiry": "2026-06-04T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xe556aba6fe6036275ec1f87eda296be72c811bce"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xe556aba6fe6036275ec1f87eda296be72c811bce",
       "address": "0xed29a86ac1d85199232da55043f6307448973c91"
     },
     {
@@ -20625,6 +20759,12 @@
         "proName": "mHyperBTC"
       },
       "expiry": "2026-09-24T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xc8495eaff71d3a563b906295fcf2f685b1783085",
+        "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xc8495eaff71d3a563b906295fcf2f685b1783085",
       "address": "0xeff6a9ff1f17adbe88c1a923fc197b00ef5f4ce2"
     },
     {
@@ -20705,6 +20845,11 @@
         "proName": "sENA"
       },
       "expiry": "2026-09-24T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x8be3460a480c80728a8c4d7a5d5303c85ba7b3b9"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0x8be3460a480c80728a8c4d7a5d5303c85ba7b3b9",
       "address": "0xf1e067f8334a5a21da018a15e29cb78252190a1b"
     },
     {
@@ -21224,6 +21369,11 @@
         "proName": "avUSD"
       },
       "expiry": "2026-05-14T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xf4c13d631450de6b12a19829e37c8e2826891dc4"
+      ],
+      "redemptionVerifiedBlock": "26744590",
+      "yieldToken": "0xf4c13d631450de6b12a19829e37c8e2826891dc4",
       "address": "0xf968b785b4bfd5a6c0fc197b42264beeecf58d85"
     },
     {
