@@ -22,7 +22,9 @@ Stablecoin and savings labels appear in Wallet tokens. Categories are never trea
 
 An optional **`_issuer`** names the company or protocol behind a coin, and **`_backing`** what stands behind it: `cash`, `treasuries`, `fund`, `credit` (loans to companies), `crypto-loans`, `hedged-trades`, `defi`, `reserve`, `commodity` or `algorithmic`. They were taken from the Pharos catalogue named in `token-matches.pharos.json`, and by hand for wrapped BTC and ETH. **`_crashFallPercent`** is how far a stable coin fell in crypto's worst month. All three are used only for “What could you lose?”; `config/risk-rates.json` holds the measured chances, refreshed monthly by `npm run refresh:risk-rates`.
 
-An optional **`_peg`** field names the asset whose value a group tracks one-to-one. Accepted values are `"BTC"`, `"Savings BTC"`, `"ETH"` and `"Savings ETH"`. It is a label: it never acts as a contract match and never sets a price, so balances are still valued from verified oracles.
+An optional **`_peg`** field identifies the asset a token tracks. Accepted values are `BTC`, `Savings BTC`, `ETH`, `Savings ETH` and `GOLD`. Contract identity still depends on chain and address. Prices come from the token’s own verified sources.
+
+`GOLD` identifies direct gold exposure, including tokenized gold and gold-linked receipts. Each token has its own denomination, such as a gram, a troy ounce or a fraction of an ounce. Never sum raw balances as ounces or substitute the spot price of an ounce. The label leaves lending risk thresholds unchanged. Gold ETF shares and tokens targeting a dollar price stay separate.
 
 `"_follows"` names the coin whose price a wrapped or staked coin follows where `_peg` does not say it: WHYPE and kHYPE follow HYPE. It joins such coins in "What your wallet really bets on". For the coins named in `riskLevels.alsoPegged` (`config.json`) it also gives a loan within them the pegged risk limits, while past prices of all its coins are known.
 

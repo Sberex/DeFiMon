@@ -1,0 +1,230 @@
+{
+  "date": "2026-12-30",
+  "groupsReviewed": 2266,
+  "scope": "Gold price exposure in the existing registry. No assumption of equal units, liquidity, convertibility or collateral safety.",
+  "method": "Screened group names, metadata and CoinGecko identities by chain and contract. Compared representative contracts with Ethereum XAUt using DefiLlama where available. Ratios describe observed prices only. No change to oracle selection.",
+  "sources": [
+    "https://api.coingecko.com/api/v3/coins/list?include_platform=true",
+    "https://www.coingecko.com/en/categories/tokenized-gold",
+    "https://coins.llama.fi/prices/historical/{timestamp}/{chain}:{address}"
+  ],
+  "daysBeforeUtcMidnight": [
+    0,
+    7,
+    14,
+    21,
+    30,
+    45,
+    60,
+    75,
+    90
+  ],
+  "added": [
+    {
+      "group": "XAUt",
+      "source": "https://www.coingecko.com/en/coins/tether-gold-tokens",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        1.0,
+        1.0
+      ],
+      "reason": "Tether Gold serves as the ounce benchmark."
+    },
+    {
+      "group": "PAXG",
+      "source": "https://www.coingecko.com/en/coins/pax-gold",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.99704525,
+        1.00542253
+      ],
+      "reason": "Gold exposure with an ounce-equivalent price."
+    },
+    {
+      "group": "XAUM",
+      "source": "https://www.coingecko.com/en/coins/matrixdock-gold",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.99301274,
+        1.01813353
+      ],
+      "reason": "Gold exposure with an ounce-equivalent price."
+    },
+    {
+      "group": "CGO",
+      "source": "https://www.coingecko.com/en/coins/comtech-gold",
+      "sampleNetwork": "xdc-network",
+      "observedPriceRatioToXAUt": [
+        0.03185761,
+        0.03280366
+      ],
+      "reason": "Gold exposure with a gram-equivalent price."
+    },
+    {
+      "group": "GOLDGR",
+      "source": "https://gold.game/",
+      "reason": "Issuer specifies one gram. CoinMarketCap quoted a gram-equivalent price with zero reported daily volume."
+    },
+    {
+      "group": "XAUT0",
+      "source": "https://www.coingecko.com/en/coins/tether-gold-tokens",
+      "sampleNetwork": "arbitrum",
+      "observedPriceRatioToXAUt": [
+        1.0,
+        1.0
+      ],
+      "reason": "Gold exposure with an ounce-equivalent price."
+    },
+    {
+      "group": "KAU",
+      "source": "https://www.coingecko.com/en/coins/kinesis-gold",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.03209945,
+        0.03252931
+      ],
+      "reason": "Gold exposure with a gram-equivalent price."
+    },
+    {
+      "group": "GGBR",
+      "source": "https://www.coingecko.com/en/coins/goldfish-gold",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.00099531,
+        0.00101861
+      ],
+      "reason": "Price tracks roughly one thousandth of a troy ounce."
+    },
+    {
+      "group": "PGOLD",
+      "source": "https://www.coingecko.com/en/coins/pleasing-gold",
+      "sampleNetwork": "arbitrum",
+      "observedPriceRatioToXAUt": [
+        0.99936724,
+        1.02202603
+      ],
+      "reason": "Gold exposure with an ounce-equivalent price."
+    },
+    {
+      "group": "GLDY",
+      "source": "https://www.coingecko.com/en/coins/streamex-gldy",
+      "sampleNetwork": "base",
+      "observedPriceRatioToXAUt": [
+        0.99888175,
+        1.02202603
+      ],
+      "reason": "Gold exposure with an ounce-equivalent price."
+    },
+    {
+      "group": "DGLD",
+      "source": "https://www.coingecko.com/en/coins/gold-token-sa-dgld-tokenized-gold",
+      "reason": "CoinGecko identifies both contracts as tokenized gold and quotes an ounce-equivalent price."
+    },
+    {
+      "group": "VNXAU",
+      "source": "https://www.coingecko.com/en/coins/vnx-gold",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.03169425,
+        0.03286045
+      ],
+      "reason": "Gold exposure with a gram-equivalent price."
+    },
+    {
+      "group": "XGZ",
+      "source": "https://www.coingecko.com/en/coins/goldzip-gold",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.03205087,
+        0.03234462
+      ],
+      "reason": "Gold exposure with a gram-equivalent price."
+    },
+    {
+      "group": "PAXGy",
+      "source": "https://www.coingecko.com/en/coins/paxgy",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.99900055,
+        1.01079994
+      ],
+      "reason": "Gold-linked PAXG exposure. Price per receipt can drift."
+    },
+    {
+      "group": "tGLD",
+      "source": "https://www.coingecko.com/en/coins/tenbin-gold",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.99886732,
+        1.00820907
+      ],
+      "reason": "Gold exposure with an ounce-equivalent price."
+    },
+    {
+      "group": "XAUE",
+      "source": "asset-registry-review-2026-12-22.json",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.00101006,
+        0.00101489
+      ],
+      "reason": "XAU Reward Token. Nine observations tracked approximately one thousandth of an ounce. No assumption of redemption rights."
+    },
+    {
+      "group": "XAUH",
+      "source": "https://www.coingecko.com/en/coins/herculis-gold-coin",
+      "sampleNetwork": "ethereum",
+      "observedPriceRatioToXAUt": [
+        0.03212122,
+        0.03286154
+      ],
+      "reason": "Gold exposure with a gram-equivalent price."
+    }
+  ],
+  "excluded": [
+    {
+      "groups": [
+        "KAG",
+        "XAGM"
+      ],
+      "reason": "Silver"
+    },
+    {
+      "groups": [
+        "GLD",
+        "GLDX",
+        "GLDON",
+        "IAUon"
+      ],
+      "reason": "Gold fund shares or derivatives on those shares"
+    },
+    {
+      "groups": [
+        "USDKG",
+        "PMUSD"
+      ],
+      "reason": "Dollar target"
+    },
+    {
+      "groups": [
+        "NATG"
+      ],
+      "reason": "In-ground gold exposure with a variable discount to bullion"
+    },
+    {
+      "groups": [
+        "AGLD",
+        "GRAM",
+        "GFI",
+        "GSB",
+        "GD",
+        "GPT",
+        "AGL",
+        "DITAU",
+        "XRS",
+        "金蝶圣甲"
+      ],
+      "reason": "Name or ticker match without a demonstrated bullion peg"
+    }
+  ]
+}
