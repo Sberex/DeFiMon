@@ -32508,6 +32508,11 @@
         "proName": "LHYPE"
       },
       "expiry": "2025-11-13T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x5748ae796ae46a4f1348a1693de4b50560485562"
+      ],
+      "redemptionVerifiedBlock": "55299554",
+      "yieldToken": "0x5748ae796ae46a4f1348a1693de4b50560485562",
       "address": "0x25e8a59e7b42fd3e805edfaddd2e558bb6394682"
     },
     {
@@ -33508,6 +33513,11 @@
         "proName": "hbHYPE"
       },
       "expiry": "2025-12-18T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x96c6cbb6251ee1c257b2162ca0f39aa5fa44b1fb"
+      ],
+      "redemptionVerifiedBlock": "55299554",
+      "yieldToken": "0x96c6cbb6251ee1c257b2162ca0f39aa5fa44b1fb",
       "address": "0x97d985a71131afc02c320b636a268df34c6f42a4"
     },
     {
@@ -33588,6 +33598,11 @@
         "proName": "vkHYPE"
       },
       "expiry": "2027-03-25T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x9ba2edc44e0a4632eb4723e81d4142353e1bb160"
+      ],
+      "redemptionVerifiedBlock": "55299554",
+      "yieldToken": "0x9ba2edc44e0a4632eb4723e81d4142353e1bb160",
       "address": "0xa9ca6d0015cc9eb6ff56c7aaf2463d2137dc480d"
     },
     {
@@ -33708,6 +33723,11 @@
         "proName": "kHYPE"
       },
       "expiry": "2026-09-24T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xfd739d4e423301ce9385c1fb8850539d657c296d"
+      ],
+      "redemptionVerifiedBlock": "55299554",
+      "yieldToken": "0xfd739d4e423301ce9385c1fb8850539d657c296d",
       "address": "0xb48b0c95b2ddc464484305b7363fad5bd5b7a683"
     },
     {
@@ -33948,6 +33968,12 @@
         "proName": "stHYPE"
       },
       "expiry": "2026-08-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x94e8396e0869c9f2200760af0621afd240e1cf38",
+        "0xffaa4a3d97fe9107cef8a3f48c069f577ff76cc1"
+      ],
+      "redemptionVerifiedBlock": "55299554",
+      "yieldToken": "0xffaa4a3d97fe9107cef8a3f48c069f577ff76cc1",
       "address": "0xcc681585a2763fb1624d42135509fc5427a92d49"
     },
     {
