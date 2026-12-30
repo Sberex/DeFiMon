@@ -32103,6 +32103,11 @@
         "proName": "USDe"
       },
       "expiry": "2026-01-15T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34"
+      ],
+      "redemptionVerifiedBlock": "41673755",
+      "yieldToken": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
       "address": "0xfd3eb62302fa3cbc3c7e59e887b92dbbc814285d"
     },
     {
