@@ -542,12 +542,15 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     if (!walletMonths?.answer) { res.status(503).json({ error: 'Answers can’t be saved on this server.' }); return; }
     if (activeAnswers >= parameters.server.answerSavesAtOnce) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'Nothing was saved, because the server is busy. Try again shortly.' }); return; }
     const key = req.params.address.toLowerCase(); activeAnswers++;
-    try { await walletMonths.answer(key, req.body); }
+    // `more`: the owner goes on with another question. The rebuild then waits until they stop, or for the daily one.
+    const { more, ...input } = (req.body ?? {}) as { more?: unknown }; let draft: string | null = null;
+    try { draft = await walletMonths.answer(key, input); }
     catch (error) { res.status(error instanceof AnswerError ? error.status : 503).json({ error: error instanceof AnswerError ? error.message : 'Nothing was saved, because the storage did not answer. Try again in a few minutes.' }); return; }
     finally { activeAnswers--; }
     // Saved. A rebuild that can't start now is no error: the next daily one reads the same file.
+    if (more === true) { res.json({ saved: true, rebuild: 'later', ...(draft ? { draft } : {}) }); return; }
     const rebuild = await startRebuild(key, true).catch(() => 'next-daily' as const);
-    res.json({ saved: true, rebuild, requestedAt: lastDispatch.get(key) });
+    res.json({ saved: true, rebuild, requestedAt: lastDispatch.get(key), ...(draft ? { draft } : {}) });
   });
   app.get('/api/wallet-history/:address/draft', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

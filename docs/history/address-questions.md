@@ -16,7 +16,7 @@ Tried on the last months of six public wallets on 24 December 2026, on the netwo
 | $5.0 million | $5.2 million | 2 | 96% | 2 |
 | $5.5 million, a business with 25 open questions | $18.7 million | 3 | 53% | 13 |
 
-Three questions are enough for most wallets. One with many contacts needs a few months, "Answer more now", or one answer for everyone left.
+Three questions are enough for most wallets. One with many contacts needs a few months, a longer sitting, or one answer for everyone left.
 The trials covered 3 to 19 months. A history of many years has more to ask about.
 
 ## Rules for asking
@@ -26,7 +26,7 @@ The trials covered 3 to 19 months. A history of many years has more to ask about
 2. **One question per owner of addresses.** All addresses of one exchange make one question. A payment that stands out is asked about on its
    own: it is more than twice the largest one before it in that direction, or the first in a new kind of coin (dollars, euros, BTC, ETH, other).
    One exchange can carry different kinds of money.
-3. **Largest first, three a month at most.** An address is asked about from $500 or 1% of net value, whichever is smaller, so small wallets get
+3. **Largest first, three needed a month at most.** An address is asked about from $500 or 1% of net value, whichever is smaller, so small wallets get
    questions too. The questions stop once 95% of the money is explained. The rest waits for the next month.
 4. **Show, don't ask to type.** Each question gives the full address, the amounts and the dates. The owner taps an answer. The list of payments
    can be opened, largest first, and a payment that was for something else can be unticked and answered on its own.
@@ -57,8 +57,9 @@ answer never changes what the wallet earned, its profit or its return. An app or
 3. **Use earlier answers.** Money from and to known addresses goes to its line automatically.
 4. **Look for something new:** a new address, a payment that stands out, or a known address where money now flows the other way.
 5. **Add what waited.** Small unknown amounts from earlier months are added up for each address. The question comes once they reach the limit.
-6. **Ask up to three questions,** largest first. A month with nothing new asks nothing.
-7. **Correct the months.** Saving the answers starts a rebuild, which moves the money in the new month and in earlier ones. A month that changed
+6. **Wait for up to three answers,** largest first. The page shows all open questions with their total number, and says how many explain most of
+   the money. A month with nothing new asks nothing.
+7. **Correct the months.** When the owner stops, one rebuild moves the money in the new month and in earlier ones. A month that changed
    says so.
 8. **Close the month.** It shows "Waiting for 2 answers" until every question is answered, also with "I don't know". The figures can be used
    meanwhile, with that money under Not explained yet. Open questions come back in the next round.
@@ -70,13 +71,14 @@ still missed a large payment of another kind.
 
 - **Is this your wallet?** Anyone can look up any wallet in DeFiMon, so this comes before the first question. Someone who is not the owner sees no
   questions, and the money stays under Not explained yet.
-- **Many contacts.** A business or a very active wallet still gets three questions a month at most. The owner can ask for more, or give one
+- **Many contacts.** A business or a very active wallet needs three answers a month at most. The owner can go on with the others, or give one
   answer for everyone who is left.
 - **No sharing between wallets.** Only public name tags are used for everyone. One owner's answer is never used for another wallet.
 
 ## Where the answers are kept
 
-1. **Check, then save.** The answers are shown on one last screen, where they can be changed. It also shows how much money is unexplained before
+1. **One at a time: check, then save.** The page asks one question, such as "Question 2 of 28". The answer is shown once more, where it can be
+   changed, and is saved on its own. Then the owner goes on with the next question or stops. The check screen also shows how much money is unexplained before
    and after. After saving, they can't be seen or changed, and the screen says so first.
 2. **Save and finish later.** The button keeps everything chosen so far as a draft, also a question that is only half answered. Next time the page
    offers "Continue my answers" and shows the choices again. A draft changes nothing in History. A question leaves it once its answer is saved
@@ -85,7 +87,7 @@ still missed a large payment of another kind.
    person's device. If Google Drive can't be reached, nothing is saved and the person is asked to try again.
 4. **Never in public.** Answers don't go to Google Analytics, or to GitHub, where the repository and the logs of its jobs are public. The rebuild
    runs there too, so it never prints an answer.
-5. **Applied by the rebuild.** Saving starts a rebuild, and every later rebuild reads the file too. If a rebuild can't start, the next daily one
+5. **Applied by the rebuild.** One rebuild starts when the owner stops or has answered everything, not after each answer, and every later rebuild reads the file too. If it can't start, or the owner just closes the page, the next daily one
    applies the answers. If it fails, the last good History stays and says that answers are waiting.
 6. **Only the effect is visible.** History shows the new totals and which months changed. No page or server reply returns a saved answer, and the
    transaction list doesn't say who is behind an address.
@@ -140,7 +142,8 @@ seven together. Money sent to one is the loss line `copied-address`, with its ow
 | `<wallet>-draft.json` | the server, with "Save and finish later" | Choices that are not final. The rebuild never reads it |
 
 `GET /api/wallet-history/<wallet>/questions` gives the open questions, less those answered since the rebuild, and says whether answers are waiting for
-one. `POST /api/wallet-history/<wallet>/answers` checks every question and payment against that file, saves, and starts a rebuild. It answers
+one. `POST /api/wallet-history/<wallet>/answers` checks every question and payment against that file, saves, and starts a rebuild. With `more: true` it saves only, because
+another question follows. It answers
 `{ saved, rebuild, requestedAt }`. An answered question is refused (409), and if Drive doesn't answer nothing is saved (503). The report itself
 carries only counts (`questions`): how many are open in each month, and which months the newest answers changed.
 
