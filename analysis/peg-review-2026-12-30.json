@@ -1,0 +1,720 @@
+{
+  "date": "2026-12-30",
+  "groupsReviewed": 2266,
+  "newLabels": 160,
+  "referenceGroups": {
+    "ADA": [
+      "ADA",
+      "cbADA"
+    ],
+    "ALEO": [
+      "ALEO"
+    ],
+    "ARS": [
+      "wARS"
+    ],
+    "ASTR": [
+      "ASTR"
+    ],
+    "AUD": [
+      "AUDD",
+      "AUDF",
+      "AUDM",
+      "AUDX",
+      "AUDm"
+    ],
+    "AVAX": [
+      "AVAX",
+      "WAVAX"
+    ],
+    "BCH": [
+      "BCH"
+    ],
+    "BNB": [
+      "BNB",
+      "WBNB"
+    ],
+    "BRL": [
+      "BRL1",
+      "BRLA",
+      "BRLV",
+      "BRLm",
+      "BRZ",
+      "WBRL",
+      "stBRL",
+      "tBRL"
+    ],
+    "CAD": [
+      "CADC",
+      "CADD",
+      "CADm",
+      "QCAD"
+    ],
+    "CHF": [
+      "CHFAU",
+      "CHFm",
+      "VCHF",
+      "ZCHF"
+    ],
+    "CLP": [
+      "WCLP"
+    ],
+    "CNH": [
+      "AXCNH"
+    ],
+    "COP": [
+      "COPM",
+      "COPm",
+      "wCOP"
+    ],
+    "DAG": [
+      "DAG"
+    ],
+    "DOGE": [
+      "DOGE",
+      "cbDOGE"
+    ],
+    "DOT": [
+      "DOT"
+    ],
+    "ETC": [
+      "ETC"
+    ],
+    "EUR": [
+      "BC3M",
+      "DEURO",
+      "EUR0",
+      "EURA",
+      "EURAU",
+      "EURC",
+      "EURCV",
+      "EURE",
+      "EURE#cg-monerium-eur-money",
+      "EURI",
+      "EUROP",
+      "EUROT",
+      "EURQ",
+      "EURR",
+      "EURS",
+      "EURSAFO",
+      "EURSPKCC",
+      "EURW",
+      "EURm",
+      "PAR",
+      "REUR",
+      "WEEUR",
+      "jEUR",
+      "steakEURCV"
+    ],
+    "FIL": [
+      "FIL"
+    ],
+    "FIRO": [
+      "FIRO"
+    ],
+    "FLOW": [
+      "FLOW"
+    ],
+    "FTM": [
+      "FTM"
+    ],
+    "GBP": [
+      "GBPA",
+      "GBPe",
+      "GBPm",
+      "TGBP",
+      "VGBP"
+    ],
+    "GHS": [
+      "GHSm"
+    ],
+    "HYPE": [
+      "HYPE#cg-wormhole-bridged-hype",
+      "WHYPE",
+      "cbHYPE"
+    ],
+    "IDR": [
+      "IDRT",
+      "IDRX"
+    ],
+    "JPY": [
+      "CJPY",
+      "GYEN",
+      "JPYC",
+      "JPYC#cg-jpy-coin",
+      "JPYC#cg-jpyc",
+      "JPYSC",
+      "JPYT",
+      "JPYdf",
+      "JPYm"
+    ],
+    "KES": [
+      "KESm"
+    ],
+    "KGS": [
+      "KGST"
+    ],
+    "KRW": [
+      "KRWQ"
+    ],
+    "LTC": [
+      "LTC",
+      "cbLTC"
+    ],
+    "LUNC": [
+      "LUNC"
+    ],
+    "MON": [
+      "WMON"
+    ],
+    "MXN": [
+      "CETES",
+      "MXNB",
+      "MXNT",
+      "MXNe",
+      "eMXN",
+      "tMXN",
+      "wMXN"
+    ],
+    "MYR": [
+      "MYRC"
+    ],
+    "NEAR": [
+      "NEAR",
+      "NEAR#cg-binance-peg-near-protocol"
+    ],
+    "NGN": [
+      "CNGN"
+    ],
+    "ONT": [
+      "ONT"
+    ],
+    "PEN": [
+      "WPEN"
+    ],
+    "POL": [
+      "MATIC",
+      "POL",
+      "WPOL"
+    ],
+    "RUB": [
+      "A7A5"
+    ],
+    "SGD": [
+      "XSGD"
+    ],
+    "SILVER": [
+      "KAG",
+      "XAGM"
+    ],
+    "SOL": [
+      "SOL",
+      "SOL#cg-binance-peg-sol",
+      "SOL#cg-sol-wormhole",
+      "USOL"
+    ],
+    "SOMI": [
+      "SOMI"
+    ],
+    "Savings AVAX": [
+      "sAVAX"
+    ],
+    "Savings BNB": [
+      "asBNB",
+      "slisBNB"
+    ],
+    "Savings HYPE": [
+      "HLHYPE",
+      "LHYPE",
+      "beHYPE",
+      "kHYPE",
+      "kmHYPE",
+      "lstHYPE",
+      "wstHYPE"
+    ],
+    "Savings LINK": [
+      "wstLINK"
+    ],
+    "Savings MON": [
+      "SHMON",
+      "aprMON",
+      "gMON",
+      "sMON"
+    ],
+    "Savings POL": [
+      "MaticX",
+      "sPOL",
+      "stMATIC"
+    ],
+    "Savings SOL": [
+      "JitoSOL"
+    ],
+    "TAO": [
+      "TAO",
+      "wTAO"
+    ],
+    "TRX": [
+      "TRX"
+    ],
+    "TRY": [
+      "TRYB",
+      "iTRY",
+      "wiTRY"
+    ],
+    "XOF": [
+      "XOFm"
+    ],
+    "XPL": [
+      "WXPL",
+      "XPL"
+    ],
+    "XRP": [
+      "FXRP",
+      "FXRP#monad-ce6170ea",
+      "WXRP#cg-wrapped-xrp",
+      "XRP",
+      "cbXRP",
+      "wXRP"
+    ],
+    "ZAR": [
+      "ZARP",
+      "ZARU",
+      "ZARm"
+    ],
+    "ZEC": [
+      "ZEC",
+      "cbZEC"
+    ]
+  },
+  "verification": "Market references follow the existing contract identities and the December peg review. Labels state intended exposure, not price or guaranteed redemption. For rates we used the DeFiMon savings service at paired blocks. APR is (endRate/startRate - 1) × 365/30 as a fraction before FX and costs.",
+  "sources": [
+    "https://api.coingecko.com/api/v3/coins/list?include_platform=true",
+    "https://stablecoins.llama.fi/stablecoins?includePrices=true",
+    "https://www.coingecko.com/en/coins/lido-staked-matic",
+    "https://docs.hyperbeat.org/llms-full.txt"
+  ],
+  "rateChecks": [
+    {
+      "group": "EURSAFO",
+      "network": "ethereum",
+      "added": false,
+      "apr": 0.028743205240997927,
+      "chain": "Ethereum",
+      "oracle": "0x799fdc55150583b5Baa0b47065E1C901862c95d5",
+      "kind": "chainlink",
+      "label": "Chainlink EURSAFO NAV intrinsic NAV/exchange-rate oracle",
+      "windowDays": 30,
+      "blockNumber": "26741961",
+      "startRound": "18446744073709551786",
+      "endRound": "18446744073709551819",
+      "startTimestamp": 1795980083,
+      "endTimestamp": 1798560431,
+      "startRate": 1.018432,
+      "endRate": 1.020838,
+      "evidence": "https://reference-data-directory.vercel.app/feeds-mainnet.json; Chainlink EURSAFO NAV proxy, issuer Spiko, NAVLink, six decimals. The direct base feed of the EURSAFO Morpho market also resolves to this contract. Morpho market 0x36da61bf253b8a7e07888cb96dbcde65001508159928801aeca932a5b5548119 binds this exact collateral contract to this single direct base feed (no second base feed/vault). Asset identity: https://www.coingecko.com/en/coins/spiko-amundi-overnight-swap-fund-eur"
+    },
+    {
+      "group": "EURSPKCC",
+      "network": "ethereum",
+      "added": false,
+      "apr": 0.013427880661000475,
+      "chain": "Ethereum",
+      "oracle": "0x4B2C406f0Dbf7624a32971277DA7B4C43A7A942b",
+      "kind": "chainlink",
+      "label": "RedStone eurSPKCC_NAV intrinsic NAV/exchange-rate oracle",
+      "blockNumber": "26741961",
+      "startBlockNumber": "26526933",
+      "startTimestamp": 1796027759,
+      "endTimestamp": 1798619759,
+      "startRate": 1.003025,
+      "endRate": 1.004132,
+      "windowDays": 30,
+      "evidence": "https://github.com/redstone-finance/redstone-oracles-monorepo/blob/bf8cb0913ac55c7fd164b7e00393452a2434aeac/packages/relayer-remote-config/main/relayer-manifests/ethereumEurspkccNav.json; exact deployed priceFeedAddress for eurSPKCC_NAV. Asset identity: https://www.coingecko.com/en/coins/spiko-digital-assets-cash-carry-fund-euro-share-class"
+    },
+    {
+      "group": "JitoSOL",
+      "network": "base",
+      "added": true,
+      "apr": 0.04907248526899814,
+      "chain": "Base",
+      "oracle": "0x4b28dFaF2aCaF982524a75409Ab59DFf85942Ad7",
+      "kind": "chainlink",
+      "label": "JITOSOL-SOL Calculated",
+      "blockNumber": "77146950",
+      "startBlockNumber": "64186951",
+      "startTimestamp": 1796027765,
+      "endTimestamp": 1798619765,
+      "startRate": 1.3140802184871434,
+      "endRate": 1.3193803704458276,
+      "windowDays": 30,
+      "evidence": "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-base-1.json"
+    },
+    {
+      "group": "LHYPE",
+      "network": "hyperevm",
+      "added": true,
+      "apr": 0.02061909688635515,
+      "chain": "HyperEVM",
+      "oracle": "0xce621a3ca6f72706678cff0572ae8d15e5f001c3",
+      "kind": "boring-accountant",
+      "label": "WHYPE per Looped HYPE share",
+      "blockNumber": "55268523",
+      "startBlockNumber": "52633539",
+      "startTimestamp": 1796027764,
+      "endTimestamp": 1798619764,
+      "startRate": 1.0326060343,
+      "endRate": 1.0343560127,
+      "windowDays": 30,
+      "evidence": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/projects/looped-hype/index.js"
+    },
+    {
+      "group": "MaticX",
+      "network": "polygon",
+      "added": true,
+      "apr": 0,
+      "chain": "Polygon",
+      "oracle": "0x864377d3620da9d42451f98674593e067a997308",
+      "kind": "chainlink",
+      "label": "MaticX / POL Exchange Rate",
+      "blockNumber": "99942819",
+      "startBlockNumber": "98214855",
+      "startTimestamp": 1796027764,
+      "endTimestamp": 1798619764,
+      "startRate": 1.2032608124398148,
+      "endRate": 1.2032608124398148,
+      "windowDays": 30,
+      "evidence": "https://reference-data-directory.vercel.app/feeds-matic-mainnet.json"
+    },
+    {
+      "group": "SHMON",
+      "network": "monad",
+      "added": true,
+      "apr": 0.08935324854741915,
+      "chain": "Monad",
+      "oracle": "0x54a1020D118B9BeF3F3A4ec8E24AeEc9DFdBe4c3",
+      "kind": "chainlink",
+      "label": "shMON / MON Exchange Rate",
+      "blockNumber": "135258022",
+      "startBlockNumber": "126673848",
+      "startTimestamp": 1796027765,
+      "endTimestamp": 1798619765,
+      "startRate": 1.6597831533898275,
+      "endRate": 1.671972771195827,
+      "windowDays": 30,
+      "evidence": "https://reference-data-directory.vercel.app/feeds-monad-mainnet.json"
+    },
+    {
+      "group": "aprMON",
+      "network": "monad",
+      "added": true,
+      "apr": 0.055401221375554116,
+      "chain": "Monad",
+      "oracle": "0x11B34d7aAD41931BB4EFFC716D7d20Be6E6d1542",
+      "kind": "chainlink",
+      "label": "APRMON / MON Exchange Rate",
+      "blockNumber": "135258022",
+      "startBlockNumber": "126673848",
+      "startTimestamp": 1796027765,
+      "endTimestamp": 1798619765,
+      "startRate": 1.1074490470113434,
+      "endRate": 1.1124918439824905,
+      "windowDays": 30,
+      "evidence": "https://reference-data-directory.vercel.app/feeds-monad-mainnet.json"
+    },
+    {
+      "group": "asBNB",
+      "network": "bsc",
+      "added": false,
+      "apr": 0.007720258531431736,
+      "chain": "Binance Smart Chain",
+      "oracle": "0x2F31ab8950c50080E77999fa456372f276952fD8",
+      "kind": "staked-share",
+      "label": "slisBNB per asBNB (Aster) × slisBNB / BNB Exchange Rate",
+      "blockNumber": "142336793",
+      "startBlockNumber": "136583354",
+      "startTimestamp": 1796027764,
+      "endTimestamp": 1798619764,
+      "startRate": 1.0684517127271087,
+      "endRate": 1.0691296899970213,
+      "windowDays": 30,
+      "evidence": "https://bscscan.com/address/0x77734e70b6E88b4d82fE632a168EDf6e700912b6#readProxyContract"
+    },
+    {
+      "group": "beHYPE",
+      "network": "hyperevm",
+      "added": false,
+      "apr": 0.019979538790685803,
+      "chain": "HyperEVM",
+      "oracle": "0xcAED794504b747629BE4E96463D61DF7B62D52be",
+      "kind": "chainlink",
+      "label": "BEHYPE / HYPE Exchange Rate",
+      "blockNumber": "55268523",
+      "startBlockNumber": "52633539",
+      "startTimestamp": 1796027764,
+      "endTimestamp": 1798619764,
+      "startRate": 1.0252948768803156,
+      "endRate": 1.026978568833564,
+      "windowDays": 30,
+      "evidence": "https://docs.chain.link/data-feeds/price-feeds/addresses"
+    },
+    {
+      "group": "gMON",
+      "network": "monad",
+      "added": true,
+      "apr": 0.0679621468385858,
+      "chain": "Monad",
+      "oracle": "0xf97dfEd6Aa4cc387aBC5d47F0062A91CB4E4A755",
+      "kind": "chainlink",
+      "label": "GMON / MON Exchange Rate",
+      "blockNumber": "135258022",
+      "startBlockNumber": "126673848",
+      "startTimestamp": 1796027765,
+      "endTimestamp": 1798619765,
+      "startRate": 1.1168584663157228,
+      "endRate": 1.123097159391257,
+      "windowDays": 30,
+      "evidence": "https://reference-data-directory.vercel.app/feeds-monad-mainnet.json"
+    },
+    {
+      "group": "kHYPE",
+      "network": "hyperevm",
+      "added": false,
+      "apr": 0.019512258479482326,
+      "chain": "HyperEVM",
+      "oracle": "0x8C96a399754D36C90a9b5d648a746Da616072280",
+      "kind": "chainlink",
+      "label": "KHYPE / HYPE Exchange Rate",
+      "blockNumber": "55268523",
+      "startBlockNumber": "52633539",
+      "startTimestamp": 1796027764,
+      "endTimestamp": 1798619764,
+      "startRate": 1.0289797525144042,
+      "endRate": 1.030629975985737,
+      "windowDays": 30,
+      "evidence": "https://docs.chain.link/data-feeds/price-feeds/addresses"
+    },
+    {
+      "group": "kmHYPE",
+      "network": "hyperevm",
+      "added": true,
+      "apr": 0.022345692678704756,
+      "chain": "HyperEVM",
+      "oracle": "0x6ab31532382ba5cd5e8b5d343cf5995906bb8dd8",
+      "kind": "staked-share",
+      "label": "Native HYPE per kmHYPE (Kinetiq router)",
+      "blockNumber": "55268523",
+      "startBlockNumber": "52633539",
+      "startTimestamp": 1796027764,
+      "endTimestamp": 1798619764,
+      "startRate": 1.02821591471729,
+      "endRate": 1.0301043692518894,
+      "windowDays": 30,
+      "evidence": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/projects/kinetiq-markets/index.js"
+    },
+    {
+      "group": "lstHYPE",
+      "network": "hyperevm",
+      "added": true,
+      "apr": 0.019852028379587116,
+      "chain": "HyperEVM",
+      "oracle": "0x5ed0ec0b0643dab621dc814c8d058e161b9b884b",
+      "kind": "staked-share",
+      "label": "HYPE per Hyperbeat lstHYPE share",
+      "blockNumber": "55268523",
+      "startBlockNumber": "52633539",
+      "startTimestamp": 1796027764,
+      "endTimestamp": 1798619764,
+      "startRate": 1.05286991,
+      "endRate": 1.05458785,
+      "windowDays": 30,
+      "evidence": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/projects/hyperbeat/index.js"
+    },
+    {
+      "group": "sAVAX",
+      "network": "avalanche",
+      "added": false,
+      "apr": 0.03823617544026898,
+      "chain": "Avalanche",
+      "oracle": "0x2b2c81e08f1af8835a78bb2a90ae924ace0ea4be",
+      "kind": "staked-share",
+      "label": "AVAX per sAVAX share (BENQI)",
+      "blockNumber": "104437966",
+      "startBlockNumber": "101788718",
+      "startTimestamp": 1796027761,
+      "endTimestamp": 1798619761,
+      "startRate": 1.2978996431948144,
+      "endRate": 1.3019785515614768,
+      "windowDays": 30,
+      "evidence": "https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE"
+    },
+    {
+      "group": "sMON",
+      "network": "monad",
+      "added": true,
+      "apr": 0.07325601766533275,
+      "chain": "Monad",
+      "oracle": "0x056d0eF95A4e046D028b00E6eC00bB4A8b1eBb96",
+      "kind": "chainlink",
+      "label": "SMON / MON Exchange Rate",
+      "blockNumber": "135258022",
+      "startBlockNumber": "126673848",
+      "startTimestamp": 1796027765,
+      "endTimestamp": 1798619765,
+      "startRate": 1.1296915195208643,
+      "endRate": 1.1364934402258284,
+      "windowDays": 30,
+      "evidence": "https://reference-data-directory.vercel.app/feeds-monad-mainnet.json"
+    },
+    {
+      "group": "sPOL",
+      "network": "ethereum",
+      "added": true,
+      "apr": 0.029118013109995188,
+      "chain": "Ethereum",
+      "oracle": "0xeaada411f2600570796c341552b9869da708a28b",
+      "kind": "staked-share",
+      "label": "POL per sPOL share",
+      "blockNumber": "26741961",
+      "startBlockNumber": "26526933",
+      "startTimestamp": 1796027759,
+      "endTimestamp": 1798619759,
+      "startRate": 1.0244985423824293,
+      "endRate": 1.0269504351485879,
+      "windowDays": 30,
+      "evidence": "https://etherscan.io/address/0xeaada411f2600570796c341552b9869da708a28b#readProxyContract"
+    },
+    {
+      "group": "slisBNB",
+      "network": "bsc",
+      "added": false,
+      "apr": 0.00772025853143174,
+      "chain": "Binance Smart Chain",
+      "oracle": "0xea93C82fa07773ed645d8A79eE27041eb867f221",
+      "kind": "chainlink",
+      "label": "slisBNB / BNB Exchange Rate",
+      "blockNumber": "142336793",
+      "startBlockNumber": "136583354",
+      "startTimestamp": 1796027764,
+      "endTimestamp": 1798619764,
+      "startRate": 1.0398433310024722,
+      "endRate": 1.040503155058433,
+      "windowDays": 30,
+      "evidence": "https://docs.chain.link/data-feeds/price-feeds/addresses"
+    },
+    {
+      "group": "stBRL",
+      "network": "ethereum",
+      "added": true,
+      "apr": 0.08459487932222215,
+      "chain": "Ethereum",
+      "oracle": "0xdab276f6e19ccc54ca5aaa2645a94087ca776a3f",
+      "kind": "erc4626",
+      "label": "tBRL per stBRL share",
+      "blockNumber": "26741961",
+      "startBlockNumber": "26526933",
+      "startTimestamp": 1796027759,
+      "endTimestamp": 1798619759,
+      "startRate": 1.082505686981613,
+      "endRate": 1.0900323531149687,
+      "windowDays": 30,
+      "evidence": "https://etherscan.io/address/0xdab276f6e19ccc54ca5aaa2645a94087ca776a3f#readProxyContract"
+    },
+    {
+      "group": "stMATIC",
+      "network": "ethereum",
+      "added": true,
+      "apr": 0,
+      "chain": "Ethereum",
+      "oracle": "0x9ee91f9f426fa633d227f7a9b000e28b9dfd8599",
+      "kind": "staked-share",
+      "label": "POL equivalent per Lido stMATIC share",
+      "blockNumber": "26741961",
+      "startBlockNumber": "26526933",
+      "startTimestamp": 1796027759,
+      "endTimestamp": 1798619759,
+      "startRate": 1.1512830585775438,
+      "endRate": 1.1512830585775438,
+      "windowDays": 30,
+      "evidence": "https://etherscan.io/address/0x9ee91f9f426fa633d227f7a9b000e28b9dfd8599#readProxyContract"
+    },
+    {
+      "group": "steakEURCV",
+      "network": "ethereum",
+      "added": false,
+      "apr": 0.029594710492690236,
+      "chain": "Ethereum",
+      "oracle": "0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f",
+      "kind": "erc4626",
+      "label": "steakEURCV on-chain assets per share (Pharos)",
+      "blockNumber": "26741961",
+      "startBlockNumber": "26526933",
+      "startTimestamp": 1796027759,
+      "endTimestamp": 1798619759,
+      "startRate": 1.0302052174200513,
+      "endRate": 1.032711131816567,
+      "windowDays": 30,
+      "evidence": "https://github.com/TokenBrice/pharos-watch/blob/4afc418ff8ebe59259ba72fc2341dc76fc0adce1/worker/src/lib/yield-config/yield-config-rate-sources.ts"
+    },
+    {
+      "group": "wiTRY",
+      "network": "ethereum",
+      "added": true,
+      "apr": 0.3539768837485428,
+      "chain": "Ethereum",
+      "oracle": "0xe346c29b5b60ef870b9724c57ccfbbc631e47dee",
+      "kind": "erc4626",
+      "label": "iTRY per wiTRY share",
+      "blockNumber": "26741961",
+      "startBlockNumber": "26526933",
+      "startTimestamp": 1796027759,
+      "endTimestamp": 1798619759,
+      "startRate": 1.2399113082036672,
+      "endRate": 1.2759852759572985,
+      "windowDays": 30,
+      "evidence": "https://etherscan.io/address/0xe346c29b5b60ef870b9724c57ccfbbc631e47dee#readProxyContract"
+    },
+    {
+      "group": "wstHYPE",
+      "network": "hyperevm",
+      "added": false,
+      "apr": 0.018204032600601293,
+      "chain": "HyperEVM",
+      "oracle": "0x693B36686C9296b45789b74De588B7fdF4d3257c",
+      "kind": "chainlink",
+      "label": "WSTHYPE / STHYPE Exchange Rate",
+      "blockNumber": "55268523",
+      "startBlockNumber": "52633539",
+      "startTimestamp": 1796027764,
+      "endTimestamp": 1798619764,
+      "startRate": 1.038176270737387,
+      "endRate": 1.0397296127656888,
+      "windowDays": 30,
+      "evidence": "https://docs.chain.link/data-feeds/price-feeds/addresses"
+    },
+    {
+      "group": "wstLINK",
+      "network": "ethereum",
+      "added": true,
+      "apr": 0.05508236391326525,
+      "chain": "Ethereum",
+      "oracle": "0x911d86c72155c33993d594b0ec7e6206b4c803da",
+      "kind": "staked-share",
+      "label": "stLINK per wstLINK share",
+      "blockNumber": "26741961",
+      "startBlockNumber": "26526933",
+      "startTimestamp": 1796027759,
+      "endTimestamp": 1798619759,
+      "startRate": 1.2536720070730811,
+      "endRate": 1.259347778392654,
+      "windowDays": 30,
+      "evidence": "https://etherscan.io/address/0x911d86c72155c33993d594b0ec7e6206b4c803da#readProxyContract"
+    }
+  ],
+  "limitations": {
+    "HLHYPE": "Historical HyperCore precompiles can return current balances. No independently verified historical share price. See https://github.com/DefiLlama/DefiLlama-Adapters/blob/main/projects/hyperlink-hlhype/index.js",
+    "A7A5, WEEUR, BC3M, CETES": "Reference currency only. Could not verify a 30-day redemption ratio or NAV series in local currency.",
+    "stMATIC, MaticX": "Both dated conversion rates were flat. This does not verify liquidity.",
+    "lstHYPE": "The pricer does not return a publication timestamp. Block timestamps date the observations.",
+    "XHYPE, BASEDHYPE": "Excluded because the HYPE link was not substantiated."
+  }
+}

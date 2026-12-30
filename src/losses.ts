@@ -25,13 +25,13 @@ export const RISK_RATES = rates, LOSSES = config.losses;
 /** What moves a coin's price: `stable` coins follow a currency, everything else follows BTC, ETH or the rest of crypto. */
 export type Moves = 'stable' | 'BTC' | 'ETH' | 'other' | 'commodity';
 export type Backing = 'cash' | 'treasuries' | 'fund' | 'credit' | 'crypto-loans' | 'hedged-trades' | 'defi' | 'reserve' | 'commodity' | 'algorithmic';
-export interface CoinFacts { /** The coin that carries the risk: a Pendle part counts as the coin it is made of. */ coin: string; issuer: string | null; backing: Backing | null; moves: Moves; /** How far a stable coin fell in crypto’s worst month, in percent, when it did (measured, from the token list). */ crashFall?: number; /** The coin whose price it follows, when its name does not say it: kHYPE follows HYPE. */ follows?: string; /** A coin that earns: turning it into plain dollars can take days. */ savings?: true }
+export interface CoinFacts { currency?: string; /** The coin that carries the risk: a Pendle part counts as the coin it is made of. */ coin: string; issuer: string | null; backing: Backing | null; moves: Moves; /** How far a stable coin fell in crypto’s worst month, in percent, when it did (measured, from the token list). */ crashFall?: number; /** The coin whose price it follows, when its name does not say it: kHYPE follows HYPE. */ follows?: string; /** A coin that earns: turning it into plain dollars can take days. */ savings?: true }
 interface TokenGroup { _category?: string; _peg?: string; _follows?: string; _issuer?: string; _backing?: string; _crashFallPercent?: number }
 const groups = tokens as unknown as Record<string, TokenGroup & Record<string, unknown>>;
 const byContract = new Map<string, CoinFacts>(), bySymbol = new Map<string, CoinFacts>();
 for (const [name, group] of Object.entries(groups)) {
   const symbol = name.split('#')[0], stable = group._category === 'Stablecoin' || group._category === 'Savings stablecoin';
-  const facts: CoinFacts = { coin: symbol, issuer: group._issuer ?? null, backing: (group._backing ?? null) as Backing | null, moves: stable ? 'stable' : group._backing === 'commodity' ? 'commodity' : group._peg?.endsWith('BTC') ? 'BTC' : group._peg?.endsWith('ETH') ? 'ETH' : 'other', ...(group._crashFallPercent ? { crashFall: group._crashFallPercent } : {}), ...(group._follows ? { follows: group._follows } : {}), ...(group._category === 'Savings stablecoin' ? { savings: true as const } : {}) };
+  const facts: CoinFacts = { coin: symbol, ...(stable && group._peg ? { currency: group._peg } : {}), issuer: group._issuer ?? null, backing: (group._backing ?? null) as Backing | null, moves: stable ? 'stable' : group._backing === 'commodity' ? 'commodity' : group._peg?.endsWith('BTC') ? 'BTC' : group._peg?.endsWith('ETH') ? 'ETH' : 'other', ...(group._crashFallPercent ? { crashFall: group._crashFallPercent } : {}), ...(group._follows ? { follows: group._follows } : {}), ...(group._category === 'Savings stablecoin' ? { savings: true as const } : {}) };
   // Two groups can share a ticker. A name alone then says nothing, so it is only used when it is the plain one.
   if (!name.includes('#')) { bySymbol.set(symbol, facts); if (!bySymbol.has(symbol.toLowerCase())) bySymbol.set(symbol.toLowerCase(), facts); }
   for (const [network, chain] of Object.entries(networkNames)) { const address = group[network]; if (typeof address === 'string') byContract.set(`${chain}:${address.toLowerCase()}`, facts); }
@@ -51,7 +51,7 @@ export function coinFacts(chain: ChainName, address: string, symbol: string, bas
 /** What a coin is meant to be worth the same as (a currency, BTC or ETH), or null. Pendle parts have a price of their own. */
 export function peggedTo(chain: ChainName, address: string): string | null {
   const c = isNative(address) ? coinFacts(chain, 'native', '') : byContract.get(`${chain}:${address.toLowerCase()}`); if (!c || pendlePart(c.coin)) return null;
-  return c.moves === 'BTC' || c.moves === 'ETH' ? c.moves : c.moves === 'stable' ? /EUR|GBP|CHF|JPY|BRL|SGD|AUD|CAD|MXN|TRY|ZAR|COP|KRW|IDR|CNH|XAU/i.exec(c.coin)?.[0].toUpperCase() ?? 'USD' : null;
+  return c.moves === 'BTC' || c.moves === 'ETH' ? c.moves : c.moves === 'stable' ? c.currency ?? 'USD' : null;
 }
 
 export interface HeldCoin extends CoinFacts { symbol: string; usd: number; /** Share of its value a lender counts, when it backs a loan. */ limit: number; /** Bought yield ends at zero, so a broken coin takes all of it. */ yieldOnly?: boolean;

@@ -105,7 +105,7 @@ it('keeps gold labels independent of contract matching, denomination and backing
   for (const group of ['PAXG', 'KAU', 'GGBR', 'XAUT0']) {
     expect(configuredTokenRegistry[group]).toMatchObject({ category: 'Other', peg: 'GOLD' });
   }
-  for (const group of ['KAG', 'XAGM', 'USDKG', 'GLDON', 'AGLD']) {
+  for (const group of ['USDKG', 'GLDON', 'AGLD']) {
     expect(configuredTokenRegistry[group].peg).toBeUndefined();
   }
   expect(parseTokenMatches({ METAL: { _peg: 'GOLD', ethereum: first } })).toEqual({ METAL: { ethereum: first } });

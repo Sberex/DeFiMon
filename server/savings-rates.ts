@@ -22,7 +22,18 @@ const accountantAbi = parseAbi([
   'function accountantState() view returns(address,uint256,uint256,uint256,uint256,uint256,uint256,uint256,bool,uint256,uint256,uint256)',
 ]);
 const vaultAbi = parseAbi(['function asset() view returns(address)', 'function decimals() view returns(uint8)', 'function convertToAssets(uint256) view returns(uint256)']);
-const stakedShareAbi = parseAbi(['function getPooledAvaxByShares(uint256 shares) view returns(uint256)', 'function convertToTokens(uint256 shares) view returns(uint256)']), priceBookAbi = parseAbi(['function getAssetPrice(address token) view returns(uint256)']);
+const compactAccountantAbi = parseAbi([
+  'function accountantState() view returns(address,uint256,uint256,uint256,uint256,uint256,uint256,bool,uint256,uint256)',
+]);
+const stakedShareAbi = parseAbi([
+  'function exLST(address manager) view returns(address)',
+  'function exLstToTokenOut(address manager, address tokenOut, uint256 sharesIn) view returns(uint256)',
+  'function getUnderlyingByWrapped(uint256 shares) view returns(uint256)',
+  'function convertStMaticToMatic(uint256 shares) view returns(uint256)',
+  'function sPOLController() view returns(address)',
+  'function convertSPOLtoPOL(uint256 shares) view returns(uint256)',
+  'function getRate() view returns(uint256)', 'function decimals() view returns(uint8)',
+  'function getPooledAvaxByShares(uint256 shares) view returns(uint256)', 'function convertToTokens(uint256 shares) view returns(uint256)']), priceBookAbi = parseAbi(['function getAssetPrice(address token) view returns(uint256)']);
 const providerAbi = parseAbi(['function getPriceOracle() view returns(address)', 'function getSourceOfAsset(address) view returns(address)']);
 const morphoAbi = parseAbi(['function idToMarketParams(bytes32) view returns(address loanToken,address collateralToken,address oracle,address irm,uint256 lltv)', 'function BASE_FEED_1() view returns(address)', 'function BASE_FEED_2() view returns(address)', 'function BASE_VAULT() view returns(address)']);
 export type SavingsSource = IntrinsicOracle;
@@ -228,10 +239,15 @@ async function readPair(s: Snapshot, source: SavingsSource) {
         s.client.readContract({ ...args, functionName: 'base' }),
         s.client.readContract({ ...args, functionName: 'decimals' }),
         s.client.readContract({ ...args, functionName: 'getRateSafe' }),
-        s.client.readContract({ ...args, functionName: 'accountantState' }),
+        accountant.accountantLayout === 'compact'
+          ? s.client.readContract({ ...args, abi: compactAccountantAbi, functionName: 'accountantState' })
+          : s.client.readContract({ ...args, functionName: 'accountantState' }),
       ]);
+      // The compact accountant omits the high-water mark before the exchange rate.
+      const [recorded, updated, paused] = state.length === 10
+        ? [state[3], state[6], state[7]] : [state[4], state[7], state[8]];
       if (!same(vault, accountant.token) || !same(base, accountant.underlying!) || precision !== accountant.decimals ||
-          rate <= 0n || state[4] !== rate || state[8] || state[7] > block.timestamp || block.timestamp - state[7] > 3n * DAY)
+          rate <= 0n || recorded !== rate || paused || updated > block.timestamp || block.timestamp - updated > 3n * DAY)
         throw Error('Invalid oracle observation: vault accountant');
       return rate;
     };
@@ -243,11 +259,33 @@ async function readPair(s: Snapshot, source: SavingsSource) {
   } else if (source.kind === 'staked-share') {
     const { address, token, read, underlyingOracle: feed } = source;
     [start, end] = await pair(s, async ({ number: blockNumber }) => {
+      if (read === 'exLstToTokenOut') {
+        const args = { address, abi: stakedShareAbi, blockNumber }, manager = source.manager!;
+        const listed = await s.client.readContract({ ...args, functionName: 'exLST', args: [manager] });
+        if (!same(listed, token)) throw Error('Kinetiq share identity changed');
+        const native = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+        const value = await s.client.readContract({ ...args, functionName: read, args: [manager, native, 10n ** 18n] });
+        if (value <= 0n) throw Error('Invalid native redemption rate');
+        return value;
+      }
+      if (read === 'getRate') {
+        const args = { address, abi: stakedShareAbi, blockNumber };
+        const [rate, precision] = await Promise.all([
+          s.client.readContract({ ...args, functionName: 'getRate' }),
+          s.client.readContract({ ...args, functionName: 'decimals' }),
+        ]);
+        if (precision !== source.decimals || rate <= 0n) throw Error('Invalid vault rate');
+        return rate;
+      }
+      if (read === 'convertSPOLtoPOL') {
+        const controller = await s.client.readContract({ address: token, abi: stakedShareAbi, functionName: 'sPOLController', blockNumber });
+        if (!same(controller, address)) throw Error('Staking controller changed');
+      }
       const value = read === 'getAssetPrice' ? await s.client.readContract({ address, abi: priceBookAbi, functionName: read, args: [token], blockNumber }) : await s.client.readContract({ address, abi: stakedShareAbi, functionName: read!, args: [10n ** 18n], blockNumber });
       // asBNB stands for slisBNB, which grows against BNB by itself.
       return feed ? feedValue(s.client, feed, value, 18, blockNumber) : value;
     });
-    decimals = 18;
+    decimals = source.decimals!;
   } else {
     const [a, b] = await pair(s, b => readVaultRedemption(s.client, source, b.number));
     if (a.decimals !== b.decimals || a.shares !== b.shares || a.units !== b.units) throw new Error('Redemption unit changed');
