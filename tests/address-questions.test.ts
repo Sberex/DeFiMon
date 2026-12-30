@@ -115,6 +115,23 @@ describe('what an answer does', () => {
     // The money sent to the exchange is still open, and a new payment without a name is not covered.
     expect(asks(after.file)).toEqual(['other-way exchange:Kraken']); expect(sort([...list, paid('11-15', 900, null)], saved).file.left).toEqual([expect.objectContaining({ key: 'unnamed', usd: 900 })]);
   });
+  it('small payments are one question with an answer for each, and an answer covers the sender’s later payments', () => {
+    const list = [paid('10-03', 300, alice), paid('10-04', 40, hot), paid('10-05', 200, bob), paid('10-06', 30, bob), paid('10-07', -60, shop), paid('10-08', 9, null)], first = sort(list), reply = openQuestions(first.file, null), small = reply.questions[0]!;
+    expect(first.file.questions).toEqual([]); expect(first.summary.small).toBe(6); expect(reply).toMatchObject({ now: 0, left: { in: { payments: 0 }, out: { payments: 0 } } }); expect(small).toMatchObject({ id: 'small', kind: 'small', usd: 639, parts: [{ direction: 'in', usd: 579 }, { direction: 'out', usd: 60 }] });
+    expect(small.parts[0]!.payments[1]).toMatchObject({ usd: 40, name: 'Kraken', coins: '40 USDC' }); expect(small.parts.map(p => partTitle(small, p))).toEqual(['What were these small payments that came in?', 'What were these small payments that went out?']);
+    // Every payment answered on its own needs no main answer. Bob's two payments differ, so nothing is said about his next one.
+    const ids = small.parts[0]!.payments.map(p => p.id), picks = { small: { in: { except: { [ids[0]!]: 'person' as const, [ids[1]!]: 'mine' as const, [ids[2]!]: 'person' as const, [ids[3]!]: 'app' as const, [ids[4]!]: 'unknown' as const } }, out: { answer: 'living' as const, except: {} } } };
+    const input = toInput(reply, picks, {}), saved = answer(first.file, input); expect(input.answers).toHaveLength(1); expect(toInput(reply, { small: { ...picks.small, in: { except: { [ids[0]!]: 'person' } } } }, {}).answers).toEqual([]);
+    expect(saved.answers.map(a => [a.key, a.answer, a.covers])).toEqual([['address:' + alice, 'person', 'all'], ['exchange:Kraken', 'mine', 'all'], ['address:' + bob, 'person', 'these'], ['address:' + bob, 'app', 'these'], ['unnamed', 'unknown', 'these'], ['address:' + shop, 'living', 'all']]);
+    const next = paid('11-04', 50, alice), other = paid('11-05', 20, bob), after = sort([...list, next, other], saved); expect(list.map(r => after.lines.get(r))).toEqual(['money-in', 'own-accounts', 'money-in', 'investment-back', 'living-expenses', 'unexplained-in']); expect([next, other].map(r => after.lines.get(r))).toEqual(['money-in', 'unexplained-in']);
+    expect(openQuestions(first.file, saved).questions).toEqual([]); expect(() => answer(first.file, input, saved)).toThrow(AnswerError); expect(openQuestions(after.file, saved).questions[0]!.parts[0]!.payments.map(p => p.usd)).toEqual([20]);
+  });
+  it('small payments can wait in a draft, are covered by one answer for all, and are not listed from an older file', () => {
+    const file = sort([paid('10-03', 300, alice), paid('10-05', 250, bob), paid('10-12', 9_000, shop)]).file, id = openQuestions(file, null).questions[1]!.parts[0]!.payments[0]!.id;
+    const kept = newDraft(file, null, null, { basedOn: null, questions: [{ question: 'small', parts: [{ direction: 'in', except: [{ payment: id, answer: 'mine' }] }] }] }, new Date())!; expect(openDraft(file, null, kept)?.questions).toHaveLength(1);
+    const all = answer(file, { answers: [], rest: [{ direction: 'in', answer: 'person' }] }); expect(openQuestions(file, all).questions).toEqual([]); expect(openDraft(file, all, kept)).toBeNull();
+    const old = { ...file, left: file.left.map(({ list: _, ...l }) => l) }; expect(openQuestions(old, null)).toMatchObject({ questions: [{ kind: 'who' }], left: { in: { payments: 2 } } });
+  });
   it('counts against the three of this month, and not against those of the next', () => {
     const list = [alice, bob, shop, at(61), at(73)].map((a, i) => paid('10-03', 1_000 + i, a)), file = sort(list).file, saved = answer(file, { answers: file.questions.slice(0, 2).map(q => ({ question: q.id, parts: [{ direction: 'in' as const, answer: 'person' as const }] })) });
     expect(sort(list, saved).file.now).toBe(1); expect(sort(list, saved, { generatedAt: '2027-01-02T02:00:00.000Z' }).file.now).toBe(3);

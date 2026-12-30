@@ -1,5 +1,5 @@
 import { isAnswer, type AnswerDraft, type DraftReply, type QuestionsFile } from '../src/address-questions.js';
-import { AnswerError, answeredQuestions, type WalletAnswers } from './address-answers.js';
+import { AnswerError, answeredQuestions, findQuestion, type WalletAnswers } from './address-answers.js';
 /**
  * "Save and finish later": choices the owner has not finished, in a private file of their own beside the saved answers
  * (docs/history/address-questions.md). Only this file can be read back. The rebuild never opens it, so a draft changes nothing in
@@ -16,7 +16,7 @@ export function openDraft(file: QuestionsFile, saved: WalletAnswers | null, draf
   if (!draft) return null;
   const done = answeredQuestions(file, saved);
   const questions = draft.questions.flatMap(d => {
-    const q = file.questions.find(x => x.id === d.question); if (!q || done.has(q.id)) return [];
+    const q = findQuestion(file, saved, d.question); if (!q || done.has(q.id)) return [];
     const parts = d.parts.flatMap(p => { const ids = new Set(q.parts.find(x => x.direction === p.direction)?.payments.map(x => x.id)), except = p.except?.filter(e => ids.has(e.payment)); return ids.size && (p.answer || except?.length) ? [{ direction: p.direction, ...(p.answer ? { answer: p.answer } : {}), ...(except?.length ? { except } : {}) }] : []; });
     return parts.length ? [{ question: d.question, parts }] : [];
   });
@@ -29,7 +29,7 @@ export function newDraft(file: QuestionsFile, saved: WalletAnswers | null, befor
   if (body.basedOn !== (before?.savedAt ?? null)) throw new AnswerError('The draft was changed in another window, so this one was not saved. Load the page again to see the newer draft.', 409);
   const done = answeredQuestions(file, saved), seen = new Set<string>();
   const questions = body.questions.map(given => {
-    const q = file.questions.find(x => x.id === given?.question); if (!q || seen.has(q.id) || !Array.isArray(given.parts) || !given.parts.length) throw bad();
+    const q = findQuestion(file, saved, given?.question); if (!q || seen.has(q.id) || !Array.isArray(given.parts) || !given.parts.length) throw bad();
     if (done.has(q.id)) throw new AnswerError('One of these questions was answered already. Load the page again.', 409);
     seen.add(q.id); const sides = new Set<string>();
     return { question: q.id, parts: given.parts.map(p => {

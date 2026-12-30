@@ -31,13 +31,14 @@ export const isAnswer = (direction: Direction, value: unknown): value is AnswerI
 
 export const questionsName = (address: string) => `${address.toLowerCase()}-questions.json`;
 /** `usd` is the size of the payment at the day's price; the part it stands in says which way it went. */
-export interface QuestionPayment { id: string; time: string; network: HistoryPlace; hash: string; usd: number; /** Such as "1,661 UNI". */ coins: string; address?: string }
+export interface QuestionPayment { id: string; time: string; network: HistoryPlace; hash: string; usd: number; /** Such as "1,661 UNI". */ coins: string; address?: string; /** The exchange, for a small payment: its question has no name of its own. */ name?: string }
 export interface QuestionPart { direction: Direction; usd: number; payments: QuestionPayment[] }
-/** `who`: nobody has said yet who this is. `other-way`: known, but money now flows the other way. `stands-out`: known, but these payments are unlike the earlier ones. */
-export type QuestionKind = 'who' | 'other-way' | 'stands-out';
+/** `who`: nobody has said yet who this is. `other-way`: known, but money now flows the other way. `stands-out`: known, but these payments are unlike the earlier ones. `small`: all payments too small for a question of their own, each with its own answer. */
+export type QuestionKind = 'who' | 'other-way' | 'stands-out' | 'small';
+export const SMALL = 'small';
 export interface AddressQuestion { id: string; key: string; kind: QuestionKind; /** The exchange, by its public name tag, or the network a bridge payment came from. Null for an address without a name. */ name: string | null; addresses: string[]; usd: number; parts: QuestionPart[] }
-/** Payments too small to ask about, or whose sender the chain doesn't name. They count only when one answer is given for everyone left. */
-export interface LeftOver { key: string; direction: Direction; usd: number; payments: string[] }
+/** Payments too small to ask about, or whose sender the chain doesn't name. `list` shows them one by one; a file saved before 30 December 2026 has none. */
+export interface LeftOver { key: string; direction: Direction; usd: number; payments: string[]; list?: QuestionPayment[] }
 export interface QuestionsFile {
   version: 1; address: string; generatedAt: string; /** The time of the answers this rebuild used. */ answersAt: string | null;
   /** How many of `questions`, from the first, are asked this month. */ now: number;
@@ -61,7 +62,7 @@ export interface DraftReply extends AnswerDraft { savedAt: string }
 export interface DraftInput extends AnswerDraft { basedOn: string | null }
 /** What the saved report says about the questions: counts by month, never who or what. */
 export interface QuestionsSummary {
-  answersAt: string | null; now: number; later: number; notExplained: number;
+  answersAt: string | null; now: number; later: number; notExplained: number; /** Payments too small for a question of their own, when together they are worth one. */ small?: number;
   /** Open questions of this month that have a payment in each month. */ months: Record<string, number>;
   /** Months whose lines the latest saved answers changed. */ changed: string[];
 }

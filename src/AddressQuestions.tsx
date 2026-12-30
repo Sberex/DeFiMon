@@ -16,12 +16,14 @@ type Rest = Partial<Record<Direction, AnswerId>>;
 type Step = 'ask' | 'no' | 'question' | 'check' | /** Between two questions. */ 'next' | 'rest' | 'saved' | 'drafted';
 const DIRECTIONS: Direction[] = ['in', 'out'];
 const whole = (n: number) => money(Math.round(n)).replace(/\.00$/, ''), many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`;
+/** Cents matter for the smallest payments. */ const amount = (n: number) => n < 10 ? money(n) : whole(n);
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`, choices = (d: Direction) => Object.entries(ANSWERS[d]) as [AnswerId, NonNullable<typeof ANSWERS['in']['mine']>][];
-const nameOf = (q: AddressQuestion) => q.name ?? (q.addresses[0] ? short(q.addresses[0]) : 'an unknown sender');
+const nameOf = (q: AddressQuestion) => q.kind === 'small' ? 'small payments' : q.name ?? (q.addresses[0] ? short(q.addresses[0]) : 'an unknown sender');
 const list = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 /** What is asked, in one sentence. */
 export function questionTitle(q: AddressQuestion): string {
+  if (q.kind === 'small') return q.parts.length > 1 ? 'What were these small payments?' : q.parts[0]!.direction === 'in' ? 'What were these small payments that came in?' : 'What were these small payments that went out?';
   const only = q.parts.length === 1 ? q.parts[0]!.direction : null, n = q.parts.reduce((s, p) => s + p.payments.length, 0);
   if (q.kind === 'stands-out') return `${many(n, 'payment')} ${only === 'in' ? 'from' : 'to'} ${nameOf(q)} ${n === 1 ? 'stands' : 'stand'} out. What ${n === 1 ? 'is it' : 'are they'}?`;
   if (q.kind === 'other-way') return only === 'in' ? `Money now also comes from ${nameOf(q)}. What is it?` : `Money now also goes to ${nameOf(q)}. What is it for?`;
@@ -33,7 +35,7 @@ export function questionTitle(q: AddressQuestion): string {
 export const partTitle = (q: AddressQuestion, p: QuestionPart) => q.parts.length > 1 && !q.name && q.addresses[0] ? p.direction === 'in' ? `What is the money from ${nameOf(q)}?` : `What is the money sent to ${nameOf(q)}?` : questionTitle({ ...q, parts: [p] });
 const partsOf = (qs: AddressQuestion[]) => qs.reduce((n, q) => n + q.parts.length, 0);
 const ticked = (p: QuestionPart, pick?: Pick) => p.payments.filter(x => !(x.id in (pick?.except ?? {})));
-const partDone = (q: AddressQuestion, p: QuestionPart, picks: Picks) => { const pick = picks[q.id]?.[p.direction]; return !!pick?.answer && Object.values(pick.except).every(Boolean); };
+const partDone = (q: AddressQuestion, p: QuestionPart, picks: Picks) => { const pick = picks[q.id]?.[p.direction]; return !!pick && (!!pick.answer || (q.kind === 'small' && p.payments.every(x => pick.except[x.id]))) && Object.values(pick.except).every(Boolean); };
 const answered = (q: AddressQuestion, picks: Picks) => q.parts.every(p => partDone(q, p, picks));
 /** How much of the money the given answers explain. */
 export function explainedBy(reply: QuestionsReply, picks: Picks, rest: Rest): number {
@@ -47,7 +49,7 @@ export function explainedBy(reply: QuestionsReply, picks: Picks, rest: Rest): nu
   return usd;
 }
 export function toInput(reply: QuestionsReply, picks: Picks, rest: Rest): AnswerInput {
-  const answers = reply.questions.filter(q => answered(q, picks)).map(q => ({ question: q.id, parts: q.parts.map(p => { const pick = picks[q.id]![p.direction]!, except = Object.entries(pick.except).map(([payment, answer]) => ({ payment, answer: answer! })); return { direction: p.direction, answer: pick.answer!, ...(except.length ? { except } : {}) }; }) }));
+  const answers = reply.questions.filter(q => answered(q, picks)).map(q => ({ question: q.id, parts: q.parts.map(p => { const pick = picks[q.id]![p.direction]!, except = Object.entries(pick.except).map(([payment, answer]) => ({ payment, answer: answer! })); return { direction: p.direction, answer: pick.answer ?? except[0]!.answer, ...(except.length ? { except } : {}) }; }) }));
   const everyone = DIRECTIONS.flatMap(direction => rest[direction] ? [{ direction, answer: rest[direction]! }] : []);
   return { answers, ...(everyone.length ? { rest: everyone } : {}) };
 }
@@ -66,7 +68,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   /** Answers saved in this visit, so that the numbering goes on, and whether the rebuild that uses them was not started yet. */ const [count, setCount] = useState(0), [uncorrected, setUncorrected] = useState(false);
   const [problem, setProblem] = useState(''), [saving, setSaving] = useState(false), [when, setWhen] = useState<'started' | 'next-daily'>('started');
   /** The saved draft: when, and what it said when this page last read or wrote it. */ const [draftAt, setDraftAt] = useState<string | null>(null), [kept, setKept] = useState<AnswerDraft>({ questions: [] }), [deleting, setDeleting] = useState(false);
-  const top = useRef<HTMLHeadingElement>(null), open = summary.now + summary.later;
+  const top = useRef<HTMLHeadingElement>(null), open = summary.now + summary.later + (summary.small ?? 0);
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
@@ -138,8 +140,8 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   if (step === 'ask') return <section className="history-log questions" aria-label="Questions about your money">
     <h2 ref={top} tabIndex={-1}>Who is behind this money?</h2>
     {waiting}
-    <p>{whole(reply.money.notExplained)} came from or went to people, exchanges and other addresses, and nobody has said what it was. The owner can explain it: DeFiMon has <strong>{many(total, 'question')}</strong>{total > 1 && ', largest first'}. {reply.now === 0 ? `This month’s questions are answered, so ${total === 1 ? 'it' : 'they'} can wait until next month.` : most < total ? `The first ${most === 1 ? 'one explains' : `${most} explain`} most of it.` : ''}</p>
-    {total > 1 && <p>They come one at a time. Your answers are saved as you go, so you can stop at any time.</p>}
+    {questions.every(x => x.kind === 'small') ? <p>Only small payments are left: {many(questions[0]!.parts.reduce((n, p) => n + p.payments.length, 0), 'payment')}, {whole(questions[0]!.usd)} in all. You can say for each of them what it was, or leave them as “not explained yet”.</p> : <><p>{whole(reply.money.notExplained)} came from or went to people, exchanges and other addresses, and nobody has said what it was. The owner can explain it: DeFiMon has <strong>{many(total, 'question')}</strong>{total > 1 && ', largest first'}. {reply.now === 0 ? `This month’s questions are answered, so ${total === 1 ? 'it' : 'they'} can wait until next month.` : most < total ? `The first ${most === 1 ? 'one explains' : `${most} explain`} most of it.` : ''}</p>
+    {total > 1 && <p>They come one at a time. Your answers are saved as you go, so you can stop at any time.</p>}</>}
     <p className="questions-ask"><strong>Is this your wallet?</strong></p>
     {draftAt ? <>
       <p>You saved a draft on {dateText(draftAt)}. Its answers are not final yet.</p>
@@ -160,7 +162,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
       <h2 ref={top} tabIndex={-1}>{partTitle(q, p)}</h2>
       <Who q={q} />
       {q.kind === 'stands-out' && <p>{p.payments.length === 1 ? 'It is' : 'They are'} much larger than any payment before, or in another kind of coin, so your earlier answer may not fit.</p>}
-      <Part key={`${q.id}|${p.direction}`} id={`${at}-${p.direction}`} part={p} named={!!q.name} pick={picks[q.id]?.[p.direction]} change={f => { setSide(p.direction); pick(q, p.direction, f); }} />
+      <Part key={`${q.id}|${p.direction}`} id={`${at}-${p.direction}`} part={p} named={!!q.name} each={q.kind === 'small'} pick={picks[q.id]?.[p.direction]} change={f => { setSide(p.direction); pick(q, p.direction, f); }} />
       <div className="questions-buttons"><button type="button" onClick={() => open ? show(q.id, open.direction) : go('check')} disabled={!partDone(q, p, picks)}>{open ? 'Next' : q.parts.length > 1 ? 'Check my answers' : 'Check my answer'}</button>
         <button type="button" className="secondary" onClick={() => { const next = screens[at + 1]; if (next) show(next.q.id, next.p.direction); else { setCurrent(questions[0]!.id); setSide(null); go('next'); } }}>Skip for now</button>
         {later}
@@ -180,7 +182,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
     <h2 ref={top} tabIndex={-1}>{uncorrected ? 'Your answer is saved' : `${many(total, 'question')} ${total === 1 ? 'is' : 'are'} left`}</h2>
     <p role="status">{total ? `${many(total, 'question')}${small ? ` and ${many(small, 'small payment')}` : ''}` : many(small, 'small payment')} {total + small === 1 ? 'is' : 'are'} left, {whole(money)} in all. They can wait until you have time.{uncorrected && ' Your history is corrected when you stop, or at the next daily rebuild.'}</p>
     {half > 0 && <p>{many(half, 'question')} {half === 1 ? 'has' : 'have'} choices that are not final. {unkept ? 'They are lost when you stop, unless you press “Save and finish later”.' : 'They stay in your draft.'}</p>}
-    <div className="questions-buttons">{q && <button type="button" onClick={() => show(q.id)} disabled={saving}>Next question</button>}{later}<button type="button" className={q ? 'secondary' : undefined} onClick={() => { void stop(); }} disabled={saving}>{uncorrected ? 'Stop and correct my history' : 'Stop here'}</button><button type="button" className="text-button" onClick={() => go('rest')} disabled={saving}>One answer for everyone who is left</button></div>
+    <div className="questions-buttons">{q && <button type="button" onClick={() => show(q.id)} disabled={saving}>Next question</button>}{later}<button type="button" className={q ? 'secondary' : undefined} onClick={() => { void stop(); }} disabled={saving}>{uncorrected ? 'Stop and correct my history' : 'Stop here'}</button>{(small > 0 || questions.some(x => x.kind !== 'small')) && <button type="button" className="text-button" onClick={() => go('rest')} disabled={saving}>One answer for everyone who is left</button>}</div>
     {alert}{laterNote}
   </section>; }
 
@@ -190,8 +192,8 @@ export function AddressQuestions({ address, summary }: { address: string; summar
     {one && <p className="questions-count">{single ? 'Question' : 'Questions'} {count + begins + 1}{!single && ` and ${count + begins + 2}`} of {count + total}</p>}
     <h2 ref={top} tabIndex={-1}>Check your {word}</h2>
     <ul className="questions-answers">
-      {given.flatMap(x => x.parts.map(p => { const y = picks[x.id]![p.direction]!, own = Object.entries(y.except); return <li key={`${x.id}|${p.direction}`}><div><small>{x.kind === 'stands-out' ? `Stands out, ${p.direction === 'in' ? 'from' : 'to'}` : p.direction === 'in' ? 'From' : 'To'} {nameOf(x)}, {whole(ticked(p, y).reduce((s, z) => s + z.usd, 0))}</small><strong>{ANSWERS[p.direction][y.answer!]!.name}</strong>
-        {own.map(([id, a]) => { const z = p.payments.find(v => v.id === id)!; return <small key={id}>{dateText(z.time)}, {whole(z.usd)}: {ANSWERS[p.direction][a!]!.name}</small>; })}</div>
+      {given.flatMap(x => x.parts.map(p => { const y = picks[x.id]![p.direction]!, own = Object.entries(y.except); return <li key={`${x.id}|${p.direction}`}><div><small>{x.kind === 'small' ? `Small payments that ${p.direction === 'in' ? 'came in' : 'went out'}` : x.kind === 'stands-out' ? `Stands out, ${p.direction === 'in' ? 'from' : 'to'}` : p.direction === 'in' ? 'From' : 'To'}{x.kind !== 'small' && ` ${nameOf(x)}`}, {whole(ticked(p, y).reduce((s, z) => s + z.usd, 0))}</small><strong>{y.answer ? ANSWERS[p.direction][y.answer]!.name : 'Each payment has its own answer'}</strong>
+        {own.map(([id, a]) => { const z = p.payments.find(v => v.id === id)!; return <small key={id}>{dateText(z.time)}, {amount(z.usd)}: {ANSWERS[p.direction][a!]!.name}</small>; })}</div>
         <button type="button" className="text-button" onClick={() => { setRest({}); show(x.id, p.direction); }} aria-label={`Change the answer about ${nameOf(x)}`}>Change</button></li>; }))}
       {DIRECTIONS.filter(d => rest[d]).map(d => <li key={d}><div><small>{d === 'in' ? 'From' : 'To'} everyone who is left, {whole(restUsd(d))}</small><strong>{ANSWERS[d][rest[d]!]!.name}</strong></div><button type="button" className="text-button" onClick={() => go('rest')} aria-label="Change the answer about everyone who is left">Change</button></li>)}
     </ul>
@@ -205,6 +207,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
 
 /** The address in full, or the exchange with all its addresses. */
 function Who({ q }: { q: AddressQuestion }) {
+  if (q.kind === 'small') return <p>Each was too small for a question of its own. They come from and went to different people and places.</p>;
   const network = q.parts[0]!.payments[0]!.network, site = placeExplorer(network), link = (a: string) => site ? <a className="months-hash" href={`${site}/address/${a}`} target="_blank" rel="noreferrer">{a}</a> : <span className="months-hash">{a}</span>;
   if (q.key.startsWith('bridge:')) return <p>The bridge does not say who sent it.</p>;
   if (!q.name) return <p>{q.addresses.map(a => <span key={a}>{link(a)}</span>)}</p>;
@@ -218,23 +221,25 @@ function Choices({ id, direction, chosen, choose }: { id: string; direction: Dir
 }
 /** Payments shown when the list is opened. */ const FIRST = 20;
 /** Money that came in, or money that went out: what it was, and the payments, each of which can be answered on its own. */
-function Part({ id, part, named, pick, change }: { id: string; part: QuestionPart; named: boolean; pick?: Pick; change: (f: (p: Pick) => Pick) => void }) {
+function Part({ id, part, named, each, pick, change }: { id: string; part: QuestionPart; named: boolean; /** Every payment shows its own choice at once. */ each: boolean; pick?: Pick; change: (f: (p: Pick) => Pick) => void }) {
   const [shown, setShown] = useState(FIRST);
   const { payments, direction } = part, day = dayFormat([payments[0]!.time, payments.at(-1)!.time]), first = payments[0]!.time, last = payments.at(-1)!.time, on = ticked(part, pick), off = Object.keys(pick?.except ?? {}), missing = Object.values(pick?.except ?? {}).some(a => !a);
   // An answer can't be changed once saved, so the payments that matter most stand where nobody can miss them.
   const largest = [...payments].sort((a, b) => b.usd - a.usd);
   return <fieldset className="questions-part">
     <legend>{direction === 'in' ? 'Came in' : 'Went out'} <strong>{whole(part.usd)}</strong><small>{many(payments.length, 'payment')}, {dateText(first) === dateText(last) ? dateText(last) : `${day(first)} to ${dateText(last)}`}</small></legend>
+    {each && <p>One answer for all of them, or a different one for each payment below:</p>}
     <Choices id={id} direction={direction} chosen={pick?.answer} choose={answer => change(p => ({ ...p, answer }))} />
-    <details><summary>See {payments.length === 1 ? 'the payment' : `the ${payments.length.toLocaleString('en-US')} payments, largest first`}{off.length > 0 && `. ${off.length} answered on ${off.length === 1 ? 'its' : 'their'} own`}</summary>
-      {payments.length > 1 && <p className="history-footnote">Was one of them for something else? Untick it and answer it on its own.</p>}
-      <ul className="questions-payments">{largest.slice(0, shown).map(p => { const apart = !!pick && p.id in pick.except, site = placeExplorer(p.network), text = `${dateText(p.time)}, ${whole(p.usd)}`; return <li key={p.id}>
-        <label>{payments.length > 1 && <input type="checkbox" checked={!apart} disabled={!apart && on.length === 1} onChange={() => change(x => { const { [p.id]: _, ...others } = x.except; return { ...x, except: apart ? others : { ...x.except, [p.id]: undefined } }; })} />}<span><strong>{text}</strong><small>{p.coins}{p.coins && ', '}{chain(p.network)}{named && p.address && `, ${short(p.address)}`}</small></span></label>
+    <details open={each || undefined}><summary>See {payments.length === 1 ? 'the payment' : `the ${payments.length.toLocaleString('en-US')} payments, largest first`}{off.length > 0 && `. ${off.length} answered on ${off.length === 1 ? 'its' : 'their'} own`}</summary>
+      {payments.length > 1 && !each && <p className="history-footnote">Was one of them for something else? Untick it and answer it on its own.</p>}
+      <ul className="questions-payments">{largest.slice(0, shown).map(p => { const apart = !!pick && p.id in pick.except, site = placeExplorer(p.network), text = `${dateText(p.time)}, ${amount(p.usd)}`, who = each ? p.name ?? (p.address ? short(p.address) : 'no name on the chain') : named && p.address && short(p.address); return <li key={p.id}>
+        <label>{payments.length > 1 && !each && <input type="checkbox" checked={!apart} disabled={!apart && on.length === 1} onChange={() => change(x => { const { [p.id]: _, ...others } = x.except; return { ...x, except: apart ? others : { ...x.except, [p.id]: undefined } }; })} />}<span><strong>{text}</strong><small>{p.coins}{p.coins && ', '}{chain(p.network)}{who && `, ${each && (p.name || p.address) ? direction === 'in' ? 'from ' : 'to ' : ''}${who}`}</small></span></label>
         {site && !p.hash.includes(' ') && <a href={`${site}/tx/${p.hash}`} target="_blank" rel="noreferrer" aria-label={`See the payment of ${text} on chain`}>See it</a>}
-        {apart && <select aria-label={`What was the payment of ${text}?`} value={pick.except[p.id] ?? ''} onChange={e => { const a = e.target.value as AnswerId | ''; change(x => ({ ...x, except: { ...x.except, [p.id]: a || undefined } })); }}><option value="">What was it?</option>{choices(direction).map(([a, c]) => <option key={a} value={a}>{c.name}</option>)}</select>}
+        {(apart || each) && <select aria-label={`What was the payment of ${text}?`} value={pick?.except[p.id] ?? ''} onChange={e => { const a = e.target.value as AnswerId | ''; change(x => { const { [p.id]: _, ...others } = x.except; return { ...x, except: a ? { ...others, [p.id]: a } : each ? others : { ...others, [p.id]: undefined } }; }); }}><option value="">{each && pick?.answer ? `As above: ${ANSWERS[direction][pick.answer]!.name}` : 'What was it?'}</option>{choices(direction).map(([a, c]) => <option key={a} value={a}>{c.name}</option>)}</select>}
       </li>; })}</ul>
       {payments.length > shown && <button type="button" className="text-button" onClick={() => setShown(n => n + 100)}>Show {Math.min(100, payments.length - shown)} more</button>}
     </details>
+    {each && !pick?.answer && off.length > 0 && off.length < payments.length && <p className="questions-effect">{many(payments.length - off.length, 'payment')} still {payments.length - off.length === 1 ? 'needs' : 'need'} an answer.</p>}
     {missing && <p className="questions-effect">Say what the unticked payment{off.length === 1 ? '' : 's'} was, or tick {off.length === 1 ? 'it' : 'them'} again.</p>}
   </fieldset>;
 }
