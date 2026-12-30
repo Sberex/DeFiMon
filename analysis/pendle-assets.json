@@ -7523,6 +7523,11 @@
         "proName": "apxUSD"
       },
       "expiry": "2026-06-18T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x98a878b1cd98131b271883b390f68d2c90674665"
+      ],
+      "redemptionVerifiedBlock": "26744827",
+      "yieldToken": "0x98a878b1cd98131b271883b390f68d2c90674665",
       "address": "0x50dce085af29caba28f7308bea57c4043757b491"
     },
     {
