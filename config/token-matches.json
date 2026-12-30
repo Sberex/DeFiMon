@@ -5270,6 +5270,7 @@
     "_issuer": "Tether",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "bsc": "0x21caef8a43163eea865baee23b9c2e327696a3bf",
     "ethereum": "0x68749665ff8d2d112fa859aa293f07a622782f38",
     "Safety Score": "https://pharos.watch/stablecoin/xaut-tether/",
@@ -5710,6 +5711,7 @@
     "_issuer": "Paxos",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "ethereum": "0x45804880de22913dafe09f4980848ece6ecbaf78",
     "base": "0xe904aea5e1b110c9174728fa2effc8aed19e98ef",
     "Safety Score": "https://pharos.watch/stablecoin/paxg-paxos/",
@@ -9807,6 +9809,7 @@
     "_issuer": "Matrixdock",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "arc": "0x178b01f61cbea1d2a5581fe1621be607835ec349",
     "bsc": "0x23ae4fd8e7844cdbc97775496ebd0e8248656028",
     "ethereum": "0x2103e845c5e135493bb6c2a4f0b8651956ea8682",
@@ -12504,6 +12507,7 @@
     "_issuer": "Comtech",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "xdc-network": "0x8f9920283470f52128bf11b0c14e798be704fd15",
     "Safety Score": "https://pharos.watch/stablecoin/cgo-comtech/"
   },
@@ -12911,6 +12915,7 @@
   },
   "GOLDGR": {
     "_category": "Other",
+    "_peg": "GOLD",
     "ethereum": "0x957e0fdfbd1c2f97648318b2f057e327996ec367"
   },
   "SQQQx": {
@@ -14767,6 +14772,7 @@
     "_issuer": "Tether",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "hyperevm": "0xf4d9235269a96aadafc9adae454a0618ebe37949",
     "Safety Score": "https://pharos.watch/stablecoin/xaut-tether/",
     "arbitrum": "0x40461291347e1ecbb09499f3371d3f17f10d7159",
@@ -14984,6 +14990,7 @@
     "_issuer": "Kinesis",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "ethereum": "0x14dab79fd7b7b3f748d434812fd6a9aac460ea52",
     "Safety Score": "https://pharos.watch/stablecoin/kau-kinesis/"
   },
@@ -15343,6 +15350,7 @@
     "_issuer": "Goldfish",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "ethereum": "0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a",
     "Safety Score": "https://pharos.watch/stablecoin/ggbr-goldfish-gold/"
   },
@@ -15451,6 +15459,7 @@
     "_issuer": "Pleasing",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "apechain": "0x64ae250e044688ddd04262f17daca23c28d241c2",
     "arbitrum": "0x3e76bb02286bfeaa89dd35f11253f2cbce634f91",
     "Safety Score": "https://pharos.watch/stablecoin/pgold-pleasing/"
@@ -16828,6 +16837,7 @@
     "_issuer": "Streamex",
     "_backing": "credit",
     "_category": "Other",
+    "_peg": "GOLD",
     "base": "0x632db1aaace73401a5dc8cde6e9062b8ec0fd819",
     "Safety Score": "https://pharos.watch/stablecoin/gldy-streamex/"
   },
@@ -17207,6 +17217,7 @@
     "_issuer": "Gold Token",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "base": "0xe908475f8beb7a138b0dc6eb5a05cb27068ffb9a",
     "ethereum": "0xa9299c296d7830a99414d1e5546f5171fa01e9c8",
     "Safety Score": "https://pharos.watch/stablecoin/dgld-gold-token-sa/"
@@ -18215,6 +18226,7 @@
     "_issuer": "VNX",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "base": "0xac3fe22294beaed9d1fd752323a6d06d12ff3098",
     "ethereum": "0x6d57b2e05f26c26b549231c866bdd39779e4a488",
     "etherlink": "0x93f5475da60143c50e8be3fed10c143b0cf8b9e9",
@@ -18590,6 +18602,7 @@
     "_issuer": "GoldZip",
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "ethereum": "0x69af64f409c08e9076bf7f3ed9db3a7409717161",
     "Safety Score": "https://pharos.watch/stablecoin/xgz-goldzip/"
   },
@@ -25137,10 +25150,12 @@
   },
   "PAXGy": {
     "_category": "Other",
+    "_peg": "GOLD",
     "ethereum": "0x6c6494fd9962eb98b94ffa48f6679058f820700e"
   },
   "tGLD": {
     "_category": "Other",
+    "_peg": "GOLD",
     "ethereum": "0x6a547b25534234bb79ce6961a23db13de154b6f4"
   },
   "USCC": {
@@ -26507,6 +26522,7 @@
   "XAUE": {
     "_backing": "commodity",
     "_category": "Other",
+    "_peg": "GOLD",
     "ethereum": "0xd5d6840ed95f58faf537865dca15d5f99195f87a"
   },
   "HEX": {
@@ -27168,6 +27184,7 @@
   },
   "XAUH": {
     "_category": "Other",
+    "_peg": "GOLD",
     "ethereum": "0xa9b17f572341219703bc951725bdb3ca756b1a65"
   },
   "BOB#cg-build-on-bnb": {

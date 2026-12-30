@@ -101,6 +101,16 @@ it('validates Pharos Safety Score metadata without treating its URL as a contrac
   }
 });
 
+it('keeps gold labels independent of contract matching, denomination and backing', () => {
+  for (const group of ['PAXG', 'KAU', 'GGBR', 'XAUT0']) {
+    expect(configuredTokenRegistry[group]).toMatchObject({ category: 'Other', peg: 'GOLD' });
+  }
+  for (const group of ['KAG', 'XAGM', 'USDKG', 'GLDON', 'AGLD']) {
+    expect(configuredTokenRegistry[group].peg).toBeUndefined();
+  }
+  expect(parseTokenMatches({ METAL: { _peg: 'GOLD', ethereum: first } })).toEqual({ METAL: { ethereum: first } });
+  expect(() => parseTokenRegistry({ METAL: { _peg: 'gold', ethereum: first } })).toThrow('_peg');
+});
 it('reads _peg metadata without treating it as a contract match', () => {
   const input = { WRAPPED: { _category: 'Other', _peg: 'BTC', ethereum: first } };
   expect(parseTokenRegistry(input).WRAPPED.peg).toBe('BTC');
