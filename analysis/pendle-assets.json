@@ -11666,6 +11666,11 @@
         "proName": "rsUSDe"
       },
       "expiry": "2025-03-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x82f5104b23ff2fa54c2345f821dac9369e9e0b26"
+      ],
+      "redemptionVerifiedBlock": "26744545",
+      "yieldToken": "0x82f5104b23ff2fa54c2345f821dac9369e9e0b26",
       "address": "0x890b6afc834c2a2cc6cb9b6627272ab4ecfd8271"
     },
     {
