@@ -3409,6 +3409,11 @@
         "proName": "sUSDfr"
       },
       "expiry": "2027-12-23T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xaf559d1d59b33ca4b950ab2091372af8a773e234"
+      ],
+      "redemptionVerifiedBlock": "26744128",
+      "yieldToken": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
       "address": "0x2a9d1ab9856e7350c20c06258d35273a46ae2e14"
     },
     {
