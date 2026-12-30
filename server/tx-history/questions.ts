@@ -85,7 +85,7 @@ export function sortMoney(input: QuestionInput): Sorted {
     pending.sort((a, b) => a.row.time - b.row.time);
     // The month in which the money first reached the limit makes up the first question. Later payments join it unless they stand out.
     let run = 0; const reached = pending.find(p => (run += p.usd) >= limit), month = reached ? monthOf(reached.row.time) : null;
-    if (key === 'unnamed' || month === null) { for (const direction of ['in', 'out'] as const) { const l = pending.filter(p => p.direction === direction); if (l.length) left.push({ key, direction, usd: round(sum(l)), payments: l.map(p => p.id) }); } }
+    if (key === 'unnamed' || month === null) { for (const direction of ['in', 'out'] as const) { const l = pending.filter(p => p.direction === direction); if (l.length) left.push({ key, direction, usd: round(sum(l)), payments: l.map(p => p.id), list: l.map(p => ({ ...shown(input, p), ...(p.name ? { name: p.name } : {}) })) }); } }
     else {
       const usual = { in: new Usual(), out: new Usual() }, first: Payment[] = [];
       for (const p of pending) { if (monthOf(p.row.time) > month && !usual[p.direction].empty && usual[p.direction].standsOut(p, limit)) odd.push(p); else first.push(p); usual[p.direction].add(p); }
@@ -105,11 +105,11 @@ export function sortMoney(input: QuestionInput): Sorted {
   const questions = open.map(q => question(input, q.key, q.kind, q.payments)), months: Record<string, number> = {};
   for (const q of open.slice(0, now)) for (const m of new Set(q.payments.map(p => monthOf(p.row.time)))) months[m] = (months[m] ?? 0) + 1;
   const unclear = [...waiting, ...known.filter(p => lines.get(p.row)?.startsWith('unexplained'))], notExplained = round(sum(unclear)), answersAt = input.answers?.updatedAt ?? null;
-  return { lines, file: { version: 1, address: input.address.toLowerCase(), generatedAt: input.generatedAt, answersAt, now, questions, left, money: { total: round(sum(payments)), notExplained } }, summary: { answersAt, now, later: open.length - now, notExplained, months } };
+  return { lines, file: { version: 1, address: input.address.toLowerCase(), generatedAt: input.generatedAt, answersAt, now, questions, left, money: { total: round(sum(payments)), notExplained } }, summary: { answersAt, now, later: open.length - now, notExplained, months, ...(sum(left) >= limit ? { small: left.reduce((n, l) => n + l.payments.length, 0) } : {}) } };
 }
+const shown = (input: QuestionInput, p: Payment): QuestionPayment => ({ id: p.id, time: new Date(p.row.time * 1000).toISOString(), network: p.row.network, hash: p.row.hash, usd: round(p.usd), coins: coinsOf(input, p.row), ...(p.address ? { address: p.address } : {}) });
 function question(input: QuestionInput, key: string, kind: AddressQuestion['kind'], list: Payment[]): AddressQuestion {
-  const show = (p: Payment): QuestionPayment => ({ id: p.id, time: new Date(p.row.time * 1000).toISOString(), network: p.row.network, hash: p.row.hash, usd: round(p.usd), coins: coinsOf(input, p.row), ...(p.address ? { address: p.address } : {}) });
-  const parts = (['in', 'out'] as const).flatMap(direction => { const l = list.filter(p => p.direction === direction); return l.length ? [{ direction, usd: round(sum(l)), payments: l.map(show) }] : []; });
+  const parts = (['in', 'out'] as const).flatMap(direction => { const l = list.filter(p => p.direction === direction); return l.length ? [{ direction, usd: round(sum(l)), payments: l.map(p => shown(input, p)) }] : []; });
   // Payments that stand out can be asked about more than once: the first of them tells the questions apart.
   const id = `${kind}|${key}${kind === 'stands-out' ? `|${parts[0]!.direction}|${list[0]!.id}` : ''}`;
   return { id, key, kind, name: list[0]!.name, addresses: [...new Set(list.flatMap(p => p.address ? [p.address] : []))], usd: round(sum(list)), parts };

@@ -28,6 +28,9 @@ The trials covered 3 to 19 months. A history of many years has more to ask about
    One exchange can carry different kinds of money.
 3. **Largest first, three needed a month at most.** An address is asked about from $500 or 1% of net value, whichever is smaller, so small wallets get
    questions too. The questions stop once 95% of the money is explained. The rest waits for the next month.
+   Everything smaller comes last, as a list in which each payment has its own choice, or one answer for all of them. An answer covers the later
+   small payments of that sender too, unless their payments got different answers. When only small payments are left, the page offers them once
+   they add up to an amount worth a question.
 4. **Show, don't ask to type.** Each question gives the full address, the amounts and the dates. The owner taps an answer. The list of payments
    can be opened, largest first, and a payment that was for something else can be unticked and answered on its own.
 5. **Never offer a look-alike.** Addresses that copy the first and last characters of a real one are left out and marked as spam. If real money
@@ -155,7 +158,8 @@ empty list of questions deletes the draft.
 **When the answers can't be read** the rebuild stops, so that the last good History stays. The public job log says only that they could not be read.
 
 **A question for later payments.** An answer about a person or an exchange also covers its next payments. One that stands out, or money that starts to
-flow the other way, comes back as a new question. "One answer for everyone left" covers the open questions and the small amounts too. A payment whose
+flow the other way, comes back as a new question. "One answer for everyone left" covers the open questions and the small amounts too. The small amounts are the question `small` in the
+server's reply; it is put together from `left` in the questions file, whose `list` the rebuild writes since 30 December 2026. A payment whose
 sender the chain does not name is never asked about on its own, and later ones like it are not covered.
 
 **To delete someone's answers,** remove `<wallet>-answers.json`, and `<wallet>-draft.json` if there is one, from the Drive folder and rebuild the wallet's History.
