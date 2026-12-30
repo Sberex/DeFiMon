@@ -12,6 +12,15 @@ The savings-rate registry also pins Midas’s mHYPER/USD NAV feed and InfiniFi�
 
 If the regular Ethereum provider reports pruned historical state and `ETHEREUM_ARCHIVE_RPC_URL` is unset, savings-rate reads retry once through the public `https://eth.drpc.org` archive endpoint. The fallback independently verifies the network, historical block boundary, oracle identity, units and observations. An explicitly configured archive provider takes precedence; invalid prices/identities never trigger a fallback or become zero earnings. Only public rate-source reads are sent to the fallback, without wallet addresses or credentials. Public endpoint availability can vary; failed historical checks remain unavailable.
 
+### Checking derivative rates
+
+Run `npm run check:savings-apr -- kmHYPE hyperevm` with the relevant group and network. Compare the two block numbers and the redemption amounts in the same units. An APR of 0% means two verified readings were equal. A missing rate means the check could not establish a return.
+
+- The Monad and JitoSOL feeds report coin units per share. MaticX uses the Polygon POL feed. Lido stMATIC uses its Ethereum conversion contract. Neither flat rate proves that exits remain open.
+- The sPOL controller must match the token’s own controller at both blocks. Wrapped stLINK reports units of stLINK per share.
+- Looped HYPE uses the compact accountant layout and checks its vault, base asset, timestamp and pause state. Kinetiq’s router must return the configured kmHYPE token for its manager. The Hyperbeat lstHYPE pricer uses eight decimals and has no separate publication timestamp.
+- wiTRY and stBRL redeem in iTRY and tBRL. Foreign exchange changes against USD are separate from intrinsic APR.
+
 ## The page Savings stablecoins
 
 **Recommendations → Savings stablecoins** lists every Savings stablecoin identity in `config/token-matches.json`, once across its configured networks. It opens without checking a wallet. The table links live Pharos grades to each configured asset page and intrinsic APRs to their actual oracle contract or external rate source. Rates reuse the wallet/lending intrinsic-rate service: historical oracles use 30-day simple annualization; other sources retain their documented period. Missing grades show NG; missing or unreadable rate sources show Unavailable. Verified negative rates are preserved. Name, Safety Score and Intrinsic APR column headers toggle sorting in both directions; ungraded assets and unavailable APRs stay last. A name filter and Refresh APRs button are available. Requests run three at a time and use the existing shared five-minute rate cache (one minute for unavailable rates).

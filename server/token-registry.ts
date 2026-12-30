@@ -5,12 +5,21 @@ import { parseIntrinsicOracles, type IntrinsicOracle } from './intrinsic-oracles
 import type { HistoryPlace } from '../src/networks.js';
 import type { NetworkId, TokenCategory } from '../src/types.js';
 export type TokenAddresses = Partial<Record<NetworkId, string>> & Record<string, string | undefined>;
-export type TokenPeg = 'BTC' | 'Savings BTC' | 'ETH' | 'Savings ETH' | 'GOLD';
+const fiatPegs = [
+  'ARS', 'AUD', 'BRL', 'CAD', 'CHF', 'CLP', 'CNH', 'COP', 'EUR', 'GBP', 'GHS', 'IDR', 'JPY', 'KES', 'KGS', 'KRW', 'MXN', 'MYR', 'NGN', 'PEN', 'RUB', 'SGD', 'TRY', 'XOF', 'ZAR'
+] as const;
+const pegLabels = [
+  'BTC', 'Savings BTC', 'ETH', 'Savings ETH', 'GOLD', ...fiatPegs,
+  'ADA', 'ALEO', 'ASTR', 'AVAX', 'BCH', 'BNB', 'DAG', 'DOGE', 'DOT', 'ETC', 'FIL', 'FIRO', 'FLOW', 'FTM', 'HYPE', 'LTC', 'LUNC', 'MON', 'NEAR', 'ONT', 'POL', 'SILVER', 'SOL', 'SOMI', 'TAO', 'TRX', 'XPL', 'XRP', 'ZEC',
+  'Savings AVAX', 'Savings BNB', 'Savings HYPE', 'Savings LINK', 'Savings MON', 'Savings POL', 'Savings SOL'
+] as const;
+export type TokenPeg = typeof pegLabels[number];
+export const isFiatPeg = (peg: TokenPeg) => (fiatPegs as readonly string[]).includes(peg);
 export interface RegistryToken { category: TokenCategory; addresses: TokenAddresses; intrinsicOracles?: IntrinsicOracle[]; priceOracles?: PriceOracle[]; safetyScore?: string; peg?: TokenPeg; follows?: string }
 export type TokenRegistry = Record<string, RegistryToken>;
 const categories = new Set<TokenCategory>(['Other', 'Stablecoin', 'Savings stablecoin']);
-/** `_peg`: `BTC` for tokens worth 1:1 BTC (wrapped BTC); `Savings BTC` for yield-bearing BTC vault shares whose price rises against BTC; `ETH` for tokens worth 1:1 ETH (wrapped, bridged, rebasing or liquid-staked ETH); `Savings ETH` for yield-bearing ETH tokens and vault shares whose price rises against ETH. GOLD tracks gold in token-specific units. Labels only: prices still come from verified oracles. */
-const pegs = new Set<TokenPeg>(['BTC', 'Savings BTC', 'ETH', 'Savings ETH', 'GOLD']);
+/** A reference asset does not set a price or guarantee redemption. Savings shares can grow against the reference. */
+const pegs = new Set<TokenPeg>(pegLabels);
 /** `_follows`: the coin whose price a wrapped or staked form follows, where `_peg` does not say it (WHYPE and kHYPE follow HYPE). Used for "What your wallet really bets on" (src/bets.ts) and, for the coins of `riskLevels.alsoPegged` in config/config.json, for the risk bands of a loan (server/risk.ts). `_issuer`: who stands behind the coin. `_backing`: what stands behind it. `_crashFallPercent`: how far a stable coin fell in crypto's worst month (Nov-Dec 2026). Used only for "What could you lose?" (src/losses.ts). */
 const backings = new Set(['cash', 'treasuries', 'fund', 'credit', 'crypto-loans', 'hedged-trades', 'defi', 'reserve', 'commodity', 'algorithmic']);
 export const evmChains: Record<string, { chainId: number; name: string }> = JSON.parse(readFileSync(new URL('../config/evm-chains.json', import.meta.url), 'utf8'));
@@ -25,7 +34,7 @@ export function parseTokenRegistry(value: unknown): TokenRegistry {
     const safetyScore = 'Safety Score' in group ? group['Safety Score'] : undefined;
     if (safetyScore !== undefined && (typeof safetyScore !== 'string' || !/^https:\/\/pharos\.watch\/stablecoin\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(safetyScore))) throw new Error(`Invalid Safety Score for ${name}. Use a canonical Pharos stablecoin page URL.`);
     const peg = '_peg' in group ? group._peg : undefined;
-    if (peg !== undefined && (typeof peg !== 'string' || !pegs.has(peg as TokenPeg))) throw new Error(`Invalid _peg for ${name}. Use BTC, Savings BTC, ETH, Savings ETH or GOLD.`);
+    if (peg !== undefined && (typeof peg !== 'string' || !pegs.has(peg as TokenPeg))) throw new Error(`Invalid _peg for ${name}. Expected one of ${pegLabels.join(', ')}.`);
     const issuer = '_issuer' in group ? group._issuer : undefined, backing = '_backing' in group ? group._backing : undefined;
     if (issuer !== undefined && (typeof issuer !== 'string' || !issuer.trim() || issuer.length > 60)) throw new Error(`Invalid _issuer for ${name}. Use the name of the company or protocol behind the coin.`);
     if (backing !== undefined && (typeof backing !== 'string' || !backings.has(backing))) throw new Error(`Invalid _backing for ${name}. Use ${[...backings].join(', ')}.`);

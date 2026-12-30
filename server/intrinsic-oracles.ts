@@ -5,11 +5,12 @@ import { rateNetworkOrder } from '../src/networks.js';
  * What a coin's contract calls the question "how much is one share worth?", with 18 digits in the answer. `shares`: it takes 10^18
  * shares and answers in the coin that was staked. `token`: it takes the coin's address and answers in dollars, as the issuer's own price book does.
  */
-export const stakedShareReads = { getPooledAvaxByShares: 'shares', convertToTokens: 'shares', getAssetPrice: 'token' } as const;
+export const stakedShareReads = { getPooledAvaxByShares: 'shares', convertToTokens: 'shares', getAssetPrice: 'token',
+  getUnderlyingByWrapped: 'shares', convertSPOLtoPOL: 'shares', convertStMaticToMatic: 'shares', getRate: 'rate', exLstToTokenOut: 'router' } as const;
 export type StakedShareRead = keyof typeof stakedShareReads;
 export interface IntrinsicOracle {
   network: RateNetworkId; kind: 'chainlink' | 'erc4626' | 'boring-accountant' | 'avant-price-storage' | 'staked-share'; address: Address; token: Address;
-  underlyingOracle?: { address: Address; decimals: number; description: string }; vaultPath?: Address[]; manager?: Address; maxAgeSeconds?: number; description?: string; decimals?: number; underlying?: Address; computed?: boolean;
+  accountantLayout?: 'compact'; underlyingOracle?: { address: Address; decimals: number; description: string }; vaultPath?: Address[]; manager?: Address; maxAgeSeconds?: number; description?: string; decimals?: number; underlying?: Address; computed?: boolean;
   tokenGetter?: 'receiptToken' | 'token' | 'ROYCO_TRANCHE'; computedTimestamp?: 'block' | 'none'; history?: 'rounds'; read?: StakedShareRead; label: string; note?: string; evidence?: string;
 }
 const address = (v: unknown): v is Address => typeof v === 'string' && isAddress(v, { strict: false }) && !/^0x(?:0{40}|e{40})$/i.test(v);
@@ -20,9 +21,15 @@ export function parseIntrinsicOracles(value: unknown, addresses: Record<string, 
   return value.map(item => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return fail();
     const s = item as IntrinsicOracle;
-    const keys = new Set(['underlyingOracle', 'vaultPath', 'manager', 'maxAgeSeconds', 'network', 'kind', 'address', 'token', 'description', 'decimals', 'underlying', 'computed', 'tokenGetter', 'computedTimestamp', 'history', 'read', 'label', 'note', 'evidence']);
+    const keys = new Set(['accountantLayout', 'underlyingOracle', 'vaultPath', 'manager', 'maxAgeSeconds', 'network', 'kind', 'address', 'token', 'description', 'decimals', 'underlying', 'computed', 'tokenGetter', 'computedTimestamp', 'history', 'read', 'label', 'note', 'evidence']);
     if (Object.keys(item).some(k => !keys.has(k)) || !rateNetworkOrder.includes(s.network) || !address(s.address) || !address(s.token) || addresses[s.network]?.toLowerCase() !== s.token.toLowerCase() || !['chainlink', 'erc4626', 'boring-accountant', 'avant-price-storage', 'staked-share'].includes(s.kind) || typeof s.label !== 'string' || !s.label.trim() || s.label.length > 300) return fail();
-    if ((s.kind === 'staked-share') !== (typeof s.read === 'string' && Object.hasOwn(stakedShareReads, s.read)) || s.kind === 'staked-share' && (s.read === 'getPooledAvaxByShares' && s.address.toLowerCase() !== s.token.toLowerCase() || s.decimals !== 18 || s.computed || s.tokenGetter || s.history || s.maxAgeSeconds !== undefined)) return fail();
+    if (s.accountantLayout !== undefined && (s.kind !== 'boring-accountant' || s.accountantLayout !== 'compact')) return fail();
+    if (s.kind === 'staked-share') {
+      if (!s.read || !Object.hasOwn(stakedShareReads, s.read) || s.computed || s.tokenGetter || s.history || s.maxAgeSeconds !== undefined) return fail();
+      if (s.decimals !== (s.read === 'getRate' ? 8 : 18)) return fail();
+      if (s.read === 'getRate' && s.underlyingOracle) return fail();
+      if (['getPooledAvaxByShares', 'getUnderlyingByWrapped', 'convertStMaticToMatic'].includes(s.read) && s.address.toLowerCase() !== s.token.toLowerCase()) return fail();
+    } else if (s.read !== undefined) return fail();
     if (s.decimals !== undefined && (!Number.isInteger(s.decimals) || s.decimals < 0 || s.decimals > 36)) return fail();
     if (s.description !== undefined && (typeof s.description !== 'string' || !s.description.trim() || s.description.length > 300)) return fail();
     if (s.history !== undefined && (s.history !== 'rounds' || s.kind !== 'chainlink' || s.computed || s.decimals === undefined || !s.description)) return fail();
@@ -32,6 +39,8 @@ export function parseIntrinsicOracles(value: unknown, addresses: Record<string, 
     if (s.computedTimestamp !== undefined && (!s.computed || !['block', 'none'].includes(s.computedTimestamp))) return fail();
     if (s.kind === 'avant-price-storage') {
       if ((s.network !== 'avalanche' && s.network !== 'ethereum') || !address(s.manager) || !address(s.underlying) || s.decimals !== 18 || !Number.isInteger(s.maxAgeSeconds) || s.maxAgeSeconds! < 86400 || s.maxAgeSeconds! > 10 * 86400 || s.computed || s.tokenGetter || s.computedTimestamp || s.history) return fail();
+    } else if (s.kind === 'staked-share' && s.read === 'exLstToTokenOut') {
+      if (s.network !== 'hyperevm' || !address(s.manager) || s.underlyingOracle) return fail();
     } else {
       if (s.manager !== undefined) return fail();
       if (s.maxAgeSeconds !== undefined && (s.kind !== 'chainlink' || s.computed || s.history || !s.description || s.decimals === undefined || !Number.isInteger(s.maxAgeSeconds) || s.maxAgeSeconds < 1 || s.maxAgeSeconds > 8 * 86400)) return fail();

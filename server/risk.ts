@@ -1,7 +1,7 @@
 import type { Asset, NetworkId, Position, Risk } from '../src/types.js';
 import { alsoPegged, riskLevelBands, type RiskBands } from '../src/app-config.js';
 import { normalizeMarketToken } from './market-tokens.js';
-import { configuredTokenRegistry, evmChains, type RegistryToken, type TokenRegistry } from './token-registry.js';
+import { isFiatPeg, configuredTokenRegistry, evmChains, type RegistryToken, type TokenRegistry } from './token-registry.js';
 /** Standard bands by default; pegged positions pass `riskLevelBands.pegged` (config/config.json `riskLevels`). */
 export function riskLevel(debt: number, health: number | null, bands: RiskBands = riskLevelBands.standard): Risk {
   if (debt === 0) return 'no-debt';
@@ -13,7 +13,9 @@ export function riskLevel(debt: number, health: number | null, bands: RiskBands 
 }
 const familyOf = (token: RegistryToken | undefined): string | null => {
   if (!token) return null;
-  if (token.category === 'Stablecoin' || token.category === 'Savings stablecoin') return 'USD';
+  if (token.category === 'Stablecoin' || token.category === 'Savings stablecoin') {
+    return token.peg ? (isFiatPeg(token.peg) ? token.peg : null) : 'USD';
+  }
   if (token.peg === 'ETH' || token.peg === 'Savings ETH') return 'ETH';
   if (token.peg === 'BTC' || token.peg === 'Savings BTC') return 'BTC';
   return token.follows && alsoPegged.has(token.follows) ? token.follows : null;
@@ -33,7 +35,7 @@ const networkByChainId = new Map(Object.entries(evmChains).map(([network, chain]
 /**
  * A position is pegged when every supply asset (the pledged collateral when any is pledged) and every borrowed asset
  * belong to one peg family, by exact chain + contract in token-matches.json:
- * USD = Stablecoin or Savings stablecoin; ETH = `_peg` ETH or Savings ETH; BTC = `_peg` BTC or Savings BTC;
+ * Stablecoin and Savings stablecoin use their configured currency, defaulting to USD; ETH = `_peg` ETH or Savings ETH; BTC = `_peg` BTC or Savings BTC;
  * BNB, HYPE and AVAX (`riskLevels.alsoPegged`) = `_follows` that coin.
  * A network's own coin (plain ETH in Fluid) counts as its wrapped form, as the lender does.
  * Pendle tokens inherit their registry underlying asset's class. Unconfigured or mixed assets are not pegged.
