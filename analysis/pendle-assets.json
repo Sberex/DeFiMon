@@ -13386,6 +13386,14 @@
         "proName": "fxSAVE"
       },
       "expiry": "2025-10-30T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x085780639cc2cacd35e474e71f4d000e2405d8f6",
+        "0x65c9a641afceb9c0e6034e558a319488fa0fa3be",
+        "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
+        "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      ],
+      "redemptionVerifiedBlock": "26744452",
+      "yieldToken": "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
       "address": "0x9bc2fb257e00468fe921635fe5a73271f385d0eb"
     },
     {
