@@ -179,7 +179,7 @@ Use the existing `hasKnownTotals`, `missingValuations`, `missingWalletValues`, `
 
 ### 6.1 Default table
 
-Replace the default long protocol-card sequence with a compact, sortable table of active checked lending, borrowing and deposit positions, grouped only when useful. Keep an optional Protocol view toggle to render the existing `ProtocolOverview` as a transitional fallback. Do not mount both copies of expensive detail components simultaneously.
+Replace the default long protocol-card sequence with a compact, sortable table of active checked lending, borrowing, deposit and liquidity pool positions, grouped only when useful. Keep an optional Protocol view toggle to render the existing `ProtocolOverview` as a transitional fallback. Do not mount both copies of expensive detail components simultaneously.
 
 | Default column | Source / presentation |
 |---|---|
@@ -200,7 +200,7 @@ Use `orderOverviewMarkets(data.protocols)` for presentation grouping. Retain unr
 ### 6.2 Filtering, sorting, grouping and accessibility
 
 - Default sort: net value descending, nulls last; secondary stable key. All numerical sortable columns compare raw numbers, not display strings. Nulls last in ascending and descending. Preserve sort through refresh; reset stale expanded position keys when changing wallet.
-- Filters: network, protocol, risk, position type (borrowing / deposit), text search (protocol, market, asset symbol, address). Filters compose with AND; multi-select within one facet uses OR. Provide reset and count “Showing X of Y positions”.
+- Filters: network, protocol, risk, position type (borrowing / deposit / liquidity pool), text search (protocol, market, asset symbol, address). Filters compose with AND; multi-select within one facet uses OR. Provide reset and count “Showing X of Y positions”.
 - Filters affect table rows only. Top-level wallet totals, risk watch and coverage remain wallet-wide and must be labeled as such; do not recalculate portfolio equity based on current table filtering.
 - No results: explicit “No positions match these filters” plus clear filters action; distinguish from verified no holdings and incomplete discovery.
 - Table is semantic `<table>` with `<caption>`, `<th scope="col">`, button-based sortable headers and `aria-sort` on active sorted header only. Detail is a following row spanning visible columns. Use stable accessible labels, focusable buttons and text/tooltips accessible on keyboard and touch. Keep first identity column sticky where practical on wide desktop tables.

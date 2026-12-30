@@ -78,7 +78,7 @@ export async function simpleView(portfolio: Portfolio, totals: Pick<ReturnType<t
       notCovered: [unread, exits.note, s && s.unknown > 0 ? unpricedNote(s.unknown) : null].filter(n => n !== null),
     },
     whatIf: s && ask ? { question: ask.question, cases: ask.cases.map(c => ({ name: clip(c.name), lossUsd: c.loss, shareLost: share(c.loss / s.netValue), leftUsd: s.netValue - c.loss, note: clip(c.note) })), assumption: ifNothingDone } : null,
-    whereIsTheMoney: rows.slice(0, MOST_PLACES).map(r => ({ name: clip(r.name), where: clip(r.where), yoursUsd: r.own, roomBeforeForcedSale: r.room || null, exactTerm: clip(r.term) || null })),
+    whereIsTheMoney: rows.slice(0, MOST_PLACES).map(r => ({ name: clip(r.name), where: clip(r.where), yoursUsd: r.own, roomBeforeForcedSale: r.room || null, exactTerm: clip(r.term) || null, ...(r.inside ? { inside: r.inside.slice(0, MOST_PLACES).map(g => ({ name: clip(g.name), network: clip(g.where), holds: g.count, yoursUsd: g.own })) } : {}) })),
     placesNotListed: Math.max(0, rows.length - MOST_PLACES),
     note: lossesNote,
   };

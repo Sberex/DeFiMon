@@ -2,7 +2,7 @@ import { getAddress, isAddress, type Address } from 'viem';
 import type { NetworkId } from '../src/types.js';
 import type { ChainClient } from './rpc.js';
 import { eulerDeployments } from './deployments/euler.js';
-import { eulerFactoryAbi, eulerVaultAbi } from './abis/euler.js';
+import { eulerFactoryAbi, eulerOracleAbi, eulerOracleConfigAbi, eulerVaultAbi } from './abis/euler.js';
 import { tokenMetadata, minimum, remaining, liquidityQuote } from './market-liquidity.js';
 import { rate, unavailableRate } from './rates.js';
 // Euler EVK Constants.sol and periphery Lens/Utils.sol use 365.2425 days.
@@ -19,6 +19,21 @@ export const eulerAddress = (value: string): Address => {
   if (!isAddress(value, { strict: false }) || value.toLowerCase() === ZERO) throw new Error('Invalid vault address');
   return getAddress(value.toLowerCase());
 };
+const USD = '0x0000000000000000000000000000000000000348' as Address;
+/** What the vault's own price source says these coins cost in dollars. For display where no independent price is known. */
+export async function eulerOraclePrices(client: ChainClient, vault: Address, coins: { address: Address; decimals: number }[], blockNumber: bigint): Promise<Map<string, number>> {
+  const found = new Map<string, number>(); if (!coins.length) return found;
+  try {
+    const [oracle, unit] = await Promise.all((['oracle', 'unitOfAccount'] as const).map(functionName => client.readContract({ address: vault, abi: eulerOracleConfigAbi, functionName, blockNumber })));
+    // The vault may have no oracle in dollars.
+    if (unit!.toLowerCase() !== USD || /^0x0{40}$/i.test(oracle!)) return found;
+    await Promise.all(coins.map(async ({ address, decimals }) => {
+      const price = Number(await client.readContract({ address: oracle!, abi: eulerOracleAbi, functionName: 'getQuote', args: [10n ** BigInt(decimals), address, USD], blockNumber }).catch(() => 0n)) / 1e18;
+      if (price > 0 && Number.isFinite(price)) found.set(address.toLowerCase(), price);
+    }));
+  } catch { /* A missing Euler route is unknown, not a stablecoin peg. */ }
+  return found;
+}
 export function resolveEulerCap(raw: number): bigint | null {
   if (!Number.isInteger(raw) || raw < 0 || raw > 65535) throw new Error('Invalid cap');
   return raw === 0 ? null : 10n ** BigInt(raw & 63) * BigInt(raw >> 6) / 100n;

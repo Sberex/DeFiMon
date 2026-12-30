@@ -295,7 +295,7 @@ Checked in the code and with the live figures of the test wallets. "Yes" means i
 | Morpho markets and vaults | Yes | Yes | Yes | Covered part, since step 2 | Yes, since step 3 | Merkl |
 | Compound v3 | Yes | Yes | Yes | Reserves below zero, since step 6 | Yes, since step 3 | COMP, since step 5b |
 | Fluid | Yes | Yes | Yes | Not read | Yes, since step 3 | Merkl |
-| Euler v2 | Yes, since step 5b also deposits in sub-accounts that back no loan | Yes | Yes | **Counted in full,** or as zero when the price source is silent. Its loans are in no list | Yes, since step 3 | Merkl |
+| Euler v2 | Yes, since step 5b also deposits in sub-accounts that back no loan | Yes | Yes | Yes, also where the claim is pledged for a loan. Euler's public index lists the loans, the contracts confirm them | Yes, since step 3 | Merkl |
 | Lista | Yes | Yes | Yes | Upper limit of the covered part, since step 2 | Yes, since step 3 | Not checked |
 | Lido Lend | Yes | Yes | Yes | Covered part, since step 2 | Yes, since step 3 | Not checked |
 | Curve LlamaLend | Yes, with Curve's own health | Yes, since step 1, with Curve's two prices | Yes | Not read | Yes, since step 3 | CRV, since step 5b |
@@ -306,7 +306,7 @@ Ordered by how much they change what a person sees.
 
 | # | Difference | Measured | Proposal |
 | --- | --- | --- | --- |
-| 1 | **Fixed in step 2,** except at Euler. A deposit in a failed market counted in full while the market's price source answered, with its unpaid interest as Monthly NPL, and as zero when it was silent. New deposits there are not suggested (rules 48 to 51), but old ones looked excellent | $1.48 billion of claims in four markets, a sale of what is behind them brings $0.2M. One wallet showed a net value of $10.0M and an APR of 782%, and $11 can be paid back. Another: $1.99M counted as zero, $42,000 of it is covered | Rules 88 and 89 |
+| 1 | **Fixed in step 2,** and at Euler on 30 December 2026. A deposit in a failed market counted in full while the market's price source answered, with its unpaid interest as Monthly NPL, and as zero when it was silent. New deposits there are not suggested (rules 48 to 51), but old ones looked excellent | $1.48 billion of claims in four markets, a sale of what is behind them brings $0.2M. One wallet showed a net value of $10.0M and an APR of 782%, and $11 can be paid back. Another: $1.99M counted as zero, $42,000 of it is covered | Rules 88 and 89 |
 | 2 | **Fixed in step 1.** In efficiency mode the limit of the collateral was not passed on, so the tests saw no way to a forced sale. Curve has no health factor, so it was skipped. The page then said that nothing is sold by force | 30 of 30 Aave v3 and Spark loans in Cookbook, $854M of debt. A test wallet with $18.1M of its own: ETH staked at ether.fi falls 10% against ETH, and the answer is still "no forced sale" | Use the verified limit that is already read (`lltv`). For Curve use its own prices. Show the liquidation price in efficiency mode too |
 | 3 | One APR from different periods | 12.4% against 9.3% in the example | Rules 95 and 96 |
 | 4 | PT yield counts with compounding, all other yields without | 56 leveraged PT positions: 38.8% shown, 34.2% on the same basis, up to 15.6 points apart | Rule 95, if the owner agrees |

@@ -27,7 +27,7 @@ test('institutional default preserves wallet accounting, sort/filter/column stat
     await expect(page.locator('.total-npl>strong')).toHaveText(`≈ ${money(interest.nplUsd!)}`);
     await expect(page.locator('.portfolio-apr>strong')).toHaveText(`≈ ${(annualizedNplApr(interest.nplUsd, net)! * 100).toFixed(2)}%`);
     await expect(page.locator('.position-count')).toHaveText(`Showing ${rows.length} of ${rows.length} positions`);
-    const table = page.getByRole('table', { name: /Checked lending, borrowing and deposit/ });
+    const table = page.getByRole('table', { name: /Checked lending, borrowing, deposit and liquidity pool/ });
     await expect(table.locator('.position-data-row')).toHaveCount(rows.length);
     await table.getByRole('button', { name: 'Net value', exact: false }).click();
     await expect(table.locator('th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
