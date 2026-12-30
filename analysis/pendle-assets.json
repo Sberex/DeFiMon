@@ -6594,6 +6594,11 @@
         "proName": "yUSD"
       },
       "expiry": "2025-11-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb"
+      ],
+      "redemptionVerifiedBlock": "26744620",
+      "yieldToken": "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb",
       "address": "0x4708e55da780a953fded696cecb0e19164ba72f4"
     },
     {
