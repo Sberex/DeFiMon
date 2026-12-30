@@ -25,15 +25,41 @@ export function strict(client: ChainClient): ChainClient {
   };
   return { ...client, multicall: multicall as ChainClient['multicall'] };
 }
-async function pinned(net: NetworkId, time: number, url: string) {
-  const client = strict(makeClient(net, url));
-  if ((await client.getChainId()) !== networks[net].id) throw Error('Network mismatch');
-  const block = await blockAt(client, BigInt(time), net);
-  return { client, block };
+/**
+ * The last block at or before noon, from the first node that finds it. Some nodes need half a minute for an old block or don't
+ * have it at all, and one slow node must not cost every lender of its network.
+ */
+export async function firstBlock(clients: Promise<ChainClient>[], time: number, net: NetworkId) {
+  let found = false;
+  // The search stops by the clock, so the slower nodes stop as soon as one has answered.
+  const clock = () => (found ? Infinity : Date.now());
+  const block = await Promise.any(clients.map(async (client) => blockAt(await client, BigInt(time), net, clock)));
+  found = true;
+  return block;
 }
 export function collectors(history: typeof json = json): Collector {
-  const clients = new Map<string, ReturnType<typeof pinned>>(),
+  const known = new Map<string, Promise<any>>(),
     failures = new Map<string, number>();
+  // Lenders of one network share an answer. A failure is asked again by the next lender, but not for ever.
+  function shared<T>(key: string, ask: () => Promise<T>): Promise<T> {
+    if ((failures.get(key) ?? 0) >= settings.requestTries) return Promise.reject(Error('No answer'));
+    if (!known.has(key))
+      known.set(
+        key,
+        ask().catch((error) => {
+          failures.set(key, (failures.get(key) ?? 0) + 1);
+          known.delete(key);
+          throw error;
+        }),
+      );
+    return known.get(key)!;
+  }
+  const node = (net: NetworkId, url: string) =>
+    shared(net + url, async () => {
+      const client = strict(makeClient(net, url));
+      if ((await client.getChainId()) !== networks[net].id) throw Error('Network mismatch');
+      return client;
+    });
   return async (kind, part, day, prev) => {
     if (kind === 'options') return { rows: await options(part) };
     if (kind === 'rewards') return { rows: await rewards(day, day < dayOf() ? history : json) };
@@ -41,22 +67,19 @@ export function collectors(history: typeof json = json): Collector {
     const [network, lender] = part.split('/'),
       net = network as NetworkId,
       time = planned(day);
-    const urls = [...publicNodes[net]].sort((a, b) => Number(b.includes('blastapi')) - Number(a.includes('blastapi')));
-    for (const url of new Set([process.env[networks[net].rpcVariable], ...urls])) {
-      const key = net + url;
-      if (!url || (failures.get(key) ?? 0) >= settings.requestTries) continue;
+    const own = process.env[networks[net].rpcVariable],
+      open = [...publicNodes[net]].sort((a, b) => Number(b.includes('blastapi')) - Number(a.includes('blastapi'))),
+      urls = [...new Set([...(own ? [own] : []), ...open])];
+    const block = await shared(net + time, () =>
+      firstBlock(
+        urls.map((url) => node(net, url)),
+        time,
+        net,
+      ),
+    );
+    for (const url of urls) {
       try {
-        if (!clients.has(key))
-          clients.set(
-            key,
-            pinned(net, time, url).catch((error) => {
-              // The next lender asks this node again, but not for ever.
-              failures.set(key, (failures.get(key) ?? 0) + 1);
-              clients.delete(key);
-              throw error;
-            }),
-          );
-        const { client, block } = await clients.get(key)!;
+        const client = await node(net, url);
         const rows = kind === 'loans' ? await loans(net, lender, client, block, prev) : await yields(net, client, block, time);
         return { rows, block: String(block.number), time: Number(block.timestamp) };
       } catch {
