@@ -65,8 +65,9 @@ describe('History → Months page', () => {
     // The average APR counts the money that was there: December starts again from its own opening value.
     const dec = days - 30, atWork = 950 * 30 + r.statement![1]!.opening * dec + r.statement![1]!.flowDays!; expect(all.averageMoney).toBeCloseTo(atWork / days, 6);
     expect(all.averageApr).toBeCloseTo(all.totals.netOperating * 365 / atWork * 100, 6); expect(all.aprWithoutRewards).toBeCloseTo((all.totals.netOperating - all.lines.rewards!) * 365 / atWork * 100, 6);
+    expect(all.totalApr).toBeCloseTo(all.totals.totalPnl * 365 / atWork * 100, 6);
     // Too few days for a yearly rate.
-    const december = selectPeriod(r, '2026-12'), short = periodStatement(december.statement!, december.columns); expect(short.days).toBeLessThan(28); expect(short.averageApr).toBeNull(); expect(short.returnPct).not.toBeNull();
+    const december = selectPeriod(r, '2026-12'), short = periodStatement(december.statement!, december.columns); expect(short.days).toBeLessThan(28); expect(short.averageApr).toBeNull(); expect(short.totalApr).toBeNull(); expect(short.returnPct).not.toBeNull();
     // No percentage without own money, or when an older report does not say when the money moved.
     expect(periodStatement([{ ...r.statement![0]!, opening: -50 }], nov.columns).returnPct).toBeNull();
     const { flowDays: _, ...old } = r.statement![0]!; expect(periodStatement([old], nov.columns).returnPct).toBeNull();

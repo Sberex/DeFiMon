@@ -217,7 +217,8 @@ worth on an average day: for each month, its opening value × its days + every p
 divided by the days of the period. Every month starts again from its counted opening value, so profit that stayed in the wallet
 is part of the money, as in the APR of Wallet overview. The return above does not do that: over many years, dividing yearly
 income by the money once put in would show far too high a rate. Rewards are included, and the card also shows the rate without them. Funding, sold
-coins and price moves are left out. It is not shown for less than `walletHistory.aprFromDays` (28 days), when the average money
+coins and price moves are left out. A second rate, **with prices**, puts the total profit or loss in place of what you keep, so sold coins, price
+moves, exchanges and funding are in it; over one month prices can make it very large (owner's choice, 30 December 2026: show both). Neither is shown for less than `walletHistory.aprFromDays` (28 days), when the average money
 is zero or less, or when an old report does not say when money moved. For one month it is that month's APR.
 
 **The earlier Net income** left out every price move, also of coins that were sold. The method notes at the bottom of the page

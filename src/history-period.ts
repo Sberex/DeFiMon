@@ -18,7 +18,7 @@ export interface PeriodStatement {
   /** What the wallet was worth on an average day: each month starts again from its counted opening value, so profit left in the wallet is included. */
   averageMoney: number | null;
   /** Average APR: net operating income a year over that money, looking back. Funding is left out: it changes every hour and can turn around. Null for a short period, and when the money is zero or less. */
-  averageApr: number | null; /** The same without rewards. */ aprWithoutRewards: number | null;
+  averageApr: number | null; /** The same without rewards. */ aprWithoutRewards: number | null; /** Total profit or loss a year over the same money: sold coins, price moves, exchanges and funding included. */ totalApr: number | null;
 }
 /** A shorter period gets no yearly rate. */
 export const APR_FROM_DAYS = parameters.walletHistory.aprFromDays;
@@ -46,7 +46,7 @@ export function periodStatement(months: StatementMonth[], columns: string[]): Pe
     opening, closing, days, lines, evidence, totals, adjustment, closingOnly,
     unclassifiedIn: sum(months.map(m => m.unclassifiedIn)), unclassifiedOut: sum(months.map(m => m.unclassifiedOut)),
     rounding: (cents(closing) - cents(opening) - cents(totals.external) - cents(totals.unseen) - cents(totals.totalPnl) - cents(totals.notClassified) - cents(adjustment) - cents(closingOnly)) / 100,
-    ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, averageMoney, averageApr: yearly(kept), aprWithoutRewards: yearly(kept - (lines.rewards ?? 0)),
+    ownMoney, returnPct: usable ? totals.totalPnl / ownMoney * 100 : null, averageMoney, averageApr: yearly(kept), aprWithoutRewards: yearly(kept - (lines.rewards ?? 0)), totalApr: yearly(totals.totalPnl),
   };
 }
 /** Exchanges whose past days only DeFiMon itself has seen, with the first of them (docs/derivatives/trading-exchanges.md, "Exchanges without records"). */

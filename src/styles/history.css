@@ -199,3 +199,4 @@
   .history-rebuild-header { flex-direction: column; align-items: stretch; }
   .history-schedule .alert-option > label { align-items: flex-start; }
 }
+.history .summary-grid.history-kpis .summary>strong.kpi-second{font-size:clamp(18px,1.6vw,22px);margin-top:6px;padding-top:14px;border-top:1px solid var(--dm-border)}.history .summary-grid.history-kpis .summary>strong.kpi-second.positive{color:var(--dm-positive)}.history .summary-grid.history-kpis .summary>strong.kpi-second.negative{color:var(--dm-negative)}.history .summary-grid.history-kpis .summary>strong.kpi-second:not(.positive,.negative){color:var(--dm-text)}
