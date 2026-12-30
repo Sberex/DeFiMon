@@ -27447,6 +27447,11 @@
         "proName": "sUSDu"
       },
       "expiry": "2026-04-23T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x385c279445581a186a4182a5503094ebb652ec71"
+      ],
+      "redemptionVerifiedBlock": "142396424",
+      "yieldToken": "0x385c279445581a186a4182a5503094ebb652ec71",
       "address": "0x3b5f4ac56dab45f43dbad9b41c6a57f0f85fbb4c"
     },
     {
@@ -27932,6 +27937,11 @@
         "proName": "USDat"
       },
       "expiry": "2026-08-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef"
+      ],
+      "redemptionVerifiedBlock": "142396424",
+      "yieldToken": "0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
       "address": "0x9757834d0b31aa820b85f68705117691207152d9"
     },
     {
@@ -28012,6 +28022,11 @@
         "proName": "asUSDF"
       },
       "expiry": "2025-05-29T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x917af46b3c3c6e1bb7286b9f59637fb7c65851fb"
+      ],
+      "redemptionVerifiedBlock": "142396424",
+      "yieldToken": "0x917af46b3c3c6e1bb7286b9f59637fb7c65851fb",
       "address": "0x9e515a7115c86d7314159dbdab41e555d5330dfe"
     },
     {
