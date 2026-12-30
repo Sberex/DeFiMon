@@ -14,7 +14,7 @@ for (const width of [1440, 390]) test(`History names funding, closed trades, fee
   const statement = page.getByRole('region', { name: 'Statement', exact: true }), row = (name: string) => statement.getByRole('row', { name: new RegExp(`^${name}`) });
   await expect(row('Funding received')).toContainText('+$100.00'); await expect(row('Funding paid')).toContainText('−$45.00'); await expect(row('Closed trades')).toContainText('+$400.00'); await expect(row('Trading fees')).toContainText('−$25.00');
   await expect(row('Open trades')).toContainText('≈ +$50.00'); await expect(row('Other result on trading exchanges')).toContainText('≈ +$120.00'); await expect(row('You had on 1 Nov')).toContainText('What was on Nado is an estimate, between $9,400.00 and $10,600.00');
-  await expect(page.getByRole('region', { name: 'Net income' })).toContainText('not counting +$55.00 of funding');
+  await expect(page.getByRole('region', { name: 'Average APR' })).toContainText('Not counting +$55.00 of funding');
   await expect(page.getByRole('region', { name: 'Net value by network', exact: true }).getByRole('row', { name: /^Nado/ })).toContainText('$9,600.00');
   const trading = page.getByRole('region', { name: 'Trading accounts', exact: true }), nado = trading.getByRole('region', { name: 'Trading accounts table' }).getByRole('row', { name: /^Nado/ });
   for (const text of ['1 Nov to 10 Dec, 39 days', '+$600.00', '+6.70%', '+6.52%', '−3.10%', '6 Nov to 10 Nov']) await expect(nado).toContainText(text);

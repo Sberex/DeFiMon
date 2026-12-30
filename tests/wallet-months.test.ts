@@ -59,9 +59,15 @@ describe('History → Months page', () => {
   it('weighs money moved in or out by the days it was there', () => {
     const r = full(), nov = selectPeriod(r, '2026-11'), one = periodStatement(nov.statement!, nov.columns);
     // $100 left 15 days before the end of a month of 30 days: 1,000 − 1,500 dollar-days / 30 = $950 at work.
-    expect(one.ownMoney).toBeCloseTo(950, 6); expect(one.returnPct).toBeCloseTo(300 / 950 * 100, 6); expect(one.earnedApr).toBeCloseTo(65 * 365 / 30 / 950 * 100, 6);
+    expect(one.ownMoney).toBeCloseTo(950, 6); expect(one.returnPct).toBeCloseTo(300 / 950 * 100, 6); expect(one.averageApr).toBeCloseTo(65 * 365 / 30 / 950 * 100, 6);
     const all = periodStatement(r.statement!, r.columns), days = (Date.parse(r.columns[2]!) - Date.parse(r.columns[0]!)) / 86_400_000;
     expect(all.ownMoney).toBeCloseTo(1000 + (-1500 - 100 * (days - 30) - 200) / days, 6);
+    // The average APR counts the money that was there: December starts again from its own opening value.
+    const dec = days - 30, atWork = 950 * 30 + r.statement![1]!.opening * dec + r.statement![1]!.flowDays!; expect(all.averageMoney).toBeCloseTo(atWork / days, 6);
+    expect(all.averageApr).toBeCloseTo(all.totals.netOperating * 365 / atWork * 100, 6); expect(all.aprWithoutRewards).toBeCloseTo((all.totals.netOperating - all.lines.rewards!) * 365 / atWork * 100, 6);
+    expect(all.totalApr).toBeCloseTo(all.totals.totalPnl * 365 / atWork * 100, 6);
+    // Too few days for a yearly rate.
+    const december = selectPeriod(r, '2026-12'), short = periodStatement(december.statement!, december.columns); expect(short.days).toBeLessThan(28); expect(short.averageApr).toBeNull(); expect(short.totalApr).toBeNull(); expect(short.returnPct).not.toBeNull();
     // No percentage without own money, or when an older report does not say when the money moved.
     expect(periodStatement([{ ...r.statement![0]!, opening: -50 }], nov.columns).returnPct).toBeNull();
     const { flowDays: _, ...old } = r.statement![0]!; expect(periodStatement([old], nov.columns).returnPct).toBeNull();

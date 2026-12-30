@@ -585,6 +585,8 @@
     "mostMonths": 24,
     "// monthsInTable": "A history with more months than this is shown by year",
     "monthsInTable": 24,
+    "// aprFromDays": "History shows an average APR for a period of at least this many days",
+    "aprFromDays": 28,
     "// rebuildPauseMinutes": "A rebuild of the same wallet can be started again after this long",
     "rebuildPauseMinutes": 10,
     "// summaryCacheMinutes": "The saved summary is read again after this long",
