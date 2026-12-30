@@ -825,7 +825,7 @@
     "vaultReadsAtOnce": 8,
     "// settingsSavesAtOnce": "Saved alerts, prices and history settings",
     "settingsSavesAtOnce": 2,
-    "// answerSavesAtOnce": "Saved answers about addresses",
+    "// answerSavesAtOnce": "Saved answers about addresses, and drafts of them",
     "answerSavesAtOnce": 4
   },
   "// testCases": "Wallets kept as test cases",

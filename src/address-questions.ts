@@ -46,7 +46,7 @@ export interface QuestionsFile {
 /** All money from and to people and exchanges in the history, both ways added up, and what of it nobody has explained. */
 export interface QuestionMoney { total: number; notExplained: number }
 /** What the page gets: open questions only, and never an answer. */
-export interface QuestionsReply { address: string; /** Answers are saved and the shown History does not use them yet. */ waiting: boolean; now: number; questions: AddressQuestion[]; left: { in: LeftTotal; out: LeftTotal }; money: QuestionMoney }
+export interface QuestionsReply { address: string; /** Answers are saved and the shown History does not use them yet. */ waiting: boolean; now: number; questions: AddressQuestion[]; left: { in: LeftTotal; out: LeftTotal }; money: QuestionMoney; /** When an unfinished draft was saved, if there is one. What it says is a request of its own. */ draft?: string }
 export interface LeftTotal { usd: number; payments: number }
 /** What the page sends. Payments not named under `except` get the part's own answer. */
 export interface AnswerInput {
@@ -54,6 +54,11 @@ export interface AnswerInput {
   /** One answer for everyone who is left: every open question that is not in `answers`, and the payments too small to ask about. */
   rest?: { direction: Direction; answer: AnswerId }[];
 }
+/** Choices kept with "Save and finish later". A part or an unticked payment without an answer is not finished yet. */
+export interface AnswerDraft { questions: { question: string; parts: { direction: Direction; answer?: AnswerId; except?: { payment: string; answer?: AnswerId }[] }[] }[] }
+export interface DraftReply extends AnswerDraft { savedAt: string }
+/** What the page sends: the draft, and the time of the one it began with, so that a newer one is not overwritten. No questions deletes it. */
+export interface DraftInput extends AnswerDraft { basedOn: string | null }
 /** What the saved report says about the questions: counts by month, never who or what. */
 export interface QuestionsSummary {
   answersAt: string | null; now: number; later: number; notExplained: number;

@@ -23,6 +23,8 @@ export function openQuestions(file: QuestionsFile, saved: WalletAnswers | null):
   const total = (direction: Direction) => { const l = left.filter(x => x.direction === direction); return { usd: cents(l.reduce((s, x) => s + x.usd, 0)), payments: l.reduce((s, x) => s + x.payments.length, 0) }; };
   return { address: file.address, waiting: !!saved && saved.updatedAt !== file.answersAt, now: file.questions.slice(0, file.now).filter(q => !done.has(q.id)).length, questions: open, left: { in: total('in'), out: total('out') }, money: file.money };
 }
+/** Questions the saved answers cover already. */
+export const answeredQuestions = (file: QuestionsFile, saved: WalletAnswers | null) => remaining(file, saved).done;
 const cents = (v: number) => Math.round(v * 100) / 100;
 function remaining(file: QuestionsFile, saved: WalletAnswers | null) {
   const paid = new Set(saved?.answers.flatMap(a => a.payments)), known = new Set(saved?.answers.filter(a => a.covers === 'all').map(a => `${a.key}|${a.direction}`));

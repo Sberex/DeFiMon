@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import config from '../config/config.json' with { type: 'json' };
 import { answersName, addAnswers, AnswerError, openQuestions, parseAnswers, type WalletAnswers } from '../server/address-answers.js';
+import { draftName, newDraft, openDraft, parseDraft } from '../server/answer-draft.js';
 import { createApp } from '../server/app.js';
 import { bridgeOfTags, createExchangeTags, exchangeOfTags, type TagCache } from '../server/exchange-tags.js';
 import { findDepositAddresses } from '../server/tx-history/deposit-addresses.js';
@@ -14,8 +15,8 @@ import type { LedgerRow } from '../server/tx-history/rebuild.js';
 import type { Rpc } from '../server/tx-history/rpc.js';
 import { createWalletMonthsStore } from '../server/wallet-months-store.js';
 import { publishHistory, savedAnswers } from '../scripts/history-publication.js';
-import { explainedBy, questionTitle, toInput } from '../src/AddressQuestions.js';
-import { ANSWERS, questionsName, type AnswerInput, type QuestionsFile } from '../src/address-questions.js';
+import { explainedBy, fromDraft, questionTitle, toDraft, toInput } from '../src/AddressQuestions.js';
+import { ANSWERS, questionsName, type AnswerInput, type DraftInput, type QuestionsFile } from '../src/address-questions.js';
 import { STATEMENT_LINES, statementTotals } from '../src/manifest.js';
 import { MonthsReport } from '../src/WalletMonths.js';
 import { WALLET_MONTHS_VERSION, walletMonthsName, type WalletMonthsReport } from '../src/wallet-months.js';
@@ -142,11 +143,11 @@ describe('saving', () => {
 
   let server: Server | undefined; afterEach(() => new Promise<void>(done => server ? server.close(() => done()) : done()));
   async function api(files: Map<string, string>, change: { fail?: boolean; dispatch?: () => Promise<boolean> } = {}) {
-    const down = () => { if (change.fail) throw new Error('private drive secret'); }, store = createWalletMonthsStore({ find: async n => { down(); return files.has(n) ? { id: n, version: String(files.get(n)!.length) } : null; }, download: async id => files.get(id)!, upload: async (n, text) => { files.set(n, text); return { id: n }; }, update: async (id, text) => { files.set(id, text); } });
+    const down = () => { if (change.fail) throw new Error('private drive secret'); }, store = createWalletMonthsStore({ find: async n => { down(); return files.has(n) ? { id: n, version: String(files.get(n)!.length) } : null; }, download: async id => files.get(id)!, upload: async (n, text) => { files.set(n, text); return { id: n }; }, update: async (id, text) => { files.set(id, text); }, remove: async id => { files.delete(id); } });
     const none = undefined, dispatch = vi.fn(change.dispatch ?? (async () => true));
     server = createApp(none, none, none, none, none, none, none, none, none, none, none, none, none, null, null, store, none, dispatch as never).listen(0, '127.0.0.1'); await new Promise(done => server!.once('listening', done));
     const base = `http://127.0.0.1:${(server!.address() as AddressInfo).port}/api/wallet-history/${wallet}`;
-    return { dispatch, open: () => fetch(`${base}/questions`), save: (body: unknown) => fetch(`${base}/answers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) };
+    return { draft: () => fetch(`${base}/draft`), keep: (body: unknown) => fetch(`${base}/draft`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), dispatch, open: () => fetch(`${base}/questions`), save: (body: unknown) => fetch(`${base}/answers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) };
   }
   it('goes to the private file, starts a rebuild, and no reply says what was answered', async () => {
     const files = new Map([[questionsName(wallet), JSON.stringify(file())]]), { dispatch, open, save } = await api(files);
@@ -158,6 +159,31 @@ describe('saving', () => {
     // The next answers of the same day start a rebuild too, although a manual one has to wait.
     expect((await save({ answers: [{ question: `who|address:${alice}`, parts: [{ direction: 'in', answer: 'person' }] }] })).status).toBe(200); expect(dispatch).toHaveBeenCalledTimes(2);
   });
+  const half = (f: QuestionsFile, basedOn: string | null = null): DraftInput => ({ basedOn, questions: [{ question: 'who|exchange:Kraken', parts: [{ direction: 'in', answer: 'mine', except: [{ payment: f.questions.find(q => q.name === 'Kraken')!.parts[0]!.payments[0]!.id }] }] }, { question: `who|address:${alice}`, parts: [{ direction: 'in', answer: 'person' }] }] });
+  it('a draft can be read again, starts no rebuild, and a newer one is not overwritten', async () => {
+    const f = file(), files = new Map([[questionsName(wallet), JSON.stringify(f)]]), { dispatch, open, draft, keep } = await api(files);
+    expect((await draft()).status).toBe(404); expect(await (await open()).json()).not.toHaveProperty('draft');
+    const { savedAt } = await (await keep(half(f))).json() as { savedAt: string }; expect(files.has(draftName(wallet))).toBe(true); expect(files.has(answersName(wallet))).toBe(false); expect(dispatch).not.toHaveBeenCalled();
+    // The questions say only that there is a draft. What it says is a request of its own.
+    const asked = await (await open()).text(); expect(JSON.parse(asked)).toMatchObject({ draft: savedAt, now: 2, waiting: false }); expect(asked).not.toContain('"answer"');
+    const read = await draft(); expect(read.headers.get('cache-control')).toBe('no-store'); expect(await read.json()).toEqual({ savedAt, questions: half(f).questions });
+    expect((await keep(half(f))).status).toBe(409); expect((await keep(half(f, savedAt))).status).toBe(200);
+  });
+  it('final answers leave the draft, the half-answered question stays in it, and deleting removes the file', async () => {
+    const f = file(), files = new Map([[questionsName(wallet), JSON.stringify(f)]]), { open, draft, keep, save } = await api(files); await keep(half(f));
+    expect((await save({ answers: [{ question: `who|address:${alice}`, parts: [{ direction: 'in', answer: 'person' }] }] })).status).toBe(200); expect(files.get(draftName(wallet))).not.toContain(alice);
+    const left = await (await draft()).json() as { savedAt: string; questions: unknown[] }; expect(left.questions).toEqual([half(f).questions[0]]);
+    expect(await (await keep({ questions: [], basedOn: left.savedAt })).json()).toEqual({ savedAt: null }); expect(files.has(draftName(wallet))).toBe(false); expect((await draft()).status).toBe(404);
+    await keep({ basedOn: null, questions: [half(f).questions[0]!] }); expect((await save(whole)).status).toBe(200); expect(files.has(draftName(wallet))).toBe(false); expect(await (await open()).json()).not.toHaveProperty('draft');
+  });
+  it('a draft that does not fit is refused, and an answered question never comes back from one', () => {
+    const f = file(), good = half(f), part = { direction: 'in', answer: 'mine' }, one = (...parts: unknown[]) => ({ basedOn: null, questions: [{ question: 'who|exchange:Kraken', parts }] });
+    for (const w of [null, {}, { questions: [] }, { ...good, note: 'x' }, one(), one({ direction: 'in' }), one(part, part), one({ direction: 'out', answer: 'new-money' }), one({ direction: 'in', except: [{ payment: 'x' }] }), { ...good, questions: [...good.questions, ...good.questions] }, { basedOn: null, questions: [{ question: 'who|exchange:Binance', parts: [part] }] }]) expect(() => newDraft(f, null, null, w, new Date())).toThrow(AnswerError);
+    const kept = newDraft(f, null, null, good, new Date())!, saved = addAnswers(f, null, whole, new Date()); expect(parseDraft(JSON.stringify(kept))).toEqual(kept); expect(parseDraft('{"version":1')).toBeNull();
+    expect(openDraft(f, saved, kept)!.questions.map(q => q.question)).toEqual([`who|address:${alice}`]); expect(() => newDraft(f, saved, null, good, new Date())).toThrow('answered already');
+    expect(openDraft({ ...f, questions: [] }, null, kept)).toBeNull();
+  });
+  it('a draft that can’t be saved says so', async () => { const { draft, keep } = await api(new Map(), { fail: true }), r = await keep(half(file())), text = await r.text(); expect(r.status).toBe(503); expect(text).toContain('The draft was not changed'); expect(text).not.toContain('secret'); expect((await draft()).status).toBe(503); });
   it('saves nothing when the storage does not answer, and says so', async () => {
     const { dispatch, open, save } = await api(new Map(), { fail: true }), r = await save(whole), text = await r.text();
     expect(r.status).toBe(503); expect(text).toContain('Nothing was saved'); expect(text).not.toContain('secret'); expect(dispatch).not.toHaveBeenCalled(); expect((await open()).status).toBe(503);
@@ -210,6 +236,11 @@ describe('on the History page', () => {
     expect(explainedBy(reply, picks, {})).toBe(5_000); expect(explainedBy(reply, picks, { in: 'person' })).toBe(14_100);
     expect(toInput(reply, picks, {})).toEqual({ answers: [{ question: first.id, parts: [{ direction: 'in', answer: 'mine' }, { direction: 'out', answer: 'unknown' }] }] });
     const saved = addAnswers(file, null, toInput(reply, picks, { in: 'person' }), new Date()); expect(openQuestions(file, saved)).toMatchObject({ questions: [], left: { in: { payments: 0 } } });
+  });
+  it('a draft keeps unfinished choices as they were', () => {
+    const id = first.parts[0]!.payments[0]!.id, picks = { [first.id]: { in: { answer: 'mine' as const, except: { [id]: undefined } } }, [one.id]: { in: { except: {} } } }, draft = toDraft(reply, picks);
+    expect(draft).toEqual({ questions: [{ question: first.id, parts: [{ direction: 'in', answer: 'mine', except: [{ payment: id }] }] }] }); expect(toDraft(reply, fromDraft(draft))).toEqual(draft); expect(toInput(reply, fromDraft(draft), {}).answers).toEqual([]);
+    expect(Object.keys(fromDraft(draft)[first.id]!.in!.except)).toEqual([id]);
   });
   it('the statement keeps unexplained money apart, and a month says that it waits', () => {
     const lines = { 'unexplained-in': 5_000, 'unexplained-out': -2_000, 'not-classified': 1 }, change = (l: Record<string, number>) => ({ version: WALLET_MONTHS_VERSION, address: wallet, generatedAt: '2026-11-01T02:00:00.000Z', from: '2026-10-01T00:00:00.000Z', to: '2026-11-01T00:00:00.000Z', anchor: { savedAt: '2026-11-01T00:00:00.000Z', file: 'fresh wallet check' }, networks: ['ethereum'], columns: ['2026-10-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z'], netValueByChain: [], holdings: [], positionRates: [],

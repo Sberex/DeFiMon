@@ -1,12 +1,13 @@
 import { createDriveClient, driveCredentials, type DriveCredentials } from './google-drive.js';
-import { parseQuestions, questionsName, type QuestionsReply } from '../src/address-questions.js';
+import { parseQuestions, questionsName, type DraftReply, type QuestionsReply } from '../src/address-questions.js';
 import { AnswerError, addAnswers, answersName, openQuestions, parseAnswers, type WalletAnswers } from './address-answers.js';
+import { draftName, newDraft, openDraft, parseDraft, type DraftFile } from './answer-draft.js';
 import { UNSUPPORTED_PROTOCOLS_FILE, parseUnsupportedProtocols, type UnsupportedProtocolsFile } from '../src/unsupported-protocols.js';
 import { WALLET_MONTHS_FOLDER, parseRebuildProgress, parseWalletMonths, walletLedgerName, walletMonthsName, walletProgressName, type RebuildProgress, type WalletLedgerFile, type WalletMonthsReport } from '../src/wallet-months.js';
 /**
  * History → Months: the per-wallet report rebuilt from transactions, in the owner's Google Drive
  * (folder "DeFiMon wallet history months"). Written only by scripts/rebuild-wallet-history.ts (GitHub Actions),
- * read by the API. The one file the API writes is the wallet's private answers file (docs/history/address-questions.md).
+ * read by the API. The API writes only the wallet's private answers and the draft of unfinished ones (docs/history/address-questions.md).
  */
 export interface WalletMonthsStore {
   months(address: string): Promise<WalletMonthsReport | null>;
@@ -17,27 +18,54 @@ export interface WalletMonthsStore {
   questions?(address: string): Promise<QuestionsReply | null>;
   /** Saves the owner's answers. Throws an AnswerError when they don't fit, and any other error when nothing was saved. */
   answer?(address: string, input: unknown): Promise<void>;
+  /** The unfinished draft, or null. */
+  draft?(address: string): Promise<DraftReply | null>;
+  /** Saves or deletes the draft and returns the time it was saved, or null once there is none. Throws like `answer`. */
+  keepDraft?(address: string, input: unknown): Promise<string | null>;
   /** Protocols DeFiMon does not support, from every rebuilt wallet (hidden page /protocols). */
   unsupportedProtocols?(): Promise<UnsupportedProtocolsFile | null>;
 }
-type Drive = Pick<ReturnType<typeof createDriveClient>, 'find' | 'download'> & Partial<Pick<ReturnType<typeof createDriveClient>, 'upload' | 'update'>>;
+type Drive = Pick<ReturnType<typeof createDriveClient>, 'find' | 'download'> & Partial<Pick<ReturnType<typeof createDriveClient>, 'upload' | 'update' | 'remove'>>;
 export function createWalletMonthsStore(drive: Drive): WalletMonthsStore {
   const read = async (name: string) => { const file = await drive.find(name); return file ? JSON.parse(await drive.download(file.id)) as unknown : null; };
   const saved = async (address: string): Promise<{ id: string; version: string; answers: WalletAnswers } | null> => { const file = await drive.find(answersName(address)); return file && { ...file, answers: parseAnswers(JSON.parse(await drive.download(file.id))) }; };
   const questionsOf = async (address: string) => { const body = await read(questionsName(address)); return body ? parseQuestions(body) : null; };
+  const draftOf = async (address: string): Promise<{ id: string; draft: DraftFile | null } | null> => { const file = await drive.find(draftName(address)); return file && { id: file.id, draft: parseDraft(await drive.download(file.id)) }; };
+  /** Deleting for good also removes the versions Drive keeps of a file. */
+  const writeDraft = async (address: string, id: string | undefined, draft: DraftFile | null) => {
+    if (!drive.update || !drive.upload || !drive.remove) throw new Error('This store is read only');
+    if (!draft) { if (id) await drive.remove(id); return; }
+    const body = `${JSON.stringify(draft)}\n`; if (id) await drive.update(id, body); else await drive.upload(draftName(address), body);
+  };
   let saving: Promise<unknown> = Promise.resolve();
+  /** One at a time, so that two people who save at once can't undo each other's answers. */
+  const inTurn = <T>(run: () => Promise<T>): Promise<T> => { const turn = saving.then(run); saving = turn.catch(() => undefined); return turn; };
   return {
-    async questions(address) { const [file, answers] = await Promise.all([questionsOf(address), saved(address)]); return file && openQuestions(file, answers?.answers ?? null); },
+    async questions(address) { 
+      const [file, answers, kept] = await Promise.all([questionsOf(address), saved(address), draftOf(address)]); if (!file) return null;
+      const draft = openDraft(file, answers?.answers ?? null, kept?.draft ?? null); return { ...openQuestions(file, answers?.answers ?? null), ...(draft ? { draft: draft.savedAt } : {}) };
+    },
+    async draft(address) {
+      const [file, answers, kept] = await Promise.all([questionsOf(address), saved(address), draftOf(address)]), draft = file && openDraft(file, answers?.answers ?? null, kept?.draft ?? null);
+      return draft ? { savedAt: draft.savedAt, questions: draft.questions } : null;
+    },
+    keepDraft(address, input) {
+      return inTurn(async () => {
+        const [file, answers, kept] = await Promise.all([questionsOf(address), saved(address), draftOf(address)]); if (!file) throw new AnswerError('There are no open questions for this wallet.', 409);
+        const next = newDraft(file, answers?.answers ?? null, openDraft(file, answers?.answers ?? null, kept?.draft ?? null), input, new Date());
+        await writeDraft(address, kept?.id, next); return next?.savedAt ?? null;
+      });
+    },
     answer(address, input) {
-      // One at a time, so that two people who answer at once can't undo each other's answers.
-      const run = saving.then(async () => {
+      return inTurn(async () => {
         const file = await questionsOf(address); if (!file) throw new AnswerError('There are no open questions for this wallet.', 409);
         const before = await saved(address), next = addAnswers(file, before?.answers ?? null, input, new Date()), body = `${JSON.stringify(next)}\n`, now = await drive.find(answersName(address));
         if ((now?.version ?? null) !== (before?.version ?? null)) throw new AnswerError('Somebody answered at the same moment. Load the page again.', 409);
         if (!drive.update || !drive.upload) throw new Error('This store is read only');
         if (now) await drive.update(now.id, body); else await drive.upload(answersName(address), body);
+        // What was answered now leaves the draft. The answers are saved, so a failure here is no error: an answered question is never shown again anyway.
+        try { const kept = await draftOf(address); if (kept) await writeDraft(address, kept.id, openDraft(file, next, kept.draft)); } catch { /* The next save tries again. */ }
       });
-      saving = run.catch(() => undefined); return run;
     },
     async months(address) { const body = await read(walletMonthsName(address)); return body ? parseWalletMonths(body) : null; },
     async ledger(address) { return await read(walletLedgerName(address)) as WalletLedgerFile | null; },

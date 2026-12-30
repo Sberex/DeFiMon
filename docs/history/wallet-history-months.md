@@ -291,7 +291,7 @@ Each wallet gets these files in the Drive folder **"DeFiMon wallet history month
 - `<wallet>-months.json`: months (start/end Net value, money in/out, market, income split, not classified (field `unexplained`), APR,
   expected vs earned), Net value by network, holdings per position and token at each month start, rates by position
   each month, transaction counts, bridge pairs and coverage notes.
-- `<wallet>-questions.json` and `<wallet>-answers.json`: the open questions about addresses, and the owner's answers. The page never gets an answer
+- `<wallet>-questions.json` and `<wallet>-answers.json`: the open questions about addresses, and the owner's answers. `<wallet>-draft.json` holds unfinished ones. The page never gets an answer
   back ([monthly questions](address-questions.md)).
 - `<wallet>-ledger.json`: one row per transaction since the start of the window, **spam included** (category `Spam`,
   with the reason in `notes`; spam is still left out of the rebuild). Each row has time, network, hash, category, USD

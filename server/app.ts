@@ -524,7 +524,8 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     } catch { res.status(503).json({ error: 'Could not check this wallet’s rebuild status. Try again.' }); }
   });
   // Monthly questions about addresses (docs/history/address-questions.md). The reply holds open questions only: what somebody answered
-  // is written to the wallet's private file and never sent back, and an error says no more than that it was not saved.
+  // is written to the wallet's private file and never sent back, and an error says no more than that it was not saved. Only a draft
+  // somebody kept with "Save and finish later" can be read again, until it is finished or deleted.
   app.get('/api/wallet-history/:address/questions', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
@@ -547,6 +548,23 @@ export function createApp(load: (wallet: Address, network: NetworkId, extraToken
     // Saved. A rebuild that can't start now is no error: the next daily one reads the same file.
     const rebuild = await startRebuild(key, true).catch(() => 'next-daily' as const);
     res.json({ saved: true, rebuild, requestedAt: lastDispatch.get(key) });
+  });
+  app.get('/api/wallet-history/:address/draft', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Enter a valid wallet address without extra parameters.' }); return; }
+    if (!walletMonths?.draft) { res.status(503).json({ error: 'Drafts can’t be read on this server.' }); return; }
+    try { const draft = await walletMonths.draft(req.params.address.toLowerCase()); if (draft) res.json(draft); else res.status(404).json({ error: 'There is no draft any more. Load the page again.' }); }
+    catch { res.status(503).json({ error: 'The draft could not be read right now. Try again in a few minutes.' }); }
+  });
+  app.post('/api/wallet-history/:address/draft', express.json({ limit: '512kb' }), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!validHistoryWallet(req.params.address) || Object.keys(req.query).length) { res.status(400).json({ error: 'Check a valid wallet address first.' }); return; }
+    if (!walletMonths?.keepDraft) { res.status(503).json({ error: 'Drafts can’t be saved on this server.' }); return; }
+    if (activeAnswers >= parameters.server.answerSavesAtOnce) { res.setHeader('Retry-After', '10'); res.status(429).json({ error: 'The draft was not saved, because the server is busy. Try again shortly.' }); return; }
+    activeAnswers++;
+    try { res.json({ savedAt: await walletMonths.keepDraft(req.params.address.toLowerCase(), req.body) }); }
+    catch (error) { res.status(error instanceof AnswerError ? error.status : 503).json({ error: error instanceof AnswerError ? error.message : 'The draft was not changed, because the storage did not answer. Try again in a few minutes.' }); }
+    finally { activeAnswers--; }
   });
   app.post('/api/wallet-history/:address/extend-history', express.json({ limit: '1kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

@@ -78,19 +78,23 @@ still missed a large payment of another kind.
 
 1. **Check, then save.** The answers are shown on one last screen, where they can be changed. It also shows how much money is unexplained before
    and after. After saving, they can't be seen or changed, and the screen says so first.
-2. **Google Drive only.** Each wallet has one private answers file in DeFiMon's Google Drive, beside its saved history. Nothing is kept on the
+2. **Save and finish later.** The button keeps everything chosen so far as a draft, also a question that is only half answered. Next time the page
+   offers "Continue my answers" and shows the choices again. A draft changes nothing in History. A question leaves it once its answer is saved
+   for good, and "Delete the draft" deletes the file. "One answer for everyone left" is not part of a draft, because new questions may have come since.
+3. **Google Drive only.** Each wallet has one private answers file in DeFiMon's Google Drive, beside its saved history. Nothing is kept on the
    person's device. If Google Drive can't be reached, nothing is saved and the person is asked to try again.
-3. **Never in public.** Answers don't go to Google Analytics, or to GitHub, where the repository and the logs of its jobs are public. The rebuild
+4. **Never in public.** Answers don't go to Google Analytics, or to GitHub, where the repository and the logs of its jobs are public. The rebuild
    runs there too, so it never prints an answer.
-4. **Applied by the rebuild.** Saving starts a rebuild, and every later rebuild reads the file too. If a rebuild can't start, the next daily one
+5. **Applied by the rebuild.** Saving starts a rebuild, and every later rebuild reads the file too. If a rebuild can't start, the next daily one
    applies the answers. If it fails, the last good History stays and says that answers are waiting.
-5. **Only the effect is visible.** History shows the new totals and which months changed. No page or server reply returns an answer, and the
+6. **Only the effect is visible.** History shows the new totals and which months changed. No page or server reply returns a saved answer, and the
    transaction list doesn't say who is behind an address.
 
-Three limits remain, because DeFiMon has no login:
+Four limits remain, because DeFiMon has no login:
 
 - **Totals are public.** Anyone who enters the wallet address sees them and can guess some answers.
 - **Anyone can answer.** DeFiMon asks "Is this your wallet?" but can't check it, so a stranger could answer first, and that answer would stay.
+- **A draft is not secret.** Anyone who enters the wallet address can open, change or delete it until it is finished. The page says so beside the button.
 - **DeFiMon keeps private information.** The [privacy page](https://sberex.github.io/DeFiMon/privacy.html) says what is saved and how a person can
   have it deleted.
 
@@ -103,6 +107,7 @@ Three limits remain, because DeFiMon has no login:
 | A customer's deposit address at an exchange | `server/tx-history/deposit-addresses.ts` |
 | Sorting every payment and finding the questions | `server/tx-history/questions.ts` |
 | Checking and adding answers, and leaving out what was answered | `server/address-answers.ts` |
+| Checking a draft and what of it is still open | `server/answer-draft.ts` |
 | Reading the open questions and saving the answers | `server/wallet-months-store.ts`, `server/app.ts` |
 | The questions on History | `src/AddressQuestions.tsx` |
 | Tests | `tests/address-questions.test.ts`, `e2e/address-questions.spec.ts` |
@@ -132,11 +137,16 @@ seven together. Money sent to one is the loss line `copied-address`, with its ow
 |---|---|---|
 | `<wallet>-questions.json` | the rebuild, after the report | Every open question, largest first, and how many of them are asked this month |
 | `<wallet>-answers.json` | the server, when the owner saves | The answers. An answer is added and never replaced |
+| `<wallet>-draft.json` | the server, with "Save and finish later" | Choices that are not final. The rebuild never reads it |
 
 `GET /api/wallet-history/<wallet>/questions` gives the open questions, less those answered since the rebuild, and says whether answers are waiting for
 one. `POST /api/wallet-history/<wallet>/answers` checks every question and payment against that file, saves, and starts a rebuild. It answers
 `{ saved, rebuild, requestedAt }`. An answered question is refused (409), and if Drive doesn't answer nothing is saved (503). The report itself
 carries only counts (`questions`): how many are open in each month, and which months the newest answers changed.
+
+`GET /api/wallet-history/<wallet>/draft` returns the draft. `/questions` only says when it was saved. `POST` on the same address saves
+`{ basedOn, questions }`, where `basedOn` is the time of the draft the page began with. If another window saved a newer one, it is refused (409). An
+empty list of questions deletes the draft.
 
 **When the answers can't be read** the rebuild stops, so that the last good History stays. The public job log says only that they could not be read.
 
@@ -144,4 +154,4 @@ carries only counts (`questions`): how many are open in each month, and which mo
 flow the other way, comes back as a new question. "One answer for everyone left" covers the open questions and the small amounts too. A payment whose
 sender the chain does not name is never asked about on its own, and later ones like it are not covered.
 
-**To delete someone's answers,** remove `<wallet>-answers.json` from the Drive folder and rebuild the wallet's History.
+**To delete someone's answers,** remove `<wallet>-answers.json`, and `<wallet>-draft.json` if there is one, from the Drive folder and rebuild the wallet's History.
