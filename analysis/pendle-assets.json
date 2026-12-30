@@ -874,6 +874,11 @@
         "proName": "USDx"
       },
       "expiry": "2026-12-03T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xa1fa7777974312f7d801a8880714a218f76233f8"
+      ],
+      "redemptionVerifiedBlock": "26744186",
+      "yieldToken": "0xa1fa7777974312f7d801a8880714a218f76233f8",
       "address": "0x0bef762d2094ac80821c657dea6783fc43435292"
     },
     {
@@ -9020,6 +9025,11 @@
         "proName": "sUSDfr"
       },
       "expiry": "2027-01-28T00:00:00.000Z",
+      "redemptionAssets": [
+        "0xaf559d1d59b33ca4b950ab2091372af8a773e234"
+      ],
+      "redemptionVerifiedBlock": "26744186",
+      "yieldToken": "0xaf559d1d59b33ca4b950ab2091372af8a773e234",
       "address": "0x687dedecd5d2899ef497b3ff13af066ac3d152b0"
     },
     {
@@ -11869,6 +11879,11 @@
         "proName": "STRCx"
       },
       "expiry": "2026-11-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x1aad217b8f78dba5e6693460e8470f8b1a3977f3"
+      ],
+      "redemptionVerifiedBlock": "26744186",
+      "yieldToken": "0x1aad217b8f78dba5e6693460e8470f8b1a3977f3",
       "address": "0x8ce3a13852d13e0e991c677a8c6137584e2b7635"
     },
     {
@@ -13265,6 +13280,11 @@
         "proName": "USDat"
       },
       "expiry": "2026-08-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x23238f20b894f29041f48d88ee91131c395aaa71"
+      ],
+      "redemptionVerifiedBlock": "26744186",
+      "yieldToken": "0x23238f20b894f29041f48d88ee91131c395aaa71",
       "address": "0x9afe7a057a09cf5da748d952078c9c99938b4329"
     },
     {
@@ -15629,6 +15649,11 @@
         "proName": "aptUSD"
       },
       "expiry": "2027-01-14T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x093df218d70ea6036afa26704a1c70d12010b908"
+      ],
+      "redemptionVerifiedBlock": "26744186",
+      "yieldToken": "0x093df218d70ea6036afa26704a1c70d12010b908",
       "address": "0xb94f1423b4a95b0115f913daa6c4b8744a74e3b2"
     },
     {
@@ -16321,6 +16346,12 @@
         "proName": "sUSDD"
       },
       "expiry": "2026-11-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x4f8e5de400de08b164e7421b3ee387f461becd1a",
+        "0xc5d6a7b61d18afa11435a889557b068bb9f29930"
+      ],
+      "redemptionVerifiedBlock": "26744186",
+      "yieldToken": "0xc5d6a7b61d18afa11435a889557b068bb9f29930",
       "address": "0xbeab098b510f758cd35122ee345957b8eccbb322"
     },
     {
