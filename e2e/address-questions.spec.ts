@@ -75,3 +75,24 @@ test('someone else sees no questions, and a failed save keeps the answers on the
   await panel.getByRole('button', { name: 'Save my answers' }).click(); await expect(panel.getByRole('alert')).toHaveText('Nothing was saved, because the storage did not answer. Try again in a few minutes.');
   await expect(panel).toContainText('I don’t know'); await expect(panel.getByRole('button', { name: 'Save my answers' })).toBeEnabled();
 });
+for (const [name, width, height] of [['a computer', 1280, 900], ['a phone', 390, 844]] as const) test(`a half-answered question is kept for later on ${name}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); let draft: { savedAt: string; questions: unknown[] } | null = null, down = true; const sent: unknown[] = [];
+  await page.route('**/api/wallet-history/*/draft', r => { if (r.request().method() === 'GET') return r.fulfill(draft ? { json: draft } : { status: 404, json: { error: 'There is no draft any more. Load the page again.' } });
+    if (down) return r.fulfill({ status: 503, json: { error: 'The draft was not changed, because the storage did not answer. Try again in a few minutes.' } });
+    const { basedOn, questions } = r.request().postDataJSON() as { basedOn: string | null; questions: unknown[] }; expect(basedOn).toBe(draft?.savedAt ?? null); draft = questions.length ? { savedAt: '2026-12-03T09:00:00.000Z', questions } : null; return r.fulfill({ json: { savedAt: draft?.savedAt ?? null } }); });
+  const panel = await open(page, body => { sent.push(body); return { status: 200, json: { saved: true, rebuild: 'next-daily' } }; }), later = panel.getByRole('button', { name: 'Save and finish later' });
+  await page.route('**/api/wallet-history/*/questions', r => r.fulfill({ json: { ...reply(), ...(draft ? { draft: draft.savedAt } : {}) } }));
+  await panel.getByRole('button', { name: 'Yes, ask me' }).click(); await expect(later).toHaveCount(0);
+  await panel.getByText('Another person or a shop').click(); await panel.getByText('See the 2 payments, largest first').click(); await panel.getByRole('checkbox', { name: /5 Nov 2026, \$3,000/ }).uncheck();
+  await expect(panel).toContainText('anyone who enters this wallet address can open the draft'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await panel.screenshot({ path: `test-results/questions-later-${width}.png` });
+  await later.click(); await expect(panel.getByRole('alert')).toContainText('The draft was not changed'); await expect(panel.getByRole('checkbox', { name: /5 Nov 2026/ })).not.toBeChecked();
+  down = false; await later.click(); await expect(panel.getByRole('heading', { name: 'Your draft is saved' })).toBeFocused(); expect(sent).toEqual([]);
+  // After a reload the choices come back as they were.
+  await page.reload(); await expect(panel).toContainText('You saved a draft on 3 Dec 2026'); await panel.screenshot({ path: `test-results/questions-draft-${width}.png` }); await panel.getByRole('button', { name: 'Continue my answers' }).click();
+  await expect(panel.getByRole('radio', { name: 'Another person or a shop' })).toBeChecked(); await expect(later).toHaveCount(0); await panel.getByText('See the 2 payments, largest first').click(); await expect(panel.getByRole('checkbox', { name: /5 Nov 2026/ })).not.toBeChecked(); await expect(panel.getByRole('button', { name: 'Next' })).toBeDisabled();
+  // The check screen says what stays behind.
+  await panel.getByRole('button', { name: 'Skip for now' }).click(); await panel.getByRole('group', { name: /Came in/ }).getByText('I don’t know').click(); await panel.getByRole('group', { name: /Went out/ }).getByText('I don’t know').click(); await panel.getByRole('button', { name: 'Check my answers' }).click();
+  await expect(panel).toContainText('1 question is only half answered. What you chose there is lost unless'); await later.click(); await panel.getByRole('button', { name: 'Continue now' }).click(); await expect(panel.getByRole('heading', { name: 'Whose address is this?' })).toBeVisible();
+  await page.reload(); await panel.getByRole('button', { name: 'Delete the draft' }).click(); await panel.getByRole('button', { name: 'Yes, delete it' }).click(); await expect(panel.getByRole('button', { name: 'Yes, ask me' })).toBeVisible(); expect(draft).toBeNull();
+  expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href]))).not.toMatch(/person|who\|/);
+});

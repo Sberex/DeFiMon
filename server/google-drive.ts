@@ -77,6 +77,8 @@ export function createDriveClient(credentials: DriveCredentials, fetcher: typeof
     async peek(name: string): Promise<{ id: string; version: string } | null> { return await existingFolder() ? this.find(name) : null; },
     async download(id: string): Promise<string> { return (await raw(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { cache: 'no-store' }, 'Downloading a data file')).text(); },
     async update(id: string, content: string): Promise<void> { await api(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media&fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: content }, 'Updating a data file'); },
+    /** Deletes a file for good, with its earlier versions. Nothing goes to the trash. */
+    async remove(id: string): Promise<void> { await raw(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}`, { method: 'DELETE' }, 'Deleting a data file'); },
     /** Replaces a file's content and sets app properties (Drive keeps the same file id and name). */
     async replace(id: string, content: string, appProperties: Record<string, string>): Promise<void> {
       const boundary = `defimon${Date.now()}`;
