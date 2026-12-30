@@ -13,7 +13,7 @@ import './styles/questions.css';
 type Pick = { answer?: AnswerId; /** Unticked payments, each with its own answer once it is given. */ except: Record<string, AnswerId | undefined> };
 type Picks = Record<string, Partial<Record<Direction, Pick>>>;
 type Rest = Partial<Record<Direction, AnswerId>>;
-type Step = 'ask' | 'no' | number | 'rest' | 'check' | 'saved' | 'drafted';
+type Step = 'ask' | 'no' | 'question' | 'check' | /** Between two questions. */ 'next' | 'rest' | 'saved' | 'drafted';
 const DIRECTIONS: Direction[] = ['in', 'out'];
 const whole = (n: number) => money(Math.round(n)).replace(/\.00$/, ''), many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`;
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`, choices = (d: Direction) => Object.entries(ANSWERS[d]) as [AnswerId, NonNullable<typeof ANSWERS['in']['mine']>][];
@@ -56,128 +56,144 @@ export function toDraft(reply: QuestionsReply, picks: Picks): AnswerDraft {
 }
 export const fromDraft = (draft: AnswerDraft): Picks => Object.fromEntries(draft.questions.map(q => [q.question, Object.fromEntries(q.parts.map(p => [p.direction, { answer: p.answer, except: Object.fromEntries((p.except ?? []).map(e => [e.payment, e.answer])) }]))]));
 
+/** One question on the screen at a time. Each answer is checked and saved on its own; History is corrected once, at the end. */
 export function AddressQuestions({ address, summary }: { address: string; summary: QuestionsSummary }) {
-  const [reply, setReply] = useState<QuestionsReply | null>(null), [step, setStep] = useState<Step>('ask'), [picks, setPicks] = useState<Picks>({}), [rest, setRest] = useState<Rest>({});
-  /** How many questions are asked in this visit: this month's, or all of them when the owner asks for more. */ const [asked, setAsked] = useState(0);
+  const [reply, setReply] = useState<QuestionsReply | null>(null), [step, setStep] = useState<Step>('ask'), [current, setCurrent] = useState(''), [picks, setPicks] = useState<Picks>({}), [rest, setRest] = useState<Rest>({});
+  /** Answers saved in this visit, so that the numbering goes on, and whether the rebuild that uses them was not started yet. */ const [count, setCount] = useState(0), [uncorrected, setUncorrected] = useState(false);
   const [problem, setProblem] = useState(''), [saving, setSaving] = useState(false), [when, setWhen] = useState<'started' | 'next-daily'>('started');
-  /** The saved draft: when, and what it said when this page last read or wrote it. */ const [draftAt, setDraftAt] = useState<string | null>(null), [kept, setKept] = useState(''), [deleting, setDeleting] = useState(false);
+  /** The saved draft: when, and what it said when this page last read or wrote it. */ const [draftAt, setDraftAt] = useState<string | null>(null), [kept, setKept] = useState<AnswerDraft>({ questions: [] }), [deleting, setDeleting] = useState(false);
   const top = useRef<HTMLHeadingElement>(null), open = summary.now + summary.later;
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    fetch(apiUrl(`/api/wallet-history/${address}/questions`), { signal: controller.signal, cache: 'no-store' }).then(async r => r.ok ? await r.json() as QuestionsReply : null).then(r => { if (!r || controller.signal.aborted) return; setReply(r); setAsked(r.now); setDraftAt(r.draft ?? null); }).catch(() => { /* The page works without the questions. */ });
+    fetch(apiUrl(`/api/wallet-history/${address}/questions`), { signal: controller.signal, cache: 'no-store' }).then(async r => r.ok ? await r.json() as QuestionsReply : null).then(r => { if (!r || controller.signal.aborted) return; setReply(r); setDraftAt(r.draft ?? null); }).catch(() => { /* The page works without the questions. */ });
     return () => controller.abort();
   }, [address, open]);
   /** After the new step is on the page, also when it follows a reply of the server. */ const [moves, setMoves] = useState(0);
   useEffect(() => { if (moves) { top.current?.scrollIntoView({ block: 'nearest' }); top.current?.focus({ preventScroll: true }); } }, [moves]);
-  const go = (to: Step) => { setProblem(''); setStep(to); setMoves(n => n + 1); };
+  const go = (to: Step) => { setProblem(''); setStep(to); setMoves(n => n + 1); }, show = (id: string) => { setCurrent(id); go('question'); };
   const changed = summary.changed.length > 0 && <p className="history-footnote">Saved answers changed {list(summary.changed.map(m => monthName(m, true)))}.</p>;
+  const corrected = when === 'started' ? 'Your history is being corrected now. You can follow it at the top of this page, and the months update by themselves when it is done.' : 'Your history will be corrected at the next daily rebuild, about 01:17 GMT.';
   if (step === 'saved') return <section className="history-log questions" aria-label="Questions about your money">
     <h2 ref={top} tabIndex={-1}>Your answers are saved</h2>
-    <p role="status">{when === 'started' ? 'Your history is being corrected now. You can follow it at the top of this page, and the months update by themselves when it is done.' : 'Your history will be corrected at the next daily rebuild, about 01:17 GMT.'}</p>
-    <p>Months that change will say so. DeFiMon asks again only when something new appears.</p></section>;
+    <p role="status">{corrected}</p>
+    <p>Months that change will say so. {reply?.questions.length ? `${many(reply.questions.length, 'question')} ${reply.questions.length === 1 ? 'is' : 'are'} left. You find ${reply.questions.length === 1 ? 'it' : 'them'} here the next time you open History.` : 'DeFiMon asks again only when something new appears.'}</p></section>;
   if (!reply || !open) return changed ? <section className="history-log questions" aria-label="Questions about your money">{changed}</section> : null;
-  const { questions, left } = reply, later = questions.length - reply.now, waiting = reply.waiting && <p role="status" className="questions-waiting">Saved answers are waiting for the next rebuild. Until then the months below don’t show them.</p>;
-  if (!questions.length) return waiting || changed ? <section className="history-log questions" aria-label="Questions about your money">{waiting}{changed}</section> : null;
+  const { questions, left } = reply, total = questions.length, small = DIRECTIONS.reduce((s, d) => s + left[d].payments, 0), waiting = reply.waiting && <p role="status" className="questions-waiting">Saved answers are waiting for the next rebuild. Until then the months below don’t show them.</p>;
+  if (!total && step === 'ask') return waiting || changed ? <section className="history-log questions" aria-label="Questions about your money">{waiting}{changed}</section> : null;
 
   const pick = (q: AddressQuestion, d: Direction, change: (p: Pick) => Pick) => setPicks(all => ({ ...all, [q.id]: { ...all[q.id], [d]: change(all[q.id]?.[d] ?? { except: {} }) } }));
-  async function save() {
+  const begin = (requestedAt?: number) => window.dispatchEvent(new CustomEvent(REBUILD_STARTED_EVENT, { detail: { address, requestedAt: requestedAt ?? Date.now() } }));
+  /** Saves for good: one question, or one answer for everyone who is left. `input` is what the check screen showed. */
+  async function save(input: AnswerInput, q: AddressQuestion | null, explained: number) {
     if (saving) return; setSaving(true); setProblem('');
+    const others = q ? questions.filter(x => x.id !== q.id) : questions.filter(x => !answered(x, picks) && !x.parts.every(p => rest[p.direction])), more = !!q && others.length + small > 0;
     try {
-      const r = await fetch(apiUrl(`/api/wallet-history/${address}/answers`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(toInput(reply!, picks, rest)) }), body = await r.json().catch(() => ({})) as { saved?: boolean; rebuild?: string; requestedAt?: number; error?: string };
+      const r = await fetch(apiUrl(`/api/wallet-history/${address}/answers`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...input, ...(more ? { more } : {}) }) }), body = await r.json().catch(() => ({})) as { saved?: boolean; rebuild?: string; requestedAt?: number; draft?: string; error?: string };
       if (!r.ok || !body.saved) throw new Error(body.error);
-      // From here on nothing on this device knows the answers.
-      setPicks({}); setRest({}); setWhen(body.rebuild === 'next-daily' ? 'next-daily' : 'started'); go('saved');
-      if (body.rebuild !== 'next-daily') window.dispatchEvent(new CustomEvent(REBUILD_STARTED_EVENT, { detail: { address, requestedAt: body.requestedAt ?? Date.now() } }));
+      // From here on nothing on this device knows the saved answers.
+      setRest({}); setPicks(all => q ? Object.fromEntries(Object.entries(all).filter(([id]) => id !== q.id)) : {}); setKept(k => ({ questions: q ? k.questions.filter(x => x.question !== q.id) : [] })); setDraftAt(body.draft ?? null);
+      const at = q ? questions.indexOf(q) : 0; setReply({ ...reply!, waiting: true, now: at < reply!.now ? Math.max(0, reply!.now - 1) : reply!.now, questions: others, money: { ...reply!.money, notExplained: explained } });
+      if (more) { setCount(n => n + 1); setUncorrected(true); setCurrent((others[at] ?? others[0])?.id ?? ''); go('next'); return; }
+      setUncorrected(false); setWhen(body.rebuild === 'next-daily' ? 'next-daily' : 'started'); go('saved'); if (body.rebuild !== 'next-daily') begin(body.requestedAt);
     } catch (e) { setProblem(e instanceof Error && e.message && !/fetch|network/i.test(e.message) ? e.message : 'Nothing was saved. Check your connection and try again.'); }
     finally { setSaving(false); }
   }
-  const cancel = () => { setPicks({}); setRest({}); setKept(''); setAsked(reply.now); go('ask'); };
-  const draft = toDraft(reply, picks), started = new Set(draft.questions.map(q => q.question)), unkept = started.size > 0 && JSON.stringify(draft) !== kept;
+  /** One rebuild for all answers of this visit. When it can't start, the next daily one uses them. */
+  async function correct() {
+    const body = await fetch(apiUrl(`/api/wallet-history/${address}/rebuild`), { method: 'POST' }).then(async r => r.ok ? await r.json() as { requestedAt?: number } : null).catch(() => null);
+    setUncorrected(false); setWhen(body ? 'started' : 'next-daily'); if (body) begin(body.requestedAt);
+  }
+  const stop = async () => { if (!uncorrected) { cancel(); return; } if (saving) return; setSaving(true); await correct(); setPicks({}); setSaving(false); go('saved'); };
+  const cancel = () => { setPicks({}); setRest({}); setKept({ questions: [] }); go(uncorrected ? 'next' : 'ask'); };
+  const draft = toDraft(reply, picks), started = new Set(draft.questions.map(q => q.question)), unkept = started.size > 0 && JSON.stringify(draft) !== JSON.stringify(kept);
   /** One request about the draft at a time. What fails leaves the choices on the screen. */
-  async function draftRequest(body: DraftInput | null, done: (r: DraftReply) => void) {
+  async function draftRequest(body: DraftInput | null, done: (r: DraftReply) => void | Promise<void>) {
     if (saving) return; setSaving(true); setProblem('');
     try {
       const r = await fetch(apiUrl(`/api/wallet-history/${address}/draft`), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }), json = await r.json().catch(() => ({})) as DraftReply & { error?: string };
       if (!r.ok || json.savedAt === undefined) throw new Error(json.error);
-      done(json);
+      await done(json);
     } catch (e) { setProblem(e instanceof Error && e.message && !/fetch|network/i.test(e.message) ? e.message : `The draft was not ${body ? 'saved or changed' : 'read'}. Check your connection and try again.`); }
     finally { setSaving(false); }
   }
-  /** To the question that was left half answered, else to the first open one, else to the check. */
-  const resume = (chosen: Picks) => {
-    const begun = new Set(toDraft(reply, chosen).questions.map(q => q.question)), last = questions.reduce((n, q, i) => begun.has(q.id) ? i + 1 : n, 0), count = Math.max(asked, last > reply.now ? questions.length : reply.now);
-    const half = questions.findIndex(q => begun.has(q.id) && !answered(q, chosen)), next = questions.slice(0, count).findIndex(q => !answered(q, chosen));
-    setAsked(count); go(half >= 0 ? half : next >= 0 ? next : 'check');
-  };
-  const continueDraft = () => draftRequest(null, r => { const chosen = fromDraft(r); setPicks(chosen); setRest({}); setDraftAt(r.savedAt); setKept(JSON.stringify(toDraft(reply, chosen))); resume(chosen); });
-  const finishLater = () => draftRequest({ ...draft, basedOn: draftAt }, r => { setDraftAt(r.savedAt); setKept(JSON.stringify(draft)); go('drafted'); });
+  /** To the question that was left half answered, else to one that is answered but not saved, else to the first. */
+  const resume = (chosen: Picks) => { const begun = questions.filter(q => toDraft(reply, { [q.id]: chosen[q.id] ?? {} }).questions.length); show((begun.find(q => !answered(q, chosen)) ?? begun[0] ?? questions[0]!).id); };
+  const continueDraft = () => draftRequest(null, r => { const chosen = fromDraft(r); setPicks(chosen); setRest({}); setDraftAt(r.savedAt); setKept(toDraft(reply, chosen)); resume(chosen); });
+  const finishLater = () => draftRequest({ ...draft, basedOn: draftAt }, async r => { setDraftAt(r.savedAt); setKept(draft); setRest({}); if (uncorrected) await correct(); go('drafted'); });
   const deleteDraft = () => draftRequest({ questions: [], basedOn: draftAt }, () => { setDraftAt(null); setDeleting(false); cancel(); });
-  const later_ = unkept && <button type="button" className="secondary" onClick={() => { void finishLater(); }} disabled={saving}>Save and finish later</button>;
+  const later = unkept && <button type="button" className="secondary" onClick={() => { void finishLater(); }} disabled={saving}>Save and finish later</button>;
   const laterNote = unkept && <p className="history-footnote">“Save and finish later” keeps a draft. DeFiMon has no login, so anyone who enters this wallet address can open the draft until you finish or delete it.</p>;
   const alert = problem && <p className="error" role="alert">{problem}</p>;
 
   if (step === 'drafted') return <section className="history-log questions" aria-label="Questions about your money">
     <h2 ref={top} tabIndex={-1}>Your draft is saved</h2>
-    <p role="status">Nothing is final yet, and your history has not changed. To go on later, open History for this wallet and press “Continue my answers”.</p>
-    {DIRECTIONS.some(d => rest[d]) && <p>The one answer for everyone who is left is not part of a draft. Choose it again at the end.</p>}
-    <div className="questions-buttons"><button type="button" onClick={() => { setRest({}); resume(picks); }}>Continue now</button></div></section>;
-
+    <p role="status">The answers in it are not final yet. To go on later, open History for this wallet and press “Continue my answers”.</p>
+    {count > 0 && <p>The {many(count, 'answer')} you saved before {count === 1 ? 'is' : 'are'} final. {corrected}</p>}
+    <div className="questions-buttons"><button type="button" onClick={() => resume(picks)}>Continue now</button></div></section>;
   if (step === 'ask') return <section className="history-log questions" aria-label="Questions about your money">
     <h2 ref={top} tabIndex={-1}>Who is behind this money?</h2>
     {waiting}
-    <p>{whole(reply.money.notExplained)} came from or went to people, exchanges and other addresses, and nobody has said what it was. {reply.now ? <>The owner can explain most of it with <strong>{many(reply.now, 'short question')}</strong>.</> : `This month’s questions are answered. ${many(later, 'smaller one')} can wait until next month.`}</p>
+    <p>{whole(reply.money.notExplained)} came from or went to people, exchanges and other addresses, and nobody has said what it was. The owner can explain it: DeFiMon has <strong>{many(total, 'question')}</strong>{total > 1 && ', largest first'}. {reply.now === 0 ? `This month’s questions are answered, so ${total === 1 ? 'it' : 'they'} can wait until next month.` : reply.now < total ? `The first ${reply.now === 1 ? 'one explains' : `${reply.now} explain`} most of it.` : ''}</p>
+    {total > 1 && <p>They come one at a time, and each answer is saved on its own. You can stop after any of them.</p>}
     <p className="questions-ask"><strong>Is this your wallet?</strong></p>
     {draftAt ? <>
       <p>You saved a draft on {dateText(draftAt)}. Its answers are not final yet.</p>
       {deleting ? <><p><strong>Delete the draft?</strong> Its answers can’t be brought back.</p><div className="questions-buttons"><button type="button" onClick={() => { void deleteDraft(); }} disabled={saving}>{saving ? 'Deleting…' : 'Yes, delete it'}</button><button type="button" className="secondary" onClick={() => setDeleting(false)} disabled={saving}>Keep it</button></div></>
         : <div className="questions-buttons"><button type="button" onClick={() => { void continueDraft(); }} disabled={saving}>{saving ? 'Opening…' : 'Continue my answers'}</button><button type="button" className="secondary" onClick={() => go('no')}>No</button><button type="button" className="text-button" onClick={() => { setProblem(''); setDeleting(true); }} disabled={saving}>Delete the draft</button></div>}
       {alert}
-    </> : <div className="questions-buttons"><button type="button" onClick={() => { if (!reply.now) setAsked(questions.length); go(0); }}>{reply.now ? 'Yes, ask me' : 'Yes, ask me now'}</button><button type="button" className="secondary" onClick={() => go('no')}>No</button></div>}
+    </> : <div className="questions-buttons"><button type="button" onClick={() => show(questions[0]!.id)}>{reply.now ? 'Yes, ask me' : 'Yes, ask me now'}</button><button type="button" className="secondary" onClick={() => go('no')}>No</button></div>}
     {changed}
   </section>;
   if (step === 'no') return <section className="history-log questions" aria-label="Questions about your money"><p ref={top} tabIndex={-1}>This money stays under “not explained yet”. <button type="button" className="text-button" onClick={() => go('ask')}>It is my wallet</button></p>{changed}</section>;
 
-  if (typeof step === 'number') {
-    const q = questions[step]!, ready = answered(q, picks), next = () => go(step + 1 < asked ? step + 1 : 'check');
+  const at = Math.max(0, questions.findIndex(q => q.id === current)), q = questions[at];
+  if (step === 'question' && q) {
+    const ready = answered(q, picks), previous = questions[at - 1];
     return <section className="history-log questions" aria-label="Questions about your money">
-      <p className="questions-count">Question {step + 1} of {asked}</p>
+      <p className="questions-count">Question {count + at + 1} of {count + total}</p>
       <h2 ref={top} tabIndex={-1}>{questionTitle(q)}</h2>
       <Who q={q} />
       {q.kind === 'stands-out' && <p>{q.parts[0]!.payments.length === 1 ? 'It is' : 'They are'} much larger than any payment before, or in another kind of coin, so your earlier answer may not fit.</p>}
-      {q.parts.map(p => <Part key={`${q.id}|${p.direction}`} id={`${step}-${p.direction}`} part={p} named={!!q.name} pick={picks[q.id]?.[p.direction]} change={f => pick(q, p.direction, f)} />)}
-      <div className="questions-buttons"><button type="button" onClick={next} disabled={!ready}>{step + 1 < asked ? 'Next' : 'Check my answers'}</button>
-        {!ready && <button type="button" className="secondary" onClick={next}>Skip for now</button>}
-        {later_}
-        <button type="button" className="text-button" onClick={() => step ? go(step - 1) : cancel()}>{step ? 'Back' : 'Cancel'}</button></div>
+      {q.parts.map(p => <Part key={`${q.id}|${p.direction}`} id={`${at}-${p.direction}`} part={p} named={!!q.name} pick={picks[q.id]?.[p.direction]} change={f => pick(q, p.direction, f)} />)}
+      <div className="questions-buttons"><button type="button" onClick={() => go('check')} disabled={!ready}>Check my answer</button>
+        <button type="button" className="secondary" onClick={() => { const next = questions[at + 1]; if (next) show(next.id); else { setCurrent(questions[0]!.id); go('next'); } }}>Skip for now</button>
+        {later}
+        <button type="button" className="text-button" onClick={() => previous ? show(previous.id) : cancel()}>{previous ? 'Back' : 'Cancel'}</button></div>
       {alert}{laterNote}
     </section>;
   }
-  const open_ = questions.filter(q => !answered(q, picks)), small = DIRECTIONS.reduce((s, d) => s + left[d].payments, 0), restUsd = (d: Direction) => open_.reduce((s, q) => s + q.parts.reduce((t, p) => t + (p.direction === d ? p.usd : 0), 0), 0) + left[d].usd;
+  const open_ = questions.filter(x => !answered(x, picks)), restUsd = (d: Direction) => open_.reduce((s, x) => s + x.parts.reduce((t, p) => t + (p.direction === d ? p.usd : 0), 0), 0) + left[d].usd;
   if (step === 'rest') { const sides = DIRECTIONS.filter(d => restUsd(d) > 0); return <section className="history-log questions" aria-label="Questions about your money">
     <h2 ref={top} tabIndex={-1}>One answer for everyone who is left</h2>
     <p>{open_.length > 0 ? `${many(open_.length, 'question')}${small ? ` and ${many(small, 'small payment')}` : ''}` : many(small, 'small payment')}. Choose this only when the same answer is true for all of them.</p>
     {sides.map(d => <fieldset key={d} className="questions-part"><legend>{d === 'in' ? 'Came in' : 'Went out'} <strong>{whole(restUsd(d))}</strong></legend><Choices id={`rest-${d}`} direction={d} chosen={rest[d]} choose={a => setRest(r => ({ ...r, [d]: a }))} /></fieldset>)}
-    <div className="questions-buttons"><button type="button" disabled={!sides.some(d => rest[d])} onClick={() => go('check')}>Check my answers</button><button type="button" className="text-button" onClick={() => { setRest({}); go('check'); }}>Don’t do this</button></div>
+    <div className="questions-buttons"><button type="button" disabled={!sides.some(d => rest[d])} onClick={() => go('check')}>Check my answers</button><button type="button" className="text-button" onClick={() => { setRest({}); go('next'); }}>Don’t do this</button></div>
+  </section>; }
+  const everyone = DIRECTIONS.some(d => rest[d]);
+  if (step !== 'check' || (!everyone && !q)) { const half = questions.filter(x => started.has(x.id)).length, money = questions.reduce((s, x) => s + x.usd, 0) + left.in.usd + left.out.usd; return <section className="history-log questions" aria-label="Questions about your money">
+    <h2 ref={top} tabIndex={-1}>{uncorrected ? 'Your answer is saved' : `${many(total, 'question')} ${total === 1 ? 'is' : 'are'} left`}</h2>
+    <p role="status">{total ? `${many(total, 'question')}${small ? ` and ${many(small, 'small payment')}` : ''}` : many(small, 'small payment')} {total + small === 1 ? 'is' : 'are'} left, {whole(money)} in all. They can wait until you have time.{uncorrected && ' Your history is corrected when you stop, or at the next daily rebuild.'}</p>
+    {half > 0 && <p>{many(half, 'question')} {half === 1 ? 'has' : 'have'} choices that are not final. {unkept ? 'They are lost when you stop, unless you press “Save and finish later”.' : 'They stay in your draft.'}</p>}
+    <div className="questions-buttons">{q && <button type="button" onClick={() => show(q.id)} disabled={saving}>Next question</button>}{later}<button type="button" className={q ? 'secondary' : undefined} onClick={() => { void stop(); }} disabled={saving}>{uncorrected ? 'Stop and correct my history' : 'Stop here'}</button><button type="button" className="text-button" onClick={() => go('rest')} disabled={saving}>One answer for everyone who is left</button></div>
+    {alert}{laterNote}
   </section>; }
 
-  const given = questions.map((q, i) => ({ q, i })).filter(({ q }) => answered(q, picks)), half = open_.filter(q => started.has(q.id)), some = given.length > 0 || DIRECTIONS.some(d => rest[d]), after = Math.max(0, reply.money.notExplained - explainedBy(reply, picks, rest));
+  // One question, or, with one answer for everyone who is left, that answer and every question that has its own.
+  const one = everyone ? null : q!, given = one ? [one] : questions.filter(x => answered(x, picks)), mine: Picks = one ? { [one.id]: picks[one.id]! } : picks, after = Math.max(0, reply.money.notExplained - explainedBy(reply, mine, rest)), word = one ? 'answer' : 'answers';
   return <section className="history-log questions" aria-label="Questions about your money">
-    <h2 ref={top} tabIndex={-1}>Check your answers</h2>
-    {!some && <p>You have not answered anything. The money stays under “not explained yet”, and DeFiMon asks again next month.</p>}
-    {some && <ul className="questions-answers">
-      {given.flatMap(({ q, i }) => q.parts.map(p => { const x = picks[q.id]![p.direction]!, own = Object.entries(x.except); return <li key={`${q.id}|${p.direction}`}><div><small>{q.kind === 'stands-out' ? `Stands out, ${p.direction === 'in' ? 'from' : 'to'}` : p.direction === 'in' ? 'From' : 'To'} {nameOf(q)}, {whole(ticked(p, x).reduce((s, y) => s + y.usd, 0))}</small><strong>{ANSWERS[p.direction][x.answer!]!.name}</strong>
-        {own.map(([id, a]) => { const y = p.payments.find(z => z.id === id)!; return <small key={id}>{dateText(y.time)}, {whole(y.usd)}: {ANSWERS[p.direction][a!]!.name}</small>; })}</div>
-        <button type="button" className="text-button" onClick={() => go(i)} aria-label={`Change the answer about ${nameOf(q)}`}>Change</button></li>; }))}
+    {one && <p className="questions-count">Question {count + at + 1} of {count + total}</p>}
+    <h2 ref={top} tabIndex={-1}>Check your {word}</h2>
+    <ul className="questions-answers">
+      {given.flatMap(x => x.parts.map(p => { const y = picks[x.id]![p.direction]!, own = Object.entries(y.except); return <li key={`${x.id}|${p.direction}`}><div><small>{x.kind === 'stands-out' ? `Stands out, ${p.direction === 'in' ? 'from' : 'to'}` : p.direction === 'in' ? 'From' : 'To'} {nameOf(x)}, {whole(ticked(p, y).reduce((s, z) => s + z.usd, 0))}</small><strong>{ANSWERS[p.direction][y.answer!]!.name}</strong>
+        {own.map(([id, a]) => { const z = p.payments.find(v => v.id === id)!; return <small key={id}>{dateText(z.time)}, {whole(z.usd)}: {ANSWERS[p.direction][a!]!.name}</small>; })}</div>
+        <button type="button" className="text-button" onClick={() => { setRest({}); show(x.id); }} aria-label={`Change the answer about ${nameOf(x)}`}>Change</button></li>; }))}
       {DIRECTIONS.filter(d => rest[d]).map(d => <li key={d}><div><small>{d === 'in' ? 'From' : 'To'} everyone who is left, {whole(restUsd(d))}</small><strong>{ANSWERS[d][rest[d]!]!.name}</strong></div><button type="button" className="text-button" onClick={() => go('rest')} aria-label="Change the answer about everyone who is left">Change</button></li>)}
-    </ul>}
-    {some && <dl className="questions-money"><div><dt>Not explained now</dt><dd>{whole(reply.money.notExplained)}</dd></div><div><dt>After you save</dt><dd>{whole(after)}</dd></div></dl>}
-    {!DIRECTIONS.some(d => rest[d]) && (questions.length > asked || open_.length > 0 || small > 0) && <div className="questions-more"><p>{open_.length > 0 ? `${many(open_.length, 'more question')}${small ? ` and ${many(small, 'small payment')}` : ''}` : many(small, 'small payment')} {open_.length + small === 1 ? 'is' : 'are'} left, {whole(DIRECTIONS.reduce((s, d) => s + restUsd(d), 0))} in all. They can wait until next month.</p>
-      <div className="questions-buttons">{open_.length > 0 && <button type="button" className="secondary" onClick={() => { setAsked(questions.length); go(questions.indexOf(open_[0]!)); }}>Answer more now</button>}<button type="button" className="secondary" onClick={() => go('rest')}>One answer for all of them</button></div></div>}
-    {half.length > 0 && !DIRECTIONS.some(d => rest[d]) && <p>{many(half.length, 'question')} {half.length === 1 ? 'is' : 'are'} only half answered. {unkept ? 'What you chose there is lost unless you press “Save and finish later” first.' : 'What you chose there stays in your draft.'}</p>}
-    {some && <div className="questions-warning"><p><strong>Please check them carefully.</strong> After you save, nobody can see or change these answers, not even you.</p><p>DeFiMon keeps them in its private Google Drive and corrects your history with them. Your history’s totals stay public: anyone who enters this address sees them. <a href="privacy.html">Privacy policy</a></p></div>}
+    </ul>
+    <dl className="questions-money"><div><dt>Not explained now</dt><dd>{whole(reply.money.notExplained)}</dd></div><div><dt>After you save</dt><dd>{whole(after)}</dd></div></dl>
+    <div className="questions-warning"><p><strong>Please check {one ? 'it' : 'them'} carefully.</strong> After you save, nobody can see or change {one ? 'this answer' : 'these answers'}, not even you.</p><p>DeFiMon keeps {one ? 'it' : 'them'} in its private Google Drive and corrects your history with {one ? 'it' : 'them'}. Your history’s totals stay public: anyone who enters this address sees them. <a href="privacy.html">Privacy policy</a></p></div>
     {alert}
-    <div className="questions-buttons">{some && <button type="button" onClick={() => { void save(); }} disabled={saving}>{saving ? 'Saving…' : 'Save my answers'}</button>}{later_}<button type="button" className="text-button" onClick={cancel} disabled={saving}>{some ? 'Cancel, save nothing' : 'Close'}</button></div>
+    <div className="questions-buttons"><button type="button" onClick={() => { void save(toInput(reply, mine, rest), one, after); }} disabled={saving}>{saving ? 'Saving…' : `Save my ${word}`}</button>{later}<button type="button" className="text-button" onClick={() => { if (one) show(one.id); else { setRest({}); go('next'); } }} disabled={saving}>Back</button></div>
     {laterNote}
   </section>;
 }

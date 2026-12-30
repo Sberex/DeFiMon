@@ -17,7 +17,7 @@ export interface WalletMonthsStore {
   /** The open questions about addresses, or null when there are none yet. Never an answer. */
   questions?(address: string): Promise<QuestionsReply | null>;
   /** Saves the owner's answers. Throws an AnswerError when they don't fit, and any other error when nothing was saved. */
-  answer?(address: string, input: unknown): Promise<void>;
+  answer?(address: string, input: unknown): Promise</** When the draft that is left was saved. */ string | null>;
   /** The unfinished draft, or null. */
   draft?(address: string): Promise<DraftReply | null>;
   /** Saves or deletes the draft and returns the time it was saved, or null once there is none. Throws like `answer`. */
@@ -64,7 +64,7 @@ export function createWalletMonthsStore(drive: Drive): WalletMonthsStore {
         if (!drive.update || !drive.upload) throw new Error('This store is read only');
         if (now) await drive.update(now.id, body); else await drive.upload(answersName(address), body);
         // What was answered now leaves the draft. The answers are saved, so a failure here is no error: an answered question is never shown again anyway.
-        try { const kept = await draftOf(address); if (kept) await writeDraft(address, kept.id, openDraft(file, next, kept.draft)); } catch { /* The next save tries again. */ }
+        try { const kept = await draftOf(address); const open = openDraft(file, next, kept?.draft ?? null); if (kept) await writeDraft(address, kept.id, open).catch(() => undefined); return open?.savedAt ?? null; } catch { return null; }
       });
     },
     async months(address) { const body = await read(walletMonthsName(address)); return body ? parseWalletMonths(body) : null; },

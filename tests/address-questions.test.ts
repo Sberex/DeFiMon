@@ -169,6 +169,12 @@ describe('saving', () => {
     const read = await draft(); expect(read.headers.get('cache-control')).toBe('no-store'); expect(await read.json()).toEqual({ savedAt, questions: half(f).questions });
     expect((await keep(half(f))).status).toBe(409); expect((await keep(half(f, savedAt))).status).toBe(200);
   });
+  it('while the owner goes on with more questions, an answer is saved without a rebuild', async () => {
+    const f = file(), files = new Map([[questionsName(wallet), JSON.stringify(f)]]), { dispatch, keep, save } = await api(files), { savedAt } = await (await keep(half(f))).json() as { savedAt: string };
+    const one = { answers: [{ question: `who|address:${alice}`, parts: [{ direction: 'in', answer: 'person' }] }], more: true };
+    expect(await (await save(one)).json()).toEqual({ saved: true, rebuild: 'later', draft: savedAt }); expect(dispatch).not.toHaveBeenCalled(); expect(JSON.parse(files.get(answersName(wallet))!).answers).toHaveLength(1); expect((await save(one)).status).toBe(409);
+    expect(await (await save(whole)).json()).toEqual({ saved: true, rebuild: 'started', requestedAt: expect.any(Number) }); expect(dispatch).toHaveBeenCalledTimes(1);
+  });
   it('final answers leave the draft, the half-answered question stays in it, and deleting removes the file', async () => {
     const f = file(), files = new Map([[questionsName(wallet), JSON.stringify(f)]]), { open, draft, keep, save } = await api(files); await keep(half(f));
     expect((await save({ answers: [{ question: `who|address:${alice}`, parts: [{ direction: 'in', answer: 'person' }] }] })).status).toBe(200); expect(files.get(draftName(wallet))).not.toContain(alice);
