@@ -17461,6 +17461,11 @@
         "proName": "weETHs"
       },
       "expiry": "2024-08-29T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x917cee801a67f933f2e6b33fc0cd1ed2d5909d88"
+      ],
+      "redemptionVerifiedBlock": "26744555",
+      "yieldToken": "0x917cee801a67f933f2e6b33fc0cd1ed2d5909d88",
       "address": "0xcaa8abb72a75c623bece1f4d5c218f425d47a0d0"
     },
     {
@@ -18175,6 +18180,11 @@
         "proName": "liquidBeraETH"
       },
       "expiry": "2025-05-08T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x83599937c2c9bea0e0e8ac096c6f32e86486b410"
+      ],
+      "redemptionVerifiedBlock": "26744555",
+      "yieldToken": "0x83599937c2c9bea0e0e8ac096c6f32e86486b410",
       "address": "0xd122517ca17e5dc1d77bad87d0cfdc00e9691ba4"
     },
     {
