@@ -29022,6 +29022,12 @@
         "proName": "mUSDC"
       },
       "expiry": "2025-06-26T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "0xedc817a28e8b93b03976fbd4a3ddbc9f7d176c22"
+      ],
+      "redemptionVerifiedBlock": "77278855",
+      "yieldToken": "0xedc817a28e8b93b03976fbd4a3ddbc9f7d176c22",
       "address": "0x3124d41708edbdc7995a55183e802e3d9d0d5ef1"
     },
     {
