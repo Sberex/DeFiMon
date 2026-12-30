@@ -77,8 +77,9 @@ still missed a large payment of another kind.
 
 ## Where the answers are kept
 
-1. **One at a time: check, then save.** The page asks one question, such as "Question 2 of 28". The answer is shown once more, where it can be
-   changed, and is saved on its own. Then the owner goes on with the next question or stops. The check screen also shows how much money is unexplained before
+1. **One at a time: check, then save.** The page asks one question, such as "Question 2 of 28". Money that came in and money that
+   went out are two questions, also for the same name; those two are checked and saved together. The answers are shown once more, where they can
+   be changed, and are saved. Then the owner goes on with the next question or stops. The check screen also shows how much money is unexplained before
    and after. After saving, they can't be seen or changed, and the screen says so first.
 2. **Save and finish later.** The button keeps everything chosen so far as a draft, also a question that is only half answered. Next time the page
    offers "Continue my answers" and shows the choices again. A draft changes nothing in History. A question leaves it once its answer is saved

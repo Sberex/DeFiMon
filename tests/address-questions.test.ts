@@ -15,7 +15,7 @@ import type { LedgerRow } from '../server/tx-history/rebuild.js';
 import type { Rpc } from '../server/tx-history/rpc.js';
 import { createWalletMonthsStore } from '../server/wallet-months-store.js';
 import { publishHistory, savedAnswers } from '../scripts/history-publication.js';
-import { explainedBy, fromDraft, questionTitle, toDraft, toInput } from '../src/AddressQuestions.js';
+import { explainedBy, fromDraft, partTitle, questionTitle, toDraft, toInput } from '../src/AddressQuestions.js';
 import { ANSWERS, questionsName, type AnswerInput, type DraftInput, type QuestionsFile } from '../src/address-questions.js';
 import { STATEMENT_LINES, statementTotals } from '../src/manifest.js';
 import { MonthsReport } from '../src/WalletMonths.js';
@@ -235,6 +235,7 @@ describe('on the History page', () => {
   const file = sort([paid('10-03', 5_000, hot), paid('10-09', -2_000, hot), paid('10-12', 9_000, alice), paid('10-13', 100, bob)]).file, reply = openQuestions(file, null), first = file.questions[1]!, one = file.questions[0]!;
   it('asks in one plain sentence', () => {
     expect([one, first].map(questionTitle)).toEqual(['Whose address is this?', 'What is the money from and to Kraken?']);
+    expect(first.parts.map(p => partTitle(first, p))).toEqual(['What is the money from Kraken?', 'What is the money sent to Kraken?']); expect(partTitle(one, one.parts[0]!)).toBe('Whose address is this?');
     expect(questionTitle({ ...first, parts: [first.parts[1]!] })).toBe('What is the money sent to Kraken?'); expect(questionTitle({ ...one, kind: 'other-way' })).toBe(`Money now also comes from ${alice.slice(0, 6)}…${alice.slice(-4)}. What is it?`); expect(questionTitle({ ...first, kind: 'stands-out', parts: [first.parts[0]!] })).toBe('1 payment from Kraken stands out. What is it?');
   });
   it('says how much the answers explain before they are saved, and sends finished questions only', () => {

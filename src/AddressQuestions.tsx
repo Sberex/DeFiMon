@@ -29,8 +29,12 @@ export function questionTitle(q: AddressQuestion): string {
   if (!q.name) return 'Whose address is this?';
   return only === 'in' ? `What is the money from ${q.name}?` : only === 'out' ? `What is the money sent to ${q.name}?` : `What is the money from and to ${q.name}?`;
 }
+/** Money that came in and money that went out are asked about on screens of their own. */
+export const partTitle = (q: AddressQuestion, p: QuestionPart) => q.parts.length > 1 && !q.name && q.addresses[0] ? p.direction === 'in' ? `What is the money from ${nameOf(q)}?` : `What is the money sent to ${nameOf(q)}?` : questionTitle({ ...q, parts: [p] });
+const partsOf = (qs: AddressQuestion[]) => qs.reduce((n, q) => n + q.parts.length, 0);
 const ticked = (p: QuestionPart, pick?: Pick) => p.payments.filter(x => !(x.id in (pick?.except ?? {})));
-const answered = (q: AddressQuestion, picks: Picks) => q.parts.every(p => { const pick = picks[q.id]?.[p.direction]; return !!pick?.answer && Object.values(pick.except).every(Boolean); });
+const partDone = (q: AddressQuestion, p: QuestionPart, picks: Picks) => { const pick = picks[q.id]?.[p.direction]; return !!pick?.answer && Object.values(pick.except).every(Boolean); };
+const answered = (q: AddressQuestion, picks: Picks) => q.parts.every(p => partDone(q, p, picks));
 /** How much of the money the given answers explain. */
 export function explainedBy(reply: QuestionsReply, picks: Picks, rest: Rest): number {
   let usd = 0;
@@ -56,9 +60,9 @@ export function toDraft(reply: QuestionsReply, picks: Picks): AnswerDraft {
 }
 export const fromDraft = (draft: AnswerDraft): Picks => Object.fromEntries(draft.questions.map(q => [q.question, Object.fromEntries(q.parts.map(p => [p.direction, { answer: p.answer, except: Object.fromEntries((p.except ?? []).map(e => [e.payment, e.answer])) }]))]));
 
-/** One question on the screen at a time. Each answer is checked and saved on its own; History is corrected once, at the end. */
+/** One question on the screen at a time. Money from and to the same name is two of them, checked and saved together. History is corrected once, at the end. */
 export function AddressQuestions({ address, summary }: { address: string; summary: QuestionsSummary }) {
-  const [reply, setReply] = useState<QuestionsReply | null>(null), [step, setStep] = useState<Step>('ask'), [current, setCurrent] = useState(''), [picks, setPicks] = useState<Picks>({}), [rest, setRest] = useState<Rest>({});
+  const [reply, setReply] = useState<QuestionsReply | null>(null), [step, setStep] = useState<Step>('ask'), [current, setCurrent] = useState(''), [side, setSide] = useState<Direction | null>(null), [picks, setPicks] = useState<Picks>({}), [rest, setRest] = useState<Rest>({});
   /** Answers saved in this visit, so that the numbering goes on, and whether the rebuild that uses them was not started yet. */ const [count, setCount] = useState(0), [uncorrected, setUncorrected] = useState(false);
   const [problem, setProblem] = useState(''), [saving, setSaving] = useState(false), [when, setWhen] = useState<'started' | 'next-daily'>('started');
   /** The saved draft: when, and what it said when this page last read or wrote it. */ const [draftAt, setDraftAt] = useState<string | null>(null), [kept, setKept] = useState<AnswerDraft>({ questions: [] }), [deleting, setDeleting] = useState(false);
@@ -71,15 +75,15 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   }, [address, open]);
   /** After the new step is on the page, also when it follows a reply of the server. */ const [moves, setMoves] = useState(0);
   useEffect(() => { if (moves) { top.current?.scrollIntoView({ block: 'nearest' }); top.current?.focus({ preventScroll: true }); } }, [moves]);
-  const go = (to: Step) => { setProblem(''); setStep(to); setMoves(n => n + 1); }, show = (id: string) => { setCurrent(id); go('question'); };
+  const go = (to: Step) => { setProblem(''); setStep(to); setMoves(n => n + 1); }, show = (id: string, d: Direction | null = null) => { setCurrent(id); setSide(d); go('question'); };
   const changed = summary.changed.length > 0 && <p className="history-footnote">Saved answers changed {list(summary.changed.map(m => monthName(m, true)))}.</p>;
   const corrected = when === 'started' ? 'Your history is being corrected now. You can follow it at the top of this page, and the months update by themselves when it is done.' : 'Your history will be corrected at the next daily rebuild, about 01:17 GMT.';
   if (step === 'saved') return <section className="history-log questions" aria-label="Questions about your money">
     <h2 ref={top} tabIndex={-1}>Your answers are saved</h2>
     <p role="status">{corrected}</p>
-    <p>Months that change will say so. {reply?.questions.length ? `${many(reply.questions.length, 'question')} ${reply.questions.length === 1 ? 'is' : 'are'} left. You find ${reply.questions.length === 1 ? 'it' : 'them'} here the next time you open History.` : 'DeFiMon asks again only when something new appears.'}</p></section>;
+    <p>Months that change will say so. {reply?.questions.length ? `${many(partsOf(reply.questions), 'question')} ${partsOf(reply.questions) === 1 ? 'is' : 'are'} left. You find ${partsOf(reply.questions) === 1 ? 'it' : 'them'} here the next time you open History.` : 'DeFiMon asks again only when something new appears.'}</p></section>;
   if (!reply || !open) return changed ? <section className="history-log questions" aria-label="Questions about your money">{changed}</section> : null;
-  const { questions, left } = reply, total = questions.length, small = DIRECTIONS.reduce((s, d) => s + left[d].payments, 0), waiting = reply.waiting && <p role="status" className="questions-waiting">Saved answers are waiting for the next rebuild. Until then the months below don’t show them.</p>;
+  const { questions, left } = reply, total = partsOf(questions), most = partsOf(questions.slice(0, reply.now)), small = DIRECTIONS.reduce((s, d) => s + left[d].payments, 0), waiting = reply.waiting && <p role="status" className="questions-waiting">Saved answers are waiting for the next rebuild. Until then the months below don’t show them.</p>;
   if (!total && step === 'ask') return waiting || changed ? <section className="history-log questions" aria-label="Questions about your money">{waiting}{changed}</section> : null;
 
   const pick = (q: AddressQuestion, d: Direction, change: (p: Pick) => Pick) => setPicks(all => ({ ...all, [q.id]: { ...all[q.id], [d]: change(all[q.id]?.[d] ?? { except: {} }) } }));
@@ -94,7 +98,7 @@ export function AddressQuestions({ address, summary }: { address: string; summar
       // From here on nothing on this device knows the saved answers.
       setRest({}); setPicks(all => q ? Object.fromEntries(Object.entries(all).filter(([id]) => id !== q.id)) : {}); setKept(k => ({ questions: q ? k.questions.filter(x => x.question !== q.id) : [] })); setDraftAt(body.draft ?? null);
       const at = q ? questions.indexOf(q) : 0; setReply({ ...reply!, waiting: true, now: at < reply!.now ? Math.max(0, reply!.now - 1) : reply!.now, questions: others, money: { ...reply!.money, notExplained: explained } });
-      if (more) { setCount(n => n + 1); setUncorrected(true); setCurrent((others[at] ?? others[0])?.id ?? ''); go('next'); return; }
+      if (more) { setCount(n => n + q.parts.length); setUncorrected(true); setCurrent((others[at] ?? others[0])?.id ?? ''); setSide(null); go('next'); return; }
       setUncorrected(false); setWhen(body.rebuild === 'next-daily' ? 'next-daily' : 'started'); go('saved'); if (body.rebuild !== 'next-daily') begin(body.requestedAt);
     } catch (e) { setProblem(e instanceof Error && e.message && !/fetch|network/i.test(e.message) ? e.message : 'Nothing was saved. Check your connection and try again.'); }
     finally { setSaving(false); }
@@ -134,8 +138,8 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   if (step === 'ask') return <section className="history-log questions" aria-label="Questions about your money">
     <h2 ref={top} tabIndex={-1}>Who is behind this money?</h2>
     {waiting}
-    <p>{whole(reply.money.notExplained)} came from or went to people, exchanges and other addresses, and nobody has said what it was. The owner can explain it: DeFiMon has <strong>{many(total, 'question')}</strong>{total > 1 && ', largest first'}. {reply.now === 0 ? `This month’s questions are answered, so ${total === 1 ? 'it' : 'they'} can wait until next month.` : reply.now < total ? `The first ${reply.now === 1 ? 'one explains' : `${reply.now} explain`} most of it.` : ''}</p>
-    {total > 1 && <p>They come one at a time, and each answer is saved on its own. You can stop after any of them.</p>}
+    <p>{whole(reply.money.notExplained)} came from or went to people, exchanges and other addresses, and nobody has said what it was. The owner can explain it: DeFiMon has <strong>{many(total, 'question')}</strong>{total > 1 && ', largest first'}. {reply.now === 0 ? `This month’s questions are answered, so ${total === 1 ? 'it' : 'they'} can wait until next month.` : most < total ? `The first ${most === 1 ? 'one explains' : `${most} explain`} most of it.` : ''}</p>
+    {total > 1 && <p>They come one at a time. Your answers are saved as you go, so you can stop at any time.</p>}
     <p className="questions-ask"><strong>Is this your wallet?</strong></p>
     {draftAt ? <>
       <p>You saved a draft on {dateText(draftAt)}. Its answers are not final yet.</p>
@@ -147,31 +151,32 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   </section>;
   if (step === 'no') return <section className="history-log questions" aria-label="Questions about your money"><p ref={top} tabIndex={-1}>This money stays under “not explained yet”. <button type="button" className="text-button" onClick={() => go('ask')}>It is my wallet</button></p>{changed}</section>;
 
-  const at = Math.max(0, questions.findIndex(q => q.id === current)), q = questions[at];
+  const q = questions.find(x => x.id === current) ?? questions[0], screens = questions.flatMap(x => x.parts.map(p => ({ q: x, p }))), begins = screens.findIndex(s => s.q === q);
   if (step === 'question' && q) {
-    const ready = answered(q, picks), previous = questions[at - 1];
+    // Without a side: to the one that has no answer yet.
+    const p = q.parts.find(x => x.direction === side) ?? q.parts.find(x => !partDone(q, x, picks)) ?? q.parts[0]!, at = begins + q.parts.indexOf(p), previous = screens[at - 1], open = q.parts.find(x => x !== p && !partDone(q, x, picks));
     return <section className="history-log questions" aria-label="Questions about your money">
       <p className="questions-count">Question {count + at + 1} of {count + total}</p>
-      <h2 ref={top} tabIndex={-1}>{questionTitle(q)}</h2>
+      <h2 ref={top} tabIndex={-1}>{partTitle(q, p)}</h2>
       <Who q={q} />
-      {q.kind === 'stands-out' && <p>{q.parts[0]!.payments.length === 1 ? 'It is' : 'They are'} much larger than any payment before, or in another kind of coin, so your earlier answer may not fit.</p>}
-      {q.parts.map(p => <Part key={`${q.id}|${p.direction}`} id={`${at}-${p.direction}`} part={p} named={!!q.name} pick={picks[q.id]?.[p.direction]} change={f => pick(q, p.direction, f)} />)}
-      <div className="questions-buttons"><button type="button" onClick={() => go('check')} disabled={!ready}>Check my answer</button>
-        <button type="button" className="secondary" onClick={() => { const next = questions[at + 1]; if (next) show(next.id); else { setCurrent(questions[0]!.id); go('next'); } }}>Skip for now</button>
+      {q.kind === 'stands-out' && <p>{p.payments.length === 1 ? 'It is' : 'They are'} much larger than any payment before, or in another kind of coin, so your earlier answer may not fit.</p>}
+      <Part key={`${q.id}|${p.direction}`} id={`${at}-${p.direction}`} part={p} named={!!q.name} pick={picks[q.id]?.[p.direction]} change={f => { setSide(p.direction); pick(q, p.direction, f); }} />
+      <div className="questions-buttons"><button type="button" onClick={() => open ? show(q.id, open.direction) : go('check')} disabled={!partDone(q, p, picks)}>{open ? 'Next' : q.parts.length > 1 ? 'Check my answers' : 'Check my answer'}</button>
+        <button type="button" className="secondary" onClick={() => { const next = screens[at + 1]; if (next) show(next.q.id, next.p.direction); else { setCurrent(questions[0]!.id); setSide(null); go('next'); } }}>Skip for now</button>
         {later}
-        <button type="button" className="text-button" onClick={() => previous ? show(previous.id) : cancel()}>{previous ? 'Back' : 'Cancel'}</button></div>
+        <button type="button" className="text-button" onClick={() => previous ? show(previous.q.id, previous.p.direction) : cancel()}>{previous ? 'Back' : 'Cancel'}</button></div>
       {alert}{laterNote}
     </section>;
   }
   const open_ = questions.filter(x => !answered(x, picks)), restUsd = (d: Direction) => open_.reduce((s, x) => s + x.parts.reduce((t, p) => t + (p.direction === d ? p.usd : 0), 0), 0) + left[d].usd;
   if (step === 'rest') { const sides = DIRECTIONS.filter(d => restUsd(d) > 0); return <section className="history-log questions" aria-label="Questions about your money">
     <h2 ref={top} tabIndex={-1}>One answer for everyone who is left</h2>
-    <p>{open_.length > 0 ? `${many(open_.length, 'question')}${small ? ` and ${many(small, 'small payment')}` : ''}` : many(small, 'small payment')}. Choose this only when the same answer is true for all of them.</p>
+    <p>{open_.length > 0 ? `${many(partsOf(open_), 'question')}${small ? ` and ${many(small, 'small payment')}` : ''}` : many(small, 'small payment')}. Choose this only when the same answer is true for all of them.</p>
     {sides.map(d => <fieldset key={d} className="questions-part"><legend>{d === 'in' ? 'Came in' : 'Went out'} <strong>{whole(restUsd(d))}</strong></legend><Choices id={`rest-${d}`} direction={d} chosen={rest[d]} choose={a => setRest(r => ({ ...r, [d]: a }))} /></fieldset>)}
     <div className="questions-buttons"><button type="button" disabled={!sides.some(d => rest[d])} onClick={() => go('check')}>Check my answers</button><button type="button" className="text-button" onClick={() => { setRest({}); go('next'); }}>Don’t do this</button></div>
   </section>; }
   const everyone = DIRECTIONS.some(d => rest[d]);
-  if (step !== 'check' || (!everyone && !q)) { const half = questions.filter(x => started.has(x.id)).length, money = questions.reduce((s, x) => s + x.usd, 0) + left.in.usd + left.out.usd; return <section className="history-log questions" aria-label="Questions about your money">
+  if (step !== 'check' || (!everyone && !q)) { const half = draft.questions.reduce((n, x) => n + x.parts.length, 0), money = questions.reduce((s, x) => s + x.usd, 0) + left.in.usd + left.out.usd; return <section className="history-log questions" aria-label="Questions about your money">
     <h2 ref={top} tabIndex={-1}>{uncorrected ? 'Your answer is saved' : `${many(total, 'question')} ${total === 1 ? 'is' : 'are'} left`}</h2>
     <p role="status">{total ? `${many(total, 'question')}${small ? ` and ${many(small, 'small payment')}` : ''}` : many(small, 'small payment')} {total + small === 1 ? 'is' : 'are'} left, {whole(money)} in all. They can wait until you have time.{uncorrected && ' Your history is corrected when you stop, or at the next daily rebuild.'}</p>
     {half > 0 && <p>{many(half, 'question')} {half === 1 ? 'has' : 'have'} choices that are not final. {unkept ? 'They are lost when you stop, unless you press “Save and finish later”.' : 'They stay in your draft.'}</p>}
@@ -180,20 +185,20 @@ export function AddressQuestions({ address, summary }: { address: string; summar
   </section>; }
 
   // One question, or, with one answer for everyone who is left, that answer and every question that has its own.
-  const one = everyone ? null : q!, given = one ? [one] : questions.filter(x => answered(x, picks)), mine: Picks = one ? { [one.id]: picks[one.id]! } : picks, after = Math.max(0, reply.money.notExplained - explainedBy(reply, mine, rest)), word = one ? 'answer' : 'answers';
+  const one = everyone ? null : q!, given = one ? [one] : questions.filter(x => answered(x, picks)), mine: Picks = one ? { [one.id]: picks[one.id]! } : picks, after = Math.max(0, reply.money.notExplained - explainedBy(reply, mine, rest)), single = one?.parts.length === 1, word = single ? 'answer' : 'answers';
   return <section className="history-log questions" aria-label="Questions about your money">
-    {one && <p className="questions-count">Question {count + at + 1} of {count + total}</p>}
+    {one && <p className="questions-count">{single ? 'Question' : 'Questions'} {count + begins + 1}{!single && ` and ${count + begins + 2}`} of {count + total}</p>}
     <h2 ref={top} tabIndex={-1}>Check your {word}</h2>
     <ul className="questions-answers">
       {given.flatMap(x => x.parts.map(p => { const y = picks[x.id]![p.direction]!, own = Object.entries(y.except); return <li key={`${x.id}|${p.direction}`}><div><small>{x.kind === 'stands-out' ? `Stands out, ${p.direction === 'in' ? 'from' : 'to'}` : p.direction === 'in' ? 'From' : 'To'} {nameOf(x)}, {whole(ticked(p, y).reduce((s, z) => s + z.usd, 0))}</small><strong>{ANSWERS[p.direction][y.answer!]!.name}</strong>
         {own.map(([id, a]) => { const z = p.payments.find(v => v.id === id)!; return <small key={id}>{dateText(z.time)}, {whole(z.usd)}: {ANSWERS[p.direction][a!]!.name}</small>; })}</div>
-        <button type="button" className="text-button" onClick={() => { setRest({}); show(x.id); }} aria-label={`Change the answer about ${nameOf(x)}`}>Change</button></li>; }))}
+        <button type="button" className="text-button" onClick={() => { setRest({}); show(x.id, p.direction); }} aria-label={`Change the answer about ${nameOf(x)}`}>Change</button></li>; }))}
       {DIRECTIONS.filter(d => rest[d]).map(d => <li key={d}><div><small>{d === 'in' ? 'From' : 'To'} everyone who is left, {whole(restUsd(d))}</small><strong>{ANSWERS[d][rest[d]!]!.name}</strong></div><button type="button" className="text-button" onClick={() => go('rest')} aria-label="Change the answer about everyone who is left">Change</button></li>)}
     </ul>
     <dl className="questions-money"><div><dt>Not explained now</dt><dd>{whole(reply.money.notExplained)}</dd></div><div><dt>After you save</dt><dd>{whole(after)}</dd></div></dl>
-    <div className="questions-warning"><p><strong>Please check {one ? 'it' : 'them'} carefully.</strong> After you save, nobody can see or change {one ? 'this answer' : 'these answers'}, not even you.</p><p>DeFiMon keeps {one ? 'it' : 'them'} in its private Google Drive and corrects your history with {one ? 'it' : 'them'}. Your history’s totals stay public: anyone who enters this address sees them. <a href="privacy.html">Privacy policy</a></p></div>
+    <div className="questions-warning"><p><strong>Please check {single ? 'it' : 'them'} carefully.</strong> After you save, nobody can see or change {single ? 'this answer' : 'these answers'}, not even you.</p><p>DeFiMon keeps {single ? 'it' : 'them'} in its private Google Drive and corrects your history with {single ? 'it' : 'them'}. Your history’s totals stay public: anyone who enters this address sees them. <a href="privacy.html">Privacy policy</a></p></div>
     {alert}
-    <div className="questions-buttons"><button type="button" onClick={() => { void save(toInput(reply, mine, rest), one, after); }} disabled={saving}>{saving ? 'Saving…' : `Save my ${word}`}</button>{later}<button type="button" className="text-button" onClick={() => { if (one) show(one.id); else { setRest({}); go('next'); } }} disabled={saving}>Back</button></div>
+    <div className="questions-buttons"><button type="button" onClick={() => { void save(toInput(reply, mine, rest), one, after); }} disabled={saving}>{saving ? 'Saving…' : `Save my ${word}`}</button>{later}<button type="button" className="text-button" onClick={() => { if (one) show(one.id, one.parts.at(-1)!.direction); else { setRest({}); go('next'); } }} disabled={saving}>Back</button></div>
     {laterNote}
   </section>;
 }
