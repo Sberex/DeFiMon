@@ -6270,6 +6270,12 @@
         "proName": "sUSDD"
       },
       "expiry": "2026-08-27T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x4f8e5de400de08b164e7421b3ee387f461becd1a",
+        "0xc5d6a7b61d18afa11435a889557b068bb9f29930"
+      ],
+      "redemptionVerifiedBlock": "26744392",
+      "yieldToken": "0xc5d6a7b61d18afa11435a889557b068bb9f29930",
       "address": "0x45252f9a932910abc436644f0b29f5531f0eb4cc"
     },
     {
@@ -14166,6 +14172,11 @@
         "proName": "SIERRA"
       },
       "expiry": "2026-07-02T00:00:00.000Z",
+      "redemptionAssets": [
+        "0x6bf7788eaa948d9ffba7e9bb386e2d3c9810e0fc"
+      ],
+      "redemptionVerifiedBlock": "26744392",
+      "yieldToken": "0x6bf7788eaa948d9ffba7e9bb386e2d3c9810e0fc",
       "address": "0xa556b5327372ab8aaefda2b756eed0608afd6ca5"
     },
     {
